@@ -10,6 +10,8 @@
 
 ### 这是什么任务
 
+- **本阶段目标**：用户能按需求行确认意图与验收，并追回对应原话。
+  这是本阶段（阶段目标）的终点，不是整任务结论；整任务的终点是下面那条「一句话目标」。
 - **任务类型**：普通任务（方法与运行时读取改造），含一次宪法条文改判（用户已同意）。
 - **一句话目标**：让「你要达成什么」在拆包时逐条翻译并跟你确认；让阶段审查对着各阶段材料开头写着的目标句判「达成了没有」；让四类单元审查各看各的重点；八处只读同一套判定口径；同源独立上下文的对抗审查是质量主来源，异源只补盲区。
 - **级别与路线**：复杂。
@@ -377,6 +379,8 @@
 
 本轮未并入；恢复条件同第 5 项。
 
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `specs/Principles/README.md`（新建）、`AGENTS.md`、`skills/stage-reflection/SKILL.md`（晋升行）、`runtime/interface/human-confirm.mjs`（F-01 记入写集；§10 收尾自述又写该条已否掉，属未决，见缺口）。前写者：无，P1/T001 首写。后写者：`AGENTS.md` P4/T008；`stage-reflection` P5/T010、P7/T021、P9/T029–T034。落盘顺序：P1 先落，后写者重读当前字节再改。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
+
 <a id="p2"></a>
 ### 5.2 包二：每个阶段过完，得有人回答「你要的到了没有」
 
@@ -433,6 +437,10 @@
 ---
 
 本轮未并入；恢复条件同第 5 项。
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `skills/decision-log/templates/decision-log-template-v2.md`、`skills/spec-specify/templates/spec-template.md`、`skills/spec-prd/templates/prd-template.md`、`skills/wh-review/contracts/provider-protocol.md`、`skills/stage-handoff/SKILL.md`、`workflows/build-code/SKILL.md`。前写者：日志模板 P1 → P5；`provider-protocol.md` P3；`build-code/SKILL.md` P3 → P4 → P5；两份 spec/prd 模板 无（本包首写）。后写者：日志模板、`provider-protocol.md`、`build-code/SKILL.md` 都是 P6/T012（`build-code` 另有 P6/T013、P7/T021）；`stage-handoff` P9/T030。落盘顺序：P6/T012 重读 P5 交回件后再改，P6/T013 再重读改 `build-code`。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
+
+**取代说明（2026-11-29 P6/T012）**：包二收敛卡「审查侧只写一处」与 Phase 卡动作同时要求写 `provider-protocol.md` 与四个阶段面，二者以 `provider-protocol.md` 的「第一段结论与 findings 的分工」为唯一判据，`skills/wh-review/SKILL.md` 只留指针与阶段面必答。原收敛卡结论保留作历史。
 
 <a id="p3"></a>
 ### 5.3 包三：把审查收进一处——wh-review 当唯一合同 owner，八处只留「我这一处看什么」
@@ -510,6 +518,8 @@
 
 本轮未并入；恢复条件同第 5 项。
 
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `skills/wh-review/SKILL.md`、`skills/wh-review/contracts/`（改造与新增）、`runtime/review/stage-materials.json`（新增单元面）、`skills/unit-kernel/SKILL.md` 的审查角色条、`skills/unit-kernel/references/review-protocol.md`（改为指针）、`skills/wh-review/scripts/review-materials.mjs`（结果卡读取段）。前写者：无，P3/T005 首写。后写者：`wh-review/SKILL.md` P6/T012、P6/T013；`contracts/` P6/T012；`review-materials.mjs` 与 `stage-materials.json` P5；`unit-kernel` P4/T007。落盘顺序：P3 → P5；P6/T012 重读 P3 交回件再改 `wh-review` 与 `contracts`。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
+
 <a id="p4"></a>
 ### 5.4 包四：质量不能押在一个经常连不上的外部通道上
 
@@ -566,6 +576,8 @@
 
 本轮未并入；恢复条件同第 5 项。
 
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `skills/unit-kernel/SKILL.md`（R1）、`CONSTITUTION.md`、`docs/standard-workflow.md`、`skills/wh-review/SKILL.md`、`skills/wh-review/contracts/` 四份合同、`skills/decision-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/phase-maker/SKILL.md`、`skills/run-phase/SKILL.md`、`workflows/*/SKILL.md` 入口版本行、`skills/decision-maker/scripts/dispatch.mjs`、`runtime/review/review-policy.mjs`、`skills/catalog.yaml` 与 `repo-skills.manifest.json`。前写者：`decision-maker` P2 → P3；四支技能 P2 → P3；`wh-review/SKILL.md` P3/T005；`dispatch.mjs` P2 → P3；`catalog`／manifest P1；`CONSTITUTION.md` 与 `review-policy.mjs` 无（只由 P4/T007 写）。后写者：`decision-maker` 与四支技能 P5 → P6/T011；`wh-review` P6/T012；`dispatch.mjs` P8/T023、T025；`standard-workflow` P6/T013 → P7/T019；`catalog`／manifest P5。落盘顺序：跨 Phase 按 Phase 号升序，后写者开工前重读前写者当前字节。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
+
 <a id="p5"></a>
 ### 5.5 包五：审查者手上根本没有「你要什么」
 
@@ -619,6 +631,8 @@
 ---
 
 本轮未并入；恢复条件同第 5 项。
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `runtime/review/stage-materials.json` 的六面必填与对账位、`skills/wh-review/scripts/review-materials.mjs` 的六面判据、`skills/wh-review/contracts/` 的六面判据句。前写者：`review-materials.mjs` 与 `stage-materials.json` 的单元面 P3；`contracts/` P3/T005。后写者：无，P5 收尾这三处。落盘顺序：P5 重读 P3 交回件后再写，落盘后回读双方改动。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
 
 <a id="p6"></a>
 ### 5.6 包六：写进文档不等于会有人读
@@ -694,6 +708,8 @@
 **配套移除**：删掉 `catalog.yaml` 里「四个根 steps.json 禁改，故 actual=[]」那句（改完就不成立）；删掉 A5 的「出现零次」语义。
 **影响范围**：三个拆包阶段的执行者与检查器投影；三个契约测试；catalog 读者；消费者表的读者；决策日志新日志模板的读者（新增意图格）；六个审查面的意图材料消费端（间接）。不涉配置、权限、凭据、数据迁移。发布闭包实测仍可构建。
 
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `skills/task-breakdown/SKILL.md` 与其 `references/`、`skills/decision-log/templates/decision-log-template-v2.md`（需求表意图格）、四个根与三份轻档的 `steps.json`／`steps/flows`（`skill` 字段与接入行）、`tools/cli/check-stage-steps.mjs` 夹具、`tests/contract/task-breakdown-wiring.test.mjs`、`skills/catalog.yaml` 一句。前写者：`task-breakdown` P1；`steps.json` P1；日志模板 P1；`catalog` P1。后写者：`task-breakdown` 与 `references/逐需求五问审查表.md` P6/T011；`steps.json` P4 → P5 → P8/T022、T025 → P9；日志模板 P5 → P6/T012；`catalog`／manifest P4 → P5。落盘顺序：P6/T011 重读 P5 交回件后再改拆包判据。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
+
 <a id="p7"></a>
 ### 5.7 包七：上一轮的账没结，这一轮凭什么说变好了
 
@@ -758,6 +774,8 @@
 
 本轮未并入；恢复条件同第 5 项。
 
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 本任务证据区（`quality/evidence/decision-maker/p7/` 三份产物）。前写者：无。后写者：无，独占证据区。落盘顺序：不进仓库工作树，不与他人抢文件。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
+
 <a id="p8"></a>
 ### 5.8 包八：拆包结果和收敛结果都要落进决策日志，让一个包里同时看得见「原始要什么」和「决定怎么做」
 
@@ -807,6 +825,8 @@
 它们都在解决同一件事：让一个包成为自足的一段记录。拆包结果进日志是把「要什么」固定住，收敛结果并进包是把「怎么做」接上去，只并进不新建是保证它只有一个家，拆包与收敛分段写是保证猜测不被当结论。少任何一条，那个包就会重新变成需要拼材料才能读懂的东西。
 
 本轮未并入；恢复条件同第 5 项。
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `specs/delivery-quality-review-20261127/decision-log.md` 第 5 段包条目、`workflows/make-decision/SKILL.md` 第 9 与第 12 步、decision-log 更新写法一句。前写者：决策日志 P1；`make-decision/SKILL.md` P1/T002 → P3/T015 → P4/T007 → P5。后写者：决策日志 P6/T011、P6/T012 → P8/T028；`make-decision/SKILL.md` P8/T022。落盘顺序：P6/T011 先补「收敛后」一截并收窄 §8，P6/T012 再补 §1 阶段目标。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
 
 <a id="p9"></a>
 ### 5.9 包九：主会话既当设计者又当执行者，四支单元技能永远用不上
@@ -889,6 +909,10 @@ decision-maker、phase-maker、task-maker、run-phase 四支技能，上一个�
 ---
 
 本轮未并入；恢复条件同第 5 项。
+
+**取代说明（2026-11-29 P6/T012）**：本条目「每个自己委派一到三个二级子代理」里的「三」是子代理数量，不是审查实例数；实例口径按内核 R1（常规四实例、阻塞五实例）。原句保留作历史，需求行不改。
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 七份 `steps.json` 的 `observable_result` 首句（4 根 + 3 flow）、`skills/decision-maker/SKILL.md`（删卡定义、改指内核 R9）。前写者：`steps.json` P1 → P4；`decision-maker` P2 → P3 → P4。后写者：`steps.json` P5 → P8/T022、T025 → P9；`decision-maker` P5 → P6/T011。落盘顺序：按 Phase 号升序，P5 重读 P4 当前字节后再写。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
 
 <a id="p10"></a>
 ### 5.10 包十：派发时只给摘要，信息在传话里就丢光了
@@ -987,6 +1011,10 @@ decision-maker、phase-maker、task-maker、run-phase 四支技能，上一个�
 
 本轮未并入；恢复条件同第 5 项。
 
+**取代说明（2026-11-29 P6/T012）**：本条目旧句里的「指针＋哈希＋意图」指标题指针规则；本轮不再写哈希，指针只按 `文件.md#标题`。原句保留作历史，需求行不改。
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `skills/decision-maker/templates/package-context.md`、四支技能各两处（`skills/decision-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/phase-maker/SKILL.md`、`skills/run-phase/SKILL.md`）、`skills/decision-maker/scripts/dispatch.mjs` 九处。前写者：`package-context.md` P2/T004；四支技能 P2 → P3 → P4；`dispatch.mjs` P2 → P3 → P4。后写者：`package-context.md` P8/T023 → P10/T036；四支技能 P5；`dispatch.mjs` P8/T023、T025。落盘顺序：按 Phase 号升序，P8 重读 P5 当前字节后再改派发。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
+
 <a id="p11"></a>
 ### 5.11 包十一：审查比干活还贵，因为它拿到的材料根本不是它该读的
 
@@ -1080,6 +1108,10 @@ decision-maker、phase-maker、task-maker、run-phase 四支技能，上一个�
 
 本轮未并入；恢复条件同第 5 项。
 
+**取代说明（2026-11-29 P6/T012）**：本条目旧「两轮／上限四次」指内核 R1 的轮次与实例预算，本轮按 R1 当前口径读。原句保留作历史，需求行不改。
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `skills/unit-kernel/references/review-protocol.md`（「上下文包」节一段）、`skills/decision-maker/SKILL.md`（角色表审查者行、八步第 5 步、冷读六问节末）、`skills/decision-maker/templates/cold-read.md`、`skills/decision-maker/templates/adversarial.md`、`skills/task-maker/SKILL.md`／`skills/phase-maker/SKILL.md`／`skills/run-phase/SKILL.md` 审查者行、`dispatch.mjs` reviewer 段。前写者：`review-protocol.md` P3/T005；`decision-maker` 与另三支 P3 → P4；`dispatch.mjs` P3 → P4。后写者：`decision-maker`、四支技能与 `dispatch.mjs` 都是 P4/T007 → P5；`review-protocol.md` 由 P3 内同一写主续写。落盘顺序：P4/T007 先改次数口径，本包后改审查材料位。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
+
 <a id="p12"></a>
 ### 5.12 包十二：十个包一个一个做，做完一轮两天就过去了
 
@@ -1103,20 +1135,28 @@ decision-maker、phase-maker、task-maker、run-phase 四支技能，上一个�
 #### 2. 最初方案
 因为阻碍并行的不是「包太多」，是**我们从来没有判断过哪些包能一起做**。
 
-真会撞的只有两种情况：
+真会撞的只有两种情况（本节 2026-11-29 按 P6/T011 更正四处事实与两例假依赖）：
 
-1. **同一个文件被两个包改写。** 这一轮里 `workflows/make-decision/SKILL.md` 被包二、包六、包八同时写；`runtime/review/stage-materials.json` 被包三、包五同时写。
-2. **后一个包要读前一个包的产出。** 包九要按包十一定的审查次数写派发流程；包六要按包九定的角色分工挂声明。
+1. **同一个文件被两个包改写。** 实读：`workflows/make-decision/SKILL.md` 的正文内容只有包八写（第 9、12 步），入口版本行归包四与包十三，仍属同一文件；
+   `runtime/review/stage-materials.json` 的单元面由包三先写、六面必填与对账位由包五后写；真正同文件的是 `skills/wh-review/scripts/review-materials.mjs`（包三改 detail 分支，包五改六面判据，包三先、包五后）；
+   决策日志模板由四个包写：包六（需求表意图格）→ 包十三（版本字样）→ 包二（目标句）→ 包八（包条目）；`skills/task-breakdown/SKILL.md` 及其 `references/` 归包六，不是包一。
+2. **后一个包要读前一个包的产出。** 实读：这一轮没有一处这样的硬依赖。
+   原来举的「包九按包十的审查次数」「包六按包九的角色分工」两例都不成立——包十的写集是派发指针与 `dispatch.mjs`，
+   包九只改步骤卡结果首句，包六改的是拆包技能与 `steps.json` 的 `skill` 字段；两处都只是同文件落盘序。
+   所以本轮「有依赖才排先后」这条判据一次没用上，用上的是落盘序。
 
 除此之外，**包与包的产物目录根本不重叠**——这一轮三个包各写各的 `p3/`、`p9/`、`p6/`，唯一的交汇点在最后落决策日志那一刻。
 
 所以要做三件事：
 
-**一、拆包时就把写集列出来。** 每个包声明它要改哪些文件。写集不重叠的包，可以同时做。
+**一、拆包时每个包仍然声明写集，只是到粗边界；收敛后再收窄到具体文件。** 拆包方案还是猜的，写集在那里只到文件类别；
+收敛卡边界格第一句写真实写集与前写者、后写者，随收敛结果进包条目「收敛后」那一截。
+写集只排落盘序，不作派发闸；不重叠的包可以同时做。
 
 **二、真有依赖的排成先后，其余全部并行。** 依赖只看一件事：后一个包是不是要读前一个包的产出。不是「看起来相关」就算依赖。
 
 **三、串行的只有落盘那一步。** 包与包的方案可以同时出，落决策日志时排队写——那是一秒钟的事，不是一小时的等待。
+共享文件由同一写主串行落盘，后写者开工前重读前写者当前字节，落盘后回读双方改动。
 
 #### 3. 发散与被否
 **选「分工重划＋补位观察口」：派发只看读产出（写进合并／拆分／依赖判据）；写集进收敛卡边界格、随收敛结果进包条目、只定落盘序（写进并行规则与卡模板）；派发记录写一句当时在途还有谁（写进并行规则）。**
@@ -1168,6 +1208,8 @@ decision-maker、phase-maker、task-maker、run-phase 四支技能，上一个�
 少任何一条都不成立：不列写集，并行就是盲撞；不排依赖，后一个包会读到前一个包的旧版本；不串行落盘，三个包同时写一份文件，后写的覆盖先写的——那正是上次「写进文档又被抹掉」的重演。
 
 本轮未并入；恢复条件同第 5 项。
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `skills/task-breakdown/references/逐需求五问审查表.md`（依赖条后）、`skills/decision-maker/SKILL.md`（并行规则两处）、`skills/decision-maker/templates/card.md`（边界行）、`specs/delivery-quality-review-20261127/decision-log.md`（15 个包条目「收敛后」一截、§8、包十二节）。前写者：`逐需求五问审查表.md` P1；`decision-maker` P2 → P3 → P4 → P5；决策日志 P1 → P8（第 5 段）。后写者：`decision-maker` P6/T011（本卡）；决策日志 P6/T012 → P8/T028。落盘顺序：P6/T011 一个写主串行落本包三处，P6/T012 重读后再写 §1 与包九至包十一说明。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
 
 <a id="p13"></a>
 ### 5.13 包十三：四支单元技能各写各的总结，你看不到也不想看
@@ -1254,6 +1296,8 @@ decision-maker 有十一格卡、十一节人话卡。phase-maker 有一张 Phas
 少任何一条都不成立：没有七节，每次形状不同；没有主语，读起来像电报；不分工深浅，你要读一堆不该你读的；不保证发送，前面全白做。
 
 本轮未并入；恢复条件同第 5 项。
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `skills/unit-kernel/SKILL.md`（R9 与专属节）、`skills/decision-maker/SKILL.md`（时点与话归属一节）、`skills/task-maker/SKILL.md`／`skills/phase-maker/SKILL.md`／`skills/run-phase/SKILL.md` 收尾节、`skills/decision-maker/templates/card-human.md`（十一节改七节）、四份阶段正文入口版本、`skills/catalog.yaml` 与 manifest、`skills/decision-log/templates/decision-log-template-v2.md` 版本字样。前写者：`unit-kernel` P4/T007；`decision-maker` 与另三支 P4；四份阶段正文 P4；`catalog`／manifest P1 → P4；日志模板 P1。后写者：`decision-maker` 与另三支 P5；`catalog`／manifest P5；日志模板 P5 → P6/T012；`unit-kernel` 之后由 P7/T021 读。落盘顺序：P5 重读 P4 当前字节后再写。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
 
 <a id="p14"></a>
 ### 5.14 包十四：同一个问题我说过很多遍，每轮还在犯
@@ -1357,6 +1401,9 @@ decision-maker 有十一格卡、十一节人话卡。phase-maker 有一张 Phas
 
 ---
 
+
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集 `specs/Principles/` 两节、`skills/stage-reflection/SKILL.md` 一段、三份单元技能收尾节各一句。前写者：`specs/Principles/` P1/T001；`stage-reflection` P1 → P5/T010（同一 Phase 更早的包）；三份单元技能收尾节 P5/T009。后写者：`stage-reflection` P7/T021 → P9/T029–T034；原则文件由复盘晋升行追加。落盘顺序：P5 内 T010 重读 T009 当前字节后再写收尾句；`stage-reflection` 之后按 Phase 号升序。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
 
 ## 5a. 拆包九条的执行记录
 
@@ -1466,7 +1513,7 @@ decision-maker 有十一格卡、十一节人话卡。phase-maker 有一张 Phas
 ## 8. 跨包共享
 
 - **主干**：包一（意图与原则）→ 包三（口径单点）→ 包四（主通道）→ 包二（阶段目标）→ 包五（材料补齐）→ 包六（真的接上）→ 包八（落进日志）→ 包七（结旧账并证明）。
-  `workflows/make-decision/SKILL.md` 被包二、包六、包八同时改，唯一串行序是 **包二 → 包六 → 包八**。
+  `workflows/make-decision/SKILL.md` 的正文内容只有包八写（第 9 与第 12 步），入口版本行归包四与包十三；原文「包二、包六、包八同时改」已按实读更正。
 - **最小切片**：包一 + 包六 + 包八 + 包七。端到端是：意图翻译与确认绑住 → 接线落到调研之前并带位置断言 → 拆包结果写进日志 → 包七拿日志与审查原件当回放判据。
   - 切片里必须有包六：它是唯一能防「再犯」的结构力。切片若不含它，做完之后对外看起来成功，下一个任务照旧跳过。
   - **注意方向审查的粒度**：它看的是整份方向（全部包一起看），不是一包一包审。逐包审属于四支技能里的单元审查，不属于阶段审查。
@@ -1474,16 +1521,20 @@ decision-maker 有十一格卡、十一节人话卡。phase-maker 有一张 Phas
   - 包一产出「每条需求的意图（含约束与假设）」与「产品原则表」；包八把它们落进决策日志正文（连同每包收敛结果）；包五从日志里取到六个审查面；包二用它当阶段目标句的判据；包七用它当回放判据。
   - 包三产出「wh-review 一份通用标准 + 按面登记的差异 + 结果卡格式」，包六把八处改成指向它。
   - 包四产出主质量通道，包七在没有异源的条件下验证它。
-- **写集与定序**（同一文件多包必须串行）：
-  - `skills/task-breakdown/SKILL.md` 与其 `references/`、`skills/decision-log/templates/decision-log-template-v2.md`、`specs/Principles/`、`skills/stage-reflection/SKILL.md`、`AGENTS.md` 索引行 → **包一**
-  - 三份模板的目标节 + 四阶段 `SKILL.md` 的阶段审查必答 → **包二**，再包六
-  - `skills/wh-review/SKILL.md`、`skills/wh-review/contracts/`（改造与新增）、`runtime/review/stage-materials.json`（新增单元面）、`skills/unit-kernel/SKILL.md` 的审查角色条与 `references/review-protocol.md`（改为指针） → **包三**
-  - `skills/wh-review/scripts/review-materials.mjs`（结果卡读取段，不改 schema）→ **包三**
-  - `CONSTITUTION.md`、`docs/standard-workflow.md`、`skills/wh-review/SKILL.md`、四份合同 → **包四**，再包六
-  - `runtime/review/stage-materials.json` 的六面必填与对账位 → **包五**（与包三同文件，故包三先、包五后）
-  - 四阶段与四技能正文的接入行、四个根 `steps.json`、`tests/contract/task-breakdown-wiring.test.mjs` → **包六**独占
-  - `skills/decision-log/templates/decision-log-template-v2.md`（拆包结果节与包条目内的收敛段）、`workflows/make-decision/SKILL.md` 的第 9 步与第 12 步 → **包八**（与包一同文件时包一先写列、包八后写节）
-  - 本任务证据区 → **包七**独占
+- **写集与定序**（只留顺序与指针；每包真实写集与前写者、后写者见各包条目「收敛后」一截，本清单不复制路径全集）：
+  - 跨 Phase 共享文件的写序按 `spec.md#当前依赖图与共享写主是什么？` 读；这里只留本任务日志自己的同文件与两对互指：
+    - `skills/decision-log/templates/decision-log-template-v2.md`：P1 → P5 → P6/T012；设计包一侧是 包六（意图格）→ 包十三（版本字样）→ 包二（目标句）→ 包八（包条目）。
+    - `skills/wh-review/scripts/review-materials.mjs`：P3 → P5（包三改 detail 分支，包五改六面判据，包三先、包五后；包三、包五两条「收敛后」互指同一文件）。
+    - `workflows/build-code/SKILL.md`：P3 → P4 → P5 → P6/T012 → P6/T013 → P7/T021。
+    - `runtime/review/stage-materials.json`：P3 → P5（包三写单元面、包五写六面必填与对账位；原文「包三与包五同改」已按实读更正为分字段归属）。
+  - 四个根与三份轻档的 `steps.json`（共七份）：P1 → P4 → P5 → P8/T022、T025 → P9（包六写 `skill` 字段与接入行，包九写 `observable_result` 首句；包六、包九两条「收敛后」互指同一文件）。
+  - `skills/decision-maker/SKILL.md`：P2 → P3 → P4 → P5 → P6/T011。
+  - `skills/decision-maker/scripts/dispatch.mjs`：P2 → P3 → P4 → P8/T023、T025。
+  - `docs/standard-workflow.md`：P4/T007–T008 → P6/T013 → P7/T019。
+  - 落盘只有主会话一个写手，按上列顺序应用；后写者开工前重读前写者当前字节，落盘后回读双方改动。
+  - `skills/unit-kernel/SKILL.md` 的审查角色条与 `skills/unit-kernel/references/review-protocol.md`（改为指针） → **包三**。
+    2026-11-29 P6/T012 标注：本轮不改，包级写集收窄；R1/R2 已覆盖本次口径。
+  - 本任务证据区 → **包七**独占；其余路径的归属见各包条目「收敛后」一截与对应包卡边界格。
 - **一事一值**：意图只在决策日志需求表（每行一句完整的话，含约束）；包内容只在决策日志的包条目（原始需求＋意图＋收敛结果），不另建包清单；产品原则只在 `specs/Principles/`；**审查标准与流程只在 `skills/wh-review/`（通用标准 + 按面登记的差异），八处只留「我这一处看什么」的指针**；材料必填只在 `stage-materials.json`；阶段目标句只在三份材料开头。
 - **共同风险**：①意图若由代理自写自认，整套退回自证；②动根步骤表会触发既有冻结测试，需同批改断言并说明；③必填抬高派发失败率，需保留「看不全」放行；④原则表没有真实来源时会变成新一份自说自话；⑤日志变长后会被当成「又一份流程文档」，需要靠「一个包一段完整历史」这个实际用途撑住它。
 
@@ -1619,6 +1670,7 @@ decision-maker 有十一格卡、十一节人话卡。phase-maker 有一张 Phas
 
 ---
 
+
 <a id="p15"></a>
 ### 包十五：前五个任务里没跑起来的机制，这一轮全部接上
 
@@ -1669,6 +1721,10 @@ decision-maker 有十一格卡、十一节人话卡。phase-maker 有一张 Phas
 所以它们必须一起做，不能挑着做。
 
 ---
+
+
+
+**收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集由 `phases/index.md#execution-index` 的 P7、P8、P9、P10 四行分别声明，本条目只做承接，不复制路径表。前写者：无。后写者：P7 → P8 → P9 → P10 依次。落盘顺序：按 Phase 号升序；后写者开工前重读前写者当前字节。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
 
 ## 12. 审查覆盖限制：三类索引未随包投递（2026-11-28 合并审查）
 

@@ -53,6 +53,15 @@ broker 内部实际重试只属于同一次请求的过程事实，次数、代�
 ```
 
 除 findings 外不要 verdict、summary、pass/fail、阶段状态、checklist 或执行凭证。
+
+### 第一段结论与 findings 的分工
+
+本节是这条判据的唯一出处；`skills/wh-review/SKILL.md` 只留指针与阶段面必答，不复述第二份。
+载体：阶段审查记录 `quality/reviews/<phase>-review.md` 的首段，由审查记录作者（主审）写。
+它对着阶段材料开头的目标句答：到了／没到／差在哪、谁吃亏。该段不是 finding，不进 findings 数组。
+目标没到时，缺口另写一条 finding；目标到了不必造 finding。
+provider 只交 findings，不写第一段；也不要求 verdict、summary 或 pass/fail 字段。
+第一段沿用 `skills/wh-review/SKILL.md`「审查结论的第一句」规则，不另立第二套。
 finding 示例：
 
 ```json
