@@ -15,6 +15,61 @@ const ACCEPTANCE_ID=/(?<![A-Za-z0-9_.-])AC-[A-Za-z0-9][A-Za-z0-9_-]*(?![A-Za-z0-
 const ACCEPTANCE_IDS=/(?<![A-Za-z0-9_.-])AC-[A-Za-z0-9][A-Za-z0-9_-]*(?![A-Za-z0-9_.-])/g;
 const ANCHOR_PATH=/^(?:[A-Za-z0-9_][A-Za-z0-9._-]*)(?:\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/;
 export const RETIRED_MATERIAL_KEYS=new Set(["phase_coverage","seam_index","phase_map_trace","integration_map"]);
+
+// The review standard lives once, in skills/wh-review/SKILL.md. These two
+// strings are the same words the generated instruction opens with, so the
+// standard cannot drift into a second version inside the packet builder.
+export const SHARED_INTENT_FIRST = "第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。";
+export const SHARED_ELEVEN_QUESTIONS = "共用十一问：1 意图兑现了没有 2 这一处要改什么 3 为什么必须改 4 边界在哪 5 怎么验 6 证据在哪 7 更小、更简单 8 藏了哪些没写出来的假设 9 是不是做复杂了 10 配套要改、迁、删什么 11 还有什么没定。";
+
+// Unit faces are contract and instruction projections, not new stages and not a
+// second public command. Their material rules live here because the frozen
+// stage-material schema still admits only the six stage surfaces.
+export const UNIT_MATERIAL_KEYS = Object.freeze([
+  "decision_log","spec","phase_authorities","requirement_index","research","design",
+  "self_assessment","execution_research","execution_design","phase_cards",
+]);
+const UNIT_RULES = Object.freeze({
+  card: Object.freeze({
+    surface: "unit/card",
+    contract: "contracts/unit-card.md",
+    source_bundle: "none",
+    required: Object.freeze(["unit_material","intent_translation","source_refs","context_packet","review_instructions"]),
+    optional: Object.freeze(["principle_check","intent_reconciliation"]),
+    generated: Object.freeze(["review_instructions"]),
+    forbidden: UNIT_MATERIAL_KEYS,
+  }),
+  section: Object.freeze({
+    surface: "unit/section",
+    contract: "contracts/unit-section.md",
+    source_bundle: "none",
+    required: Object.freeze(["unit_material","intent_translation","source_refs","context_packet","review_instructions"]),
+    optional: Object.freeze(["principle_check","intent_reconciliation"]),
+    generated: Object.freeze(["review_instructions"]),
+    forbidden: UNIT_MATERIAL_KEYS,
+  }),
+});
+// Observed sizes in this repository: the whole decision log is 198338 utf8
+// bytes and the whole spec 85593 chars, while the largest real Phase card is
+// 127197 bytes. The cap must admit one unit card or section and still refuse a
+// whole log or spec pasted into a legal key.
+export const UNIT_INLINE_LIMIT_BYTES = 160 * 1024;
+export function unitMaterialRule(unit) {
+  const rule = Object.prototype.hasOwnProperty.call(UNIT_RULES, unit) ? UNIT_RULES[unit] : null;
+  if (!rule) throw new Error(`MATERIAL_INCOMPLETE: unknown unit ${unit}; legal unit faces: ${Object.keys(UNIT_RULES).join(", ")}`);
+  return rule;
+}
+// A legal key is not a licence to paste the whole document into it: one unit
+// card, one section or one pointer excerpt fits well under this bound.
+export function assertUnitInlineBound(rule, materials) {
+  for (const [key, value] of Object.entries(materials)) {
+    if (rule.generated.includes(key)) continue;
+    const bytes = materialBytes(value).length;
+    if (bytes > UNIT_INLINE_LIMIT_BYTES) {
+      throw Object.assign(new Error(`MATERIAL_FORBIDDEN: ${key} carries ${bytes} bytes of inline text for ${rule.surface}; the cap is ${UNIT_INLINE_LIMIT_BYTES} bytes. Give a pointer, not the whole document`), { code: "MATERIAL_FORBIDDEN" });
+    }
+  }
+}
 function sha256(bytes){return createHash("sha256").update(bytes).digest("hex");}
 function materialBytes(value){if(Buffer.isBuffer(value)||value instanceof Uint8Array)return Buffer.from(value);if(typeof value==="string")return Buffer.from(value,"utf8");return Buffer.from(JSON.stringify(value,null,2)+"\n","utf8");}
 function materialPresent(value){return typeof value==="string" ? value.trim().length>0 : value!==undefined&&value!==null;}
@@ -573,14 +628,13 @@ function stageReviewFocus(stage, track, reviewScope, reviewKind = null, directio
   // read the submitted requirement, research and concrete outline, not just the
   // outline heading, and cite the exact section behind each answer.
   const directionMaterials = "raw_requirement, research_context, objective_facts, convergence_outline, current_selection, alternatives, selection_rationale, key_assumptions";
-  const directionJudgement = `Within the challenge, read every material in full: ${directionMaterials}. alternatives must state the initial proposal, who rejected it and why; a bare 「已决定」 is an unsupported answer. Every answer to the five questions must cite the specific section of those materials it relies on, not just the outline heading; an answer with no cited section is unsupported and is itself a finding. For every work package answer five questions: (1) after this outline is implemented, will the accepted raw requirement actually be delivered correctly, with every requirement landing on a package that can honour it? (2) is every function really wired, i.e. who calls whom and does the downstream actually read the upstream output, or is some output unconsumed and some consumer denied its input? (3) is every acceptance criterion reasonable, judgeable and falsifiable, with a counterexample an independent observer can apply? (4) are scope, risk and dependencies covered, including overreach, omissions, unresolved dependencies, failure consequences and rollback? (5) who observes the delivered effect, when do they observe it, using what evidence, and what does the user actually see? Checking only format, contracts, or exit codes is not evidence of user effect. Every finding must declare one controlled lens: ${DIRECTION_REVIEW_LENSES.slice(0, 5).join(", ")} in question order, or ${DIRECTION_REVIEW_LENSES.slice(5).join(", ")}. A provider or role name is never a lens. Findings with different lenses stay separate; same-lens findings keep every contributing provider and its original output reference. An unanswerable or "cannot judge" answer is a finding naming the question, the missing evidence and who must supply it; when none of the five is a problem, record the compared range (packages, dependencies, acceptance) in evidence instead of inventing a finding.`;
+  const directionJudgement = `Within the challenge, read every material in full: ${directionMaterials}. alternatives must state the initial proposal, who rejected it and why; a bare 「已决定」 is an unsupported answer. Every answer must cite the specific section of those materials it relies on, not just the outline heading; an answer with no cited section is unsupported and is itself a finding. 本面先看五件，逐条落回共用十一问，不新增必答：①实现之后原话是否真的被兑现、每条要求是否落在能兑现它的包上（第 1 问）；②每条功能是否真有接线，上游输出是否被下游真读，有没有产出无人消费或消费方拿不到输入（第 10 问）；③每条验收是否合理、可判、可证伪，有没有独立观察者能套用的反例（第 5 问）；④范围、风险、依赖与失败后果、回退是否覆盖（第 4 问）；⑤效果谁看、何时看、用什么证据、用户实际看见什么（第 1 问的兑现侧）。只查格式、合同或退出码不算效果。 Every finding must declare one controlled lens: ${DIRECTION_REVIEW_LENSES.slice(0, 5).join(", ")} in question order, or ${DIRECTION_REVIEW_LENSES.slice(5).join(", ")}. A provider or role name is never a lens. Findings with different lenses stay separate; same-lens findings keep every contributing provider and its original output reference. An unanswerable or "cannot judge" answer is a finding naming the question, the missing evidence and who must supply it; when none of the five is a problem, record the compared range (packages, dependencies, acceptance) in evidence instead of inventing a finding.`;
   const order = problemOrderFor(stage, track, reviewScope, reviewKind);
   const ordered = order.length ? ` Review in this order: ${order.join(" -> ")}.` : "";
-  const roleFocus = stage === "make-decision" && ["direction", "detail"].includes(track) && ["red", "blue"].includes(role)
-    ? role === "red"
-      ? " role=red：独立审查当前材料，先找会改变方向或范围的直接缺口，不依赖另一角色结论。"
-      : " role=blue：对抗性审查当前材料，主动寻找隐藏前提、反例、失败后果和更小替代路径，不把 red 结果当作结论。"
-    : "";
+  // One face, one question set: the two independent packets of a paired
+  // transport answer the same eleven questions and are never told which
+  // attention lane they own.
+  const roleFocus = "";
   if (reviewKind === "build_prd") return `Focus on one complete PRD review: coverage, card ownership, user flow and states, dependencies and handoff, applicable design/source facts, acceptance/failure criteria, and unnecessary scope. When raw_requirement is supplied, read the original text in full and check the PRD coverage against it; when it is absent, record the coverage limit in evidence with a finding and do not infer the original requirement from the PRD. When the PRD replaces an old file, read source_facts for the old file's full text plus the known/unknown/conflict research facts and risk facts. A missing old file, or source_facts that only summarises it, is a coverage limit recorded as incomplete, never inferred or filled from the PRD itself. This is a non-stage report-only surface; debate is limited to substantive product-direction disagreement (at most two rounds), while analyze/reflection remain report-only facts. Preserve provider, transport, partial, and unavailable facts; do not invent build-plan materials or a stage result.${ordered}`;
   if (stage === "make-decision" && track === "direction" && directionMode === "reconstruct") {
     return `First request: independently reconstruct the problem, user flow, hard constraints, non-goals, failure consequences, and the smallest reversible boundary from only the raw requirement and objective facts. Do not look for or infer a current choice.${roleFocus}${ordered}`;
@@ -595,19 +649,19 @@ function stageReviewFocus(stage, track, reviewScope, reviewKind = null, directio
     return `Judge whether this outline can stand once implemented, not whether the raw requirement is meaningful and not a coarser outline. ${directionJudgement} Do not propose an implementation solution.${roleFocus}${ordered}`;
   }
   if (stage === "make-decision" && track === "detail") {
-    return `Review the complete design at design depth, not the file surface: the complete flow from the approved direction through page scope, data states, success/failure boundaries, non-goals and deferred handoff. For every work package answer five questions: (1) does the chosen approach deliver the requirements it claims, with the rejected alternatives and their cost stated? (2) can acceptance be judged and falsified, with AC ids, pass/fail signals and a counterexample a new reader can apply? (3) does it exceed the confirmed scope, drop a claimed requirement, or add unconfirmed capability? (4) are failure consequences, rollback, external dependencies and open items covered? (5) who observes the delivered effect, when do they observe it, using what evidence, and what does the user actually see? Checking only format, contracts, or exit codes is not evidence of user effect. Every finding must declare one controlled lens: ${DETAIL_REVIEW_LENSES.slice(0, 5).join(", ")} in question order, or ${DETAIL_REVIEW_LENSES.slice(5).join(", ")}. A provider or role name is never a lens. Findings with different lenses stay separate; same-lens findings keep every contributing provider and its original output reference. Require the context_map.proposal_projection row or the per_package_projection row (scope, plan, acceptance, risk, source_ref) for every package; a missing row means that package was not submitted for review. When requirement_index is supplied, read every entry and cite each requirement id with its original-text ref+sha256 and the user reply location. An index or projection you can see but that lacks a required entry/row, and an optional index/projection that was not supplied, are both a coverage limit (覆盖限制) written into evidence together with a finding naming the unverifiable range; never fill either by inference. An unanswerable or "cannot judge" answer is a finding naming the question, the missing evidence and the owner; when none of the five is a problem, record the compared range in evidence. For every package check the ten template design items, including the four 配套与影响 items (配套调整、配套迁移、配套移除、影响范围); a missing item is a named gap with an owner, never inferred or filled by the reviewer. Do not invent a new direction.${roleFocus}${ordered}`;
+    return `Review the complete design at design depth, not the file surface: the complete flow from the approved direction through page scope, data states, success/failure boundaries, non-goals and deferred handoff. 本面先看五件，逐条落回共用十一问，不新增必答：①选定做法能否兑现它声称的要求，被否替代与代价是否交代（第 7 问）；②验收能否判真伪，有没有 AC、通过/失败信号与新读者能套用的反例（第 5 问）；③是否超出已确认范围、漏掉声称的要求或自带未确认能力（第 4 问）；④失败后果、回退、外部依赖与未决项是否覆盖（第 4 问）；⑤效果谁看、何时看、用什么证据、用户实际看见什么（第 1 问的兑现侧）。只查格式、合同或退出码不算效果。 Every finding must declare one controlled lens: ${DETAIL_REVIEW_LENSES.slice(0, 5).join(", ")} in question order, or ${DETAIL_REVIEW_LENSES.slice(5).join(", ")}. A provider or role name is never a lens. Findings with different lenses stay separate; same-lens findings keep every contributing provider and its original output reference. Require the context_map.proposal_projection row or the per_package_projection row (scope, plan, acceptance, risk, source_ref) for every package; a missing row means that package was not submitted for review. When requirement_index is supplied, read every entry and cite each requirement id with its original-text ref+sha256 and the user reply location. An index or projection you can see but that lacks a required entry/row, and an optional index/projection that was not supplied, are both a coverage limit (覆盖限制) written into evidence together with a finding naming the unverifiable range; never fill either by inference. An unanswerable or "cannot judge" answer is a finding naming the question, the missing evidence and the owner; when none of the five is a problem, record the compared range in evidence. For every package check the ten template design items, including the four 配套与影响 items (配套调整、配套迁移、配套移除、影响范围); a missing item is a named gap with an owner, never inferred or filled by the reviewer. Do not invent a new direction.${roleFocus}${ordered}`;
   }
   if (stage === "build-spec") {
     return `Focus on traceability from the approved decision to user behavior, states, boundaries, interfaces, objective acceptance, and AC 可判断性与验收盲区. Explicitly check 横向第三路、隐藏前提、防虚假共识、纵向否定. Do not re-decide product direction or plan implementation work.${ordered}`;
   }
   if (stage === "build-plan") {
-    if (role === "red" || role === "blue") {
-      const focus = role === "red"
-        ? "role=red (A): 方案成立吗 — compare each accepted requirement and user reply in decision_baseline with the submitted design; 验收可判吗 — seek counterexamples where the proposed tests pass but the promised behavior fails."
-        : "role=blue (B): 范围越界吗 — challenge assumptions, dependencies, shared writers, rollback and unnecessary mechanisms, name any unconfirmed scope expansion and propose a smaller viable alternative; 风险覆盖吗 — trace a new reader's first concrete edit, command, oracle and failure recovery on the complete Phase body.";
-      return `For post build-plan, judge the proposal against decision_baseline, draft_spec, acceptance_criteria and the complete physical Phase authorities. For every Phase and every AC answer the four questions in contracts/build-plan.md; an unanswerable question is a finding naming the missing evidence. When requirement_index, phase_risk_index or decision_log is supplied, read it and cite it; a supplied index that lacks a required entry, and an optional index that was not supplied, are both a coverage limit (覆盖限制) recorded in evidence with a finding naming the unverifiable range — never filled by inference. ${focus} Text alignment, identifier and shape checks belong to the existing scripts, not model findings. Alternative solutions are allowed within the accepted direction; cite the accepted decision rather than treating internal consistency as sufficiency. The Phase index remains pointers only. Review is advice, never permission to proceed.`;
+    if (role !== null) {
+      // Two independent reviewers answer the same four plan questions; there is
+      // no A/B lane that owns half of them.
+      const focus = "For post build-plan, judge the proposal against decision_baseline, draft_spec, acceptance_criteria and the complete physical Phase authorities. 本面先看四件（contracts/build-plan.md 的四问，逐条落回共用十一问，不新增必答）：方案成立吗（第 1 问）、验收可判吗（第 5 问）、范围越界吗（第 4 问）、风险覆盖吗（第 10 问）；每个 Phase 与每条 AC 都答这四件，答不出就是 finding 并点名缺哪份证据。 When requirement_index, phase_risk_index or decision_log is supplied, read it and cite it; a supplied index that lacks a required entry, and an optional index that was not supplied, are both a coverage limit (覆盖限制) recorded in evidence with a finding naming the unverifiable range — never filled by inference.";
+      return `${focus} Text alignment, identifier and shape checks belong to the existing scripts, not model findings. Alternative solutions are allowed within the accepted direction; cite the accepted decision rather than treating internal consistency as sufficiency. The Phase index remains pointers only. Review is advice, never permission to proceed.`;
     }
-    return `For post, focus on whether the current draft spec and each independent Phase execute the accepted decision in dependency order, with real consumers and test or evidence oracles; the Phase index must remain pointers only. Check that the spec and each Phase actually consume each package's interface, write set, acceptance and risk, plus the four 配套与影响 items (配套调整、配套迁移、配套移除、影响范围); this is a downstream-consumption check, not a completeness gate. For every Phase and every AC answer the four questions in contracts/build-plan.md; an unanswerable question is a finding naming the missing evidence. When requirement_index, phase_risk_index or decision_log is supplied, read it and cite it; a supplied index that lacks a required entry, and an optional index that was not supplied, are both a coverage limit (覆盖限制) recorded in evidence with a finding naming the unverifiable range — never filled by inference. For pre/history, inspect the legacy approved spec, plan and tasks. Do not add requirements or treat review as permission to proceed.${ordered}`;
+    return `For post, focus on whether the current draft spec and each independent Phase execute the accepted decision in dependency order, with real consumers and test or evidence oracles; the Phase index must remain pointers only. Check that the spec and each Phase actually consume each package's interface, write set, acceptance and risk, plus the four 配套与影响 items (配套调整、配套迁移、配套移除、影响范围); this is a downstream-consumption check, not a completeness gate. 本面先看四件（contracts/build-plan.md 的四问，逐条落回共用十一问，不新增必答）：方案成立吗（第 1 问）、验收可判吗（第 5 问）、范围越界吗（第 4 问）、风险覆盖吗（第 10 问）；答不出就是 finding 并点名缺哪份证据。 When requirement_index, phase_risk_index or decision_log is supplied, read it and cite it; a supplied index that lacks a required entry, and an optional index that was not supplied, are both a coverage limit (覆盖限制) recorded in evidence with a finding naming the unverifiable range — never filled by inference. For pre/history, inspect the legacy approved spec, plan and tasks. Do not add requirements or treat review as permission to proceed.${ordered}`;
   }
   if (stage === "build-code" && reviewScope === "phase") {
     return `Focus on the complete current Phase diff, its direct consumers, tests, acceptance trace, and actionable major or blocking risks. Ignore unrelated history and do not require a provider pass.${ordered}`;
@@ -672,8 +726,8 @@ function renderReviewInstructionsFor(stage, track, uiScope, reviewScope, reviewK
     : stage === "make-decision" && track === "direction" && directionMode === "combined"
     ? "Read the direction-review.v1 flow and all declared fields, but rely on the broker-enforced reveal boundary: the reconstruct step must not read current_selection before reveal."
     : "Read the complete submitted materials and any explicitly supplied diff. Do not infer files or evidence outside this bundle.";
-  const roleBoundary = stage === "make-decision" && ["direction", "detail"].includes(track) && role
-    ? ` This is the paired ${role} role; preserve pair_id and role provenance, and report only this role's independent advice.`
+  const roleBoundary = role
+    ? " Two independent reviewers answer the same questions from separate contexts; record this reviewer's own advice and do not merge or rank the two packets."
     : "";
   const findingBudget = stage === "build-plan"
     ? "每条 finding 给五项：锚点用 path/line，问题用 issue，依据在 root_cause/evidence 引用决定基线或可核原文，替代方案写 recommendation，覆盖范围也写 evidence，说明审到与未审到的对象。这是文档面审查，finding 允许 3–5 句：issue 先写哪一问不成立、会怎样让承诺失败；root_cause 写机制；recommendation 给最小修复；evidence 引原文与行号。四问都无 finding 时不得造 finding。按根因合并，保留独立风险。合法空 findings 不代表全覆盖；不要编造发现或新增 JSON 字段，不输出 verdict、summary 或检查清单。"
@@ -691,7 +745,7 @@ function renderReviewInstructionsFor(stage, track, uiScope, reviewScope, reviewK
     if(navigation.diffBytes!==null)nav.push("完整变更：\x60"+(navigation.diffBytes>PHASE_DIFF_INLINE_LIMIT_BYTES?"diff-index.json":"changes.diff")+"\x60（索引所列分片完整保留字节）。");
     nav.push("以上仅为导航；按完整合同核对正文和失败边界。");
   }
-  return nav.map(line=>line+"\n").join("")+`Review stage ${scope}. Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read bundle/review-instructions.md and bundle/manifest.json first. If those exact paths do not exist, read review-instructions.md and manifest.json at the packet root; do not run shell commands or list directories. Do not add that transport prefix to findings anchors. Read contracts/ and ${skillInstruction} The manifest lists the supplied provider files. Do not fetch excluded raw logs or treat receipts and checksums as workflow permission. ${subjectReading} Use context/ only for map-selected dependencies. ${stageFocus}${uiNote ? ` ${uiNote}` : ""} ${verifyBound} ${roleBoundary} ${adviceBoundary} ${buildCodeBoundary} ${findingBudget} Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary, checklist, skill execution receipts, or a second JSON object. Do not access the repository, parent directories, Git, general shell, network, or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION}${candidateOcrToolBoundaries}\n`;
+  return nav.map(line=>line+"\n").join("")+`Review stage ${scope}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read bundle/review-instructions.md and bundle/manifest.json first. If those exact paths do not exist, read review-instructions.md and manifest.json at the packet root; do not run shell commands or list directories. Do not add that transport prefix to findings anchors. Read contracts/ and ${skillInstruction} The manifest lists the supplied provider files. Do not fetch excluded raw logs or treat receipts and checksums as workflow permission. ${subjectReading} Use context/ only for map-selected dependencies. ${stageFocus}${uiNote ? ` ${uiNote}` : ""} ${verifyBound} ${roleBoundary} ${adviceBoundary} ${buildCodeBoundary} ${findingBudget} Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary, checklist, skill execution receipts, or a second JSON object. Do not access the repository, parent directories, Git, general shell, network, or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION}${candidateOcrToolBoundaries}\n`;
 }
 
 function readRegisteredFile(path,label) {
@@ -783,11 +837,29 @@ function writeReviewDiff(write, raw) {
     captured_diff_bytes:raw.length, captured_diff_sha256:sha256(raw), changes});
 }
 
-export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,...requestMetadata}={}) {
-  const identity=reviewIdentityFromInput({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind});
-  if(reviewScope===TERMINAL_REVIEW_SCOPE && (phaseId!==null || surface==="document" || !source?.diffPath || !/^[a-f0-9]{40,64}$/.test(source.baseCommit ?? "") || !/^[a-f0-9]{40,64}$/.test(source.capturedHead ?? ""))) throw new Error("MATERIAL_INCOMPLETE: terminal requires whole delivery diff, task base/frozen head, worktree subject and null phase_id");
-  const rule=identity.stage==="build-plan"&&activationCohort==="post" ? stageMaterials.stages["build-plan"].profiles.post : ruleForIdentity(identity.stage,identity.reviewTrack,identity.reviewScope,identity.reviewKind);
-  assertPlainMaterials(materials);const filtered=validateMaterialAllowlist(rule,materials);
+function renderUnitInstructions(unit, rule) {
+  const focus = unit === "card"
+    ? "Review one unit card: does this card serve the intent it names, is the translation right, are boundary, verification, open items and the paired migration/removal described, is one rejected alternative and its cost stated, can the four acceptance pieces be judged true or false?"
+    : "Review one task section: is the result this section delivers independently visible to the user, who supplies the prerequisites and what happens when they are missing, does acceptance have a comparison object and an independent re-computer, and does 为什么做 quote the original words?";
+  const notMine = "不归本面：代码规范、实现细节、重写所属 Phase 的验法。";
+  return `Review unit ${rule.surface}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read contracts/${rule.contract.replace("contracts/", "")} and contracts/provider-protocol.md first. Read only the unit material, the intent translation, the source pointers it names and the context packet. Do not read the whole decision log, the whole spec, the Phase card bodies, the full requirement index, or the executioner's research, design and self assessment; those are not review material and a packet that carries them is rejected. ${focus} ${notMine} Opening a source means following the pointer to the original file; a claim about the executioner's own reasoning is not a source. Missing material is a coverage limit, not a pass. An unavailable or non-terminal provider result is not advice and not empty findings. Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary or checklist. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
+}
+
+export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,unit=null,...requestMetadata}={}) {
+  const unitRule=unit===null||unit===undefined?null:unitMaterialRule(unit);
+  const identity=unitRule?Object.freeze({stage:null,reviewTrack:null,reviewScope:null,reviewKind:null}):reviewIdentityFromInput({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind});
+  if(!unitRule&&reviewScope===TERMINAL_REVIEW_SCOPE && (phaseId!==null || surface==="document" || !source?.diffPath || !/^[a-f0-9]{40,64}$/.test(source.baseCommit ?? "") || !/^[a-f0-9]{40,64}$/.test(source.capturedHead ?? ""))) throw new Error("MATERIAL_INCOMPLETE: terminal requires whole delivery diff, task base/frozen head, worktree subject and null phase_id");
+  const rule=unitRule??(identity.stage==="build-plan"&&activationCohort==="post" ? stageMaterials.stages["build-plan"].profiles.post : ruleForIdentity(identity.stage,identity.reviewTrack,identity.reviewScope,identity.reviewKind));
+  assertPlainMaterials(materials);
+  let filtered;
+  if(unitRule){
+    // Unit faces reject undeclared and whole-document keys instead of dropping
+    // them: a unit packet that silently loses the intent is worse than a refusal.
+    const legal=new Set([...unitRule.required,...unitRule.optional,...unitRule.generated]);
+    for(const key of Object.keys(materials)) if(!legal.has(key)) throw Object.assign(new Error(materialForbiddenMessage(key,unitRule)),{code:"MATERIAL_FORBIDDEN"});
+    assertUnitInlineBound(unitRule,materials);
+    filtered={materials:{...materials},discarded_facts:[]};
+  } else filtered=validateMaterialAllowlist(rule,materials);
   if(stage==="make-decision" && reviewTrack==="direction") validateDirectionReviewInput({materials});
   const legacyBuildPlan=stage==="build-plan"&&activationCohort==="post"&&(legacy===true||Object.hasOwn(requestMetadata,"request_version"));
   const generated=new Set(rule.generated ?? []);const missing=(rule.required ?? []).filter(key=>!generated.has(key)&&!materialPresent(filtered.materials[key])&&!(legacyBuildPlan&&key==="decision_baseline"));
@@ -804,17 +876,17 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     const target=join(bundleRoot,path);mkdirSync(dirname(target),{recursive:true});writeFileSync(target,bytes,{flag:"wx",mode:0o600});entries.push({path,bytes:bytes.length,sha256:sha256(bytes),derivation});
   };
   try {
-    const documentFace=surface==="document"&&stage==="build-code";
-    const codePacket=(stage === "build-code")&&!documentFace;
-    const baseSelection=selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,codePacket,reviewScope);
+    const documentFace=unitRule===null&&surface==="document"&&stage==="build-code";
+    const codePacket=unitRule===null&&(stage === "build-code")&&!documentFace;
+    const baseSelection=unitRule?{skills:[],ui:null}:selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,codePacket,reviewScope);
     const selection=stage==="build-plan"&&role!==null ? {...baseSelection,skills:[...new Set([...baseSelection.skills,"spec-specify"])]} : baseSelection;
     const instructionSelection=stage==="build-plan" && reviewKind===null
-      ? selection : selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,false,reviewScope);
-    const instruction=documentFace
+      ? selection : unitRule?baseSelection:selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,false,reviewScope);
+    const instruction=unitRule?renderUnitInstructions(unit,unitRule):documentFace
       ? `Review stage build-code; subject_kind=phase; review_scope=phase; phase_id=${phaseId ?? "not supplied"}; surface=document. This is the current Phase's document review, not a build-plan stage result or an OCR code review. Read the complete submitted specification, Phase material, method/contract documents and metadata. Apply contracts/build-plan.md as the existing document review lens: requirement-to-implementation-to-consumer-to-verification, dependencies, boundary, recovery and necessity. The actual stage remains build-code. Do not evaluate unsubmitted code or demand snapshot/hash/receipt/lineage permits. Read manifest-declared reviewer skills and contracts/provider-protocol.md. Report only concrete delivery findings with relative file/line anchors and genuine serious evidence. Findings, including empty findings, are advice only; missing quality stays unknown and provider/transport/parse failure remains unavailable/incomplete. Do not access repository files, Git, general shell, network or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION} Return exactly one findings JSON.\n`
       : renderReviewInstructionsFor(stage,reviewTrack,uiScope,reviewScope,reviewKind,stage==="make-decision"&&reviewTrack==="direction"?"combined":"full",role,false,{entries:providerMaterialEntries({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind,activation_cohort:activationCohort,materials:filtered.materials}),codePacket,diffBytes:source?.diffPath ? reviewMaterialBytes("changes.diff",readRegisteredFile(source.diffPath,"supplied diff")).length : null},instructionSelection);
     write("review-instructions.md",instruction+legacyNote+(missing.length ? `\nSupplied material is incomplete: ${missing.join(", ")}. Missing quality is unknown, not a pass.\n` : ""));
-    const surfaceName=surface==="document"&&stage==="build-code" ? "build-plan" : reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind);const contract=stageMaterials.surfaces?.[surfaceName]?.contract;
+    const surfaceName=unitRule?unitRule.surface:surface==="document"&&stage==="build-code" ? "build-plan" : reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind);const contract=unitRule?unitRule.contract:stageMaterials.surfaces?.[surfaceName]?.contract;
     if(typeof contract!=="string" || !/^contracts\/[a-z0-9-]+\.md$/.test(contract))throw new Error(`MATERIAL_INCOMPLETE: missing contract for ${surfaceName}`);
     write(contract,readRegisteredFile(resolve(here,"..",contract),contract));
     if(stage==="build-plan"&&role!==null)write("contracts/authoring-contract.md",readRegisteredFile(resolve(workflowhubSkills,"spec-plan/references/authoring-contract.md"),"authoring-contract.md"));
@@ -823,11 +895,11 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
       if(typeof name!=="string" || !/^[a-z0-9][a-z0-9-]*$/.test(name))throw new Error("MATERIAL_INCOMPLETE: unsafe skill name");
       write(`skills/${name}/SKILL.md`,readRegisteredFile(resolve(workflowhubSkills,name,"SKILL.md"),name));
     }
-    providerMaterialEntries({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind,activation_cohort:activationCohort,materials:filtered.materials}).forEach(([key,value],index)=>{if(key!=="review_instructions")write(codePacket&&key==="acceptance_criteria" ? `requirements/acceptance_criteria.${typeof value==="string" ? "md" : "json"}` : providerMaterialPath(key,index,redactProviderHostPaths(value)),value);});
+    providerMaterialEntries({stage:unitRule?null:stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind,activation_cohort:activationCohort,materials:filtered.materials}).forEach(([key,value],index)=>{if(key!=="review_instructions")write(codePacket&&key==="acceptance_criteria" ? `requirements/acceptance_criteria.${typeof value==="string" ? "md" : "json"}` : providerMaterialPath(key,index,redactProviderHostPaths(value)),value);});
     if(codePacket&&source)write("source.json",{captured_head:source.capturedHead,baseline_commit:source.baseCommit,...(source.repositories===undefined ? {} : {repositories:source.repositories}),...(source.contract_facts===undefined ? {} : {contract_facts:source.contract_facts})});
     if(source?.diffPath)writeReviewDiff(write,readRegisteredFile(source.diffPath,"supplied diff"));
     if(authenticated_evidence!==undefined)write("authenticated-evidence.json",authenticated_evidence);
-    const manifest={version:1,stage,review_scope:reviewScope,subject_kind:reviewScope==="phase" ? "phase" : reviewScope===TERMINAL_REVIEW_SCOPE ? "worktree" : "document",phase_id:phaseId,surface:surface ?? reviewKind ?? stage,files:[...entries]};write("manifest.json",JSON.stringify(manifest,null,2)+"\n");
+    const manifest={version:1,stage:unitRule?null:stage,review_scope:reviewScope,subject_kind:unitRule?unitRule.surface:reviewScope==="phase" ? "phase" : reviewScope===TERMINAL_REVIEW_SCOPE ? "worktree" : "document",phase_id:phaseId,surface:unitRule?unitRule.surface:surface ?? reviewKind ?? stage,files:[...entries]};write("manifest.json",JSON.stringify(manifest,null,2)+"\n");
     return {bundleRoot,attachmentRoot:base,sourcePrefix:relative(base,bundleRoot).split("\\").join("/"),materialId:deliveredMaterialId(entries),deliveryManifest:entries.map(({path,bytes,sha256})=>({path,bytes,sha256})),discarded_facts:filtered.discarded_facts,dispose(){rmSync(bundleRoot,{recursive:true,force:true});}};
   } catch(error){rmSync(bundleRoot,{recursive:true,force:true});throw error;}
 }

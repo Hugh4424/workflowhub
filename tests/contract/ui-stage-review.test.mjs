@@ -38,56 +38,70 @@ const CONTRACT = 'skills/wh-review/contracts/make-decision.md';
 const PLAN = 'skills/wh-review/stage-skill-plan.json';
 const BASELINE = '998614bd'; // task baseline cited by the phase card
 
-// The six questions are fixed by decision-log work package 5「方案与取舍」.
-const UI_SIX = [
-  '是不是 UI',
-  '设计稿齐不齐',
-  '视觉证据有没有',
-  '前端质量过不过',
-  '组件有没有复用和沉淀',
-  '功能有没有真接线',
+// The standard now lives once, in wh-review: eleven questions, one first
+// sentence, five common standards and eight face differences. The UI material
+// is one difference line instead of its own frozen section.
+const SHARED_FIRST = '第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。';
+
+const ELEVEN = [
+  '意图兑现了没有',
+  '这一处要改什么',
+  '为什么必须改',
+  '边界在哪',
+  '怎么验',
+  '证据在哪',
+  '更小、更简单',
+  '藏了哪些没写出来的假设',
+  '是不是做复杂了',
+  '配套要改、迁、删什么',
+  '还有什么没定',
 ];
 
-// The same six at three depths: what each stage must find in its material.
-const STAGE_DEPTH = [
-  '写需求时问计划里有没有',
-  '排阶段时问验收里有没有',
-  '写代码时问实际证据有没有',
+const FIVE_STANDARDS = ['对抗', '异源', 'OCR', '证据落盘', '结果卡'];
+
+const FACES = [
+  'make-decision',
+  'build-plan',
+  'build-prd',
+  'build-code',
+  'decision-maker',
+  'task-maker',
+  'phase-maker',
+  'run-phase',
 ];
 
-// Build-code step 7 emits these seven fields; questions ③④⑤ read them.
-const UI_SEVEN = [
-  'UI 适用性',
-  'UI 合同',
-  '组件质量图',
-  '真实消费者',
-  '状态所有者',
-  '类型化视图模型',
-  '样式令牌所有者',
+// The deleted duplicates must be gone from the single home; their content now
+// lives in the eleven questions, the eight faces or the shared standard.
+const DELETED_SECTIONS = [
+  '## UI 任务时审查多问哪六件事？',
+  '## 包级覆盖镜头',
+  '## Input',
+  '## 写作与来源',
+  '## 同仓方法依赖',
 ];
 
-// The three UI applicability sources named by decision 7 / build-plan step 9.
+const UI_SIX = ['是不是 UI', '设计稿齐不齐', '视觉证据有没有', '前端质量过不过', '组件有没有复用和沉淀', '功能有没有真接线'];
+
+const STAGE_DEPTH = ['写需求问计划里有没有', '排阶段问验收里有没有', '写代码问实际证据有没有'];
+
+// Build-code step 7 emits these seven fields; the UI row reads them.
+const UI_SEVEN = ['UI 适用性', 'UI 合同', '组件质量图', '真实消费者', '状态所有者', '类型化视图模型', '样式令牌所有者'];
+
 const UI_SOURCES = ['raw_requirement', 'project_inventory', 'planned_or_changed_frontend_fact'];
 
-const UI_HEADING = '## UI 任务时审查多问哪六件事？';
-
-// Every one of the six says all three stages ask it; the phrasing differs, the
-// applicability does not. Six occurrences are one per question.
-const UI_ASK = '适用阶段：三阶段都问';
-
-// Acceptance 1 sentences frozen verbatim; deleting one must fail the suite.
+// Protected sentences carried over from the deleted UI block.
 const FROZEN_SENTENCES = [
   '三来源都缺时记「未知」加负责人',
   '缺截图或差异原件即报缺视觉证据',
   '缺任一项即记发现、不算通过',
 ];
 
-// The block names its three stages and excludes the direction track, so a
-// reader cannot carry the six questions into make-decision's four questions.
 const SCOPE_SENTENCES = [
-  '仅写需求、排阶段、写代码三处审查',
   '方向审查（make-decision 四问）不加 UI 问',
+  '非 UI 任务不出现',
 ];
+
+const NOT_MINE = '不归本面';
 
 const read = path => readFileSync(resolve(root, path), 'utf8');
 const cache = new Map();
@@ -101,15 +115,6 @@ const gitShow = (commit, path) => {
   return cache.get(key);
 };
 
-// The UI block is bounded by its own heading and the next level-2 heading.
-function uiBlock(method) {
-  const start = method.indexOf(UI_HEADING);
-  if (start < 0) return null;
-  const rest = method.slice(start + UI_HEADING.length);
-  const next = rest.indexOf('\n## ');
-  return next < 0 ? rest : rest.slice(0, next);
-}
-
 // The direction section is the byte range between its heading and detail's.
 function directionSection(contract) {
   const start = contract.indexOf('## direction：先重建，再揭示，再挑战');
@@ -120,34 +125,34 @@ function directionSection(contract) {
 
 function checkMethod(method) {
   const gaps = [];
-  const block = uiBlock(method);
-  if (block === null) {
-    gaps.push('缺 UI 六问块：未见「## UI 任务时审查多问哪六件事？」');
-    return gaps;
+  for (const question of ELEVEN) if (!method.includes(question)) gaps.push(`共用十一问缺：${question}`);
+  const numbered = method.split('\n').filter(line => /^\d+\. /.test(line)).length;
+  if (numbered < ELEVEN.length) gaps.push(`共用十一问编号不足：应至少 ${ELEVEN.length} 条编号问句，实际 ${numbered}`);
+  if (!method.includes(SHARED_FIRST)) gaps.push(`审查结论第一句缺：${SHARED_FIRST}`);
+  for (const standard of FIVE_STANDARDS) if (!method.includes(standard)) gaps.push(`五项通用标准缺：${standard}`);
+  for (const face of FACES) if (!method.includes(face)) gaps.push(`八面差异缺：${face}`);
+  const notMine = method.split(NOT_MINE).length - 1;
+  if (notMine !== FACES.length) gaps.push(`八面差异的「${NOT_MINE}」行应为 ${FACES.length} 处，实际 ${notMine} 处`);
+  for (const key of ['状态', '实际执行者', '按来源分组的发现数', '读到与未读到的材料', '失败路与错误码', '原件位置']) {
+    if (!method.includes(key)) gaps.push(`结果卡缺：${key}`);
   }
-  for (const name of UI_SIX) if (!block.includes(name)) gaps.push(`UI 六问缺：${name}`);
-  const askCount = block.split(UI_ASK).length - 1;
-  if (askCount !== UI_SIX.length) {
-    gaps.push(`每问的适用阶段不齐：应出现 ${UI_SIX.length} 次「${UI_ASK}」，实际 ${askCount} 次`);
-  }
-  for (const depth of STAGE_DEPTH) if (!block.includes(depth)) gaps.push(`三阶段问法缺：${depth}`);
+  for (const key of ['关键缺陷', '实际修法', '影响', '未闭环']) if (!method.includes(key)) gaps.push(`修复卡缺：${key}`);
+  for (const heading of DELETED_SECTIONS) if (method.includes(heading)) gaps.push(`重复节未删：${heading}`);
+  for (const name of UI_SIX) if (!method.includes(name)) gaps.push(`UI 六件缺：${name}`);
+  for (const depth of STAGE_DEPTH) if (!method.includes(depth)) gaps.push(`三阶段问法缺：${depth}`);
+  if (!method.includes('适用阶段：三阶段都问')) gaps.push('三阶段适用缺：适用阶段：三阶段都问');
   for (const v of ['读了哪些材料', '看了哪些页面', '哪些没看']) {
-    if (!block.includes(v)) gaps.push(`审查记录要求缺：${v}`);
+    if (!method.includes(v)) gaps.push(`审查记录要求缺：${v}`);
   }
   for (const v of ['材料存在不当已读', '没看成记未读或不可用、不算通过', '截图只支持视觉对照']) {
-    if (!block.includes(v)) gaps.push(`未读与证据边界缺：${v}`);
+    if (!method.includes(v)) gaps.push(`未读与证据边界缺：${v}`);
   }
-  for (const sentence of FROZEN_SENTENCES) {
-    if (!block.includes(sentence)) gaps.push(`证据冻结缺：${sentence}`);
-  }
-  for (const sentence of SCOPE_SENTENCES) {
-    if (!block.includes(sentence)) gaps.push(`阶段范围缺：${sentence}`);
-  }
-  if (!block.includes('不能自签')) gaps.push('七项判定字段用法缺：不能自签');
-  for (const name of UI_SEVEN) if (!block.includes(name)) gaps.push(`七项界面判定字段缺：${name}`);
-  if (!block.includes('非 UI 任务')) gaps.push('缺非 UI 任务不出现的说明');
-  if (!block.includes('第③问') || !block.includes('第③④⑤问')) {
-    gaps.push('缺第③问或第③④⑤问的具名指向');
+  for (const sentence of FROZEN_SENTENCES) if (!method.includes(sentence)) gaps.push(`证据冻结缺：${sentence}`);
+  for (const sentence of SCOPE_SENTENCES) if (!method.includes(sentence)) gaps.push(`阶段范围缺：${sentence}`);
+  if (!method.includes('不能自签')) gaps.push('七项判定字段用法缺：不能自签');
+  for (const name of UI_SEVEN) if (!method.includes(name)) gaps.push(`七项界面判定字段缺：${name}`);
+  if (!method.includes('第③问') || !method.includes('第③④⑤')) {
+    gaps.push('缺第③问或第③④⑤的具名指向');
   }
   return gaps;
 }
@@ -209,7 +214,7 @@ function fixture() {
 const missing = (gaps, needle) => gaps.some(gap => gap.includes(needle));
 
 describe('ui-stage-review', () => {
-  test('UI 任务时审查方法问六件事，三个阶段问法不同', () => {
+  test('审查标准只在一处：共用十一问、第一句、五项标准与八面差异可读', () => {
     const gaps = checkMethod(fixture().method);
     expect(gaps, `审查方法缺口：${gaps.join('；')}`).toEqual([]);
   });
@@ -346,11 +351,18 @@ describe('ui-stage-review', () => {
     expect(missing(gaps, '阶段范围缺：方向审查（make-decision 四问）不加 UI 问'), `缺口：${gaps.join('；')}`).toBe(true);
   });
 
-  test('内存副本删掉一问的适用阶段，断言必须变红', () => {
+  test('内存副本删掉三阶段适用句，断言必须变红', () => {
     const legal = fixture();
-    const changed = legal.method.replace('适用阶段：三阶段都问，问法见下。', '');
+    const changed = legal.method.replace('适用阶段：三阶段都问', '');
     expect(changed).not.toBe(legal.method);
     const gaps = checkMethod(changed);
-    expect(missing(gaps, '每问的适用阶段不齐'), `缺口：${gaps.join('；')}`).toBe(true);
+    expect(missing(gaps, '三阶段适用缺'), `缺口：${gaps.join('；')}`).toBe(true);
+  });
+
+  test('内存副本把已删的 UI 六问整节塞回来，断言必须变红', () => {
+    const legal = fixture();
+    const changed = legal.method + '\n## UI 任务时审查多问哪六件事？\n';
+    const gaps = checkMethod(changed);
+    expect(missing(gaps, '重复节未删：## UI 任务时审查多问哪六件事？'), `缺口：${gaps.join('；')}`).toBe(true);
   });
 });

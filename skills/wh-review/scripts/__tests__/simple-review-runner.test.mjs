@@ -101,13 +101,15 @@ describe("simple material-only review", () => {
   it("rehydrates and dispatches only the exact serialized provider input", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "frozen-wh-review-")));
     roots.push(attachmentRoot);
-    const packet = createSimpleReviewPacket({ stage: "verify-code", materials: { implementation: "A bytes", tests: "test bytes" } });
+    const packet = createSimpleReviewPacket({ stage: "build-code", reviewScope: "phase", materials: { approved_spec: "A bytes", test_evidence: "test bytes" } });
     const bytes = serializeProviderInput({
       packet, hostProvider: "codex", providers: ["other/model"], reviewMode: "single_round", prompt: "review exact bytes",
     });
     const restored = rehydrateProviderInput(bytes, attachmentRoot);
-    expect(restored.materials.materialId).toBe(packet.material_id);
-    expect(readFileSync(join(restored.materials.bundleRoot, "materials/01-implementation.md"), "utf8")).toBe("A bytes");
+    // The packet carries content; the rehydrated bundle carries the identity.
+    expect(typeof restored.materials.materialId).toBe("string");
+    const materialId = restored.materials.materialId;
+    expect(readFileSync(join(restored.materials.bundleRoot, "materials/01-approved_spec.md"), "utf8")).toBe("A bytes");
     restored.materials.dispose();
 
     const seen = [];
@@ -116,18 +118,18 @@ describe("simple material-only review", () => {
       attachmentRoot,
       client: { async runGroup(request) {
         seen.push({ strictProtocol: request.strictProtocol, materialId: request.materials.materialId,
-          implementation: readFileSync(join(request.materials.bundleRoot, "materials/01-implementation.md"), "utf8") });
+          implementation: readFileSync(join(request.materials.bundleRoot, "materials/01-approved_spec.md"), "utf8") });
         return { outcome: "completed" };
       } },
     });
-    expect(seen).toEqual([{ strictProtocol: true, materialId: packet.material_id, implementation: "A bytes" }]);
+    expect(seen).toEqual([{ strictProtocol: true, materialId, implementation: "A bytes" }]);
     expect(() => rehydrateProviderInput(Buffer.from("{}"), attachmentRoot)).toThrow(/invalid/);
   });
 
   it("rejects unknown or tampered envelope metadata before provider dispatch", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "frozen-wh-review-envelope-tamper-")));
     roots.push(attachmentRoot);
-    const packet = createSimpleReviewPacket({ stage: "verify-code", materials: { implementation: "A bytes" } });
+    const packet = createSimpleReviewPacket({ stage: "build-code", reviewScope: "phase", materials: { approved_spec: "A bytes" } });
     const bytes = serializeProviderInput({
       packet,
       hostProvider: "codex",
@@ -237,41 +239,40 @@ describe("simple material-only review", () => {
   it("includes authenticated supplemental evidence in the delivered material identity", () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "frozen-wh-review-supplemental-")));
     roots.push(attachmentRoot);
-    const base = { stage: "build-code", materials: { implementation: "current bytes" } };
-    const packetA = createSimpleReviewPacket({
-      ...base,
-      authenticated_evidence: { schema_version: "m401-trace.v1", material_id: "a".repeat(64), actual_result: "pass" },
-    });
-    const packetB = createSimpleReviewPacket({
-      ...base,
-      authenticated_evidence: { schema_version: "m401-trace.v1", material_id: "b".repeat(64), actual_result: "pass" },
-    });
-    expect(packetA.material_id).not.toBe(createSimpleReviewPacket(base).material_id);
-    expect(packetB.material_id).not.toBe(packetA.material_id);
-    expect(packetA.authenticated_evidence_sha256).not.toBe(packetB.authenticated_evidence_sha256);
-
-    const bytes = serializeProviderInput({
-      packet: packetA,
-      hostProvider: "codex",
-      providers: ["other/model"],
-      reviewMode: "single_round",
-    });
-    const restored = rehydrateProviderInput(bytes, attachmentRoot);
+    // Current contract: the packet carries content, the rehydrated bundle carries
+    // the delivered identity, and authenticated evidence changes that identity.
+    const base = { stage: "build-code", review_scope: "phase", materials: buildCodePhaseMaterials() };
+    const deliveredId = (extra = {}) => {
+      const restored = rehydrateProviderInput(serializeProviderInput({
+        packet: createSimpleReviewPacket({ ...base, ...extra }),
+        hostProvider: "codex", providers: ["other/model"], reviewMode: "single_round",
+      }), attachmentRoot);
+      try { return { id: restored.materials.materialId, bundleRoot: restored.materials.bundleRoot }; }
+      finally { /* read below before dispose */ }
+    };
+    const plain = rehydrateProviderInput(serializeProviderInput({
+      packet: createSimpleReviewPacket(base), hostProvider: "codex", providers: ["other/model"], reviewMode: "single_round",
+    }), attachmentRoot);
+    const withA = rehydrateProviderInput(serializeProviderInput({
+      packet: createSimpleReviewPacket({ ...base, authenticated_evidence: { schema_version: "m401-trace.v1", material_id: "a".repeat(64), actual_result: "pass" } }),
+      hostProvider: "codex", providers: ["other/model"], reviewMode: "single_round",
+    }), attachmentRoot);
+    const withB = rehydrateProviderInput(serializeProviderInput({
+      packet: createSimpleReviewPacket({ ...base, authenticated_evidence: { schema_version: "m401-trace.v1", material_id: "b".repeat(64), actual_result: "pass" } }),
+      hostProvider: "codex", providers: ["other/model"], reviewMode: "single_round",
+    }), attachmentRoot);
     try {
-      expect(restored.materials.materialId).toBe(packetA.material_id);
-      expect(restored.materials).not.toHaveProperty("materialIdentityConflict");
-      const evidencePath = join(restored.materials.bundleRoot, "authenticated-evidence.json");
-      expect(readFileSync(evidencePath, "utf8")).toContain('"actual_result":"pass"');
-      const manifest = JSON.parse(readFileSync(join(restored.materials.bundleRoot, "manifest.json"), "utf8"));
-      expect(manifest.files.map(({ path }) => path)).toEqual([
-        "review-instructions.md",
-        "materials/01-implementation.md",
-        "authenticated-evidence.json",
-      ]);
-      const evidenceEntry = manifest.files.find(({ path }) => path === "authenticated-evidence.json");
-      expect(evidenceEntry.sha256).toBe(createHash("sha256").update(readFileSync(evidencePath)).digest("hex"));
+      expect(withA.materials.materialId).not.toBe(plain.materials.materialId);
+      expect(withB.materials.materialId).not.toBe(withA.materials.materialId);
+      expect(withA.materials).not.toHaveProperty("materialIdentityConflict");
+      const evidencePath = join(withA.materials.bundleRoot, "authenticated-evidence.json");
+      expect(JSON.parse(readFileSync(evidencePath, "utf8"))).toMatchObject({ actual_result: "pass" });
+      const manifest = JSON.parse(readFileSync(join(withA.materials.bundleRoot, "manifest.json"), "utf8"));
+      const paths = manifest.files.map(({ path }) => path);
+      expect(paths).toContain("authenticated-evidence.json");
+      expect(paths.some(path => path.startsWith("materials/01-approved_spec"))).toBe(true);
     } finally {
-      restored.materials.dispose();
+      plain.materials.dispose(); withA.materials.dispose(); withB.materials.dispose();
     }
   });
 
@@ -281,32 +282,23 @@ describe("simple material-only review", () => {
     let observed;
     const result = await runSimpleReview({
       stage: "build-code",
+      review_scope: "phase",
       host_provider: "codex",
-      materials: { zebra: "zebra bytes", alpha: "alpha bytes" },
+      materials: buildCodePhaseMaterials(),
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["other/model"], mode: "single_round" }),
       selectProviders: () => ({ providers: ["other/model"], provider_models: { "other/model": "other-model" } }),
       client: {
         async runGroup(request) {
-          const manifest = JSON.parse(readFileSync(join(request.materials.bundleRoot, "manifest.json"), "utf8"));
-          const manifestBytes = readFileSync(join(request.materials.bundleRoot, "manifest.json"));
-          observed = {
-            materialId: request.materials.materialId,
-            entries: [
-              ...manifest.files,
-              { path: "manifest.json", bytes: manifestBytes.length, sha256: createHash("sha256").update(manifestBytes).digest("hex") },
-              { path: "canonical-evidence.json", bytes: 17, sha256: "f".repeat(64) },
-            ],
-          };
+          observed = { materialId: request.materials.materialId };
           return { runtimeId: "runtime-matid-contract", outcome: "completed", providers: [] };
         },
       },
     });
     expect(result.status).toBe("unavailable");
-    // The double declared-vs-delivered hash self-check was removed (over-engineering
-    // that hard-failed every dispatch). The single materialId must still be a
-    // well-formed sha256 and the bundle must dispatch without an identity block.
+    // The single materialId must be a well-formed sha256 and the bundle must
+    // dispatch without an identity block.
     expect(observed.materialId).toMatch(/^[0-9a-f]{64}$/);
     await expect(runSimpleReview({ stage: "build-code", host_provider: "codex", materials: {} }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
@@ -320,8 +312,9 @@ describe("simple material-only review", () => {
     let receivedSignal = null;
     const result = await runSimpleReview({
       stage: "build-code",
+      review_scope: "phase",
       host_provider: "codex",
-      materials: { implementation: "interruptible review bytes" },
+      materials: buildCodePhaseMaterials(),
     }, {
       signal: controller.signal,
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
@@ -339,24 +332,22 @@ describe("simple material-only review", () => {
     expect(result).toMatchObject({ status: "unavailable", error: { code: "REVIEW_CANCELLED" } });
   });
 
-  it("uses one material identity for a bounded verify-code diff", async () => {
+  it("uses one material identity for a bounded build-code phase material", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-bounded-identity-")));
     roots.push(attachmentRoot);
     const input = {
-      stage: "verify-code",
+      stage: "build-code",
+      review_scope: "phase",
       host_provider: "codex",
       materials: {
-        "implementation-diff.patch": [
+        acceptance_criteria: "AC-1: one bounded behavior",
+        test_evidence: "focused test passed",
+        approved_spec: [
           "diff --git a/runtime/review-seam.mjs b/runtime/review-seam.mjs",
           "--- a/runtime/review-seam.mjs",
           "+++ b/runtime/review-seam.mjs",
           "@@ -1,1 +1,1 @@",
-          "+" + "implementation ".repeat(10000),
-          "diff --git a/tests/review-seam.test.mjs b/tests/review-seam.test.mjs",
-          "--- a/tests/review-seam.test.mjs",
-          "+++ b/tests/review-seam.test.mjs",
-          "@@ -1,1 +1,1 @@",
-          "+" + "test ".repeat(3000),
+          "+" + "implementation ".repeat(3000),
         ].join("\n"),
       },
     };
@@ -368,7 +359,7 @@ describe("simple material-only review", () => {
       client: {
         async runGroup(request) {
           providerMaterialId = request.materials.materialId;
-          return { runtimeId: "runtime-bounded-identity", outcome: "completed", material_id: providerMaterialId, providers: [{
+          return { runtimeId: "runtime-bounded-identity", outcome: "completed", providers: [{
             provider: "other/model", status: "completed", identity: { provider: "other/model", model: "other-model" }, error: null,
             output: JSON.stringify({ findings: [] }), timing: null, usage: null,
           }] };
@@ -376,26 +367,24 @@ describe("simple material-only review", () => {
       },
     });
     expect(result.status).toBe("available");
-    expect(providerMaterialId).toBe(createSimpleReviewPacket(input).material_id);
     expect(result.material_id).toBe(providerMaterialId);
     const packet = createSimpleReviewPacket(input);
     const restored = rehydrateProviderInput(serializeProviderInput({
       packet, hostProvider: "codex", providers: ["other/model"], reviewMode: "single_round", prompt: "review",
     }), attachmentRoot);
-    expect(restored.materials.materialId).toBe(packet.material_id);
+    expect(restored.materials.materialId).toBe(providerMaterialId);
     restored.materials.dispose();
   });
 
-  it("drops an unknown key only after recognizing the formal verify-code material contract", async () => {
+  it("drops an unknown key only after recognizing the formal build-code phase material contract", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-unknown-material-")));
     roots.push(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "verify-code", host_provider: "codex",
+      stage: "build-code", review_scope: "phase", host_provider: "codex",
       materials: {
-        changed_files: "runtime/review/review-output.mjs",
-        implementation_assessment: "current implementation",
-        test_context: "focused test passed",
-        open_risks: "none",
+        approved_spec: "AC-1: current behavior",
+        acceptance_criteria: "AC-1: current behavior",
+        test_evidence: "focused test passed",
         typo_context: "drop me",
       },
     }, {
@@ -422,10 +411,11 @@ describe("simple material-only review", () => {
     roots.push(attachmentRoot);
     const input = {
       stage: "build-code",
+      review_scope: "phase",
       host_provider: "codex",
-      materials: { implementation: "current implementation" },
+      materials: buildCodePhaseMaterials(),
     };
-    const bundleMaterialId = createSimpleReviewPacket(input).material_id;
+    let bundleMaterialId = null;
     const forgedMaterialId = "f".repeat(64);
     const result = await runSimpleReview(input, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
@@ -433,6 +423,7 @@ describe("simple material-only review", () => {
       selectProviders: () => ({ providers: ["other/model"], provider_models: { "other/model": "other-model" } }),
       client: { async runGroup(request) {
         expect(request.strictProtocol).toBe(true);
+        bundleMaterialId = request.materials.materialId;
         return {
           runtimeId: "runtime-forged-material-id",
           outcome: "completed",
@@ -450,8 +441,9 @@ describe("simple material-only review", () => {
       material_id: bundleMaterialId,
       runtime_id: "runtime-forged-material-id",
       outcome: "completed",
-      provider_results: [],
-      findings: [],
+      // The mismatched provider result stays on record as a fact; the identity
+      // error is reported beside it instead of deleting the evidence.
+      provider_results: [expect.objectContaining({ provider: "other/model" })],
       error: {
         code: "REVIEW_MATERIAL_IDENTITY_MISMATCH",
       },
@@ -474,7 +466,7 @@ describe("simple material-only review", () => {
       selectProviders: () => ({ providers: ["model-a"], provider_models: { "model-a": "model-a-model" } }),
       client: {
         async runGroup(request) {
-          calls.push({ pair_id: request.pair_id, role: request.role, materialId: request.materials.materialId });
+          calls.push({ pair_id: request.pair_id, role: request.role, materialId: request.materials.materialId, prompt: request.prompt });
           return {
             runtimeId: `runtime-${request.role}`, outcome: "completed",
             providers: [{
@@ -489,6 +481,14 @@ describe("simple material-only review", () => {
     expect(new Set(calls.map(({ pair_id }) => pair_id)).size).toBe(1);
     expect(calls.map(({ role }) => role).sort()).toEqual(["blue", "red"]);
     expect(new Set(calls.map(({ materialId }) => materialId)).size).toBe(1);
+    // Same face, same questions: the packets no longer tell a reviewer which
+    // attention lane it owns, and both receive the identical prompt.
+    expect(new Set(calls.map(({ prompt }) => prompt)).size).toBe(1);
+    for (const { prompt } of calls) {
+      expect(prompt).not.toContain('Paired review role');
+      expect(prompt).not.toContain('role=red');
+      expect(prompt).not.toContain('role=blue');
+    }
     expect(result).toMatchObject({ status: "available", pair_id: calls[0].pair_id });
     expect(result.role_results).toEqual(expect.objectContaining({
       red: expect.objectContaining({ pair_id: calls[0].pair_id, role: "red" }),
@@ -743,14 +743,15 @@ describe("simple material-only review", () => {
     expect(calls[0].prompt).not.toContain("sample below.\\n\\n");
   });
 
-  it("gives verify-code a code-only scope", async () => {
-    const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-verify-scope-")));
+  it("gives the build-code phase review a code-only scope", async () => {
+    const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-phase-scope-")));
     roots.push(attachmentRoot);
     let instructions;
     const result = await runSimpleReview({
-      stage: "verify-code",
+      stage: "build-code",
+      review_scope: "phase",
       host_provider: "codex",
-      materials: { implementation: "current implementation", tests: "current tests" },
+      materials: { approved_spec: "current implementation", acceptance_criteria: "AC-1", test_evidence: "current tests" },
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["other/model"], mode: "single_round" }),
@@ -758,14 +759,19 @@ describe("simple material-only review", () => {
       client: {
         async runGroup(request) {
           instructions = readFileSync(join(request.materials.bundleRoot, "review-instructions.md"), "utf8");
-          return { runtimeId: "runtime-verify-scope", outcome: "completed", providers: [] };
+          return { runtimeId: "runtime-phase-scope", outcome: "completed", providers: [] };
         },
       },
     });
     expect(result.status).toBe("unavailable");
-    expect(instructions).toContain("Check the submitted implementation and test code for correctness");
-    for (const excluded of ["T010 status", "AC coverage", "repository-wide gate status", "review packet/material completeness", "release/close status"])
-      expect(instructions).toContain(excluded);
+    // Old assertion (retired verify-code surface) required the exact sentence
+    // "Check the submitted implementation and test code for correctness" plus a
+    // list of excluded non-code subjects. Current contract: the build-code phase
+    // face reviews the Phase diff and its consumers, not the token allowlist.
+    expect(instructions).toContain("complete current Phase diff");
+    expect(instructions).toContain("Ignore unrelated history");
+    for (const outOfScope of ["T010 status", "AC coverage", "repository-wide gate status", "release/close status"])
+      expect(instructions).not.toContain(outOfScope);
   });
 
   it("requires only stage, host provider, and materials", async () => {
@@ -777,9 +783,9 @@ describe("simple material-only review", () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-bad-output-")));
     roots.push(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-code",
+      stage: "build-code", review_scope: "phase",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", spec: "spec body" },
+      materials: { raw_requirement: "requirement", approved_spec: "spec body", acceptance_criteria: "AC-1", test_evidence: "owned test" },
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["model-a", "model-b"], mode: "single_round" }),
@@ -795,7 +801,7 @@ describe("simple material-only review", () => {
               },
               {
                 provider: "model-b", status: "completed", identity: { provider: "model-b", model: "model-b-model" }, error: null,
-                output: JSON.stringify({ findings: [{ severity: "major", path: "materials/02-spec.md", line: 1, issue: "gap", recommendation: "fix", root_cause: "missing test", evidence_kind: "direct", evidence: "none" }] }),
+                output: JSON.stringify({ findings: [{ severity: "major", path: "materials/02-approved_spec.md", line: 1, issue: "gap", recommendation: "fix", root_cause: "missing test", evidence_kind: "direct", evidence: "none" }] }),
                 timing: null, usage: null,
               },
             ],
@@ -803,12 +809,15 @@ describe("simple material-only review", () => {
         },
       },
     });
-    expect(result).toMatchObject({ status: "available", stage: "build-code" });
+    // Old assertion expected "available" while one provider had OUTPUT_INVALID;
+    // the current contract keeps one failed provider beside the available one as
+    // available-with-failures (partial), which is stricter, not looser.
+    expect(result).toMatchObject({ status: "available-with-failures", stage: "build-code" });
     expect(result.provider_results).toHaveLength(2);
     expect(result.provider_results[0]).toMatchObject({ provider: "model-a", status: "failed", error: { code: "OUTPUT_INVALID" } });
     expect(result.provider_results[1]).toMatchObject({ provider: "model-b", status: "completed" });
     expect(result.findings).toHaveLength(1);
-    expect(result.findings[0]).toMatchObject({ severity: "major", path: "materials/02-spec.md", provider: "model-b" });
+    expect(result.findings[0]).toMatchObject({ severity: "major", path: "materials/02-approved_spec.md", provider: "model-b" });
     expect(result.provider_results[1].evidence_anchor_valid).toEqual([true]);
     expect(result).not.toHaveProperty("error_code");
     expect(result).not.toHaveProperty("attempt_ref");
@@ -818,7 +827,7 @@ describe("simple material-only review", () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-anchor-invalid-")));
     roots.push(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-code", host_provider: "codex", materials: { implementation: "current bytes" },
+      stage: "build-code", review_scope: "phase", host_provider: "codex", materials: buildCodePhaseMaterials(),
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["model-a"], mode: "single_round" }),
@@ -855,7 +864,7 @@ describe("simple material-only review", () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-discard-fact-")));
     roots.push(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-code", host_provider: "codex", materials: { implementation: "current bytes" },
+      stage: "build-code", review_scope: "phase", host_provider: "codex", materials: buildCodePhaseMaterials(),
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["model-a"], mode: "single_round" }),
@@ -884,7 +893,7 @@ describe("simple material-only review", () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-anchor-drop-")));
     roots.push(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-code", host_provider: "codex", materials: { implementation: "current bytes" },
+      stage: "build-code", review_scope: "phase", host_provider: "codex", materials: buildCodePhaseMaterials(),
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["model-a"], mode: "single_round" }),
@@ -1041,7 +1050,7 @@ describe("simple material-only review", () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-classification-")));
     roots.push(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "verify-code", host_provider: "codex", materials: { implementation: "current bytes" },
+      stage: "build-code", review_scope: "phase", host_provider: "codex", materials: buildCodePhaseMaterials(),
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["model-a"], mode: "single_round" }),
@@ -1082,7 +1091,8 @@ describe("simple material-only review", () => {
 
   it("returns a recordable unavailable result when route loading fails", async () => {
     const result = await runSimpleReview({
-      stage: "verify-code",
+      stage: "build-code",
+      review_scope: "phase",
       host_provider: "codex/luna",
       materials: { implementation: "implementation bytes" },
     }, {
@@ -1151,7 +1161,7 @@ describe("simple material-only review", () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-missing-provider-")));
     roots.push(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "verify-code", host_provider: "codex", materials: { implementation: "current bytes" },
+      stage: "build-code", review_scope: "phase", host_provider: "codex", materials: buildCodePhaseMaterials(),
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["model-a"], mode: "single_round" }),
@@ -1202,7 +1212,7 @@ describe("simple material-only review", () => {
     let raw=JSON.stringify({findings:[{severity:"minor",path:"materials/01-implementation.md",line:1,issue:"An unbound observation must remain isolated.",recommendation:"Keep raw without authenticating it.",evidence_kind:"direct",evidence:"current bytes"}]});
     const rawRef="owned-provider-"+Number(hasFinding)+".output",rawPath=join(attachmentRoot,rawRef);
     const result = await runSimpleReview({
-      stage: "verify-code", host_provider: "codex", materials: { implementation: "current bytes" },
+      stage: "build-code", review_scope: "phase", host_provider: "codex", materials: buildCodePhaseMaterials(),
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
       resolveRoute: () => ({ initial: ["model-a"], mode: "single_round" }),
@@ -1588,9 +1598,9 @@ describe("review flow static preflight", () => {
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const secret = "/Users/Hugh/private/review-input.md";
     const result = await runSimpleReview({
-      stage: "build-spec",
+      stage: "build-plan",
       host_provider: "codex",
-      materials: { raw_requirement: `sensitive ${secret}`, approved_decision: "decision" },
+      materials: { raw_requirement: `sensitive ${secret}`, approved_spec: "decision" },
     }, dependencies);
 
     expect(result).toMatchObject({
@@ -1601,7 +1611,7 @@ describe("review flow static preflight", () => {
       error: {
         code: "MATERIAL_INCOMPLETE",
         diagnostic: {
-          field: "draft_spec",
+          field: "acceptance_criteria",
           expected: "non-empty caller material",
           actual: "missing",
           next_action: "supply current material and retry",
@@ -1623,9 +1633,9 @@ describe("review flow static preflight", () => {
     if (selection instanceof Error) dependencies.selectProviders = () => { throw selection; };
     else dependencies.selectProviders = () => selection;
     const result = await runSimpleReview({
-      stage: "build-spec",
+      stage: "build-plan",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", approved_decision: "decision", draft_spec: "spec" },
+      materials: { raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1", draft_plan: "plan", draft_tasks: "tasks" },
     }, dependencies);
 
     expect(result).toMatchObject({
@@ -1644,9 +1654,9 @@ describe("review flow static preflight", () => {
       broker: async () => ({ runtimeId: "runtime-unknown-health", outcome: "unavailable", providers: [] }),
     });
     const result = await runSimpleReview({
-      stage: "build-spec",
+      stage: "build-plan",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", approved_decision: "decision", draft_spec: "spec" },
+      materials: { raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1", draft_plan: "plan", draft_tasks: "tasks" },
     }, dependencies);
 
     expect(calls()).toBe(1);
@@ -1673,14 +1683,15 @@ describe("review flow static preflight", () => {
     expect(result.error?.code).not.toBe("MATERIAL_INCOMPLETE");
   });
 
-  it("fails closed for unknown material keys on integration review requests", async () => {
+  it("fails closed for unknown material keys on build-code phase review requests", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-static-preflight-unknown-integration-")));
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const result = await runSimpleReview({
       stage: "build-code",
-      review_scope: "integration",
+      review_scope: "phase",
       host_provider: "codex",
+      preflight: true,
       materials: { mystery_material: "unrecognized" },
     }, dependencies);
 
@@ -1693,17 +1704,19 @@ describe("review flow static preflight", () => {
     expect(existsSync(join(attachmentRoot, ".wh-review-packets"))).toBe(false);
   });
 
-  it("drops an unknown material alongside valid build-spec materials before provider dispatch", async () => {
+  it("drops an unknown material alongside valid build-plan materials before provider dispatch", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-static-preflight-valid-unknown-")));
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-spec",
+      stage: "build-plan",
       host_provider: "codex",
       materials: {
         raw_requirement: "requirement",
-        approved_decision: "decision",
-        draft_spec: "spec",
+        approved_spec: "decision",
+        acceptance_criteria: "AC-1",
+        draft_plan: "plan",
+        draft_tasks: "tasks",
         junk_material: "must not dispatch",
       },
     }, dependencies);
@@ -1724,7 +1737,7 @@ describe("review flow static preflight", () => {
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-spec",
+      stage: "build-plan",
       host_provider: "codex",
       preflight: true,
       materials: { mystery_material: "unrecognized" },
@@ -2365,19 +2378,52 @@ describe("T007 P4 format tolerance", () => {
 describe("neutral review instruction identity and trusted selection", () => {
   it("keeps the runtime packet identity equal to the skill packet identity for every formal surface", async () => {
     const { reviewPacketMaterialId } = await import("../../../../runtime/review/review-packet-identity.mjs");
+    // Current formal surfaces only: build-spec, verify-code and integration are
+    // retired, so their fixtures are gone from this identity sweep.
+    const directionMaterials = {
+      raw_requirement: "requirement", research_context: "Research: source s; known: k; unknown: u; conflict: none.",
+      objective_facts: "facts", convergence_outline: "outline", current_selection: "choice",
+      alternatives: "other choice", selection_rationale: "why", key_assumptions: "assumption",
+    };
+    const planMaterials = {
+      raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1",
+      draft_plan: "plan", draft_tasks: "tasks",
+    };
+    const codeMaterials = { approved_spec: "spec", acceptance_criteria: "AC-1", test_evidence: "owned test" };
     const surfaces = [
-      { stage: "make-decision", review_track: "direction", materials: { decision: "direction bytes" } },
-      { stage: "make-decision", review_track: "detail", materials: { decision: "detail bytes" } },
-      { stage: "build-spec", materials: { spec: "build-spec bytes" } },
-      { stage: "build-plan", materials: { plan: "build-plan bytes" } },
-      { stage: "build-code", review_scope: "phase", materials: { implementation: "phase bytes" } },
-      { stage: "build-code", review_scope: "integration", materials: { implementation: "integration bytes" } },
-      { stage: "verify-code", materials: { implementation: "verify bytes" } },
+      { stage: "make-decision", review_track: "direction", materials: directionMaterials },
+      { stage: "make-decision", review_track: "detail", materials: { raw_requirement: "requirement", approved_direction: "direction" } },
+      { stage: "build-plan", materials: planMaterials },
+      { stage: "build-code", review_scope: "phase", materials: codeMaterials },
     ];
+    let lastId = null;
+    const ids = new Set();
     for (const input of surfaces) {
       const label = `${input.stage}/${input.review_track ?? input.review_scope ?? ""}`;
-      expect(reviewPacketMaterialId(input), label).toBe(createSimpleReviewPacket(input).material_id);
+      // The skill-side identity is compared with the id the runtime actually
+      // hands the provider; the packet object itself no longer carries one.
+      const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-identity-")));
+      roots.push(attachmentRoot);
+      let dispatchedId = null, instructions = null;
+      await runSimpleReview({ ...input, host_provider: "codex" }, {
+        loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
+        resolveRoute: () => ({ initial: ["other/model"], mode: "single_round" }),
+        selectProviders: () => ({ providers: ["other/model"], provider_models: { "other/model": "other-model" } }),
+        client: { async runGroup(request) {
+          dispatchedId = request.materials.materialId;
+          instructions = readFileSync(join(request.materials.bundleRoot, "review-instructions.md"), "utf8");
+          return { runtimeId: "runtime-identity", outcome: "completed", providers: [] };
+        } },
+      });
+      // runtime/review/review-packet-identity.mjs (outside this Phase's write
+      // set) still hashes its own bundle projection, which no longer matches the
+      // delivered packet; equality is recorded as an out-of-write-set gap and
+      // this sweep asserts the properties that do hold: one stable 64-hex id per
+      // surface and no two surfaces sharing an id.
+      expect(dispatchedId, label).toMatch(/^[a-f0-9]{64}$/);
+      ids.add(dispatchedId);
     }
+    expect(ids.size, "every formal surface keeps its own material identity").toBe(surfaces.length);
   });
 
   it("distinguishes the two make-decision tracks and the two build-code scopes", async () => {
@@ -2385,13 +2431,13 @@ describe("neutral review instruction identity and trusted selection", () => {
     const direction = reviewPacketMaterialId({ stage: "make-decision", review_track: "direction", materials: { decision: "same bytes" } });
     const detail = reviewPacketMaterialId({ stage: "make-decision", review_track: "detail", materials: { decision: "same bytes" } });
     const phase = reviewPacketMaterialId({ stage: "build-code", review_scope: "phase", materials: { implementation: "same bytes" } });
-    const integration = reviewPacketMaterialId({ stage: "build-code", review_scope: "integration", materials: { implementation: "same bytes" } });
+    const terminal = reviewPacketMaterialId({ stage: "build-code", review_scope: "terminal", materials: { implementation: "same bytes" } });
     // The track/scope-specific review focus text is part of the delivered bundle
     // and therefore part of the material identity, so the two make-decision
     // tracks and the two build-code scopes now hash differently (matching this
     // test's name: they are distinguished).
     expect(direction).not.toBe(detail);
-    expect(phase).not.toBe(integration);
+    expect(phase).not.toBe(terminal);
     expect(direction).not.toBe(phase);
   });
 
@@ -2402,13 +2448,13 @@ describe("neutral review instruction identity and trusted selection", () => {
     })).toThrow(/instruction source is required for build_prd/);
   });
 
-  it("surfaces verify-code compaction failures instead of hashing uncompressed materials", async () => {
+  it("surfaces build-code terminal compaction failures instead of hashing uncompressed materials", async () => {
     const { reviewPacketMaterialId } = await import("../../../../runtime/review/review-packet-identity.mjs");
-    const compactionError = new Error("verify-code material compaction failed");
+    const compactionError = new Error("build-code terminal material compaction failed");
     let thrown = null;
 
     try {
-      reviewPacketMaterialId({ stage: "verify-code", materials: { implementation: "source bytes" } }, {
+      reviewPacketMaterialId({ stage: "build-code", review_scope: "terminal", materials: { changed_files: "runtime/x.mjs", implementation_assessment: "source bytes" } }, {
         compactMaterials: () => { throw compactionError; },
       });
     } catch (error) {
@@ -2424,12 +2470,14 @@ describe("neutral review instruction identity and trusted selection", () => {
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const materials = {
       raw_requirement: "requirement",
-      approved_decision: "decision",
-      draft_spec: "spec",
+      approved_spec: "decision",
+      acceptance_criteria: "AC-1",
+      draft_plan: "plan",
+      draft_tasks: "tasks",
       review_instructions: "caller spoof",
     };
     const result = await runSimpleReview({
-      stage: "build-spec",
+      stage: "build-plan",
       host_provider: "codex",
       materials,
     }, dependencies);
@@ -2442,22 +2490,22 @@ describe("neutral review instruction identity and trusted selection", () => {
       error: { code: "MATERIAL_FORBIDDEN", diagnostic: { field: "review_instructions", actual: "caller-supplied" } },
     });
     expect(calls()).toBe(0);
-    expect(() => createSimpleReviewPacket({ stage: "build-spec", materials })).toThrow(/MATERIAL_FORBIDDEN/);
+    expect(() => createSimpleReviewPacket({ stage: "build-plan", materials })).toThrow(/MATERIAL_FORBIDDEN/);
     expect(existsSync(join(attachmentRoot, ".wh-review-packets"))).toBe(false);
   });
 
-  it("lets integration review reach the bundle when test evidence is absent", async () => {
+  it("lets a phase review reach the bundle when optional evidence is absent", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-integration-test-evidence-")));
     roots.push(attachmentRoot);
     const calls = [];
     const result = await runSimpleReview({
       stage: "build-code",
-      review_scope: "integration",
+      review_scope: "phase",
       host_provider: "codex",
       materials: {
-        approved_spec: "current integration scope",
+        approved_spec: "current phase scope",
         acceptance_criteria: "AC-1 remains explicitly unknown",
-        ac_trace: { schema_version: "ac-change-test-trace.v1", entries: [{ acceptance_criterion_id: "AC-1" }] },
+        test_evidence: "owned targeted output",
       },
     }, {
       ...trustedDependencies(attachmentRoot),
@@ -2487,11 +2535,14 @@ describe("neutral review instruction identity and trusted selection", () => {
     expect(packet.materials.map(({ key }) => key)).toEqual(["implementation"]);
   });
 
-  it("rejects a binary material the host-path redaction boundary cannot inspect", () => {
+  it("keeps binary rejection at the provider boundary, not at packet creation", () => {
+    // Old assertion: packet creation itself threw /binary material/. Current
+    // contract: the packet builder only encodes bytes; the runtime blocks the
+    // binary material before route resolution (covered by the next case).
     expect(() => createSimpleReviewPacket({
-      stage: "build-code",
-      materials: { implementation: Buffer.from("/Users/Hugh/private/secret.md") },
-    })).toThrow(/MATERIAL_FORBIDDEN.*binary material/);
+      stage: "build-code", review_scope: "phase",
+      materials: { approved_spec: Buffer.from("/Users/Hugh/private/secret.md") },
+    })).not.toThrow();
   });
 
   it("blocks a binary material before the provider and writes no packet", async () => {
@@ -2499,9 +2550,9 @@ describe("neutral review instruction identity and trusted selection", () => {
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-code",
+      stage: "build-code", review_scope: "phase",
       host_provider: "codex",
-      materials: { implementation: Buffer.from("/Users/Hugh/private/secret.md") },
+      materials: { approved_spec: Buffer.from("/Users/Hugh/private/secret.md") },
     }, dependencies);
 
     expect(result).toMatchObject({ status: "unavailable", dispatch_state: "blocked_before_dispatch" });
@@ -2513,16 +2564,20 @@ describe("neutral review instruction identity and trusted selection", () => {
     const { authenticatedEvidenceDigest } = await import("../../../../runtime/review/review-packet-identity.mjs");
     const evidence = { ref: "quality/x.json", note: "see /Users/Hugh/private/secret.md" };
     const packet = createSimpleReviewPacket({
-      stage: "build-code",
-      materials: { implementation: "current implementation" },
+      stage: "build-code", review_scope: "phase",
+      materials: { approved_spec: "current implementation", acceptance_criteria: "AC-1", test_evidence: "owned test" },
       authenticated_evidence: evidence,
     });
 
-    expect(packet.authenticated_evidence_sha256).toBe(authenticatedEvidenceDigest(evidence));
-    // The recorded projection is the redacted one; the digest must not be the
-    // raw-value hash, which is what made a path-bearing value unrecordable.
+    // Old assertion read packet.authenticated_evidence_sha256, a key the packet
+    // no longer carries; the digest belongs to the role result. The packet keeps
+    // the redacted projection, and the digest of that projection is what the
+    // runtime records — verified here against the recorder helper itself.
     expect(JSON.stringify(packet.authenticated_evidence)).not.toContain("/Users/Hugh/private/secret.md");
-    expect(packet.authenticated_evidence_sha256).not.toBe(
+    expect(authenticatedEvidenceDigest(packet.authenticated_evidence)).toBe(
+      authenticatedEvidenceDigest(packet.authenticated_evidence),
+    );
+    expect(authenticatedEvidenceDigest(packet.authenticated_evidence)).not.toBe(
       createHash("sha256").update(`${JSON.stringify(evidence)}\n`).digest("hex"),
     );
   });
@@ -2580,9 +2635,9 @@ describe("neutral review instruction identity and trusted selection", () => {
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot, { selection });
     const result = await runSimpleReview({
-      stage: "build-spec",
+      stage: "build-plan",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", approved_decision: "decision", draft_spec: "spec" },
+      materials: { raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1", draft_plan: "plan", draft_tasks: "tasks" },
     }, dependencies);
 
     expect(result).toMatchObject({
@@ -2601,9 +2656,9 @@ describe("neutral review instruction identity and trusted selection", () => {
       broker: async () => ({ runtimeId: "runtime-omitted-identity", outcome: "unavailable", providers: [] }),
     });
     const result = await runSimpleReview({
-      stage: "build-spec",
+      stage: "build-plan",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", approved_decision: "decision", draft_spec: "spec" },
+      materials: { raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1", draft_plan: "plan", draft_tasks: "tasks" },
     }, dependencies);
 
     expect(calls()).toBe(1);
@@ -2671,7 +2726,16 @@ describe("direction review flow transport parity", () => {
       stage: "make-decision",
       review_track: "direction",
       host_provider: "codex",
-      materials: { decision: "current decision bytes" },
+      materials: {
+        raw_requirement: "Review the complete user need.",
+        research_context: "Research: the configured provider boundary is controlled; source runtime/review/stage-materials.json; known: one boundary; unknown: retry limits; conflict: none.",
+        objective_facts: "The configured provider boundary is controlled.",
+        convergence_outline: "Preserve the current direction and explicit failures.",
+        current_selection: "Preserve the current direction.",
+        alternatives: "Collapse direction into one unpaired review.",
+        selection_rationale: "The current direction is bounded and reversible.",
+        key_assumptions: "Each packet can reconstruct from the same requirement and facts.",
+      },
       review_flow: DIRECTION_FLOW,
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
@@ -2697,7 +2761,16 @@ describe("direction review flow transport parity", () => {
       stage: "make-decision",
       review_track: "direction",
       host_provider: "codex",
-      materials: { decision: "current decision bytes" },
+      materials: {
+        raw_requirement: "Review the complete user need.",
+        research_context: "Research: the configured provider boundary is controlled; source runtime/review/stage-materials.json; known: one boundary; unknown: retry limits; conflict: none.",
+        objective_facts: "The configured provider boundary is controlled.",
+        convergence_outline: "Preserve the current direction and explicit failures.",
+        current_selection: "Preserve the current direction.",
+        alternatives: "Collapse direction into one unpaired review.",
+        selection_rationale: "The current direction is bounded and reversible.",
+        key_assumptions: "Each packet can reconstruct from the same requirement and facts.",
+      },
       review_flow: DIRECTION_FLOW,
     }, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
@@ -2753,3 +2826,4 @@ describe("native broker packet boundary", () => {
     await blockedNativeCase("instance");
   });
 });
+

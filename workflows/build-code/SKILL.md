@@ -187,7 +187,7 @@ UI 实施先消费当前真实答复所批准原型与设计基准：沿build-pl
 
 先检查 `ocr` 命令与 `ocr --version`。OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。依赖真实 OCR 的测试在未安装时显式 skip 并披露；不把不可用写成空 findings。 同一不可用事实不再重复采集，由执行者自行停机并报告；此处只停止重复采集路径，审查 provider 各轴继续按上述既有口径执行，保留各轴终态与原失败，其余安全工作继续。
 
-代码审查输入保留 build-code 合同、provider 协议、stageReviewFocus 与所需 lens 正文、当前 diff、本 Phase 承接 AC 及实际执行原件；只搬方法合同，不能重建旧执行流程。材料外发前核范围、路径边界并脱敏私有路径/secret；没有真实只读边界的执行者记不可用。取消、单路失败、迟到 findings 与其它成功路的 provenance 分别保留，不能由首个结果取消其它路或把失败写成通过。
+代码审查输入保留 build-code 合同、provider 协议、stageReviewFocus 与所需 lens 正文、当前 diff、本 Phase 承接 AC 及实际执行原件；只搬方法合同，不能重建旧执行流程。审查指令由 `renderReviewInstructionsFor` 生成，其首句与共用十一问只读 `skills/wh-review/SKILL.md`，本文件不复制第二份问句。材料外发前核范围、路径边界并脱敏私有路径/secret；没有真实只读边界的执行者记不可用。取消、单路失败、迟到 findings 与其它成功路的 provenance 分别保留，不能由首个结果取消其它路或把失败写成通过。
 
 ## 同源补充轴
 
@@ -237,7 +237,9 @@ Standards 与 Spec 是每 Phase 必派的两个独立补充执行者，不是三
 
 authorize只记录/消费已有授权。每次Git前用 `runtime/interface/git-authorize.mjs` 按真实原话/来源、动作/范围、分支/HEAD record/consume；build-code commit两步显式同传 `phase: "build-code"`（CLI `--phase build-code`），绑当前task/分支/整阶段，同阶段共用grant，既有consumed保实际HEAD/次数，grant不改。其它阶段、旧无phase、push/merge/pr严格匹配HEAD，变化须重核记录、不消费旧HEAD。仅最终close（归档/分支与worktree删除/交付清理）前展示实际结果、质量限制和范围，取得一次确认后按范围执行；持续授权不含整树丢弃、强推、任务外改动。
 
-三审查点是 build-plan 的 wh-review 合并、每 Phase 按风险选择执行者的独立代码审查、build-code 终末外部 OCR 全审；文档建议仍按 wh-review 分工。review/test/history 是质量事实，缺失不能冒充完成，也不禁止同任务安全修复。实施者不自审自判质量。
+三审查点是 build-plan 的 wh-review 合并、每 Phase 按风险选择执行者的独立代码审查、build-code 终末外部 OCR 全审；文档建议仍按 wh-review 分工。
+代码审查在第 8 步与终末节声明 `stage=build-code` 与真实 `review_scope=phase|terminal`，指向 `skills/wh-review/contracts/build-code.md`；共用十一问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`。OCR 的操作口径见本文件「OCR 能力与缺省记录」，判据与失败保留只读 wh-review。
+不归本面：逐包／逐任务／逐 Phase 的单元审查；本面只判当前 Phase 或整份交付的代码差异。review/test/history 是质量事实，缺失不能冒充完成，也不禁止同任务安全修复。实施者不自审自判质量。
 
 ## 使用技能与收口
 

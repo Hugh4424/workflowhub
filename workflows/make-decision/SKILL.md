@@ -221,6 +221,9 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
    **本步产物**：wh-review 原 owner 保存的方向建议、provider/失败/覆盖事实与实际原件 ref；审查输入是方向包，含原始需求原文（`raw_requirement`）、调研结论与来源（`research_context`，不得含 proposed_solution）、可核对现状与限制（`objective_facts`）、大纲骨架完整结构（`convergence_outline`：包划分、包分层与逐包服务活动、主干与最小切片、依赖与顺序、每包范围边界、每包验收草案或验收缺口、问题/未知、约束、失败后果、较小可逆选项；分层/主干/切片按模板「包清单怎样分层，主干与最小切片写在哪？」节，此处不重述定义）、已确认决定与当前选择一句（`current_selection`：方向、范围、非目标、已确认骨架）、被否候选及否决理由（`alternatives`＋`selection_rationale`，必含最初方案、谁否、为什么；只写「已决定」不算备选）、关键假设及会推翻它的证据（`key_assumptions`）、被审大纲的可回读 ref＋sha256；用户答复原话不进包。缺当前选择、备选或否决理由任一项时本步不得记完成；包内缺方向或骨架是本步输入未备，不是已审发现的 finding。
    **进下一步前**：到达本步先读 skills/wh-review/SKILL.md 的现有接口，沿真实公共 review 或裸入口字节规则提交完整允许材料。答复/所选处置/结论不进入包；Kill/Recycle 权限与判据缺失不报通过，不可用不冻结同任务讨论，未变范围不追空 findings。
 
+   调用时声明 `stage=make-decision` 与真实 `review_track=direction`，指向 `skills/wh-review/contracts/make-decision.md`；共用十一问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`，本步不各写一套问句。
+   不归本面：逐包／逐任务／逐 Phase 的单元审查；本面只判整份方向。
+
    方向审查的输入与回读按 `skills/wh-review/SKILL.md`。
    重建三句、差异阈值、四镜头与三态、被否台账、空表处置按 `skills/wh-review/contracts/make-decision.md`。
    本节只给指针，不复述这些规则，也不改冻结的 direction 段判据。
@@ -338,6 +341,11 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
    本段不新增步骤、不新增审查轮、不新增确认门；把同一格式推广到其它阶段，另开任务并取得用户确认。
 
    **UI 包的补充（第 9 步）**：本步只对 UI 包，在“数据与状态”“成功失败验收”两格里补设计源、对照项、通过失败与反例；验收五问加一个子问“设计源和对照基准可用吗”，答不出即保留未收敛并写明谁补。非 UI 包不补格、不加子问。
+
+   细节阶段面声明 `stage=make-decision` 与 `review_track=detail`，指向 `skills/wh-review/contracts/make-decision.md`。
+   逐包收敛的包卡审查另声明 `unit=decision-maker`，指向 `skills/wh-review/contracts/unit-card.md`；两条身份不写在同一句里，一次调用只声明一个。
+   共用十一问与结果卡只读 `skills/wh-review/SKILL.md`。
+   不归本面：逐任务／逐 Phase 的单元审查与代码审查；本面只判包卡与整份细节。
 
 10. <a id="step-detail-advice"></a>`detail-advice`：
    细节审查前检查：先跑步骤检查器并读回台账；有包未收敛即停在细节审查前，记录缺项与owner，收敛后重跑并核全部包齐再做整体细节审查。

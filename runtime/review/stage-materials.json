@@ -166,6 +166,8 @@
       ],
       "optional": [
         "raw_requirement",
+        "intent_translation",
+        "principle_check",
         "map_confirmation",
         "source_facts",
         "confirmation_facts",
@@ -207,7 +209,9 @@
           ],
           "optional": [
             "independent_reconstruction",
-            "direction_flow"
+            "direction_flow",
+            "intent_translation",
+            "principle_check"
           ],
           "generated": [
             "review_instructions"
@@ -232,7 +236,10 @@
             "context_map",
             "evidence_map",
             "requirement_index",
-            "per_package_projection"
+            "per_package_projection",
+            "intent_translation",
+            "principle_check",
+            "intent_reconciliation"
           ],
           "generated": [
             "review_instructions"
@@ -253,7 +260,10 @@
       ],
       "optional": [
         "context_map",
-        "evidence_map"
+        "evidence_map",
+        "intent_translation",
+        "principle_check",
+        "intent_reconciliation"
       ],
       "generated": [
         "review_instructions",
@@ -277,7 +287,10 @@
             "evidence_map",
             "requirement_index",
             "phase_risk_index",
-            "decision_log"
+            "decision_log",
+            "intent_translation",
+            "principle_check",
+            "intent_reconciliation"
           ],
           "generated": [
             "review_instructions",
@@ -305,7 +318,11 @@
             "phase_map",
             "impact_map",
             "reuse_map",
-            "acceptance_map"
+            "acceptance_map",
+            "raw_requirement",
+            "intent_translation",
+            "principle_check",
+            "intent_reconciliation"
           ],
           "generated": [
             "review_instructions",

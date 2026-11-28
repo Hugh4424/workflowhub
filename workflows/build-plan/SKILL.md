@@ -283,6 +283,8 @@ Phase 卡定稿时写「开工就绪表」五列（命令、期望、证据、�
 按 `skill-deps.yaml` 直接读取方法；研究、Phase 草稿、RED 与独立审查依项目分工委派，主会话负责范围、用户问题和计划确认。技能缺失只记录其影响和覆盖限制，不另建调度器。
 
 confirm 发生在 make-decision、build-plan 和 build-prd 收口，保留用户对实际展示材料的真实答复；本阶段的计划确认不授权 Git。不可逆动作前才使用 authorize，通过 `runtime/interface/git-authorize.mjs` 核动作、分支和当前 HEAD，HEAD 不一致时拒绝消费旧记录；已有用户授权覆盖动作和范围时，按当前 HEAD 重新记录并消费，仅未覆盖的新增动作或范围需用户决定。三审查点是本阶段 wh-review 合并、build-code 每 Phase OCR、build-code 终末 OCR；make-decision/build-prd 的文档建议仍由 wh-review 按分工执行，不增加全 Phase 集成审查。
+本阶段的合并审查调用时声明 `stage=build-plan`，post 任务另带 `activation_cohort=post`（由材料清单派生 `profiles.post`，请求体不另写 profile 字段），指向 `skills/wh-review/contracts/build-plan.md`；共用十一问与第一句判意图兑现只读 `skills/wh-review/SKILL.md`，本阶段不各写一套问句，也不再保留 A/B 或红蓝路名；需要第二来源时只写「两个独立审查者」。
+不归本面：逐包／逐任务／逐 Phase 的单元审查；本面只判整份计划与各 Phase 卡能否执行。
 
 ## 收口与安全
 

@@ -14,6 +14,7 @@ description: build-code 第 2–9 步的窄执行契约：每步的输入、首�
 - 本技能不转移写权：开发仍是唯一写者，审查与测试只读，主会话只派发；修复回原实施会话。
 - 第 7 步的实际 diff 扫描仍由原 diff 所有人执行；本技能只给交接动作，不把扫描或写权转到审查者。
 - 每一步都只按当前 Phase 的写集、冻结命令、真实原件和已确认 AC 工作；缺输入时停该路径，不用默认值或占位件补齐。
+- **单元身份**：代码 Phase 审查声明 `unit=run-phase`，指向 `skills/wh-review/contracts/build-code.md` 的 `build-code/phase` 面；共用十一问、第一句判意图兑现、OCR 与异源口径只读 `skills/wh-review/SKILL.md`，本技能不另写第二套问句。不归本面：计划意图、规则正文、测试与材料。
 
 <a id="process-not-applicable"></a>
 

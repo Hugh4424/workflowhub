@@ -43,33 +43,21 @@ detail 轨的 `requirement_index` 与 `per_package_projection` 是可选键，�
 
 **设计审查镜头（仅 UI 包）**：detail 审查在五问之外加一个镜头，核对 UI 需求是否收敛、设计源是否确认、验收是否可判；缺设计源、缺对照项或缺反例都具名报出，写清第几包、缺哪份证据、该谁补。非 UI 包不加镜头。
 
-## 方向审查的差异判定与空拒绝处置
-
-本节只补 direction 轨的判定口径，不改变方向包字段、调用方式或轮次。
-上面 direction 段的字节受既有冻结保护；freeze 只保字节，不改判据强度。本节只给映射，不改变该段第①问的原判据强度。
+## 方向判定（direction 的差异与空拒绝）
 
 reconstruct 之后、challenge 之前，逐包写三句：我会怎么做、你选了什么、差在哪。
 三句写在 reveal 后返回的 `revealed_choice`（每包一条）上，不另存第二张表。
-差异只有在缺证据或存在交付风险时才是 finding。
-免除只针对等价替代的差异说明：等价或仅措辞不同可不写 finding；理由写得清也不豁免实质交付风险（如破坏旧数据兼容）。
-reveal 前由调用方或宿主把 `rejected-candidates.md` 条目写入包内 `alternatives`（或等价包内字段）；
-台账为空时在包内显式标注为空。
-审查者只按包内内容判断；包内没有条目也没有标注时，按缺料记 finding＋覆盖限制，不得推断为空。
+差异只有在缺证据或存在交付风险时才是 finding；等价替代或仅措辞不同可不写 finding，但实质交付风险（如破坏旧数据兼容）不因理由写得清而豁免。
 
-四镜头（安全、兼容、性能、成本）各给三态之一：
-通过（有证据支持）、finding（缺证据或存在交付风险）、
-可推迟（写推迟理由、owner 与最迟承接点；可推迟不算通过，也不阻断本步）。
-本节自足，不依赖包外文件。
-方向审第⑤问（效果谁看）随四问一并回答：写谁观察、何时观察、用什么证据、用户实际看见什么；只查格式、合同或退出码不算效果，答不出或答“无法判断”按 finding 记。方向段字节受冻结保护，本句只补判据映射，不改上文四问字节。
+四镜头（安全、兼容、性能、成本）各给三态之一：通过（有证据支持）、finding（缺证据或存在交付风险）、可推迟（写推迟理由、owner 与最迟承接点；可推迟不算通过，也不阻断本步）。
+方向审第⑤问（效果谁看）随四问一并回答：写谁观察、何时观察、用什么证据、用户实际看见什么；只查格式、合同或退出码不算效果。
 
 键级异常与审查发现的通道不同：
-
 - 建包前 `alternatives` 等必填键缺失或为空，由入口抛 `MATERIAL_INCOMPLETE` 并拦下，不建包。
-- reveal 之后审查者只能回 findings。
-  拒绝表为空或无物可质询时，写 finding（第几问、缺哪份证据、谁补）＋ evidence 覆盖限制，
-整轮记 unavailable/incomplete。
-- 不得在 reveal 后写 `MATERIAL_INCOMPLETE`，也不得记 available/checked_no_gap。
-  空 findings 不证明无物可质询。
+- reveal 之后审查者只能回 findings。拒绝表为空或无物可质询时，写 finding（第几问、缺哪份证据、谁补）＋ evidence 覆盖限制，整轮记 unavailable/incomplete；不得在 reveal 后写 `MATERIAL_INCOMPLETE`，也不得记 available/checked_no_gap。空 findings 不证明无物可质询。
+- reveal 前由调用方或宿主把 `rejected-candidates.md` 条目写入包内 `alternatives`（或等价包内字段）；台账为空时在包内显式标注为空。审查者只按包内内容判断，包内没有条目也没有标注时按缺料记 finding＋覆盖限制。
+
+共用十一问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；本文件只写本面差异。
 
 ## 输出与真实边界
 

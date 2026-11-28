@@ -100,7 +100,9 @@ const RESULT_PROMPT = `Locate review-instructions.md and manifest.json in the de
 
 function promptForPair(pair) {
   if (!pair) return RESULT_PROMPT;
-  return `${RESULT_PROMPT}\nPaired review role: ${pair.role}. Keep this request independent and preserve pair_id=${pair.pair_id}; do not infer or merge the other role's advice.`;
+  // Two independent packets answer the same questions; the transport keeps its
+  // pair identity, but the reviewer is not told which attention lane it owns.
+  return `${RESULT_PROMPT}\nThis is one of two independent reviews of the same face. Keep this request independent and preserve pair_id=${pair.pair_id}; do not infer or merge the other review's advice.`;
 }
 
 const FOCUS = Object.freeze({
@@ -1465,11 +1467,19 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
   // Private injected transports retain their own execution responsibility;
   // parser/fake fixtures do not demonstrate native filesystem isolation.
   const nativeClient = dependencies.client ?? new ReviewProviderClient({ command: trusted.command, config: trusted.config });
+  // A caller-supplied ReviewProviderClient runs inside this host process, so it
+  // can never demonstrate the packet filesystem boundary. That is checked here,
+  // before the bundle is built, so material is not materialised for a dispatch
+  // that cannot happen. The broker-managed default client is unaffected.
+  const callerSuppliedNativeClient = dependencies.client instanceof ReviewProviderClient;
+  const effectiveNativeClient = nativeClient instanceof ReviewProviderClient
+    && (callerSuppliedNativeClient || nativeClient.transportKind === "codex-native");
   for (const provider of selectedProviders) {
     const adapter = providerAdapter(provider);
-    if (dependencies.nativePacketFallback !== true
-        || !(nativeClient instanceof ReviewProviderClient) || nativeClient.transportKind === "injected"
-        || nativeClient.supportsPacketBoundProvider(provider) || blockedProviderSet.has(provider)) continue;
+    if (!effectiveNativeClient) continue;
+    if (dependencies.nativePacketFallback === true
+        && (nativeClient.transportKind !== "codex-native" || nativeClient.supportsPacketBoundProvider(provider))) continue;
+    if (blockedProviderSet.has(provider)) continue;
     blockedProviderSet.add(provider);
     blockedProviderResults.push({ provider, status: "blocked",
       identity: { provider, adapter, ...(providerSelection.provider_identities?.[provider] ?? {}),
@@ -1944,11 +1954,12 @@ function uniquePairFindings(roleResults) {
       const key = `${finding.path}\u0000${finding.line ?? ""}\u0000${finding.issue}\u0000${finding.lens ?? ""}`;
       const existing = findings.get(key);
       if (existing) {
-        existing.roles = [...new Set([...(existing.roles ?? [existing.role]), result.role])].sort();
         existing.providers = [...new Set([...(existing.providers ?? [existing.provider]), finding.provider])].sort();
       } else {
+        // pair_id and providers stay for provenance; the lane label is not part
+        // of a finding, because both lanes answer the same questions.
         findings.set(key, {
-          ...finding, pair_id: result.pair_id, role: result.role, roles: [result.role], providers: [finding.provider],
+          ...finding, pair_id: result.pair_id, providers: [finding.provider],
         });
       }
     }

@@ -345,13 +345,18 @@ ${HANDOFF}
   const reviewer = `${header}
 ## 目标
 
-同源一趟：独立读这张卡，做冷读六问、对抗九问，另答冷读三问与对抗三问；不改卡、不改任何文件。
+unit=decision-maker：独立读这张卡，按 \`skills/wh-review/SKILL.md\` 的共用十一问与五项通用标准审一次，不改卡、不改任何文件。
+共用问句与标准只在那份技能里；本派工单不复制第二套问句。
+第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。
 
 ## 读什么
 
 - 卡：\`${ctx.output_path}/card.md\`
+- 意图翻译：\`intent_translation\`（由派发者在上下文包填写）；卡面差异读 \`skills/wh-review/contracts/unit-card.md\`
+- 原文三件与六列指针：上下文包 \`${contextRef}\` 列出的指针
 - 上下文包：${contextRef}
-- 只读这一页和卡；需要翻卡外材料才答得出，按答不出算。
+- 不给执行者的调研与设计原件：执行者派的调研、设计、自评与卡末指针都不是审查材料，也不作为核事实许可；要核事实就沿原文指针打开原始来源。
+- 只读这一页、意图翻译、指针指向的原件与卡面合同；需要翻卡外材料才答得出，按答不出算。
 
 ## 边界
 
@@ -359,19 +364,17 @@ ${list(ctx.boundaries)}
 
 ## 做什么
 
-1. 冷读六问：改什么、为什么、边界、怎么验、还有什么没定、配套迁什么。
-2. 对抗九问：调研够不够、现状是否真、有没有更小做法、验收能不能跑、藏了哪些假设、有没有更简单替代、是否太复杂、是否防御性兜底、是否只做新功能漏了配套。
-3. 冷读三问：对应原文哪句／哪项被降级／删掉哪条验收会红。
-4. 对抗三问：谁做被写成读者／有角色没原件／绕过有无负控。
-5. 每问写原话答复；findings 分阻塞与建议，阻塞项写清回给谁。
-6. 原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <时间>\`、\`reviewer: <你的角色名>\`、\`designer: <卡末的设计者>\`、\`reviewed_card_sha256: <node skills/decision-maker/scripts/validate-card.mjs <card.md> --version 的输出>\`。
+1. 冷读与对抗按共用十一问逐条作答：每条写原话答复；答不出写清缺哪份材料、谁补。
+2. 本单元四件重点：这张卡服务哪条意图、边界与验法是否说清、有没有一条被否替代与代价、验收四件能否判真假。
+3. findings 分阻塞与建议，阻塞项写清回给谁；结果卡六项随原件交付。
+4. 原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <时间>\`、\`reviewer: <你的角色名>\`、\`designer: <卡末的设计者>\`、\`reviewed_card_sha256: <node skills/decision-maker/scripts/validate-card.mjs <card.md> --version 的输出>\`。
 
 ${open}
 ${acceptance}
 ## 产物
 
-- \`${ctx.output_path}/cold-read.md\`：六问与冷读三问原答 + 上面五行机器行。
-- \`${ctx.output_path}/adversarial.md\`：九问与对抗三问原答、阻塞项 + 上面五行机器行。
+- \`${ctx.output_path}/cold-read.md\`：十一问里偏冷读的那几条原答 + 上面五行机器行。
+- \`${ctx.output_path}/adversarial.md\`：十一问里偏对抗的那几条原答、阻塞项 + 上面五行机器行。
 
 机器只判形状（问号齐不齐、卡版本对不对、身份是否不同人），审查质量是否够、方案是否成立，归人读。
 

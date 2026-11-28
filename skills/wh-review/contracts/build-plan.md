@@ -17,15 +17,14 @@ post 的 `requirement_index`、`phase_risk_index` 与 `decision_log` 是可选�
 未提供上述可选键时，把「未提供 requirement_index／phase_risk_index／decision_log」写进 evidence 的覆盖限制并说明无法核对的范围；不得把未提供当作已核对。
 `context_map` 中同名段与 `requirement_index`／`phase_risk_index` 是同一事实的两种承载位，两处都提供时必须一致；不一致按材料不完整记 finding。
 
-A 路（role=red）偏问 1、2：
+每个 Phase、每条 AC 都回答同一四问，不分院派、不分成两路；需要第二来源时只写「两个独立审查者」，两人答同一套问题、各留原件：
 - **方案成立吗**：逐条对照基线中的需求与真实答复，核方案是否回答承诺；缺设计与缺判据分别说明。
 - **验收可判吗**：寻找“测试会绿、承诺却失败”的反例，核失败条件是否可观察、能否证伪。
-
-B 路（role=blue）偏问 3、4：
 - **范围越界吗**：挑战前提、依赖、共享写主、回退与不必要的新能力，指出未经确认的扩范围，提出更小可行替代。
 - **风险覆盖吗**：独立读者能否定位首改路径、实际命令、oracle 与失败恢复；沿完整 Phase 正文核真实消费者与命令，不以文本自洽充当判断。
 
-两路都对每个 Phase、每条 AC 回答同一四问，结论写进 finding 或 evidence 的比对范围。答不出或答“无法判断”就是 finding，写第几问、缺哪份证据、该谁补；四问都不成问题时不写 finding。
+结论写进 finding 或 evidence 的比对范围。答不出或答“无法判断”就是 finding，写第几问、缺哪份证据、该谁补；四问都不成问题时不写 finding。
+共用十一问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；本文件只写本面四条差异。
 
 可执行性复用包内 `contracts/authoring-contract.md` 的五问与失败恢复；写作规则唯一读 `skills/spec-specify/SKILL.md` 的 WR001。
 文本字段、编号与对齐由既有脚本核对，不以它们代替四轴判断，也不把普通文本自洽问题充当模型贡献。
