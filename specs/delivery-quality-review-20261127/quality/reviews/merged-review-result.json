@@ -1,0 +1,3813 @@
+{
+ "status": "available-with-failures",
+ "dispatch_state": "dispatched",
+ "stage": "build-plan",
+ "surface": "document",
+ "review_track": null,
+ "review_kind": null,
+ "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+ "material_id": "0ca1ecc2a3effc32d797cb7f21c2b2b5b4cb0b2402d93d19d0fee86c7b771864",
+ "material_ids": {
+  "red": "0ca1ecc2a3effc32d797cb7f21c2b2b5b4cb0b2402d93d19d0fee86c7b771864",
+  "blue": "60eee55bf95b9514aaaa3abf4034d9b29964b463c67e4a5887e17407aec4fc33"
+ },
+ "pair_status": "partial",
+ "runtime_id": null,
+ "outcome": "partial",
+ "provider_results": [
+  {
+   "provider": "kimi/pro",
+   "status": "completed",
+   "identity": {
+    "provider": "kimi/pro",
+    "adapter": "kimi",
+    "model": "kimi-for-coding/k3.1-pro",
+    "source_id": "kimi/pro",
+    "config_id": "d29666fa3dbe3e697920d17184776854661fefc8350257a112013b4bf94a7b40"
+   },
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "session_id": "session_8e7674af-7a17-48ab-98d8-f8f97ced6c68",
+   "error": null,
+   "timing": {
+    "started_at_ms": 1795856811740,
+    "completed_at_ms": 1795857670637,
+    "duration_ms": 858897
+   },
+   "usage": null,
+   "usage_status": "not_reported",
+   "parse_outcome": "ok",
+   "execution": {
+    "adapter": "kimi",
+    "model": "kimi-for-coding/k3.1-pro",
+    "effort": null,
+    "thinking": null,
+    "timing": {
+     "started_at_ms": 1795856811740,
+     "completed_at_ms": 1795857670637,
+     "duration_ms": 858897
+    },
+    "usage": null,
+    "retry": {
+     "count": 0,
+     "progress_events": 0
+    },
+    "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+    "deadline_ms": null,
+    "recovery": {
+     "provider_internal_retry_count": 0,
+     "fresh_execution_retry_count": 0,
+     "same_session_repair_count": 0
+    },
+    "process_outcome": "ok",
+    "parse_outcome": "ok"
+   },
+   "evidence_anchor_valid": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "material_coverage": {
+    "provider": "kimi/pro",
+    "read": [
+     "draft_spec",
+     "acceptance_criteria",
+     "phase_authorities",
+     "phase_index"
+    ],
+    "unread": [],
+    "undetermined": [
+     "decision_baseline"
+    ]
+   }
+  },
+  {
+   "provider": "pi/flash",
+   "status": "completed",
+   "identity": {
+    "provider": "pi/flash",
+    "adapter": "pi",
+    "model": "magpie/auto/deepseek-v4.1-flash",
+    "source_id": "pi/flash",
+    "config_id": "f7bbd5c1e4419567cbc69e9c2f892675db728c3aad371c194f979ae7aecf8eb1"
+   },
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "session_id": "e1a5ad09-9dbd-4a78-8c18-77b736455ee6",
+   "error": null,
+   "timing": {
+    "started_at_ms": 1795856811783,
+    "completed_at_ms": 1795857232026,
+    "duration_ms": 420243
+   },
+   "usage": {
+    "input": 6520,
+    "output": 12393,
+    "cacheRead": 137344,
+    "cacheWrite": 0,
+    "reasoning": 8521,
+    "totalTokens": 156257,
+    "cost": {
+     "input": 0.000978,
+     "output": 0.007435799999999999,
+     "cacheRead": 0.000412032,
+     "cacheWrite": 0,
+     "total": 0.008825831999999999
+    }
+   },
+   "usage_status": "reported",
+   "parse_outcome": "ok",
+   "execution": {
+    "adapter": "pi",
+    "model": "magpie/auto/deepseek-v4.1-flash",
+    "effort": null,
+    "thinking": null,
+    "timing": {
+     "started_at_ms": 1795856811783,
+     "completed_at_ms": 1795857232026,
+     "duration_ms": 420243
+    },
+    "usage": {
+     "input": 6520,
+     "output": 12393,
+     "cacheRead": 137344,
+     "cacheWrite": 0,
+     "reasoning": 8521,
+     "totalTokens": 156257,
+     "cost": {
+      "input": 0.000978,
+      "output": 0.007435799999999999,
+      "cacheRead": 0.000412032,
+      "cacheWrite": 0,
+      "total": 0.008825831999999999
+     }
+    },
+    "retry": {
+     "count": 0,
+     "progress_events": 0
+    },
+    "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+    "deadline_ms": null,
+    "recovery": {
+     "provider_internal_retry_count": 0,
+     "fresh_execution_retry_count": 0,
+     "same_session_repair_count": 0
+    },
+    "process_outcome": "ok",
+    "parse_outcome": "ok"
+   },
+   "evidence_anchor_valid": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "material_coverage": {
+    "provider": "pi/flash",
+    "read": [
+     "draft_spec",
+     "acceptance_criteria",
+     "phase_authorities",
+     "phase_index"
+    ],
+    "unread": [],
+    "undetermined": [
+     "decision_baseline"
+    ]
+   }
+  },
+  {
+   "provider": "antigravity/medium",
+   "status": "completed",
+   "identity": {
+    "provider": "antigravity/medium",
+    "adapter": "antigravity",
+    "model": "gemini-4-neon-medium",
+    "source_id": "antigravity/neon",
+    "config_id": "91346b91b0d0c3adc2a16758333a1b262cfaae5b9a77561097e0685ac70192a9"
+   },
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "session_id": null,
+   "error": null,
+   "timing": {
+    "started_at_ms": 1795856811831,
+    "completed_at_ms": 1795857100866,
+    "duration_ms": 289035
+   },
+   "usage": null,
+   "usage_status": "not_reported",
+   "parse_outcome": "ok",
+   "execution": {
+    "adapter": "antigravity",
+    "model": "gemini-4-neon-medium",
+    "effort": null,
+    "thinking": null,
+    "timing": {
+     "started_at_ms": 1795856811831,
+     "completed_at_ms": 1795857100866,
+     "duration_ms": 289035
+    },
+    "usage": null,
+    "retry": {
+     "count": 0,
+     "progress_events": 0
+    },
+    "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+    "deadline_ms": null,
+    "recovery": {
+     "provider_internal_retry_count": 0,
+     "fresh_execution_retry_count": 0,
+     "same_session_repair_count": 0
+    },
+    "process_outcome": "ok",
+    "parse_outcome": "ok"
+   },
+   "evidence_anchor_valid": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "material_coverage": {
+    "provider": "antigravity/medium",
+    "read": [
+     "decision_baseline",
+     "draft_spec",
+     "acceptance_criteria",
+     "phase_authorities",
+     "phase_index"
+    ],
+    "unread": [],
+    "undetermined": []
+   }
+  },
+  {
+   "provider": "codex/pro",
+   "status": "completed",
+   "identity": {
+    "provider": "codex/pro",
+    "adapter": "codex",
+    "model": "gpt-6.2-sol",
+    "source_id": "codex/sol",
+    "config_id": "4dac7e6bdef2ddb6d5c9b055e94b1e281ab6b18baad74861428b650199c3e26f"
+   },
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "session_id": "01a22168-48d6-70e0-92a1-9e4d25a81120",
+   "error": null,
+   "timing": {
+    "started_at_ms": 1795856811880,
+    "completed_at_ms": 1795856962828,
+    "duration_ms": 150948
+   },
+   "usage": null,
+   "usage_status": "not_reported",
+   "parse_outcome": "ok",
+   "execution": {
+    "adapter": "codex",
+    "model": "gpt-6.2-sol",
+    "effort": null,
+    "thinking": null,
+    "timing": {
+     "started_at_ms": 1795856811880,
+     "completed_at_ms": 1795856962828,
+     "duration_ms": 150948
+    },
+    "usage": null,
+    "retry": {
+     "count": 0,
+     "progress_events": 0
+    },
+    "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+    "deadline_ms": null,
+    "recovery": {
+     "provider_internal_retry_count": 0,
+     "fresh_execution_retry_count": 0,
+     "same_session_repair_count": 0
+    },
+    "process_outcome": "ok",
+    "parse_outcome": "ok"
+   },
+   "evidence_anchor_valid": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   "material_coverage": {
+    "provider": "codex/pro",
+    "read": [
+     "draft_spec",
+     "phase_authorities",
+     "phase_index"
+    ],
+    "unread": [],
+    "undetermined": [
+     "decision_baseline",
+     "acceptance_criteria"
+    ]
+   }
+  },
+  {
+   "provider": "antigravity/sonnet",
+   "status": "failed",
+   "identity": {
+    "provider": "antigravity/sonnet",
+    "adapter": "antigravity",
+    "model": "claude-sonnet-5-5-high",
+    "source_id": "antigravity/sonnet",
+    "config_id": "8f89a9f45e82c466daca5651b930cdd3a2e541c808446cdf1e5c7892257358d0"
+   },
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "session_id": null,
+   "error": {
+    "code": "PROVIDER_HEALTH_FAILED",
+    "message": "Antigravity reported a failed terminal result"
+   },
+   "timing": {
+    "started_at_ms": 1795856811909,
+    "completed_at_ms": 1795856817984,
+    "duration_ms": 6075
+   },
+   "usage": null,
+   "usage_status": "not_reported",
+   "execution": {
+    "adapter": "antigravity",
+    "model": "claude-sonnet-5-5-high",
+    "effort": null,
+    "thinking": null,
+    "timing": {
+     "started_at_ms": 1795856811909,
+     "completed_at_ms": 1795856817984,
+     "duration_ms": 6075
+    },
+    "usage": null,
+    "retry": {
+     "count": 0,
+     "progress_events": 0
+    },
+    "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+    "deadline_ms": null,
+    "recovery": {
+     "provider_internal_retry_count": 0,
+     "fresh_execution_retry_count": 0,
+     "same_session_repair_count": 0
+    },
+    "process_outcome": "exit_nonzero",
+    "parse_outcome": null
+   },
+   "unavailable_diagnostics": {
+    "code": "PROVIDER_HEALTH_FAILED",
+    "message": "Antigravity reported a failed terminal result"
+   },
+   "material_coverage": {
+    "provider": "antigravity/sonnet",
+    "read": [],
+    "unread": [
+     "decision_baseline",
+     "draft_spec",
+     "acceptance_criteria",
+     "phase_authorities",
+     "phase_index"
+    ],
+    "undetermined": []
+   }
+  }
+ ],
+ "findings": [
+  {
+   "severity": "minor",
+   "path": "manifest.json",
+   "line": 8,
+   "issue": "非删除类。原始答复与逐 Phase 风险相关的审查问题只能部分回答：本包未提供 requirement_index、phase_risk_index 或 decision_log，不能把决策基线摘要当作已经核对原始需求 ref、用户答复原文位置及各 Phase 风险登记。",
+   "recommendation": "补充这三个索引，或在 context_map 提供一致的同名段；至少应能回读原始需求 ref 与 sha256、用户答复位置，以及每个 Phase 的失败后果、恢复、依赖、不可逆动作、owner 和未覆盖项。",
+   "evidence_kind": "direct",
+   "evidence": "manifest.json 的文件清单没有 requirement_index、phase_risk_index、decision_log 或对应 context_map。覆盖：已读完全部声明材料；未用摘要推断缺失原文，原始需求哈希、答复原位置与完整风险登记的核对范围保持未知。",
+   "root_cause": "投递清单只包含摘要基线、规格、验收与 Phase 正文，没有合同所述三个可选索引或其 context_map 等价承载。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/03-acceptance_criteria.md",
+   "line": 261,
+   "issue": "非删除类。AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 没有“验证、通过、失败、证据”四项完整判据，独立验收者无法仅从唯一验收权威判断怎样算成功或失败。各 Phase 的局部测试即使变绿，也不能补出全局承诺的通过条件。",
+   "recommendation": "为这四条 AC 补齐四个标签，并像前十四条一样补足执行者、资源、判定时点、恢复和证据类型；不要依赖 Phase 卡代替 Appendix A 的唯一判据。",
+   "evidence_kind": "direct",
+   "evidence": "第 261–287 行的四条 AC 均在“谁判”后直接结束；相比之下，第 23–28 行的 AC-INTENT-001 明确写出验证、通过、失败和证据。覆盖：已逐条核对 Appendix A 与 P7–P10 局部验收；未执行测试，未提供 requirement_index／phase_risk_index／decision_log，原始批准范围不能进一步独立复核。",
+   "root_cause": "P7–P10 后续追加时只登记了判定方式、落点、环境和判者，没有按验收写作合同补齐完整验收记录。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+   "line": 375,
+   "issue": "非删除类。T014 把全 AC 分母固定为 14，但当前 Appendix A 已有 18 条 AC，AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 没有进入全 AC 表。最终验收可以在 R-068 的四组新承诺未逐条判定的情况下声称覆盖完整。",
+   "recommendation": "把四条新 AC 加入 T014 的逐条首判和证据消费表，并明确 P7–P10 交回后才执行最终 T014；同步更新规格中的六阶段旧叙述、Appendix B 和“不新增第七个 Phase”的过期非目标。",
+   "evidence_kind": "direct",
+   "evidence": "本行写明“AC 分母：14 条”，第 612–627 行的全 AC 表也只到验收 14；规格第 679–701 行却已登记四条新 AC，且第 1193–1219 行存在对应验收。覆盖：已核 P6 末验表、规格追踪表和 P7–P10 验收；未执行末验，未提供的三个索引使新增验收的原始批准链不能独立复核。",
+   "root_cause": "P7–P10 是在原六阶段、十四 AC 的末验结构上追加的，末验分母与规格导航没有随追踪表一起更新。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/14-phase_index.md",
+   "line": 22,
+   "issue": "非删除类。索引中的 P7、P8 写入集没有覆盖当前 Phase 卡的真实改动，且 P8 还列入卡内明确禁止改写的 phases/index.md。独立实施者无法据此确定完整授权写面，差异核对可以只检查缩水的子集而漏掉未登记改动。",
+   "recommendation": "按当前卡重建 P7、P8 索引行，纳入实际 runtime、CLI、工作流和测试路径，并移除 P8 的 phases/index.md；同时核对全局写集，使索引不再只作不完整的推荐清单。",
+   "evidence_kind": "direct",
+   "evidence": "第 22 行只列少量 P7 文件，但 P7 第 587–609 行还声明 runtime/task、runtime/stage、stage-runtime 及多份测试；第 23 行列 quality/tests/p8-*.test.mjs 和 phases/index.md，而 P8 第 366–382、732 行使用 tests/contract 并明确不写 index。覆盖：已逐文件比较索引与 P1–P10 写集；未执行差异检查，完整授权范围在 reconciliation 前不可判定，三个未提供索引不补足该缺口。",
+   "root_cause": "索引沿用了旧版或摘要写集，没有随 P7、P8 的整份重写同步更新。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P2-pointer-dispatch.md",
+   "line": 266,
+   "issue": "非删除类。AC-DISPATCH-001 的验收 B 要求同一 Vitest 命令退出 0，同时要求行号指针用例显示“×”。在 Vitest 中“×”表示测试失败，通常会使套件非零退出，因此这条通过条件自身不可同时成立。",
+   "recommendation": "把“行号指针被拒绝”写成测试内的断言并显示通过；标题稳定和行号拒绝两个用例都应为绿色。若要直接观察 CLI 失败，则在测试内断言其退出码，而不是要求测试套件出现失败用例。",
+   "evidence_kind": "direct",
+   "evidence": "第 266–269 行原文要求“修后同一命令退出 0，B 用例显示 √，行号指针用例显示 ×”。覆盖：已核 P2 的正常、只核和非法输入场景；未实际运行 Vitest，结论依据其测试状态语义，未提供的三个索引不影响这一直接判据矛盾。",
+   "root_cause": "验收把被测行为的失败符号与测试套件的通过状态混为一谈。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 959,
+   "issue": "非删除类。T006 将六面意图材料及代码两面的 raw_requirement、意图位改成必填，缺失直接报 MATERIAL_INCOMPLETE；这与 AC-REVIEW-002 要求的“可选缺料形成覆盖限制、不得新增必填门或代码阶段门”相反。测试可以因拒绝缺料而变绿，但承诺的缺料建包与覆盖报告行为已经失败。",
+   "recommendation": "恢复这些材料位的可选语义；缺料变体应生成对应面的覆盖限制，且不得伪造代码 finding 或阻断代码阶段。保留现有真正必需的卡、节和代码原始输入校验，并增加缺料而非必填拒绝的负控。",
+   "evidence_kind": "direct",
+   "evidence": "第 959–966 行明确写“必填”及“缺失报 MATERIAL_INCOMPLETE”；验收标准第 140–143 行则要求缺料写覆盖限制，并把新增必填门或代码阶段门列为失败。覆盖：已核 P3 材料动作、六面验收和规格接口语义；未执行建包，未提供的三个索引使额外必填要求的批准来源无法确认。",
+   "root_cause": "装配实现把“必须能够报告缺料”误写成了“材料必须齐全才能建包”。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P4-review-rounds-and-roles.md",
+   "line": 251,
+   "issue": "非删除类。AC-ROLE-001 的负控只覆盖“没有 origin”的手写产物，主会话只要复制一个真实 brief 的 origin 到手写同形产物，仍可通过下游验收。于是测试全绿也不能兑现 R-046 所要求的“未使用单元技能就做不下去”。",
+   "recommendation": "让下游把 origin 解析到实际 dispatch 产出记录，并核对当前单元及产物归属，增加复制或伪造有效 origin 的负控；若只能保留文本声明，就必须缩小 AC 和成果声明并取得用户明确决定，不能宣称结构强制已成立。",
+   "evidence_kind": "direct",
+   "evidence": "第 251–263 行的手写负例明确“不带 brief 出处”，没有伪造有效出处场景；第 524–525 行又承认“产物出处是文本核验，不是不可伪造身份”。覆盖：已核 T007/T008 的出处生产、下游拒收和规格未决 3；未执行绕行实验，未提供的三个索引使用户是否接受较弱保证无法确认。",
+   "root_cause": "出处被设计成产物作者自行填写的文本，而不是可回读的真实派发关系；计划本身也承认不存在不可伪造身份。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 223,
+   "issue": "非删除类。T016 为全 N/A 阶段增加 lead 批准后退 0 的例外，但 R-068 与 AC-GATE-001 承诺“只有全部步骤有留痕才退 0”。全 N/A 显然没有全部留痕；不进 pass_set 并不能消除进程门禁已经放行这一行为差异。",
+   "recommendation": "删除该退 0 例外，保持全 N/A 非零并单独报告原因；若确需合法例外，必须先取得用户对 AC-GATE-001 的明确改判，再同步修改基线、验收和负控。",
+   "evidence_kind": "direct",
+   "evidence": "第 223–225 行要求带 ref 的全 N/A 阶段退 0，第 105–112 行也说明该状态不算留痕；决策基线包十五第 1 行只允许全部留痕退 0。覆盖：已核 T016/T017 的 N/A 正负例与包十五原文；未执行门禁，未提供的 decision_log 使用户是否另批准例外无法核实。",
+   "root_cause": "实现者自行引入了基线未批准的 not_applicable_decision_ref 放行路径，并用“退出码不阻塞”和“判定非 pass”两个层面规避原承诺。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 1027,
+   "issue": "非删除类。T019 的全 AC 读取器强制每行提供 argv、exit_code、stdout_ref，并用 pass 与退出 0 对应；但现有多条 AC 明确是“只能人读”。诚实的人读证据会因此被拒，或者验收者被迫增加无意义命令来证明绿色，仍不能证明用户效果。",
+   "recommendation": "按判定方式支持不同回执：机器验收读命令与退出码，人读验收读独立判者、原始读回和具体反例，外部不可用保留原失败。增加一条纯人读正例及缺独立判者的负例，不要对人读 AC 套用 pass↔exit 0。",
+   "evidence_kind": "direct",
+   "evidence": "第 1027–1045 行要求逐行命令回执并规定 pass↔0；例如 AC-INTENT-001、AC-RECORD-001、AC-SUMMARY-001 均声明“只能人读”。覆盖：已对照 T019 与全部 AC 判定方式；未执行读取器，未提供的三个索引不影响这一由材料直接确定的验收冲突。",
+   "root_cause": "最终门把全部验收统一成命令回执，没有保留 Appendix A 已声明的机器、人读和真实环境三种判定方式。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 1099,
+   "issue": "非删除类。T019 的第 16 项检查要求 `## 包级覆盖镜头` 节体非空且能判漏包，而 P3/T005 已明确删除该节。P3 正确落地后，P7 的最终门会对符合新设计的材料必然报错，跨 Phase 验收无法同时通过。",
+   "recommendation": "把第 16 项检查改指 P3 新的统一覆盖正文和漏包反例，不要恢复已删除的旧标题；用 P3 落地后的真实 wh-review 结构重写该 fixture。",
+   "evidence_kind": "direct",
+   "evidence": "本行要求读取 `## 包级覆盖镜头`；P3 第 725–727 行则把“包级覆盖镜头”列为零消费者并明确删除。覆盖：已核 P3 删除清单和 P7 的 17 项替代判据；未执行最终门，未提供的三个索引不会消除这一确定的写后冲突。",
+   "root_cause": "旧门的替代表仍引用被新方案退役的章节，未随统一审查标准的新所有者更新。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P8-execution-enforce.md",
+   "line": 526,
+   "issue": "非删除类。T023 无条件要求上一批问答非空且存在复盘；首次单元或本无歧义的单元没有这些历史输入，因此永远无法首次派发。该设计会逼迫执行者编造问答与复盘，也违背 R-060 所述“没歧义就直接完成”的路径。",
+   "recommendation": "复用现有步骤声明增加可判定的首次单元与无提问路径：首次单元允许没有上一单元复盘，当前确实无提问时允许空的问答批次并记录事实；一旦存在相关批次或前一单元，缺件仍必须拒绝，并保留隐瞒缺件的负控。",
+   "evidence_kind": "direct",
+   "evidence": "第 526–529 行要求缺问答或 P5 复盘都拒绝，第 244–248 行还把整批问答 0 行列为失败；基线 U-033 明确允许无歧义时直接完成设计。覆盖：已核 T023 输入门、P5/P9 复盘生产及用户答复摘要；未执行首次派发，未提供的三个索引使是否存在额外启动约定无法确认。",
+   "root_cause": "把只有相关历史事件存在时才应强制的输入，写成所有 dispatch 的普遍前置，没有定义启动条件和无歧义例外。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 697,
+   "issue": "非删除类。T033 只强制收据的 argv、cwd、exit_code、started_at，并把 dispatch_id、written_at、receipt_kind 留作可选；计划还明确承认改标为 capture 的收口 readback 会放行。测试即使变绿，包十五第 11 行所禁止的补录证据仍会被当作执行时证据。",
+   "recommendation": "在写入时强制真实的 dispatch_id、written_at 与 receipt_kind，并和实际派发及捕获记录对账；把“改标 readback”列为必须拒绝的验收用例，同时落实 P7 的消费调用后才能判 AC-COST-001 该子面。",
+   "evidence_kind": "direct",
+   "evidence": "第 697–700 行写明四个字段可选、旧调用仍可写；第 260–266 行直接承认改标 capture 后“会放行”。覆盖：已核 T033 写入、读取和负控及 P7/P8 归属；未执行该反例，未提供的三个索引没有提供其他可接受的风险承接决定。",
+   "root_cause": "实现只校验收据形状而不校验执行来源，且将能够区分执行捕获与收口读回的关键字段降为未闭环可选项。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 541,
+   "issue": "非删除类。T030 只改交接合同和 reader，缺复盘时 appendRecord 仍可发布，阶段行七项也没有生产者。实现真正拒发所需五项工作只交给未指派的 lead，没有进入任何 Task，因此 AC-COST-001 和包十五第 10 行无法靠当前计划兑现。",
+   "recommendation": "在 P9 或后续 Phase 增加具名 Task，明确 stage-runtime handoff 入口、发布前 assertStageReflection、七项生产者、直写旁路及零单元语义的实现文件与测试；缺复盘不能发布必须成为完成前的真实负控。",
+   "evidence_kind": "direct",
+   "evidence": "第 541–548 行列出五项缺一不可的恢复条件；第 193–201 行同时承认 appendRecord 仍可直写并把子面记为 blocked。覆盖：已核 T029/T030/T032 及 P6/P8/P10 的相关归属，未发现其他具名承接 Task；未执行发布，未提供的 phase_risk_index 使该 blocked 项的恢复排期无法进一步核对。",
+   "root_cause": "关键生产者和发布门被识别为必要条件后被整体留成“未闭环”，只有 owner 角色，没有可执行承接卡。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P10-contract-closeout.md",
+   "line": 234,
+   "issue": "非删除类。T035 把顶层 user_reply 设为终末材料必填项，却承认没有任何消费者，验收也排除顶层与条目 reply 的同源检查。顶层答复与 risk_acceptances 条目来自不同确认时，现有正例仍可能闭合，风险接受所要求的真实用户答复无法得到验证。",
+   "recommendation": "在 terminalAssessmentQuality 或现有收口消费者中实现顶层与条目 reply、reply_ref 的同源校验，并加入不一致反例；若条目级信息已足够，应经明确决定删除冗余必填字段，而不是保留无读者的必填项。",
+   "evidence_kind": "direct",
+   "evidence": "第 234 行写明顶层 user_reply 当前无消费者，第 366–367 行明确把同源比对排除在验收之外；P8 的 T026 也只泛称风险字段，没有该校验动作。覆盖：已核 T035、P8 消费侧与验收 1；未执行终末评估，未提供的 decision_log 使用户是否同意删除冗余字段无法确认。",
+   "root_cause": "字段先于消费者被加入 required，关键的 user_reply 强制实现又被转交给没有具名 Task 的其他作者。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P10-contract-closeout.md",
+   "line": 699,
+   "issue": "非删除类。T035 一处指示先修改 stage-materials.json 再提 TCR，却同时声称 TCR 未批前 JSON 与断言都没动；后文又要求 TCR 先改期望再改 JSON。独立实施者无法确定合法顺序，可能先改合同再补审批，破坏冻结断言变更的证据链。",
+   "recommendation": "统一为唯一顺序：先提交 TCR 和独立审查，取得批准后由授权写者修改合同与测试；未批准时两者都保持原字节并保留当前失败。删除与此顺序矛盾的“先追加三项”指示。",
+   "evidence_kind": "direct",
+   "evidence": "第 699–701 行先写“追加三项”，随后写“再提 TCR”及“未批前 JSON 与断言都没动”；第 736–753 行则规定 TCR 先行。覆盖：已核 T035 全部动作、停止条件及 R-067 冻结政策；未执行变更，未提供的 decision_log 使其他批准顺序无法核实。",
+   "root_cause": "任务叙述混入了两个相反的实施顺序，且“先改”与“未动”的事实声明互相排斥。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/02-draft_spec.md",
+   "line": 352,
+   "issue": "第一问「方案成立吗」在这里答不出：规格的阶段大纲写「六阶段沿用用户已确认大纲，不重新切分方向」，排除项又写「不新增第七个 Phase」，但规格追踪表第 678 行起已经列出 P7/T016 等任务，索引第 11 行也以 P1–P10 作整合权威。按大纲施工的实现者只会做六个 Phase，P7–P10 承载的五十七处遗漏要么被判成未批准的扩范围，要么整批漏做，R-068 的承诺无法兑现。",
+   "recommendation": "在规格里二选一并写死：把 P7–P10 并入 P1–P6 的任务，或取得用户对十阶段的确认后同时改第 352 行的大纲与第 193 行的排除项；索引第 11 行只在规格定稿后宣称 P1–P10。",
+   "evidence_kind": "direct",
+   "evidence": "原文：spec 第 352 行「六阶段沿用用户已确认大纲，不重新切分方向」、第 193 行「不新增第七个 Phase、检查器、指标、状态字段、公共命令或第二套计划权威」、第 678 行「R-068；current | FR-GATE-001 | AC-GATE-001 | P7/T016」；index 第 11 行「当前整合可供审查的 P1–P10」。覆盖：阶段大纲、排除项、追踪表与 index 全文已读；未逐字读完全部 Phase 正文，各卡对阶段数的自述未逐张核到。",
+   "root_cause": "追加 P7–P10 时只回写了追踪表与 Phase 卡，没有同批改阶段大纲与排除项，也没有引用任何已确认决定作为切分依据。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/14-phase_index.md",
+   "line": 22,
+   "issue": "方案成立吗这一问答不出唯一顺序：索引把 P7 的依赖写成 P6、消费者写成「P6/T014 末验」（第 22–25 行），而 P6/T014 的动作要求先读 P7/T019 交付的 check-phase-acceptance.mjs，并写「读取器未交 → 该行记 incomplete，owner=P7」（P6 第 1195 行）；四条新 AC 又规定判定时点在各 Phase 实施后（Appendix A 第 262、269、276、283 行）。末验要么在 P7–P10 实施前就做，AC-GATE/ENFORCE/COST/CLOSE 只能记 incomplete 或不被判定；要么等 P10 之后做，此时「P7 依赖 P6」不成立。结果是最需要证据的四个承诺在末验里既不失败也不被判到，等于假绿。",
+   "recommendation": "把 T014 移出 P6、作为 P10 之后的收口任务；或在索引里把 P7–P10 的依赖改成「P6 设计件」并把 T014 标成后置末验。只保留一种顺序，并同批写进 P6 卡与索引。",
+   "evidence_kind": "direct",
+   "evidence": "index 第 22–25 行（P7 依赖 P6、消费者 P6/T014 末验）与第 48 行「P6 是末验收 Phase，覆盖 P1–P10」；P6 卡第 1195 行「读取器未交 → 该行记 incomplete，owner=P7，不以人读替代」；Appendix A 第 262 行「判定时点：Phase 7 实施后」。覆盖：P6 末验节与索引依赖/消费者列已读；T014 在任务事实库里的实际执行时刻未复核。",
+   "root_cause": "追加 P7–P10 时把末验仍留在 P6 内，只把消费者文字改成 P6/T014，没有改 T014 的位置或 P7–P10 的依赖列。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/14-phase_index.md",
+   "line": 22,
+   "issue": "索引不足以决定落盘顺序：它声明写序按文件算（第 5 行），但 P7 行只列 7 个路径，P7 卡的修改清单还包括 runtime/task/step-coverage.mjs、tools/cli/run-checks.mjs、tools/cli/stage-runtime.mjs、runtime/task/delivery-claims.mjs、tools/cli/check-delivery-claims.mjs、skills/stage-reflection/SKILL.md 与六个新建文件（P7 第 586–609 行）。P10 卡称索引行含 runtime/stage/stage-content-contracts.mjs，第 25 行却没有；P9 行用 workflows/*/steps.json 通配，而 P9 卡实际首改 build-code 与 build-plan 两份步骤表。按索引排期时这些共享文件的写者不可见，后写者可以覆盖先写者，AC-PARALLEL-001 要求的真实写集也就判不出来。",
+   "recommendation": "用每张卡的写集生成索引行，并在索引校验里加一条「卡内路径必须出现在本行」；P9 的通配改成具体文件，P10 行补 stage-content-contracts.mjs，P7 行补齐代码与测试路径。",
+   "evidence_kind": "direct",
+   "evidence": "index 第 5 行「多张卡要改同一个文件时，写序按 Phase 号升序」、第 22 行 P7 行、第 24 行 P9 行「workflows/*/steps.json」、第 25 行 P10 行；P7 卡第 586–609 行的新增与修改清单；P10 卡自述「索引 P10 行：写入集是 runtime/stage/stage-content-contracts.mjs … 本卡与它逐字一致」。覆盖：P7/P9/P10 卡与索引行已逐项比对；P1–P6 行未逐条对照卡内写集，未审到部分按此限制。",
+   "root_cause": "索引行是手抄摘要，不是从各卡「修改/新增」清单生成，卡变动后没有同批重算。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 609,
+   "issue": "方案成立吗这一问不成立：规格写「CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判 F4／Q3」（spec 第 613 行），P7 却把 CONSTITUTION.md 列进修改清单，由 T019「在同一规则对应的条里加一句」（P7 第 609、613 行）。用户只批准改 F4／Q3 两条，这一句是未经确认的宪法加条；同一文件同时存在 P4/T007 与 P7 两个写者，索引只登记 P7（第 22 行，P4 行第 19 行没有该文件），批准的改判可能被另一写者覆盖或在无排序下冲突。",
+   "recommendation": "把该门禁句落到 docs/standard-workflow.md 或 P7 自己的方法正文；若确需进宪法，先取得用户确认，并在索引里把 CONSTITUTION.md 归给唯一写者、写明 P4→P7 的先后。",
+   "evidence_kind": "direct",
+   "evidence": "spec 第 613 行「CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判 F4／Q3 与同级定义，同批交独立审查」；P7 卡第 609 行「CONSTITUTION.md（T019 在同一规则对应的条里加一句，不改其它条）」与第 613 行「只由 T019 各加一句门禁语义」；index 第 19、22 行。覆盖：spec 写集段与 P7 写集段已读；未读 P4 卡全文，P4 是否已把 CONSTITUTION.md 写进自己的写集未证实。",
+   "root_cause": "P7 为门禁语义找落点时直接选了宪法条，没有先核 R-024 的批准范围与唯一写主。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/03-acceptance_criteria.md",
+   "line": 260,
+   "issue": "第二问「验收可判吗」不成立：Appendix A 开头承诺每条承诺写清验证、通过、失败并留下证据，但 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001（第 260、267、274、281 行）只写到「谁判」就结束，没有通过、失败、证据、恢复。唯一可判的通过条件因此落在 P7–P10 卡里（如 P7 第 156 行「AC-GATE-001 的判决是六组全部通过才通过」），而 Appendix A 第 362 行明写「Phase 卡引用同号验收，不另写通过条件」。两处并存时交付者可以挑较弱的一份过审：AC-ENFORCE-001 第 271 行允许「各一条真实拒绝或真实读回」，六份自写读回就能通过，而「读不到就走不下去」从未被拒绝路径验证。",
+   "recommendation": "在 Appendix A 为四条 AC 补齐通过、失败、证据与恢复四段（AC-ENFORCE 至少要求每个机制一条真实拒绝，不接受只用读回替代），P7–P10 卡只留指针并删掉本地的通过条件。",
+   "evidence_kind": "direct",
+   "evidence": "第 260–265、267–272、274–279、281–286 行只有判定方式、落点、环境与数据、谁判；第 271 行「包十五行 4 至 8 与 12 各一条真实拒绝或真实读回」；第 362 行「产品判据只在本附录维护；Phase 卡引用同号验收，不另写通过条件」；spec 第 200 行仍写「十四条验收」。覆盖：Appendix A 全文与 P7 验收节已读；P8/P9/P10 的验收节未逐字读完，其卡片是否同样自带通过条件未全部核到。",
+   "root_cause": "四条新 AC 是从 P7–P10 卡摘要回填的骨架，没有按既有 AC 模板补齐通过/失败/证据，卡片同时保留通过条件，形成第二份判据。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/03-acceptance_criteria.md",
+   "line": 44,
+   "issue": "第二问不成立：AC-INTENT-002 的通过条件是「执行路径先于调研」，验证方法是「沿两类路线走到翻译步」（第 42 行），证据是步骤卡片投影（第 51 行），都只判步骤表顺序。P1 卡自己在需求表里把「翻译必须在拆包之前完成」标成「本轮未兑现」（第 125 行），包6-行5 同样「本轮未兑现」（第 131 行）。于是步骤表改绿、本任务真实的拆包仍未先翻译也能判过，正是包六「写进文档不等于会有人读」的复现。",
+   "recommendation": "在 AC-INTENT-002 的通过条件里加一条真实运行：本轮至少一条进入拆包的需求在调研前完成翻译并取得确认，证据是需求行与调研原件的时间先后；做不到就把该项记覆盖限制，不用步骤投影判过。",
+   "evidence_kind": "direct",
+   "evidence": "第 42 行「验证：沿两类路线走到翻译步，再试晚挂、只挂字段和未确认反例」、第 44 行「执行路径先于调研，build-code 不承接拆包规则」、第 51 行「证据：步骤卡片投影、需求行、用户答复、反例输出与冻结漂移记录」；P1 卡第 125 行「包1-行5 … 本轮未兑现」、第 131 行「包6-行5 … 本轮未兑现」。覆盖：AC-INTENT-002 与 P1 需求表已读；P1 卡后续验证节未逐字读，T002 是否另有真实运行记录未审到。",
+   "root_cause": "该 AC 把路径顺序当成翻译真实发生的替代，没有要求本轮至少一条真实需求在调研前完成翻译并留原件。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P1-intent-and-decision-records.md",
+   "line": 132,
+   "issue": "第一问不成立：P1 把包6-行6/7/9/10/11 标成「部分未兑现」，把剩余部分交给「owner P2/P3/P4」（第 132–137 行），但三张卡的需求表分别只抄包十（P2 第 34 行）、包三/包五/包十一（P3 第 26 行）、包四/包九/包十一（P4 第 31 行），没有这些行，Appendix A 也没有对应判据。被用户答复过的「phase 设计、phase 执行、task 设计、审查与验收都必须读所属包需求＋意图翻译表」因此没有任何 Phase 或 AC 认领，验收时可以整项缺席而不被发现。",
+   "recommendation": "在 P2/P3/P4（或 P6）的需求表里显式列出这几行并给出承接 Task/AC；或把剩余部分改成有具名 owner 与恢复条件的覆盖限制，不要留「owner P2/P3/P4」的空指针。",
+   "evidence_kind": "direct",
+   "evidence": "P1 卡第 132 行「包6-行6 … 其余未兑现，owner P2/P3/P4」、第 133–137 行同类状态；P2 卡第 34 行「包表 9 行四列，含包十的空缺格」；P3 卡第 26 行「三张包表四列、24 行需求与意图」；P4 卡第 31 行「三张包表四列、24 行需求与意图」。覆盖：四张卡的需求表头与 P1 表已读；P3/P4 的 24 行未逐行核对，若其中已含这些行则本条应降为文本不一致。",
+   "root_cause": "跨 Phase 拆分只在 P1 表内用 owner 文字转交，没有落到接收 Phase 的需求表与 Task/AC。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "minor",
+   "path": "materials/14-phase_index.md",
+   "line": 11,
+   "issue": "覆盖限制无法补核：本次 packet 没有 requirement_index、phase_risk_index 与 decision_log 三个可选索引，索引第 11 行却宣称 P7–P10 承接「五十七处遗漏」。因此 R-001–R-068 是否逐条落进 Phase、每个 Phase 的失败后果、回退/恢复、外部依赖、不可逆动作、owner 与未覆盖项是什么，都无法按声明核对，只能依赖各卡自述；未提供不等于已核对。",
+   "recommendation": "补一份 requirement_index（R 编号→Phase/Task/AC）与 phase_risk_index（每 Phase 的失败后果、回退、外部依赖、不可逆动作、owner、未覆盖项）；补不出时把索引第 11 行的承接声明降为覆盖限制并写清无法核对的区间。",
+   "evidence_kind": "direct",
+   "evidence": "manifest 文件清单只有 review-instructions、三份 contracts、四份 skills、materials/01–03、十个 requirements/phases 文件与 materials/14-phase_index，没有 requirement_index/phase_risk_index/decision_log；index 第 11 行「P7–P10 承接前五个任务审计出的五十七处遗漏」。覆盖：index 与 Appendix A 全文、spec 的关键节、P1/P6/P7/P8/P9/P10 相关节及 P2–P5 表头已读；未逐字读完全部 Phase 正文，未审到的正文与 R 行映射按本条记为不可核对。",
+   "root_cause": "索引与 Phase 卡承担了本应由 requirement_index、phase_risk_index、decision_log 承载的逐条映射，三份可选索引缺位。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "materials/03-acceptance_criteria.md",
+   "line": 261,
+   "issue": "【非删除类】问 2（验收可判吗）与问 1（方案成立吗）不成立：唯一验收权威 Appendix A 中的 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 全部缺失「验证：」「通过：」「失败：」「证据：」四项判据，同时 spec.md 未整合 R-068（包十五）与 P7–P10 的需求、场景、PFACT 和全局设计，且仍保留「不新增第七个 Phase」禁令。反例：实施者只要满足单卡的局部命令退 0，即可在 Appendix A 无可证伪失败条件的情况下声称四条 AC 通过，而包十五要求的 57 处审计遗漏并未真正闭合。",
+   "recommendation": "在 materials/02-draft_spec.md 与 Appendix A 中为 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 补全非空的「验证：」「通过：」「失败：」「证据：」及成本/恢复项；同步补齐需求 15–18、对应 SCN/PFACT（消除 PFACT-012–014 冲突并定义 PFACT-015），将有效来源扩展至 R-068 并更新「不新增第七个 Phase」与 P7–P10 全局写集/依赖设计。",
+   "evidence_kind": "direct",
+   "evidence": "materials/03-acceptance_criteria.md:261-287（同 materials/02-draft_spec.md:1193-1220）中四条 AC 均只写到「谁判：」即结束，无「验证：」「通过：」「失败：」「证据：」；materials/02-draft_spec.md:193 写「不新增第七个 Phase」，:352-360 与 :416-423 仅列 Phase 1–6，:1462 写「有效来源是 R-001 至 R-067」（漏 R-068），:1424-1435 将 PFACT-012–014 绑给 PARALLEL/STAGE/ACCEPT 而 :1452-1455 重复绑定且 PFACT-015 未定义。覆盖范围：已审全部 18 条 AC、spec.md 全文与 P1–P10；覆盖限制：未提供 requirement_index／phase_risk_index／decision_log 原件，无法核对基线摘要之外的原始记录。",
+   "root_cause": "P7–P10 作为后补阶段被直接拼接进既有 6 阶段 spec 的追踪表与 Appendix A，但未按 spec-specify 合同补齐四标签判据、叙事需求、场景与 PFACT 唯一绑定（PFACT-012–014 被复用且 PFACT-015 不存在），也未更新既有 6 阶段范围声明与有效来源边界。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "materials/14-phase_index.md",
+   "line": 22,
+   "issue": "【非删除类】问 1（方案成立吗）与问 4（风险覆盖吗）不成立：Phase 索引与各卡对 P6 与 P7–P10 形成循环依赖，导致计划无法按声明顺序执行并完成末验。P7 声明依赖 P6、P8 依赖 P7、P9 依赖 P8、P10 依赖 P9，同时四张卡的消费者均为「P6/T014 末验」；而 P6/T014 把核验 P7/T019 读取器、P7 步骤门退出码及 P7–P10 四张卡的验收证据列为自身完成条件。反例：先做 P6 则 P6/T014 因 P7–P10 未交而必然停在 incomplete；先做 P7–P10 则违反索引与 P7 卡的「依赖：P6」前置。",
+   "recommendation": "解除循环依赖（二选一）：把 P7 的依赖改为仅依赖其真实读取的上游（如 P1 及 P6/T012 的模板设计），并将全任务末验 T014 移出 P6 成为位于 P1–P10 之后的独立终末收口阶段；或者明确拆分 P6 生产与终末验收的先后边界，使依赖图为有向无环图，并同步更新 P6 卡的 AC 分母（当前仍写 14 条）与各卡依赖字段。",
+   "evidence_kind": "direct",
+   "evidence": "materials/14-phase_index.md:21-25 写 P6 依赖「P1–P5」、P7 依赖「P6」且消费者「P6/T014 末验」、P8 依赖「P7」且消费者「P6/T014 末验」、P9 依赖「P8」且消费者「P6/T014 末验」、P10 依赖「P9」且消费者「P6/T014 末验」；:45,48 写「P6 末验覆盖 P1–P10」。requirements/phases/P6-parallel-goals-and-closeout.md:330,335,1203-1210,1288-1292 要求 T014 核 P7/T019 读取器、P7 步骤门与 P7–P10 四卡验收证据，未交记 incomplete；requirements/phases/P7-gate-semantics.md:1345-1348 声明依赖 P6、消费者 P6/T014。覆盖范围：已审 14-phase_index.md 与 P1–P10 全文依赖/消费者段；覆盖限制：未提供 phase_risk_index 原件，无法核对风险索引中的依赖记录。",
+   "root_cause": "后补的 P7–P10 挂接在原终末阶段 P6 之后，同时又继续把 P6/T014 当作全任务（P1–P10）的唯一末验关口，未将 P6 的三个生产交付卡（T011–T013）与全任务末验卡（T014）在依赖图上拆开或将末验移至 P10 之后。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 959,
+   "issue": "【非删除类】问 1（方案成立吗）与问 2（验收可判吗）不成立：P3/T006 要求把六个阶段面的意图翻译位与原则核对结论位、以及代码两面的 raw_requirement 与意图位改为必填并在缺失时报 MATERIAL_INCOMPLETE，直接触发 AC-REVIEW-002 的明确失败条件「缺意图被设成新必填门或代码阶段门」，且与 spec.md 全局接口及 P3 卡自身验收/STOP 口径自相矛盾。反例：按 T006 实现后，T006 自身单测全绿，但代码审查在缺少意图或原话时会被新必填门阻断，违背 spec 承诺的「可选＋写覆盖限制」。",
+   "recommendation": "修改 P3/T006（:959-966），保持六面及代码两面的意图、原则结论与 raw_requirement 为可选材料位；缺失时只按面写入覆盖限制并阻止标 pass，不设为必填阻断门，使动作段与 AC-REVIEW-002、spec.md:628 及 P3:244,1175 一致。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P3-review-materials.md:959 写「六个阶段面加必填意图翻译位与原则核对结论位」，:965-966 写「代码两面 raw_requirement 与意图位改必填，缺失报 MATERIAL_INCOMPLETE」；而 materials/03-acceptance_criteria.md:142-143（AC-REVIEW-002）明写「失败：…缺意图被设成新必填门或代码阶段门」，materials/02-draft_spec.md:628 写「P3 的意图与代码原话材料位均为可选」，:911 写「不在审查侧加必填门」；P3 自身 :244 仍写「删掉一个可选键」、:1175 写「代码缺意图只记覆盖限制，不写成代码 finding 或阶段门」。覆盖范围：已审 decision_baseline 包五、spec.md 需求 6、AC-REVIEW-002 与 P3 全文；覆盖限制：未提供 decision_log 原件与 review-materials.mjs 源码，无法核对源码现有白名单实现。",
+   "root_cause": "P3 重写 T006 动作段时将包五「缺材料记看不全、不许记通过」误译为「改为必填键并阻断建包」，未对齐 spec.md 已锁定的可选材料契约与 AC-REVIEW-002 失败边界。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 962,
+   "issue": "【删除类】问 1（方案成立吗）不成立：P3/T006 仍为细节、计划、代码三面新增五列「意图→交付→证据→谁看→删掉哪条会红」对账位并要求「只留位不填行或某列为空记看不全、判不合格」，这直接违背用户在 U-018 中明确否决该设计的答复，属于已否决能力的范围回流（simplicity-guard P0：缺必要性应删）。",
+   "recommendation": "删除 P3/T006 与验收 2 中新增「五列对账位」及「留空报看不全/判不合格」的实现与验收要求（P3:148,252-254,747-748,962-964,971-972），改为在包5-2 处按 U-018 标注作废/不承接，直接复用既有原始需求与意图材料判兑现。",
+   "evidence_kind": "direct",
+   "evidence": "materials/01-decision_baseline.md:98（U-018）逐字记录用户答复：「『对账位留空要报看不全』『追加不覆盖』：纯属过度设计，抽象设计，意义不大」；而 requirements/phases/P3-review-materials.md:252-254 仍要求「细节、计划、代码三面的五列对账位逐条填满…只有位没有行、缺行或某列为空，判不合格」，:962-964 与 :971-972 将同一对账位与留空拒收写入 T006 动作。覆盖范围：已对照 U-001–U-038 与 P3 包表承接；覆盖限制：未提供 decision_log 原件，以 decision_baseline.md 摘要为准。",
+   "root_cause": "包五早先表行（包5-2）保留了旧的对账位需求，P3 写卡时机械逐行承接包五表，未用后续用户真实答复 U-018 覆盖包表旧项。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 404,
+   "issue": "【非删除类】问 1（方案成立吗）与问 2（验收可判吗）不成立：R-068（包十五）承诺在本任务内把 57 处未真跑机制全部接上并给出可执行验收，但 P9 的 6 个验收子面有 5 个（子面 1、2、4、5、6）因缺少对应生产者或拒绝门写主而被卡内预置为 blocked，同时 P9 明写「任一子面 blocked 或 incomplete，AC-COST-001 不判 pass」，导致 AC-COST-001 在当前计划下从设计起点就必然无法通过。同类跨卡断链也存在于 P8/T025（phase_dispatch 的 role/commit writer/parser 声明未建、整条记 incomplete）与 P10/T035–T036（顶层 user_reply 在 P8 零消费、unobtained 拒绝落点在 P8/T023 与 T026 冲突）。",
+   "recommendation": "在开工前为以下无主断链明确唯一落点 Phase/Task（或由用户正式缩减/延期对应子项并同步改写 AC）：(1) P9 子面 2 的 spec_analyze 七项生产者、stage-runtime handoff 动作与发布前复盘门；(2) P9 子面 5 的 written_at 生产者与 P7 声明步门对回填件的拒绝接线（目前 P9:260 明写任务四改标 readback 会放行）；(3) P9 子面 6 的写卡三原件读取面；(4) P8/T025 的 phase_dispatch role/commit 写入与解析；(5) P8 对 P10 顶层 user_reply 与 unobtained 的唯一拒绝落点。",
+   "evidence_kind": "direct",
+   "evidence": "materials/01-decision_baseline.md:75（R-068）要求「这些遗漏要在本任务全部接上：补需求、进 Phase、给出可执行验收与真实接线」。requirements/phases/P9-cost-reflection.md:161,404-413 声明子面 1、2、4、5、6 为 blocked（其中 :407,541-548 阶段复盘发布门与七项生产者无写主，:260,409 声明步改标 readback 会放行且 P7 未承接，:410,739 写卡三原件读取面未承接），且 :341,811 规定「任一子面 blocked 或 incomplete，AC-COST-001 不判 pass」。另见 requirements/phases/P8-execution-enforce.md:143,577,592（phase_dispatch writer/parser 未建、整条 incomplete）与 requirements/phases/P10-contract-closeout.md:60,234,244,495（user_reply 零消费者、unobtained 在 P8/T023 与 T026 落点不一致）。覆盖范围：已审 P7–P10 全部交叉表与验收节；覆盖限制：未提供 phase_risk_index 与仓库源码，无法核对 stage-runtime.mjs 实际行号。",
+   "root_cause": "P7–P10 分头写卡后，各卡为避免越权改共享文件（stage-runtime.mjs、check-stage-steps.mjs、phase-maker/phase-template、dispatch.mjs），把关键的消费拒绝面或生产面互相推给「未承接、待其它 Phase 或 lead 另派写主」，无人承接闭合。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 321,
+   "issue": "【非删除类】问 2（验收可判吗）与问 1（方案成立吗）不成立：AC-REVIEW-001 明确要求「八处身份声明都能到达真实审查动作…身份声明只写调用而未接真实审查动作即失败」，但 P3/T015 验收 4 将 8 处中的 6 处（含用户 U-020/R-045/包3-8 重点指出的全部四支单元技能）降级为仅读文本声明，并写明「单元没接真实动作不算失败」。反例：四支单元技能只写静态身份文本而从未真实触发 wh-review，P3/T015 验收 4 仍可通过，而 AC-REVIEW-001 与 R-045 承诺失败；且 P3 声称这 6 处「待 P1/P4/P6 加 Task」，但本包内 P1/P4/P6 并未承接对应 Task。",
+   "recommendation": "删除 P3:321,1070,1110 中「单元没接真实动作不算失败」的降级条款；将四支单元技能的真实审查调用验收明确落到首次执行单元的 Phase（如 P4/T007–T008 具名承接 unit/card、unit/section 与 build-code/phase，P6/T014 承接 build-code/terminal），并在本任务无 PRD 时按 AC-REVIEW-001 对 build-prd 如实保留 incomplete 与恢复条件，而不是在 P3 内判过。",
+   "evidence_kind": "direct",
+   "evidence": "materials/03-acceptance_criteria.md:112,117,121（AC-REVIEW-001）写「通过：八处身份声明都能到达真实审查动作」「失败：身份声明只写调用而未接真实审查动作」；requirements/phases/P3-review-materials.md:171-186 仅跑 make-decision/detail 与 build-plan 两面，其余六面写「未承接，待 P1/P4/P6 加 Task」，且 :321,1070,1110 明确写「单元没接真实动作不算失败」。核对 P1/P4/P6 卡：P1 无 direction 审查 Task，P4 未具名承接 unit/card、unit/section 与 build-code/phase 审查动作，P6 明确本任务无 PRD。覆盖范围：已审 AC-REVIEW-001、P1、P3、P4、P6；覆盖限制：未提供 decision_log 原件与 review-ac-supplement-approval.md 原件。",
+   "root_cause": "P3 写卡时按当前是否有可运行样例把 6 个面拆为「未承接、待上游/下游加 Task」，但既未向对应 Phase 落成实际 Task，又直接在卡内放宽了 AC-REVIEW-001 的失败条件以让 P3 验收能通过。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P4-review-rounds-and-roles.md",
+   "line": 255,
+   "issue": "【非删除类】问 1（方案成立吗）与问 2（验收可判吗）不成立：R-046（源自 U-021/U-022）与 AC-ROLE-001 明确要求不靠事后提醒，让「手写的同形产物绕过派发被收下」在下游检查必败；但 P4/T008 仅在 brief 与步骤首句加文本约定（产物头写 origin、下游先核出处），并承认产物出处只是文本核验、派发时间无独立生产面。反例：验收 2 的负例（manual-unit.md）故意不写 origin 头以测出拒绝，若主会话手写同形产物并顺手填一行 origin 文本，下游检查无法核对真实派发记录而会放行，导致测试通过而 AC-ROLE-001 承诺失败；此外 P4 机器字段 gate_cmd 漏掉了 T008 的测试文件 p4-unit-roles.test.mjs。",
+   "recommendation": "在 P4/T008 中将下游出处核验升级为核对 dispatch.mjs 实际生成的 brief 文件路径与任务内派发记录存在性（而不仅检查产物头是否写了 origin 字样），并新增「手写带伪造 origin 头的同形产物」反例；若用户确认仅保留文本核验，须先更新 AC-ROLE-001 边界并在 P4 诚实标注未闭环；同时在 P4:780 的 gate_cmd 中补入 tests/contract/p4-unit-roles.test.mjs。",
+   "evidence_kind": "direct",
+   "evidence": "materials/01-decision_baseline.md:53（R-046）要求「让『不用单元技能』在做的当下就做不下去…产物必须是派发才产得出来的东西、下游步骤开工先核出处；不靠事后自检」；materials/03-acceptance_criteria.md:207（AC-ROLE-001）写「失败：主会话自己完成单元而下游检查未失败，或手写的同形产物绕过派发被收下」。requirements/phases/P4-review-rounds-and-roles.md:251-252 负例 manual-unit.md 仅测「不带 brief 出处」，:524 承认「产物出处是文本核验，不是不可伪造身份」，:257,714 承认「派发时间无独立生产面；B1 记 incomplete」；:780 的 gate_cmd 仅运行 p4-review-cadence.test.mjs，遗漏 :447,743 的 p4-unit-roles.test.mjs。覆盖范围：已审 R-046/U-021–U-024、AC-ROLE-001 与 P4 全文；覆盖限制：未提供 dispatch.mjs 源码与 decision_log 原件。",
+   "root_cause": "T008 未将下游出处核验绑定到 dispatch.mjs 真实落盘的派发工件（如派发目录/brief 路径与内容一致性检查），而退回纯文本头约定，同时 Phase 级 gate_cmd 未同步纳入 T008 的契约测试。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 609,
+   "issue": "【非删除类】问 1（方案成立吗）与问 3（范围越界吗）不成立：多张 Phase 卡突破了既定的宪法修改授权、冻结测试审批边界与共享写主顺序。(1) 用户 U-006/R-024 与 spec.md:612 仅授权 P4/T007 改判 CONSTITUTION.md 的 F4/Q3，但 P7/T019 未经用户授权与宪法独立审查即直接修改 CONSTITUTION.md；(2) R-067 与 spec.md:613,732-736 声明仅 P1 四处冻结断言获批修改，其余记漂移不改断言，但 P3/T005、P4/T007、P7/T017/T018/T020、P10/T035 均计划修改未获批的冻结测试（其中 P4:491 误称已获批，P7:900 与 P10:748 承认未获批）；(3) P7/T021 写 skills/stage-reflection/SKILL.md 时仅声明 P1→P7 写序，漏掉同写该文件的 P5/T010 与 P9。",
+   "recommendation": "(1) 删除 P7/T019 对 CONSTITUTION.md 的未授权修改（保留在 docs/standard-workflow.md 或单列待用户批准的未决项）；(2) 按 R-067 统一冻结测试处置：要么在开工前补齐 P3/P4/P7/P10 各自的测试变更请求与用户/独立审查批准，要么先按「记漂移不改断言」执行并同步修改对应任务的完成条件；(3) 在 index.md 与各卡统一重算 skills/stage-reflection/SKILL.md（P1→P5→P7→P9）及 P3/P8 实际触达文件的写集与先后写主。",
+   "evidence_kind": "direct",
+   "evidence": "materials/02-draft_spec.md:612 写「CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判 F4／Q3」，:613,736 写「除下文已有批准的 P1 断言外，冻结断言保持原字节并记录新增漂移，不能用上述批准扩大范围」。但 requirements/phases/P7-gate-semantics.md:609,1066,1108 改 CONSTITUTION.md，:626 写 stage-reflection 写序「P1 → P7/T021」（漏 P5/T010 与 P9:381），:900-912 写 TCR 未获批仍计划改两份冻结测试；P3:404-406,847-853 直接改三份测试且未入 index；P4:491 声称 review-tier 与 ocr-delegation-route 为「获批改动」却无批准原件；P10:221-222,748 承认改 required 会红冻结测试且 TCR 为 none。覆盖范围：已核对 spec.md、14-phase_index.md 与 P1–P10 全文写集与冻结测试段；覆盖限制：未提供各份 test-change-approval 原件与仓库测试源码。",
+   "root_cause": "各 Phase 卡分别重写后缺少一次跨卡的授权边界与共享写集对账，导致未经批准的宪法/冻结测试修改进入任务动作，且跨 Phase 共享文件写序脱节。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "minor",
+   "path": "materials/01-decision_baseline.md",
+   "line": 1,
+   "issue": "【非删除类】覆盖限制披露（按 build-plan 审查合同记录不可核对范围）：本次审查包仅提供决策基线摘要（materials/01-decision_baseline.md），未提供可选键 requirement_index、phase_risk_index 与 decision_log 原件，也未提供各卡引用的外部证据与源码文件，因此无法独立核验基线摘要是否忠实于原始需求与用户答复原件，也无法核验各卡声称的代码行号、函数符号与批准件内容。",
+   "recommendation": "若宿主需要核验基线忠实度、原始需求 sha256 回读、Phase 风险索引一致性及代码锚点真实性，请在后续审查包中按 contracts/build-plan.md 补齐 requirement_index、phase_risk_index、decision_log 原件与被引用源码/批准原件；在未补齐前不得把本次文档面审查当作对上述范围的已核对结论。",
+   "evidence_kind": "direct",
+   "evidence": "materials/01-decision_baseline.md:1-4 标明「# 决策基线（本次投递摘要）」「权威：specs/delivery-quality-review-20261127/decision-log.md」；manifest.json 仅列 22 份文件，无 requirement_index、phase_risk_index、decision_log、utterances.md、p1–p14/card.md、test-change-approval.md 及仓库源码。覆盖范围：已全文通读 manifest.json 所列全部 22 份文件（contracts/、skills/、01–03、14-phase_index.md、P1–P10）；覆盖限制：未提供 requirement_index／phase_risk_index／decision_log，无法核对原始需求回读 ref/sha256、用户答复原件忠实度、外部批准件真实性及源码行号/符号。",
+   "root_cause": "本次投递 packet 的 manifest.json 未包含 requirement_index、phase_risk_index、decision_log 原件及 context/ 下的源码/批准原件。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P1-intent-and-decision-records.md",
+   "line": 255,
+   "issue": "验收可判吗？执行者可以先做调研，再补翻译和确认回执。离开步骤时材料齐备，仍无法证明确认发生在调研前。",
+   "recommendation": "由 T002 在真实调研入口核验当前需求的意图与确认状态，并追加一次先尝试调研、再补回执的负控。轻档也走同一验证。",
+   "evidence_kind": "direct",
+   "evidence": "基线 U-007（第 87 行）要求基于已翻译、已确认的意图拆包。AC-INTENT-002（验收件第 43–50 行）要求验实际顺序。P1 第 255、521、670 行明确保留先做后补和轻档缺口。",
+   "root_cause": "现有回执核验只约束离开步骤；轻档没有对应回执。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P2-pointer-dispatch.md",
+   "line": 490,
+   "issue": "验收可判吗？按提案逐词解析时，`--out --chek <包>` 可将拼错的选项吞作输出目录，生成派工单。单独测拼错参数和末尾缺值都能通过。",
+   "recommendation": "T004 应在消费 `--out` 的值前识别选项边界，并加入组合反例，验证退出 2、目录不创建、旧件不变。",
+   "evidence_kind": "inferred",
+   "evidence": "P2 第 489–492 行规定 `--out` 吃掉下一个词；第 188–193、538–545 行分别测拼错参数和缺值。AC-DISPATCH-001（验收件第 86–91 行）要求未知参数不能静默成功、坏参数不能写件。",
+   "root_cause": "未知参数分支只检查未被 `--out` 消费的词；现有坏输入把两种错误分开验证。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 307,
+   "issue": "验收可判吗？两处能到达真实审查动作、另外六面只做声明读回时，P3 接线分面仍可过，但失联的调用方不会被识别为未兑现。",
+   "recommendation": "由 T015 和六个调用面的负责人补上逐面接线任务与真实入口证据。AC-REVIEW-001 应在各处都能到达审查动作前保持未完成。",
+   "evidence_kind": "direct",
+   "evidence": "基线 U-020（第 100 行）要求八处向统一审查报告当前身份。AC-REVIEW-001（验收件第 109–122 行）要求八处到达真实动作。P3 第 307–324 行只跑两面，并明确允许其余六面未接。",
+   "root_cause": "七余调用路径的材料建包或声明读回无法证明调用会发起真实审查；此处实际只给了两个运行样本。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 247,
+   "issue": "验收可判吗？包清单的键全部正确时，原话附件内容仍可能为空、来自错误需求，或未进入现役计划规则的审查指令。",
+   "recommendation": "由 T006 逐面打开实际送达的原话和意图正文，再核生成指令是否要求判断原意。对两种计划规则块分别跑一次，并加入键齐但正文错指的反例。",
+   "evidence_kind": "direct",
+   "evidence": "基线 U-023（第 103 行）要求审查材料实际携带原始需求与意图。AC-REVIEW-002（验收件第 137–144 行）要求读送达物、核两种计划规则块。P3 第 233–255 行的通过条件检清单和对账位，首条指令明确不进入该分面判据。",
+   "root_cause": "建包通过条件主要比对允许键，且把首条指令的行为交给仅覆盖两面的另一组观察。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P4-review-rounds-and-roles.md",
+   "line": 251,
+   "issue": "验收可判吗？主会话手写同形产物并引用一个真实但属于别次派发的 brief 时，当前无出处负例仍会被拒绝，错误归属却可能被接收。",
+   "recommendation": "由 T008 与派发入口负责人让接收方按当前派发原始回执核对执行者和产物归属，并让独立测试者尝试复用真实旧 brief 与完整产物头。",
+   "evidence_kind": "inferred",
+   "evidence": "基线 U-021、U-031（第 101、111 行）要求只能由对应执行者完成单元。AC-ROLE-001（验收件第 201–209 行）要求拒收非当前派发产物；P4 第 251–262、277–278 行没有覆盖完整但错归属的输入。",
+   "root_cause": "现有负例故意缺出处，正例主要比较 brief 路径、产物头和输出目录，且派发时间没有独立生产面。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P5-summary-and-reflection.md",
+   "line": 221,
+   "issue": "验收可判吗？用 T010 自身或后续 Phase 的一份记录，加三份盲样，可以验证判重方法，却无法证明本次每个包在收敛当场复盘。",
+   "recommendation": "由 T010 和包收敛负责人对照当前包条目逐包读取收敛时刻与同时发生的复盘原件。已收敛而无同期原件的包列为未完成，并将已验证的判重效果单独记录。",
+   "evidence_kind": "direct",
+   "evidence": "基线 U-038（第 118 行）及包十四（第 761 行）要求本次每包收敛后当场复盘。P5 第 217–242、712 行说明样本选择方式和不能证明每包都复盘的覆盖上限。",
+   "root_cause": "该验收选择 P5 生效后的单元样本，且明确不补录已经收敛的包，但没有据此核对本次包级履约。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+   "line": 587,
+   "issue": "方案成立吗？若按 Phase 完成状态兑现依赖，P7 要等 P6，P6 的终验又要等 P7 至 P10 的首判，执行会停在循环依赖上。",
+   "recommendation": "由 lead 把 P6 工程供件和 T014 终验写成两个具名交接条件。明确 P7 只等需要的 P6 供件，T014 等 P7 至 P10 首判后再执行。",
+   "evidence_kind": "inferred",
+   "evidence": "P6 第 587–593 行要求前序 Done 与首判；P7 物理卡第 1345 行依赖 P6；Phase 索引第 22–25 行记录 P7→P8→P9→P10，均由 P6/T014 末验。P7 第 1117 行已经给出较窄的 P6 设计输入。",
+   "root_cause": "P6 同时承担前置供件和终末验收，P7 的物理卡仍把整个 P6 作为依赖。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+   "line": 629,
+   "issue": "验收可判吗？终验可以填满列出的十四项，却没有逐条判定 P7 至 P10 的四项新增承诺。读取 Phase 档位也无法证明其 AC 已逐项复核。",
+   "recommendation": "由 T014 从当前独立验收附录导出预期 AC 集合，逐项绑定首判和终验结论。加入删掉一条新增 AC、其余证据齐备的反例。",
+   "evidence_kind": "direct",
+   "evidence": "P6 第 608–629 行列十四项；验收件第 261–287 行另定义 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001。基线包十五第 829–836 行要求四组一起兑现。",
+   "root_cause": "终验将前十四项用作具名覆盖分母，对 P7 至 P10 只补了一句同样读取，未将四项纳入同一逐条判定。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 1111,
+   "issue": "验收可判吗？终末读回表只要保留至少一条有效记录，删除整条未通过的 AC 后，其余各行仍可满足回执、时窗和非空输出条件。",
+   "recommendation": "由 T019 在真实 `--final` 入口从当前验收权威取得应验对象集合，拒绝缺项、重复替代和未知项。用非空但少一条失败 AC 的表验证拒绝。",
+   "evidence_kind": "inferred",
+   "evidence": "P7 第 348–374 行定义完整表、坏回执和空表场景；第 1111–1113 行把退零条件定义为每行有有效回执。基线包七第 361–364 行要求核真实内容及完成证据。",
+   "root_cause": "终末通过条件逐行检查提交的表，已列负控覆盖空表和坏回执，未证明输入覆盖应验集合。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P8-execution-enforce.md",
+   "line": 526,
+   "issue": "方案成立吗？合法的首次派发没有上一单元可复盘，也可能没有任何须问用户的真取舍。按当前缺一退出的规则，这类工作无法启动。",
+   "recommendation": "由 T023 在同一派发入口明确首批和无真取舍的可验证来源，并区分有前置记录却遗漏的情况。验收分别跑合法首次派发、无需提问和缺失已有问答三类输入。",
+   "evidence_kind": "inferred",
+   "evidence": "P8 第 244–248、505–529 行规定零行或无复盘拒绝，并规定能从仓库得到答案的问题不能提交。基线 U-033（第 113 行）明确允许无歧义的设计单元继续交付。",
+   "root_cause": "上一批问答和上一单元复盘被统一列为必需字段，零行直接拒绝，没有针对真实工作流起点的正例。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P8-execution-enforce.md",
+   "line": 580,
+   "issue": "方案成立吗？阶段窗口总数一致时，三次调用仍可能都由开发角色发起，或审查针对错误提交。当前方案无法从总数验证任何一个绑定。",
+   "recommendation": "由 T025 与派发负责人把角色和对象提交写入现有真实派发回执，并让收口读取这些绑定。增加总数相等但缺独立测试、审查对象错误的反例。",
+   "evidence_kind": "direct",
+   "evidence": "基线包十五第 820 行要求机器派发计数实际建成并被阶段卡读取。P8 第 143、148、268–275、577–605 行说明角色与 commit 尚无 writer/parser，正例只能对总数。",
+   "root_cause": "T025 的可交付动作只比较 ledger 总数，角色和提交没有读取路径，收口拒绝规则因此缺少输入。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 407,
+   "issue": "方案成立吗？AC-COST-001 要求阶段复盘成为发布交接的必读输入，但计划没有安排实现负责人接通发布前断言。缺复盘的交接仍能发布。",
+   "recommendation": "由 lead 在当前 Phase 计划中指定发布入口写主，补齐阶段复盘生产者及发布前核验。用正常发布入口验证缺记录时不落交接件，再用真实收口记录验证可发布。",
+   "evidence_kind": "direct",
+   "evidence": "基线第 365、822 行明确拒绝缺复盘照发。P9 第 400–413 行将阶段复盘发布门列为 blocked，第 407 行仅给恢复条件；P8 第 140 行主要安排接交与末验读者。",
+   "root_cause": "P9 写记录及合同，唯一能拒绝发布的生产入口没有具名任务承接；P8 的收口读回不能代替发布前拒绝。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 265,
+   "issue": "验收可判吗？收口补录件只要填齐四项字段并改标为 capture，就能通过 P9 的字段核验；执行时取证的承诺仍未得到验证。",
+   "recommendation": "由 P7 门禁作者与 P9 收据作者确认同一来源绑定，让门禁从实际执行产生的回执反查派发和捕获时点。将现有改标反例升级为真实收口入口必须拒绝的用例。",
+   "evidence_kind": "direct",
+   "evidence": "基线包十五第 823 行要求证据在执行时产生。P9 第 254–272、409–413 行明确记载改标会放行，且 P7 门和时刻生产者待确认。",
+   "root_cause": "字段校验仅验证形状，真实捕获时刻的生产者和调用该校验的门禁均未落实。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P10-contract-closeout.md",
+   "line": 366,
+   "issue": "验收可判吗？用一份确实存在、但授权了另一条风险或另一范围的用户答复，现有正反例仍可能全过，终末却会错误闭合当前风险。",
+   "recommendation": "由 T035 与终末消费入口负责人核验答复原件与当前发现、具体后果及授权范围的对应关系。增加引用可读但授权对象错误的负控。",
+   "evidence_kind": "inferred",
+   "evidence": "基线第 826 行要求风险编号、用户答复与授权范围。P10 第 226–237、359–367、699–706 行明确描述同源规则、当前无消费者及负控边界。",
+   "root_cause": "计划把三个字段纳入材料必填，但负控只测删答复和不可读引用；顶层答复与条目答复的同源核对没有消费方。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "minor",
+   "path": "materials/02-draft_spec.md",
+   "line": 402,
+   "issue": "覆盖限制。投递包未提供 requirement_index、phase_risk_index 或 decision_log，无法逐条回读基线引用的原始需求与用户答复，也无法核对各 Phase 的全量风险记录。",
+   "recommendation": "由材料提供者补投可回读的原文索引、决定日志及逐 Phase 风险索引，沿现有上下文指针交付。",
+   "evidence_kind": "direct",
+   "evidence": "规格第 395–403 行说明索引和来源只给指针；决策基线第 81–118 行列用户答复及外部原文位置。覆盖已到提交的 AC 和 P1–P10 卡，未到可逐项回读的原话、答复原件及风险索引；合同第 13–19 行要求把三项缺失记为覆盖限制。",
+   "root_cause": "当前规格将完整索引和原文保留在外部引用，实际投递只提供决策基线、规格、验收及物理 Phase 卡。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "roles": [
+    "red"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "minor",
+   "path": "manifest.json",
+   "line": 8,
+   "issue": "覆盖限制：未提供 requirement_index、phase_risk_index、decision_log，无法独立核对原始用户答复、逐 Phase 风险登记及已确认决定原文；文档中的引用不能被视为这些事实已经核验。",
+   "recommendation": "后续若需确认上述事实，由材料 owner 补充带原件位置和原文的索引；本次相关判断仅限定在已提供正文，不据摘要推定用户已确认。",
+   "evidence_kind": "direct",
+   "evidence": "manifest.json:8-228 的文件清单没有 requirement_index、phase_risk_index 或 decision_log。覆盖：已读清单声明的全部合同、技能、三份材料、P1–P10 与 Phase 索引；未读取或推断包外原件。",
+   "root_cause": "附件只含决策基线摘要、当前规格、验收与 Phase 正文，没有合同所述三类可选索引及其原件。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "materials/14-phase_index.md",
+   "line": 21,
+   "issue": "第4问（风险覆盖）不成立：P6 被声明为“无下游 Phase”且 T014 末验覆盖 P1–P10，但 P7 依赖整个 P6，P7–P10 又必须交回 P6/T014；T014 自身只声明依赖 P1–P5 与 T011–T013。无论先执行哪一侧都无法满足全部前置，最终验收无法合法发生。",
+   "recommendation": "由 lead 在不新增 Phase 的前提下重排：P6/T011–T013 先作为后续 Phase 输入，P7–P10 只依赖这部分；P6/T014 移到 P10 之后，并显式依赖 P7–P10 及各自首判，删除“无下游”声明。P8 消费 P9/P10 的好例也按“实现交回”和“最终验收”两个时点安排。",
+   "evidence_kind": "direct",
+   "evidence": "materials/14-phase_index.md:21-25 写明 P6 无下游、P7 依赖 P6、P8 依赖 P7、P9 依赖 P8、P10 依赖 P9；:45-48 又写 P6 末验覆盖 P1–P10。requirements/phases/P6-parallel-goals-and-closeout.md:1237 的 T014 依赖没有 P7–P10，而 :1203-1210 要求读取它们的证据。覆盖：已核 P6–P10 全卡和索引，未执行调度。",
+   "root_cause": "追加 P7–P10 时保留了 P6 的唯一末验和无下游声明，同时让后续 Phase 依赖整个 P6，没有把 P6 的生产任务与最终读回拆成两个时点。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/02-draft_spec.md",
+   "line": 193,
+   "issue": "第3问（范围越界）不成立：全局规格仍声明六个 Phase、不新增第七个 Phase，且称 P3–P6 不新增生产或测试文件；当前计划却有 P1–P10，并在 P3、P4、P7 等卡新增合同、运行时模块和测试。实施者无法据此判断新增文件是否获授权，也无法获得完整共享写主与回退边界。",
+   "recommendation": "由规格 owner 将阶段大纲、依赖图和写集统一为实际 P1–P10，逐文件列明新增生产/测试文件及写主；没有直接需求依据的新增面应删除，而不是仅以 Phase 卡自行扩权。同步清理“只六阶段”和“P3–P6 不新增文件”的旧排除。",
+   "evidence_kind": "direct",
+   "evidence": "materials/02-draft_spec.md:193 禁止第七个 Phase，:352-359 只列六阶段，:542-545 又称 P3–P6 不新增生产或测试文件；requirements/phases/P3-review-materials.md:387-416 新增两份合同并列出额外脚本/测试，P4-review-rounds-and-roles.md:344-396 新增测试与 runtime 写面，P7-gate-semantics.md:587-609 新增多个 CLI/runtime/测试文件。覆盖：已核全局写集与全部 Phase 写集，未执行文件变更。",
+   "root_cause": "R-068 和 P7–P10 被追加到追踪表后，阶段大纲、全局依赖图和精确写集没有同步整合，导致同一规格内部及规格与 Phase 正文之间出现两套授权范围。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 965,
+   "issue": "第3、4问均不成立：P3/T006 把六面意图与原则材料改为必填，并把代码两面的 raw_requirement 与意图缺失直接报 MATERIAL_INCOMPLETE，违反已接受的可选材料与覆盖限制语义。这样会把缺料重新变成阶段门，而不是按面保留“看不全”。",
+   "recommendation": "删除类（删材料）：由 P3 写主将这些键恢复为可选；缺料只写覆盖限制，代码缺料不得产生代码 finding 或阶段门。保留对账位内容要求，但用缺料读回证明限制可见，不再用 MATERIAL_INCOMPLETE 替代。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P3-review-materials.md:959-966 写明“加必填意图翻译位与原则核对结论位”及“raw_requirement 与意图位改必填”；materials/02-draft_spec.md:628-629 明确这些材料均为可选，materials/03-acceptance_criteria.md:140-143 禁止把缺意图设成新必填门或代码阶段门。覆盖：已核 P3 全卡及 AC-REVIEW-001/002/003，未执行建包。",
+   "root_cause": "T006 将“对账位应填满”的交付要求错误升级为传输层必填与建包失败，覆盖了规格和 AC 对缺料处理的明确边界。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 841,
+   "issue": "第4问（风险覆盖）不成立：T005 的动作要求修改 dispatch.mjs#reviewer 的生成指令，但同卡边界又禁止 T005 改 dispatch，T006 写集才拥有该文件。独立实施者无法确定授权写主，可能越界修改或漏掉审查指令的真实生产接缝。",
+   "recommendation": "由 P3 写主把 dispatch.mjs#reviewer 的修改只归 T006，并从 T005 动作中删除该句；T005 只改其自有指令函数与合同。同步核对测试归属和全局/索引写集，避免两个 Task 对同一文件形成双重授权。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P3-review-materials.md:841 要 T005 改 dispatch.mjs#reviewer；:863-865 却禁止 T005 改 dispatch，:408-416 将 dispatch 明确列在 T006。覆盖：已核 T005、T006 的动作、边界、写集及共享写主段，未执行代码。",
+   "root_cause": "T005/T006 拆分后，reviewer 指令动作仍残留在 T005，未随 dispatch 所有权一起移交。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P2-pointer-dispatch.md",
+   "line": 558,
+   "issue": "第4问（风险覆盖）不成立：P2 的 RED/GREEN 门禁使用 Vitest，而全局验证策略要求同一新测试用 node --test。独立测试者无法确定唯一命令与 oracle，测试收集方式、输出格式及退出语义可能随运行器变化。",
+   "recommendation": "由规格 owner 与 P2 写主选择一个项目已支持的运行器，并统一全局策略、P2 验收 B/F、T004 门禁及证据要求；若选 Vitest，使用不下载依赖的既有调用方式。最终保留真实 argv、cwd、退出码和原输出。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P2-pointer-dispatch.md:558 的门禁是 npx vitest run tests/contract/pointer-dispatch.test.mjs，:366 的验收 F 也使用 Vitest；materials/02-draft_spec.md:742-744 却指定 node --test tests/contract/pointer-dispatch.test.mjs。覆盖：已核 P2 全部验收和全局验证策略；未执行两种命令，因此不断言具体收集失败，只报告命令与 oracle 未统一。",
+   "root_cause": "全局验证策略与 P2 卡在新增 pointer-dispatch 测试后没有统一运行器，验收 B/F 与机器字段又只保留 Vitest 入口。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 1108,
+   "issue": "第3问（范围越界）不成立：P7/T019 要直接修改 CONSTITUTION.md 增加门禁规则，但全局规格明确该文件只由 P4/T007 按 R-024 改判。P7 因而获得了一个未经既定改判与独立审查路径确认的共享写面。",
+   "recommendation": "删除类（删材料）：从 P7/T019 写集移除 CONSTITUTION.md，仅在普通方法中引用 P7 读取器。若该规则确需进入宪法，交由 P4/T007 的唯一写主按 R-024 的独立审查与同批复核流程承接。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P7-gate-semantics.md:1104-1110 要求在 docs/standard-workflow.md 与 CONSTITUTION.md 各加一句；materials/02-draft_spec.md:612 明确“CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判”。覆盖：已核 P7/T019、P4/T007 和全局写边界，未修改或执行宪法检查。",
+   "root_cause": "后续 Phase 将门禁语义直接写入受保护宪法，而未通过已指定的唯一写主和改判流程。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P8-execution-enforce.md",
+   "line": 577,
+   "issue": "第3、4问不成立：P8 对包十五行8声明全责，却在 T025 明确不建立 role/commit writer/parser，并把整条机器派发计数记为 incomplete、允许另立 Task 以后再补。阶段卡只能核对 ledger 总数，无法核实三角色及其审查对象，R-068 要求本任务全部接上的机制被计划主动留下。",
+   "recommendation": "由 P8 作者在 T025 内复用现有 dispatch brief/回执写入 role、对象 commit、dispatch_id、observed_at，并用同一 parser 让阶段卡和收口读回；增加错角色、错 commit、缺测试的拒绝反例，不新建第二账本，也不以另立 Task 代替本任务交付。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P8-execution-enforce.md:577-580 写明 writer/parser 未建、整条 incomplete；:592 又推迟到“另立 Task”；:60 和 :740 却声明行8全归 P8。decision_baseline 的 R-068（materials/01-decision_baseline.md:75）要求五十七处遗漏本任务全部接上。覆盖：已核 T025、验收4及包十五归属，未运行 ledger。",
+   "root_cause": "T025 把验收从“机器计数与三角色回执真实读回”缩减成“总数一致”，将必要生产者和解析器推迟到没有编号、写主或交付时点的后续工作。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 529,
+   "issue": "第4问（风险覆盖）不成立：T030 只修改交接合同和 reader，明确不能保证缺复盘时交接发不出去；真正的发布门、七项生产者和旁路处置仅交给 lead 以后指派，没有进入任何可执行 Task。AC-COST-001 因而只能保持 blocked，无法满足复盘成为交接必需输入的承诺。",
+   "recommendation": "由 lead 在现有 P9 或明确归属的现有 Phase 内指定 stage-runtime/safe-write 写主与 Task，完成发布入口先 assert 再 appendRecord、spec_analyze 七项生产、直写旁路处置及零单元冲突，并用缺复盘拒发反例验收；不得以 blocked 作为本任务最终处置。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P9-cost-reflection.md:529-548 明写 appendRecord 仍可直写、assertStageReflection 和七项生产者不交，恢复只依赖 lead 指派；:338-343 又规定任一子面 blocked/incomplete 都不能通过。覆盖：已核 P9 六子面及 P8/P10 相关消费边界，未执行发布。",
+   "root_cause": "关键消费者和生产者被排除在 P9 写集之外，但没有同步分配到其它具名 Phase/Task，形成只有合同、没有执行强制点的交付。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 689,
+   "issue": "第4问（风险覆盖）不成立：T033 仍允许旧调用不写 dispatch_id、written_at、receipt_kind、brief_sha256，并承认四项齐全的 readback 改标 capture 会放行。正是“收口补录冒充执行时证据”的坏路径仍被保留，包十五行11没有真正实现。",
+   "recommendation": "对所有新产生的步骤证据要求 dispatch_id、written_at、receipt_kind 和 receipt_ref，历史件只读不迁移；在现有 record-step-evidence 写入侧生成这些字段，并由 P7 的 check-stage-steps 调同一校验。加入“readback 改标 capture 必须拒绝”的端到端反例。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P9-cost-reflection.md:260-266 承认改标 readback 会放行；:689-700 写明来源字段无生产者、旧调用兼容、P7 调用未确认；:719 仍允许旧调用不传字段。覆盖：已核 T033、验收5和 P7 门禁接口，未执行证据写入。",
+   "root_cause": "为兼容旧调用，把证明执行时来源的字段保持可选，同时 P7 消费函数与 record-step-evidence 生产者均未落实，字段级检查替代不了来源校验。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P10-contract-closeout.md",
+   "line": 234,
+   "issue": "第3、4问不成立：P10 新增顶层 user_reply 为必填，却明确没有任何消费者，验收还排除它与条目 reply 的同源比对。该字段既不能证明用户答复真实同源，又成为新的无效合同负担，风险接受可能在缺一层核验的情况下被视为已补齐。",
+   "recommendation": "优先复用现有条目级 reply/reply_ref 与 authorized_risk_finding_ids，删除无消费者的顶层 user_reply 必填项；若确需保留顶层对象，则在 terminalAssessmentQuality 校验它与各条目同源，并增加不对应答复和失效 ref 的反例。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P10-contract-closeout.md:234 写明顶层 user_reply 当前无消费者；:366-367 明确同源比对不在验收内；:70-74 却把三项加入 required。覆盖：已核 R01、T035 与 P8 风险消费侧，未执行终末评估。",
+   "root_cause": "合同字段先于真实消费者设计；现有 terminalAssessmentQuality 只读条目级字段，新增的顶层对象没有读取和校验路径。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+   "line": 1340,
+   "issue": "第4问（风险覆盖）不成立：P6 的“覆盖 AC”和 AC 分母仍只有原十四条，遗漏后续新增的 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001。即使逐卡读取 P7–P10，末验仍可在没有逐条判定这四条 AC 的情况下宣称覆盖全部 AC。",
+   "recommendation": "由 P6 写主把四条 AC 加入全 AC 汇总、分母和“覆盖 AC”清单，分别指向 P7–P10 的首判、证据和未闭环项；T014 对每条 AC 独立给档位，不能仅以十张 Phase 卡有档位代替。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P6-parallel-goals-and-closeout.md:1340-1343 只列 AC-INTENT 至 AC-ACCEPT 的十四项，:375 也固定 AC 分母为14；materials/02-draft_spec.md:1193-1219 另有 GATE/ENFORCE/COST/CLOSE 四条。覆盖：已核 P6 全 AC 汇总与 Appendix A，未执行末验。",
+   "root_cause": "P7–P10 的 AC 被加入规格后，P6 的 AC 分母、全 AC 表和机器覆盖清单没有同步扩展， Phase 卡片读回被错误地当成 AC 判定的替代品。",
+   "provider": "kimi/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "kimi/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/03-acceptance_criteria.md",
+   "line": 260,
+   "issue": "第四问（风险覆盖／判得出来吗）不成立：AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 只有「判定方式／落点／环境与数据／谁判」四行，没有「通过／失败／证据」，也没有恢复与读数。判 P7–P10 的人无法从唯一权威判一条是否达标，只能去各 Phase 卡里找通过条件；而各卡确实自己写了通过条件，正好与本附录尾部「Phase 卡引用同号验收，不另写通过条件」对抗，承诺被夹在两份互相否认的正文之间。",
+   "recommendation": "在 AC-GATE-001 至 AC-CLOSE-001 每条补齐「通过／失败／证据」以及恢复、读数三行（内容可指向各 Phase 已写的六组读数），并从 P7–P10 卡里删去重复的通过条件、只留指针；这是补正文，不是新增材料。",
+   "evidence_kind": "direct",
+   "evidence": "materials/03-acceptance_criteria.md:260-265 与 :267-286 的四个条目都停在「谁判」一行即结束，而 :366 写「产品判据只在本附录维护；Phase 卡引用同号验收，不另写通过条件」；materials/02-draft_spec.md:1193-1218 是同一形状。覆盖：本附录与 draft_spec 该段已全文读；P7–P10 各卡只读了首 130 行与机器字段段，未读六组验收正文，因此未核「六件」是否真能替代附录里的通过条件；packet 未提供 requirement_index／phase_risk_index／decision_log，无法核对这四条 AC 的来源行与风险 owner。",
+   "root_cause": "后追加的这四条 AC 只照抄了同附录前段 AC 的头部字段，没有沿用 P1–P6 各条的六件模板（成本／资源来源、恢复、验证、通过、失败、证据），追加时也没有补回失败读数。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "materials/14-phase_index.md",
+   "line": 22,
+   "issue": "第四问不成立：索引给 P7–P10 四行标的消费者都是「P6/T014 末验」，可 P6 正是这四行的前置（P7 依赖 P6，P8 依赖 P7，P9 依赖 P8，P10 依赖 P9）。若依赖按字面读成「P6 完成」，P7 永远开不了工；若读成「P6 前五个任务完成」，P6/T014 又要读 P7/T019 才交付的 check-phase-acceptance.mjs 并给 P7–P10 四卡批档——末验在 P10 之前还是之后，读者判不出来。更硬的一处是 P6 卡的覆盖 AC 只列到 AC-ACCEPT-001 共十四条，新增的 AC-GATE／ENFORCE／COST／CLOSE 没有任何末端承接者。",
+   "recommendation": "同批裁决一件并写进索引：或把末验改成 P10 之后的独立收口任务，把 P7–P10 行的消费者列改指它；或把 P6/T014 的覆盖 AC 扩到十八条，并把 P7–P10 行的依赖改写成「P6 的前五个任务」；两种都要在四行里写出末验的真实时点，并删掉「无下游 Phase」与「P6/T014 末验」并存的说法。",
+   "evidence_kind": "direct",
+   "evidence": "materials/14-phase_index.md:21 P6 行消费者「最终独立验收者、主会话与关闭读者（无下游 Phase）」，:22-25 四行为「依赖 P6／P7／P8／P9」且消费者均为「P6/T014 末验」；requirements/phases/P6-parallel-goals-and-closeout.md:1340-1343 覆盖 AC 只列十四条（无 AC-GATE-001 等），同卡 T014 正文却写「末验覆盖 Appendix A 全部验收」并「另核 P7–P10 四张卡」；P7 卡未决事实自认追加后该声明需重判。覆盖：索引全文、P6 末段与 P7 首段已读；未读 P6 其余约 1200 行、未读 decision_baseline（98 KB）与 decision_log（未提供），无法确认 lead 是否已在别处裁决末验归属。",
+   "root_cause": "P7–P10 是在 P6「唯一末验收 Phase」定稿之后追加的；追加只改了索引行的依赖与消费者两列，没有重新裁决末验 owner 与覆盖范围，P7 卡也只记「该声明需重判，本卡只标影响，不改 P6」，重判动作没有落到任何 Phase 的写集或索引注释里。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P10-contract-closeout.md",
+   "line": 83,
+   "issue": "第三、四问不成立：P10 只把 P2 认作 package-context.md 的前写者，并「四份交回后本卡才动笔」；但 P8 的写入集同样含该文件，而 P8 在 P10 之前落盘。按这张先后表，P10 的实施者会拿 P2 时期的旧字节去插「消费记录」小节，P8 加的问答四列与真取舍分诊要求可能被整段覆盖；P10 的 STOP 只要求 P2 交件，缺 P8 字节不会停，覆盖回来的东西也没人会看见。",
+   "recommendation": "把 P10 卡与索引 P10 行的前写者写成 P2 → P8，把 P8 交回的当前字节加入 P10 开工前置与 STOP 条件，并在索引注释补一行写序覆盖 P2→P8→P10；只改这两处指针，不新增记录。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P10-contract-closeout.md:83「P3 是 `stage-materials.json` 的前写者，P2 是 `package-context.md` 的前写者，」与同卡 STOP「P3／P2／spec owner 的当前字节未交」；materials/14-phase_index.md:23 P8 行写入集含「`skills/decision-maker/templates/package-context.md`」；requirements/phases/P8-execution-enforce.md:123 写「本卡机器字段的写入集为 6 项（… `package-context.md` …）」。覆盖：三处原文已核；未读 P8／P10「每个文件由谁改」全节，无法排除该节另写合法前后序；未提供 decision_log，无法确认写序是否已在别处裁决。",
+   "root_cause": "共享写主的先后表按「同一文件只登记最早那位前写者」维护，P7–P10 追加时没有回到表里补位，索引行也只列路径不列跨批写序。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 796,
+   "issue": "第三问（范围越界／写面对不上）与第四问都不成立：P9 把整个 `workflows/*/steps.json` 当一个路径登记，等于把六份以上根步骤表与轻档步骤表全部开放给它，而任务卡只点名 build-code 与 build-plan 两份。读者既算不出 P9 会改哪些步骤表，也看不出它与已排好写序的 P1／P4／P5 在同一文件里怎么让位——索引写序只排到 P4→P5 的「步骤首句／R9 半句」，P9 没有具名后写位。文件里同一根因的另一种写法是把写集降级成「建议范围」，这让共享路径既无边界也无具名前后 writer。",
+   "recommendation": "把写入集改成具体文件（至少 `workflows/build-code/steps.json`、`workflows/build-plan/steps.json`，其余由各 Task 逐个列出），在索引 P9 行补一句「build-plan/steps.json 只改写卡步骤，P5 落 R9 半句后重读再改」，并删掉通配符与「建议范围」措辞。",
+   "evidence_kind": "direct",
+   "evidence": "requirements/phases/P9-cost-reflection.md:796「**写入集**：… `workflows/*/steps.json`（五个路径，与索引 P9 行一致）」、:11「P9 的实施写集是后续 Task 的建议范围；实施时以真实需要为准，多改的文件在交付说明里点名」；materials/14-phase_index.md:24 P9 行写集同为 `workflows/*/steps.json`，:27-28 两条写序注释只覆盖 P4→P5 的三个设计阶段 steps.json。覆盖：三处原文与索引注释已核；未读 P9 六张任务卡正文（只读首 136 行与机器字段段），无法确认各 Task 是否已逐文件写清步骤字段；未提供 phase_risk_index，无法核该写集的回退 owner。",
+   "root_cause": "用通配符代替真实写集，并在卡头声明写集「以真实需要为准，多改的文件在交付说明里点名」；索引行原样抄了通配符，却没补 P9 相对 P4／P5 的重读与让位约定。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "minor",
+   "path": "materials/14-phase_index.md",
+   "line": 23,
+   "issue": "第四问不成立：索引 P8 行把 `quality/tests/p8-*.test.mjs` 与 `phases/index.md` 写进写入集，可 P8 卡自报写集是 6 项、测试落在 `tests/contract/p8-*.test.mjs`、且明写「`phases/index.md` 不写」。按索引读，实施者会去 quality/tests 找不存在的测试，并以为 P8 有权改这份记录所有人写集的索引文件——这正与索引开头「写集取自当前卡」相反。",
+   "recommendation": "删掉 P8 行写入集里的 `phases/index.md`，把 `quality/tests/p8-*.test.mjs` 改成 `tests/contract/p8-*.test.mjs` 并补上 delivery-claims 两文件；改齐前在该行留一句「与 P8 卡不一致，owner=索引作者」。",
+   "evidence_kind": "direct",
+   "evidence": "materials/14-phase_index.md:23 P8 行写入集「`quality/tests/p8-*.test.mjs`；`phases/index.md`」；requirements/phases/P8-execution-enforce.md:123「写入集为 6 项（`dispatch.mjs`、`package-context.md`、`check-stage-steps.mjs`、`tests/contract/p8-*.test.mjs`、`delivery-claims` 两文件）；`phases/index.md` 不写」，同卡另写「索引 P8 行 consumer 已改为 P6/T014 末验，与本卡一致」。覆盖：两处原文已核；未读 P8「每个文件由谁改」全节，无法排除该节另列合法路径；因卡内已点名 owner，按 minor 记。",
+   "root_cause": "索引行在 P8 卡改写后没有同批重算；P8 卡只说「索引作者按此改齐」，而改齐动作不在任何 Phase 的写集里，于是两处一直不同步。",
+   "provider": "pi/flash",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "pi/flash"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "materials/14-phase_index.md",
+   "line": 21,
+   "issue": "第四问（风险覆盖吗）与第三问（范围越界吗）不成立：P6 与 P7–P10 构成依赖循环死锁，独立读者无法按声明顺序开工或完成末验。索引声明 P6 仅依赖 P1–P5 且无下游 Phase，而 P7 依赖 P6、P8 依赖 P7、P9 依赖 P8、P10 依赖 P9，同时 P7–P10 全部把 P6/T014 末验作为消费者；但 P6/T014 正文要求消费 P7/T019 的读取器、P7 的步骤门及 P7–P10 全部验收证据，缺件即记 incomplete。这导致无论先跑 P6 还是先跑 P7，都必然违反前置依赖或使末验卡死在未完成态。",
+   "recommendation": "非删除类（结构定序修复）：将 P6 的生产交付（T011–T013）与全任务末验（T014）解耦——最简方案是把 P7 的依赖从 `P6` 改为 `P1、P5、P6/T011–T013`（或仅列真实读到的前序写主），并把 `P6/T014` 明确移至 P10 之后（或单独作为终末验收阶段依 P1–P10），同步更新 `phases/index.md` 的 P6 依赖与消费者列，以及 P6/T014 的依赖字段。",
+   "evidence_kind": "direct",
+   "evidence": "`materials/14-phase_index.md:21` P6 行写 `依赖：P1、P2、P3、P4、P5；末验另读 T011–T013 交回`，`消费者：最终独立验收者、主会话与关闭读者（无下游 Phase）`；同文件 `:22-25` 写 P7 依赖 `P6`、P8 依赖 `P7`、P9 依赖 `P8`、P10 依赖 `P9`，四行消费者均为 `P6/T014 末验`。`requirements/phases/P6-parallel-goals-and-closeout.md:587` 写 `本 Phase 是末验收 Phase，覆盖 P1–P10；P7–P10 的验收证据由本 Phase 一并核`，`:330`、`:335`、`:1182-1183`、`:1204-1210` 要求 T014 消费 P7/T019 与 P7–P10 证据，但 `:1237` 与 `:1328` 仍只列依赖 `P1–P5` 与 `T011–T013`。覆盖范围：已核 `materials/14-phase_index.md` 与 P1–P10 全文依赖声明；未提供 `phase_risk_index` 与任务事实库，无法核对运行时历史依赖记录。",
+   "root_cause": "在原有六阶段（P1–P6，P6 为末验）计划后追加 P7–P10 时，将 P7 挂在 P6 之后，却未把末验任务 T014 拆出到 P10 之后或让 P7 改依 P6/T011–T013（而非整卡 P6），导致阶段级 DAG 成环。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "materials/03-acceptance_criteria.md",
+   "line": 261,
+   "issue": "第一问（方案成立吗）、第二问（验收可判吗）与第三问（范围越界吗）均不成立：承接包十五与 P7–P10 的四条新增验收（AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001）缺少强制的四段判据标签（验证、通过、失败、证据）与恢复/成本边界，且 PFACT 编号与已有 AC 冲突或悬空。同时 `spec.md` 正文与排除条款仍明令「不新增第七个 Phase、检查器、指标、状态字段、公共命令」，导致 P7–P10 在全局产品规格中处于既无合法判据、又违反显式非目标的状态。",
+   "recommendation": "非删除类（规格合同补全）：在 `materials/02-draft_spec.md` 与 `materials/03-acceptance_criteria.md` 中，(1) 为 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 补全 `验证：`、`通过：`、`失败：`、`证据：` 及承接/成本/恢复项；(2) 为四条需求分配独立且不冲突的 `PFACT-015`–`PFACT-018` 与 `SCN-*` 正文条目，解除与 `PFACT-012`–`PFACT-014` 的编号碰撞；(3) 修订 `spec.md:193` 的排除句并补充 P7–P10 的全局实现设计、写集与阶段大纲，删除 `spec.md:702-707` 重复的 `P8/T023`–`T028` 追踪行。",
+   "evidence_kind": "direct",
+   "evidence": "`materials/03-acceptance_criteria.md:261-287`（及 `materials/02-draft_spec.md:1193-1219`）中 `AC-GATE-001`、`AC-ENFORCE-001`、`AC-COST-001`、`AC-CLOSE-001` 仅含判定方式、落点、环境与数据、谁判，完全缺失 `skills/spec-specify/SKILL.md:51-55` 强制要求的 `验证：`、`通过：`、`失败：`、`证据：`；且 `:262`、`269`、`276` 分别复用 `PFACT-012`、`PFACT-013`、`PFACT-014`，与 `:290`（AC-PARALLEL-001）、`:311`（AC-STAGE-001）、`:332`（AC-ACCEPT-001）冲突，`:283` 引用的 `PFACT-015` 及四条 `SCN-*` 在 `materials/02-draft_spec.md:1375-1435` 中不存在。`materials/02-draft_spec.md:193` 写 `不新增第七个 Phase、检查器、指标、状态字段、公共命令或第二套计划权威`，`:352` 与 `:448` 仅覆盖六阶段，`:686-691` 与 `:702-707` 重复列出 `P8/T023`–`T028`。覆盖范围：已逐条核对全部 18 条 AC 与 `spec.md` 全文；未提供 `decision_log` 原件，无法复核 R-068 的用户确认原话上下文。",
+   "root_cause": "在 `spec.md` 与 `acceptance_criteria.md` 中仓促追加 R-068 与 P7–P10 的追踪行和四条 AC 骨架，但未按 `spec-specify` 合同补齐 Appendix A 必填四标签、PFACT/SCN 权威条目及「实现设计（全局权威）」中的 P7–P10 锚点与排除条款修订。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "blocking",
+   "path": "materials/02-draft_spec.md",
+   "line": 579,
+   "issue": "第三问（范围越界吗）与第四问（风险覆盖吗）不成立：多个跨 Phase 共享文件的写主、写序与写入集在 `spec.md`、`phases/index.md` 与 P4/P6/P7/P8/P10 卡之间严重冲突，实施时必然出现后写覆盖先写或越界修改。具体包括：`tools/cli/check-stage-steps.mjs` 被 P1、P4/T007、P7/T016+T021、P8 改动，但 P7/P8 写序均遗漏 P4；`CONSTITUTION.md` 被 P4/T007 与 P7/T019 同写，却与 spec「只由 P4/T007 改」矛盾；`spec.md` 被 P6/T012、P8/T028、P10/T037 三卡同写，但 P10 宣称「spec.md 只有 P10 写」且 `spec.md` 头部已有阶段目标；`skills/stage-reflection/SKILL.md` 的 P7 写序遗漏 P5/T010 与 P9；P4、P7、P8 实际触达文件远超 `phases/index.md` 与 `spec.md` 声明的写集。",
+   "recommendation": "非删除类（共享写主与写集对齐）：按 Phase 升序为每个共享文件建立唯一写序并在相关卡与 `phases/index.md`、`spec.md` 中对齐：(1) `tools/cli/check-stage-steps.mjs` 统一为 `P1/T002 → P4/T007 → P7/T016 → P7/T021 → P8/T022,T024,T025`；(2) `CONSTITUTION.md` 明确 `P4/T007 → P7/T019` 顺序（或取消 P7/T019 对宪法的未授权修改）；(3) `spec.md` 明确 `P6/T012（核实已存在后免改）→ P8/T028 → P10/T037`；(4) `skills/stage-reflection/SKILL.md` 明确 `P1/T001 → P5/T010 → P7/T021 → P9/T029,T030,T034`；(5) 将 P4、P7、P8 实际修改文件（含 `AGENTS.md`、测试文件等）与 `phases/index.md` 逐项对齐，并修正 `phases/index.md:23` 中 P8 的 `quality/tests/p8-*.test.mjs` 与 `phases/index.md` 误列。",
+   "evidence_kind": "direct",
+   "evidence": "`requirements/phases/P4-review-rounds-and-roles.md:368-375,394-395` 写入 `CONSTITUTION.md`、`tools/cli/check-stage-steps.mjs`、`AGENTS.md`、`runtime/review/review-policy.mjs` 及 4 份测试，均未出现在 `materials/02-draft_spec.md:579-592` 与 `materials/14-phase_index.md:19`。`materials/02-draft_spec.md:612` 写 `CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判`，而 `requirements/phases/P7-gate-semantics.md:609` 由 T019 改 `CONSTITUTION.md`。`P7:624,626` 写 `check-stage-steps.mjs` 仅 `P1 → P7`、`stage-reflection/SKILL.md` 仅 `P1 → P7/T021`，遗漏 P4/T007、P5/T010 与 `P9:381`。`P6:498,856` 与 `P8:691,701` 与 `P10:582` 均修改 `spec.md`，而 `P10:602` 写 `spec.md 只有 P10 写`，且 `materials/02-draft_spec.md:8-9` 已有 `本阶段目标`。`materials/14-phase_index.md:23` 列 `quality/tests/p8-*.test.mjs` 与 `phases/index.md`，而 `P8:381,384` 改写 `tests/contract/p8-*.test.mjs` 且声明不写 `phases/index.md`。覆盖范围：已交叉核对 `spec.md`、`phase_index.md` 与 P1–P10 全部写集与定序段；未提供源码与 git 状态，无法核对当前工作树未提交改动。",
+   "root_cause": "P4、P6、P7、P8、P10 各自独立重写或扩充后，未按单一权威重新汇算全局共享写序，也没有把各卡实际写入路径回写到 `spec.md` 全局写集与 `phases/index.md`。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 161,
+   "issue": "第二问（验收可判吗）与第四问（风险覆盖吗）不成立：P9 六个验收子面中有五个（子面 1、2、4、5、6）在设计期就缺乏闭环的生产者或拒绝消费者，且 P9 自定规则「任一子面 blocked 或 incomplete，AC-COST-001 不判 pass、Phase 记未完成」；同样 P8/T025 明言 `phase_dispatch` 全仓无 writer/parser，整条验收 4 只能记 incomplete。这违反 WR001「在当前任务、资源与预算下不可能判为通过的验收就是错的验收」硬规则，使 P8 与 P9 的核心交付在开工前即注定无法闭合。",
+   "recommendation": "非删除类（补齐跨卡闭环或收缩验收边界）：二选一——(1) 将无主接缝明确指派到对应 Phase 的具名 Task（如 `stage-runtime` 七项生产与交接门归 P9/T030，`written_at` 归 P7/T016 或 P9/T033，`phase_dispatch` writer/parser 归 P8/T025，`build-code/SKILL.md:336` 归 P9/T032 串行后写），使 AC-COST-001 与 AC-ENFORCE-001 验收 4 在本任务内可判通过；(2) 若用户确认本轮不做这些机器门，则按 WR001 缩小包十五对应条目与 AC-COST-001/P8 验收 4 的通过条件，改为本轮可验证范围并将剩余项显式登记为后续任务，不得留着必 blocked 的验收作完成条件。",
+   "evidence_kind": "direct",
+   "evidence": "`requirements/phases/P9-cost-reflection.md:161` 写 `本卡 blocked 的子面是 1、2、4、5、6 五行；子面 3（成本账本）可判`，`:341` 与 `:811` 写 `六子面中任一 blocked/incomplete ⇒ AC-COST-001 不判 pass，Phase 记未完成`；`:404-410`、`:541-548`、`:689`、`:739` 显示子面 2 的 5 项发布门与七项生产者、子面 5 的 `written_at` 与 P7 门调用、子面 6 的模板读取面在 P1–P10 中均无承接 Task，且 `:260` 明言任务四 readback 改标后会被 P9 放行。`requirements/phases/P8-execution-enforce.md:143,166,271,577,605` 写 `phase_dispatch 全仓没有 writer/parser... 整条记 incomplete，不判两端接通`。`skills/spec-specify/SKILL.md:185-186` 规定「一条验收如果在当前任务、当前资源、当前预算下不可能被判为通过，它就是错的验收，必须改写或删除」。覆盖范围：已核 P7–P10 全文跨卡消费矩阵与 WR001；未提供仓库源码，无法核实 `stage-runtime.mjs` 实际行号。",
+   "root_cause": "在将包十五拆给 P7–P10 时，只把「写合同/写 store 校验」留给 P9、把「读 ledger 总数」留给 P8/T025，却把真正形成执行时拒绝的五个关键接缝（`stage-runtime` 的 `handoff` 与 `spec_analyze` 七项生产者、`record-step-evidence` 写入 `written_at`、`phase-maker/phase-template` 写卡三原件读取、`build-code/SKILL.md:336` 旧句清理、`phase_dispatch` 的 role/commit writer/parser）留在任意 Phase 写集之外。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 408,
+   "issue": "第三问（范围越界吗）不成立（删除类 finding，simplicity-guard P0/P1）：P7/T019 为替换归档任务五的 17 条旧字符串门，在 `check-phase-acceptance.mjs` 中新增 15 条跨文档定制检查，属于未经确认的范围膨胀，且其第 16 条检查（`section-empty` 要求 `wh-review/SKILL.md` 的 `## 包级覆盖镜头` 非空并能判漏包）与 P3/T005 明确删除该节的决定直接冲突。同时 P7/T021 新建 `runtime/task/stage-cost.mjs` 与 `tools/cli/check-stage-cost.mjs` 读取 `main-agent-cost.md` 和 `phase_budget`，与 P9/T031 在既有 `tools/cli/measure-main-agent-cost.mjs` 上新增 `--read`、`--phase-card` 形成两套并行成本读取 CLI。",
+   "recommendation": "删除类（simplicity-guard P0 与 P1/P2 减法）：(1) P0 删除 P7/T019 中复刻归档卡的 15 条定制检查（`P7:391-409,1082-1101`，尤其是与 P3 冲突的 #16 `## 包级覆盖镜头` 与仅属历史任务的 `package-coverage-ledger.md`、`direction-to-phase-checklist`、`五个名字` 检查），让 `check-phase-acceptance.mjs` 只保留包七第 13 行与包十五第 2/12 行要求的最小两面能力：单卡验收六件可读性检查与 `--final` 回执非空/防字符串门检查；(2) P1/P2 删除 P7/T021 新增的 `tools/cli/check-stage-cost.mjs`（合并到 P9/T031 扩展的既有 `tools/cli/measure-main-agent-cost.mjs --read --phase-card`），由 `check-stage-steps.mjs` 的 `closeout` 分支直接复用同一份读取/分支求值逻辑，消除双入口维护。",
+   "evidence_kind": "direct",
+   "evidence": "`requirements/phases/P7-gate-semantics.md:408` 与 `:1099` 要求 `check-phase-acceptance.mjs` 实现第 16 条 `section-empty` 检查：`## 包级覆盖镜头 节体为空，或用它判漏包反例判不出即负`，而 `materials/01-decision_baseline.md:224` 与 `requirements/phases/P3-review-materials.md:727,845` 明确删除 `wh-review/SKILL.md` 的 `包级覆盖镜头`（零消费者）。`P7:588-589,1235-1239` 新建 `runtime/task/stage-cost.mjs` 与 `tools/cli/check-stage-cost.mjs` 解析 `main-agent-cost.md` 与 `phase_budget`，而 `requirements/phases/P9-cost-reflection.md:151,616-617` 在既有 `tools/cli/measure-main-agent-cost.mjs` 上新增 `--read` 与 `--phase-card` 解析同一账本与 `phase_budget`。覆盖范围：已核 P3、P7、P9 全文与 `simplicity-guard` 合同；未提供归档卡原件与仓库源码。",
+   "root_cause": "P7 作者把包十五第 2 行「判据里删掉字符串与计数」机械理解成把归档卡 17 条旧断言逐条翻译为 15 个新机器检查，未对照 P3 已删内容；同时 P7 与 P9 各自为包十五第 9 行设计了独立的成本读取入口，未走 simplicity-guard P1/P2 复用既有 `measure-main-agent-cost.mjs`。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P10-contract-closeout.md",
+   "line": 721,
+   "issue": "第四问（风险覆盖吗）不成立：多位新读者按卡定位首改落点或门禁命令时，会直接撞上同卡或跨卡自相矛盾的指令，导致改错位置或门禁漏测。具体包括：(1) P10/T035 动作要求往 `stages[\"build-code\"].profiles.terminal.required` 追加三项并走 TCR，但同一张卡的输出/失败却写「三项写错位置（写进 stages 数组）或顺手动 required/optional 均为失败」且证据栏写 `测试变更请求：none`，卡内还同时存在 P10 写集 3 文件与 4 文件（含 `stage-content-contracts.mjs`）、`context_consumption` 在 P8 已承接与 0 命中两套相反表述；(2) P3/T015 在 `:764` 写 build-plan 声明 `profile=post`，而 `:192` 明言应是 `activation_cohort: \"post\"（不是 profile=post）`；(3) `gate_cmd` 与测试运行器多处漂移：`spec.md:743` 对 P2 写 `node --test` 而 P2 卡写 `npx vitest run`；`spec.md:748` 称 P4 用卡内 inline 判定器不改测试，而 P4 卡新增 2 份测试、改 2 份测试，且文件末 `gate_cmd`（`P4:780`）漏掉 T008 的 `p4-unit-roles.test.mjs`；P3 文件末 `gate_cmd`（`P3:1166-1168`）使用未导出的 `$P3_T*` 变量且漏跑 T005 修改的 `simple-review-runner.test.mjs`。",
+   "recommendation": "非删除类（首改与命令精确化）：(1) 清理 P10 残留旧句：修正 `P10:725-726` 为「写进 `semantic_fields` 或改 `generated/forbidden` 为失败」、`P10:748` 改为具体 TCR 声明、统一 `P10:111-114,1011` 为 3 文件写集并删除 `P10:596,778` 与 `P10:179` 矛盾的「0 命中」旧句；(2) 将 `P3:764` 的 `profile=post` 改为 `activation_cohort=post` 并在 `P3:1166-1168` 展开真实路径且补入 `skills/wh-review/scripts/__tests__/simple-review-runner.test.mjs`；(3) 统一 P2 测试命令（`spec.md:743` 与 `P2:558,657` 选定同一 runner），更新 `spec.md:748` 以反映 P4 真实测试文件并在 `P4:780` 补入 `tests/contract/p4-unit-roles.test.mjs`。",
+   "evidence_kind": "direct",
+   "evidence": "`requirements/phases/P10-contract-closeout.md:721` 写 `在 profiles.terminal.required 尾部追加三项`，但 `:725-726` 写 `语义投影能读到三项……三项写错位置（写进 stages 数组）、拼错键名、或顺手动 required／optional，均为失败`，`:748` 写 `测试变更请求：none` 而 `:221,569,700` 要求先走 TCR；`:111-114,1011` 仍写 4 个写入文件（含 `stage-content-contracts.mjs`），与 `:576-577,990-993`（3 文件、只读）冲突；`:179` 写 `消费侧已承接：P8/T023` 与 `:596,778` 写 `在 P8 卡 0 命中` 冲突。`requirements/phases/P3-review-materials.md:192` 写 `activation_cohort: \"post\"（不是 profile=post）`，而 `:764` 写 `声明 stage=build-plan 与 profile=post`；`:1166-1168` 使用 `$P3_T1 $P3_T3 $P3_T4 $P3_T5` 且未含 `:406` 的 `simple-review-runner.test.mjs`。`materials/02-draft_spec.md:743` 写 `node --test tests/contract/pointer-dispatch.test.mjs`，而 `P2:558,657` 写 `npx vitest run tests/contract/pointer-dispatch.test.mjs`；`materials/02-draft_spec.md:748` 写 P4 `使用卡内冻结的 inline 判定器，不修改测试文件`，而 `P4:373-375,395` 增改 4 份测试且 `P4:780` 遗漏 `p4-unit-roles.test.mjs`。覆盖范围：已逐卡核对 P1–P10 全部首改路径与 `gate_cmd`；未执行命令，无法核对本机 runner 配置。",
+   "root_cause": "多轮局部修卡后未做卡内动作/输出/机器字段一致性回读，也未同步刷新 `spec.md` 的「全局验证策略」与各卡文件级 `gate_cmd`。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "minor",
+   "path": "materials/01-decision_baseline.md",
+   "line": 1,
+   "issue": "覆盖限制（第一问与第四问部分无法核对）：本次投递包未提供 `requirement_index`、`phase_risk_index`、`decision_log` 原件及 `context/` 代码片段，审查者只能依据 `01-decision_baseline.md`（摘要）与各 Phase 卡自述进行静态核对，无法独立验证基线是否忠实于 `decision-log.md` 原文、每条原始需求的 sha256 与真实用户答复行号，也无法核实各卡引用的仓库代码行号（如 `check-stage-steps.mjs:1115`、`stage-runtime.mjs:2033-2065`、`P1/T003` 改标题对 P2/P4 文本指针的实际影响范围）。",
+   "recommendation": "非删除类（补齐审查覆盖范围）：由主会话或 build-plan 投递者在后续复核时补充 `decision_log` 原件、`requirement_index`（含原始需求 ref 与 sha256）、`phase_risk_index`（含各 Phase 回退、依赖与未覆盖项）以及 P1–P10 关键改点的源码片段；在补齐前，所有依赖源码行号或 `decision-log.md` 未摘录段落的合规结论均保持未核实（unverified），不得按已核对处理。",
+   "evidence_kind": "direct",
+   "evidence": "`manifest.json` 共声明 22 个文件，未包含 `requirement_index`、`phase_risk_index`、`decision_log` 原件或 `context/` 文件；`materials/01-decision_baseline.md:1,4` 明确标注 `# 决策基线（本次投递摘要）`，且摘录跳过了 `decision-log.md` 多处段落（如 `#L99` 至 `#L176`、`#L225` 至 `#L312`、`#L944` 至 `#L1199`）。按 `contracts/build-plan.md:11-17` 与 `review-instructions.md` 规定，未提供的可选索引构成覆盖限制，需以 finding 点名无法核对的范围。覆盖范围：本次已全文通读 `manifest.json` 列出的全部 22 个文件（含合同、4 份技能、4 份材料与 P1–P10 全部正文）；未核对范围为 `decision-log.md` 原件、原始需求 sha256、独立 `phase_risk_index` 及所有仓库源码/测试原件。",
+   "root_cause": "本次 build-plan 审查包仅投递了 `decision_baseline` 摘要、`draft_spec`、`acceptance_criteria`、`phase_index` 与 P1–P10 卡，未附带三个可选索引及直接依赖的源码上下文。",
+   "provider": "antigravity/medium",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "antigravity/medium"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "materials/14-phase_index.md",
+   "line": 11,
+   "issue": "方案成立吗、风险覆盖吗？P1–P10 的需求溯源、风险交接和决定保真只有部分材料可核，无法确认每个实施者是否拿到了自己负责的原始承诺与恢复条件。",
+   "recommendation": "由建包方用现有需求、风险与决定记录补交这三类索引，逐项指向原件，并标明仍取不到的条目和提供者。",
+   "evidence_kind": "direct",
+   "evidence": "本索引第 3–5 行说明它只提供导航。对照 contracts/build-plan.md 第 13–21 行，覆盖限制为未提供 requirement_index（无法逐需求验证原文 ref、sha256 与答复位置）、phase_risk_index（无法逐 Phase 核验外部依赖、不可逆动作及恢复责任的完整性）、decision_log（无法以同包原文复核基线摘录和已确认决定）。核到了包内 Phase 正文与摘要，未核到索引所指外部原件。",
+   "root_cause": "投递给了决策基线摘要、规格与 Phase 正文；三类可选索引均未随包提供。review-instructions.md 要求将这一缺口作为覆盖限制记录。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P1-intent-and-decision-records.md",
+   "line": 254,
+   "issue": "验收可判吗？AC-INTENT-002 的负控能识别步骤声明写晚或确认缺失，但没有演练声明顺序正确时，执行者先做调研、随后补齐翻译与回执的情况。",
+   "recommendation": "让 p1-sequence-reader 在同一轮真实入口回放中对照翻译、确认和首个调研动作的执行时原件，并加入声明不动、只交换实际动作顺序的负控。缺任一时点就保留 incomplete。",
+   "evidence_kind": "direct",
+   "evidence": "P1 第 228–244 行的顺序负控移动的是声明，实际先后留给下一次真实运行。第 254–256 行明确承认回执挡不住先做后补。materials/03-acceptance_criteria.md 第 30–51 行要求根路线、轻档路线及调研前完成意图的执行证据。",
+   "root_cause": "P1 使用的回执只能挡离开当前步骤，无法约束调研第一次发生的时点。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P2-pointer-dispatch.md",
+   "line": 515,
+   "issue": "风险覆盖吗？P2 验了坏输入保护，却没定义全量生成三个 brief 时如何处理第二次或第三次写入失败。已有输出目录可能同时留下新旧 brief，重试也没有可用的恢复判据。",
+   "recommendation": "沿用现有目录和三份 brief，先完整生成并暂存本批内容，再按同一批发布。为已有目录补一条后续写入失败的受控负例，要求消费者看不到混合版本，并能安全重试。",
+   "evidence_kind": "inferred",
+   "evidence": "P2 第 488–500 行描述先校验后写入，第 515–525 行定义三份 brief 与临时目录清理，第 536–545 行的旧件哨兵均用于坏输入。该缺口影响 materials/03-acceptance_criteria.md 第 72–92 行所要求的正常重放与旧件保护。",
+   "root_cause": "T004 把校验移到写入前，但输出协议只说明写入三份文件和如何处理非法输入，未描述有效输入在发布中途失败的结果。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P3-review-materials.md",
+   "line": 307,
+   "issue": "方案成立吗、验收可判吗？AC-REVIEW-001 要求八处身份声明实际到达审查。P3 只运行两个面，另外六面可用声明读回满足本卡判据，实际接线断开也不会被该判据识别。",
+   "recommendation": "用现有入口逐一触发其余六个面，并在审查接收端核对收到的身份。当前跑不了的面要列明承接 Task、具体命令、恢复条件与未闭合的 AC 分面。",
+   "evidence_kind": "direct",
+   "evidence": "P3 第 305–324 行只运行 make-decision/detail 与 build-plan，并写明「单元没接真实动作不算失败」。materials/03-acceptance_criteria.md 第 109–124 行要求八处到达真实审查动作。materials/01-decision_baseline.md 第 100、314–320 行要求真实调用携带身份。",
+   "root_cause": "T015 把审查动作与声明可读性拆成了不同的通过标准，缺少接收端观察，也没有让 P4 的单元样本补齐其余未覆盖面。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P4-review-rounds-and-roles.md",
+   "line": 251,
+   "issue": "验收可判吗？AC-ROLE-001 的手写负例删掉了出处，无法检验旧 brief 被复制到本次手写产物后，下游是否仍会接收它。",
+   "recommendation": "让 T008 的独立测试者保留完整产物头和一份真实但属于其他派发的 brief，走实际下游开工路径。以已有派发原件核对当前执行者、派发与产物的绑定，记录拒收及恢复后的正常接收。",
+   "evidence_kind": "direct",
+   "evidence": "P4 第 248–262 行的负例「不带 brief 出处」，B2/B3 查产物头与缺 origin。materials/03-acceptance_criteria.md 第 201–209 行要求出处不属于当前派发时停止接收，并拒绝手写的同形产物。",
+   "root_cause": "现有负例检验出处缺席，未检验出处与当前派发的绑定。卡中还注明派发时间没有独立生产面。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P5-summary-and-reflection.md",
+   "line": 167,
+   "issue": "范围越界吗？P5 把已完成单元的聊天送达义务扩为下一单元的开工门。前单元的发卡证据缺失时，这条规则也会拦住本可独立进行的工作。",
+   "recommendation": "在原单元收尾核对聊天原件。缺件由该单元主会话补发，原单元维持未完成档位。只有下一单元确实消费该交付时，才把它写成具名依赖。",
+   "evidence_kind": "direct",
+   "evidence": "P5 第 163–187 行规定「缺则停开工」，同时已定义主会话补发和缺平台记录时的 incomplete。materials/01-decision_baseline.md 第 690–700 行确认的是每个单元完成即在聊天发卡。materials/03-acceptance_criteria.md 第 225–237 行把恢复交给该单元主会话。",
+   "root_cause": "T009 将发送责任交给主会话，却又把发送检查放在下一位执行者的开工路径上，没有限定实际消费关系。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+   "line": 629,
+   "issue": "风险覆盖吗？终验宣称覆盖 P1–P10，但 T014 没有把 P7–P10 的待交证据列成可执行的终验入口条件。只按现有 14 项汇总时，包十五的真实拒绝或端到端读回可以漏出最终交接。",
+   "recommendation": "保留一个终验。为 T014 明定 P7–P10 交回后的执行顺序，并逐一引用四项首判的正反例、原始证据和缺件回退责任。把 P6 提供给 P7 的前置交付明确限于 T011–T013，避免 P7 等待反过来依赖它的 T014。",
+   "evidence_kind": "direct",
+   "evidence": "P6 第 585–629 行承诺十卡终验，但终验表只有原 14 项，第 1328–1348 行仍只列 P1–P5、本 Phase 三张卡和原 14 项。materials/14-phase_index.md 第 21–25 行让 P7 依赖 P6，并让 P6/T014 消费 P7–P10。materials/02-draft_spec.md 第 1193–1219 行另有四项产品判据。",
+   "root_cause": "索引按整个 P6 给 P7 排前置，P6 正文又让 T014 反向消费 P7–P10，却没有在调度与最终汇总中都落实这两个不同的交付时点。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P7-gate-semantics.md",
+   "line": 1163,
+   "issue": "范围越界吗、风险覆盖吗？T020 在修复有卡但门覆盖不全时顺带让 `not_required` 一律退出非零。无卡轻档即使没有覆盖差集，也可能在共用 CLI 被拦。",
+   "recommendation": "把本次退出码变化限制在实际存在的覆盖差集。保留已被当前调用方接受的轻档语义，并对同一 CLI 加无卡轻档、有卡零声明、声明与捕获齐全三种行为对照。",
+   "evidence_kind": "direct",
+   "evidence": "P7 第 445–452 行规定无卡无声明为 not-applicable，并在轻档被判失败时回 lead 裁定。第 1150–1163、1184–1188 行仍规定 `not_required` 非零。materials/01-decision_baseline.md 第 813–816 行确认要拦的是缺留痕与实际执行证据缺口。",
+   "root_cause": "T020 将 claims 适用性与 gate coverage 合并成同一个通过条件，而无卡豁免仅在差集算法中定义。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P8-execution-enforce.md",
+   "line": 529,
+   "issue": "方案成立吗、风险覆盖吗？无前序单元的首次派发没有上一单元复盘，T023 会按缺必需输入拒绝，而该前序复盘也无法在首次派发前由正常流程产生。",
+   "recommendation": "在同一派发入口用实际派发记录确认有没有前序单元。仅对确无前序的首派记录不适用。对已有前序而复盘缺失的派发继续拒绝，并独立重放首派、后续缺件与后续齐件。",
+   "evidence_kind": "direct",
+   "evidence": "P8 第 502–511、525–539 行规定缺 `unit_reflection` 或未发生复盘时不生成 brief。P9 第 404–413 行确认 T023 的拒绝交付，但未提供首派分支。materials/01-decision_baseline.md 第 822 行要求复盘进入派发与交接，用真实前序状态可维持该约束。",
+   "root_cause": "T023 把上一单元复盘规定为通用必填项，恢复路径只覆盖已存在的 producer，未定义首派的输入来源。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 407,
+   "issue": "方案成立吗？AC-COST-001 需要缺阶段复盘时拒绝发布交接。P9 已明确这条路径未闭环，P8 的收口检查也未给出正常交接发布入口在写事实前调用拒绝逻辑的交付。",
+   "recommendation": "由 lead 把发布前检查具名交给一个现有入口的唯一写主，复用 P9 的阶段记录读取。用同一发布命令验证缺本阶段复盘时不追加交接事实、补齐后只发布一次。",
+   "evidence_kind": "direct",
+   "evidence": "P9 第 373–387、400–413 行将 stage-runtime 排除出写集，交接发布拒发列 blocked。P8 第 374–376 行将 T026 写入落在 delivery-claims 检查路径。materials/02-draft_spec.md 第 1207–1212 行与 materials/01-decision_baseline.md 第 822 行要求复盘成为交接的必需输入。",
+   "root_cause": "P8 持有收口检查，P9 持有复盘记录与交接合同，实际发布入口尚无具名实现任务。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P9-cost-reflection.md",
+   "line": 150,
+   "issue": "风险覆盖吗？迁移在备份写成后、账本表头发布前中断，重试时可能被已有的 create-only 备份挡住。卡片未给出安全继续迁移的判据。",
+   "recommendation": "在现有锁内允许把与仍在原路径的旧摘要字节完全相同的备份作为已完成步骤。备份不同则停并保留两份原件。原子发布新表头，并用一次中途失败和同命令重试证明能恢复。",
+   "evidence_kind": "inferred",
+   "evidence": "P9 第 145–152、445–449、587–596 行规定先 create-only 写 notes、比对原字节、再写表头。包十五第 9 行要求每个阶段收口留下成本读数，见 materials/01-decision_baseline.md 第 821 行。",
+   "root_cause": "T031 的迁移分两次写入，锁能限制同时写入，但计划只定义失败即停及备份校验，未定义跨运行的恢复状态。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  },
+  {
+   "severity": "major",
+   "path": "requirements/phases/P10-contract-closeout.md",
+   "line": 234,
+   "issue": "方案成立吗、验收可判吗？终末材料可以装入顶层 `user_reply`，但没有生产端消费者核对它是否与每个接受项同源。若顶层引用了另一份答复，条目级检查仍可能通过。",
+   "recommendation": "在终末评估的现有授权检查处明确唯一写主，绑定当前确认原件、接受项和授权范围。用同一终末入口跑一份正确授权和一份错配答复负例，确保错配不能使严重 finding 变为已接受。",
+   "evidence_kind": "direct",
+   "evidence": "P10 第 211–234 行说明顶层 `user_reply` 无消费者，第 351–379 行是 AC-CLOSE-001 的字段分面。P8 第 171–172、374–376 行承诺收口读风险字段，但未明确该同源检查。materials/01-decision_baseline.md 第 826 行确认必须能承载实际用户答复和授权范围。",
+   "root_cause": "T035 把字段加进建包 required，只保证传递。P10 写明现有质量读取只覆盖条目级字段，并把顶层字段的调用点留给 P8 实施时决定。",
+   "provider": "codex/pro",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "roles": [
+    "blue"
+   ],
+   "providers": [
+    "codex/pro"
+   ]
+  }
+ ],
+ "role_results": {
+  "red": {
+   "status": "available-with-failures",
+   "stage": "build-plan",
+   "surface": "document",
+   "review_track": null,
+   "review_kind": null,
+   "material_id": "0ca1ecc2a3effc32d797cb7f21c2b2b5b4cb0b2402d93d19d0fee86c7b771864",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "red",
+   "dispatch_state": "dispatched",
+   "provider_attempts": 5,
+   "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+   "outcome": "partial",
+   "minimum_heterologous": 1,
+   "provider_selection": {
+    "providers": [
+     "kimi/pro",
+     "pi/flash",
+     "antigravity/medium",
+     "codex/pro",
+     "antigravity/sonnet"
+    ],
+    "provider_identities": {
+     "kimi/pro": {
+      "source_id": "kimi/pro",
+      "config_id": "d29666fa3dbe3e697920d17184776854661fefc8350257a112013b4bf94a7b40"
+     },
+     "pi/flash": {
+      "source_id": "pi/flash",
+      "config_id": "f7bbd5c1e4419567cbc69e9c2f892675db728c3aad371c194f979ae7aecf8eb1"
+     },
+     "antigravity/medium": {
+      "source_id": "antigravity/neon",
+      "config_id": "91346b91b0d0c3adc2a16758333a1b262cfaae5b9a77561097e0685ac70192a9"
+     },
+     "codex/pro": {
+      "source_id": "codex/sol",
+      "config_id": "4dac7e6bdef2ddb6d5c9b055e94b1e281ab6b18baad74861428b650199c3e26f"
+     },
+     "antigravity/sonnet": {
+      "source_id": "antigravity/sonnet",
+      "config_id": "8f89a9f45e82c466daca5651b930cdd3a2e541c808446cdf1e5c7892257358d0"
+     }
+    },
+    "eligible_profiles": [
+     "kimi/pro",
+     "pi/flash",
+     "antigravity/medium",
+     "codex/pro",
+     "antigravity/sonnet"
+    ],
+    "provider_models": {
+     "kimi/pro": "kimi-for-coding/k3.1-pro",
+     "pi/flash": "magpie/auto/deepseek-v4.1-flash",
+     "antigravity/medium": "gemini-4-neon-medium",
+     "codex/pro": "gpt-6.2-sol",
+     "antigravity/sonnet": "claude-sonnet-5-5-high"
+    }
+   },
+   "provider_results": [
+    {
+     "provider": "kimi/pro",
+     "status": "completed",
+     "identity": {
+      "provider": "kimi/pro",
+      "adapter": "kimi",
+      "model": "kimi-for-coding/k3.1-pro",
+      "source_id": "kimi/pro",
+      "config_id": "d29666fa3dbe3e697920d17184776854661fefc8350257a112013b4bf94a7b40"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "red",
+     "session_id": "session_8e7674af-7a17-48ab-98d8-f8f97ced6c68",
+     "error": null,
+     "timing": {
+      "started_at_ms": 1795856811740,
+      "completed_at_ms": 1795857670637,
+      "duration_ms": 858897
+     },
+     "usage": null,
+     "usage_status": "not_reported",
+     "parse_outcome": "ok",
+     "execution": {
+      "adapter": "kimi",
+      "model": "kimi-for-coding/k3.1-pro",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811740,
+       "completed_at_ms": 1795857670637,
+       "duration_ms": 858897
+      },
+      "usage": null,
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "ok",
+      "parse_outcome": "ok"
+     },
+     "evidence_anchor_valid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "material_coverage": {
+      "provider": "kimi/pro",
+      "read": [
+       "acceptance_criteria",
+       "phase_authorities",
+       "phase_index"
+      ],
+      "unread": [],
+      "undetermined": [
+       "decision_baseline",
+       "draft_spec"
+      ]
+     }
+    },
+    {
+     "provider": "pi/flash",
+     "status": "completed",
+     "identity": {
+      "provider": "pi/flash",
+      "adapter": "pi",
+      "model": "magpie/auto/deepseek-v4.1-flash",
+      "source_id": "pi/flash",
+      "config_id": "f7bbd5c1e4419567cbc69e9c2f892675db728c3aad371c194f979ae7aecf8eb1"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "red",
+     "session_id": "e1a5ad09-9dbd-4a78-8c18-77b736455ee6",
+     "error": null,
+     "timing": {
+      "started_at_ms": 1795856811783,
+      "completed_at_ms": 1795857232026,
+      "duration_ms": 420243
+     },
+     "usage": {
+      "input": 6520,
+      "output": 12393,
+      "cacheRead": 137344,
+      "cacheWrite": 0,
+      "reasoning": 8521,
+      "totalTokens": 156257,
+      "cost": {
+       "input": 0.000978,
+       "output": 0.007435799999999999,
+       "cacheRead": 0.000412032,
+       "cacheWrite": 0,
+       "total": 0.008825831999999999
+      }
+     },
+     "usage_status": "reported",
+     "parse_outcome": "ok",
+     "execution": {
+      "adapter": "pi",
+      "model": "magpie/auto/deepseek-v4.1-flash",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811783,
+       "completed_at_ms": 1795857232026,
+       "duration_ms": 420243
+      },
+      "usage": {
+       "input": 6520,
+       "output": 12393,
+       "cacheRead": 137344,
+       "cacheWrite": 0,
+       "reasoning": 8521,
+       "totalTokens": 156257,
+       "cost": {
+        "input": 0.000978,
+        "output": 0.007435799999999999,
+        "cacheRead": 0.000412032,
+        "cacheWrite": 0,
+        "total": 0.008825831999999999
+       }
+      },
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "ok",
+      "parse_outcome": "ok"
+     },
+     "evidence_anchor_valid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "material_coverage": {
+      "provider": "pi/flash",
+      "read": [
+       "draft_spec",
+       "acceptance_criteria",
+       "phase_authorities",
+       "phase_index"
+      ],
+      "unread": [],
+      "undetermined": [
+       "decision_baseline"
+      ]
+     }
+    },
+    {
+     "provider": "antigravity/medium",
+     "status": "completed",
+     "identity": {
+      "provider": "antigravity/medium",
+      "adapter": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "source_id": "antigravity/neon",
+      "config_id": "91346b91b0d0c3adc2a16758333a1b262cfaae5b9a77561097e0685ac70192a9"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "red",
+     "session_id": null,
+     "error": null,
+     "timing": {
+      "started_at_ms": 1795856811831,
+      "completed_at_ms": 1795857100866,
+      "duration_ms": 289035
+     },
+     "usage": null,
+     "usage_status": "not_reported",
+     "parse_outcome": "ok",
+     "execution": {
+      "adapter": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811831,
+       "completed_at_ms": 1795857100866,
+       "duration_ms": 289035
+      },
+      "usage": null,
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "ok",
+      "parse_outcome": "ok"
+     },
+     "evidence_anchor_valid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "material_coverage": {
+      "provider": "antigravity/medium",
+      "read": [
+       "decision_baseline",
+       "acceptance_criteria",
+       "phase_authorities",
+       "phase_index"
+      ],
+      "unread": [],
+      "undetermined": [
+       "draft_spec"
+      ]
+     }
+    },
+    {
+     "provider": "codex/pro",
+     "status": "completed",
+     "identity": {
+      "provider": "codex/pro",
+      "adapter": "codex",
+      "model": "gpt-6.2-sol",
+      "source_id": "codex/sol",
+      "config_id": "4dac7e6bdef2ddb6d5c9b055e94b1e281ab6b18baad74861428b650199c3e26f"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "red",
+     "session_id": "01a22168-48d6-70e0-92a1-9e4d25a81120",
+     "error": null,
+     "timing": {
+      "started_at_ms": 1795856811880,
+      "completed_at_ms": 1795856962828,
+      "duration_ms": 150948
+     },
+     "usage": null,
+     "usage_status": "not_reported",
+     "parse_outcome": "ok",
+     "execution": {
+      "adapter": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811880,
+       "completed_at_ms": 1795856962828,
+       "duration_ms": 150948
+      },
+      "usage": null,
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "ok",
+      "parse_outcome": "ok"
+     },
+     "evidence_anchor_valid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "material_coverage": {
+      "provider": "codex/pro",
+      "read": [
+       "draft_spec",
+       "phase_authorities"
+      ],
+      "unread": [],
+      "undetermined": [
+       "decision_baseline",
+       "acceptance_criteria",
+       "phase_index"
+      ]
+     }
+    },
+    {
+     "provider": "antigravity/sonnet",
+     "status": "failed",
+     "identity": {
+      "provider": "antigravity/sonnet",
+      "adapter": "antigravity",
+      "model": "claude-sonnet-5-5-high",
+      "source_id": "antigravity/sonnet",
+      "config_id": "8f89a9f45e82c466daca5651b930cdd3a2e541c808446cdf1e5c7892257358d0"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "red",
+     "session_id": null,
+     "error": {
+      "code": "PROVIDER_HEALTH_FAILED",
+      "message": "Antigravity reported a failed terminal result"
+     },
+     "timing": {
+      "started_at_ms": 1795856811909,
+      "completed_at_ms": 1795856817984,
+      "duration_ms": 6075
+     },
+     "usage": null,
+     "usage_status": "not_reported",
+     "execution": {
+      "adapter": "antigravity",
+      "model": "claude-sonnet-5-5-high",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811909,
+       "completed_at_ms": 1795856817984,
+       "duration_ms": 6075
+      },
+      "usage": null,
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "943a039d-21ab-4cf6-9fac-02f60d583075",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "exit_nonzero",
+      "parse_outcome": null
+     },
+     "unavailable_diagnostics": {
+      "code": "PROVIDER_HEALTH_FAILED",
+      "message": "Antigravity reported a failed terminal result"
+     },
+     "material_coverage": {
+      "provider": "antigravity/sonnet",
+      "read": [],
+      "unread": [
+       "decision_baseline",
+       "draft_spec",
+       "acceptance_criteria",
+       "phase_authorities",
+       "phase_index"
+      ],
+      "undetermined": []
+     }
+    }
+   ],
+   "findings": [
+    {
+     "severity": "minor",
+     "path": "manifest.json",
+     "line": 8,
+     "issue": "非删除类。原始答复与逐 Phase 风险相关的审查问题只能部分回答：本包未提供 requirement_index、phase_risk_index 或 decision_log，不能把决策基线摘要当作已经核对原始需求 ref、用户答复原文位置及各 Phase 风险登记。",
+     "recommendation": "补充这三个索引，或在 context_map 提供一致的同名段；至少应能回读原始需求 ref 与 sha256、用户答复位置，以及每个 Phase 的失败后果、恢复、依赖、不可逆动作、owner 和未覆盖项。",
+     "evidence_kind": "direct",
+     "evidence": "manifest.json 的文件清单没有 requirement_index、phase_risk_index、decision_log 或对应 context_map。覆盖：已读完全部声明材料；未用摘要推断缺失原文，原始需求哈希、答复原位置与完整风险登记的核对范围保持未知。",
+     "root_cause": "投递清单只包含摘要基线、规格、验收与 Phase 正文，没有合同所述三个可选索引或其 context_map 等价承载。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "materials/03-acceptance_criteria.md",
+     "line": 261,
+     "issue": "非删除类。AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 没有“验证、通过、失败、证据”四项完整判据，独立验收者无法仅从唯一验收权威判断怎样算成功或失败。各 Phase 的局部测试即使变绿，也不能补出全局承诺的通过条件。",
+     "recommendation": "为这四条 AC 补齐四个标签，并像前十四条一样补足执行者、资源、判定时点、恢复和证据类型；不要依赖 Phase 卡代替 Appendix A 的唯一判据。",
+     "evidence_kind": "direct",
+     "evidence": "第 261–287 行的四条 AC 均在“谁判”后直接结束；相比之下，第 23–28 行的 AC-INTENT-001 明确写出验证、通过、失败和证据。覆盖：已逐条核对 Appendix A 与 P7–P10 局部验收；未执行测试，未提供 requirement_index／phase_risk_index／decision_log，原始批准范围不能进一步独立复核。",
+     "root_cause": "P7–P10 后续追加时只登记了判定方式、落点、环境和判者，没有按验收写作合同补齐完整验收记录。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+     "line": 375,
+     "issue": "非删除类。T014 把全 AC 分母固定为 14，但当前 Appendix A 已有 18 条 AC，AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 没有进入全 AC 表。最终验收可以在 R-068 的四组新承诺未逐条判定的情况下声称覆盖完整。",
+     "recommendation": "把四条新 AC 加入 T014 的逐条首判和证据消费表，并明确 P7–P10 交回后才执行最终 T014；同步更新规格中的六阶段旧叙述、Appendix B 和“不新增第七个 Phase”的过期非目标。",
+     "evidence_kind": "direct",
+     "evidence": "本行写明“AC 分母：14 条”，第 612–627 行的全 AC 表也只到验收 14；规格第 679–701 行却已登记四条新 AC，且第 1193–1219 行存在对应验收。覆盖：已核 P6 末验表、规格追踪表和 P7–P10 验收；未执行末验，未提供的三个索引使新增验收的原始批准链不能独立复核。",
+     "root_cause": "P7–P10 是在原六阶段、十四 AC 的末验结构上追加的，末验分母与规格导航没有随追踪表一起更新。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "materials/14-phase_index.md",
+     "line": 22,
+     "issue": "非删除类。索引中的 P7、P8 写入集没有覆盖当前 Phase 卡的真实改动，且 P8 还列入卡内明确禁止改写的 phases/index.md。独立实施者无法据此确定完整授权写面，差异核对可以只检查缩水的子集而漏掉未登记改动。",
+     "recommendation": "按当前卡重建 P7、P8 索引行，纳入实际 runtime、CLI、工作流和测试路径，并移除 P8 的 phases/index.md；同时核对全局写集，使索引不再只作不完整的推荐清单。",
+     "evidence_kind": "direct",
+     "evidence": "第 22 行只列少量 P7 文件，但 P7 第 587–609 行还声明 runtime/task、runtime/stage、stage-runtime 及多份测试；第 23 行列 quality/tests/p8-*.test.mjs 和 phases/index.md，而 P8 第 366–382、732 行使用 tests/contract 并明确不写 index。覆盖：已逐文件比较索引与 P1–P10 写集；未执行差异检查，完整授权范围在 reconciliation 前不可判定，三个未提供索引不补足该缺口。",
+     "root_cause": "索引沿用了旧版或摘要写集，没有随 P7、P8 的整份重写同步更新。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P2-pointer-dispatch.md",
+     "line": 266,
+     "issue": "非删除类。AC-DISPATCH-001 的验收 B 要求同一 Vitest 命令退出 0，同时要求行号指针用例显示“×”。在 Vitest 中“×”表示测试失败，通常会使套件非零退出，因此这条通过条件自身不可同时成立。",
+     "recommendation": "把“行号指针被拒绝”写成测试内的断言并显示通过；标题稳定和行号拒绝两个用例都应为绿色。若要直接观察 CLI 失败，则在测试内断言其退出码，而不是要求测试套件出现失败用例。",
+     "evidence_kind": "direct",
+     "evidence": "第 266–269 行原文要求“修后同一命令退出 0，B 用例显示 √，行号指针用例显示 ×”。覆盖：已核 P2 的正常、只核和非法输入场景；未实际运行 Vitest，结论依据其测试状态语义，未提供的三个索引不影响这一直接判据矛盾。",
+     "root_cause": "验收把被测行为的失败符号与测试套件的通过状态混为一谈。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 959,
+     "issue": "非删除类。T006 将六面意图材料及代码两面的 raw_requirement、意图位改成必填，缺失直接报 MATERIAL_INCOMPLETE；这与 AC-REVIEW-002 要求的“可选缺料形成覆盖限制、不得新增必填门或代码阶段门”相反。测试可以因拒绝缺料而变绿，但承诺的缺料建包与覆盖报告行为已经失败。",
+     "recommendation": "恢复这些材料位的可选语义；缺料变体应生成对应面的覆盖限制，且不得伪造代码 finding 或阻断代码阶段。保留现有真正必需的卡、节和代码原始输入校验，并增加缺料而非必填拒绝的负控。",
+     "evidence_kind": "direct",
+     "evidence": "第 959–966 行明确写“必填”及“缺失报 MATERIAL_INCOMPLETE”；验收标准第 140–143 行则要求缺料写覆盖限制，并把新增必填门或代码阶段门列为失败。覆盖：已核 P3 材料动作、六面验收和规格接口语义；未执行建包，未提供的三个索引使额外必填要求的批准来源无法确认。",
+     "root_cause": "装配实现把“必须能够报告缺料”误写成了“材料必须齐全才能建包”。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P4-review-rounds-and-roles.md",
+     "line": 251,
+     "issue": "非删除类。AC-ROLE-001 的负控只覆盖“没有 origin”的手写产物，主会话只要复制一个真实 brief 的 origin 到手写同形产物，仍可通过下游验收。于是测试全绿也不能兑现 R-046 所要求的“未使用单元技能就做不下去”。",
+     "recommendation": "让下游把 origin 解析到实际 dispatch 产出记录，并核对当前单元及产物归属，增加复制或伪造有效 origin 的负控；若只能保留文本声明，就必须缩小 AC 和成果声明并取得用户明确决定，不能宣称结构强制已成立。",
+     "evidence_kind": "direct",
+     "evidence": "第 251–263 行的手写负例明确“不带 brief 出处”，没有伪造有效出处场景；第 524–525 行又承认“产物出处是文本核验，不是不可伪造身份”。覆盖：已核 T007/T008 的出处生产、下游拒收和规格未决 3；未执行绕行实验，未提供的三个索引使用户是否接受较弱保证无法确认。",
+     "root_cause": "出处被设计成产物作者自行填写的文本，而不是可回读的真实派发关系；计划本身也承认不存在不可伪造身份。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 223,
+     "issue": "非删除类。T016 为全 N/A 阶段增加 lead 批准后退 0 的例外，但 R-068 与 AC-GATE-001 承诺“只有全部步骤有留痕才退 0”。全 N/A 显然没有全部留痕；不进 pass_set 并不能消除进程门禁已经放行这一行为差异。",
+     "recommendation": "删除该退 0 例外，保持全 N/A 非零并单独报告原因；若确需合法例外，必须先取得用户对 AC-GATE-001 的明确改判，再同步修改基线、验收和负控。",
+     "evidence_kind": "direct",
+     "evidence": "第 223–225 行要求带 ref 的全 N/A 阶段退 0，第 105–112 行也说明该状态不算留痕；决策基线包十五第 1 行只允许全部留痕退 0。覆盖：已核 T016/T017 的 N/A 正负例与包十五原文；未执行门禁，未提供的 decision_log 使用户是否另批准例外无法核实。",
+     "root_cause": "实现者自行引入了基线未批准的 not_applicable_decision_ref 放行路径，并用“退出码不阻塞”和“判定非 pass”两个层面规避原承诺。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 1027,
+     "issue": "非删除类。T019 的全 AC 读取器强制每行提供 argv、exit_code、stdout_ref，并用 pass 与退出 0 对应；但现有多条 AC 明确是“只能人读”。诚实的人读证据会因此被拒，或者验收者被迫增加无意义命令来证明绿色，仍不能证明用户效果。",
+     "recommendation": "按判定方式支持不同回执：机器验收读命令与退出码，人读验收读独立判者、原始读回和具体反例，外部不可用保留原失败。增加一条纯人读正例及缺独立判者的负例，不要对人读 AC 套用 pass↔exit 0。",
+     "evidence_kind": "direct",
+     "evidence": "第 1027–1045 行要求逐行命令回执并规定 pass↔0；例如 AC-INTENT-001、AC-RECORD-001、AC-SUMMARY-001 均声明“只能人读”。覆盖：已对照 T019 与全部 AC 判定方式；未执行读取器，未提供的三个索引不影响这一由材料直接确定的验收冲突。",
+     "root_cause": "最终门把全部验收统一成命令回执，没有保留 Appendix A 已声明的机器、人读和真实环境三种判定方式。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 1099,
+     "issue": "非删除类。T019 的第 16 项检查要求 `## 包级覆盖镜头` 节体非空且能判漏包，而 P3/T005 已明确删除该节。P3 正确落地后，P7 的最终门会对符合新设计的材料必然报错，跨 Phase 验收无法同时通过。",
+     "recommendation": "把第 16 项检查改指 P3 新的统一覆盖正文和漏包反例，不要恢复已删除的旧标题；用 P3 落地后的真实 wh-review 结构重写该 fixture。",
+     "evidence_kind": "direct",
+     "evidence": "本行要求读取 `## 包级覆盖镜头`；P3 第 725–727 行则把“包级覆盖镜头”列为零消费者并明确删除。覆盖：已核 P3 删除清单和 P7 的 17 项替代判据；未执行最终门，未提供的三个索引不会消除这一确定的写后冲突。",
+     "root_cause": "旧门的替代表仍引用被新方案退役的章节，未随统一审查标准的新所有者更新。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P8-execution-enforce.md",
+     "line": 526,
+     "issue": "非删除类。T023 无条件要求上一批问答非空且存在复盘；首次单元或本无歧义的单元没有这些历史输入，因此永远无法首次派发。该设计会逼迫执行者编造问答与复盘，也违背 R-060 所述“没歧义就直接完成”的路径。",
+     "recommendation": "复用现有步骤声明增加可判定的首次单元与无提问路径：首次单元允许没有上一单元复盘，当前确实无提问时允许空的问答批次并记录事实；一旦存在相关批次或前一单元，缺件仍必须拒绝，并保留隐瞒缺件的负控。",
+     "evidence_kind": "direct",
+     "evidence": "第 526–529 行要求缺问答或 P5 复盘都拒绝，第 244–248 行还把整批问答 0 行列为失败；基线 U-033 明确允许无歧义时直接完成设计。覆盖：已核 T023 输入门、P5/P9 复盘生产及用户答复摘要；未执行首次派发，未提供的三个索引使是否存在额外启动约定无法确认。",
+     "root_cause": "把只有相关历史事件存在时才应强制的输入，写成所有 dispatch 的普遍前置，没有定义启动条件和无歧义例外。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 697,
+     "issue": "非删除类。T033 只强制收据的 argv、cwd、exit_code、started_at，并把 dispatch_id、written_at、receipt_kind 留作可选；计划还明确承认改标为 capture 的收口 readback 会放行。测试即使变绿，包十五第 11 行所禁止的补录证据仍会被当作执行时证据。",
+     "recommendation": "在写入时强制真实的 dispatch_id、written_at 与 receipt_kind，并和实际派发及捕获记录对账；把“改标 readback”列为必须拒绝的验收用例，同时落实 P7 的消费调用后才能判 AC-COST-001 该子面。",
+     "evidence_kind": "direct",
+     "evidence": "第 697–700 行写明四个字段可选、旧调用仍可写；第 260–266 行直接承认改标 capture 后“会放行”。覆盖：已核 T033 写入、读取和负控及 P7/P8 归属；未执行该反例，未提供的三个索引没有提供其他可接受的风险承接决定。",
+     "root_cause": "实现只校验收据形状而不校验执行来源，且将能够区分执行捕获与收口读回的关键字段降为未闭环可选项。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 541,
+     "issue": "非删除类。T030 只改交接合同和 reader，缺复盘时 appendRecord 仍可发布，阶段行七项也没有生产者。实现真正拒发所需五项工作只交给未指派的 lead，没有进入任何 Task，因此 AC-COST-001 和包十五第 10 行无法靠当前计划兑现。",
+     "recommendation": "在 P9 或后续 Phase 增加具名 Task，明确 stage-runtime handoff 入口、发布前 assertStageReflection、七项生产者、直写旁路及零单元语义的实现文件与测试；缺复盘不能发布必须成为完成前的真实负控。",
+     "evidence_kind": "direct",
+     "evidence": "第 541–548 行列出五项缺一不可的恢复条件；第 193–201 行同时承认 appendRecord 仍可直写并把子面记为 blocked。覆盖：已核 T029/T030/T032 及 P6/P8/P10 的相关归属，未发现其他具名承接 Task；未执行发布，未提供的 phase_risk_index 使该 blocked 项的恢复排期无法进一步核对。",
+     "root_cause": "关键生产者和发布门被识别为必要条件后被整体留成“未闭环”，只有 owner 角色，没有可执行承接卡。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P10-contract-closeout.md",
+     "line": 234,
+     "issue": "非删除类。T035 把顶层 user_reply 设为终末材料必填项，却承认没有任何消费者，验收也排除顶层与条目 reply 的同源检查。顶层答复与 risk_acceptances 条目来自不同确认时，现有正例仍可能闭合，风险接受所要求的真实用户答复无法得到验证。",
+     "recommendation": "在 terminalAssessmentQuality 或现有收口消费者中实现顶层与条目 reply、reply_ref 的同源校验，并加入不一致反例；若条目级信息已足够，应经明确决定删除冗余必填字段，而不是保留无读者的必填项。",
+     "evidence_kind": "direct",
+     "evidence": "第 234 行写明顶层 user_reply 当前无消费者，第 366–367 行明确把同源比对排除在验收之外；P8 的 T026 也只泛称风险字段，没有该校验动作。覆盖：已核 T035、P8 消费侧与验收 1；未执行终末评估，未提供的 decision_log 使用户是否同意删除冗余字段无法确认。",
+     "root_cause": "字段先于消费者被加入 required，关键的 user_reply 强制实现又被转交给没有具名 Task 的其他作者。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P10-contract-closeout.md",
+     "line": 699,
+     "issue": "非删除类。T035 一处指示先修改 stage-materials.json 再提 TCR，却同时声称 TCR 未批前 JSON 与断言都没动；后文又要求 TCR 先改期望再改 JSON。独立实施者无法确定合法顺序，可能先改合同再补审批，破坏冻结断言变更的证据链。",
+     "recommendation": "统一为唯一顺序：先提交 TCR 和独立审查，取得批准后由授权写者修改合同与测试；未批准时两者都保持原字节并保留当前失败。删除与此顺序矛盾的“先追加三项”指示。",
+     "evidence_kind": "direct",
+     "evidence": "第 699–701 行先写“追加三项”，随后写“再提 TCR”及“未批前 JSON 与断言都没动”；第 736–753 行则规定 TCR 先行。覆盖：已核 T035 全部动作、停止条件及 R-067 冻结政策；未执行变更，未提供的 decision_log 使其他批准顺序无法核实。",
+     "root_cause": "任务叙述混入了两个相反的实施顺序，且“先改”与“未动”的事实声明互相排斥。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "materials/02-draft_spec.md",
+     "line": 352,
+     "issue": "第一问「方案成立吗」在这里答不出：规格的阶段大纲写「六阶段沿用用户已确认大纲，不重新切分方向」，排除项又写「不新增第七个 Phase」，但规格追踪表第 678 行起已经列出 P7/T016 等任务，索引第 11 行也以 P1–P10 作整合权威。按大纲施工的实现者只会做六个 Phase，P7–P10 承载的五十七处遗漏要么被判成未批准的扩范围，要么整批漏做，R-068 的承诺无法兑现。",
+     "recommendation": "在规格里二选一并写死：把 P7–P10 并入 P1–P6 的任务，或取得用户对十阶段的确认后同时改第 352 行的大纲与第 193 行的排除项；索引第 11 行只在规格定稿后宣称 P1–P10。",
+     "evidence_kind": "direct",
+     "evidence": "原文：spec 第 352 行「六阶段沿用用户已确认大纲，不重新切分方向」、第 193 行「不新增第七个 Phase、检查器、指标、状态字段、公共命令或第二套计划权威」、第 678 行「R-068；current | FR-GATE-001 | AC-GATE-001 | P7/T016」；index 第 11 行「当前整合可供审查的 P1–P10」。覆盖：阶段大纲、排除项、追踪表与 index 全文已读；未逐字读完全部 Phase 正文，各卡对阶段数的自述未逐张核到。",
+     "root_cause": "追加 P7–P10 时只回写了追踪表与 Phase 卡，没有同批改阶段大纲与排除项，也没有引用任何已确认决定作为切分依据。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "major",
+     "path": "materials/14-phase_index.md",
+     "line": 22,
+     "issue": "方案成立吗这一问答不出唯一顺序：索引把 P7 的依赖写成 P6、消费者写成「P6/T014 末验」（第 22–25 行），而 P6/T014 的动作要求先读 P7/T019 交付的 check-phase-acceptance.mjs，并写「读取器未交 → 该行记 incomplete，owner=P7」（P6 第 1195 行）；四条新 AC 又规定判定时点在各 Phase 实施后（Appendix A 第 262、269、276、283 行）。末验要么在 P7–P10 实施前就做，AC-GATE/ENFORCE/COST/CLOSE 只能记 incomplete 或不被判定；要么等 P10 之后做，此时「P7 依赖 P6」不成立。结果是最需要证据的四个承诺在末验里既不失败也不被判到，等于假绿。",
+     "recommendation": "把 T014 移出 P6、作为 P10 之后的收口任务；或在索引里把 P7–P10 的依赖改成「P6 设计件」并把 T014 标成后置末验。只保留一种顺序，并同批写进 P6 卡与索引。",
+     "evidence_kind": "direct",
+     "evidence": "index 第 22–25 行（P7 依赖 P6、消费者 P6/T014 末验）与第 48 行「P6 是末验收 Phase，覆盖 P1–P10」；P6 卡第 1195 行「读取器未交 → 该行记 incomplete，owner=P7，不以人读替代」；Appendix A 第 262 行「判定时点：Phase 7 实施后」。覆盖：P6 末验节与索引依赖/消费者列已读；T014 在任务事实库里的实际执行时刻未复核。",
+     "root_cause": "追加 P7–P10 时把末验仍留在 P6 内，只把消费者文字改成 P6/T014，没有改 T014 的位置或 P7–P10 的依赖列。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "major",
+     "path": "materials/14-phase_index.md",
+     "line": 22,
+     "issue": "索引不足以决定落盘顺序：它声明写序按文件算（第 5 行），但 P7 行只列 7 个路径，P7 卡的修改清单还包括 runtime/task/step-coverage.mjs、tools/cli/run-checks.mjs、tools/cli/stage-runtime.mjs、runtime/task/delivery-claims.mjs、tools/cli/check-delivery-claims.mjs、skills/stage-reflection/SKILL.md 与六个新建文件（P7 第 586–609 行）。P10 卡称索引行含 runtime/stage/stage-content-contracts.mjs，第 25 行却没有；P9 行用 workflows/*/steps.json 通配，而 P9 卡实际首改 build-code 与 build-plan 两份步骤表。按索引排期时这些共享文件的写者不可见，后写者可以覆盖先写者，AC-PARALLEL-001 要求的真实写集也就判不出来。",
+     "recommendation": "用每张卡的写集生成索引行，并在索引校验里加一条「卡内路径必须出现在本行」；P9 的通配改成具体文件，P10 行补 stage-content-contracts.mjs，P7 行补齐代码与测试路径。",
+     "evidence_kind": "direct",
+     "evidence": "index 第 5 行「多张卡要改同一个文件时，写序按 Phase 号升序」、第 22 行 P7 行、第 24 行 P9 行「workflows/*/steps.json」、第 25 行 P10 行；P7 卡第 586–609 行的新增与修改清单；P10 卡自述「索引 P10 行：写入集是 runtime/stage/stage-content-contracts.mjs … 本卡与它逐字一致」。覆盖：P7/P9/P10 卡与索引行已逐项比对；P1–P6 行未逐条对照卡内写集，未审到部分按此限制。",
+     "root_cause": "索引行是手抄摘要，不是从各卡「修改/新增」清单生成，卡变动后没有同批重算。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 609,
+     "issue": "方案成立吗这一问不成立：规格写「CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判 F4／Q3」（spec 第 613 行），P7 却把 CONSTITUTION.md 列进修改清单，由 T019「在同一规则对应的条里加一句」（P7 第 609、613 行）。用户只批准改 F4／Q3 两条，这一句是未经确认的宪法加条；同一文件同时存在 P4/T007 与 P7 两个写者，索引只登记 P7（第 22 行，P4 行第 19 行没有该文件），批准的改判可能被另一写者覆盖或在无排序下冲突。",
+     "recommendation": "把该门禁句落到 docs/standard-workflow.md 或 P7 自己的方法正文；若确需进宪法，先取得用户确认，并在索引里把 CONSTITUTION.md 归给唯一写者、写明 P4→P7 的先后。",
+     "evidence_kind": "direct",
+     "evidence": "spec 第 613 行「CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判 F4／Q3 与同级定义，同批交独立审查」；P7 卡第 609 行「CONSTITUTION.md（T019 在同一规则对应的条里加一句，不改其它条）」与第 613 行「只由 T019 各加一句门禁语义」；index 第 19、22 行。覆盖：spec 写集段与 P7 写集段已读；未读 P4 卡全文，P4 是否已把 CONSTITUTION.md 写进自己的写集未证实。",
+     "root_cause": "P7 为门禁语义找落点时直接选了宪法条，没有先核 R-024 的批准范围与唯一写主。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "major",
+     "path": "materials/03-acceptance_criteria.md",
+     "line": 260,
+     "issue": "第二问「验收可判吗」不成立：Appendix A 开头承诺每条承诺写清验证、通过、失败并留下证据，但 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001（第 260、267、274、281 行）只写到「谁判」就结束，没有通过、失败、证据、恢复。唯一可判的通过条件因此落在 P7–P10 卡里（如 P7 第 156 行「AC-GATE-001 的判决是六组全部通过才通过」），而 Appendix A 第 362 行明写「Phase 卡引用同号验收，不另写通过条件」。两处并存时交付者可以挑较弱的一份过审：AC-ENFORCE-001 第 271 行允许「各一条真实拒绝或真实读回」，六份自写读回就能通过，而「读不到就走不下去」从未被拒绝路径验证。",
+     "recommendation": "在 Appendix A 为四条 AC 补齐通过、失败、证据与恢复四段（AC-ENFORCE 至少要求每个机制一条真实拒绝，不接受只用读回替代），P7–P10 卡只留指针并删掉本地的通过条件。",
+     "evidence_kind": "direct",
+     "evidence": "第 260–265、267–272、274–279、281–286 行只有判定方式、落点、环境与数据、谁判；第 271 行「包十五行 4 至 8 与 12 各一条真实拒绝或真实读回」；第 362 行「产品判据只在本附录维护；Phase 卡引用同号验收，不另写通过条件」；spec 第 200 行仍写「十四条验收」。覆盖：Appendix A 全文与 P7 验收节已读；P8/P9/P10 的验收节未逐字读完，其卡片是否同样自带通过条件未全部核到。",
+     "root_cause": "四条新 AC 是从 P7–P10 卡摘要回填的骨架，没有按既有 AC 模板补齐通过/失败/证据，卡片同时保留通过条件，形成第二份判据。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "major",
+     "path": "materials/03-acceptance_criteria.md",
+     "line": 44,
+     "issue": "第二问不成立：AC-INTENT-002 的通过条件是「执行路径先于调研」，验证方法是「沿两类路线走到翻译步」（第 42 行），证据是步骤卡片投影（第 51 行），都只判步骤表顺序。P1 卡自己在需求表里把「翻译必须在拆包之前完成」标成「本轮未兑现」（第 125 行），包6-行5 同样「本轮未兑现」（第 131 行）。于是步骤表改绿、本任务真实的拆包仍未先翻译也能判过，正是包六「写进文档不等于会有人读」的复现。",
+     "recommendation": "在 AC-INTENT-002 的通过条件里加一条真实运行：本轮至少一条进入拆包的需求在调研前完成翻译并取得确认，证据是需求行与调研原件的时间先后；做不到就把该项记覆盖限制，不用步骤投影判过。",
+     "evidence_kind": "direct",
+     "evidence": "第 42 行「验证：沿两类路线走到翻译步，再试晚挂、只挂字段和未确认反例」、第 44 行「执行路径先于调研，build-code 不承接拆包规则」、第 51 行「证据：步骤卡片投影、需求行、用户答复、反例输出与冻结漂移记录」；P1 卡第 125 行「包1-行5 … 本轮未兑现」、第 131 行「包6-行5 … 本轮未兑现」。覆盖：AC-INTENT-002 与 P1 需求表已读；P1 卡后续验证节未逐字读，T002 是否另有真实运行记录未审到。",
+     "root_cause": "该 AC 把路径顺序当成翻译真实发生的替代，没有要求本轮至少一条真实需求在调研前完成翻译并留原件。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P1-intent-and-decision-records.md",
+     "line": 132,
+     "issue": "第一问不成立：P1 把包6-行6/7/9/10/11 标成「部分未兑现」，把剩余部分交给「owner P2/P3/P4」（第 132–137 行），但三张卡的需求表分别只抄包十（P2 第 34 行）、包三/包五/包十一（P3 第 26 行）、包四/包九/包十一（P4 第 31 行），没有这些行，Appendix A 也没有对应判据。被用户答复过的「phase 设计、phase 执行、task 设计、审查与验收都必须读所属包需求＋意图翻译表」因此没有任何 Phase 或 AC 认领，验收时可以整项缺席而不被发现。",
+     "recommendation": "在 P2/P3/P4（或 P6）的需求表里显式列出这几行并给出承接 Task/AC；或把剩余部分改成有具名 owner 与恢复条件的覆盖限制，不要留「owner P2/P3/P4」的空指针。",
+     "evidence_kind": "direct",
+     "evidence": "P1 卡第 132 行「包6-行6 … 其余未兑现，owner P2/P3/P4」、第 133–137 行同类状态；P2 卡第 34 行「包表 9 行四列，含包十的空缺格」；P3 卡第 26 行「三张包表四列、24 行需求与意图」；P4 卡第 31 行「三张包表四列、24 行需求与意图」。覆盖：四张卡的需求表头与 P1 表已读；P3/P4 的 24 行未逐行核对，若其中已含这些行则本条应降为文本不一致。",
+     "root_cause": "跨 Phase 拆分只在 P1 表内用 owner 文字转交，没有落到接收 Phase 的需求表与 Task/AC。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "minor",
+     "path": "materials/14-phase_index.md",
+     "line": 11,
+     "issue": "覆盖限制无法补核：本次 packet 没有 requirement_index、phase_risk_index 与 decision_log 三个可选索引，索引第 11 行却宣称 P7–P10 承接「五十七处遗漏」。因此 R-001–R-068 是否逐条落进 Phase、每个 Phase 的失败后果、回退/恢复、外部依赖、不可逆动作、owner 与未覆盖项是什么，都无法按声明核对，只能依赖各卡自述；未提供不等于已核对。",
+     "recommendation": "补一份 requirement_index（R 编号→Phase/Task/AC）与 phase_risk_index（每 Phase 的失败后果、回退、外部依赖、不可逆动作、owner、未覆盖项）；补不出时把索引第 11 行的承接声明降为覆盖限制并写清无法核对的区间。",
+     "evidence_kind": "direct",
+     "evidence": "manifest 文件清单只有 review-instructions、三份 contracts、四份 skills、materials/01–03、十个 requirements/phases 文件与 materials/14-phase_index，没有 requirement_index/phase_risk_index/decision_log；index 第 11 行「P7–P10 承接前五个任务审计出的五十七处遗漏」。覆盖：index 与 Appendix A 全文、spec 的关键节、P1/P6/P7/P8/P9/P10 相关节及 P2–P5 表头已读；未逐字读完全部 Phase 正文，未审到的正文与 R 行映射按本条记为不可核对。",
+     "root_cause": "索引与 Phase 卡承担了本应由 requirement_index、phase_risk_index、decision_log 承载的逐条映射，三份可选索引缺位。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "blocking",
+     "path": "materials/03-acceptance_criteria.md",
+     "line": 261,
+     "issue": "【非删除类】问 2（验收可判吗）与问 1（方案成立吗）不成立：唯一验收权威 Appendix A 中的 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 全部缺失「验证：」「通过：」「失败：」「证据：」四项判据，同时 spec.md 未整合 R-068（包十五）与 P7–P10 的需求、场景、PFACT 和全局设计，且仍保留「不新增第七个 Phase」禁令。反例：实施者只要满足单卡的局部命令退 0，即可在 Appendix A 无可证伪失败条件的情况下声称四条 AC 通过，而包十五要求的 57 处审计遗漏并未真正闭合。",
+     "recommendation": "在 materials/02-draft_spec.md 与 Appendix A 中为 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 补全非空的「验证：」「通过：」「失败：」「证据：」及成本/恢复项；同步补齐需求 15–18、对应 SCN/PFACT（消除 PFACT-012–014 冲突并定义 PFACT-015），将有效来源扩展至 R-068 并更新「不新增第七个 Phase」与 P7–P10 全局写集/依赖设计。",
+     "evidence_kind": "direct",
+     "evidence": "materials/03-acceptance_criteria.md:261-287（同 materials/02-draft_spec.md:1193-1220）中四条 AC 均只写到「谁判：」即结束，无「验证：」「通过：」「失败：」「证据：」；materials/02-draft_spec.md:193 写「不新增第七个 Phase」，:352-360 与 :416-423 仅列 Phase 1–6，:1462 写「有效来源是 R-001 至 R-067」（漏 R-068），:1424-1435 将 PFACT-012–014 绑给 PARALLEL/STAGE/ACCEPT 而 :1452-1455 重复绑定且 PFACT-015 未定义。覆盖范围：已审全部 18 条 AC、spec.md 全文与 P1–P10；覆盖限制：未提供 requirement_index／phase_risk_index／decision_log 原件，无法核对基线摘要之外的原始记录。",
+     "root_cause": "P7–P10 作为后补阶段被直接拼接进既有 6 阶段 spec 的追踪表与 Appendix A，但未按 spec-specify 合同补齐四标签判据、叙事需求、场景与 PFACT 唯一绑定（PFACT-012–014 被复用且 PFACT-015 不存在），也未更新既有 6 阶段范围声明与有效来源边界。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "blocking",
+     "path": "materials/14-phase_index.md",
+     "line": 22,
+     "issue": "【非删除类】问 1（方案成立吗）与问 4（风险覆盖吗）不成立：Phase 索引与各卡对 P6 与 P7–P10 形成循环依赖，导致计划无法按声明顺序执行并完成末验。P7 声明依赖 P6、P8 依赖 P7、P9 依赖 P8、P10 依赖 P9，同时四张卡的消费者均为「P6/T014 末验」；而 P6/T014 把核验 P7/T019 读取器、P7 步骤门退出码及 P7–P10 四张卡的验收证据列为自身完成条件。反例：先做 P6 则 P6/T014 因 P7–P10 未交而必然停在 incomplete；先做 P7–P10 则违反索引与 P7 卡的「依赖：P6」前置。",
+     "recommendation": "解除循环依赖（二选一）：把 P7 的依赖改为仅依赖其真实读取的上游（如 P1 及 P6/T012 的模板设计），并将全任务末验 T014 移出 P6 成为位于 P1–P10 之后的独立终末收口阶段；或者明确拆分 P6 生产与终末验收的先后边界，使依赖图为有向无环图，并同步更新 P6 卡的 AC 分母（当前仍写 14 条）与各卡依赖字段。",
+     "evidence_kind": "direct",
+     "evidence": "materials/14-phase_index.md:21-25 写 P6 依赖「P1–P5」、P7 依赖「P6」且消费者「P6/T014 末验」、P8 依赖「P7」且消费者「P6/T014 末验」、P9 依赖「P8」且消费者「P6/T014 末验」、P10 依赖「P9」且消费者「P6/T014 末验」；:45,48 写「P6 末验覆盖 P1–P10」。requirements/phases/P6-parallel-goals-and-closeout.md:330,335,1203-1210,1288-1292 要求 T014 核 P7/T019 读取器、P7 步骤门与 P7–P10 四卡验收证据，未交记 incomplete；requirements/phases/P7-gate-semantics.md:1345-1348 声明依赖 P6、消费者 P6/T014。覆盖范围：已审 14-phase_index.md 与 P1–P10 全文依赖/消费者段；覆盖限制：未提供 phase_risk_index 原件，无法核对风险索引中的依赖记录。",
+     "root_cause": "后补的 P7–P10 挂接在原终末阶段 P6 之后，同时又继续把 P6/T014 当作全任务（P1–P10）的唯一末验关口，未将 P6 的三个生产交付卡（T011–T013）与全任务末验卡（T014）在依赖图上拆开或将末验移至 P10 之后。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "blocking",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 959,
+     "issue": "【非删除类】问 1（方案成立吗）与问 2（验收可判吗）不成立：P3/T006 要求把六个阶段面的意图翻译位与原则核对结论位、以及代码两面的 raw_requirement 与意图位改为必填并在缺失时报 MATERIAL_INCOMPLETE，直接触发 AC-REVIEW-002 的明确失败条件「缺意图被设成新必填门或代码阶段门」，且与 spec.md 全局接口及 P3 卡自身验收/STOP 口径自相矛盾。反例：按 T006 实现后，T006 自身单测全绿，但代码审查在缺少意图或原话时会被新必填门阻断，违背 spec 承诺的「可选＋写覆盖限制」。",
+     "recommendation": "修改 P3/T006（:959-966），保持六面及代码两面的意图、原则结论与 raw_requirement 为可选材料位；缺失时只按面写入覆盖限制并阻止标 pass，不设为必填阻断门，使动作段与 AC-REVIEW-002、spec.md:628 及 P3:244,1175 一致。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P3-review-materials.md:959 写「六个阶段面加必填意图翻译位与原则核对结论位」，:965-966 写「代码两面 raw_requirement 与意图位改必填，缺失报 MATERIAL_INCOMPLETE」；而 materials/03-acceptance_criteria.md:142-143（AC-REVIEW-002）明写「失败：…缺意图被设成新必填门或代码阶段门」，materials/02-draft_spec.md:628 写「P3 的意图与代码原话材料位均为可选」，:911 写「不在审查侧加必填门」；P3 自身 :244 仍写「删掉一个可选键」、:1175 写「代码缺意图只记覆盖限制，不写成代码 finding 或阶段门」。覆盖范围：已审 decision_baseline 包五、spec.md 需求 6、AC-REVIEW-002 与 P3 全文；覆盖限制：未提供 decision_log 原件与 review-materials.mjs 源码，无法核对源码现有白名单实现。",
+     "root_cause": "P3 重写 T006 动作段时将包五「缺材料记看不全、不许记通过」误译为「改为必填键并阻断建包」，未对齐 spec.md 已锁定的可选材料契约与 AC-REVIEW-002 失败边界。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 962,
+     "issue": "【删除类】问 1（方案成立吗）不成立：P3/T006 仍为细节、计划、代码三面新增五列「意图→交付→证据→谁看→删掉哪条会红」对账位并要求「只留位不填行或某列为空记看不全、判不合格」，这直接违背用户在 U-018 中明确否决该设计的答复，属于已否决能力的范围回流（simplicity-guard P0：缺必要性应删）。",
+     "recommendation": "删除 P3/T006 与验收 2 中新增「五列对账位」及「留空报看不全/判不合格」的实现与验收要求（P3:148,252-254,747-748,962-964,971-972），改为在包5-2 处按 U-018 标注作废/不承接，直接复用既有原始需求与意图材料判兑现。",
+     "evidence_kind": "direct",
+     "evidence": "materials/01-decision_baseline.md:98（U-018）逐字记录用户答复：「『对账位留空要报看不全』『追加不覆盖』：纯属过度设计，抽象设计，意义不大」；而 requirements/phases/P3-review-materials.md:252-254 仍要求「细节、计划、代码三面的五列对账位逐条填满…只有位没有行、缺行或某列为空，判不合格」，:962-964 与 :971-972 将同一对账位与留空拒收写入 T006 动作。覆盖范围：已对照 U-001–U-038 与 P3 包表承接；覆盖限制：未提供 decision_log 原件，以 decision_baseline.md 摘要为准。",
+     "root_cause": "包五早先表行（包5-2）保留了旧的对账位需求，P3 写卡时机械逐行承接包五表，未用后续用户真实答复 U-018 覆盖包表旧项。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "blocking",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 404,
+     "issue": "【非删除类】问 1（方案成立吗）与问 2（验收可判吗）不成立：R-068（包十五）承诺在本任务内把 57 处未真跑机制全部接上并给出可执行验收，但 P9 的 6 个验收子面有 5 个（子面 1、2、4、5、6）因缺少对应生产者或拒绝门写主而被卡内预置为 blocked，同时 P9 明写「任一子面 blocked 或 incomplete，AC-COST-001 不判 pass」，导致 AC-COST-001 在当前计划下从设计起点就必然无法通过。同类跨卡断链也存在于 P8/T025（phase_dispatch 的 role/commit writer/parser 声明未建、整条记 incomplete）与 P10/T035–T036（顶层 user_reply 在 P8 零消费、unobtained 拒绝落点在 P8/T023 与 T026 冲突）。",
+     "recommendation": "在开工前为以下无主断链明确唯一落点 Phase/Task（或由用户正式缩减/延期对应子项并同步改写 AC）：(1) P9 子面 2 的 spec_analyze 七项生产者、stage-runtime handoff 动作与发布前复盘门；(2) P9 子面 5 的 written_at 生产者与 P7 声明步门对回填件的拒绝接线（目前 P9:260 明写任务四改标 readback 会放行）；(3) P9 子面 6 的写卡三原件读取面；(4) P8/T025 的 phase_dispatch role/commit 写入与解析；(5) P8 对 P10 顶层 user_reply 与 unobtained 的唯一拒绝落点。",
+     "evidence_kind": "direct",
+     "evidence": "materials/01-decision_baseline.md:75（R-068）要求「这些遗漏要在本任务全部接上：补需求、进 Phase、给出可执行验收与真实接线」。requirements/phases/P9-cost-reflection.md:161,404-413 声明子面 1、2、4、5、6 为 blocked（其中 :407,541-548 阶段复盘发布门与七项生产者无写主，:260,409 声明步改标 readback 会放行且 P7 未承接，:410,739 写卡三原件读取面未承接），且 :341,811 规定「任一子面 blocked 或 incomplete，AC-COST-001 不判 pass」。另见 requirements/phases/P8-execution-enforce.md:143,577,592（phase_dispatch writer/parser 未建、整条 incomplete）与 requirements/phases/P10-contract-closeout.md:60,234,244,495（user_reply 零消费者、unobtained 在 P8/T023 与 T026 落点不一致）。覆盖范围：已审 P7–P10 全部交叉表与验收节；覆盖限制：未提供 phase_risk_index 与仓库源码，无法核对 stage-runtime.mjs 实际行号。",
+     "root_cause": "P7–P10 分头写卡后，各卡为避免越权改共享文件（stage-runtime.mjs、check-stage-steps.mjs、phase-maker/phase-template、dispatch.mjs），把关键的消费拒绝面或生产面互相推给「未承接、待其它 Phase 或 lead 另派写主」，无人承接闭合。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 321,
+     "issue": "【非删除类】问 2（验收可判吗）与问 1（方案成立吗）不成立：AC-REVIEW-001 明确要求「八处身份声明都能到达真实审查动作…身份声明只写调用而未接真实审查动作即失败」，但 P3/T015 验收 4 将 8 处中的 6 处（含用户 U-020/R-045/包3-8 重点指出的全部四支单元技能）降级为仅读文本声明，并写明「单元没接真实动作不算失败」。反例：四支单元技能只写静态身份文本而从未真实触发 wh-review，P3/T015 验收 4 仍可通过，而 AC-REVIEW-001 与 R-045 承诺失败；且 P3 声称这 6 处「待 P1/P4/P6 加 Task」，但本包内 P1/P4/P6 并未承接对应 Task。",
+     "recommendation": "删除 P3:321,1070,1110 中「单元没接真实动作不算失败」的降级条款；将四支单元技能的真实审查调用验收明确落到首次执行单元的 Phase（如 P4/T007–T008 具名承接 unit/card、unit/section 与 build-code/phase，P6/T014 承接 build-code/terminal），并在本任务无 PRD 时按 AC-REVIEW-001 对 build-prd 如实保留 incomplete 与恢复条件，而不是在 P3 内判过。",
+     "evidence_kind": "direct",
+     "evidence": "materials/03-acceptance_criteria.md:112,117,121（AC-REVIEW-001）写「通过：八处身份声明都能到达真实审查动作」「失败：身份声明只写调用而未接真实审查动作」；requirements/phases/P3-review-materials.md:171-186 仅跑 make-decision/detail 与 build-plan 两面，其余六面写「未承接，待 P1/P4/P6 加 Task」，且 :321,1070,1110 明确写「单元没接真实动作不算失败」。核对 P1/P4/P6 卡：P1 无 direction 审查 Task，P4 未具名承接 unit/card、unit/section 与 build-code/phase 审查动作，P6 明确本任务无 PRD。覆盖范围：已审 AC-REVIEW-001、P1、P3、P4、P6；覆盖限制：未提供 decision_log 原件与 review-ac-supplement-approval.md 原件。",
+     "root_cause": "P3 写卡时按当前是否有可运行样例把 6 个面拆为「未承接、待上游/下游加 Task」，但既未向对应 Phase 落成实际 Task，又直接在卡内放宽了 AC-REVIEW-001 的失败条件以让 P3 验收能通过。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P4-review-rounds-and-roles.md",
+     "line": 255,
+     "issue": "【非删除类】问 1（方案成立吗）与问 2（验收可判吗）不成立：R-046（源自 U-021/U-022）与 AC-ROLE-001 明确要求不靠事后提醒，让「手写的同形产物绕过派发被收下」在下游检查必败；但 P4/T008 仅在 brief 与步骤首句加文本约定（产物头写 origin、下游先核出处），并承认产物出处只是文本核验、派发时间无独立生产面。反例：验收 2 的负例（manual-unit.md）故意不写 origin 头以测出拒绝，若主会话手写同形产物并顺手填一行 origin 文本，下游检查无法核对真实派发记录而会放行，导致测试通过而 AC-ROLE-001 承诺失败；此外 P4 机器字段 gate_cmd 漏掉了 T008 的测试文件 p4-unit-roles.test.mjs。",
+     "recommendation": "在 P4/T008 中将下游出处核验升级为核对 dispatch.mjs 实际生成的 brief 文件路径与任务内派发记录存在性（而不仅检查产物头是否写了 origin 字样），并新增「手写带伪造 origin 头的同形产物」反例；若用户确认仅保留文本核验，须先更新 AC-ROLE-001 边界并在 P4 诚实标注未闭环；同时在 P4:780 的 gate_cmd 中补入 tests/contract/p4-unit-roles.test.mjs。",
+     "evidence_kind": "direct",
+     "evidence": "materials/01-decision_baseline.md:53（R-046）要求「让『不用单元技能』在做的当下就做不下去…产物必须是派发才产得出来的东西、下游步骤开工先核出处；不靠事后自检」；materials/03-acceptance_criteria.md:207（AC-ROLE-001）写「失败：主会话自己完成单元而下游检查未失败，或手写的同形产物绕过派发被收下」。requirements/phases/P4-review-rounds-and-roles.md:251-252 负例 manual-unit.md 仅测「不带 brief 出处」，:524 承认「产物出处是文本核验，不是不可伪造身份」，:257,714 承认「派发时间无独立生产面；B1 记 incomplete」；:780 的 gate_cmd 仅运行 p4-review-cadence.test.mjs，遗漏 :447,743 的 p4-unit-roles.test.mjs。覆盖范围：已审 R-046/U-021–U-024、AC-ROLE-001 与 P4 全文；覆盖限制：未提供 dispatch.mjs 源码与 decision_log 原件。",
+     "root_cause": "T008 未将下游出处核验绑定到 dispatch.mjs 真实落盘的派发工件（如派发目录/brief 路径与内容一致性检查），而退回纯文本头约定，同时 Phase 级 gate_cmd 未同步纳入 T008 的契约测试。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 609,
+     "issue": "【非删除类】问 1（方案成立吗）与问 3（范围越界吗）不成立：多张 Phase 卡突破了既定的宪法修改授权、冻结测试审批边界与共享写主顺序。(1) 用户 U-006/R-024 与 spec.md:612 仅授权 P4/T007 改判 CONSTITUTION.md 的 F4/Q3，但 P7/T019 未经用户授权与宪法独立审查即直接修改 CONSTITUTION.md；(2) R-067 与 spec.md:613,732-736 声明仅 P1 四处冻结断言获批修改，其余记漂移不改断言，但 P3/T005、P4/T007、P7/T017/T018/T020、P10/T035 均计划修改未获批的冻结测试（其中 P4:491 误称已获批，P7:900 与 P10:748 承认未获批）；(3) P7/T021 写 skills/stage-reflection/SKILL.md 时仅声明 P1→P7 写序，漏掉同写该文件的 P5/T010 与 P9。",
+     "recommendation": "(1) 删除 P7/T019 对 CONSTITUTION.md 的未授权修改（保留在 docs/standard-workflow.md 或单列待用户批准的未决项）；(2) 按 R-067 统一冻结测试处置：要么在开工前补齐 P3/P4/P7/P10 各自的测试变更请求与用户/独立审查批准，要么先按「记漂移不改断言」执行并同步修改对应任务的完成条件；(3) 在 index.md 与各卡统一重算 skills/stage-reflection/SKILL.md（P1→P5→P7→P9）及 P3/P8 实际触达文件的写集与先后写主。",
+     "evidence_kind": "direct",
+     "evidence": "materials/02-draft_spec.md:612 写「CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判 F4／Q3」，:613,736 写「除下文已有批准的 P1 断言外，冻结断言保持原字节并记录新增漂移，不能用上述批准扩大范围」。但 requirements/phases/P7-gate-semantics.md:609,1066,1108 改 CONSTITUTION.md，:626 写 stage-reflection 写序「P1 → P7/T021」（漏 P5/T010 与 P9:381），:900-912 写 TCR 未获批仍计划改两份冻结测试；P3:404-406,847-853 直接改三份测试且未入 index；P4:491 声称 review-tier 与 ocr-delegation-route 为「获批改动」却无批准原件；P10:221-222,748 承认改 required 会红冻结测试且 TCR 为 none。覆盖范围：已核对 spec.md、14-phase_index.md 与 P1–P10 全文写集与冻结测试段；覆盖限制：未提供各份 test-change-approval 原件与仓库测试源码。",
+     "root_cause": "各 Phase 卡分别重写后缺少一次跨卡的授权边界与共享写集对账，导致未经批准的宪法/冻结测试修改进入任务动作，且跨 Phase 共享文件写序脱节。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "minor",
+     "path": "materials/01-decision_baseline.md",
+     "line": 1,
+     "issue": "【非删除类】覆盖限制披露（按 build-plan 审查合同记录不可核对范围）：本次审查包仅提供决策基线摘要（materials/01-decision_baseline.md），未提供可选键 requirement_index、phase_risk_index 与 decision_log 原件，也未提供各卡引用的外部证据与源码文件，因此无法独立核验基线摘要是否忠实于原始需求与用户答复原件，也无法核验各卡声称的代码行号、函数符号与批准件内容。",
+     "recommendation": "若宿主需要核验基线忠实度、原始需求 sha256 回读、Phase 风险索引一致性及代码锚点真实性，请在后续审查包中按 contracts/build-plan.md 补齐 requirement_index、phase_risk_index、decision_log 原件与被引用源码/批准原件；在未补齐前不得把本次文档面审查当作对上述范围的已核对结论。",
+     "evidence_kind": "direct",
+     "evidence": "materials/01-decision_baseline.md:1-4 标明「# 决策基线（本次投递摘要）」「权威：specs/delivery-quality-review-20261127/decision-log.md」；manifest.json 仅列 22 份文件，无 requirement_index、phase_risk_index、decision_log、utterances.md、p1–p14/card.md、test-change-approval.md 及仓库源码。覆盖范围：已全文通读 manifest.json 所列全部 22 份文件（contracts/、skills/、01–03、14-phase_index.md、P1–P10）；覆盖限制：未提供 requirement_index／phase_risk_index／decision_log，无法核对原始需求回读 ref/sha256、用户答复原件忠实度、外部批准件真实性及源码行号/符号。",
+     "root_cause": "本次投递 packet 的 manifest.json 未包含 requirement_index、phase_risk_index、decision_log 原件及 context/ 下的源码/批准原件。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P1-intent-and-decision-records.md",
+     "line": 255,
+     "issue": "验收可判吗？执行者可以先做调研，再补翻译和确认回执。离开步骤时材料齐备，仍无法证明确认发生在调研前。",
+     "recommendation": "由 T002 在真实调研入口核验当前需求的意图与确认状态，并追加一次先尝试调研、再补回执的负控。轻档也走同一验证。",
+     "evidence_kind": "direct",
+     "evidence": "基线 U-007（第 87 行）要求基于已翻译、已确认的意图拆包。AC-INTENT-002（验收件第 43–50 行）要求验实际顺序。P1 第 255、521、670 行明确保留先做后补和轻档缺口。",
+     "root_cause": "现有回执核验只约束离开步骤；轻档没有对应回执。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P2-pointer-dispatch.md",
+     "line": 490,
+     "issue": "验收可判吗？按提案逐词解析时，`--out --chek <包>` 可将拼错的选项吞作输出目录，生成派工单。单独测拼错参数和末尾缺值都能通过。",
+     "recommendation": "T004 应在消费 `--out` 的值前识别选项边界，并加入组合反例，验证退出 2、目录不创建、旧件不变。",
+     "evidence_kind": "inferred",
+     "evidence": "P2 第 489–492 行规定 `--out` 吃掉下一个词；第 188–193、538–545 行分别测拼错参数和缺值。AC-DISPATCH-001（验收件第 86–91 行）要求未知参数不能静默成功、坏参数不能写件。",
+     "root_cause": "未知参数分支只检查未被 `--out` 消费的词；现有坏输入把两种错误分开验证。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 307,
+     "issue": "验收可判吗？两处能到达真实审查动作、另外六面只做声明读回时，P3 接线分面仍可过，但失联的调用方不会被识别为未兑现。",
+     "recommendation": "由 T015 和六个调用面的负责人补上逐面接线任务与真实入口证据。AC-REVIEW-001 应在各处都能到达审查动作前保持未完成。",
+     "evidence_kind": "direct",
+     "evidence": "基线 U-020（第 100 行）要求八处向统一审查报告当前身份。AC-REVIEW-001（验收件第 109–122 行）要求八处到达真实动作。P3 第 307–324 行只跑两面，并明确允许其余六面未接。",
+     "root_cause": "七余调用路径的材料建包或声明读回无法证明调用会发起真实审查；此处实际只给了两个运行样本。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 247,
+     "issue": "验收可判吗？包清单的键全部正确时，原话附件内容仍可能为空、来自错误需求，或未进入现役计划规则的审查指令。",
+     "recommendation": "由 T006 逐面打开实际送达的原话和意图正文，再核生成指令是否要求判断原意。对两种计划规则块分别跑一次，并加入键齐但正文错指的反例。",
+     "evidence_kind": "direct",
+     "evidence": "基线 U-023（第 103 行）要求审查材料实际携带原始需求与意图。AC-REVIEW-002（验收件第 137–144 行）要求读送达物、核两种计划规则块。P3 第 233–255 行的通过条件检清单和对账位，首条指令明确不进入该分面判据。",
+     "root_cause": "建包通过条件主要比对允许键，且把首条指令的行为交给仅覆盖两面的另一组观察。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P4-review-rounds-and-roles.md",
+     "line": 251,
+     "issue": "验收可判吗？主会话手写同形产物并引用一个真实但属于别次派发的 brief 时，当前无出处负例仍会被拒绝，错误归属却可能被接收。",
+     "recommendation": "由 T008 与派发入口负责人让接收方按当前派发原始回执核对执行者和产物归属，并让独立测试者尝试复用真实旧 brief 与完整产物头。",
+     "evidence_kind": "inferred",
+     "evidence": "基线 U-021、U-031（第 101、111 行）要求只能由对应执行者完成单元。AC-ROLE-001（验收件第 201–209 行）要求拒收非当前派发产物；P4 第 251–262、277–278 行没有覆盖完整但错归属的输入。",
+     "root_cause": "现有负例故意缺出处，正例主要比较 brief 路径、产物头和输出目录，且派发时间没有独立生产面。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P5-summary-and-reflection.md",
+     "line": 221,
+     "issue": "验收可判吗？用 T010 自身或后续 Phase 的一份记录，加三份盲样，可以验证判重方法，却无法证明本次每个包在收敛当场复盘。",
+     "recommendation": "由 T010 和包收敛负责人对照当前包条目逐包读取收敛时刻与同时发生的复盘原件。已收敛而无同期原件的包列为未完成，并将已验证的判重效果单独记录。",
+     "evidence_kind": "direct",
+     "evidence": "基线 U-038（第 118 行）及包十四（第 761 行）要求本次每包收敛后当场复盘。P5 第 217–242、712 行说明样本选择方式和不能证明每包都复盘的覆盖上限。",
+     "root_cause": "该验收选择 P5 生效后的单元样本，且明确不补录已经收敛的包，但没有据此核对本次包级履约。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "blocking",
+     "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+     "line": 587,
+     "issue": "方案成立吗？若按 Phase 完成状态兑现依赖，P7 要等 P6，P6 的终验又要等 P7 至 P10 的首判，执行会停在循环依赖上。",
+     "recommendation": "由 lead 把 P6 工程供件和 T014 终验写成两个具名交接条件。明确 P7 只等需要的 P6 供件，T014 等 P7 至 P10 首判后再执行。",
+     "evidence_kind": "inferred",
+     "evidence": "P6 第 587–593 行要求前序 Done 与首判；P7 物理卡第 1345 行依赖 P6；Phase 索引第 22–25 行记录 P7→P8→P9→P10，均由 P6/T014 末验。P7 第 1117 行已经给出较窄的 P6 设计输入。",
+     "root_cause": "P6 同时承担前置供件和终末验收，P7 的物理卡仍把整个 P6 作为依赖。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+     "line": 629,
+     "issue": "验收可判吗？终验可以填满列出的十四项，却没有逐条判定 P7 至 P10 的四项新增承诺。读取 Phase 档位也无法证明其 AC 已逐项复核。",
+     "recommendation": "由 T014 从当前独立验收附录导出预期 AC 集合，逐项绑定首判和终验结论。加入删掉一条新增 AC、其余证据齐备的反例。",
+     "evidence_kind": "direct",
+     "evidence": "P6 第 608–629 行列十四项；验收件第 261–287 行另定义 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001。基线包十五第 829–836 行要求四组一起兑现。",
+     "root_cause": "终验将前十四项用作具名覆盖分母，对 P7 至 P10 只补了一句同样读取，未将四项纳入同一逐条判定。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 1111,
+     "issue": "验收可判吗？终末读回表只要保留至少一条有效记录，删除整条未通过的 AC 后，其余各行仍可满足回执、时窗和非空输出条件。",
+     "recommendation": "由 T019 在真实 `--final` 入口从当前验收权威取得应验对象集合，拒绝缺项、重复替代和未知项。用非空但少一条失败 AC 的表验证拒绝。",
+     "evidence_kind": "inferred",
+     "evidence": "P7 第 348–374 行定义完整表、坏回执和空表场景；第 1111–1113 行把退零条件定义为每行有有效回执。基线包七第 361–364 行要求核真实内容及完成证据。",
+     "root_cause": "终末通过条件逐行检查提交的表，已列负控覆盖空表和坏回执，未证明输入覆盖应验集合。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P8-execution-enforce.md",
+     "line": 526,
+     "issue": "方案成立吗？合法的首次派发没有上一单元可复盘，也可能没有任何须问用户的真取舍。按当前缺一退出的规则，这类工作无法启动。",
+     "recommendation": "由 T023 在同一派发入口明确首批和无真取舍的可验证来源，并区分有前置记录却遗漏的情况。验收分别跑合法首次派发、无需提问和缺失已有问答三类输入。",
+     "evidence_kind": "inferred",
+     "evidence": "P8 第 244–248、505–529 行规定零行或无复盘拒绝，并规定能从仓库得到答案的问题不能提交。基线 U-033（第 113 行）明确允许无歧义的设计单元继续交付。",
+     "root_cause": "上一批问答和上一单元复盘被统一列为必需字段，零行直接拒绝，没有针对真实工作流起点的正例。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P8-execution-enforce.md",
+     "line": 580,
+     "issue": "方案成立吗？阶段窗口总数一致时，三次调用仍可能都由开发角色发起，或审查针对错误提交。当前方案无法从总数验证任何一个绑定。",
+     "recommendation": "由 T025 与派发负责人把角色和对象提交写入现有真实派发回执，并让收口读取这些绑定。增加总数相等但缺独立测试、审查对象错误的反例。",
+     "evidence_kind": "direct",
+     "evidence": "基线包十五第 820 行要求机器派发计数实际建成并被阶段卡读取。P8 第 143、148、268–275、577–605 行说明角色与 commit 尚无 writer/parser，正例只能对总数。",
+     "root_cause": "T025 的可交付动作只比较 ledger 总数，角色和提交没有读取路径，收口拒绝规则因此缺少输入。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "blocking",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 407,
+     "issue": "方案成立吗？AC-COST-001 要求阶段复盘成为发布交接的必读输入，但计划没有安排实现负责人接通发布前断言。缺复盘的交接仍能发布。",
+     "recommendation": "由 lead 在当前 Phase 计划中指定发布入口写主，补齐阶段复盘生产者及发布前核验。用正常发布入口验证缺记录时不落交接件，再用真实收口记录验证可发布。",
+     "evidence_kind": "direct",
+     "evidence": "基线第 365、822 行明确拒绝缺复盘照发。P9 第 400–413 行将阶段复盘发布门列为 blocked，第 407 行仅给恢复条件；P8 第 140 行主要安排接交与末验读者。",
+     "root_cause": "P9 写记录及合同，唯一能拒绝发布的生产入口没有具名任务承接；P8 的收口读回不能代替发布前拒绝。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 265,
+     "issue": "验收可判吗？收口补录件只要填齐四项字段并改标为 capture，就能通过 P9 的字段核验；执行时取证的承诺仍未得到验证。",
+     "recommendation": "由 P7 门禁作者与 P9 收据作者确认同一来源绑定，让门禁从实际执行产生的回执反查派发和捕获时点。将现有改标反例升级为真实收口入口必须拒绝的用例。",
+     "evidence_kind": "direct",
+     "evidence": "基线包十五第 823 行要求证据在执行时产生。P9 第 254–272、409–413 行明确记载改标会放行，且 P7 门和时刻生产者待确认。",
+     "root_cause": "字段校验仅验证形状，真实捕获时刻的生产者和调用该校验的门禁均未落实。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P10-contract-closeout.md",
+     "line": 366,
+     "issue": "验收可判吗？用一份确实存在、但授权了另一条风险或另一范围的用户答复，现有正反例仍可能全过，终末却会错误闭合当前风险。",
+     "recommendation": "由 T035 与终末消费入口负责人核验答复原件与当前发现、具体后果及授权范围的对应关系。增加引用可读但授权对象错误的负控。",
+     "evidence_kind": "inferred",
+     "evidence": "基线第 826 行要求风险编号、用户答复与授权范围。P10 第 226–237、359–367、699–706 行明确描述同源规则、当前无消费者及负控边界。",
+     "root_cause": "计划把三个字段纳入材料必填，但负控只测删答复和不可读引用；顶层答复与条目答复的同源核对没有消费方。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "minor",
+     "path": "materials/02-draft_spec.md",
+     "line": 402,
+     "issue": "覆盖限制。投递包未提供 requirement_index、phase_risk_index 或 decision_log，无法逐条回读基线引用的原始需求与用户答复，也无法核对各 Phase 的全量风险记录。",
+     "recommendation": "由材料提供者补投可回读的原文索引、决定日志及逐 Phase 风险索引，沿现有上下文指针交付。",
+     "evidence_kind": "direct",
+     "evidence": "规格第 395–403 行说明索引和来源只给指针；决策基线第 81–118 行列用户答复及外部原文位置。覆盖已到提交的 AC 和 P1–P10 卡，未到可逐项回读的原话、答复原件及风险索引；合同第 13–19 行要求把三项缺失记为覆盖限制。",
+     "root_cause": "当前规格将完整索引和原文保留在外部引用，实际投递只提供决策基线、规格、验收及物理 Phase 卡。",
+     "provider": "codex/pro"
+    }
+   ]
+  },
+  "blue": {
+   "status": "available-with-failures",
+   "stage": "build-plan",
+   "surface": "document",
+   "review_track": null,
+   "review_kind": null,
+   "material_id": "60eee55bf95b9514aaaa3abf4034d9b29964b463c67e4a5887e17407aec4fc33",
+   "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+   "role": "blue",
+   "dispatch_state": "dispatched",
+   "provider_attempts": 5,
+   "runtime_id": "0290d7f4-8ed5-4ad1-98f9-acbaa9a97107",
+   "outcome": "partial",
+   "minimum_heterologous": 1,
+   "provider_selection": {
+    "providers": [
+     "kimi/pro",
+     "pi/flash",
+     "antigravity/medium",
+     "codex/pro",
+     "antigravity/sonnet"
+    ],
+    "provider_identities": {
+     "kimi/pro": {
+      "source_id": "kimi/pro",
+      "config_id": "d29666fa3dbe3e697920d17184776854661fefc8350257a112013b4bf94a7b40"
+     },
+     "pi/flash": {
+      "source_id": "pi/flash",
+      "config_id": "f7bbd5c1e4419567cbc69e9c2f892675db728c3aad371c194f979ae7aecf8eb1"
+     },
+     "antigravity/medium": {
+      "source_id": "antigravity/neon",
+      "config_id": "91346b91b0d0c3adc2a16758333a1b262cfaae5b9a77561097e0685ac70192a9"
+     },
+     "codex/pro": {
+      "source_id": "codex/sol",
+      "config_id": "4dac7e6bdef2ddb6d5c9b055e94b1e281ab6b18baad74861428b650199c3e26f"
+     },
+     "antigravity/sonnet": {
+      "source_id": "antigravity/sonnet",
+      "config_id": "8f89a9f45e82c466daca5651b930cdd3a2e541c808446cdf1e5c7892257358d0"
+     }
+    },
+    "eligible_profiles": [
+     "kimi/pro",
+     "pi/flash",
+     "antigravity/medium",
+     "codex/pro",
+     "antigravity/sonnet"
+    ],
+    "provider_models": {
+     "kimi/pro": "kimi-for-coding/k3.1-pro",
+     "pi/flash": "magpie/auto/deepseek-v4.1-flash",
+     "antigravity/medium": "gemini-4-neon-medium",
+     "codex/pro": "gpt-6.2-sol",
+     "antigravity/sonnet": "claude-sonnet-5-5-high"
+    }
+   },
+   "provider_results": [
+    {
+     "provider": "kimi/pro",
+     "status": "completed",
+     "identity": {
+      "provider": "kimi/pro",
+      "adapter": "kimi",
+      "model": "kimi-for-coding/k3.1-pro",
+      "source_id": "kimi/pro",
+      "config_id": "d29666fa3dbe3e697920d17184776854661fefc8350257a112013b4bf94a7b40"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "blue",
+     "session_id": "session_2a801df8-93ff-42f2-80b2-19d56662f73d",
+     "error": null,
+     "timing": {
+      "started_at_ms": 1795856811757,
+      "completed_at_ms": 1795857195475,
+      "duration_ms": 383718
+     },
+     "usage": null,
+     "usage_status": "not_reported",
+     "parse_outcome": "ok",
+     "execution": {
+      "adapter": "kimi",
+      "model": "kimi-for-coding/k3.1-pro",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811757,
+       "completed_at_ms": 1795857195475,
+       "duration_ms": 383718
+      },
+      "usage": null,
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "0290d7f4-8ed5-4ad1-98f9-acbaa9a97107",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "ok",
+      "parse_outcome": "ok"
+     },
+     "evidence_anchor_valid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "material_coverage": {
+      "provider": "kimi/pro",
+      "read": [
+       "draft_spec",
+       "phase_authorities",
+       "phase_index"
+      ],
+      "unread": [],
+      "undetermined": [
+       "decision_baseline",
+       "acceptance_criteria"
+      ]
+     }
+    },
+    {
+     "provider": "pi/flash",
+     "status": "completed",
+     "identity": {
+      "provider": "pi/flash",
+      "adapter": "pi",
+      "model": "magpie/auto/deepseek-v4.1-flash",
+      "source_id": "pi/flash",
+      "config_id": "f7bbd5c1e4419567cbc69e9c2f892675db728c3aad371c194f979ae7aecf8eb1"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "blue",
+     "session_id": "284aed1e-24cf-4740-b1d3-d897632b9c0c",
+     "error": null,
+     "timing": {
+      "started_at_ms": 1795856811797,
+      "completed_at_ms": 1795857111981,
+      "duration_ms": 300184
+     },
+     "usage": {
+      "input": 2409,
+      "output": 7840,
+      "cacheRead": 112256,
+      "cacheWrite": 0,
+      "reasoning": 5034,
+      "totalTokens": 122505,
+      "cost": {
+       "input": 0.00036135,
+       "output": 0.004704,
+       "cacheRead": 0.000336768,
+       "cacheWrite": 0,
+       "total": 0.005402118
+      }
+     },
+     "usage_status": "reported",
+     "parse_outcome": "ok",
+     "execution": {
+      "adapter": "pi",
+      "model": "magpie/auto/deepseek-v4.1-flash",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811797,
+       "completed_at_ms": 1795857111981,
+       "duration_ms": 300184
+      },
+      "usage": {
+       "input": 2409,
+       "output": 7840,
+       "cacheRead": 112256,
+       "cacheWrite": 0,
+       "reasoning": 5034,
+       "totalTokens": 122505,
+       "cost": {
+        "input": 0.00036135,
+        "output": 0.004704,
+        "cacheRead": 0.000336768,
+        "cacheWrite": 0,
+        "total": 0.005402118
+       }
+      },
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "0290d7f4-8ed5-4ad1-98f9-acbaa9a97107",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "ok",
+      "parse_outcome": "ok"
+     },
+     "evidence_anchor_valid": [
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "material_coverage": {
+      "provider": "pi/flash",
+      "read": [
+       "acceptance_criteria",
+       "phase_authorities",
+       "phase_index"
+      ],
+      "unread": [],
+      "undetermined": [
+       "decision_baseline",
+       "draft_spec"
+      ]
+     }
+    },
+    {
+     "provider": "antigravity/medium",
+     "status": "completed",
+     "identity": {
+      "provider": "antigravity/medium",
+      "adapter": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "source_id": "antigravity/neon",
+      "config_id": "91346b91b0d0c3adc2a16758333a1b262cfaae5b9a77561097e0685ac70192a9"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "blue",
+     "session_id": null,
+     "error": null,
+     "timing": {
+      "started_at_ms": 1795856811847,
+      "completed_at_ms": 1795857076737,
+      "duration_ms": 264890
+     },
+     "usage": null,
+     "usage_status": "not_reported",
+     "parse_outcome": "ok",
+     "execution": {
+      "adapter": "antigravity",
+      "model": "gemini-4-neon-medium",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811847,
+       "completed_at_ms": 1795857076737,
+       "duration_ms": 264890
+      },
+      "usage": null,
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "0290d7f4-8ed5-4ad1-98f9-acbaa9a97107",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "ok",
+      "parse_outcome": "ok"
+     },
+     "evidence_anchor_valid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "material_coverage": {
+      "provider": "antigravity/medium",
+      "read": [
+       "decision_baseline",
+       "draft_spec",
+       "acceptance_criteria",
+       "phase_authorities",
+       "phase_index"
+      ],
+      "unread": [],
+      "undetermined": []
+     }
+    },
+    {
+     "provider": "codex/pro",
+     "status": "completed",
+     "identity": {
+      "provider": "codex/pro",
+      "adapter": "codex",
+      "model": "gpt-6.2-sol",
+      "source_id": "codex/sol",
+      "config_id": "4dac7e6bdef2ddb6d5c9b055e94b1e281ab6b18baad74861428b650199c3e26f"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "blue",
+     "session_id": "01a22168-48d6-7642-a4a5-903df3fdceee",
+     "error": null,
+     "timing": {
+      "started_at_ms": 1795856811892,
+      "completed_at_ms": 1795856946020,
+      "duration_ms": 134128
+     },
+     "usage": null,
+     "usage_status": "not_reported",
+     "parse_outcome": "ok",
+     "execution": {
+      "adapter": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811892,
+       "completed_at_ms": 1795856946020,
+       "duration_ms": 134128
+      },
+      "usage": null,
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "0290d7f4-8ed5-4ad1-98f9-acbaa9a97107",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "ok",
+      "parse_outcome": "ok"
+     },
+     "evidence_anchor_valid": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+     ],
+     "material_coverage": {
+      "provider": "codex/pro",
+      "read": [
+       "phase_authorities",
+       "phase_index"
+      ],
+      "unread": [],
+      "undetermined": [
+       "decision_baseline",
+       "draft_spec",
+       "acceptance_criteria"
+      ]
+     }
+    },
+    {
+     "provider": "antigravity/sonnet",
+     "status": "failed",
+     "identity": {
+      "provider": "antigravity/sonnet",
+      "adapter": "antigravity",
+      "model": "claude-sonnet-5-5-high",
+      "source_id": "antigravity/sonnet",
+      "config_id": "8f89a9f45e82c466daca5651b930cdd3a2e541c808446cdf1e5c7892257358d0"
+     },
+     "pair_id": "8a98d0f6-5ac7-47a4-af35-4597aa82ba10",
+     "role": "blue",
+     "session_id": null,
+     "error": {
+      "code": "PROVIDER_HEALTH_FAILED",
+      "message": "Antigravity reported a failed terminal result"
+     },
+     "timing": {
+      "started_at_ms": 1795856811920,
+      "completed_at_ms": 1795856818281,
+      "duration_ms": 6361
+     },
+     "usage": null,
+     "usage_status": "not_reported",
+     "execution": {
+      "adapter": "antigravity",
+      "model": "claude-sonnet-5-5-high",
+      "effort": null,
+      "thinking": null,
+      "timing": {
+       "started_at_ms": 1795856811920,
+       "completed_at_ms": 1795856818281,
+       "duration_ms": 6361
+      },
+      "usage": null,
+      "retry": {
+       "count": 0,
+       "progress_events": 0
+      },
+      "runtime_id": "0290d7f4-8ed5-4ad1-98f9-acbaa9a97107",
+      "deadline_ms": null,
+      "recovery": {
+       "provider_internal_retry_count": 0,
+       "fresh_execution_retry_count": 0,
+       "same_session_repair_count": 0
+      },
+      "process_outcome": "exit_nonzero",
+      "parse_outcome": null
+     },
+     "unavailable_diagnostics": {
+      "code": "PROVIDER_HEALTH_FAILED",
+      "message": "Antigravity reported a failed terminal result"
+     },
+     "material_coverage": {
+      "provider": "antigravity/sonnet",
+      "read": [],
+      "unread": [
+       "decision_baseline",
+       "draft_spec",
+       "acceptance_criteria",
+       "phase_authorities",
+       "phase_index"
+      ],
+      "undetermined": []
+     }
+    }
+   ],
+   "findings": [
+    {
+     "severity": "minor",
+     "path": "manifest.json",
+     "line": 8,
+     "issue": "覆盖限制：未提供 requirement_index、phase_risk_index、decision_log，无法独立核对原始用户答复、逐 Phase 风险登记及已确认决定原文；文档中的引用不能被视为这些事实已经核验。",
+     "recommendation": "后续若需确认上述事实，由材料 owner 补充带原件位置和原文的索引；本次相关判断仅限定在已提供正文，不据摘要推定用户已确认。",
+     "evidence_kind": "direct",
+     "evidence": "manifest.json:8-228 的文件清单没有 requirement_index、phase_risk_index 或 decision_log。覆盖：已读清单声明的全部合同、技能、三份材料、P1–P10 与 Phase 索引；未读取或推断包外原件。",
+     "root_cause": "附件只含决策基线摘要、当前规格、验收与 Phase 正文，没有合同所述三类可选索引及其原件。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "blocking",
+     "path": "materials/14-phase_index.md",
+     "line": 21,
+     "issue": "第4问（风险覆盖）不成立：P6 被声明为“无下游 Phase”且 T014 末验覆盖 P1–P10，但 P7 依赖整个 P6，P7–P10 又必须交回 P6/T014；T014 自身只声明依赖 P1–P5 与 T011–T013。无论先执行哪一侧都无法满足全部前置，最终验收无法合法发生。",
+     "recommendation": "由 lead 在不新增 Phase 的前提下重排：P6/T011–T013 先作为后续 Phase 输入，P7–P10 只依赖这部分；P6/T014 移到 P10 之后，并显式依赖 P7–P10 及各自首判，删除“无下游”声明。P8 消费 P9/P10 的好例也按“实现交回”和“最终验收”两个时点安排。",
+     "evidence_kind": "direct",
+     "evidence": "materials/14-phase_index.md:21-25 写明 P6 无下游、P7 依赖 P6、P8 依赖 P7、P9 依赖 P8、P10 依赖 P9；:45-48 又写 P6 末验覆盖 P1–P10。requirements/phases/P6-parallel-goals-and-closeout.md:1237 的 T014 依赖没有 P7–P10，而 :1203-1210 要求读取它们的证据。覆盖：已核 P6–P10 全卡和索引，未执行调度。",
+     "root_cause": "追加 P7–P10 时保留了 P6 的唯一末验和无下游声明，同时让后续 Phase 依赖整个 P6，没有把 P6 的生产任务与最终读回拆成两个时点。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "materials/02-draft_spec.md",
+     "line": 193,
+     "issue": "第3问（范围越界）不成立：全局规格仍声明六个 Phase、不新增第七个 Phase，且称 P3–P6 不新增生产或测试文件；当前计划却有 P1–P10，并在 P3、P4、P7 等卡新增合同、运行时模块和测试。实施者无法据此判断新增文件是否获授权，也无法获得完整共享写主与回退边界。",
+     "recommendation": "由规格 owner 将阶段大纲、依赖图和写集统一为实际 P1–P10，逐文件列明新增生产/测试文件及写主；没有直接需求依据的新增面应删除，而不是仅以 Phase 卡自行扩权。同步清理“只六阶段”和“P3–P6 不新增文件”的旧排除。",
+     "evidence_kind": "direct",
+     "evidence": "materials/02-draft_spec.md:193 禁止第七个 Phase，:352-359 只列六阶段，:542-545 又称 P3–P6 不新增生产或测试文件；requirements/phases/P3-review-materials.md:387-416 新增两份合同并列出额外脚本/测试，P4-review-rounds-and-roles.md:344-396 新增测试与 runtime 写面，P7-gate-semantics.md:587-609 新增多个 CLI/runtime/测试文件。覆盖：已核全局写集与全部 Phase 写集，未执行文件变更。",
+     "root_cause": "R-068 和 P7–P10 被追加到追踪表后，阶段大纲、全局依赖图和精确写集没有同步整合，导致同一规格内部及规格与 Phase 正文之间出现两套授权范围。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 965,
+     "issue": "第3、4问均不成立：P3/T006 把六面意图与原则材料改为必填，并把代码两面的 raw_requirement 与意图缺失直接报 MATERIAL_INCOMPLETE，违反已接受的可选材料与覆盖限制语义。这样会把缺料重新变成阶段门，而不是按面保留“看不全”。",
+     "recommendation": "删除类（删材料）：由 P3 写主将这些键恢复为可选；缺料只写覆盖限制，代码缺料不得产生代码 finding 或阶段门。保留对账位内容要求，但用缺料读回证明限制可见，不再用 MATERIAL_INCOMPLETE 替代。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P3-review-materials.md:959-966 写明“加必填意图翻译位与原则核对结论位”及“raw_requirement 与意图位改必填”；materials/02-draft_spec.md:628-629 明确这些材料均为可选，materials/03-acceptance_criteria.md:140-143 禁止把缺意图设成新必填门或代码阶段门。覆盖：已核 P3 全卡及 AC-REVIEW-001/002/003，未执行建包。",
+     "root_cause": "T006 将“对账位应填满”的交付要求错误升级为传输层必填与建包失败，覆盖了规格和 AC 对缺料处理的明确边界。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 841,
+     "issue": "第4问（风险覆盖）不成立：T005 的动作要求修改 dispatch.mjs#reviewer 的生成指令，但同卡边界又禁止 T005 改 dispatch，T006 写集才拥有该文件。独立实施者无法确定授权写主，可能越界修改或漏掉审查指令的真实生产接缝。",
+     "recommendation": "由 P3 写主把 dispatch.mjs#reviewer 的修改只归 T006，并从 T005 动作中删除该句；T005 只改其自有指令函数与合同。同步核对测试归属和全局/索引写集，避免两个 Task 对同一文件形成双重授权。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P3-review-materials.md:841 要 T005 改 dispatch.mjs#reviewer；:863-865 却禁止 T005 改 dispatch，:408-416 将 dispatch 明确列在 T006。覆盖：已核 T005、T006 的动作、边界、写集及共享写主段，未执行代码。",
+     "root_cause": "T005/T006 拆分后，reviewer 指令动作仍残留在 T005，未随 dispatch 所有权一起移交。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P2-pointer-dispatch.md",
+     "line": 558,
+     "issue": "第4问（风险覆盖）不成立：P2 的 RED/GREEN 门禁使用 Vitest，而全局验证策略要求同一新测试用 node --test。独立测试者无法确定唯一命令与 oracle，测试收集方式、输出格式及退出语义可能随运行器变化。",
+     "recommendation": "由规格 owner 与 P2 写主选择一个项目已支持的运行器，并统一全局策略、P2 验收 B/F、T004 门禁及证据要求；若选 Vitest，使用不下载依赖的既有调用方式。最终保留真实 argv、cwd、退出码和原输出。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P2-pointer-dispatch.md:558 的门禁是 npx vitest run tests/contract/pointer-dispatch.test.mjs，:366 的验收 F 也使用 Vitest；materials/02-draft_spec.md:742-744 却指定 node --test tests/contract/pointer-dispatch.test.mjs。覆盖：已核 P2 全部验收和全局验证策略；未执行两种命令，因此不断言具体收集失败，只报告命令与 oracle 未统一。",
+     "root_cause": "全局验证策略与 P2 卡在新增 pointer-dispatch 测试后没有统一运行器，验收 B/F 与机器字段又只保留 Vitest 入口。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 1108,
+     "issue": "第3问（范围越界）不成立：P7/T019 要直接修改 CONSTITUTION.md 增加门禁规则，但全局规格明确该文件只由 P4/T007 按 R-024 改判。P7 因而获得了一个未经既定改判与独立审查路径确认的共享写面。",
+     "recommendation": "删除类（删材料）：从 P7/T019 写集移除 CONSTITUTION.md，仅在普通方法中引用 P7 读取器。若该规则确需进入宪法，交由 P4/T007 的唯一写主按 R-024 的独立审查与同批复核流程承接。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P7-gate-semantics.md:1104-1110 要求在 docs/standard-workflow.md 与 CONSTITUTION.md 各加一句；materials/02-draft_spec.md:612 明确“CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判”。覆盖：已核 P7/T019、P4/T007 和全局写边界，未修改或执行宪法检查。",
+     "root_cause": "后续 Phase 将门禁语义直接写入受保护宪法，而未通过已指定的唯一写主和改判流程。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P8-execution-enforce.md",
+     "line": 577,
+     "issue": "第3、4问不成立：P8 对包十五行8声明全责，却在 T025 明确不建立 role/commit writer/parser，并把整条机器派发计数记为 incomplete、允许另立 Task 以后再补。阶段卡只能核对 ledger 总数，无法核实三角色及其审查对象，R-068 要求本任务全部接上的机制被计划主动留下。",
+     "recommendation": "由 P8 作者在 T025 内复用现有 dispatch brief/回执写入 role、对象 commit、dispatch_id、observed_at，并用同一 parser 让阶段卡和收口读回；增加错角色、错 commit、缺测试的拒绝反例，不新建第二账本，也不以另立 Task 代替本任务交付。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P8-execution-enforce.md:577-580 写明 writer/parser 未建、整条 incomplete；:592 又推迟到“另立 Task”；:60 和 :740 却声明行8全归 P8。decision_baseline 的 R-068（materials/01-decision_baseline.md:75）要求五十七处遗漏本任务全部接上。覆盖：已核 T025、验收4及包十五归属，未运行 ledger。",
+     "root_cause": "T025 把验收从“机器计数与三角色回执真实读回”缩减成“总数一致”，将必要生产者和解析器推迟到没有编号、写主或交付时点的后续工作。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 529,
+     "issue": "第4问（风险覆盖）不成立：T030 只修改交接合同和 reader，明确不能保证缺复盘时交接发不出去；真正的发布门、七项生产者和旁路处置仅交给 lead 以后指派，没有进入任何可执行 Task。AC-COST-001 因而只能保持 blocked，无法满足复盘成为交接必需输入的承诺。",
+     "recommendation": "由 lead 在现有 P9 或明确归属的现有 Phase 内指定 stage-runtime/safe-write 写主与 Task，完成发布入口先 assert 再 appendRecord、spec_analyze 七项生产、直写旁路处置及零单元冲突，并用缺复盘拒发反例验收；不得以 blocked 作为本任务最终处置。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P9-cost-reflection.md:529-548 明写 appendRecord 仍可直写、assertStageReflection 和七项生产者不交，恢复只依赖 lead 指派；:338-343 又规定任一子面 blocked/incomplete 都不能通过。覆盖：已核 P9 六子面及 P8/P10 相关消费边界，未执行发布。",
+     "root_cause": "关键消费者和生产者被排除在 P9 写集之外，但没有同步分配到其它具名 Phase/Task，形成只有合同、没有执行强制点的交付。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 689,
+     "issue": "第4问（风险覆盖）不成立：T033 仍允许旧调用不写 dispatch_id、written_at、receipt_kind、brief_sha256，并承认四项齐全的 readback 改标 capture 会放行。正是“收口补录冒充执行时证据”的坏路径仍被保留，包十五行11没有真正实现。",
+     "recommendation": "对所有新产生的步骤证据要求 dispatch_id、written_at、receipt_kind 和 receipt_ref，历史件只读不迁移；在现有 record-step-evidence 写入侧生成这些字段，并由 P7 的 check-stage-steps 调同一校验。加入“readback 改标 capture 必须拒绝”的端到端反例。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P9-cost-reflection.md:260-266 承认改标 readback 会放行；:689-700 写明来源字段无生产者、旧调用兼容、P7 调用未确认；:719 仍允许旧调用不传字段。覆盖：已核 T033、验收5和 P7 门禁接口，未执行证据写入。",
+     "root_cause": "为兼容旧调用，把证明执行时来源的字段保持可选，同时 P7 消费函数与 record-step-evidence 生产者均未落实，字段级检查替代不了来源校验。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P10-contract-closeout.md",
+     "line": 234,
+     "issue": "第3、4问不成立：P10 新增顶层 user_reply 为必填，却明确没有任何消费者，验收还排除它与条目 reply 的同源比对。该字段既不能证明用户答复真实同源，又成为新的无效合同负担，风险接受可能在缺一层核验的情况下被视为已补齐。",
+     "recommendation": "优先复用现有条目级 reply/reply_ref 与 authorized_risk_finding_ids，删除无消费者的顶层 user_reply 必填项；若确需保留顶层对象，则在 terminalAssessmentQuality 校验它与各条目同源，并增加不对应答复和失效 ref 的反例。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P10-contract-closeout.md:234 写明顶层 user_reply 当前无消费者；:366-367 明确同源比对不在验收内；:70-74 却把三项加入 required。覆盖：已核 R01、T035 与 P8 风险消费侧，未执行终末评估。",
+     "root_cause": "合同字段先于真实消费者设计；现有 terminalAssessmentQuality 只读条目级字段，新增的顶层对象没有读取和校验路径。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+     "line": 1340,
+     "issue": "第4问（风险覆盖）不成立：P6 的“覆盖 AC”和 AC 分母仍只有原十四条，遗漏后续新增的 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001。即使逐卡读取 P7–P10，末验仍可在没有逐条判定这四条 AC 的情况下宣称覆盖全部 AC。",
+     "recommendation": "由 P6 写主把四条 AC 加入全 AC 汇总、分母和“覆盖 AC”清单，分别指向 P7–P10 的首判、证据和未闭环项；T014 对每条 AC 独立给档位，不能仅以十张 Phase 卡有档位代替。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P6-parallel-goals-and-closeout.md:1340-1343 只列 AC-INTENT 至 AC-ACCEPT 的十四项，:375 也固定 AC 分母为14；materials/02-draft_spec.md:1193-1219 另有 GATE/ENFORCE/COST/CLOSE 四条。覆盖：已核 P6 全 AC 汇总与 Appendix A，未执行末验。",
+     "root_cause": "P7–P10 的 AC 被加入规格后，P6 的 AC 分母、全 AC 表和机器覆盖清单没有同步扩展， Phase 卡片读回被错误地当成 AC 判定的替代品。",
+     "provider": "kimi/pro"
+    },
+    {
+     "severity": "major",
+     "path": "materials/03-acceptance_criteria.md",
+     "line": 260,
+     "issue": "第四问（风险覆盖／判得出来吗）不成立：AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 只有「判定方式／落点／环境与数据／谁判」四行，没有「通过／失败／证据」，也没有恢复与读数。判 P7–P10 的人无法从唯一权威判一条是否达标，只能去各 Phase 卡里找通过条件；而各卡确实自己写了通过条件，正好与本附录尾部「Phase 卡引用同号验收，不另写通过条件」对抗，承诺被夹在两份互相否认的正文之间。",
+     "recommendation": "在 AC-GATE-001 至 AC-CLOSE-001 每条补齐「通过／失败／证据」以及恢复、读数三行（内容可指向各 Phase 已写的六组读数），并从 P7–P10 卡里删去重复的通过条件、只留指针；这是补正文，不是新增材料。",
+     "evidence_kind": "direct",
+     "evidence": "materials/03-acceptance_criteria.md:260-265 与 :267-286 的四个条目都停在「谁判」一行即结束，而 :366 写「产品判据只在本附录维护；Phase 卡引用同号验收，不另写通过条件」；materials/02-draft_spec.md:1193-1218 是同一形状。覆盖：本附录与 draft_spec 该段已全文读；P7–P10 各卡只读了首 130 行与机器字段段，未读六组验收正文，因此未核「六件」是否真能替代附录里的通过条件；packet 未提供 requirement_index／phase_risk_index／decision_log，无法核对这四条 AC 的来源行与风险 owner。",
+     "root_cause": "后追加的这四条 AC 只照抄了同附录前段 AC 的头部字段，没有沿用 P1–P6 各条的六件模板（成本／资源来源、恢复、验证、通过、失败、证据），追加时也没有补回失败读数。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "blocking",
+     "path": "materials/14-phase_index.md",
+     "line": 22,
+     "issue": "第四问不成立：索引给 P7–P10 四行标的消费者都是「P6/T014 末验」，可 P6 正是这四行的前置（P7 依赖 P6，P8 依赖 P7，P9 依赖 P8，P10 依赖 P9）。若依赖按字面读成「P6 完成」，P7 永远开不了工；若读成「P6 前五个任务完成」，P6/T014 又要读 P7/T019 才交付的 check-phase-acceptance.mjs 并给 P7–P10 四卡批档——末验在 P10 之前还是之后，读者判不出来。更硬的一处是 P6 卡的覆盖 AC 只列到 AC-ACCEPT-001 共十四条，新增的 AC-GATE／ENFORCE／COST／CLOSE 没有任何末端承接者。",
+     "recommendation": "同批裁决一件并写进索引：或把末验改成 P10 之后的独立收口任务，把 P7–P10 行的消费者列改指它；或把 P6/T014 的覆盖 AC 扩到十八条，并把 P7–P10 行的依赖改写成「P6 的前五个任务」；两种都要在四行里写出末验的真实时点，并删掉「无下游 Phase」与「P6/T014 末验」并存的说法。",
+     "evidence_kind": "direct",
+     "evidence": "materials/14-phase_index.md:21 P6 行消费者「最终独立验收者、主会话与关闭读者（无下游 Phase）」，:22-25 四行为「依赖 P6／P7／P8／P9」且消费者均为「P6/T014 末验」；requirements/phases/P6-parallel-goals-and-closeout.md:1340-1343 覆盖 AC 只列十四条（无 AC-GATE-001 等），同卡 T014 正文却写「末验覆盖 Appendix A 全部验收」并「另核 P7–P10 四张卡」；P7 卡未决事实自认追加后该声明需重判。覆盖：索引全文、P6 末段与 P7 首段已读；未读 P6 其余约 1200 行、未读 decision_baseline（98 KB）与 decision_log（未提供），无法确认 lead 是否已在别处裁决末验归属。",
+     "root_cause": "P7–P10 是在 P6「唯一末验收 Phase」定稿之后追加的；追加只改了索引行的依赖与消费者两列，没有重新裁决末验 owner 与覆盖范围，P7 卡也只记「该声明需重判，本卡只标影响，不改 P6」，重判动作没有落到任何 Phase 的写集或索引注释里。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P10-contract-closeout.md",
+     "line": 83,
+     "issue": "第三、四问不成立：P10 只把 P2 认作 package-context.md 的前写者，并「四份交回后本卡才动笔」；但 P8 的写入集同样含该文件，而 P8 在 P10 之前落盘。按这张先后表，P10 的实施者会拿 P2 时期的旧字节去插「消费记录」小节，P8 加的问答四列与真取舍分诊要求可能被整段覆盖；P10 的 STOP 只要求 P2 交件，缺 P8 字节不会停，覆盖回来的东西也没人会看见。",
+     "recommendation": "把 P10 卡与索引 P10 行的前写者写成 P2 → P8，把 P8 交回的当前字节加入 P10 开工前置与 STOP 条件，并在索引注释补一行写序覆盖 P2→P8→P10；只改这两处指针，不新增记录。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P10-contract-closeout.md:83「P3 是 `stage-materials.json` 的前写者，P2 是 `package-context.md` 的前写者，」与同卡 STOP「P3／P2／spec owner 的当前字节未交」；materials/14-phase_index.md:23 P8 行写入集含「`skills/decision-maker/templates/package-context.md`」；requirements/phases/P8-execution-enforce.md:123 写「本卡机器字段的写入集为 6 项（… `package-context.md` …）」。覆盖：三处原文已核；未读 P8／P10「每个文件由谁改」全节，无法排除该节另写合法前后序；未提供 decision_log，无法确认写序是否已在别处裁决。",
+     "root_cause": "共享写主的先后表按「同一文件只登记最早那位前写者」维护，P7–P10 追加时没有回到表里补位，索引行也只列路径不列跨批写序。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 796,
+     "issue": "第三问（范围越界／写面对不上）与第四问都不成立：P9 把整个 `workflows/*/steps.json` 当一个路径登记，等于把六份以上根步骤表与轻档步骤表全部开放给它，而任务卡只点名 build-code 与 build-plan 两份。读者既算不出 P9 会改哪些步骤表，也看不出它与已排好写序的 P1／P4／P5 在同一文件里怎么让位——索引写序只排到 P4→P5 的「步骤首句／R9 半句」，P9 没有具名后写位。文件里同一根因的另一种写法是把写集降级成「建议范围」，这让共享路径既无边界也无具名前后 writer。",
+     "recommendation": "把写入集改成具体文件（至少 `workflows/build-code/steps.json`、`workflows/build-plan/steps.json`，其余由各 Task 逐个列出），在索引 P9 行补一句「build-plan/steps.json 只改写卡步骤，P5 落 R9 半句后重读再改」，并删掉通配符与「建议范围」措辞。",
+     "evidence_kind": "direct",
+     "evidence": "requirements/phases/P9-cost-reflection.md:796「**写入集**：… `workflows/*/steps.json`（五个路径，与索引 P9 行一致）」、:11「P9 的实施写集是后续 Task 的建议范围；实施时以真实需要为准，多改的文件在交付说明里点名」；materials/14-phase_index.md:24 P9 行写集同为 `workflows/*/steps.json`，:27-28 两条写序注释只覆盖 P4→P5 的三个设计阶段 steps.json。覆盖：三处原文与索引注释已核；未读 P9 六张任务卡正文（只读首 136 行与机器字段段），无法确认各 Task 是否已逐文件写清步骤字段；未提供 phase_risk_index，无法核该写集的回退 owner。",
+     "root_cause": "用通配符代替真实写集，并在卡头声明写集「以真实需要为准，多改的文件在交付说明里点名」；索引行原样抄了通配符，却没补 P9 相对 P4／P5 的重读与让位约定。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "minor",
+     "path": "materials/14-phase_index.md",
+     "line": 23,
+     "issue": "第四问不成立：索引 P8 行把 `quality/tests/p8-*.test.mjs` 与 `phases/index.md` 写进写入集，可 P8 卡自报写集是 6 项、测试落在 `tests/contract/p8-*.test.mjs`、且明写「`phases/index.md` 不写」。按索引读，实施者会去 quality/tests 找不存在的测试，并以为 P8 有权改这份记录所有人写集的索引文件——这正与索引开头「写集取自当前卡」相反。",
+     "recommendation": "删掉 P8 行写入集里的 `phases/index.md`，把 `quality/tests/p8-*.test.mjs` 改成 `tests/contract/p8-*.test.mjs` 并补上 delivery-claims 两文件；改齐前在该行留一句「与 P8 卡不一致，owner=索引作者」。",
+     "evidence_kind": "direct",
+     "evidence": "materials/14-phase_index.md:23 P8 行写入集「`quality/tests/p8-*.test.mjs`；`phases/index.md`」；requirements/phases/P8-execution-enforce.md:123「写入集为 6 项（`dispatch.mjs`、`package-context.md`、`check-stage-steps.mjs`、`tests/contract/p8-*.test.mjs`、`delivery-claims` 两文件）；`phases/index.md` 不写」，同卡另写「索引 P8 行 consumer 已改为 P6/T014 末验，与本卡一致」。覆盖：两处原文已核；未读 P8「每个文件由谁改」全节，无法排除该节另列合法路径；因卡内已点名 owner，按 minor 记。",
+     "root_cause": "索引行在 P8 卡改写后没有同批重算；P8 卡只说「索引作者按此改齐」，而改齐动作不在任何 Phase 的写集里，于是两处一直不同步。",
+     "provider": "pi/flash"
+    },
+    {
+     "severity": "blocking",
+     "path": "materials/14-phase_index.md",
+     "line": 21,
+     "issue": "第四问（风险覆盖吗）与第三问（范围越界吗）不成立：P6 与 P7–P10 构成依赖循环死锁，独立读者无法按声明顺序开工或完成末验。索引声明 P6 仅依赖 P1–P5 且无下游 Phase，而 P7 依赖 P6、P8 依赖 P7、P9 依赖 P8、P10 依赖 P9，同时 P7–P10 全部把 P6/T014 末验作为消费者；但 P6/T014 正文要求消费 P7/T019 的读取器、P7 的步骤门及 P7–P10 全部验收证据，缺件即记 incomplete。这导致无论先跑 P6 还是先跑 P7，都必然违反前置依赖或使末验卡死在未完成态。",
+     "recommendation": "非删除类（结构定序修复）：将 P6 的生产交付（T011–T013）与全任务末验（T014）解耦——最简方案是把 P7 的依赖从 `P6` 改为 `P1、P5、P6/T011–T013`（或仅列真实读到的前序写主），并把 `P6/T014` 明确移至 P10 之后（或单独作为终末验收阶段依 P1–P10），同步更新 `phases/index.md` 的 P6 依赖与消费者列，以及 P6/T014 的依赖字段。",
+     "evidence_kind": "direct",
+     "evidence": "`materials/14-phase_index.md:21` P6 行写 `依赖：P1、P2、P3、P4、P5；末验另读 T011–T013 交回`，`消费者：最终独立验收者、主会话与关闭读者（无下游 Phase）`；同文件 `:22-25` 写 P7 依赖 `P6`、P8 依赖 `P7`、P9 依赖 `P8`、P10 依赖 `P9`，四行消费者均为 `P6/T014 末验`。`requirements/phases/P6-parallel-goals-and-closeout.md:587` 写 `本 Phase 是末验收 Phase，覆盖 P1–P10；P7–P10 的验收证据由本 Phase 一并核`，`:330`、`:335`、`:1182-1183`、`:1204-1210` 要求 T014 消费 P7/T019 与 P7–P10 证据，但 `:1237` 与 `:1328` 仍只列依赖 `P1–P5` 与 `T011–T013`。覆盖范围：已核 `materials/14-phase_index.md` 与 P1–P10 全文依赖声明；未提供 `phase_risk_index` 与任务事实库，无法核对运行时历史依赖记录。",
+     "root_cause": "在原有六阶段（P1–P6，P6 为末验）计划后追加 P7–P10 时，将 P7 挂在 P6 之后，却未把末验任务 T014 拆出到 P10 之后或让 P7 改依 P6/T011–T013（而非整卡 P6），导致阶段级 DAG 成环。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "blocking",
+     "path": "materials/03-acceptance_criteria.md",
+     "line": 261,
+     "issue": "第一问（方案成立吗）、第二问（验收可判吗）与第三问（范围越界吗）均不成立：承接包十五与 P7–P10 的四条新增验收（AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001）缺少强制的四段判据标签（验证、通过、失败、证据）与恢复/成本边界，且 PFACT 编号与已有 AC 冲突或悬空。同时 `spec.md` 正文与排除条款仍明令「不新增第七个 Phase、检查器、指标、状态字段、公共命令」，导致 P7–P10 在全局产品规格中处于既无合法判据、又违反显式非目标的状态。",
+     "recommendation": "非删除类（规格合同补全）：在 `materials/02-draft_spec.md` 与 `materials/03-acceptance_criteria.md` 中，(1) 为 AC-GATE-001、AC-ENFORCE-001、AC-COST-001、AC-CLOSE-001 补全 `验证：`、`通过：`、`失败：`、`证据：` 及承接/成本/恢复项；(2) 为四条需求分配独立且不冲突的 `PFACT-015`–`PFACT-018` 与 `SCN-*` 正文条目，解除与 `PFACT-012`–`PFACT-014` 的编号碰撞；(3) 修订 `spec.md:193` 的排除句并补充 P7–P10 的全局实现设计、写集与阶段大纲，删除 `spec.md:702-707` 重复的 `P8/T023`–`T028` 追踪行。",
+     "evidence_kind": "direct",
+     "evidence": "`materials/03-acceptance_criteria.md:261-287`（及 `materials/02-draft_spec.md:1193-1219`）中 `AC-GATE-001`、`AC-ENFORCE-001`、`AC-COST-001`、`AC-CLOSE-001` 仅含判定方式、落点、环境与数据、谁判，完全缺失 `skills/spec-specify/SKILL.md:51-55` 强制要求的 `验证：`、`通过：`、`失败：`、`证据：`；且 `:262`、`269`、`276` 分别复用 `PFACT-012`、`PFACT-013`、`PFACT-014`，与 `:290`（AC-PARALLEL-001）、`:311`（AC-STAGE-001）、`:332`（AC-ACCEPT-001）冲突，`:283` 引用的 `PFACT-015` 及四条 `SCN-*` 在 `materials/02-draft_spec.md:1375-1435` 中不存在。`materials/02-draft_spec.md:193` 写 `不新增第七个 Phase、检查器、指标、状态字段、公共命令或第二套计划权威`，`:352` 与 `:448` 仅覆盖六阶段，`:686-691` 与 `:702-707` 重复列出 `P8/T023`–`T028`。覆盖范围：已逐条核对全部 18 条 AC 与 `spec.md` 全文；未提供 `decision_log` 原件，无法复核 R-068 的用户确认原话上下文。",
+     "root_cause": "在 `spec.md` 与 `acceptance_criteria.md` 中仓促追加 R-068 与 P7–P10 的追踪行和四条 AC 骨架，但未按 `spec-specify` 合同补齐 Appendix A 必填四标签、PFACT/SCN 权威条目及「实现设计（全局权威）」中的 P7–P10 锚点与排除条款修订。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "blocking",
+     "path": "materials/02-draft_spec.md",
+     "line": 579,
+     "issue": "第三问（范围越界吗）与第四问（风险覆盖吗）不成立：多个跨 Phase 共享文件的写主、写序与写入集在 `spec.md`、`phases/index.md` 与 P4/P6/P7/P8/P10 卡之间严重冲突，实施时必然出现后写覆盖先写或越界修改。具体包括：`tools/cli/check-stage-steps.mjs` 被 P1、P4/T007、P7/T016+T021、P8 改动，但 P7/P8 写序均遗漏 P4；`CONSTITUTION.md` 被 P4/T007 与 P7/T019 同写，却与 spec「只由 P4/T007 改」矛盾；`spec.md` 被 P6/T012、P8/T028、P10/T037 三卡同写，但 P10 宣称「spec.md 只有 P10 写」且 `spec.md` 头部已有阶段目标；`skills/stage-reflection/SKILL.md` 的 P7 写序遗漏 P5/T010 与 P9；P4、P7、P8 实际触达文件远超 `phases/index.md` 与 `spec.md` 声明的写集。",
+     "recommendation": "非删除类（共享写主与写集对齐）：按 Phase 升序为每个共享文件建立唯一写序并在相关卡与 `phases/index.md`、`spec.md` 中对齐：(1) `tools/cli/check-stage-steps.mjs` 统一为 `P1/T002 → P4/T007 → P7/T016 → P7/T021 → P8/T022,T024,T025`；(2) `CONSTITUTION.md` 明确 `P4/T007 → P7/T019` 顺序（或取消 P7/T019 对宪法的未授权修改）；(3) `spec.md` 明确 `P6/T012（核实已存在后免改）→ P8/T028 → P10/T037`；(4) `skills/stage-reflection/SKILL.md` 明确 `P1/T001 → P5/T010 → P7/T021 → P9/T029,T030,T034`；(5) 将 P4、P7、P8 实际修改文件（含 `AGENTS.md`、测试文件等）与 `phases/index.md` 逐项对齐，并修正 `phases/index.md:23` 中 P8 的 `quality/tests/p8-*.test.mjs` 与 `phases/index.md` 误列。",
+     "evidence_kind": "direct",
+     "evidence": "`requirements/phases/P4-review-rounds-and-roles.md:368-375,394-395` 写入 `CONSTITUTION.md`、`tools/cli/check-stage-steps.mjs`、`AGENTS.md`、`runtime/review/review-policy.mjs` 及 4 份测试，均未出现在 `materials/02-draft_spec.md:579-592` 与 `materials/14-phase_index.md:19`。`materials/02-draft_spec.md:612` 写 `CONSTITUTION.md 只由 P4/T007 按 R-024 实际改判`，而 `requirements/phases/P7-gate-semantics.md:609` 由 T019 改 `CONSTITUTION.md`。`P7:624,626` 写 `check-stage-steps.mjs` 仅 `P1 → P7`、`stage-reflection/SKILL.md` 仅 `P1 → P7/T021`，遗漏 P4/T007、P5/T010 与 `P9:381`。`P6:498,856` 与 `P8:691,701` 与 `P10:582` 均修改 `spec.md`，而 `P10:602` 写 `spec.md 只有 P10 写`，且 `materials/02-draft_spec.md:8-9` 已有 `本阶段目标`。`materials/14-phase_index.md:23` 列 `quality/tests/p8-*.test.mjs` 与 `phases/index.md`，而 `P8:381,384` 改写 `tests/contract/p8-*.test.mjs` 且声明不写 `phases/index.md`。覆盖范围：已交叉核对 `spec.md`、`phase_index.md` 与 P1–P10 全部写集与定序段；未提供源码与 git 状态，无法核对当前工作树未提交改动。",
+     "root_cause": "P4、P6、P7、P8、P10 各自独立重写或扩充后，未按单一权威重新汇算全局共享写序，也没有把各卡实际写入路径回写到 `spec.md` 全局写集与 `phases/index.md`。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 161,
+     "issue": "第二问（验收可判吗）与第四问（风险覆盖吗）不成立：P9 六个验收子面中有五个（子面 1、2、4、5、6）在设计期就缺乏闭环的生产者或拒绝消费者，且 P9 自定规则「任一子面 blocked 或 incomplete，AC-COST-001 不判 pass、Phase 记未完成」；同样 P8/T025 明言 `phase_dispatch` 全仓无 writer/parser，整条验收 4 只能记 incomplete。这违反 WR001「在当前任务、资源与预算下不可能判为通过的验收就是错的验收」硬规则，使 P8 与 P9 的核心交付在开工前即注定无法闭合。",
+     "recommendation": "非删除类（补齐跨卡闭环或收缩验收边界）：二选一——(1) 将无主接缝明确指派到对应 Phase 的具名 Task（如 `stage-runtime` 七项生产与交接门归 P9/T030，`written_at` 归 P7/T016 或 P9/T033，`phase_dispatch` writer/parser 归 P8/T025，`build-code/SKILL.md:336` 归 P9/T032 串行后写），使 AC-COST-001 与 AC-ENFORCE-001 验收 4 在本任务内可判通过；(2) 若用户确认本轮不做这些机器门，则按 WR001 缩小包十五对应条目与 AC-COST-001/P8 验收 4 的通过条件，改为本轮可验证范围并将剩余项显式登记为后续任务，不得留着必 blocked 的验收作完成条件。",
+     "evidence_kind": "direct",
+     "evidence": "`requirements/phases/P9-cost-reflection.md:161` 写 `本卡 blocked 的子面是 1、2、4、5、6 五行；子面 3（成本账本）可判`，`:341` 与 `:811` 写 `六子面中任一 blocked/incomplete ⇒ AC-COST-001 不判 pass，Phase 记未完成`；`:404-410`、`:541-548`、`:689`、`:739` 显示子面 2 的 5 项发布门与七项生产者、子面 5 的 `written_at` 与 P7 门调用、子面 6 的模板读取面在 P1–P10 中均无承接 Task，且 `:260` 明言任务四 readback 改标后会被 P9 放行。`requirements/phases/P8-execution-enforce.md:143,166,271,577,605` 写 `phase_dispatch 全仓没有 writer/parser... 整条记 incomplete，不判两端接通`。`skills/spec-specify/SKILL.md:185-186` 规定「一条验收如果在当前任务、当前资源、当前预算下不可能被判为通过，它就是错的验收，必须改写或删除」。覆盖范围：已核 P7–P10 全文跨卡消费矩阵与 WR001；未提供仓库源码，无法核实 `stage-runtime.mjs` 实际行号。",
+     "root_cause": "在将包十五拆给 P7–P10 时，只把「写合同/写 store 校验」留给 P9、把「读 ledger 总数」留给 P8/T025，却把真正形成执行时拒绝的五个关键接缝（`stage-runtime` 的 `handoff` 与 `spec_analyze` 七项生产者、`record-step-evidence` 写入 `written_at`、`phase-maker/phase-template` 写卡三原件读取、`build-code/SKILL.md:336` 旧句清理、`phase_dispatch` 的 role/commit writer/parser）留在任意 Phase 写集之外。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 408,
+     "issue": "第三问（范围越界吗）不成立（删除类 finding，simplicity-guard P0/P1）：P7/T019 为替换归档任务五的 17 条旧字符串门，在 `check-phase-acceptance.mjs` 中新增 15 条跨文档定制检查，属于未经确认的范围膨胀，且其第 16 条检查（`section-empty` 要求 `wh-review/SKILL.md` 的 `## 包级覆盖镜头` 非空并能判漏包）与 P3/T005 明确删除该节的决定直接冲突。同时 P7/T021 新建 `runtime/task/stage-cost.mjs` 与 `tools/cli/check-stage-cost.mjs` 读取 `main-agent-cost.md` 和 `phase_budget`，与 P9/T031 在既有 `tools/cli/measure-main-agent-cost.mjs` 上新增 `--read`、`--phase-card` 形成两套并行成本读取 CLI。",
+     "recommendation": "删除类（simplicity-guard P0 与 P1/P2 减法）：(1) P0 删除 P7/T019 中复刻归档卡的 15 条定制检查（`P7:391-409,1082-1101`，尤其是与 P3 冲突的 #16 `## 包级覆盖镜头` 与仅属历史任务的 `package-coverage-ledger.md`、`direction-to-phase-checklist`、`五个名字` 检查），让 `check-phase-acceptance.mjs` 只保留包七第 13 行与包十五第 2/12 行要求的最小两面能力：单卡验收六件可读性检查与 `--final` 回执非空/防字符串门检查；(2) P1/P2 删除 P7/T021 新增的 `tools/cli/check-stage-cost.mjs`（合并到 P9/T031 扩展的既有 `tools/cli/measure-main-agent-cost.mjs --read --phase-card`），由 `check-stage-steps.mjs` 的 `closeout` 分支直接复用同一份读取/分支求值逻辑，消除双入口维护。",
+     "evidence_kind": "direct",
+     "evidence": "`requirements/phases/P7-gate-semantics.md:408` 与 `:1099` 要求 `check-phase-acceptance.mjs` 实现第 16 条 `section-empty` 检查：`## 包级覆盖镜头 节体为空，或用它判漏包反例判不出即负`，而 `materials/01-decision_baseline.md:224` 与 `requirements/phases/P3-review-materials.md:727,845` 明确删除 `wh-review/SKILL.md` 的 `包级覆盖镜头`（零消费者）。`P7:588-589,1235-1239` 新建 `runtime/task/stage-cost.mjs` 与 `tools/cli/check-stage-cost.mjs` 解析 `main-agent-cost.md` 与 `phase_budget`，而 `requirements/phases/P9-cost-reflection.md:151,616-617` 在既有 `tools/cli/measure-main-agent-cost.mjs` 上新增 `--read` 与 `--phase-card` 解析同一账本与 `phase_budget`。覆盖范围：已核 P3、P7、P9 全文与 `simplicity-guard` 合同；未提供归档卡原件与仓库源码。",
+     "root_cause": "P7 作者把包十五第 2 行「判据里删掉字符串与计数」机械理解成把归档卡 17 条旧断言逐条翻译为 15 个新机器检查，未对照 P3 已删内容；同时 P7 与 P9 各自为包十五第 9 行设计了独立的成本读取入口，未走 simplicity-guard P1/P2 复用既有 `measure-main-agent-cost.mjs`。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P10-contract-closeout.md",
+     "line": 721,
+     "issue": "第四问（风险覆盖吗）不成立：多位新读者按卡定位首改落点或门禁命令时，会直接撞上同卡或跨卡自相矛盾的指令，导致改错位置或门禁漏测。具体包括：(1) P10/T035 动作要求往 `stages[\"build-code\"].profiles.terminal.required` 追加三项并走 TCR，但同一张卡的输出/失败却写「三项写错位置（写进 stages 数组）或顺手动 required/optional 均为失败」且证据栏写 `测试变更请求：none`，卡内还同时存在 P10 写集 3 文件与 4 文件（含 `stage-content-contracts.mjs`）、`context_consumption` 在 P8 已承接与 0 命中两套相反表述；(2) P3/T015 在 `:764` 写 build-plan 声明 `profile=post`，而 `:192` 明言应是 `activation_cohort: \"post\"（不是 profile=post）`；(3) `gate_cmd` 与测试运行器多处漂移：`spec.md:743` 对 P2 写 `node --test` 而 P2 卡写 `npx vitest run`；`spec.md:748` 称 P4 用卡内 inline 判定器不改测试，而 P4 卡新增 2 份测试、改 2 份测试，且文件末 `gate_cmd`（`P4:780`）漏掉 T008 的 `p4-unit-roles.test.mjs`；P3 文件末 `gate_cmd`（`P3:1166-1168`）使用未导出的 `$P3_T*` 变量且漏跑 T005 修改的 `simple-review-runner.test.mjs`。",
+     "recommendation": "非删除类（首改与命令精确化）：(1) 清理 P10 残留旧句：修正 `P10:725-726` 为「写进 `semantic_fields` 或改 `generated/forbidden` 为失败」、`P10:748` 改为具体 TCR 声明、统一 `P10:111-114,1011` 为 3 文件写集并删除 `P10:596,778` 与 `P10:179` 矛盾的「0 命中」旧句；(2) 将 `P3:764` 的 `profile=post` 改为 `activation_cohort=post` 并在 `P3:1166-1168` 展开真实路径且补入 `skills/wh-review/scripts/__tests__/simple-review-runner.test.mjs`；(3) 统一 P2 测试命令（`spec.md:743` 与 `P2:558,657` 选定同一 runner），更新 `spec.md:748` 以反映 P4 真实测试文件并在 `P4:780` 补入 `tests/contract/p4-unit-roles.test.mjs`。",
+     "evidence_kind": "direct",
+     "evidence": "`requirements/phases/P10-contract-closeout.md:721` 写 `在 profiles.terminal.required 尾部追加三项`，但 `:725-726` 写 `语义投影能读到三项……三项写错位置（写进 stages 数组）、拼错键名、或顺手动 required／optional，均为失败`，`:748` 写 `测试变更请求：none` 而 `:221,569,700` 要求先走 TCR；`:111-114,1011` 仍写 4 个写入文件（含 `stage-content-contracts.mjs`），与 `:576-577,990-993`（3 文件、只读）冲突；`:179` 写 `消费侧已承接：P8/T023` 与 `:596,778` 写 `在 P8 卡 0 命中` 冲突。`requirements/phases/P3-review-materials.md:192` 写 `activation_cohort: \"post\"（不是 profile=post）`，而 `:764` 写 `声明 stage=build-plan 与 profile=post`；`:1166-1168` 使用 `$P3_T1 $P3_T3 $P3_T4 $P3_T5` 且未含 `:406` 的 `simple-review-runner.test.mjs`。`materials/02-draft_spec.md:743` 写 `node --test tests/contract/pointer-dispatch.test.mjs`，而 `P2:558,657` 写 `npx vitest run tests/contract/pointer-dispatch.test.mjs`；`materials/02-draft_spec.md:748` 写 P4 `使用卡内冻结的 inline 判定器，不修改测试文件`，而 `P4:373-375,395` 增改 4 份测试且 `P4:780` 遗漏 `p4-unit-roles.test.mjs`。覆盖范围：已逐卡核对 P1–P10 全部首改路径与 `gate_cmd`；未执行命令，无法核对本机 runner 配置。",
+     "root_cause": "多轮局部修卡后未做卡内动作/输出/机器字段一致性回读，也未同步刷新 `spec.md` 的「全局验证策略」与各卡文件级 `gate_cmd`。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "minor",
+     "path": "materials/01-decision_baseline.md",
+     "line": 1,
+     "issue": "覆盖限制（第一问与第四问部分无法核对）：本次投递包未提供 `requirement_index`、`phase_risk_index`、`decision_log` 原件及 `context/` 代码片段，审查者只能依据 `01-decision_baseline.md`（摘要）与各 Phase 卡自述进行静态核对，无法独立验证基线是否忠实于 `decision-log.md` 原文、每条原始需求的 sha256 与真实用户答复行号，也无法核实各卡引用的仓库代码行号（如 `check-stage-steps.mjs:1115`、`stage-runtime.mjs:2033-2065`、`P1/T003` 改标题对 P2/P4 文本指针的实际影响范围）。",
+     "recommendation": "非删除类（补齐审查覆盖范围）：由主会话或 build-plan 投递者在后续复核时补充 `decision_log` 原件、`requirement_index`（含原始需求 ref 与 sha256）、`phase_risk_index`（含各 Phase 回退、依赖与未覆盖项）以及 P1–P10 关键改点的源码片段；在补齐前，所有依赖源码行号或 `decision-log.md` 未摘录段落的合规结论均保持未核实（unverified），不得按已核对处理。",
+     "evidence_kind": "direct",
+     "evidence": "`manifest.json` 共声明 22 个文件，未包含 `requirement_index`、`phase_risk_index`、`decision_log` 原件或 `context/` 文件；`materials/01-decision_baseline.md:1,4` 明确标注 `# 决策基线（本次投递摘要）`，且摘录跳过了 `decision-log.md` 多处段落（如 `#L99` 至 `#L176`、`#L225` 至 `#L312`、`#L944` 至 `#L1199`）。按 `contracts/build-plan.md:11-17` 与 `review-instructions.md` 规定，未提供的可选索引构成覆盖限制，需以 finding 点名无法核对的范围。覆盖范围：本次已全文通读 `manifest.json` 列出的全部 22 个文件（含合同、4 份技能、4 份材料与 P1–P10 全部正文）；未核对范围为 `decision-log.md` 原件、原始需求 sha256、独立 `phase_risk_index` 及所有仓库源码/测试原件。",
+     "root_cause": "本次 build-plan 审查包仅投递了 `decision_baseline` 摘要、`draft_spec`、`acceptance_criteria`、`phase_index` 与 P1–P10 卡，未附带三个可选索引及直接依赖的源码上下文。",
+     "provider": "antigravity/medium"
+    },
+    {
+     "severity": "major",
+     "path": "materials/14-phase_index.md",
+     "line": 11,
+     "issue": "方案成立吗、风险覆盖吗？P1–P10 的需求溯源、风险交接和决定保真只有部分材料可核，无法确认每个实施者是否拿到了自己负责的原始承诺与恢复条件。",
+     "recommendation": "由建包方用现有需求、风险与决定记录补交这三类索引，逐项指向原件，并标明仍取不到的条目和提供者。",
+     "evidence_kind": "direct",
+     "evidence": "本索引第 3–5 行说明它只提供导航。对照 contracts/build-plan.md 第 13–21 行，覆盖限制为未提供 requirement_index（无法逐需求验证原文 ref、sha256 与答复位置）、phase_risk_index（无法逐 Phase 核验外部依赖、不可逆动作及恢复责任的完整性）、decision_log（无法以同包原文复核基线摘录和已确认决定）。核到了包内 Phase 正文与摘要，未核到索引所指外部原件。",
+     "root_cause": "投递给了决策基线摘要、规格与 Phase 正文；三类可选索引均未随包提供。review-instructions.md 要求将这一缺口作为覆盖限制记录。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P1-intent-and-decision-records.md",
+     "line": 254,
+     "issue": "验收可判吗？AC-INTENT-002 的负控能识别步骤声明写晚或确认缺失，但没有演练声明顺序正确时，执行者先做调研、随后补齐翻译与回执的情况。",
+     "recommendation": "让 p1-sequence-reader 在同一轮真实入口回放中对照翻译、确认和首个调研动作的执行时原件，并加入声明不动、只交换实际动作顺序的负控。缺任一时点就保留 incomplete。",
+     "evidence_kind": "direct",
+     "evidence": "P1 第 228–244 行的顺序负控移动的是声明，实际先后留给下一次真实运行。第 254–256 行明确承认回执挡不住先做后补。materials/03-acceptance_criteria.md 第 30–51 行要求根路线、轻档路线及调研前完成意图的执行证据。",
+     "root_cause": "P1 使用的回执只能挡离开当前步骤，无法约束调研第一次发生的时点。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P2-pointer-dispatch.md",
+     "line": 515,
+     "issue": "风险覆盖吗？P2 验了坏输入保护，却没定义全量生成三个 brief 时如何处理第二次或第三次写入失败。已有输出目录可能同时留下新旧 brief，重试也没有可用的恢复判据。",
+     "recommendation": "沿用现有目录和三份 brief，先完整生成并暂存本批内容，再按同一批发布。为已有目录补一条后续写入失败的受控负例，要求消费者看不到混合版本，并能安全重试。",
+     "evidence_kind": "inferred",
+     "evidence": "P2 第 488–500 行描述先校验后写入，第 515–525 行定义三份 brief 与临时目录清理，第 536–545 行的旧件哨兵均用于坏输入。该缺口影响 materials/03-acceptance_criteria.md 第 72–92 行所要求的正常重放与旧件保护。",
+     "root_cause": "T004 把校验移到写入前，但输出协议只说明写入三份文件和如何处理非法输入，未描述有效输入在发布中途失败的结果。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P3-review-materials.md",
+     "line": 307,
+     "issue": "方案成立吗、验收可判吗？AC-REVIEW-001 要求八处身份声明实际到达审查。P3 只运行两个面，另外六面可用声明读回满足本卡判据，实际接线断开也不会被该判据识别。",
+     "recommendation": "用现有入口逐一触发其余六个面，并在审查接收端核对收到的身份。当前跑不了的面要列明承接 Task、具体命令、恢复条件与未闭合的 AC 分面。",
+     "evidence_kind": "direct",
+     "evidence": "P3 第 305–324 行只运行 make-decision/detail 与 build-plan，并写明「单元没接真实动作不算失败」。materials/03-acceptance_criteria.md 第 109–124 行要求八处到达真实审查动作。materials/01-decision_baseline.md 第 100、314–320 行要求真实调用携带身份。",
+     "root_cause": "T015 把审查动作与声明可读性拆成了不同的通过标准，缺少接收端观察，也没有让 P4 的单元样本补齐其余未覆盖面。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P4-review-rounds-and-roles.md",
+     "line": 251,
+     "issue": "验收可判吗？AC-ROLE-001 的手写负例删掉了出处，无法检验旧 brief 被复制到本次手写产物后，下游是否仍会接收它。",
+     "recommendation": "让 T008 的独立测试者保留完整产物头和一份真实但属于其他派发的 brief，走实际下游开工路径。以已有派发原件核对当前执行者、派发与产物的绑定，记录拒收及恢复后的正常接收。",
+     "evidence_kind": "direct",
+     "evidence": "P4 第 248–262 行的负例「不带 brief 出处」，B2/B3 查产物头与缺 origin。materials/03-acceptance_criteria.md 第 201–209 行要求出处不属于当前派发时停止接收，并拒绝手写的同形产物。",
+     "root_cause": "现有负例检验出处缺席，未检验出处与当前派发的绑定。卡中还注明派发时间没有独立生产面。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P5-summary-and-reflection.md",
+     "line": 167,
+     "issue": "范围越界吗？P5 把已完成单元的聊天送达义务扩为下一单元的开工门。前单元的发卡证据缺失时，这条规则也会拦住本可独立进行的工作。",
+     "recommendation": "在原单元收尾核对聊天原件。缺件由该单元主会话补发，原单元维持未完成档位。只有下一单元确实消费该交付时，才把它写成具名依赖。",
+     "evidence_kind": "direct",
+     "evidence": "P5 第 163–187 行规定「缺则停开工」，同时已定义主会话补发和缺平台记录时的 incomplete。materials/01-decision_baseline.md 第 690–700 行确认的是每个单元完成即在聊天发卡。materials/03-acceptance_criteria.md 第 225–237 行把恢复交给该单元主会话。",
+     "root_cause": "T009 将发送责任交给主会话，却又把发送检查放在下一位执行者的开工路径上，没有限定实际消费关系。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P6-parallel-goals-and-closeout.md",
+     "line": 629,
+     "issue": "风险覆盖吗？终验宣称覆盖 P1–P10，但 T014 没有把 P7–P10 的待交证据列成可执行的终验入口条件。只按现有 14 项汇总时，包十五的真实拒绝或端到端读回可以漏出最终交接。",
+     "recommendation": "保留一个终验。为 T014 明定 P7–P10 交回后的执行顺序，并逐一引用四项首判的正反例、原始证据和缺件回退责任。把 P6 提供给 P7 的前置交付明确限于 T011–T013，避免 P7 等待反过来依赖它的 T014。",
+     "evidence_kind": "direct",
+     "evidence": "P6 第 585–629 行承诺十卡终验，但终验表只有原 14 项，第 1328–1348 行仍只列 P1–P5、本 Phase 三张卡和原 14 项。materials/14-phase_index.md 第 21–25 行让 P7 依赖 P6，并让 P6/T014 消费 P7–P10。materials/02-draft_spec.md 第 1193–1219 行另有四项产品判据。",
+     "root_cause": "索引按整个 P6 给 P7 排前置，P6 正文又让 T014 反向消费 P7–P10，却没有在调度与最终汇总中都落实这两个不同的交付时点。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P7-gate-semantics.md",
+     "line": 1163,
+     "issue": "范围越界吗、风险覆盖吗？T020 在修复有卡但门覆盖不全时顺带让 `not_required` 一律退出非零。无卡轻档即使没有覆盖差集，也可能在共用 CLI 被拦。",
+     "recommendation": "把本次退出码变化限制在实际存在的覆盖差集。保留已被当前调用方接受的轻档语义，并对同一 CLI 加无卡轻档、有卡零声明、声明与捕获齐全三种行为对照。",
+     "evidence_kind": "direct",
+     "evidence": "P7 第 445–452 行规定无卡无声明为 not-applicable，并在轻档被判失败时回 lead 裁定。第 1150–1163、1184–1188 行仍规定 `not_required` 非零。materials/01-decision_baseline.md 第 813–816 行确认要拦的是缺留痕与实际执行证据缺口。",
+     "root_cause": "T020 将 claims 适用性与 gate coverage 合并成同一个通过条件，而无卡豁免仅在差集算法中定义。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P8-execution-enforce.md",
+     "line": 529,
+     "issue": "方案成立吗、风险覆盖吗？无前序单元的首次派发没有上一单元复盘，T023 会按缺必需输入拒绝，而该前序复盘也无法在首次派发前由正常流程产生。",
+     "recommendation": "在同一派发入口用实际派发记录确认有没有前序单元。仅对确无前序的首派记录不适用。对已有前序而复盘缺失的派发继续拒绝，并独立重放首派、后续缺件与后续齐件。",
+     "evidence_kind": "direct",
+     "evidence": "P8 第 502–511、525–539 行规定缺 `unit_reflection` 或未发生复盘时不生成 brief。P9 第 404–413 行确认 T023 的拒绝交付，但未提供首派分支。materials/01-decision_baseline.md 第 822 行要求复盘进入派发与交接，用真实前序状态可维持该约束。",
+     "root_cause": "T023 把上一单元复盘规定为通用必填项，恢复路径只覆盖已存在的 producer，未定义首派的输入来源。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 407,
+     "issue": "方案成立吗？AC-COST-001 需要缺阶段复盘时拒绝发布交接。P9 已明确这条路径未闭环，P8 的收口检查也未给出正常交接发布入口在写事实前调用拒绝逻辑的交付。",
+     "recommendation": "由 lead 把发布前检查具名交给一个现有入口的唯一写主，复用 P9 的阶段记录读取。用同一发布命令验证缺本阶段复盘时不追加交接事实、补齐后只发布一次。",
+     "evidence_kind": "direct",
+     "evidence": "P9 第 373–387、400–413 行将 stage-runtime 排除出写集，交接发布拒发列 blocked。P8 第 374–376 行将 T026 写入落在 delivery-claims 检查路径。materials/02-draft_spec.md 第 1207–1212 行与 materials/01-decision_baseline.md 第 822 行要求复盘成为交接的必需输入。",
+     "root_cause": "P8 持有收口检查，P9 持有复盘记录与交接合同，实际发布入口尚无具名实现任务。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P9-cost-reflection.md",
+     "line": 150,
+     "issue": "风险覆盖吗？迁移在备份写成后、账本表头发布前中断，重试时可能被已有的 create-only 备份挡住。卡片未给出安全继续迁移的判据。",
+     "recommendation": "在现有锁内允许把与仍在原路径的旧摘要字节完全相同的备份作为已完成步骤。备份不同则停并保留两份原件。原子发布新表头，并用一次中途失败和同命令重试证明能恢复。",
+     "evidence_kind": "inferred",
+     "evidence": "P9 第 145–152、445–449、587–596 行规定先 create-only 写 notes、比对原字节、再写表头。包十五第 9 行要求每个阶段收口留下成本读数，见 materials/01-decision_baseline.md 第 821 行。",
+     "root_cause": "T031 的迁移分两次写入，锁能限制同时写入，但计划只定义失败即停及备份校验，未定义跨运行的恢复状态。",
+     "provider": "codex/pro"
+    },
+    {
+     "severity": "major",
+     "path": "requirements/phases/P10-contract-closeout.md",
+     "line": 234,
+     "issue": "方案成立吗、验收可判吗？终末材料可以装入顶层 `user_reply`，但没有生产端消费者核对它是否与每个接受项同源。若顶层引用了另一份答复，条目级检查仍可能通过。",
+     "recommendation": "在终末评估的现有授权检查处明确唯一写主，绑定当前确认原件、接受项和授权范围。用同一终末入口跑一份正确授权和一份错配答复负例，确保错配不能使严重 finding 变为已接受。",
+     "evidence_kind": "direct",
+     "evidence": "P10 第 211–234 行说明顶层 `user_reply` 无消费者，第 351–379 行是 AC-CLOSE-001 的字段分面。P8 第 171–172、374–376 行承诺收口读风险字段，但未明确该同源检查。materials/01-decision_baseline.md 第 826 行确认必须能承载实际用户答复和授权范围。",
+     "root_cause": "T035 把字段加进建包 required，只保证传递。P10 写明现有质量读取只覆盖条目级字段，并把顶层字段的调用点留给 P8 实施时决定。",
+     "provider": "codex/pro"
+    }
+   ]
+  }
+ },
+ "red_incomplete": true,
+ "blue_incomplete": true,
+ "error": {
+  "code": "REVIEW_NO_SEMANTIC_RESULT",
+  "message": "paired review is incomplete; 83 findings remain available"
+ }
+}

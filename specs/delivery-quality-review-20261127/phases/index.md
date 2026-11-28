@@ -1,0 +1,76 @@
+# Phase 索引 — 以原始意图贯通拆包、审查与交付
+
+> 指向各 Phase 独立权威的纯指针；本文件没有实现或完成权威。
+> 每个实际 Phase 恰好一行，引用、依赖、写集与消费者取自当前卡。
+> 多张卡要改同一个文件时，写序按 **Phase 号升序**；同一 Phase 内按任务号。只读的卡不参与排队。
+
+AC 是验收判据编号，只在导航中指向规格原判据。
+
+## Execution Index
+
+当前整合可供审查的 P1–P10；P7–P10 按包十五（R-068）的审计遗漏增补。
+这不表示实施、独立审查或验收已经完成，已知供件缺口仍归各 Phase 卡。
+
+覆盖限制（本轮审查包未随附三份可选索引）：
+未提供 `requirement_index`、`phase_risk_index` 与 `decision_log` 原件，
+所以「P7–P10 承接包十五五十七处遗漏」只能逐卡读，
+不能按本行声明核对 R-001–R-068 的逐条落点，
+也不能核对每个 Phase 的失败后果、回退、外部依赖、不可逆动作、owner 与未覆盖项。
+owner：材料提供者（本轮 build-plan 投递与主会话）。
+恢复条件：补三份可回读索引并与各卡逐条对齐；补齐前这些范围按未核对处理，不按已核对记。
+
+| 阶段 | 权威引用 | 语义锚点 | 写入集 | 依赖 | 消费者 |
+| --- | --- | --- | --- | --- | --- |
+| `P1` | `phases/P1-intent-and-decision-records.md` | `这一 Phase 交出什么？` | `specs/Principles/README.md`；`AGENTS.md`；`skills/stage-reflection/SKILL.md`；`skills/task-breakdown/SKILL.md`；`skills/decision-log/templates/decision-log-template-v2.md`；`workflows/make-decision/steps.json`；`workflows/build-plan/steps.json`；`workflows/build-prd/steps.json`；`workflows/make-decision/flows/small/steps.json`；`workflows/make-decision/flows/normal/steps.json`；`workflows/make-decision/flows/planning/steps.json`；`tools/cli/check-stage-steps.mjs`；`skills/catalog.yaml`；`repo-skills.manifest.json`；`workflows/make-decision/step-consumer-design.md`；`tests/contract/task-breakdown-wiring.test.mjs`；`tests/contract/four-skill-wiring.test.mjs`；`tests/contract/check-stage-steps.test.mjs`；`workflows/make-decision/SKILL.md`；`skills/decision-log/SKILL.md`；`specs/delivery-quality-review-20261127/decision-log.md` | none | Phase 2 派发作者、Phase 3 审查材料作者、Phase 4 后写步骤表和阶段方法作者、Phase 5 复盘作者、Phase 6 阶段记录作者与独立验收者 |
+| `P2` | `phases/P2-pointer-dispatch.md` | `这一 Phase 交出什么？` | `tests/contract/pointer-dispatch.test.mjs`；`skills/decision-maker/scripts/dispatch.mjs`；`skills/decision-maker/templates/package-context.md`；`skills/decision-maker/SKILL.md`；`skills/phase-maker/SKILL.md`；`skills/task-maker/SKILL.md`；`skills/run-phase/SKILL.md` | P1 | Phase 3 审查材料作者、四支单元派发者、P4、P5（重读当前入口后写共享技能）、Phase 6 最终验收者 |
+| `P3` | `phases/P3-review-materials.md` | `这一 Phase 交出什么？` | `skills/wh-review/contracts/make-decision.md`；`skills/wh-review/contracts/build-plan.md`；`skills/wh-review/contracts/build-code.md`；`skills/wh-review/contracts/unit-card.md`；`skills/wh-review/contracts/unit-section.md`；`runtime/review/stage-materials.json`；`skills/wh-review/scripts/review-materials.mjs`；`skills/wh-review/scripts/simple-review-runner.mjs`；`skills/wh-review/scripts/__tests__/simple-review-runner.test.mjs`；`tests/contract/review-materials-contract.test.mjs`；`tests/contract/ui-stage-review.test.mjs`；`tests/contract/review-axes-contract.test.mjs`；`skills/unit-kernel/references/review-protocol.md`；`skills/decision-maker/SKILL.md`；`skills/decision-maker/templates/cold-read.md`；`skills/decision-maker/templates/adversarial.md`；`skills/task-maker/SKILL.md`；`skills/phase-maker/SKILL.md`；`skills/run-phase/SKILL.md`；`skills/decision-maker/scripts/dispatch.mjs`；`tests/contract/dispatch-quality.test.mjs`；`skills/wh-review/SKILL.md`；`workflows/make-decision/SKILL.md`；`workflows/build-plan/SKILL.md`；`workflows/build-prd/SKILL.md`；`workflows/build-code/SKILL.md` | P1、P2 | Phase 4 审查口径作者、P6/T013（wh-review 两卡所在节的后写者）、Phase 6 最终验收者 |
+| `P4` | `phases/P4-review-rounds-and-roles.md` | `这一 Phase 交出什么？` | `skills/unit-kernel/SKILL.md`；`workflows/make-decision/SKILL.md`；`workflows/build-plan/SKILL.md`；`workflows/build-prd/SKILL.md`；`workflows/build-code/SKILL.md`；`skills/decision-maker/SKILL.md`；`skills/task-maker/SKILL.md`；`skills/phase-maker/SKILL.md`；`skills/run-phase/SKILL.md`；`skills/decision-maker/templates/cold-read.md`；`skills/decision-maker/templates/adversarial.md`；`workflows/make-decision/steps.json`；`workflows/build-plan/steps.json`；`workflows/build-prd/steps.json`；`workflows/build-code/steps.json`；`workflows/make-decision/flows/normal/steps.json`；`workflows/make-decision/flows/small/steps.json`；`workflows/make-decision/flows/planning/steps.json`；`skills/decision-maker/scripts/dispatch.mjs`；`skills/catalog.yaml`；`repo-skills.manifest.json`；`CONSTITUTION.md`；`constitution-checklist.md`；`docs/standard-workflow.md`；`AGENTS.md`；`runtime/review/review-policy.mjs`；`tools/cli/check-stage-steps.mjs`；`tests/contract/review-tier.test.mjs`；`tests/contract/ocr-delegation-route.test.mjs`；`tests/contract/p4-review-cadence.test.mjs`（新增）；`tests/contract/p4-unit-roles.test.mjs`（新增） | P1、P2、P3 | Phase 5 内核总结卡作者、Phase 6 最终验收者 |
+| `P5` | `phases/P5-summary-and-reflection.md` | `这一 Phase 交出什么？` | `skills/unit-kernel/SKILL.md`；`skills/decision-maker/SKILL.md`；`skills/phase-maker/SKILL.md`；`skills/task-maker/SKILL.md`；`skills/run-phase/SKILL.md`；`skills/decision-maker/templates/card-human.md`；`workflows/make-decision/SKILL.md`；`workflows/build-plan/SKILL.md`；`workflows/build-prd/SKILL.md`；`workflows/build-code/SKILL.md`；`workflows/make-decision/steps.json`；`workflows/build-plan/steps.json`；`workflows/build-prd/steps.json`；`skills/decision-log/templates/decision-log-template-v2.md`；`skills/catalog.yaml`；`repo-skills.manifest.json`；`specs/Principles/README.md`；`skills/stage-reflection/SKILL.md` | P1、P4 | Phase 4 R9 指针接手者、Phase 6 最终验收者、四类单元执行者与主会话 |
+| `P6` | `phases/P6-parallel-goals-and-closeout.md` | `这一 Phase 交出什么？` | `skills/task-breakdown/references/逐需求五问审查表.md`；`skills/decision-maker/SKILL.md`；`skills/decision-maker/templates/card.md`；`specs/delivery-quality-review-20261127/decision-log.md`；`specs/delivery-quality-review-20261127/spec.md`；`skills/decision-log/templates/decision-log-template-v2.md`；`skills/spec-specify/templates/spec-template.md`；`skills/spec-prd/templates/prd-template.md`；`skills/spec-plan/templates/phase-template.md`；`skills/wh-review/contracts/provider-protocol.md`；`skills/stage-handoff/SKILL.md`；`workflows/build-code/SKILL.md`；`docs/standard-workflow.md`；`skills/wh-review/SKILL.md` | P1、P2、P3、P4、P5 | **P7、P8、P9、P10**（T014 末验在 P10 之后运行，只读它们的交付；这不是依赖边）；最终独立验收者与用户 |
+| `P7` | `phases/P7-gate-semantics.md` | `这一 Phase 交出什么？` | `tools/cli/check-stage-steps.mjs`；`runtime/task/step-coverage.mjs`；`tools/cli/run-checks.mjs`；`tools/cli/stage-runtime.mjs`；`runtime/stage/stage-content-contracts.mjs`；`runtime/task/delivery-claims.mjs`；`tools/cli/check-delivery-claims.mjs`；`tools/cli/check-phase-acceptance.mjs`；`runtime/task/stage-cost.mjs`；`workflows/build-code/SKILL.md`；`skills/stage-reflection/SKILL.md`；`docs/standard-workflow.md`；`tests/contract/check-stage-steps.test.mjs`；`tests/contract/check-stage-steps-gate-exit.test.mjs`；`tests/contract/step-coverage-attestation.test.mjs`；`tests/contract/run-checks-zero-attestation.test.mjs`；`tests/contract/n11-discussion-quality.test.mjs`；`tests/contract/build-code-readiness.test.mjs`；`tests/contract/readiness-probe-output.test.mjs`；`tests/contract/phase-acceptance-readback.test.mjs`；`tests/contract/p5-gate-coverage.test.mjs`；`tests/contract/gate-coverage-difference.test.mjs`；`tests/contract/stage-cost-branch.test.mjs`；`tests/contract/terminal-risk-acceptance.test.mjs`（T019 补正反例）；`quality/evidence/p7/final-gate/retired-17-gate.txt`；`quality/evidence/p7/final-gate/retired-17-gate.sha256` | P6 | P6/T014 末验 |
+| `P8` | `phases/P8-execution-enforce.md` | `这一 Phase 交出什么？` | `workflows/make-decision/SKILL.md`；`workflows/build-plan/SKILL.md`；`workflows/build-plan/steps.json`；`tools/cli/check-stage-steps.mjs`；`tools/cli/check-decision-log-chain.mjs`；`tools/cli/stage-runtime.mjs`；`runtime/task/delivery-claims.mjs`；`tools/cli/check-delivery-claims.mjs`；`skills/decision-maker/scripts/dispatch.mjs`；`skills/decision-maker/templates/package-context.md`；`skills/talk-with-zhipeng/SKILL.md`；`skills/phase-maker/SKILL.md`；`skills/run-phase/SKILL.md`；`skills/backend-testing/SKILL.md`；`skills/simplicity-guard/SKILL.md`；`skills/spec-plan/templates/phase-template.md`；`tests/contract/p8-consumer-enforcement.test.mjs`（新增）；`tests/contract/p8-dispatch-inputs.test.mjs`（新增）；`tests/contract/p8-unit-reflection-dispatch.test.mjs`（新增）；`tests/contract/p8-invalidation-consumer.test.mjs`（新增）；`tests/contract/p8-phase-dispatch.test.mjs`（新增）；`tests/contract/p8-closeout-consumers.test.mjs`（新增）；`tests/contract/p8-method-readback.test.mjs`（新增）；`specs/delivery-quality-review-20261127/decision-log.md`；`specs/delivery-quality-review-20261127/spec.md` | `P7` | P6/T014 末验 |
+| `P9` | `phases/P9-cost-reflection.md` | `这一 Phase 交出什么？` | `tools/cli/measure-main-agent-cost.mjs`；`skills/stage-reflection/SKILL.md`；`skills/stage-handoff/SKILL.md`；`runtime/task/task-store.mjs`；`tools/cli/stage-runtime.mjs`；`runtime/interface/safe-write.mjs`；`runtime/interface/record-step-evidence.mjs`；`workflows/make-decision/steps.json`；`workflows/build-plan/steps.json`；`workflows/build-prd/steps.json`；`workflows/build-code/steps.json`；`tests/contract/p9-unit-reflection-dispatch.test.mjs`（新增）；`tests/contract/p9-stage-reflection-handoff.test.mjs`（新增）；`tests/contract/p9-step-evidence-provenance.test.mjs`（新增）；`tests/contract/p9-authoring-originals.test.mjs`（新增）；`tests/integration/p9-cost-ledger-migration.node-test.mjs`（新增）；`tests/integration/p9-build-code-closeout-handoff.node-test.mjs`（新增） | `P8` | P6/T014 末验 |
+| `P10` | `phases/P10-contract-closeout.md` | `这一 Phase 交出什么？` | `runtime/review/stage-materials.json`；`skills/decision-maker/templates/package-context.md`；`specs/delivery-quality-review-20261127/spec.md` | `P9` | P6/T014 末验（核本卡四张卡） |
+
+> P3 行写序：总体任务顺序 P3/T006 → P3/T015 → P4/T007 → P4/T008；T015 先写身份声明与调用接线，T007 再写版本与轮次。四个根技能只由 T015、T007 修改；T006 不改根技能，T008 只改步骤表首句。
+
+> P5 行三个设计阶段 `steps.json` 的写序：`workflows/make-decision/steps.json`、`workflows/build-plan/steps.json`、`workflows/build-prd/steps.json` 由 P4 先写步骤首句，P5 后改 R9 半句；P5 不覆盖这些文件的其它字段。
+
+> P6 行写集来源：`phases/P6-parallel-goals-and-closeout.md` 当前版本（卡头无 revision 号）；卡一经变动即同批重算本行。
+
+> P7–P10 行写集来源：各卡「写入集」字段与「每个文件由谁改」当前版本。卡一变即同批重算本行；行与本卡不一致时以卡为准，由索引作者改行，不由卡改索引。
+> 2026-11-28 重算：P4、P6、P8 三行按卡内真实写集补齐，P7 行去掉本卡自身并补 `terminal-risk-acceptance.test.mjs`。
+
+> P4 行的写集是卡内「T007 写集」与「T008 写集」两段的并集（31 项，卡的机器字段只给指针）；含 `CONSTITUTION.md`、`constitution-checklist.md`、`AGENTS.md`、`docs/standard-workflow.md`、`runtime/review/review-policy.mjs`、`tools/cli/check-stage-steps.mjs` 与四份测试（两份改、两份新增）。
+> P6 行的写集由本行声明、卡不复制（卡的写入集字段指回本行）；两者互为唯一来源，改一处即同批改另一处。2026-11-28 补入 T012 写的 `spec.md`（14 项）。
+
+> 共享文件写序（与 `spec.md#当前依赖图与共享写主是什么？` 同源）：`tools/cli/check-stage-steps.mjs` = P1/T002–T003 → P4/T007 → P7/T016 → P7/T021 → P8/T022、T024、T025；`tools/cli/stage-runtime.mjs` = P7/T018 → P8/T022、T025 → P9/T030；`workflows/make-decision/SKILL.md` 与 `workflows/build-plan/SKILL.md` = P1/T002 → P3/T015 → P4/T007 → P5 → P8/T022（build-plan 另有 T023、T024 的失效行读点）；`workflows/build-prd/SKILL.md` = P1/T002 → P3/T015 → P4/T007 → P5；`skills/decision-maker/SKILL.md` = P2 → P3 → P4 → P5 → P6/T011；`skills/decision-maker/scripts/dispatch.mjs` = P2 → P3 → P4 → P8/T023、T025；`skills/phase-maker/SKILL.md` 与 `skills/run-phase/SKILL.md` = P2 → P3 → P4 → P5 → P8/T027；`skills/stage-reflection/SKILL.md` = P1/T001 → P5/T010 → P7/T021 → P9/T029、T030、T034；`skills/wh-review/SKILL.md` = P3/T005 → P6/T012 → P6/T013；`skills/stage-handoff/SKILL.md` = P6/T012 → P9/T030（P8/T026 只读）；`skills/decision-maker/templates/package-context.md` = P2/T004 → P8/T023 → P10/T036；`skills/spec-plan/templates/phase-template.md` = P6/T012 → P8/T027；`skills/catalog.yaml` 与 `repo-skills.manifest.json` = P1 → P4 → P5；`runtime/task/delivery-claims.mjs` 与 `tools/cli/check-delivery-claims.mjs` = P7 → P8；`workflows/build-code/SKILL.md` = P3 → P4 → P5 → P6/T012 → P6/T013 → P7/T021，P8 与 P9 只读；`runtime/stage/stage-content-contracts.mjs` = P7 写、P8 只读；`docs/standard-workflow.md` = P4/T007–T008 → P6/T013 → P7/T019；`AGENTS.md` = P1/T001 → P4/T008；`runtime/review/review-policy.mjs` 只由 P4/T007 写；`spec.md` = P6/T012 → P8/T028 → P10/T037；`decision-log.md` = P1 → P6/T011、T012 → P8/T028；`CONSTITUTION.md` 只由 P4/T007 写。
+
+> P9 行四份 `steps.json` 只改派发与收口步骤的字段；轻档 `workflows/make-decision/flows/*/steps.json` 若要改，须先由 P9/T029 列出具体路径并同批改本行，未列前不得改。
+> P9 的 `tools/cli/stage-runtime.mjs` 只写收口发布分支与七项写入，pre-dispatch 段归 P8/T022；`quality/evidence/p9/**` 是执行时证据，不预写、不进写集。
+> P7 行不含 `tools/cli/check-stage-cost.mjs`（T021 不建第二个成本 CLI，改由 `check-stage-steps` 的 `step_gate.cost` 复用 P9/T031 的同一求值）；`CONSTITUTION.md` 不在 P7 写集，只由 P4/T007 写。本 Phase 自己那张卡是写卡产物，不进本行写集，也不进跨 Phase 写序（P8 同理）。
+
+> P8 行按卡内「每个文件由谁改」逐行重算（25 项），不再保留「机器写集 6 项」的第二口径：七份 `tests/contract/p8-*.test.mjs` 逐份列名（`p8-consumer-enforcement`、`p8-dispatch-inputs`、`p8-unit-reflection-dispatch`、`p8-invalidation-consumer`、`p8-phase-dispatch`、`p8-closeout-consumers`、`p8-method-readback`），由 T022–T028 的独立测试作者各建；`phases/index.md` 不由 P8 写，`quality/tests/` 与 `quality/evidence/` 是执行时证据，不是本行写集；本卡自身不进本行。
+
+## 并行与合并导航（人读指针）
+
+本节只导航规格与各卡的既有分工，不另立排期或进度权威。
+真实前置、唯一写主与首判位置按下列指针复读，同文件不同字段仍须串行。
+
+| 组与 Phase | 前置与可并行条件 | 共享路径与先后写主 | 合并点 | 首判与终末 AC 指针 |
+| --- | --- | --- | --- | --- |
+| 组一：P1 | 无上游；T001 → T002 → T003，真实输入依赖使三卡串行 | `phase1-dev` 独占本 Phase；P4/P5 后写共享文件前重读 | P1 交回意图、原则和包记录后，P2/P3 才能消费 | `spec.md` Appendix A 验收一至三；P1「Done」 |
+| 组二：P2 | 等 P1 实际意图供件；T004 内测试、实现与技能接线连续完成 | 主会话指定唯一开发；dispatch 与四支技能按 P2 → P3 → P4 交回 | P2 交回当前入口、规则与测试原件后，P3 接续 | `spec.md` Appendix A 验收四；P2「Done」 |
+| 组三：P3 | 等 P1/P2 实际供件；T005 与 T006 无彼此交付依赖，但同写主不并写 | P3/P4 共享段由同一 `delivery-review-shared-writer` 会话串行；T015 在 T006 之后交回，承接八处身份声明与调用接线，T005 承接结果卡与大白话修复卡；`skills/wh-review/SKILL.md` 由 T005 先写，后写者 P6/T013 重读后再改 | P3 交回审查输入边界后，P4 才能写次数与角色 | `spec.md` Appendix A 验收五至七；P3「Done」 |
+| 组四：P4 | 等 P3 交回；T007 先写轮次与版本，T008 重读后写结果首句 | 同一共享写主按 P2/P3 → T007 → T008 重读并落盘；总体任务顺序 P3/T006 → P3/T015 → P4/T007 → P4/T008；四个根技能只由 T015、T007 修改，T006 不改根技能，T008 只改步骤表首句；T007 开工前读取 T015 交回的四个根技能当前字节与 `quality/evidence/p3/review-identity/readback.md`，先写版本与轮次 | P4 交回内核与 R9 未落依赖后，P5 才能补总结卡 | `spec.md` Appendix A 验收八至九；P4「Done」 |
+| 组五：P5 | 等 P1/P4 实际供件；T009 → T010；task-maker 供件缺口见 P5 卡 | 同一 `delivery-review-shared-writer` 重读 P1/P4 后串行写共享文件 | P5 交回真实总结、复发记录和 R9 闭合后，P6 再终验 | `spec.md` Appendix A 验收十至十一；P5「Done」 |
+| 组六：P6 | 等 P1–P5 实际供件；T011/T012/T013 输入互不读取对方方案，可并行设计、落盘串行；T014 等三卡与前五首判，并在 P10 交付后运行 | 同一 `phase6-dev` 串行；`decision-log.md`：P1 → T011 → T012；`skills/decision-maker/SKILL.md`：P2 → P3 → P4 → P5 → T011；`decision-log-template-v2.md`：P1 → P5 → T012；`workflows/build-code/SKILL.md`：P4 → P5 → T012 → T013；末验由独立终末验收者 T014 做，主会话存 final-report，`p6-final-reader` 只做消费者读回 | 本卡 T011–T013 交回后 P7 才能开工；T014 在 P10 交付后逐 AC 聚合，覆盖 P1–P10 | `spec.md` Appendix A 验收十二至十四；P6「Done」；`quality/evidence/p6/final-acceptance/ac-readback.md`；ORACLE-P6-PARALLEL/STAGE-GOAL/HISTORICAL-REPLAY/FINAL-COVERAGE |
+| 组七：P7 | 等 P6/T011–T013 供件；P6/T014 末验不是前置 | `p7-gate-dev` 串行六组改动；`tools/cli/check-stage-steps.mjs` P1 → P4 → P7 → P8 | P7 交回六组读数后，P8 才能接消费面 | `spec.md` Appendix A 验收十五；P7「Done」 |
+| 组八：P8 | 等 P7 的读取器与退出语义；P9／P10 生产未完成时只停其消费侧 | `p8-dev` 串行；七份 `p8-*.test.mjs` 各由独立测试作者建 | P8 交回十五处 consumer 后，P9 才能接派发与收口面 | `spec.md` Appendix A 验收十六；P8「Done」 |
+| 组九：P9 | 等 P8 的派发与收口消费面 | `phase9-dev` 串行；四份 `steps.json` 与两技能按 T029 → T030 → T032 → T033 → T034 | P9 交回账本、复盘拒绝面与执行时证据后，P10 才能接合同 | `spec.md` Appendix A 验收十七；P9「Done」 |
+| 组十：P10 | 等 P9 的成本与交接合同 | `phase10-dev` 串行三文件；`package-context.md` P2 → P8 → P10 | P10 交回合同字段与结账表后，T014 才逐 AC 聚合 | `spec.md` Appendix A 验收十八；P10「Done」 |
+P6 已交卡、行已补入；写集与依赖以当前 P6 卡为准。
+P5 的真实供件缺口与 P6 的历史原对象缺口仍按各卡处理。
+P6 是末验收 Phase，T014 在 P10 交付之后运行，覆盖 P1–P10；不把卡片存在或汇总可读冒充整任务通过。
+P1–P10 的生产顺序只按 `spec.md#谁先谁后` 与本节组一至组十，不另立第二套顺序。
+命令、判定器、证据与执行状态只留各 Phase 正文和任务事实库。

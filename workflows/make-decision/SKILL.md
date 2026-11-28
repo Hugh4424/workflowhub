@@ -22,6 +22,19 @@ version: 3.3.0
 
 把原始需求变成用户确认的方向，写入当前任务的 `decision-log.md`。复杂路线在本阶段负责 Talk、必要调研、Grill 与决策正文，后续 build-plan 负责规格澄清和实施设计；轻档与规划的职责按下方入口选中的流程执行。读取已有材料和原始来源即可开始，历史任务与旧审查只作背景。当前 post 任务使用 decision-log、spec、独立 Phase 文件及纯指针索引；历史材料只读，不重新启用 pre 工作流。
 
+### 开工前必读产品原则
+
+动手之前先读 `specs/Principles/README.md`，按「什么时候读哪一条」对照本次工作。
+
+这里放的是从真实失败里长出来的规则，不是建议。
+2026-11-28 审计五个已完成任务：81 个机制里只有 24 个真在跑。
+不读这些原则，本次设计会重复同样的缺陷。
+
+最少必读两条：
+
+- 设计任何新机制、脚本、门禁、记录时读 **P-002 执行时强制**。
+- 写任何验收、门禁、完成声明时读 **P-004 不许假绿**。
+
 ### 当前材料写入边界
 
 post 任务的当前 decision-log 唯一落点是认证 worktree 的 `specs/<task-id>/decision-log.md`。发布草稿必须经过公共 `run --action=draft --stage=make-decision --name=decision-log.md` 路由；该路由由认证任务身份解析 ArtifactDir，再以安全原子写入发布到上述材料根。不得把 `taskPath` 或 `WORKFLOWHUB_TASK_DIR` 当作当前材料／decision-log 的写入根，也不得以当前 cwd 推断写入位置。

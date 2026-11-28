@@ -1,0 +1,17 @@
+{
+  "request": {
+    "stage": "make-decision",
+    "review_track": "direction",
+    "surface": "document",
+    "materials": {
+      "raw_requirement": {"ref": "quality/evidence/direction-review/raw_requirement.md", "sha256": "f90cc25c562b84b3ad41d9c45341a04fabf300160f2f12c5e85947e7232a248f"},
+      "research_context": {"ref": "quality/evidence/direction-review/research_context.md", "sha256": "d179c132b25ac9b92b9ced95e8228c2a10910df39aef65e98195eea281c53570"},
+      "objective_facts": {"ref": "quality/evidence/direction-review/objective_facts.md", "sha256": "6013de32a46a5308bd55e9357f3cff4ba587bbdc461900f4ba0a59797becff4d"},
+      "convergence_outline": {"ref": "quality/evidence/direction-review/convergence_outline.md", "sha256": "1f85bc7e4366e56250a575f771f7080f3c6ac455ed248a4602a11ee037d6e8cb"},
+      "current_selection": {"ref": "quality/evidence/direction-review/current_selection.md", "sha256": "35032417e38c4034be09e7d61fc13ea9e697bf7d132ecec12b4b546227d5b3d7"},
+      "alternatives": {"ref": "quality/evidence/direction-review/alternatives.md", "sha256": "5588c94aeee66dd19d28861a57569161a1f39dc22aceb7f2b009dd2948bae2b7"},
+      "selection_rationale": {"ref": "quality/evidence/direction-review/selection_rationale.md", "sha256": "76e56daac02d4510f24c0bfeed131263c52fddc12f940d3faeeec26808c36784"},
+      "key_assumptions": {"ref": "quality/evidence/direction-review/key_assumptions.md", "sha256": "82634ae389ce5205355b5c5e1056ecece3542770cee24c6889a4df7c22c0c476"}
+    }
+  }
+}

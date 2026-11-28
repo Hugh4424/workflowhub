@@ -497,27 +497,40 @@ function renderBaseline({ decisionLog, spec = '', decisionRef = 'decision-log.md
     if (!visible) return [];
     const spaced = /^(#{3,6})\s+(D-\d+)[ \t]+([^—–\s-].*)$/.exec(text);
     const legacyHeading = /^(#{3,6})\s+((?:决定\s+\d+|(?:ADR|D|N|M)-?\d[A-Za-z0-9-]*)\s*[—–-].+)$/.exec(text);
+    // 决策日志按包组织时，「### 包三：标题」就是一条决定：包里写了为什么这么解决、
+    // 包含哪些需求与意图，正是基线要的有源摘要。
+    const pkgHeading = /^(#{2,6})\s+(包\s*([一二三四五六七八九十百]+)\s*[：:]\s*.+)$/.exec(text);
     const heading = legacyHeading ?? spaced;
     const appended = /^-\s+\*\*(追加决定\s+\d+[^*]*)\*\*[:：]\s*(.*)$/.exec(text);
-    if (!heading && !appended) return [];
-    const id = (heading?.[2] ?? appended[1]).match(/^(?:决定\s+\d+|追加决定\s+\d+|(?:ADR|D|N|M)-?\d[A-Za-z0-9-]*)/)[0];
+    if (!heading && !appended && !pkgHeading) return [];
+    const id = pkgHeading
+      ? `包${pkgHeading[3]}`
+      : (heading?.[2] ?? appended[1]).match(/^(?:决定\s+\d+|追加决定\s+\d+|(?:ADR|D|N|M)-?\d[A-Za-z0-9-]*)/)[0];
     // An existing v2 index row can navigate to one space-delimited body of the
     // same ID. Two bodies (or two index rows) still make the source ambiguous.
-    if (proseIds.has(id) || (indexedIds.has(id) && (legacyHeading || !spaced))) {
+    if (proseIds.has(id) || (indexedIds.has(id) && (legacyHeading || !spaced || pkgHeading))) {
       throw new Error(`BASELINE_SOURCE_INVALID: duplicate decision ${id}`);
     }
     proseIds.add(id);
-    return [{ id, index, heading, appended }];
+    return [{ id, index, heading: heading ?? pkgHeading, appended, package: Boolean(pkgHeading) }];
   });
   const boundaries = new Set(prose.map(item => item.index));
-  for (const { id, index, heading, appended } of prose) {
+  for (const { id, index, heading, appended, package: isPackage } of prose) {
     let end = index + 1;
     while (end < source.length) {
       const next = source[end];
       if (boundaries.has(end) || (next.visible && (new RegExp(`^#{1,${heading ? heading[1].length : 6}}\\s`).test(next.text) || /^-\s+\*\*追加决定/.test(next.text)))) break;
       end++;
     }
-    const body = source.slice(index + 1, end).map(line => line.text).join('\n').trim();
+    // 包条目里「为什么这些需求能放在一个包里」讲的是组合理由，不进基线摘要。
+    let bodyEnd = end;
+    if (isPackage) {
+      for (let probe = index + 1; probe < end; probe++) {
+        const text = source[probe].visible ? source[probe].text : '';
+        if (/^\*\*为什么这些需求能放在一个包里\*\*/.test(text) || /^\*\*本包支撑件\*\*/.test(text)) { bodyEnd = probe; break; }
+      }
+    }
+    const body = source.slice(index + 1, bodyEnd).map(line => line.text).join('\n').trim();
     if (!(body || appended?.[2]?.trim())) throw new Error(`BASELINE_SOURCE_INVALID: empty decision ${id}`);
     lines.push(source.slice(index, end).map(line => line.text).join('\n').trimEnd(), `来源：${decisionRef}#L${index + 1}-L${end}`, '');
     decisionCount++;

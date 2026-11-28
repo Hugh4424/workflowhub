@@ -13,7 +13,139 @@ const REQUIRED = [
   'acceptance',
   'open_questions',
   'output_path',
+  'upstream_evidence',
 ];
+
+
+// 派发不许只给摘要：每条需求必须带「原件标题指针 + 一句意图」。
+// 没有指针、指针用了行号、标题找不到，直接退出，不生成 brief。
+// 不算哈希也不比对正文：这些文件一直在更新，写死任何一版都会立刻过期。
+function normaliseRequirements(value) {
+  if (!Array.isArray(value) || value.length === 0) {
+    console.error('requirements 为空：派发至少需要一条带原件指针的需求');
+    process.exit(1);
+  }
+  return value.map((item, index) => {
+    if (typeof item === 'string') {
+      console.error(`requirements[${index}] 只是摘要或裸字符串：必须给 {source, intent}；`
+        + '没有原件指针就说不清执行者该去哪读原文，摘要不得派发');
+      process.exit(1);
+    }
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      console.error(`requirements[${index}] 不是对象`);
+      process.exit(1);
+    }
+    const missing = ['source', 'intent']
+      .filter((key) => typeof item[key] !== 'string' || !item[key].trim());
+    if (missing.length) {
+      console.error(`requirements[${index}] 缺 ${missing.join('、')}：需求必须同时带原件标题指针与意图一句`);
+      process.exit(1);
+    }
+    // 指针只认标题：md 的标题就是用来定位的。行号会随任何一次编辑漂移；
+    // 哈希也一并去掉——这些文件一直在更新，写死的哈希永远过期，白花计算。
+    if (/^[^#]+:\d+(?:-\d+)?$/.test(item.source)) {
+      console.error(`requirements[${index}] 用了行号指针：${item.source}；行号会漂，请改用标题指针（文件.md#标题）`);
+      process.exit(1);
+    }
+    if (!/^[^#]+#[^\s].*$/.test(item.source)) {
+      console.error(`requirements[${index}] 的 source 不是「文件.md#标题」形式的标题指针：${item.source}`);
+      process.exit(1);
+    }
+    return item;
+  });
+}
+
+// 逐条核对：指针能读到文件，且那个标题真的存在。
+// 只核「指得到」，不核「内容是什么」——内容是执行者自己去读的。
+
+// 上游证据必须真的产生于上一步执行时，不是收口补录。
+// 判法只认三件：文件能读、有 dispatch_id、有执行时的 observed_at。
+// 补录件要么没有 dispatch_id，要么 observed_at 晚于它自称的派发时刻，两者都拒。
+function verifyUpstreamEvidence(ref, repoRoot) {
+  if (!ref || typeof ref !== 'string' || !ref.trim()) {
+    console.error('upstream_evidence 为空：派发必须接上一步的真实证据');
+    process.exit(1);
+  }
+  const abs = path.isAbsolute(ref) ? ref : path.resolve(repoRoot, ref);
+  if (!fs.existsSync(abs)) {
+    console.error(`upstream_evidence 读不到：${ref}；没有上一步证据就不派发，避免在断链上继续`);
+    process.exit(1);
+  }
+  let body;
+  try {
+    body = fs.readFileSync(abs, 'utf8');
+  } catch (error) {
+    console.error(`upstream_evidence 不可读：${ref}：${error.message}`);
+    process.exit(1);
+  }
+  if (!body.trim()) {
+    console.error(`upstream_evidence 是空文件：${ref}；空文件不等于执行过`);
+    process.exit(1);
+  }
+  const idMatch = /dispatch_id\s*[:：]\s*(\S+)/.exec(body);
+  if (!idMatch) {
+    console.error(`upstream_evidence 没有 dispatch_id：${ref}；没有派发标识多半是收口补录，不收`);
+    process.exit(1);
+  }
+  const observedMatch = /observed_at\s*[:：]\s*(\S+)/.exec(body);
+  if (!observedMatch) {
+    console.error(`upstream_evidence 没有 observed_at：${ref}；没有执行时刻就分不清是执行还是补录`);
+    process.exit(1);
+  }
+  const observed = Date.parse(observedMatch[1]);
+  if (Number.isNaN(observed)) {
+    console.error(`upstream_evidence 的 observed_at 不是时间：${observedMatch[1]}；${ref}`);
+    process.exit(1);
+  }
+  const stat = fs.statSync(abs);
+  if (observed < stat.mtimeMs - 24 * 60 * 60 * 1000) {
+    console.error(`upstream_evidence 自称 ${observedMatch[1]} 却明显晚于写入：${ref}；补录件不收`);
+    process.exit(1);
+  }
+  return { ref, dispatchId: idMatch[1], observedAt: observedMatch[1], abs };
+}
+
+function verifyRequirementOrigin(row, repoRoot) {
+  const taskRoot = process.env.WORKFLOWHUB_TASK_ROOT;
+  const cut = row.source.indexOf('#');
+  const rel = row.source.slice(0, cut);
+  const wanted = row.source.slice(cut + 1).trim();
+  // 材料根分工沿既有规则：quality/ 从认证任务根读，其余从工作树根读。
+  const base = rel.startsWith('quality/') && taskRoot ? taskRoot : repoRoot;
+  const abs = path.resolve(base, rel);
+  let bytes;
+  try { bytes = fs.readFileSync(abs); } catch (error) {
+    console.error(`原件指针不可解析：${rel}（${error.message}）；给不出能读到的指针不得派发`);
+    process.exit(1);
+  }
+  // 只核「这个标题在不在」。不算哈希、不比对正文、不看行数：
+  // 这些文件一直在更新，写死任何一版都会立刻过期。
+  const text = bytes.toString('utf8');
+  const headings = text.split(/\r?\n/)
+    .filter((line) => /^#{1,6}\s+/.test(line))
+    .map((line) => line.replace(/^#{1,6}\s+/, '').replace(/<[^>]+>/g, '').replace(/\s*#*\s*$/, '').trim());
+  const hit = headings.some((heading) => heading === wanted)
+    || headings.some((heading) => heading.includes(wanted))
+    || text.includes(`<a id="${wanted}"`)
+    || text.includes(`{#${wanted}}`);
+  if (!hit) {
+    console.error(`原件指针的标题不存在：${rel} 里找不到标题「${wanted}」；`
+      + `现有标题：${headings.slice(0, 12).join(' / ')}${headings.length > 12 ? ' …' : ''}`);
+    process.exit(1);
+  }
+  return { ...row, ref: row.source };
+}
+
+function renderRequirement(row) {
+  const out = [`### ${row.requirement_id ?? '需求'}`, ''];
+  out.push(`- **去这里读原件**：\`${row.source}\``);
+  out.push(`- **意图（是翻译，不是原文）**：${row.intent}`);
+  if (row.raw) out.push(`- **派发者附的一行提要（不是原文，判据以原件为准）**：${row.raw.replace(/\n/g, ' ')}`);
+  if (row.from_user) out.push(`- **来自**：${row.from_user}`);
+  out.push('');
+  out.push('按标题指针打开原件那一节读全文，再动手。上面这一行提要是派发者的转述，和原件冲突时以原件为准。');
+  return out.join('\n');
+}
 
 const HANDOFF = `回传固定六项：任务；结论与状态；已做与未做；产物或原件引用（路径 + sha256）；
 失败与限制；下一消费者动作。不整份继承父会话，只拿本角色摘要与原件指针。`;
@@ -45,16 +177,20 @@ function main() {
     console.error(`上下文包不是对象：${ctxPath}`);
     process.exit(2);
   }
+  const repoRoot = process.env.WORKFLOWHUB_REPO_ROOT || process.cwd();
   const missing = REQUIRED.filter((key) => !ctx[key] || (Array.isArray(ctx[key]) && ctx[key].length === 0));
   if (missing.length) {
     console.error(`missing context fields: ${missing.join(', ')}`);
     process.exit(1);
   }
   const outDir = outIndex >= 0 ? path.resolve(argv[outIndex + 1]) : path.dirname(path.resolve(ctxPath));
-  fs.mkdirSync(outDir, { recursive: true });
   const contextRef = path.resolve(ctxPath);
   const header = `# ${ctx.name}\n\n- 上下文包：${contextRef}\n- 本包输出目录：${ctx.output_path}\n- 上下文模式：只读上面这一页加下列指针；不继承父会话，不读别的包材料。\n`;
-  const requirements = `## 本包要接的需求\n\n${list(ctx.requirements)}\n`;
+  // 校验先于建目录：坏指针与坏上游证据不得留下空目录。
+  const upstream = verifyUpstreamEvidence(ctx.upstream_evidence, repoRoot);
+  const requirementRows = normaliseRequirements(ctx.requirements).map((row) => verifyRequirementOrigin(row, repoRoot));
+  fs.mkdirSync(outDir, { recursive: true });
+  const requirements = `## 本包要接的需求（原文三件 + 意图，逐条）\n\n${requirementRows.map(renderRequirement).join("\n")}\n`;
   const open = `## 开放问题与定的人\n\n${list(ctx.open_questions)}\n`;
   const acceptance = `## 验收四件（通过条件、失败条件、至少一个反例、证据）\n\n${list(ctx.acceptance)}\n`;
 
@@ -65,6 +201,9 @@ ${ctx.goal}
 
 ${requirements}
 ## 读什么
+
+- 上一步证据：\`${upstream.ref}\`（dispatch_id ${upstream.dispatchId}，observed_at ${upstream.observedAt}）
+  开工前先打开它；上一步判了未做或未取得的部分，本步不得假设已完成。
 
 ${list(ctx.evidence)}
 
