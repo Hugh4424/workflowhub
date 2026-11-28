@@ -324,7 +324,7 @@ ${list(ctx.boundaries)}
 
 1. 做调研并给候选：内部看仓库与现有材料，外部看检索结果与正式文档；每条事实写「原件标题指针 + 结论」；确实要读位置时写括号里并标明会漂；至少 3 个方向不同的候选，至少 1 个结构性方案（改技能/加脚本/并行/复用现有机制），至少 1 个被否并写代价与适用条件。
 2. 写影响面清单八类：直接改动、调用方/消费者、配置/权限/凭据、数据/合同/版本迁移、旧代码/开关/文档/测试的移除、测试/验收/监控、文档/页面/交接、跨包/跨阶段依赖；每类写改什么、迁什么、删什么、影响谁、证据、owner，不知道写 unknown 和谁补。
-3. 收敛：选能解决问题的最小那条，写清适用预算与来源（每包最多 3 个实例，来源 decision-log.md 包十二与 \`skills/decision-maker/SKILL.md\` 的「并行规则」节）。调研阶段不给方案，收敛与写卡在同一份上下文内接着做。
+3. 收敛：选能解决问题的最小那条，写清适用预算与来源（审查周期与实例预算见内核 R1，本 brief 不另写数字）。调研阶段不给方案，收敛与写卡在同一份上下文内接着做。
 4. 按 \`skills/decision-maker/templates/card.md\` 写十一格卡；每格第一句就是结论。
 5. 配套与影响四项各写一句结论：配套调整、配套迁移、配套移除、影响范围；没有的写「无」和依据。
 6. 验收写四件并带标签：「通过条件：」「失败条件：」「反例：」「证据：」；四项都要有真内容，失败条件要单独成条（不能只写在反例句里），不要把通过和失败塞进同一句。
@@ -335,7 +335,7 @@ ${acceptance}
 
 - 研究原件：\`${ctx.output_path}/research.md\`；结尾列「读过的原件清单」。
 - 卡：\`${ctx.output_path}/card.md\`。
-- 两份原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <收到派发的时间>\`、\`designer: <你的角色名>\`；卡末机器段留空占位给主持人回填。
+- 两份原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <收到派发的时间>\`、\`designer: <你的角色名>\`、\`origin: <生成这张卡的本轮 brief 路径>\`；卡末机器段留空占位给主持人回填。下游开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者；缺件或不属于本轮派发即停收。
 
 ## 回什么
 
@@ -352,12 +352,12 @@ unit=decision-maker：独立读这张卡，按 \`skills/wh-review/SKILL.md\` 的
 ## 读什么
 
 - 卡：\`${ctx.output_path}/card.md\`
-- 意图翻译：\`intent_translation\`（由派发者在上下文包填写）；卡面差异读 \`skills/wh-review/contracts/unit-card.md\`
-- 原文三件与六列指针：上下文包 \`${contextRef}\` 列出的指针
+- 意图翻译 \`intent_translation\`：上下文包每条需求的 \`intent\`（由派发者填写）；卡面差异读 \`skills/wh-review/contracts/unit-card.md\`
 - 上下文包：${contextRef}
 - 不给执行者的调研与设计原件：执行者派的调研、设计、自评与卡末指针都不是审查材料，也不作为核事实许可；要核事实就沿原文指针打开原始来源。
 - 只读这一页、意图翻译、指针指向的原件与卡面合同；需要翻卡外材料才答得出，按答不出算。
 
+${requirements}
 ## 边界
 
 ${list(ctx.boundaries)}
@@ -367,14 +367,14 @@ ${list(ctx.boundaries)}
 1. 冷读与对抗按共用十一问逐条作答：每条写原话答复；答不出写清缺哪份材料、谁补。
 2. 本单元四件重点：这张卡服务哪条意图、边界与验法是否说清、有没有一条被否替代与代价、验收四件能否判真假。
 3. findings 分阻塞与建议，阻塞项写清回给谁；结果卡六项随原件交付。
-4. 原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <时间>\`、\`reviewer: <你的角色名>\`、\`designer: <卡末的设计者>\`、\`reviewed_card_sha256: <node skills/decision-maker/scripts/validate-card.mjs <card.md> --version 的输出>\`。
+4. 原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <时间>\`、\`reviewer: <你的角色名>\`、\`designer: <卡末的设计者>\`、\`origin: <本轮 reviewer-brief.md 的路径>\`。
+5. 冷读与对抗写在**同一份回传**的两栏里：冷读栏、对抗栏并排，不另开第二份文件，也不要求第二次派发。审查周期与实例预算见内核 R1。
 
 ${open}
 ${acceptance}
 ## 产物
 
-- \`${ctx.output_path}/cold-read.md\`：十一问里偏冷读的那几条原答 + 上面五行机器行。
-- \`${ctx.output_path}/adversarial.md\`：十一问里偏对抗的那几条原答、阻塞项 + 上面五行机器行。
+- \`${ctx.output_path}/review.md\`：一份回传，冷读栏（十一问里偏冷读的那几条原答）与对抗栏（偏对抗的那几条原答、阻塞项）并排 + 上面机器行。拆成两份文件即不合规。
 
 机器只判形状（问号齐不齐、卡版本对不对、身份是否不同人），审查质量是否够、方案是否成立，归人读。
 
@@ -392,8 +392,9 @@ ${HANDOFF}
 
 - 卡：\`${ctx.output_path}/card.md\`
 - 上下文包：${contextRef}
-- 只读同一卡节与原文；不读同源发现（\`cold-read.md\`、\`adversarial.md\`），不继承同源或写作上下文。
+- 只读同一卡节与原文；不读同源发现（\`review.md\`），不继承同源或写作上下文。
 
+${requirements}
 ## 边界
 
 ${list(ctx.boundaries)}
@@ -402,7 +403,7 @@ ${list(ctx.boundaries)}
 
 1. 独立结论：卡里的角色、原件、读者与失败验收和原文逐项对得上吗，哪一项被降级成流程、字段或口号。
 2. 两来源异同：写清你用的来源家族（不同来源家族，不是同家族换 provider 键），并写出若与同源结论不同会不同在哪；同源原件由派发者收齐后对照，你不读。
-3. 原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <时间>\`、\`reviewer: <你的角色名>\`、\`designer: <卡末的设计者>\`、\`reviewed_card_sha256: <node skills/decision-maker/scripts/validate-card.mjs <card.md> --version 的输出>\`。
+3. 原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <时间>\`、\`reviewer: <你的角色名>\`、\`designer: <卡末的设计者>\`、\`origin: <本轮 heterologous-brief.md 的路径>\`。
 
 ## 产物
 

@@ -1,6 +1,6 @@
 # Workflowhub 设计宪法
 
-Version: 1.9.3
+Version: 1.9.4
 
 > 本文件是 workflowhub 的设计宪法，是所有里程碑设计与实现的对照基准。
 > 分三组：框架原则（F）、质量原则（Q）、技能原则（S），共 22 条。
@@ -30,12 +30,12 @@ Version: 1.9.3
 - **正例**：质量 unavailable 时继续同任务修复，实际命令失败和历史原件均保留。
 - **反例**：为补辅助记录冻结工作，或用空证据、旧 accepted、文件数量宣称完成。
 
-### F4 质量靠异源审查与人，finding 不锁死修复
+### F4 质量靠同源独立对抗与人，finding 不锁死修复
 
-- **定义**：质量保证依靠独立来源的审查加最终人工把关，不把 reviewer verdict 当阶段 pass gate。一般 finding、invalid、unavailable 或 timeout 如实记录；build-code 对已认证的 `actionable + major|blocking` 问题自动优先修复，不增设中间风险确认，不得阻止继续修复同一任务。
-- **最佳实践解释**：review 是必须真实执行或如实 unavailable 的质量工作，不是开始工作的许可证。严重问题处置约束完成/交接结论，不冻结修复活动，不改写原 verdict，也不制造 pass。
-- **正例**：审查发现重大问题后继续在同一任务修复；确实无法解决时保留 incomplete，并在最终 close 的可审查结果中展示证据、影响和后果，不能自行接受风险或宣称完成。
-- **反例**：provider 不可用就卡死编码；或把 review 删除成可省略步骤、把风险接受写成 reviewer 已通过。
+- **定义**：质量保证的主质量来自**同源独立对抗**：由没参与写作、独立上下文的审查者做，同一份 brief 一次派发，冷读与对抗在同一份回传里两栏并排；**异源审查按风险补盲**，不是固定必经门，也不是唯一裁决；最终人工把关保留。finding 不锁死修复：一般 finding、invalid、unavailable 或 timeout 如实记录；build-code 对已认证的 `actionable + major|blocking` 问题自动优先修复，不增设中间风险确认，不得阻止继续修复同一任务。
+- **最佳实践解释**：主质量握在自己能控制的通道上，外部一挂不等于没审；异源是补盲的第二意见，按风险投入，不是必须通过的关。review 是必须真实执行或如实 unavailable 的质量工作，不是开始工作的许可证。严重问题处置约束完成/交接结论，不冻结修复活动，不改写原 verdict，也不制造 pass。历史结论按当时的旧口径读，不追溯改判。
+- **正例**：同源独立上下文一份回传同时答冷读与对抗；审查发现重大问题后继续在同一任务修复；确实无法解决时保留 incomplete，并在最终 close 的可审查结果中展示证据、影响和后果，不能自行接受风险或宣称完成。
+- **反例**：provider 不可用就卡死编码；把异源当成必须通过的关，或反过来把 review 删除成可省略步骤；把风险接受写成 reviewer 已通过。
 
 ### F5 gate 谨慎添加、出事再补、无用则移除
 
@@ -102,12 +102,12 @@ Version: 1.9.3
 - **正例**：游标定位续跑位置但不证明完成；质量未知保留，真实错误不吞。
 - **反例**：从 accepted/receipt/phase trace 推演推进许可，或把 stage row 导航位置当全部交付完成。
 
-### Q3 异源审查加人工把关
+### Q3 独立审查加人工把关
 
-- **定义**：质量裁决必须由独立来源（异源审查者）在独立上下文中产出，禁止自审自判；执行身份认证是结构事实校验，不是质量裁决。
-- **最佳实践解释**：独立来源解决质量盲区；本地 launcher 核验自身提交、clean 状态和合同内容，只证明“谁执行了什么”，不会产生 pass/revise 等质量结论，因此不要求异源 provider。
-- **正例**：launcher 本地写调用身份，独立 reviewer 另行审查交付物并产出质量 verdict。
-- **反例**：把本地执行身份记录当成审查 PASS；或反过来为核验 Git clean 状态额外调用审查模型。
+- **定义**：质量裁决必须由独立来源在独立上下文中产出，禁止自审自判；**独立来源不等于外部 provider**——没参与写作、不同上下文的同源审查同样是独立来源，异源按风险补盲。执行身份认证是结构事实校验，不是质量裁决。
+- **最佳实践解释**：独立来源解决质量盲区；本地 launcher 核验自身提交、clean 状态和合同内容，只证明“谁执行了什么”，不会产生 pass/revise 等质量结论，因此不要求异源 provider。历史结论按当时的旧口径读，不追溯改判。
+- **正例**：launcher 本地写调用身份，没参与写作的同源审查者另行审查交付物并产出质量 verdict；需要第二意见时按风险再补异源。
+- **反例**：把本地执行身份记录当成审查 PASS；或反过来为核验 Git clean 状态额外调用审查模型；或把同家族换 provider 键当异源。
 
 ## 技能原则（S）
 
@@ -169,7 +169,7 @@ Version: 1.9.3
 
 ## 治理实施边界（不新增宪法条款）
 
-当前主会话执行阶段，外部 Stage Agent、session、bridge 或 stage outcome 不作前置条件。公共入口只有 doctor/status/run/review/verify/confirm/authorize 七类；其它实现可以私有复用，不能变成公共流程节点。post 材料与 task facts 为当前依据；pre/history 四材料、旧记录和报告只读。三审查点是 build-plan 合并、build-code 每 Phase、build-code 终末；文档由 wh-review 执行，代码由 OCR；OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。
+当前主会话执行阶段，外部 Stage Agent、session、bridge 或 stage outcome 不作前置条件。公共入口只有 doctor/status/run/review/verify/confirm/authorize 七类；其它实现可以私有复用，不能变成公共流程节点。post 材料与 task facts 为当前依据；pre/history 四材料、旧记录和报告只读。三审查点是 build-plan 合并、build-code 每 Phase、build-code 终末；文档由 wh-review 执行，代码按同一具名风险事实选独立子代理或外部 OCR；OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。
 
 报告只留原始件，不保存整棵目录/工作树快照或镜像。当前 build-code stage row 可保存一个 phase_progress 游标，只定位位置、不证明完成、不形成历史序列；材料提交变化时 stale，纯代码提交不使它 stale。严重 finding 先修复或由人明确承担具体风险；风险选择不改写原 review 事实。stage-handoff 是新唯一的人读 Markdown，不是身份对象图或写入许可。
 

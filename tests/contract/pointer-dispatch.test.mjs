@@ -91,6 +91,21 @@ function sha(file) {
   return createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
 
+function templateHeadings(text) {
+  return text.split(/\r?\n/)
+    .filter((line) => /^#{1,6}\s+/.test(line))
+    .map((line) => line.replace(/^#{1,6}\s+/, '').replace(/<[^>]+>/g, '').replace(/\s*#*\s*$/, '').trim());
+}
+
+function skillAnchor(text) {
+  return /「([^」]*原件指针与一句意图[^」]*)」节/.exec(text)?.[1] ?? null;
+}
+
+function resolvesAnchor(skillText, templateText) {
+  const anchor = skillAnchor(skillText);
+  return Boolean(anchor) && templateHeadings(templateText).includes(anchor);
+}
+
 function requirementSection(brief) {
   const start = brief.indexOf('## 本包要接的需求');
   expect(start).toBeGreaterThanOrEqual(0);
@@ -127,6 +142,16 @@ describe('ORACLE-POINTER-DISPATCH', () => {
     expect(section).toContain('让执行者按标题读到用户原话');
     expect(section).toContain('原件标题指针');
     expect(section).not.toContain('原文三件');
+    for (const [name, file] of Object.entries({ reviewer: json.files.reviewer, heterologous: json.files.heterologous })) {
+      const body = fs.readFileSync(file, 'utf8');
+      expect(body, name).not.toMatch(/reviewed_card_sha256|sha256|shasum/i);
+      expect(body, name).not.toContain('原文三件');
+      expect(body, name).toContain('原件标题指针');
+      expect(body, name).toContain('一句意图');
+      const req = requirementSection(body);
+      expect(req, name).toContain('`doc.md#原话与答复索引`');
+      expect(req, name).toContain('让执行者按标题读到用户原话');
+    }
   });
 
   it('真实标题可解析：decision-log 的原话节按完整标题打开', () => {
@@ -417,6 +442,18 @@ fs.renameSync = function (...args) {
     expect(fs.existsSync(out)).toBe(false);
   });
 
+  it('D 负控：错指针在派发门失败，下游拿不到 brief', () => {
+    const { tracked, dir } = openTemp();
+    opened.push(tracked);
+    const pkg = writePackage(dir, { source: 'doc.md#U-999' });
+    const out = path.join(dir, 'wrong-pointer-out');
+    const result = run([pkg, '--out', out], { cwd: dir });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('标题不存在');
+    expect(fs.existsSync(out)).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'executor-brief.md'))).toBe(false);
+  });
+
   it('单源：模板是唯一命令处，四支技能只留模板锚与一句动作', () => {
     const template = fs.readFileSync(TEMPLATE, 'utf8');
     const start = template.indexOf('## 原件指针与一句意图');
@@ -429,6 +466,8 @@ fs.renameSync = function (...args) {
     expect(section).toContain('dispatch.mjs');
     expect(section).toContain('--check');
     expect(section).toContain('context.json');
+    expect(section).toContain('两种模式');
+    expect(section).not.toContain('同一条命令');
     expect(section).not.toMatch(/路径:行号|行位|sha256|shasum/i);
 
     for (const file of SKILLS) {
@@ -447,20 +486,18 @@ fs.renameSync = function (...args) {
       expect(text, relative).not.toContain('缺指针、缺意图');
     }
 
-    // 删锚负控：在受控临时副本上删掉模板标题，逐支抽锚核对失配，并核共享文件字节未变。
+    // 删锚负控：用标题解析器逐个消费四支的锚；真模板解析得到，删锚副本解析不到。
     const tracked = createTrackedTempDir(PREFIX);
     try {
       const broken = template.replace('## 原件指针与一句意图', '## 被删除的锚');
       const brokenPath = path.join(tracked.path, 'package-context.md');
       fs.writeFileSync(brokenPath, broken);
       const before = Object.fromEntries(SKILLS.map((file) => [file, sha(file)]));
-      const brokenRead = fs.readFileSync(brokenPath, 'utf8');
       for (const file of SKILLS) {
         const relative = path.relative(ROOT, file);
         const text = fs.readFileSync(file, 'utf8');
-        const anchor = /「([^」]*原件指针与一句意图[^」]*)」节/.exec(text)?.[1];
-        expect(anchor, relative).toBe('原件指针与一句意图');
-        expect(brokenRead.includes(`## ${anchor}`), relative).toBe(false);
+        expect(resolvesAnchor(text, template), relative).toBe(true);
+        expect(resolvesAnchor(text, broken), relative).toBe(false);
       }
       const after = Object.fromEntries(SKILLS.map((file) => [file, sha(file)]));
       expect(after).toEqual(before);

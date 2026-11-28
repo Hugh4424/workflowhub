@@ -137,8 +137,10 @@ export function reviewTierFor(readings) {
       if (typeof value.status !== "string") throw new TypeError(`${key} status must be a named fact`);
     }
   }
-  // Terminal full-delivery review always uses external OCR, even for a low-risk diff.
-  if (identity.stage !== "build-code" || identity.reviewScope === TERMINAL_REVIEW_SCOPE) return REVIEW_EXECUTORS.external;
+  // Terminal uses the same named risk facts as a phase review: a low-risk diff stays
+  // with an independent subagent; a risk face, a failed scope condition or an
+  // undetermined reading still escalates to external OCR.
+  if (identity.stage !== "build-code") return REVIEW_EXECUTORS.external;
   const lowRisk = TIER_RISK_FACES.every(face => readings.risks?.[face] === "none")
     && readings.scope?.singleModule === true && readings.scope?.knownDirectConsumers === true
     && TIER_DIMENSIONS.every(dimension => tierDimensionReadable(readings.readings?.[dimension], dimension));

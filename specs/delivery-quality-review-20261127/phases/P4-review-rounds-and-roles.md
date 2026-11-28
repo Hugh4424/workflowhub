@@ -293,6 +293,14 @@ P4 不写节数；P5 的人话卡按七节执行。
   B8 brief 路径、产物头与输出目录三者对得上，对不上即停收。
   根本没做：brief 路径、产物头、输出目录不一致仍收；不通过。
   B9 执行者开工先读包需求与意图；复述引用原句，不只概述。
+  B10（2026-11-28 补）测试子代理按 Phase 卡验收标准逐条做功能验收并落盘：
+  读出 `quality/evidence/<phase>/acceptance/` 下的逐条观察与判据；
+  只有「跑了声明命令」没有逐条验收观察，不通过。
+  B11（2026-11-28 补）测试发现问题后回开发、修完由同一测试子代理复测：
+  读出「问题→根因→修复→复测」的同一会话证据链；换人或跳过复测，不通过。
+  B12（2026-11-28 补）异源归属分路：
+  run-phase 的异源是外部 OCR，另三支走 wh-review 异源路径；四支各写「同源对抗 + 异源」两件，
+  异源不可用记 unavailable 并继续。四支里有任一支没写异源或把异源写成可选，不通过。
   根本没做：执行者只读步骤动作就开工；不通过。
   聊天交付只由 P6 终验按 P5 原件重判；P4 只判 B1–B9、B1b、B3b。
   P5 完成后，P6 最终验收者重判 AC-ROLE-001 的聊天交付部分。
@@ -309,6 +317,9 @@ P4 不写节数；P5 的人话卡按七节执行。
   聊天交付不落 P4；证据在 P5 的聊天原件（截图或逐字副本）。
   P4 只留指针，不收聊天卡。
   `quality/evidence/p4/roles/package-intent-readback.md`；
+  B10 逐条功能验收 `quality/evidence/p4/roles/tester-acceptance-readback.md`；
+  B11 同一测试者复测链 `quality/evidence/p4/roles/tester-reverify-chain.md`；
+  B12 四支异源归属 `quality/evidence/p4/roles/heterologous-routing.md`；
   本次单元审查原件 `quality/evidence/p4/roles/unit-review.readback.md`（含单元身份与入口）；
   改前改后原件 `quality/evidence/p4/roles/before-after.diff`；
   独立测试 `quality/evidence/p4/acceptance/independent-test.md`。
@@ -743,6 +754,20 @@ Phase 5 取得 R9 依赖与共享文件当前原件，Phase 6 取得逐条验收
   task-maker 写同源一趟；异源按 R1；执行者自派。
   run-phase 写主会话派开发者；开发者自派独立审查与独立测试。
   run-phase 写外部 OCR 按 R1 补；不写次数。
+  **异源归属按单元分路（2026-11-28 补）**：`run-phase` 的异源是外部 OCR；
+  `decision-maker`／`phase-maker`／`task-maker` 三支的异源走 `skills/wh-review` 的异源路径。
+  四支都写「同源对抗 + 异源」两件，异源不可用记 unavailable 并继续，不因异源缺失停单元。
+  **测试者的职能不止跑声明面（2026-11-28 补）**：run-phase 第 5／6 步改写为
+  「测试子代理按本 Phase 卡『这一 Phase 怎么验收？』逐条做功能验收，观察与判据落
+  `quality/evidence/<phase>/acceptance/`；发现问题写清根因并通知开发子代理修，
+  改完由同一测试子代理复测受影响验收；命令退 0 不等于验收通过」。
+  **四个阶段技能写清上下文与派发（2026-11-28 补）**：`make-decision`／`build-plan`／
+  `build-prd`／`build-code` 四支 SKILL.md 各写一段可执行正文：主会话给什么
+  （spec／包意图表／写集／声明测试面／上下文指针）、执行子代理开工先读什么、
+  它派哪些二级子代理（开发、测试、审查各几个、边界与独立性）、产物落哪、回传给谁。
+  **执行子代理自述（2026-11-28 补）**：四支单元技能各写一段「你现在是执行子代理」：
+  你负责什么、你必须派谁做什么、你不许做什么（不许自己签测试、不许直接找用户、
+  不许把命令退 0 当通过）。
   产物头写 `origin`；六项回传照旧。
   下游步骤首句后写「开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者；
   缺件或不属于本轮派发即停收」。
@@ -805,7 +830,9 @@ Phase 5 取得 R9 依赖与共享文件当前原件，Phase 6 取得逐条验收
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**：`spec.md#实现设计（全局权威）`。
-- **写入集**：见「T007 写集」与「T008 写集」两段。
+- **写入集**：`skills/unit-kernel/SKILL.md`；`workflows/make-decision/SKILL.md`；`workflows/build-plan/SKILL.md`；
+  `workflows/build-prd/SKILL.md`；`workflows/build-code/SKILL.md`；`skills/decision-maker/SKILL.md`；`skills/task-maker/SKILL.md`；`skills/phase-maker/SKILL.md`；`skills/run-phase/SKILL.md`；`skills/decision-maker/templates/cold-read.md`；`skills/decision-maker/templates/adversarial.md`；`workflows/make-decision/steps.json`；`workflows/build-plan/steps.json`；`workflows/build-prd/steps.json`；`workflows/build-code/steps.json`；`workflows/make-decision/flows/normal/steps.json`；`workflows/make-decision/flows/small/steps.json`；`workflows/make-decision/flows/planning/steps.json`；`skills/decision-maker/scripts/dispatch.mjs`；`skills/catalog.yaml`；`repo-skills.manifest.json`；`CONSTITUTION.md`；`constitution-checklist.md`；`docs/standard-workflow.md`；`runtime/review/review-policy.mjs`；`tools/cli/check-stage-steps.mjs`；`tests/contract/review-tier.test.mjs`；`tests/contract/ocr-delegation-route.test.mjs`；`tests/contract/p4-review-cadence.test.mjs`；`tests/contract/p4-unit-roles.test.mjs`；`AGENTS.md`。
+  （T007 二十九项并 T008 十五项去重共三十一项；2026-11-28 由主会话内联，原为散文指针，解析为空。）
 - **依赖**：P1、P2、P3；P2 交回 dispatch，P3 交回审查输入。
 - **依赖**：P3/T015 交回四个根技能与身份读回；写序见「定序写主」。
 - **消费者**：Phase 5 内核总结卡作者、Phase 6 最终验收者。

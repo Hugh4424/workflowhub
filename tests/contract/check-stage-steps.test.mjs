@@ -2441,7 +2441,7 @@ describe('P3 current convergence version: rounds, six/nine and same reviewer', (
     ['missing-ninth', /对抗九问不全/],
     ['changed-reader', /同一审查者/],
     ['reread-changed-reader', /换读者/],
-    ['third-round', /第三轮/],
+    ['third-round', /第三遍.*两遍上限/],
     ['missing-round', /缺轮次/],
   ])('rejects %s with a named gap and exit 1', (variant, pattern) => {
     const { status, report } = fixture(variant);

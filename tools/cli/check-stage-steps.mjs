@@ -1112,7 +1112,7 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDige
   }
   if (coldRound !== adversarialRound) push(`冷读与对抗轮次不一致（${coldRound}/${adversarialRound}）`);
   const currentRound = Math.max(coldRound, adversarialRound);
-  if (currentRound > 2) push(`第三轮超出两轮上限（当前轮次 ${currentRound}）`);
+  if (currentRound > 2) push(`第三遍超出两遍上限（当前遍次 ${currentRound}；两遍是同一上限，归内核 R1）`);
   const coldRef = pointerFields(coldLine).ref, adversarialRef = pointerFields(adversarialLine).ref;
   if (!coldRef || !adversarialRef) {
     push('冷读或对抗缺原件指针');
