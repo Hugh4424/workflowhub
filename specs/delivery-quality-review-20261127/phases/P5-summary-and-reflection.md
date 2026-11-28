@@ -759,7 +759,8 @@ T010 自身完成时同样由 `p5-dispatcher` 把七节卡原样贴进当前会�
   `skills/catalog.yaml`；`repo-skills.manifest.json`
 - **Dependency**: P1、P4
 - **Consumer**: Phase 4 R9 指针接手者、Phase 6 最终验收者、四类单元执行者与主会话
-- **gate_cmd**: `node tools/cli/verify-structure.mjs && node --test tests/contract/unit-reflection-wiring.test.mjs && node tools/cli/build-skill-manifests.mjs --check --root=/Users/Hugh/Hugh/Project/workflowhub-delivery-quality-review-20261127`
+- **gate_cmd**: `node tools/cli/verify-structure.mjs && npx --no-install vitest run tests/contract/unit-reflection-wiring.test.mjs && node tools/cli/build-skill-manifests.mjs --check --root=/Users/Hugh/Hugh/Project/workflowhub-delivery-quality-review-20261127`
+  （2026-11-29 主会话更正：该测试文件 `import { describe, expect, it } from "vitest"`，用 `node --test` 跑必然报「Vitest failed to access its internal state」装置失败，不是目标失败；原写法改前改后同样失败。命令其余两段不变。）
 - **oracle**: ORACLE-P5-SUMMARY-REFLECT；分项只读两任务的
   ORACLE-SEVEN-SECTION-CARD 与 ORACLE-PRINCIPLE-RECURRENCE。
 - **evidence_path**: `planned: quality/evidence/p5/phase-effect.md`

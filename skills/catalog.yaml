@@ -132,7 +132,7 @@ projects:
 skills:
   - name: stage-reflection
     path: skills/stage-reflection/SKILL.md
-    local_version: 1.0.0
+    local_version: 1.2.0
     m16_contract: consumer-scan-proof.v1
     last_reviewed_at: '2026-11-25'
     status: native
@@ -174,7 +174,7 @@ skills:
         skill_url: https://github.com/backnotprop/pstack/blob/1f0f9c3bac03c4297f6fc8f7644fa412eda57085/skills/principle-encode-lessons-in-structure/SKILL.md
         adopted:
           - skills/principle-encode-lessons-in-structure/SKILL.md#encode-lessons-in-structure — 历史负例与结构护栏，原采集commit/时刻未知，不采用规则表/自动提交
-    local_changes: 复用既有收口、交接与成本入口；保用户真选检查与人确认清理，直接落账与待批分开，业务仓specs经验按下一步加现象判重，无来源不编、越权不回落；不新增writer或控制面。2026-11-25 补 rule-tables 分工：specs/Improvements.md 只收未决事项，已证规则只经 norm-sync 写域表锚点。
+    local_changes: 复用既有收口、交接与成本入口；保用户真选检查与人确认清理，直接落账与待批分开，业务仓specs经验按下一步加现象判重，无来源不编、越权不回落；不新增writer或控制面。2026-11-25 补 rule-tables 分工：specs/Improvements.md 只收未决事项，已证规则只经 norm-sync 写域表锚点。2026-11-28 P5/T010 升 1.2.0（minor）：单元模式在五问之后加「记录另答一问」（这个包有没有又踩一条说过的原则）、两种答法与没答按缺这一问记，判重键沿用「那一步＋现象」，五问模板、三句与三步顺序不改。
     dependency_closure: ["skills/spec-specify", "skills/stage-handoff", "skills/norm-sync", "skills/material-writing"]
     update_policy: 迭代时核正文三个具名固定子文件与本地偏离、用户选择/check/prune消费者；pstack各文件内容pin不推原采集commit/时间或全仓基线，不自动追HEAD或以来源登记冒效果
   - name: stage-handoff
@@ -282,12 +282,12 @@ skills:
     design_idea: 将已收敛输入固化为结构化 decision log
     used_by_stages: *stages_make_decision
     upstream: []
-    local_changes: workflowhub 原生实现；当前交互真相仅为 decision-log.md 直接字段，make-decision 的完成与审查消费者不读取 interaction aggregate；历史 aggregate 只读保留，不新增独立 runtime；来源为本仓decision-log模板、make-decision与grill-with-docs领域方法；外源完整登记沿后者catalog条目，不重复登记为本技能外源。2026-11-25 升 1.1.0（minor）：本任务 P10 把 v2 十一格模板改为引内核 R6、删逐格判据正文，并补通用「答复索引只有这一份」读法；U-012 消歧待闭；SKILL.md 正文未动，模板为 bundle 内现有文件。
+    local_changes: workflowhub 原生实现；当前交互真相仅为 decision-log.md 直接字段，make-decision 的完成与审查消费者不读取 interaction aggregate；历史 aggregate 只读保留，不新增独立 runtime；来源为本仓decision-log模板、make-decision与grill-with-docs领域方法；外源完整登记沿后者catalog条目，不重复登记为本技能外源。2026-11-25 升 1.1.0（minor）：本任务 P10 把 v2 十一格模板改为引内核 R6、删逐格判据正文，并补通用「答复索引只有这一份」读法；U-012 消歧待闭；SKILL.md 正文未动，模板为 bundle 内现有文件。2026-11-28 P5/T009：模板内 R6 指针版本 v1.1.0→v1.3.0，仅版本字样，无行为变化。
     dependency_closure: ["skills/grill-with-docs","skills/spec-specify","skills/material-writing"]
     update_policy: 随 stage 合同变更审查
   - name: decision-maker
     path: skills/decision-maker/SKILL.md
-    local_version: 0.3.0
+    local_version: 0.4.0
     last_reviewed_at: "2026-11-25"
     status: native
     metrics_enabled: true
@@ -295,7 +295,7 @@ skills:
     design_idea: 每包调研+设计+审查；十一格卡按真表格行判；验收要通过与失败分开并带反例；卡末绑角色原件与包级答复；没有三角色回传/冷读/对抗不算收敛
     used_by_stages: [make-decision]
     upstream: []
-    local_changes: workflowhub 原生；每包审查周期与实例预算见内核 R1（本技能与八处只留指针，不另写数字；超限即判失败）；主会话唯一 writer；配套与影响含配套调整/迁移/移除/影响范围；卡校验按真表格行判十一格，验收四件（通过条件、失败条件、反例、证据）每件要有实际内容、写「无」按缺项算、失败条件只写在反例句里也按缺项算，同一段并存通过与失败判词判失败；加 --bind 时核四份角色原件是四个不同文件、各写 agent+dispatched_at 且与卡末 调用= 一致、派发时间不晚于原件写盘时间也不是未来时间、sha256 对得上、冷读六问/对抗九问编号齐、reviewed_card_sha256 等于当前卡版本、审查者与设计者不同人、modality/来源身份取合法值、答复原文与调用来源按整令牌在包级原件里找到；status 在无卡或无可评估卡时按失败报并留具名缺口；脚本只做机械检查，形状对得上不等于审查质量够，语义归人读。P6/T009 核真：make-decision 的 skill-deps.yaml 已把本技能登记为阶段依赖（P3/5f192573 随新默认流程接线），故 used_by_stages 保持 [make-decision] 而非置空；本技能仍无 steps.json 步骤节点，只由该阶段依赖与散文条件入口消费。2026-11-25 升 0.3.0（minor）：本任务 P10/P11 增真实原答与跨包供件读法、一包同源冷读对抗与独立异源审和卡节摘要绑定；2026-11-28 P4/T007：冷读并入同一份同源回传两栏，审查次数与实例预算只归内核 R1（本技能删「两轮封顶」与实例数写法，只留指针），不新增机器第六件或第二审查路径。
+    local_changes: workflowhub 原生；每包审查周期与实例预算见内核 R1（本技能与八处只留指针，不另写数字；超限即判失败）；主会话唯一 writer；配套与影响含配套调整/迁移/移除/影响范围；卡校验按真表格行判十一格，验收四件（通过条件、失败条件、反例、证据）每件要有实际内容、写「无」按缺项算、失败条件只写在反例句里也按缺项算，同一段并存通过与失败判词判失败；加 --bind 时核四份角色原件是四个不同文件、各写 agent+dispatched_at 且与卡末 调用= 一致、派发时间不晚于原件写盘时间也不是未来时间、sha256 对得上、冷读六问/对抗九问编号齐、reviewed_card_sha256 等于当前卡版本、审查者与设计者不同人、modality/来源身份取合法值、答复原文与调用来源按整令牌在包级原件里找到；status 在无卡或无可评估卡时按失败报并留具名缺口；脚本只做机械检查，形状对得上不等于审查质量够，语义归人读。P6/T009 核真：make-decision 的 skill-deps.yaml 已把本技能登记为阶段依赖（P3/5f192573 随新默认流程接线），故 used_by_stages 保持 [make-decision] 而非置空；本技能仍无 steps.json 步骤节点，只由该阶段依赖与散文条件入口消费。2026-11-25 升 0.3.0（minor）：本任务 P10/P11 增真实原答与跨包供件读法、一包同源冷读对抗与独立异源审和卡节摘要绑定；2026-11-28 P4/T007：冷读并入同一份同源回传两栏，审查次数与实例预算只归内核 R1（本技能删「两轮封顶」与实例数写法，只留指针），不新增机器第六件或第二审查路径。2026-11-28 P5/T009–T010 升 0.4.0（minor）：收尾节只留内核 R9 一句指针（随回传交出、主会话原样贴到聊天、没贴按未完成记），并按 P5/T010 加复盘另答一问；七节卡正文只在 R9。
     dependency_closure: ["skills/decision-log","skills/material-writing","skills/talk-with-zhipeng","skills/wh-review","skills/unit-kernel"]
     update_policy: 随 make-decision 合同变更审查
   - name: task-breakdown
@@ -313,18 +313,18 @@ skills:
     update_policy: 删除条件——当拆包方法被并入其它技能正文且入口指针同时改写、或出现替代的拆包技能时，删本技能、三处入口指针与三份子流程 skill 声明，并重生成 repo-skills.manifest.json；随决策与规格合同变更审查
   - name: unit-kernel
     path: skills/unit-kernel/SKILL.md
-    local_version: 1.1.0
+    local_version: 1.3.0
     last_reviewed_at: "2026-11-24"
     status: native
     metrics_enabled: false
     standalone: true
-    purpose: 四阶段共用的规则内核：八条规则、设计与执行两条流水线、十一格卡与五段逐包格式的唯一权威归口、审查角色与终审分界及版本
+    purpose: 四阶段共用的规则内核：九条规则、设计与执行两条流水线、十一格卡与五段逐包格式、单元总结卡的唯一权威归口、审查角色与终审分界及版本
     design_idea: 独立内核加薄接线；四阶段只引自己消费的条号并保留阶段专属动作，冲突以内核为准，升版先改正文再核四个真实读者
     used_by_stages: [build-code, build-plan, build-prd, make-decision]
     upstream: []
-    local_changes: workflowhub 原生；规则正文只在 skills/unit-kernel/SKILL.md 改，四阶段各留一处「内核接线」五行（入口版本、消费条款、阶段输出、冲突回报、升版顺序），条号 R1–R99 唯一；十一格与五段只在此定归口，字段语义正文由 P2 的 references/unit-fields.json 承接；P3 增 R8 审查角色与终审分界及 references/review-protocol.md；2026-11-28 P4/T007 新增「审查周期与实例预算」唯一数字段（R1 指向它：同源首审一次、异源至多一次、阻塞加一次同源复验、常规三个二级连执行者四个上下文、异源不可用固定两节），内核升 v1.2.0 并与四入口同批核条号；不新增 stage、gate、公共命令或 runtime 行为，也不接管阶段步骤编号与角色分工。
+    local_changes: workflowhub 原生；规则正文只在 skills/unit-kernel/SKILL.md 改，四阶段各留一处「内核接线」五行（入口版本、消费条款、阶段输出、冲突回报、升版顺序），条号 R1–R99 唯一；十一格与五段只在此定归口，字段语义正文由 P2 的 references/unit-fields.json 承接；P3 增 R8 审查角色与终审分界及 references/review-protocol.md；2026-11-28 P4/T007 新增「审查周期与实例预算」唯一数字段（R1 指向它：同源首审一次、异源至多一次、阻塞加一次同源复验、常规三个二级连执行者四个上下文、异源不可用固定两节），内核升 v1.2.0 并与四入口同批核条号；2026-11-28 P5/T009 新增 R9 单元总结卡与「单元总结卡的权威归口」节（七节固定、四类取值、五类旧写法、发送追责句），四支技能只留同一句指针，内核升 v1.3.0 并与四入口同批核条号；不新增 stage、gate、公共命令或 runtime 行为，也不接管阶段步骤编号与角色分工。
     dependency_closure: []
-    update_policy: 随八条规则、两条流水线、审查协议或四阶段真实读者变更审查；改正文先升版本，再逐条核四个入口的接线五行
+    update_policy: 随九条规则、两条流水线、审查协议或四阶段真实读者变更审查；改正文先升版本，再逐条核四个入口的接线五行
   - name: deep-research
     path: skills/deep-research/SKILL.md
     local_version: 1.0.0
@@ -1280,7 +1280,7 @@ skills:
 
   - name: phase-maker
     path: skills/phase-maker/SKILL.md
-    local_version: 0.2.0
+    local_version: 0.3.0
     last_reviewed_at: "2026-11-25"
     status: native
     metrics_enabled: false
@@ -1289,13 +1289,13 @@ skills:
     design_idea: 拆 Phase 按可独立验收结果，每卡写首读符号、首改路径、目标失败、写集前后写者与失败恢复；回读者只能沿卡内指针复读
     used_by_stages: [build-plan]
     upstream: []
-    local_changes: workflowhub 原生；P3 交付，consumer=build-plan 第 6 步与下游独立实施读者；完整写作方法仍归 skills/spec-plan/SKILL.md，本技能不复制全文，不新增阶段、检查器或第二份计划权威。2026-11-25 升 0.2.0（minor）：本任务 P4/P5 增首卡纵切六件与三账、真实供件字段与首卡开工五列、未知半径与回读坏返回，并把索引写入集指针及摘要口径写进回读边界；仍只承接第 6 步首个可执行入口。
+    local_changes: workflowhub 原生；P3 交付，consumer=build-plan 第 6 步与下游独立实施读者；完整写作方法仍归 skills/spec-plan/SKILL.md，本技能不复制全文，不新增阶段、检查器或第二份计划权威。2026-11-25 升 0.2.0（minor）：本任务 P4/P5 增首卡纵切六件与三账、真实供件字段与首卡开工五列、未知半径与回读坏返回，并把索引写入集指针及摘要口径写进回读边界；仍只承接第 6 步首个可执行入口。2026-11-28 P5/T009 升 0.3.0（minor）：收尾节只留内核 R9 一句指针，卡随 Phase 单元记录交、不另发一张；本 Phase 不加复盘另答一问。
     dependency_closure: ["skills/spec-plan"]
     update_policy: 随 build-plan 第 6 步入口或 spec-plan 写作方法变更审查；无真实消费者且经独立验证替代后删除。
 
   - name: task-maker
     path: skills/task-maker/SKILL.md
-    local_version: 0.2.0
+    local_version: 0.3.0
     last_reviewed_at: "2026-11-25"
     status: native
     metrics_enabled: false
@@ -1304,13 +1304,13 @@ skills:
     design_idea: 同一作者在真实地图答复后展开同一稿任务分节，6 字段加四行验收；只有地图或无分节不能交，覆盖表只指向不复制决定正文
     used_by_stages: [build-prd]
     upstream: []
-    local_changes: workflowhub 原生；P3 交付，consumer=build-prd 第 4 步与沿 PRD 任务分节接手的下游读者；完整 PRD 方法仍归 skills/spec-prd/SKILL.md，本技能不复制全文，不新增任务卡字段、第二作者或第四检查器。2026-11-25 升 0.2.0（minor）：本任务 P6/P7 增规划稿门槛、同作者展开与地图即唯一索引、供件拒认，及同节两路+同一卡节摘要+一次处置的分节审查；不复制 spec-prd 全文或新增字段。
+    local_changes: workflowhub 原生；P3 交付，consumer=build-prd 第 4 步与沿 PRD 任务分节接手的下游读者；完整 PRD 方法仍归 skills/spec-prd/SKILL.md，本技能不复制全文，不新增任务卡字段、第二作者或第四检查器。2026-11-25 升 0.2.0（minor）：本任务 P6/P7 增规划稿门槛、同作者展开与地图即唯一索引、供件拒认，及同节两路+同一卡节摘要+一次处置的分节审查；不复制 spec-prd 全文或新增字段。2026-11-28 P5/T009–T010 升 0.3.0（minor）：收尾节只留内核 R9 一句指针，并加复盘另答一问；七节卡正文只在 R9。
     dependency_closure: ["skills/spec-prd"]
     update_policy: 随 build-prd 第 4 步入口或 spec-prd 方法变更审查；无真实消费者且经独立验证替代后删除。
 
   - name: run-phase
     path: skills/run-phase/SKILL.md
-    local_version: 0.2.0
+    local_version: 0.3.0
     last_reviewed_at: "2026-11-25"
     status: native
     metrics_enabled: false
@@ -1319,7 +1319,7 @@ skills:
     design_idea: 每步只压成可执行操作契约，第 7 步仍由原 diff 所有人执行；代码四职责不变，不转移写权、不新增步骤或第二进度
     used_by_stages: [build-code]
     upstream: []
-    local_changes: workflowhub 原生；P3 交付，consumer=build-code 第 2–9 步执行者、独立审查者与只读测试者；完整方法、步骤编号和阶段门仍归 workflows/build-code/SKILL.md，本技能不复制全文，不新增状态或公共入口。2026-11-25 升 0.2.0（minor）：本任务 P8/P9 把第 2–6 步公开入口与可观察结果、第 7–9 步两方回报、审后一次提交、晚发现回原 Phase 和终末边界写进执行契约；不转移写权、不新增状态或公共入口。
+    local_changes: workflowhub 原生；P3 交付，consumer=build-code 第 2–9 步执行者、独立审查者与只读测试者；完整方法、步骤编号和阶段门仍归 workflows/build-code/SKILL.md，本技能不复制全文，不新增状态或公共入口。2026-11-25 升 0.2.0（minor）：本任务 P8/P9 把第 2–6 步公开入口与可观察结果、第 7–9 步两方回报、审后一次提交、晚发现回原 Phase 和终末边界写进执行契约；不转移写权、不新增状态或公共入口。2026-11-28 P5/T009–T010 升 0.3.0（minor）：收尾节只留内核 R9 一句指针，并加复盘另答一问；七节卡正文只在 R9。
     dependency_closure: ["skills/diagnosing-bugs","skills/knowledge-graph","skills/test-routing-advisor","skills/unit-kernel","skills/wh-review"]
     update_policy: 随 build-code 第 2–9 步入口、四职责或具体测试方法变更审查；无真实消费者且经独立验证替代后删除。
 
