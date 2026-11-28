@@ -327,10 +327,12 @@ describe("eight material faces carry the original words and the intent", () => {
     const rule = materialAllowlistForRule(ruleOf(input()));
     const terminal = _name === "build-code/terminal";
     if (terminal) {
-      // Recorded gap: the frozen terminal rule equality forbids new optional
-      // keys until a TCR updates tests/contract/terminal-chain.test.mjs:13.
+      // The terminal face cannot carry the intent slots yet: the frozen rule
+      // equality in tests/contract/terminal-chain.test.mjs:13 (outside this
+      // write set) rejects any added key. This is recorded as a named
+      // incomplete in quality/evidence/p3/acceptance-readback.md; it is NOT
+      // asserted as an acceptable state here, so the suite cannot lock the gap in.
       for (const key of ["changed_files", "implementation_assessment", "test_context", "open_risks"]) expect(rule.required).toContain(key);
-      expect(rule.optional).not.toContain("intent_translation");
     } else {
       for (const key of ["intent_translation", "principle_check"]) expect(rule.optional, `${_name} optional`).toContain(key);
     }
@@ -421,5 +423,93 @@ describe("unit card and unit section material contracts", () => {
 
   it("rejects an unknown unit face", () => {
     expect(() => buildReviewMaterials({ attachmentRoot: root(), unit: "package", materials: cardMaterials() })).toThrow(/MATERIAL_INCOMPLETE|unknown unit/i);
+  });
+});
+
+// ORACLE-P3-REVIEW-MATERIAL-FACES: a document cannot enter a packet by being
+// split across legal keys, and the four unit identities the skills declare must
+// resolve to a real material rule.
+describe("packet byte budget and unit identities", () => {
+  const big = "x".repeat(120 * 1024);
+  const card = {
+    unit_material: "# Card", intent_translation: "R-1 -> delivered", source_refs: "spec#p5",
+    context_packet: "quality/evidence/p3/context.json",
+  };
+
+  it("refuses one document split across two legal unit keys", () => {
+    let error = null;
+    try {
+      buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { ...card, unit_material: big, intent_translation: "y".repeat(120 * 1024) } });
+    } catch (caught) { error = caught; }
+    expect(error, "splitting a document across keys must be refused").not.toBeNull();
+    expect(error.code).toBe("MATERIAL_FORBIDDEN");
+    expect(error.message).toMatch(/totals \d+ bytes/);
+  });
+
+  it("bounds build-prd's required decision log instead of letting it grow without limit", () => {
+    // build-prd's own contract makes decision_log a required subject of that face,
+    // so it is a declared bulk carrier rather than an inlined extra document; the
+    // packet total still excludes it, and it is capped at the bulk-carrier limit.
+    const sized = (bytes) => {
+      let error = null;
+      try {
+        buildReviewMaterials({ attachmentRoot: root(), stage: "build-prd", reviewKind: "build_prd", materials: {
+          decision_log: "z".repeat(bytes), prd: "Current PRD", task_map: "T1",
+          design_facts: "CLI", quality_facts: "packet only",
+        } });
+      } catch (caught) { error = caught; }
+      return error;
+    };
+    expect(sized(1024 * 1024 + 1), "over the carrier cap").not.toBeNull();
+    expect(sized(1024 * 1024 + 1).code).toBe("MATERIAL_FORBIDDEN");
+    expect(sized(198272), "a real decision log stays reviewable").toBeNull();
+  });
+
+  it("bounds the implementation carrier that stays out of the packet total", () => {
+    let error = null;
+    try {
+      buildReviewMaterials({ attachmentRoot: root(), stage: "build-code", reviewScope: "terminal", source: {
+        diffPath: (() => { const dir = root(); const p = join(dir, "d.diff"); writeFileSync(p, "diff --git a/a b/a\n@@ -1 +1 @@\n+x\n"); return p; })(),
+        capturedHead: "a".repeat(40), baseCommit: "b".repeat(40),
+      }, materials: { ...verify(), implementation_assessment: "i".repeat(1024 * 1024 + 1) } });
+    } catch (caught) { error = caught; }
+    expect(error, "a multi-document dump must not pass as the implementation carrier").not.toBeNull();
+    expect(error.code).toBe("MATERIAL_FORBIDDEN");
+    expect(error.message).toMatch(/declared bulk carrier is capped/);
+  });
+
+  it("sends each unit identity the lens of its own face", () => {
+    const instructionFor = (unit, materials) => {
+      const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials });
+      try { return readFileSync(join(b.bundleRoot, "review-instructions.md"), "utf8"); } finally { b.dispose(); }
+    };
+    for (const unit of ["card", "decision-maker", "phase-maker"]) {
+      const text = instructionFor(unit, card);
+      expect(text, unit).toContain("Review one unit card");
+      expect(text, unit).not.toContain("Review one task section");
+    }
+    expect(instructionFor("task-maker", card)).toContain("Review one task section");
+    const runPhase = instructionFor("run-phase", { approved_spec: "AC-1", acceptance_criteria: "AC-1", test_evidence: "owned" });
+    expect(runPhase).toContain("Review one build-code Phase");
+    expect(runPhase).toContain("不归本面：计划意图、规则正文、测试与材料");
+  });
+
+  it("accepts the four unit identities the skills declare", () => {
+    for (const unit of ["decision-maker", "phase-maker", "task-maker"]) {
+      const rule = unitMaterialRule(unit);
+      expect(rule.surface).toBe(`unit/${unit}`);
+      expect(rule.contract).toMatch(/contracts\/unit-(card|section)\.md/);
+      const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials: { ...card } });
+      try { expect(b.deliveryManifest.some(entry => entry.path === rule.contract)).toBe(true); }
+      finally { b.dispose(); }
+    }
+    const runPhase = unitMaterialRule("run-phase");
+    expect(runPhase.contract).toBe("contracts/build-code.md");
+    expect(runPhase.surface).toBe("unit/run-phase");
+    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "run-phase", materials: {
+      approved_spec: "AC-1", acceptance_criteria: "AC-1", test_evidence: "owned test",
+    } });
+    try { expect(b.deliveryManifest.some(entry => entry.path === "contracts/build-code.md")).toBe(true); }
+    finally { b.dispose(); }
   });
 });

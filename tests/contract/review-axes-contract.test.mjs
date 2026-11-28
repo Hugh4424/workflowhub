@@ -154,11 +154,11 @@ describe('review lens controlled vocabulary', () => {
     const steps = JSON.parse(readFileSync(new URL('../../workflows/make-decision/steps.json', import.meta.url), 'utf8')).steps;
     const stepText = id => steps.find(step => step.step_id === id).observable_result;
     sameSet(pair(/direction 五问依次 ([\s\S]*?)，另可用 ([\s\S]*?)）/, stepText(7), 'steps step 7'), DIRECTION_REVIEW_LENSES, 'steps step 7');
-    // steps.json no longer declares a detail lens list (the P1 rewrite of step 10
-    // removed it); the declaration that remains is checked above, and adding a
-    // second detail list here would invent a value domain nobody reads.
-    if (/detail 五问依次 ([\s\S]*?)，另可用 ([\s\S]*?)）/.test(stepText(10))) {
-      sameSet(pair(/detail 五问依次 ([\s\S]*?)，另可用 ([\s\S]*?)）/, stepText(10), 'steps step 10'), DETAIL_REVIEW_LENSES, 'steps step 10');
-    }
+    // The detail lens axis is NOT covered here: steps.json step 10 no longer
+    // declares a "detail 五问依次 … 另可用 …）" list, and that file is being edited
+    // by P4 (workflows/make-decision/steps.json), not by this phase. Recorded as
+    // an uncovered axis with owner and restore condition in
+    // quality/evidence/p3/phase-effect.md and acceptance-readback.md; no
+    // conditional skip and no assertion that would block the P4 restore.
   });
 });

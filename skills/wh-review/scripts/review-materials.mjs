@@ -54,20 +54,77 @@ const UNIT_RULES = Object.freeze({
 // 127197 bytes. The cap must admit one unit card or section and still refuse a
 // whole log or spec pasted into a legal key.
 export const UNIT_INLINE_LIMIT_BYTES = 160 * 1024;
+// The four unit skills declare their identity as `unit=<name>` (see
+// skills/unit-kernel/references/review-protocol.md). Two of them review a card
+// and one reviews a task section; run-phase reviews the build-code phase face.
+const UNIT_ALIASES = Object.freeze({
+  "decision-maker": "card",
+  "phase-maker": "card",
+  "task-maker": "section",
+});
 export function unitMaterialRule(unit) {
-  const rule = Object.prototype.hasOwnProperty.call(UNIT_RULES, unit) ? UNIT_RULES[unit] : null;
-  if (!rule) throw new Error(`MATERIAL_INCOMPLETE: unknown unit ${unit}; legal unit faces: ${Object.keys(UNIT_RULES).join(", ")}`);
-  return rule;
+  if (unit === "run-phase") {
+    const phase = stageMaterials.stages["build-code"].profiles.phase;
+    return Object.freeze({
+      surface: "unit/run-phase",
+      contract: "contracts/build-code.md",
+      source_bundle: phase.source_bundle,
+      required: phase.required,
+      optional: Object.freeze([...new Set([...phase.optional, "intent_translation", "principle_check", "intent_reconciliation"])]),
+      generated: phase.generated,
+      forbidden: Object.freeze([...phase.forbidden, ...UNIT_MATERIAL_KEYS]),
+    });
+  }
+  const face = Object.prototype.hasOwnProperty.call(UNIT_ALIASES, unit) ? UNIT_ALIASES[unit] : unit;
+  const rule = Object.prototype.hasOwnProperty.call(UNIT_RULES, face) ? UNIT_RULES[face] : null;
+  if (!rule) throw new Error(`MATERIAL_INCOMPLETE: unknown unit ${unit}; legal units: ${[...Object.keys(UNIT_RULES), ...Object.keys(UNIT_ALIASES), "run-phase"].join(", ")}`);
+  return unit === face ? rule : Object.freeze({ ...rule, surface: `unit/${unit}` });
 }
-// A legal key is not a licence to paste the whole document into it: one unit
-// card, one section or one pointer excerpt fits well under this bound.
-export function assertUnitInlineBound(rule, materials) {
+// A legal key is not a licence to paste the whole document into it. The budget
+// is counted over the WHOLE delivered set, so splitting a 198KB log across two
+// legal keys is refused as well; phase_authorities stays exempt as the declared
+// multi-Phase carrier, with one card-sized body limit per Phase.
+// Declared bulk carriers hold implementation bodies, not documents to inline:
+// the terminal face must keep a complete implementation assessment, and
+// phase_authorities carries one complete Phase body per Phase.
+const BULK_CARRIER_KEYS = new Set(["implementation_assessment", "phase_authorities", "decision_log"]);
+// The terminal face must deliver the complete implementation body it reviews
+// (the frozen contract test requires 600KB), so that carrier is exempt from the
+// packet total but still bounded: the cap admits a large implementation body and
+// refuses a multi-document dump.
+export const BULK_CARRIER_LIMIT_BYTES = 1024 * 1024;
+export function assertInlineBudget(rule, materials, surface = rule.surface ?? rule.stage ?? "review") {
+  const parts = [];
+  let total = 0;
   for (const [key, value] of Object.entries(materials)) {
     if (rule.generated.includes(key)) continue;
+    if (BULK_CARRIER_KEYS.has(key)) {
+      const carrierBytes = materialBytes(value).length;
+      if (carrierBytes > BULK_CARRIER_LIMIT_BYTES) {
+        throw Object.assign(new Error(`MATERIAL_FORBIDDEN: ${key} carries ${carrierBytes} bytes for ${surface}; a declared bulk carrier is capped at ${BULK_CARRIER_LIMIT_BYTES} bytes`), { code: "MATERIAL_FORBIDDEN" });
+      }
+      parts.push(`${key}=${carrierBytes}`);
+      continue;
+    }
+    if (key === "phase_authorities") {
+      for (const [path, body] of Object.entries(value ?? {})) {
+        const bodyBytes = materialBytes(body).length;
+        if (bodyBytes > UNIT_INLINE_LIMIT_BYTES) {
+          throw Object.assign(new Error(`MATERIAL_FORBIDDEN: ${path} carries ${bodyBytes} bytes of inline text for ${surface}; one Phase body must stay under ${UNIT_INLINE_LIMIT_BYTES} bytes`), { code: "MATERIAL_FORBIDDEN" });
+        }
+        parts.push(`${path}=${bodyBytes}`);
+      }
+      continue;
+    }
     const bytes = materialBytes(value).length;
     if (bytes > UNIT_INLINE_LIMIT_BYTES) {
-      throw Object.assign(new Error(`MATERIAL_FORBIDDEN: ${key} carries ${bytes} bytes of inline text for ${rule.surface}; the cap is ${UNIT_INLINE_LIMIT_BYTES} bytes. Give a pointer, not the whole document`), { code: "MATERIAL_FORBIDDEN" });
+      throw Object.assign(new Error(`MATERIAL_FORBIDDEN: ${key} carries ${bytes} bytes of inline text for ${surface}; the cap is ${UNIT_INLINE_LIMIT_BYTES} bytes. Give a pointer, not the whole document`), { code: "MATERIAL_FORBIDDEN" });
     }
+    total += bytes;
+    parts.push(`${key}=${bytes}`);
+  }
+  if (total > UNIT_INLINE_LIMIT_BYTES) {
+    throw Object.assign(new Error(`MATERIAL_FORBIDDEN: the delivered material totals ${total} bytes for ${surface}, over the ${UNIT_INLINE_LIMIT_BYTES}-byte packet budget; splitting a document across keys does not make it a pointer (${parts.join(", ")})`), { code: "MATERIAL_FORBIDDEN" });
   }
 }
 function sha256(bytes){return createHash("sha256").update(bytes).digest("hex");}
@@ -837,11 +894,24 @@ function writeReviewDiff(write, raw) {
     captured_diff_bytes:raw.length, captured_diff_sha256:sha256(raw), changes});
 }
 
+// The face decides the lens, not the label: decision-maker and phase-maker both
+// review a card, task-maker reviews a section, run-phase reviews the build-code
+// phase face. Reading the label directly sent three of the four units the wrong lens.
+function unitFaceOf(unit) {
+  if (unit === "run-phase") return "phase-code";
+  if (unit === "task-maker" || unit === "section") return "section";
+  return "card";
+}
 function renderUnitInstructions(unit, rule) {
-  const focus = unit === "card"
+  const face = unitFaceOf(unit);
+  const focus = face === "card"
     ? "Review one unit card: does this card serve the intent it names, is the translation right, are boundary, verification, open items and the paired migration/removal described, is one rejected alternative and its cost stated, can the four acceptance pieces be judged true or false?"
-    : "Review one task section: is the result this section delivers independently visible to the user, who supplies the prerequisites and what happens when they are missing, does acceptance have a comparison object and an independent re-computer, and does 为什么做 quote the original words?";
-  const notMine = "不归本面：代码规范、实现细节、重写所属 Phase 的验法。";
+    : face === "section"
+    ? "Review one task section: is the result this section delivers independently visible to the user, who supplies the prerequisites and what happens when they are missing, does acceptance have a comparison object and an independent re-computer, and does 为什么做 quote the original words?"
+    : "Review one build-code Phase: does the current Phase diff deliver its accepted spec, are the real consumers wired, are the declared tests strong enough to fail, is failure visible, and are open items written with a recovery condition?";
+  const notMine = face === "phase-code"
+    ? "不归本面：计划意图、规则正文、测试与材料。"
+    : "不归本面：代码规范、实现细节、重写所属 Phase 的验法。";
   return `Review unit ${rule.surface}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read contracts/${rule.contract.replace("contracts/", "")} and contracts/provider-protocol.md first. Read only the unit material, the intent translation, the source pointers it names and the context packet. Do not read the whole decision log, the whole spec, the Phase card bodies, the full requirement index, or the executioner's research, design and self assessment; those are not review material and a packet that carries them is rejected. ${focus} ${notMine} Opening a source means following the pointer to the original file; a claim about the executioner's own reasoning is not a source. Missing material is a coverage limit, not a pass. An unavailable or non-terminal provider result is not advice and not empty findings. Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary or checklist. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
 }
 
@@ -857,9 +927,9 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     // them: a unit packet that silently loses the intent is worse than a refusal.
     const legal=new Set([...unitRule.required,...unitRule.optional,...unitRule.generated]);
     for(const key of Object.keys(materials)) if(!legal.has(key)) throw Object.assign(new Error(materialForbiddenMessage(key,unitRule)),{code:"MATERIAL_FORBIDDEN"});
-    assertUnitInlineBound(unitRule,materials);
+    assertInlineBudget(unitRule,materials);
     filtered={materials:{...materials},discarded_facts:[]};
-  } else filtered=validateMaterialAllowlist(rule,materials);
+  } else { assertInlineBudget(rule,materials,reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind)); filtered=validateMaterialAllowlist(rule,materials); }
   if(stage==="make-decision" && reviewTrack==="direction") validateDirectionReviewInput({materials});
   const legacyBuildPlan=stage==="build-plan"&&activationCohort==="post"&&(legacy===true||Object.hasOwn(requestMetadata,"request_version"));
   const generated=new Set(rule.generated ?? []);const missing=(rule.required ?? []).filter(key=>!generated.has(key)&&!materialPresent(filtered.materials[key])&&!(legacyBuildPlan&&key==="decision_baseline"));
