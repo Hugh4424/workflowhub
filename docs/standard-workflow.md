@@ -75,6 +75,8 @@ advisory 的 `check-decision-log-chain` 只打印警告，不进失败清单。
 
 ### 专业质量
 
+门禁语义：查到未留痕、未取得或 unavailable 时必须退非零；判据读命令输出、退出码与内容比对，不读字符串包含与标题计数。读取器与判定见 [P7 门禁语义卡](../specs/delivery-quality-review-20261127/phases/P7-gate-semantics.md) 与 `AC-GATE-001`，不新增第二个权威。
+
 每个行为风险须有可执行任务与真实 oracle；数量、文件列表、命令字符串不代设计质量。**完成声明的上限 = 独立来源的结论**；adverse/unavailable 时不把未验证部分说成完成；此限制只约束声明，不阻断同任务修复及后续安全工作。
 
 承接 AC 未达成可「带欠账完成」：在 Phase 契约头及 `Done` 显著列每项缺口、所需条件、具名 owner，按 spec 判法与实际缺口记 unavailable/incomplete，不写 pass。这是现有 `Done` 的人读正文，不增状态/字段，不阻断收口、同任务修复及后续安全工作。

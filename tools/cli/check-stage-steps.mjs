@@ -10,6 +10,7 @@ import { openTask } from '../../runtime/task/task-handle.mjs';
 import { execFileSync } from 'node:child_process';
 import { phaseFilesFromIndex } from '../../runtime/task/material-workspace.mjs';
 import { phaseTaskCards } from '../../runtime/stage/stage-content-contracts.mjs';
+import { evaluateStageCost } from '../../runtime/task/stage-cost.mjs';
 
 // Step definitions belong to the installed workflowhub package, never to the
 // project being checked. Walk up from this file so nested install layouts also
@@ -79,6 +80,156 @@ export function producerDefinitionError(limits, name) {
   const prefix = `workflows/${name}/steps.json: `;
   const limit = (Array.isArray(limits) ? limits : []).find(value => typeof value === 'string' && value.startsWith(prefix));
   return limit ? limit.slice(prefix.length) : null;
+}
+
+// P7/T016: the step declaration gate has exactly one machine projection.
+// `pass_set` is the frozen set of judgments that may leave `blocking` empty;
+// everything else — 未留痕 / 未判定 / 未收敛 / 待重做 / 映射未配置 / 不适用 /
+// definition-unavailable / empty scope / a closeout without its stage receipt —
+// is named in `blocking` and makes `exit_code` 1. Exit 0 therefore only means
+// "nothing in scope is unattested"; it never means the stage is complete, and a
+// whole not-applicable stage has no zero exit at all (the human decides).
+export const STEP_GATE_PASS_SET = Object.freeze(['已完成', '已留痕']);
+export const STEP_GATE_CLOSEOUT = 'closeout';
+
+function materialDigest(materialRoot) {
+  const hash = createHash('sha256');
+  for (const file of ['decision-log.md', 'spec.md', 'phases/index.md']) {
+    hash.update(`${file}\0`);
+    let bytes = null;
+    try { bytes = readFileSync(resolve(materialRoot, file)); } catch { bytes = null; }
+    hash.update(bytes ? createHash('sha256').update(bytes).digest('hex') : 'absent');
+    hash.update('\0');
+  }
+  return hash.digest('hex');
+}
+
+function currentHead(materialRoot) {
+  try { return execFileSync('git', ['-C', materialRoot, 'rev-parse', '--verify', 'HEAD^{commit}'], { encoding: 'utf8' }).trim(); }
+  catch { return null; }
+}
+
+// A closeout receipt is the existing command capture of one whole-stage run
+// (`quality/tests/<id>-stage-gate.json` + its `.output`). It is readable, its
+// argv carries no `--step`, and the report it captured is itself a stage-level
+// `step_gate` bound to the same head and material bytes. Anything else is named.
+function stageGateRefGap(ref, { materialRoot, taskPath, head, material_sha256 }) {
+  if (!ref) return { reason: 'missing-stage-gate', detail: 'closeout 步缺本阶段无 --step 的 step_gate 回执；用 --stage-gate-ref=<capture.json> 传入（既有 capture 写法，不新增账本）' };
+  const locate = (path) => {
+    if (isAbsolute(path)) return path;
+    if (taskPath && existsSync(resolve(taskPath, path))) return resolve(taskPath, path);
+    return resolve(materialRoot, path);
+  };
+  const readJson = (path) => JSON.parse(readFileSync(locate(path), 'utf8'));
+  let receipt;
+  try { receipt = readJson(ref); }
+  catch (error) { return { reason: 'stage-gate-unreadable', detail: `stage_gate_ref 不可读：${ref}（${error.code ?? error.message}）` }; }
+  const argv = Array.isArray(receipt?.argv) ? receipt.argv.filter(value => typeof value === 'string') : [];
+  if (argv.some(value => value === '--step' || value.startsWith('--step='))) {
+    return { reason: 'stage-gate-stepped', detail: `stage_gate_ref 的 argv 含 --step：${ref}；只收无 --step 的全阶段回执` };
+  }
+  if (typeof receipt?.output_ref !== 'string') return { reason: 'stage-gate-output-missing', detail: `stage_gate_ref 缺 output_ref：${ref}` };
+  let captured;
+  try { captured = readJson(receipt.output_ref); }
+  catch (error) { return { reason: 'stage-gate-output-missing', detail: `stage_gate_ref 的原输出不可读：${receipt.output_ref}（${error.code ?? error.message}）` }; }
+  const gate = captured?.step_gate;
+  if (!gate || typeof gate !== 'object' || Array.isArray(gate)) {
+    return { reason: 'missing-step-gate', detail: `stage_gate_ref 的捕获里没有 step_gate 字段：${receipt.output_ref}` };
+  }
+  if (gate.stage_level_judged === false) return { reason: 'stage-gate-stepped', detail: 'stage_gate_ref 的捕获本身只判了部分步骤' };
+  if (head && gate.head && gate.head !== head) {
+    return { reason: 'stage-gate-stale', detail: `stage_gate_ref 的 head ${gate.head} 与当前 ${head} 不一致` };
+  }
+  if (material_sha256 && gate.material_sha256 && gate.material_sha256 !== material_sha256) {
+    return { reason: 'stage-gate-stale', detail: 'stage_gate_ref 的材料摘要与当前材料不一致' };
+  }
+  if (gate.exit_code !== 0) return { reason: 'stage-gate-failed', detail: `stage_gate_ref 捕获的 step_gate.exit_code=${gate.exit_code}` };
+  return null;
+}
+
+function buildStepGate({ reports = [], selectedStep, stageGateRef = null, materialRoot, taskPath, cost = null }) {
+  const pass = new Set(STEP_GATE_PASS_SET);
+  const blocking = [], not_applicable = [], not_applicable_stage = [], definition_unavailable = [], empty_scope = [];
+  const inScope = [];
+  const by_judgment = {}, by_state = {};
+  let steps = 0;
+  const head = currentHead(materialRoot);
+  const material_sha256 = materialRoot ? materialDigest(materialRoot) : null;
+  // The closeout step also needs this stage's whole-stage receipt. A receipt that
+  // is absent, stepped, unreadable, stale or itself missing `step_gate` turns the
+  // closeout judgment into 未留痕 instead of letting the step pass on its own word.
+  const closeout = reports.flatMap(report => (report.steps ?? [])
+    .filter(step => step.step_slug === STEP_GATE_CLOSEOUT)
+    .map(step => ({ stage: report.stage, step })))[0] ?? null;
+  // The closeout step is only in `reports` when the scope reaches it; if it is in
+  // scope the whole-stage receipt is required, even for a `--step` run that ends
+  // at closeout. A `--step` run that stops earlier never sees the step.
+  const gateRef = closeout
+    ? stageGateRefGap(stageGateRef, { materialRoot, taskPath, head, material_sha256 }) : null;
+  for (const report of reports) {
+    if (report.definition === 'unavailable') {
+      definition_unavailable.push({ stage: report.stage, source: report.source, definition_error: report.definition_error ?? null });
+      blocking.push({
+        stage: report.stage, step_id: null, step_slug: null, judgment: '未判定', state: 'unavailable',
+        kind: 'definition-unavailable', reason: report.definition_error ?? '读不到步骤定义；步骤是否完成未判定',
+      });
+    }
+    for (const step of report.steps ?? []) {
+      steps += 1;
+      if (!inScope.includes(step.step_id)) inScope.push(step.step_id);
+      let judgment = step.judgment, state = step.state, reason = step.gap ?? '';
+      if (gateRef && closeout && step.step_slug === STEP_GATE_CLOSEOUT && report.stage === closeout.stage) {
+        judgment = '未留痕';
+        state = 'incomplete';
+        reason = `${gateRef.detail}；收口不能只凭自己的留痕`;
+      }
+      by_judgment[judgment] = (by_judgment[judgment] ?? 0) + 1;
+      by_state[state] = (by_state[state] ?? 0) + 1;
+      if (judgment === '不适用') not_applicable.push({ stage: report.stage, step_id: step.step_id, step_slug: step.step_slug });
+      if (!pass.has(judgment)) {
+        blocking.push({
+          stage: report.stage, step_id: step.step_id, step_slug: step.step_slug,
+          judgment, state, kind: 'step', reason,
+          ...(judgment === '不适用' ? { not_applicable: true } : {}),
+          ...(gateRef && step.step_slug === STEP_GATE_CLOSEOUT ? { gate_ref_reason: gateRef.reason } : {}),
+        });
+      }
+    }
+    const rows = report.steps ?? [];
+    if (rows.length && rows.every(step => step.state === 'not_applicable')) {
+      not_applicable_stage.push({ stage: report.stage, steps: rows.length });
+    }
+  }
+  if (steps === 0) {
+    empty_scope.push({ reason: 'no-scope', detail: '范围内没有任何阶段或步骤；空报告不是通过' });
+    blocking.push({ stage: null, step_id: null, step_slug: null, judgment: '未判定', state: 'unavailable', kind: 'empty-scope', reason: '范围内没有任何阶段或步骤' });
+  }
+  // A whole not-applicable stage is a named state with a blocking exit: it is not
+  // "traced", and no decision ref changes the exit code (only the wording).
+  for (const entry of not_applicable_stage) {
+    blocking.push({ stage: entry.stage, step_id: null, step_slug: null, judgment: '不适用', state: 'not_applicable', kind: 'not-applicable-stage', reason: `${entry.stage} 全阶段不适用：全 N/A 不是全部留痕，退非零，由人决定该 Phase 是否算完成` });
+  }
+  return Object.freeze({
+    scope: reports.map(report => report.stage),
+    in_scope: Object.freeze([...inScope].sort((left, right) => left - right)),
+    pass_set: STEP_GATE_PASS_SET,
+    blocking: Object.freeze(blocking),
+    definition_unavailable: Object.freeze(definition_unavailable),
+    not_applicable: Object.freeze(not_applicable),
+    not_applicable_stage: Object.freeze(not_applicable_stage),
+    empty_scope: Object.freeze(empty_scope),
+    counts: Object.freeze({ total: steps, by_judgment: Object.freeze(by_judgment), by_state: Object.freeze(by_state) }),
+    stage_level_judged: selectedStep === undefined,
+    stage_gate_ref: closeout ? Object.freeze({
+      ref: stageGateRef ?? null,
+      verified: Boolean(stageGateRef) && !gateRef,
+      ...(gateRef ? { reason: gateRef.reason, detail: gateRef.detail } : {}),
+    }) : null,
+    head,
+    material_sha256,
+    cost,
+    exit_code: blocking.length ? 1 : 0,
+  });
 }
 // Steps now declare the original artifact they leave behind (decision-log
 // section, task original, review record, handoff, ...) instead of the never
@@ -1740,7 +1891,7 @@ function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: ste
   if (currentDigest !== event.sha256) return skillLoadFailure(`当前实际技能哈希 ${currentDigest} 与事件 ${event.sha256} 不符；旧字节或改自洽的正文都不算本次读取`);
   return { ok: true, ref: recordRef, event, ended };
 }
-export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = repository, stage, step: selectedStep, card = false, runId, phase, commit, currentReadReceipt, skipGap = null, inputErrors = [] } = {}) {
+export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = repository, stage, step: selectedStep, card = false, runId, phase, commit, currentReadReceipt, skipGap = null, stageGateRef = null, costDecisionRef = null, costReasonRef = null, inputErrors = [] } = {}) {
   const errors = [];
   // P3/AC-P3-009: each production point records the kind of the text it pushes.
   // The report prefers that explicit kind; only gaps without one fall back to
@@ -1778,6 +1929,23 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       phaseRef = [...index.matchAll(/phases\/(P[1-9][0-9]*[^`\s|()[\]]*\.md)/g)]
         .map(match => `phases/${match[1]}`).find(ref => new RegExp(`^phases/${currentPhase}(?:[-.]|$)`).test(ref));
     } catch (error) { errors.push(`当前 Phase 指针不可读：${error.message}`); }
+  }
+  // P7/T021: the closeout step also needs this stage's cost readings. The Phase
+  // card's budget and the append-only ledger are the only inputs; a missing
+  // reading is a named gap, never a silent pass.
+  let stageCost = null;
+  if (phaseRef && materialRoot) {
+    try {
+      const phaseCardText = readFileSync(resolve(materialRoot, phaseRef), 'utf8');
+      let costLedger = '';
+      try { costLedger = readFileSync(resolve(taskPath, 'main-agent-cost.md'), 'utf8'); } catch { costLedger = ''; }
+      let decision = null;
+      if (costDecisionRef) {
+        try { decision = { ...JSON.parse(readFileSync(isAbsolute(costDecisionRef) ? costDecisionRef : resolve(taskPath, costDecisionRef), 'utf8')), ref: costDecisionRef }; }
+        catch { decision = null; }
+      }
+      stageCost = evaluateStageCost({ phaseCard: phaseCardText, ledger: costLedger, stage: stage ?? 'build-code', phase: currentPhase, decision, reasonRef: costReasonRef });
+    } catch (error) { stageCost = { branch: 'unrecorded', exit_code: 1, readings: { active_minutes: null, command_calls: null, external_wait: null }, reasons: [`阶段成本不可求值：${error.message}`], missing: [{ field: 'phase_card', provider: 'Phase 卡作者' }] }; }
   }
   if ((selectedStep !== undefined || card) && !stage) errors.push('当前卡/按步检查需要显式 --stage');
   if (selectedStep !== undefined && (!Number.isSafeInteger(selectedStep) || selectedStep < 1)) errors.push('--step 必须为正整数');
@@ -2003,6 +2171,14 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           ? (uiSlotDeclared ? uiSourceGap({ taskPath, materialRoot }) : 'UI设计源首问：槽未声明（ui_source_reply）')
           : null))
         : null;
+      // The closeout step must carry this stage's cost readings. A non-zero
+      // branch (unrecorded/between without reason/over without a bound decision)
+      // turns the step into 未留痕 with the branch named in its gap.
+      if (step.step_slug === 'closeout' && stageCost && stageCost.exit_code !== 0) {
+        const identity = { stage: name, step_id: step.step_id, step_slug: step.step_slug, source };
+        return { ...identity, judgment: '未留痕', state: 'incomplete', basis: [],
+          gap: `阶段成本门未通过：branch=${stageCost.branch}；${(stageCost.reasons ?? []).join('；')}` };
+      }
       const stepSkill = declaredSkillRef(source, name, step);
       const identity = { stage: name, step_id: step.step_id, step_slug: step.step_slug, source,
         skill: { file: stepSkill.file, anchor: stepSkill.anchor },
@@ -2077,6 +2253,9 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       definition_error: definitionError, mapping: steps.every(row => row.consumer && row.evidence_location) ? '已配置' : '未配置', steps });
   }
   if (stage && !stages.includes(stage)) errors.push(`未知阶段：${stage}`);
+  // P7/T016: one machine projection of the same judgments; the process exit
+  // reads this and nothing else about steps.
+  const stepGate = buildStepGate({ reports, selectedStep, stageGateRef, materialRoot, taskPath, cost: stageCost });
   let modules = [];
   let batchGaps = [];
   let deferralGaps = [];
@@ -2718,7 +2897,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root }) {
     };
   }
   if (card && current && selectedStep === undefined) currentStage.steps = currentStage.steps.filter(row => row.step_id <= current.step_id);
-  return { stages: reports, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
+  return { stages: reports, step_gate: stepGate, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
     ...(card || selectedStep !== undefined ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
     closeout: { state: skipGaps.length || errors.some(error => error.startsWith('跳过缺口不可读')) ? 'incomplete' : 'unavailable', gaps: skipGaps,
       reason: '收口必须逐项消费未清缺口；无跳过缺口也不证明步骤或阶段完成。' },
@@ -2758,7 +2937,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // cards use spaces, this card uses `=`), so both forms are accepted. An
   // unknown flag stays a named error, and a real value is never silently
   // consumed as another flag.
-  const VALUE_FLAGS = new Set(['task-path', 'material-root', 'repo-root', 'stage', 'step', 'run-id', 'phase', 'commit', 'read-step-skill', 'current-read-receipt', 'skip-with-gap', 'reason', 'owner', 'recovery']);
+  const VALUE_FLAGS = new Set(['task-path', 'material-root', 'repo-root', 'stage', 'step', 'run-id', 'phase', 'commit', 'read-step-skill', 'current-read-receipt', 'skip-with-gap', 'reason', 'owner', 'recovery', 'stage-gate-ref', 'cost-decision-ref', 'cost-reason-ref']);
   const argv = process.argv.slice(2);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -2783,7 +2962,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (key === 'owner') owner = value.trim();
     else if (key === 'recovery') recovery = value.trim();
     else if (key === 'read-step-skill') readStepSkillRef = value;
-    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt' }[key]] = key === 'step' ? Number(value) : value;
+    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt', 'stage-gate-ref': 'stageGateRef', 'cost-decision-ref': 'costDecisionRef', 'cost-reason-ref': 'costReasonRef' }[key]] = key === 'step' ? Number(value) : value;
   }
   if (readStepSkillRef !== undefined) {
     if (options.card || options.runId || options.phase || skipStep !== undefined) inputErrors.push('读取动作只接受 --read-step-skill、--stage、--step、--task-path、--material-root、--commit');
@@ -2838,10 +3017,21 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // fails only at the direction stage, and an unrecognised legacy gap
   // (UNCLASSIFIED) is recorded without blocking (user decision 2026-11-25).
   if (convergenceExitCode({ stage: options.stage, gap_codes: report.convergence.gap_codes }) === 1) process.exitCode = 1;
+  // P7/T016: the step gate is the last exit assignment. Invalid input wins (2);
+  // otherwise a non-empty blocking set or a missing projection fails (1). The
+  // gate can only add a failure, never clear one set above it.
+  const inputExit = report.errors.some(error => /不支持参数|参数缺值|未知阶段|--step 必须为正整数/.test(String(error))) ? 2 : 0;
+  const gateExit = (!report.step_gate || report.step_gate.exit_code === 1) ? 1 : 0;
+  if (inputExit === 2) process.exitCode = 2;
+  else if (gateExit === 1) process.exitCode = 1;
   if (json) console.log(JSON.stringify(report, null, 2));
   else {
     if (report.card) console.log(JSON.stringify(report.card, null, 2));
     console.log(`未清跳过缺口：${JSON.stringify(report.closeout)}`);
+    const gate = report.step_gate ?? { blocking: [{ reason: 'missing-step-gate' }], exit_code: 1, scope: [], in_scope: [] };
+    console.log(gate.blocking.length
+      ? `步门：未通过：${gate.blocking.length} 项（scope=${gate.scope.join('、') || '无'}；通过集=${STEP_GATE_PASS_SET.join('／')}）；${gate.blocking.map(item => `${item.stage ?? '—'}${item.step_id ? ` 第${item.step_id}步` : ''}${item.step_slug ? ` ${item.step_slug}` : ''}：${item.judgment}${item.reason ? `（${item.reason}）` : ''}`).join('；')}`
+      : `步门：留痕齐全（scope=${gate.scope.join('、') || '无'}；${gate.counts?.total ?? 0} 步全在通过集内；退出 0 只表示范围内没有未留痕，不表示阶段完成${gate.stage_level_judged ? '' : '；本跑只判部分步骤，stage_level_judged=false'}）`);
     if (report.skip_next) console.log(`下一步卡：${report.skip_next.step_id} ${report.skip_next.step_slug}（仅同次回复提示；跳过后当前步仍为 ${options.step}，不写进度）`);
     console.log('判定：已完成＝既有 producer 判完成；已留痕＝声明原件可读但不判完成；待重做＝方向变更列出的失效步骤。');
     for (const row of report.stages) {

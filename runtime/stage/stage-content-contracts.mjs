@@ -887,6 +887,18 @@ function readinessProbeTargets(argv) {
   return Object.freeze(targets);
 }
 
+// P7/T018: what a machine probe declares it read. A path token from the same
+// parser the fingerprint uses, plus a repository fact for `git`/`node` probes.
+// One implementation for the recorder and the reader: a probe that names no
+// target (e.g. `date +%s`) cannot attest that a declared object is ready.
+export function readinessDeclaredTargets(argv) {
+  const list = [];
+  for (const { token } of readinessProbeTargets(argv)) list.push(token);
+  if (argv[0] === "git") list.push(`git:${argv.slice(1).filter((token) => !token.startsWith("-")).join(" ") || argv.slice(1).join(" ")}`);
+  if (argv[0] === "node") list.push(`node:${argv.slice(1).join(" ")}`);
+  return Object.freeze([...new Set(list)]);
+}
+
 // Hash exactly what the readiness judgement read: the table rows as written and
 // the real state of the path tokens each machine probe names. spec.md,
 // phases/index.md and every other Phase card stay out (plan C, 2026-11-26).

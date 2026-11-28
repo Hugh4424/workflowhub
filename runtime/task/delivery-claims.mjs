@@ -738,7 +738,44 @@ export function declaredGateCoverage({ phases = {}, captures = [], selected = nu
       phase_id: item.phase_id, phase_ref: item.phase_ref, line: item.line,
       reason: "unsubstituted-placeholder", gate_cmd: item.gate_cmd,
     }));
+  // P7/T020: the difference is a gate, not a report. A task root with Phase
+  // cards but no gate declaration is `undeclared`; a task root with no Phase
+  // card at all (light route) produces no difference and is `not-applicable`.
+  const hasCards = Object.keys(phases ?? {}).length > 0;
+  // Per card, not per task: one card without any gate declaration is a named
+  // failure even when the other cards declare gates.
+  const declaredByRef = new Map();
+  for (const item of declared) declaredByRef.set(item.phase_ref, (declaredByRef.get(item.phase_ref) ?? 0) + 1);
+  const undeclared = Object.freeze(Object.keys(phases ?? {})
+    .filter((ref) => (declaredByRef.get(ref) ?? 0) === 0)
+    .map((ref) => Object.freeze({
+      phase_ref: ref, phase_id: GATE_PHASE_LEVEL.exec(ref)?.[1] ?? null,
+      reason: "no-gate-declaration", detail: "该 Phase 卡没有任何 gate_cmd 声明；有卡零声明不是闭合",
+    })));
+  // Every uncovered Phase also names the card line its first declaration sits on,
+  // so a reader can go straight to the card instead of re-deriving the phase id.
+  const uncovered_detail = Object.freeze(uncovered.map((id) => {
+    const first = phaseLevel.find((item) => item.phase_id === id) ?? null;
+    return Object.freeze({
+      phase_id: id, phase_ref: first?.phase_ref ?? null, line: first?.line ?? null,
+      reason: first ? "declared-but-no-capture" : "declared-with-unreadable-command",
+    });
+  }));
+  const difference = Object.freeze({
+    uncovered: Object.freeze([...uncovered]),
+    uncovered_detail,
+    unreadable: Object.freeze([...unreadable]),
+    unexecutable: Object.freeze([...unexecutable]),
+    orphan: Object.freeze([...orphan]),
+    undeclared,
+  });
+  const notApplicable = !hasCards;
+  const differenceCount = difference.uncovered.length + difference.unreadable.length
+    + difference.unexecutable.length + difference.orphan.length + difference.undeclared.length;
   return Object.freeze({
+    not_applicable: notApplicable,
+    difference,
+    exit_code: notApplicable || differenceCount === 0 ? 0 : 1,
     declared_total: declared.length,
     phase_level: phaseLevel.length,
     task_level: taskLevel.length,

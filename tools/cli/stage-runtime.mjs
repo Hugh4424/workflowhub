@@ -14,7 +14,7 @@ import { bootstrapStage } from "../../runtime/stage/stage-context.mjs";
 import { openTask } from "../../runtime/task/task-handle.mjs";
 import { invokeRuntimeCommand, RUNTIME_BEHAVIORS } from "../../runtime/interface/runtime-facade.mjs";
 import { LOCAL_RUNNER_CONTRACT, LOCAL_SKILL_BUNDLE_CONTRACT } from "../../runtime/interface/runner-contract.mjs";
-import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
+import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
 import { projectPortableWorkflowStatus, runPortableWorkflow } from "../../runtime/task/portable-workflow-run.mjs";
 import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, isPhaseMaterialFile } from "../../runtime/task/material-workspace.mjs";
 import { readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
@@ -1437,6 +1437,22 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
     }
     const actual = captured.exit_code;
     const passed = expected === null ? actual !== 0 : actual === expected;
+    // P7/T018: a probe whose stdout carries no non-whitespace byte is not a
+    // readiness observation. Refuse to write a `pass` original at all: `test -r`
+    // with a zero-byte output is exactly the shape this gate exists to reject.
+    let outputBytes = null;
+    try { outputBytes = readFileSync(captured.output_ref); }
+    catch (error) { outputBytes = null; }
+    const meaningfulBytes = outputBytes ? outputBytes.toString("utf8").replace(/\s+/g, "").length : 0;
+    if (passed && meaningfulBytes === 0) {
+      throw new Error(`ORACLE-PHASE-READINESS: ${label} empty-output: command=${JSON.stringify(row.command)} `
+        + `produced ${outputBytes ? outputBytes.length : "no"} output bytes with no non-whitespace content `
+        + `(owner=${row.owner}, evidence=${row.evidence}, receipt=${captured.receipt_ref}, output=${captured.output_ref}); `
+        + `a probe without real output is not readiness — use a read-only command that reports the target it read`);
+    }
+    // Same single parser as the reader/fingerprint: a probe that names no path
+    // or repository fact records no target, so the reader can refuse it.
+    const probeTargets = readinessDeclaredTargets(argv);
     const probe = Object.freeze({
       phase: phaseId, readiness_sha256, probe: row.command, status: passed ? "pass" : "failed",
       expected: row.expected, exit_code: actual, signal: captured.signal ?? null,
@@ -1444,6 +1460,9 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
       owner: row.owner, evidence: row.evidence, runner: READINESS_RUNNER,
       at: captured.started_at ?? new Date().toISOString(),
       receipt_ref: captured.receipt_ref, output_ref: captured.output_ref,
+      output_bytes: outputBytes ? outputBytes.length : 0,
+      output_sha256: outputBytes ? createHash("sha256").update(outputBytes).digest("hex") : null,
+      targets: probeTargets,
     });
     if (!passed) {
       const failure = classifyProbeFailure(captured);
@@ -2017,6 +2036,7 @@ function terminalAssessmentQuality(context, row) {
       const entries=(review.ocr?.manifest??[]).filter(v=>v.path===path);
       return repos.length===1&&entries.length===1&&(!Object.hasOwn(review.request?.subject??{},"changed_files")||review.request.subject.changed_files.includes(file))&&implementationPaths.has(file)?file:null;
     };
+    const riskReplyRefs=new Map();
     for(const [index,f] of findings.entries()){
       const id=f.finding_id??f.id??`/findings/${index}`,ds=dispositions.filter(d=>locatorMatches(d,f,index));
       if(!requireFact(typeof id==="string"&&ds.length===1,`finding ${id}: missing unique disposition`))continue;
@@ -2049,6 +2069,18 @@ function terminalAssessmentQuality(context, row) {
               requireFact(typeof replyRef==="string"&&replyRef.startsWith("quality/evidence/human-confirmations/")&&!replyRef.includes("\\")&&!replyRef.split("/").some(part=>!part||part==="."||part===".."),`finding ${id}: risk acceptance reply_ref must name a task confirmation original`);
               const original=JSON.parse(context.task.readRecordBytes(replyRef).toString("utf8"));
               requireFact(original?.stage==="build-code"&&typeof original.reply==="string"&&original.reply.includes(acceptance.reply),`finding ${id}: risk acceptance reply differs from the actual user original`);
+              // P7/T019: the reply must be an accept-risk decision whose located
+              // material reference names *this* review original and *this* finding.
+              // A readable reply that authorizes another risk never closes this one.
+              const decision=typeof original?.decision==="string"?original.decision:null;
+              requireFact(decision==="accept-risk",`finding ${id}: risk acceptance reply authorizes another risk (decision=${JSON.stringify(decision)}；缺 decision 或不是 accept-risk)`);
+              const materialRefs=Array.isArray(original?.material_refs)?original.material_refs.filter(v=>typeof v==="string"):[];
+              const located=materialRefs.some(value=>{const at=value.lastIndexOf("#");if(at<=0)return false;
+                return value.slice(at+1).trim()===id&&sameReference(value.slice(0,at),a.review);});
+              requireFact(located,`finding ${id}: risk acceptance reply authorizes another risk (material_refs 没有「本次审查原件 + #${id}」定位项)`);
+              const replyOwner=riskReplyRefs.get(replyRef);
+              requireFact(!replyOwner||replyOwner===id,`finding ${id}: risk acceptance reply shared across risks (${replyRef} 已授权 ${replyOwner})`);
+              riskReplyRefs.set(replyRef,id);
               acceptedResolved=true;
             }catch(error){gaps.push(`finding ${id}: ${error.message}`);}
           }

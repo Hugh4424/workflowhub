@@ -1,0 +1,319 @@
+#!/usr/bin/env node
+// P7/T019: the末道门禁 reads execution facts, not strings or counts.
+//
+// Two faces, one reader:
+//   --final --ac=<table>   each AC row must be a real receipt this window
+//                          (argv / cwd / exit_code / stdout_ref / executed_at),
+//                          and the expected AC set comes from
+//                          `spec.md#Appendix A`, never from the table.
+//   --phase=<card>         each `### 验收` section must carry the six pieces
+//                          (怎么验 / 测试数据从哪来 / 怎样算通过 / 证据是哪一份 /
+//                          谁判 / 什么条件停手), with pointers that can be read.
+//
+// `includes()` hits, heading counts and file existence are never a pass
+// condition. A string-only gate is refused with `string-gate` (exit 2).
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, isAbsolute, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const AC_ID = /AC-[A-Z0-9-]+\d/;
+const SIX = Object.freeze([
+  { key: "怎么验", aliases: ["怎么验"], needsReceipt: true },
+  { key: "测试数据从哪来", aliases: ["测试数据从哪来", "数据"], needsReceipt: false },
+  { key: "怎样算通过", aliases: ["怎样算通过", "判据"], needsReceipt: true },
+  { key: "证据是哪一份", aliases: ["证据是哪一份", "证据"], needsReceipt: false },
+  { key: "谁判", aliases: ["谁判"], needsReceipt: false },
+  { key: "什么条件停手", aliases: ["什么条件停手", "停手"], needsReceipt: false },
+]);
+const STRING_GATE_PATTERNS = [
+  /includes\s*\(/, /grep\s+-c\b/, /wc\s+-l\b/, /\.match\s*\(\s*\/\^#/,
+  /=== *\d+/, />= *\d+/,
+];
+const NEGATIVE_CONTROL = /反例|负控|弄坏必红|必红|删掉.*红|delete.*red/i;
+
+function fail(code, detail) {
+  return Object.assign(new Error(detail), { code });
+}
+
+function readText(path) {
+  try { return readFileSync(path, "utf8"); } catch (error) { throw fail("READ_FAILED", `${path} 不可读：${error.code ?? error.message}`); }
+}
+
+// Appendix A is the only authority for the AC set: `- [ ] **AC-…**` lines.
+export function registeredAcIds(specText) {
+  const ids = [];
+  for (const line of String(specText ?? "").split(/\r?\n/)) {
+    if (!/^\s*-\s*\[[ xX]\]\s/.test(line)) continue;
+    const match = AC_ID.exec(line);
+    if (match && !ids.includes(match[0])) ids.push(match[0]);
+  }
+  return ids;
+}
+
+function splitTableRow(line) {
+  const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+  return cells;
+}
+
+// The evidence table is either JSON (`{rows:[…]}`) or a pipe table whose header
+// names the columns. Both produce the same row objects; nothing is inferred from
+// prose.
+export function parseAcTable(text, baseDir) {
+  const body = String(text ?? "").trim();
+  if (!body) return { rows: [], error: "empty-table" };
+  if (body.startsWith("{") || body.startsWith("[")) {
+    let parsed;
+    try { parsed = JSON.parse(body); } catch (error) { throw fail("TABLE_UNREADABLE", `--ac 不是有效 JSON：${error.message}`); }
+    const rows = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.rows) ? parsed.rows : null;
+    if (!rows) throw fail("TABLE_UNREADABLE", "--ac 必须是行数组或 {rows:[…]}");
+    return { rows: rows.map((row) => ({ ...row, base_dir: baseDir })) };
+  }
+  const lines = body.split(/\r?\n/).filter((line) => /^\s*\|/.test(line));
+  if (lines.length < 2) throw fail("TABLE_UNREADABLE", "--ac 表至少要有表头与一行");
+  const header = splitTableRow(lines[0]).map((cell) => cell.replace(/[*`]/g, ""));
+  const pick = (...names) => header.findIndex((cell) => names.some((name) => cell.includes(name)));
+  const idx = {
+    id: pick("编号", "AC", "id"), verdict: pick("档位", "结论", "verdict", "结果"),
+    mode: pick("方式", "机器或人", "mode", "读法"), evidence: pick("证据", "回执", "evidence", "receipt"),
+    judge: pick("判者", "谁判", "judge"), readback: pick("读回", "readback"),
+    counterexample: pick("反例", "counterexample"), executed: pick("执行时点", "executed", "时间"),
+    note: pick("说明", "note"),
+  };
+  const rows = [];
+  for (const line of lines.slice(2)) {
+    const cells = splitTableRow(line);
+    const value = (key) => (idx[key] >= 0 ? cells[idx[key]] ?? "" : "");
+    rows.push({
+      id: value("id"), verdict: value("verdict"), mode: value("mode"), evidence: value("evidence"),
+      judge: value("judge"), readback: value("readback"), counterexample: value("counterexample"),
+      executed_at: value("executed"), note: value("note"), base_dir: baseDir,
+    });
+  }
+  return { rows };
+}
+
+function readReceipt(row, baseDir) {
+  const raw = row.evidence ?? row.receipt ?? null;
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const path = isAbsolute(raw.trim()) ? raw.trim() : resolve(baseDir, raw.trim());
+  if (!existsSync(path)) return null;
+  try { return JSON.parse(readFileSync(path, "utf8")); } catch { return null; }
+}
+
+function readOutput(receipt, baseDir) {
+  const ref = typeof receipt?.stdout_ref === "string" ? receipt.stdout_ref : null;
+  if (!ref) return { ok: false, reason: "empty-output", detail: "回执没有 stdout_ref" };
+  const path = isAbsolute(ref) ? ref : resolve(baseDir, ref);
+  let bytes;
+  try { bytes = readFileSync(path); } catch (error) {
+    return { ok: false, reason: "empty-output", detail: `stdout_ref 不可读：${ref}（${error.code ?? error.message}）` };
+  }
+  if (bytes.toString("utf8").replace(/\s+/g, "").length === 0) {
+    return { ok: false, reason: "empty-output", detail: `stdout_ref 只有空白（${bytes.length} 字节）：零输出不是结论` };
+  }
+  return { ok: true, bytes: bytes.length };
+}
+
+const isHumanRow = (row) => /人|human/i.test(String(row.mode ?? row.kind ?? ""));
+
+// `pass ↔ 0`, `fail ↔ 非零`; anything else is a verdict/behaviour mismatch.
+function verdictMatchesExit(verdict, exitCode) {
+  const text = String(verdict ?? "").trim().toLowerCase();
+  const pass = /^(pass|通过|完成|closed|done)$/.test(text);
+  const failed = /^(fail|失败|未通过|incomplete|reject)$/.test(text);
+  if (pass) return exitCode === 0;
+  if (failed) return Number.isInteger(exitCode) && exitCode !== 0;
+  return false;
+}
+
+export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath, since = null, json = false } = {}) {
+  const rows = [];
+  const errors = [];
+  if (acPath) {
+    const baseDir = dirname(resolve(acPath));
+    const table = parseAcTable(readText(acPath), baseDir);
+    if (table.error === "empty-table" || table.rows.length === 0) {
+      rows.push({ id: null, verdict: "fail", reason: "empty-table", detail: "读回表是空表；空表不是 vacuous pass" });
+    }
+    const expected = new Set(registeredAcIds(readText(specPath)));
+    const seen = new Map();
+    for (const source of table.rows) {
+      const id = String(source.id ?? "").trim();
+      const row = { id: id || null, verdict: String(source.verdict ?? ""), reason: null, detail: null, mode: isHumanRow(source) ? "human" : "machine" };
+      rows.push(row);
+      if (!id) { row.reason = "no-id"; continue; }
+      if (!expected.has(id)) { row.reason = "ac-unknown"; row.detail = `${id} 不在 Appendix A 的应验集合里`; continue; }
+      if (seen.has(id)) { row.reason = "ac-duplicate"; row.detail = `${id} 出现多行`; seen.get(id).reason = "ac-duplicate"; seen.get(id).detail = `${id} 出现多行`; continue; }
+      seen.set(id, row);
+      if (row.mode === "human") {
+        const judge = String(source.judge ?? "").trim();
+        const readback = String(source.readback ?? "").trim();
+        const counterexample = String(source.counterexample ?? "").trim();
+        // A human row is only readable when an independent judge signed it, the
+        // original readback is a real document with substance, and the
+        // counterexample is concrete. "已确认" and "the implementer says ok" are
+        // the two shapes this gate exists to reject.
+        const shallow = /^(?:已确认|确认|无|没有|ok|pass|通过|符合预期|—|-)$/i;
+        if (!judge || /实现者|实现|implementer|implemented|author|写者|执行者|p7-gate-dev/i.test(judge)) row.reason = "human-judge-missing";
+        else if (!readback) row.reason = "human-judge-missing";
+        else {
+          let body = "";
+          try { body = readFileSync(isAbsolute(readback) ? readback : resolve(baseDir, readback), "utf8"); } catch { body = ""; }
+          if (body.replace(/[#*`\s]/g, "").length < 20 || shallow.test(body.replace(/[#*`\s]/g, ""))) row.reason = "human-judge-missing";
+        }
+        if (!row.reason && (!counterexample || shallow.test(counterexample))) row.reason = "human-judge-missing";
+        continue;
+      }
+      const receipt = readReceipt(source, baseDir);
+      if (!receipt) { row.reason = "no-receipt"; row.detail = "没有可解析的回执（argv/exit_code/stdout_ref/executed_at）"; continue; }
+      const missing = ["argv", "cwd", "exit_code", "stdout_ref", "executed_at"].filter((key) => receipt[key] === undefined || receipt[key] === null);
+      if (missing.length) { row.reason = "no-receipt"; row.detail = `回执缺 ${missing.join("、")}`; continue; }
+      const output = readOutput(receipt, baseDir);
+      if (!output.ok) { row.reason = output.reason; row.detail = output.detail; continue; }
+      if (!verdictMatchesExit(source.verdict, receipt.exit_code)) {
+        row.reason = "verdict-mismatch";
+        row.detail = `档位 ${JSON.stringify(source.verdict)} 与退出码 ${receipt.exit_code} 不符`;
+        continue;
+      }
+      if (since) {
+        const at = Date.parse(String(receipt.executed_at));
+        const floor = Date.parse(String(since));
+        if (!Number.isFinite(at) || (Number.isFinite(floor) && at < floor)) {
+          row.reason = "stale-receipt";
+          row.detail = `executed_at ${receipt.executed_at} 早于本阶段开工 ${since}`;
+          continue;
+        }
+      }
+      row.evidence = { argv: receipt.argv, exit_code: receipt.exit_code, output_ref: receipt.stdout_ref, executed_at: receipt.executed_at };
+    }
+    for (const id of expected) if (!seen.has(id)) rows.push({ id, verdict: "fail", reason: `ac-missing:${id}`, detail: `${id} 在 Appendix A 里但没有读回行` });
+  }
+  if (phasePath) {
+    const text = readText(phasePath);
+    // `--reject-string-gates` (default on): a gate whose only evidence is a
+    // string hit or a count, with no "break it and it must go red" control, is
+    // refused. Reading file contents for a concrete assertion stays allowed.
+    const commands = [];
+    for (const [index, line] of text.split(/\r?\n/).entries()) {
+      const hit = /^-\s*\*\*(?:gate_cmd|RED\/GREEN 门禁命令)\*\*[：:]\s*(.+)$/.exec(line);
+      if (hit) commands.push({ ref: `${phasePath}:${index + 1}`, text: hit[1] });
+    }
+    const gateGaps = stringGateGaps(commands);
+    if (gateGaps.length) {
+      return {
+        exit_code: 2, mode: "phase",
+        rows: gateGaps.map((gap) => ({ id: gap.ref, verdict: "fail", reason: "string-gate", detail: `只把字符串在场或计数当通过，且没有弄坏必红反例：${gap.pattern}` })),
+        errors, summary: `${gateGaps.length} string gates`,
+      };
+    }
+    const sections = [];
+    const lines = text.split(/\r?\n/);
+    let current = null;
+    for (const line of lines) {
+      const heading = /^###\s+验收\s*\d*[:：]?\s*(.*)$/.exec(line);
+      if (heading) { current = { name: line.trim(), body: [] }; sections.push(current); continue; }
+      if (/^##\s+/.test(line)) { current = null; continue; }
+      if (current) current.body.push(line);
+    }
+    for (const section of sections) {
+      const item = { section: section.name, pieces: {}, reason: null, detail: null };
+      rows.push(item);
+      const body = section.body.join("\n");
+      const blockOf = (aliases) => {
+        const linesOf = body.split(/\r?\n/);
+        for (const [index, line] of linesOf.entries()) {
+          const hit = aliases.find((alias) => new RegExp(`^-\\s*\\*\\*${alias}\\*\\*[：:]`).test(line));
+          if (!hit) continue;
+          const block = [line.replace(/^-\s*\*\*[^*]+\*\*[：:]\s*/, "")];
+          for (const next of linesOf.slice(index + 1)) {
+            if (/^-\s*\*\*/.test(next) || /^#{2,}/.test(next)) break;
+            block.push(next);
+          }
+          return block.join("\n").trim();
+        }
+        return null;
+      };
+      for (const piece of SIX) {
+        const value = blockOf(piece.aliases);
+        item.pieces[piece.key] = value;
+        if (!value || !value.trim()) {
+          item.reason = piece.key === "谁判" ? "no-judge" : `no-pointer:${piece.key}`;
+          item.detail = `${section.name} 缺「${piece.key}」或该件为空`;
+          break;
+        }
+        if (piece.needsReceipt && !/`[^`]+`/.test(value)) {
+          item.reason = `no-pointer:${piece.key}`;
+          item.detail = `${section.name} 的「${piece.key}」没有可执行指针（命令或路径）：${value.slice(0, 60)}`;
+          break;
+        }
+      }
+    }
+  }
+  const failures = rows.filter((row) => row.reason);
+  if (rows.length === 0) {
+    return { exit_code: 2, mode: acPath ? "final" : "phase", rows, errors: [...errors, "没有任何可读行：空输出不是通过"], summary: "0 rows" };
+  }
+  return { exit_code: failures.length ? 1 : 0, mode: acPath ? "final" : "phase", rows, errors, summary: `${rows.length} rows; ${failures.length} failed` };
+}
+
+// A gate whose only evidence is "the string is present" is refused. A string
+// assertion next to a documented "break it and it must go red" negative control
+// is allowed: that one really reads behaviour.
+export function stringGateGaps(commands) {
+  const gaps = [];
+  for (const command of commands) {
+    if (NEGATIVE_CONTROL.test(command.text)) continue;
+    const hit = STRING_GATE_PATTERNS.find((pattern) => pattern.test(command.text));
+    if (hit) gaps.push({ ref: command.ref, pattern: String(hit), reason: "string-gate" });
+  }
+  return gaps;
+}
+
+function parse(argv) {
+  const values = { json: false };
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === "--json") { values.json = true; continue; }
+    if (arg === "--final") { values.final = true; continue; }
+    const match = /^--([a-z-]+)=(.*)$/.exec(arg);
+    if (!match) throw fail("BAD_ARGUMENT", `不支持参数：${arg}`);
+    if (match[2] === "") throw fail("BAD_ARGUMENT", `参数缺值：--${match[1]}`);
+    if (Object.hasOwn(values, match[1])) throw fail("BAD_ARGUMENT", `重复参数：--${match[1]}`);
+    values[match[1]] = match[2];
+  }
+  return values;
+}
+
+export async function checkPhaseAcceptanceMain(argv = process.argv.slice(2)) {
+  let options;
+  try { options = parse(argv); } catch (error) { process.stderr.write(`${error.code}: ${error.message}\n`); return 2; }
+  const materialRoot = options["material-root"] ? resolve(options["material-root"]) : process.cwd();
+  const specPath = options.spec ? resolve(options.spec) : resolve(materialRoot, "spec.md");
+  const acPath = options.ac ? resolve(options.ac) : null;
+  const phasePath = options.phase ? resolve(options.phase) : null;
+  if (!acPath && !phasePath) { process.stderr.write("BAD_ARGUMENT: 需要 --final --ac=<表> 或 --phase=<卡>\n"); return 2; }
+  if (acPath && !existsSync(acPath)) { process.stderr.write(`READ_FAILED: --ac 指向不存在的表：${acPath}\n`); return 2; }
+  if (phasePath && !existsSync(phasePath)) { process.stderr.write(`READ_FAILED: --phase 指向不存在的卡：${phasePath}\n`); return 2; }
+  let result;
+  try {
+    result = checkPhaseAcceptance({ acPath, phasePath, specPath, since: options.since ?? null, json: options.json });
+  } catch (error) {
+    process.stderr.write(`${error.code ?? "READ_FAILED"}: ${error.message}\n`);
+    return 2;
+  }
+  if (options.json) {
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  } else {
+    for (const row of result.rows) {
+      const label = row.id ?? row.section ?? "?";
+      process.stdout.write(`${label}：${row.reason ? `未通过 ${row.reason}（${row.detail ?? ""}）` : "通过"}${row.mode ? ` [${row.mode}]` : ""}\n`);
+    }
+    process.stdout.write(`汇总：${result.summary}\n`);
+  }
+  return result.exit_code;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  checkPhaseAcceptanceMain(process.argv.slice(2)).then((code) => { process.exitCode = code; });
+}

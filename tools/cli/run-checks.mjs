@@ -30,6 +30,7 @@
  * workflowhub package; a relative value is rejected instead of falling back.
  */
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { validateSkillBundle } from "../../runtime/adapters/local-skill-resolver.mjs";
 import { findUndeclaredStaticDependencies } from "../../runtime/evidence/skill-static-deps.mjs";
 import yaml from "js-yaml";
@@ -41,7 +42,7 @@ import { validateKnowledgeCard } from "../../metrics/knowledge-card.mjs";
 import { resolve, dirname, isAbsolute, basename, sep, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { declaredStepCoverage, applyRecordModelExclusions } from "../../runtime/task/step-coverage.mjs";
-import { readinessFingerprint, legacyReadinessChanges } from "../../runtime/stage/stage-content-contracts.mjs";
+import { readinessFingerprint, legacyReadinessChanges, readinessDeclaredTargets, readinessProbeArgv } from "../../runtime/stage/stage-content-contracts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "../..");
@@ -395,7 +396,7 @@ function inferMaterialStage(root, hasPhase, hasDecisionLog) {
 // This reader therefore rejects a malformed declaration (absolute path, `..`,
 // backslash) and reports whether the declared path already resolves; a planned
 // path is allowed only because the stored original was checked first.
-export function readinessEvidenceStatus(evidence, { recordRoot = null, materialRoot = null } = {}) {
+export function readinessEvidenceStatus(evidence, { recordRoot = null, materialRoot = null, probe = null } = {}) {
   const declared = String(evidence ?? "").trim();
   if (!declared) return Object.freeze({ status: "missing", problem: "证据列为空" });
   const parts = declared.split("/");
@@ -404,6 +405,36 @@ export function readinessEvidenceStatus(evidence, { recordRoot = null, materialR
   if (invalid) {
     return Object.freeze({ status: "invalid",
       problem: `证据列必须是任务证据根相对的 quality/... 路径，不得为绝对路径、反斜杠、通配符或含 ..（实际 ${JSON.stringify(declared)}）` });
+  }
+  // P7/T018: the probe's own output is the evidence, not the mere existence of a
+  // receipt file. A zero or whitespace-only output is a named refusal, and a v2
+  // original without an output digest cannot claim its output was read.
+  if (probe && typeof probe === "object") {
+    const outputRef = typeof probe.output_ref === "string" && probe.output_ref ? probe.output_ref : null;
+    if (!outputRef) {
+      return Object.freeze({ status: "empty-output",
+        problem: `readiness.empty-output 探针没有输出原件（probe=${JSON.stringify(probe.probe ?? "")}）；空输出不算 pass` });
+    }
+    const legacyOriginal = probe.__legacy === true;
+    if (!legacyOriginal && (typeof probe.output_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(probe.output_sha256))) {
+      return Object.freeze({ status: "missing-digest",
+        problem: `readiness.missing-digest 探针原件缺 output_sha256（probe=${JSON.stringify(probe.probe ?? "")}，output=${outputRef}）；没有摘要的输出不算证据` });
+    }
+    let bytes;
+    try { bytes = readFileSync(outputRef); }
+    catch (error) {
+      return Object.freeze({ status: "empty-output",
+        problem: `readiness.empty-output 探针输出不可读（output=${outputRef}，${error.code ?? error.message}）；空输出不算 pass` });
+    }
+    const meaningful = bytes.toString("utf8").replace(/\s+/g, "").length;
+    if (meaningful === 0) {
+      return Object.freeze({ status: "empty-output",
+        problem: `readiness.empty-output 探针输出只有空白（output=${outputRef}，${bytes.length} 字节）；空输出不算 pass` });
+    }
+    if (!legacyOriginal && probe.output_sha256 !== createHash("sha256").update(bytes).digest("hex")) {
+      return Object.freeze({ status: "digest-mismatch",
+        problem: `readiness.digest-mismatch 探针输出与 output_sha256 不一致（output=${outputRef}）；被换掉或清空过的输出不是证据` });
+    }
   }
   for (const base of [recordRoot, materialRoot].filter(Boolean)) {
     const absolute = join(base, declared);
@@ -614,6 +645,13 @@ function readinessProbeWorktree(materialRoot) {
   return at > 0 ? absolute.slice(0, at) : null;
 }
 
+// The stored `targets` are authoritative; an older original falls back to its
+// argv so a pre-existing table is named, never silently treated as targeted.
+function readinessTargetsFromArgv(argv) {
+  if (!Array.isArray(argv)) return [];
+  try { return [...readinessDeclaredTargets(argv)]; } catch { return []; }
+}
+
 async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = false, gaps = [] } = {}) {
   const phases = facts?.readiness?.phases ?? [];
   if (phases.length === 0) return [];
@@ -716,19 +754,26 @@ async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = f
     }
     let failed = false;
     let machineIndex = 0;
+    const tableTargets = [];
     for (const row of phase.rows) {
-      const evidence = readinessEvidenceStatus(row.evidence, { recordRoot, materialRoot: root });
-      if (evidence.status === "invalid" || evidence.status === "missing") {
+      const humanRow = row.kind === "human";
+      // The original stores machine probes only, in table order; align by that
+      // counter rather than by the raw table row index.
+      const probe = humanRow ? null : (Array.isArray(stored.probes) ? stored.probes[machineIndex] : null);
+      if (!humanRow) machineIndex += 1;
+      const evidence = readinessEvidenceStatus(row.evidence, {
+        recordRoot, materialRoot: root,
+        probe: probe ? { ...probe, __legacy: legacy } : null,
+      });
+      if (["invalid", "missing", "empty-output", "missing-digest", "digest-mismatch"].includes(evidence.status)) {
         gap("readiness.evidence",
           `${root} readiness phase=${phase.phase_id} row=${JSON.stringify(row.command)} ${evidence.problem} (owner=${row.owner})`,
           phase.phase_id);
         failed = true;
       }
-      if (row.kind === "human") continue;
-      // The original stores machine probes only, in table order; align by that
-      // counter rather than by the raw table row index.
-      const probe = Array.isArray(stored.probes) ? stored.probes[machineIndex] : null;
-      machineIndex += 1;
+      if (humanRow) continue;
+      if (Array.isArray(probe?.targets)) tableTargets.push(...probe.targets.filter((target) => typeof target === "string" && target));
+      else tableTargets.push(...readinessTargetsFromArgv(probe?.argv));
       const receiptReadable = probe?.receipt_ref ? existsSync(probe.receipt_ref) : false;
       const outputReadable = probe?.output_ref ? existsSync(probe.output_ref) : false;
       let receipt = null;
@@ -748,6 +793,19 @@ async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = f
           phase.phase_id);
         failed = true;
       }
+    }
+    const machineRows = phase.rows.filter((row) => row.kind !== "human").length;
+    if (machineRows === 0) {
+      gap("readiness.no-machine-row",
+        `${root} readiness phase=${phase.phase_id} has no machine row; an all-human table is not readiness`, phase.phase_id);
+      failed = true;
+    } else if (tableTargets.length === 0) {
+      // One declared object for the whole table: a probe that reads nothing
+      // (`date +%s`) cannot attest that the declared targets are ready.
+      gap("readiness.no-target",
+        `${root} readiness phase=${phase.phase_id} machine probes read no declared target (path or repository fact); `
+        + `an all-target-free table is not readiness (owner=${phase.rows[0]?.owner ?? "计划负责人"})`, phase.phase_id);
+      failed = true;
     }
     if (!failed) {
       // Same single source as the readiness original: human rows counted by
@@ -987,7 +1045,10 @@ async function main() {
     // Record-model boundary: the single decision lives in step-coverage; this
     // call only makes the printed coverage metrics use the same denominator.
     applyRecordModelExclusions(report);
-    const { exit_code, ...coverage } = stepCoverageExit(report);
+    const { exit_code, declared, ...coverage } = stepCoverageExit(report);
+    // P7/T017: the CLI must name the declared-step rows, not only aggregate them.
+    for (const row of declared ?? []) console.log(`[run-checks][steps] declared ${row.source}#${row.step_slug}（${row.state}）`);
+    coverage.declared = declared ?? [];
     let convergenceExit = exit_code;
     let convergenceChecked = false;
     try {

@@ -1,0 +1,201 @@
+// ORACLE-P7-GATE-EXIT — P7/T019 末道门禁读内容，不读字符串与计数。
+//
+// 目标断言（RED）：一张 AC 读回表里两行证据指向 0 字节输出、其余行只有编号与
+// 链接，改前没有读取器（归档的 17 条字符串门对同一输入退 0）；改后
+// `check-phase-acceptance.mjs --final --ac=<表>` 必须退非零，并逐行给
+// `empty-output` / `no-receipt`。应验 AC 集合只从 `spec.md` Appendix A 取。
+import { describe, it, expect } from "vitest";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { spawnSync } from "node:child_process";
+
+const CLI = resolve("tools/cli/check-phase-acceptance.mjs");
+const CARD = resolve("specs/delivery-quality-review-20261127/phases/P7-gate-semantics.md");
+const SPEC = [
+  "# Spec",
+  "## Appendix A — 验收判据（唯一权威）",
+  "- [ ] **AC-GATE-001 — gate exit**",
+  "- [ ] **AC-GATE-002 — readiness output**",
+  "- [ ] **AC-GATE-003 — coverage difference**",
+  "",
+].join("\n");
+
+function workspace() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-final-gate-")));
+  const put = (ref, body) => {
+    const path = join(root, ref);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, typeof body === "string" ? body : `${JSON.stringify(body, null, 2)}\n`);
+    return path;
+  };
+  put("spec.md", SPEC);
+  const receipt = (name, { exit = 0, output = "named output\n", at = "2026-11-29T01:00:00.000Z" } = {}) => {
+    const outputPath = put(`out/${name}.output`, output);
+    return put(`receipts/${name}.json`, {
+      argv: ["node", "tools/cli/run-checks.mjs"], cwd: root, exit_code: exit,
+      stdout_ref: outputPath, executed_at: at,
+    });
+  };
+  const run = (...argv) => spawnSync(process.execPath, [CLI, ...argv], { cwd: root, encoding: "utf8" });
+  const json = (result) => { try { return JSON.parse(result.stdout); } catch { return null; } };
+  const table = (rows) => put("ac.json", { rows });
+  return { root, put, receipt, run, json, table, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+}
+
+describe("ORACLE-P7-GATE-EXIT final acceptance readback", () => {
+  it("names empty-output and no-receipt per row instead of passing on labels (V4-2)", () => {
+    const f = workspace();
+    try {
+      const zero = f.receipt("zero", { output: "" });
+      const good = f.receipt("good");
+      const ac = f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: good },
+        { id: "AC-GATE-002", verdict: "pass", evidence: zero },
+        { id: "AC-GATE-003", verdict: "pass", evidence: "receipts/missing.json" },
+      ]);
+      const result = f.run("--final", `--ac=${ac}`, `--material-root=${f.root}`, "--since=2026-11-29T00:00:00.000Z", "--json");
+      expect(result.status).toBe(1);
+      const report = f.json(result);
+      expect(report).not.toBeNull();
+      const reasons = Object.fromEntries(report.rows.map((row) => [row.id, row.reason]));
+      expect(reasons["AC-GATE-002"]).toBe("empty-output");
+      expect(reasons["AC-GATE-003"]).toBe("no-receipt");
+      expect(reasons["AC-GATE-001"] ?? null).toBeNull();
+      expect(report.rows.find((row) => row.id === "AC-GATE-001").evidence).toMatchObject({ argv: ["node", "tools/cli/run-checks.mjs"], exit_code: 0 });
+    } finally { f.cleanup(); }
+  });
+
+  it("fails a verdict that contradicts its exit code (V4-3)", () => {
+    const f = workspace();
+    try {
+      const ac = f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("good") },
+        { id: "AC-GATE-002", verdict: "pass", evidence: f.receipt("bad", { exit: 1 }) },
+        { id: "AC-GATE-003", verdict: "pass", evidence: f.receipt("good-2") },
+      ]);
+      const result = f.run("--final", `--ac=${ac}`, `--material-root=${f.root}`, "--json");
+      expect(result.status).toBe(1);
+      const report = f.json(result);
+      expect(report.rows.find((row) => row.id === "AC-GATE-002").reason).toBe("verdict-mismatch");
+      expect(report.rows.filter((row) => row.id !== "AC-GATE-002").every((row) => !row.reason)).toBe(true);
+    } finally { f.cleanup(); }
+  });
+
+  it("passes a table where every row has a receipt in this window (V4-4)", () => {
+    const f = workspace();
+    try {
+      const ac = f.table(["AC-GATE-001", "AC-GATE-002", "AC-GATE-003"].map((id) => ({ id, verdict: "pass", evidence: f.receipt(id) })));
+      const result = f.run("--final", `--ac=${ac}`, `--material-root=${f.root}`, "--since=2026-11-29T00:30:00.000Z", "--json");
+      expect(result.status).toBe(0);
+      const report = f.json(result);
+      for (const row of report.rows) {
+        expect(row.evidence.argv).toEqual(["node", "tools/cli/run-checks.mjs"]);
+        expect(row.evidence.exit_code).toBe(0);
+        expect(typeof row.evidence.output_ref).toBe("string");
+        expect(typeof row.evidence.executed_at).toBe("string");
+      }
+    } finally { f.cleanup(); }
+  });
+
+  it("refuses a receipt executed before this stage began (V4-4 stale)", () => {
+    const f = workspace();
+    try {
+      const ac = f.table(["AC-GATE-001", "AC-GATE-002", "AC-GATE-003"].map((id) => ({
+        id, verdict: "pass", evidence: f.receipt(id, { at: "2026-11-01T00:00:00.000Z" }),
+      })));
+      const result = f.run("--final", `--ac=${ac}`, `--material-root=${f.root}`, "--since=2026-11-29T00:00:00.000Z", "--json");
+      expect(result.status).toBe(1);
+      expect(f.json(result).rows.every((row) => row.reason === "stale-receipt")).toBe(true);
+    } finally { f.cleanup(); }
+  });
+
+  it("takes the expected AC set from Appendix A, not from the table (V4-9)", () => {
+    const f = workspace();
+    try {
+      const ac = f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("a") },
+        { id: "AC-GATE-002", verdict: "pass", evidence: f.receipt("b") },
+      ]);
+      const missing = f.run("--final", `--ac=${ac}`, `--material-root=${f.root}`, "--json");
+      expect(missing.status).toBe(1);
+      expect(f.json(missing).rows.some((row) => row.reason === "ac-missing:AC-GATE-003")).toBe(true);
+
+      const duplicated = f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("c") },
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("d") },
+        { id: "AC-GATE-002", verdict: "pass", evidence: f.receipt("e") },
+        { id: "AC-GATE-003", verdict: "pass", evidence: f.receipt("f") },
+        { id: "AC-UNKNOWN-009", verdict: "pass", evidence: f.receipt("g") },
+      ]);
+      const dup = f.run("--final", `--ac=${duplicated}`, `--material-root=${f.root}`, "--json");
+      expect(dup.status).toBe(1);
+      const reasons = f.json(dup).rows.map((row) => row.reason);
+      expect(reasons).toContain("ac-duplicate");
+      expect(reasons).toContain("ac-unknown");
+    } finally { f.cleanup(); }
+  });
+
+  it("reads a human row by judge, readback and counterexample (V4-7, V4-8)", () => {
+    const f = workspace();
+    try {
+      const readback = f.put("evidence/human-readback.md", "# 原始读回\n人工逐行核对第二条验收：第 3 行的回执退出码为 1，档位写 pass，判断档位与退出码不符；把该行删除后结论随之消失。\n");
+      const good = f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("h1") },
+        { id: "AC-GATE-002", verdict: "pass", evidence: f.receipt("h2") },
+        { id: "AC-GATE-003", mode: "human", verdict: "pass", judge: "p7-independent-reader", readback, counterexample: "把第七行删掉后该结论不成立" },
+      ]);
+      const ok = f.run("--final", `--ac=${good}`, `--material-root=${f.root}`, "--json");
+      expect(ok.status).toBe(0);
+
+      const bad = f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("h3") },
+        { id: "AC-GATE-002", verdict: "pass", evidence: f.receipt("h4") },
+        { id: "AC-GATE-003", mode: "human", verdict: "pass", judge: "", readback, counterexample: "无" },
+      ]);
+      const rejected = f.run("--final", `--ac=${bad}`, `--material-root=${f.root}`, "--json");
+      expect(rejected.status).toBe(1);
+      expect(f.json(rejected).rows.some((row) => row.reason === "human-judge-missing")).toBe(true);
+    } finally { f.cleanup(); }
+  });
+
+  it("refuses an empty table as no verdict at all (V4 empty)", () => {
+    const f = workspace();
+    try {
+      const ac = f.table([]);
+      const result = f.run("--final", `--ac=${ac}`, `--material-root=${f.root}`, "--json");
+      expect(result.status).toBe(1);
+      expect(f.json(result).rows.some((row) => row.reason === "empty-table")).toBe(true);
+    } finally { f.cleanup(); }
+  });
+});
+
+describe("ORACLE-P7-GATE-EXIT six-piece phase card", () => {
+  const copyCard = (root, transform) => {
+    const body = transform(readFileSync(CARD, "utf8"));
+    const path = join(root, "P7-copy.md");
+    writeFileSync(path, body);
+    return path;
+  };
+
+  it("passes the real P7 card's six pieces (V4-5)", () => {
+    const result = spawnSync(process.execPath, [CLI, `--phase=${CARD}`], { encoding: "utf8" });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("汇总：6 rows");
+  });
+
+  it("names a missing judge and a non-executable pointer (V4-5 negative)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-card-")));
+    try {
+      const noJudge = copyCard(root, (text) => text.replace(/- \*\*谁判\*\*：[^\n]*\n/g, ""));
+      const judgeRun = spawnSync(process.execPath, [CLI, `--phase=${noJudge}`], { encoding: "utf8" });
+      expect(judgeRun.status).toBe(1);
+      expect(judgeRun.stdout).toContain("no-judge");
+
+      const noPointer = copyCard(root, (text) => text.replace(/- \*\*怎样算通过\*\*：[^\n]*(\n(?!- \*\*)[^\n]*)*/g, "- **怎样算通过**：按经验确认没有问题。"));
+      const pointerRun = spawnSync(process.execPath, [CLI, `--phase=${noPointer}`], { encoding: "utf8" });
+      expect(pointerRun.status).toBe(1);
+      expect(pointerRun.stdout).toContain("no-pointer:怎样算通过");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+});

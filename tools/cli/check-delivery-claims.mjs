@@ -36,8 +36,25 @@ export async function checkDeliveryClaimsMain(argv = process.argv.slice(2), { en
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   checkDeliveryClaimsMain(process.argv.slice(2)).then((result) => {
+    const coverage = result.gate_coverage ?? {};
+    const difference = coverage.difference ?? {};
+    // P7/T020: the gate-coverage difference is a gate. Every non-empty set is
+    // named with the card line or capture ref it came from; a light task root
+    // with no Phase card produces no difference and is reported not-applicable.
+    if (coverage.not_applicable) {
+      process.stdout.write("gate_coverage: not-applicable（任务根没有 Phase 卡，也没有 gate 声明；不产差集、不失败）\n");
+    } else {
+      const lines = [];
+      for (const item of difference.uncovered ?? []) lines.push(`uncovered: ${item}`);
+      for (const item of difference.unreadable ?? []) lines.push(`unreadable: ${item.phase_ref}:${item.line}（${item.reason}）`);
+      for (const item of difference.unexecutable ?? []) lines.push(`unexecutable: ${item.phase_id ?? "?"}:${item.line}（${item.reason}）${JSON.stringify(item.gate_cmd)}`);
+      for (const item of difference.orphan ?? []) lines.push(`orphan: ${String(item.ref)}（${item.phase_id}）`);
+      for (const item of difference.undeclared ?? []) lines.push(`undeclared: ${item.phase_ref}（${item.detail}）`);
+      process.stdout.write(lines.length ? `gate_coverage: 差集非空，退出非零：\n${lines.join("\n")}\n` : "gate_coverage: 差集为空\n");
+    }
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-    process.exitCode = result.status === "pass" || result.status === "not_required" ? 0 : 1;
+    const coverageExit = Number.isInteger(coverage.exit_code) ? coverage.exit_code : 0;
+    process.exitCode = coverageExit !== 0 ? 1 : (result.status === "pass" || result.status === "not_required" ? 0 : 1);
   }).catch((error) => {
     process.stderr.write(`${JSON.stringify({ code: error.code ?? null, message: error.message })}\n`);
     process.exitCode = 2;
