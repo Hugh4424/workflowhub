@@ -43,15 +43,18 @@ function normaliseRequirements(value) {
     }
     // 指针只认标题：md 的标题就是用来定位的。行号会随任何一次编辑漂移；
     // 哈希也一并去掉——这些文件一直在更新，写死的哈希永远过期，白花计算。
-    if (/^[^#]+:\d+(?:-\d+)?$/.test(item.source)) {
-      console.error(`requirements[${index}] 用了行号指针：${item.source}；行号会漂，请改用标题指针（文件.md#标题）`);
+    const source = item.source.trim();
+    const linePointer = /^[^#]+:\d+(?:-\d+)?$/.test(source)
+      || /^[^#]+#L\d+(?:[-–]L?\d+)?$/i.test(source);
+    if (linePointer) {
+      console.error(`requirements[${index}] 用了行号指针：${source}；行号会漂，请改用标题指针（文件.md#标题）`);
       process.exit(1);
     }
-    if (!/^[^#]+#[^\s].*$/.test(item.source)) {
-      console.error(`requirements[${index}] 的 source 不是「文件.md#标题」形式的标题指针：${item.source}`);
+    if (!/^[^#]+#[^\s].*$/.test(source)) {
+      console.error(`requirements[${index}] 的 source 不是「文件.md#标题」形式的标题指针：${source}`);
       process.exit(1);
     }
-    return item;
+    return { ...item, source };
   });
 }
 
@@ -124,8 +127,8 @@ function verifyRequirementOrigin(row, repoRoot) {
   const headings = text.split(/\r?\n/)
     .filter((line) => /^#{1,6}\s+/.test(line))
     .map((line) => line.replace(/^#{1,6}\s+/, '').replace(/<[^>]+>/g, '').replace(/\s*#*\s*$/, '').trim());
+  // 只认完整标题或具名锚。前缀匹配会把截断标题放过去（#U-03 命中 #U-030）。
   const hit = headings.some((heading) => heading === wanted)
-    || headings.some((heading) => heading.includes(wanted))
     || text.includes(`<a id="${wanted}"`)
     || text.includes(`{#${wanted}}`);
   if (!hit) {
@@ -137,21 +140,20 @@ function verifyRequirementOrigin(row, repoRoot) {
 }
 
 function renderRequirement(row) {
+  // 只印编号、指针与意图。旧包的 raw 是另一种摘要，保留字段但不渲染。
   const out = [`### ${row.requirement_id ?? '需求'}`, ''];
   out.push(`- **去这里读原件**：\`${row.source}\``);
   out.push(`- **意图（是翻译，不是原文）**：${row.intent}`);
-  if (row.raw) out.push(`- **派发者附的一行提要（不是原文，判据以原件为准）**：${row.raw.replace(/\n/g, ' ')}`);
-  if (row.from_user) out.push(`- **来自**：${row.from_user}`);
   out.push('');
-  out.push('按标题指针打开原件那一节读全文，再动手。上面这一行提要是派发者的转述，和原件冲突时以原件为准。');
   return out.join('\n');
 }
 
-const HANDOFF = `回传固定六项：任务；结论与状态；已做与未做；产物或原件引用（路径 + sha256）；
+const HANDOFF = `回传固定六项：任务；结论与状态；已做与未做；产物或原件引用（路径，或原件标题指针）；
 失败与限制；下一消费者动作。不整份继承父会话，只拿本角色摘要与原件指针。`;
 
-function usage() {
-  console.error('usage: node dispatch.mjs <package-context.json> [--out <dir>]');
+function usage(reason) {
+  if (reason) console.error(reason);
+  console.error('usage: node dispatch.mjs <package-context.json> [--out <dir>] [--check]');
   process.exit(2);
 }
 
@@ -160,21 +162,114 @@ function list(value) {
   return items.map((item) => `- ${item}`).join('\n');
 }
 
+function parseArgs(argv) {
+  const positional = [];
+  let outDir = null;
+  let check = false;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--out') {
+      const next = argv[index + 1];
+      if (next === undefined || next.startsWith('--')) {
+        usage('--out 缺值：后面必须是输出目录，不能是另一个开关');
+      }
+      outDir = next;
+      index += 1;
+      continue;
+    }
+    if (arg === '--check') {
+      check = true;
+      continue;
+    }
+    if (arg.startsWith('--')) usage(`未知参数 ${arg}`);
+    positional.push(arg);
+  }
+  if (positional.length === 0) usage('缺上下文包路径');
+  if (positional.length > 1) usage(`多余位置参数：${positional.slice(1).join(' ')}；一次只读一个包`);
+  if (check && outDir !== null) usage('--check 只核不写，不得与 --out 同用');
+  return { ctxArg: positional[0], outDirArg: outDir, check };
+}
+
+function resolvePackagePath(arg) {
+  const fromCwd = path.resolve(arg);
+  if (fs.existsSync(fromCwd)) return fromCwd;
+  const taskRoot = process.env.WORKFLOWHUB_TASK_ROOT;
+  if (taskRoot) {
+    const fromTask = path.resolve(taskRoot, arg);
+    if (fs.existsSync(fromTask)) return fromTask;
+  }
+  console.error(`读不到上下文包：${arg}；先按 cwd 找，再按 WORKFLOWHUB_TASK_ROOT 找，都没有`);
+  process.exit(2);
+}
+
+// 三份 brief 先在 outDir 之外的暂存目录写全，再整批发布；任一份失败不碰旧三份。
+function publishBriefs(outDir, batch) {
+  const parent = path.dirname(outDir);
+  fs.mkdirSync(parent, { recursive: true });
+  const stage = fs.mkdtempSync(path.join(parent, '.dispatch-'));
+  const backup = path.join(stage, '.previous');
+  const outDirExisted = fs.existsSync(outDir);
+  let keepStage = false;
+  try {
+    for (const [name, body] of Object.entries(batch)) {
+      fs.writeFileSync(path.join(stage, name), body);
+    }
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.mkdirSync(backup);
+    const moved = [];
+    const placed = [];
+    try {
+      for (const name of Object.keys(batch)) {
+        const target = path.join(outDir, name);
+        if (fs.existsSync(target)) {
+          fs.renameSync(target, path.join(backup, name));
+          moved.push(name);
+        }
+      }
+      for (const name of Object.keys(batch)) {
+        fs.renameSync(path.join(stage, name), path.join(outDir, name));
+        placed.push(name);
+      }
+    } catch (error) {
+      const rollbackErrors = [];
+      for (const name of placed.reverse()) {
+        try { fs.rmSync(path.join(outDir, name), { force: true }); }
+        catch (rollbackError) { rollbackErrors.push(`删除新 ${name} 失败：${rollbackError.message}`); }
+      }
+      for (const name of moved) {
+        try { fs.renameSync(path.join(backup, name), path.join(outDir, name)); }
+        catch (rollbackError) { rollbackErrors.push(`恢复旧 ${name} 失败：${rollbackError.message}`); }
+      }
+      if (rollbackErrors.length) {
+        keepStage = true;
+        error.message = `${error.message}；回滚未完全成功（${rollbackErrors.join('；')}）；旧件备份保留在 ${stage}`;
+      }
+      throw error;
+    }
+  } catch (error) {
+    if (!outDirExisted) {
+      try { fs.rmdirSync(outDir); }
+      catch { /* 目录可能已非空或回滚保留了备份；不掩盖原失败 */ }
+    }
+    throw error;
+  } finally {
+    // 回滚未完成时保留 stage 里的 .previous，不能删掉唯一的旧件备份。
+    if (!keepStage) fs.rmSync(stage, { recursive: true, force: true });
+  }
+}
+
 function main() {
-  const argv = process.argv.slice(2);
-  const outIndex = argv.indexOf('--out');
-  if (outIndex >= 0 && (argv[outIndex + 1] === undefined || argv[outIndex + 1].startsWith('--'))) usage();
-  const ctxPath = argv.find((arg, index) => !arg.startsWith('--') && index !== outIndex + 1);
-  if (!ctxPath) usage();
+  const { ctxArg, outDirArg, check } = parseArgs(process.argv.slice(2));
+  const contextRef = resolvePackagePath(ctxArg);
   let ctx;
   try {
-    ctx = JSON.parse(fs.readFileSync(ctxPath, 'utf8'));
+    ctx = JSON.parse(fs.readFileSync(contextRef, 'utf8'));
   } catch (error) {
-    console.error(`读不到上下文包：${ctxPath}：${error.message}`);
+    console.error(`读不到上下文包：${contextRef}：${error.message}`);
     process.exit(2);
   }
   if (!ctx || typeof ctx !== 'object') {
-    console.error(`上下文包不是对象：${ctxPath}`);
+    console.error(`上下文包不是对象：${contextRef}`);
     process.exit(2);
   }
   const repoRoot = process.env.WORKFLOWHUB_REPO_ROOT || process.cwd();
@@ -183,14 +278,28 @@ function main() {
     console.error(`missing context fields: ${missing.join(', ')}`);
     process.exit(1);
   }
-  const outDir = outIndex >= 0 ? path.resolve(argv[outIndex + 1]) : path.dirname(path.resolve(ctxPath));
-  const contextRef = path.resolve(ctxPath);
   const header = `# ${ctx.name}\n\n- 上下文包：${contextRef}\n- 本包输出目录：${ctx.output_path}\n- 上下文模式：只读上面这一页加下列指针；不继承父会话，不读别的包材料。\n`;
   // 校验先于建目录：坏指针与坏上游证据不得留下空目录。
   const upstream = verifyUpstreamEvidence(ctx.upstream_evidence, repoRoot);
   const requirementRows = normaliseRequirements(ctx.requirements).map((row) => verifyRequirementOrigin(row, repoRoot));
-  fs.mkdirSync(outDir, { recursive: true });
-  const requirements = `## 本包要接的需求（原文三件 + 意图，逐条）\n\n${requirementRows.map(renderRequirement).join("\n")}\n`;
+  if (check) {
+    console.log(JSON.stringify({
+      ok: true,
+      check: true,
+      package: contextRef,
+      upstream: { ref: upstream.ref, dispatch_id: upstream.dispatchId, observed_at: upstream.observedAt },
+      requirements: requirementRows.map((row) => ({
+        requirement_id: row.requirement_id ?? null,
+        source: row.source,
+        intent: row.intent,
+        resolved: true,
+      })),
+      note: '只判文件读得到、标题在、指针里没有行号；内容以原件为准。',
+    }, null, 2));
+    return;
+  }
+  const outDir = outDirArg !== null ? path.resolve(outDirArg) : path.dirname(contextRef);
+  const requirements = `## 本包要接的需求（原件标题指针 + 一句意图，逐条）\n\n${requirementRows.map(renderRequirement).join("\n")}\n\n按标题指针打开原件那一节读全文，再动手。意图是派发者的翻译，和原件冲突时以原件为准。\n`;
   const open = `## 开放问题与定的人\n\n${list(ctx.open_questions)}\n`;
   const acceptance = `## 验收四件（通过条件、失败条件、至少一个反例、证据）\n\n${list(ctx.acceptance)}\n`;
 
@@ -213,9 +322,9 @@ ${list(ctx.boundaries)}
 
 ## 做什么
 
-1. 做调研并给候选：内部看仓库与现有材料，外部看检索结果与正式文档；每条事实写「路径:行号 + 结论」；至少 3 个方向不同的候选，至少 1 个结构性方案（改技能/加脚本/并行/复用现有机制），至少 1 个被否并写代价与适用条件。
+1. 做调研并给候选：内部看仓库与现有材料，外部看检索结果与正式文档；每条事实写「原件标题指针 + 结论」；确实要读位置时写括号里并标明会漂；至少 3 个方向不同的候选，至少 1 个结构性方案（改技能/加脚本/并行/复用现有机制），至少 1 个被否并写代价与适用条件。
 2. 写影响面清单八类：直接改动、调用方/消费者、配置/权限/凭据、数据/合同/版本迁移、旧代码/开关/文档/测试的移除、测试/验收/监控、文档/页面/交接、跨包/跨阶段依赖；每类写改什么、迁什么、删什么、影响谁、证据、owner，不知道写 unknown 和谁补。
-3. 收敛：选能解决问题的最小那条，写清适用预算与来源（每包最多 3 个实例，来源 decision-log.md:63,317、\`skills/decision-maker/SKILL.md\` 的「并行规则」节）。调研阶段不给方案，收敛与写卡在同一份上下文内接着做。
+3. 收敛：选能解决问题的最小那条，写清适用预算与来源（每包最多 3 个实例，来源 decision-log.md 包十二与 \`skills/decision-maker/SKILL.md\` 的「并行规则」节）。调研阶段不给方案，收敛与写卡在同一份上下文内接着做。
 4. 按 \`skills/decision-maker/templates/card.md\` 写十一格卡；每格第一句就是结论。
 5. 配套与影响四项各写一句结论：配套调整、配套迁移、配套移除、影响范围；没有的写「无」和依据。
 6. 验收写四件并带标签：「通过条件：」「失败条件：」「反例：」「证据：」；四项都要有真内容，失败条件要单独成条（不能只写在反例句里），不要把通过和失败塞进同一句。
@@ -306,9 +415,16 @@ ${HANDOFF}
     reviewer: path.join(outDir, 'reviewer-brief.md'),
     heterologous: path.join(outDir, 'heterologous-brief.md'),
   };
-  fs.writeFileSync(files.executor, executor);
-  fs.writeFileSync(files.reviewer, reviewer);
-  fs.writeFileSync(files.heterologous, heterologous);
+  try {
+    publishBriefs(outDir, {
+      'executor-brief.md': executor,
+      'reviewer-brief.md': reviewer,
+      'heterologous-brief.md': heterologous,
+    });
+  } catch (error) {
+    console.error(`写 brief 失败：${error.message}`);
+    process.exit(1);
+  }
   console.log(JSON.stringify({ ok: true, files }, null, 2));
 }
 

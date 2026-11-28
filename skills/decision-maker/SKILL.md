@@ -49,7 +49,7 @@ make-decision 进入逐包收敛时用。
 ## 角色：执行者、审查者
 
 主会话按包派两个角色：执行者一份上下文从调研做到设计，审查者同源一趟，异源另起一次。
-上下文包由派发者在派发前按模板填三件与六列；填不出就不派发。
+上下文包由派发者在派发前按模板「原件指针与一句意图」节填指针与意图；表内旧名「原文三件与六列」指该节，照那里的命令核验，不 exit 0 不得派发。
 主会话只写日志与派发，不写卡、不兼审；角色答不出，按退回列找人补，不代答。
 
 | 角色 | 谁 | 何时派 | 读什么 | 交什么 | 独立性 | 答不出退回给谁 |
@@ -59,9 +59,9 @@ make-decision 进入逐包收敛时用。
 
 工作顺序：读原文与上下文 → 调研发散（至少三个方向不同的候选，至少一个被否并写适用条件，八类影响面各写一句）→ 收敛（选能解决问题的最小那条）→ 设计（按本技能产物写，带验法与反例）→ 交产物与自判报告。全程一份上下文，中途不换人；调研与设计不拆给两个人。
 
-1. **要答哪三问**：六个短名——冷读：对应原文哪句／哪项被降级／删掉哪条验收会红；对抗：谁做被写成读者／有角色没原件／绕过有无负控。本节只写这六个短语，不写整句问句；问句全文、六列列名与样张只在一处：`skills/decision-maker/templates/package-context.md` 的「原始需求翻译契约」节；两处不一致以那节为准。
-2. **上下文包谁填、缺了退谁**：派发者在派发前按模板那一节填三件与六列；填不出（缺原文、缺行位、缺 sha、六列有空行）不得派发；执行者（代码阶段是开发者）或审查者（代码阶段是独立审查者）因缺三件／六列答不出，退回派发者补，不拿会话摘要或转义补。
-3. **原件放哪**：调研与自判报告 `quality/evidence/<阶段>/<日期>-<单元>-research.md`、上下文包 `…-context.md`、审查原件 `quality/reviews/<日期>-<单元>-review.md`（phase-maker 的回读另 `-readback.md`、异源另 `-heterologous.md`；task-maker 同源与异源各一份）；设计产物就是卡本身或代码 diff，不另存；run-phase 的测试走既有 capture 与 `quality/tests/`。
+1. **要答哪三问**：六个短名——冷读：对应原文哪句／哪项被降级／删掉哪条验收会红；对抗：谁做被写成读者／有角色没原件／绕过有无负控。本节只写这六个短语，不写整句问句；问句全文、六列列名与样张只在一处：`skills/decision-maker/templates/package-context.md` 的「原件指针与一句意图」节；两处不一致以那节为准。
+2. **上下文包谁填、缺了退谁**：派发者在派发前按模板那一节填指针与意图；填不出就按模板该节的失败项办，不得派发；执行者（代码阶段是开发者）或审查者（代码阶段是独立审查者）因缺指针或意图答不出，退回派发者补，不拿会话摘要或转义补。
+3. **原件放哪**：调研与自判报告 `quality/evidence/<阶段>/<日期>-<单元>-research.md`、上下文包 `…-context.json`、审查原件 `quality/reviews/<日期>-<单元>-review.md`（phase-maker 的回读另 `-readback.md`、异源另 `-heterologous.md`；task-maker 同源与异源各一份）；设计产物就是卡本身或代码 diff，不另存；run-phase 的测试走既有 capture 与 `quality/tests/`。
 4. **完成证据怎么写**：上面这些路径写进该步 claim 的 `inputs`（一条一个纯路径，不加前缀）；角色→路径对照写进同一 claim 的 `observation` 首行；原件头写 `agent:`／`dispatched_at:`。都是人读标注，不改字段、不进 `steps.json`；step claim 的机器只核 `inputs` 非空。**两处例外要说准**：①decision-maker 自己的 `--bind` 会比「卡末声明的设计者／审查者」与原件自填 `designer`／`reviewer` 是否同名——只是字符串比较，同名可以自填两人绕过，独立上下文仍由人读署名与派发记录判；②`--bind` 只在显式运行时生效，本阶段不把它当完成依据，谁跑、何时跑写进交接。
 
 ### 主会话：写日志与派发（非角色，不占角色行）
@@ -78,9 +78,9 @@ make-decision 进入逐包收敛时用。
 
 - 包号与名字。
 - 目标：这个包最后要让谁看到什么。
-- 需求原文与来源。
+- 每条需求的指针与意图：`文件.md#标题` 加一句意图（写法只读模板「原件指针与一句意图」节）。
 - 现状证据：现在为什么做不到。
-- 调研来源与已得结论。
+- 调研来源（落盘路径与模块定位）。
 - 前序决定：只引编号和指针。
 - 边界与非目标。
 - 十一格卡模板。
@@ -167,7 +167,7 @@ make-decision 进入逐包收敛时用。
 
 make-decision 第 9 步按上列八步只走一个包，不提前改第 10 步，也不扩成跨包全文审查：
 
-1. 用 `templates/package-context.md` 写该包上下文；包号、目标、需求原文、现状证据、
+1. 用 `templates/package-context.md` 写该包上下文；包号、目标、需求指针与意图、现状证据、
    前序决定、边界、开放问题、输出路径和供件与缺件缺项写 owner。
 2. 执行者按实际条件做内部／外部调研，回事实、来源、候选、八类影响面和 unknown+owner；同一步内不给方案。
 3. 同一执行者基于同一组原件给至少三个方案，选最小，写十一格卡，配套与影响四项各一句。
@@ -343,7 +343,7 @@ make-decision 第 9 步按上列八步只走一个包，不提前改第 10 步�
   `node skills/decision-maker/scripts/validate-card.mjs <card.md> --bind [--package <dir>]`
   `node skills/decision-maker/scripts/validate-card.mjs <card.md> --version`
 - `scripts/dispatch.mjs`：由上下文包生成三个实例 brief（执行者、同源审查、异源；含读什么、边界、可检查结果、六项回传）。
-  用法：`node skills/decision-maker/scripts/dispatch.mjs <context.json> --out <dir>`
+  用法与校验规则只读 `templates/package-context.md` 的「原件指针与一句意图」节；本技能不复制命令。
   brief 只是文字；真实派发和真实回传由主持人做，脚本不代跑、不代答。
 - `scripts/status.mjs`：看一组包的状态，缺证保留具名缺口。
   用法：`node skills/decision-maker/scripts/status.mjs <cards-dir> [--json] [--require-complete]`
