@@ -308,7 +308,7 @@ skills:
     design_idea: 方法只写一份放可搬运技能；入口只放一句指针；轻档用子流程步骤表的技能字段当机器缝；覆盖按「源−覆盖」与「覆盖−源」双向重算，任一方向非空即判未覆盖、不写完整，不靠把表填满
     used_by_stages: [make-decision, build-prd, build-plan]
     upstream: []
-    local_changes: workflowhub 原生；方法正文九条加四份中文 references；本技能不进 skill-deps.yaml，dependency_closure 留空以免扩大三阶段 portable payload，但入口句会被 promptSkillReferences 扫进三阶段发布闭包；2026-11-26 首建 0.1.0。used_by_stages 写三阶段是声明面（三处入口前言按 grep 读）；四个根 steps.json 禁改，故 check-skill-consistency 报 actual=[]，真实机器消费者是三个子流程 steps.json 的 skill 与三处入口前言，不是根表。
+    local_changes: workflowhub 原生；方法正文第 0 条到第 9 条加四份中文 references；本技能不进 skill-deps.yaml，dependency_closure 留空以免扩大三阶段 portable payload，但入口句会被 promptSkillReferences 扫进三阶段发布闭包；2026-11-26 首建 0.1.0。used_by_stages 写三阶段是声明面；机器消费者三处——三个根 steps.json 的 skill 字段（make-decision 第 2 步、build-plan 第 1 步、build-prd 第 1 步）、三份子流程 steps.json 的 skill 字段、三处入口前言。check-skill-consistency 的 actual=[] 由 skill-deps.yaml 推导，与本技能 skill 字段无关，该 report-only 行照旧存在、不据此改挂载。
     dependency_closure: []
     update_policy: 删除条件——当拆包方法被并入其它技能正文且入口指针同时改写、或出现替代的拆包技能时，删本技能、三处入口指针与三份子流程 skill 声明，并重生成 repo-skills.manifest.json；随决策与规格合同变更审查
   - name: unit-kernel

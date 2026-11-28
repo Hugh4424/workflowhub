@@ -7,13 +7,18 @@
       "step_slug": "load-confirmed-inputs",
       "method_anchor": "方法",
       "requires_user_reply": false,
-      "observable_result": "父决策和必要来源可读，逐条读父决策并出决定清单（编号＋一句结论＋旧位置），完整旅程、需求范围、排除理由与未知项明确；不推断缺失确认。 判定消费：SKILL.md#方法 第1步；原件：decision确认ref、原始要求与只读输入原件。",
+      "observable_result": "父决策和必要来源可读，逐条读父决策并出决定清单（编号＋一句结论＋旧位置），完整旅程、需求范围、排除理由与未知项明确；不推断缺失确认。 判定消费：SKILL.md#方法 第1步；原件：decision确认ref、原始要求与只读输入原件。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步调研，也不进入任务地图。本步 completion_evidence 的 facts.jsonl#breakdown-method 只作缺件报告，不作完成证据。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
+        },
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "facts.jsonl#breakdown-method"
         }
-      ]
+      ],
+      "skill": "skills/task-breakdown/SKILL.md#breakdown-method"
     },
     {
       "step_id": 2,

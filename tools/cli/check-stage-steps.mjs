@@ -1428,6 +1428,9 @@ function skillRefParts(value) {
 // machine-readable copy of the P3 card table; a missing declaration must fail
 // here by name instead of silently falling back to workflows/<stage>/SKILL.md.
 const DESIGNATED_STEP_SKILLS = new Map([
+  ['make-decision:2', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
+  ['build-plan:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
+  ['build-prd:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
   ['make-decision:9', { file: 'skills/decision-maker/SKILL.md', anchor: 'package-convergence' }],
   ['build-prd:4', { file: 'skills/task-maker/SKILL.md', anchor: 'expand-task-section' }],
   ['build-plan:6', { file: 'skills/phase-maker/SKILL.md', anchor: '八步' }],

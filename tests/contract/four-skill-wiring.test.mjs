@@ -18,7 +18,9 @@
 //  3. 公开入口能读到同一份技能：--read-step-skill 退出 0，正文 >2000 字节，
 //     sha256 等于当前文件字节；
 //  4. 强制读取有效（负例）：不带 --current-read-receipt 时报告当前读取回执无效；
-//  5. 没有第二处声明：同一技能文件只在一个阶段被声明。
+//  5. 没有第二处声明：某技能实际挂载的阶段集合必须等于 catalog 同名条目的
+//     used_by_stages；多阶段挂载由 catalog 统管，所以 task-breakdown 挂三阶段
+//     不再算「第二个家」，而漏改一侧仍会红。
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -325,15 +327,29 @@ test("删 phases/index.md 后 build-plan 第 6 步不判完成并点名缺件", 
   }
 });
 
-test("没有第二处声明：同一技能文件只在一个阶段被声明", () => {
-  const stagesByFile = new Map();
-  for (const row of DECLARATIONS) {
-    const stages = stagesByFile.get(row.file) ?? new Set();
-    stages.add(row.stage);
-    stagesByFile.set(row.file, stages);
-  }
-  for (const [file, stages] of stagesByFile) {
-    assert.ok(stages.size <= 1,
-      `唯一声明：${file} 在 ${[...stages].join("、")} 多个阶段被声明，同一规则出现第二个家`);
+test("没有第二处声明：挂载阶段与 catalog used_by_stages 一致", () => {
+  const catalog = readFileSync(resolve(ROOT, "skills/catalog.yaml"), "utf8");
+  const catalogEntry = name => {
+    const start = catalog.indexOf(`  - name: ${name}\n`);
+    if (start < 0) return null;
+    const next = catalog.indexOf("\n  - name:", start + 1);
+    return catalog.slice(start, next < 0 ? undefined : next);
+  };
+  // 被检集合只取根 manifest.steps 里实际声明过的技能文件，加 task-breakdown；
+  // 根表的 flows.*.skill 导航指针不是步骤声明面，不参与本判据。
+  const checked = new Set(DECLARATIONS.map(row => row.file));
+  checked.add("skills/task-breakdown/SKILL.md");
+  for (const file of checked) {
+    const name = /^skills\/([^/]+)\/SKILL\.md$/.exec(file)?.[1];
+    assert.ok(name, `技能文件路径不可解析：${file}`);
+    const block = catalogEntry(name);
+    assert.ok(block, `catalog.yaml 缺 ${name} 条目`);
+    assert.ok(block.includes(`path: ${file}`), `catalog.yaml 的 ${name} 条目 path 不是 ${file}`);
+    const raw = /^\s+used_by_stages:\s*\[([^\]]*)\]/m.exec(block)?.[1];
+    assert.ok(typeof raw === "string", `catalog.yaml 的 ${name} 缺 used_by_stages 数组`);
+    const expected = raw.split(",").map(item => item.trim()).filter(Boolean).sort();
+    const actual = [...new Set(DECLARATIONS.filter(row => row.file === file).map(row => row.stage))].sort();
+    assert.deepEqual(actual, expected,
+      `${file} 的挂载阶段 ${JSON.stringify(actual)} 与 catalog ${JSON.stringify(expected)} 不一致：改一处必须同批改另一处`);
   }
 });

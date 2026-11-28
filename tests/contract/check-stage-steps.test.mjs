@@ -1173,7 +1173,15 @@ function p1CurrentCardFixture({ singleStep = false } = {}) {
   const stages = ['make-decision', 'build-plan', 'build-code'];
   for (const stage of stages) {
     put(repo, `workflows/${stage}/SKILL.md`, readFileSync(resolve(`workflows/${stage}/SKILL.md`), 'utf8'));
-    put(repo, `workflows/${stage}/steps.json`, readFileSync(resolve(`workflows/${stage}/steps.json`), 'utf8'));
+    const stepsText = readFileSync(resolve(`workflows/${stage}/steps.json`), 'utf8');
+    put(repo, `workflows/${stage}/steps.json`, stepsText);
+    // 夹具服从真实声明面：steps.json 里声明过的技能文件也复制进来，
+    // 否则挂载后「技能文件不存在」会让本夹具假红。
+    for (const match of stepsText.matchAll(/"skill"\s*:\s*"([^"#]+)(?:#[^"]*)?"/g)) {
+      const skillFile = match[1].trim();
+      if (!skillFile.startsWith('skills/')) continue;
+      put(repo, skillFile, readFileSync(resolve(skillFile), 'utf8'));
+    }
   }
   if (singleStep) {
     put(repo, 'workflows/make-decision/steps.json', {

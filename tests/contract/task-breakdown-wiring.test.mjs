@@ -9,9 +9,11 @@
 // 七条断言 A1–A7：
 //  A1 技能与四份 references 可读，SKILL.md 有 <a id="breakdown-method"> 锚；
 //  A2 三处入口各至少 1 处指针，只含「必须按」不含软措辞；
-//  A3 三份 flow 各恰好 1 个 skill，值相同，落在研究步；
+//  A3 三份 flow 各恰好 1 个 skill，落在翻译步、正文同指针、位置早于研究步；
 //  A4 六处收成集合 size === 1；
-//  A5 四个根 steps.json 全文 task-breakdown 出现 0 次；
+//  A5 三个根表的翻译步各恰好 1 处声明、正文同指针、位置在调研前、全文计数 2、
+//     designated 已登记；build-code 全文零命中；
+//  A8 第 0 条写四问、约束、落点与指针，模板需求表带意图格；
 //  A6 catalog／reuse／bundle 三处登记合规，bundle 文件集合＝目录内实际 .md 集合；
 //  A7 技能内不复制内核判据，SKILL.md 出现内核指针。
 import assert from "node:assert/strict";
@@ -27,15 +29,46 @@ const ENTRY_FILES = [
   "workflows/build-prd/SKILL.md",
 ];
 const FLOW_FILES = {
-  small: { file: "workflows/make-decision/flows/small/steps.json", slug: "bounded-research" },
-  normal: { file: "workflows/make-decision/flows/normal/steps.json", slug: "internal-research-talk" },
-  planning: { file: "workflows/make-decision/flows/planning/steps.json", slug: "research" },
+  small: {
+    file: "workflows/make-decision/flows/small/steps.json",
+    translationSlug: "outline-hypothesis",
+    researchSlug: "bounded-research",
+  },
+  normal: {
+    file: "workflows/make-decision/flows/normal/steps.json",
+    translationSlug: "outline-hypothesis",
+    researchSlug: "internal-research-talk",
+  },
+  planning: {
+    file: "workflows/make-decision/flows/planning/steps.json",
+    translationSlug: "direction-outline",
+    researchSlug: "research",
+  },
 };
-const ROOT_STEPS = [
-  "workflows/make-decision/steps.json",
-  "workflows/build-plan/steps.json",
-  "workflows/build-code/steps.json",
-  "workflows/build-prd/steps.json",
+const ROOT_SKILL_STEPS = [
+  {
+    stage: "make-decision",
+    file: "workflows/make-decision/steps.json",
+    translationSlug: "outline-hypothesis-talk",
+    researchSlug: "research-and-diverge",
+    designated: "make-decision:2",
+  },
+  {
+    stage: "build-plan",
+    file: "workflows/build-plan/steps.json",
+    translationSlug: "read-current-materials",
+    researchSlug: "conditional-light-research",
+    designated: "build-plan:1",
+  },
+  {
+    stage: "build-prd",
+    file: "workflows/build-prd/steps.json",
+    translationSlug: "load-confirmed-inputs",
+    // build-prd 的真实开工调研与翻译同在方法第 1 步，步骤表没有独立调研步；
+    // 本阶段不判顺序，记具名覆盖限制（不拿任务地图步冒充调研步）。
+    researchSlug: null,
+    designated: "build-prd:1",
+  },
 ];
 const SKILL_DIR = "skills/task-breakdown";
 const REF_FILES = [
@@ -86,14 +119,23 @@ test("A2 三处入口各至少 1 处指针，只含必须按不含软措辞", ()
   }
 });
 
-test("A3 三份 flow 各恰好 1 个 skill，值相同，落在研究步", () => {
+test("A3 三份 flow 各恰好 1 个 skill，落在翻译步且正文同指针，位置早于研究步", () => {
   const seen = [];
-  for (const [level, { file, slug }] of Object.entries(FLOW_FILES)) {
+  for (const [level, { file, translationSlug, researchSlug }] of Object.entries(FLOW_FILES)) {
     const steps = JSON.parse(read(file)).steps ?? [];
     const hits = steps.filter(step => step.skill);
-    assert.equal(hits.length, 1, `${level} 的 skill 声明应恰好 1 个，实为 ${hits.length}`);
-    assert.equal(hits[0].step_slug, slug, `${level} 的 skill 未落在研究步 ${slug}`);
+    assert.equal(hits.length, 1, `${level} 的 skill 声明应恰好 1 处，实为 ${hits.length}`);
+    assert.equal(hits[0].step_slug, translationSlug,
+      `${level} 的 skill 未落在翻译步 ${translationSlug}，实为 ${hits[0].step_slug}`);
     assert.equal(hits[0].skill, ANCHOR_REF, `${level} 的 skill 值不是 ${ANCHOR_REF}`);
+    const translation = steps.find(step => step.step_slug === translationSlug);
+    assert.ok(translation, `${level} 找不到翻译步 ${translationSlug}`);
+    assert.ok(String(translation.observable_result).includes(ANCHOR_REF),
+      `${level} 翻译步正文缺同一指针：轻档只挂字段等于没挂`);
+    const translationIndex = steps.findIndex(step => step.step_slug === translationSlug);
+    const researchIndex = steps.findIndex(step => step.step_slug === researchSlug);
+    assert.ok(translationIndex >= 0 && researchIndex >= 0 && translationIndex < researchIndex,
+      `${level} 翻译步不在研究步之前：${translationIndex} vs ${researchIndex}`);
     seen.push(hits[0].skill);
   }
   assert.equal(new Set(seen).size, 1, `三份 flow 的 skill 值不一致：${seen.join(" / ")}`);
@@ -117,10 +159,73 @@ test("A4 六处指针收成集合 size === 1", () => {
   assert.equal(new Set(refs).size, 1, `六处指针不是同一 file#anchor：${JSON.stringify([...new Set(refs)])}`);
 });
 
-test("A5 四个根 steps.json 全文 task-breakdown 出现 0 次", () => {
-  for (const file of ROOT_STEPS) {
-    assert.ok(!read(file).includes("task-breakdown"), `${file} 不应出现 task-breakdown（护 AC-03① 与单阶段声明）`);
+test("A5 三个根表翻译步各恰好 1 处声明、正文同指针、位置在调研前；build-code 零命中；designated 已登记", () => {
+  for (const { stage, file, translationSlug, researchSlug, designated } of ROOT_SKILL_STEPS) {
+    const manifest = JSON.parse(read(file));
+    const steps = manifest.steps ?? [];
+    const hits = steps.filter(step => step.skill === ANCHOR_REF);
+    assert.equal(hits.length, 1, `${stage} 的 task-breakdown 声明应恰好 1 处，实为 ${hits.length}`);
+    assert.equal(hits[0].step_slug, translationSlug,
+      `${stage} 的 task-breakdown 未落在翻译步 ${translationSlug}，实为 ${hits[0].step_slug}`);
+    const translation = steps.find(step => step.step_slug === translationSlug);
+    assert.ok(translation, `${stage} 找不到翻译步 ${translationSlug}`);
+    assert.ok(String(translation.observable_result).includes(ANCHOR_REF),
+      `${stage} 翻译步正文缺同一指针：只挂字段等于没挂`);
+    const translationIndex = steps.findIndex(step => step.step_slug === translationSlug);
+    assert.ok(translationIndex >= 0, `${stage} 找不到翻译步 ${translationSlug}`);
+    if (researchSlug) {
+      const researchIndex = steps.findIndex(step => step.step_slug === researchSlug);
+      assert.ok(researchIndex >= 0 && translationIndex < researchIndex,
+        `${stage} 翻译步不在调研步之前：${translationIndex} vs ${researchIndex}`);
+    }
+    const others = steps.filter(step => step !== hits[0] && String(step.skill ?? "").includes("task-breakdown"));
+    assert.deepEqual(others, [], `${stage} 除翻译步外仍有步骤的 skill 含 task-breakdown`);
+    const raw = read(file);
+    const count = (raw.match(/task-breakdown/g) ?? []).length;
+    assert.equal(count, 2,
+      `${stage} 的 steps.json 全文 task-breakdown 应为 2 次（翻译步 skill 值 1 次 + 同一步 observable_result 指针 1 次），实为 ${count}`);
+    const checker = read("tools/cli/check-stage-steps.mjs");
+    const mapStart = checker.indexOf("const DESIGNATED_STEP_SKILLS = new Map([");
+    assert.ok(mapStart >= 0, "check-stage-steps.mjs 找不到 DESIGNATED_STEP_SKILLS");
+    const mapEnd = checker.indexOf("]);", mapStart);
+    assert.ok(mapEnd > mapStart, "DESIGNATED_STEP_SKILLS 的 Map 片段不完整");
+    const mapBlock = checker.slice(mapStart, mapEnd);
+    const key = designated.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(
+      `\\[\\s*'${key}'\\s*,\\s*\\{\\s*file:\\s*'skills/task-breakdown/SKILL\\.md'\\s*,\\s*anchor:\\s*'breakdown-method'\\s*\\}\\s*\\]`,
+      "u",
+    );
+    assert.match(mapBlock, pattern, `DESIGNATED_STEP_SKILLS 缺 ${designated} 的 task-breakdown 登记`);
   }
+  assert.ok(!read("workflows/build-code/steps.json").includes("task-breakdown"),
+    "build-code 不是拆包阶段，正文与声明都不该出现 task-breakdown");
+});
+
+test("A8 第 0 条写四问、约束、落点与指针，模板需求表带意图格", () => {
+  const body = read("skills/task-breakdown/SKILL.md");
+  assert.match(body, /### 第 0 条/u, "第 0 条不存在");
+  const start = body.indexOf("### 第 0 条");
+  const next = body.indexOf("\n### ", start + 1);
+  const section = body.slice(start, next < 0 ? undefined : next);
+  for (const question of ["要达成什么", "谁受益", "怎么算达成", "什么不算达成"]) {
+    assert.ok(section.includes(question), `第 0 条缺四问里的「${question}」`);
+  }
+  assert.ok(section.includes("约束") && section.includes("假设"),
+    "第 0 条缺人与 AI 的默认约束与假设");
+  assert.ok(section.includes("decision-log") && section.includes("需求"),
+    "第 0 条没写意图落在决策日志该需求行");
+  assert.ok(section.includes("六列") && section.includes("不进"),
+    "第 0 条没写意图不进翻译对照六列");
+  const paragraphs = section.split(/\n\s*\n/);
+  assert.ok(paragraphs.some(p => /package-context\.md/.test(p) && /原始需求翻译契约/.test(p)),
+    "第 0 条没在同一段里指向 package-context.md 的「原始需求翻译契约」一节");
+  const template = read("skills/decision-log/templates/decision-log-template-v2.md");
+  const tableStart = template.indexOf("### 原始需求");
+  assert.ok(tableStart >= 0, "模板缺「### 原始需求」节");
+  const headerLine = template.slice(tableStart).split("\n").find(line => line.startsWith("| 编号 |"));
+  assert.ok(headerLine, "模板需求表缺表头");
+  assert.ok(headerLine.includes("意图"), "模板需求表缺「意图」格");
+  assert.ok(headerLine.includes("落到哪个包"), "模板需求表缺「落到哪个包」格");
 });
 
 test("A6 catalog／reuse／bundle 三处登记合规", () => {

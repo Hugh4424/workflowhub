@@ -24,7 +24,7 @@
       "step_slug": "outline-hypothesis",
       "method_anchor": "2. `outline-hypothesis` — 完整大纲",
       "requires_user_reply": false,
-      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。",
+      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原始需求翻译契约」一节。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -34,13 +34,13 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ]
+      ],
+      "skill": "skills/task-breakdown/SKILL.md#breakdown-method"
     },
     {
       "step_id": 3,
       "step_slug": "internal-research-talk",
       "method_anchor": "3. `internal-research-talk` — 内部调研与真实问答",
-      "skill": "skills/task-breakdown/SKILL.md#breakdown-method",
       "requires_user_reply": false,
       "observable_result": "内部调研与真实问答：实际执行内部调研，按 knowledge-graph 先图后源，再用 talk-with-zhipeng 消费结论、候选与真实答复；外部仅按会改变方向的缺口。 条件：真实内部原文/结论与未决可定位，不用空skipped代替；未答不当已选。 判定消费：SKILL.md#步骤 第3步；原件：origin研究原件、Talk回复、外部未触发理由。",
       "completion_evidence": [
