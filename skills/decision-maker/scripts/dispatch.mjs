@@ -352,7 +352,7 @@ unit=decision-maker：独立读这张卡，按 \`skills/wh-review/SKILL.md\` 的
 ## 读什么
 
 - 卡：\`${ctx.output_path}/card.md\`
-- 意图翻译 \`intent_translation\`：上下文包每条需求的 \`intent\`（由派发者填写）；卡面差异读 \`skills/wh-review/contracts/unit-card.md\`
+- 意图翻译：上下文包每条需求的 \`intent\`（由派发者填写）；卡面差异读 \`skills/wh-review/contracts/unit-card.md\`
 - 上下文包：${contextRef}
 - 不给执行者的调研与设计原件：执行者派的调研、设计、自评与卡末指针都不是审查材料，也不作为核事实许可；要核事实就沿原文指针打开原始来源。
 - 只读这一页、意图翻译、指针指向的原件与卡面合同；需要翻卡外材料才答得出，按答不出算。

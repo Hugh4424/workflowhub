@@ -146,6 +146,7 @@ describe('ORACLE-POINTER-DISPATCH', () => {
       const body = fs.readFileSync(file, 'utf8');
       expect(body, name).not.toMatch(/reviewed_card_sha256|sha256|shasum/i);
       expect(body, name).not.toContain('原文三件');
+      expect(body, name).not.toContain('intent_translation');
       expect(body, name).toContain('原件标题指针');
       expect(body, name).toContain('一句意图');
       const req = requirementSection(body);
