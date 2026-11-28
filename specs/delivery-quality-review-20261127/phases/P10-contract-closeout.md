@@ -533,9 +533,9 @@ AC 正文只要求「二十五处逐条给出三种结论之一，无空行」�
   - 用户裁决：历史产物记缺口、不重做（本卡 R02–R25 的处置口径）。
   - `decision-log.md:1235`：风险接受要有合同字段承载，点名三个字段。
   - `decision-log.md:1236`：历史产物逐条记缺口、owner 与恢复条件。
-  - `specs/Principles/P-002-enforce-at-execution.md`：机制必须有执行时的强制点。
+  - `specs/Principles/enforcement.md#1-p-002-机制必须有执行时的强制点`：机制必须有执行时的强制点。
     三处合同字段缺位，正是「写了机制但没有强制点」的一种。
-  - `specs/Principles/P-004-no-false-green.md`：退出 0、字符串、计数都不算通过。
+  - `specs/Principles/acceptance.md#1-p-004-不许假绿`：退出 0、字符串、计数都不算通过。
     本卡四组验收据此写成语义与行为判据。
 
 ## 开始前读什么？

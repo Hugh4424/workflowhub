@@ -89,8 +89,8 @@ incomplete 是本可做但本轮没排上，必须写约定时点。
   `tools/cli/run-checks.mjs:616-790`；
   `tools/cli/stage-runtime.mjs:1391-1475`；
   `runtime/task/delivery-claims.mjs:689-760`；
-  `specs/Principles/P-002-enforce-at-execution.md`、`P-004-no-false-green.md`、
-  `P-005-acceptance-six-parts.md`、`P-007-no-backfill.md`。
+  `specs/Principles/enforcement.md#1-p-002-机制必须有执行时的强制点`、`specs/Principles/acceptance.md#1-p-004-不许假绿`、
+  `specs/Principles/acceptance.md#2-p-005-验收必须写六件`、`specs/Principles/enforcement.md#2-p-007-不许补录`。
 - **未决事实**：`spec.md:1193-1199` 的 `AC-GATE-001` 与 `:679` 的追踪行是本卡唯一注册的验收与判定器；
   六组读数都写在同一 `AC-GATE-001` 下，不另立 AC 编号。
   `phases/index.md` 的 P7 行已写：依赖 P6、consumer `P6/T014 末验`，写入集逐条取自本卡写入集字段。
@@ -237,7 +237,7 @@ AC-GATE-001 的判决是六组全部通过才通过：任一组 fail 或 incompl
   `v1-13-missing-step-gate.json`、`v1-14-all-na.json`。
   夹具 A…E2 是这些读数的输入，单独放 `fixtures/`，不与读数混。
   每份含 argv、cwd、exit、stdout、stderr、执行时点与执行者；
-  由判定者执行时产生，实现者补录的不算（`specs/Principles/P-007-no-backfill.md`）。
+  由判定者执行时产生，实现者补录的不算（`specs/Principles/enforcement.md#2-p-007-不许补录`）。
 - **谁判**：`p7-gate-reader`，由 `lead` 指定，未参与 T016 与夹具制作。
   它按上面同一组命令重放，结论写进十四份原件与一张逐条表。
 - **什么条件停手**：基线提交不可读 → 该读数记 unavailable 并写 owner。
@@ -571,9 +571,9 @@ AC-GATE-001 的判决是六组全部通过才通过：任一组 fail 或 incompl
 - **依据**：`decision-log.md:509-544` 包七，同义旧行与 145 次记录。
 - **依据**：`phases/P6-parallel-goals-and-closeout.md:315-320` 的 V4-8/V4-9，
   只写判法未落代码；本卡把写主收到 P7。
-- **依据**：`specs/Principles/P-002-enforce-at-execution.md`、
-  `P-004-no-false-green.md`（六种不算通过的答案）、`P-005-acceptance-six-parts.md`、
-  `P-007-no-backfill.md`。
+- **依据**：`specs/Principles/enforcement.md#1-p-002-机制必须有执行时的强制点`、
+  `specs/Principles/acceptance.md#1-p-004-不许假绿`（六种不算通过的答案）、`specs/Principles/acceptance.md#2-p-005-验收必须写六件`、
+  `specs/Principles/enforcement.md#2-p-007-不许补录`。
 - **依据**：`tools/cli/check-stage-steps.mjs:999-1016`、`:2832`、`:2837`；
   `runtime/task/step-coverage.mjs:133`、`:138-142`、`:157`；
   `tools/cli/run-checks.mjs:752-772`；`tools/cli/stage-runtime.mjs:1391-1475`；
