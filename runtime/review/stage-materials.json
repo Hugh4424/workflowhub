@@ -151,6 +151,40 @@
         "css_token_owner",
         "design_alignment"
       ]
+    },
+    "unit/card": {
+      "contract": "contracts/unit-card.md",
+      "problem_order": [
+        "intent",
+        "boundary",
+        "verification",
+        "handoff"
+      ],
+      "semantic_fields": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "principle_check",
+        "intent_reconciliation"
+      ]
+    },
+    "unit/section": {
+      "contract": "contracts/unit-section.md",
+      "problem_order": [
+        "intent",
+        "boundary",
+        "verification",
+        "handoff"
+      ],
+      "semantic_fields": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "principle_check",
+        "intent_reconciliation"
+      ]
     }
   },
   "non_stage": {
@@ -351,7 +385,11 @@
             "evidence_map",
             "final_test_summary",
             "quality_verify",
-            "requirement_replay"
+            "requirement_replay",
+            "raw_requirement",
+            "intent_translation",
+            "principle_check",
+            "intent_reconciliation"
           ],
           "generated": [
             "review_instructions"
@@ -359,6 +397,201 @@
           "forbidden": []
         }
       }
+    }
+  },
+  "units": {
+    "card": {
+      "surface": "unit/card",
+      "contract": "contracts/unit-card.md",
+      "source_bundle": "none",
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
+    },
+    "section": {
+      "surface": "unit/section",
+      "contract": "contracts/unit-section.md",
+      "source_bundle": "none",
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
+    },
+    "decision-maker": {
+      "surface": "unit/decision-maker",
+      "contract": "contracts/unit-card.md",
+      "source_bundle": "none",
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
+    },
+    "phase-maker": {
+      "surface": "unit/phase-maker",
+      "contract": "contracts/unit-card.md",
+      "source_bundle": "none",
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
+    },
+    "task-maker": {
+      "surface": "unit/task-maker",
+      "contract": "contracts/unit-section.md",
+      "source_bundle": "none",
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
+    },
+    "run-phase": {
+      "surface": "unit/run-phase",
+      "contract": "contracts/build-code.md",
+      "source_bundle": "diff",
+      "required": [
+        "approved_spec",
+        "acceptance_criteria",
+        "test_evidence",
+        "review_instructions"
+      ],
+      "optional": [
+        "phase_map",
+        "impact_map",
+        "reuse_map",
+        "acceptance_map",
+        "raw_requirement",
+        "intent_translation",
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions",
+        "change_map",
+        "test_summary"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
     }
   }
 }

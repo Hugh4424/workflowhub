@@ -6,7 +6,8 @@
     "version",
     "surfaces",
     "stages",
-    "non_stage"
+    "non_stage",
+    "units"
   ],
   "properties": {
     "version": {
@@ -20,7 +21,9 @@
         "build-plan",
         "build-code/phase",
         "build-prd",
-        "build-code/terminal"
+        "build-code/terminal",
+        "unit/card",
+        "unit/section"
       ],
       "properties": {
         "make-decision/direction": {
@@ -39,6 +42,12 @@
           "$ref": "#/$defs/surface"
         },
         "build-code/terminal": {
+          "$ref": "#/$defs/surface"
+        },
+        "unit/card": {
+          "$ref": "#/$defs/surface"
+        },
+        "unit/section": {
           "$ref": "#/$defs/surface"
         }
       },
@@ -94,6 +103,38 @@
       "properties": {
         "build_prd": {
           "$ref": "#/$defs/rule"
+        }
+      },
+      "additionalProperties": false
+    },
+    "units": {
+      "type": "object",
+      "required": [
+        "card",
+        "section",
+        "decision-maker",
+        "phase-maker",
+        "task-maker",
+        "run-phase"
+      ],
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/unitRule"
+        },
+        "section": {
+          "$ref": "#/$defs/unitRule"
+        },
+        "decision-maker": {
+          "$ref": "#/$defs/unitRule"
+        },
+        "phase-maker": {
+          "$ref": "#/$defs/unitRule"
+        },
+        "task-maker": {
+          "$ref": "#/$defs/unitRule"
+        },
+        "run-phase": {
+          "$ref": "#/$defs/unitRule"
         }
       },
       "additionalProperties": false
@@ -370,6 +411,67 @@
           "type": "object"
         }
       ]
+    },
+    "unitRule": {
+      "type": "object",
+      "required": [
+        "surface",
+        "contract",
+        "source_bundle",
+        "required",
+        "optional",
+        "generated",
+        "forbidden"
+      ],
+      "properties": {
+        "surface": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contract": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_bundle": {
+          "enum": [
+            "none",
+            "diff"
+          ]
+        },
+        "required": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "optional": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "generated": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "forbidden": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

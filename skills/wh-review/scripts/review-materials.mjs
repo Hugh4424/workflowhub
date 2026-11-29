@@ -23,62 +23,17 @@ export const SHARED_INTENT_FIRST = "第一句只判所属包意图兑现了没�
 export const SHARED_ELEVEN_QUESTIONS = "共用十一问：1 意图兑现了没有 2 这一处要改什么 3 为什么必须改 4 边界在哪 5 怎么验 6 证据在哪 7 更小、更简单 8 藏了哪些没写出来的假设 9 是不是做复杂了 10 配套要改、迁、删什么 11 还有什么没定。";
 
 // Unit faces are contract and instruction projections, not new stages and not a
-// second public command. Their material rules live here because the frozen
-// stage-material schema still admits only the six stage surfaces.
-export const UNIT_MATERIAL_KEYS = Object.freeze([
-  "decision_log","spec","phase_authorities","requirement_index","research","design",
-  "self_assessment","execution_research","execution_design","phase_cards",
-]);
-const UNIT_RULES = Object.freeze({
-  card: Object.freeze({
-    surface: "unit/card",
-    contract: "contracts/unit-card.md",
-    source_bundle: "none",
-    required: Object.freeze(["unit_material","intent_translation","source_refs","context_packet","review_instructions"]),
-    optional: Object.freeze(["principle_check","intent_reconciliation"]),
-    generated: Object.freeze(["review_instructions"]),
-    forbidden: UNIT_MATERIAL_KEYS,
-  }),
-  section: Object.freeze({
-    surface: "unit/section",
-    contract: "contracts/unit-section.md",
-    source_bundle: "none",
-    required: Object.freeze(["unit_material","intent_translation","source_refs","context_packet","review_instructions"]),
-    optional: Object.freeze(["principle_check","intent_reconciliation"]),
-    generated: Object.freeze(["review_instructions"]),
-    forbidden: UNIT_MATERIAL_KEYS,
-  }),
-});
+// second public command. Their rules are declared in the material matrix
+// (`units`) after TCR-G5; nothing is duplicated in code.
 // Observed sizes in this repository: the whole decision log is 198338 utf8
 // bytes and the whole spec 85593 chars, while the largest real Phase card is
 // 127197 bytes. The cap must admit one unit card or section and still refuse a
 // whole log or spec pasted into a legal key.
 export const UNIT_INLINE_LIMIT_BYTES = 160 * 1024;
-// The four unit skills declare their identity as `unit=<name>` (see
-// skills/unit-kernel/references/review-protocol.md). Two of them review a card
-// and one reviews a task section; run-phase reviews the build-code phase face.
-const UNIT_ALIASES = Object.freeze({
-  "decision-maker": "card",
-  "phase-maker": "card",
-  "task-maker": "section",
-});
 export function unitMaterialRule(unit) {
-  if (unit === "run-phase") {
-    const phase = stageMaterials.stages["build-code"].profiles.phase;
-    return Object.freeze({
-      surface: "unit/run-phase",
-      contract: "contracts/build-code.md",
-      source_bundle: phase.source_bundle,
-      required: phase.required,
-      optional: Object.freeze([...new Set([...phase.optional, "intent_translation", "principle_check", "intent_reconciliation"])]),
-      generated: phase.generated,
-      forbidden: Object.freeze([...phase.forbidden, ...UNIT_MATERIAL_KEYS]),
-    });
-  }
-  const face = Object.prototype.hasOwnProperty.call(UNIT_ALIASES, unit) ? UNIT_ALIASES[unit] : unit;
-  const rule = Object.prototype.hasOwnProperty.call(UNIT_RULES, face) ? UNIT_RULES[face] : null;
-  if (!rule) throw new Error(`MATERIAL_INCOMPLETE: unknown unit ${unit}; legal units: ${[...Object.keys(UNIT_RULES), ...Object.keys(UNIT_ALIASES), "run-phase"].join(", ")}`);
-  return unit === face ? rule : Object.freeze({ ...rule, surface: `unit/${unit}` });
+  const rule = Object.prototype.hasOwnProperty.call(stageMaterials.units ?? {}, unit) ? stageMaterials.units[unit] : null;
+  if (!rule) throw new Error(`MATERIAL_INCOMPLETE: unknown unit ${unit}; legal units: ${Object.keys(stageMaterials.units ?? {}).join(", ")}`);
+  return rule;
 }
 // A legal key is not a licence to paste the whole document into it. The budget
 // is counted over the WHOLE delivered set, so splitting a 198KB log across two
