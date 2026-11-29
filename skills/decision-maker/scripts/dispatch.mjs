@@ -220,6 +220,27 @@ function resolvePackagePath(arg) {
   process.exit(2);
 }
 
+// 任务根：从输出目录向上找到同时有 task.json 与 facts.jsonl 的那一层。回执里的
+// brief 出处写成任务根相对路径，任务目录被整体复制或搬走后仍可核。
+function taskRootOf(dir) {
+  let current = path.resolve(dir);
+  for (;;) {
+    if (fs.existsSync(path.join(current, 'task.json')) && fs.existsSync(path.join(current, 'facts.jsonl'))) return current;
+    const parent = path.dirname(current);
+    if (parent === current) return null;
+    current = parent;
+  }
+}
+
+function briefRefsOf(files, taskRoot) {
+  const values = Object.values(files);
+  if (!taskRoot) return values;
+  return values.map((file) => {
+    const rel = path.relative(taskRoot, file);
+    return rel && !rel.startsWith('..') ? rel.split(path.sep).join('/') : file;
+  });
+}
+
 // 三份 brief 先在 outDir 之外的暂存目录写全，再整批发布；任一份失败不碰旧三份。
 function publishBriefs(outDir, batch) {
   const parent = path.dirname(outDir);
@@ -721,6 +742,9 @@ ${HANDOFF}
       dispatch_id: dispatchId,
       observed_at: observedAt,
       brief_ref: 'executor-brief.md',
+      // 本轮三份 brief 的真实路径：产物出处核验（product-origin consumer）按它们
+      // 判断「这份产物是不是本次派发生成的」；brief_ref 是角色内的本地名，保留。
+      brief_refs: briefRefsOf(files, taskRootOf(outDir)),
       phase_id: ctx.phase_id ?? null,
       context_ref: contextRef,
     };
@@ -739,7 +763,7 @@ ${HANDOFF}
       console.error(`写 dispatch-receipt.json 失败：${error.message}；回执随 brief 落，不另建账本`);
       process.exit(1);
     }
-    payload.receipt = { role, target_commit: targetCommit, dispatch_id: dispatchId, observed_at: observedAt, brief_ref: 'executor-brief.md' };
+    payload.receipt = { role, target_commit: targetCommit, dispatch_id: dispatchId, observed_at: observedAt, brief_ref: 'executor-brief.md', brief_refs: briefRefsOf(files, taskRootOf(outDir)) };
   }
   console.log(JSON.stringify(payload, null, 2));
 }
