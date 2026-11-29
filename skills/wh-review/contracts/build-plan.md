@@ -8,9 +8,9 @@ post 先读 `decision_baseline`，再读当前 `draft_spec`、验收标准、独
 原始需求是可选的短摘录。各 Phase 全文可读，不拼成另一份 plan/tasks。
 pre/history 仍按旧 approved spec、draft_plan、draft_tasks 的既定范围审查，不冒 post 当前材料。
 
-post 的 `requirement_index`、`phase_risk_index` 与 `decision_log` 是可选键；提供即按下列段核对，缺段按材料不完整写 finding，并把缺口写进 evidence 的覆盖限制，不得用推断补齐：
+post 的 `requirement_index`、`phase_risk_index` 与 `decision_log` 是可选键：**提供了**就按下列段核对并在结论里引用；**没提供**就把「未提供」写进 evidence 的覆盖限制，说明因此哪几条无法核对；提供了却缺条目的，既写覆盖限制也给一条点名条目的 finding。不得用推断补齐：
 
-- `requirement_index`：每条需求的编号、原始需求原文的可回读 ref 与 sha256、用户答复原文与位置（文件与行号，或消息标识）；缺一条即缺索引。
+- `requirement_index`：每条需求的编号、原始需求原文的可回读 ref 与 sha256、用户答复原文与位置（文件与行号，或消息标识）；缺一条就在覆盖限制里点名缺哪一条并给一条 finding，不据此判整份索引作废。
 - `phase_risk_index`：每个 Phase 的失败后果、回退/恢复、外部依赖、不可逆动作、owner 与未覆盖项。
 - `decision_log`：用户答复与已确认决定的原文索引，只读引用，不改写、不以摘要替代；它不是 `decision_baseline` 的替代，两者并存时用原文核对基线是否忠实。
 
