@@ -16,7 +16,7 @@ describe('ORACLE-STAGE-MATERIALS',()=>{
  it('terminal report owns closure and current governance describes three stages',()=>{
   for(const p of ['AGENTS.md','docs/standard-workflow.md','README.md'])expect(read(p)).not.toMatch(/五阶段|五个阶段/);
   expect(existsSync(resolve(root,'docs/adr/0055-complex-task-three-stage-merge.md'))).toBe(true);
-  const method=read('workflows/build-code/SKILL.md');expect(method).toContain('final-report');expect(method).toContain('不再产出 stage-handoff');
+  const method=read('workflows/build-code/SKILL.md');expect(method).toContain('final-report');expect(method).toContain('stage-handoff 仍归 caller');
  });
 });
 

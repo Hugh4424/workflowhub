@@ -815,7 +815,7 @@ describe("OCR delegation public review route", () => {
 
   it("persists an actual private OCR runner failure through the current public single result writer without inventing dispatch", async()=>{
     const state=await fixture(),path=join(state.root,"failed-review-request.json");
-    writeFileSync(path,JSON.stringify({request:{stage:"build-code",review_scope:"terminal",subject_kind:"worktree",host_provider:"codex/luna",materials:{acceptance_criteria:"AC-1: preserve unavailable executor facts.",changed_files:"README.md",implementation_assessment:"Owned actual README",test_context:"Owned executor failure fixture",open_risks:"Controlled thrown exception"}}}));
+    writeFileSync(path,JSON.stringify({request:{stage:"build-code",review_scope:"terminal",subject_kind:"worktree",host_provider:"codex/luna",materials:{risk_acceptances:[{finding_id:"finding-1",selected_option:"accept",reply:"accepted",reply_ref:"quality/evidence/human-confirmations/probe.json",accepted_at:"2026-11-29T00:00:00.000Z",authorized_risk_finding_ids:["finding-1"]}],authorized_risk_finding_ids:["finding-1"],acceptance_criteria:"AC-1: preserve unavailable executor facts.",changed_files:"README.md",implementation_assessment:"Owned actual README",test_context:"Owned executor failure fixture",open_risks:"Controlled thrown exception"}}}));
     const {recorded,calls,error}=runOwnedPublicReview(state,{inputPath:path,stage:"build-code",scenario:"throw"});
     expect(error).toBeUndefined();expect(calls,state.task.readRecord(recorded.result_ref)).toEqual({ocr:1,existing:0});expect(recorded.status).toBe("unavailable");
     const canonical=JSON.parse(state.task.readRecord(recorded.result_ref));
@@ -832,7 +832,7 @@ describe("OCR delegation public review route", () => {
     const state=await fixture(),path=join(state.root,"route-input.json"),calls={ocr:0,existing:0};let flag;
     const terminal=identity.stage==="build-code"&&identity.review_scope==="terminal";
     const materials={[materialKey]:"owned current review material",...(useOcr?(terminal
-      ?{changed_files:"README.md",test_context:"Owned targeted fixture",open_risks:"Controlled runner; no provider quality",acceptance_criteria:"AC-1: preserve current route identity"}
+      ?{risk_acceptances:[{finding_id:"finding-1",selected_option:"accept",reply:"accepted",reply_ref:"quality/evidence/human-confirmations/probe.json",accepted_at:"2026-11-29T00:00:00.000Z",authorized_risk_finding_ids:["finding-1"]}],authorized_risk_finding_ids:["finding-1"],changed_files:"README.md",test_context:"Owned targeted fixture",open_risks:"Controlled runner; no provider quality",acceptance_criteria:"AC-1: preserve current route identity"}
       :{acceptance_criteria:"AC-1: preserve current route identity",test_evidence:"Owned targeted fixture output"}):{})};
     writeFileSync(path,JSON.stringify({request:{...identity,...(candidateExperiment?{candidate_experiment:true}:{}),host_provider:"codex/luna",materials}}));
     const response=runOwnedPublicReview(state,{inputPath:path,stage:identity.stage});
@@ -843,7 +843,7 @@ describe("OCR delegation public review route", () => {
     }else{
       expect(response.error).toBeUndefined();const recorded=response.recorded;expect(flag,state.task.readRecord(recorded.result_ref)).toBe(candidateExperiment);
       expect(calls).toEqual(useOcr?{ocr:1,existing:0}:{ocr:0,existing:1});expect(recorded.status).toBe("available");
-      const canonical=JSON.parse(state.task.readRecord(recorded.result_ref));expect(canonical.stage).toBe(identity.stage);expect(canonical.request.material_keys).toEqual(useOcr?(terminal?["implementation_assessment","changed_files","test_context","open_risks","acceptance_criteria"]:["approved_spec","acceptance_criteria","test_evidence"]):[materialKey]);expect(canonical.executor).toBe(useOcr?"ocr":undefined);
+      const canonical=JSON.parse(state.task.readRecord(recorded.result_ref));expect(canonical.stage).toBe(identity.stage);expect(canonical.request.material_keys).toEqual(useOcr?(terminal?["implementation_assessment","risk_acceptances","authorized_risk_finding_ids","changed_files","test_context","open_risks","acceptance_criteria"]:["approved_spec","acceptance_criteria","test_evidence"]):[materialKey]);expect(canonical.executor).toBe(useOcr?"ocr":undefined);
       expect(canonical.provider_results[0].identity.source_id).toBe("fixture/source");expect(canonical).not.toHaveProperty("attempt_ref");
       const row=JSON.parse(state.task.readRecord("facts.jsonl").trim());
       expect(row).toMatchObject({record_kind:"stage",stage:identity.stage,review_origin:"conducted",review_result_ref:recorded.result_ref});
@@ -893,7 +893,7 @@ describe("OCR delegation public review route", () => {
 
   it("injects the current canonical byte sink and keeps original failed-member parse diagnostics alongside its successful sibling",async()=>{
     const state=await fixture(),path=join(state.root,"raw-review.json"),providers=["codex/good","codex/bad"],observed=[];
-    writeFileSync(path,JSON.stringify({request:{stage:"build-code",review_scope:"terminal",subject_kind:"worktree",materials:{acceptance_criteria:"AC-1: retain real original bytes and parse failure.",changed_files:"README.md",implementation_assessment:"Inspect the owned current README implementation and preserve provider facts.",test_context:"Owned canonical byte-sink fixture; no external model invocation.",open_risks:"Owned provider stream includes an intentionally malformed sibling output; preserve that failure."}}}));
+    writeFileSync(path,JSON.stringify({request:{stage:"build-code",review_scope:"terminal",subject_kind:"worktree",materials:{risk_acceptances:[{finding_id:"finding-1",selected_option:"accept",reply:"accepted",reply_ref:"quality/evidence/human-confirmations/probe.json",accepted_at:"2026-11-29T00:00:00.000Z",authorized_risk_finding_ids:["finding-1"]}],authorized_risk_finding_ids:["finding-1"],acceptance_criteria:"AC-1: retain real original bytes and parse failure.",changed_files:"README.md",implementation_assessment:"Inspect the owned current README implementation and preserve provider facts.",test_context:"Owned canonical byte-sink fixture; no external model invocation.",open_risks:"Owned provider stream includes an intentionally malformed sibling output; preserve that failure."}}}));
     const stdout={"codex/good":Buffer.from(directProviderOutput("codex/good",[])),"codex/bad":Buffer.from('{"findings":')};const stderr=Buffer.from([0xff,0x00,0x61]);let called=0;
     const response=runOwnedPublicReview(state,{inputPath:path,stage:"build-code",scenario:"sink"});
     expect(response.error).toBeUndefined();const recorded=response.recorded;called=response.calls.ocr;observed.push(...response.observed);expect(response.calls.existing).toBe(0);
