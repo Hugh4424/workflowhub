@@ -140,7 +140,7 @@ T010 首读复盘技能的五问模板行与 P4 交回后的现字节。
 一件是真跑过的类型：本次实际执行的单元，完成时都发了卡，有平台记录或用户引用。
 没跑的类型不要求补，写「该类单元本任务未执行，规则已落，下次执行时生效」。
 
-- **怎么验**：先逐支读四支技能的收尾节，再按类型打开本次真跑过的回传与聊天。
+- **怎么验**：先跑 `node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-review-20261127/phases/P5-summary-and-reflection.md`，先逐支读四支技能的收尾节，再按类型打开本次真跑过的回传与聊天。
   按七节逐节读卡，再把卡与回传原文、平台记录三方对照。
   另拿一份受控坏卡作负控，要求读者逐句指出读不懂处。
 - **测试数据从哪来**：仓内真实件为主。
@@ -151,7 +151,7 @@ T010 首读复盘技能的五问模板行与 P4 交回后的现字节。
   受控合成件一份：造件人 `p5-badcase-writer` 把下方坏卡逐字写进
   `quality/evidence/p5/summary/controlled/bad-card.md`，约五分钟。
   造件人不改写坏卡，也不参与判读。
-- **怎样算通过**：先判两件，再对真跑过的类型逐类读下面七件事。
+- **怎样算通过**：读回按 `quality/evidence/p5/acceptance/independent-test.md` 落盘；先判两件，再对真跑过的类型逐类读下面七件事。
   两件之一不成立即不过；七件事缺一件，该类不过，别的类型不受影响。
   本次一类单元都没真跑、一条真实卡都没有时，这条判 incomplete，不判 pass。
   行一：四支技能、四个入口与 card-human 模板里没有第二份七节定义。
@@ -214,7 +214,7 @@ T010 首读复盘技能的五问模板行与 P4 交回后的现字节。
 
 ### 验收二：复盘回指旧原则；下一轮真读到不在本任务验
 
-- **怎么验**：真实任务加受控三份盲样。
+- **怎么验**：盲判样件按 `quality/evidence/p5/acceptance/` 落盘；真实任务加受控三份盲样。
   先让判读者盲判三份样件，判完才对照映射；盲判必须早于读真实记录。
   再逐行读本轮复盘记录与原则文件；不造下一轮翻译件。
   再对照当前包条目逐包读收敛时刻与同期复盘原件；已收敛而无同期原件的包记 incomplete，不判过。
@@ -589,7 +589,7 @@ P4 供件或真实回传类型缺失时停受影响验收，回主会话补输�
 - **场景 / 夹具或服务**：正例是真跑类型的回传与平台侧聊天记录。
   反例是缺意图翻译、只发摘要、方案卡只落日志、phase-maker 复制七节正文、
   十一格卡冒充聊天卡，以及用 Phase 内 Task 顶替 task-maker 单元。
-- **RED/GREEN 门禁命令**：`node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const r=p=>fs.readFileSync(p,'utf8');const K='ORACLE-SEVEN-SECTION-CARD';const SEVEN=['问题','原文','意图翻译','方案','审查与修复','验收','说人话'];const k=r('skills/unit-kernel/SKILL.md');assert.ok(/^\| R9 \| 单元总结卡 \|/m.test(k),K+' R9 row');const part=k.split('## 单元总结卡的权威归口');assert.ok(part.length===2,K+' R9 section');const sec=part[1].split(/\n## /)[0];const heads=[...sec.matchAll(/^### (.+)$/gm)].map(m=>m[1]);const at=[];for(const n of SEVEN){const i=heads.findIndex(h=>h.startsWith(n+'：')&&h.slice(n.length+1).trim().length>0);assert.ok(i>=0,K+' heading '+n);at.push(i);}for(let i=1;i<at.length;i++)assert.ok(at[i]>at[i-1],K+' order '+SEVEN[i]);const lines=sec.split('\n');for(const n of SEVEN){const s=lines.findIndex(l=>l.startsWith('### '+n+'：'));let body='';for(let j=s+1;j<lines.length&&!/^### /.test(lines[j]);j++)body+=lines[j].trim();assert.ok(body.length>0,K+' empty '+n);}assert.ok(k.includes('原单元收尾先核'),K+' card-delivery check');const kv=(/内核版本：v(\d+\.\d+\.\d+)/.exec(k)||[])[1];assert.ok(kv,K+' kernel version');assert.ok(kv!=='1.1.0',K+' kernel bumped');for(const n of ['decision-maker','phase-maker','task-maker','run-phase']){const t=r('skills/'+n+'/SKILL.md');for(const h of heads)assert.ok(!t.includes(h),K+' copied '+n);for(const tok of ['随回传交出','主会话原样贴到聊天','没贴按该单元未完成记'])assert.ok(t.includes(tok),K+' pointer '+n+' '+tok);}for(const w of ['make-decision','build-plan','build-prd','build-code']){const t=r('workflows/'+w+'/SKILL.md');assert.ok(t.includes('入口版本：v'+kv),K+' entry '+w);assert.ok(t.includes('单元总结卡'),K+' entry card '+w);}const card=r('skills/decision-maker/templates/card-human.md');for(const n of SEVEN)assert.ok(card.includes('## '+n),K+' skeleton '+n);for(const h of ['一句话结果','对应需求','现状缺口','方案与取舍','数据与状态','风险与回退','白话复述','配套与影响'])assert.ok(!card.includes('## '+h),K+' legacy '+h);for(const [f,id] of [['workflows/make-decision/steps.json',9],['workflows/build-plan/steps.json',6],['workflows/build-prd/steps.json',4]]){const row=JSON.parse(r(f)).steps.find(x=>x.step_id===id);assert.ok(row.observable_result.includes('R9'),K+' steps R9 '+f);assert.ok(!row.observable_result.includes('未落'),K+' steps landed '+f);}console.log(K+' ok');"`
+- **RED/GREEN 门禁命令**：`node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const r=p=>fs.readFileSync(p,'utf8');const K='ORACLE-SEVEN-SECTION-CARD';const SEVEN=['问题','原文','意图翻译','方案','审查与修复','验收','说人话'];const k=r('skills/unit-kernel/SKILL.md');assert.ok(/^\| R9 \| 单元总结卡 \|/m.test(k),K+' R9 row');const part=k.split('## 单元总结卡的权威归口');assert.ok(part.length===2,K+' R9 section');const sec=part[1].split(/\n## /)[0];const heads=[...sec.matchAll(/^### (.+)$/gm)].map(m=>m[1]);const at=[];for(const n of SEVEN){const i=heads.findIndex(h=>h.startsWith(n+'：')&&h.slice(n.length+1).trim().length>0);assert.ok(i>=0,K+' heading '+n);at.push(i);}for(let i=1;i<at.length;i++)assert.ok(at[i]>at[i-1],K+' order '+SEVEN[i]);const lines=sec.split('\n');for(const n of SEVEN){const s=lines.findIndex(l=>l.startsWith('### '+n+'：'));let body='';for(let j=s+1;j<lines.length&&!/^### /.test(lines[j]);j++)body+=lines[j].trim();assert.ok(body.length>0,K+' empty '+n);}assert.ok(k.includes('原单元收尾先核'),K+' card-delivery check');const kv=(/内核版本：v(\d+\.\d+\.\d+)/.exec(k)||[])[1];assert.ok(kv,K+' kernel version');assert.ok(kv!=='1.1.0',K+' kernel bumped');for(const n of ['decision-maker','phase-maker','task-maker','run-phase']){const t=r('skills/'+n+'/SKILL.md');for(const h of heads)assert.ok(!t.includes(h),K+' copied '+n);for(const tok of ['随回传交出','主会话原样贴到聊天','没贴按该单元未完成记'])assert.ok(t.includes(tok),K+' pointer '+n+' '+tok);}for(const w of ['make-decision','build-plan','build-prd','build-code']){const t=r('workflows/'+w+'/SKILL.md');assert.ok(t.includes('入口版本：v'+kv),K+' entry '+w);assert.ok(t.includes('单元总结卡'),K+' entry card '+w);}const card=r('skills/decision-maker/templates/card-human.md');for(const n of SEVEN)assert.ok(card.includes('## '+n),K+' skeleton '+n);for(const h of ['一句话结果','对应需求','现状缺口','方案与取舍','数据与状态','风险与回退','白话复述','配套与影响'])assert.ok(!card.includes('## '+h),K+' legacy '+h);for(const [f,id] of [['workflows/make-decision/steps.json',9],['workflows/build-plan/steps.json',6],['workflows/build-prd/steps.json',4]]){const row=JSON.parse(r(f)).steps.find(x=>x.step_id===id);assert.ok(row.observable_result.includes('R9'),K+' steps R9 '+f);assert.ok(!row.observable_result.includes('未落'),K+' steps landed '+f);}console.log(K+' ok');"`；弄坏必红：删掉 R9 行、或把七节标题改成六节，同一命令必须退非零（附该变体读数）。
 - **预期退出码**：RED 目标失败 nonzero（缺 R9 行或七节标题）；GREEN 0（同一命令通过）。
   指针三件、抄正文与内容可懂由人读，不是机器断言。
 - **RED 目标失败**：ORACLE-SEVEN-SECTION-CARD；
@@ -699,7 +699,7 @@ T010 自身完成时同样由 `p5-dispatcher` 把七节卡原样贴进当前会�
   映射在 `manifest.md`，读者不知对应关系。
   反例是另立第二条原则、写「要重视质量」、只写「无」、给 phase-maker 加问句。
   只读真实文件与真实记录；盲样是任务证据区里的受控件，不是临时夹具。
-- **RED/GREEN 门禁命令**：`node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const r=p=>fs.readFileSync(p,'utf8');const K='ORACLE-PRINCIPLE-RECURRENCE';const Q='这个包有没有又踩一条说过的原则';const P='specs/Principles/README.md';assert.ok(fs.existsSync(P),K+' principles file');const p=r(P);for(const tok of ['判重键是可观察的违反情形','回指上次那条标题','翻译意图','违反情形'])assert.ok(p.includes(tok),K+' principles '+tok);const s=r('skills/stage-reflection/SKILL.md').split('## 单元模式：单元复盘记录')[1].split(/\n## /)[0];assert.ok(s.includes(Q),K+' unit question');assert.ok(s.includes('回指上次那条标题'),K+' unit answer');for(const n of ['decision-maker','task-maker','run-phase'])assert.ok(r('skills/'+n+'/SKILL.md').includes(Q),K+' entry '+n);assert.ok(!r('skills/phase-maker/SKILL.md').includes(Q),K+' phase-maker excluded');console.log(K+' ok');"`
+- **RED/GREEN 门禁命令**：`node --input-type=module -e "import fs from 'node:fs';import assert from 'node:assert/strict';const r=p=>fs.readFileSync(p,'utf8');const K='ORACLE-PRINCIPLE-RECURRENCE';const Q='这个包有没有又踩一条说过的原则';const P='specs/Principles/README.md';assert.ok(fs.existsSync(P),K+' principles file');const p=r(P);for(const tok of ['判重键是可观察的违反情形','回指上次那条标题','翻译意图','违反情形'])assert.ok(p.includes(tok),K+' principles '+tok);const s=r('skills/stage-reflection/SKILL.md').split('## 单元模式：单元复盘记录')[1].split(/\n## /)[0];assert.ok(s.includes(Q),K+' unit question');assert.ok(s.includes('回指上次那条标题'),K+' unit answer');for(const n of ['decision-maker','task-maker','run-phase'])assert.ok(r('skills/'+n+'/SKILL.md').includes(Q),K+' entry '+n);assert.ok(!r('skills/phase-maker/SKILL.md').includes(Q),K+' phase-maker excluded');console.log(K+' ok');"`；弄坏必红：删掉 R9 行、或把七节标题改成六节，同一命令必须退非零（附该变体读数）。
 - **预期退出码**：RED 目标失败 nonzero（原则文件或另答一问缺席）；GREEN 0（同一命令通过）。
   判重是否正确与读取入口是否可读由独立读者核，不是机器断言。
 - **RED 目标失败**：ORACLE-PRINCIPLE-RECURRENCE；
