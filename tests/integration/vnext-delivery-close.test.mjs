@@ -867,3 +867,79 @@ it("P3-AC-002: an unknown gate_unbound value is 未取得 and is never skipped f
   expect(body.claims.verified.evidence).toEqual(f2.gate);
   expect(body.claims.verified.evidence).not.toEqual(markers[0]);
 });
+
+// P11/T056 — the declared-step gap is recorded, not a close blocker (user
+// decision 2026-11-30, constitution F11: an absent auxiliary fact must not stop
+// the same task's ordinary work by itself). Before: the gate threw
+// STEP_EVIDENCE_INCOMPLETE on coverage.exit_code !== 0. After: it returns the
+// gap, the execution gate writes one ordinary close evidence original, the
+// close output carries it, and `task-close status` reads it back. The unrelated
+// DELIVERY_CLAIMS_REJECTED gate still refuses an unproven delivery.
+const stepGapOf=f=>existsSync(join(f.taskDir,"quality","evidence","close"))
+  ?readdirSync(join(f.taskDir,"quality","evidence","close")).filter(name=>/-close-steps\.json$/.test(name))
+    .map(name=>JSON.parse(readFileSync(join(f.taskDir,"quality","evidence","close",name),"utf8")))
+  :[];
+
+it("P11/T056: a declared-step gap is recorded and the close continues to its first action",async()=>{
+  const f=await fixture(),materials=join(f.wt,"specs",f.taskId);
+  // This fixture seeds ten step claims, so the remaining declared steps of the
+  // real make-decision/build-plan/build-code manifests stay unavailable (39
+  // declared: 10 completed, 29 unavailable): the exact condition that used to
+  // abort the close. No delivery claim is required here (the facts row is not a
+  // build-code stage), so the chain must reach commit.
+  writeFileSync(join(f.wt,"src-owned.txt"),"owned delivery bytes\n");
+  const p=await prepareDeliveryClosePlan({taskDir:f.taskDir}),base=f.git(f.repo,["rev-parse","HEAD"]);
+  const c=await confirmClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
+  await authorizeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
+  const partial=await withGraph(GRAPH_UNCHANGED,()=>executeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref,until:"commit",graphTimeoutMs:2000}));
+  expect(partial.status,JSON.stringify(partial.error)).toBe("partial");
+  expect(partial.stopped_at).toBe("commit");
+  const commit=partial.records.find(row=>row.operation==="commit");
+  expect(commit?.status).toBe("completed");
+  // The ordinary delivery commits on the task branch; the target tip only moves
+  // at merge, which this cutoff never reaches.
+  expect(commit.source_head).not.toBe(p.plan.source.head);
+  expect(f.git(f.wt,["rev-parse","HEAD"])).toBe(commit.source_head);
+  expect(f.git(f.repo,["show",`${commit.source_head}:src-owned.txt`])).toBe("owned delivery bytes");
+  expect(f.git(f.repo,["rev-parse","HEAD"])).toBe(base);
+  // The same fact appears on the close output, on the recorded original, and on
+  // the read-only status projection. The original names what is missing, the
+  // owning stage writers and the recovery; nothing is silently swallowed.
+  const gap=partial.step_evidence_gap;
+  expect(gap).toMatchObject({code:"STEP_EVIDENCE_INCOMPLETE",status:"incomplete",exit_code:1});
+  expect(gap.missing_steps).toMatch(/workflows\/make-decision\/steps\.json#/);
+  expect(gap.missing_steps).toMatch(/workflows\/build-code\/steps\.json#/);
+  expect(gap.owner).toMatch(/阶段写主/);
+  expect(gap.recovery).toMatch(/补出真实步骤证据/);
+  const recorded=stepGapOf(f).filter(row=>row.plan_ref===p.plan_ref);
+  expect(recorded).toHaveLength(1);
+  expect(recorded[0]).toMatchObject({plan_ref:p.plan_ref,exit_code:1,missing_steps:gap.missing_steps,owner:gap.owner,record_claim:gap.record_claim,divergence:gap.divergence});
+  // The original is self-describing by its plan_ref, party and recovery; its own
+  // path is reported by the reader that found it, never written into itself.
+  expect(gap.receipt_ref).toMatch(/-close-steps\.json$/);
+  expect(JSON.parse(readFileSync(gap.receipt_ref,"utf8"))).toMatchObject({plan_ref:p.plan_ref,missing_steps:gap.missing_steps,owner:gap.owner,recovery:gap.recovery});
+  const status=await inspectDeliveryCloseState({taskDir:f.taskDir,planRef:p.plan_ref});
+  expect(status.step_evidence_gap).toMatchObject({code:"STEP_EVIDENCE_INCOMPLETE",exit_code:1,missing_steps:gap.missing_steps,owner:gap.owner,recovery:gap.recovery,receipt_ref:gap.receipt_ref});
+});
+
+it("P11/T056: an unproven delivery claim still refuses the same close with DELIVERY_CLAIMS_REJECTED",async()=>{
+  const f=await claimsFixture();
+  // Captured gate bytes no longer match the implementation bytes now on disk:
+  // the claim original and the real Git bytes disagree. The step gate records
+  // its gap and lets the close continue; this gate is the one that refuses.
+  writeFileSync(join(f.wt,"src-owned-change.mjs"),"export const changedAfterCapture = true;\n");
+  const p=await prepareDeliveryClosePlan({taskDir:f.taskDir}),base=f.git(f.repo,["rev-parse","HEAD"]);
+  const c=await confirmClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
+  await authorizeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
+  const result=await executeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref,graphTimeoutMs:1000});
+  expect(result.status).toBe("failed");
+  expect(result.operation).toBe("claims");
+  expect(result.error.code).toBe("DELIVERY_CLAIMS_REJECTED");
+  expect(result.error.message).toMatch(/uncommitted implementation bytes differ from the captured gate/);
+  // Both facts coexist: the step gap is recorded, and the claims gate still
+  // refused before any Git action. Nothing is deleted or published.
+  expect(result.step_evidence_gap).toMatchObject({code:"STEP_EVIDENCE_INCOMPLETE",exit_code:1});
+  expect(stepGapOf(f).filter(row=>row.plan_ref===p.plan_ref)).toHaveLength(1);
+  expect(f.git(f.repo,["rev-parse","HEAD"])).toBe(base);
+  expect(f.git(f.repo,["ls-remote","--heads","origin","refs/heads/main"]).split(/\s/)[0]).toBe(base);
+});
