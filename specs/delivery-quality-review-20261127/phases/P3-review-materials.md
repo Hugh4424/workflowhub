@@ -1171,6 +1171,8 @@ T007 先写次数，T008 后写步骤首句；
 
 ## 派发预算
 
+- `phase_budget={soft_min:115,hard_min:230,source:provisional}`（派发器按本节标题定位，逐个比对 soft_min／hard_min 数字）。
+
 本次写卡由 `p3-redesign` 一份新上下文完成调研、候选、收敛与落卡。
 主会话另派未参与写作者的判卡、首卡回读与异源审查，
 执行者不自审冒独立结论。
