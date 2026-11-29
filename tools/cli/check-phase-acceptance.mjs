@@ -23,7 +23,7 @@ const SIX = Object.freeze([
   { key: "怎么验", aliases: ["怎么验"], needsReceipt: true },
   { key: "测试数据从哪来", aliases: ["测试数据从哪来", "数据"], needsReceipt: false },
   { key: "怎样算通过", aliases: ["怎样算通过", "判据"], needsReceipt: true },
-  { key: "证据是哪一份", aliases: ["证据是哪一份", "证据"], needsReceipt: false },
+  { key: "证据是哪一份", aliases: ["证据是哪一份", "证据"], needsReceipt: false, needsEvidence: true },
   { key: "谁判", aliases: ["谁判"], needsReceipt: false, needsJudge: true },
   { key: "什么条件停手", aliases: ["什么条件停手", "停手"], needsReceipt: false },
 ]);
@@ -66,6 +66,48 @@ export function judgeIsVerifiable(value) {
   if (backtickedTokens(text).some(isReadbackPointer)) return true;
   if (JUDGE_ROLE_ID.test(text)) return true;
   return JUDGE_ROLE_INTRO.test(text);
+}
+
+// 判者必须是独立来源：实施者/开发者 id（`phase2-dev`、`p7-gate-dev`、
+// `p3-dev-reader`）与 implementer/author 这类自判身份不算判者。只在「判者
+// 身份」位置判，不在排除句里判：卡上写「非 `phase2-dev`」是声明独立，不是
+// 自判。故不按“出现 -dev 就报”的字面判，而看第一个具名身份。
+const IMPLEMENTER_TOKEN = /(?:^|-)(?:dev|implements?|implementer|author|writer|executor)(?:-|$)/i;
+const IMPLEMENTER_WORD = /^(?:实现者|开发者|实施者|执行者|写者|作者|author|writer|implementer|implements|executor)$/i;
+
+export function judgeIsSelfSigned(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return false;
+  const bare = text.replace(/[`\s，。、；：,.;:!?！？—_-]/g, "");
+  if (IMPLEMENTER_WORD.test(bare)) return true;
+  const ids = backtickedTokens(text).filter((token) => JUDGE_ROLE_ID.test(token) || IMPLEMENTER_TOKEN.test(token));
+  const bareIds = [...text.matchAll(/\b[a-z0-9][a-z0-9-]*(?:-dev(?:-[a-z0-9-]+)?|-(?:implements?|implementer|author|writer|executor))\b/gi)]
+    .map((hit) => hit[0]);
+  const candidates = [...new Set([...ids, ...bareIds])];
+  if (!candidates.length) return false;
+  return IMPLEMENTER_TOKEN.test(candidates[0]) && !JUDGE_ROLE_INTRO.test(text);
+}
+
+// 「证据是哪一份」不能只非空：要么反引号里给出可解析的路径/命令，要么写
+// 具名件名（如 `facts.jsonl`）；「无/待补/TBD」这类空话拒。
+const EVIDENCE_GENERIC = /^(?:无|没有|暂无|待补|待定|tbd|tbc|n\/a|na|none|nil|—|-)$/i;
+const EVIDENCE_FILE = /(?:^|[\s、，；：])([A-Za-z0-9_./-]+\.(?:md|markdown|json|jsonl|output|diff|txt|log|png|jpe?g|svg|pdf|csv|tsv|ya?ml|sh|mjs|js|ts|html))(?=$|[\s、，；。])/i;
+
+function isDocumentPointer(token) {
+  if (!token) return false;
+  if (READBACK_COMMAND.test(token)) return true;
+  if (/[\\/]/.test(token)) return true;
+  if (/^《[^》]+》$/.test(token)) return true;
+  return /\.[A-Za-z0-9]{1,8}$/.test(token);
+}
+
+export function evidenceIsReadable(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return false;
+  const bare = text.replace(/[`"'“”‘’\s，。、；：,.;:!?！？—_-]/g, "");
+  if (EVIDENCE_GENERIC.test(bare)) return false;
+  if (backtickedTokens(text).some(isDocumentPointer)) return true;
+  return EVIDENCE_FILE.test(text);
 }
 
 function fail(code, detail) {
@@ -187,12 +229,14 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
         const judge = String(source.judge ?? "").trim();
         const readback = String(source.readback ?? "").trim();
         const counterexample = String(source.counterexample ?? "").trim();
-        // A human row is only readable when an independent judge signed it, the
-        // original readback is a real document with substance, and the
-        // counterexample is concrete. "已确认" and "the implementer says ok" are
-        // the two shapes this gate exists to reject.
+        // A human row is only readable when an independent, verifiable judge
+        // signed it (same judge rule as the --phase face), the original readback
+        // is a real document with substance, and the counterexample is concrete.
+        // A bare confirmation ("已确认") in any of those fields is refused.
         const shallow = /^(?:已确认|确认|无|没有|ok|pass|通过|符合预期|—|-)$/i;
-        if (!judge || /实现者|实现|implementer|implemented|author|写者|执行者|p7-gate-dev/i.test(judge)) row.reason = "human-judge-missing";
+        if (!judge) row.reason = "human-judge-missing";
+        else if (judgeIsSelfSigned(judge)) row.reason = "human-judge-not-independent";
+        else if (/实现者|实现|implementer|implemented|author|写者|执行者|p7-gate-dev/i.test(judge) || !judgeIsVerifiable(judge)) row.reason = "human-judge-missing";
         else if (!readback) row.reason = "human-judge-missing";
         else {
           let body = "";
@@ -275,8 +319,13 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
         const value = blockOf(piece.aliases);
         item.pieces[piece.key] = value;
         if (!value || !value.trim()) {
-          item.reason = piece.key === "谁判" ? "no-judge" : `no-pointer:${piece.key}`;
+          item.reason = piece.key === "谁判" ? "no-judge" : piece.needsEvidence ? "evidence-unreadable" : `no-pointer:${piece.key}`;
           item.detail = `${section.name} 缺「${piece.key}」或该件为空`;
+          break;
+        }
+        if (piece.needsJudge && judgeIsSelfSigned(value)) {
+          item.reason = "human-judge-not-independent";
+          item.detail = `${section.name} 的「谁判」写的是实现者/开发者身份，不是独立判者：${value.slice(0, 60)}`;
           break;
         }
         if (piece.needsJudge && !judgeIsVerifiable(value)) {
@@ -284,6 +333,14 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
           item.detail = isGenericJudge(value)
             ? `${section.name} 的「谁判」只有泛词「${value.replace(/[`\s，。、；：,.;:]/g, "").slice(0, 20)}」，没有可读回的原件指针或具名判者`
             : `${section.name} 的「谁判」没有可读回的原件指针或具名判者：${value.slice(0, 60)}`;
+          break;
+        }
+        if (piece.needsEvidence && !evidenceIsReadable(value)) {
+          item.reason = "evidence-unreadable";
+          const bare = value.replace(/[`\s，。、；：,.;:]/g, "");
+          item.detail = EVIDENCE_GENERIC.test(bare)
+            ? `${section.name} 的「证据是哪一份」只有泛词「${bare.slice(0, 20)}」，没有可解析指针或具名件名`
+            : `${section.name} 的「证据是哪一份」没有可解析指针或具名件名：${value.slice(0, 60)}`;
           break;
         }
         if (piece.needsReceipt && !/`[^`]+`/.test(value)) {

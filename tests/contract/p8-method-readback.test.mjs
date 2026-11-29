@@ -86,7 +86,7 @@ function phaseCard({ omit = null } = {}) {
     "",
     "### 验收 1：样例",
     "",
-    ...SIX.map((piece, index) => `- **${piece}**：${piece === omit ? "" : piece === "怎么验" ? "跑 `quality/tests/run.output`，读真实退出码。" : piece === "怎样算通过" ? "读 `quality/tests/run.output` 的退出码为 0 且点名。" : piece === "谁判" ? "`p8-method-reader` 未参与实现，读 `quality/tests/run.output`。" : "真实内容，能打开原件。"}`),
+    ...SIX.map((piece, index) => `- **${piece}**：${piece === omit ? "" : piece === "怎么验" ? "跑 `quality/tests/run.output`，读真实退出码。" : piece === "怎样算通过" ? "读 `quality/tests/run.output` 的退出码为 0 且点名。" : piece === "谁判" ? "`p8-method-reader` 未参与实现，读 `quality/tests/run.output`。" : piece === "证据是哪一份" ? "`quality/tests/run.output`。" : "真实内容，能打开原件。"}`),
   ].join("\n");
   write(root, "phase.md", body);
   return join(root, "phase.md");

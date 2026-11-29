@@ -159,6 +159,38 @@ describe("ORACLE-P7-GATE-EXIT final acceptance readback", () => {
     } finally { f.cleanup(); }
   });
 
+  it("refuses a human judge that is only a confirmation word (V4-7 vague)", () => {
+    const f = workspace();
+    try {
+      const readback = f.put("evidence/human-readback-vague.md", "# 原始读回\n人工逐行核对第三条验收：第 3 行的回执退出码为 1，档位写 pass，判断档位与退出码不符；把该行删除后结论随之消失。\n");
+      const ac = f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("v1") },
+        { id: "AC-GATE-002", verdict: "pass", evidence: f.receipt("v2") },
+        { id: "AC-GATE-003", mode: "human", verdict: "pass", judge: "已确认", readback, counterexample: "把第七行删掉后该结论不成立" },
+      ]);
+      const result = f.run("--final", `--ac=${ac}`, `--material-root=${f.root}`, "--json");
+      expect(result.status).toBe(1);
+      const report = f.json(result);
+      expect(report.rows.find((row) => row.id === "AC-GATE-003").reason).toBe("human-judge-missing");
+      expect(report.rows.filter((row) => row.id !== "AC-GATE-003").every((row) => !row.reason)).toBe(true);
+    } finally { f.cleanup(); }
+  });
+
+  it("refuses an implementer id as the final human judge (V4-7 independent)", () => {
+    const f = workspace();
+    try {
+      const readback = f.put("evidence/human-readback-dev.md", "# 原始读回\n人工逐行核对第三条验收：第 3 行的回执退出码为 1，档位写 pass，判断档位与退出码不符；把该行删除后结论随之消失。\n");
+      const ac = f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("d1") },
+        { id: "AC-GATE-002", verdict: "pass", evidence: f.receipt("d2") },
+        { id: "AC-GATE-003", mode: "human", verdict: "pass", judge: "p7-gate-dev", readback, counterexample: "把第七行删掉后该结论不成立" },
+      ]);
+      const result = f.run("--final", `--ac=${ac}`, `--material-root=${f.root}`, "--json");
+      expect(result.status).toBe(1);
+      expect(f.json(result).rows.find((row) => row.id === "AC-GATE-003").reason).toBe("human-judge-not-independent");
+    } finally { f.cleanup(); }
+  });
+
   it("refuses an empty table as no verdict at all (V4 empty)", () => {
     const f = workspace();
     try {
@@ -210,6 +242,32 @@ describe("ORACLE-P7-GATE-EXIT six-piece phase card", () => {
       expect(result.status).toBe(1);
       expect(result.stdout).toContain("human-judge-missing");
       expect(result.stdout).toContain("汇总：6 rows; 6 failed");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it("refuses a self-judging implementer id as the judge (V4-5 independent)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-card-")));
+    try {
+      const self = copyCard(root, (text) => text.replace(
+        /- \*\*谁判\*\*：[^\n]*(?:\n(?!- \*\*|#{1,6}\s)[^\n]*)*/g,
+        "- **谁判**：`p7-gate-dev`。",
+      ));
+      const result = spawnSync(process.execPath, [CLI, `--phase=${self}`], { encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("human-judge-not-independent");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it("refuses an unreadable evidence piece (V4-5 evidence)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-card-")));
+    try {
+      const noEvidence = copyCard(root, (text) => text.replace(
+        /- \*\*证据是哪一份\*\*：[^\n]*(?:\n(?!- \*\*|#{1,6}\s)[^\n]*)*/g,
+        "- **证据是哪一份**：无。",
+      ));
+      const result = spawnSync(process.execPath, [CLI, `--phase=${noEvidence}`], { encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("evidence-unreadable");
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 });
