@@ -166,6 +166,8 @@ function parseArgs(argv) {
   const positional = [];
   let outDir = null;
   let check = false;
+  let role = null;
+  let targetCommit = null;
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--out') {
@@ -181,13 +183,29 @@ function parseArgs(argv) {
       check = true;
       continue;
     }
+    if (arg === '--role' || arg.startsWith('--role=') || arg === '--target-commit' || arg.startsWith('--target-commit=')) {
+      const key = arg.startsWith('--role') ? 'role' : 'target-commit';
+      let value;
+      if (arg.includes('=')) value = arg.slice(arg.indexOf('=') + 1);
+      else {
+        value = argv[index + 1];
+        if (value === undefined || value.startsWith('--')) usage(`--${key} 缺值`);
+        index += 1;
+      }
+      if (key === 'role') role = value; else targetCommit = value;
+      continue;
+    }
     if (arg.startsWith('--')) usage(`未知参数 ${arg}`);
     positional.push(arg);
   }
   if (positional.length === 0) usage('缺上下文包路径');
   if (positional.length > 1) usage(`多余位置参数：${positional.slice(1).join(' ')}；一次只读一个包`);
   if (check && outDir !== null) usage('--check 只核不写，不得与 --out 同用');
-  return { ctxArg: positional[0], outDirArg: outDir, check };
+  if (check && (role !== null || targetCommit !== null)) usage('--check 只核不写，不得带 --role／--target-commit');
+  if ((role === null) !== (targetCommit === null)) usage('--role 与 --target-commit 必须同时给');
+  if (role !== null && !['dev', 'review', 'test'].includes(role)) usage(`--role 只能是 dev／review／test，收到 ${role}`);
+  if (targetCommit !== null && !/^[a-f0-9]{7,64}$/.test(targetCommit)) usage(`--target-commit 不是真实提交：${targetCommit}`);
+  return { ctxArg: positional[0], outDirArg: outDir, check, role, targetCommit };
 }
 
 function resolvePackagePath(arg) {
@@ -258,8 +276,255 @@ function publishBriefs(outDir, batch) {
   }
 }
 
+
+// P8/T023 — new-shape contexts are the ones that declare any of the dispatch
+// input fields (or schema_version 2). Old-shape contexts keep the historical
+// three-item upstream check; a new-shape context must carry every input, and a
+// missing one refuses before any directory or brief is created.
+const NEW_SHAPE_KEYS = ['prior_qa', 'first_unit', 'no_questions', 'triage', 'reflection', 'unit_reflection', 'context_consumption', 'method_refs', 'dispatch_budget'];
+const TRIAGE_DISPOSITIONS = ['仓库能答', '能定向运行', '要外部供件', '只有用户能答'];
+const CONSUMPTION_COLUMNS = ['原文句', '技能节', '角色', '原件', '读者', '失败验收'];
+const CONSUMPTION_VERDICTS = ['接住', '降级'];
+const PLACEHOLDER = /(?:\{[^}]*\}|<[^<>]*待[^<>]*>|\bTBD\b|\bTODO\b|待填|占位)/u;
+const METHOD_REFS = 'skills/backend-testing/SKILL.md#自动作业与对外传输';
+
+function refuse(code, message) {
+  console.error(`${code}: ${message}`);
+  process.exit(1);
+}
+
+function isNewShape(ctx) {
+  if (Number(ctx.schema_version) >= 2) return true;
+  return NEW_SHAPE_KEYS.some((key) => Object.prototype.hasOwnProperty.call(ctx, key));
+}
+
+function resolveInputRef(ref, roots) {
+  if (typeof ref !== 'string' || !ref.trim()) return null;
+  const candidates = path.isAbsolute(ref) ? [ref] : roots.map((root) => path.resolve(root, ref));
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return null;
+}
+
+function readInputRef(ref, roots, label) {
+  const abs = resolveInputRef(ref, roots);
+  if (!abs) refuse('INPUT_UNREADABLE', `${label} 读不到：${ref}`);
+  let body;
+  try { body = fs.readFileSync(abs, 'utf8'); } catch (error) { refuse('INPUT_UNREADABLE', `${label} 不可读：${ref}：${error.message}`); }
+  if (!body.trim()) refuse('INPUT_EMPTY', `${label} 是空文件：${ref}；空文件不等于执行过`);
+  return body;
+}
+
+function pointerParts(ref) {
+  const cut = String(ref ?? '').indexOf('#');
+  return cut < 0 ? { file: String(ref ?? ''), heading: null } : { file: String(ref).slice(0, cut), heading: String(ref).slice(cut + 1) };
+}
+
+function headingExists(body, wanted) {
+  const headings = String(body).split(/\r?\n/)
+    .filter((line) => /^#{1,6}\s+/.test(line))
+    .map((line) => line.replace(/^#{1,6}\s+/, '').replace(/<[^>]+>/g, '').trim());
+  return headings.some((heading) => heading === wanted) || String(body).includes(`<a id="${wanted}"`) || String(body).includes(`{#${wanted}}`);
+}
+
+// A pointer with a heading must resolve to that heading, not just to the file.
+function readSection(ref, roots, label) {
+  const { file, heading } = pointerParts(ref);
+  const body = readInputRef(file, roots, label);
+  if (heading && !headingExists(body, heading)) refuse('INPUT_UNREADABLE', `${label} 的标题不存在：${ref}`);
+  return body;
+}
+
+function sectionBody(body, heading) {
+  if (!heading) return body;
+  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const lines = String(body).split(/\r?\n/);
+  const start = lines.findIndex((line) => new RegExp(`^#{1,6}\\s+${escaped}\\s*$`, 'u').test(line.trim()));
+  if (start < 0) return '';
+  const out = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^#{1,6}\s+/.test(lines[index])) break;
+    out.push(lines[index]);
+  }
+  return out.join('\n');
+}
+
+function verifyPriorQa(priorQa, roots) {
+  if (!priorQa || typeof priorQa !== 'object') refuse('PRIOR_QA_MISSING', '有前序单元却缺上一批问答四列；四列由 make-decision 问答批次产出，不能空');
+  if (priorQa.no_questions === true) {
+    const triage = Array.isArray(priorQa.triage) ? priorQa.triage : [];
+    if (!triage.length) refuse('TRIAGE_MISSING', 'no_questions 批必须给出四类去向的分诊依据');
+    for (const row of triage) {
+      if (!TRIAGE_DISPOSITIONS.includes(row?.disposition)) refuse('TRIAGE_MISSING', `分诊去向不是四类之一：${row?.disposition ?? '缺'}`);
+      if (row.disposition === '只有用户能答') refuse('TRIAGE_USER_ONLY_IN_NO_QUESTIONS', '分诊说只有用户能答，就不能写 no_questions');
+      if (!resolveInputRef(row.basis_ref, roots)) refuse('TRIAGE_BASIS_UNREADABLE', `分诊依据读不到：${row.basis_ref ?? '缺'}`);
+    }
+    return { noQuestions: true, rows: [], triage };
+  }
+  const original = readInputRef(priorQa.batch_ref, roots, 'prior_qa.batch_ref');
+  let batch;
+  try { batch = JSON.parse(original); } catch (error) { refuse('PRIOR_QA_WRONG_BATCH', `prior_qa.batch_ref 不是 JSON：${error.message}`); }
+  if (!priorQa.batch_id || priorQa.batch_id !== batch?.batch_id) refuse('PRIOR_QA_WRONG_BATCH', `上下文批号 ${priorQa.batch_id ?? '缺'} 与原批 ${batch?.batch_id ?? '缺'} 不一致`);
+  const rows = Array.isArray(priorQa.rows) ? priorQa.rows : [];
+  if (!rows.length) refuse('PRIOR_QA_EMPTY', '有提问却整批问答 0 行；空批次不等于没问过');
+  const originalRows = Array.isArray(batch?.rows) ? batch.rows : [];
+  if (originalRows.length && (originalRows.length !== rows.length || originalRows.some((row, index) => row?.question !== rows[index]?.question))) {
+    refuse('PRIOR_QA_WRONG_BATCH', '上下文里的问答行与原批不是同一批');
+  }
+  const COLUMN_NAMES = { question: '原问题', type: '类型', status: '答或未答', landing: '落点' };
+  for (const [index, row] of rows.entries()) {
+    for (const [key, name] of Object.entries(COLUMN_NAMES)) {
+      if (typeof row?.[key] !== 'string' || !row[key].trim()) refuse('PRIOR_QA_MISSING_COLUMN', `第 ${index + 1} 题缺「${name}」列（${key}）`);
+    }
+    if (!['答', '未答'].includes(row.status)) refuse('PRIOR_QA_MISSING_COLUMN', `第 ${index + 1} 题的「答或未答」不是 答／未答`);
+    if (row.status === '答' && (typeof row.answer !== 'string' || !row.answer.trim())) refuse('PRIOR_QA_MISSING_COLUMN', `第 ${index + 1} 题标了答却没有答复原文`);
+    for (const field of ['question', 'type', 'answer', 'landing']) {
+      if (typeof row[field] === 'string' && PLACEHOLDER.test(row[field])) refuse('PRIOR_QA_PLACEHOLDER', `第 ${index + 1} 题的「${field}」含占位符；答复原文或落点取不到就写未取得与提供者`);
+    }
+    if (!/^索引行[：:]/u.test(row.landing.trim())) {
+      const landingFile = pointerParts(row.landing).file;
+      if (!resolveInputRef(landingFile, roots)) refuse('PRIOR_QA_LANDING_UNREADABLE', `第 ${index + 1} 题的落点不可读：${row.landing}`);
+    }
+  }
+  return { noQuestions: false, rows, triage: Array.isArray(priorQa.triage) ? priorQa.triage : [] };
+}
+
+function verifyTriage(triage, prior, roots) {
+  const rows = Array.isArray(triage) ? triage : [];
+  if (prior.noQuestions) return prior.triage;
+  for (const [index, row] of prior.rows.entries()) {
+    const hit = rows.find((item) => item?.question === row.question);
+    if (!hit) refuse('TRIAGE_MISSING', `第 ${index + 1} 题没有四类去向分诊：${row.question}`);
+    if (!TRIAGE_DISPOSITIONS.includes(hit.disposition)) refuse('TRIAGE_MISSING', `分诊去向不是四类之一：${hit.disposition ?? '缺'}`);
+    if (hit.disposition === '仓库能答') refuse('TRIAGE_REPO_ANSWERABLE_ASKED', `第 ${index + 1} 题分诊为仓库能答，却仍进了问题卡：${row.question}`);
+    if (!resolveInputRef(hit.basis_ref, roots)) refuse('TRIAGE_BASIS_UNREADABLE', `第 ${index + 1} 题的分诊依据读不到：${hit.basis_ref ?? '缺'}`);
+  }
+  return rows;
+}
+
+function verifyContextConsumption(value, roots) {
+  const rows = Array.isArray(value) ? value : [];
+  if (rows.length !== CONSUMPTION_COLUMNS.length) refuse('CONTEXT_CONSUMPTION_INVALID', `context_consumption 必须正好六列，实际 ${rows.length} 行`);
+  const seen = new Set();
+  for (const row of rows) {
+    if (!CONSUMPTION_COLUMNS.includes(row?.column)) refuse('CONTEXT_CONSUMPTION_INVALID', `列名不是六列之一：${row?.column ?? '缺'}`);
+    if (seen.has(row.column)) refuse('CONTEXT_CONSUMPTION_INVALID', `列名重复：${row.column}`);
+    seen.add(row.column);
+    for (const key of ['read_by', 'ref']) {
+      if (typeof row?.[key] !== 'string' || !row[key].trim()) refuse('CONTEXT_CONSUMPTION_INVALID', `${row.column} 列缺 ${key}`);
+    }
+    if (['已读', '相关人', '团队', '实施者'].includes(row.read_by.trim())) refuse('CONTEXT_CONSUMPTION_INVALID', `${row.column} 列的 read_by 是角色名或空话：${row.read_by}`);
+    if (!CONSUMPTION_VERDICTS.includes(row.verdict)) refuse('CONTEXT_CONSUMPTION_INVALID', `${row.column} 列的 verdict 是 ${row.verdict}；答不出即退 1，不能带着无法消费的列派发`);
+    if (!resolveInputRef(pointerParts(row.ref).file, roots)) refuse('CONTEXT_CONSUMPTION_INVALID', `${row.column} 列的 ref 读不到：${row.ref}`);
+  }
+  return rows;
+}
+
+function verifyDispatchBudget(budget, roots) {
+  if (!budget || typeof budget !== 'object') refuse('DISPATCH_BUDGET_MISSING', 'Phase 派发必须带派发预算；卡上缺预算就不派发');
+  const soft = Number(budget.soft_min);
+  const hard = Number(budget.hard_min);
+  if (!Number.isFinite(soft) || !Number.isFinite(hard) || soft <= 0 || hard < soft) refuse('DISPATCH_BUDGET_MISSING', `派发预算数字不成立：soft_min=${budget.soft_min}/${hard} hard_min=${budget.hard_min}`);
+  if (typeof budget.source !== 'string' || !budget.source.trim()) refuse('DISPATCH_BUDGET_MISSING', '派发预算缺 source');
+  const cardBody = readSection(budget.phase_card_ref, roots, 'dispatch_budget.phase_card_ref');
+  const section = sectionBody(cardBody, pointerParts(budget.phase_card_ref).heading);
+  if (!section.trim()) refuse('DISPATCH_BUDGET_UNBOUND', `Phase 卡的派发预算节为空：${budget.phase_card_ref}`);
+  const cardSoft = /soft_min\s*[:：]\s*(\d+)/u.exec(section)?.[1];
+  const cardHard = /hard_min\s*[:：]\s*(\d+)/u.exec(section)?.[1];
+  if (Number(cardSoft) !== soft || Number(cardHard) !== hard) refuse('DISPATCH_BUDGET_UNBOUND', `brief 的预算 ${soft}/${hard} 与 Phase 卡 ${cardSoft ?? '缺'}/${cardHard ?? '缺'} 不一致`);
+  if (!budget.seven_steps_ref) refuse('SEVEN_STEPS_MISSING', 'brief 必须附七步流程指针');
+  const sevenBody = readSection(budget.seven_steps_ref, roots, 'dispatch_budget.seven_steps_ref');
+  const seven = sectionBody(sevenBody, pointerParts(budget.seven_steps_ref).heading);
+  const steps = seven.split(/\r?\n/).filter((line) => /^\s*(?:\d+[.)、]|[-*])\s+\S/u.test(line));
+  if (steps.length < 7) refuse('SEVEN_STEPS_MISSING', `七步流程指针只读到 ${steps.length} 步：${budget.seven_steps_ref}`);
+  return { soft, hard, source: budget.source, steps, phaseCardRef: budget.phase_card_ref, sevenStepsRef: budget.seven_steps_ref };
+}
+
+function verifyMethodRefs(refs, roots) {
+  const rows = Array.isArray(refs) ? refs : [];
+  if (!rows.length) refuse('METHOD_REF_MISSING', 'brief 必须带方法节指针（至少「自动作业与对外传输」）；只写「已调用」不算');
+  const resolved = [];
+  for (const row of rows) {
+    const ref = typeof row === 'string' ? row : row?.ref;
+    if (!ref) refuse('METHOD_REF_MISSING', 'method_refs 的条目缺 ref');
+    readSection(ref, roots, 'method_refs');
+    resolved.push(ref);
+  }
+  if (!resolved.includes(METHOD_REFS)) refuse('METHOD_REF_MISSING', `method_refs 缺「自动作业与对外传输」方法节指针：${METHOD_REFS}`);
+  return resolved;
+}
+
+function verifyUnitReflection(unitReflection, roots) {
+  if (!unitReflection || typeof unitReflection !== 'object') refuse('UNIT_REFLECTION_MISSING', '有前序单元却缺上一单元复盘记录；下一单元派发被拒');
+  const body = readInputRef(unitReflection.ref, roots, 'unit_reflection.ref');
+  if (!/复盘/u.test(body)) refuse('UNIT_REFLECTION_MISSING', `单元复盘原件没有复盘内容：${unitReflection.ref}`);
+  if (!/(?:问题|以前有没有|实际改了什么|怎么证明)/u.test(body)) refuse('UNIT_REFLECTION_MISSING', `单元复盘没有五问内容（问题／以前有没有／实际改了什么／怎么证明）：${unitReflection.ref}`);
+  return { ref: unitReflection.ref, body };
+}
+
+function verifyReflection(reflection, roots) {
+  if (!reflection || typeof reflection !== 'object') refuse('REFLECTION_MISSING', '有前序单元却缺上一批复盘；派发必须有复盘输入');
+  const body = readInputRef(reflection.ref, roots, 'reflection.ref');
+  return { ref: reflection.ref, body };
+}
+
+function verifyFirstUnit(firstUnit, roots) {
+  if (!firstUnit || typeof firstUnit !== 'object') return null;
+  const steps = readInputRef(firstUnit.steps_ref, roots, 'first_unit.steps_ref');
+  let declared;
+  try { declared = JSON.parse(steps); } catch (error) { refuse('FIRST_UNIT_CONTRADICTED', `steps_ref 不是 JSON：${error.message}`); }
+  if (!Array.isArray(declared?.steps) || !declared.steps.length) refuse('FIRST_UNIT_CONTRADICTED', `steps_ref 没有步骤声明：${firstUnit.steps_ref}`);
+  const historyBody = readInputRef(firstUnit.dispatch_history_ref, roots, 'first_unit.dispatch_history_ref');
+  let history;
+  try { history = JSON.parse(historyBody); } catch (error) { refuse('FIRST_UNIT_CONTRADICTED', `dispatch_history_ref 不是 JSON：${error.message}`); }
+  const prior = Array.isArray(history?.prior_dispatches) ? history.prior_dispatches : null;
+  if (prior === null) refuse('FIRST_UNIT_CONTRADICTED', `dispatch_history_ref 没有 prior_dispatches 事实：${firstUnit.dispatch_history_ref}`);
+  if (prior.length > 0) refuse('FIRST_UNIT_CONTRADICTED', `真实派发记录已有 ${prior.length} 次前序派发，不能写成首次单元`);
+  return { stepsRef: firstUnit.steps_ref, historyRef: firstUnit.dispatch_history_ref, steps: declared.steps };
+}
+
+function renderPriorSections({ prior, triage, reflection, unitReflection, firstUnit, consumption, budget, methods }) {
+  const out = [];
+  if (firstUnit) {
+    out.push('## 首次单元，无上一单元复盘\n', `- 步骤声明：\`${firstUnit.stepsRef}\`（${firstUnit.steps.length} 步）`, `- 真实派发记录：\`${firstUnit.historyRef}\`（prior_dispatches: []）`, '');
+    out.push('## 派发预算\n', `- soft_min: ${budget.soft}`, `- hard_min: ${budget.hard}`, `- source: ${budget.source}`, '');
+    out.push('## 七步流程\n', budget.steps.map((line, index) => `${index + 1}. ${line.replace(/^\s*(?:\d+[.)、]|[-*])\s+/, '')}`).join('\n'), '');
+    out.push('## 方法节\n', methods.map((ref) => `- \`${ref}\``).join('\n'), '');
+    return out.join('\n');
+  }
+  if (prior.noQuestions) {
+    out.push('## 本批无提问\n', '- 四类分诊依据（没有一题要用户答，故不建空问答批次）：', ...prior.triage.map((row) => `  - ${row.question} → ${row.disposition}（\`${row.basis_ref}\`）`), '');
+  } else {
+    out.push('## 上一批问答（四列：原问题／类型／答或未答／落点）\n');
+    out.push('| 原问题 | 类型 | 答或未答 | 落点 |', '| --- | --- | --- | --- |');
+    for (const row of prior.rows) out.push(`| ${row.question} | ${row.type} | ${row.status === '答' ? `答：${row.answer}` : '未答'} | ${row.landing} |`);
+    out.push('', '## 真取舍分诊\n', ...triage.map((row) => `- ${row.question} → ${row.disposition}（依据：\`${row.basis_ref}\`）`), '');
+  }
+  out.push('## 上一批复盘\n', `原件：\`${reflection.ref}\``, '', reflection.body.trim(), '');
+  out.push('## 上一单元复盘\n', `原件：\`${unitReflection.ref}\``, '', unitReflection.body.trim(), '');
+  out.push('## 上下文消费（六列）\n', '| 列 | 谁读 | 原件 | 判词 |', '| --- | --- | --- | --- |',
+    ...consumption.map((row) => `| ${row.column} | ${row.read_by} | \`${row.ref}\` | ${row.verdict} |`), '');
+  out.push('', '## 派发预算\n', `- soft_min: ${budget.soft}`, `- hard_min: ${budget.hard}`, `- source: ${budget.source}`, '');
+  out.push('## 七步流程\n', budget.steps.map((line, index) => `${index + 1}. ${line.replace(/^\s*(?:\d+[.)、]|[-*])\s+/, '')}`).join('\n'), '');
+  out.push('## 方法节\n', methods.map((ref) => `- \`${ref}\``).join('\n'), '');
+  return out.join('\n');
+}
+
+function verifyNewShape(ctx, roots) {
+  const firstUnit = verifyFirstUnit(ctx.first_unit, roots);
+  const prior = firstUnit ? { noQuestions: false, rows: [], triage: [] } : verifyPriorQa(ctx.prior_qa, roots);
+  const triage = firstUnit ? [] : verifyTriage(ctx.triage, prior, roots);
+  const reflection = firstUnit ? null : verifyReflection(ctx.reflection, roots);
+  const unitReflection = firstUnit ? null : verifyUnitReflection(ctx.unit_reflection, roots);
+  const consumption = verifyContextConsumption(ctx.context_consumption, roots);
+  const methods = verifyMethodRefs(ctx.method_refs, roots);
+  const budget = verifyDispatchBudget(ctx.dispatch_budget, roots);
+  return { firstUnit, prior, triage, reflection, unitReflection, consumption, methods, budget };
+}
+
 function main() {
-  const { ctxArg, outDirArg, check } = parseArgs(process.argv.slice(2));
+  const { ctxArg, outDirArg, check, role, targetCommit } = parseArgs(process.argv.slice(2));
   const contextRef = resolvePackagePath(ctxArg);
   let ctx;
   try {
@@ -273,11 +538,15 @@ function main() {
     process.exit(2);
   }
   const repoRoot = process.env.WORKFLOWHUB_REPO_ROOT || process.cwd();
+  const taskRoot = process.env.WORKFLOWHUB_TASK_ROOT || null;
   const missing = REQUIRED.filter((key) => !ctx[key] || (Array.isArray(ctx[key]) && ctx[key].length === 0));
   if (missing.length) {
     console.error(`missing context fields: ${missing.join(', ')}`);
     process.exit(1);
   }
+  const roots = [...new Set([repoRoot, taskRoot, process.cwd()].filter(Boolean))];
+  const newShape = isNewShape(ctx);
+  const inputs = newShape ? verifyNewShape(ctx, roots) : null;
   const header = `# ${ctx.name}\n\n- 上下文包：${contextRef}\n- 本包输出目录：${ctx.output_path}\n- 上下文模式：只读上面这一页加下列指针；不继承父会话，不读别的包材料。\n`;
   // 校验先于建目录：坏指针与坏上游证据不得留下空目录。
   const upstream = verifyUpstreamEvidence(ctx.upstream_evidence, repoRoot);
@@ -288,6 +557,15 @@ function main() {
       check: true,
       package: contextRef,
       upstream: { ref: upstream.ref, dispatch_id: upstream.dispatchId, observed_at: upstream.observedAt },
+      ...(newShape ? { dispatch_inputs: {
+        prior_qa: inputs.prior.noQuestions ? 'no_questions' : `${inputs.prior.rows.length} 行`,
+        triage: inputs.triage.length,
+        reflection: inputs.reflection?.ref ?? 'first_unit',
+        unit_reflection: inputs.unitReflection?.ref ?? 'first_unit',
+        context_consumption: inputs.consumption.map((row) => row.column),
+        method_refs: inputs.methods,
+        dispatch_budget: { soft_min: inputs.budget.soft, hard_min: inputs.budget.hard },
+      } } : {}),
       requirements: requirementRows.map((row) => ({
         requirement_id: row.requirement_id ?? null,
         source: row.source,
@@ -300,10 +578,12 @@ function main() {
   }
   const outDir = outDirArg !== null ? path.resolve(outDirArg) : path.dirname(contextRef);
   const requirements = `## 本包要接的需求（原件标题指针 + 一句意图，逐条）\n\n${requirementRows.map(renderRequirement).join("\n")}\n\n按标题指针打开原件那一节读全文，再动手。意图是派发者的翻译，和原件冲突时以原件为准。\n`;
+  const priorSections = newShape ? renderPriorSections(inputs) : '';
   const open = `## 开放问题与定的人\n\n${list(ctx.open_questions)}\n`;
   const acceptance = `## 验收四件（通过条件、失败条件、至少一个反例、证据）\n\n${list(ctx.acceptance)}\n`;
 
   const executor = `${header}
+${priorSections}
 ## 目标
 
 ${ctx.goal}
@@ -343,6 +623,7 @@ ${HANDOFF}
 `;
 
   const reviewer = `${header}
+${priorSections}
 ## 目标
 
 unit=decision-maker：独立读这张卡，按 \`skills/wh-review/SKILL.md\` 的共用十一问与五项通用标准审一次，不改卡、不改任何文件。
@@ -367,6 +648,7 @@ ${list(ctx.boundaries)}
 1. 冷读与对抗按共用十一问逐条作答：每条写原话答复；答不出写清缺哪份材料、谁补。
 2. 本单元四件重点：这张卡服务哪条意图、边界与验法是否说清、有没有一条被否替代与代价、验收四件能否判真假。
 3. findings 分阻塞与建议，阻塞项写清回给谁；结果卡六项随原件交付。
+   本 Phase 的审查三问必须逐问作答，答不出即审查无效：① 证到哪一段（不是「已调用」）；② 拒了什么（坏变体与拒绝码）；③ 接收侧有没有收到（下游动作是否真的读到产物）。
 4. 原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <时间>\`、\`reviewer: <你的角色名>\`、\`designer: <卡末的设计者>\`、\`origin: <本轮 reviewer-brief.md 的路径>\`。
 5. 冷读与对抗写在**同一份回传**的两栏里：冷读栏、对抗栏并排，不另开第二份文件，也不要求第二次派发。审查周期与实例预算见内核 R1。
 
@@ -429,7 +711,37 @@ ${HANDOFF}
     console.error(`写 brief 失败：${error.message}`);
     process.exit(1);
   }
-  console.log(JSON.stringify({ ok: true, files }, null, 2));
+  const payload = { ok: true, files };
+  if (role !== null) {
+    const observedAt = new Date().toISOString();
+    const dispatchId = `dispatch-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`;
+    const receipt = {
+      role,
+      target_commit: targetCommit,
+      dispatch_id: dispatchId,
+      observed_at: observedAt,
+      brief_ref: 'executor-brief.md',
+      phase_id: ctx.phase_id ?? null,
+      context_ref: contextRef,
+    };
+    const receiptPath = path.join(outDir, 'dispatch-receipt.json');
+    if (fs.existsSync(receiptPath)) {
+      let prior = null;
+      try { prior = JSON.parse(fs.readFileSync(receiptPath, 'utf8')); } catch { prior = null; }
+      if (prior && prior.role && prior.role !== role) {
+        console.error(`DISPATCH_RECEIPT_COLLISION: ${outDir} 已有一份 ${prior.role} 回执；三角色各用独立派发目录，不能共用同一个 out`);
+        process.exit(1);
+      }
+    }
+    try {
+      fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
+    } catch (error) {
+      console.error(`写 dispatch-receipt.json 失败：${error.message}；回执随 brief 落，不另建账本`);
+      process.exit(1);
+    }
+    payload.receipt = { role, target_commit: targetCommit, dispatch_id: dispatchId, observed_at: observedAt, brief_ref: 'executor-brief.md' };
+  }
+  console.log(JSON.stringify(payload, null, 2));
 }
 
 main();

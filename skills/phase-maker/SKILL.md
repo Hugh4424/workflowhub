@@ -201,6 +201,14 @@ Phase 设计的七节内容按内核 R9 随回传交出；Phase 单元完成时�
 - 同仓读法与索引迁移：旧字面写集卡仍按原字段只读兼容；新指针卡只有索引行写入集列是路径来源。指针错、摘要不符、索引列破损或重渲染冲掉有效路径时，具名停该卡的范围解析，交原索引作者用同一批准输入补齐，或整组退回上一份一致材料再复验；不得回旧卡、取并集、扩整仓读取或返回 `[]` 冒合法空集，合法 `none` 只读段仍可区分。不能保证单源、可再生、旧卡只读兼容或公共行为不变时，撤回本次切换到上一一致版。
 - 本技能不新增阶段、检查器、持久状态或第二份计划权威；步骤完成事实仍由现有 producer 与 `steps.json` 决定。
 
+## 派发预算与验收六件
+
+写卡与派发前先读 `skills/spec-plan/templates/phase-template.md#派发预算`：Phase 卡缺「派发预算」节时，build-code 派发拒绝生成 brief（`DISPATCH_BUDGET_MISSING`／`DISPATCH_BUDGET_UNBOUND`），七步流程指针缺失时退 `SEVEN_STEPS_MISSING`；`check-phase-acceptance.mjs` 读每条验收六件（怎么验／测试数据从哪来／怎样算通过／证据是哪一份／谁判／什么条件停手），缺一件退出非零。
+
+## 三角色三次派发与回执
+
+build-code Phase 的 dev／review／test 三次派发各用独立 out 目录，并在派发命令带 `--role=dev|review|test --target-commit=<开工基线或实现提交>`；`dispatch.mjs` 随 brief 写 `dispatch-receipt.json`。阶段收口按 `quality/evidence/phase-dispatch/<P>/` 读三份回执；同目录不同角色会被拒（`DISPATCH_RECEIPT_COLLISION`），缺角色、错 commit、补录或计数不符时不收口。
+
 ## 可搬运调用
 
 单目录复制本技能时，完整写作方法需由调用者同时提供 `skills/spec-plan/SKILL.md`；缺该原件时明确报缺失，不把本小卡当完整替代。

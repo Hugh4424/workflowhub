@@ -12,7 +12,7 @@
 // entry and reading the receipt it leaves.
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { phaseFilesFromIndex } from "./material-workspace.mjs";
 import { acCardStatuses, applyRefVerdicts, checkEvidencePath, materialFingerprint } from "../stage/stage-content-contracts.mjs";
@@ -798,6 +798,175 @@ export function declaredGateCoverage({ phases = {}, captures = [], selected = nu
   });
 }
 
+
+// P8/T026 — closeout consumers. These read the production-side originals the
+// closeout must consume: the terminal-evidence original, the four-fact handoff
+// envelope, the external-write list, the real user's action, the cost readings
+// and the risk-acceptance fields. A declaration, a placeholder, a backfilled
+// record or a merged "已完成" sentence is a named refusal, not a pass.
+const CLOSEOUT_PLACEHOLDER = /(?:\{[^}]*\}|<[^<>]*待[^<>]*>|\bTBD\b|\bTODO\b|待填)/u;
+const FOUR_FACTS = ['checked', 'missing', 'not_done', 'next'];
+const EXTERNAL_WRITE_FIELDS = ['path', 'original_writer', 'action', 'phase', 'source', 'authorization_ref'];
+
+function closeoutText(taskPath, ref) {
+  const abs = isAbsolute(ref) ? ref : join(taskPath, ref);
+  try { return readFileSync(abs, 'utf8'); } catch (error) {
+    return Object.assign(new Error(`${ref} 不可读：${error.code ?? error.message}`), { code: error.code });
+  }
+}
+
+function closeoutRefGaps(taskPath, value, label, { json = false } = {}) {
+  if (typeof value !== 'string' || !value.trim()) return [`CLOSEOUT_REF_MISSING: ${label} 没有原件 ref`];
+  if (CLOSEOUT_PLACEHOLDER.test(value)) return [`CLOSEOUT_PLACEHOLDER: ${label} 的 ref 是占位符（${value}）`];
+  const body = closeoutText(taskPath, value);
+  if (body instanceof Error) return [`CLOSEOUT_REF_UNREADABLE: ${label} 的 ref 读不到（${value}）：${body.message}`];
+  if (!body.trim()) return [`CLOSEOUT_REF_UNREADABLE: ${label} 的 ref 是空文件（${value}）`];
+  if (json) { try { JSON.parse(body); } catch (error) { return [`CLOSEOUT_REF_UNREADABLE: ${label} 的 ref 不是 JSON（${value}）：${error.message}`]; } }
+  return [];
+}
+
+// T026 producer: each external write is one immutable record appended through
+// the repository's existing safe-write primitive; an empty write is `none.json`
+// with `external_writes: []`. No central ledger is created.
+export async function recordExternalWrite({ taskPath, record = null, none = false } = {}) {
+  if (!text(taskPath) || !isAbsolute(taskPath)) throw new TypeError("recordExternalWrite requires an absolute task path");
+  const dir = join(taskPath, "quality/evidence/closeout/external-writes");
+  const { appendRecord } = await import("../interface/safe-write.mjs");
+  mkdirSync(dir, { recursive: true });
+  if (none) {
+    const bytes = `${JSON.stringify({ external_writes: [], recorded_at: new Date().toISOString() }, null, 2)}\n`;
+    const path = await appendRecord(dir, "none", "json", bytes);
+    return { ref: path, record: { external_writes: [] } };
+  }
+  if (!plain(record)) throw failure("EXTERNAL_WRITE_INVALID", "external write record must be an object");
+  const missing = EXTERNAL_WRITE_FIELDS.filter((key) => !text(record[key]));
+  if (missing.length) throw failure("EXTERNAL_WRITE_INVALID", `external write record missing ${missing.join(", ")}`);
+  if (EXTERNAL_WRITE_FIELDS.some((key) => CLOSEOUT_PLACEHOLDER.test(record[key]))) throw failure("EXTERNAL_WRITE_INVALID", "external write record contains a placeholder");
+  const body = { ...record, recorded_at: new Date().toISOString() };
+  const path = await appendRecord(dir, "external-write", "json", `${JSON.stringify(body, null, 2)}\n`);
+  return { ref: path, record: body };
+}
+
+// The consumer reads the envelope P9 produces and the external-write list T026
+// produces. With neither an envelope nor a list nor a close intent, the closeout
+// has not started: that is a fact, not a pass.
+export function readCloseoutConsumers({ taskPath } = {}) {
+  if (!text(taskPath) || !isAbsolute(taskPath)) throw new TypeError("readCloseoutConsumers requires an absolute task path");
+  const root = resolve(taskPath);
+  let stage = "build-code";
+  try {
+    const facts = readTaskFacts(root);
+    const buildCode = facts.find((value) => value?.record_kind === "stage" && value.stage === "build-code") ?? null;
+    if (text(buildCode?.stage)) stage = buildCode.stage;
+  } catch { /* the envelope path falls back to build-code */ }
+  const envelopeRef = `quality/evidence/handoff/${stage}-handoff-envelope.json`;
+  const writesDir = join(root, "quality/evidence/closeout/external-writes");
+  const closeIntent = existsSync(join(root, "quality/evidence/close/final-report.md"));
+  const envelopeBody = closeoutText(root, envelopeRef);
+  if (envelopeBody instanceof Error && !existsSync(writesDir) && !closeIntent) {
+    return Object.freeze({ status: "not_started", stage, envelope_ref: envelopeRef, gaps: Object.freeze([]), writes: Object.freeze([]) });
+  }
+  const gaps = [];
+  let envelope = null;
+  if (envelopeBody instanceof Error) gaps.push(`CLOSEOUT_ENVELOPE_MISSING: ${envelopeBody.message}`);
+  else {
+    try { envelope = JSON.parse(envelopeBody); } catch (error) { gaps.push(`CLOSEOUT_ENVELOPE_INVALID: ${error.message}`); }
+  }
+  if (envelope && !plain(envelope)) { gaps.push("CLOSEOUT_ENVELOPE_INVALID: envelope 不是对象"); envelope = null; }
+  if (envelope) {
+    if (envelope.schema_version !== "closeout.v1") gaps.push("CLOSEOUT_ENVELOPE_INVALID: schema_version 不是 closeout.v1");
+    if (envelope.stage !== stage) gaps.push(`CLOSEOUT_ENVELOPE_INVALID: envelope stage 是 ${envelope.stage ?? "缺"}，不是 ${stage}`);
+    gaps.push(...closeoutRefGaps(root, envelope.final_evidence?.ref, "终末证据", { json: true }));
+    const evidence = envelope.final_evidence?.ref ? (() => { try { return JSON.parse(readFileSync(isAbsolute(envelope.final_evidence.ref) ? envelope.final_evidence.ref : join(root, envelope.final_evidence.ref), "utf8")); } catch { return null; } })() : null;
+    if (evidence && !Array.isArray(evidence.argv)) gaps.push("CLOSEOUT_FINAL_EVIDENCE_DECLARATION_ONLY: 终末证据没有 argv；只有声明或摘要不算原件");
+    else if (evidence) {
+      if (!Array.isArray(evidence.argv) || !evidence.argv.length) gaps.push("CLOSEOUT_FINAL_EVIDENCE_DECLARATION_ONLY: 终末证据 argv 为空");
+      if (!text(evidence.cwd)) gaps.push("CLOSEOUT_FINAL_EVIDENCE_DECLARATION_ONLY: 终末证据缺 cwd");
+      if (!Number.isInteger(evidence.exit_code)) gaps.push("CLOSEOUT_FINAL_EVIDENCE_DECLARATION_ONLY: 终末证据缺 exit_code");
+      if (!text(evidence.stdout_ref)) gaps.push("CLOSEOUT_FINAL_EVIDENCE_DECLARATION_ONLY: 终末证据缺原始输出 ref");
+      else gaps.push(...closeoutRefGaps(root, evidence.stdout_ref, "终末证据原始输出"));
+      const executed = Date.parse(String(evidence.executed_at ?? ""));
+      if (Number.isNaN(executed)) gaps.push("CLOSEOUT_FINAL_EVIDENCE_DECLARATION_ONLY: 终末证据缺执行时刻");
+      const generated = Date.parse(String(envelope.generated_at ?? ""));
+      if (!Number.isNaN(executed) && !Number.isNaN(generated) && executed > generated) gaps.push("CLOSEOUT_BACKFILLED: 终末证据的执行时刻晚于交接生成时刻，按补录处理");
+    }
+    const four = envelope.four_facts;
+    if (!plain(four)) gaps.push("CLOSEOUT_FOUR_FACTS_MERGED: four_facts 不是四类分开的对象（真实验过／只是缺件／没有做／下一步）");
+    else for (const key of FOUR_FACTS) {
+      const rows = Array.isArray(four[key]) ? four[key] : null;
+      if (!rows || !rows.length) { gaps.push(`CLOSEOUT_FOUR_FACTS_MERGED: ${key} 类不是带原件的清单`); continue; }
+      for (const row of rows) gaps.push(...closeoutRefGaps(root, row?.ref, `四类事实 ${key}`));
+    }
+    gaps.push(...realUserActionGaps(root, envelope.real_user_action));
+    gaps.push(...costReadingGaps(root, envelope.cost_readings));
+    gaps.push(...riskAcceptanceGaps(root, envelope.risk_acceptance));
+  }
+  gaps.push(...externalWriteGaps(root, writesDir, envelope?.external_writes));
+  return Object.freeze({ status: gaps.length ? "fail" : "pass", stage, envelope_ref: envelopeRef, gaps: Object.freeze([...new Set(gaps)]), writes: Object.freeze([]) });
+}
+
+function realUserActionGaps(root, action) {
+  if (!plain(action)) return ["CLOSEOUT_REAL_USER_MISSING: 交接缺「真实使用者动作：谁、做了什么、留下什么」"];
+  const gaps = [];
+  const who = String(action.who ?? "").trim();
+  if (!who || /^(?:用户|使用者|相关人|团队|实施者|已通知)$/u.test(who)) gaps.push(`CLOSEOUT_REAL_USER_MISSING: who 不是具名真实使用者（${who || "空"}）`);
+  const did = String(action.did ?? "").trim();
+  if (!did || /^(?:已通知|已说明|已告知|通知了|说明了)[。．.]?$/u.test(did)) gaps.push(`CLOSEOUT_NOTIFICATION_ONLY: 真实使用者动作只写「${did || "空"}」，没有真实动作`);
+  if (!String(action.left ?? "").trim()) gaps.push("CLOSEOUT_REAL_USER_MISSING: 没写真实使用者留下了什么");
+  gaps.push(...closeoutRefGaps(root, action.ref, "真实使用者动作"));
+  return gaps;
+}
+
+function costReadingGaps(root, cost) {
+  if (!plain(cost)) return ["CLOSEOUT_COST_MISSING: 收口缺成本读数（活动分钟、命令数、外部等待）"];
+  const gaps = [];
+  for (const key of ["active_minutes", "commands", "external_wait_minutes"]) {
+    if (!Number.isFinite(Number(cost[key]))) gaps.push(`CLOSEOUT_COST_MISSING: 成本读数缺 ${key}`);
+  }
+  gaps.push(...closeoutRefGaps(root, cost.ref, "成本读数"));
+  return gaps;
+}
+
+function riskAcceptanceGaps(root, rows) {
+  if (!Array.isArray(rows)) return ["CLOSEOUT_RISK_MISSING: 风险接受不是数组；无风险时写 []，不得缺字段"];
+  const gaps = [];
+  for (const [index, row] of rows.entries()) {
+    if (!plain(row)) { gaps.push(`CLOSEOUT_RISK_MISSING: 第 ${index + 1} 条不是对象`); continue; }
+    if (!text(row.risk_id)) gaps.push(`CLOSEOUT_RISK_MISSING: 第 ${index + 1} 条缺风险编号`);
+    if (!text(row.authorized_scope)) gaps.push(`CLOSEOUT_RISK_MISSING: 第 ${index + 1} 条缺授权范围`);
+    gaps.push(...closeoutRefGaps(root, row.user_reply_ref, `风险 ${row.risk_id ?? index + 1} 的用户答复`).map((gap) => gap.replace(/^CLOSEOUT_REF_/u, "CLOSEOUT_RISK_")));
+  }
+  return gaps;
+}
+
+function externalWriteGaps(root, dir, declaredRef) {
+  if (!existsSync(dir)) return ["CLOSEOUT_EXTERNAL_WRITES_MISSING: 外置写入目录不存在；范围 unknown，不收口"];
+  const files = readdirSync(dir).filter((name) => name.endsWith(".json"));
+  if (!files.length) return ["CLOSEOUT_EXTERNAL_WRITES_MISSING: 目录里没有任何 record（连 none.json 都没有）；范围 unknown"];
+  const gaps = [];
+  const none = files.filter((name) => /-none\.json$/.test(name));
+  const writes = files.filter((name) => !/-none\.json$/.test(name));
+  if (none.length && writes.length) gaps.push("CLOSEOUT_EXTERNAL_WRITES_MIXED: none.json 与其它 record 并存");
+  if (none.length && none.length !== files.length) gaps.push("CLOSEOUT_EXTERNAL_WRITES_MIXED: none.json 不是唯一 record");
+  for (const name of files) {
+    let record;
+    try { record = JSON.parse(readFileSync(join(dir, name), "utf8")); } catch (error) { gaps.push(`CLOSEOUT_EXTERNAL_WRITES_INVALID: ${name} 不可读（${error.message}）`); continue; }
+    if (!plain(record)) { gaps.push(`CLOSEOUT_EXTERNAL_WRITES_INVALID: ${name} 不是对象`); continue; }
+    if (/-none\.json$/.test(name)) {
+      if (!Array.isArray(record.external_writes) || record.external_writes.length) gaps.push(`CLOSEOUT_EXTERNAL_WRITES_INVALID: ${name} 必须写 external_writes: []`);
+      continue;
+    }
+    const missing = EXTERNAL_WRITE_FIELDS.filter((key) => !text(record[key]));
+    if (missing.length) gaps.push(`CLOSEOUT_EXTERNAL_WRITES_INVALID: ${name} 缺 ${missing.join("、")}`);
+    if (EXTERNAL_WRITE_FIELDS.some((key) => text(record[key]) && CLOSEOUT_PLACEHOLDER.test(record[key]))) gaps.push(`CLOSEOUT_PLACEHOLDER: ${name} 含占位符`);
+    if (text(record.authorization_ref)) {
+      const auth = closeoutText(root, record.authorization_ref.replace(/^git-authorize:/u, "quality/evidence/git-authorizations/"));
+      if (auth instanceof Error) gaps.push(`CLOSEOUT_EXTERNAL_WRITES_INVALID: ${name} 的授权 ref 读不到（${record.authorization_ref}）`);
+    }
+  }
+  return gaps;
+}
+
 export function readDeliveryClaims({ taskPath } = {}) {
   if (!text(taskPath) || !isAbsolute(taskPath)) throw new TypeError("readDeliveryClaims requires an absolute task path");
   const root = resolve(taskPath);
@@ -975,6 +1144,7 @@ export function readDeliveryClaims({ taskPath } = {}) {
     : CLAIM_NAMES.every((name) => claims[name].status === "pass") ? "pass" : "fail";
   return Object.freeze({
     task_id: taskId, required, status,
+    closeout: readCloseoutConsumers({ taskPath: root }),
     material: Object.freeze({ sha256: material.sha256, root: material.root, archived: material.archived, missing: Object.freeze([...material.missing]), files: Object.freeze([...material.files]) }),
     gate: gate ? Object.freeze({ ref: pointer.ref, sha256: pointer.sha256, exit_code: gate.artifact.exit_code, head: gate.artifact.head ?? null, baseline: gate.artifact.baseline ?? null, workspace: gate.artifact.workspace ?? null, workspace_sha256: gate.artifact.workspace_sha256 ?? null, pending: gate.artifact.pending ?? null }) : null,
     worktree: Object.freeze({ path: worktree, pending_recheck: worktree === null ? "worktree_absent" : "recomputed" }),

@@ -1342,6 +1342,17 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
   if (table.error) throw new Error(`ORACLE-PHASE-READINESS: ${phaseFile} readiness ${table.error}`);
   if (!table.rows.length) throw new Error(`ORACLE-PHASE-READINESS: ${phaseFile} readiness table has no probe rows (missing probe; owner=计划负责人)`);
   const readinessRows = table.rows.map((row) => Object.freeze({ ...row, kind: readinessMode(row.mode) }));
+  // P8/T022: pre-dispatch reads the first card before开发 may start. The duty is
+  // declared by the Phase card itself naming the first-card original; a Phase
+  // that does not declare one has no first-card dependency to check.
+  const cardText = String(phases[phaseFile] ?? "");
+  if (/首卡|quality\/evidence\/build-plan\/first-card\.md/u.test(cardText)) {
+    const { firstCardGaps } = await import("./check-stage-steps.mjs");
+    const firstCard = firstCardGaps({ taskPath: context.task.taskPath });
+    if (firstCard.length) {
+      throw new Error(`ORACLE-P8-CONSUMER-INPUT: pre-dispatch 缺首卡或五要素不齐，拒绝派发开发：${firstCard.join("；")}；owner=build-plan 首卡作者`);
+    }
+  }
   // 2026-11-26 方案 C: the readiness binding is the judged table plus the real
   // state of each probe target, not the whole material snapshot. The gate
   // original below keeps using materialFingerprint for its own contract.

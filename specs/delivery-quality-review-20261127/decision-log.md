@@ -1726,6 +1726,8 @@ decision-maker 有十一格卡、十一节人话卡。phase-maker 有一张 Phas
 
 **收敛后（写集与落盘序；2026-11-29 P6/T011 补）**：真实写集由 `phases/index.md#execution-index` 的 P7、P8、P9、P10 四行分别声明，本条目只做承接，不复制路径表。前写者：无。后写者：P7 → P8 → P9 → P10 依次。落盘顺序：按 Phase 号升序；后写者开工前重读前写者当前字节。（前写者／后写者按 `spec.md#当前依赖图与共享写主是什么？` 的实施写序读）。
 
+**P8 承接（T028 重写本段与 spec 登记，2026-11-29；Phase 卡自身按写集约束不改）**：行4、5、6、7、8、12 由 P8/T022–T028 承接，行9–11 只承接消费侧、生产归 P9，行13–15 只承接消费侧或当前任务一半、生产归 P10。P8 不另建第二张机制表：十五处机制、各自 producer、下一个必读动作与拒绝信号只在 `phases/P8-execution-enforce.md#机制→必需读取动作对照（十五处）` 一处维护；本条目只登记承接关系与写入集指针。写入集 25 项以该卡「机器字段」与 `phases/index.md` 的 P8 行为准，`phases/index.md` 由索引作者维护、P8 不写。全局判据只读 `AC-ENFORCE-001`（`spec.md#Appendix A — 验收判据（唯一权威）`）；P8 的消费端拒绝原件落任务根 `quality/evidence/p8/`。T028 只重写本段与 `spec.md` 的 P8 登记，不写 `phases/index.md`、不改 `phases/P8-execution-enforce.md` 自身（卡末写集明确本卡不进写集）；卡内验收七条仍是编号行，`check-phase-acceptance.mjs` 只认 `- **…**：` 列表行，该条记 incomplete，owner=`p8-execution-enforce`。
+
 ## 12. 审查覆盖限制：三类索引未随包投递（2026-11-28 合并审查）
 
 本轮合并审查的投递包只有决策基线摘要与各 Phase 卡，没有 `requirement_index`、

@@ -149,6 +149,14 @@ description: build-code 第 2–9 步的窄执行契约：每步的输入、首�
 下一位读者是下一同类单元的作者：开工先读这条记录，答一句「这条改变我这次哪一步」，答不出写「未改变」＋理由；单元总结不超过五条、每条一句、结论先行，写法与上限只读 `skills/stage-reflection/SKILL.md` 的「单元模式：单元复盘记录」，此处不复述。
 少记一条只让本 Phase 这一条判未完成，不拦本 Phase 之后再开工。
 
+## 派发前必读方法节
+
+派发单元 brief 前读 `skills/backend-testing/SKILL.md#自动作业与对外传输`，brief 里带该指针；接线或对外发送类改动另带四段（分诊、实际处理、发布、原使用方读回），审查与测试 brief 能答「证到哪段／拒了什么／接收侧有没有收到」。
+
+## 三角色派发回执
+
+本 Phase 的 dev、review、test 三次派发每次带 `--role` 与 `--target-commit`，brief 与 `dispatch-receipt.json` 落在 `quality/evidence/phase-dispatch/<P>/<role>/`；阶段收口读三份回执，缺一份就不收口。
+
 ## 与完整方法的关系
 
 - 需要细节、例外或失败分诊时，回 `workflows/build-code/SKILL.md` 对应锚：`#step-write-red-tests`、`#step-implement-change`、`#step-inspect-and-route-actual-tests`、`#step-run-tests`、`#step-inspect-acceptance-and-ui`、`#step-scan-diff`、`#step-review-change`、`#step-analyze-review-findings`。

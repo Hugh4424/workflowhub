@@ -5,7 +5,7 @@
     {
       "step_id": 1,
       "step_slug": "read-current-materials",
-      "observable_result": "分组：读懂需求；当前决策、真实来源和已存在材料可读；需求、风险、非目标及已接受不做事项均有可追溯去向。 判定消费：SKILL.md#方法 第1步；原件：当前材料、条件原件、逐来源映射。 沿当前 decision-log 的唯一收敛清单逐包读取本包「### 包 N 五件同包原件」声明块中的同包五件原件：方案卡取本包卡节及卡节 sha256，质询取本包五段讨论原件或锚点，冷读取当前冷读原件及摘要，对抗取本包九问、阻塞项与处置记录，真实答复取本包用户原话原件或独立锚点；逐件核对同一任务、包号、讨论批次、当前卡节及 sha256。缺件、换包、异版或总确认代卡只停受影响包，缺口写入既有质量原件并退回方向 owner，不写首卡。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步调研，也不进入后续拆包。本步 completion_evidence 的 facts.jsonl#breakdown-method 只作缺件报告，不作完成证据。",
+      "observable_result": "分组：读懂需求；当前决策、真实来源和已存在材料可读；需求、风险、非目标及已接受不做事项均有可追溯去向。 判定消费：SKILL.md#方法 第1步；原件：当前材料、条件原件、逐来源映射。 沿当前 decision-log 的唯一收敛清单逐包读取本包「### 包 N 五件同包原件」声明块中的同包五件原件：方案卡取本包卡节及卡节 sha256，质询取本包五段讨论原件或锚点，冷读取当前冷读原件及摘要，对抗取本包九问、阻塞项与处置记录，真实答复取本包用户原话原件或独立锚点；逐件核对同一任务、包号、讨论批次、当前卡节及 sha256。缺件、换包、异版或总确认代卡只停受影响包，缺口写入既有质量原件并退回方向 owner，不写首卡。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步调研，也不进入后续拆包。本步 completion_evidence 的 facts.jsonl#breakdown-method 只作缺件报告，不作完成证据。 接包第一动作跑 `node tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务根>`；缺清单、缺五件或换批次退 1，不写首卡；日志有 active 失效行时再跑 `--consumer=invalidation-readback`，受影响首卡字节未变停该包。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
@@ -14,6 +14,18 @@
         {
           "kind": "task_original_ref",
           "uri_or_path": "facts.jsonl#breakdown-method"
+        },
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "quality/evidence/decision-log-refs/convergence-checklist.md"
+        },
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "quality/evidence/build-plan/first-card.md"
+        },
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "quality/evidence/build-plan/step1-invalidation-readback.json"
         }
       ],
       "method_anchor": "step-read-current-materials",
@@ -75,7 +87,7 @@
     {
       "step_id": 6,
       "step_slug": "spec-plan",
-      "observable_result": "派遣子代理执行 phase-maker 技能进行 Phase 设计。 分组：拆Phase与全局设计；同一spec写全局实现设计，独立Phase写实际写集、接口、任务、失败与回退边界；共享写集分工清晰。 判定消费：SKILL.md#方法 第6步；原件：spec全局设计、独立Phase、纯指针index。 Phase九组人读内容、逐文件责任、共享先后/回滚与index独立人读导航可读。 成本证据：spec验收七字段及资源来源、Phase活动总账/phase_budget、已确认形状预检与验收→独立测试代理/判定器/数据层级映射；缺项回原owner。 试跑：条件试跑只在会改变方案时发生，记录在读源后、大纲前；不触发写不触发理由。 首卡：未参与写卡的人按 skills/phase-maker/SKILL.md#八步 从公开入口读回首个读取指针与真实步骤名称；缺当次读取回执不记本步完成。 试跑证据：触发时落到 quality/tests 的实际捕获，不触发时以理由原件为证据。 单元总结卡按内核 R9 交：本单元的卡随 Phase 单元记录交，不另发一张。发送口径以 skills/phase-maker/SKILL.md 的 R9 指针为准。",
+      "observable_result": "派遣子代理执行 phase-maker 技能进行 Phase 设计。 分组：拆Phase与全局设计；同一spec写全局实现设计，独立Phase写实际写集、接口、任务、失败与回退边界；共享写集分工清晰。 判定消费：SKILL.md#方法 第6步；原件：spec全局设计、独立Phase、纯指针index。 Phase九组人读内容、逐文件责任、共享先后/回滚与index独立人读导航可读。 成本证据：spec验收七字段及资源来源、Phase活动总账/phase_budget、已确认形状预检与验收→独立测试代理/判定器/数据层级映射；缺项回原owner。 试跑：条件试跑只在会改变方案时发生，记录在读源后、大纲前；不触发写不触发理由。 首卡：未参与写卡的人按 skills/phase-maker/SKILL.md#八步 从公开入口读回首个读取指针与真实步骤名称；缺当次读取回执不记本步完成。 试跑证据：触发时落到 quality/tests 的实际捕获，不触发时以理由原件为证据。 单元总结卡按内核 R9 交：本单元的卡随 Phase 单元记录交，不另发一张。发送口径以 skills/phase-maker/SKILL.md 的 R9 指针为准。 第 6 步独立首卡作者写任务根 `quality/evidence/build-plan/first-card.md` 五要素；build-code 派发前跑 `node tools/cli/check-stage-steps.mjs --consumer=first-card --task-path=<任务根>`，缺首卡或五要素不齐拒绝派发。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
@@ -92,7 +104,17 @@
       ],
       "method_anchor": "step-spec-plan",
       "skill": "skills/phase-maker/SKILL.md#八步",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_inputs": [
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "quality/evidence/decision-log-refs/convergence-checklist.md"
+        },
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "quality/evidence/build-plan/first-card.md"
+        }
+      ]
     },
     {
       "step_id": 7,

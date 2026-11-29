@@ -228,89 +228,89 @@ P6 卡已实测该命令 `step_slug` 对、技能锚对，但 `reading_baseline`
 
 ### 验收 1：接包输入门（T022，机制 1、2、9）
 
-1. **怎么验**：在受控任务夹具里跑完整接包链：make-decision 产收敛清单与本包五件声明块，build-plan 第 1 步读清单与五件并留读回，第 6 步独立首卡作者写任务根 `first-card.md`，build-code pre-dispatch 读首卡并放行。
+- **怎么验**：在受控任务夹具里跑完整接包链：make-decision 产收敛清单与本包五件声明块，build-plan 第 1 步读清单与五件并留读回，第 6 步独立首卡作者写任务根 `first-card.md`，build-code pre-dispatch 读首卡并放行。
   再用四个坏变体各跑一次：①删掉收敛清单；②清单在但本包 `### 包 N 五件同包原件` 缺一件；③五件指针换成占位符或别的批次；④首卡只有受阻版或缺五要素中的一项。
   坏变体必须让对应 consumer 拒绝：第 1 步非零且不写首卡，或 pre-dispatch 拒绝且不派发开发。
   好变体必须写出首卡，且首卡五要素逐项能追到清单与五件。
   另跑写卡三原件面：现场三原件与同源成对件放行；事后回填件与不同源成对件必须在第 6 步被拒（`AUTHORING_EVIDENCE_BACKFILLED`／`PAIR_NOT_ADJACENT`），且不写首卡。
-2. **测试数据从哪来**：当前任务真实材料与任务根 `quality/evidence/build-plan/first-card.md` 为主；受控缺件只复制到任务根 `quality/tests/p8/fixtures/` 下，用同进程创建、消费、`finally` 回收，不写生产目录、不改历史原件。五件内容用当前任务已有的方案卡、质询、冷读、对抗、真实答复真件；没有真件时写 `incomplete` 与提供者，不造替身。写卡面用 P9 之后下一张真实卡的三原件与成对件作正例，任务三那条事后回填件与不同源成对件作负例，只复制到受控副本。
-3. **怎样算通过**：好变体第 1 步退出 0 且读回能追到清单，第 6 步产出首卡，pre-dispatch 放行；独立读者能从首卡读到五要素，且每要素有可打开的来源；四个坏变体各自在应该拒绝的那一步非零或 pre-dispatch 拒绝，拒绝消息点名缺的是清单、哪一件、哪个批次或哪个要素；坏变体没有写出首卡。独立读者只看首卡与清单，能复述改什么、不做什么、怎样验、依赖谁、失败怎么退，并能指出每一句来自清单哪一行。写卡面：回填件或不同源成对件仍放行即判失败（判定走 P9/T034 的 `readAuthoringOriginals`／`verifyProblemPair`，P8 不自己重算）。只判「文件在」「标签在」不算通过；五要素内容与清单对不上算失败。根本没做例：只在任务根放一个空壳 `first-card.md` 和空清单，make-decision/build-plan 的生产动作一次没跑；为什么不过：第 1 步读不到真实五件、pre-dispatch 读不到首卡，两处 consumer 直接拒绝，空壳不能写成通过。
-4. **证据是哪一份**：`quality/tests/p8/handoff-input.good.output`、`handoff-input.missing-checklist.output`、`handoff-input.missing-piece.output`、`handoff-input.wrong-batch.output`、`handoff-input.blocked-first-card.output`、`authoring-originals.good.output`、`authoring-originals.backfilled.output`、`authoring-originals.pair-mismatch.output`，以及 `quality/tests/p8/first-card-readback.md`（独立读者复述与逐项来源）。
+- **测试数据从哪来**：当前任务真实材料与任务根 `quality/evidence/build-plan/first-card.md` 为主；受控缺件只复制到任务根 `quality/tests/p8/fixtures/` 下，用同进程创建、消费、`finally` 回收，不写生产目录、不改历史原件。五件内容用当前任务已有的方案卡、质询、冷读、对抗、真实答复真件；没有真件时写 `incomplete` 与提供者，不造替身。写卡面用 P9 之后下一张真实卡的三原件与成对件作正例，任务三那条事后回填件与不同源成对件作负例，只复制到受控副本。
+- **怎样算通过**：好变体第 1 步退出 0 且读回能追到清单，第 6 步产出首卡，pre-dispatch 放行；独立读者能从首卡读到五要素，且每要素有可打开的来源；四个坏变体各自在应该拒绝的那一步非零或 pre-dispatch 拒绝，拒绝消息点名缺的是清单、哪一件、哪个批次或哪个要素；坏变体没有写出首卡。独立读者只看首卡与清单，能复述改什么、不做什么、怎样验、依赖谁、失败怎么退，并能指出每一句来自清单哪一行。写卡面：回填件或不同源成对件仍放行即判失败（判定走 P9/T034 的 `readAuthoringOriginals`／`verifyProblemPair`，P8 不自己重算）。只判「文件在」「标签在」不算通过；五要素内容与清单对不上算失败。根本没做例：只在任务根放一个空壳 `first-card.md` 和空清单，make-decision/build-plan 的生产动作一次没跑；为什么不过：第 1 步读不到真实五件、pre-dispatch 读不到首卡，两处 consumer 直接拒绝，空壳不能写成通过。
+- **证据是哪一份**：`quality/tests/p8/handoff-input.good.output`、`handoff-input.missing-checklist.output`、`handoff-input.missing-piece.output`、`handoff-input.wrong-batch.output`、`handoff-input.blocked-first-card.output`、`authoring-originals.good.output`、`authoring-originals.backfilled.output`、`authoring-originals.pair-mismatch.output`，以及 `quality/tests/p8/first-card-readback.md`（独立读者复述与逐项来源）。
   每条证据是这一次真实执行产生的原件，不拿旧一轮顶替。
-5. **谁判**：未参与 P8 实现与首卡写作的独立接包读者；它读清单、五件、首卡、写卡三原件与各次命令原件，判「consumer 是否在正确时点拒绝」与「首卡五要素是否能追到清单」。开发者不自判。
-6. **什么条件停手**：清单缺失时先停 build-plan 第 1 步，回 make-decision 生产者补清单与五件，不跳过、不写空首卡；首卡缺失时停 build-code pre-dispatch，回 build-plan 作者补首卡，不用设计稿代卡；写卡面的 store 函数未交时记 `incomplete` 与 owner=`phase9-dev`，不改用文本比对代判；consumer 仍放行坏变体时停该 consumer 的实现，回原写主修拒绝逻辑，不改验收求绿。修复后只重跑受影响正反例，不重跑全量。
+- **谁判**：未参与 P8 实现与首卡写作的独立接包读者；它读清单、五件、首卡、写卡三原件与各次命令原件，判「consumer 是否在正确时点拒绝」与「首卡五要素是否能追到清单」。开发者不自判。
+- **什么条件停手**：清单缺失时先停 build-plan 第 1 步，回 make-decision 生产者补清单与五件，不跳过、不写空首卡；首卡缺失时停 build-code pre-dispatch，回 build-plan 作者补首卡，不用设计稿代卡；写卡面的 store 函数未交时记 `incomplete` 与 owner=`phase9-dev`，不改用文本比对代判；consumer 仍放行坏变体时停该 consumer 的实现，回原写主修拒绝逻辑，不改验收求绿。修复后只重跑受影响正反例，不重跑全量。
 
 ### 验收 2：派发输入门（T023，机制 4、5、12）
 
-1. **怎么验**：用真实上下文包跑 `node skills/decision-maker/scripts/dispatch.mjs <context.json> --out <dir>` 十二次：①上一批问答四列齐、每题有真取舍分诊、有复盘、有 `unit_reflection`、`context_consumption` 六列、有派发预算与方法指针；②删掉问答四列中的「落点」；③落点写成占位符或用错批次；④某题没有四类去向分诊，或分诊为「仓库能答」却仍进问题卡；⑤删掉复盘；⑥删掉派发预算或七步流程指针；⑦有提问却整批问答 0 行（批次文件为空）；⑧已有前序单元时删掉 `unit_reflection` 或 steps 声明；⑨`context_consumption` 缺列、列名错、ref 不可读或 verdict 答不出；⑩合法首次派发：`steps.json` 现有步骤声明与真实派发记录显示本轮无前序单元，允许没有上一单元复盘，brief 标「首次单元」；⑪确无提问：分诊四类都不由用户答、依据可读，写 `no_questions` 事实而不建空问答批次；⑫已有前序批次或上一单元，却删掉问答批次或复盘（隐瞒缺件）。
+- **怎么验**：用真实上下文包跑 `node skills/decision-maker/scripts/dispatch.mjs <context.json> --out <dir>` 十二次：①上一批问答四列齐、每题有真取舍分诊、有复盘、有 `unit_reflection`、`context_consumption` 六列、有派发预算与方法指针；②删掉问答四列中的「落点」；③落点写成占位符或用错批次；④某题没有四类去向分诊，或分诊为「仓库能答」却仍进问题卡；⑤删掉复盘；⑥删掉派发预算或七步流程指针；⑦有提问却整批问答 0 行（批次文件为空）；⑧已有前序单元时删掉 `unit_reflection` 或 steps 声明；⑨`context_consumption` 缺列、列名错、ref 不可读或 verdict 答不出；⑩合法首次派发：`steps.json` 现有步骤声明与真实派发记录显示本轮无前序单元，允许没有上一单元复盘，brief 标「首次单元」；⑪确无提问：分诊四类都不由用户答、依据可读，写 `no_questions` 事实而不建空问答批次；⑫已有前序批次或上一单元，却删掉问答批次或复盘（隐瞒缺件）。
   ②至⑨、⑫必须退出非零且不生成 brief；①、⑩、⑪必须退出 0 并生成 brief，brief 里能读到上一批问答四列、每题分诊、复盘、`unit_reflection` 的「上一单元复盘」节、`context_consumption` 六列、预算与七步；⑩的 brief 还要写明「首次单元，无上一单元复盘」，⑪的 brief 写明「本批无提问」及依据。
   再跑一次「问题未分诊」的提问卡，确认它不进 `ask_user_question`；宿主工具没有仓库 hook，分诊回执由提问卡留。
-2. **测试数据从哪来**：当前任务真实问答批次、真实上下文包、`steps.json` 现有步骤声明与真实派发记录为主；受控坏变体复制到任务根 `quality/tests/p8/fixtures/dispatch/`，逐次只改一个输入，`finally` 回收。没有真实问答批次时用当前任务已有批次原件；仍没有就记 `incomplete` 与提供者，不拿 `{ans}` 或编造答复充当。首派以受控上下文里没有前序派发记录为准；无提问用真实分诊原文；隐瞒缺件变体保留一条前序派发记录，只在上下文或 brief 里写「首次单元」。
-3. **怎样算通过**：①退出 0，独立读者能从 brief 读出「上一批问了什么、每题去了哪、哪些没答、落点在哪、本 Phase 预算多少、七步怎么走」；⑩也退出 0，brief 写「首次单元，无上一单元复盘」且不伪造复盘；⑪退出 0，brief 写「本批无提问」与四类分诊依据，不含空四列；九个坏变体各自退出 1、不生成 brief、错误消息点名缺的列、错批、有提问却 0 行、未分诊、缺复盘、缺预算、缺 `unit_reflection`、`context_consumption` 不合法或隐瞒前序缺件。brief 生成后不能靠再跑一次 grep 判内容；由独立读者复述才算。只判「brief 文件在」或「有预算字样」不算通过。根本没做例：已有前序单元却在上下文写「首次单元」躲过复盘；为什么不过：dispatch 按真实派发记录判定非首次，⑫退出 1，不生成 brief，隐瞒缺件不被接受。
-4. **证据是哪一份**：`quality/tests/p8/dispatch.good.output`、`dispatch.missing-column.output`、`dispatch.wrong-batch.output`、`dispatch.untriaged.output`、`dispatch.missing-reflection.output`、`dispatch.missing-budget.output`、`dispatch.empty-batch.output`、`dispatch.first-unit.output`、`dispatch.no-questions.output`、`dispatch.hidden-missing.output`、`dispatch.missing-unit-reflection.output`、`dispatch.bad-context-consumption.output`、`quality/tests/p8/dispatch-readback.md` 与三份 brief 原件。
+- **测试数据从哪来**：当前任务真实问答批次、真实上下文包、`steps.json` 现有步骤声明与真实派发记录为主；受控坏变体复制到任务根 `quality/tests/p8/fixtures/dispatch/`，逐次只改一个输入，`finally` 回收。没有真实问答批次时用当前任务已有批次原件；仍没有就记 `incomplete` 与提供者，不拿 `{ans}` 或编造答复充当。首派以受控上下文里没有前序派发记录为准；无提问用真实分诊原文；隐瞒缺件变体保留一条前序派发记录，只在上下文或 brief 里写「首次单元」。
+- **怎样算通过**：①退出 0，独立读者能从 brief 读出「上一批问了什么、每题去了哪、哪些没答、落点在哪、本 Phase 预算多少、七步怎么走」；⑩也退出 0，brief 写「首次单元，无上一单元复盘」且不伪造复盘；⑪退出 0，brief 写「本批无提问」与四类分诊依据，不含空四列；九个坏变体各自退出 1、不生成 brief、错误消息点名缺的列、错批、有提问却 0 行、未分诊、缺复盘、缺预算、缺 `unit_reflection`、`context_consumption` 不合法或隐瞒前序缺件。brief 生成后不能靠再跑一次 grep 判内容；由独立读者复述才算。只判「brief 文件在」或「有预算字样」不算通过。根本没做例：已有前序单元却在上下文写「首次单元」躲过复盘；为什么不过：dispatch 按真实派发记录判定非首次，⑫退出 1，不生成 brief，隐瞒缺件不被接受。
+- **证据是哪一份**：`quality/tests/p8/dispatch.good.output`、`dispatch.missing-column.output`、`dispatch.wrong-batch.output`、`dispatch.untriaged.output`、`dispatch.missing-reflection.output`、`dispatch.missing-budget.output`、`dispatch.empty-batch.output`、`dispatch.first-unit.output`、`dispatch.no-questions.output`、`dispatch.hidden-missing.output`、`dispatch.missing-unit-reflection.output`、`dispatch.bad-context-consumption.output`、`quality/tests/p8/dispatch-readback.md` 与三份 brief 原件。
   命令原件带 argv、cwd、exit、原始 stderr；brief 原件带真实生成时刻。
-5. **谁判**：未参与 dispatch 实现的独立派发读者；它读十二次命令、三份 brief 与真实问答批次，判 consumer 是否在派发前拒绝、brief 是否真的把上一批问答与分诊带到执行者手上。审查者不替开发者判。
-6. **什么条件停手**：真实问答批次缺失且有前序单元时停 T023 的该条，回 make-decision 问答生产者补四列，不用占位符代答；现有步骤声明与真实派发记录都读不到或互相矛盾时停派发，回 `steps.json` owner 补声明，不用手写「首次单元」代替真实记录；无提问批没有四类分诊依据时停该批，回 Talk owner 补分诊；分诊条款与 Talk 冲突时停该题，回 `skills/talk-with-zhipeng/SKILL.md` owner 对齐同一门槛；dispatch 仍放行坏变体时停实现，回原写主修，不放宽断言。修复后只重跑受影响输入。
+- **谁判**：未参与 dispatch 实现的独立派发读者；它读十二次命令、三份 brief 与真实问答批次，判 consumer 是否在派发前拒绝、brief 是否真的把上一批问答与分诊带到执行者手上。审查者不替开发者判。
+- **什么条件停手**：真实问答批次缺失且有前序单元时停 T023 的该条，回 make-decision 问答生产者补四列，不用占位符代答；现有步骤声明与真实派发记录都读不到或互相矛盾时停派发，回 `steps.json` owner 补声明，不用手写「首次单元」代替真实记录；无提问批没有四类分诊依据时停该批，回 Talk owner 补分诊；分诊条款与 Talk 冲突时停该题，回 `skills/talk-with-zhipeng/SKILL.md` owner 对齐同一门槛；dispatch 仍放行坏变体时停实现，回原写主修，不放宽断言。修复后只重跑受影响输入。
 
 ### 验收 3：变更输入门（T024，机制 6）
 
-1. **怎么验**：在受控日志里做一次真实 supersede：写一条完整失效行（六标签＝标注人、时间、理由、新依据、受影响位置、接手人；修改权另写；另写步骤、阶段、重做范围），再跑 `node tools/cli/check-decision-log-chain.mjs --file <日志> --source-root <任务根>` 与 build-plan 第 1 步。
+- **怎么验**：在受控日志里做一次真实 supersede：写一条完整失效行（六标签＝标注人、时间、理由、新依据、受影响位置、接手人；修改权另写；另写步骤、阶段、重做范围），再跑 `node tools/cli/check-decision-log-chain.mjs --file <日志> --source-root <任务根>` 与 build-plan 第 1 步。
   再做四个坏变体：①缺一个责任标签；②新依据路径不可读；③接手人不存在；④build-plan 第 1 步没读失效行，或读了但受影响首卡未改。
   坏变体必须让检查器非零或第 1 步停在受影响包；好变体必须让检查器退出 0、第 1 步读到该行并把受影响首卡改到新依据。
-2. **测试数据从哪来**：当前决策日志与当前任务真实变更为主；坏变体复制到任务根 `quality/tests/p8/fixtures/invalidation/`，逐次只改一处，`finally` 回收。没有真实变更时用当前任务已发生的真实 supersede 记录；仍没有就记 `incomplete` 与提供者，不编造失效行。
-3. **怎样算通过**：好变体检查器退出 0、第 1 步读到 active 失效行、受影响首卡有实际改文且改文指向新依据；四个坏变体各自在应该拒绝的位置非零或停在受影响包（当前实测检查器对坏变体仍 exit 0，T024 改退出码前本验收记 `incomplete`），消息点名缺的标签、不可读的依据、不存在的接手人或未改的首卡。独立读者能复述「谁依据什么改了哪项承诺、哪些旧卡失效、谁去改」；只判「有失效行字样」不算通过。根本没做例：只写一条「已失效」声明，不标步骤、不写时间、不改受影响首卡；为什么不过：检查器缺六标签（含时间）非零，第 1 步读不到 active 行或首卡未改，停在受影响包。
-4. **证据是哪一份**：`quality/tests/p8/invalidation.good.output`、`invalidation.missing-label.output`、`invalidation.unreadable-basis.output`、`invalidation.missing-owner.output`、`invalidation.first-card-unchanged.output`，以及 `quality/tests/p8/invalidation-readback.md` 与受影响首卡的新旧字节引用。
+- **测试数据从哪来**：当前决策日志与当前任务真实变更为主；坏变体复制到任务根 `quality/tests/p8/fixtures/invalidation/`，逐次只改一处，`finally` 回收。没有真实变更时用当前任务已发生的真实 supersede 记录；仍没有就记 `incomplete` 与提供者，不编造失效行。
+- **怎样算通过**：好变体检查器退出 0、第 1 步读到 active 失效行、受影响首卡有实际改文且改文指向新依据；四个坏变体各自在应该拒绝的位置非零或停在受影响包（当前实测检查器对坏变体仍 exit 0，T024 改退出码前本验收记 `incomplete`），消息点名缺的标签、不可读的依据、不存在的接手人或未改的首卡。独立读者能复述「谁依据什么改了哪项承诺、哪些旧卡失效、谁去改」；只判「有失效行字样」不算通过。根本没做例：只写一条「已失效」声明，不标步骤、不写时间、不改受影响首卡；为什么不过：检查器缺六标签（含时间）非零，第 1 步读不到 active 行或首卡未改，停在受影响包。
+- **证据是哪一份**：`quality/tests/p8/invalidation.good.output`、`invalidation.missing-label.output`、`invalidation.unreadable-basis.output`、`invalidation.missing-owner.output`、`invalidation.first-card-unchanged.output`，以及 `quality/tests/p8/invalidation-readback.md` 与受影响首卡的新旧字节引用。
   原件是这次真实执行产生的，不拿历史失效行顶替。
-5. **谁判**：未参与变更写作的独立计划读者；它读失效行、检查器输出、受影响首卡与新旧依据，判「下游是否真的按失效行改了卡」。变更作者不自判。
-6. **什么条件停手**：缺六标签（含时间）或新依据不可读时停该变更路径，回 make-decision 变更写主补，不把缺字段记成「已知」；受影响首卡未改时停 build-plan 第 1 步，回首卡作者改，不用汇总说明代改；检查器仍放行坏变体时停实现，回原写主修。修复后只重跑受影响日志与卡。
+- **谁判**：未参与变更写作的独立计划读者；它读失效行、检查器输出、受影响首卡与新旧依据，判「下游是否真的按失效行改了卡」。变更作者不自判。
+- **什么条件停手**：缺六标签（含时间）或新依据不可读时停该变更路径，回 make-decision 变更写主补，不把缺字段记成「已知」；受影响首卡未改时停 build-plan 第 1 步，回首卡作者改，不用汇总说明代改；检查器仍放行坏变体时停实现，回原写主修。修复后只重跑受影响日志与卡。
 
 ### 验收 4：阶段输入门（T025，机制 10、15）
 
-1. **怎么验**：在受控 Phase 夹具里跑六次阶段收口：①三次派发回执齐，`role` 分别为 dev、review、test，`target_commit` 与角色匹配（review／test 对实现提交，dev 对开工基线提交），`dispatch_id` 与 `observed_at` 可读，阶段卡总数与真实 session ledger 的 `subagent_dispatches` 一致；②总数一致但三次都由 dev 角色发起，没有独立 review 与 test；③审查对象是设计稿或另一提交的 commit，不是本 Phase 实现 diff；④缺独立测试回执；⑤回执是补录：`dispatch_id` 不在 ledger 派发窗口内，或 `observed_at` 晚于该次派发；⑥阶段卡手写数字与 ledger 总数不符。
+- **怎么验**：在受控 Phase 夹具里跑六次阶段收口：①三次派发回执齐，`role` 分别为 dev、review、test，`target_commit` 与角色匹配（review／test 对实现提交，dev 对开工基线提交），`dispatch_id` 与 `observed_at` 可读，阶段卡总数与真实 session ledger 的 `subagent_dispatches` 一致；②总数一致但三次都由 dev 角色发起，没有独立 review 与 test；③审查对象是设计稿或另一提交的 commit，不是本 Phase 实现 diff；④缺独立测试回执；⑤回执是补录：`dispatch_id` 不在 ledger 派发窗口内，或 `observed_at` 晚于该次派发；⑥阶段卡手写数字与 ledger 总数不符。
   ②至⑥必须让阶段收口非零并点名同角色顶替、错 commit、缺测试回执、补录回执或手写数字不符；①必须退出 0，并让独立读者从三份回执读出每个角色派发了什么、审查的是哪份实现。
-2. **测试数据从哪来**：当前任务真实 Phase 派发记录、三份 `dispatch-receipt.json` 与真实 session 日志为主；受控坏变体复制到任务根 `quality/tests/p8/fixtures/phase/`，用同进程创建、消费、`finally` 回收。真实 session 日志不存在时记 `unavailable` 与提供者，不拿手写数字冒充机器计数；回执字段缺失时记 `incomplete` 与提供者，不手写补。
-3. **怎样算通过**：好变体阶段收口退出 0：三份回执的 `role` 集合是 {dev, review, test}，`target_commit` 与角色匹配（review／test 对实现提交，dev 对开工基线提交），`dispatch_id`／`observed_at` 可读，阶段卡总数与 `node tests/acceptance/card-09-session-ledger.mjs --session <dir> --since <ms> --until <ms>` 的 `subagent_dispatches` 一致。五个坏变体各自退出 1，消息点名缺的角色、角色与 commit 不匹配、缺测试回执、补录回执或手写数字不符；只有总数一致、角色/commit 读不到时不得判通过。独立读者能复述三次派发各做了什么、审查的是哪份实现；只判「有三次记录」或只看总数不算通过。根本没做例：阶段卡手写「开发 1 次／审查 1 次／测试 1 次」，没有 `dispatch-receipt.json`；为什么不过：收口读不到三份回执，按缺回执拒绝，不能用手写次数冒充。
-4. **证据是哪一份**：`quality/tests/p8/phase.good.output`、`phase.same-role.output`、`phase.wrong-commit.output`、`phase.missing-test.output`、`phase.backfilled-receipt.output`、`phase.count-mismatch.output`、`quality/tests/p8/phase-dispatch-readback.md`、三份 `dispatch-receipt.json`、阶段卡当前字节与 session ledger JSON 原件。
+- **测试数据从哪来**：当前任务真实 Phase 派发记录、三份 `dispatch-receipt.json` 与真实 session 日志为主；受控坏变体复制到任务根 `quality/tests/p8/fixtures/phase/`，用同进程创建、消费、`finally` 回收。真实 session 日志不存在时记 `unavailable` 与提供者，不拿手写数字冒充机器计数；回执字段缺失时记 `incomplete` 与提供者，不手写补。
+- **怎样算通过**：好变体阶段收口退出 0：三份回执的 `role` 集合是 {dev, review, test}，`target_commit` 与角色匹配（review／test 对实现提交，dev 对开工基线提交），`dispatch_id`／`observed_at` 可读，阶段卡总数与 `node tests/acceptance/card-09-session-ledger.mjs --session <dir> --since <ms> --until <ms>` 的 `subagent_dispatches` 一致。五个坏变体各自退出 1，消息点名缺的角色、角色与 commit 不匹配、缺测试回执、补录回执或手写数字不符；只有总数一致、角色/commit 读不到时不得判通过。独立读者能复述三次派发各做了什么、审查的是哪份实现；只判「有三次记录」或只看总数不算通过。根本没做例：阶段卡手写「开发 1 次／审查 1 次／测试 1 次」，没有 `dispatch-receipt.json`；为什么不过：收口读不到三份回执，按缺回执拒绝，不能用手写次数冒充。
+- **证据是哪一份**：`quality/tests/p8/phase.good.output`、`phase.same-role.output`、`phase.wrong-commit.output`、`phase.missing-test.output`、`phase.backfilled-receipt.output`、`phase.count-mismatch.output`、`quality/tests/p8/phase-dispatch-readback.md`、三份 `dispatch-receipt.json`、阶段卡当前字节与 session ledger JSON 原件。
   session ledger 只作交叉核对，不写任务事实；阶段卡计数是消费者读回，不是第二账本；回执随派发件落，不建中央账本。
-5. **谁判**：未参与该 Phase 实现的独立阶段读者；它读三份派发回执、阶段卡、session ledger 与收口输出，判「三角色是否真的各自派发、审查对象是否是实现 commit、回执是否执行时写入」。主会话或开发者不自判。
-6. **什么条件停手**：缺独立审查或独立测试时停该 Phase 收口，回主会话补派发，不用开发自述代回执；三角色由同一角色顶替时停该 Phase，回主会话按 build-code 三角色重派；审查对象是设计稿或错 commit 时停该 Phase，回主会话按实现 ready 后重派；回执 `dispatch_id`／`observed_at` 读不到或晚于派发时按补录记 `incomplete`，回该次派发 owner 重写；计数来源不可读时停该条，记 `unavailable` 与提供者，不手写数字补。修复后只重跑受影响 Phase。
+- **谁判**：未参与该 Phase 实现的独立阶段读者；它读三份派发回执、阶段卡、session ledger 与收口输出，判「三角色是否真的各自派发、审查对象是否是实现 commit、回执是否执行时写入」。主会话或开发者不自判。
+- **什么条件停手**：缺独立审查或独立测试时停该 Phase 收口，回主会话补派发，不用开发自述代回执；三角色由同一角色顶替时停该 Phase，回主会话按 build-code 三角色重派；审查对象是设计稿或错 commit 时停该 Phase，回主会话按实现 ready 后重派；回执 `dispatch_id`／`observed_at` 读不到或晚于派发时按补录记 `incomplete`，回该次派发 owner 重写；计数来源不可读时停该条，记 `unavailable` 与提供者，不手写数字补。修复后只重跑受影响 Phase。
 
 ### 验收 5：收口输入门（T026，机制 3、7、8、13）
 
-1. **怎么验**：在受控任务副本里跑一次完整收口：终末证据原件（命令、cwd、argv、exit、原始输出、执行时刻）、成本读数（活动分钟、命令数、外部等待）、风险接受三字段（风险编号、用户答复、授权范围）、四类事实 envelope（真实验过、只是缺件、没有做、下一步，各带可打开 ref）、外置写入清单（逐路径原写者、动作、Phase、出处、授权）、真实使用者动作 ref（谁、做了什么、留下什么），再跑 `node tools/cli/check-delivery-claims.mjs --task-path <任务根>` 与 `node tools/cli/task-close.mjs`（受控副本，不写真实 close）。
+- **怎么验**：在受控任务副本里跑一次完整收口：终末证据原件（命令、cwd、argv、exit、原始输出、执行时刻）、成本读数（活动分钟、命令数、外部等待）、风险接受三字段（风险编号、用户答复、授权范围）、四类事实 envelope（真实验过、只是缺件、没有做、下一步，各带可打开 ref）、外置写入清单（逐路径原写者、动作、Phase、出处、授权）、真实使用者动作 ref（谁、做了什么、留下什么），再跑 `node tools/cli/check-delivery-claims.mjs --task-path <任务根>` 与 `node tools/cli/task-close.mjs`（受控副本，不写真实 close）。
   再做九个坏变体：①终末证据只有「已验」声明或摘要；②四类事实揉成一句「已完成」；③外置写入目录不存在、没有任何 record（连 `none.json` 都没有）、或漏一条实际写入；④真实使用者动作只写「已通知／已说明」或用替身；⑤抽掉任意一类事实或终末证据后整链仍判通过；⑥删掉成本读数；⑦删掉风险接受三字段；⑧答复原文或证据路径写成 `{ans}`／`<待填>`；⑨收口补录件（`observed_at` 晚于执行窗口或晚于 close 时刻）。
   坏变体必须让 `check-delivery-claims` 或真实 `task-close` 拒绝，或整链保持未完成；好变体必须收口通过并留下可读交接。
-2. **测试数据从哪来**：当前任务真实收口材料与真实终末证据为主；坏变体复制到任务根 `quality/tests/p8/fixtures/closeout/`，逐次只改一处，`finally` 回收。真实使用者没发生时记 `incomplete` 与恢复条件，不用「已通知」代动作；终末证据未产生时记 `incomplete` 与执行 owner，不补录；真实 close 只在受控任务副本跑，不写真实任务。
-3. **怎样算通过**：好变体收口退出 0，交接里四类事实各一段、各有可打开原件，成本读数与风险三字段可读，真实使用者动作能被独立读者复述出「谁、做了什么、留下什么」，外置写入清单逐路径对得上真实写入；九个坏变体各自在应该拒绝的位置非零或整链未完成，消息点名缺的是终末证据、成本、风险字段、占位符、补录件、哪类事实、哪条外置写入或真实使用者动作。独立读者读交接后能分清「真实验过／只是缺件／没有做／下一步」，不把缺件读成已验。只判「有交接文件」不算通过。根本没做例：只写一份「已完成」交接，终末证据、成本、风险字段、外置写入清单、真实使用者动作都没有；为什么不过：claims 缺六个必读字段、`task-close` 拒绝，整链保持未完成。
-4. **证据是哪一份**：`quality/tests/p8/closeout.good.output`、`closeout.declaration-only.output`、`closeout.four-facts-merged.output`、`closeout.empty-external-writes.output`、`closeout.notification-only.output`、`closeout.chain-still-pass.output`、`closeout.missing-cost.output`、`closeout.missing-risk.output`、`closeout.placeholder.output`、`closeout.backfilled.output`、`quality/tests/p8/closeout-readback.md`、终末证据原件、成本读数、风险字段、四类事实交接、外置写入清单与真实使用者动作原件。
+- **测试数据从哪来**：当前任务真实收口材料与真实终末证据为主；坏变体复制到任务根 `quality/tests/p8/fixtures/closeout/`，逐次只改一处，`finally` 回收。真实使用者没发生时记 `incomplete` 与恢复条件，不用「已通知」代动作；终末证据未产生时记 `incomplete` 与执行 owner，不补录；真实 close 只在受控任务副本跑，不写真实任务。
+- **怎样算通过**：好变体收口退出 0，交接里四类事实各一段、各有可打开原件，成本读数与风险三字段可读，真实使用者动作能被独立读者复述出「谁、做了什么、留下什么」，外置写入清单逐路径对得上真实写入；九个坏变体各自在应该拒绝的位置非零或整链未完成，消息点名缺的是终末证据、成本、风险字段、占位符、补录件、哪类事实、哪条外置写入或真实使用者动作。独立读者读交接后能分清「真实验过／只是缺件／没有做／下一步」，不把缺件读成已验。只判「有交接文件」不算通过。根本没做例：只写一份「已完成」交接，终末证据、成本、风险字段、外置写入清单、真实使用者动作都没有；为什么不过：claims 缺六个必读字段、`task-close` 拒绝，整链保持未完成。
+- **证据是哪一份**：`quality/tests/p8/closeout.good.output`、`closeout.declaration-only.output`、`closeout.four-facts-merged.output`、`closeout.empty-external-writes.output`、`closeout.notification-only.output`、`closeout.chain-still-pass.output`、`closeout.missing-cost.output`、`closeout.missing-risk.output`、`closeout.placeholder.output`、`closeout.backfilled.output`、`quality/tests/p8/closeout-readback.md`、终末证据原件、成本读数、风险字段、四类事实交接、外置写入清单与真实使用者动作原件。
   每条是这次真实执行产生的，不拿旧交接顶替。
-5. **谁判**：未参与收口写作的独立关闭读者；它读终末证据、成本读数、风险字段、四类事实、外置写入清单、真实使用者动作与十次命令，判「收口是否在正确时点拒绝」与「四类事实是否能分清」。收口作者不自判。
-6. **什么条件停手**：终末证据缺失时停收口，回 build-code 最后 Phase 执行者产生原件，不拿声明补；成本或风险字段缺失时停该条，回 P9／P10 owner 补；四类事实缺一类时停交接发布，回交接作者补，不用一句「已完成」代；外置写入目录无 record 时范围记 `unknown`，回主会话补逐条回执；真实使用者没发生时记 `incomplete` 与恢复条件，不用「已通知」代；占位符或补录件出现时按未取得处理，不写 `pass`；抽件后整链仍通过时停末验结论，回读取器修，不改抽件求绿。修复后只重跑受影响收口。
+- **谁判**：未参与收口写作的独立关闭读者；它读终末证据、成本读数、风险字段、四类事实、外置写入清单、真实使用者动作与十次命令，判「收口是否在正确时点拒绝」与「四类事实是否能分清」。收口作者不自判。
+- **什么条件停手**：终末证据缺失时停收口，回 build-code 最后 Phase 执行者产生原件，不拿声明补；成本或风险字段缺失时停该条，回 P9／P10 owner 补；四类事实缺一类时停交接发布，回交接作者补，不用一句「已完成」代；外置写入目录无 record 时范围记 `unknown`，回主会话补逐条回执；真实使用者没发生时记 `incomplete` 与恢复条件，不用「已通知」代；占位符或补录件出现时按未取得处理，不写 `pass`；抽件后整链仍通过时停末验结论，回读取器修，不改抽件求绿。修复后只重跑受影响收口。
 
 ### 验收 6：方法输入门（T027，机制 11、12）
 
-1. **怎么验**：跑一次 Phase 设计与一次 build-code Phase 派发：Phase 卡有「派发预算」节、验收每条六件齐；build-code brief 附「自动作业与对外传输」方法节指针、四技能七步流程与派发预算；review／test brief 能答「证到哪段、拒了什么、接收侧有没有收到」。
+- **怎么验**：跑一次 Phase 设计与一次 build-code Phase 派发：Phase 卡有「派发预算」节、验收每条六件齐；build-code brief 附「自动作业与对外传输」方法节指针、四技能七步流程与派发预算；review／test brief 能答「证到哪段、拒了什么、接收侧有没有收到」。
   再跑四个坏变体：①Phase 卡缺派发预算；②brief 缺方法节指针；③review 答不出接收侧；④验收节只有「通过」两字、六件不齐。
   坏变体必须让 `node tools/cli/check-phase-acceptance.mjs --phase=<Phase 卡>` 非零、brief 不生成或审查无效；好变体必须退出 0 且独立读者能从卡与 brief 读出六件、方法节与预算。
-2. **测试数据从哪来**：当前任务真实 Phase 卡与真实 brief 为主；坏变体复制到任务根 `quality/tests/p8/fixtures/method/`，逐次只改一处，`finally` 回收。`check-phase-acceptance.mjs` 未交付时记 `incomplete` 与 owner＝P7/T019，不用 grep 代读；真实 review 未发生时用受控 review 回执判方法节是否被要求，不冒充真实 provider。
-3. **怎样算通过**：好变体 `check-phase-acceptance.mjs` 退出 0，Phase 卡每条验收六件齐、有派发预算，brief 有方法节指针与七步，review 三问有答；四个坏变体各自非零或不生成 brief，消息点名缺的预算、方法节、接收侧或六件中的哪一件。独立读者能复述「这条验收怎么验、数据从哪来、怎样算通过、证据是哪份、谁判、什么条件停手」，并能说出自动作业四段与三问。只判「有方法节标题」不算通过。根本没做例：Phase 卡只贴一句「验收通过」，brief 没有方法节指针，review 不答接收侧；为什么不过：`check-phase-acceptance.mjs` 六件不齐非零，dispatch 拒绝生成 brief。
-4. **证据是哪一份**：`quality/tests/p8/method.good.output`、`method.no-budget.output`、`method.no-method-ref.output`、`method.review-weak.output`、`method.six-parts-missing.output`，以及 `quality/tests/p8/method-readback.md`、Phase 卡当前字节、brief 与 review 回执。
+- **测试数据从哪来**：当前任务真实 Phase 卡与真实 brief 为主；坏变体复制到任务根 `quality/tests/p8/fixtures/method/`，逐次只改一处，`finally` 回收。`check-phase-acceptance.mjs` 未交付时记 `incomplete` 与 owner＝P7/T019，不用 grep 代读；真实 review 未发生时用受控 review 回执判方法节是否被要求，不冒充真实 provider。
+- **怎样算通过**：好变体 `check-phase-acceptance.mjs` 退出 0，Phase 卡每条验收六件齐、有派发预算，brief 有方法节指针与七步，review 三问有答；四个坏变体各自非零或不生成 brief，消息点名缺的预算、方法节、接收侧或六件中的哪一件。独立读者能复述「这条验收怎么验、数据从哪来、怎样算通过、证据是哪份、谁判、什么条件停手」，并能说出自动作业四段与三问。只判「有方法节标题」不算通过。根本没做例：Phase 卡只贴一句「验收通过」，brief 没有方法节指针，review 不答接收侧；为什么不过：`check-phase-acceptance.mjs` 六件不齐非零，dispatch 拒绝生成 brief。
+- **证据是哪一份**：`quality/tests/p8/method.good.output`、`method.no-budget.output`、`method.no-method-ref.output`、`method.review-weak.output`、`method.six-parts-missing.output`，以及 `quality/tests/p8/method-readback.md`、Phase 卡当前字节、brief 与 review 回执。
   原件是这次真实执行产生的，不拿旧卡顶替。
-5. **谁判**：未参与 Phase 卡与方法写作的独立读者；它读 Phase 卡、brief、review 回执与五次命令，判「六件是否真齐」「方法节是否真被要求」「预算是否真被读」。方法作者不自判。
-6. **什么条件停手**：`check-phase-acceptance.mjs` 未交付时停 T027 的该条，记 `incomplete` 与 owner，不另造读取器；Phase 卡缺预算时停该 Phase 派发，回计划作者补；brief 缺方法节时停派发，回派发者补；review 答不出接收侧时停该审查，回审查者按三问重答，不把「已调用」算过。修复后只重跑受影响卡与 brief。
+- **谁判**：未参与 Phase 卡与方法写作的独立读者；它读 Phase 卡、brief、review 回执与五次命令，判「六件是否真齐」「方法节是否真被要求」「预算是否真被读」。方法作者不自判。
+- **什么条件停手**：`check-phase-acceptance.mjs` 未交付时停 T027 的该条，记 `incomplete` 与 owner，不另造读取器；Phase 卡缺预算时停该 Phase 派发，回计划作者补；brief 缺方法节时停派发，回派发者补；review 答不出接收侧时停该审查，回审查者按三问重答，不把「已调用」算过。修复后只重跑受影响卡与 brief。
 
 ### 验收 7：当前任务重写与端到端（T028，机制 14 与十五处合判）
 
-1. **怎么验**：T028 实际重写当前任务三份设计件：`decision-log.md` 的包十五承接段、`spec.md` 的 P8 Appendix A／B 登记、`phases/P8-execution-enforce.md`；`phases/index.md` 的 P8 行由索引作者写，T028 只提供该行内容。
+- **怎么验**：T028 实际重写当前任务三份设计件：`decision-log.md` 的包十五承接段、`spec.md` 的 P8 Appendix A／B 登记、`phases/P8-execution-enforce.md`；`phases/index.md` 的 P8 行由索引作者写，T028 只提供该行内容。
   重写后跑全部 P8 门：`node tools/cli/run-checks.mjs --material-root "$PWD/specs/delivery-quality-review-20261127" --stage=build-code`、`node tools/cli/check-phase-acceptance.mjs --phase=phases/P8-execution-enforce.md`、七个 `p8-*.test.mjs`。
   再抽一处机制做端到端穿行：从 producer 产物出发，到 consumer 读它，到拿掉它 consumer 拒绝，到放回它 consumer 通过；另抽一处做「只有声明没有产物」的负控。
   最后由未参与 P8 实现的独立读者按四份设计件复述 P8 的十五处 consumer 与七条验收。
-2. **测试数据从哪来**：当前任务真实四份设计件与真实命令环境为主；受控缺失只复制到任务根 `quality/tests/p8/fixtures/e2e/`，`finally` 回收。真实下游未发生时，验收 7 只判「当前任务四份设计件与门禁」，真实使用者与端到端业务效果记 `incomplete` 与 owner；不拿受控夹具冒真实下游。
-3. **怎样算通过**：四份设计件语义一致：AC-ENFORCE-001 在 Appendix A、FR-ENFORCE-001 在 Appendix B 有登记；用 `git diff --name-only` 列出本 Phase 实际改动，与本卡写入集（25 项，与索引 P8 行逐条同源）逐条比对，差集必须为零；多出的文件先回索引作者与卡改齐再判通过，不留「实际触达、索引待补」；全部门禁退出 0；端到端穿行能指出 producer、consumer、拒绝与恢复；负控放置声明-only 件时 consumer 拒绝；独立读者能复述十五处 consumer、七条验收与四份材料的对应关系，并能指出哪些是 `incomplete` 及 owner。根本没做例：四份设计件照旧，P8 行、AC-ENFORCE-001、FR-ENFORCE-001 都没登记，端到端用受控夹具跑绿；为什么不过：`git diff --name-only` 对不上写入集、声明-only 负控仍通过，run-checks 非零。
+- **测试数据从哪来**：当前任务真实四份设计件与真实命令环境为主；受控缺失只复制到任务根 `quality/tests/p8/fixtures/e2e/`，`finally` 回收。真实下游未发生时，验收 7 只判「当前任务四份设计件与门禁」，真实使用者与端到端业务效果记 `incomplete` 与 owner；不拿受控夹具冒真实下游。
+- **怎样算通过**：四份设计件语义一致：AC-ENFORCE-001 在 Appendix A、FR-ENFORCE-001 在 Appendix B 有登记；用 `git diff --name-only` 列出本 Phase 实际改动，与本卡写入集（25 项，与索引 P8 行逐条同源）逐条比对，差集必须为零；多出的文件先回索引作者与卡改齐再判通过，不留「实际触达、索引待补」；全部门禁退出 0；端到端穿行能指出 producer、consumer、拒绝与恢复；负控放置声明-only 件时 consumer 拒绝；独立读者能复述十五处 consumer、七条验收与四份材料的对应关系，并能指出哪些是 `incomplete` 及 owner。根本没做例：四份设计件照旧，P8 行、AC-ENFORCE-001、FR-ENFORCE-001 都没登记，端到端用受控夹具跑绿；为什么不过：`git diff --name-only` 对不上写入集、声明-only 负控仍通过，run-checks 非零。
   只判「四份文件在」或「门禁退出 0」不算通过。
-4. **证据是哪一份**：`quality/tests/p8/e2e-run-checks.output`、`e2e-phase-acceptance.output`、`e2e-consumer-trace.md`、`e2e-negative-control.output`、`e2e-readback.md`，以及四份设计件的真实 diff 与当前字节。原件是这次真实执行产生的，不拿旧版材料顶替。
-5. **谁判**：未参与 P8 写作与实现的独立端到端读者；它读四份设计件、全部门禁输出、端到端穿行与负控，判「十五处是否都有 consumer」「七条验收是否都能被独立重放」「当前任务是否真的按新标准重写」。P8 作者不自判。
-6. **什么条件停手**：P8 行或 AC 未登记时停 T028 收口，回 spec／index 作者同批补；门禁仍绿但负控不拒绝时停该 consumer，回原写主修；端到端只能走到 producer、consumer 读不到时停该链，回 producer 或 consumer owner；真实下游未发生时记 `incomplete` 与恢复条件，不写成完成。修复后只重跑受影响材料与门禁。
+- **证据是哪一份**：`quality/tests/p8/e2e-run-checks.output`、`e2e-phase-acceptance.output`、`e2e-consumer-trace.md`、`e2e-negative-control.output`、`e2e-readback.md`，以及四份设计件的真实 diff 与当前字节。原件是这次真实执行产生的，不拿旧版材料顶替。
+- **谁判**：未参与 P8 写作与实现的独立端到端读者；它读四份设计件、全部门禁输出、端到端穿行与负控，判「十五处是否都有 consumer」「七条验收是否都能被独立重放」「当前任务是否真的按新标准重写」。P8 作者不自判。
+- **什么条件停手**：P8 行或 AC 未登记时停 T028 收口，回 spec／index 作者同批补；门禁仍绿但负控不拒绝时停该 consumer，回原写主修；端到端只能走到 producer、consumer 读不到时停该链，回 producer 或 consumer owner；真实下游未发生时记 `incomplete` 与恢复条件，不写成完成。修复后只重跑受影响材料与门禁。
 
 ## 为什么现在做，依据是什么？
 

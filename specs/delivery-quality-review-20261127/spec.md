@@ -1378,7 +1378,7 @@ N/A — 本任务无版本化数据集与数据账本，不设样本版本号。
   不接受只用读回或「产物已交付」替代拒绝；验收 2 的九个坏变体各判不合格、好变体通过。
 失败：任一类只写「必须有这个文件」而没写谁读、读不到怎么办；
   或消费端实测不拒绝；或拿旧产物顶本轮。
-证据：`quality/evidence/p8/` 下每类一份消费端拒绝输出与好变体输出。
+证据：`quality/evidence/p8/` 下每类一份消费端拒绝输出与好变体输出；`gate_cmd`＝`node --test tests/contract/p8-consumer-enforcement.test.mjs`，完整面另跑 `p8-dispatch-inputs`、`p8-unit-reflection-dispatch`、`p8-invalidation-consumer`、`p8-phase-dispatch`、`p8-closeout-consumers`、`p8-method-readback` 与 `node tools/cli/check-phase-acceptance.mjs --phase=phases/P8-execution-enforce.md`；P8 写集 25 项见 `phases/P8-execution-enforce.md#机器字段（校验器用，人可跳过）`。
 关联 FR-ENFORCE-001、PFACT-016、SCN-ENFORCE-001。
 判定方式：只能人读加真实拒绝记录；判定时点：Phase 8 实施后。
 落点：P8；消费端拒绝记录与卡的机制对照表共同判定。

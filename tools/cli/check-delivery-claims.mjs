@@ -4,8 +4,9 @@
 // original. It never signs, writes, or re-runs a gate.
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
 import { resolveCanonicalTaskPath } from "../../runtime/task/load-config.mjs";
-import { readDeliveryClaims } from "../../runtime/task/delivery-claims.mjs";
+import { readDeliveryClaims, recordExternalWrite } from "../../runtime/task/delivery-claims.mjs";
 
 export function checkDeliveryClaims({ taskDir } = {}) {
   if (typeof taskDir !== "string" || !taskDir) throw new TypeError("--task-path is required");
@@ -26,8 +27,22 @@ function parse(argv) {
 
 export async function checkDeliveryClaimsMain(argv = process.argv.slice(2), { env = process.env, home = process.env.HOME } = {}) {
   const values = parse(argv);
-  const allowed = new Set(["project", "task", "task-path"]);
+  const allowed = new Set(["project", "task", "task-path", "record-external-write"]);
   if (Object.keys(values).some((key) => !allowed.has(key))) throw new TypeError("unknown delivery-claims option");
+  if (values["record-external-write"]) {
+    const taskPath = values["task-path"];
+    if (!taskPath) throw new TypeError("--record-external-write requires --task-path");
+    const arg = values["record-external-write"];
+    if (arg === "none") return recordExternalWrite({ taskPath: resolve(taskPath), none: true });
+    const read = (value) => {
+      try { return JSON.parse(readFileSync(value, "utf8")); }
+      catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        return JSON.parse(value);
+      }
+    };
+    return recordExternalWrite({ taskPath: resolve(taskPath), record: read(arg) });
+  }
   if (values["task-path"]) return checkDeliveryClaims({ taskDir: values["task-path"] });
   if (!values.project || !values.task) throw new TypeError("provide --task-path, or --project with --task, to identify the task");
   const path = resolveCanonicalTaskPath({ project: values.project, task: values.task, env, home });
@@ -36,6 +51,11 @@ export async function checkDeliveryClaimsMain(argv = process.argv.slice(2), { en
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   checkDeliveryClaimsMain(process.argv.slice(2)).then((result) => {
+    if (result && typeof result === "object" && "record" in result && "ref" in result) {
+      process.stdout.write(`${JSON.stringify({ ok: true, external_write: result.ref, record: result.record }, null, 2)}\n`);
+      process.exitCode = 0;
+      return;
+    }
     const coverage = result.gate_coverage ?? {};
     const difference = coverage.difference ?? {};
     // P7/T020: the gate-coverage difference is a gate. Every non-empty set is
@@ -54,7 +74,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     }
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     const coverageExit = Number.isInteger(coverage.exit_code) ? coverage.exit_code : 0;
-    process.exitCode = coverageExit !== 0 ? 1 : (result.status === "pass" || result.status === "not_required" ? 0 : 1);
+    const closeout = result.closeout ?? { status: "not_started", gaps: [] };
+    if (closeout.status === "fail") {
+      process.stderr.write(`closeout: 拒绝：${closeout.gaps.join("；")}\n`);
+    } else {
+      process.stdout.write(`closeout: ${closeout.status}（${closeout.envelope_ref ?? ""}）\n`);
+    }
+    process.exitCode = closeout.status === "fail" ? 1
+      : coverageExit !== 0 ? 1 : (result.status === "pass" || result.status === "not_required" ? 0 : 1);
   }).catch((error) => {
     process.stderr.write(`${JSON.stringify({ code: error.code ?? null, message: error.message })}\n`);
     process.exitCode = 2;
