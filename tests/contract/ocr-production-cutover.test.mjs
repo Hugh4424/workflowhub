@@ -411,13 +411,27 @@ describe("OCR production cutover defaults", () => {
 
 // P1 additive tier boundary; existing provider failure and unavailable assertions stay unchanged.
 import { reviewTierFor, assertReviewTierRecord } from '../../runtime/review/review-policy.mjs';
-describe('P1 tier boundary: terminal full review remains external even when Phase facts are low risk', () => {
-  it('separates independent Phase review from external OCR identity', () => {
+// TCR-3（批准）：ca4a9baf 删终末强制外部 OCR，宪法 F4/Q3 升 v1.9.4；终末与阶段面
+// 自此共用同一组具名风险事实。旧名「terminal remains external even when low risk」
+// 描述的正是被删掉的行为，改到新合同。
+describe('P1 tier boundary: terminal review uses the same named risk facts as a Phase review', () => {
+  it('keeps a low-risk terminal review on an independent subagent and escalates on a risk face or an unreadable reading', () => {
     const input={identity:{stage:'build-code',review_scope:'phase'},risks:{permissionsSecurity:'none',dataMigrationIrreversible:'none',sharedStateConcurrency:'none',publicContractCriticalPath:'none',realExternalDependency:'none'},scope:{singleModule:true,knownDirectConsumers:true},readings:{paths:{status:'read',raw:'owned/module.mjs'},impact:{status:'read',raw:'owned named consumer'},size:{status:'read',raw:'1\t0\towned/module.mjs'}}};
     expect(reviewTierFor(input)).toBe('独立子代理');
     expect(()=>assertReviewTierRecord({executor:'独立子代理',input,identity:'ocr',source:{dispatch_identity:'owned-reader',context_isolation:'none'}})).toThrow(/OCR/);
     input.risks.publicContractCriticalPath='present';expect(reviewTierFor(input)).toBe('外部 OCR');
-    input.risks.publicContractCriticalPath='none';input.identity={stage:'build-code',review_scope:'terminal'};expect(reviewTierFor(input)).toBe('外部 OCR');
+    input.risks.publicContractCriticalPath='none';input.identity={stage:'build-code',review_scope:'terminal'};
+    expect(reviewTierFor(input)).toBe('独立子代理');
+    // 风险面仍在即升外部 OCR：终末不再「一律外部」，但也不是「一律独立」。
+    input.risks.publicContractCriticalPath='present';expect(reviewTierFor(input)).toBe('外部 OCR');
+    // 三维读数不可读同样升外部 OCR（低风险不能靠缺读成立）。
+    input.risks.publicContractCriticalPath='none';input.readings.size={status:'unavailable',reason:'ENOENT'};
+    expect(reviewTierFor(input)).toBe('外部 OCR');
+    input.readings.size={status:'read',raw:'1\t0\towned/module.mjs'};
+    expect(reviewTierFor(input)).toBe('独立子代理');
+    // 本条记录要判的是「外部 OCR 不可用」的路径，故让输入重新落到外部档（风险面在场），
+    // 执行者与具名风险事实才对得上；这是原用例的题目，未改判据。
+    input.risks.publicContractCriticalPath='present';
     const record={executor:'外部 OCR',input,status:'unavailable',reason:'ENOENT',source:{route:'configured/single_round'},detection_output_ref:'quality/tests/version.output',failure_ref:'quality/tests/failure.json'};
     expect(assertReviewTierRecord(record)).toBe(record);expect(record.provider_results).toBeUndefined();
   });

@@ -36,7 +36,17 @@ test('ORACLE-PLAN-AUTHORING consumes the actual index navigation without changin
   input.index += '\n\n' + realNavigation();
   const after = validatePostPhaseContract(input);
   expect(after.errors).toEqual([]);
-  expect(after.facts).toEqual(before.facts);
+  // TCR-2（批准，按 (c) 断言过宽）：facts 里的 material_sha256 按设计覆盖
+  // phases/index.md 的字节（stage-content-contracts.mjs 的 materialFingerprint
+  // 注释：「binds one readiness result to the exact bytes it judged」），追加人读
+  // 导航必然改指纹。该维度与「导航不得改 Phase/Task/AC facts」无关，剔除后比对。
+  const { material_sha256: beforeSha, ...beforeRest } = before.facts;
+  const { material_sha256: afterSha, ...afterRest } = after.facts;
+  expect(afterRest).toEqual(beforeRest);
+  // 检查面不减：剔除不相关维度，就补上「指纹必须真的变」这条相关维度。
+  expect(beforeSha).toMatch(/^[0-9a-f]{64}$/);
+  expect(afterSha).toMatch(/^[0-9a-f]{64}$/);
+  expect(afterSha).not.toBe(beforeSha);
   expect(phaseFilesFromIndex(input.index)).toEqual(paths);
   expect(after.facts.phase_rows.map(row => row.task_ids)).toEqual([['T001'], ['T002']]);
   expect(after.facts.ac_coverage.accepted_ids).toEqual(['AC-EXAMPLE-001', 'AC-EXAMPLE-002']);
