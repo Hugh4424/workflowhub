@@ -49,9 +49,7 @@ function fixtureRoot() {
     "",
     "## 派发预算",
     "",
-    "- soft_min: 30",
-    "- hard_min: 60",
-    "- source: provisional",
+    "本卡派三次：调研与落卡一次、同源审查一次、异源一次；并行面写在卡内。",
     "",
     "## 七步",
     "",
@@ -86,7 +84,7 @@ function context(root, overrides = {}) {
     unit_reflection: { ref: "unit.md" },
     context_consumption: SIX_COLUMNS.map((column) => ({ column, read_by: "p8-dispatch-reader", ref: "consumption.md", verdict: "接住" })),
     method_refs: METHODS,
-    dispatch_budget: { soft_min: 30, hard_min: 60, source: "provisional", phase_card_ref: "phase.md#派发预算", seven_steps_ref: "phase.md#七步" },
+    dispatch_budget: { phase_card_ref: "phase.md#派发预算", seven_steps_ref: "phase.md#七步" },
     ...overrides,
   };
   write(root, "context.json", JSON.stringify(body, null, 2));
@@ -121,9 +119,11 @@ test("prior qa and triage: the good context writes briefs the executor can read 
   const result = run(root, context(root));
   assert.equal(result.code, 0, `好变体必须放行；stderr=${result.stderr}`);
   const brief = readBrief(root);
-  for (const needle of ["上一批问答", "原问题", "落点", "分诊", "复盘", "上一单元复盘", "上下文消费", "派发预算", "七步", "自动作业与对外传输"]) {
+  for (const needle of ["上一批问答", "原问题", "落点", "分诊", "复盘", "上一单元复盘", "上下文消费", "七步", "自动作业与对外传输"]) {
     assert.match(brief, new RegExp(needle), `brief 必须能读到「${needle}」`);
   }
+  // 退役（2026-11-29）：brief 不再渲染派发预算三个数字。
+  assert.doesNotMatch(brief, /soft_min|hard_min|派发预算/, "brief 不得再带预算数字或派发预算节");
 });
 
 test("prior qa and triage: a missing landing column is refused before any brief", () => {
@@ -158,13 +158,16 @@ test("prior qa and triage: a missing previous-unit reflection stops the brief", 
   refused("缺单元复盘", { unit_reflection: null }, /UNIT_REFLECTION_MISSING/);
 });
 
-test("prior qa and triage: a missing budget or seven-step pointer stops the brief", () => {
-  refused("缺预算", { dispatch_budget: null }, /DISPATCH_BUDGET_MISSING/);
-  refused("缺七步", { dispatch_budget: { soft_min: 30, hard_min: 60, source: "provisional", phase_card_ref: "phase.md#派发预算" } }, /SEVEN_STEPS_MISSING/);
+test("prior qa and triage: a missing seven-step pointer stops the brief, budget numbers are no longer required", () => {
+  refused("缺七步", { dispatch_budget: { phase_card_ref: "phase.md#派发预算" } }, /SEVEN_STEPS_MISSING/);
+  refused("整块派发说明缺失", { dispatch_budget: null }, /SEVEN_STEPS_MISSING/);
 });
 
-test("prior qa and triage: a budget that does not match the phase card is refused", () => {
-  refused("预算对不上卡", { dispatch_budget: { soft_min: 10, hard_min: 20, source: "provisional", phase_card_ref: "phase.md#派发预算", seven_steps_ref: "phase.md#七步" } }, /DISPATCH_BUDGET_UNBOUND/);
+test("prior qa and triage: budget numbers that differ from the phase card are no longer refused", () => {
+  const root = fixtureRoot();
+  const result = run(root, context(root, { dispatch_budget: { soft_min: 10, hard_min: 20, source: "provisional", phase_card_ref: "phase.md#派发预算", seven_steps_ref: "phase.md#七步" } }));
+  assert.equal(result.code, 0, `数字不一致不再拒发；stderr=${result.stderr}`);
+  assert.doesNotMatch(readBrief(root), /soft_min|hard_min/, "brief 不得把数字抄进去");
 });
 
 test("prior qa and triage: context consumption must be the six columns with readable refs", () => {

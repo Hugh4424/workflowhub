@@ -203,7 +203,7 @@ Phase 设计的七节内容按内核 R9 随回传交出；Phase 单元完成时�
 
 ## 派发预算与验收六件
 
-写卡与派发前先读 `skills/spec-plan/templates/phase-template.md#派发预算`：Phase 卡缺「派发预算」节时，build-code 派发拒绝生成 brief（`DISPATCH_BUDGET_MISSING`／`DISPATCH_BUDGET_UNBOUND`），七步流程指针缺失时退 `SEVEN_STEPS_MISSING`；`check-phase-acceptance.mjs` 读每条验收六件（怎么验／测试数据从哪来／怎样算通过／证据是哪一份／谁判／什么条件停手），缺一件退出非零。
+写卡与派发前先读 `skills/spec-plan/templates/phase-template.md#派发预算`：Phase 卡的派发与并行说明节指针打不开时派发退 `INPUT_UNREADABLE`，七步流程指针缺失或不足七步时退 `SEVEN_STEPS_MISSING`；派发预算数字（`soft_min`／`hard_min`／`source`）2026-11-29 已退役，不再要求写、也不再与卡逐字比对。`check-phase-acceptance.mjs` 读每条验收六件（怎么验／测试数据从哪来／怎样算通过／证据是哪一份／谁判／什么条件停手），缺一件退出非零。
 
 ## 三角色三次派发与回执
 

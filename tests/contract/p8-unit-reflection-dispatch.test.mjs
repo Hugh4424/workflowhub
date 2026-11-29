@@ -31,7 +31,7 @@ function fixture({ unit = "上单元：问题=派发漏复盘；实际改了什�
   write(root, "reflection.md", "# 复盘\n上一批：只问了一题。");
   if (unit) write(root, "unit.md", `# 单元复盘\n\n- ${unit}`);
   write(root, "consumption.md", "# 六列\n六列都读到了。");
-  write(root, "phase.md", ["# Phase", "", "## 派发预算", "", "- soft_min: 20", "- hard_min: 40", "- source: provisional", "", "## 七步", "", "1. a", "2. b", "3. c", "4. d", "5. e", "6. f", "7. g"].join("\n"));
+  write(root, "phase.md", ["# Phase", "", "## 派发预算", "", "本卡派三次：调研与落卡、同源审查、异源。", "", "## 七步", "", "1. a", "2. b", "3. c", "4. d", "5. e", "6. f", "7. g"].join("\n"));
   write(root, "context.json", JSON.stringify({
     schema_version: "2",
     name: "unit reflection fixture",
@@ -45,7 +45,7 @@ function fixture({ unit = "上单元：问题=派发漏复盘；实际改了什�
     ...(unit ? { unit_reflection: { ref: "unit.md" } } : {}),
     context_consumption: ["原文句", "技能节", "角色", "原件", "读者", "失败验收"].map((column) => ({ column, read_by: "p8-unit-reader", ref: "consumption.md", verdict: "接住" })),
     method_refs: [{ ref: "skills/backend-testing/SKILL.md#自动作业与对外传输" }],
-    dispatch_budget: { soft_min: 20, hard_min: 40, source: "provisional", phase_card_ref: "phase.md#派发预算", seven_steps_ref: "phase.md#七步" },
+    dispatch_budget: { phase_card_ref: "phase.md#派发预算", seven_steps_ref: "phase.md#七步" },
   }, null, 2));
   return root;
 }

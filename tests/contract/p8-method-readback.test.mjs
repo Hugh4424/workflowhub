@@ -22,7 +22,7 @@ function write(root, ref, body) {
   writeFileSync(abs, body.endsWith("\n") ? body : `${body}\n`);
 }
 
-function fixture({ budget = true, sevenSteps = true } = {}) {
+function fixture({ sevenSteps = true } = {}) {
   const root = mkdtempSync(join(realpathSync(tmpdir()), "p8-method-"));
   roots.push(root);
   mkdirSync(join(root, "out"), { recursive: true });
@@ -34,7 +34,7 @@ function fixture({ budget = true, sevenSteps = true } = {}) {
     "# Phase fixture",
     "",
     "## 派发预算",
-    budget ? "\n- soft_min: 25\n- hard_min: 50\n- source: provisional\n" : "无预算。\n",
+    "\n本卡派三次：调研与落卡、同源审查、异源；并行面写卡内。\n",
     sevenSteps ? "## 七步\n\n1. 派研究\n2. 落卡\n3. 自检\n4. 独立审查\n5. 独立测试\n6. 修\n7. 复验\n" : "## 七步\n\n1. 只有一步\n",
   ].join("\n"));
   return root;
@@ -63,7 +63,7 @@ function baseInputs(root) {
     unit_reflection: { ref: "unit.md" },
     context_consumption: ["原文句", "技能节", "角色", "原件", "读者", "失败验收"].map((column) => ({ column, read_by: "p8-method-reader", ref: "consumption.md", verdict: "接住" })),
     method_refs: [{ ref: "skills/backend-testing/SKILL.md#自动作业与对外传输" }],
-    dispatch_budget: { soft_min: 25, hard_min: 50, source: "provisional", phase_card_ref: "phase.md#派发预算", seven_steps_ref: "phase.md#七步" },
+    dispatch_budget: { phase_card_ref: "phase.md#派发预算", seven_steps_ref: "phase.md#七步" },
   };
 }
 
@@ -97,23 +97,23 @@ function acceptance(path) {
   return { code: result.status, out: `${result.stdout ?? ""}${result.stderr ?? ""}` };
 }
 
-test("method and budget readback: the good dispatch carries the method section, seven steps and budget", () => {
+test("method and budget readback: the good dispatch carries the method section and seven steps, no budget numbers", () => {
   const root = fixture();
   const run = dispatch(root);
   assert.equal(run.code, 0, `好变体必须放行；${run.out}`);
   const brief = readFileSync(join(root, "out", "executor-brief.md"), "utf8");
   assert.match(brief, /自动作业与对外传输/);
   assert.match(brief, /## 七步流程/);
-  assert.match(brief, /soft_min: 25/);
+  assert.doesNotMatch(brief, /soft_min|hard_min|## 派发预算/, "brief 不得再带预算数字或派发预算节");
   const review = readFileSync(join(root, "out", "reviewer-brief.md"), "utf8");
   for (const question of ["证到哪一段", "拒了什么", "接收侧有没有收到"]) assert.match(review, new RegExp(question), `review brief 必须能答「${question}」`);
 });
 
-test("method and budget readback: a Phase card without a dispatch budget stops the brief", () => {
-  const root = fixture({ budget: false });
-  const run = dispatch(root);
-  assert.notEqual(run.code, 0, "卡上缺预算仍派发即失败");
-  assert.match(run.out, /DISPATCH_BUDGET_UNBOUND|DISPATCH_BUDGET_MISSING/);
+test("method and budget readback: a phase-card pointer that does not open stops the brief", () => {
+  const root = fixture();
+  const run = dispatch(root, context(root, { dispatch_budget: { phase_card_ref: "phase.md#没有这一节", seven_steps_ref: "phase.md#七步" } }));
+  assert.notEqual(run.code, 0, "卡上派发说明节打不开仍派发即失败");
+  assert.match(run.out, /INPUT_UNREADABLE/);
 });
 
 test("method and budget readback: a brief without the method pointer is refused", () => {

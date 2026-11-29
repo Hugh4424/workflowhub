@@ -442,24 +442,20 @@ function verifyContextConsumption(value, roots) {
   return rows;
 }
 
-function verifyDispatchBudget(budget, roots) {
-  if (!budget || typeof budget !== 'object') refuse('DISPATCH_BUDGET_MISSING', 'Phase 派发必须带派发预算；卡上缺预算就不派发');
-  const soft = Number(budget.soft_min);
-  const hard = Number(budget.hard_min);
-  if (!Number.isFinite(soft) || !Number.isFinite(hard) || soft <= 0 || hard < soft) refuse('DISPATCH_BUDGET_MISSING', `派发预算数字不成立：soft_min=${budget.soft_min}/${hard} hard_min=${budget.hard_min}`);
-  if (typeof budget.source !== 'string' || !budget.source.trim()) refuse('DISPATCH_BUDGET_MISSING', '派发预算缺 source');
-  const cardBody = readSection(budget.phase_card_ref, roots, 'dispatch_budget.phase_card_ref');
-  const section = sectionBody(cardBody, pointerParts(budget.phase_card_ref).heading);
-  if (!section.trim()) refuse('DISPATCH_BUDGET_UNBOUND', `Phase 卡的派发预算节为空：${budget.phase_card_ref}`);
-  const cardSoft = /soft_min\s*[:：]\s*(\d+)/u.exec(section)?.[1];
-  const cardHard = /hard_min\s*[:：]\s*(\d+)/u.exec(section)?.[1];
-  if (Number(cardSoft) !== soft || Number(cardHard) !== hard) refuse('DISPATCH_BUDGET_UNBOUND', `brief 的预算 ${soft}/${hard} 与 Phase 卡 ${cardSoft ?? '缺'}/${cardHard ?? '缺'} 不一致`);
-  if (!budget.seven_steps_ref) refuse('SEVEN_STEPS_MISSING', 'brief 必须附七步流程指针');
-  const sevenBody = readSection(budget.seven_steps_ref, roots, 'dispatch_budget.seven_steps_ref');
-  const seven = sectionBody(sevenBody, pointerParts(budget.seven_steps_ref).heading);
+// 2026-11-29 退役：派发预算的 soft_min／hard_min／source 三个数字不再要求，
+// brief 与 Phase 卡之间也不再逐字比对（`DISPATCH_BUDGET_MISSING`／`DISPATCH_BUDGET_UNBOUND` 同时删除）。
+// 理由与来源见任务库 `quality/evidence/closeout/budget-retire/retirement.md`：
+// 数字那半是卡上第二份拷贝、没有需求来源（`skills/spec-analyze/SKILL.md:180` 的无源增量判例）。
+// 留下两件仍有源的东西：卡上派发与并行说明节的指针能打开、七步流程指针至少七步。
+function verifyDispatchRefs(budget, roots) {
+  const value = budget && typeof budget === 'object' ? budget : {};
+  if (value.phase_card_ref) readSection(value.phase_card_ref, roots, 'dispatch_budget.phase_card_ref');
+  if (!value.seven_steps_ref) refuse('SEVEN_STEPS_MISSING', 'brief 必须附七步流程指针');
+  const sevenBody = readSection(value.seven_steps_ref, roots, 'dispatch_budget.seven_steps_ref');
+  const seven = sectionBody(sevenBody, pointerParts(value.seven_steps_ref).heading);
   const steps = seven.split(/\r?\n/).filter((line) => /^\s*(?:\d+[.)、]|[-*])\s+\S/u.test(line));
-  if (steps.length < 7) refuse('SEVEN_STEPS_MISSING', `七步流程指针只读到 ${steps.length} 步：${budget.seven_steps_ref}`);
-  return { soft, hard, source: budget.source, steps, phaseCardRef: budget.phase_card_ref, sevenStepsRef: budget.seven_steps_ref };
+  if (steps.length < 7) refuse('SEVEN_STEPS_MISSING', `七步流程指针只读到 ${steps.length} 步：${value.seven_steps_ref}`);
+  return { steps, phaseCardRef: value.phase_card_ref ?? null, sevenStepsRef: value.seven_steps_ref };
 }
 
 function verifyMethodRefs(refs, roots) {
@@ -505,12 +501,11 @@ function verifyFirstUnit(firstUnit, roots) {
   return { stepsRef: firstUnit.steps_ref, historyRef: firstUnit.dispatch_history_ref, steps: declared.steps };
 }
 
-function renderPriorSections({ prior, triage, reflection, unitReflection, firstUnit, consumption, budget, methods }) {
+function renderPriorSections({ prior, triage, reflection, unitReflection, firstUnit, consumption, dispatch, methods }) {
   const out = [];
   if (firstUnit) {
     out.push('## 首次单元，无上一单元复盘\n', `- 步骤声明：\`${firstUnit.stepsRef}\`（${firstUnit.steps.length} 步）`, `- 真实派发记录：\`${firstUnit.historyRef}\`（prior_dispatches: []）`, '');
-    out.push('## 派发预算\n', `- soft_min: ${budget.soft}`, `- hard_min: ${budget.hard}`, `- source: ${budget.source}`, '');
-    out.push('## 七步流程\n', budget.steps.map((line, index) => `${index + 1}. ${line.replace(/^\s*(?:\d+[.)、]|[-*])\s+/, '')}`).join('\n'), '');
+    out.push('## 七步流程\n', dispatch.steps.map((line, index) => `${index + 1}. ${line.replace(/^\s*(?:\d+[.)、]|[-*])\s+/, '')}`).join('\n'), '');
     out.push('## 方法节\n', methods.map((ref) => `- \`${ref}\``).join('\n'), '');
     return out.join('\n');
   }
@@ -526,8 +521,7 @@ function renderPriorSections({ prior, triage, reflection, unitReflection, firstU
   out.push('## 上一单元复盘\n', `原件：\`${unitReflection.ref}\``, '', unitReflection.body.trim(), '');
   out.push('## 上下文消费（六列）\n', '| 列 | 谁读 | 原件 | 判词 |', '| --- | --- | --- | --- |',
     ...consumption.map((row) => `| ${row.column} | ${row.read_by} | \`${row.ref}\` | ${row.verdict} |`), '');
-  out.push('', '## 派发预算\n', `- soft_min: ${budget.soft}`, `- hard_min: ${budget.hard}`, `- source: ${budget.source}`, '');
-  out.push('## 七步流程\n', budget.steps.map((line, index) => `${index + 1}. ${line.replace(/^\s*(?:\d+[.)、]|[-*])\s+/, '')}`).join('\n'), '');
+  out.push('', '## 七步流程\n', dispatch.steps.map((line, index) => `${index + 1}. ${line.replace(/^\s*(?:\d+[.)、]|[-*])\s+/, '')}`).join('\n'), '');
   out.push('## 方法节\n', methods.map((ref) => `- \`${ref}\``).join('\n'), '');
   return out.join('\n');
 }
@@ -540,8 +534,8 @@ function verifyNewShape(ctx, roots) {
   const unitReflection = firstUnit ? null : verifyUnitReflection(ctx.unit_reflection, roots);
   const consumption = verifyContextConsumption(ctx.context_consumption, roots);
   const methods = verifyMethodRefs(ctx.method_refs, roots);
-  const budget = verifyDispatchBudget(ctx.dispatch_budget, roots);
-  return { firstUnit, prior, triage, reflection, unitReflection, consumption, methods, budget };
+  const dispatch = verifyDispatchRefs(ctx.dispatch_budget, roots);
+  return { firstUnit, prior, triage, reflection, unitReflection, consumption, methods, dispatch };
 }
 
 function main() {
@@ -585,7 +579,7 @@ function main() {
         unit_reflection: inputs.unitReflection?.ref ?? 'first_unit',
         context_consumption: inputs.consumption.map((row) => row.column),
         method_refs: inputs.methods,
-        dispatch_budget: { soft_min: inputs.budget.soft, hard_min: inputs.budget.hard },
+        dispatch_budget: { phase_card_ref: inputs.dispatch.phaseCardRef, seven_steps_ref: inputs.dispatch.sevenStepsRef },
       } } : {}),
       requirements: requirementRows.map((row) => ({
         requirement_id: row.requirement_id ?? null,
