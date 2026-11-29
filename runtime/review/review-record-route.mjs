@@ -36,13 +36,17 @@ function subject(request) {
       actual:JSON.stringify({stage:request.stage,review_track:request.review_track??request.reviewTrack??null,review_kind:request.review_kind??request.reviewKind??null,review_scope:request.review_scope??request.reviewScope??null}),
       next_action:"use the current stage's declared review track, kind and scope"}});
   }
-  if(request.surface!==undefined && request.surface!==null && !["document","code"].includes(request.surface))throw coded("REVIEW_SURFACE_INVALID","surface must describe document or code material");
+  if(request.surface!==undefined && request.surface!==null && !/^(document|code|unit\/[a-z-]+)$/.test(request.surface))throw coded("REVIEW_SURFACE_INVALID","surface must describe document, code or unit material");
   const phase=request.phase_id ?? request.phaseId ?? null;
   const scope=identity.stage==="build-code" && identity.reviewKind===null ? identity.reviewScope ?? "phase" : identity.reviewScope;
   if(scope==="phase" && identity.reviewKind===null && (phase !== null && !/^P[1-9][0-9]*$/.test(phase) || request.subject_kind!==undefined && request.subject_kind!=="phase")) throw coded("REVIEW_SUBJECT_INVALID","phase review requires a concrete phase_id and subject_kind=phase");
   if(scope===TERMINAL_REVIEW_SCOPE && (phase!==null || request.subject_kind!==undefined && request.subject_kind!=="worktree")) throw coded("REVIEW_SUBJECT_INVALID","terminal review requires subject_kind=worktree and phase_id=null");
+  // A unit face names its identity through the surface (`unit/<matrix-key>`); the
+  // existing `request.unit` echo lets a reader see which unit judged without
+  // opening the request file or parsing the surface string.
+  const unitIdentity=typeof request.surface==="string"&&/^unit\/[a-z-]+$/.test(request.surface)?request.surface.slice("unit/".length):null;
   return {stage:identity.stage,review_track:identity.reviewTrack,review_kind:identity.reviewKind,review_scope:scope,
-    subject_kind:scope==="phase" ? "phase" : scope===TERMINAL_REVIEW_SCOPE ? "worktree" : request.subject_kind ?? "document",phase_id:phase,surface:request.surface ?? null};
+    subject_kind:scope==="phase" ? "phase" : scope===TERMINAL_REVIEW_SCOPE ? "worktree" : request.subject_kind ?? "document",phase_id:phase,surface:request.surface ?? null,...(unitIdentity?{unit:unitIdentity}:{})};
 }
 function reportedUsage(value) {
   return value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length > 0 ? value : null;

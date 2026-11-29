@@ -899,7 +899,15 @@ function renderUnitInstructions(unit, rule) {
 }
 
 export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,unit=null,undeclaredMaterial="refuse",...requestMetadata}={}) {
-  const unitRule=unit===null||unit===undefined?null:unitMaterialRule(unit);
+  // `unit` is an identity, not a material: accept it from the request's materials
+  // map (the only place a caller can name it without a new field) and remove it
+  // before key validation. An unknown unit is refused by name in unitMaterialRule.
+  let unitIdentity=unit;
+  if((unitIdentity===null||unitIdentity===undefined)&&materials&&Object.hasOwn(materials,"unit")){
+    unitIdentity=materials.unit;
+    materials=Object.fromEntries(Object.entries(materials).filter(([key])=>key!=="unit"));
+  }
+  const unitRule=unitIdentity===null||unitIdentity===undefined?null:unitMaterialRule(unitIdentity);
   const identity=unitRule?Object.freeze({stage:null,reviewTrack:null,reviewScope:null,reviewKind:null}):reviewIdentityFromInput({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind});
   if(!unitRule&&reviewScope===TERMINAL_REVIEW_SCOPE && (phaseId!==null || surface==="document" || !source?.diffPath || !/^[a-f0-9]{40,64}$/.test(source.baseCommit ?? "") || !/^[a-f0-9]{40,64}$/.test(source.capturedHead ?? ""))) throw new Error("MATERIAL_INCOMPLETE: terminal requires whole delivery diff, task base/frozen head, worktree subject and null phase_id");
   const rule=unitRule??(identity.stage==="build-plan"&&activationCohort==="post" ? stageMaterials.stages["build-plan"].profiles.post : ruleForIdentity(identity.stage,identity.reviewTrack,identity.reviewScope,identity.reviewKind));

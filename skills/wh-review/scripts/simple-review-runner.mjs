@@ -781,7 +781,13 @@ function blockedPreflight(input, code, message, diagnostic, pair = null, extra =
 }
 
 function runMaterialAllowlistPreflight(input, rule, pair = null, { rejectGenerated = false } = {}) {
-  const materials = input.materials;
+  // `unit` is the review identity, not a material key: take it out before the
+  // allowlist so a unit face can be named by the request instead of being
+  // smuggled into a text material. The builder resolves it against the matrix.
+  const { unit: unitIdentity, ...materials } = input.materials;
+  // A unit request is validated against its unit-face rule by the builder; the
+  // stage allowlist would refuse every unit material key as unknown.
+  if (unitIdentity) return null;
   const allowlist = materialAllowlistForRule(rule);
   const generated = new Set(allowlist.generated);
   const forbidden = new Set(allowlist.forbidden);
@@ -891,6 +897,9 @@ function directionRequest(input) {
 
 function projectRunnerMaterials(input) {
   if (input.stage === "build-prd") return { input, discardedFacts: [] };
+  // `unit` is identity, not material: a unit request must not be projected
+  // through the stage allowlist, which would refuse the identity key by name.
+  if (typeof input.materials?.unit === "string" && input.materials.unit.trim()) return { input, discardedFacts: [] };
   const rule = staticReviewRule(input);
   const allowlist = materialAllowlistForRule(rule);
   const hasKnownMaterial = Object.keys(input.materials ?? {}).some((key) => allowlist.known.includes(key));

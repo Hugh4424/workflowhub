@@ -35,7 +35,7 @@ import { prepareConfiguredOcrHostContext, runConfiguredOcrHostReview, runOcrDele
 import { compactReviewDiff, compactVerifyCodeMaterials, gitDiffPath, verifyCodeChangedPaths } from "../../runtime/review/review-input-bounds.mjs";
 import { capturePreExecutionTaskChangeScope, collectTaskChangeScope } from "../../workflows/build-code/change-scope.mjs";
 import { captureReviewSource, readScopedReviewMaterial } from "../../skills/wh-review/scripts/review-source.mjs";
-import { buildReviewMaterials, canonicalMaterialManifest, reviewMaterialBytes, reviewInstructionsFor, validateVerifyAcceptanceSummary } from "../../skills/wh-review/scripts/review-materials.mjs";
+import { buildReviewMaterials, canonicalMaterialManifest, reviewMaterialBytes, reviewInstructionsFor, unitMaterialRule, validateVerifyAcceptanceSummary } from "../../skills/wh-review/scripts/review-materials.mjs";
 import { loadTrustedThirdReviewConfig } from "../../skills/wh-review/scripts/third-review-host-config.mjs";
 import { validateAcceptanceEvidence } from "../../runtime/evidence/acceptance-evidence-validator.mjs";
 import { buildRiskAcceptance, deriveSeriousReviewPause, validateRiskAcceptance } from "../../runtime/review/stage-review-disposition.mjs";
@@ -2297,8 +2297,13 @@ async function recordTaskReview(context, input, values, services = {}) {
     }
     const reviewReadScope=trustedReviewReadScope(context,request,typeof services.resolveReviewReadScope==='function' ? services.resolveReviewReadScope({task:context.task,workspace:context.workspace,stage:request.stage,phaseId:request.phase_id??null}) : undefined);
     request.materials = resolveMaterialRefs(context, request.materials,reviewReadScope);
+    // A unit request names its identity in materials.unit; the result echoes that
+    // identity in the existing `surface` field (unit/card, unit/section, …) so a
+    // reader can see which unit face judged, not just that build-code ran.
+    const unitIdentity=typeof request.materials?.unit==="string"&&request.materials.unit.trim()?request.materials.unit:null;
+    if(unitIdentity)request.surface=unitMaterialRule(unitIdentity).surface;
     const codeSurface=request.stage === STAGE.BUILD_CODE
-      && (request.review_kind ?? request.reviewKind ?? null)===null && request.surface!=="document";
+      && (request.review_kind ?? request.reviewKind ?? null)===null && request.surface!=="document" && !unitIdentity;
     if(codeSurface)request.surface="code";
     // Reader-only storage-root adaptation: the authenticated workspace is never mutated or published as this root.
     // Reuses P1's unchanged stable reader; only this task's ordinary review JSON is admitted.
