@@ -7,23 +7,26 @@ import {join,resolve} from 'node:path';
 import {openTask} from '../../runtime/task/task-handle.mjs';
 const root=resolve(import.meta.dirname,'../..');
 const dirs=[];afterEach(()=>{for(const d of dirs.splice(0))rmSync(d,{recursive:true,force:true});});
-const labels=['做什么','为什么','读什么','只能改什么','怎么做','算做完','何时停','回什么'];
 const returns=['任务','结论与状态','已做与未做','产物或原件引用','失败与限制','下一消费者动作'];
 function policy(){
  const agents=readFileSync(join(root,'AGENTS.md'),'utf8');
  const method=readFileSync(join(root,'workflows/build-code/SKILL.md'),'utf8');
  const review=readFileSync(join(root,'skills/wh-review/SKILL.md'),'utf8');
- // Absence preserves the old policy's lack of this restriction, so new cases expose it.
- const eight=/八节 brief[：:]([^\n]+)/.exec(agents)?.[1]??'';
- const limit=/正文不超过\s*(\d+)\s*字/.exec(agents);
- return {brief:labels.filter(x=>eight.includes(x)),limit:limit?Number(limit[1]):Infinity,
+ // The current dispatch contract is AGENTS.md's four elements and six returns.
+ // The old "八节 brief" list and the 2000-character return cap were retired
+ // together with that section; both probes read the current text and report
+ // absence instead of silently keeping a rule nobody declares.
+ const four=(/派发写四要素[：:]([^\n]+)/.exec(agents)?.[1]??'').split('。')[0];
+ const brief=four.split(/[、，,]/).map(item=>item.trim()).filter(Boolean);
+ const cap=/正文不超过\s*(\d+)\s*字/.exec(agents);
+ return {brief,lengthCap:cap?Number(cap[1]):null,
  pointer:/超长[^\n]*5 行摘要/.test(agents),
  ready:/不得早于实现就绪并明确通知/.test(method),
  axes:/两个互不继承对方上下文的独立执行者/.test(method),
  late:/迟到 finding：重开同一 Phase，回同一开发子代理修/.test(method),
  unchanged:/三检查/.test(method),
  unavailable:/不可用.*不是空 findings/.test(review),
- readonly:/审查与测试不改代码、测试或材料/.test(method)};
+ readonly:/独立审查者与独立测试者不改代码、测试或材料/.test(method)};
 }
 // Explicit local event model: requirements at each boundary stay together instead of
 // treating optional events as proof that a required event occurred. Full host packet,
@@ -62,7 +65,7 @@ function replay(events,p=policy()){
    case 'brief':for(const key of p.brief)if(!e.body[key]?.trim())reject(`brief ${key}`);continue;
    case 'return':
     for(const key of returns)if(!e.body[key]?.trim())reject(`return ${key}`);
-    if(e.text.length>p.limit)reject('return 2000');
+    if(p.lengthCap!==null&&e.text.length>p.lengthCap)reject(`return ${p.lengthCap}`);
     if(p.pointer&&e.rawLog)reject('return raw log requires original pointer');continue;
    case 'parallel':parallelRules(e,reject);continue;
    case 'repeat':if(p.unchanged)retryRules(e,reject);continue;
@@ -209,17 +212,27 @@ describe('ORACLE-DISPATCH-QUALITY controlled local trace',()=>{
   expect(replay(trace([{kind:'repeat',phase:'P2',changed:'replace stale fixture with exact source case',checks:{rootCause:'fixture mismatch',complexity:'retain one target assertion',alternative:'source fixture'},before:{input:'fixture-old',failure:'value mismatch',method:'node literal-7'},after:{input:'fixture-current',failure:'value mismatch',method:'node literal-7'}}]))).toEqual([]);
   rejected(trace([{kind:'time-stop',phase:'P2'}]),/elapsed time/);
  });
- it('consumes eight-section brief rather than accepting missing stop condition',()=>{
-  const body=Object.fromEntries(labels.map(x=>[x,`${x}: fixture scope; evidence/ref.md`]));
-  expect(replay([{n:1,kind:'brief',body}])).toEqual([]);
-  delete body['何时停'];rejected([{n:1,kind:'brief',body}],/brief 何时停/);
+ // Old assertion (retired with AGENTS.md「派发与回传」): an eight-section brief whose
+ // keys were 做什么/为什么/读什么/只能改什么/怎么做/算做完/何时停/回什么, missing 何时停 rejected.
+ // Current contract: AGENTS.md「派发写四要素」= 目标、边界、输入引用、可检查结果.
+ it('consumes the four dispatch elements instead of the retired eight-section brief',()=>{
+   const p=policy();
+   expect(p.brief).toEqual(['目标','边界','输入引用','可检查结果']);
+   const body=Object.fromEntries(p.brief.map(key=>[key,`${key}: fixture scope; evidence/ref.md`]));
+   expect(replay([{n:1,kind:'brief',body}])).toEqual([]);
+   delete body['可检查结果'];rejected([{n:1,kind:'brief',body}],/brief 可检查结果/);
  });
- it('rejects overlong return and raw log; explicit unavailable reason is valid',()=>{
-  const body=Object.fromEntries(returns.map(x=>[x,'未取得：本地fixture无provider；由P4核实']));
-  const event={n:1,kind:'return',body,text:'六项摘要；quality/evidence/original.md',rawLog:false};
-  expect(replay([event])).toEqual([]);rejected([{...event,text:'字'.repeat(2001)}],/return 2000/);
-  rejected([{...event,rawLog:true}],/raw log/);
-  const short={...body};delete short['失败与限制'];rejected([{...event,body:short}],/return 失败与限制/);
+ // Old assertion: a return longer than 2000 characters was rejected and a raw log
+ // needed a five-line summary pointer. Current contract (AGENTS.md「子代理回传固定六项」)
+ // sets no length cap and no pointer duty, so the length case must not silently stay.
+ it('requires the six returns and records that the old 2000-character cap is retired',()=>{
+   expect(policy().lengthCap).toBeNull();
+   const body=Object.fromEntries(returns.map(x=>[x,'未取得：本地fixture无provider；由P4核实']));
+   const event={n:1,kind:'return',body,text:'六项摘要；quality/evidence/original.md',rawLog:false};
+   expect(replay([event])).toEqual([]);
+   expect(replay([{...event,text:'字'.repeat(3000)}]),'no current contract caps the return length').toEqual([]);
+   expect(policy().pointer,'the retired raw-log/five-line-summary duty is no longer declared').toBe(false);
+   const short={...body};delete short['失败与限制'];rejected([{...event,body:short}],/return 失败与限制/);
  });
  it.each([{status:'unavailable',parse:null},{status:'failed',parse:null},{status:'completed',parse:'invalid'},{status:'completed',parse:'empty_output'}])('retains failed provider result %j',bad=>{
   rejected([{n:1,kind:'provider',results:[bad],claim:'pass'}],/not empty findings pass/);
@@ -240,4 +253,50 @@ describe('ORACLE-DISPATCH-QUALITY controlled local trace',()=>{
    {kind:'report',phase:'P2',role:'review'},{kind:'report',phase:'P2',role:'test'}]);
   expect(replay(events)).toEqual([]);const old=events.map(e=>e.kind==='test-result'?{...e,receiptAt:1}:e);rejected(old,/old receipt/);
  });
+});
+
+// ORACLE-P3-REVIEW-IDENTITY-WIRING: the reviewer brief is a pointer into the
+// one review standard plus this unit's identity, not a second copy of the
+// questions, and it never carries the executioner's research or design.
+describe('reviewer brief points at the one review standard', () => {
+  const source = () => readFileSync(join(root, 'skills/decision-maker/scripts/dispatch.mjs'), 'utf8');
+  const brief = () => {
+    const text = source();
+    const start = text.indexOf('const reviewer = `');
+    const end = text.indexOf('const heterologous = `');
+    expect(start, 'reviewer brief template is locatable').toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    return text.slice(start, end);
+  };
+
+  it('declares the unit identity and the shared standard instead of a local question set', () => {
+    const text = brief();
+    expect(text).toContain('unit=decision-maker');
+    expect(text).toContain('contracts/unit-card.md');
+    expect(text).toContain('skills/wh-review/SKILL.md');
+    // Design (committed): the requirement rows carry the pointer plus one intent
+    // sentence, never the internal material key. pointer-dispatch.test.mjs:149
+    // asserts the rendered reviewer/heterologous brief excludes
+    // `intent_translation` and contains 原件标题指针 + 一句意图; here the source is
+    // checked at both places instead of re-rendering the brief.
+    expect(text).toContain('${requirements}');
+    expect(text).not.toContain('intent_translation');
+    const all = source();
+    expect(all).toContain('原件标题指针 + 一句意图');
+    expect(all).toContain('## 本包要接的需求（原件标题指针 + 一句意图，逐条）');
+    expect(text).toContain('第一句只判所属包意图兑现了没有');
+  });
+
+  it('stops inlining the cold-read six and the adversarial nine', () => {
+    const text = brief();
+    expect(text).not.toContain('冷读六问：改什么、为什么、边界、怎么验、还有什么没定、配套迁什么');
+    expect(text).not.toContain('对抗九问：调研够不够、现状是否真');
+    expect(text).toContain('冷读与对抗');
+  });
+
+  it('does not hand the reviewer the executioner research or design originals', () => {
+    const text = brief();
+    expect(text).toContain('不给执行者的调研与设计原件');
+    expect(text).not.toContain('executor-brief.md');
+  });
 });

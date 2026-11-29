@@ -133,18 +133,43 @@ export function declaredStepCoverage(report, { failClosed = false } = {}) {
     stages.get(row.stage).push(row);
     if (typeof row.skill === "string" && row.skill.trim()) declared.push(row);
   }
-  const missing_steps = [], steps_unattested = [];
+  // P7/T017: one attestation rule. A stage is attested only when every one of its
+  // declared rows is `completed`; one completed row never attests the stage, and
+  // `not_applicable` is a separate named state that is never completed.
+  const missing_steps = [], steps_unattested = [], not_applicable_steps = [], not_applicable_stage = [];
+  const attestedStages = new Set();
   for (const [stage, rows] of stages) {
-    const attested = rows.some(row => row.state === "completed" || row.state === "not_applicable");
-    if (!attested) {
-      steps_unattested.push({ stage, declared_steps: rows.length });
+    const attested = rows.length > 0 && rows.every(row => row.state === "completed");
+    if (attested) attestedStages.add(stage);
+    else steps_unattested.push({ stage, declared_steps: rows.length });
+    if (rows.length > 0 && rows.every(row => row.state === "not_applicable")) {
+      not_applicable_stage.push({ stage, steps: rows.length });
     }
     for (const { source, step_slug, state } of rows) {
+      if (state === "not_applicable") not_applicable_steps.push({ stage, step_slug });
       if (state !== "completed" && state !== "not_applicable") missing_steps.push({ source, step_slug, state });
     }
   }
-  const declaredMissing = declared.filter(row => row.state !== "completed" && row.state !== "not_applicable")
-    .map(({ source, step_slug, state, skill }) => ({ source, step_slug, state, skill }));
+  // `declared` carries the rows a consumer must name. Every row of an unattested
+  // stage enters it (with its source/slug/state and a null skill when the table
+  // dropped the column), and a skill-declared row that is not completed stays in
+  // it even inside an attested stage. The denominator is produced by the row
+  // count alone, so dropping `skill` cannot shrink it to zero.
+  const declaredRows = new Map();
+  const addDeclared = (row, skill) => {
+    const key = `${row.stage ?? ""}\u0000${row.source}\u0000${row.step_slug}`;
+    if (!declaredRows.has(key)) declaredRows.set(key, { source: row.source, step_slug: row.step_slug, state: row.state, skill });
+  };
+  for (const [stage, rows] of stages) {
+    if (attestedStages.has(stage)) continue;
+    for (const row of rows) addDeclared({ ...row, stage }, typeof row.skill === "string" && row.skill.trim() ? row.skill : null);
+  }
+  for (const row of declared) if (row.state !== "completed") addDeclared({ ...row }, row.skill ?? null);
+  const declaredMissing = [...declaredRows.values()];
+  const declared_steps = [...stages.values()].reduce((sum, rows) => sum + rows.length, 0);
+  const no_steps = stages.size === 0
+    ? { reason: "NO_STEPS", detail: "范围内没有任何声明步骤；空报告不是通过" }
+    : null;
   // S4 keeps its pre-existing named make-decision evidence gap as a failing
   // condition even when that row declares no skill; ordinary undeclared steps
   // stay report-only. Declared-step gaps are added on top of it, never instead
@@ -154,9 +179,11 @@ export function declaredStepCoverage(report, { failClosed = false } = {}) {
     row.state === 'incomplete' && Array.isArray(row.basis)
     && row.basis.some(item => item && item.conclusion === 'incomplete'));
   const evaluable = definition_unavailable.length === 0;
-  const blocked = namedEvidenceGap || declaredMissing.length > 0 || (failClosed && definition_unavailable.length > 0);
+  const blocked = namedEvidenceGap || declaredMissing.length > 0 || steps_unattested.length > 0
+    || not_applicable_stage.length > 0 || (failClosed && definition_unavailable.length > 0) || no_steps !== null;
   return {
-    exit_code: blocked ? 1 : 0, missing_steps, steps_unattested, declared: declaredMissing, evaluable,
+    exit_code: blocked ? 1 : 0, missing_steps, steps_unattested, declared: declaredMissing,
+    declared_steps, not_applicable_steps, not_applicable_stage, ...(no_steps ? { no_steps } : {}), evaluable,
     named_evidence_gap: namedEvidenceGap,
     ...(excluded.size ? {
       excluded_steps: [...excluded.values()].flatMap(entry => entry.rows.map(row => ({

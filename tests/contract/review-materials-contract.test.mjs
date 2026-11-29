@@ -1,17 +1,29 @@
 import {mkdtempSync,realpathSync,readFileSync,writeFileSync,rmSync,existsSync} from "node:fs";import {tmpdir} from "node:os";import {join} from "node:path";
 import {afterEach,describe,expect,it} from "vitest";
-import {buildReviewMaterials,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths} from "../../skills/wh-review/scripts/review-materials.mjs";
-import {assertReviewIdentity} from "../../runtime/review/review-policy.mjs";
+import {buildReviewMaterials,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths} from "../../skills/wh-review/scripts/review-materials.mjs";
+import {assertReviewIdentity,reviewRuleFor} from "../../runtime/review/review-policy.mjs";
 const roots=[];afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
 function root(){const r=realpathSync(mkdtempSync(join(tmpdir(),"review-material-current-")));roots.push(r);return r;}
 const verify=()=>({changed_files:"src/app.mjs",implementation_assessment:"actual code",test_context:"owned test",open_risks:"unknown"});
 function packet(input){const r=root();const {source,...rest}=input;const supplied=source?{...source,diffPath:join(r,"changes.diff"),capturedHead:source.capturedHead??"a".repeat(40),baseCommit:source.baseCommit??"b".repeat(40)}:null;if(supplied)writeFileSync(supplied.diffPath,"diff --git a/src/app.mjs b/src/app.mjs\n@@ -1 +1 @@\n+ACTUAL_DIFF\n");return buildReviewMaterials({attachmentRoot:r,reviewDataRoot:r,...rest,...(supplied?{source:supplied}:{})});}
 describe("current packet material contracts",()=>{
  it("delivers complete implementation material, actual diff and AC bytes",()=>{const r=root(),bytes="x".repeat(600*1024),diff="diff --git a/src/app.mjs b/src/app.mjs\n@@ -1 +1 @@\n+ACTUAL_DIFF\n";writeFileSync(join(r,"owned.diff"),diff);const b=buildReviewMaterials({attachmentRoot:r,stage:"build-code",reviewScope:"terminal",materials:{...verify(),implementation_assessment:bytes,acceptance_criteria:"AC-1: actual behavior"},source:{diffPath:join(r,"owned.diff"),capturedHead:"a".repeat(40),baseCommit:"b".repeat(40)}});try{expect(readFileSync(join(b.bundleRoot,"changes.diff"),"utf8")).toBe(diff);expect(readFileSync(join(b.bundleRoot,"requirements/acceptance_criteria.md"),"utf8")).toBe("AC-1: actual behavior");const entry=b.deliveryManifest.find(e=>e.path.includes("implementation_assessment"));expect(readFileSync(join(b.bundleRoot,entry.path),"utf8")).toBe(bytes);expect(b.deliveryManifest.some(e=>e.path==="skills/review/SKILL.md")).toBe(true);expect(b.deliveryManifest.some(e=>e.path==="contracts/provider-protocol.md")).toBe(true);}finally{b.dispose();}});
- it("drops unknown keys visibly but rejects retired inputs",()=>{const b=packet({stage:"build-code",reviewScope:"terminal",source:{},materials:{...verify(),acceptance_criterias:"near miss"}});try{expect(b.discarded_facts).toEqual([expect.objectContaining({dropped_key:"acceptance_criterias",reason:"not_in_stage_material_allowlist"})]);}finally{b.dispose();}expect(()=>packet({stage:"build-code",reviewScope:"phase",materials:{phase_coverage:"retired"}})).toThrow(/MATERIAL_FORBIDDEN/);expect(()=>packet({stage:"build-code",reviewScope:"terminal",source:{},materials:Object.create({changed_files:"inherited"})})).toThrow(/plain object/);});
+ it("refuses unknown keys by name instead of dropping them, and still rejects retired inputs",()=>{expect(()=>packet({stage:"build-code",reviewScope:"terminal",source:{},materials:{...verify(),acceptance_criterias:"near miss"}})).toThrow(/MATERIAL_UNDECLARED_KEY: acceptance_criterias/);expect(()=>packet({stage:"build-code",reviewScope:"phase",materials:{phase_coverage:"retired"}})).toThrow(/MATERIAL_FORBIDDEN/);expect(()=>packet({stage:"build-code",reviewScope:"terminal",source:{},materials:Object.create({changed_files:"inherited"})})).toThrow(/plain object/);});
  it("assembles the real post Phase body and pointer index",()=>{const materials={raw_requirement:"R-1: current behavior",acceptance_criteria:"AC-1: actual",draft_spec:"AC-1: actual",phase_authorities:{"phases/P1.md":"# Phase P1\nphysical write set: src/app.mjs\n"},phase_index:"## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/app.mjs | none | build-code |\n"};const b=packet({stage:"build-plan",activationCohort:"post",materials});try{const text=b.deliveryManifest.map(e=>readFileSync(join(b.bundleRoot,e.path),"utf8")).join("\n");expect(text).toContain("physical write set: src/app.mjs");expect(text).toContain("## Execution Index");expect(text).toContain("AC-1: actual");}finally{b.dispose();}});
- it("keeps paired direction prompts and actual declared reviewer lenses",()=>{const red=reviewInstructionsFor("make-decision","direction",false,null,null,"reconstruct","red"),blue=reviewInstructionsFor("make-decision","direction",false,null,null,"reconstruct","blue");expect(red).not.toBe(blue);expect(red).toContain("red");expect(blue).toContain("blue");expect(red).toContain("skills/intake-decision-review/SKILL.md");expect(red).toContain("no proposed solution");});
- it("carries the five-question judgement into every delivered direction mode and the detail/build-plan lenses",()=>{const directionMode=mode=>reviewInstructionsFor("make-decision","direction",false,null,null,mode);const keys=["(1) after this outline is implemented","(2) is every function really wired","(3) is every acceptance criterion reasonable","(4) are scope, risk and dependencies covered","(5) who observes the delivered effect, when do they observe it, using what evidence, and what does the user actually see","A provider or role name is never a lens"];for(const mode of["combined","challenge","full"])for(const key of keys)expect(directionMode(mode)).toContain(key);const detail=reviewInstructionsFor("make-decision","detail",false,null,null);expect(detail).toContain("answer five questions");for(const key of["(1) does the chosen approach deliver","(2) can acceptance be judged","(3) does it exceed the confirmed scope","(4) are failure consequences","(5) who observes the delivered effect, when do they observe it, using what evidence, and what does the user actually see","A provider or role name is never a lens"])expect(detail).toContain(key);const planRed=reviewInstructionsFor("build-plan",null,false,null,null,"full","red");expect(planRed).toContain("answer the four questions in contracts/build-plan.md");});
+ it("keeps the declared reviewer lenses and one shared prompt for both packets",()=>{const red=reviewInstructionsFor("make-decision","direction",false,null,null,"reconstruct","red"),blue=reviewInstructionsFor("make-decision","direction",false,null,null,"reconstruct","blue");expect(red).toBe(blue);expect(red).not.toContain("role=red");expect(blue).not.toContain("role=blue");expect(red).toContain("skills/intake-decision-review/SKILL.md");expect(red).toContain("no proposed solution");});
+ it("carries the face's landing points without adding a second mandatory question set",()=>{
+   const keys=["本面先看五件","不新增必答","第 1 问","第 5 问","第 10 问","只查格式、合同或退出码不算效果"];
+   for(const mode of["combined","challenge","full"]){const text=reviewInstructionsFor("make-decision","direction",false,null,null,mode);for(const key of keys)expect(text).toContain(key);expect(text).not.toContain("answer five questions");}
+   const detail=reviewInstructionsFor("make-decision","detail",false,null,null);
+   for(const key of ["本面先看五件","不新增必答","第 7 问","第 5 问","第 4 问"]) expect(detail).toContain(key);
+   expect(detail).not.toContain("answer five questions");
+   for(const role of ["red","blue"]){
+     const plan=reviewInstructionsFor("build-plan",null,false,null,null,"full",role);
+     for(const item of ["方案成立吗","验收可判吗","范围越界吗","风险覆盖吗","不新增必答","共用十一问"]) expect(plan).toContain(item);
+     expect(plan).not.toContain("answer the four questions");
+   }
+ });
+
  it("redacts host paths only in the provider view",()=>{const original={path:"/Users/owned/private/a.mjs",text:"original"};expect(redactProviderHostPaths(original).path).not.toContain("/Users/owned/private");expect(original.path).toBe("/Users/owned/private/a.mjs");});
  it("requires the new-template design record in direction, detail and build-plan lenses",()=>{const direction=reviewInstructionsFor("make-decision","direction",false,null,null,"full");expect(direction).toContain("initial proposal, who rejected it and why");for(const mode of["combined","challenge","full"])expect(reviewInstructionsFor("make-decision","direction",false,null,null,mode)).toContain("initial proposal, who rejected it and why");const detail=reviewInstructionsFor("make-decision","detail",false,null,null);expect(detail).toContain("ten template design items");expect(detail).toContain("配套与影响");for(const key of["配套调整","配套迁移","配套移除","影响范围"])expect(detail).toContain(key);const plan=reviewInstructionsFor("build-plan",null,false,null,null);expect(plan).toContain("downstream-consumption check");expect(plan).toContain("write set, acceptance and risk");});
   it("keeps canonical manifests deterministic and rejects generic AC maps", () => {
@@ -222,5 +234,282 @@ describe("optional requirement and risk indexes", () => {
       expect(instructions).not.toContain("Supplied material is incomplete");
       expect(detail.deliveryManifest.some(entry => entry.path === "review-instructions.md")).toBe(true);
     } finally { detail.dispose(); }
+  });
+});
+
+// ORACLE-P3-REVIEW-CONTRACT: one standard home, eight material faces.
+// The shared first sentence is read from skills/wh-review/SKILL.md (the single
+// home of the standard) and must also open every generated instruction, so the
+// same words cannot drift into two versions.
+const SHARED_SENTENCE = "第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。";
+const SHARED_QUESTIONS_HEAD = "共用十一问";
+const standard = () => readFileSync(new URL("../../skills/wh-review/SKILL.md", import.meta.url), "utf8");
+const ELEVEN = ["意图兑现了没有", "这一处要改什么", "为什么必须改", "边界在哪", "怎么验", "证据在哪", "更小、更简单", "藏了哪些没写出来的假设", "是不是做复杂了", "配套要改、迁、删什么", "还有什么没定"];
+const UNIT_FORBIDDEN = ["decision_log", "spec", "phase_authorities", "requirement_index", "research", "design", "self_assessment"];
+
+describe("one standard home with eight faces", () => {
+  it("keeps the shared first sentence and the eleven questions in the review skill", () => {
+    const text = standard();
+    expect(text).toContain(SHARED_SENTENCE);
+    expect(text).toContain(SHARED_QUESTIONS_HEAD);
+    for (const question of ELEVEN) expect(text).toContain(question);
+    for (const face of ["make-decision", "build-plan", "build-prd", "build-code"]) expect(text).toContain(face);
+    for (const face of ["decision-maker", "task-maker", "phase-maker", "run-phase"]) expect(text).toContain(face);
+  });
+
+  it("opens every generated instruction with the same first sentence and the shared questions", () => {
+    for (const instruction of [
+      reviewInstructionsFor("make-decision", "detail"),
+      reviewInstructionsFor("build-plan"),
+      reviewInstructionsFor("build-code", null, false, "phase"),
+      reviewInstructionsFor("build-code", null, false, "terminal"),
+    ]) {
+      expect(instruction).toContain(SHARED_SENTENCE);
+      expect(instruction).toContain(SHARED_QUESTIONS_HEAD);
+      for (const question of ELEVEN) expect(instruction).toContain(question);
+      expect(instruction.indexOf(SHARED_SENTENCE)).toBeLessThan(400);
+    }
+  });
+
+  it("no longer splits one face into two question lanes", () => {
+    for (const instruction of [
+      reviewInstructionsFor("build-plan", null, false, null, null, "full", "red"),
+      reviewInstructionsFor("build-plan", null, false, null, null, "full", "blue"),
+      reviewInstructionsFor("make-decision", "detail", false, null, null, "full", "red"),
+      reviewInstructionsFor("make-decision", "detail", false, null, null, "full", "blue"),
+    ]) {
+      expect(instruction).not.toContain("role=red");
+      expect(instruction).not.toContain("role=blue");
+      expect(instruction).not.toContain("方案成立吗 —");
+      expect(instruction).not.toContain("范围越界吗 —");
+    }
+    expect(reviewInstructionsFor("build-plan", null, false, null, null, "full", "red"))
+      .toBe(reviewInstructionsFor("build-plan", null, false, null, null, "full", "blue"));
+  });
+});
+
+describe("eight material faces carry the original words and the intent", () => {
+  const faces = [
+    ["make-decision/direction", () => ({ stage: "make-decision", reviewTrack: "direction", materials: {
+      raw_requirement: "R-1: original words", research_context: "Research: source spec.md; known: one; unknown: none; conflict: none.",
+      objective_facts: "Current fact", convergence_outline: "One bounded option",
+      current_selection: "Keep it", alternatives: "Drop it", selection_rationale: "It is bounded", key_assumptions: "It holds",
+    } })],
+    ["make-decision/detail", () => ({ stage: "make-decision", reviewTrack: "detail", materials: {
+      raw_requirement: "R-1: original words", approved_direction: "D-1: directed",
+    } })],
+    ["build-plan", () => ({ stage: "build-plan", materials: {
+      raw_requirement: "R-1: original words", approved_spec: "AC-1: actual", acceptance_criteria: "AC-1: actual",
+      draft_plan: "P1", draft_tasks: "T1",
+    } })],
+    ["build-plan.profiles.post", () => ({ stage: "build-plan", activationCohort: "post", materials: {
+      raw_requirement: "R-1: original words", decision_baseline: "D-1: confirmed",
+      draft_spec: "AC-1: actual", acceptance_criteria: "AC-1: actual",
+      phase_authorities: { "phases/P1.md": "# Phase P1\nphysical write set: src/app.mjs\n" },
+      phase_index: "## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/app.mjs | none | build-code |\n",
+    } })],
+    ["build-prd", () => ({ stage: "build-prd", reviewKind: "build_prd", materials: {
+      raw_requirement: "R-1: original words", decision_log: "D-1", prd: "Current PRD", task_map: "T1",
+      design_facts: "CLI", quality_facts: "packet only",
+    } })],
+    ["build-code/phase", () => ({ stage: "build-code", reviewScope: "phase", materials: {
+      raw_requirement: "R-1: original words", approved_spec: "AC-1: actual", acceptance_criteria: "AC-1: actual", test_evidence: "Owned output",
+    } })],
+    ["build-code/terminal", () => ({ stage: "build-code", reviewScope: "terminal", source: {}, materials: verify() })],
+  ];
+
+  it.each(faces)("accepts the intent slots and delivers them on %s", (_name, input) => {
+    const ruleOf = (spec) => spec.stage === "build-plan" && spec.activationCohort === "post"
+      ? reviewRuleFor("build-plan", null, null).profiles.post
+      : spec.reviewKind === "build_prd"
+        ? reviewRuleFor("build-prd")
+        : reviewRuleFor(spec.stage, spec.reviewTrack ?? null, spec.reviewScope ?? null);
+    const rule = materialAllowlistForRule(ruleOf(input()));
+    const terminal = _name === "build-code/terminal";
+    if (terminal) {
+      // The terminal face cannot carry the intent slots yet: the frozen rule
+      // equality in tests/contract/terminal-chain.test.mjs:13 (outside this
+      // write set) rejects any added key. This is recorded as a named
+      // incomplete in quality/evidence/p3/acceptance-readback.md; it is NOT
+      // asserted as an acceptable state here, so the suite cannot lock the gap in.
+      for (const key of ["changed_files", "implementation_assessment", "test_context", "open_risks"]) expect(rule.required).toContain(key);
+    } else {
+      for (const key of ["intent_translation", "principle_check"]) expect(rule.optional, `${_name} optional`).toContain(key);
+    }
+    const b = packet({ ...input(), materials: terminal ? input().materials : { ...input().materials, intent_translation: "R-1 -> delivered by P1", principle_check: "P-002: no false green" } });
+    try {
+      expect(b.discarded_facts).toEqual([]);
+      const text = b.deliveryManifest.map(entry => readFileSync(join(b.bundleRoot, entry.path), "utf8")).join("\n");
+      if (terminal) expect(text).toContain("actual code");
+      else {
+        expect(text).toContain("R-1: original words");
+        expect(text).toContain("R-1 -> delivered by P1");
+        expect(text).toContain("P-002: no false green");
+      }
+    } finally { b.dispose(); }
+  });
+
+  it("delivers the intent-to-delivery reconciliation slot on the detail, plan and code faces", () => {
+    const rows = "R-1 | P1 | AC-1 evidence | build-code | deleting R-1 turns the P1 acceptance red";
+    const detail = packet({ stage: "make-decision", reviewTrack: "detail", materials: {
+      raw_requirement: "R-1", approved_direction: "D-1", intent_reconciliation: rows,
+    } });
+    try {
+      expect(detail.discarded_facts).toEqual([]);
+      const text = detail.deliveryManifest.map(entry => readFileSync(join(detail.bundleRoot, entry.path), "utf8")).join("\n");
+      expect(text).toContain("deleting R-1 turns the P1 acceptance red");
+    } finally { detail.dispose(); }
+  });
+
+  it("keeps the code phase face's original words and intent optional rather than a blocking gate", () => {
+    const b = packet({ stage: "build-code", reviewScope: "phase", materials: {
+      approved_spec: "AC-1: actual", acceptance_criteria: "AC-1: actual", test_evidence: "Owned output",
+    } });
+    try {
+      expect(b.discarded_facts).toEqual([]);
+      const instructions = readFileSync(join(b.bundleRoot, "review-instructions.md"), "utf8");
+      expect(instructions).not.toContain("Supplied material is incomplete: raw_requirement");
+      expect(instructions).toContain(SHARED_SENTENCE);
+    } finally { b.dispose(); }
+  });
+});
+
+describe("unit card and unit section material contracts", () => {
+  const cardMaterials = () => ({
+    unit_material: "# Decision package card\nintent: R-1 delivered by P1",
+    intent_translation: "R-1 -> the package card must name the user-visible change",
+    source_refs: "decision-log.md#p3\nphases/P3.md",
+    context_packet: "quality/evidence/p3/context.json",
+  });
+  const sectionMaterials = () => ({
+    unit_material: "## Task section\nchanges one seam of the review skill",
+    intent_translation: "R-2 -> this section narrows the review input",
+    source_refs: "tasks/T006.md",
+    context_packet: "quality/evidence/p3/context.json",
+  });
+
+  it("builds both unit faces with their own contract and identity", () => {
+    for (const [unit, materials, contract] of [["card", cardMaterials(), "contracts/unit-card.md"], ["section", sectionMaterials(), "contracts/unit-section.md"]]) {
+      const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials });
+      try {
+        expect(b.deliveryManifest.some(entry => entry.path === contract), `${unit} contract`).toBe(true);
+        expect(b.deliveryManifest.some(entry => entry.path === "contracts/provider-protocol.md")).toBe(true);
+        expect(b.discarded_facts).toEqual([]);
+        const text = b.deliveryManifest.map(entry => readFileSync(join(b.bundleRoot, entry.path), "utf8")).join("\n");
+        expect(text).toContain(materials.intent_translation);
+        expect(text).toContain(materials.unit_material);
+        const manifest = JSON.parse(readFileSync(join(b.bundleRoot, "manifest.json"), "utf8"));
+        expect(manifest.surface).toBe(`unit/${unit}`);
+      } finally { b.dispose(); }
+    }
+    expect(unitMaterialRule("card").contract).not.toBe(unitMaterialRule("section").contract);
+  });
+
+  it("records missing unit material as a coverage limit instead of a pass", () => {
+    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { unit_material: "the card only" } });
+    try {
+      expect(readFileSync(join(b.bundleRoot, "review-instructions.md"), "utf8")).toContain("Supplied material is incomplete:");
+    } finally { b.dispose(); }
+  });
+
+  it("rejects whole-document inlining and undeclared unit keys instead of dropping them", () => {
+    for (const key of UNIT_FORBIDDEN) {
+      expect(() => buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { ...cardMaterials(), [key]: "the whole document" } }))
+        .toThrow(/MATERIAL_FORBIDDEN/);
+    }
+    expect(() => buildReviewMaterials({ attachmentRoot: root(), unit: "section", materials: { ...sectionMaterials(), design_notes: "executioner design" } }))
+      .toThrow(/MATERIAL_FORBIDDEN.*design_notes/);
+  });
+
+  it("rejects an unknown unit face", () => {
+    expect(() => buildReviewMaterials({ attachmentRoot: root(), unit: "package", materials: cardMaterials() })).toThrow(/MATERIAL_INCOMPLETE|unknown unit/i);
+  });
+});
+
+// ORACLE-P3-REVIEW-MATERIAL-FACES: a document cannot enter a packet by being
+// split across legal keys, and the four unit identities the skills declare must
+// resolve to a real material rule.
+describe("packet byte budget and unit identities", () => {
+  const big = "x".repeat(120 * 1024);
+  const card = {
+    unit_material: "# Card", intent_translation: "R-1 -> delivered", source_refs: "spec#p5",
+    context_packet: "quality/evidence/p3/context.json",
+  };
+
+  it("refuses one document split across two legal unit keys", () => {
+    let error = null;
+    try {
+      buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { ...card, unit_material: big, intent_translation: "y".repeat(120 * 1024) } });
+    } catch (caught) { error = caught; }
+    expect(error, "splitting a document across keys must be refused").not.toBeNull();
+    expect(error.code).toBe("MATERIAL_FORBIDDEN");
+    expect(error.message).toMatch(/totals \d+ bytes/);
+  });
+
+  it("bounds build-prd's required decision log instead of letting it grow without limit", () => {
+    // build-prd's own contract makes decision_log a required subject of that face,
+    // so it is a declared bulk carrier rather than an inlined extra document; the
+    // packet total still excludes it, and it is capped at the bulk-carrier limit.
+    const sized = (bytes) => {
+      let error = null;
+      try {
+        buildReviewMaterials({ attachmentRoot: root(), stage: "build-prd", reviewKind: "build_prd", materials: {
+          decision_log: "z".repeat(bytes), prd: "Current PRD", task_map: "T1",
+          design_facts: "CLI", quality_facts: "packet only",
+        } });
+      } catch (caught) { error = caught; }
+      return error;
+    };
+    expect(sized(1024 * 1024 + 1), "over the carrier cap").not.toBeNull();
+    expect(sized(1024 * 1024 + 1).code).toBe("MATERIAL_FORBIDDEN");
+    expect(sized(198272), "a real decision log stays reviewable").toBeNull();
+  });
+
+  it("bounds the implementation carrier that stays out of the packet total", () => {
+    let error = null;
+    try {
+      buildReviewMaterials({ attachmentRoot: root(), stage: "build-code", reviewScope: "terminal", source: {
+        diffPath: (() => { const dir = root(); const p = join(dir, "d.diff"); writeFileSync(p, "diff --git a/a b/a\n@@ -1 +1 @@\n+x\n"); return p; })(),
+        capturedHead: "a".repeat(40), baseCommit: "b".repeat(40),
+      }, materials: { ...verify(), implementation_assessment: "i".repeat(1024 * 1024 + 1) } });
+    } catch (caught) { error = caught; }
+    expect(error, "a multi-document dump must not pass as the implementation carrier").not.toBeNull();
+    expect(error.code).toBe("MATERIAL_FORBIDDEN");
+    expect(error.message).toMatch(/declared bulk carrier is capped/);
+  });
+
+  it("sends each unit identity the lens of its own face", () => {
+    const instructionFor = (unit, materials) => {
+      const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials });
+      try { return readFileSync(join(b.bundleRoot, "review-instructions.md"), "utf8"); } finally { b.dispose(); }
+    };
+    for (const unit of ["card", "decision-maker", "phase-maker"]) {
+      const text = instructionFor(unit, card);
+      expect(text, unit).toContain("Review one unit card");
+      expect(text, unit).not.toContain("Review one task section");
+    }
+    expect(instructionFor("task-maker", card)).toContain("Review one task section");
+    const runPhase = instructionFor("run-phase", { approved_spec: "AC-1", acceptance_criteria: "AC-1", test_evidence: "owned" });
+    expect(runPhase).toContain("Review one build-code Phase");
+    expect(runPhase).toContain("不归本面：计划意图、规则正文、测试与材料");
+  });
+
+  it("accepts the four unit identities the skills declare", () => {
+    for (const unit of ["decision-maker", "phase-maker", "task-maker"]) {
+      const rule = unitMaterialRule(unit);
+      expect(rule.surface).toBe(`unit/${unit}`);
+      expect(rule.contract).toMatch(/contracts\/unit-(card|section)\.md/);
+      const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials: { ...card } });
+      try { expect(b.deliveryManifest.some(entry => entry.path === rule.contract)).toBe(true); }
+      finally { b.dispose(); }
+    }
+    const runPhase = unitMaterialRule("run-phase");
+    expect(runPhase.contract).toBe("contracts/build-code.md");
+    expect(runPhase.surface).toBe("unit/run-phase");
+    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "run-phase", materials: {
+      approved_spec: "AC-1", acceptance_criteria: "AC-1", test_evidence: "owned test",
+    } });
+    try { expect(b.deliveryManifest.some(entry => entry.path === "contracts/build-code.md")).toBe(true); }
+    finally { b.dispose(); }
   });
 });

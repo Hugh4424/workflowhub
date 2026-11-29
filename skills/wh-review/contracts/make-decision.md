@@ -32,47 +32,35 @@ direction 轨输入由 `skills/wh-review/scripts/review-materials.mjs` 的 `vali
 
 当前 decision-log 与 supplied approved_direction 不一致时明确诊断，不默换摘要或旧结果；不要求额外 material revision/hash receipt。可选 context/evidence maps 只辅助定位直接片段，未提供说明限制，不补造依据。detail 的同一 packet 包含 simplicity-guard 与 plan-eng-review 只读 lens：前者关注优先删除、直接复用或最小改造、范围膨胀、重复能力和无故障依据的长期抽象；后者按每个工作包回答 Check 1、6、7、9(c)(g)。direction 不提前使用依赖候选方案的 lens。
 
-detail 轨的 `requirement_index` 与 `per_package_projection` 是可选键，提供即按下列段核对；缺段按材料不完整写 finding，并把无法核对的段落写进 evidence 的覆盖限制，不得用推断补齐：
+detail 轨的 `requirement_index` 与 `per_package_projection` 是可选键：**提供了**就按下列段核对并在结论里引用；**没提供**就把「未提供」写进 evidence 的覆盖限制，说明因此哪几条无法核对。提供了却缺条目的，既是覆盖限制、也是一条点名条目的 finding——但都不改判整份材料「未交审」。不得用推断补齐：
 
-- `requirement_index`：逐条给出被承接需求的编号、原始需求原文的可回读 ref 与 sha256、用户答复原文与位置（文件与行号，或消息标识）。缺任一条即缺索引；缺索引记 finding，不按「大致覆盖」记完成。
-- `per_package_projection`：每个工作包一行五行 `{scope, plan, acceptance, risk, source_ref}`——该包范围、方案、验收、风险与可核来源。缺行即该包未交审；只写部分行的包按未覆盖记 finding。`per_package_projection` 与 `context_map.proposal_projection` 是同一投影的两种承载位置，提供任一即视为该包已投影；两处都提供时必须一致，不一致按材料不完整记 finding。
+- `requirement_index`：逐条给出被承接需求的编号、原始需求原文的可回读 ref 与 sha256、用户答复原文与位置（文件与行号，或消息标识）。缺任一条，就在覆盖限制里点名缺哪一条并给一条 finding；只影响该条，不据此判「大致覆盖」合格。
+- `per_package_projection`：每个工作包一行五行 `{scope, plan, acceptance, risk, source_ref}`——该包范围、方案、验收、风险与可核来源。缺行的包按「覆盖限制＋点名该包的 finding」记；只有该包必填材料本身缺失，才轮到「未交审」这个判断。`per_package_projection` 与 `context_map.proposal_projection` 是同一投影的两种承载位置，提供任一即视为该包已投影；两处都提供时必须一致，不一致按材料不完整记 finding。
 
 两键都未提供时，把「未提供 requirement_index／per_package_projection」写进 evidence 的覆盖限制并说明因此无法核对需求落点与逐包方案；未提供不等于已核对，也不得据此推断。
 
-按五问逐包给结论，按仔细检查设计的深度读，不按文件、编号或格式齐备判：① 方案成立吗——选定做法能不能兑现承接的需求，放弃的替代与代价是否交代；② 验收可判吗——AC 编号、通过／失败信号与反例是否齐备，独立观察者能否据此判真伪；③ 范围越界吗——是否覆盖未确认范围、漏掉承接需求或自带未经确认的新能力；④ 风险覆盖吗——失败后果、恢复回退、外部依赖与未解项是否交代；⑤ 效果谁看——写清谁观察、何时、用什么证据，用户实际看见什么；只有形式合同或退出码不算效果。答不出或答“无法判断”就是 finding，issue 写第几问、缺哪份证据、该谁补；五问都不成问题时不写 finding，把比对范围写进 evidence。格式、编号、索引、字段齐备由既有脚本核对，不计入本轨 finding。`context_map.proposal_projection` 缺任意一行即该包方案未交审，detail 审查不得记完成。
+按五问逐包给结论，按仔细检查设计的深度读，不按文件、编号或格式齐备判：① 方案成立吗——选定做法能不能兑现承接的需求，放弃的替代与代价是否交代；② 验收可判吗——AC 编号、通过／失败信号与反例是否齐备，独立观察者能否据此判真伪；③ 范围越界吗——是否覆盖未确认范围、漏掉承接需求或自带未经确认的新能力；④ 风险覆盖吗——失败后果、恢复回退、外部依赖与未解项是否交代；⑤ 效果谁看——写清谁观察、何时、用什么证据，用户实际看见什么；只有形式合同或退出码不算效果。答不出或答“无法判断”就是 finding，issue 写第几问、缺哪份证据、该谁补；五问都不成问题时不写 finding，把比对范围写进 evidence。格式、编号、索引、字段齐备由既有脚本核对，不计入本轨 finding。`context_map.proposal_projection` 缺条目、或整份没提供，一律写进 evidence 的覆盖限制并点名受影响的工作包；只有必填材料缺失才判 detail 本步不得记完成。
 
 **设计审查镜头（仅 UI 包）**：detail 审查在五问之外加一个镜头，核对 UI 需求是否收敛、设计源是否确认、验收是否可判；缺设计源、缺对照项或缺反例都具名报出，写清第几包、缺哪份证据、该谁补。非 UI 包不加镜头。
 
-## 方向审查的差异判定与空拒绝处置
-
-本节只补 direction 轨的判定口径，不改变方向包字段、调用方式或轮次。
-上面 direction 段的字节受既有冻结保护；freeze 只保字节，不改判据强度。本节只给映射，不改变该段第①问的原判据强度。
+## 方向判定（direction 的差异与空拒绝）
 
 reconstruct 之后、challenge 之前，逐包写三句：我会怎么做、你选了什么、差在哪。
 三句写在 reveal 后返回的 `revealed_choice`（每包一条）上，不另存第二张表。
-差异只有在缺证据或存在交付风险时才是 finding。
-免除只针对等价替代的差异说明：等价或仅措辞不同可不写 finding；理由写得清也不豁免实质交付风险（如破坏旧数据兼容）。
-reveal 前由调用方或宿主把 `rejected-candidates.md` 条目写入包内 `alternatives`（或等价包内字段）；
-台账为空时在包内显式标注为空。
-审查者只按包内内容判断；包内没有条目也没有标注时，按缺料记 finding＋覆盖限制，不得推断为空。
+差异只有在缺证据或存在交付风险时才是 finding；等价替代或仅措辞不同可不写 finding，但实质交付风险（如破坏旧数据兼容）不因理由写得清而豁免。
 
-四镜头（安全、兼容、性能、成本）各给三态之一：
-通过（有证据支持）、finding（缺证据或存在交付风险）、
-可推迟（写推迟理由、owner 与最迟承接点；可推迟不算通过，也不阻断本步）。
-本节自足，不依赖包外文件。
-方向审第⑤问（效果谁看）随四问一并回答：写谁观察、何时观察、用什么证据、用户实际看见什么；只查格式、合同或退出码不算效果，答不出或答“无法判断”按 finding 记。方向段字节受冻结保护，本句只补判据映射，不改上文四问字节。
+四镜头（安全、兼容、性能、成本）各给三态之一：通过（有证据支持）、finding（缺证据或存在交付风险）、可推迟（写推迟理由、owner 与最迟承接点；可推迟不算通过，也不阻断本步）。
+方向审第⑤问（效果谁看）随四问一并回答：写谁观察、何时观察、用什么证据、用户实际看见什么；只查格式、合同或退出码不算效果。
 
 键级异常与审查发现的通道不同：
-
 - 建包前 `alternatives` 等必填键缺失或为空，由入口抛 `MATERIAL_INCOMPLETE` 并拦下，不建包。
-- reveal 之后审查者只能回 findings。
-  拒绝表为空或无物可质询时，写 finding（第几问、缺哪份证据、谁补）＋ evidence 覆盖限制，
-整轮记 unavailable/incomplete。
-- 不得在 reveal 后写 `MATERIAL_INCOMPLETE`，也不得记 available/checked_no_gap。
-  空 findings 不证明无物可质询。
+- reveal 之后审查者只能回 findings。拒绝表为空或无物可质询时，写 finding（第几问、缺哪份证据、谁补）＋ evidence 覆盖限制，整轮记 unavailable/incomplete；不得在 reveal 后写 `MATERIAL_INCOMPLETE`，也不得记 available/checked_no_gap。空 findings 不证明无物可质询。
+- reveal 前由调用方或宿主把 `rejected-candidates.md` 条目写入包内 `alternatives`（或等价包内字段）；台账为空时在包内显式标注为空。审查者只按包内内容判断，包内没有条目也没有标注时按缺料记 finding＋覆盖限制。
+
+共用十一问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；本文件只写本面差异。
 
 ## 输出与真实边界
 
-使用 provider-protocol 的一个 findings JSON，保留实际严重证据、锚点、provider/role 来源和分歧。没有可信终态、坏 JSON、路径/协议错误、超时、取消等保留 unavailable/incomplete，不能改成无问题或通过。空 findings 不证明 checked_no_gap、逐条问题覆盖、阶段完成或用户批准。
+使用 provider-protocol 的一个 findings JSON，保留实际严重证据、锚点、provider/role 来源和分歧。可选索引或可选投影缺条目、或整份未提供，一律写进 evidence 的覆盖限制并点名受影响范围；它们不构成「未交审」，也不单独决定本步能否记完成——本步只由必填材料与真实结论决定。没有可信终态、坏 JSON、路径/协议错误、超时、取消等保留 unavailable/incomplete，不能改成无问题或通过。空 findings 不证明 checked_no_gap、逐条问题覆盖、阶段完成或用户批准。
 
 每个 finding 有具体处置和理由；accepted_risk 需要具体风险与真实用户回复，未答仍等待，不把既有实施授权当风险接收。确认前准备可审稿与一致性分析；阶段末 spec-analyze 先核决策草稿，缺口和处置交最终确认；既有人类确认是决定的最后一步，决定真实变化才重新展示选择。审查、附件 checksum、普通日期编号和历史报告均不成为继续工作的许可，也不替代真实交互。

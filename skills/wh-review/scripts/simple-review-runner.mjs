@@ -100,7 +100,9 @@ const RESULT_PROMPT = `Locate review-instructions.md and manifest.json in the de
 
 function promptForPair(pair) {
   if (!pair) return RESULT_PROMPT;
-  return `${RESULT_PROMPT}\nPaired review role: ${pair.role}. Keep this request independent and preserve pair_id=${pair.pair_id}; do not infer or merge the other role's advice.`;
+  // Two independent packets answer the same questions; the transport keeps its
+  // pair identity, but the reviewer is not told which attention lane it owns.
+  return `${RESULT_PROMPT}\nThis is one of two independent reviews of the same face. Keep this request independent and preserve pair_id=${pair.pair_id}; do not infer or merge the other review's advice.`;
 }
 
 const FOCUS = Object.freeze({
@@ -463,7 +465,14 @@ function authenticatedEvidenceBytes(value) {
 }
 
 function buildBundle(attachmentRoot,input) {
-  return buildReviewMaterials({attachmentRoot,stage:input.stage,reviewTrack:input.review_track ?? input.reviewTrack ?? null,
+  // AC-REVIEW-003 / P3 face rule: a request that names declared stage material
+  // refuses an undeclared key by name. The material-only surface (no declared
+  // stage material in the request at all) keeps its visible drop fact instead,
+  // and `projectRunnerMaterials` still reports that fact.
+  let undeclaredMaterial = "refuse";
+  try { if (!shouldRunMaterialPreflight(input, staticReviewRule(input))) undeclaredMaterial = "drop"; }
+  catch { undeclaredMaterial = "refuse"; }
+  return buildReviewMaterials({attachmentRoot,stage:input.stage,undeclaredMaterial,reviewTrack:input.review_track ?? input.reviewTrack ?? null,
     reviewScope:input.review_scope ?? input.reviewScope ?? null,reviewKind:input.review_kind ?? input.reviewKind ?? null,
     role:input.role ?? null,uiScope:input.ui_scope===true,activationCohort:reviewActivationCohort(input),materials:input.materials,surface:input.surface ?? null,phaseId:input.phase_id ?? null,
     legacy:input.legacy===true,...(Object.hasOwn(input,"request_version") ? {request_version:input.request_version} : {}),
@@ -772,7 +781,13 @@ function blockedPreflight(input, code, message, diagnostic, pair = null, extra =
 }
 
 function runMaterialAllowlistPreflight(input, rule, pair = null, { rejectGenerated = false } = {}) {
-  const materials = input.materials;
+  // `unit` is the review identity, not a material key: take it out before the
+  // allowlist so a unit face can be named by the request instead of being
+  // smuggled into a text material. The builder resolves it against the matrix.
+  const { unit: unitIdentity, ...materials } = input.materials;
+  // A unit request is validated against its unit-face rule by the builder; the
+  // stage allowlist would refuse every unit material key as unknown.
+  if (unitIdentity) return null;
   const allowlist = materialAllowlistForRule(rule);
   const generated = new Set(allowlist.generated);
   const forbidden = new Set(allowlist.forbidden);
@@ -882,6 +897,9 @@ function directionRequest(input) {
 
 function projectRunnerMaterials(input) {
   if (input.stage === "build-prd") return { input, discardedFacts: [] };
+  // `unit` is identity, not material: a unit request must not be projected
+  // through the stage allowlist, which would refuse the identity key by name.
+  if (typeof input.materials?.unit === "string" && input.materials.unit.trim()) return { input, discardedFacts: [] };
   const rule = staticReviewRule(input);
   const allowlist = materialAllowlistForRule(rule);
   const hasKnownMaterial = Object.keys(input.materials ?? {}).some((key) => allowlist.known.includes(key));
@@ -1343,11 +1361,14 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
     canonicalInput = projected.input;
     materialDiscardedFacts = projected.discardedFacts;
   } catch (error) {
-    return blockedPreflight(canonicalInput, "MATERIAL_FORBIDDEN", error?.message ?? "review material is forbidden", preflightDiagnostic({
-      field: "materials",
+    // AC-REVIEW-003: an undeclared key is named with its own code and field, not
+    // folded into the generic forbidden-material refusal.
+    const undeclared = error?.code === "MATERIAL_UNDECLARED_KEY";
+    return blockedPreflight(canonicalInput, undeclared ? "MATERIAL_UNDECLARED_KEY" : "MATERIAL_FORBIDDEN", error?.message ?? "review material is forbidden", preflightDiagnostic({
+      field: undeclared ? error.dropped_key : "materials",
       expected: "current stage material allowlist",
-      actual: "forbidden or retired material key",
-      nextAction: "remove the forbidden material and retry",
+      actual: undeclared ? "unknown material key" : "forbidden or retired material key",
+      nextAction: "remove the unknown or forbidden material and retry",
     }), pair);
   }
   if (identity.stage === "build-prd") {
@@ -1465,11 +1486,21 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
   // Private injected transports retain their own execution responsibility;
   // parser/fake fixtures do not demonstrate native filesystem isolation.
   const nativeClient = dependencies.client ?? new ReviewProviderClient({ command: trusted.command, config: trusted.config });
+  // A caller-supplied ReviewProviderClient runs inside this host process, so it
+  // can never demonstrate the packet filesystem boundary. That is checked here,
+  // before the bundle is built, so material is not materialised for a dispatch
+  // that cannot happen. The broker-managed default client is unaffected.
+  // Only an explicitly injected ReviewProviderClient is blocked here: it runs in
+  // this host process and cannot demonstrate a packet boundary. The default
+  // client is the broker-managed path that real reviews use; blocking it would
+  // make every document review unavailable (observed on 2026-11-29-032/033).
+  const callerSuppliedNativeClient = dependencies.client instanceof ReviewProviderClient;
   for (const provider of selectedProviders) {
     const adapter = providerAdapter(provider);
-    if (dependencies.nativePacketFallback !== true
-        || !(nativeClient instanceof ReviewProviderClient) || nativeClient.transportKind === "injected"
-        || nativeClient.supportsPacketBoundProvider(provider) || blockedProviderSet.has(provider)) continue;
+    if (!callerSuppliedNativeClient) continue;
+    if (dependencies.nativePacketFallback === true
+        && (nativeClient.transportKind !== "codex-native" || nativeClient.supportsPacketBoundProvider(provider))) continue;
+    if (blockedProviderSet.has(provider)) continue;
     blockedProviderSet.add(provider);
     blockedProviderResults.push({ provider, status: "blocked",
       identity: { provider, adapter, ...(providerSelection.provider_identities?.[provider] ?? {}),
@@ -1944,11 +1975,12 @@ function uniquePairFindings(roleResults) {
       const key = `${finding.path}\u0000${finding.line ?? ""}\u0000${finding.issue}\u0000${finding.lens ?? ""}`;
       const existing = findings.get(key);
       if (existing) {
-        existing.roles = [...new Set([...(existing.roles ?? [existing.role]), result.role])].sort();
         existing.providers = [...new Set([...(existing.providers ?? [existing.provider]), finding.provider])].sort();
       } else {
+        // pair_id and providers stay for provenance; the lane label is not part
+        // of a finding, because both lanes answer the same questions.
         findings.set(key, {
-          ...finding, pair_id: result.pair_id, role: result.role, roles: [result.role], providers: [finding.provider],
+          ...finding, pair_id: result.pair_id, providers: [finding.provider],
         });
       }
     }

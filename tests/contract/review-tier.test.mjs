@@ -25,6 +25,8 @@ const low = () => ({
 });
 const independent = () => ({executor:'独立子代理',input:low(),source:{dispatch_identity:'/root/reviewer',context_isolation:'none'}});
 const external = input => ({executor:'外部 OCR',input,source:{route:'configured/full_only',provider_refs:['quality/reviews/provider.json']},provider_results:[{provider:'configured/provider',status:'completed'}]});
+// 终末按同一具名风险事实分流：出现风险面或读不清才升外部 OCR。
+const terminalExternal = () => ({executor:'外部 OCR',input:{...low(),identity:{stage:'build-code',review_scope:'terminal'},risks:{...low().risks,publicContractCriticalPath:'present'}},source:{route:'configured/full_only',provider_refs:['quality/reviews/provider.json']},provider_results:[{provider:'configured/provider',status:'completed'}]});
 
 describe('ORACLE-REVIEW-TIER controlled fixtures', () => {
   it('selects the independent executor only for the complete low-risk positive facts', () => {
@@ -50,9 +52,11 @@ describe('ORACLE-REVIEW-TIER controlled fixtures', () => {
     expect(policy.reviewTierFor(input)).toBe('外部 OCR');
     input.readings.size.raw='100\t100\truntime/example/p1.mjs';expect(policy.reviewTierFor(input)).toBe('外部 OCR');
   });
-  it('fixes the existing terminal review identity to external OCR and preserves its identity guard', () => {
+  it('selects the terminal executor from the same named risk facts and preserves its identity guard', () => {
     const input=low();input.identity={stage:'verify-code'};expect(()=>policy.reviewTierFor(input)).toThrow(/unknown review stage/);
-    input.identity={stage:'build-code',review_scope:'terminal'};expect(policy.reviewTierFor(input)).toBe('外部 OCR');
+    input.identity={stage:'build-code',review_scope:'terminal'};expect(policy.reviewTierFor(input)).toBe('独立子代理');
+    input.risks.publicContractCriticalPath='present';expect(policy.reviewTierFor(input)).toBe('外部 OCR');
+    input.risks.publicContractCriticalPath='none';input.readings.impact={status:'undetermined',reason:'direct caller cannot be read'};expect(policy.reviewTierFor(input)).toBe('外部 OCR');
     input.identity={stage:'build-code',review_scope:'integration'};expect(()=>policy.reviewTierFor(input)).toThrow(/integration review is retired/);
   });
   it('routes missing, unread and binary dimensions externally', () => {
@@ -71,11 +75,11 @@ describe('ORACLE-REVIEW-TIER controlled fixtures', () => {
   it('rejects missing executor/source/readings, false OCR identities and invented provider results', () => {
     for(const field of ['executor','source','input']) {const record=independent();delete record[field];expect(()=>policy.assertReviewTierRecord(record)).toThrow();}
     for(const extra of [{identity:'ocr'},{provider_results:[]},{source:{dispatch_identity:'reviewer',context_isolation:'none',identity:'ocr'}},{source:{dispatch_identity:'reviewer',context_isolation:'all'}}]) expect(()=>policy.assertReviewTierRecord({...independent(),...extra})).toThrow();
-    const record=external({...low(),identity:{stage:'build-code',review_scope:'terminal'}});delete record.provider_results;expect(()=>policy.assertReviewTierRecord(record)).toThrow(/terminal/);
+    const record=terminalExternal();delete record.provider_results;expect(()=>policy.assertReviewTierRecord(record)).toThrow(/terminal/);
   });
   it('preserves ENOENT and low-version OCR detection without replacing the executor or inventing results', () => {
     for(const reason of ['ENOENT','OCR version 1.12.8 is below 1.12.9']) {
-      const record={executor:'外部 OCR',input:{...low(),identity:{stage:'build-code',review_scope:'terminal'}},source:{route:'configured/single_round'},status:'unavailable',reason,detection_output_ref:'quality/tests/ocr-version.output',failure_ref:'quality/tests/ocr-failure.json'};
+      const record={executor:'外部 OCR',input:{...low(),identity:{stage:'build-code',review_scope:'terminal'},risks:{...low().risks,realExternalDependency:'present'}},source:{route:'configured/single_round'},status:'unavailable',reason,detection_output_ref:'quality/tests/ocr-version.output',failure_ref:'quality/tests/ocr-failure.json'};
       expect(policy.assertReviewTierRecord(record).executor).toBe('外部 OCR');
       expect(record.provider_results).toBeUndefined();
       expect(()=>policy.assertReviewTierRecord({...record,detection_output_ref:''})).toThrow(/detection/);
@@ -87,7 +91,7 @@ describe('ORACLE-REVIEW-TIER controlled fixtures', () => {
 describe('review tier method consumers', () => {
   it('retains positive evidence commands, explicit user authorization and terminal full review', () => {
     const standard=readFileSync(resolve('docs/standard-workflow.md'),'utf8');
-    for(const text of ['U-020','这是用户选择、不是代理自行降审','权限/安全面为无','数据迁移/不可逆面为无','共享状态/并发面为无','公开合同/关键路径面为无','真实外部依赖面为无','git diff --name-only','git diff --numstat','直接调用方与关键路径','同输入同结论','任一维扩增不得更轻','终末整卡固定外部 OCR 全审','不设数字阈值']) expect(standard).toContain(text);
+    for(const text of ['U-020','这是用户选择、不是代理自行降审','权限/安全面为无','数据迁移/不可逆面为无','共享状态/并发面为无','公开合同/关键路径面为无','真实外部依赖面为无','git diff --name-only','git diff --numstat','直接调用方与关键路径','同输入同结论','任一维扩增不得更轻','终末整卡按同一具名风险事实分流','不设数字阈值']) expect(standard).toContain(text);
     expect(standard).not.toContain('本轮缺同 cohort 真实质量，仍每 Phase 审');
     for(const file of ['workflows/build-code/SKILL.md','skills/wh-review/SKILL.md','skills/wh-review/contracts/build-code.md']) {
       const content=readFileSync(resolve(file),'utf8');
@@ -178,11 +182,11 @@ describe('independent finding regression: nested scoring and published T02 evide
 describe('P1 independent supplement findings',()=>{
   it('accepts only actual provider terminal statuses, keeping timeout categories separate',()=>{
     for(const status of ['timed_out','unavailable','running']) {
-      const record=external({...low(),identity:{stage:'build-code',review_scope:'terminal'}});record.provider_results[0].status=status;
+      const record=terminalExternal();record.provider_results[0].status=status;
       expect(()=>policy.assertReviewTierRecord(record)).toThrow(/terminal/);
     }
     for(const status of ['completed','failed','cancelled']) {
-      const record=external({...low(),identity:{stage:'build-code',review_scope:'terminal'}});record.provider_results[0].status=status;
+      const record=terminalExternal();record.provider_results[0].status=status;
       expect(policy.assertReviewTierRecord(record)).toBe(record);
     }
   });

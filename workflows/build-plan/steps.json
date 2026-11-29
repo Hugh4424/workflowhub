@@ -5,15 +5,29 @@
     {
       "step_id": 1,
       "step_slug": "read-current-materials",
-      "observable_result": "分组：读懂需求；当前决策、真实来源和已存在材料可读；需求、风险、非目标及已接受不做事项均有可追溯去向。 判定消费：SKILL.md#方法 第1步；原件：当前材料、条件原件、逐来源映射。 沿当前 decision-log 的唯一收敛清单逐包读取本包「### 包 N 五件同包原件」声明块中的同包五件原件：方案卡取本包卡节及卡节 sha256，质询取本包五段讨论原件或锚点，冷读取当前冷读原件及摘要，对抗取本包九问、阻塞项与处置记录，真实答复取本包用户原话原件或独立锚点；逐件核对同一任务、包号、讨论批次、当前卡节及 sha256。缺件、换包、异版或总确认代卡只停受影响包，缺口写入既有质量原件并退回方向 owner，不写首卡。",
+      "observable_result": "分组：读懂需求；当前决策、真实来源和已存在材料可读；需求、风险、非目标及已接受不做事项均有可追溯去向。 判定消费：SKILL.md#方法 第1步；原件：当前材料、条件原件、逐来源映射。 沿当前 decision-log 的唯一收敛清单逐包读取本包「### 包 N 五件同包原件」声明块中的同包五件原件：方案卡取本包卡节及卡节 sha256，质询取本包五段讨论原件或锚点，冷读取当前冷读原件及摘要，对抗取本包九问、阻塞项与处置记录，真实答复取本包用户原话原件或独立锚点；逐件核对同一任务、包号、讨论批次、当前卡节及 sha256。缺件、换包、异版或总确认代卡只停受影响包，缺口写入既有质量原件并退回方向 owner，不写首卡。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步调研，也不进入后续拆包。本步 completion_evidence 的 facts.jsonl#breakdown-method 只作缺件报告，不作完成证据。 接包第一动作跑 `node tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务根>`；缺清单、缺五件或换批次退 1，不写首卡；日志有 active 失效行时再跑 `--consumer=invalidation-readback`，受影响首卡字节未变停该包。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
+        },
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "facts.jsonl#breakdown-method"
         }
       ],
       "method_anchor": "step-read-current-materials",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "skill": "skills/task-breakdown/SKILL.md#breakdown-method",
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 2,
@@ -26,7 +40,16 @@
         }
       ],
       "method_anchor": "step-conditional-light-research",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 3,
@@ -39,7 +62,16 @@
         }
       ],
       "method_anchor": "step-spec-clarify",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 4,
@@ -52,7 +84,16 @@
         }
       ],
       "method_anchor": "step-spec-specify",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 5,
@@ -65,12 +106,21 @@
         }
       ],
       "method_anchor": "step-conditional-ui-readiness",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 6,
       "step_slug": "spec-plan",
-      "observable_result": "分组：拆Phase与全局设计；同一spec写全局实现设计，独立Phase写实际写集、接口、任务、失败与回退边界；共享写集分工清晰。 判定消费：SKILL.md#方法 第6步；原件：spec全局设计、独立Phase、纯指针index。 Phase九组人读内容、逐文件责任、共享先后/回滚与index独立人读导航可读。 成本证据：spec验收七字段及资源来源、Phase活动总账/phase_budget、已确认形状预检与验收→独立测试代理/判定器/数据层级映射；缺项回原owner。 试跑：条件试跑只在会改变方案时发生，记录在读源后、大纲前；不触发写不触发理由。 首卡：未参与写卡的人按 skills/phase-maker/SKILL.md#八步 从公开入口读回首个读取指针与真实步骤名称；缺当次读取回执不记本步完成。 试跑证据：触发时落到 quality/tests 的实际捕获，不触发时以理由原件为证据。",
+      "observable_result": "派遣子代理执行 phase-maker 技能进行 Phase 设计。 分组：拆Phase与全局设计；同一spec写全局实现设计，独立Phase写实际写集、接口、任务、失败与回退边界；共享写集分工清晰。 判定消费：SKILL.md#方法 第6步；原件：spec全局设计、独立Phase、纯指针index。 Phase九组人读内容、逐文件责任、共享先后/回滚与index独立人读导航可读。 成本证据：spec验收七字段及资源来源、Phase活动总账/phase_budget、已确认形状预检与验收→独立测试代理/判定器/数据层级映射；缺项回原owner。 试跑：条件试跑只在会改变方案时发生，记录在读源后、大纲前；不触发写不触发理由。 首卡：未参与写卡的人按 skills/phase-maker/SKILL.md#八步 从公开入口读回首个读取指针与真实步骤名称；缺当次读取回执不记本步完成。 试跑证据：触发时落到 quality/tests 的实际捕获，不触发时以理由原件为证据。 单元总结卡按内核 R9 交：本单元的卡随 Phase 单元记录交，不另发一张。发送口径以 skills/phase-maker/SKILL.md 的 R9 指针为准。 第 6 步独立首卡作者写任务根 `quality/evidence/build-plan/first-card.md` 五要素；build-code 派发前跑 `node tools/cli/check-stage-steps.mjs --consumer=first-card --task-path=<任务根>`，缺首卡或五要素不齐拒绝派发。 写卡三原件：目标失败、样本可读、写集/契约不冲突三份执行时捕获（各带 dispatch_id、observed_at、card_path，且 observed_at 早于卡片提交）与问题消失/就近失败成对件（同 pair_id、同 command、同 argv、同 cwd、同 input_sha256）是写卡必需输入；回填件与不同源成对件具名拒收。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
@@ -87,7 +137,46 @@
       ],
       "method_anchor": "step-spec-plan",
       "skill": "skills/phase-maker/SKILL.md#八步",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_inputs": [
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "quality/evidence/decision-log-refs/convergence-checklist.md"
+        },
+        {
+          "kind": "task_original_ref",
+          "uri_or_path": "quality/evidence/build-plan/first-card.md"
+        },
+        {
+          "kind": "unit_reflection",
+          "uri_or_path": "quality/evidence/reflection/"
+        },
+        {
+          "kind": "authoring_original",
+          "uri_or_path": "quality/evidence/authoring/target-failure.json"
+        },
+        {
+          "kind": "authoring_original",
+          "uri_or_path": "quality/evidence/authoring/sample-readable.json"
+        },
+        {
+          "kind": "authoring_original",
+          "uri_or_path": "quality/evidence/authoring/write-set-conflict.json"
+        },
+        {
+          "kind": "authoring_problem_pair",
+          "uri_or_path": "quality/evidence/authoring/problem-pair.json"
+        }
+      ],
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 7,
@@ -104,7 +193,16 @@
         }
       ],
       "method_anchor": "step-testing-system-blueprint",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 8,
@@ -121,7 +219,16 @@
         }
       ],
       "method_anchor": "step-test-routing-advisor",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 9,
@@ -138,7 +245,16 @@
         }
       ],
       "method_anchor": "step-merged-review",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 10,
@@ -151,7 +267,16 @@
         }
       ],
       "method_anchor": "step-main-agent-disposes-findings",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 11,
@@ -164,12 +289,21 @@
         }
       ],
       "method_anchor": "step-final-spec-analyze",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 12,
       "step_slug": "closeout",
-      "observable_result": "分组：回核与收口；主会话先取得当前计划的真实确认，未答保草稿；按stage-reflection收口：依次归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回stage-handoff。成本沿 measure-main-agent-cost 的来源与窗口边界，同一窗口一次，未触发/失败写本阶段无记录及真实原因；Phase摘要不另触发；单元复盘是Phase内动作，单元完成时当场记一条，阶段末只汇总，不新增阶段门、stage、字段、writer或关闭许可。 判定消费：SKILL.md#方法 第12步；原件：human确认、成本原件、handoff独立读回。 确认展示：各Phase验收总额、软硬上限来源、拆分、等待分账、缺项与独立重算原件；仍超硬需真实确认，未答不自动批准。",
+      "observable_result": "分组：回核与收口；主会话先取得当前计划的真实确认，未答保草稿；按stage-reflection收口：依次归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回stage-handoff。成本沿 measure-main-agent-cost 的来源与窗口边界，同一窗口一次，未触发/失败写本阶段无记录及真实原因；Phase摘要不另触发；单元复盘是Phase内动作，单元完成时当场记一条，阶段末只汇总，不新增阶段门、stage、字段、writer或关闭许可。 判定消费：SKILL.md#方法 第12步；原件：human确认、成本原件、handoff独立读回。 确认展示：各Phase验收总额、软硬上限来源、拆分、等待分账、缺项与独立重算原件；仍超硬需真实确认，未答不自动批准。 收口交接指针：closeout_handoff_ref 必须指向 quality/evidence/p9/build-plan-handoff.json，发布前读该指针；缺复盘或指针不符即拒发。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
@@ -177,7 +311,20 @@
         }
       ],
       "method_anchor": "step-closeout",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ],
+      "closeout_handoff_ref": {
+        "kind": "handoff_pointer",
+        "uri_or_path": "quality/evidence/p9/build-plan-handoff.json"
+      }
     }
   ]
 }

@@ -448,8 +448,16 @@ async function explicitDescendants(initial, cutoff, load) {
  }
  return sources;
 }
-function parseArgs(argv){const args={session:[]};const single=new Set(['from','until','project','task','stage','start-ref']);for(const arg of argv){if(arg==='--record'){if(args.record)throw new Error('duplicate record');args.record=true;continue;}const match=arg.match(/^--([^=]+)=(.*)$/s);if(!match||(!single.has(match[1])&&match[1]!=='session'))throw new Error('unknown argument '+arg);const [,key,value]=match;if(!value)throw new Error('empty argument '+key);if(key==='session'){if(!isAbsolute(value))throw new Error('session must be absolute file');args.session.push(value);}else{if(Object.hasOwn(args,key))throw new Error('duplicate '+key);args[key]=value;}}
- if(Boolean(args.project)!==Boolean(args.task))throw new Error('project/task must be paired');if(args.stage&&!WORKFLOW_STAGES.includes(args.stage))throw new Error('invalid stage');for(const key of ['from','until'])if(args[key])date(args[key]);if(args.from&&args.until&&date(args.from)>date(args.until))throw new Error('reversed window');if(args['start-ref'])parseSelector(args['start-ref']);if(args.record&&(!args.project||!args.stage||args.from||args.until))throw new Error('record requires identity/stage and disallows explicit window');return args;
+function parseArgs(argv){const args={session:[]};const single=new Set(['from','until','project','task','stage','start-ref','phase-card']);for(const arg of argv){if(arg==='--record'){if(args.record)throw new Error('duplicate record');args.record=true;continue;}if(arg==='--migrate'){if(args.migrate)throw new Error('duplicate migrate');args.migrate=true;continue;}if(arg==='--read'){if(args.read)throw new Error('duplicate read');args.read=true;continue;}const match=arg.match(/^--([^=]+)=(.*)$/s);if(!match||(!single.has(match[1])&&match[1]!=='session'))throw new Error('unknown argument '+arg);const [,key,value]=match;if(!value)throw new Error('empty argument '+key);if(key==='session'){if(!isAbsolute(value))throw new Error('session must be absolute file');args.session.push(value);}else{if(Object.hasOwn(args,key))throw new Error('duplicate '+key);args[key]=value;}}
+ if(Boolean(args.project)!==Boolean(args.task))throw new Error('project/task must be paired');if(args.stage&&!WORKFLOW_STAGES.includes(args.stage))throw new Error('invalid stage');for(const key of ['from','until'])if(args[key])date(args[key]);if(args.from&&args.until&&date(args.from)>date(args.until))throw new Error('reversed window');if(args['start-ref'])parseSelector(args['start-ref']);
+ if([args.record,args.migrate,args.read].filter(Boolean).length>1)throw new Error('record, migrate and read are mutually exclusive');
+ if(args.record&&(!args.project||!args.stage||args.from||args.until))throw new Error('record requires identity/stage and disallows explicit window');
+ if((args.migrate||args.read)&&!args.project)throw new Error('migrate and read require --project/--task');
+ if(args.migrate&&(args.from||args.until||args['start-ref']||args.session.length))throw new Error('migrate takes no window, start-ref or session');
+ if(args.read&&(args.from||args.until||args['start-ref']||args.session.length))throw new Error('read takes no window, start-ref or session');
+ if(args['phase-card']&&!args.read)throw new Error('--phase-card is only read with --read');
+ if(args['phase-card']&&!isAbsolute(args['phase-card']))throw new Error('--phase-card must be an absolute path');
+ return args;
 }
 function taskSourceFacts(args, result) {
  const facts=sourceDefaults();
@@ -685,6 +693,109 @@ function parseLedger(raw) {
   return cells;
  });
 }
+const LEGACY_SUMMARY_TITLE='# 主会话成本（近似）';
+const LEDGER_SEPARATOR='| '+Array(27).fill('---').join(' | ')+' |';
+/**
+ * P9/T031 — one place decides what an existing main-agent-cost.md is. Only the
+ * exact legacy summary shape is migrated; every other non-table file stays a
+ * malformed ledger so migration can never wash a bad ledger into a good one.
+ */
+export function classifyLedgerText(raw) {
+ if(typeof raw!=='string')throw new TypeError('ledger text must be a string');
+ if(raw==='')return 'empty';
+ const lines=raw.endsWith('\n')?raw.slice(0,-1).split('\n'):raw.split('\n');
+ if(lines[0].startsWith('|'))return 'ledger';
+ if(raw.startsWith('\uFEFF'))return 'malformed';
+ if(lines[0].trimEnd()!==LEGACY_SUMMARY_TITLE)return 'malformed';
+ if(lines.some(line=>line.startsWith('|')))return 'malformed';
+ return 'legacy-summary';
+}
+function ledgerHeaderBytes() { return LEDGER_HEADER+'\n'+LEDGER_SEPARATOR+'\n'; }
+function sha256(bytes) { return hash(bytes); }
+async function migrateLegacyLedger(args) {
+ const task=taskFor(args);if(task.manifest.activation_cohort!=='post')throw new Error('pre/history task is read-only');
+ let notesRef=null,status=null;
+ try {
+  await task.withRecordLock('main-agent-cost',async()=>{
+   let old='';try{old=task.readRecord('main-agent-cost.md');}catch(error){if(error.code!=='ENOENT')throw error;}
+   const kind=classifyLedgerText(old);
+   if(kind==='empty')throw Object.assign(new TypeError('没有可迁移的旧摘要：main-agent-cost.md 不存在或为空'),{argumentError:true});
+   if(kind==='malformed')throw new Error('ledger_format_invalid: header');
+   if(kind==='ledger'){
+    parseLedger(old);
+    let existing;try{existing=task.readRecord('main-agent-cost-notes.md');}catch(error){if(error.code!=='ENOENT')throw error;}
+    if(existing===undefined)throw new Error('LEDGER_ALREADY_LEDGER: 当前账本已是表头格式，没有旧摘要可迁移');
+    status='already-migrated';notesRef='main-agent-cost-notes.md';return;
+   }
+   const prior=old;
+   let notes;try{notes=task.readRecord('main-agent-cost-notes.md');}catch(error){if(error.code!=='ENOENT')throw error;}
+   if(notes!==undefined&&notes!==prior){
+    throw new Error('LEDGER_MIGRATION_CONFLICT: main-agent-cost-notes.md 已存在且与当前旧摘要字节不同；两份原件都保留，不覆盖任一份');
+   }
+   if(notes===undefined)await task.createRecord('main-agent-cost-notes.md',prior);
+   const copied=task.readRecord('main-agent-cost-notes.md');
+   if(copied!==prior||sha256(copied)!==sha256(prior))throw new Error('LEDGER_MIGRATION_NOT_COPIED: notes 与旧摘要不是同一字节，停止发布表头');
+   await task.writeRecordAtomic('main-agent-cost.md',ledgerHeaderBytes());
+   const published=task.readRecord('main-agent-cost.md');
+   if(published!==ledgerHeaderBytes())throw new Error('COST_LEDGER_WRITE_FAILED: 表头读回不一致，停止');
+   parseLedger(published);
+   status='migrated';notesRef='main-agent-cost-notes.md';
+  });
+ } catch(error) {
+  if(error.argumentError)throw error;
+  process.stderr.write((status==='migrated'?'已发布后失败: ':'迁移未完成: ')+error.message+'\n');
+  return 1;
+ }
+ process.stdout.write(JSON.stringify({status,notes_ref:notesRef,ledger_ref:'main-agent-cost.md',legacy_preserved:true,migrated_rows:0},null,2)+'\n');
+ return 0;
+}
+function ledgerCell(value) {
+ const textValue=String(value).trim();
+ if(textValue==='')return {status:'not_reported',value:null,reason:'blank_cell'};
+ const missing=/^(not_reported|unavailable):(.*)$/.exec(textValue);
+ if(missing)return {status:missing[1]==='unavailable'?'unavailable':'not_reported',value:null,reason:missing[2]||'no_reason'};
+ if(/^-?\d+$/.test(textValue))return {status:'available',value:Number(textValue),reason:null};
+ return {status:'available',value:textValue,reason:null};
+}
+function phaseBudget(cardPath) {
+ if(!cardPath)return {budget:'not_reported',budget_owner:'lead',budget_source:'--phase-card not supplied'};
+ let body;try{body=safeReadBytes(cardPath).toString('utf8');}catch(error){return {budget:'not_reported',budget_owner:'lead',budget_source:'phase card unreadable: '+error.message};}
+ const match=/phase_budget\s*=\s*\{([^}]*)\}/.exec(body);
+ if(!match)return {budget:'not_reported',budget_owner:'lead',budget_source:'phase card carries no phase_budget'};
+ const fields=Object.fromEntries(match[1].split(',').map(part=>part.split(':')).filter(pair=>pair.length===2).map(([key,value])=>[key.trim(),value.trim()]));
+ const soft=Number(fields.soft_min),hard=Number(fields.hard_min);
+ if(!Number.isFinite(soft)||!Number.isFinite(hard))return {budget:'not_reported',budget_owner:'lead',budget_source:'phase_budget lacks numeric soft_min/hard_min'};
+ return {budget:{soft_min:soft,hard_min:hard,source:fields.source??'not_reported',variance_threshold:Number(fields.variance_threshold)||null},budget_owner:null,budget_source:cardPath};
+}
+async function readCostLedger(args) {
+ const task=taskFor(args);
+ let old;try{old=task.readRecord('main-agent-cost.md');}catch(error){if(error.code==='ENOENT'){process.stderr.write('COST_LEDGER_MISSING: main-agent-cost.md 不存在；先按 stage-reflection 记录阶段成本（owner＝阶段收口执行者）\n');return 1;}throw error;}
+ const kind=classifyLedgerText(old);
+ if(kind==='legacy-summary'){process.stderr.write('LEDGER_MIGRATION_REQUIRED: 旧摘要是 7 行人写摘要，先跑 --migrate\n');return 1;}
+ if(kind==='malformed'){process.stderr.write('ledger_format_invalid: header\n');return 1;}
+ const rows=parseLedger(old);
+ if(!rows.length){process.stderr.write('COST_LEDGER_EMPTY: 账本只有表头、没有数据行；先跑 --record（owner＝阶段收口执行者）\n');return 1;}
+ const wanted=args.stage??null;
+ const candidates=wanted?rows.filter(cells=>cells[1]===wanted):rows;
+ if(!candidates.length){process.stderr.write(`COST_LEDGER_STAGE_MISSING: 账本没有 ${wanted} 阶段的数据行（owner＝阶段收口执行者）\n`);return 1;}
+ const row=candidates.at(-1);
+ const rowIndex=rows.indexOf(row);
+ const cell=index=>ledgerCell(row[index]);
+ const number=index=>{const value=cell(index);return value.status==='available'&&typeof value.value==='number'?value.value:null;};
+ const minutes=index=>{const value=number(index);return value===null?null:Math.round((value/60000)*100)/100;};
+ const budget=phaseBudget(args['phase-card']);
+ const payload={
+  stage:row[1], from:row[2], until:row[3], window_status:row[5], start_ref:row[4],
+  activity_minutes:minutes(8), external_wait_minutes:minutes(9), wall_minutes:minutes(6),
+  command_calls:number(20), input_tokens:number(10), output_tokens:number(11),
+  steps:number(15)??number(16), subagent_calls:number(19),
+  row_ref:'main-agent-cost.md#L'+(rowIndex+3), recorded_at:row[0], rows:rows.length,
+  ...budget,
+ };
+ payload.missing=['activity_minutes','external_wait_minutes','command_calls','input_tokens','output_tokens','steps','subagent_calls'].filter(key=>payload[key]===null);
+ process.stdout.write(JSON.stringify(payload,null,2)+'\n');
+ return 0;
+}
 function ledgerRow(args,result,startRef) {
  const t=result.totals;
  const material=result.sources.materialBytes;
@@ -705,6 +816,8 @@ async function recordMeasurement(args,signal) {
    // First writes require an explicit, verifiable task-start event. The only
    // recovery exception is one historical poisoned first row from the former
    // implementation; it stays append-only history and never supplies a window.
+   const ledgerKind=classifyLedgerText(old);
+   if(ledgerKind==='legacy-summary')throw new Error('LEDGER_MIGRATION_REQUIRED: main-agent-cost.md 是 7 行人写旧摘要，先跑 --migrate（旧字节原样进 main-agent-cost-notes.md）；本次不写任何字节');
    const rows=parseLedger(old),last=rows.at(-1),reopen=rows.length===1&&last?.[2]==='unavailable:task_start_unavailable'&&last?.[4]==='unavailable:task_start_unavailable'&&Boolean(args['start-ref']);
    if(!last&&!args['start-ref'])throw Object.assign(new TypeError('first record requires --start-ref pointing to the real task-start user event'),{argumentError:true});
    if(last&&args['start-ref']&&!reopen)throw Object.assign(new TypeError('start-ref cannot reset an existing ledger'),{argumentError:true});
@@ -768,6 +881,8 @@ async function cliMain(argv=process.argv.slice(2)) {
  process.on('SIGTERM',interrupt);process.on('SIGINT',interrupt);
  try {
   if(args.record)return await recordMeasurement(args,controller.signal);
+  if(args.migrate)return await migrateLegacyLedger(args);
+  if(args.read)return await readCostLedger(args);
   const task=args.task?taskFor(args):null,load=path=>readSourceAsync(path,controller.signal);
   let sources=[];
   try{sources=args.session.length?await Promise.all([...new Set(args.session)].map(load)):[await discoverCurrent(task,controller.signal)];}
@@ -778,7 +893,7 @@ async function cliMain(argv=process.argv.slice(2)) {
   const result=measureSessions(sources,options);result.issues.push(...proof.issues);
   try{result.sources=taskSourceFacts(args,result);}catch(error){result.sources.reviewProviderUsage.metric=unavailable('task_source_unavailable');result.sources.materialBytes.metric=unavailable('task_source_unavailable');result.issues.push({code:'task_source_unavailable',message:error.message,expected:false});}
   if(result.issues.some(x=>!x.expected))result.status='incomplete';process.stdout.write(human(result));return result.status==='available'?0:1;
- }catch(error){process.stderr.write((args.record?'本阶段无记录: ':'工具错误: ')+error.message+'\n');return error.argumentError?2:args.record?1:2;}
+ }catch(error){process.stderr.write((args.record?'本阶段无记录: ':args.migrate?'迁移未完成: ':args.read?'成本读数未取得: ':'工具错误: ')+error.message+'\n');return error.argumentError?2:args.record||args.migrate||args.read?1:2;}
  finally{process.off('SIGTERM',interrupt);process.off('SIGINT',interrupt);}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href)process.exitCode=await cliMain();

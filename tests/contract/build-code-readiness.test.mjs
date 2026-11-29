@@ -244,12 +244,13 @@ it("ORACLE-PHASE-READINESS: 缺 AC 返回具名错误且不可派发", () => {
   expect(result.errors.some((error) => /unknown AC: AC-001|requires accepted FR and AC definitions/.test(error)), "必须具名指出 AC 缺失").toBe(true);
 });
 
-it("ORACLE-PHASE-READINESS: 写集不一致返回具名错误且不可派发", () => {
+it("ORACLE-PHASE-READINESS: 写集不一致不再是错误，阶段卡声明仍作为事实可读", () => {
   const broken = materials();
   broken.index = broken.index.replace("`README.md`", "`docs/other.md`");
   const result = validatePostPhaseContract(broken);
-  expect(result.ok, "写集不一致不能可派发").toBe(false);
-  expect(result.errors, "必须具名指出写集与索引不一致").toContain(`${PHASE_REF} write set differs from Phase index`);
+  expect(result.ok, "写集不一致不再是错误").toBe(true);
+  expect(result.errors, "新合同不再生成写集不一致错误").toEqual([]);
+  expect(result.facts.phase_rows[0].write_set, "阶段卡声明仍作为事实可读").toEqual(["README.md"]);
 });
 
 it("ORACLE-PHASE-READINESS: 合法表配失败探针时入口非零拒绝，且 facts 无新派发行、写集字节不变", () => {
@@ -690,7 +691,9 @@ it("ORACLE-PHASE-READINESS: 改本阶段就绪表一行只让本阶段 stale，�
 });
 
 it("ORACLE-PHASE-READINESS: 探针目标文件内容变化让该阶段 stale（旧口径抓不到）", () => {
-  const fixture = entryFixture({ probe: "test -r README.md" });
+  // P7/T018：`test -r README.md` 无输出，按新合同不是合法就绪探针。换成
+  // 有真实输出的只读命令，首次仍必须真的 pass，才谈得上「内容变→stale」。
+  const fixture = entryFixture({ probe: "shasum -a 256 README.md" });
   const first = fixture.runEntry(cursorInput());
   expect(first.exit, `首次必须通过；实际 ${summarise(first)}`).toBe(0);
   const before = latestReadinessRecord(fixture);
@@ -733,4 +736,38 @@ it("ORACLE-PHASE-READINESS: 旧 readiness.v1 原件先记口径变更 stale，�
   const check = runChecks(fixture, "build-code");
   expect.soft(check.status, `材料侧读到 v2 pass：${check.stdout.slice(-600)}`).toBe(0);
   expect.soft(check.stdout, "材料侧按 per-phase 值读回").toMatch(/readiness phase=P1 status=pass/);
+});
+
+// P7/T018 (F-G3-1, F-G3-2): the enforced readiness gate must name the reason code
+// it refused on, and an original recorded in another worktree is read-only
+// history (`readiness.unavailable`), not a current judgement.
+function runChecksOn(fixture, extraEnv = {}) {
+  const env = { ...cleanEnv(), WORKFLOWHUB_TASK_DIR: fixture.storage, HOME: fixture.home,
+    XDG_CONFIG_HOME: join(fixture.home, ".config"), ...extraEnv };
+  return spawnSync(process.execPath, [RUN_CHECKS, `--material-root=${fixture.materialRoot}`, "--stage=build-code"],
+    { cwd: fixture.worktree, env, encoding: "utf8", timeout: 60_000 });
+}
+
+it("ORACLE-PHASE-READINESS: 整表零读取目标时具名 readiness.no-target（F-G3-1）", () => {
+  const fixture = entryFixture({ probe: "date +%s" });
+  const recorded = fixture.runEntry(cursorInput());
+  expect(recorded.exit, `受控前置：零目标探针仍需真实录制；实际 ${summarise(recorded)}`).toBe(0);
+  const result = runChecksOn(fixture);
+  const text = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, `enforce 分支必须退非零；实际 ${text.slice(0, 400)}`).not.toBe(0);
+  expect(text).toContain("readiness.no-target");
+});
+
+it("ORACLE-PHASE-READINESS: 原件记录在别的工作树时记 readiness.unavailable（F-G3-2）", () => {
+  const fixture = entryFixture({ probe: PASSING_PROBE });
+  const recorded = fixture.runEntry(cursorInput());
+  expect(recorded.exit, `受控前置：必须先生成一份通过原件；实际 ${summarise(recorded)}`).toBe(0);
+  const original = latestReadinessRecord(fixture);
+  const path = join(fixture.taskDir, "quality/tests", original.name);
+  const value = JSON.parse(readFileSync(path, "utf8"));
+  writeFileSync(path, JSON.stringify({ ...value, cwd: join(fixture.root, "archived-worktree") }));
+  const result = runChecksOn(fixture);
+  const text = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, `归档/历史原件不得按当前判据重判；实际 ${text.slice(0, 400)}`).not.toBe(0);
+  expect(text).toContain("readiness.unavailable");
 });

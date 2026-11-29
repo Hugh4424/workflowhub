@@ -815,7 +815,7 @@ describe("OCR delegation public review route", () => {
 
   it("persists an actual private OCR runner failure through the current public single result writer without inventing dispatch", async()=>{
     const state=await fixture(),path=join(state.root,"failed-review-request.json");
-    writeFileSync(path,JSON.stringify({request:{stage:"build-code",review_scope:"terminal",subject_kind:"worktree",host_provider:"codex/luna",materials:{acceptance_criteria:"AC-1: preserve unavailable executor facts.",changed_files:"README.md",implementation_assessment:"Owned actual README",test_context:"Owned executor failure fixture",open_risks:"Controlled thrown exception"}}}));
+    writeFileSync(path,JSON.stringify({request:{stage:"build-code",review_scope:"terminal",subject_kind:"worktree",host_provider:"codex/luna",materials:{risk_acceptances:[{finding_id:"finding-1",selected_option:"accept",reply:"accepted",reply_ref:"quality/evidence/human-confirmations/probe.json",accepted_at:"2026-11-29T00:00:00.000Z",authorized_risk_finding_ids:["finding-1"]}],authorized_risk_finding_ids:["finding-1"],acceptance_criteria:"AC-1: preserve unavailable executor facts.",changed_files:"README.md",implementation_assessment:"Owned actual README",test_context:"Owned executor failure fixture",open_risks:"Controlled thrown exception"}}}));
     const {recorded,calls,error}=runOwnedPublicReview(state,{inputPath:path,stage:"build-code",scenario:"throw"});
     expect(error).toBeUndefined();expect(calls,state.task.readRecord(recorded.result_ref)).toEqual({ocr:1,existing:0});expect(recorded.status).toBe("unavailable");
     const canonical=JSON.parse(state.task.readRecord(recorded.result_ref));
@@ -832,7 +832,7 @@ describe("OCR delegation public review route", () => {
     const state=await fixture(),path=join(state.root,"route-input.json"),calls={ocr:0,existing:0};let flag;
     const terminal=identity.stage==="build-code"&&identity.review_scope==="terminal";
     const materials={[materialKey]:"owned current review material",...(useOcr?(terminal
-      ?{changed_files:"README.md",test_context:"Owned targeted fixture",open_risks:"Controlled runner; no provider quality",acceptance_criteria:"AC-1: preserve current route identity"}
+      ?{risk_acceptances:[{finding_id:"finding-1",selected_option:"accept",reply:"accepted",reply_ref:"quality/evidence/human-confirmations/probe.json",accepted_at:"2026-11-29T00:00:00.000Z",authorized_risk_finding_ids:["finding-1"]}],authorized_risk_finding_ids:["finding-1"],changed_files:"README.md",test_context:"Owned targeted fixture",open_risks:"Controlled runner; no provider quality",acceptance_criteria:"AC-1: preserve current route identity"}
       :{acceptance_criteria:"AC-1: preserve current route identity",test_evidence:"Owned targeted fixture output"}):{})};
     writeFileSync(path,JSON.stringify({request:{...identity,...(candidateExperiment?{candidate_experiment:true}:{}),host_provider:"codex/luna",materials}}));
     const response=runOwnedPublicReview(state,{inputPath:path,stage:identity.stage});
@@ -843,7 +843,7 @@ describe("OCR delegation public review route", () => {
     }else{
       expect(response.error).toBeUndefined();const recorded=response.recorded;expect(flag,state.task.readRecord(recorded.result_ref)).toBe(candidateExperiment);
       expect(calls).toEqual(useOcr?{ocr:1,existing:0}:{ocr:0,existing:1});expect(recorded.status).toBe("available");
-      const canonical=JSON.parse(state.task.readRecord(recorded.result_ref));expect(canonical.stage).toBe(identity.stage);expect(canonical.request.material_keys).toEqual(useOcr?(terminal?["implementation_assessment","changed_files","test_context","open_risks","acceptance_criteria"]:["approved_spec","acceptance_criteria","test_evidence"]):[materialKey]);expect(canonical.executor).toBe(useOcr?"ocr":undefined);
+      const canonical=JSON.parse(state.task.readRecord(recorded.result_ref));expect(canonical.stage).toBe(identity.stage);expect(canonical.request.material_keys).toEqual(useOcr?(terminal?["implementation_assessment","risk_acceptances","authorized_risk_finding_ids","changed_files","test_context","open_risks","acceptance_criteria"]:["approved_spec","acceptance_criteria","test_evidence"]):[materialKey]);expect(canonical.executor).toBe(useOcr?"ocr":undefined);
       expect(canonical.provider_results[0].identity.source_id).toBe("fixture/source");expect(canonical).not.toHaveProperty("attempt_ref");
       const row=JSON.parse(state.task.readRecord("facts.jsonl").trim());
       expect(row).toMatchObject({record_kind:"stage",stage:identity.stage,review_origin:"conducted",review_result_ref:recorded.result_ref});
@@ -863,11 +863,16 @@ describe("OCR delegation public review route", () => {
     if(identity.stage==="build-spec"||identity.review_scope==="integration"||identity.review_kind?.startsWith("mini_task.")){
       expect(()=>buildReviewMaterials(input)).toThrow(identity.stage==="build-spec"?/unknown review stage/:identity.review_kind?/unsupported|unknown|review.kind/i:/integration review is retired/);
     }else{
-      const bundle=buildReviewMaterials(input);
-      try{if(!(identity.stage==="make-decision"&&identity.review_track==="direction"))expect(bundle.discarded_facts).toContainEqual(expect.objectContaining({fact_kind:"material_unknown_key_dropped",dropped_key:"implementation",reason:"not_in_stage_material_allowlist"}));
-        expect(bundle.deliveryManifest.map(x=>x.path).some(path=>path.startsWith("materials/")&&/implementation\.(md|json)$/.test(path))).toBe(false);
-        if(identity.stage==="make-decision"&&identity.review_track==="direction"){expect(readFileSync(join(bundle.bundleRoot,"review-instructions.md"),"utf8")).not.toContain("Supplied material is incomplete:");}else expect(readFileSync(join(bundle.bundleRoot,"review-instructions.md"),"utf8")).toContain("Supplied material is incomplete:");
-      }finally{bundle.dispose();}
+      // AC-REVIEW-003: a stage face refuses an undeclared key by name instead of
+      // dropping it; only the direction face keeps its own reveal-key refusal
+      // because its materials are the nine reveal inputs (no unrecognized key
+      // reaches the allowlist).
+      if(!(identity.stage==="make-decision"&&identity.review_track==="direction")){
+        expect(()=>buildReviewMaterials(input)).toThrow(/MATERIAL_UNDECLARED_KEY: implementation/);
+      }else{
+        const bundle=buildReviewMaterials(input);
+        try{expect(readFileSync(join(bundle.bundleRoot,"review-instructions.md"),"utf8")).not.toContain("Supplied material is incomplete:");}finally{bundle.dispose();}
+      }
     }
     expect(state.task.readRecord("facts.jsonl")).toBe("");expect(existsSync(join(state.taskDir,"quality","reviews"))).toBe(false);
   });
@@ -888,7 +893,7 @@ describe("OCR delegation public review route", () => {
 
   it("injects the current canonical byte sink and keeps original failed-member parse diagnostics alongside its successful sibling",async()=>{
     const state=await fixture(),path=join(state.root,"raw-review.json"),providers=["codex/good","codex/bad"],observed=[];
-    writeFileSync(path,JSON.stringify({request:{stage:"build-code",review_scope:"terminal",subject_kind:"worktree",materials:{acceptance_criteria:"AC-1: retain real original bytes and parse failure.",changed_files:"README.md",implementation_assessment:"Inspect the owned current README implementation and preserve provider facts.",test_context:"Owned canonical byte-sink fixture; no external model invocation.",open_risks:"Owned provider stream includes an intentionally malformed sibling output; preserve that failure."}}}));
+    writeFileSync(path,JSON.stringify({request:{stage:"build-code",review_scope:"terminal",subject_kind:"worktree",materials:{risk_acceptances:[{finding_id:"finding-1",selected_option:"accept",reply:"accepted",reply_ref:"quality/evidence/human-confirmations/probe.json",accepted_at:"2026-11-29T00:00:00.000Z",authorized_risk_finding_ids:["finding-1"]}],authorized_risk_finding_ids:["finding-1"],acceptance_criteria:"AC-1: retain real original bytes and parse failure.",changed_files:"README.md",implementation_assessment:"Inspect the owned current README implementation and preserve provider facts.",test_context:"Owned canonical byte-sink fixture; no external model invocation.",open_risks:"Owned provider stream includes an intentionally malformed sibling output; preserve that failure."}}}));
     const stdout={"codex/good":Buffer.from(directProviderOutput("codex/good",[])),"codex/bad":Buffer.from('{"findings":')};const stderr=Buffer.from([0xff,0x00,0x61]);let called=0;
     const response=runOwnedPublicReview(state,{inputPath:path,stage:"build-code",scenario:"sink"});
     expect(response.error).toBeUndefined();const recorded=response.recorded;called=response.calls.ocr;observed.push(...response.observed);expect(response.calls.existing).toBe(0);
@@ -920,7 +925,7 @@ describe('P1 tier boundary: risk selection precedes the unchanged configured OCR
     expect(reviewTierFor(input)).toBe('独立子代理');
     expect(()=>assertReviewTierRecord({executor:'独立子代理',input,identity:'ocr',source:{dispatch_identity:'owned-reader',context_isolation:'none'}})).toThrow(/OCR/);
     input.risks.publicContractCriticalPath='present';expect(reviewTierFor(input)).toBe('外部 OCR');
-    input.risks.publicContractCriticalPath='none';input.identity={stage:'build-code',review_scope:'terminal'};expect(reviewTierFor(input)).toBe('外部 OCR');
+    input.risks.publicContractCriticalPath='none';input.identity={stage:'build-code',review_scope:'terminal'};expect(reviewTierFor(input)).toBe('独立子代理');input.risks.realExternalDependency='present';expect(reviewTierFor(input)).toBe('外部 OCR');
     const record={executor:'外部 OCR',input,status:'unavailable',reason:'ENOENT',source:{route:'configured/single_round'},detection_output_ref:'quality/tests/version.output',failure_ref:'quality/tests/failure.json'};
     expect(assertReviewTierRecord(record)).toBe(record);expect(record.provider_results).toBeUndefined();
   });

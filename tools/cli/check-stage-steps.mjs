@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 import { WORKFLOW_STAGES } from '../../runtime/stage/stage-registry.mjs';
 // Report-only consumer of the existing final-chain evidence producer.
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync, openSync, readSync, closeSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync, openSync, readSync, closeSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve, dirname, relative, isAbsolute, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runFinalChainCheck, EVIDENCE_KINDS } from '../../runtime/task/final-chain-runner.mjs';
 import { openTask } from '../../runtime/task/task-handle.mjs';
+import { readTaskFacts } from '../../runtime/task/task-store.mjs';
 import { execFileSync } from 'node:child_process';
 import { phaseFilesFromIndex } from '../../runtime/task/material-workspace.mjs';
 import { phaseTaskCards } from '../../runtime/stage/stage-content-contracts.mjs';
+import { evaluateStageCost } from '../../runtime/task/stage-cost.mjs';
 
 // Step definitions belong to the installed workflowhub package, never to the
 // project being checked. Walk up from this file so nested install layouts also
@@ -79,6 +81,156 @@ export function producerDefinitionError(limits, name) {
   const prefix = `workflows/${name}/steps.json: `;
   const limit = (Array.isArray(limits) ? limits : []).find(value => typeof value === 'string' && value.startsWith(prefix));
   return limit ? limit.slice(prefix.length) : null;
+}
+
+// P7/T016: the step declaration gate has exactly one machine projection.
+// `pass_set` is the frozen set of judgments that may leave `blocking` empty;
+// everything else — 未留痕 / 未判定 / 未收敛 / 待重做 / 映射未配置 / 不适用 /
+// definition-unavailable / empty scope / a closeout without its stage receipt —
+// is named in `blocking` and makes `exit_code` 1. Exit 0 therefore only means
+// "nothing in scope is unattested"; it never means the stage is complete, and a
+// whole not-applicable stage has no zero exit at all (the human decides).
+export const STEP_GATE_PASS_SET = Object.freeze(['已完成', '已留痕']);
+export const STEP_GATE_CLOSEOUT = 'closeout';
+
+function materialDigest(materialRoot) {
+  const hash = createHash('sha256');
+  for (const file of ['decision-log.md', 'spec.md', 'phases/index.md']) {
+    hash.update(`${file}\0`);
+    let bytes = null;
+    try { bytes = readFileSync(resolve(materialRoot, file)); } catch { bytes = null; }
+    hash.update(bytes ? createHash('sha256').update(bytes).digest('hex') : 'absent');
+    hash.update('\0');
+  }
+  return hash.digest('hex');
+}
+
+function currentHead(materialRoot) {
+  try { return execFileSync('git', ['-C', materialRoot, 'rev-parse', '--verify', 'HEAD^{commit}'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+  catch { return null; }
+}
+
+// A closeout receipt is the existing command capture of one whole-stage run
+// (`quality/tests/<id>-stage-gate.json` + its `.output`). It is readable, its
+// argv carries no `--step`, and the report it captured is itself a stage-level
+// `step_gate` bound to the same head and material bytes. Anything else is named.
+function stageGateRefGap(ref, { materialRoot, taskPath, head, material_sha256 }) {
+  if (!ref) return { reason: 'missing-stage-gate', detail: 'closeout 步缺本阶段无 --step 的 step_gate 回执；用 --stage-gate-ref=<capture.json> 传入（既有 capture 写法，不新增账本）' };
+  const locate = (path) => {
+    if (isAbsolute(path)) return path;
+    if (taskPath && existsSync(resolve(taskPath, path))) return resolve(taskPath, path);
+    return resolve(materialRoot, path);
+  };
+  const readJson = (path) => JSON.parse(readFileSync(locate(path), 'utf8'));
+  let receipt;
+  try { receipt = readJson(ref); }
+  catch (error) { return { reason: 'stage-gate-unreadable', detail: `stage_gate_ref 不可读：${ref}（${error.code ?? error.message}）` }; }
+  const argv = Array.isArray(receipt?.argv) ? receipt.argv.filter(value => typeof value === 'string') : [];
+  if (argv.some(value => value === '--step' || value.startsWith('--step='))) {
+    return { reason: 'stage-gate-stepped', detail: `stage_gate_ref 的 argv 含 --step：${ref}；只收无 --step 的全阶段回执` };
+  }
+  if (typeof receipt?.output_ref !== 'string') return { reason: 'stage-gate-output-missing', detail: `stage_gate_ref 缺 output_ref：${ref}` };
+  let captured;
+  try { captured = readJson(receipt.output_ref); }
+  catch (error) { return { reason: 'stage-gate-output-missing', detail: `stage_gate_ref 的原输出不可读：${receipt.output_ref}（${error.code ?? error.message}）` }; }
+  const gate = captured?.step_gate;
+  if (!gate || typeof gate !== 'object' || Array.isArray(gate)) {
+    return { reason: 'missing-step-gate', detail: `stage_gate_ref 的捕获里没有 step_gate 字段：${receipt.output_ref}` };
+  }
+  if (gate.stage_level_judged === false) return { reason: 'stage-gate-stepped', detail: 'stage_gate_ref 的捕获本身只判了部分步骤' };
+  if (head && gate.head && gate.head !== head) {
+    return { reason: 'stage-gate-stale', detail: `stage_gate_ref 的 head ${gate.head} 与当前 ${head} 不一致` };
+  }
+  if (material_sha256 && gate.material_sha256 && gate.material_sha256 !== material_sha256) {
+    return { reason: 'stage-gate-stale', detail: 'stage_gate_ref 的材料摘要与当前材料不一致' };
+  }
+  if (gate.exit_code !== 0) return { reason: 'stage-gate-failed', detail: `stage_gate_ref 捕获的 step_gate.exit_code=${gate.exit_code}` };
+  return null;
+}
+
+function buildStepGate({ reports = [], selectedStep, stageGateRef = null, materialRoot, taskPath, cost = null }) {
+  const pass = new Set(STEP_GATE_PASS_SET);
+  const blocking = [], not_applicable = [], not_applicable_stage = [], definition_unavailable = [], empty_scope = [];
+  const inScope = [];
+  const by_judgment = {}, by_state = {};
+  let steps = 0;
+  const head = currentHead(materialRoot);
+  const material_sha256 = materialRoot ? materialDigest(materialRoot) : null;
+  // The closeout step also needs this stage's whole-stage receipt. A receipt that
+  // is absent, stepped, unreadable, stale or itself missing `step_gate` turns the
+  // closeout judgment into 未留痕 instead of letting the step pass on its own word.
+  const closeout = reports.flatMap(report => (report.steps ?? [])
+    .filter(step => step.step_slug === STEP_GATE_CLOSEOUT)
+    .map(step => ({ stage: report.stage, step })))[0] ?? null;
+  // The closeout step is only in `reports` when the scope reaches it; if it is in
+  // scope the whole-stage receipt is required, even for a `--step` run that ends
+  // at closeout. A `--step` run that stops earlier never sees the step.
+  const gateRef = closeout
+    ? stageGateRefGap(stageGateRef, { materialRoot, taskPath, head, material_sha256 }) : null;
+  for (const report of reports) {
+    if (report.definition === 'unavailable') {
+      definition_unavailable.push({ stage: report.stage, source: report.source, definition_error: report.definition_error ?? null });
+      blocking.push({
+        stage: report.stage, step_id: null, step_slug: null, judgment: '未判定', state: 'unavailable',
+        kind: 'definition-unavailable', reason: report.definition_error ?? '读不到步骤定义；步骤是否完成未判定',
+      });
+    }
+    for (const step of report.steps ?? []) {
+      steps += 1;
+      if (!inScope.includes(step.step_id)) inScope.push(step.step_id);
+      let judgment = step.judgment, state = step.state, reason = step.gap ?? '';
+      if (gateRef && closeout && step.step_slug === STEP_GATE_CLOSEOUT && report.stage === closeout.stage) {
+        judgment = '未留痕';
+        state = 'incomplete';
+        reason = `${gateRef.detail}；收口不能只凭自己的留痕`;
+      }
+      by_judgment[judgment] = (by_judgment[judgment] ?? 0) + 1;
+      by_state[state] = (by_state[state] ?? 0) + 1;
+      if (judgment === '不适用') not_applicable.push({ stage: report.stage, step_id: step.step_id, step_slug: step.step_slug });
+      if (!pass.has(judgment)) {
+        blocking.push({
+          stage: report.stage, step_id: step.step_id, step_slug: step.step_slug,
+          judgment, state, kind: 'step', reason,
+          ...(judgment === '不适用' ? { not_applicable: true } : {}),
+          ...(gateRef && step.step_slug === STEP_GATE_CLOSEOUT ? { gate_ref_reason: gateRef.reason } : {}),
+        });
+      }
+    }
+    const rows = report.steps ?? [];
+    if (rows.length && rows.every(step => step.state === 'not_applicable')) {
+      not_applicable_stage.push({ stage: report.stage, steps: rows.length });
+    }
+  }
+  if (steps === 0) {
+    empty_scope.push({ reason: 'no-scope', detail: '范围内没有任何阶段或步骤；空报告不是通过' });
+    blocking.push({ stage: null, step_id: null, step_slug: null, judgment: '未判定', state: 'unavailable', kind: 'empty-scope', reason: '范围内没有任何阶段或步骤' });
+  }
+  // A whole not-applicable stage is a named state with a blocking exit: it is not
+  // "traced", and no decision ref changes the exit code (only the wording).
+  for (const entry of not_applicable_stage) {
+    blocking.push({ stage: entry.stage, step_id: null, step_slug: null, judgment: '不适用', state: 'not_applicable', kind: 'not-applicable-stage', reason: `${entry.stage} 全阶段不适用：全 N/A 不是全部留痕，退非零，由人决定该 Phase 是否算完成` });
+  }
+  return Object.freeze({
+    scope: reports.map(report => report.stage),
+    in_scope: Object.freeze([...inScope].sort((left, right) => left - right)),
+    pass_set: STEP_GATE_PASS_SET,
+    blocking: Object.freeze(blocking),
+    definition_unavailable: Object.freeze(definition_unavailable),
+    not_applicable: Object.freeze(not_applicable),
+    not_applicable_stage: Object.freeze(not_applicable_stage),
+    empty_scope: Object.freeze(empty_scope),
+    counts: Object.freeze({ total: steps, by_judgment: Object.freeze(by_judgment), by_state: Object.freeze(by_state) }),
+    stage_level_judged: selectedStep === undefined,
+    stage_gate_ref: closeout ? Object.freeze({
+      ref: stageGateRef ?? null,
+      verified: Boolean(stageGateRef) && !gateRef,
+      ...(gateRef ? { reason: gateRef.reason, detail: gateRef.detail } : {}),
+    }) : null,
+    head,
+    material_sha256,
+    cost,
+    exit_code: blocking.length ? 1 : 0,
+  });
 }
 // Steps now declare the original artifact they leave behind (decision-log
 // section, task original, review record, handoff, ...) instead of the never
@@ -1112,7 +1264,7 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDige
   }
   if (coldRound !== adversarialRound) push(`冷读与对抗轮次不一致（${coldRound}/${adversarialRound}）`);
   const currentRound = Math.max(coldRound, adversarialRound);
-  if (currentRound > 2) push(`第三轮超出两轮上限（当前轮次 ${currentRound}）`);
+  if (currentRound > 2) push(`第三遍超出两遍上限（当前遍次 ${currentRound}；两遍是同一上限，归内核 R1）`);
   const coldRef = pointerFields(coldLine).ref, adversarialRef = pointerFields(adversarialLine).ref;
   if (!coldRef || !adversarialRef) {
     push('冷读或对抗缺原件指针');
@@ -1428,6 +1580,9 @@ function skillRefParts(value) {
 // machine-readable copy of the P3 card table; a missing declaration must fail
 // here by name instead of silently falling back to workflows/<stage>/SKILL.md.
 const DESIGNATED_STEP_SKILLS = new Map([
+  ['make-decision:2', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
+  ['build-plan:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
+  ['build-prd:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
   ['make-decision:9', { file: 'skills/decision-maker/SKILL.md', anchor: 'package-convergence' }],
   ['build-prd:4', { file: 'skills/task-maker/SKILL.md', anchor: 'expand-task-section' }],
   ['build-plan:6', { file: 'skills/phase-maker/SKILL.md', anchor: '八步' }],
@@ -1737,7 +1892,7 @@ function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: ste
   if (currentDigest !== event.sha256) return skillLoadFailure(`当前实际技能哈希 ${currentDigest} 与事件 ${event.sha256} 不符；旧字节或改自洽的正文都不算本次读取`);
   return { ok: true, ref: recordRef, event, ended };
 }
-export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = repository, stage, step: selectedStep, card = false, runId, phase, commit, currentReadReceipt, skipGap = null, inputErrors = [] } = {}) {
+export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = repository, stage, step: selectedStep, card = false, runId, phase, commit, currentReadReceipt, skipGap = null, stageGateRef = null, costDecisionRef = null, costReasonRef = null, inputErrors = [] } = {}) {
   const errors = [];
   // P3/AC-P3-009: each production point records the kind of the text it pushes.
   // The report prefers that explicit kind; only gaps without one fall back to
@@ -1775,6 +1930,23 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       phaseRef = [...index.matchAll(/phases\/(P[1-9][0-9]*[^`\s|()[\]]*\.md)/g)]
         .map(match => `phases/${match[1]}`).find(ref => new RegExp(`^phases/${currentPhase}(?:[-.]|$)`).test(ref));
     } catch (error) { errors.push(`当前 Phase 指针不可读：${error.message}`); }
+  }
+  // P7/T021: the closeout step also needs this stage's cost readings. The Phase
+  // card's budget and the append-only ledger are the only inputs; a missing
+  // reading is a named gap, never a silent pass.
+  let stageCost = null;
+  if (phaseRef && materialRoot) {
+    try {
+      const phaseCardText = readFileSync(resolve(materialRoot, phaseRef), 'utf8');
+      let costLedger = '';
+      try { costLedger = readFileSync(resolve(taskPath, 'main-agent-cost.md'), 'utf8'); } catch { costLedger = ''; }
+      let decision = null;
+      if (costDecisionRef) {
+        try { decision = { ...JSON.parse(readFileSync(isAbsolute(costDecisionRef) ? costDecisionRef : resolve(taskPath, costDecisionRef), 'utf8')), ref: costDecisionRef }; }
+        catch { decision = null; }
+      }
+      stageCost = evaluateStageCost({ phaseCard: phaseCardText, ledger: costLedger, stage: stage ?? 'build-code', phase: currentPhase, decision, reasonRef: costReasonRef });
+    } catch (error) { stageCost = { branch: 'unrecorded', exit_code: 1, readings: { active_minutes: null, command_calls: null, external_wait: null }, reasons: [`阶段成本不可求值：${error.message}`], missing: [{ field: 'phase_card', provider: 'Phase 卡作者' }] }; }
   }
   if ((selectedStep !== undefined || card) && !stage) errors.push('当前卡/按步检查需要显式 --stage');
   if (selectedStep !== undefined && (!Number.isSafeInteger(selectedStep) || selectedStep < 1)) errors.push('--step 必须为正整数');
@@ -2000,6 +2172,14 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           ? (uiSlotDeclared ? uiSourceGap({ taskPath, materialRoot }) : 'UI设计源首问：槽未声明（ui_source_reply）')
           : null))
         : null;
+      // The closeout step must carry this stage's cost readings. A non-zero
+      // branch (unrecorded/between without reason/over without a bound decision)
+      // turns the step into 未留痕 with the branch named in its gap.
+      if (step.step_slug === 'closeout' && stageCost && stageCost.exit_code !== 0) {
+        const identity = { stage: name, step_id: step.step_id, step_slug: step.step_slug, source };
+        return { ...identity, judgment: '未留痕', state: 'incomplete', basis: [],
+          gap: `阶段成本门未通过：branch=${stageCost.branch}；${(stageCost.reasons ?? []).join('；')}` };
+      }
       const stepSkill = declaredSkillRef(source, name, step);
       const identity = { stage: name, step_id: step.step_id, step_slug: step.step_slug, source,
         skill: { file: stepSkill.file, anchor: stepSkill.anchor },
@@ -2074,6 +2254,9 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       definition_error: definitionError, mapping: steps.every(row => row.consumer && row.evidence_location) ? '已配置' : '未配置', steps });
   }
   if (stage && !stages.includes(stage)) errors.push(`未知阶段：${stage}`);
+  // P7/T016: one machine projection of the same judgments; the process exit
+  // reads this and nothing else about steps.
+  const stepGate = buildStepGate({ reports, selectedStep, stageGateRef, materialRoot, taskPath, cost: stageCost });
   let modules = [];
   let batchGaps = [];
   let deferralGaps = [];
@@ -2715,7 +2898,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root }) {
     };
   }
   if (card && current && selectedStep === undefined) currentStage.steps = currentStage.steps.filter(row => row.step_id <= current.step_id);
-  return { stages: reports, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
+  return { stages: reports, step_gate: stepGate, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
     ...(card || selectedStep !== undefined ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
     closeout: { state: skipGaps.length || errors.some(error => error.startsWith('跳过缺口不可读')) ? 'incomplete' : 'unavailable', gaps: skipGaps,
       reason: '收口必须逐项消费未清缺口；无跳过缺口也不证明步骤或阶段完成。' },
@@ -2746,6 +2929,494 @@ function validateSkipIdentity(options, task) {
   }
 }
 
+
+// P8/T022–T025 — consumers that read the previous action's product before the
+// next action may start. Each gate returns named refusals; an empty list is a
+// real pass, never a file-existence count. The same functions are called from
+// the step path and from `--consumer=<name>`, so refusal has one implementation.
+const P8_FIVE_PIECES = Object.freeze(['方案卡', '质询', '冷读', '对抗', '真实答复']);
+const P8_FIRST_CARD_ELEMENTS = Object.freeze(['改什么', '不做什么', '怎样验', '依赖谁', '失败怎么退']);
+const P8_PLACEHOLDER = /(?:\{[^}]*\}|<[^<>]*待[^<>]*>|\bTBD\b|\bTODO\b|待填|占位)/u;
+const P8_CONVERGENCE = 'quality/evidence/decision-log-refs/convergence-checklist.md';
+const P8_OWNERS = 'quality/evidence/decision-log-refs/owners.json';
+const P8_FIRST_CARD = 'quality/evidence/build-plan/first-card.md';
+const P8_INVALIDATION_READBACK = 'quality/evidence/build-plan/step1-invalidation-readback.json';
+
+function p8read(taskPath, ref) {
+  const abs = isAbsolute(ref) ? ref : join(taskPath, ref);
+  try { return readFileSync(abs, 'utf8'); } catch (error) {
+    return Object.assign(new Error(`${ref} 不可读：${error.code ?? error.message}`), { code: error.code });
+  }
+}
+
+function p8headingExists(body, wanted) {
+  const headings = String(body).split(/\r?\n/)
+    .filter((line) => /^#{1,6}\s+/.test(line))
+    .map((line) => line.replace(/^#{1,6}\s+/, '').replace(/<[^>]+>/g, '').trim());
+  return headings.some((heading) => heading === wanted) || String(body).includes(`<a id="${wanted}"`) || String(body).includes(`{#${wanted}}`);
+}
+
+// A pointer is `path#heading`; the file must be readable and the heading must
+// exist. Line-number pointers and bare names are refused, like dispatch does.
+export function p8PointerGaps(taskPath, label, pointer) {
+  // The current producer writes `<ref>` inside backticks; strips are a pointer
+  // spelling, not part of the path.
+  const raw = String(pointer ?? '').trim().replace(/^`+|`+$/gu, '').trim();
+  if (!raw || P8_PLACEHOLDER.test(raw)) return [`FIVE_PIECES_PLACEHOLDER: ${label} 的指针是空值或占位符（${raw || '空'}）`];
+  const cut = raw.indexOf('#');
+  if (cut < 1) return [`FIVE_PIECES_POINTER_UNREADABLE: ${label} 的指针不是「文件#标题」（${raw}）`];
+  const file = raw.slice(0, cut);
+  const wanted = raw.slice(cut + 1).trim();
+  if (/^\d+(?:-\d+)?$/.test(wanted)) return [`FIVE_PIECES_POINTER_UNREADABLE: ${label} 用了行号（${raw}）；行号会漂`];
+  const body = p8read(taskPath, file);
+  if (body instanceof Error) return [`FIVE_PIECES_POINTER_UNREADABLE: ${label} 的指针读不到（${raw}）：${body.message}`];
+  if (!p8headingExists(body, wanted)) return [`FIVE_PIECES_POINTER_UNREADABLE: ${label} 的指针标题不存在（${raw}）`];
+  return [];
+}
+
+// The unique convergence checklist plus the current package's five-piece block.
+// Five pieces of different batches/packages/tasks are a wrong-batch read, not a
+// pass. Only packages named by `packageId` are judged when one is given.
+export function handoffInputGaps({ taskPath, packageId = null } = {}) {
+  if (!taskPath || !existsSync(join(taskPath, 'task.json'))) return [`CONVERGENCE_CHECKLIST_MISSING: 任务根不可读（${taskPath ?? '未给'}）`];
+  const body = p8read(taskPath, P8_CONVERGENCE);
+  const gaps = [];
+  if (body instanceof Error) return [`CONVERGENCE_CHECKLIST_MISSING: ${body.message}`];
+  const lines = body.split(/\r?\n/);
+  const blocks = [];
+  let current = null;
+  for (const line of lines) {
+    const legacy = /^###\s+包\s*(\d+)\s*五件同包原件\s*$/u.exec(line.trim());
+    const shaped = /^###\s+包\s*(\d+)\s*$/u.exec(line.trim());
+    if (legacy || shaped) { current = { id: Number((legacy ?? shaped)[1]), legacy: Boolean(legacy), rows: [] }; blocks.push(current); continue; }
+    if (/^#{1,3}\s+/.test(line)) { current = null; continue; }
+    if (current && /^[-*]\s+/u.test(line)) current.rows.push(line.replace(/^[-*]\s+/, ''));
+  }
+  const wanted = packageId === null ? blocks : blocks.filter((block) => block.id === Number(packageId));
+  if (!wanted.length) return [`FIVE_PIECES_BLOCK_MISSING: 收敛清单里没有「### 包 ${packageId ?? '<N>'}」或「### 包 N 五件同包原件」声明块`];
+  for (const block of wanted) {
+    const seen = {};
+    for (const row of block.rows) {
+      const match = /^([^：:]+)[：:]\s*(.+)$/u.exec(row);
+      if (!match) continue;
+      const label = match[1].trim().replace(/^当前/u, '');
+      if (!P8_FIVE_PIECES.includes(label)) continue;
+      const meta = block.legacy ? /（([^）]*)）/u.exec(match[2]) : null;
+      const pointer = block.legacy ? match[2].replace(/（[^）]*）/u, '').trim() : match[2].split(/[；;]/u)[0].trim();
+      const unquote = (value) => String(value ?? '').trim().replace(/^`+|`+$/gu, '').trim();
+      const fields = block.legacy
+        ? Object.fromEntries(String(meta?.[1] ?? '').split(/[；;]/u).map((part) => part.split(/[：:]/u)).filter((pair) => pair.length === 2).map(([key, value]) => [unquote(key), unquote(value)]))
+        : Object.fromEntries(match[2].split(/[；;]/u).slice(1).map((part) => /^([^=＝]+)[=＝](.+)$/u.exec(part.trim())).filter(Boolean).map((pair) => [unquote(pair[1]), unquote(pair[2])]));
+      seen[label] = { pointer, ...fields };
+      gaps.push(...p8PointerGaps(taskPath, `包 ${block.id} ${label}`, pointer));
+    }
+    for (const label of P8_FIVE_PIECES) {
+      if (!seen[label]) { gaps.push(`FIVE_PIECES_INCOMPLETE: 包 ${block.id} 缺 ${label}`); continue; }
+      const row = seen[label];
+      if (!row['批次'] || !row['任务'] || !row['包']) gaps.push(`FIVE_PIECES_INCOMPLETE: 包 ${block.id} ${label} 缺批次／任务／包标识`);
+      else if (P8_PLACEHOLDER.test(`${row['批次']}${row['任务']}${row['包']}`)) gaps.push(`FIVE_PIECES_PLACEHOLDER: 包 ${block.id} ${label} 的批次／任务／包是占位符`);
+    }
+    const batches = new Set(Object.values(seen).map((row) => row['批次']).filter(Boolean));
+    const packages = new Set(Object.values(seen).map((row) => row['包']).filter(Boolean));
+    const tasks = new Set(Object.values(seen).map((row) => row['任务']).filter(Boolean));
+    if (batches.size > 1) gaps.push(`FIVE_PIECES_WRONG_BATCH: 包 ${block.id} 的五件不属于同一批次（${[...batches].join('、')}）`);
+    if (packages.size > 1) gaps.push(`FIVE_PIECES_WRONG_BATCH: 包 ${block.id} 的五件不属于同一包号（${[...packages].join('、')}）`);
+    if (tasks.size > 1) gaps.push(`FIVE_PIECES_WRONG_BATCH: 包 ${block.id} 的五件不属于同一任务（${[...tasks].join('、')}）`);
+  }
+  return [...new Set(gaps)];
+}
+
+function p8section(body, element) {
+  const escaped = element.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+  const lines = String(body).split(/\r?\n/);
+  const start = lines.findIndex((line) => new RegExp(`^##\\s+${escaped}\\s*$`, 'u').test(line.trim()));
+  if (start < 0) return null;
+  const bodyLines = [];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    if (/^##\s+/.test(lines[index])) break;
+    bodyLines.push(lines[index]);
+  }
+  return bodyLines.join('\n');
+}
+
+// The first card: five elements, each with readable content, not a blocked
+// draft, and every element traceable to a pointer or a checklist conclusion.
+export function firstCardGaps({ taskPath } = {}) {
+  if (!taskPath) return ['FIRST_CARD_MISSING: 未给任务根'];
+  const body = p8read(taskPath, P8_FIRST_CARD);
+  if (body instanceof Error) return [`FIRST_CARD_MISSING: ${body.message}`];
+  if (/受阻|blocked/iu.test(body)) return ['FIRST_CARD_BLOCKED: 这是受阻版，不是接包首卡'];
+  const gaps = [];
+  for (const element of P8_FIRST_CARD_ELEMENTS) {
+    const section = p8section(body, element);
+    if (section === null) { gaps.push(`FIRST_CARD_ELEMENT_MISSING: ${element}`); continue; }
+    const content = section.replace(/[\s|>:：-]/gu, '');
+    if (!content) gaps.push(`FIRST_CARD_ELEMENT_MISSING: ${element}（正文为空）`);
+    else if (P8_PLACEHOLDER.test(section)) gaps.push(`FIRST_CARD_ELEMENT_MISSING: ${element}（正文是占位符）`);
+    else if (content.length < 12) gaps.push(`FIRST_CARD_ELEMENT_MISSING: ${element}（正文只有 ${content.length} 字，不构成结论）`);
+    else if (!/(?:quality\/|specs\/|skills\/|workflows\/)[^\s，。；）]+|\.md#[^\s，。；）]+/u.test(section)) gaps.push(`FIRST_CARD_ELEMENT_MISSING: ${element}（追不到来源：没有可打开的指针）`);
+  }
+  return gaps;
+}
+
+// P8/T028 (user ruling F11/Q1): a missing auxiliary first card is a fact, not
+// a stop. Only an existing-but-wrong card blocks. This split is the one place
+// that decides "absent" from "present but invalid".
+export function firstCardInput({ taskPath } = {}) {
+  if (!taskPath) return { present: false, gaps: [], facts: ["FIRST_CARD_MISSING: 未给任务根"] };
+  const body = p8read(taskPath, P8_FIRST_CARD);
+  if (body instanceof Error) return { present: false, gaps: [], facts: [`FIRST_CARD_MISSING: ${body.message}`] };
+  return { present: true, gaps: firstCardGaps({ taskPath }), facts: [] };
+}
+
+// P9/T034 owns readAuthoringOriginals / verifyProblemPair in
+// runtime/task/task-store.mjs. Until delivered, the authoring-originals face
+// stays incomplete with a named owner; a text substitute is refused.
+export async function authoringOriginalsGaps({ taskPath } = {}) {
+  let store;
+  try { store = await import('../../runtime/task/task-store.mjs'); } catch (error) {
+    return [`AUTHORING_EVIDENCE_UNVALIDATED: task-store 不可读（${error.message}）；owner=phase9-dev`];
+  }
+  if (typeof store.readAuthoringOriginals !== 'function' || typeof store.verifyProblemPair !== 'function') {
+    return ['AUTHORING_EVIDENCE_UNVALIDATED: P9/T034 的 readAuthoringOriginals／verifyProblemPair 未交付（owner=phase9-dev）；写卡面不用文本比对代判'];
+  }
+  // Once delivered, delegate instead of substituting a text check: the store
+  // decides backfilled originals and non-adjacent pairs by name.
+  try {
+    const originals = await store.readAuthoringOriginals({ taskPath });
+    if (!originals || originals.status === 'missing' || originals.ok === false) return [`AUTHORING_EVIDENCE_BACKFILLED: ${originals?.reason ?? '三原件缺件或事后回填'}（owner=phase9-dev）`];
+    const pair = await store.verifyProblemPair({ taskPath });
+    if (pair && pair.ok === false) return [`PAIR_NOT_ADJACENT: ${pair.reason ?? '成对件不同源'}（owner=phase9-dev）`];
+    return [];
+  } catch (error) {
+    const code = error?.code === 'AUTHORING_EVIDENCE_BACKFILLED' ? 'AUTHORING_EVIDENCE_BACKFILLED'
+      : error?.code === 'PAIR_NOT_ADJACENT' ? 'PAIR_NOT_ADJACENT' : 'AUTHORING_EVIDENCE_UNVALIDATED';
+    return [`${code}: ${error.message}（owner=phase9-dev）`];
+  }
+}
+
+// T024 consumer: when the decision log carries an active new-shape invalidation
+// row, build-plan step 1 must leave a read-back that names which affected card
+// changed and the new bytes. "Only an invalidation row, no card change" stops.
+export function invalidationReadbackGaps({ taskPath, materialRoot, decisionLog } = {}) {
+  if (!taskPath) return ['INVALIDATION_READBACK_MISSING: 未给任务根'];
+  const logRef = decisionLog ?? (materialRoot ? join(materialRoot, 'decision-log.md') : null);
+  if (!logRef) return [];
+  const log = p8read(taskPath, logRef);
+  if (log instanceof Error) return [`INVALIDATION_READBACK_MISSING: 决策日志不可读（${logRef}）：${log.message}`];
+  const active = String(log).split(/\r?\n/)
+    .map((line, index) => ({ line: line.trim(), number: index + 1 }))
+    .filter(({ line }) => /^[-*]\s*失效行[：:]/u.test(line));
+  if (!active.length) return [];
+  const roster = p8read(taskPath, P8_OWNERS);
+  const gaps = [];
+  if (roster instanceof Error) gaps.push(`OWNER_ROSTER_MISSING: active 失效行要核接手人，但 ${roster.message}`);
+  const readback = p8read(taskPath, P8_INVALIDATION_READBACK);
+  if (readback instanceof Error) return [`INVALIDATION_READBACK_MISSING: 日志有 ${active.length} 条 active 失效行，但没有第 1 步读回（${P8_INVALIDATION_READBACK}）`];
+  let record;
+  try { record = JSON.parse(readback); } catch (error) { return [`INVALIDATION_READBACK_MISSING: 读回不是 JSON：${error.message}`]; }
+  const rows = Array.isArray(record?.rows) ? record.rows : [];
+  for (const row of active) {
+    const match = rows.find((item) => Number(item?.invalidation_line) === row.number);
+    if (!match) { gaps.push(`INVALIDATION_READBACK_MISSING: 第 1 步没有读第 ${row.number} 行失效行`); continue; }
+    if (!match.label || !match.owner) gaps.push(`INVALIDATION_READBACK_INCOMPLETE: 第 ${row.number} 行缺标注人或接手人`);
+    if (!Array.isArray(match.cards) || match.cards.length === 0) { gaps.push(`FIRST_CARD_UNCHANGED: 失效行 ${row.number} 没有改任何受影响首卡`); continue; }
+    for (const card of match.cards) {
+      if (!card?.ref || !card?.before_sha256 || !card?.after_sha256) { gaps.push(`INVALIDATION_READBACK_INCOMPLETE: 第 ${row.number} 行的改卡缺少 ref／新旧 sha256`); continue; }
+      if (card.before_sha256 === card.after_sha256) { gaps.push(`FIRST_CARD_UNCHANGED: ${card.ref} 的字节没有变，首卡没改`); continue; }
+      if (!card.new_basis_ref) { gaps.push(`INVALIDATION_READBACK_INCOMPLETE: ${card.ref} 的改卡没写新依据 ref，无法判是否改到新依据`); continue; }
+      const after = p8read(taskPath, card.ref);
+      if (after instanceof Error) { gaps.push(`INVALIDATION_READBACK_INCOMPLETE: ${card.ref} 不可读`); continue; }
+      if (createHash('sha256').update(after).digest('hex') !== card.after_sha256) { gaps.push(`INVALIDATION_READBACK_INCOMPLETE: ${card.ref} 当前字节与读回的 after_sha256 不一致`); continue; }
+      const basisFile = String(card.new_basis_ref).split('#')[0];
+      const basisBase = basisFile.split('/').pop();
+      if (!after.includes(basisFile) && !after.includes(basisBase)) gaps.push(`FIRST_CARD_UNCHANGED: ${card.ref} 的改文没有指向新依据 ${card.new_basis_ref}`);
+    }
+  }
+  return gaps;
+}
+
+// P4/T008 B2–B3b — the unit product header's `origin` must be THIS dispatch's
+// brief. A product copied from another round keeps that round's real brief path,
+// so it is refused by name instead of being accepted on "the origin is readable".
+// B8 checks the same three-way agreement: origin path, dispatch brief and the
+// output directory the product was written into.
+const PRODUCT_HEADER_FIELDS = Object.freeze(["agent", "dispatched_at", "origin"]);
+const PRODUCT_ORIGIN_KEYS = Object.freeze(["agent", "dispatched_at", "reviewer", "designer", "origin"]);
+
+function productHeader(body) {
+  const header = {};
+  for (const line of String(body).split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) { if (Object.keys(header).length) break; continue; }
+    if (/^#{1,6}\s/u.test(trimmed)) break;
+    const match = /^([A-Za-z_][A-Za-z0-9_-]*)\s*[：:]\s*(.+)$/u.exec(trimmed);
+    if (match && PRODUCT_ORIGIN_KEYS.includes(match[1].toLowerCase())) header[match[1].toLowerCase()] = match[2].trim().replace(/^`+|`+$/gu, "").trim();
+  }
+  return header;
+}
+
+function normalizedOrigin(taskPath, ref) {
+  const value = String(ref ?? "").trim().replace(/^`+|`+$/gu, "").trim();
+  if (!value) return null;
+  const absolute = isAbsolute(value) ? resolve(value) : resolve(taskPath, value);
+  try { return realpathSync(absolute); } catch { return absolute; }
+}
+
+// The dispatch receipts are the only in-task record of "which brief this
+// dispatch handed out". Depth-limited like the store reader so a deep temp dir is
+// never scanned.
+function dispatchBriefs(taskPath) {
+  const found = [];
+  const walk = (dir, depth) => {
+    if (depth < 0) return;
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) { if (!["node_modules", ".git"].includes(entry.name)) walk(path, depth - 1); continue; }
+      if (entry.name !== "dispatch-receipt.json") continue;
+      try {
+        const receipt = JSON.parse(readFileSync(path, "utf8"));
+        for (const ref of [receipt?.brief_ref, ...(Array.isArray(receipt?.brief_refs) ? receipt.brief_refs : [])]) if (typeof ref === 'string' && ref.trim()) found.push(ref.trim());
+      } catch { /* an unreadable receipt is not a dispatch */ }
+    }
+  };
+  walk(taskPath, 6);
+  return found;
+}
+
+// Same walk, but keeps the execution-time facts the receipt already carries:
+// observed_at is written before the briefs are handed out, so a product that
+// claims to belong to this dispatch cannot precede it. No new field is added.
+function dispatchRecords(taskPath) {
+  const found = [];
+  const walk = (dir, depth) => {
+    if (depth < 0) return;
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) { if (!["node_modules", ".git"].includes(entry.name)) walk(path, depth - 1); continue; }
+      if (entry.name !== "dispatch-receipt.json") continue;
+      try {
+        const receipt = JSON.parse(readFileSync(path, "utf8"));
+        const refs = [receipt?.brief_ref, ...(Array.isArray(receipt?.brief_refs) ? receipt.brief_refs : [])];
+        for (const ref of refs) {
+          if (typeof ref !== 'string' || !ref.trim()) continue;
+          found.push({ ref: ref.trim(), observedAt: receipt?.observed_at ?? null, dispatchId: receipt?.dispatch_id ?? null, receiptPath: path });
+        }
+      } catch { /* an unreadable receipt is not a dispatch */ }
+    }
+  };
+  walk(taskPath, 6);
+  return found;
+}
+
+// A product may not precede the dispatch it claims: the receipt's observed_at is
+// written at execution time, before the briefs are handed out. Zero tolerance on
+// the earlier side (same task, same host, receipt first), five minutes on the
+// later side for a genuinely slow renderer; a timestamp far in the future is an
+// impossible fact and is refused by name.
+const PRODUCT_DISPATCH_SKEW_MS = 0;
+const PRODUCT_FUTURE_SKEW_MS = 5 * 60 * 1000;
+
+// B2/B3b: refuse the product unless its origin is the brief of the current
+// dispatch. Unbound input is a named "undecidable" fact, never a pass.
+export function productOriginGaps({ taskPath, product, dispatchBrief, outputDir = null } = {}) {
+  if (!taskPath) return ["PRODUCT_ORIGIN_UNBOUND: 未给任务根，无法核产物出处"];
+  const productRef = String(product ?? "").trim();
+  if (!productRef) return ["PRODUCT_ORIGIN_UNBOUND: 未给产物（--product），无法核产物出处"];
+  const body = p8read(taskPath, productRef);
+  if (body instanceof Error) return [`PRODUCT_ORIGIN_UNREADABLE: 产物不可读（${productRef}）：${body.message}`];
+  const header = productHeader(body);
+  const headerPlaceholder = /(?:\{[^}]*\}|<[^<>]*待[^<>]*>|\bTBD\b|\bTODO\b|待填|占位|^（?缺）?$|未取得|^N\/A$)/u;
+  const missing = PRODUCT_HEADER_FIELDS.filter((key) => !header[key] || P8_PLACEHOLDER.test(header[key]) || headerPlaceholder.test(header[key]));
+  if (missing.length) return [`PRODUCT_HEADER_INCOMPLETE: 产物头缺 ${missing.join("、")}（${productRef}）`];
+  if (!Number.isFinite(Date.parse(header.dispatched_at))) return [`PRODUCT_HEADER_INCOMPLETE: dispatched_at 不是可读时间（${header.dispatched_at}）`];
+  const briefRef = String(dispatchBrief ?? "").trim();
+  if (!briefRef) return ["PRODUCT_ORIGIN_UNBOUND: 未给本次派发的 brief（--dispatch-brief）；没有本次出处可比，停收"];
+  if (p8read(taskPath, briefRef) instanceof Error) return [`PRODUCT_ORIGIN_UNBOUND: 本次派发的 brief 不可读（${briefRef}）`];
+  const declared = normalizedOrigin(taskPath, header.origin);
+  const current = normalizedOrigin(taskPath, briefRef);
+  if (!declared || declared !== current) {
+    return [`PRODUCT_ORIGIN_FOREIGN: 产物头 origin=${header.origin} 不是本次派发的 brief=${briefRef}；照抄别次派发的出处即停收`];
+  }
+  // A caller-supplied --dispatch-brief proves nothing by itself: handing back the
+  // foreign brief used to make the forged header pass. The brief must be the one a
+  // dispatch receipt actually dispatched; with no receipt the face is undecidable
+  // (exit 3), never a pass.
+  const dispatched = dispatchBriefs(taskPath);
+  if (!dispatched.length) return ["PRODUCT_ORIGIN_UNVERIFIED: 任务根没有派发回执（dispatch-receipt.json），--dispatch-brief 无法证明是本次派发；owner=P8/T023（派发回执生产），恢复条件＝该 Phase 落一份带回执的派发"];
+  if (!dispatched.some((ref) => normalizedOrigin(taskPath, ref) === current)) {
+    return [`PRODUCT_ORIGIN_FOREIGN: 给的 brief=${briefRef} 不在任何派发回执的 brief_ref 里；调用方自证的出处不算本次派发`];
+  }
+  const observedTimes = dispatchRecords(taskPath)
+    .filter((record) => normalizedOrigin(taskPath, record.ref) === current)
+    .map((record) => Date.parse(String(record.observedAt ?? "")))
+    .filter(Number.isFinite);
+  if (!observedTimes.length) {
+    return [`PRODUCT_ORIGIN_UNVERIFIED: 本轮派发回执没有可读的 observed_at（brief=${briefRef}）；派发时刻无法证明，不收`];
+  }
+  const dispatchedAtMs = Date.parse(header.dispatched_at);
+  // 同一份 brief 被重派过时，只有**最后一次**派发算「本轮」：早于最后一次派发的产物
+  // 就是拿旧产物配新回执的补录件。取最大值而不是最小值，才不会被旧回执压低地板。
+  const latestDispatchMs = Math.max(...observedTimes);
+  if (Number.isFinite(dispatchedAtMs) && dispatchedAtMs < latestDispatchMs - PRODUCT_DISPATCH_SKEW_MS) {
+    const behindSeconds = ((latestDispatchMs - dispatchedAtMs) / 1000).toFixed(3);
+    return [`PRODUCT_ORIGIN_PRE_DISPATCH: 产物 dispatched_at=${header.dispatched_at} 早于本轮派发回执 observed_at=${new Date(latestDispatchMs).toISOString()}（差 ${behindSeconds} 秒）；派发之前写好的产物按补录件拒收`];
+  }
+  if (Number.isFinite(dispatchedAtMs) && dispatchedAtMs > Date.now() + PRODUCT_FUTURE_SKEW_MS) {
+    return [`PRODUCT_ORIGIN_FUTURE_TIME: 产物 dispatched_at=${header.dispatched_at} 晚于当前时刻超过 5 分钟；不可能的时间戳按假件拒收`];
+  }
+  if (outputDir) {
+    const dir = normalizedOrigin(taskPath, outputDir);
+    if (!dir || dir === resolve("/") || relative(resolve(taskPath), dir).startsWith("..")) {
+      return [`PRODUCT_ORIGIN_UNBOUND: 输出目录 ${outputDir} 必须是任务根内的目录，不能用根目录或仓外路径`];
+    }
+    const productPath = normalizedOrigin(taskPath, productRef);
+    const inside = dir && productPath && !relative(dir, productPath).startsWith('..') && relative(dir, productPath) !== '';
+    if (!inside) {
+      return [`PRODUCT_ORIGIN_DIR_MISMATCH: 产物 ${productRef} 不在声明的输出目录 ${outputDir} 下；出处、brief 与目录三处对不上即停收`];
+    }
+  }
+  return [];
+}
+
+// T025 consumer: three execution-time dispatch receipts, one per role. The
+// receipt travels with the brief it dispatched; a closeout reads them back
+// instead of trusting a handwritten count on the stage card.
+export function phaseDispatchGaps({ receiptsDir, stageCardPath, ledgerPath, phaseId = null, baselineCommit = null, implementationCommit = null, dispatchWindowStart = null } = {}) {
+  const gaps = [];
+  if (!receiptsDir || !existsSync(receiptsDir)) return [`DISPATCH_RECEIPT_MISSING: 没有派发回执目录（${receiptsDir ?? '未给'}）`];
+  // Receipts travel with their own brief, so each role may have its own
+  // subdirectory (P/<role>/dispatch-receipt.json); the closeout reads the
+  // directory and its immediate role folders, never a central ledger.
+  const receiptFiles = [];
+  for (const entry of readdirSync(receiptsDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.json')) receiptFiles.push({ name: entry.name, path: join(receiptsDir, entry.name) });
+    else if (entry.isDirectory()) {
+      for (const inner of readdirSync(join(receiptsDir, entry.name)).filter((name) => name.endsWith('.json'))) {
+        receiptFiles.push({ name: `${entry.name}/${inner}`, path: join(receiptsDir, entry.name, inner) });
+      }
+    }
+  }
+  const receipts = [];
+  for (const { name, path: file } of receiptFiles) {
+    try {
+      const record = JSON.parse(readFileSync(file, 'utf8'));
+      if (!plainObject(record)) { gaps.push(`DISPATCH_RECEIPT_INVALID: ${name} 不是对象`); continue; }
+      receipts.push({ name, ...record });
+    } catch (error) { gaps.push(`DISPATCH_RECEIPT_INVALID: ${name} 不可读（${error.code ?? error.message}）`); }
+  }
+  if (!receipts.length) return [...gaps, 'DISPATCH_RECEIPT_MISSING: 回执目录里没有任何 dispatch-receipt.json'];
+  const roles = new Set(receipts.map((receipt) => receipt.role));
+  for (const role of ['dev', 'review', 'test']) if (!roles.has(role)) gaps.push(`DISPATCH_RECEIPT_MISSING: 缺 ${role} 角色的回执`);
+  for (const role of roles) if (!['dev', 'review', 'test'].includes(role)) gaps.push(`DISPATCH_RECEIPT_INVALID: 角色 ${role} 不在 dev／review／test 内`);
+  for (const role of ['dev', 'review', 'test']) {
+    const own = receipts.filter((receipt) => receipt.role === role);
+    if (own.length > 1) gaps.push(`DISPATCH_RECEIPT_INVALID: 角色 ${role} 有多份回执（${own.map((receipt) => receipt.name).join('、')}）`);
+  }
+  const byRole = Object.fromEntries(['dev', 'review', 'test'].map((role) => [role, receipts.find((receipt) => receipt.role === role) ?? null]));
+  if (!baselineCommit || !implementationCommit) gaps.push('DISPATCH_COMMIT_UNBOUND: 收口必须给出开工基线与实现提交，否则角色与 commit 无法匹配');
+  const expected = { dev: baselineCommit, review: implementationCommit, test: implementationCommit };
+  for (const role of ['dev', 'review', 'test']) {
+    const receipt = byRole[role];
+    if (!receipt) continue;
+    if (!/^[a-f0-9]{7,64}$/u.test(String(receipt.target_commit ?? ''))) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 的 target_commit 不是真实提交（${receipt.target_commit ?? '缺'}）`);
+    else if (expected[role] && receipt.target_commit !== expected[role]) gaps.push(`DISPATCH_COMMIT_MISMATCH: ${role} 对的是 ${receipt.target_commit}，应分别是 dev=${baselineCommit ?? '开工基线'}、review／test=${implementationCommit ?? '实现提交'}`);
+    if (role !== 'dev' && baselineCommit && receipt.target_commit === baselineCommit) gaps.push(`DISPATCH_COMMIT_MISMATCH: ${role} 审查的是开工基线，不是本 Phase 实现 diff`);
+    if (!receipt.dispatch_id) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 缺 dispatch_id`);
+    const observed = Date.parse(String(receipt.observed_at ?? ''));
+    if (Number.isNaN(observed)) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 的 observed_at 不是时间`);
+    else {
+      if (observed > Date.now() + 60_000) gaps.push(`DISPATCH_RECEIPT_BACKFILLED: ${role} 的 observed_at 晚于当前时刻`);
+      if (!dispatchWindowStart) gaps.push(`DISPATCH_RECEIPT_WINDOW_UNBOUND: ${role} 的回执没有派发窗口可核，分不清执行时还是补录`);
+      else if (Date.parse(dispatchWindowStart) > observed) gaps.push(`DISPATCH_RECEIPT_BACKFILLED: ${role} 的回执早于派发窗口开始，不是这一次派发`);
+    }
+    if (!receipt.brief_ref) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 缺 brief_ref`);
+    else {
+      const brief = p8read(receiptsDir, `${receipt.name.includes('/') ? `${receipt.name.split('/')[0]}/` : ''}${receipt.brief_ref}`);
+      if (brief instanceof Error) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 的 brief_ref 读不到（${receipt.brief_ref}）`);
+    }
+  }
+  if (stageCardPath) {
+    const cardBody = p8read('.', stageCardPath);
+    if (cardBody instanceof Error) gaps.push(`STAGE_CARD_UNREADABLE: ${cardBody.message}`);
+    else {
+      let card;
+      try { card = JSON.parse(cardBody); } catch (error) { gaps.push(`STAGE_CARD_UNREADABLE: ${error.message}`); card = null; }
+      const handwritten = card?.dispatches?.total;
+      if (Number.isInteger(handwritten) && handwritten !== receipts.length) gaps.push(`DISPATCH_COUNT_MISMATCH: 阶段卡写 ${handwritten} 次，回执只有 ${receipts.length} 份`);
+      for (const role of ['dev', 'review', 'test']) {
+        const perRole = card?.dispatches?.[role];
+        if (Number.isInteger(perRole) && perRole !== 1) gaps.push(`DISPATCH_COUNT_MISMATCH: 阶段卡写 ${role} ${perRole} 次，本 Phase 每个角色只应一次`);
+      }
+      if (ledgerPath) {
+        const ledgerBody = p8read('.', ledgerPath);
+        if (ledgerBody instanceof Error) gaps.push(`SESSION_LEDGER_UNAVAILABLE: ${ledgerBody.message}`);
+        else {
+          let ledger;
+          try { ledger = JSON.parse(ledgerBody); } catch (error) { gaps.push(`SESSION_LEDGER_UNAVAILABLE: ${error.message}`); ledger = null; }
+          if (ledger && Number.isInteger(ledger.subagent_dispatches) && ledger.subagent_dispatches !== receipts.length) gaps.push(`DISPATCH_COUNT_MISMATCH: session ledger 记 ${ledger.subagent_dispatches} 次，回执只有 ${receipts.length} 份`);
+        }
+      }
+    }
+  }
+  if (phaseId && byRole.review?.phase_id && byRole.review.phase_id !== phaseId) gaps.push(`DISPATCH_RECEIPT_INVALID: review 回执的 Phase 是 ${byRole.review.phase_id}，不是 ${phaseId}`);
+  return [...new Set(gaps)];
+}
+
+function plainObject(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
+
+// G15: an old-shape dispatch context declared none of the new input fields and
+// so walked past every dispatch refusal. This gate refuses it by name before any
+// brief is produced; a partially new context names the missing fields too.
+const P8_DISPATCH_INPUTS = ['prior_qa', 'triage', 'reflection', 'unit_reflection', 'context_consumption', 'method_refs', 'dispatch_budget'];
+
+export function dispatchInputsGaps({ taskPath, context = null } = {}) {
+  if (!context) return ['DISPATCH_INPUTS_UNREADABLE: 没有给上下文包（--context）'];
+  const abs = isAbsolute(context) ? context : (taskPath ? join(taskPath, context) : context);
+  let body;
+  try { body = readFileSync(abs, 'utf8'); } catch (error) { return [`DISPATCH_INPUTS_UNREADABLE: ${context} 不可读（${error.code ?? error.message}）`]; }
+  let ctx;
+  try { ctx = JSON.parse(body); } catch (error) { return [`DISPATCH_INPUTS_UNREADABLE: ${context} 不是 JSON（${error.message}）`]; }
+  if (!ctx || typeof ctx !== 'object' || Array.isArray(ctx)) return [`DISPATCH_INPUTS_UNREADABLE: ${context} 不是对象`];
+  const declared = P8_DISPATCH_INPUTS.filter((key) => Object.prototype.hasOwnProperty.call(ctx, key));
+  if (declared.length === 0) return [`DISPATCH_INPUTS_LEGACY_SHAPE: 上下文只声明旧字段，没有任何派发输入（${P8_DISPATCH_INPUTS.join('／')}）；旧形状不得作为派发输入，先按 skills/decision-maker/templates/package-context.md 补字段`];
+  const firstUnit = Boolean(ctx.first_unit);
+  const required = P8_DISPATCH_INPUTS.filter((key) => !(firstUnit && ['prior_qa', 'triage', 'reflection', 'unit_reflection'].includes(key)));
+  const missing = required.filter((key) => !Object.prototype.hasOwnProperty.call(ctx, key) || ctx[key] === null || ctx[key] === undefined);
+  if (missing.length) return [`DISPATCH_INPUTS_INCOMPLETE: 缺 ${missing.join('、')}（空值也算缺）；有前序单元时这些字段不得省`];
+  return [];
+}
+
+// One dispatch of the consumer gate: exit 0 pass, 1 named refusal, 3 the face is
+// not decidable yet because its owner has not delivered the reader (incomplete,
+// with a named owner). No gate ever writes a first card or a dispatch.
+export async function runConsumerGate(name, options = {}) {
+  if (name === 'handoff-input') return { gaps: handoffInputGaps(options) };
+  if (name === 'product-origin') {
+    const gaps = productOriginGaps({ taskPath: options.taskPath, product: options.product, dispatchBrief: options.dispatchBrief, outputDir: options.outputDir ?? null });
+    return { gaps, undecidable: gaps.length > 0 && gaps.every((gap) => gap.startsWith('PRODUCT_ORIGIN_UNBOUND')) };
+  }
+  if (name === 'first-card') {
+    const input = firstCardInput(options);
+    // Absent: record the named fact and keep dispatching. Present but wrong:
+    // refuse, because the next action would read the wrong direction.
+    if (!input.present) return { gaps: [], facts: input.facts, factsOnly: true };
+    return { gaps: input.gaps, facts: [] };
+  }
+  if (name === 'invalidation-readback') return { gaps: invalidationReadbackGaps(options) };
+  if (name === 'phase-dispatch') return { gaps: phaseDispatchGaps(options) };
+  if (name === 'dispatch-inputs') return { gaps: dispatchInputsGaps(options) };
+  if (name === 'authoring-originals') {
+    const gaps = await authoringOriginalsGaps(options);
+    return { gaps, undecidable: gaps.length > 0 && gaps.every((gap) => gap.startsWith('AUTHORING_EVIDENCE_UNVALIDATED')) };
+  }
+  return { gaps: [`UNKNOWN_CONSUMER: ${name}；可用 handoff-input／first-card／invalidation-readback／phase-dispatch／dispatch-inputs／authoring-originals／product-origin`], unknown: true };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const options = {};
   const inputErrors = [];
@@ -2755,7 +3426,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // cards use spaces, this card uses `=`), so both forms are accepted. An
   // unknown flag stays a named error, and a real value is never silently
   // consumed as another flag.
-  const VALUE_FLAGS = new Set(['task-path', 'material-root', 'repo-root', 'stage', 'step', 'run-id', 'phase', 'commit', 'read-step-skill', 'current-read-receipt', 'skip-with-gap', 'reason', 'owner', 'recovery']);
+  const VALUE_FLAGS = new Set(['task-path', 'material-root', 'repo-root', 'stage', 'step', 'run-id', 'phase', 'commit', 'read-step-skill', 'current-read-receipt', 'skip-with-gap', 'reason', 'owner', 'recovery', 'stage-gate-ref', 'cost-decision-ref', 'cost-reason-ref', 'consumer', 'package', 'receipts-dir', 'stage-card', 'session-ledger', 'decision-log', 'baseline-commit', 'implementation-commit', 'dispatch-window-start', 'gaps-out', 'product', 'dispatch-brief', 'output-dir', 'context']);
   const argv = process.argv.slice(2);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -2780,9 +3451,34 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (key === 'owner') owner = value.trim();
     else if (key === 'recovery') recovery = value.trim();
     else if (key === 'read-step-skill') readStepSkillRef = value;
-    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt' }[key]] = key === 'step' ? Number(value) : value;
+    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt', 'stage-gate-ref': 'stageGateRef', 'cost-decision-ref': 'costDecisionRef', 'cost-reason-ref': 'costReasonRef', consumer: 'consumer', package: 'packageId', 'receipts-dir': 'receiptsDir', 'stage-card': 'stageCard', 'session-ledger': 'sessionLedger', 'decision-log': 'decisionLog', 'baseline-commit': 'baselineCommit', 'implementation-commit': 'implementationCommit', 'dispatch-window-start': 'dispatchWindowStart', 'gaps-out': 'gapsOut', product: 'product', 'dispatch-brief': 'dispatchBrief', 'output-dir': 'outputDir', context: 'context' }[key]] = ['step', 'package'].includes(key) ? Number(value) : value;
   }
-  if (readStepSkillRef !== undefined) {
+  if (options.consumer !== undefined) {
+    if (readStepSkillRef !== undefined || options.card || skipStep !== undefined) inputErrors.push('--consumer 只读验收位，不与 --card／--read-step-skill／--skip-with-gap 同用');
+    const outcome = inputErrors.length ? { gaps: inputErrors, unknown: true } : await runConsumerGate(options.consumer, {
+      taskPath: options.taskPath, materialRoot: options.materialRoot, packageId: options.packageId ?? null,
+      decisionLog: options.decisionLog ?? null, receiptsDir: options.receiptsDir ?? null, context: options.context ?? null,
+      stageCardPath: options.stageCard ?? null, ledgerPath: options.sessionLedger ?? null,
+      phaseId: options.phase ?? null, baselineCommit: options.baselineCommit ?? null,
+      implementationCommit: options.implementationCommit ?? null, dispatchWindowStart: options.dispatchWindowStart ?? null,
+      product: options.product ?? null, dispatchBrief: options.dispatchBrief ?? null, outputDir: options.outputDir ?? null,
+    });
+    if (json) console.log(JSON.stringify({ consumer: options.consumer, ...outcome }, null, 2));
+    if (outcome.unknown) { console.error(`consumer 未执行：${outcome.gaps.join('；')}`); process.exitCode = 2; }
+    else if (outcome.gaps.length === 0) {
+      if (outcome.facts?.length) {
+        console.log(`${options.consumer}: 放行，并记录具名事实：${outcome.facts.join('；')}`);
+        if (options.gapsOut) {
+          try {
+            writeFileSync(options.gapsOut, `${JSON.stringify({ consumer: options.consumer, gaps: outcome.facts, recorded_at: new Date().toISOString() }, null, 2)}\n`);
+          } catch (error) { console.error(`写事实落点失败：${options.gapsOut}：${error.message}`); process.exitCode = 2; }
+        }
+      } else console.log(`${options.consumer}: ok（读了政策原件，不是数文件）`);
+      process.exitCode = 0;
+    }
+    else if (outcome.undecidable) { console.error(`${outcome.gaps.join('\n')}`); process.exitCode = 3; }
+    else { console.error(`${options.consumer}: 拒绝：${outcome.gaps.join('；')}`); process.exitCode = 1; }
+  } else if (readStepSkillRef !== undefined) {
     if (options.card || options.runId || options.phase || skipStep !== undefined) inputErrors.push('读取动作只接受 --read-step-skill、--stage、--step、--task-path、--material-root、--commit');
     if (options.repoRoot) inputErrors.push('读取动作不接受 --repo-root；步骤定义和技能都从当前安装根读取');
     if (json) inputErrors.push('读取动作不接受 --json；读取结果固定输出 JSON 事件与正文');
@@ -2827,6 +3523,47 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   options.inputErrors = inputErrors;
   const report = runStageStepsCheck(options);
   if (options.skipNext) report.skip_next = options.skipNext;
+  // P8/T022–T025: the same consumer gates run on the step that depends on the
+  // product. They can only add a failure, never clear one. The authoring-originals
+  // face stays on `--consumer` only while P9/T034's store functions are absent.
+  const consumerGaps = [];
+  if (options.taskPath) {
+    if (options.stage === 'build-plan' && options.step === 1) {
+      consumerGaps.push(...handoffInputGaps({ taskPath: options.taskPath, packageId: options.packageId ?? null }));
+      consumerGaps.push(...invalidationReadbackGaps({ taskPath: options.taskPath, materialRoot: options.materialRoot, decisionLog: options.decisionLog ?? null }));
+    }
+    if (options.stage === 'build-plan' && options.step === 6 && options.card !== true) {
+      consumerGaps.push(...firstCardGaps({ taskPath: options.taskPath }));
+    }
+    if (options.stage === 'build-code' && options.step === 12) {
+      // 收口不因为「回执目录还没建」或「没给 --phase」就跳过：两者都是缺回执。
+      let phaseId = options.phase ?? null;
+      if (!phaseId) {
+        try {
+          const facts = readTaskFacts(options.taskPath);
+          const row = facts.find((value) => value?.record_kind === 'stage' && value.stage === 'build-code');
+          phaseId = row?.phase_progress?.phase_id ?? null;
+        } catch { phaseId = null; }
+      }
+      if (!phaseId) consumerGaps.push('DISPATCH_PHASE_UNBOUND: 收口步没有 --phase，facts 也没有 build-code 的 phase_progress；读不到三角色派发回执');
+      else {
+        let declaredRef = 'quality/evidence/phase-dispatch/';
+        try {
+          const steps = JSON.parse(readFileSync(join(repository, 'workflows/build-code/steps.json'), 'utf8'));
+          const closeout = (steps.steps ?? []).find((step) => step.step_slug === 'closeout');
+          if (typeof closeout?.closeout_phase_dispatch_ref === 'string' && closeout.closeout_phase_dispatch_ref.trim()) declaredRef = closeout.closeout_phase_dispatch_ref.trim();
+        } catch { /* fall back to the default location */ }
+        const receiptsDir = join(options.taskPath, declaredRef, phaseId);
+        const stageCard = join(options.taskPath, 'quality/evidence/build-code', `phase-progress-${phaseId}.json`);
+        consumerGaps.push(...phaseDispatchGaps({ receiptsDir, stageCardPath: existsSync(stageCard) ? stageCard : null, ledgerPath: options.sessionLedger ?? null, phaseId, baselineCommit: options.baselineCommit ?? null, implementationCommit: options.implementationCommit ?? null, dispatchWindowStart: options.dispatchWindowStart ?? null }));
+      }
+    }
+  }
+  if (consumerGaps.length) {
+    if (json) report.consumer_gaps = consumerGaps;
+    else for (const gap of consumerGaps) console.error(`consumer 拒绝：${gap}`);
+    if (process.exitCode !== 2) process.exitCode = 1;
+  }
   // A named unconverged package is a real gap, not a format note: surface it
   // through the exit code so a skipped convergence cannot pass as clean.
   if (report.skill_binding && report.skill_binding.ok === false) process.exitCode = 1;
@@ -2835,10 +3572,21 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // fails only at the direction stage, and an unrecognised legacy gap
   // (UNCLASSIFIED) is recorded without blocking (user decision 2026-11-25).
   if (convergenceExitCode({ stage: options.stage, gap_codes: report.convergence.gap_codes }) === 1) process.exitCode = 1;
+  // P7/T016: the step gate is the last exit assignment. Invalid input wins (2);
+  // otherwise a non-empty blocking set or a missing projection fails (1). The
+  // gate can only add a failure, never clear one set above it.
+  const inputExit = report.errors.some(error => /不支持参数|参数缺值|未知阶段|--step 必须为正整数/.test(String(error))) ? 2 : 0;
+  const gateExit = (!report.step_gate || report.step_gate.exit_code === 1) ? 1 : 0;
+  if (inputExit === 2) process.exitCode = 2;
+  else if (gateExit === 1) process.exitCode = 1;
   if (json) console.log(JSON.stringify(report, null, 2));
   else {
     if (report.card) console.log(JSON.stringify(report.card, null, 2));
     console.log(`未清跳过缺口：${JSON.stringify(report.closeout)}`);
+    const gate = report.step_gate ?? { blocking: [{ reason: 'missing-step-gate' }], exit_code: 1, scope: [], in_scope: [] };
+    console.log(gate.blocking.length
+      ? `步门：未通过：${gate.blocking.length} 项（scope=${gate.scope.join('、') || '无'}；通过集=${STEP_GATE_PASS_SET.join('／')}）；${gate.blocking.map(item => `${item.stage ?? '—'}${item.step_id ? ` 第${item.step_id}步` : ''}${item.step_slug ? ` ${item.step_slug}` : ''}：${item.judgment}${item.reason ? `（${item.reason}）` : ''}`).join('；')}`
+      : `步门：留痕齐全（scope=${gate.scope.join('、') || '无'}；${gate.counts?.total ?? 0} 步全在通过集内；退出 0 只表示范围内没有未留痕，不表示阶段完成${gate.stage_level_judged ? '' : '；本跑只判部分步骤，stage_level_judged=false'}）`);
     if (report.skip_next) console.log(`下一步卡：${report.skip_next.step_id} ${report.skip_next.step_slug}（仅同次回复提示；跳过后当前步仍为 ${options.step}，不写进度）`);
     console.log('判定：已完成＝既有 producer 判完成；已留痕＝声明原件可读但不判完成；待重做＝方向变更列出的失效步骤。');
     for (const row of report.stages) {

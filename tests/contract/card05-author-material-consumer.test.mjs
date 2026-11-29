@@ -83,9 +83,15 @@ test.each([
   const f=await fixture(change);expect(f.parsed.ok).toBe(false);expect(f.parsed.errors.join('\n')).toMatch(signature);
   const bundle=f.bundle();try{const facts=sourceFacts(bundle);expect(facts.contract_ok).toBe(false);expect(facts.contract_errors.join('\n')).toMatch(signature);expect(readFileSync(join(bundle.bundleRoot,'changes.diff'),'utf8')).not.toContain('outside.md');}finally{bundle.dispose();}
 });
-test.each([['empty',''],['../outside.mjs','../outside.mjs']])('ORACLE-P11-AUTHOR-SCOPE %s keeps current MATERIAL_INCOMPLETE',async(_name,path)=>{
+// TCR-1（批准）：2026-11-25 用户裁决（5a7aab4d）取消写入集校验、字段降为推荐，
+// 空值与越界路径都不再阻断。断言改钉新合同的两件事实：字段仍被读取并原样进 facts
+// （供「只读阶段」判定），且审查包不再被旧的 MATERIAL_INCOMPLETE 挡住。
+test.each([['empty','',[]],['../outside.mjs','../outside.mjs',['../outside.mjs']]])('ORACLE-P11-AUTHOR-SCOPE %s is a recommendation only and still surfaces the declared write set',async(_name,path,expected)=>{
   const f=await fixture(m=>{field(m,phase1,'Write set','\u0060'+path+'\u0060');m.index=m.index.replace('src/owned.mjs',path);});
-  expect(f.parsed.ok).toBe(false);expect(()=>f.bundle()).toThrow(/MATERIAL_INCOMPLETE/);
+  expect(f.parsed.ok).toBe(true);
+  expect(f.parsed.facts.phase_rows.map(row=>row.id)).toEqual(['P1','P2']);
+  expect(f.parsed.facts.phase_rows[0].write_set).toEqual(expected);
+  const bundle=f.bundle();try{expect(sourceFacts(bundle).contract_ok).toBe(true);}finally{bundle.dispose();}
 });
 test('ORACLE-P11-AUTHOR-G2 mixed executable scope cannot use pure-document exception',async()=>{
   const f=await fixture(m=>{field(m,phase2,'Write set','\u0060docs/owned.md\u0060, \u0060src/owned.mjs\u0060');field(m,phase2,'Files / symbols','\u0060docs/owned.md\u0060, \u0060src/owned.mjs\u0060; symbol: owned');m.index=m.index.replace('`docs/owned.md`','`docs/owned.md`, `src/owned.mjs`');},'P2');

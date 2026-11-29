@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
+import { firstCardInput } from "./check-stage-steps.mjs";
 
 import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -14,10 +15,10 @@ import { bootstrapStage } from "../../runtime/stage/stage-context.mjs";
 import { openTask } from "../../runtime/task/task-handle.mjs";
 import { invokeRuntimeCommand, RUNTIME_BEHAVIORS } from "../../runtime/interface/runtime-facade.mjs";
 import { LOCAL_RUNNER_CONTRACT, LOCAL_SKILL_BUNDLE_CONTRACT } from "../../runtime/interface/runner-contract.mjs";
-import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
+import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
 import { projectPortableWorkflowStatus, runPortableWorkflow } from "../../runtime/task/portable-workflow-run.mjs";
 import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, isPhaseMaterialFile } from "../../runtime/task/material-workspace.mjs";
-import { readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
+import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
 import { withLock } from "../../runtime/interface/record-lock.mjs";
@@ -34,7 +35,7 @@ import { prepareConfiguredOcrHostContext, runConfiguredOcrHostReview, runOcrDele
 import { compactReviewDiff, compactVerifyCodeMaterials, gitDiffPath, verifyCodeChangedPaths } from "../../runtime/review/review-input-bounds.mjs";
 import { capturePreExecutionTaskChangeScope, collectTaskChangeScope } from "../../workflows/build-code/change-scope.mjs";
 import { captureReviewSource, readScopedReviewMaterial } from "../../skills/wh-review/scripts/review-source.mjs";
-import { buildReviewMaterials, canonicalMaterialManifest, reviewMaterialBytes, reviewInstructionsFor, validateVerifyAcceptanceSummary } from "../../skills/wh-review/scripts/review-materials.mjs";
+import { buildReviewMaterials, canonicalMaterialManifest, reviewMaterialBytes, reviewInstructionsFor, unitMaterialRule, validateVerifyAcceptanceSummary } from "../../skills/wh-review/scripts/review-materials.mjs";
 import { loadTrustedThirdReviewConfig } from "../../skills/wh-review/scripts/third-review-host-config.mjs";
 import { validateAcceptanceEvidence } from "../../runtime/evidence/acceptance-evidence-validator.mjs";
 import { buildRiskAcceptance, deriveSeriousReviewPause, validateRiskAcceptance } from "../../runtime/review/stage-review-disposition.mjs";
@@ -607,16 +608,29 @@ function captureScopedReviewSource(context,request,scope,attachmentRoot,captureS
   }
   // Validate declarations before projecting or starting any repository capture.
   // Task-owned facts retain their existing exact material-reference reader.
-  if(selected!==null)for(const path of selected){
-    const canonical=!isAbsolute(path)||resolve(path)===path;
-    const matches=scope.repositories.filter(repo=>{
-      if(!isAbsolute(path))return repo.id==='wh'&&repo.paths.includes(path);
-      const rel=relative(repo.sourceRoot,path);
-      return canonical&&rel&&!isAbsolute(rel)&&!rel.split('/').includes('..')&&repo.paths.includes(rel);
+  if(selected!==null){
+    const declared=selected.map(path=>{
+      const canonical=!isAbsolute(path)||resolve(path)===path;
+      const matches=scope.repositories.filter(repo=>{
+        if(!isAbsolute(path))return repo.id==='wh'&&repo.paths.includes(path);
+        const rel=relative(repo.sourceRoot,path);
+        return canonical&&rel&&!isAbsolute(rel)&&!rel.split('/').includes('..')&&repo.paths.includes(rel);
+      });
+      const fact=canonical&&isAbsolute(path)&&scope.evidenceFiles.some(({ref})=>path===resolve(scope.taskRoot,ref));
+      return {matches,fact};
     });
-    const fact=canonical&&isAbsolute(path)&&scope.evidenceFiles.some(({ref})=>path===resolve(scope.taskRoot,ref));
-    if(matches.length!==1&&!fact)throw new Error('SOURCE_UNAVAILABLE: Phase path outside approved read scope');
-    if(matches.length>1)throw new Error('SOURCE_UNAVAILABLE: Phase path has ambiguous approved repository scope');
+    // An approved read domain that cannot cover a single declared Phase path is
+    // an unavailable input, not a rejection: no comparison is possible at all
+    // (stage-write-set-reconciliation「keeps insufficient read scope
+    // unavailable」). The caller may report it as an unavailable fact. A domain
+    // that covers some declared paths but not all is a real scope refusal and
+    // stays an error.
+    if(declared.length>0&&declared.every(item=>item.matches.length!==1&&!item.fact))
+      throw Object.assign(new Error('SOURCE_UNAVAILABLE: approved read scope covers none of the declared Phase paths'),{code:'READ_DOMAIN_INSUFFICIENT'});
+    for(const {matches,fact} of declared){
+      if(matches.length!==1&&!fact)throw new Error('SOURCE_UNAVAILABLE: Phase path outside approved read scope');
+      if(matches.length>1)throw new Error('SOURCE_UNAVAILABLE: Phase path has ambiguous approved repository scope');
+    }
   }
   const captures=[];
   try{
@@ -654,6 +668,15 @@ function phaseReviewSourceProjection(context, request, source, attachmentRoot, r
   const invalidEmptyScope = phase?.write_set?.length === 0 && parsed.errors.some(error =>
     error.startsWith(`${phase.path} `) && /Write set is missing|Write set none declaration is invalid|unsafe Write set path:|write set differs from Phase index|must declare Phase /.test(error));
   if (!Array.isArray(phase?.write_set) || invalidEmptyScope) throw new Error("MATERIAL_INCOMPLETE: current Phase write set is unavailable");
+  // C01 card05-phase-path-and-contract-facts「external Phase has no self-granted
+  // default read authority」: without a host-approved scope the packet can only
+  // cover this workspace, so a Phase card that names an external (absolute)
+  // path would be reviewed on a silent subset. 5a7aab4d removed the write-set
+  // path-safety check that used to refuse this by accident; the refusal is
+  // stated here for exactly that case instead of widening the read.
+  if (reviewReadScope === undefined && phase.write_set.some((path) => isAbsolute(path))) {
+    throw new Error("SOURCE_UNAVAILABLE: external Phase path needs a host-approved read scope");
+  }
   const selectedPaths=reviewReadScope ? phase.write_set.flatMap(path=>{
     if(!isAbsolute(path))return [`repos/wh/${path}`];
     const repo=reviewReadScope.repositories.find(repo=>repo.paths.includes(relative(repo.sourceRoot,path)));
@@ -740,11 +763,17 @@ export function prepareTaskBoundBuildCodeReviewBundle(context, request, {
     // Only the same entry's own unavailable read domain degrades: a real source,
     // route or usage error still propagates with its own message.
     const message = String(error?.message ?? "");
-    // A real collection failure (Git range, approved read domain, source capture)
-    // is the only kind that degrades; cancellation, usage and route errors keep
-    // their own message and exit.
-    const collectionFailure = error?.code === "SOURCE_UNAVAILABLE"
-      || /SOURCE_UNAVAILABLE|读域|approved read scope/.test(message)
+    // C01 card05-phase-path-and-contract-facts「empty repositories reject
+    // identity drift」/「selected symlink and traversal grant are rejected by
+    // real owners」: a capture refusal (Git identity mismatch, symlink alias,
+    // untrusted source) is the owner's authenticated answer and must keep its
+    // own message — widening this to every SOURCE_UNAVAILABLE (84f76bd4) turned
+    // those real rejections into a packet with no diff and surfaced "OCR packet
+    // is missing its instructions, current diff, or full acceptance criteria"
+    // instead of the real cause. What still degrades is a genuinely absent read
+    // domain: a Git comparison failure, or an approved scope covering none of
+    // the declared Phase paths.
+    const collectionFailure = error?.code === "READ_DOMAIN_INSUFFICIENT"
       || /^Command failed: git\b/.test(message) || /not a git repository/.test(message);
     const unavailableReadDomain = changeScope?.status === "unknown_change_scope" && collectionFailure;
     if (!unavailableReadDomain) throw error;
@@ -1325,6 +1354,21 @@ async function writeReadinessOriginal(context, phaseId, record) {
 // is reused so repeated calls never re-run non-idempotent probes.
 // The pre-crop scope is collected once by the caller with the same baseHead the
 // cursor will reuse; this entry only projects the existing fact.
+// Exported for the P8 contract test: the trigger is a programmatic fact (first
+// build-code Phase without a progress record), never a word scan over card text.
+export function preDispatchFirstCard({ indexText = "", phaseId = "", taskPath = "" } = {}) {
+  const ordered = [];
+  for (const line of String(indexText).split(/\r?\n/u)) {
+    const row = /^\|\s*`?(P\d+)`?\s*\|/u.exec(line.trim());
+    if (row && !ordered.includes(row[1])) ordered.push(row[1]);
+  }
+  const progressDir = join(taskPath, "quality/evidence/build-code");
+  const firstOpen = ordered.find((id) => !existsSync(join(progressDir, `phase-progress-${id}.json`))) ?? null;
+  if (firstOpen === null || phaseId !== firstOpen) return Object.freeze({ checked: false, first_open_phase: firstOpen, facts: Object.freeze([]), gaps: Object.freeze([]) });
+  const input = firstCardInput({ taskPath });
+  return Object.freeze({ checked: true, first_open_phase: firstOpen, facts: Object.freeze([...input.facts]), gaps: Object.freeze([...input.gaps]) });
+}
+
 async function evaluateBuildCodeReadiness(context, materials, phaseId, changeScope) {
   const spec = materials["spec.md"], index = materials["phases/index.md"];
   const phases = Object.fromEntries(Object.entries(materials).filter(([file]) =>
@@ -1342,6 +1386,23 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
   if (table.error) throw new Error(`ORACLE-PHASE-READINESS: ${phaseFile} readiness ${table.error}`);
   if (!table.rows.length) throw new Error(`ORACLE-PHASE-READINESS: ${phaseFile} readiness table has no probe rows (missing probe; owner=计划负责人)`);
   const readinessRows = table.rows.map((row) => Object.freeze({ ...row, kind: readinessMode(row.mode) }));
+  // P8/T022: pre-dispatch reads the first card before开发 may start. The duty is
+  // declared by the Phase card itself naming the first-card original; a Phase
+  // that does not declare one has no first-card dependency to check.
+  // P8/T028 (user ruling F11/Q1): the first card is the build-plan → build-code
+  // handover input. It is read once, at the first build-code Phase that has no
+  // progress record yet; a missing auxiliary card is recorded as a named fact and
+  // dispatch continues. Only an existing-but-wrong card blocks, because the next
+  // action would read the wrong direction.
+  const firstCard = preDispatchFirstCard({
+    indexText: String(materials["phases/index.md"] ?? ""),
+    phaseId,
+    taskPath: context.task.taskPath,
+  });
+  const firstCardFacts = Object.freeze([...firstCard.facts]);
+  if (firstCard.checked && firstCard.gaps.length) {
+    throw new Error(`ORACLE-P8-CONSUMER-INPUT: 首卡存在但坏（占位／受阻／缺节／追不到来源），拒绝派发开发：${firstCard.gaps.join("；")}；owner=build-plan 首卡作者`);
+  }
   // 2026-11-26 方案 C: the readiness binding is the judged table plus the real
   // state of each probe target, not the whole material snapshot. The gate
   // original below keeps using materialFingerprint for its own contract.
@@ -1437,6 +1498,22 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
     }
     const actual = captured.exit_code;
     const passed = expected === null ? actual !== 0 : actual === expected;
+    // P7/T018: a probe whose stdout carries no non-whitespace byte is not a
+    // readiness observation. Refuse to write a `pass` original at all: `test -r`
+    // with a zero-byte output is exactly the shape this gate exists to reject.
+    let outputBytes = null;
+    try { outputBytes = readFileSync(captured.output_ref); }
+    catch (error) { outputBytes = null; }
+    const meaningfulBytes = outputBytes ? outputBytes.toString("utf8").replace(/\s+/g, "").length : 0;
+    if (passed && meaningfulBytes === 0) {
+      throw new Error(`ORACLE-PHASE-READINESS: ${label} empty-output: command=${JSON.stringify(row.command)} `
+        + `produced ${outputBytes ? outputBytes.length : "no"} output bytes with no non-whitespace content `
+        + `(owner=${row.owner}, evidence=${row.evidence}, receipt=${captured.receipt_ref}, output=${captured.output_ref}); `
+        + `a probe without real output is not readiness — use a read-only command that reports the target it read`);
+    }
+    // Same single parser as the reader/fingerprint: a probe that names no path
+    // or repository fact records no target, so the reader can refuse it.
+    const probeTargets = readinessDeclaredTargets(argv);
     const probe = Object.freeze({
       phase: phaseId, readiness_sha256, probe: row.command, status: passed ? "pass" : "failed",
       expected: row.expected, exit_code: actual, signal: captured.signal ?? null,
@@ -1444,6 +1521,9 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
       owner: row.owner, evidence: row.evidence, runner: READINESS_RUNNER,
       at: captured.started_at ?? new Date().toISOString(),
       receipt_ref: captured.receipt_ref, output_ref: captured.output_ref,
+      output_bytes: outputBytes ? outputBytes.length : 0,
+      output_sha256: outputBytes ? createHash("sha256").update(outputBytes).digest("hex") : null,
+      targets: probeTargets,
     });
     if (!passed) {
       const failure = classifyProbeFailure(captured);
@@ -1468,6 +1548,7 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
     phase_file: phaseFile,
     probes: Object.freeze(probes),
     human_rows: Object.freeze(humanRows),
+    ...(firstCardFacts.length ? { gaps: firstCardFacts } : {}),
     ...(previous?.marker ? {
       recovered_from: previous.ref,
       recovered: Object.freeze({
@@ -1527,8 +1608,19 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     const files = Object.fromEntries(Object.entries(materials).map(([file, content]) => [file, Buffer.byteLength(content, "utf8")]));
     const materialBaseline = Object.keys(files).length ? { value: { total_bytes: Object.values(files).reduce((sum, bytes) => sum + bytes, 0), files } }
       : { value: null, reason: "no current post material sizes available" };
+    // P9/T030: the build-code stage row carries the seven-item stage aggregate
+    // when the real unit records and cost line exist; otherwise it keeps a named
+    // reason. This producer never invents a value, and the publish gate still
+    // refuses a handoff until readStageReflection can read the same seven items.
+    const derived = await deriveStageReflection(context.task.taskPath, { stage: "build-code" });
+    const stageReflection = derived.value ? { value: derived.value } : { value: null, reason: derived.reason };
+    // A later cursor write must not freeze an empty aggregate: when a new value is
+    // derived it replaces the old one; otherwise the old value (or named reason) stays.
+    const priorSpecAnalyze = currentRow?.spec_analyze;
+    const mergedSpecAnalyze = stageReflection.value ? stageReflection
+      : (priorSpecAnalyze?.value ? priorSpecAnalyze : stageReflection);
     const rowInput = currentRow
-      ? { ...Object.fromEntries(STAGE_ROW_KEYS.filter(key => Object.hasOwn(currentRow, key)).map(key => [key, currentRow[key]])), phase_progress: phaseProgress }
+      ? { ...Object.fromEntries(STAGE_ROW_KEYS.filter(key => Object.hasOwn(currentRow, key)).map(key => [key, currentRow[key]])), spec_analyze: mergedSpecAnalyze, phase_progress: phaseProgress }
       : {
         record_kind: "stage",
         task_id: context.identity.taskId,
@@ -1538,7 +1630,7 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
         review_origin: "not_run",
         review_result_ref: { value: null, reason: "a resume cursor is not a review result" },
         finding_dispositions: [],
-        spec_analyze: { value: null, reason: "a resume cursor does not run stage-end reflection" },
+        spec_analyze: stageReflection,
         evidence: { value: null, reason: "a resume cursor does not execute stage-end work" },
         serious_issue_disposition: { value: null, reason: "a resume cursor carries no serious-issue disposition" },
         close_action: { value: null, reason: "a resume cursor carries no close action" },
@@ -2017,6 +2109,7 @@ function terminalAssessmentQuality(context, row) {
       const entries=(review.ocr?.manifest??[]).filter(v=>v.path===path);
       return repos.length===1&&entries.length===1&&(!Object.hasOwn(review.request?.subject??{},"changed_files")||review.request.subject.changed_files.includes(file))&&implementationPaths.has(file)?file:null;
     };
+    const riskReplyRefs=new Map();
     for(const [index,f] of findings.entries()){
       const id=f.finding_id??f.id??`/findings/${index}`,ds=dispositions.filter(d=>locatorMatches(d,f,index));
       if(!requireFact(typeof id==="string"&&ds.length===1,`finding ${id}: missing unique disposition`))continue;
@@ -2049,6 +2142,22 @@ function terminalAssessmentQuality(context, row) {
               requireFact(typeof replyRef==="string"&&replyRef.startsWith("quality/evidence/human-confirmations/")&&!replyRef.includes("\\")&&!replyRef.split("/").some(part=>!part||part==="."||part===".."),`finding ${id}: risk acceptance reply_ref must name a task confirmation original`);
               const original=JSON.parse(context.task.readRecordBytes(replyRef).toString("utf8"));
               requireFact(original?.stage==="build-code"&&typeof original.reply==="string"&&original.reply.includes(acceptance.reply),`finding ${id}: risk acceptance reply differs from the actual user original`);
+              // P7/T019: the reply must be an accept-risk decision whose located
+              // material reference names *this* review original and *this* finding.
+              // A readable reply that authorizes another risk never closes this one.
+              const decision=typeof original?.decision==="string"?original.decision:null;
+              requireFact(decision==="accept-risk",`finding ${id}: risk acceptance reply authorizes another risk (decision=${JSON.stringify(decision)}；缺 decision 或不是 accept-risk)`);
+              const materialRefs=Array.isArray(original?.material_refs)?original.material_refs.filter(v=>typeof v==="string"):[];
+              // P7/T019: the locator is the string "<review original ref>#<finding id>",
+              // so compare its reference part with the review ref (not with a
+              // {ref, sha256} object, which could never match a string).
+              const located=materialRefs.some(value=>{const at=value.lastIndexOf("#");if(at<=0)return false;
+                const locatorRef=value.slice(0,at).trim(), locatorFinding=value.slice(at+1).trim();
+                return locatorFinding===id&&typeof a.review?.ref==="string"&&locatorRef===a.review.ref;});
+              requireFact(located,`finding ${id}: risk acceptance reply authorizes another risk (material_refs 没有「本次审查原件 + #${id}」定位项)`);
+              const replyOwner=riskReplyRefs.get(replyRef);
+              requireFact(!replyOwner||replyOwner===id,`finding ${id}: risk acceptance reply shared across risks (${replyRef} 已授权 ${replyOwner})`);
+              riskReplyRefs.set(replyRef,id);
               acceptedResolved=true;
             }catch(error){gaps.push(`finding ${id}: ${error.message}`);}
           }
@@ -2188,8 +2297,13 @@ async function recordTaskReview(context, input, values, services = {}) {
     }
     const reviewReadScope=trustedReviewReadScope(context,request,typeof services.resolveReviewReadScope==='function' ? services.resolveReviewReadScope({task:context.task,workspace:context.workspace,stage:request.stage,phaseId:request.phase_id??null}) : undefined);
     request.materials = resolveMaterialRefs(context, request.materials,reviewReadScope);
+    // A unit request names its identity in materials.unit; the result echoes that
+    // identity in the existing `surface` field (unit/card, unit/section, …) so a
+    // reader can see which unit face judged, not just that build-code ran.
+    const unitIdentity=typeof request.materials?.unit==="string"&&request.materials.unit.trim()?request.materials.unit:null;
+    if(unitIdentity)request.surface=unitMaterialRule(unitIdentity).surface;
     const codeSurface=request.stage === STAGE.BUILD_CODE
-      && (request.review_kind ?? request.reviewKind ?? null)===null && request.surface!=="document";
+      && (request.review_kind ?? request.reviewKind ?? null)===null && request.surface!=="document" && !unitIdentity;
     if(codeSurface)request.surface="code";
     // Reader-only storage-root adaptation: the authenticated workspace is never mutated or published as this root.
     // Reuses P1's unchanged stable reader; only this task's ordinary review JSON is admitted.

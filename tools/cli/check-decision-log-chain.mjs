@@ -1501,6 +1501,68 @@ function createGitBlobReader({ worktree }) {
   };
 }
 
+
+// P8/T024 — new-shape invalidation rows (`- 失效行：…`) carry six responsibility
+// labels plus the separate 修改权. Historical rows without the 失效行 marker stay
+// advisory exactly as before; a new-shape row that misses a label, names an
+// unreadable basis or a handover owner that is not in the owner roster makes the
+// checker exit 1, so build-plan step 1 cannot keep working on the old card.
+const INVALIDATION_LABELS = ['标注人', '时间', '理由', '新依据', '受影响位置', '接手人'];
+const INVALIDATION_EXTRA = ['修改权'];
+
+function invalidationOwnerRoster(sourceRoots, logPath) {
+  const bases = [...(sourceRoots ?? []), dirname(logPath), join(dirname(logPath), ".."), join(dirname(logPath), "../..")];
+  for (const base of bases) {
+    for (const ref of ["quality/evidence/decision-log-refs/owners.json", "owners.json"]) {
+      try {
+        const parsed = JSON.parse(readFileSync(resolve(base, ref), "utf8"));
+        const owners = Array.isArray(parsed?.owners) ? parsed.owners : null;
+        if (owners) return new Set(owners.map(String));
+      } catch { /* next base */ }
+    }
+  }
+  return null;
+}
+
+export function invalidationRowGaps({ markdown, logPath, sourceRoots = [] } = {}) {
+  const lines = String(markdown ?? "").split(/\r?\n/);
+  const rows = [];
+  lines.forEach((line, index) => {
+    const match = /^\s*[-*]\s*失效行[：:]\s*(.+)$/u.exec(line);
+    if (match) rows.push({ line: index + 1, body: match[1] });
+  });
+  if (!rows.length) return { rows: 0, gaps: [] };
+  const owners = invalidationOwnerRoster(sourceRoots, logPath);
+  const gaps = [];
+  for (const row of rows) {
+    const fields = Object.fromEntries(String(row.body).split(/[；;]/u)
+      .map((part) => /^([^：:]+)[：:]\s*(.*)$/u.exec(part.trim()))
+      .filter(Boolean)
+      .map((match) => [match[1].trim(), match[2].trim()]));
+    const missing = [...INVALIDATION_LABELS, ...INVALIDATION_EXTRA].filter((label) => !fields[label] || /^(?:\{[^}]*\}|<[^<>]*待[^<>]*>|待填|无)$/u.test(fields[label]));
+    if (missing.length) { gaps.push(`INVALIDATION_INCOMPLETE: 第 ${row.line} 行缺 ${missing.join('、')}`); continue; }
+    if (!Number.isFinite(Date.parse(fields['时间']))) { gaps.push(`INVALIDATION_TIME_INVALID: 第 ${row.line} 行的时间不是时间（${fields['时间']}）`); continue; }
+    const cut = fields['新依据'].indexOf('#');
+    const file = cut < 0 ? fields['新依据'] : fields['新依据'].slice(0, cut);
+    const wanted = cut < 0 ? null : fields['新依据'].slice(cut + 1).trim();
+    const bases = [...sourceRoots, dirname(logPath), resolve(dirname(logPath), "..")];
+    const abs = isAbsolute(file) ? file : bases.map((base) => resolve(base, file)).find((candidate) => readFileSyncSafe(candidate) !== null);
+    const body = abs ? readFileSyncSafe(abs) : null;
+    if (body === null) { gaps.push(`INVALIDATION_BASIS_UNREADABLE: 第 ${row.line} 行的新依据读不到（${fields['新依据']}）`); continue; }
+    if (wanted) {
+      const headings = body.split(/\r?\n/).filter((line) => /^#{1,6}\s+/.test(line)).map((line) => line.replace(/^#{1,6}\s+/, "").trim());
+      if (!headings.includes(wanted)) { gaps.push(`INVALIDATION_BASIS_UNREADABLE: 第 ${row.line} 行的新依据标题不存在（${fields['新依据']}）`); continue; }
+    }
+    if (owners === null) { gaps.push(`INVALIDATION_OWNER_UNKNOWN: 第 ${row.line} 行的接手人 ${fields['接手人']} 没有 owner roster 可核`); continue; }
+    if (!owners.has(fields['接手人'])) { gaps.push(`INVALIDATION_OWNER_UNKNOWN: 第 ${row.line} 行的接手人不存在（${fields['接手人']}）`); continue; }
+  }
+  return { rows: rows.length, gaps };
+}
+
+function readFileSyncSafe(path) {
+  try { return readFileSync(path, "utf8"); } catch { return null; }
+}
+
 export function main(args = process.argv.slice(2)) {
   const values = parseArgs(args);
   if (values.error) {
@@ -1519,6 +1581,7 @@ export function main(args = process.argv.slice(2)) {
   }
   let warningCount = 0;
   let answerErrors = 0;
+  let invalidationErrors = 0;
   let checkedInputs = 0;
   let hadReadError = false;
   for (const input of files) {
@@ -1575,6 +1638,10 @@ export function main(args = process.argv.slice(2)) {
       result = checkDecisionLogChain({ markdown, source_ref: input.source_ref, ...side });
     }
     checkedInputs += 1;
+    const invalidation = invalidationRowGaps({ markdown, logPath: input.path, sourceRoots: values.sourceRoots ?? [] });
+    for (const gap of invalidation.gaps) console.log(`[check-decision-log-chain] ${gap}`);
+    invalidationErrors += invalidation.gaps.length;
+    if (invalidation.rows) console.log(`[check-decision-log-chain] invalidation rows: ${invalidation.rows} active, ${invalidation.gaps.length} named failure(s)`);
     console.log(`[check-decision-log-chain] scanned ${JSON.stringify({input_path:resolve(input.path),input_sha256:executionHash(inputBytes),checker_sha256:checkerExecutionHash})}`);
     for (const pkg of result.design_packages ?? []) {
       const total = 10;
@@ -1612,6 +1679,10 @@ export function main(args = process.argv.slice(2)) {
   }
   if (hadReadError) {
     console.error(`[check-decision-log-chain] input read failed; check incomplete, exit 1`);
+    return 1;
+  }
+  if (invalidationErrors > 0) {
+    console.error(`[check-decision-log-chain] ${invalidationErrors} invalidation failure(s); the new-shape invalidation row is not usable, exit 1`);
     return 1;
   }
   if (answerErrors > 0) {

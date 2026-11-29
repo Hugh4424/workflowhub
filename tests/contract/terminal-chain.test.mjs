@@ -10,8 +10,8 @@ describe('terminal chain',()=>{
  it('derives mode from identity',()=>{expect(policy.requiredReviewMode({stage:'build-code',review_scope:'terminal'})).toBe('single_round');expect(policy.requiredReviewMode({stage:'build-code',review_scope:'phase'})).toBe('full_only');expect(()=>policy.requiredReviewMode({stage:'verify-code'})).toThrow(/unknown review stage/);});
  it('selects all terminal delivery paths and preserves phase/legacy selection',()=>{const sections=[{path:'runtime/a.mjs'},{path:'docs/method.md'},{path:'tests/a.test.mjs'}];expect([...materials.selectTerminalDiffPaths(sections,'build-code','terminal')]).toEqual(sections.map(x=>x.path));expect(materials.selectTerminalDiffPaths(sections,'build-code','phase')).toBe(null);expect(materials.selectVerifyCodeDiffPaths(sections,'build-code')).toBe(null);});
  it('keeps host conclusion semantics and alias',()=>{expect(conclusion.deriveTerminalConclusion).toBe(conclusion.deriveVerifyCodeConclusion);expect(conclusion.deriveTerminalConclusion({status:'available',provider_results:[{provider:'owned',status:'completed',parse_outcome:'ok'}],findings:[]})).toMatchObject({conclusion:'inconclusive',coverage:{providers_completed:1,providers_failed:0}});});
- it('registers matrix and all three schema surfaces',()=>{const matrix=json('runtime/review/stage-materials.json');expect(matrix.surfaces['build-code/terminal'].contract).toBe(matrix.surfaces['build-code/phase'].contract);expect(policy.reviewRuleFor('build-code',null,'terminal')).toEqual({"source_bundle":"diff","required":["changed_files","implementation_assessment","test_context","open_risks","review_instructions"],"optional":["approved_spec","architect_assessment","context_map","acceptance_criteria","acceptance_evidence","evidence_map","final_test_summary","quality_verify","requirement_replay"],"generated":["review_instructions"],"forbidden":[]});for(const name of ['attempt','result'])expect(json(`runtime/review/schemas/${name}.schema.json`).properties.review_scope.enum).toContain('terminal');expect(json('runtime/review/schemas/stage-materials.schema.json').properties.surfaces.required).toContain('build-code/terminal');});
- it('carries sixteen complete responsibilities, nine ordered segments and final report',()=>{const body=read('workflows/build-code/SKILL.md');for(let i=1;i<=16;i++)expect(body).toMatch(new RegExp('\\| RP-'+String(i).padStart(2,'0')+'[^\\n]+\\|[^\\n]+\\|[^\\n]+\\|[^\\n]+\\|'));const segments=['冻结实现','spec-analyze','AC/证据对账表','终末独立审查','修 finding 并定向复验','测试充分性与验收对象','UI/浏览器终验','最终 AC 对账和报告','norm-sync/reflection/成本/页面'];const start=body.indexOf('## 最后 Phase：终末承接');expect(start).toBeGreaterThan(0);let last=start;for(const [i,s]of segments.entries()){const pos=body.indexOf(`${i+1}. ${s}`,last);expect(pos).toBeGreaterThan(last);last=pos;}const checkFirstJudgment = value => { expect(value).toContain('最后 Phase 对账沿途结论；仅 AC-BOUND-001/002 因依赖完整最终字节，在此作最终边界首次独立判定。'); expect(value).toContain('业务、实现与效果 AC 的首次结论仍按 spec 正文归属承接 Phase'); expect(value).toContain('其余 AC 不得延期'); }; checkFirstJudgment(body); for (const [before, after] of [['AC-BOUND-001/002 因依赖完整最终字节', 'AC-BOUND-001/002/AC-MERGE-001 因依赖完整最终字节'], ['其余 AC 不得延期', '其余 AC 可延期']]) { const mutant = body.replace(before, after); expect(mutant).not.toBe(body); expect(() => checkFirstJudgment(mutant)).toThrow(); }expect(body).toContain('保存一个不可变普通 final-report 原件');expect(body).toContain('不再产出 stage-handoff');});
+ it('registers matrix and all three schema surfaces',()=>{const matrix=json('runtime/review/stage-materials.json');expect(matrix.surfaces['build-code/terminal'].contract).toBe(matrix.surfaces['build-code/phase'].contract);expect(policy.reviewRuleFor('build-code',null,'terminal')).toEqual({"source_bundle":"diff","required":["changed_files","implementation_assessment","test_context","open_risks","review_instructions","risk_acceptances","authorized_risk_finding_ids"],"optional":["approved_spec","architect_assessment","context_map","acceptance_criteria","acceptance_evidence","evidence_map","final_test_summary","quality_verify","requirement_replay","raw_requirement","intent_translation","principle_check","intent_reconciliation"],"generated":["review_instructions"],"forbidden":[]});for(const name of ['attempt','result'])expect(json(`runtime/review/schemas/${name}.schema.json`).properties.review_scope.enum).toContain('terminal');expect(json('runtime/review/schemas/stage-materials.schema.json').properties.surfaces.required).toContain('build-code/terminal');});
+ it('carries sixteen complete responsibilities, nine ordered segments and final report',()=>{const body=read('workflows/build-code/SKILL.md');for(let i=1;i<=16;i++)expect(body).toMatch(new RegExp('\\| RP-'+String(i).padStart(2,'0')+'[^\\n]+\\|[^\\n]+\\|[^\\n]+\\|[^\\n]+\\|'));const segments=['冻结实现','spec-analyze','AC/证据对账表','终末独立审查','修 finding 并定向复验','测试充分性与验收对象','UI/浏览器终验','最终 AC 对账和报告','norm-sync/reflection/成本/页面'];const start=body.indexOf('## 最后 Phase：终末承接');expect(start).toBeGreaterThan(0);let last=start;for(const [i,s]of segments.entries()){const pos=body.indexOf(`${i+1}. ${s}`,last);expect(pos).toBeGreaterThan(last);last=pos;}const checkFirstJudgment = value => { expect(value).toContain('最后 Phase 对账沿途结论；仅 AC-BOUND-001/002 因依赖完整最终字节，在此作最终边界首次独立判定。'); expect(value).toContain('业务、实现与效果 AC 的首次结论仍按 spec 正文归属承接 Phase'); expect(value).toContain('其余 AC 不得延期'); }; checkFirstJudgment(body); for (const [before, after] of [['AC-BOUND-001/002 因依赖完整最终字节', 'AC-BOUND-001/002/AC-MERGE-001 因依赖完整最终字节'], ['其余 AC 不得延期', '其余 AC 可延期']]) { const mutant = body.replace(before, after); expect(mutant).not.toBe(body); expect(() => checkFirstJudgment(mutant)).toThrow(); }expect(body).toContain('保存一个不可变普通 final-report 原件');expect(body).toContain('stage-handoff 仍归 caller');});
  it('preserves full terminal contract in build contract and phase boundary',()=>{const body=read('skills/wh-review/contracts/build-code.md');for(const term of ['material_coverage','read_confirmed','discarded_facts','implementation_assessment','test_context','open_risks','1.12.9','root_cause','single_round','整份交付 diff'])expect(body).toContain(term);expect(body).toContain('本 Phase');});
 });
 
@@ -67,7 +67,7 @@ it('rejects method variants that lose the single immutable report contract',()=>
   '不要求双格式或双报告，同字节复用',
   '逐 AC 档位与原件 ref',
   '缺口不得写成完成',
-  '不再产出 stage-handoff',
+  'stage-handoff 仍归 caller',
   '第9段保存成本、页面、交付等实际后置独立事实与十环检查报告，不机械生成第二份整体 final-report',
   '仅整体报告有实质内容错误时，沿既有递增命名保存修订的新不可变原件并保留旧件'
  ];
@@ -85,7 +85,7 @@ it('rejects method variants that lose the single immutable report contract',()=>
   ['同字节复用','同字节另写副本'],
   ['逐 AC 档位与原件 ref','只有汇总计数'],
   ['缺口不得写成完成','缺口也写完成'],
-  ['不再产出 stage-handoff','另行产出 stage-handoff'],
+  ['stage-handoff 仍归 caller','stage-handoff 改由 build-code 产出'],
   ['实际后置独立事实与十环检查报告','更新整体报告正文'],
   ['不机械生成第二份整体 final-report','机械生成第二份整体 final-report'],
   ['仅整体报告有实质内容错误时','每次后置事实变化时'],
@@ -110,14 +110,16 @@ describe('P8 four known review roots',()=>{
   expect(conclusion.deriveVerifyCodeConclusion).toBe(conclusion.deriveTerminalConclusion);
   expect(()=>conclusion.deriveVerifyCodeConclusion({})).toThrow('REVIEW_EVIDENCE_INVALID: verify-code conclusion input is invalid');
  });
- it('selects external OCR for a low-risk terminal without changing low-risk Phase selection',()=>{
-  expect(policy.reviewTierFor(lowRiskReview())).toBe(policy.REVIEW_EXECUTORS.external);
+ it('selects an independent reviewer for a low-risk terminal without changing low-risk Phase selection',()=>{
+  expect(policy.reviewTierFor(lowRiskReview())).toBe(policy.REVIEW_EXECUTORS.independent);
   expect(policy.reviewTierFor(lowRiskReview('phase'))).toBe(policy.REVIEW_EXECUTORS.independent);
+  const risky=lowRiskReview();risky.risks.publicContractCriticalPath='present';
+  expect(policy.reviewTierFor(risky)).toBe(policy.REVIEW_EXECUTORS.external);
  });
- it('accepts the required external terminal narrative and rejects an independent substitute',()=>{
-  const record={input:lowRiskReview(),executor:policy.REVIEW_EXECUTORS.external,status:'completed',source:{route:'owned/offline-terminal',provider_refs:['owned-provider-original']},provider_results:[{provider:'owned',status:'completed'}]};
+ it('accepts the required independent terminal narrative and rejects an external substitute',()=>{
+  const record={input:lowRiskReview(),executor:policy.REVIEW_EXECUTORS.independent,status:'completed',source:{dispatch_identity:'owned-agent',context_isolation:'none'}};
   expect(policy.assertReviewTierRecord(record)).toBe(record);
-  expect(()=>policy.assertReviewTierRecord({...record,executor:policy.REVIEW_EXECUTORS.independent,source:{dispatch_identity:'owned-agent',context_isolation:'none'},provider_results:undefined})).toThrow();
+  expect(()=>policy.assertReviewTierRecord({...record,executor:policy.REVIEW_EXECUTORS.external,source:{route:'owned/offline-terminal',provider_refs:['owned-provider-original']},provider_results:[{provider:'owned',status:'completed'}]})).toThrow();
  });
  it('does not put a path-selection filter in complete diff presentation',()=>{
   const source=read('skills/wh-review/scripts/review-materials.mjs'),start=source.indexOf('function writeReviewDiff('),end=source.indexOf('export function buildReviewMaterials',start);

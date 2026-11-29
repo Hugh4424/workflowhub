@@ -122,6 +122,15 @@ function actionFacts(c, planRef) {
   const base = closeEvidencePath(c.taskDir);
   return readdirSync(base).filter(name => /^\d{4}-\d{2}-\d{2}-\d{3}-close-action\.json$/.test(name)).sort().map(name => JSON.parse(readFile(base,name))).filter(row => row.plan_ref === planRef);
 }
+// The recorded declared-step gap, read back from the one close evidence
+// original the execution gate wrote. A plan without that original has no
+// recorded gap; the reader never re-judges the steps itself.
+function stepEvidenceReceipt(c, planRef) {
+  const base = closeEvidencePath(c.taskDir);
+  return readdirSync(base).filter(name => /^\d{4}-\d{2}-\d{2}-\d{3}-close-steps\.json$/.test(name)).sort()
+    .map(name => ({ row: JSON.parse(readFile(base, name)), path: join(base, name) }))
+    .filter(entry => entry.row.plan_ref === planRef).at(-1) ?? null;
+}
 const GRAPH_DIRECTORY = "graphify-out";
 const GRAPH_UPDATE_COMMAND = ["update", ".", "--no-cluster"];
 const GRAPH_RECEIPT = /^\d{4}-\d{2}-\d{2}-\d{3}-close-graph\.json$/;
@@ -940,7 +949,10 @@ export async function inspectDeliveryCloseState({ taskDir, planRef } = {}) {
   let deliveryClaims;
   try { deliveryClaims = readDeliveryClaims({ taskPath: c.taskDir }); }
   catch (error) { deliveryClaims = { status: "unavailable", reason: error.message, claims: {} }; }
-  return { task_id: plan.task_id, plan_ref: planRef, facts, remote, pushes, graph: graphReadback(c, planRef), archive_readback: archiveReadback, step_records: actions, quality_status: "unknown", delivery_claims: deliveryClaims, known_gaps: plan.known_gaps, ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}), ...(pr ? { pr } : {}), physical_delivery_status: physical.status };
+  // A step-evidence gap recorded by this plan's close is a known gap, not a
+  // rejection: status reads the original so a reader can name what is missing.
+  const stepGap = stepEvidenceReceipt(c, planRef);
+  return { task_id: plan.task_id, plan_ref: planRef, facts, remote, pushes, graph: graphReadback(c, planRef), archive_readback: archiveReadback, step_records: actions, quality_status: "unknown", delivery_claims: deliveryClaims, known_gaps: plan.known_gaps, ...(stepGap ? { step_evidence_gap: { ...stepGap.row, receipt_ref: stepGap.path } } : {}), ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}), ...(pr ? { pr } : {}), physical_delivery_status: physical.status };
 }
 export async function executeClosePlan({ taskDir, planRef, confirmationRef, signal, until, graphTimeoutMs } = {}) {
   assertPostWriter(taskDir);
@@ -957,17 +969,28 @@ export async function executeClosePlan({ taskDir, planRef, confirmationRef, sign
   else if (plan.preserve_existing_workspace || !cleanupWasSent(c, plan, planRef, branchOid(c.root, plan.target_branch))) throw failure("CLEANUP_UNSAFE", "missing task worktree is not covered by a prior authorized cleanup");
   acceptedConfirmation(c, planRef, confirmationRef, plan);
   const directory = evidenceDirectory(c.taskDir);
-  return withLock(dirname(directory), "close.execution", async () => {
-    // Both rejection layers run inside the close lock and before the first
-    // written record, in the documented order 缺步硬门 → 缺口分诊 (identity and
+  // The declared-step gap is captured out of the lock callback so every return
+  // path (completed, partial, cancelled, failed) carries the same fact.
+  let stepEvidenceGap = null;
+  const result = await withLock(dirname(directory), "close.execution", async () => {
+    // Both declaration layers run inside the close lock before the first close
+    // action record, in the documented order 缺步判定 → 缺口分诊 (identity and
     // authorization were judged above). Reading them under the lock keeps the
     // facts from changing between judgement and record. The declared-step gate
     // is the execution-path counterpart of the early gate in closeDelivery, so
     // prepare→confirm→manual-close→execute cannot bypass it; the confirmed
     // plan's `target_branch` is authoritative here, and the early gate's
     // delivery hint never overrides this judgement.
-    await assertDeclaredStepsComplete(taskDir, { target_branch: plan.target_branch }, { recordClaim: "不写本次 close 动作记录、不发起 Git 动作" });
+    stepEvidenceGap = await assertDeclaredStepsComplete(taskDir, { target_branch: plan.target_branch }, { recordClaim: "不写本次 close 动作记录、不发起 Git 动作" });
     assertGapTriage(plan);
+    // A gap is written as one ordinary close evidence original once the plan's
+    // own declaration gate passed and before any close action runs. A plan
+    // refused by gap triage stays untouched, exactly as before: no record is
+    // written for a close that never started. The written original is the only
+    // new state: status reads it back and the returning payload carries it.
+    if (stepEvidenceGap) {
+      stepEvidenceGap.receipt_ref = await writeEvidence(c, "close-steps", { plan_ref: planRef, ...stepEvidenceGap, recorded_at: new Date().toISOString() });
+    }
     // The two delivery claims (implemented / verified) are re-read from their
     // gate originals before any Git action. A failed or missing claim rejects
     // the close instead of publishing a success it cannot source; nothing is
@@ -979,6 +1002,19 @@ export async function executeClosePlan({ taskDir, planRef, confirmationRef, sign
       const ref = await writeEvidence(c, "close-action", { operation: "claims", status: "failed", plan_ref: planRef,
         error: { code: "DELIVERY_CLAIMS_REJECTED", message }, recorded_at: new Date().toISOString() });
       return { status: "failed", operation: "claims", error: { code: "DELIVERY_CLAIMS_REJECTED", message }, failure_ref: ref, records: [],
+        physical: await inspectDeliveryCloseState({ taskDir, planRef }) };
+    }
+    // The P8/T026 closeout consumers are read by the same claims projection. A
+    // closeout that has started but cannot be read as a pass is `fail`: the
+    // close names every gap and stops instead of delivering over it. The
+    // not-started fact stays a report, not a rejection, so older close shapes
+    // keep their existing semantics.
+    if (claims.closeout?.status === "fail") {
+      const gaps = claims.closeout.gaps ?? [];
+      const message = `close refuses the unclosed closeout gaps [${gaps.length}]: ${gaps.join("; ")}`;
+      const ref = await writeEvidence(c, "close-action", { operation: "closeout", status: "failed", plan_ref: planRef,
+        error: { code: "CLOSEOUT_GAPS_REJECTED", message }, recorded_at: new Date().toISOString() });
+      return { status: "failed", operation: "closeout", error: { code: "CLOSEOUT_GAPS_REJECTED", message }, failure_ref: ref, records: [],
         physical: await inspectDeliveryCloseState({ taskDir, planRef }) };
     }
     let sourceHead = plan.source.head, targetHead = plan.target_head;
@@ -1286,6 +1322,9 @@ export async function executeClosePlan({ taskDir, planRef, confirmationRef, sign
     }
     return { status: plan.mode === "planning" ? "executed" : "completed", records, delivery_claims: claims, physical: await inspectDeliveryCloseState({ taskDir, planRef }) };
   });
+  // One projection surface for every outcome: the same recorded gap object the
+  // evidence original holds, so the CLI output never disagrees with the record.
+  return stepEvidenceGap ? { ...result, step_evidence_gap: stepEvidenceGap } : result;
 }
 // The declared-step gate must read the same material root the close plan will
 // publish: the task worktree owns `specs/<task-id>` even when the process runs
@@ -1306,6 +1345,21 @@ function declaredStepMaterialRoot(taskDir, manifest, targetBranch) {
   return candidates.find(candidate => {
     try { return lstatSync(join(candidate, "decision-log.md")).isFile(); } catch { return false; }
   }) ?? null;
+}
+// A missing step claim is an auxiliary fact, not a work permit. Constitution
+// F11: an absent helper fact must not block the same task's ordinary work by
+// itself. So this gate records the gap and returns it; only an *unjudgeable*
+// report (no material root, no step definition) still refuses, because there
+// nothing can be named honestly. The gap is written to one ordinary close
+// evidence original by the execution gate and read back by `task-close status`;
+// the `DELIVERY_CLAIMS_REJECTED` gate is unrelated and stays untouched.
+function declaredStepGapOwner(declared) {
+  const stages = [...new Set((declared ?? [])
+    .map(row => /^workflows\/([^/]+)\/(?:flows\/[^/]+\/)?steps\.json$/.exec(String(row?.source ?? ""))?.[1])
+    .filter(stage => typeof stage === "string" && stage))];
+  return stages.length
+    ? `${stages.join("、")} 的阶段写主（各阶段执行者）`
+    : "该任务材料根（specs/<task-id>/）的阶段写主（各阶段执行者）";
 }
 async function assertDeclaredStepsComplete(taskDir, delivery = {}, { recordClaim = "不写 plan、确认或 close 记录" } = {}) {
   const manifest = JSON.parse(readFile(taskDir, "task.json"));
@@ -1335,15 +1389,31 @@ async function assertDeclaredStepsComplete(taskDir, delivery = {}, { recordClaim
     const named = ids.length ? ids.join("、") : entries.map((entry) => entry.code).join("、");
     return `；卡面状态与合同原件不一致：${named}（fingerprint ${String(report?.ac_status?.fingerprint ?? "").slice(0, 12)}）`;
   })();
-  if (coverage.exit_code !== 0) {
-    const missing = (coverage.declared ?? []).map(row => `${row.source}#${row.step_slug}（${row.state}）`).join("；");
-    // Distinguish the two causes of a rejection: a declared-step gap names the
-    // steps; the pre-existing make-decision named-evidence gap is not a declared
-    // step, so it must not be reported as "declared steps: unavailable".
-    if (missing) throw failure("STEP_EVIDENCE_INCOMPLETE", `收口前声明步骤未完成：${missing}；${recordClaim}${divergence}`);
-    if (coverage.named_evidence_gap) throw failure("STEP_EVIDENCE_INCOMPLETE", `收口前 make-decision 具名证据缺口未完成（本行不是声明步骤缺口）；${recordClaim}${divergence}`);
-    throw failure("STEP_EVIDENCE_INCOMPLETE", `收口前步骤判定未通过（未取得具名缺步原因）；${recordClaim}${divergence}`);
-  }
+  if (coverage.exit_code === 0) return null;
+  const missing = (coverage.declared ?? []).map(row => `${row.source}#${row.step_slug}（${row.state}）`).join("；");
+  // Distinguish the three causes of a gap: a declared-step gap names the steps;
+  // the pre-existing make-decision named-evidence gap is not a declared step, so
+  // it must not be reported as "declared steps: unavailable"; the third line is
+  // an exit without a named cause and must stay visible as such.
+  const cause = missing ? "declared-steps" : coverage.named_evidence_gap ? "make-decision-named-evidence" : "unnamed";
+  const detail = missing ? `收口前声明步骤未完成：${missing}`
+    : coverage.named_evidence_gap ? "收口前 make-decision 具名证据缺口未完成（本行不是声明步骤缺口）"
+    : "收口前步骤判定未通过（未取得具名缺步原因）";
+  return {
+    code: "STEP_EVIDENCE_INCOMPLETE",
+    status: "incomplete",
+    cause,
+    exit_code: coverage.exit_code,
+    missing_steps: missing,
+    declared: coverage.declared ?? [],
+    missing_step_rows: coverage.missing_steps ?? [],
+    named_evidence_gap: Boolean(coverage.named_evidence_gap),
+    record_claim: recordClaim,
+    divergence,
+    owner: declaredStepGapOwner(coverage.declared),
+    recovery: "补出真实步骤证据（state=completed）后重跑本次收口；在此之前按已知缺口记录，不单独阻塞。",
+    message: `${detail}；${recordClaim}${divergence}`,
+  };
 }
 // The supplied real user reply covers the displayed action set. Record each
 // native operation grant explicitly, then run its physical transaction. Later
@@ -1356,7 +1426,8 @@ export async function closeDelivery({ taskDir, delivery, closeMode, replyText, p
   // executeClosePlan runs inside the close lock against the confirmed plan's
   // `target_branch`, and it is authoritative: it is the only one that judges at
   // the point where records could still change the facts. Both are the same
-  // assertDeclaredStepsComplete; neither relaxes the other.
+  // assertDeclaredStepsComplete and both only record a gap: the execution gate
+  // writes the plan-bound evidence original, and its result carries the fact.
   await assertDeclaredStepsComplete(taskDir, delivery);
   const prepared = await prepareDeliveryClosePlan({ taskDir, delivery, closeMode, priorPlanRef, archiveDeclarationRef });
   const confirmed = await confirmClosePlan({ taskDir, planRef: prepared.plan_ref, replyText });

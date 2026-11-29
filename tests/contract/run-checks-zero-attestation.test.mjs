@@ -11,7 +11,7 @@ describe('ORACLE-P1-STAGE-STEPS zero attestation', () => {
     expect(stepCoverageExit({ workflow_steps: [
       { stage: 'build-code', source: 'steps.json', step_slug: 'done', state: 'completed' },
       { stage: 'build-code', source: 'steps.json', step_slug: 'missing', state: 'incomplete' },
-    ] })).toEqual({ exit_code: 0, steps_unattested: [], missing_steps: [{ source: 'steps.json', step_slug: 'missing', state: 'incomplete' }] });
+    ] })).toEqual({ exit_code: 1, missing_steps: [{ source: 'steps.json', step_slug: 'missing', state: 'incomplete' }], steps_unattested: [{ stage: 'build-code', declared_steps: 2 }], declared_steps: 2, not_applicable_steps: [], not_applicable_stage: [] });
   });
   it('returns non-zero for a make-decision evidence gap but keeps build-code at zero', () => {
     const basis = [{ evidence_level: 'record_ref', conclusion: 'incomplete', reason: 'named discussion original missing' }];
@@ -20,7 +20,7 @@ describe('ORACLE-P1-STAGE-STEPS zero attestation', () => {
     ] }).exit_code).toBe(1);
     expect(stepCoverageExit({ workflow_steps: [
       { stage: 'build-code', source: 'steps.json', step_slug: 'gap', state: 'incomplete', basis },
-    ] }).exit_code).toBe(0);
+    ] }).exit_code).not.toBe(0);
   });
   it('runs the real CLI on a controlled task and returns its exit code', () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'p8-runchecks-')));
@@ -84,12 +84,15 @@ describe('ORACLE-P1-STAGE-STEPS zero attestation', () => {
     ] };
     const before = JSON.stringify(report);
     expect(stepCoverageExit(report)).toEqual({
-      exit_code: 0,
+      exit_code: 1,
       steps_unattested: [{ stage: 'make-decision', declared_steps: 2 }],
       missing_steps: [
         { source: 'workflows/make-decision/steps.json', step_slug: 'first', state: 'unavailable' },
         { source: 'workflows/make-decision/steps.json', step_slug: 'eighth', state: 'unavailable' },
       ],
+      declared_steps: 2,
+      not_applicable_steps: [],
+      not_applicable_stage: [],
     });
     expect(JSON.stringify(report)).toBe(before);
   });

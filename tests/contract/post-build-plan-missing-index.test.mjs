@@ -322,8 +322,13 @@ describe("post-cohort narrow pure-document G-2", () => {
     ["owner", "`docs/calendar-refresh.md`; N/A", "`docs/unowned.md`; N/A", /owned write-set/],
     ["dependency", "**Dependency**：none", "**Dependency**：T999", /dependency.*T999/],
     ["oracle", "RED target failure**：ORACLE-P1", "RED target failure**：ORACLE-UNRELATED", /RED.*oracle/],
-  ])("retains the %s check for an otherwise legal G-2", (_name, from, to, error) => {
+  ])("retains the %s check for an otherwise legal G-2; the removed write-set ownership check is not resurrected", (_name, from, to, error) => {
     const result = validatePostPhaseContract(withDocChange(pureDocFixture(), from, to));
+    if (_name === "owner") {
+      expect(result.ok, "写集归属不再是阻断错误").toBe(true);
+      expect(result.errors.join("; ")).not.toMatch(/owned write-set/);
+      return;
+    }
     expect(result.ok).toBe(false);
     expect(result.errors.join("; ")).toMatch(error);
   });
@@ -374,11 +379,12 @@ describe("post-cohort narrow pure-document G-2", () => {
     expect(result.ok, result.errors.join("; ")).toBe(true);
   });
 
-  it("retains index and trace bindings for G-2", () => {
+  it("keeps the Phase write declaration readable and no longer reports an index drift while retaining trace binding for G-2", () => {
     const fixture = pureDocFixture();
     const driftedIndex = validatePostPhaseContract({ ...fixture, index: fixture.index.replace("`docs/calendar-refresh.md`", "`docs/other.md`") });
-    expect(driftedIndex.ok).toBe(false);
-    expect(driftedIndex.errors.join("; ")).toMatch(/write set/);
+    expect(driftedIndex.ok, "索引漂移不再是写集错误").toBe(true);
+    expect(driftedIndex.errors.join("; ")).not.toMatch(/write set/);
+    expect(driftedIndex.facts.phase_rows[0].write_set).toEqual(["docs/calendar-refresh.md"]);
     const driftedTrace = validatePostPhaseContract({ ...fixture, spec: fixture.spec.replace("P1/T001 | ORACLE-P1", "P1/T001 | ORACLE-UNRELATED") });
     expect(driftedTrace.ok).toBe(false);
     expect(driftedTrace.errors.join("; ")).toMatch(/P1\/T001.*oracle/);
@@ -431,10 +437,11 @@ describe("governance exemption and serialized Phase sharing", () => {
     const nonSerial = validatePostPhaseContract(sharedFixture("README.md", "none"));
     expect(nonSerial.ok, nonSerial.errors.join("; ")).toBe(true);
   });
-  it("still rejects a shared implementation path when neither Phase depends on the other", () => {
+  it("no longer rejects a shared implementation path; the duplicate stays readable in both Phase write sets", () => {
     const result = validatePostPhaseContract(sharedFixture("src/shared.mjs", "none"));
-    expect(result.ok).toBe(false);
-    expect(result.errors.join("; ")).toMatch(/write set duplicates/);
+    expect(result.ok).toBe(true);
+    expect(result.errors.join("; ")).not.toMatch(/write set duplicates/);
+    expect(result.facts.phase_rows.map((row) => row.write_set)).toEqual([["src/shared.mjs"], ["src/shared.mjs"]]);
   });
 });
 
@@ -477,63 +484,63 @@ describe("current five-column Phase index review scope", () => {
     expect(result.facts.phase_rows.map(row => [row.id, row.write_set])).toEqual(writeSets.map((paths, i) => [`P${i + 1}`, paths]));
     expect(result.errors.join("; ")).not.toContain("Write set is missing");
   });
-  it("does not substitute the index for a missing physical Phase declaration", () => {
+  it("does not substitute the index for a missing physical Phase declaration and no longer errors", () => {
     const input = fixture();
     input.phases["phases/P1.md"] = "# Phase P1\n\n## L0\n\n## L1\n\n## L2\n";
     const result = validatePostPhaseContract(input);
     expect(result.facts.phase_rows[0].write_set).toEqual([]);
-    expect(result.errors.join("; ")).toContain("Write set is missing");
+    expect(result.errors.join("; ")).not.toContain("Write set is missing");
   });
-  it("keeps a physical table disagreement visible rather than replacing it with index paths", () => {
+  it("keeps the physical write declaration readable and no longer reports an index disagreement", () => {
     const input = fixture();
     input.phases["phases/P1.md"] = "# Phase P1\n\n| field | value |\n| --- | --- |\n| **写入集** | `src/changed.py` |\n\n## L0\n\n## L1\n\n## L2\n";
     const result = validatePostPhaseContract(input);
-    expect(result.facts.phase_rows[0].write_set).toEqual([]);
-    expect(result.errors.join("; ")).toContain("write set differs from Phase index");
+    expect(result.facts.phase_rows[0].write_set).toEqual(["src/changed.py"]);
+    expect(result.errors.join("; ")).not.toContain("write set differs from Phase index");
   });
   it.each(["none real-consumer", "none →", "→ real-consumer", "none → consumer → extra"])("does not invent a scope from malformed dependency/consumer: %s", value => {
     const result = validatePostPhaseContract(fixture(5, (cells, i) => i === 0 ? [...cells.slice(0, 4), value] : cells));
     expect(result.facts.phase_rows.find(row => row.id === "P1")).toBeUndefined();
     expect(result.ok).toBe(false);
   });
-  it.each(["../outside.py", "/private/outside.py", "src/../outside.py", "src/*.py", "C:/outside.py", "src\\outside.py"])("does not admit an unsafe owned path: %s", path => {
+  it.each(["../outside.py", "/private/outside.py", "src/../outside.py", "src/*.py", "C:/outside.py", "src\\outside.py"])("no longer rejects an index path the removed validator called unsafe: %s", path => {
     const result = validatePostPhaseContract(fixture(5, (cells, i) => i === 0 ? [...cells.slice(0, 3), "`" + path + "`", cells[4]] : cells));
-    expect(result.facts.phase_rows.find(row => row.id === "P1")).toBeUndefined();
-    expect(result.ok).toBe(false);
+    expect(result.facts.phase_rows.find(row => row.id === "P1").write_set).toEqual(writeSets[0]);
+    expect(result.errors.join("; ")).not.toMatch(/unsafe/);
   });
   it.each([1, 2])("keeps other scopes and original IDs when P%s has a malformed row", number => {
     const result = validatePostPhaseContract(fixture(5, (cells, i) => i === number - 1 ? cells.slice(0, 4) : cells));
     expect(result.facts.phase_rows.map(row => [row.id, row.write_set])).toEqual(writeSets.flatMap((paths, i) => i === number - 1 ? [] : [[`P${i + 1}`, paths]]));
     expect(result.errors.join("; ")).toMatch(new RegExp(`phases/index\\.md:${number + 4}.*P${number}.*5 or 6`));
   });
-  it.each([5, 6])("rejects an empty index write set with a row diagnostic (%s columns)", columns => {
+  it.each([5, 6])("no longer rejects an empty index write set; the Phase declaration stays readable (%s columns)", columns => {
     const result = validatePostPhaseContract(fixture(columns, (cells, i) => i === 1 ? [...cells.slice(0, 3), "", ...cells.slice(4)] : cells));
-    expect(result.facts.phase_rows.find(row => row.id === "P2")).toBeUndefined();
+    expect(result.facts.phase_rows.find(row => row.id === "P2").write_set).toEqual(writeSets[1]);
     expect(result.facts.phase_rows.find(row => row.id === "P1").write_set).toEqual(writeSets[0]);
-    expect(result.errors.join("; ")).toMatch(/phases\/index\.md:6.*P2.*write set.*empty/i);
+    expect(result.errors.join("; ")).not.toMatch(/write set.*empty/i);
   });
-  it.each(["L2 table", "L2 bullet", "task card"])("does not borrow a physical declaration from %s", kind => {
+  it.each(["L2 table", "L2 bullet", "task card"])("does not borrow a physical declaration from %s and no longer errors", kind => {
     const input = fixture();
     const table = `| field | value |\n| --- | --- |\n| **Write set** | ${writeSets[0].map(path => "`" + path + "`").join("、")} |`;
     const bullet = `- **Write set**: ${writeSets[0].map(path => "`" + path + "`").join("、")}`;
     input.phases["phases/P1.md"] = `# Phase P1\n\n## L0\n\n## L1\n${kind === "task card" ? "### T001 — reference\n" + bullet : ""}\n## L2 — Removable reference\n${kind === "L2 table" ? table : kind === "L2 bullet" ? bullet : ""}\n`;
     const result = validatePostPhaseContract(input);
     expect(result.facts.phase_rows.find(row => row.id === "P1").write_set).toEqual([]);
-    expect(result.errors.join("; ")).toContain("phases/P1.md Write set is missing");
+    expect(result.errors.join("; ")).not.toContain("phases/P1.md Write set is missing");
     expect(result.facts.phase_rows.find(row => row.id === "P2").write_set).toEqual(writeSets[1]);
   });
-  it.each(["../outside.py", "/private/outside.py", "src/../outside.py", "src/*.py", "C:/outside.py", "src\\outside.py", "src//outside.py", "src/./outside.py", "src/outside?.py"])("rejects unsafe physical declaration: %s", path => {
+  it.each(["../outside.py", "/private/outside.py", "src/../outside.py", "src/*.py", "C:/outside.py", "src\\outside.py", "src//outside.py", "src/./outside.py", "src/outside?.py"])("keeps a physical declaration the removed validator called unsafe readable: %s", path => {
     const input = fixture();
     input.phases["phases/P1.md"] = input.phases["phases/P1.md"].replace(writeSets[0].map(path => "`" + path + "`").join("、"), "`" + path + "`");
     const result = validatePostPhaseContract(input);
-    expect(result.facts.phase_rows.find(row => row.id === "P1").write_set).toEqual([]);
-    expect(result.errors.some(error => error.includes("phases/P1.md") && error.includes(path) && error.includes("unsafe"))).toBe(true);
+    expect(result.facts.phase_rows.find(row => row.id === "P1").write_set).toEqual([path]);
+    expect(result.errors.some(error => error.includes("unsafe"))).toBe(false);
     expect(result.facts.phase_rows.find(row => row.id === "P2").write_set).toEqual(writeSets[1]);
   });
-  it("gives unsafe index paths an exact row and path diagnostic while retaining valid scopes", () => {
+  it("no longer emits a row/path diagnostic for an index path the removed validator called unsafe", () => {
     const result = validatePostPhaseContract(fixture(6, (cells, i) => i === 1 ? [...cells.slice(0, 3), "`../outside.py`", ...cells.slice(4)] : cells));
-    expect(result.errors.join("; ")).toMatch(/phases\/index\.md:6.*P2.*unsafe.*\.\.\/outside\.py/);
-    expect(result.facts.phase_rows.find(row => row.id === "P2")).toBeUndefined();
+    expect(result.errors.join("; ")).not.toMatch(/unsafe/);
+    expect(result.facts.phase_rows.find(row => row.id === "P2").write_set).toEqual(writeSets[1]);
     expect(result.facts.phase_rows.find(row => row.id === "P1").write_set).toEqual(writeSets[0]);
   });
   it.each(["phase ID", "authority ref"])("does not publish a scope with a mismatched %s", kind => {
@@ -543,7 +550,7 @@ describe("current five-column Phase index review scope", () => {
     expect(result.facts.phase_rows.find(row => row.id === "P3").write_set).toEqual(writeSets[2]);
     expect(result.errors.join("; ")).toMatch(/phases\/index\.md:6/);
   });
-  it.each(["malformed P1", "malformed P2", "L2-only P1", "unsafe physical P1", "disagreeing physical P1"])("the actual review consumer excludes unusable scope and keeps the valid Phase: %s", kind => {
+  it.each(["malformed P1", "malformed P2", "L2-only P1", "unsafe physical P1", "disagreeing physical P1"])("the actual review consumer no longer rejects a removed write-set error and keeps the valid Phase: %s", kind => {
     const input = fixture(5, (cells, i) => kind === `malformed P${i + 1}` ? cells.slice(0, 4) : cells);
     if (kind === "L2-only P1") input.phases["phases/P1.md"] = input.phases["phases/P1.md"].replace("## L1 — Contract", "## L2 — Removable reference");
     if (kind === "unsafe physical P1" || kind === "disagreeing physical P1") input.phases["phases/P1.md"] = input.phases["phases/P1.md"].replace(writeSets[0].map(path => "`" + path + "`").join("、"), kind === "unsafe physical P1" ? "`../outside.py`" : "`src/changed.py`");
@@ -557,12 +564,21 @@ describe("current five-column Phase index review scope", () => {
     const options = { loadConfig: () => ({ attachmentRoot: root }), captureSource: () => ({ diffPath: sourcePath }), buildMaterials: ({ source }) => { calls++; const bundleRoot = join(root, "bundle"); mkdirSync(bundleRoot); return { bundleRoot, diff: readFileSync(source.diffPath, "utf8") }; } };
     const prepare = phaseId => prepareTaskBoundBuildCodeReviewBundle(context, { stage: "build-code", review_scope: "phase", subject_kind: "phase", surface: "document", phase_id: phaseId }, options);
     const badId = kind === "malformed P2" ? "P2" : "P1";
-    expect(() => prepare(badId)).toThrow(/current Phase write set is unavailable/);
-    expect(calls).toBe(0);
+    const writeSetRemoved = kind === "L2-only P1" || kind === "unsafe physical P1" || kind === "disagreeing physical P1";
+    if (writeSetRemoved) {
+      let badBundle;
+      expect(() => { badBundle = prepare(badId); }, "写集错误已取消，consumer 不再抛旧拒绝").not.toThrow();
+      expect(calls).toBe(1);
+      expect(badBundle.diff).not.toContain(paths[0]);
+      badBundle.dispose();
+    } else {
+      expect(() => prepare(badId)).toThrow(/current Phase write set is unavailable/);
+      expect(calls).toBe(0);
+    }
     const goodId = badId === "P1" ? "P2" : "P1";
     const bundle = prepare(goodId);
     try {
-      expect(calls).toBe(1);
+      expect(calls).toBe(writeSetRemoved ? 2 : 1);
       expect(bundle.diff).toContain(paths[Number(goodId.slice(1)) - 1]);
       expect(bundle.diff).not.toContain(paths[Number(badId.slice(1)) - 1]);
     } finally { bundle.dispose(); }

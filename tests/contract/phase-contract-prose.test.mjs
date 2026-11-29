@@ -11,7 +11,7 @@ test('archive material path explicitly selects diagnostic without cohort inferen
 test('path classification cannot downgrade no-path, nonarchive or cohort-only current inputs',()=>{const i=withoutCardProse(examples());for(const extras of [{},{material_path:'specs/current-task'},{activation_cohort:'pre'},{material_path:'specs/current-task',activation_cohort:'post'}]){const r=validatePostPhaseContract({...i,...extras});expect(r.ok).toBe(false);expect(r.facts.prose_mode).toBe('required');expect(r.facts.card_prose_gaps).toHaveLength(2);}const archive=validatePostPhaseContract({...i,material_path:'specs/archive/frozen-task'});expect(archive.errors).toEqual([]);expect(archive.facts.card_prose_gaps).toHaveLength(2);const forced=validatePostPhaseContract({...i,material_path:'specs/archive/frozen-task',prose_contract:'required'});expect(forced.ok).toBe(false);expect(forced.facts.prose_mode).toBe('required');});
 test('missing Action and Inputs are facts when actual prose supplies concrete action',()=>{const i=alter(examples(),text=>text.replace(/(### 任务 1[^\n]*\n)/,'$1\n'+prose).replace(/^- \*\*(?:Action|Inputs)\*\*[^\n]*\n/gm,''));const r=validatePostPhaseContract(i);expect(r.errors).toEqual([]);expect(r.facts.field_gaps).toEqual(expect.arrayContaining([expect.objectContaining({task_id:'T001',field:'Action'}),expect.objectContaining({task_id:'T001',field:'Inputs'})]));});
 test('missing actual task action cannot be supplied by index navigation',()=>{const i=alter(examples(),text=>text.replace(/^- \*\*Action\*\*[^\n]*\n/m,''));i.index+='\nAction: preserve source and failure.\n';const r=validatePostPhaseContract(i);expect(r.ok).toBe(false);expect(r.errors).toContain('phases/P1-行为结果.md T001 task card missing concrete Action');});
-test('diagnostic preserves executable command, trace, write-set and dependency errors',()=>{const i=alter(examples(),text=>text.replace(/^- \*\*RED\/GREEN gate_cmd\*\*[^\n]*\n/m,'').replace('`src/owned.mjs`；symbol: owned','`src/not-owned.mjs`；symbol: owned').replace('- **Dependency**：none','- **Dependency**：T999'));const r=validatePostPhaseContract({...i,prose_contract:'diagnostic'});expect(r.ok).toBe(false);expect(r.errors.some(e=>e.includes('RED/GREEN gate_cmd'))).toBe(true);expect(r.errors.some(e=>e.includes('owned write-set'))).toBe(true);});
+test('diagnostic preserves executable command and dependency errors after the write-set check is removed',()=>{const i=alter(examples(),text=>text.replace(/^- \*\*RED\/GREEN gate_cmd\*\*[^\n]*\n/m,'').replace('`src/owned.mjs`；symbol: owned','`src/not-owned.mjs`；symbol: owned').replace('- **Dependency**：none','- **Dependency**：T999'));const r=validatePostPhaseContract({...i,prose_contract:'diagnostic'});expect(r.ok).toBe(false);expect(r.errors.some(e=>e.includes('RED/GREEN gate_cmd'))).toBe(true);expect(r.errors.some(e=>e.includes('owned write-set'))).toBe(false);});
 test('diagnostic retains each of the seven existing executable and trace field contracts',()=>{for(const field of ['Source / FR / AC','Files / symbols','Dependency','RED/GREEN gate_cmd','expected_exit','RED target failure','GREEN oracle']){const i=alter(examples(),text=>text.replace(/(### 任务 1[^\n]*\n)([\s\S]*)/,(_,heading,body)=>heading+body.split('\n').filter(line=>!line.startsWith('- **'+field+'**')).join('\n')));const r=validatePostPhaseContract({...i,prose_contract:'diagnostic'});expect(r.ok,field).toBe(false);expect(r.facts.field_gaps).toContainEqual(expect.objectContaining({task_id:'T001',field}));}});
 test('reader prose ignores invisible comments and fenced example text',()=>{const i=alter(withoutCardProse(examples()),text=>text.replace(/(### 任务 1[^\n]*\n)/,'$1\n<!-- 隐藏注释不提供读者正文。 -->\n\n```text\n这里只是围栏示例，不是本卡正文。\n```\n'));const r=validatePostPhaseContract(i);expect(r.facts.card_prose_gaps).toContain('phases/P1-行为结果.md T001');expect(r.errors).toContain('phases/P1-行为结果.md T001 task card requires reader prose');});
 test('unknown prose mode fails visibly',()=>{const r=validatePostPhaseContract({...examples(),prose_contract:'skip'});expect(r.ok).toBe(false);expect(r.errors.some(e=>e.includes('prose_contract'))).toBe(true);});
@@ -70,14 +70,14 @@ test('a task-card dependency cannot supply a missing Phase-level dependency', ()
   expect(result.errors).toContain('phases/P1-行为结果.md dependency must match the index and reference only earlier Phase IDs');
 });
 test.each([
-  ['Write set', /Write set is missing/],
+  ['Write set', null],
   ['消费者', /consumer differs from Phase index/],
   ['STOP', /requires STOP, Done, and evidence_path/],
   ['Done', /requires STOP, Done, and evidence_path/],
   ['gate_cmd', /requires an executable gate_cmd and oracle/],
   ['oracle', /requires an executable gate_cmd and oracle/],
   ['evidence_path', /requires STOP, Done, and evidence_path/],
-])('Phase-level %s never borrows a same-named task-card field', (label, expected) => {
+])('Phase-level %s never borrows a same-named task-card field; a removed write-set error is not resurrected', (label, expected) => {
   const value = label === 'gate_cmd' ? '`node fake.mjs`'
     : label === 'oracle' ? 'ORACLE-FAKE'
     : label === 'Write set' ? '`fake.md`'
@@ -86,6 +86,12 @@ test.each([
     : 'fake';
   const input = alter(examples(), text => dropPhaseField(addCardLine(text, `- **${label}**：${value}`), label));
   const result = validatePostPhaseContract(input);
+  if (label === 'Write set') {
+    expect(result.ok).toBe(true);
+    expect(result.facts.phase_rows[0].write_set).toEqual([]);
+    expect(result.errors.join('; ')).not.toMatch(/Write set is missing/);
+    return;
+  }
   expect(result.ok).toBe(false);
   expect(result.errors.join('; ')).toMatch(expected);
 });
@@ -126,13 +132,14 @@ test('wrapped Phase Write set merges the continuation path', () => {
   const result = validatePostPhaseContract(input);
   expect(result.errors).toEqual([]);
 });
-test('Phase Write set continuation without a first-line value is missing', () => {
+test('Phase Write set continuation without a first-line value is not merged and no longer errors', () => {
   const input = alter(examples(), text => {
     const [head, tail] = splitPhaseMachine(text);
     return head + tail.replace('- **Write set**：`src/owned.mjs`', '- **Write set**：\n  `src/owned.mjs`');
   });
   const result = validatePostPhaseContract(input);
-  expect(result.errors).toContain('phases/P1-行为结果.md Write set is missing');
+  expect(result.errors).not.toContain('phases/P1-行为结果.md Write set is missing');
+  expect(result.facts.phase_rows[0].write_set).toEqual([]);
 });
 test('wrapped Phase dependency merges a continuation note', () => {
   const input = alter(examples(), text => text.replace('- **依赖**：P1', '- **依赖**：P1\n  （先看 P1 的结果）'));

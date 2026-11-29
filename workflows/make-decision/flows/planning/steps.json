@@ -24,7 +24,7 @@
       "step_slug": "direction-outline",
       "method_anchor": "2. `direction-outline` — 方向大纲",
       "requires_user_reply": false,
-      "observable_result": "方向大纲：任务组方向大纲、目标、边界、可推翻依据与原始需求来源。 条件：大纲仍为假设，不提前切实施票或承诺代码方案。 判定消费：SKILL.md#步骤 第2步；原件：decision方向大纲与原需。",
+      "observable_result": "方向大纲：任务组方向大纲、目标、边界、可推翻依据与原始需求来源。 条件：大纲仍为假设，不提前切实施票或承诺代码方案。 判定消费：SKILL.md#步骤 第2步；原件：decision方向大纲与原需。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原始需求翻译契约」一节。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -34,13 +34,13 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ]
+      ],
+      "skill": "skills/task-breakdown/SKILL.md#breakdown-method"
     },
     {
       "step_id": 3,
       "step_slug": "research",
       "method_anchor": "3. `research` — 方向调研",
-      "skill": "skills/task-breakdown/SKILL.md#breakdown-method",
       "requires_user_reply": false,
       "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。",
       "completion_evidence": [
@@ -110,7 +110,7 @@
       "step_slug": "task-convergence",
       "method_anchor": "7. `task-convergence` — 逐任务卡收敛",
       "requires_user_reply": false,
-      "observable_result": "逐任务卡收敛：逐任务卡八字段：任务目标；范围与不做什么；调研与依据；方向与方案（含取舍）；依赖与顺序；验收标准；风险与未知；产出物与消费者。每卡保N6调研/发散/收敛/就地讨论/定验收的动作与来源。 条件：真实未决清零；零未决写来源理由，不写死问题数或轮数；任务卡方向可独立交付验收但不写实现代码。 判定消费：SKILL.md#步骤 第7步；原件：各任务卡及研究/Talk/来源/验收原ref。",
+      "observable_result": "派遣子代理执行 decision-maker 技能进行收敛。 逐任务卡收敛：逐任务卡八字段（审查周期与实例预算见内核 R1）：任务目标；范围与不做什么；调研与依据；方向与方案（含取舍）；依赖与顺序；验收标准；风险与未知；产出物与消费者。每卡保N6调研/发散/收敛/就地讨论/定验收的动作与来源。 条件：真实未决清零；零未决写来源理由，不写死问题数或轮数；任务卡方向可独立交付验收但不写实现代码。 判定消费：SKILL.md#步骤 第7步；原件：各任务卡及研究/Talk/来源/验收原ref。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",

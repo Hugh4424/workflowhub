@@ -35,11 +35,12 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { appendStepEvidence } from "../task/task-store.mjs";
+import { appendStepEvidence, argvMatchesCommand } from "../task/task-store.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const text = value => typeof value === "string" && value.trim() !== "";
-const usage = `usage: node runtime/interface/record-step-evidence.mjs --task-path<T> --stage<S> --step<N> --ref<R> --command<C> --exit-code<E> --failure-signature<F> (--receipt<T> | --no-receipt --reader-action<A> --reader-owner<O>) [--phase<P>|--commit<H>] [--material-root<M>] [--check] [--replace --expect-sha256<S>] [--json]`;
+const usage = `usage: capture 通道需要 --receipt 与 --dispatch-id（收据四项 argv/cwd/exit_code/started_at 由 store 与证据项对账）；readback 通道用 --no-receipt + --reader-action + --reader-owner，写明它不是执行时捕获。
+usage: node runtime/interface/record-step-evidence.mjs --task-path<T> --stage<S> --step<N> --ref<R> --command<C> --exit-code<E> --failure-signature<F> --dispatch-id<D> (--receipt<T> | --no-receipt --reader-action<A> --reader-owner<O>) [--phase<P>|--commit<H>] [--material-root<M>] [--check] [--replace --expect-sha256<S>] [--json]`;
 
 function fail(message) {
   const error = new Error(message);
@@ -66,14 +67,9 @@ function taskFile(taskPath, ref, prefix, label) {
   if (!named.isFile() || named.isSymbolicLink() || named.nlink !== 1) throw fail(`${label} 不是单链接普通文件：${ref}`);
   return { ref: normalized, bytes: readFileSync(path) };
 }
-// Same matching as runtime/task/final-chain-runner.mjs: JSON argv equality, the
-// sh -c shape, or the literal argv.join(" ") for safe tokens.
-function argvMatches(command, argv) {
-  if (!Array.isArray(argv) || !argv.length || !argv.every(text)) return false;
-  try { const parsed = JSON.parse(command); if (Array.isArray(parsed)) return JSON.stringify(parsed) === JSON.stringify(argv); } catch { /* literal command */ }
-  if (argv.length === 3 && /(?:^|\/)sh$/.test(argv[0]) && argv[1] === "-c") return command === argv[2];
-  return argv.every(arg => /^[a-zA-Z0-9_./:@%+=,-]+$/.test(arg)) && command === argv.join(" ");
-}
+// One matcher, owned by the store: the CLI pre-check and the write-time check
+// can never disagree about whether argv and --command describe the same command.
+const argvMatches = (command, argv) => argvMatchesCommand(command, argv);
 function allowedCwds(manifest, materialRoot) {
   const values = [manifest.target_repo_root, manifest.workspace_root].filter(text);
   if (text(materialRoot)) {
@@ -106,7 +102,7 @@ function parseArguments(argv) {
   const values = {};
   const flags = new Set();
   const known = new Set(["task-path", "stage", "step", "ref", "command", "exit-code", "failure-signature",
-    "receipt", "phase", "commit", "material-root", "reader-action", "reader-owner", "expect-sha256"]);
+    "receipt", "phase", "commit", "material-root", "reader-action", "reader-owner", "expect-sha256", "dispatch-id"]);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === "--json") { flags.add("json"); continue; }
@@ -200,7 +196,10 @@ async function main() {
     if (!text(values["failure-signature"])) throw fail("必须给 --failure-signature（无失败写 none）");
     if (!text(values.ref)) throw fail("必须给 --ref");
     if (values["expect-sha256"] !== undefined && !flags.has("replace")) throw fail("--expect-sha256 只能与 --replace 一起使用；单独传入不会生效");
+    // P9/T033: execution-time provenance is declared, not inferred. A capture
+    // claim needs its dispatch id; the degraded human channel says so explicitly.
     const degraded = flags.has("no-receipt");
+    if (!degraded && !text(values["dispatch-id"])) throw fail("命令捕获证据必须给 --dispatch-id（本次派发的 dispatch-receipt.json 里的 dispatch_id）");
     if (degraded) {
       if (flags.has("receipt") || values.receipt !== undefined) throw fail("--no-receipt 与 --receipt 互斥");
       if (!text(values["reader-action"]) || !text(values["reader-owner"])) throw fail("--no-receipt 必须同时给 --reader-action 与 --reader-owner");
@@ -240,6 +239,7 @@ async function main() {
     const result = await appendStepEvidence(taskPath, {
       taskId: manifest.task_id, stage: values.stage, source, stepSlug: step.step_slug,
       ref: refRead.ref, sha256, command: values.command, exitCode, failureSignature: values["failure-signature"],
+      ...(text(values["dispatch-id"]) ? { dispatchId: values["dispatch-id"] } : {}), receiptKind: degraded ? "readback" : "capture",
       ...(receiptRef ? { receiptRef } : {}),
       ...(degraded ? { degraded: { reason: "没有可捕获命令；只走 human 读回通道，program 义务未满足", owner: values["reader-owner"], action: values["reader-action"] } } : {}),
       ...(flags.has("replace") ? { replace: { expectSha256: values["expect-sha256"] } } : {}),

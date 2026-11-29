@@ -8,6 +8,9 @@
 > 验收标准与档位不自造：写法见 `docs/architecture/test-asset-governance-rules.md`；
 > 八值档位只引 `runtime/evidence/acceptance-evidence-validator.mjs` 的词表。
 
+本阶段目标：`<谁、拿哪份原件、做什么，做完能判真假的一次结果>`。
+这是本阶段终点，不是整任务结论；目标要能按原件找到阶段结果，写成产物清单或空话都不算。
+
 本文件承载产品行为与全局实现设计，Phase 文件只写各包差异，索引只存指针。
 引用 PRD 或 decision-log 的稳定目标与裁决时给指针，不在本文件重写第二份产品目标。
 叙事主干连续说明问题、目标、取舍和机制；可判定验收正文只在 Appendix A。
