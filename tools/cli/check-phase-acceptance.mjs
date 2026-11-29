@@ -260,7 +260,7 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
         const shallow = /^(?:已确认|确认|无|没有|ok|pass|通过|符合预期|—|-)$/i;
         if (!judge) row.reason = "human-judge-missing";
         else if (judgeIsSelfSigned(judge)) row.reason = "human-judge-not-independent";
-        else if (/实现者|实现|implementer|implemented|author|写者|执行者|p7-gate-dev/i.test(judge) || !judgeIsVerifiable(judge)) row.reason = "human-judge-missing";
+        else if (!judgeIsVerifiable(judge)) row.reason = "human-judge-missing";
         else if (!readback) row.reason = "human-judge-missing";
         else {
           let body = "";

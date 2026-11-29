@@ -191,6 +191,28 @@ describe("ORACLE-P7-GATE-EXIT final acceptance readback", () => {
     } finally { f.cleanup(); }
   });
 
+  it("shares the judge rule with the phase face on the final face (V4-7 independence)", () => {
+    const f = workspace();
+    try {
+      const readback = f.put("evidence/human-readback-shared.md", "# 原始读回\n人工逐行核对第三条验收：第 3 行的回执退出码为 1，档位写 pass，判断档位与退出码不符；把该行删除后结论随之消失。\n");
+      const run = (judge) => f.run("--final", `--ac=${f.table([
+        { id: "AC-GATE-001", verdict: "pass", evidence: f.receipt("s1") },
+        { id: "AC-GATE-002", verdict: "pass", evidence: f.receipt("s2") },
+        { id: "AC-GATE-003", mode: "human", verdict: "pass", judge, readback, counterexample: "把第七行删掉后该结论不成立" },
+      ])}`, `--material-root=${f.root}`, "--json");
+
+      const reader = run("`p8-method-reader` 未参与实现，读 `quality/tests/run.output`。");
+      expect(reader.status).toBe(0);
+
+      const self = run("`p8-method-dev` 判。");
+      expect(self.status).toBe(1);
+      expect(f.json(self).rows.find((row) => row.id === "AC-GATE-003").reason).toBe("human-judge-not-independent");
+
+      const paired = run("`p8-method-dev` 只写不判，`p8-method-reader` 判。");
+      expect(paired.status).toBe(0);
+    } finally { f.cleanup(); }
+  });
+
   it("refuses an empty table as no verdict at all (V4 empty)", () => {
     const f = workspace();
     try {
