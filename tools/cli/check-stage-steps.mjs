@@ -105,7 +105,7 @@ function materialDigest(materialRoot) {
 }
 
 function currentHead(materialRoot) {
-  try { return execFileSync('git', ['-C', materialRoot, 'rev-parse', '--verify', 'HEAD^{commit}'], { encoding: 'utf8' }).trim(); }
+  try { return execFileSync('git', ['-C', materialRoot, 'rev-parse', '--verify', 'HEAD^{commit}'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
   catch { return null; }
 }
 

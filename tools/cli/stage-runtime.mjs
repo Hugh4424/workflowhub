@@ -2075,8 +2075,12 @@ function terminalAssessmentQuality(context, row) {
               const decision=typeof original?.decision==="string"?original.decision:null;
               requireFact(decision==="accept-risk",`finding ${id}: risk acceptance reply authorizes another risk (decision=${JSON.stringify(decision)}；缺 decision 或不是 accept-risk)`);
               const materialRefs=Array.isArray(original?.material_refs)?original.material_refs.filter(v=>typeof v==="string"):[];
+              // P7/T019: the locator is the string "<review original ref>#<finding id>",
+              // so compare its reference part with the review ref (not with a
+              // {ref, sha256} object, which could never match a string).
               const located=materialRefs.some(value=>{const at=value.lastIndexOf("#");if(at<=0)return false;
-                return value.slice(at+1).trim()===id&&sameReference(value.slice(0,at),a.review);});
+                const locatorRef=value.slice(0,at).trim(), locatorFinding=value.slice(at+1).trim();
+                return locatorFinding===id&&typeof a.review?.ref==="string"&&locatorRef===a.review.ref;});
               requireFact(located,`finding ${id}: risk acceptance reply authorizes another risk (material_refs 没有「本次审查原件 + #${id}」定位项)`);
               const replyOwner=riskReplyRefs.get(replyRef);
               requireFact(!replyOwner||replyOwner===id,`finding ${id}: risk acceptance reply shared across risks (${replyRef} 已授权 ${replyOwner})`);

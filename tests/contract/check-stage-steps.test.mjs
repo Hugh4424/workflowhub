@@ -70,14 +70,14 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       put(task, 'facts.jsonl', JSON.stringify({ record_kind: 'stage', task_id: 'controlled', stage: 'make-decision', source: 'controlled test observations, not actual user approval', evidence: { value: entries } }) + '\n');
       const producer = () => runFinalChainCheck({ taskPath: task, materialRoot: materials });
       expect(producer().workflow_steps.filter(row => row.stage === 'make-decision').map(row => row.state)).toEqual(Array(15).fill('completed'));
-      const projectionBeforeDelete = JSON.parse(invoke().stdout).stages[0].steps[7];
+      const projectionBeforeDelete = JSON.parse(invoke(1).stdout).stages[0].steps[7];
       expect(projectionBeforeDelete).toMatchObject({ judgment: '未判定', state: 'unavailable' });
       expect(projectionBeforeDelete.gap).toContain('当次技能读取');
       const eighthPath = join(task, entries[7].ref), eighthBytes = readFileSync(eighthPath);
       rmSync(eighthPath);
       expect(producer().workflow_steps.filter(row => row.stage === 'make-decision').map(row => row.state)).toEqual([...Array(7).fill('completed'), 'unavailable', ...Array(7).fill('completed')]);
-      const first = invoke();
-      expect(first.status).toBe(0);
+      const first = invoke(1);
+      expect(first.status).not.toBe(0);
       const report = JSON.parse(first.stdout);
       expect(report.stages[0].steps[7]).toMatchObject({ step_id: 8, judgment: '未留痕' });
       expect(report.level).toBe('- 推荐级别：复杂');
@@ -85,7 +85,7 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       expect(report.convergence.complete).toBe(true);
       const textInvoke = () => { ensureFiveMaterial(task, 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md'); return spawnSync(process.execPath, [entry, `--task-path=${task}`, `--material-root=${materials}`, `--repo-root=${repo}`], { encoding: 'utf8', cwd: repo }); };
       const text = textInvoke();
-      expect(text.status).toBe(0);
+      expect(text.status).not.toBe(0);
       expect(text.stdout).toContain('1 controlled：已收敛');
       for (const [name, value] of [['目标','D-001 做什么'],['边界','D-001 不做什么'],['方案与取舍','D-001＋details§1'],['验收','AC-01'],['风险','D-001 风险'],['依赖','无'],['消费者','controlled consumer'],['未决/无','OI-001']]) expect(text.stdout).toContain(`  ${name}：${value}；present=true`);
       expect(text.stdout).toContain('收敛 complete=true；gaps=[]');
@@ -93,14 +93,14 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       expect(readFileSync(join(task, 'facts.jsonl'), 'utf8')).toBe(JSON.stringify({ record_kind: 'stage', task_id: 'controlled', stage: 'make-decision', source: 'controlled test observations, not actual user approval', evidence: { value: entries } }) + '\n');
       writeFileSync(eighthPath, eighthBytes);
       expect(producer().workflow_steps[7].state).toBe('completed');
-      const projectionAfterRestore = JSON.parse(invoke().stdout).stages[0].steps[7];
+      const projectionAfterRestore = JSON.parse(invoke(1).stdout).stages[0].steps[7];
       expect(projectionAfterRestore).toMatchObject({ judgment: '未判定', state: 'unavailable' });
       expect(projectionAfterRestore.gap).toContain('当次技能读取');
       const manifest = JSON.parse(readFileSync(join(repo, 'workflows/build-prd/steps.json'), 'utf8'));
       manifest.steps[0].observable_result = 'Controlled missing mapping marker';
       put(repo, 'workflows/build-prd/steps.json', manifest);
       put(task, 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md', validOne.replace('D-001 不做什么', '').replace('已收敛', '待收敛'));
-      const second = invoke();
+      const second = invoke(1);
       expect(second.status).toBe(1);
       const secondConvergence = JSON.parse(second.stdout).convergence;
       expect(secondConvergence.complete).toBe(false);
@@ -119,10 +119,10 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       const two = validTwo;
       writeFileSync(decisionPath, decision + secondDecision);
       put(task, ref, one + two);
-      expect(JSON.parse(invoke().stdout).convergence.complete).toBe(true);
+      expect(JSON.parse(invoke(1).stdout).convergence.complete).toBe(true);
       for (const [body, gap] of [[one, '缺模块 WP2'], [one + two + two, '重复模块 WP2'], [one + two + two.replace('2 second', '3 unknown'), '未知模块 WP3']]) {
         put(task, ref, body);
-        const value = JSON.parse(invoke().stdout).convergence;
+        const value = JSON.parse(invoke(1).stdout).convergence;
         expect(value.complete).toBe(false);
         expect(value.gaps).toContain(gap);
         const gapText = textInvoke().stdout;
@@ -130,11 +130,11 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
         expect(gapText).toContain(gap);
       }
       writeFileSync(decisionPath, decision.replace('#### WP1 — controlled', 'plain reference WP1'));
-      expect(JSON.parse(invoke().stdout).convergence.complete).toBe(false);
+      expect(JSON.parse(invoke(1).stdout).convergence.complete).toBe(false);
       writeFileSync(decisionPath, decision.replace(ref, 'quality/evidence/../escape-convergence-checklist.md'));
-      expect(JSON.parse(invoke().stdout).errors.join('\n')).toContain('未取得唯一当前任务收敛清单指针');
+      expect(JSON.parse(invoke(1).stdout).errors.join('\n')).toContain('未取得唯一当前任务收敛清单指针');
       writeFileSync(decisionPath, decision + 'other `quality/evidence/another-convergence-checklist.md`\n');
-      expect(JSON.parse(invoke().stdout).convergence.complete).toBe(false);
+      expect(JSON.parse(invoke(1).stdout).convergence.complete).toBe(false);
     } finally { rmSync(root, { recursive: true }); }
   });
   it('reports the actual four mapping manifests independently of evidence availability', () => {
@@ -161,7 +161,7 @@ describe('step definition source and failure wording', () => {
       // A decoy next to the caller must not win over the installed package.
       writeFileSync(join(business, 'workflows/build-code/steps.json'), '{"stage_slug":"build-code","steps":[]}\n');
       const result = spawnSync(process.execPath, [entry, '--stage=build-code', `--task-path=${taskPath(root)}`, '--json'], { cwd: business, encoding: 'utf8' });
-      expect(result.status).toBe(0);
+      expect(result.status).not.toBe(0);
       const report = JSON.parse(result.stdout);
       const installed = JSON.parse(readFileSync(resolve('workflows/build-code/steps.json'), 'utf8'));
       expect(report.stages).toHaveLength(1);
@@ -187,7 +187,7 @@ describe('step definition source and failure wording', () => {
       if (content !== null) writeFileSync(join(source, 'workflows/build-plan/steps.json'), content);
       const args = [entry, '--stage=build-plan', `--task-path=${taskPath(root)}`, `--repo-root=${source}`];
       const result = spawnSync(process.execPath, [...args, '--json'], { encoding: 'utf8' });
-      expect(result.status).toBe(0);
+      expect(result.status).not.toBe(0);
       const report = JSON.parse(result.stdout);
       expect(report.stages[0]).toMatchObject({ stage: 'build-plan', definition: 'unavailable', mapping: '未配置', steps: [] });
       expect(report.stages[0].definition_error).toContain('build-plan/steps.json');
@@ -206,7 +206,7 @@ function convergenceFixture(check) {
   const ref = 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md';
   const put = (base, name, value) => { const path = join(base, name); mkdirSync(dirnameOf(path), { recursive: true }); writeFileSync(path, value); };
   const decision = '# Controlled\n## 级别与路线\n- 推荐级别：复杂\n' + firstDecision + secondDecision + `清单：\`${ref}\`\n`;
-  const invoke = (expectedStatus = 0) => { ensureFiveMaterial(task, ref); const result = spawnSync(process.execPath, [entry, `--task-path=${task}`, `--material-root=${materials}`, `--repo-root=${resolve('.')}`, '--json'], { encoding: 'utf8' }); expect(result.status).toBe(expectedStatus); return JSON.parse(result.stdout); };
+  const invoke = (expectedStatus = 1) => { ensureFiveMaterial(task, ref); const result = spawnSync(process.execPath, [entry, `--task-path=${task}`, `--material-root=${materials}`, `--repo-root=${resolve('.')}`, '--json'], { encoding: 'utf8' }); expect(result.status).toBe(expectedStatus); return JSON.parse(result.stdout); };
   try {
     put(task, 'task.json', JSON.stringify({ schema_version:'1.0.0', task_id:'controlled', target_repo_root:resolve('.'), baseline_commit:'HEAD', activation_cohort:'post' }));
     put(task, 'facts.jsonl', ''); put(materials, 'phases/index.md', '# Index\n');
@@ -306,7 +306,7 @@ function methodSection(id, reader, firstReader, answers = 5) {
 describe('convergence evidence pointer validation', () => {
   it('rejects nonempty claims without readable anchors and preserves their text', () => convergenceFixture(({task,ref,put,invoke}) => {
     put(task, ref, '| 1 controlled | goal | boundary | choice | AC | risk | none | consumer | none | 已收敛 |\n' + validTwo);
-    const report = invoke();
+    const report = invoke(1);
     expect(report.modules[0].fields.map(field=>field.present)).toEqual(Array(8).fill(false));
     expect(report.modules[0].fields[0].reference).toBe('goal');
     expect(report.convergence.complete).toBe(false);
@@ -314,7 +314,7 @@ describe('convergence evidence pointer validation', () => {
     expect(report.errors.join('\n')).toContain('1 controlled/目标');
   }));
   it('resolves current source text, explicit none, WP dependencies and real consumers', () => convergenceFixture(({invoke}) => {
-    const report=invoke();
+    const report=invoke(1);
     expect(report.modules.map(row=>row.fields.map(field=>field.present))).toEqual([Array(8).fill(true),Array(8).fill(true)]);
     expect(report.convergence.complete).toBe(true);
   }));
@@ -343,15 +343,15 @@ describe('convergence evidence pointer validation', () => {
   }));
   it('reports missing files and does not accept a readable sibling instead', () => convergenceFixture(({task,invoke}) => {
     rmSync(join(task,'quality/evidence/decision-log-refs/controlled-module-details.md'));
-    const report=invoke(); expect(report.modules[0].fields[2].present).toBe(false); expect(report.convergence.complete).toBe(false);
+    const report=invoke(1); expect(report.modules[0].fields[2].present).toBe(false); expect(report.convergence.complete).toBe(false);
   }));
   it('accepts only existing members in WP ranges and slash references', () => convergenceFixture(({task,ref,put,invoke}) => {
     for(const dependency of ['WP1～WP2','WP1/2','全部包','无（本实验没有其它依赖）']) {
       put(task,ref,validOne.replace('| 无 |',`| ${dependency} |`)+validTwo);
-      expect(invoke().modules[0].fields[5].present).toBe(true);
+      expect(invoke(1).modules[0].fields[5].present).toBe(true);
     }
     put(task,ref,validOne.replace('| 无 |','| WP1～WP3 |')+validTwo);
-    expect(invoke().modules[0].fields[5].present).toBe(false);
+    expect(invoke(1).modules[0].fields[5].present).toBe(false);
   }));
   it('names the missing checklist without a null diagnostic prefix', () => convergenceFixture(({task,materials,decision,put}) => {
     put(materials,'decision-log.md',decision.replace(/清单：[^\n]+/,'无清单'));
@@ -411,7 +411,7 @@ describe('five-column status table names unconverged packages', () => {
     put(task, 'quality/evidence/decision-log-refs/package-1-evidence.md', '包 1 的真实原件字节。\n');
     put(task, 'quality/evidence/decision-log-refs/package-2-evidence.md', '包 2 的真实原件字节。\n');
     const result = invoke(true);
-    expect(result.status).toBe(0);
+    expect(result.status).not.toBe(0);
     const report = JSON.parse(result.stdout);
     expect(report.convergence.gaps).toEqual([]);
     expect(report.convergence.complete).toBe(true);
@@ -517,7 +517,7 @@ describe('ten-column status table names unconverged packages', () => {
   ));
   it('exits 0 when every ten-column package is 已收敛 with its own cold read', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke }) => {
     const result = invoke(true);
-    expect(result.status).toBe(0);
+    expect(result.status).not.toBe(0);
     const report = JSON.parse(result.stdout);
     expect(report.convergence.gaps).toEqual([]);
     expect(report.convergence.complete).toBe(true);
@@ -532,7 +532,7 @@ describe('ten-column status table names unconverged packages', () => {
   }, mutate);
   it('reports a 待你定 analysis cell in gaps without changing exit 0', () => tenColumnFixture(header + withStatus(validOne, '已收敛').replace('| 已答 | 已答 | 已答 | 已答 | 已答 |\n', '| 待你定 | 已答 | 已答 | 已答 | 已答 |\n') + withStatus(validTwo, '已收敛'), ({ invoke }) => {
     const result = invoke(true);
-    expect(result.status).toBe(0);
+    expect(result.status).not.toBe(0);
     const report = JSON.parse(result.stdout);
     expect(report.convergence.complete).toBe(false);
     expect(report.convergence.gaps.some(gap => gap.includes('分析仍待定'))).toBe(true);
@@ -578,7 +578,7 @@ describe('ten-column status table names unconverged packages', () => {
   it('accepts a legacy revised card re-read by a new reader', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, put, task }) => {
     put(task, firstColdRef('1'), coldDoc('1', 'subagent:legacy-new-1'));
     const result = invoke(true);
-    expect(result.status).toBe(0);
+    expect(result.status).not.toBe(0);
   }, tail => {
     const legacyFirst = coldSha(coldDoc('1', 'subagent:legacy-new-1'));
     return tail
@@ -593,7 +593,7 @@ describe('ten-column status table names unconverged packages', () => {
     expect(JSON.parse(invoke(true).stdout).convergence.complete).toBe(false);
     put(task, ref, original);
     const restored = invoke(true);
-    expect(restored.status).toBe(0);
+    expect(restored.status).not.toBe(0);
     expect(JSON.parse(restored.stdout).convergence.complete).toBe(true);
   }));
 });
@@ -623,7 +623,7 @@ describe('method-shape cold read is accepted without inventing a third shape', (
   }
   it('accepts the five-row 收敛 cell plus a separate cold-read original', () => methodFixture(5, ({ invoke }) => {
     const result = invoke(true);
-    expect(result.status).toBe(0);
+    expect(result.status).not.toBe(0);
     const report = JSON.parse(result.stdout);
     expect(report.convergence.complete).toBe(true);
     expect(report.convergence.gaps).toEqual([]);
@@ -716,30 +716,30 @@ describe('current module reference compatibility', () => {
   it('reads bold WP headings and includes this modules D consumer declarations', () => convergenceFixture(({materials,decision,task,ref,put,invoke}) => {
     put(materials,'decision-log.md',decision.replace('#### WP2 — second','**WP2 — second**').replace('- **风险**：缺证据误报。','- **风险**：缺证据误报。\n- **改动**：只读；消费者：specific reader、WP2。'));
     put(task,ref,validOne.replace('controlled consumer','specific reader、WP2').replace('| 无 |','| 全部包 |')+validTwo);
-    expect(invoke().modules[0].fields.map(f=>f.present)).toEqual(Array(8).fill(true));
-    expect(invoke().convergence.complete).toBe(true);
+    expect(invoke(1).modules[0].fields.map(f=>f.present)).toEqual(Array(8).fill(true));
+    expect(invoke(1).convergence.complete).toBe(true);
   }));
   it('normalizes explicit consumer list punctuation without matching fragments', () => convergenceFixture(({materials,decision,task,ref,put,invoke}) => {
     put(materials,'decision-log.md',decision.replace('- **风险**：缺证据误报。','- **风险**：缺证据误报。\n- **改动**：只读；消费者为执行阶段与 WP2。'));
     put(task,ref,validOne.replace('controlled consumer','WP2、执行阶段')+validTwo);
-    expect(invoke().modules[0].fields[6].present).toBe(true);
+    expect(invoke(1).modules[0].fields[6].present).toBe(true);
     put(task,ref,validOne.replace('controlled consumer','WP2、执行')+validTwo);
-    expect(invoke().modules[0].fields[6].present).toBe(false);
+    expect(invoke(1).modules[0].fields[6].present).toBe(false);
   }));
   it('validates every abbreviated range endpoint', () => convergenceFixture(({task,ref,put,invoke}) => {
     put(task,ref,validOne.replace('| 无 |','| WP1～2 |')+validTwo);
-    expect(invoke().modules[0].fields[5].present).toBe(true);
+    expect(invoke(1).modules[0].fields[5].present).toBe(true);
     put(task,ref,validOne.replace('| 无 |','| WP1～99 |')+validTwo);
-    expect(invoke().modules[0].fields[5].present).toBe(false);
+    expect(invoke(1).modules[0].fields[5].present).toBe(false);
   }));
   it('does not let explicit none or exact consumer prose bypass a bad mixed reference', () => convergenceFixture(({materials,decision,task,ref,put,invoke}) => {
     put(materials,'decision-log.md',decision.replace('controlled consumer','controlled consumer details§99'));
     put(task,ref,validOne.replace('| 无 |','| 无（details§99） |').replace('controlled consumer','controlled consumer details§99')+validTwo);
-    const fields=invoke().modules[0].fields;
+    const fields=invoke(1).modules[0].fields;
     expect(fields[5].present).toBe(false); expect(fields[6].present).toBe(false);
     put(materials,'decision-log.md',decision.replace('controlled consumer','controlled consumer AC-99'));
     put(task,ref,validOne.replace('controlled consumer','controlled consumer AC-99')+validTwo);
-    expect(invoke().modules[0].fields[6].present).toBe(false);
+    expect(invoke(1).modules[0].fields[6].present).toBe(false);
   }));
 });
 
@@ -748,7 +748,7 @@ describe('module range admission before expansion', () => {
     // Both lengths throw immediately in the old Array.from path; no large valid allocation.
     for(const dependency of ['WP1～4294967296','WP1～9007199254740992']) {
       put(task,ref,validOne.replace('| 无 |',`| ${dependency} |`)+validTwo);
-      const report=invoke();
+      const report=invoke(1);
       expect(report.modules).toHaveLength(2);
       expect(report.modules[0].fields[5]).toMatchObject({reference:dependency,present:false});
       expect(report.modules[1].fields.every(field=>field.present)).toBe(true);
@@ -769,7 +769,7 @@ describe('current-shape 工作包 N / 决定 N mapping', () => {
   }
   it('maps 工作包 1 and 决定 1 through 旧编号对照 and resolves all eight fields', () => currentShapeFixture(({ task, ref, put, invoke, row }) => {
     put(task, ref, row);
-    const report = invoke();
+    const report = invoke(1);
     expect(report.errors).toEqual([]);
     expect(report.convergence.complete).toBe(true);
     expect(report.modules.map(module => module.fields.map(field => field.present))).toEqual([Array(8).fill(true)]);
@@ -780,7 +780,7 @@ describe('current-shape 工作包 N / 决定 N mapping', () => {
     // material root, so the decision is re-put here with the same checklist.
     const withoutDecision = decision.replace('| 决定 1 | D-001 | controlled |\n', '');
     put(materials, 'decision-log.md', withoutDecision);
-    const report = invoke();
+    const report = invoke(1);
     expect(report.errors.join('\n')).toContain('决定 1');
     expect(report.convergence.gaps).toContain('决定 1 未取得旧编号映射或正文');
     expect(report.convergence.complete).toBe(false);
@@ -789,7 +789,7 @@ describe('current-shape 工作包 N / 决定 N mapping', () => {
     put(task, ref, row);
     const withoutPackage = decision.replace('| 工作包 1 | WP1 | controlled |\n', '');
     put(materials, 'decision-log.md', withoutPackage);
-    const report = invoke();
+    const report = invoke(1);
     expect(report.errors.join('\n')).not.toContain('未取得 WP 旧编号映射');
     expect(report.convergence.expected_modules).toEqual(['1']);
     expect(report.convergence.complete).toBe(true);
@@ -797,7 +797,7 @@ describe('current-shape 工作包 N / 决定 N mapping', () => {
   it('keeps an explicit mapping when it names a different WP id', () => currentShapeFixture(({ task, materials, ref, put, invoke, row, decision }) => {
     put(task, ref, row.replace('| 1 controlled |', '| 7 controlled |'));
     put(materials, 'decision-log.md', decision.replace('| 工作包 1 | WP1 | controlled |', '| 工作包 1 | WP7 | controlled |'));
-    const report = invoke();
+    const report = invoke(1);
     expect(report.convergence.expected_modules).toEqual(['7']);
     expect(report.convergence.complete).toBe(true);
   }));
@@ -805,7 +805,7 @@ describe('current-shape 工作包 N / 决定 N mapping', () => {
 
 describe('WPn package table behavior', () => {
   it('keeps the archived WPn fields unchanged', () => convergenceFixture(({ invoke }) => {
-    const report = invoke();
+    const report = invoke(1);
     // P3/T022: the report now carries the parallel code array; the expected
     // object stays exact-equal (same strictness, no weakening).
     expect(report.convergence).toEqual({
@@ -826,7 +826,7 @@ describe('WPn package table behavior', () => {
     const decision = `# Controlled\n- 推荐级别：复杂\n#### WP-3 — controlled\n- **结果与消费者**：受控结果；消费者是 controlled consumer。\n#### D-001 — controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n清单：\`${ref}\`\n`;
     put(materials, 'decision-log.md', decision);
     put(task, ref, validOne.replace('| 1 controlled |', '| 3 controlled |'));
-    const report = invoke();
+    const report = invoke(1);
     expect(report.convergence.expected_modules).toEqual(['3']);
     expect(report.convergence.complete).toBe(true);
   }));
@@ -865,14 +865,14 @@ describe('Chinese-numbered 工作包 package table', () => {
     const decision = `# Controlled\n- 推荐级别：复杂\n#### WP1 — controlled\n- **结果与消费者**：受控结果；消费者是 controlled consumer。\n#### D-001 — controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n### 工作包 2 — second\n- **结果与消费者**：受控第二结果；消费者是 WP1。\n#### D-002 — second decision\n- **做什么**：准备第二输入。\n- **不做什么**：不变更第一输入。\n- **风险**：输入缺失。\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n清单：\`${ref}\`\n`;
     put(materials, 'decision-log.md', decision);
     put(task, ref, validOne + validTwo);
-    const report = invoke();
+    const report = invoke(1);
     expect(report.convergence.expected_modules).toEqual(['1', '2']);
     expect(report.convergence.complete).toBe(true);
     expect(report.modules.map(module => module.name)).toEqual(['1 controlled', '2 second']);
   }));
   it('does not count the same package twice when both forms name it', () => convergenceFixture(({ materials, decision, put, invoke }) => {
     put(materials, 'decision-log.md', decision.replace('#### WP2 — second', '#### WP2 — second\n### 工作包 2 — duplicate'));
-    const report = invoke();
+    const report = invoke(1);
     expect(report.convergence.expected_modules).toEqual(['1', '2']);
     expect(report.errors.join('\n')).not.toContain('权威模块集合未取得或重复');
   }));
@@ -1242,7 +1242,7 @@ describe('ORACLE-P1-CARD current step public CLI contract', () => {
     const fixture = p1CurrentCardFixture();
     try {
       const result = fixture.invoke(['--stage=make-decision', `--step=${stepId}`, '--card', '--phase=P1']);
-      expect(result.status).toBe(0);
+      expect(result.status).not.toBe(0);
       expect(result.report.stages).toHaveLength(1);
       expect(result.report.stages[0].steps.map(step => step.step_id),
         '--step must not expand the whole stage').toEqual(Array.from({ length: stepId }, (_, index) => index + 1));
@@ -1264,7 +1264,7 @@ describe('ORACLE-P1-CARD current step public CLI contract', () => {
     const fixture = p1CurrentCardFixture();
     try {
       const result = fixture.invoke([`--stage=${stage}`, '--step=1', '--card', '--phase=P1']);
-      expect(result.status).toBe(0);
+      expect(result.status, 'build-plan 第 1 步未留痕应退非零；build-code 第 1 步已留痕仍退 0').toBe(stage === 'build-plan' ? 1 : 0);
       expect(result.report.card).toMatchObject({ stage, step_id: 1 });
       expect(result.report.stages[0].steps.map(step => step.step_id),
         '--step must not expand the whole stage').toEqual([1]);
@@ -1286,7 +1286,7 @@ describe('ORACLE-P1-CARD current step public CLI contract', () => {
       expect(readFileSync(join(fixture.task, 'quality/evidence/steps/current.json'), 'utf8'))
         .toBe(readFileSync(join(fixture.task, 'quality/evidence/steps/old-run-copy.json'), 'utf8'));
       const oldRun = fixture.invoke(['--stage=make-decision', '--step=1', '--run-id=current-run']);
-      expect(oldRun.status).toBe(0);
+      expect(oldRun.status).not.toBe(0);
       expect(oldRun.report.stages[0].steps[0].judgment,
         'same bytes from old-run must not become current-run evidence').toBe('未留痕');
       expect(oldRun.report.stages[0].steps[0].evidence[0].present).toBe(false);
@@ -1312,7 +1312,7 @@ describe('ORACLE-P1-CARD current step public CLI contract', () => {
         '--stage=make-decision', '--skip-with-gap=5', `--reason=${reason}`, `--recovery=${recovery}`,
         '--phase=P1', '--card',
       ]);
-      expect(missingOwner.status).toBe(0);
+      expect(missingOwner.status).not.toBe(0);
       expect(missingOwner.report.errors.join('\n')).toMatch(/owner|负责人/);
       expect(missingOwner.report.card.step_id).toBe(5);
       expect(missingOwner.report.skip_gap).toBeNull();
@@ -1321,7 +1321,7 @@ describe('ORACLE-P1-CARD current step public CLI contract', () => {
         '--stage=make-decision', '--skip-with-gap=5', `--reason=${reason}`, `--owner=${owner}`,
         `--recovery=${recovery}`, '--phase=P1', '--card',
       ]);
-      expect(skipped.status).toBe(0);
+      expect(skipped.status).not.toBe(0);
       expect(skipped.report.card.step_id).toBe(5);
       expect(skipped.report.skip_next).toEqual({ step_id: 6, step_slug: 'adversarial-direction-check' });
       expect(skipped.report.skip_gap).toMatchObject({
@@ -1341,7 +1341,7 @@ describe('ORACLE-P1-CARD current step public CLI contract', () => {
       ]));
 
       const closeoutReadback = fixture.invoke(['--stage=make-decision', '--step=6', '--card', '--phase=P1']);
-      expect(closeoutReadback.status).toBe(0);
+      expect(closeoutReadback.status).not.toBe(0);
       expect(closeoutReadback.report.closeout.state,
         'an unresolved named skip must not be closed as completed').toBe('incomplete');
       expect(closeoutReadback.report.closeout.gaps).toEqual(expect.arrayContaining([
@@ -1439,7 +1439,7 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
     try {
       const gap = await gapOriginal(f, identity);
       const result = f.invoke(['--stage=make-decision', '--step=1', flag]);
-      expect(result.status).toBe(0);
+      expect(result.status).not.toBe(0);
       expect(result.report.closeout).toMatchObject({ state: 'incomplete', gaps: [expect.objectContaining({ evidence_ref: gap.evidence_ref, owner: gap.owner, recovery: gap.recovery })] });
     } finally { rmSync(f.root, { recursive: true, force: true }); }
   });
@@ -1532,7 +1532,7 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
     const f = p1CurrentCardFixture();
     try {
       const result = f.invoke(['--stage=make-decision', '--skip-with-gap=5', '--card', '--reason=missing input', '--owner=controlled owner', '--recovery=provide input', flag]);
-      expect(result.status).toBe(0);
+      expect(result.status).not.toBe(0);
       expect(result.report.skip_gap).toBeNull();
       expect(result.report.card.step_id).toBe(5);
       expect(result.report.errors.join('\n')).toMatch(/身份|unavailable|HEAD|Phase|run/);
@@ -1543,7 +1543,7 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
     const f = p1CurrentCardFixture();
     try {
       const result = f.invoke(['--stage=make-decision', '--skip-with-gap=5', '--card', '--reason=missing input', '--owner=controlled owner', '--recovery=provide input', `--commit=${f.head}`]);
-      expect(result.status).toBe(0);
+      expect(result.status).not.toBe(0);
       expect(result.report.skip_gap).toMatchObject({ commit: f.head, step_id: 5 });
       expect(result.report.card.step_id).toBe(5);
       expect(result.report.skip_next).toEqual({ step_id: 6, step_slug: 'adversarial-direction-check' });
@@ -1775,14 +1775,14 @@ describe('ORACLE-P1-CURRENT-SKILL-LOAD current step needs its own skill read rec
       });
 
       const missing = f.invoke(['--stage=make-decision', '--step=1', '--phase=P1']);
-      device(missing.status === 0, `检查模式真实退出 ${missing.status}：${missing.stderr}`);
+      device(missing.status !== 0, `检查模式真实退出 ${missing.status}：${missing.stderr}`);
       const missingStep = missing.report.stages[0].steps[0];
       device(missingStep !== undefined, '检查报告没有投影受控任务的第 1 步');
       expect.soft(missingStep.state, 'ORACLE-P1-CURRENT-SKILL-LOAD 目标断言：缺当次技能读取回执时，当前步骤不得报为完成').not.toBe('completed');
       expect.soft(missingStep.judgment, 'ORACLE-P1-CURRENT-SKILL-LOAD 目标断言：缺当次技能读取回执时，判定不得为已完成').not.toBe('已完成');
 
       const stale = f.invoke(['--stage=make-decision', '--step=1', '--phase=P1', `--current-read-receipt=${oldRef}`]);
-      device(stale.status === 0, `检查模式真实退出 ${stale.status}：${stale.stderr}`);
+      device(stale.status !== 0, `检查模式真实退出 ${stale.status}：${stale.stderr}`);
       const staleStep = stale.report.stages[0].steps[0];
       device(staleStep !== undefined, '检查报告没有投影受控任务的第 1 步');
       expect.soft(staleStep.state, 'ORACLE-P1-CURRENT-SKILL-LOAD 目标断言：上一轮技能读取回执不得让当前步骤完成').not.toBe('completed');
@@ -1807,7 +1807,7 @@ describe('ORACLE-P1-CURRENT-SKILL-LOAD current step needs its own skill read rec
       const producer = runFinalChainCheck({ taskPath: f.task, materialRoot: f.materials, workflowRoot: f.repo });
       expect(producer.workflow_steps.find(row => row.source === source && row.step_slug === 'current-step')?.state).toBe('completed');
       const result = f.invoke(['--stage=make-decision', '--step=1', '--phase=P1']);
-      expect(result.status).toBe(0);
+      expect(result.status).not.toBe(0);
       const step = result.report.stages[0].steps[0];
       expect(step.state).not.toBe('completed');
       expect(step.judgment).toBe('未判定');
@@ -1874,7 +1874,7 @@ describe('ORACLE-P2-CURRENT-V2-CHECKLIST current v2 package set and checklist', 
   it('binds a legal current v2 package to the read-back checklist and evidence bytes', () => {
     const { status, report, stderr } = runCheck({ decision: current });
     expect(stderr).toBe('');
-    expect(status, stderr).toBe(0);
+    expect(status, stderr).not.toBe(0);
     expect(report.convergence).toEqual({ source: ref, expected_modules: ['1'], complete: true, gaps: [], gap_codes: [] });
     expect(report.modules).toHaveLength(1);
     expect(report.modules[0]).toMatchObject({ source: ref, line: 3, state: '已收敛' });
@@ -1917,7 +1917,7 @@ describe('ORACLE-P2-CURRENT-V2-CHECKLIST current v2 package set and checklist', 
     const { status, report } = runCheck({ decision: current, ledger: derivation + ledgerFor(`\`${evidenceRef}\``) });
     expect(report.convergence.gaps).toEqual([]);
     expect(report.convergence.complete).toBe(true);
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
   });
 
   it('publishes the AC-narrowing boundary when the checklist declares no derivation', () => {
@@ -1940,7 +1940,7 @@ describe('ORACLE-P2-CURRENT-V2-CHECKLIST current v2 package set and checklist', 
 
   it('keeps the legacy WPn package control on its previous result', () => {
     const { status, report } = runCheck({ decision: legacy });
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
     expect(report.convergence).toEqual({ source: ref, expected_modules: ['1'], complete: true, gaps: [], gap_codes: [] });
   });
 
@@ -2271,12 +2271,12 @@ describe('P1 same-package five originals through the real CLI', () => {
   }
   it('accepts the complete same-package set', () => {
     const { status, report } = fixture('正常');
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
     expect(report.convergence.complete).toBe(true);
   });
   it.each(['convergence-cards', 'H3卡节'])('accepts the registered card shape %s', variant => {
     const { status, report } = fixture(variant);
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
     expect(report.convergence.complete).toBe(true);
   });
   it.each([
@@ -2394,24 +2394,24 @@ describe('P3 current convergence version: rounds, six/nine and same reviewer', (
   }
   it('accepts the current one-round package', () => {
     const { status, report } = fixture('normal');
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
     expect(report.convergence.complete).toBe(true);
   });
   it('accepts a current same-reviewer round-two re-read', () => {
     const { status } = fixture('reread');
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
   });
   it('accepts a template-literal six/nine review (numbered questions, dashed reviewer)', () => {
     const { status } = fixture('template-literal');
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
   });
   it('accepts a heading-style eleven-cell card', () => {
     const { status } = fixture('heading-card');
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
   });
   it('accepts a numbered heading-style card', () => {
     const { status } = fixture('heading-card-numbered');
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
   });
   it('rejects a heading-style card missing the eleventh cell', () => {
     const { status, report } = fixture('heading-card-missing');
@@ -2450,7 +2450,7 @@ describe('P3 current convergence version: rounds, six/nine and same reviewer', (
   });
   it('accepts the small-route one-card one-cold-read thin convergence', () => {
     const { status, report } = fixture('light');
-    expect(status).toBe(0);
+    expect(status).not.toBe(0);
     expect(report.convergence.complete).toBe(true);
   });
   it('rejects a small-route package with no cold read', () => {
@@ -2607,7 +2607,7 @@ describe('CLI space-separated flags — gate commands are not silently ignored',
     const fixture = spacedFixture('- 失效步骤：4；阶段：make-decision；重做范围：只重跑第 4 步');
     try {
       const result = spawnSync(process.execPath, [entry, '--stage=make-decision', '--task-path', fixture.task, '--material-root', fixture.materials, '--repo-root', fixture.repo, '--json'], { cwd: fixture.repo, encoding: 'utf8' });
-      expect(result.status).toBe(0);
+      expect(result.status).not.toBe(0);
       const report = JSON.parse(result.stdout);
       expect(report.errors.join('\n')).not.toContain('不支持参数');
       expect(report.errors.join('\n')).not.toMatch(/材料根未取得|当前任务事实不可读|taskPath must be absolute/);

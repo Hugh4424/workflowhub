@@ -690,7 +690,9 @@ it("ORACLE-PHASE-READINESS: 改本阶段就绪表一行只让本阶段 stale，�
 });
 
 it("ORACLE-PHASE-READINESS: 探针目标文件内容变化让该阶段 stale（旧口径抓不到）", () => {
-  const fixture = entryFixture({ probe: "test -r README.md" });
+  // P7/T018：`test -r README.md` 无输出，按新合同不是合法就绪探针。换成
+  // 有真实输出的只读命令，首次仍必须真的 pass，才谈得上「内容变→stale」。
+  const fixture = entryFixture({ probe: "shasum -a 256 README.md" });
   const first = fixture.runEntry(cursorInput());
   expect(first.exit, `首次必须通过；实际 ${summarise(first)}`).toBe(0);
   const before = latestReadinessRecord(fixture);

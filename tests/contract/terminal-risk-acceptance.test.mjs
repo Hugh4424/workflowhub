@@ -131,9 +131,12 @@ async function acceptedRiskFixture() {
   const pause = deriveSeriousReviewPause({ taskId, stage: "build-code", reviewRef: x.review.ref, result: reviewValue });
   mkdirSync(join(x.f.task.taskPath, "quality/evidence/human-confirmations"), { recursive: true });
   const replyText = "I accept the owned risk for F1.";
+  // P7/T019: the reply original must be an `accept-risk` decision that locates
+  // *this* review original and *this* finding; otherwise a readable reply that
+  // authorizes another risk would close it.
   const replyOriginal = x.save("human-confirmations/2026-11-23-002-closeout-decisions.json", {
-    stage: "build-code", decision: "approved", reply: `User decision: ${replyText}`,
-    scope: [], material_refs: [], head: "a".repeat(40), created_at: "2026-11-23T18:55:00.000Z",
+    stage: "build-code", decision: "accept-risk", reply: `User decision: ${replyText}`,
+    scope: [], material_refs: [`${x.review.ref}#F1`], head: "a".repeat(40), created_at: "2026-11-23T18:55:00.000Z",
   });
   const acceptance = {
     ...buildRiskAcceptance({ pause, findingId: "F1", selectedOption: "accept-risk",
@@ -212,6 +215,20 @@ describe("ORACLE-TERMINAL-EVIDENCE validator and real terminal consumer", () => 
     const result = status(x.f);
     expect(result.ok, JSON.stringify(result.value?.quality?.terminal_assessment?.gaps)).toBe(true);
     expect(result.value.quality_status, "a bound accepted_risk is a real terminal acceptance").toBe("pass");
+  });
+
+  it("rejects a risk acceptance whose reply does not locate this finding", async () => {
+    const { x } = await acceptedRiskFixture();
+    const ref = x.raw.risk_acceptances[0].reply_ref;
+    const path = join(x.f.task.taskPath, ref);
+    const original = JSON.parse(readFileSync(path, "utf8"));
+    writeFileSync(path, JSON.stringify({ ...original, decision: "approved", material_refs: [] }));
+    const published = x.publish();
+    expect(x.run(published).ok).toBe(true);
+    const result = status(x.f);
+    expect(result.value.quality_status, "缺 decision 与定位项的答复不得让风险闭合").toBe("incomplete");
+    expect(JSON.stringify(result.value?.quality?.terminal_assessment?.gaps ?? []))
+      .toContain("risk acceptance reply authorizes another risk");
   });
 
   it("rejects forged, wrong-finding, empty or unbound risk acceptances", async () => {
