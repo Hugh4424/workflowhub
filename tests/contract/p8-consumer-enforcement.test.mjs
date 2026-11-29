@@ -103,6 +103,32 @@ test("handoff input gate: the current producer shape (### 包 N) is read too", (
   assert.equal(run.code, 0, `当前 producer 形状必须被读；stderr=${run.stderr}`);
 });
 
+test("dispatch inputs gate: the old shape is refused by name", () => {
+  const root = fixture();
+  const context = join(root, "old-context.json");
+  writeFileSync(context, JSON.stringify({ name: "old", goal: "g", requirements: [{ source: "skills/backend-testing/SKILL.md#自动作业与对外传输", intent: "i" }], evidence: ["a"], boundaries: ["b"], acceptance: ["c"], open_questions: ["d"], output_path: "/tmp/o", upstream_evidence: "/tmp/u" }));
+  const run = gate("dispatch-inputs", root, [`--context=${context}`]);
+  assert.notEqual(run.code, 0, "旧形状不得绕过派发输入门");
+  assert.match(run.stderr, /DISPATCH_INPUTS_LEGACY_SHAPE/);
+});
+
+test("dispatch inputs gate: a new shape with a null field is incomplete", () => {
+  const root = fixture();
+  const context = join(root, "null-context.json");
+  writeFileSync(context, JSON.stringify({ schema_version: "2", prior_qa: {}, triage: [], reflection: {}, unit_reflection: {}, context_consumption: null, method_refs: [], dispatch_budget: {} }));
+  const run = gate("dispatch-inputs", root, [`--context=${context}`]);
+  assert.notEqual(run.code, 0);
+  assert.match(run.stderr, /DISPATCH_INPUTS_INCOMPLETE: 缺 context_consumption/);
+});
+
+test("dispatch inputs gate: a complete new shape passes", () => {
+  const root = fixture();
+  const context = join(root, "new-context.json");
+  writeFileSync(context, JSON.stringify({ schema_version: "2", prior_qa: {}, triage: [], reflection: {}, unit_reflection: {}, context_consumption: [], method_refs: [], dispatch_budget: {} }));
+  const run = gate("dispatch-inputs", root, [`--context=${context}`]);
+  assert.equal(run.code, 0, `新形状必须放行；stderr=${run.stderr}`);
+});
+
 test("first-card gate: a blocked draft is not a first card", () => {
   const root = fixture();
   writeFileSync(join(root, "quality/evidence/build-plan/first-card.md"), "# 首卡（受阻版）\n\n## 受阻\n\n没有五件。\n");

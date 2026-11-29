@@ -7,6 +7,7 @@ import { resolve, dirname, relative, isAbsolute, join, basename } from 'node:pat
 import { fileURLToPath } from 'node:url';
 import { runFinalChainCheck, EVIDENCE_KINDS } from '../../runtime/task/final-chain-runner.mjs';
 import { openTask } from '../../runtime/task/task-handle.mjs';
+import { readTaskFacts } from '../../runtime/task/task-store.mjs';
 import { execFileSync } from 'node:child_process';
 import { phaseFilesFromIndex } from '../../runtime/task/material-workspace.mjs';
 import { phaseTaskCards } from '../../runtime/stage/stage-content-contracts.mjs';
@@ -3235,10 +3236,22 @@ export function productOriginGaps({ taskPath, product, dispatchBrief, outputDir 
 export function phaseDispatchGaps({ receiptsDir, stageCardPath, ledgerPath, phaseId = null, baselineCommit = null, implementationCommit = null, dispatchWindowStart = null } = {}) {
   const gaps = [];
   if (!receiptsDir || !existsSync(receiptsDir)) return [`DISPATCH_RECEIPT_MISSING: 没有派发回执目录（${receiptsDir ?? '未给'}）`];
+  // Receipts travel with their own brief, so each role may have its own
+  // subdirectory (P/<role>/dispatch-receipt.json); the closeout reads the
+  // directory and its immediate role folders, never a central ledger.
+  const receiptFiles = [];
+  for (const entry of readdirSync(receiptsDir, { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.json')) receiptFiles.push({ name: entry.name, path: join(receiptsDir, entry.name) });
+    else if (entry.isDirectory()) {
+      for (const inner of readdirSync(join(receiptsDir, entry.name)).filter((name) => name.endsWith('.json'))) {
+        receiptFiles.push({ name: `${entry.name}/${inner}`, path: join(receiptsDir, entry.name, inner) });
+      }
+    }
+  }
   const receipts = [];
-  for (const name of readdirSync(receiptsDir).filter((entry) => entry.endsWith('.json'))) {
+  for (const { name, path: file } of receiptFiles) {
     try {
-      const record = JSON.parse(readFileSync(join(receiptsDir, name), 'utf8'));
+      const record = JSON.parse(readFileSync(file, 'utf8'));
       if (!plainObject(record)) { gaps.push(`DISPATCH_RECEIPT_INVALID: ${name} 不是对象`); continue; }
       receipts.push({ name, ...record });
     } catch (error) { gaps.push(`DISPATCH_RECEIPT_INVALID: ${name} 不可读（${error.code ?? error.message}）`); }
@@ -3270,7 +3283,7 @@ export function phaseDispatchGaps({ receiptsDir, stageCardPath, ledgerPath, phas
     }
     if (!receipt.brief_ref) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 缺 brief_ref`);
     else {
-      const brief = p8read(receiptsDir, receipt.brief_ref);
+      const brief = p8read(receiptsDir, `${receipt.name.includes('/') ? `${receipt.name.split('/')[0]}/` : ''}${receipt.brief_ref}`);
       if (brief instanceof Error) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 的 brief_ref 读不到（${receipt.brief_ref}）`);
     }
   }
@@ -3303,6 +3316,28 @@ export function phaseDispatchGaps({ receiptsDir, stageCardPath, ledgerPath, phas
 
 function plainObject(value) { return value !== null && typeof value === 'object' && !Array.isArray(value); }
 
+// G15: an old-shape dispatch context declared none of the new input fields and
+// so walked past every dispatch refusal. This gate refuses it by name before any
+// brief is produced; a partially new context names the missing fields too.
+const P8_DISPATCH_INPUTS = ['prior_qa', 'triage', 'reflection', 'unit_reflection', 'context_consumption', 'method_refs', 'dispatch_budget'];
+
+export function dispatchInputsGaps({ taskPath, context = null } = {}) {
+  if (!context) return ['DISPATCH_INPUTS_UNREADABLE: 没有给上下文包（--context）'];
+  const abs = isAbsolute(context) ? context : (taskPath ? join(taskPath, context) : context);
+  let body;
+  try { body = readFileSync(abs, 'utf8'); } catch (error) { return [`DISPATCH_INPUTS_UNREADABLE: ${context} 不可读（${error.code ?? error.message}）`]; }
+  let ctx;
+  try { ctx = JSON.parse(body); } catch (error) { return [`DISPATCH_INPUTS_UNREADABLE: ${context} 不是 JSON（${error.message}）`]; }
+  if (!ctx || typeof ctx !== 'object' || Array.isArray(ctx)) return [`DISPATCH_INPUTS_UNREADABLE: ${context} 不是对象`];
+  const declared = P8_DISPATCH_INPUTS.filter((key) => Object.prototype.hasOwnProperty.call(ctx, key));
+  if (declared.length === 0) return [`DISPATCH_INPUTS_LEGACY_SHAPE: 上下文只声明旧字段，没有任何派发输入（${P8_DISPATCH_INPUTS.join('／')}）；旧形状不得作为派发输入，先按 skills/decision-maker/templates/package-context.md 补字段`];
+  const firstUnit = Boolean(ctx.first_unit);
+  const required = P8_DISPATCH_INPUTS.filter((key) => !(firstUnit && ['prior_qa', 'triage', 'reflection', 'unit_reflection'].includes(key)));
+  const missing = required.filter((key) => !Object.prototype.hasOwnProperty.call(ctx, key) || ctx[key] === null || ctx[key] === undefined);
+  if (missing.length) return [`DISPATCH_INPUTS_INCOMPLETE: 缺 ${missing.join('、')}（空值也算缺）；有前序单元时这些字段不得省`];
+  return [];
+}
+
 // One dispatch of the consumer gate: exit 0 pass, 1 named refusal, 3 the face is
 // not decidable yet because its owner has not delivered the reader (incomplete,
 // with a named owner). No gate ever writes a first card or a dispatch.
@@ -3321,11 +3356,12 @@ export async function runConsumerGate(name, options = {}) {
   }
   if (name === 'invalidation-readback') return { gaps: invalidationReadbackGaps(options) };
   if (name === 'phase-dispatch') return { gaps: phaseDispatchGaps(options) };
+  if (name === 'dispatch-inputs') return { gaps: dispatchInputsGaps(options) };
   if (name === 'authoring-originals') {
     const gaps = await authoringOriginalsGaps(options);
     return { gaps, undecidable: gaps.length > 0 && gaps.every((gap) => gap.startsWith('AUTHORING_EVIDENCE_UNVALIDATED')) };
   }
-  return { gaps: [`UNKNOWN_CONSUMER: ${name}；可用 handoff-input／first-card／invalidation-readback／phase-dispatch／authoring-originals／product-origin`], unknown: true };
+  return { gaps: [`UNKNOWN_CONSUMER: ${name}；可用 handoff-input／first-card／invalidation-readback／phase-dispatch／dispatch-inputs／authoring-originals／product-origin`], unknown: true };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -3337,7 +3373,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // cards use spaces, this card uses `=`), so both forms are accepted. An
   // unknown flag stays a named error, and a real value is never silently
   // consumed as another flag.
-  const VALUE_FLAGS = new Set(['task-path', 'material-root', 'repo-root', 'stage', 'step', 'run-id', 'phase', 'commit', 'read-step-skill', 'current-read-receipt', 'skip-with-gap', 'reason', 'owner', 'recovery', 'stage-gate-ref', 'cost-decision-ref', 'cost-reason-ref', 'consumer', 'package', 'receipts-dir', 'stage-card', 'session-ledger', 'decision-log', 'baseline-commit', 'implementation-commit', 'dispatch-window-start', 'gaps-out', 'product', 'dispatch-brief', 'output-dir']);
+  const VALUE_FLAGS = new Set(['task-path', 'material-root', 'repo-root', 'stage', 'step', 'run-id', 'phase', 'commit', 'read-step-skill', 'current-read-receipt', 'skip-with-gap', 'reason', 'owner', 'recovery', 'stage-gate-ref', 'cost-decision-ref', 'cost-reason-ref', 'consumer', 'package', 'receipts-dir', 'stage-card', 'session-ledger', 'decision-log', 'baseline-commit', 'implementation-commit', 'dispatch-window-start', 'gaps-out', 'product', 'dispatch-brief', 'output-dir', 'context']);
   const argv = process.argv.slice(2);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -3362,13 +3398,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (key === 'owner') owner = value.trim();
     else if (key === 'recovery') recovery = value.trim();
     else if (key === 'read-step-skill') readStepSkillRef = value;
-    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt', 'stage-gate-ref': 'stageGateRef', 'cost-decision-ref': 'costDecisionRef', 'cost-reason-ref': 'costReasonRef', consumer: 'consumer', package: 'packageId', 'receipts-dir': 'receiptsDir', 'stage-card': 'stageCard', 'session-ledger': 'sessionLedger', 'decision-log': 'decisionLog', 'baseline-commit': 'baselineCommit', 'implementation-commit': 'implementationCommit', 'dispatch-window-start': 'dispatchWindowStart', 'gaps-out': 'gapsOut', product: 'product', 'dispatch-brief': 'dispatchBrief', 'output-dir': 'outputDir' }[key]] = ['step', 'package'].includes(key) ? Number(value) : value;
+    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt', 'stage-gate-ref': 'stageGateRef', 'cost-decision-ref': 'costDecisionRef', 'cost-reason-ref': 'costReasonRef', consumer: 'consumer', package: 'packageId', 'receipts-dir': 'receiptsDir', 'stage-card': 'stageCard', 'session-ledger': 'sessionLedger', 'decision-log': 'decisionLog', 'baseline-commit': 'baselineCommit', 'implementation-commit': 'implementationCommit', 'dispatch-window-start': 'dispatchWindowStart', 'gaps-out': 'gapsOut', product: 'product', 'dispatch-brief': 'dispatchBrief', 'output-dir': 'outputDir', context: 'context' }[key]] = ['step', 'package'].includes(key) ? Number(value) : value;
   }
   if (options.consumer !== undefined) {
     if (readStepSkillRef !== undefined || options.card || skipStep !== undefined) inputErrors.push('--consumer 只读验收位，不与 --card／--read-step-skill／--skip-with-gap 同用');
     const outcome = inputErrors.length ? { gaps: inputErrors, unknown: true } : await runConsumerGate(options.consumer, {
       taskPath: options.taskPath, materialRoot: options.materialRoot, packageId: options.packageId ?? null,
-      decisionLog: options.decisionLog ?? null, receiptsDir: options.receiptsDir ?? null,
+      decisionLog: options.decisionLog ?? null, receiptsDir: options.receiptsDir ?? null, context: options.context ?? null,
       stageCardPath: options.stageCard ?? null, ledgerPath: options.sessionLedger ?? null,
       phaseId: options.phase ?? null, baselineCommit: options.baselineCommit ?? null,
       implementationCommit: options.implementationCommit ?? null, dispatchWindowStart: options.dispatchWindowStart ?? null,
@@ -3446,11 +3482,28 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (options.stage === 'build-plan' && options.step === 6 && options.card !== true) {
       consumerGaps.push(...firstCardGaps({ taskPath: options.taskPath }));
     }
-    if (options.stage === 'build-code' && options.step === 12 && options.phase) {
-      // 收口不因为「回执目录还没建」就跳过：缺目录本身就是缺回执。
-      const receiptsDir = join(options.taskPath, 'quality/evidence/phase-dispatch', options.phase);
-      const stageCard = join(options.taskPath, 'quality/evidence/build-code', `phase-progress-${options.phase}.json`);
-      consumerGaps.push(...phaseDispatchGaps({ receiptsDir, stageCardPath: existsSync(stageCard) ? stageCard : null, ledgerPath: options.sessionLedger ?? null, phaseId: options.phase, baselineCommit: options.baselineCommit ?? null, implementationCommit: options.implementationCommit ?? null, dispatchWindowStart: options.dispatchWindowStart ?? null }));
+    if (options.stage === 'build-code' && options.step === 12) {
+      // 收口不因为「回执目录还没建」或「没给 --phase」就跳过：两者都是缺回执。
+      let phaseId = options.phase ?? null;
+      if (!phaseId) {
+        try {
+          const facts = readTaskFacts(options.taskPath);
+          const row = facts.find((value) => value?.record_kind === 'stage' && value.stage === 'build-code');
+          phaseId = row?.phase_progress?.phase_id ?? null;
+        } catch { phaseId = null; }
+      }
+      if (!phaseId) consumerGaps.push('DISPATCH_PHASE_UNBOUND: 收口步没有 --phase，facts 也没有 build-code 的 phase_progress；读不到三角色派发回执');
+      else {
+        let declaredRef = 'quality/evidence/phase-dispatch/';
+        try {
+          const steps = JSON.parse(readFileSync(join(repository, 'workflows/build-code/steps.json'), 'utf8'));
+          const closeout = (steps.steps ?? []).find((step) => step.step_slug === 'closeout');
+          if (typeof closeout?.closeout_phase_dispatch_ref === 'string' && closeout.closeout_phase_dispatch_ref.trim()) declaredRef = closeout.closeout_phase_dispatch_ref.trim();
+        } catch { /* fall back to the default location */ }
+        const receiptsDir = join(options.taskPath, declaredRef, phaseId);
+        const stageCard = join(options.taskPath, 'quality/evidence/build-code', `phase-progress-${phaseId}.json`);
+        consumerGaps.push(...phaseDispatchGaps({ receiptsDir, stageCardPath: existsSync(stageCard) ? stageCard : null, ledgerPath: options.sessionLedger ?? null, phaseId, baselineCommit: options.baselineCommit ?? null, implementationCommit: options.implementationCommit ?? null, dispatchWindowStart: options.dispatchWindowStart ?? null }));
+      }
     }
   }
   if (consumerGaps.length) {
