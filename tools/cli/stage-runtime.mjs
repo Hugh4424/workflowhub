@@ -18,7 +18,7 @@ import { LOCAL_RUNNER_CONTRACT, LOCAL_SKILL_BUNDLE_CONTRACT } from "../../runtim
 import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
 import { projectPortableWorkflowStatus, runPortableWorkflow } from "../../runtime/task/portable-workflow-run.mjs";
 import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, isPhaseMaterialFile } from "../../runtime/task/material-workspace.mjs";
-import { readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
+import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
 import { withLock } from "../../runtime/interface/record-lock.mjs";
@@ -1580,8 +1580,19 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     const files = Object.fromEntries(Object.entries(materials).map(([file, content]) => [file, Buffer.byteLength(content, "utf8")]));
     const materialBaseline = Object.keys(files).length ? { value: { total_bytes: Object.values(files).reduce((sum, bytes) => sum + bytes, 0), files } }
       : { value: null, reason: "no current post material sizes available" };
+    // P9/T030: the build-code stage row carries the seven-item stage aggregate
+    // when the real unit records and cost line exist; otherwise it keeps a named
+    // reason. This producer never invents a value, and the publish gate still
+    // refuses a handoff until readStageReflection can read the same seven items.
+    const derived = await deriveStageReflection(context.task.taskPath, { stage: "build-code" });
+    const stageReflection = derived.value ? { value: derived.value } : { value: null, reason: derived.reason };
+    // A later cursor write must not freeze an empty aggregate: when a new value is
+    // derived it replaces the old one; otherwise the old value (or named reason) stays.
+    const priorSpecAnalyze = currentRow?.spec_analyze;
+    const mergedSpecAnalyze = stageReflection.value ? stageReflection
+      : (priorSpecAnalyze?.value ? priorSpecAnalyze : stageReflection);
     const rowInput = currentRow
-      ? { ...Object.fromEntries(STAGE_ROW_KEYS.filter(key => Object.hasOwn(currentRow, key)).map(key => [key, currentRow[key]])), phase_progress: phaseProgress }
+      ? { ...Object.fromEntries(STAGE_ROW_KEYS.filter(key => Object.hasOwn(currentRow, key)).map(key => [key, currentRow[key]])), spec_analyze: mergedSpecAnalyze, phase_progress: phaseProgress }
       : {
         record_kind: "stage",
         task_id: context.identity.taskId,
@@ -1591,7 +1602,7 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
         review_origin: "not_run",
         review_result_ref: { value: null, reason: "a resume cursor is not a review result" },
         finding_dispositions: [],
-        spec_analyze: { value: null, reason: "a resume cursor does not run stage-end reflection" },
+        spec_analyze: stageReflection,
         evidence: { value: null, reason: "a resume cursor does not execute stage-end work" },
         serious_issue_disposition: { value: null, reason: "a resume cursor carries no serious-issue disposition" },
         close_action: { value: null, reason: "a resume cursor carries no close action" },

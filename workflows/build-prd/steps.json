@@ -18,7 +18,16 @@
           "uri_or_path": "facts.jsonl#breakdown-method"
         }
       ],
-      "skill": "skills/task-breakdown/SKILL.md#breakdown-method"
+      "skill": "skills/task-breakdown/SKILL.md#breakdown-method",
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 2,
@@ -31,6 +40,15 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
+      ],
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
       ]
     },
     {
@@ -44,6 +62,15 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
+      ],
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
       ]
     },
     {
@@ -66,6 +93,21 @@
           "kind": "material",
           "uri_or_path": "prd.md#任务卡"
         }
+      ],
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ],
+      "required_inputs": [
+        {
+          "kind": "unit_reflection",
+          "uri_or_path": "quality/evidence/reflection/"
+        }
       ]
     },
     {
@@ -83,6 +125,15 @@
           "kind": "review",
           "uri_or_path": "quality/reviews/"
         }
+      ],
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
       ]
     },
     {
@@ -90,13 +141,26 @@
       "step_slug": "closeout",
       "method_anchor": "方法",
       "requires_user_reply": true,
-      "observable_result": "阶段末主会话按stage-reflection收口：依次归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回stage-handoff。成本沿 measure-main-agent-cost 的来源与窗口边界，同一窗口一次，未触发/失败写本阶段无记录及真实原因；Phase摘要不另触发；单元复盘是Phase内动作，单元完成时当场记一条，阶段末只汇总，不新增阶段门、stage、字段、writer或关闭许可。build-prd仅成本标签，材料未供unavailable、无审查事实no_stage_fact；读回27列及旧前缀/窗口，缺报exit1与无记录分列，未齐incomplete。 判定消费：SKILL.md#方法 第6步；原件：原hand-off、成本27列原读数、真实交付原ref。",
+      "observable_result": "阶段末主会话按stage-reflection收口：依次归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回stage-handoff。成本沿 measure-main-agent-cost 的来源与窗口边界，同一窗口一次，未触发/失败写本阶段无记录及真实原因；Phase摘要不另触发；单元复盘是Phase内动作，单元完成时当场记一条，阶段末只汇总，不新增阶段门、stage、字段、writer或关闭许可。build-prd仅成本标签，材料未供unavailable、无审查事实no_stage_fact；读回27列及旧前缀/窗口，缺报exit1与无记录分列，未齐incomplete。 判定消费：SKILL.md#方法 第6步；原件：原hand-off、成本27列原读数、真实交付原ref。 收口交接指针：closeout_handoff_ref 必须指向 quality/evidence/p9/build-prd-handoff.json，发布前读该指针；缺复盘或指针不符即拒发。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ]
+      ],
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ],
+      "closeout_handoff_ref": {
+        "kind": "handoff_pointer",
+        "uri_or_path": "quality/evidence/p9/build-prd-handoff.json"
+      }
     }
   ]
 }

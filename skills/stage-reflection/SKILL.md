@@ -44,6 +44,15 @@ description: 每阶段结束由主会话发起阶段收口：归纳、分类归�
 `- 问题：<一句话现象>｜以前有没有：<命中/首次/待 P6 表>｜实际改了什么：<改动位置与动作>｜为什么不用更高层：<为什么不在规则或检查层解决>｜怎么证明：<证据指针>`
 记录头三行（写在同一文件开头）：总结原文（与聊天里发出的一致，最多五条，每条一句、结论先行；不足五条时写明合并理由）；发出时刻（真实发出那一刻，`%Y-%m-%d %H:%M`）；会话标识（发总结的主会话 id 或 agent 名）。
 
+记录头另加四行机器可读字段，供下一次派发与 `readUnitReflection` 读回同一字节（缺一行该记录判未完成）：
+
+- `task_id: <当前任务 id>`（与 `task.json` 一致；不符退 `UNIT_REFLECTION_TASK_MISMATCH`）；
+- `unit_slug: <单元短名>`（与文件名末段一致）；
+- `dispatch_id: <本次派发的 dispatch_id>`（取自派发回执，不手写编号）；
+- `observed_at: <ISO 8601 发出时刻>`（真实写出那一刻；晚于下一次派发开始即退 `UNIT_REFLECTION_STALE`）。
+
+三组只读行（晋升／驳回／未执行）逐组一行，至少一组给实或写「无（理由）」；三组都只有裸「无」时整条记录判未完成。记录由单元完成方法当场写 Markdown，不新增 store writer；`readUnitReflection` 只读回并核字段。
+
 「怎么证明」只放指针，不贴长文。指针三条硬要求：
 
 - 仓库内的证据写相对路径加锚加行区间，例如 `skills/stage-reflection/SKILL.md:10-26`；
@@ -63,6 +72,35 @@ description: 每阶段结束由主会话发起阶段收口：归纳、分类归�
 记录另留三组只读行，供 P7 汇总：晋升（规则；落点；旧错原件；失败读数；当前通过——落点可以是
 `specs/Principles/README.md` 这条产品原则）、驳回（候选；来源；理由；保留位置）、
 未执行（动作；原因；恢复条件）；无内容写「无」。
+
+## 写卡模式：三原件与成对件
+
+一张真实 Phase 卡的写卡现场要留下四份执行时捕获，写在任务根 `quality/evidence/authoring/`；它们不是写卡后的补记：
+
+1. `target-failure.json`：目标原因的失败。跑目标断言/命令，记 `argv`、`cwd`、`exit_code`（非零）与原始失败签名。
+2. `sample-readable.json`：验收要用的真实样本/输入可读。记路径、`sha256` 与一行“读到什么”（一条 `test -r` 不算读到）。
+3. `write-set-conflict.json`：写集与当前契约不冲突。跑真实写集/契约检查，记输出、冲突项与 owner。
+4. `problem-pair.json`：问题消失与就近失败成对件。同一 `pair_id`、同一 `command`、同一 `argv`、同一 `cwd`、同一 `input_sha256`；`red.exit_code` 非零且带原始失败签名，`green.exit_code` 为 0 且该签名消失。
+
+前 3 份各带 `dispatch_id`、`observed_at`、`card_path`；`observed_at` 必须早于卡片提交时刻，晚于提交即 `AUTHORING_EVIDENCE_BACKFILLED`。成对件的 `red.captured_at` 必须晚于本次派发时刻，`input_sha256` 不同或 GREEN 仍带原签名即 `PAIR_NOT_ADJACENT`。
+
+`workflows/build-plan/steps.json` 的写卡步骤把三原件与成对件声明为 `required_inputs`；`task-store` 的 `readAuthoringOriginals`／`verifyProblemPair` 读同一份声明并具名拒绝；写卡读取面在 build-plan 第 6 步（P8/T022），本技能只定记录格式与字段，不改模板。
+
+## 阶段模式：七项聚合
+
+阶段不是单元，阶段末只汇总已有单元记录，不另记一条。汇总落在当前阶段行的 `spec_analyze.value`，固定七项；发布门、交接第五行与末验读同一处，不另写第二套：
+
+- `record_refs`：本阶段每条单元复盘记录的路径，逐条可打开；
+- `cost_ref`：本次成本账本行（`main-agent-cost.md#L<行号>`），必须指向真实数据行；
+- `promoted`：晋升项（规则／落点／旧错原件／失败读数／当前通过），落点可以是原则、域表或技能节；
+- `dismissed`：驳回项（候选／来源／理由／保留位置）；
+- `not_executed`：未执行项（动作／原因／恢复条件）；
+- `readings_changed`：哪条读数变了，`原读数 → 现读数`；
+- `next_action`：下次改什么，指到下一单元的一步。
+
+七项缺一项、`record_refs` 打不开或 `cost_ref` 不指向账本行时，阶段复盘判未完成，交接不发布，写具名原因与 owner。零单元阶段的“未执行”形只在本节定义一次：整行写「阶段复盘｜未执行：本阶段无单元复盘记录（缺 <单元>），原因 <具体原因|unknown>」，发布门读同一处，不另造判定。
+
+消费者：`readStageReflection` 读回同一七项，`assertStageReflection` 在发布入口先断言，交接第五行逐段引用，成本行读同一条账本行。
 
 ## 用户选择后的归口
 

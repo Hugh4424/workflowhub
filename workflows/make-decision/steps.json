@@ -21,7 +21,16 @@
         }
       ],
       "method_anchor": "step-load-context",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 2,
@@ -43,7 +52,16 @@
       ],
       "method_anchor": "step-outline-hypothesis-talk",
       "requires_user_reply": true,
-      "skill": "skills/task-breakdown/SKILL.md#breakdown-method"
+      "skill": "skills/task-breakdown/SKILL.md#breakdown-method",
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 3,
@@ -60,7 +78,16 @@
         }
       ],
       "method_anchor": "step-research-and-diverge",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 4,
@@ -77,7 +104,16 @@
         }
       ],
       "method_anchor": "step-outline-revision-check",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 5,
@@ -94,7 +130,16 @@
         }
       ],
       "method_anchor": "step-outline-talk",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 6,
@@ -111,7 +156,16 @@
         }
       ],
       "method_anchor": "step-adversarial-direction-check",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 7,
@@ -128,7 +182,16 @@
         }
       ],
       "method_anchor": "step-direction-advice",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 8,
@@ -145,7 +208,16 @@
         }
       ],
       "method_anchor": "step-module-breadth-confirm",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 9,
@@ -163,7 +235,22 @@
       ],
       "method_anchor": "step-module-convergence",
       "skill": "skills/decision-maker/SKILL.md#package-convergence",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ],
+      "required_inputs": [
+        {
+          "kind": "unit_reflection",
+          "uri_or_path": "quality/evidence/reflection/"
+        }
+      ]
     },
     {
       "step_id": 10,
@@ -180,7 +267,16 @@
         }
       ],
       "method_anchor": "step-detail-advice",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 11,
@@ -193,7 +289,16 @@
         }
       ],
       "method_anchor": "step-grill-with-docs",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 12,
@@ -210,7 +315,16 @@
         }
       ],
       "method_anchor": "step-write-decision-draft",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 13,
@@ -227,7 +341,16 @@
         }
       ],
       "method_anchor": "step-stage-end-spec-analyze",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 14,
@@ -244,12 +367,21 @@
         }
       ],
       "method_anchor": "step-approve-decision",
-      "requires_user_reply": true
+      "requires_user_reply": true,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 15,
       "step_slug": "closeout",
-      "observable_result": "阶段末主会话按stage-reflection收口：依次归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回stage-handoff。成本沿 measure-main-agent-cost 的来源与窗口边界，同一窗口一次，未触发/失败写本阶段无记录及真实原因；Phase摘要不另触发；单元复盘是Phase内动作，单元完成时当场记一条，阶段末只汇总，不新增阶段门、stage、字段、writer或关闭许可。 判定消费：SKILL.md#方法 第15步；原件：stage-reflection成本原件、immutable handoff与读回。 最终确认＝阶段收口：回读确认原件、spec-analyze 结果与领域词表读回事实，生成并独立读回handoff，交付handoff 绝对路径；不催下一阶段。 留痕边界：handoff 与成本件只证明留痕，不证明收口语义。 UI 任务时交接引一行「UI 范围与设计基准」；非 UI 跳过。",
+      "observable_result": "阶段末主会话按stage-reflection收口：依次归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回stage-handoff。成本沿 measure-main-agent-cost 的来源与窗口边界，同一窗口一次，未触发/失败写本阶段无记录及真实原因；Phase摘要不另触发；单元复盘是Phase内动作，单元完成时当场记一条，阶段末只汇总，不新增阶段门、stage、字段、writer或关闭许可。 判定消费：SKILL.md#方法 第15步；原件：stage-reflection成本原件、immutable handoff与读回。 最终确认＝阶段收口：回读确认原件、spec-analyze 结果与领域词表读回事实，生成并独立读回handoff，交付handoff 绝对路径；不催下一阶段。 留痕边界：handoff 与成本件只证明留痕，不证明收口语义。 UI 任务时交接引一行「UI 范围与设计基准」；非 UI 跳过。 收口交接指针：closeout_handoff_ref 必须指向 quality/evidence/p9/make-decision-handoff.json，发布前读该指针；缺复盘或指针不符即拒发。",
       "completion_evidence": [
         {
           "kind": "handoff",
@@ -265,7 +397,20 @@
         }
       ],
       "method_anchor": "step-closeout",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ],
+      "closeout_handoff_ref": {
+        "kind": "handoff_pointer",
+        "uri_or_path": "quality/evidence/p9/make-decision-handoff.json"
+      }
     }
   ],
   "flows": {

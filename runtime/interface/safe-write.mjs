@@ -1,11 +1,14 @@
 import {
-  closeSync, constants, fstatSync, fsyncSync, linkSync, lstatSync,
+  closeSync, mkdirSync, constants, fstatSync, fsyncSync, linkSync, lstatSync,
   openSync, readFileSync, readdirSync, realpathSync, renameSync,
   unlinkSync, writeFileSync,
 } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { WORKFLOW_STAGE_SET } from "../stage/stage-registry.mjs";
+
+function mkdirSyncQuiet(dir) { mkdirSync(dir, { recursive: true, mode: 0o700 }); }
 
 function failure(code, message) {
   return Object.assign(new Error(message), { code });
@@ -219,8 +222,12 @@ function publish(target, bytes, createOnly, acceptIdentical) {
   }
 }
 
-async function controlledPublish(target, bytes, createOnly, acceptIdentical, {performWrite} = {}) {
+async function controlledPublish(target, bytes, createOnly, acceptIdentical, {performWrite, assertion} = {}) {
   if (performWrite !== undefined && typeof performWrite !== "function") throw failure("INVALID_WRITE_EXECUTOR", "performWrite must be a private caller function");
+  // P9/T030: one control point. Every path that can publish a stage handoff goes
+  // through this function, so a direct write cannot skip the reflection gate.
+  const handoff = handoffPathTarget(target.path);
+  if (handoff) await assertHandoffPublish(handoff, bytes, { assertion });
   const data = Buffer.from(bytes);
   const resolveExisting = acceptIdentical ? () => {
     verifyDirectories(target.snapshot);
@@ -241,6 +248,61 @@ export async function createFileOnce(root, relPath, bytes, options) {
   return controlledPublish(destination(root, relPath), bytes, true, true, options);
 }
 
+
+// P9/T030 — the one publish entry for a stage handoff. A handoff is a consumed
+// fact: it must carry the same stage-reflection assertion token the closeout
+// produced. A direct write is refused AND leaves a named bypass record, so
+// "publish without reflection" is an observable fact, not a silent pass.
+// The gate is keyed on the published path, not on one caller's slug: every
+// export that can land a file in quality/evidence/handoff must pass it, and a
+// prefixed name (`x-build-code-handoff.md`) is still a readable handoff.
+function handoffPathTarget(path) {
+  const parts = resolve(path).split(sep);
+  if (parts.slice(-4, -1).join("/") !== "quality/evidence/handoff") return null;
+  const match = /-((?:make-decision|build-plan|build-code|build-prd))-handoff\.[a-z0-9]+$/.exec(parts.at(-1) ?? "");
+  if (!match || !WORKFLOW_STAGE_SET.has(match[1])) return null;
+  let taskRoot = parts.slice(0, -4).join(sep) || sep;
+  try { taskRoot = realpathSync(taskRoot); } catch { /* a missing task root keeps the resolved path */ }
+  return { taskRoot, stage: match[1] };
+}
+
+async function recordHandoffBypass(target, reason) {
+  const dir = join(target.taskRoot, "quality/evidence/closeout/external-writes");
+  try {
+    mkdirSyncQuiet(dir);
+    const body = `${JSON.stringify({
+      kind: "handoff_assertion_bypass", stage: target.stage,
+      why: reason, recorded_at: new Date().toISOString(),
+      recorder: "runtime/interface/safe-write.mjs#appendRecord",
+      task_root: target.taskRoot,
+    }, null, 2)}\n`;
+    await appendRecord(dir, "handoff-bypass", "json", body);
+  } catch (error) {
+    // Keep the original refusal; the bypass attempt is itself reported.
+    process.stderr.write(`[safe-write] bypass record failed: ${error.code ?? error.message}\n`);
+  }
+}
+
+async function assertHandoffPublish(target, bytes, options) {
+  const store = await import("../task/task-store.mjs");
+  if (typeof store.assertStageHandoffPublish !== "function") {
+    throw Object.assign(failure("HANDOFF_ASSERTION_REQUIRED", "P9/T030 的 assertStageHandoffPublish 未交付；交接不能无断言发布"), { stage: target.stage });
+  }
+  let verdict;
+  try {
+    verdict = await store.assertStageHandoffPublish({ taskRoot: target.taskRoot, stage: target.stage, bytes });
+  } catch (error) {
+    await recordHandoffBypass(target, `拒发前断言失败：${error.code ?? error.message}`);
+    throw error;
+  }
+  const token = options?.assertion?.token;
+  if (typeof token !== "string" || token !== verdict.token) {
+    const error = failure("HANDOFF_ASSERTION_REQUIRED", `交接直写缺少同一次断言令牌（${target.stage}）；先用 assertStageHandoffPublish 取令牌`);
+    await recordHandoffBypass(target, error.message);
+    throw error;
+  }
+  return verdict;
+}
 export async function appendRecord(dir, slug, ext, bytes, options) {
   if (typeof slug !== "string" || !/^[a-z0-9-]{1,48}$/.test(slug)) {
     throw failure("INVALID_SLUG", "slug must match [a-z0-9-]{1,48}");

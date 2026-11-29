@@ -25,12 +25,21 @@
         }
       ],
       "method_anchor": "step-read-current-task-documents",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 2,
       "step_slug": "write-red-tests",
-      "observable_result": "派遣子代理执行 run-phase 技能进行 Phase 执行。开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者；缺件或不属于本轮派发即停收。 冻结目标测试/RED被实际读取；实跑冻结目标测试拿真 RED，保存命令、退出码与原始输出；导入/环境/配置失败另记、不算目标 RED，无真 RED 不进实现；补行为测试先实跑目标断言失败，纯材料有G-2检查或明确不适用理由。 判定消费：SKILL.md#方法 第2步；原件：同命令RED原输出、预写测试/DO NOT TOUCH/TCR。",
+      "observable_result": "派遣子代理执行 run-phase 技能进行 Phase 执行。开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者；缺件或不属于本轮派发即停收。 冻结目标测试/RED被实际读取；实跑冻结目标测试拿真 RED，保存命令、退出码与原始输出；导入/环境/配置失败另记、不算目标 RED，无真 RED 不进实现；补行为测试先实跑目标断言失败，纯材料有G-2检查或明确不适用理由。 判定消费：SKILL.md#方法 第2步；原件：同命令RED原输出、预写测试/DO NOT TOUCH/TCR。 上一单元复盘：派发 brief 必须带上一单元晋升/驳回/未执行项（unit_reflection 必需输入）；缺记录即停派发。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
@@ -43,7 +52,22 @@
       ],
       "method_anchor": "step-write-red-tests",
       "skill": "skills/run-phase/SKILL.md#step-write-red-tests",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ],
+      "required_inputs": [
+        {
+          "kind": "unit_reflection",
+          "uri_or_path": "quality/evidence/reflection/"
+        }
+      ]
     },
     {
       "step_id": 3,
@@ -61,7 +85,16 @@
       ],
       "method_anchor": "step-implement-change",
       "skill": "skills/run-phase/SKILL.md#step-implement-change",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 4,
@@ -79,7 +112,16 @@
       ],
       "method_anchor": "step-inspect-and-route-actual-tests",
       "skill": "skills/run-phase/SKILL.md#step-inspect-and-route-actual-tests",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 5,
@@ -97,7 +139,16 @@
       ],
       "method_anchor": "step-run-tests",
       "skill": "skills/run-phase/SKILL.md#step-run-tests",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 6,
@@ -115,7 +166,16 @@
       ],
       "method_anchor": "step-inspect-acceptance-and-ui",
       "skill": "skills/run-phase/SKILL.md#step-inspect-acceptance-and-ui",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 7,
@@ -133,7 +193,16 @@
       ],
       "method_anchor": "step-scan-diff",
       "skill": "skills/run-phase/SKILL.md#step-scan-diff",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 8,
@@ -151,7 +220,16 @@
       ],
       "method_anchor": "step-review-change",
       "skill": "skills/run-phase/SKILL.md#step-review-change",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 9,
@@ -169,7 +247,16 @@
       ],
       "method_anchor": "step-analyze-review-findings",
       "skill": "skills/run-phase/SKILL.md#step-analyze-review-findings",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 10,
@@ -186,7 +273,16 @@
         }
       ],
       "method_anchor": "step-run-final-aggregate-and-ac-trace",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 11,
@@ -203,12 +299,21 @@
         }
       ],
       "method_anchor": "step-stage-end-spec-analyze",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ]
     },
     {
       "step_id": 12,
       "step_slug": "closeout",
-      "observable_result": "阶段末主会话按stage-reflection收口：依次归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回stage-handoff。成本沿 measure-main-agent-cost 的来源与窗口边界，同一窗口一次，未触发/失败写本阶段无记录及真实原因；Phase摘要不另触发；单元复盘是Phase内动作，单元完成时当场记一条，阶段末只汇总，不新增阶段门、stage、字段、writer或关闭许可。 判定消费：SKILL.md#方法 第12步；原件：stage-reflection原件、handoff、实际阶段facts。 终末收尾：第8段 final-report 与第9段 norm-sync/reflection/成本/页面完成后实际加载执行 stage-close，读回代码图/文档图、授权与 commit/PR/merge/push 的逐动作结果，以及一次最终范围确认后的归档、合并隐含删除与清理结果；stage-close 完成后由原调用方按实际结果刷新 `stage-closed` 页面事件、十环环10 终态与页面/侧车字节；重入不重复 PR/merge/删除，不新增步骤、状态或第二套关闭系统。",
+      "observable_result": "阶段末主会话按stage-reflection收口：依次归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回stage-handoff。成本沿 measure-main-agent-cost 的来源与窗口边界，同一窗口一次，未触发/失败写本阶段无记录及真实原因；Phase摘要不另触发；单元复盘是Phase内动作，单元完成时当场记一条，阶段末只汇总，不新增阶段门、stage、字段、writer或关闭许可。 判定消费：SKILL.md#方法 第12步；原件：stage-reflection原件、handoff、实际阶段facts。 终末收尾：第8段 final-report 与第9段 norm-sync/reflection/成本/页面完成后实际加载执行 stage-close，读回代码图/文档图、授权与 commit/PR/merge/push 的逐动作结果，以及一次最终范围确认后的归档、合并隐含删除与清理结果；stage-close 完成后由原调用方按实际结果刷新 `stage-closed` 页面事件、十环环10 终态与页面/侧车字节；重入不重复 PR/merge/删除，不新增步骤、状态或第二套关闭系统。 收口交接指针：closeout_handoff_ref 必须指向 quality/evidence/p9/build-code-handoff.json，发布前读该指针；缺复盘或指针不符即拒发。",
       "completion_evidence": [
         {
           "kind": "task_original_ref",
@@ -220,7 +325,20 @@
         }
       ],
       "method_anchor": "step-closeout",
-      "requires_user_reply": false
+      "requires_user_reply": false,
+      "required_evidence": [
+        "receipt_ref",
+        "receipt_kind",
+        "dispatch_id",
+        "argv",
+        "cwd",
+        "exit_code",
+        "started_at"
+      ],
+      "closeout_handoff_ref": {
+        "kind": "handoff_pointer",
+        "uri_or_path": "quality/evidence/p9/build-code-handoff.json"
+      }
     }
   ]
 }
