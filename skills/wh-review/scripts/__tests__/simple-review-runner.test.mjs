@@ -2821,8 +2821,26 @@ describe("native broker packet boundary", () => {
       expect(existsSync(join(attachmentRoot,".wh-review-packets"))).toBe(false);
     } finally {start.mockRestore();group.mockRestore();}
   }
-  it("blocks default and null native clients before bundle construction or dispatch",async()=>{
-    await blockedNativeCase("default");await blockedNativeCase("null");
+  // The default and null client are the broker-managed path real reviews use
+  // (2026-11-29-032/033 were blocked with PROVIDER_PACKET_BOUNDARY_UNAVAILABLE
+  // when this branch also blocked them). They must NOT be blocked before the
+  // bundle; only an explicitly injected in-process client is.
+  it("does not block the broker-managed default or null client before construction",async()=>{
+    for(const clientKind of ["default","null"]) {
+      const attachmentRoot=realpathSync(mkdtempSync(join(tmpdir(),"card06-doc-native-allowed-")));roots.push(attachmentRoot);
+      const providers=["codex/luna","kimi/coding"],selection=providerSelectionFor(providers);
+      const {dependencies}=trustedDependencies(attachmentRoot,{route:{initial:providers,mode:"single_round"},selection});
+      let bundleCalls=0;
+      dependencies.buildBundle=()=>{bundleCalls++;return preparedBundle(attachmentRoot);};
+      if(clientKind==="default") delete dependencies.client; else dependencies.client=null;
+      const start=vi.spyOn(ReviewProviderClient.prototype,"startManaged").mockImplementation(async()=>{throw new Error("owned native start sentinel");});
+      const group=vi.spyOn(ReviewProviderClient.prototype,"runGroup").mockImplementation(async()=>{throw new Error("owned native group sentinel");});
+      try {
+        const result=await runSimpleReview({stage:"build-code",review_scope:"phase",host_provider:"codex",materials:buildCodePhaseMaterials()},dependencies);
+        expect(bundleCalls,clientKind).toBe(1);
+        expect(result.error?.code).not.toBe("PROVIDER_PACKET_BOUNDARY_UNAVAILABLE");
+      } finally {start.mockRestore();group.mockRestore();}
+    }
   });
   it("blocks an explicitly injected real native client before bundle construction or dispatch",async()=>{
     await blockedNativeCase("instance");

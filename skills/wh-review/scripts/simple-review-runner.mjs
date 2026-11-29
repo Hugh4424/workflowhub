@@ -1481,12 +1481,14 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
   // can never demonstrate the packet filesystem boundary. That is checked here,
   // before the bundle is built, so material is not materialised for a dispatch
   // that cannot happen. The broker-managed default client is unaffected.
+  // Only an explicitly injected ReviewProviderClient is blocked here: it runs in
+  // this host process and cannot demonstrate a packet boundary. The default
+  // client is the broker-managed path that real reviews use; blocking it would
+  // make every document review unavailable (observed on 2026-11-29-032/033).
   const callerSuppliedNativeClient = dependencies.client instanceof ReviewProviderClient;
-  const effectiveNativeClient = nativeClient instanceof ReviewProviderClient
-    && (callerSuppliedNativeClient || nativeClient.transportKind === "codex-native");
   for (const provider of selectedProviders) {
     const adapter = providerAdapter(provider);
-    if (!effectiveNativeClient) continue;
+    if (!callerSuppliedNativeClient) continue;
     if (dependencies.nativePacketFallback === true
         && (nativeClient.transportKind !== "codex-native" || nativeClient.supportsPacketBoundProvider(provider))) continue;
     if (blockedProviderSet.has(provider)) continue;
