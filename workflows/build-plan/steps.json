@@ -14,18 +14,6 @@
         {
           "kind": "task_original_ref",
           "uri_or_path": "facts.jsonl#breakdown-method"
-        },
-        {
-          "kind": "task_original_ref",
-          "uri_or_path": "quality/evidence/decision-log-refs/convergence-checklist.md"
-        },
-        {
-          "kind": "task_original_ref",
-          "uri_or_path": "quality/evidence/build-plan/first-card.md"
-        },
-        {
-          "kind": "task_original_ref",
-          "uri_or_path": "quality/evidence/build-plan/step1-invalidation-readback.json"
         }
       ],
       "method_anchor": "step-read-current-materials",
