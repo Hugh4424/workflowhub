@@ -9,8 +9,12 @@
 //   --phase=<card>         each `### 验收` section must carry the six pieces
 //                          (怎么验 / 测试数据从哪来 / 怎样算通过 / 证据是哪一份 /
 //                          谁判 / 什么条件停手), with pointers that can be read.
-//                          「谁判」needs a readback pointer or a named judge;
-//                          a bare “已确认/OK/通过” is refused as human-judge-missing.
+//                          「怎么验／怎样算通过」的反引号必须是真指针：命令的首个
+//                          脚本路径在仓内存在，或仓库相对路径可读；假命令／假路径
+//                          退 pointer-not-found，只有说明性单词（`stage`/`unit`）
+//                          也必须另有真指针。「谁判」needs a readback pointer or a
+//                          named judge; a bare “已确认/OK/通过” is refused as
+//                          human-judge-missing.
 //
 // `includes()` hits, heading counts and file existence are never a pass
 // condition. A string-only gate is refused with `string-gate` (exit 2).
@@ -44,6 +48,107 @@ const READBACK_COMMAND = /^(?:node|npm|pnpm|npx|yarn|git|bash|sh|python3?|pytest
 
 function backtickedTokens(value) {
   return [...String(value ?? "").matchAll(/`([^`\n]+)`/g)].map((hit) => hit[1].trim()).filter(Boolean);
+}
+
+// 「怎么验／怎样算通过」的反引号必须是能核的指针，不是任意 token：
+//   · 命令（node/npx/git/…）的首个脚本路径必须在仓内存在；
+//   · 仓库相对路径（首个路径段是仓根真实目录，如 tools/、tests/、runtime/）必须可读；
+//   · 角色 id、flag 与标识符不算路径，按原判；单个小写单词（`stage`、`unit`
+//     这类说明词）不算指针，必须另有真指针。
+// `quality/…` 是任务库证据指针：它可能在任务库里，也可能是尚未产出的计划产物，
+// 所以只核形状，不在仓库里查存在性。占位符与 glob 同理，不按字面路径核。
+const SCRIPT_RUNNER = /^(?:node|npm|pnpm|npx|yarn|bash|sh|python3?|pytest|vitest|deno|bun|make)\b/i;
+const DESCRIPTIVE_WORD = /^[a-z]+$/;
+const POINTER_PLACEHOLDER = /^[<{$]/;
+
+function repoRootFor(phasePath) {
+  let dir = dirname(resolve(phasePath));
+  let packageRoot = null;
+  for (;;) {
+    if (existsSync(resolve(dir, ".git"))) return dir;
+    if (!packageRoot && existsSync(resolve(dir, "package.json"))) packageRoot = dir;
+    const parent = dirname(dir);
+    if (parent === dir) return packageRoot ?? process.cwd();
+    dir = parent;
+  }
+}
+
+function pointerPathOf(raw) {
+  let value = String(raw).replace(/^["'`]+|["'`]+$/g, "");
+  const anchor = value.indexOf("#");
+  if (anchor > 0) value = value.slice(0, anchor);
+  value = value.replace(/:\d+(?:-\d+)?$/, "");
+  return value.replace(/[\\/]$/, "");
+}
+
+function commandScriptOf(token) {
+  for (const part of String(token).trim().split(/\s+/).slice(1)) {
+    if (!part || part.startsWith("-")) continue;
+    const gitObject = /^<[^>]+>:(.+)$/.exec(part);
+    if (gitObject) return gitObject[1];
+    if (POINTER_PLACEHOLDER.test(part)) continue;
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(part)) continue;
+    if (/[\\/]/.test(part) || /\.[A-Za-z0-9]{1,8}(?::\d+(?:-\d+)?)?$/.test(part)) return part;
+  }
+  return null;
+}
+
+// A token names a repository path only when its first segment is a real root
+// entry. Material surface names (`unit/card`, `build-code/phase`) and
+// material-relative cards (`phases/P8.md`) do not resolve here and stay
+// "按原判"; absolute paths are external and are not checked against the repo.
+function repoRelativePathOf(raw, repoRoot) {
+  const value = pointerPathOf(raw).replace(/^\.\//, "");
+  if (!value || isAbsolute(value) || !/[\\/]/.test(value)) return null;
+  const first = value.split(/[\\/]/)[0];
+  if (!first || !existsSync(resolve(repoRoot, first))) return null;
+  return value;
+}
+
+function receiptTokenVerdict(token, repoRoot) {
+  const text = String(token ?? "").trim();
+  if (!text) return { counts: false };
+  const scriptCommand = SCRIPT_RUNNER.test(text) || /^git\b/i.test(text);
+  if (scriptCommand) {
+    const script = commandScriptOf(text);
+    if (!script) return { counts: true };
+    if (script.startsWith("quality/") || script.includes("*")) return { counts: true };
+    const path = repoRelativePathOf(script, repoRoot);
+    if (!path) return { counts: true };
+    if (existsSync(resolve(repoRoot, path))) return { counts: true };
+    return { counts: false, code: "pointer-not-found", detail: `命令「${text}」的首个脚本路径「${path}」在仓内不存在` };
+  }
+  if (/[\\/]/.test(text)) {
+    if (text.startsWith("quality/") || text.includes("*")) return { counts: true };
+    const path = repoRelativePathOf(text, repoRoot);
+    if (!path) return { counts: true };
+    if (existsSync(resolve(repoRoot, path))) return { counts: true };
+    return { counts: false, code: "pointer-not-found", detail: `路径「${path}」不可读` };
+  }
+  if (/\s/.test(text)) return { counts: true };
+  if (JUDGE_ROLE_ID.test(text) || /^(?:lead|captain)$/i.test(text)) return { counts: true };
+  if (text.startsWith("-")) return { counts: true };
+  if (DESCRIPTIVE_WORD.test(text)) return { counts: false };
+  return { counts: true };
+}
+
+function receiptVerdict(value, repoRoot) {
+  const tokens = backtickedTokens(value);
+  if (!tokens.length) return { code: "none" };
+  const failures = [];
+  let counts = false;
+  for (const token of tokens) {
+    const verdict = receiptTokenVerdict(token, repoRoot);
+    if (verdict.code) failures.push(verdict);
+    else if (verdict.counts) counts = true;
+  }
+  if (failures.length) {
+    return { code: "pointer-not-found", detail: failures.map((item) => item.detail).join("；") };
+  }
+  if (!counts) {
+    return { code: "pointer-not-found", detail: `只有说明性 token（${tokens.join("、")}），没有可执行命令或可读路径` };
+  }
+  return { code: null };
 }
 
 function isReadbackPointer(token) {
@@ -296,6 +401,7 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
   }
   if (phasePath) {
     const text = readText(phasePath);
+    const repoRoot = repoRootFor(phasePath);
     // `--reject-string-gates` (default on): a gate whose only evidence is a
     // string hit or a count, with no "break it and it must go red" control, is
     // refused. Reading file contents for a concrete assertion stays allowed.
@@ -367,10 +473,18 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
             : `${section.name} 的「证据是哪一份」没有可解析指针或具名件名：${value.slice(0, 60)}`;
           break;
         }
-        if (piece.needsReceipt && !/`[^`]+`/.test(value)) {
-          item.reason = `no-pointer:${piece.key}`;
-          item.detail = `${section.name} 的「${piece.key}」没有可执行指针（命令或路径）：${value.slice(0, 60)}`;
-          break;
+        if (piece.needsReceipt) {
+          const receipt = receiptVerdict(value, repoRoot);
+          if (receipt.code === "none") {
+            item.reason = `no-pointer:${piece.key}`;
+            item.detail = `${section.name} 的「${piece.key}」没有可执行指针（命令或路径）：${value.slice(0, 60)}`;
+            break;
+          }
+          if (receipt.code) {
+            item.reason = receipt.code;
+            item.detail = `${section.name} 的「${piece.key}」反引号指针核不过：${receipt.detail}`;
+            break;
+          }
         }
       }
     }

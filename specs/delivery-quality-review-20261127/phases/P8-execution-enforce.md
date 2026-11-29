@@ -259,6 +259,7 @@ P6 卡已实测该命令 `step_slug` 对、技能锚对，但 `reading_baseline`
   坏变体必须让检查器非零或第 1 步停在受影响包；好变体必须让检查器退出 0、第 1 步读到该行并把受影响首卡改到新依据。
 - **测试数据从哪来**：当前决策日志与当前任务真实变更为主；坏变体复制到任务根 `quality/tests/p8/fixtures/invalidation/`，逐次只改一处，`finally` 回收。没有真实变更时用当前任务已发生的真实 supersede 记录；仍没有就记 `incomplete` 与提供者，不编造失效行。
 - **怎样算通过**：好变体检查器退出 0、第 1 步读到 active 失效行、受影响首卡有实际改文且改文指向新依据；四个坏变体各自在应该拒绝的位置非零或停在受影响包（当前实测检查器对坏变体仍 exit 0，T024 改退出码前本验收记 `incomplete`），消息点名缺的标签、不可读的依据、不存在的接手人或未改的首卡。独立读者能复述「谁依据什么改了哪项承诺、哪些旧卡失效、谁去改」；只判「有失效行字样」不算通过。根本没做例：只写一条「已失效」声明，不标步骤、不写时间、不改受影响首卡；为什么不过：检查器缺六标签（含时间）非零，第 1 步读不到 active 行或首卡未改，停在受影响包。
+ 读回与实测按 `quality/evidence/p8/acceptance/invalidation-readback.md` 落盘。
 - **证据是哪一份**：`quality/tests/p8/invalidation.good.output`、`invalidation.missing-label.output`、`invalidation.unreadable-basis.output`、`invalidation.missing-owner.output`、`invalidation.first-card-unchanged.output`，以及 `quality/tests/p8/invalidation-readback.md` 与受影响首卡的新旧字节引用。
   原件是这次真实执行产生的，不拿历史失效行顶替。
 - **谁判**：未参与变更写作的独立计划读者；它读失效行、检查器输出、受影响首卡与新旧依据，判「下游是否真的按失效行改了卡」。变更作者不自判。

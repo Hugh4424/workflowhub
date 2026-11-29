@@ -313,3 +313,88 @@ describe("ORACLE-P7-GATE-EXIT six-piece phase card", () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 });
+
+describe("ORACLE-P7-GATE-EXIT receipt pointers are real, not arbitrary tokens", () => {
+  const writeCard = (root, name, pieces) => {
+    const body = [
+      `# ${name}`,
+      "",
+      "### 验收一：指针受控卡",
+      "",
+      `- **怎么验**：${pieces.verify}`,
+      "- **测试数据从哪来**：真实件。",
+      `- **怎样算通过**：${pieces.pass}`,
+      `- **证据是哪一份**：${pieces.evidence ?? "`quality/evidence/planned.readback.md`"}`,
+      "- **谁判**：`p7-independent-reader`",
+      "- **什么条件停手**：任何一项读不出即停。",
+      "",
+    ].join("\n");
+    const path = join(root, `${name}.md`);
+    writeFileSync(path, body);
+    return path;
+  };
+
+  it("refuses a command whose first script path does not exist (G-09 fake command)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-pointer-")));
+    try {
+      const card = writeCard(root, "fake-command", {
+        verify: "`node tools/cli/definitely-not-a-real-command-xyz.mjs`",
+        pass: "`node tools/cli/definitely-not-a-real-command-xyz.mjs` 退 0 才算过。",
+      });
+      const result = spawnSync(process.execPath, [CLI, `--phase=${card}`], { encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("pointer-not-found");
+      expect(result.stdout).toContain("definitely-not-a-real-command-xyz.mjs");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it("refuses a repo-relative path that is not readable (G-09 fake path)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-pointer-")));
+    try {
+      const card = writeCard(root, "fake-path", {
+        verify: "`tools/cli/definitely-not-a-real-path-xyz.md`",
+        pass: "`specs/delivery-quality-review-20261127/phases/definitely-not-a-real-card.md`",
+      });
+      const result = spawnSync(process.execPath, [CLI, `--phase=${card}`], { encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("pointer-not-found");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it("refuses a piece whose only backticks are descriptive words", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-pointer-")));
+    try {
+      const card = writeCard(root, "descriptive-only", { verify: "`stage`", pass: "`unit`" });
+      const result = spawnSync(process.execPath, [CLI, `--phase=${card}`], { encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("pointer-not-found");
+      expect(result.stdout).toContain("说明性");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it("keeps real commands, readable repo paths, role ids and flags as before", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-pointer-")));
+    try {
+      const real = writeCard(root, "real", {
+        verify: "`node tools/cli/check-phase-acceptance.mjs`",
+        pass: "`tools/cli/check-phase-acceptance.mjs` 退 0。",
+      });
+      const realRun = spawnSync(process.execPath, [CLI, `--phase=${real}`], { encoding: "utf8" });
+      expect(realRun.status).toBe(0);
+
+      const nonPath = writeCard(root, "role-and-flag", {
+        verify: "`--check` 与 `p7-reader` 按原判。",
+        pass: "`--check`。",
+      });
+      const nonPathRun = spawnSync(process.execPath, [CLI, `--phase=${nonPath}`], { encoding: "utf8" });
+      expect(nonPathRun.status).toBe(0);
+
+      const artifact = writeCard(root, "evidence-artifact", {
+        verify: "`--unit` 由 `p7-reader` 读。",
+        pass: "`quality/evidence/not-produced-yet.readback.md`",
+      });
+      const artifactRun = spawnSync(process.execPath, [CLI, `--phase=${artifact}`], { encoding: "utf8" });
+      expect(artifactRun.status).toBe(0);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+});
