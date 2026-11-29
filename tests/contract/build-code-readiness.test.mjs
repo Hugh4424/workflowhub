@@ -244,12 +244,13 @@ it("ORACLE-PHASE-READINESS: 缺 AC 返回具名错误且不可派发", () => {
   expect(result.errors.some((error) => /unknown AC: AC-001|requires accepted FR and AC definitions/.test(error)), "必须具名指出 AC 缺失").toBe(true);
 });
 
-it("ORACLE-PHASE-READINESS: 写集不一致返回具名错误且不可派发", () => {
+it("ORACLE-PHASE-READINESS: 写集不一致不再是错误，阶段卡声明仍作为事实可读", () => {
   const broken = materials();
   broken.index = broken.index.replace("`README.md`", "`docs/other.md`");
   const result = validatePostPhaseContract(broken);
-  expect(result.ok, "写集不一致不能可派发").toBe(false);
-  expect(result.errors, "必须具名指出写集与索引不一致").toContain(`${PHASE_REF} write set differs from Phase index`);
+  expect(result.ok, "写集不一致不再是错误").toBe(true);
+  expect(result.errors, "新合同不再生成写集不一致错误").toEqual([]);
+  expect(result.facts.phase_rows[0].write_set, "阶段卡声明仍作为事实可读").toEqual(["README.md"]);
 });
 
 it("ORACLE-PHASE-READINESS: 合法表配失败探针时入口非零拒绝，且 facts 无新派发行、写集字节不变", () => {
