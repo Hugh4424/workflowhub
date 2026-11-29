@@ -465,7 +465,14 @@ function authenticatedEvidenceBytes(value) {
 }
 
 function buildBundle(attachmentRoot,input) {
-  return buildReviewMaterials({attachmentRoot,stage:input.stage,reviewTrack:input.review_track ?? input.reviewTrack ?? null,
+  // AC-REVIEW-003 / P3 face rule: a request that names declared stage material
+  // refuses an undeclared key by name. The material-only surface (no declared
+  // stage material in the request at all) keeps its visible drop fact instead,
+  // and `projectRunnerMaterials` still reports that fact.
+  let undeclaredMaterial = "refuse";
+  try { if (!shouldRunMaterialPreflight(input, staticReviewRule(input))) undeclaredMaterial = "drop"; }
+  catch { undeclaredMaterial = "refuse"; }
+  return buildReviewMaterials({attachmentRoot,stage:input.stage,undeclaredMaterial,reviewTrack:input.review_track ?? input.reviewTrack ?? null,
     reviewScope:input.review_scope ?? input.reviewScope ?? null,reviewKind:input.review_kind ?? input.reviewKind ?? null,
     role:input.role ?? null,uiScope:input.ui_scope===true,activationCohort:reviewActivationCohort(input),materials:input.materials,surface:input.surface ?? null,phaseId:input.phase_id ?? null,
     legacy:input.legacy===true,...(Object.hasOwn(input,"request_version") ? {request_version:input.request_version} : {}),
@@ -1345,11 +1352,14 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
     canonicalInput = projected.input;
     materialDiscardedFacts = projected.discardedFacts;
   } catch (error) {
-    return blockedPreflight(canonicalInput, "MATERIAL_FORBIDDEN", error?.message ?? "review material is forbidden", preflightDiagnostic({
-      field: "materials",
+    // AC-REVIEW-003: an undeclared key is named with its own code and field, not
+    // folded into the generic forbidden-material refusal.
+    const undeclared = error?.code === "MATERIAL_UNDECLARED_KEY";
+    return blockedPreflight(canonicalInput, undeclared ? "MATERIAL_UNDECLARED_KEY" : "MATERIAL_FORBIDDEN", error?.message ?? "review material is forbidden", preflightDiagnostic({
+      field: undeclared ? error.dropped_key : "materials",
       expected: "current stage material allowlist",
-      actual: "forbidden or retired material key",
-      nextAction: "remove the forbidden material and retry",
+      actual: undeclared ? "unknown material key" : "forbidden or retired material key",
+      nextAction: "remove the unknown or forbidden material and retry",
     }), pair);
   }
   if (identity.stage === "build-prd") {

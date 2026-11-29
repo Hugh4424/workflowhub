@@ -863,11 +863,16 @@ describe("OCR delegation public review route", () => {
     if(identity.stage==="build-spec"||identity.review_scope==="integration"||identity.review_kind?.startsWith("mini_task.")){
       expect(()=>buildReviewMaterials(input)).toThrow(identity.stage==="build-spec"?/unknown review stage/:identity.review_kind?/unsupported|unknown|review.kind/i:/integration review is retired/);
     }else{
-      const bundle=buildReviewMaterials(input);
-      try{if(!(identity.stage==="make-decision"&&identity.review_track==="direction"))expect(bundle.discarded_facts).toContainEqual(expect.objectContaining({fact_kind:"material_unknown_key_dropped",dropped_key:"implementation",reason:"not_in_stage_material_allowlist"}));
-        expect(bundle.deliveryManifest.map(x=>x.path).some(path=>path.startsWith("materials/")&&/implementation\.(md|json)$/.test(path))).toBe(false);
-        if(identity.stage==="make-decision"&&identity.review_track==="direction"){expect(readFileSync(join(bundle.bundleRoot,"review-instructions.md"),"utf8")).not.toContain("Supplied material is incomplete:");}else expect(readFileSync(join(bundle.bundleRoot,"review-instructions.md"),"utf8")).toContain("Supplied material is incomplete:");
-      }finally{bundle.dispose();}
+      // AC-REVIEW-003: a stage face refuses an undeclared key by name instead of
+      // dropping it; only the direction face keeps its own reveal-key refusal
+      // because its materials are the nine reveal inputs (no unrecognized key
+      // reaches the allowlist).
+      if(!(identity.stage==="make-decision"&&identity.review_track==="direction")){
+        expect(()=>buildReviewMaterials(input)).toThrow(/MATERIAL_UNDECLARED_KEY: implementation/);
+      }else{
+        const bundle=buildReviewMaterials(input);
+        try{expect(readFileSync(join(bundle.bundleRoot,"review-instructions.md"),"utf8")).not.toContain("Supplied material is incomplete:");}finally{bundle.dispose();}
+      }
     }
     expect(state.task.readRecord("facts.jsonl")).toBe("");expect(existsSync(join(state.taskDir,"quality","reviews"))).toBe(false);
   });

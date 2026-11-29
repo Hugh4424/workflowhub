@@ -196,3 +196,38 @@ test("execution-time-capture-only: 带四项但没有捕获信封的读回件改
   const rows = readFileSync(join(plan.root, "facts.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
   assert.equal(rows[0].evidence.value, null, "改标件不得落盘");
 });
+
+test("execution-time-capture-only: 别的工作区里跑出的真捕获（含完整信封）改标后仍被拒", async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  // F-01 shape: a real `captureCommand` receipt captured in ANOTHER task's
+  // worktree (a `sed` read of a document), with the full execution envelope and
+  // every receipt field present. Relabelling it `capture` must still fail,
+  // because the execution did not happen in this task's worktrees.
+  const plan = fixture();
+  writeFileSync(join(plan.root, plan.receiptRef), `${JSON.stringify({
+    argv: ["sed", "-n", "1550,1575p", "specs/delivery-quality-code-20261124/decision-log.md"],
+    cwd: "/tmp/another-task-worktree",
+    exit_code: 0, signal: null, timed_out: false, cancelled: false, truncated: false,
+    started_at: "2026-11-29T03:00:00.000Z", ended_at: "2026-11-29T03:00:05.000Z",
+    output_ref: "quality/tests/2026-11-29-001-capture.output",
+  }, null, 2)}\n`);
+  await assert.rejects(() => appendStepEvidence(plan.root, {
+    ...base(plan), command: "sed -n 1550,1575p specs/delivery-quality-code-20261124/decision-log.md",
+  }), (error) => {
+    assert.equal(error.code, "STEP_EVIDENCE_NOT_AT_EXECUTION");
+    assert.match(error.message, /不在本任务的工作区/u, "必须点名执行不在本任务工作区");
+    return true;
+  });
+  const rows = readFileSync(join(plan.root, "facts.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+  assert.equal(rows[0].evidence.value, null, "别处的捕获件不得落盘");
+});
+
+test("execution-time-capture-only: 收据声明的任务不是本任务时退 STEP_EVIDENCE_NOT_AT_EXECUTION", async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  const plan = fixture({ receipt: { task_id: "delivery-quality-code-20261124" } });
+  await assert.rejects(() => appendStepEvidence(plan.root, base(plan)), (error) => {
+    assert.equal(error.code, "STEP_EVIDENCE_NOT_AT_EXECUTION");
+    assert.match(error.message, /属于任务/u);
+    return true;
+  });
+});

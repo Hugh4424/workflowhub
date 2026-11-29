@@ -31,7 +31,7 @@ function assertRoot(taskRoot, taskId) {
   const root=resolve(taskRoot),manifest=JSON.parse(readFile(join(root,"task.json")));
   if(!plain(manifest)||!text(manifest.task_id)||!text(manifest.project_name))throw new Error("task manifest identity is required");
   if(taskId!==undefined&&manifest.task_id!==taskId)throw new Error("task identity mismatch");
-  return {root,taskId:manifest.task_id,projectName:manifest.project_name};
+  return {root,taskId:manifest.task_id,projectName:manifest.project_name,manifest};
 }
 function factLines(raw, identity) {
   if(raw==="")return [];
@@ -173,7 +173,53 @@ function requireDispatch(taskRoot, dispatchId) {
   }
   return { dispatch_id: dispatchId, observed_at: match.value.observed_at ?? null, role: match.value.role ?? null, ref: match.path };
 }
-function verifyCaptureReceipt({ taskRoot, receipt, receiptRef, command, exitCode, dispatch }) {
+function insideRoot(root, candidate) {
+  try { const rel = relative(realpathSync(root), realpathSync(candidate)); return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel)); }
+  catch { return false; }
+}
+// The capture's cwd is where the command actually ran. A readback copied from
+// another task's worktree keeps that task's cwd, so it is not this execution.
+function assertCaptureWorktree({ taskRoot, manifest, receipt, receiptRef }) {
+  // The task root itself is not a worktree: commands run in the repo/worktree the
+  // task points at, so accepting the task root would let a copy placed there pass.
+  const roots = [manifest?.target_repo_root, manifest?.workspace_root].filter(text);
+  if (!roots.length) return;
+  if (!roots.some((root) => insideRoot(root, receipt.cwd))) {
+    throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 的 cwd=${receipt.cwd} 不在本任务的工作区（${roots.join("、")}）；历史件或别的派发件不能当本次执行证据`);
+  }
+  // A cwd that is a file is not a working directory.
+  try {
+    if (!lstatSync(receipt.cwd).isDirectory()) {
+      throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 的 cwd=${receipt.cwd} 不是目录；不是执行目录的捕获不算执行证据`);
+    }
+  } catch (error) {
+    if (error.code === "STEP_EVIDENCE_NOT_AT_EXECUTION") throw error;
+    throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 的 cwd=${receipt.cwd} 不可读（${error.code ?? error.message}）`);
+  }
+  if (text(receipt.task_id) && receipt.task_id !== manifest?.task_id) {
+    throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 属于任务 ${receipt.task_id}，不是本任务 ${manifest?.task_id}`);
+  }
+}
+// The claim the evidence points at declares which task, step and claim it is. A
+// claim copied from another task keeps that task's identity, so it cannot be
+// relabelled into this task's slot either.
+function assertClaimIdentity({ taskRoot, identity, input }) {
+  const ref = String(input.ref ?? "");
+  if (!ref || ref.includes("\\") || ref.split("/").some((part) => !part || part === "." || part === "..")) return;
+  let claim;
+  try { claim = JSON.parse(readFile(join(taskRoot, ref))); } catch { return; }
+  if (!plain(claim)) return;
+  if (text(claim.task_id) && claim.task_id !== identity.taskId) {
+    throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${ref} 属于任务 ${claim.task_id}，不是本任务 ${identity.taskId}；别的任务的证据件不能改标成本任务的执行证据`);
+  }
+  if (text(claim.source) && claim.source !== input.source) {
+    throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${ref} 声明的来源 ${claim.source} 不是本步的 ${input.source}`);
+  }
+  if (text(claim.step_slug) && claim.step_slug !== input.stepSlug) {
+    throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${ref} 声明的步骤 ${claim.step_slug} 不是本步的 ${input.stepSlug}`);
+  }
+}
+function verifyCaptureReceipt({ taskRoot, receipt, receiptRef, command, exitCode, dispatch, manifest = null }) {
   if (receipt?.capture === false || receipt?.readback === true || receipt?.kind === "readback" || receipt?.receipt_kind === "readback") {
     throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 是读回件，不是命令捕获；改标 capture 一律拒收`);
   }
@@ -191,6 +237,7 @@ function verifyCaptureReceipt({ taskRoot, receipt, receiptRef, command, exitCode
   if (!argvMatchesCommand(command, receipt.argv)) {
     throw stepEvidenceError("STEP_EVIDENCE_RECEIPT_INCOMPLETE", `${receiptRef} 的 argv 与证据项 command 不一致：${JSON.stringify(receipt.argv)}`);
   }
+  assertCaptureWorktree({ taskRoot, manifest, receipt, receiptRef });
   // A capture is identified positively, not by the four fields alone: the capture
   // owner always writes the execution envelope (signal/timed_out/cancelled/
   // truncated + ended_at + output_ref + the output file). A human readback that
@@ -252,7 +299,8 @@ export async function appendStepEvidence(taskRoot,input,options={}) {
   const dispatch=receiptKind==="capture"?requireDispatch(identity.root,input.dispatchId):(text(input.dispatchId)?requireDispatch(identity.root,input.dispatchId):null);
   const writtenAt=new Date(options.now??Date.now()).toISOString();
   let receipt=null;
-  if(receiptKind==="capture")receipt=verifyCaptureReceipt({taskRoot:identity.root,receipt:stepEvidenceReceipt(identity.root,input.receiptRef),receiptRef:input.receiptRef,command:input.command,exitCode:input.exitCode,dispatch});
+  if(receiptKind==="capture")assertClaimIdentity({taskRoot:identity.root,identity,input});
+  if(receiptKind==="capture")receipt=verifyCaptureReceipt({taskRoot:identity.root,receipt:stepEvidenceReceipt(identity.root,input.receiptRef),receiptRef:input.receiptRef,command:input.command,exitCode:input.exitCode,dispatch,manifest:identity.manifest});
   const entry={kind:"quality_evidence",source:input.source,step_slug:input.stepSlug,ref:input.ref,sha256:input.sha256,
     command:input.command,exit_code:input.exitCode,failure_signature:input.failureSignature,
     receipt_kind:receiptKind,dispatch_id:dispatch?.dispatch_id??null,written_at:writtenAt,

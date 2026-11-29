@@ -23,7 +23,12 @@ describe('ORACLE-STAGE-MATERIALS',()=>{
 it('first real phase and terminal packets consume only new skill-plan identities with readable required lenses',()=>{
  const dir=realpathSync(mkdtempSync(join(tmpdir(),'p10-material-reader-'))),diffPath=join(dir,'delivery.diff');writeFileSync(diffPath,'diff --git a/answer.mjs b/answer.mjs\n--- a/answer.mjs\n+++ b/answer.mjs\n@@ -1 +1 @@\n-old\n+new\n');
  try{for(const reviewScope of ['phase','terminal']){
-  const packet=buildReviewMaterials({attachmentRoot:dir,stage:'build-code',reviewScope,phaseId:reviewScope==='phase'?'P10':null,materials:{changed_files:['answer.mjs'],acceptance_criteria:'AC-ONE: real named consumer',implementation_assessment:'Current controlled implementation',test_context:'Owned contract test; no provider run',open_risks:'Real provider quality not tested'},source:{diffPath,baseCommit:'a'.repeat(40),capturedHead:'b'.repeat(40)}});
+  // AC-REVIEW-003: each face refuses material it does not declare, so the Phase
+  // packet carries Phase keys and the terminal packet carries terminal keys.
+  const materials=reviewScope==='phase'
+   ?{approved_spec:'approved spec bytes',acceptance_criteria:'AC-ONE: real named consumer',test_evidence:'Owned contract test; no provider run'}
+   :{changed_files:['answer.mjs'],acceptance_criteria:'AC-ONE: real named consumer',implementation_assessment:'Current controlled implementation',test_context:'Owned contract test; no provider run',open_risks:'Real provider quality not tested'};
+  const packet=buildReviewMaterials({attachmentRoot:dir,stage:'build-code',reviewScope,phaseId:reviewScope==='phase'?'P10':null,materials,source:{diffPath,baseCommit:'a'.repeat(40),capturedHead:'b'.repeat(40)}});
   try{const manifest=JSON.parse(readFileSync(join(packet.bundleRoot,'manifest.json'),'utf8'));expect(manifest.review_scope).toBe(reviewScope);for(const skill of ['simplicity-guard','review']){const path=`skills/${skill}/SKILL.md`;expect(manifest.files.some(f=>f.path===path)).toBe(true);expect(readFileSync(join(packet.bundleRoot,path),'utf8').length).toBeGreaterThan(0);}expect(readFileSync(join(packet.bundleRoot,'contracts/build-code.md'),'utf8')).toContain('review_scope=terminal');}finally{packet.dispose();}
  }}finally{rmSync(dir,{recursive:true,force:true});}
 });

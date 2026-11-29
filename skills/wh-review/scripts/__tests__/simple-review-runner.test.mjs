@@ -376,7 +376,7 @@ describe("simple material-only review", () => {
     restored.materials.dispose();
   });
 
-  it("drops an unknown key only after recognizing the formal build-code phase material contract", async () => {
+  it("refuses an unknown key by name once the formal build-code phase material contract is recognized", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-unknown-material-")));
     roots.push(attachmentRoot);
     const result = await runSimpleReview({
@@ -401,9 +401,11 @@ describe("simple material-only review", () => {
       },
     });
     expect(result).toMatchObject({
-      status: "available",
-      discarded_facts: [{ fact_kind: "material_unknown_key_dropped", dropped_key: "typo_context", finding_excerpt: expect.any(String) }],
+      status: "unavailable",
+      error: { code: "MATERIAL_UNDECLARED_KEY" },
     });
+    expect(result.discarded_facts ?? []).toEqual([]);
+    expect(existsSync(join(attachmentRoot, ".wh-review-packets"))).toBe(false);
   });
 
   it("rejects a broker material identity that differs from the submitted bundle", async () => {
@@ -1698,13 +1700,13 @@ describe("review flow static preflight", () => {
     expect(result).toMatchObject({
       status: "unavailable",
       dispatch_state: "blocked_before_dispatch",
-      error: { code: "MATERIAL_FORBIDDEN", diagnostic: { field: "mystery_material", actual: "unknown" } },
+      error: { code: "MATERIAL_UNDECLARED_KEY", diagnostic: { field: "mystery_material", actual: "unknown material key" } },
     });
     expect(calls()).toBe(0);
     expect(existsSync(join(attachmentRoot, ".wh-review-packets"))).toBe(false);
   });
 
-  it("drops an unknown material alongside valid build-plan materials before provider dispatch", async () => {
+  it("refuses an unknown material alongside valid build-plan materials before provider dispatch", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-static-preflight-valid-unknown-")));
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
@@ -1724,12 +1726,12 @@ describe("review flow static preflight", () => {
     expect(result).toMatchObject({
       status: "unavailable",
       outcome: "unavailable",
-      provider_results: [{ provider: "other/model", status: "failed", error: { code: "PROVIDER_RESULT_MISSING" } }],
+      dispatch_state: "blocked_before_dispatch",
+      error: { code: "MATERIAL_UNDECLARED_KEY" },
       findings: [],
-      discarded_facts: [{ fact_kind: "material_unknown_key_dropped", dropped_key: "junk_material", finding_excerpt: expect.any(String) }],
     });
-    expect(calls()).toBe(1);
-    expect(existsSync(join(attachmentRoot, ".wh-review-packets"))).toBe(true);
+    expect(calls()).toBe(0);
+    expect(existsSync(join(attachmentRoot, ".wh-review-packets"))).toBe(false);
   });
 
   it("fails closed for unknown-only formal materials before provider dispatch", async () => {
@@ -1746,7 +1748,7 @@ describe("review flow static preflight", () => {
     expect(result).toMatchObject({
       status: "unavailable",
       dispatch_state: "blocked_before_dispatch",
-      error: { code: "MATERIAL_FORBIDDEN" },
+      error: { code: "MATERIAL_UNDECLARED_KEY", diagnostic: { field: "mystery_material" } },
     });
     expect(calls()).toBe(0);
     expect(existsSync(join(attachmentRoot, ".wh-review-packets"))).toBe(false);

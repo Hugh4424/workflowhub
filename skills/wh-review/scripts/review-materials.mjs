@@ -531,7 +531,7 @@ export function validatePhaseTestManifest({ required, listed } = {}) {
   return Object.freeze({ required: [...new Set(required)], listed: [...declared].sort() });
 }
 
-export function validateMaterialAllowlist(rule, materials) {
+export function validateMaterialAllowlist(rule, materials, { undeclaredMaterial = "refuse" } = {}) {
   const allowlist = materialAllowlistForRule(rule);
   const filtered = {};
   const discarded_facts = [];
@@ -541,15 +541,21 @@ export function validateMaterialAllowlist(rule, materials) {
       continue;
     }
     if (allowlist.forbidden.includes(key) || RETIRED_MATERIAL_KEYS.has(key)) throw new Error(materialForbiddenMessage(key, rule));
-    const fact = {
-      fact_kind: "material_unknown_key_dropped",
-      dropped_key: key,
-      finding_excerpt: JSON.stringify({ dropped_key: key }),
-      reason: "not_in_stage_material_allowlist",
-    };
-    console.warn(`MATERIAL_UNKNOWN_KEY_DROPPED: ${key} is not in the ${rule.stage ?? "stage"} material allowlist`);
-    discarded_facts.push(fact);
+    // AC-REVIEW-003 / P3 face rule: a stage face declares its material keys, so an
+    // undeclared key is a named refusal, never a silent drop. The material-only
+    // surface (a request that names no declared material at all) still records a
+    // visible drop fact, and only that surface may ask for it.
+    if (undeclaredMaterial === "drop") {
+      discarded_facts.push({ fact_kind: "material_unknown_key_dropped", dropped_key: key,
+        finding_excerpt: JSON.stringify({ dropped_key: key }), reason: "not_in_stage_material_allowlist" });
+      continue;
+    }
+    throw Object.assign(
+      new Error(`MATERIAL_UNDECLARED_KEY: ${key} is not declared for this review face; legal material keys: ${allowlist.legal.join(", ")}`),
+      { code: "MATERIAL_UNDECLARED_KEY", dropped_key: key },
+    );
   }
+  if (discarded_facts.length) for (const fact of discarded_facts) console.warn(`MATERIAL_UNKNOWN_KEY_DROPPED: ${fact.dropped_key} is not in the ${rule.stage ?? "stage"} material allowlist`);
   return { materials: filtered, discarded_facts };
 }
 
@@ -915,7 +921,7 @@ function renderUnitInstructions(unit, rule) {
   return `Review unit ${rule.surface}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read contracts/${rule.contract.replace("contracts/", "")} and contracts/provider-protocol.md first. Read only the unit material, the intent translation, the source pointers it names and the context packet. Do not read the whole decision log, the whole spec, the Phase card bodies, the full requirement index, or the executioner's research, design and self assessment; those are not review material and a packet that carries them is rejected. ${focus} ${notMine} Opening a source means following the pointer to the original file; a claim about the executioner's own reasoning is not a source. Missing material is a coverage limit, not a pass. An unavailable or non-terminal provider result is not advice and not empty findings. Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary or checklist. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
 }
 
-export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,unit=null,...requestMetadata}={}) {
+export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,unit=null,undeclaredMaterial="refuse",...requestMetadata}={}) {
   const unitRule=unit===null||unit===undefined?null:unitMaterialRule(unit);
   const identity=unitRule?Object.freeze({stage:null,reviewTrack:null,reviewScope:null,reviewKind:null}):reviewIdentityFromInput({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind});
   if(!unitRule&&reviewScope===TERMINAL_REVIEW_SCOPE && (phaseId!==null || surface==="document" || !source?.diffPath || !/^[a-f0-9]{40,64}$/.test(source.baseCommit ?? "") || !/^[a-f0-9]{40,64}$/.test(source.capturedHead ?? ""))) throw new Error("MATERIAL_INCOMPLETE: terminal requires whole delivery diff, task base/frozen head, worktree subject and null phase_id");
@@ -929,8 +935,13 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     for(const key of Object.keys(materials)) if(!legal.has(key)) throw Object.assign(new Error(materialForbiddenMessage(key,unitRule)),{code:"MATERIAL_FORBIDDEN"});
     assertInlineBudget(unitRule,materials);
     filtered={materials:{...materials},discarded_facts:[]};
-  } else { assertInlineBudget(rule,materials,reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind)); filtered=validateMaterialAllowlist(rule,materials); }
-  if(stage==="make-decision" && reviewTrack==="direction") validateDirectionReviewInput({materials});
+  } else {
+    // The direction track owns its refusal text (MATERIAL_INCOMPLETE naming the
+    // forbidden reveal key), so it runs before the shared allowlist and a
+    // direction face keeps that established named refusal.
+    if(stage==="make-decision" && reviewTrack==="direction") validateDirectionReviewInput({materials});
+    assertInlineBudget(rule,materials,reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind)); filtered=validateMaterialAllowlist(rule,materials,{undeclaredMaterial});
+  }
   const legacyBuildPlan=stage==="build-plan"&&activationCohort==="post"&&(legacy===true||Object.hasOwn(requestMetadata,"request_version"));
   const generated=new Set(rule.generated ?? []);const missing=(rule.required ?? []).filter(key=>!generated.has(key)&&!materialPresent(filtered.materials[key])&&!(legacyBuildPlan&&key==="decision_baseline"));
   const legacyNote=legacyBuildPlan&&!materialPresent(filtered.materials.decision_baseline) ? "\nLEGACY_DECISION_BASELINE_MISSING: this historical request has no decision baseline; requirement coverage remains limited.\n" : "";
