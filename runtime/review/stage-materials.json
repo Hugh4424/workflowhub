@@ -338,7 +338,9 @@
             "implementation_assessment",
             "test_context",
             "open_risks",
-            "review_instructions"
+            "review_instructions",
+            "risk_acceptances",
+            "authorized_risk_finding_ids"
           ],
           "optional": [
             "approved_spec",
