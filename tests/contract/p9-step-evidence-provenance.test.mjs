@@ -63,10 +63,23 @@ function fixture({ receipt = {}, dispatch = true, receiptRel = "quality/tests/20
   for (const key of Object.keys(body)) if (body[key] === undefined) delete body[key];
   write(root, receiptRel, `${JSON.stringify(body, null, 2)}\n`);
   write(root, "quality/tests/2026-11-29-001-capture.output", "ok\n");
-  return { root, receiptRef: receiptRel };
+  // The Phase card is the existing source of truth for "which command this step
+  // must run"; the store reconciles the receipt argv against it.
+  const materialRoot = join(root, "materials");
+  write(root, "materials/phases/P9-fixture.md", [
+    "# Phase P9 fixture",
+    "",
+    "| 目标 | Task | 角色 | gate_cmd 与预期退出码 | 判据 |",
+    "| --- | --- | --- | --- | --- |",
+    `| 证据 | T033 | RED | \`${COMMAND}\` 与 \`1\` | x |`,
+    `| 证据 | T033 | GREEN | \`${COMMAND}\` 与 \`0\` | x |`,
+    "",
+  ].join("\n"));
+  return { root, receiptRef: receiptRel, materialRoot };
 }
-function base({ root, receiptRef }) {
+function base({ root, receiptRef, materialRoot }) {
   return {
+    materialRoot,
     taskId: "p9-evidence-task", stage: "build-code", source: "workflows/build-code/steps.json", stepSlug: "write-red-tests",
     ref: "quality/evidence/steps/build-code-2.json", sha256: sha(readFileSync(join(root, "quality/evidence/steps/build-code-2.json"))),
     command: COMMAND, exitCode: 0, failureSignature: "none",
@@ -230,4 +243,44 @@ test("execution-time-capture-only: 收据声明的任务不是本任务时退 ST
     assert.match(error.message, /属于任务/u);
     return true;
   });
+});
+
+test("execution-time-capture-only: 收据 argv 必须是 Phase 卡声明的门禁命令，读文件命令被拒", async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  const plan = fixture();
+  const materialRoot = plan.materialRoot;
+  // A capture of a read command: full execution envelope, real dispatch, real time window.
+  const readCommand = ["sed", "-n", "1,120p", "phases/P9-fixture.md"];
+  const receiptPath = join(plan.root, plan.receiptRef);
+  const receipt = JSON.parse(readFileSync(receiptPath, "utf8"));
+  writeFileSync(receiptPath, `${JSON.stringify({ ...receipt, argv: readCommand, command: readCommand.join(" ") }, null, 2)}\n`);
+  await assert.rejects(() => appendStepEvidence(plan.root, {
+    ...base(plan), command: readCommand.join(" "), materialRoot,
+  }), (error) => {
+    assert.equal(error.code, "STEP_EVIDENCE_NOT_AT_EXECUTION");
+    return true;
+  });
+  const rows = readFileSync(join(plan.root, "facts.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+  assert.equal(rows[0].evidence.value, null, "读文件命令不得落盘");
+});
+
+test("execution-time-capture-only: 读不到卡上门禁命令时退 STEP_EVIDENCE_GATE_COMMAND_UNAVAILABLE", async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  const plan = fixture();
+  const emptyRoot = join(plan.root, "no-cards");
+  mkdirSync(emptyRoot, { recursive: true });
+  await assert.rejects(() => appendStepEvidence(plan.root, { ...base(plan), materialRoot: emptyRoot }), (error) => {
+    assert.equal(error.code, "STEP_EVIDENCE_GATE_COMMAND_UNAVAILABLE");
+    return true;
+  });
+});
+
+test("execution-time-capture-only: 命中卡上多条命令中的一条即放行，并记 gate_command_ref", async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  const plan = fixture();
+  const result = await appendStepEvidence(plan.root, base(plan));
+  const rows = readFileSync(join(plan.root, "facts.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+  const entry = rows[0].evidence.value[0];
+  assert.match(entry.gate_command_ref, /P9-fixture\.md#L\d+$/u);
+  assert.equal(result.slot.step_slug, "write-red-tests");
 });

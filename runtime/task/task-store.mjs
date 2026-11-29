@@ -132,6 +132,88 @@ export function argvMatchesCommand(command,argv){
 }
 const DISPATCH_RECEIPT_LIMIT = 6;
 const CAPTURE_WINDOW_MS = 24*60*60*1000;
+const GATE_COMMAND_PREFIX = /^(?:node|npx|npm|sh|bash|git|\.\/|python3?)\b/;
+/**
+ * P9/G16 — read the commands a Phase card already declares. The card is the
+ * existing source of truth for "which command this step must run": `gate_cmd`
+ * rows and `RED/GREEN 门禁命令` rows carry the command in backticks. No new
+ * field, no new file, no placeholder guessing.
+ */
+export function parseGateCommands(cardText) {
+  const lines = String(cardText).split("\n");
+  const commands = [];
+  let inGateTable = false;
+  for (let index = 0; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (/^\s*\|/.test(line) && /gate_cmd|门禁命令/.test(line)) inGateTable = true;
+    else if (inGateTable && !/^\s*\|/.test(line)) inGateTable = false;
+    if (!/gate_cmd|门禁命令/.test(line) && !inGateTable) continue;
+    for (const match of line.matchAll(/`([^`\n]+)`/g)) {
+      const command = match[1].trim().replace(/[。；，、]+$/u, "");
+      if (GATE_COMMAND_PREFIX.test(command)) commands.push({ command, line: index + 1 });
+    }
+  }
+  return commands;
+}
+function gateMaterialRoots({ identity, manifest, materialRoot }) {
+  const roots = [];
+  if (text(materialRoot)) roots.push(resolve(materialRoot));
+  if (text(manifest.workspace_root)) roots.push(join(manifest.workspace_root, "specs", identity.taskId));
+  if (text(manifest.target_repo_root)) roots.push(join(manifest.target_repo_root, "specs", identity.taskId));
+  roots.push(join(process.cwd(), "specs", identity.taskId));
+  return [...new Set(roots)];
+}
+function cardFiles(materialRoot) {
+  try { return readdirSync(join(materialRoot, "phases")).filter((name) => /^P[0-9]+.*\.md$/.test(name)).sort(); }
+  catch (error) { if (error.code === "ENOENT" || error.code === "ENOTDIR") return []; throw error; }
+}
+function commandMatchesDeclaredGate(argv, declared) {
+  if (argvMatchesCommand(declared, argv)) return true;
+  // A declared row may chain several commands; one matching segment is enough.
+  for (const segment of declared.split(/&&|\|\||;/)) {
+    const single = segment.trim();
+    if (single && argvMatchesCommand(single, argv)) return true;
+  }
+  return false;
+}
+/**
+ * P9/G16 — reconcile a capture receipt's argv against the command its Phase card
+ * declares. A receipt proves "some command ran"; only this reconciliation ties it
+ * to "the command this step must run". A read-only command (`sed`, `cat`, ...)
+ * never matches a declared gate command, so relabelling a readback still fails.
+ */
+export function phaseGateCommands({ taskRoot, manifest, materialRoot, phaseId } = {}) {
+  const identity = assertRoot(taskRoot);
+  const details = manifest ?? identity.manifest;
+  const cards = [];
+  for (const root of gateMaterialRoots({ identity, manifest: details, materialRoot })) {
+    const names = cardFiles(root);
+    if (!names.length) continue;
+    const wanted = text(phaseId) ? names.filter((name) => name.startsWith(`${phaseId}-`) || name === `${phaseId}.md`) : names;
+    const selected = wanted.length ? wanted : names;
+    for (const name of selected) {
+      const ref = join(root, "phases", name);
+      const commands = parseGateCommands(readFile(ref).toString("utf8")).map((item) => ({ ...item, ref }));
+      cards.push({ ref, commands });
+    }
+    if (cards.length) break;
+  }
+  return cards;
+}
+export function assertDeclaredGateCommand({ taskRoot, manifest, materialRoot, phaseId, argv } = {}) {
+  const cards = phaseGateCommands({ taskRoot, manifest, materialRoot, phaseId });
+  const declared = cards.flatMap((card) => card.commands.map((item) => ({ ...item, card_ref: card.ref })));
+  if (!declared.length) {
+    throw stepEvidenceError("STEP_EVIDENCE_GATE_COMMAND_UNAVAILABLE",
+      `读不到 ${phaseId ?? "当前 Phase"} 卡上声明的 gate_cmd／门禁命令；捕获证据无法与「该步该跑什么」对账（检查 --material-root 与 phases/*.md）`);
+  }
+  const hit = declared.find((item) => commandMatchesDeclaredGate(argv, item.command));
+  if (!hit) {
+    throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION",
+      `收据 argv=${JSON.stringify(argv)} 不是该 Phase 卡声明的门禁命令；读文件类命令（sed/cat/head 等）不能当执行时证据`);
+  }
+  return { command: hit.command, card_ref: hit.card_ref, line: hit.line };
+}
 function stepEvidenceReceipt(taskRoot, ref) {
   if (!text(ref)) throw stepEvidenceError("STEP_EVIDENCE_RECEIPT_INCOMPLETE", "capture 证据必须给 receipt_ref；只给 ref/sha256 不算执行时捕获");
   if (ref.includes("\\") || ref.split("/").some((part) => !part || part === "." || part === "..")) {
@@ -171,7 +253,8 @@ function requireDispatch(taskRoot, dispatchId) {
   if (!match) {
     throw stepEvidenceError("STEP_EVIDENCE_DISPATCH_MISMATCH", `dispatch_id=${dispatchId} 不在当前任务的派发回执里；改标或补录件不能当执行时证据`);
   }
-  return { dispatch_id: dispatchId, observed_at: match.value.observed_at ?? null, role: match.value.role ?? null, ref: match.path };
+  return { dispatch_id: dispatchId, observed_at: match.value.observed_at ?? null, role: match.value.role ?? null,
+    phase_id: text(match.value.phase_id) ? match.value.phase_id : null, ref: match.path };
 }
 function insideRoot(root, candidate) {
   try { const rel = relative(realpathSync(root), realpathSync(candidate)); return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel)); }
@@ -301,9 +384,11 @@ export async function appendStepEvidence(taskRoot,input,options={}) {
   let receipt=null;
   if(receiptKind==="capture")assertClaimIdentity({taskRoot:identity.root,identity,input});
   if(receiptKind==="capture")receipt=verifyCaptureReceipt({taskRoot:identity.root,receipt:stepEvidenceReceipt(identity.root,input.receiptRef),receiptRef:input.receiptRef,command:input.command,exitCode:input.exitCode,dispatch,manifest:identity.manifest});
+  const gate=receiptKind==="capture"?assertDeclaredGateCommand({taskRoot:identity.root,manifest:identity.manifest,materialRoot:input.materialRoot,phaseId:dispatch?.phase_id,argv:receipt.argv}):null;
   const entry={kind:"quality_evidence",source:input.source,step_slug:input.stepSlug,ref:input.ref,sha256:input.sha256,
     command:input.command,exit_code:input.exitCode,failure_signature:input.failureSignature,
     receipt_kind:receiptKind,dispatch_id:dispatch?.dispatch_id??null,written_at:writtenAt,
+    ...(gate?{gate_command_ref:`${gate.card_ref}#L${gate.line}`}:{}),
     ...(receipt?{started_at:receipt.started_at}:{}),
     ...(input.receiptRef!==undefined?{receipt_ref:input.receiptRef}:{}),
     ...(input.degraded!==undefined?{degraded:{reason:input.degraded.reason,owner:input.degraded.owner,...(input.degraded.action!==undefined?{action:input.degraded.action}:{})}}:{}),
@@ -352,7 +437,8 @@ export async function verifyStepEvidence(taskRoot, { taskId, entry } = {}) {
   verifyCaptureReceipt({ taskRoot: identity.root, receipt, receiptRef: entry.receipt_ref, command: entry.command,
     exitCode: entry.exit_code, dispatch });
   return Object.freeze({ ok: true, receipt_ref: entry.receipt_ref, dispatch_id: entry.dispatch_id,
-    started_at: receipt.started_at, ended_at: receipt.ended_at ?? null, written_at: entry.written_at ?? null });
+    started_at: receipt.started_at, ended_at: receipt.ended_at ?? null, written_at: entry.written_at ?? null,
+    gate_command_ref: entry.gate_command_ref ?? null });
 }
 /**
  * P9/T033 — reconcile dispatch identity and the store-stamped written_at against
