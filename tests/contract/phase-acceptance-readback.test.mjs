@@ -255,6 +255,26 @@ describe("ORACLE-P7-GATE-EXIT six-piece phase card", () => {
       const result = spawnSync(process.execPath, [CLI, `--phase=${self}`], { encoding: "utf8" });
       expect(result.status).toBe(1);
       expect(result.stdout).toContain("human-judge-not-independent");
+
+      const negatedOnly = copyCard(root, (text) => text.replace(
+        /- \*\*谁判\*\*：[^\n]*(?:\n(?!- \*\*|#{1,6}\s)[^\n]*)*/g,
+        "- **谁判**：`p7-gate-dev` 只写，不判。",
+      ));
+      const negatedRun = spawnSync(process.execPath, [CLI, `--phase=${negatedOnly}`], { encoding: "utf8" });
+      expect(negatedRun.status).toBe(1);
+      expect(negatedRun.stdout).toContain("human-judge-not-independent");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it("passes a judge line where the implementer is explicitly excluded (V4-5 independent positive)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-card-")));
+    try {
+      const paired = copyCard(root, (text) => text.replace(
+        /- \*\*谁判\*\*：[^\n]*(?:\n(?!- \*\*|#{1,6}\s)[^\n]*)*/g,
+        "- **谁判**：`p7-gate-dev` 只写，不判自己；`p7-gate-reader` 判。",
+      ));
+      const result = spawnSync(process.execPath, [CLI, `--phase=${paired}`], { encoding: "utf8" });
+      expect(result.status).toBe(0);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 

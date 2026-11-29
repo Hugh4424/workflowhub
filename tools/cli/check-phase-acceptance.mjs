@@ -69,23 +69,47 @@ export function judgeIsVerifiable(value) {
 }
 
 // 判者必须是独立来源：实施者/开发者 id（`phase2-dev`、`p7-gate-dev`、
-// `p3-dev-reader`）与 implementer/author 这类自判身份不算判者。只在「判者
-// 身份」位置判，不在排除句里判：卡上写「非 `phase2-dev`」是声明独立，不是
-// 自判。故不按“出现 -dev 就报”的字面判，而看第一个具名身份。
+// `p3-dev-reader`）与 implementer/author 这类自判身份不算判者。但句式可能是
+// 「A 只写，不判自己；B 判」：第一个身份后面紧跟否定式时跳过它，继续找下一
+// 个具名身份；只有整句找不到第二个身份、或第一个身份没被否定时才算自判。
+// 也不按“出现 -dev 就报”的字面判：卡上写「非 `phase2-dev`」是声明独立。
 const IMPLEMENTER_TOKEN = /(?:^|-)(?:dev|implements?|implementer|author|writer|executor)(?:-|$)/i;
 const IMPLEMENTER_WORD = /^(?:实现者|开发者|实施者|执行者|写者|作者|author|writer|implementer|implements|executor)$/i;
+const JUDGE_NEGATION = /不判|不参与|未参与|不做出判断|不自行判|由他人判|不是判者|非判者/;
+
+function judgeIdentityCandidates(text) {
+  const found = [];
+  for (const hit of text.matchAll(/`([^`\n]+)`/g)) {
+    const token = hit[1].trim();
+    if (!token) continue;
+    if (JUDGE_ROLE_ID.test(token) || IMPLEMENTER_TOKEN.test(token)) {
+      found.push({ token, end: hit.index + hit[0].length });
+    }
+  }
+  for (const hit of text.matchAll(/\b[a-z0-9][a-z0-9-]*(?:-dev(?:-[a-z0-9-]+)?|-(?:implements?|implementer|author|writer|executor))\b/gi)) {
+    if (found.some((item) => item.token === hit[0])) continue;
+    found.push({ token: hit[0], end: hit.index + hit[0].length });
+  }
+  return found.sort((left, right) => left.end - right.end);
+}
 
 export function judgeIsSelfSigned(value) {
   const text = String(value ?? "").trim();
   if (!text) return false;
   const bare = text.replace(/[`\s，。、；：,.;:!?！？—_-]/g, "");
   if (IMPLEMENTER_WORD.test(bare)) return true;
-  const ids = backtickedTokens(text).filter((token) => JUDGE_ROLE_ID.test(token) || IMPLEMENTER_TOKEN.test(token));
-  const bareIds = [...text.matchAll(/\b[a-z0-9][a-z0-9-]*(?:-dev(?:-[a-z0-9-]+)?|-(?:implements?|implementer|author|writer|executor))\b/gi)]
-    .map((hit) => hit[0]);
-  const candidates = [...new Set([...ids, ...bareIds])];
+  if (JUDGE_ROLE_INTRO.test(text)) return false;
+  const candidates = judgeIdentityCandidates(text);
   if (!candidates.length) return false;
-  return IMPLEMENTER_TOKEN.test(candidates[0]) && !JUDGE_ROLE_INTRO.test(text);
+  let sawImplementer = false;
+  for (const { token, end } of candidates) {
+    const implementer = IMPLEMENTER_TOKEN.test(token);
+    if (implementer) sawImplementer = true;
+    const clause = text.slice(end).split(/[。；\n]/)[0];
+    if (JUDGE_NEGATION.test(clause)) continue;
+    return implementer;
+  }
+  return sawImplementer;
 }
 
 // 「证据是哪一份」不能只非空：要么反引号里给出可解析的路径/命令，要么写
