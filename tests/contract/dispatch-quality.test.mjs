@@ -274,7 +274,16 @@ describe('reviewer brief points at the one review standard', () => {
     expect(text).toContain('unit=decision-maker');
     expect(text).toContain('contracts/unit-card.md');
     expect(text).toContain('skills/wh-review/SKILL.md');
-    expect(text).toContain('intent_translation');
+    // Design (committed): the requirement rows carry the pointer plus one intent
+    // sentence, never the internal material key. pointer-dispatch.test.mjs:149
+    // asserts the rendered reviewer/heterologous brief excludes
+    // `intent_translation` and contains 原件标题指针 + 一句意图; here the source is
+    // checked at both places instead of re-rendering the brief.
+    expect(text).toContain('${requirements}');
+    expect(text).not.toContain('intent_translation');
+    const all = source();
+    expect(all).toContain('原件标题指针 + 一句意图');
+    expect(all).toContain('## 本包要接的需求（原件标题指针 + 一句意图，逐条）');
     expect(text).toContain('第一句只判所属包意图兑现了没有');
   });
 
