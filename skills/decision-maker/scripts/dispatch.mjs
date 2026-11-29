@@ -86,26 +86,47 @@ function verifyUpstreamEvidence(ref, repoRoot) {
     process.exit(1);
   }
   const idMatch = /dispatch_id\s*[:：]\s*(\S+)/.exec(body);
+  // A real review run is the other dispatch channel: it records a runtime_id and
+  // started_at in its own original (wh-review-result.v1). Accept that identifier
+  // as an equivalent upstream source instead of pretending only dispatch.mjs
+  // produces provenance. Shape-and-mtime only; see the note below.
+  let reviewRun = null;
   if (!idMatch) {
-    console.error(`upstream_evidence 没有 dispatch_id：${ref}；没有派发标识多半是收口补录，不收`);
+    try { reviewRun = JSON.parse(body); } catch { reviewRun = null; }
+    const STATUSES = ['available', 'available-with-failures', 'unavailable', 'incomplete'];
+    // Location is part of the shape: the single review-record producer writes
+    // originals under the task's quality/reviews/. A review-shaped JSON dropped
+    // anywhere else is not that producer's original.
+    const underReviewDir = abs.split(path.sep).join('/').includes('/quality/reviews/');
+    if (!underReviewDir || !reviewRun || reviewRun.version !== 'wh-review-result.v1'
+        || !STATUSES.includes(reviewRun.status) || !Array.isArray(reviewRun.findings)
+        || typeof reviewRun.runtime_id !== 'string' || !reviewRun.runtime_id.trim()) reviewRun = null;
+  }
+  if (!idMatch && !reviewRun) {
+    console.error(`upstream_evidence 没有派发标识（dispatch_id）或审查运行标识（review runtime_id）：${ref}；两样都没有多半是收口补录，不收`);
     process.exit(1);
   }
   const observedMatch = /observed_at\s*[:：]\s*(\S+)/.exec(body);
-  if (!observedMatch) {
+  const observedText = observedMatch?.[1] ?? reviewRun?.started_at ?? null;
+  if (!reviewRun && !observedMatch) {
     console.error(`upstream_evidence 没有 observed_at：${ref}；没有执行时刻就分不清是执行还是补录`);
     process.exit(1);
   }
-  const observed = Date.parse(observedMatch[1]);
+  if (reviewRun && typeof observedText !== 'string') {
+    console.error(`upstream_evidence 的审查原件没有 started_at：${ref}`);
+    process.exit(1);
+  }
+  const observed = Date.parse(observedText);
   if (Number.isNaN(observed)) {
     console.error(`upstream_evidence 的 observed_at 不是时间：${observedMatch[1]}；${ref}`);
     process.exit(1);
   }
   const stat = fs.statSync(abs);
   if (observed < stat.mtimeMs - 24 * 60 * 60 * 1000) {
-    console.error(`upstream_evidence 自称 ${observedMatch[1]} 却明显晚于写入：${ref}；补录件不收`);
+    console.error(`upstream_evidence 自称 ${observedText} 却明显晚于写入：${ref}；补录件不收`);
     process.exit(1);
   }
-  return { ref, dispatchId: idMatch[1], observedAt: observedMatch[1], abs };
+  return { ref, dispatchId: idMatch?.[1] ?? reviewRun.runtime_id, observedAt: observedText, abs };
 }
 
 function verifyRequirementOrigin(row, repoRoot) {
