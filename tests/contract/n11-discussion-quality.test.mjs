@@ -135,7 +135,7 @@ function plainErrors(talk, agents) {
     for (const term of languageTerms) if (!key.includes(plainKey(term))) errors.push(`${name}: ${term}`);
   }
   if (!section(agents, '## 用户看得见的话怎么说').includes('skills/talk-with-zhipeng/SKILL.md#用户可见的说话方式')) errors.push('AGENTS: Talk pointer');
-  if (!section(talk, '## 用户可见的说话方式').includes('AGENTS.md#用户可见输出')) errors.push('Talk: AGENTS pointer');
+  if (!section(talk, '## 用户可见的说话方式').includes('AGENTS.md#用户看得见的话怎么说')) errors.push('Talk: AGENTS pointer');
   return errors;
 }
 describe('ORACLE-N11-PLAIN-LANGUAGE', () => {

@@ -981,6 +981,19 @@ export async function executeClosePlan({ taskDir, planRef, confirmationRef, sign
       return { status: "failed", operation: "claims", error: { code: "DELIVERY_CLAIMS_REJECTED", message }, failure_ref: ref, records: [],
         physical: await inspectDeliveryCloseState({ taskDir, planRef }) };
     }
+    // The P8/T026 closeout consumers are read by the same claims projection. A
+    // closeout that has started but cannot be read as a pass is `fail`: the
+    // close names every gap and stops instead of delivering over it. The
+    // not-started fact stays a report, not a rejection, so older close shapes
+    // keep their existing semantics.
+    if (claims.closeout?.status === "fail") {
+      const gaps = claims.closeout.gaps ?? [];
+      const message = `close refuses the unclosed closeout gaps [${gaps.length}]: ${gaps.join("; ")}`;
+      const ref = await writeEvidence(c, "close-action", { operation: "closeout", status: "failed", plan_ref: planRef,
+        error: { code: "CLOSEOUT_GAPS_REJECTED", message }, recorded_at: new Date().toISOString() });
+      return { status: "failed", operation: "closeout", error: { code: "CLOSEOUT_GAPS_REJECTED", message }, failure_ref: ref, records: [],
+        physical: await inspectDeliveryCloseState({ taskDir, planRef }) };
+    }
     let sourceHead = plan.source.head, targetHead = plan.target_head;
     const records = [];
     const priorActions = actionFacts(c, planRef);

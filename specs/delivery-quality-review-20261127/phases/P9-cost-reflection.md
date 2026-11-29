@@ -173,10 +173,10 @@ P9 一家交不完。所以本卡的两条跨 Phase blocked **不构成「AC 永
 
 对应包十五第 10 行。验收分两半：**1A** 是 P9 自己产出的记录、步骤声明与 `readUnitReflection`；**1B** 是 P8/T023 的 brief 拒绝面。1A 判 pass/fail；1B 未交时 blocked，单列，不混进 1A 的通过判据。
 
-- **怎么验（1A）**：真实任务夹具连续完成两个单元。第一单元写一条 `quality/evidence/reflection/unit-*.md`；`readUnitReflection` 读回同一字节；派发步骤声明含 `unit_reflection`。
+- **怎么验**：（1A）真实任务夹具连续完成两个单元。第一单元写一条 `quality/evidence/reflection/unit-*.md`；`readUnitReflection` 读回同一字节；派发步骤声明含 `unit_reflection`。
   负例：一条记录都不写、`task_id` 不符、`observed_at` 晚于派发开始、三组只读行全空。
   **记录一条都没写时，`readUnitReflection` 必须抛 `UNIT_REFLECTION_MISSING`——1A 读数记 fail/没做；子面结论按「子面结论优先级」：B 未交 → blocked，B 已交 → 不通过。**
-- **怎么验（1B）**：P8/T023 交回后，读 brief 的“上一单元复盘”节并逐项对照记录；P8/T023 未交时记 blocked owner=P8/T023，单列，不判 1A。
+- **怎么验**：（1B）P8/T023 交回后，读 brief 的“上一单元复盘”节并逐项对照记录；P8/T023 未交时记 blocked owner=P8/T023，单列，不判 1A。
 - **测试数据从哪来**：真实任务夹具，两个单元、真实完成回传；记录由真实完成路径产生，不手写、不拿模板冒充。负例只改临时副本，不改历史字节。P9 自己执行时已有两个单元就优先用 P9 的记录。
 - **怎样算通过**：1A 独立读者读四件，缺一件 1A 记 fail；B 已交时验收 1 判**不通过**，B 未交按优先级记 blocked。
   V1-1：记录存在，`readUnitReflection` 读回同一字节；没有记录 → fail。
@@ -193,10 +193,10 @@ P9 一家交不完。所以本卡的两条跨 Phase blocked **不构成「AC 永
 
 对应包十五第 10 行。验收分两半：**2A** 是 P9 的阶段行七项、`readStageReflection` 与交接合同文字；**2B** 是 T030 的发布门：缺复盘时发布入口拒发、不落交接件。两半都判 pass/fail，互不代签。
 
-- **怎么验（2A）**：真实阶段收口。读 build-code 行的 `spec_analyze.value` 七项；`readStageReflection` 读回同一聚合；独立读者读 `stage-handoff` 第五行/「下一步」/成本行合同，能复述各自读什么。
+- **怎么验**：（2A）真实阶段收口。读 build-code 行的 `spec_analyze.value` 七项；`readStageReflection` 读回同一聚合；独立读者读 `stage-handoff` 第五行/「下一步」/成本行合同，能复述各自读什么。
   负例：没有 `spec_analyze`、没有单元记录、七项缺项、第五行占位、有记录写“未执行”。
   **没有 `spec_analyze`/没有记录时，`readStageReflection` 必须抛 `STAGE_REFLECTION_MISSING`——2A 读数记 fail/没做；2B 由同一读者另判发布门。**
-- **怎么验（2B）**：走 T030 改后的唯一收口入口发布：缺复盘时 `assertStageReflection` 抛 `STAGE_REFLECTION_MISSING`，交接件与阶段行都不写；补齐后同一入口只发布一次；`safe-write.appendRecord` 对 `quality/evidence/handoff/` 目标要求同一次断言令牌，绕过时写具名 `bypass` record。
+- **怎么验**：（2B）走 T030 改后的唯一收口入口发布：缺复盘时 `assertStageReflection` 抛 `STAGE_REFLECTION_MISSING`，交接件与阶段行都不写；补齐后同一入口只发布一次；`safe-write.appendRecord` 对 `quality/evidence/handoff/` 目标要求同一次断言令牌，绕过时写具名 `bypass` record。
 - **测试数据从哪来**：P9 执行后的真实单元记录与阶段行；没有就用受控真任务夹具。任务四/五的旧记录只作负例。
 - **怎样算通过**：2A 独立读者读四件，缺一件 2A 记 fail；2B 读三次真实发布，缺一件 2B 记 fail。
   V2-1：`spec_analyze.value` 是真实阶段行产出的对象，七项齐、`record_refs` 可打开、`cost_ref` 指向账本行；空值、裸路径或仍为 null → fail（生产者归 T030，不再是跨 Phase 缺口）。

@@ -153,6 +153,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
 对应验收 12，只证任务 1 的规则和一次真实调度。
 
 - **怎么验**：真实任务。
+  先跑 `node tools/cli/check-delivery-claims.mjs --task-path=/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-review-20261127` 读派发与写集事实。
   取一次 P6 规则生效后的真实包调度，读派出记录里的时刻与在途包。
   再打开收敛后包条目的写集格，对照拆包四块是否仍写写集。
   没有新调度时只读规则正文与改前反例，效果记 incomplete。
@@ -162,7 +163,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
   该记录由主会话 `lead` 提供，至少四个包、一次补位与在途清单；只有三个包记 incomplete。
   没有新调度时用改前反例：包十二正文「按写集决定并行」的原句。
   不造演示派发记录，也不拿模板文充当真实调度。
-- **怎样算通过**：独立复核者逐行读出下面五件事，缺一件该行记 incomplete。
+- **怎样算通过**：独立复核者逐行读出下面五件事，缺一件该行记 incomplete；读回件按 `quality/evidence/p6/parallel/readback.md` 的格式落盘。
   V1-1（包12-1）：拆包时边界格有粗写集；收敛后补真实写集与前写者、后写者。
   拆包不列写集或收敛后凭记忆重建，判不合格。
   V1-2（包12-2）：记录能读出一个独立包与一个有依赖包的不同派发顺序。
@@ -192,6 +193,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
 对应验收 13，只证任务 2 的模板、真实材料、审查判据、交接与复盘消费。
 
 - **怎么验**：真实任务。
+  先跑 `node tools/cli/run-checks.mjs --material-root=specs/delivery-quality-review-20261127` 读阶段目标句与必答面事实。
   逐份打开决策日志、规格、PRD 模板的第一处记录，找目标句。
   再读四阶段必答、审查首段、build-code 正文与阶段交接首段。
 - **测试数据从哪来**：仓内真实件为主。
@@ -254,6 +256,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
 对应验收 14 的历史部分，只证任务 3 的结账与真实回放。
 
 - **怎么验**：真实任务加受控反例。
+  先跑 `node tools/cli/check-decision-log-chain.mjs --file=specs/delivery-quality-review-20261127/decision-log.md` 读结账表与旧账链。
   先打开结账表逐项读结论、原件、owner 与恢复条件。
   再打开三份坏法反例，跑同一回放命令看是否被抓。
 - **测试数据从哪来**：仓内真实历史件为主。
@@ -262,7 +265,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
   受控合成件三份由 `p6-bad-fixture-maker` 造，约十分钟。
   它不参与 T013，落 `quality/evidence/p6/history/fixtures/`。
   三份分别是删一条需求、删一条处置、降级一条验收，各带原句。
-- **怎样算通过**：逐行读出下面六件事，缺一件该行记 incomplete。
+- **怎样算通过**：逐行读出下面六件事，缺一件该行记 incomplete；读回件按 `quality/evidence/p6/history/ledger.md` 的格式落盘。
   V3-1（包7-1）：四项各有结论与真实原件。
   分级接上、处置退回、方向三段 unavailable、结论联动交 T014。
   每项有具名 owner 与恢复条件。
@@ -298,6 +301,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
 末验逐条判每条需求的意图兑现，不看编号挂上了几个。
 
 - **怎么验**：真实任务加盲判负控。
+  先跑 `node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-review-20261127/phases/P6-parallel-goals-and-closeout.md` 读逐卡档位。
   最终读者打开全部 25 行包表，逐行并排读需求原文、意图原文与实现正文原句。
   再打开 P1–P10 每张卡，逐卡读验收节、证据与首判，给每卡一档。
   再拿两份假件盲判：一份只有编号与链接，一份正文抄需求但不兑现。

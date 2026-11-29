@@ -404,7 +404,7 @@ P1 卡须点名 T002 写 包10-行2 这一格，否则 P2 完成后仍空。
   brief 的「读什么」逐字来自 `evidence`；模板行只指导填包，不改渲染。
   两条定位是 `main` 的写文件顺序与 `verifyRequirementOrigin` 的标题匹配结论。
   负控是合法需求、但 `evidence` 只写一句摘要不写路径的包；它会生成 brief。
-- **怎样算通过**：读回件写四处。
+- **怎样算通过**：读回件写四处，原件按 `quality/evidence/build-code/P2/research-pointer-readback.md` 落盘。
   一，brief 里的路径与原件的一级标题一致。
   二，复述原件里两条「模块路径 + 结论」，路径与原件一致。
   三，写出「更细或不更细」的决定与理由。

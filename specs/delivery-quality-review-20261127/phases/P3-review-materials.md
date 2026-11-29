@@ -199,7 +199,7 @@ node tools/cli/check-stage-steps.mjs --stage=build-plan --step=6 --card \
      意图翻译位与原则核对结论位**不在** required 里（见 T006 动作）。
   其余六面只读合同与生成指令；不跑真实审查，
   也不由「指令含这句话」冒充真实行为。
-- **测试数据**：坏件 A 由 `p3-bad-intent-maker` 造；
+- **测试数据从哪来**：坏件 A 由 `p3-bad-intent-maker` 造；
   字段齐但故意不兑现一条意图；另塞一个字段/编号缺陷。
   坏件 B 只报字段却判通过。两份头部各写标记。
 - **怎样算通过**：
@@ -300,13 +300,13 @@ node tools/cli/check-stage-steps.mjs --stage=build-plan --step=6 --card \
 
 对应 AC-REVIEW-003；判的是审查包的输入边界。
 
-- **怎么验**：真实命令加真实读回。
+- **怎么验**：真实命令加真实读回；走 `node tools/cli/stage-runtime.mjs review --action=record` 取真实审查原件。
   用验收 2 的阶段与单元请求各跑一次，读包里的实际材料；
   再让审查者沿六列表打开一条原话或当前决定，记下读取位置。
 - **测试数据从哪来**：正常包用现成真实输入：包条目、当前材料、卡与六列。
   放大包由 `p3-material-tester` 造，把整份日志与执行者设计塞进去，
   落 `quality/evidence/p3/inputs/oversized-request.json`。
-- **怎样算通过**：
+- **怎样算通过**：读回按 `quality/evidence/p3/inputs/source-readback.md` 落盘；
   正常包里只有所属包意图、当前阶段或单元材料、卡与六列。
   整份日志、规格、六卡全文、全量索引、执行者调研与设计都不在包里。
   放大包必须被拒绝并指出越界键，不静默截断、不静默丢。
@@ -338,8 +338,8 @@ AC-REVIEW-001 的通过条件要求八处身份声明都能到达真实审查动
   只读四个阶段根技能、四支单元技能、两份单元合同与
   `review-protocol.md#上下文包`，核 `unit=`／`surface=` 是否存在，
   并为每一处写清「承接 Phase/Task、具体命令、恢复条件、未闭合的 AC 分面」。
-- **测试数据**：两面用现成真实材料；其余只读文本，不造请求。
-- **怎样算通过**：
+- **测试数据从哪来**：两面用现成真实材料；其余只读文本，不造请求。
+- **怎样算通过**：两份审查原件按 `quality/evidence/p3/review-identity/readback.md` 落盘；
   两面原件里的 stage、track、scope 与调用处声明逐字一致；
   其余六处各自写出承接 owner 与未闭合分面，读回可逐处复述；
   四个阶段面都有「不归本面：逐包／逐任务／逐 Phase 的单元审查」行；
