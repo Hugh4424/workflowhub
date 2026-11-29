@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
+import { registeredAcIds, registeredAcModes } from "../../tools/cli/check-phase-acceptance.mjs";
 
 const CLI = resolve("tools/cli/check-phase-acceptance.mjs");
 const CARD = resolve("specs/delivery-quality-review-20261127/phases/P7-gate-semantics.md");
@@ -395,6 +396,54 @@ describe("ORACLE-P7-GATE-EXIT receipt pointers are real, not arbitrary tokens", 
       });
       const artifactRun = spawnSync(process.execPath, [CLI, `--phase=${artifact}`], { encoding: "utf8" });
       expect(artifactRun.status).toBe(0);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+});
+
+// P7/T019 (F4-2, F4-3): the readback table follows Appendix A — the registered
+// AC set *and* each AC's registered judgement mode. A human-only criterion
+// cannot be presented as a machine row, and a full table must cover all 18 ACs.
+describe("ORACLE-P7-GATE-EXIT Appendix A registration", () => {
+  const REAL_SPEC = resolve("specs/delivery-quality-review-20261127/spec.md");
+
+  it("passes a full table built from the 18 registered ACs and their modes (V4-4 on the real spec)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-real-ac-")));
+    try {
+      const put = (ref, body) => { const path = join(root, ref); mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, typeof body === "string" ? body : `${JSON.stringify(body, null, 2)}\n`); return path; };
+      const readback = put("evidence/human-readback.md", "# 原始读回\n独立判者逐条核对本 AC 的原始输出与失败条件，并在反例上复算。\n");
+      const spec = readFileSync(REAL_SPEC, "utf8");
+      const modes = registeredAcModes(spec);
+      const rows = registeredAcIds(spec).map((id, index) => {
+        if (modes.get(id) === "human") {
+          return { id, mode: "human", verdict: "pass", judge: "p7-independent-judge", readback, counterexample: "把该条证据删掉后结论不成立" };
+        }
+        const output = put(`out/${index}.output`, `named output for ${id}\n`);
+        const receipt = put(`receipts/${index}.json`, { argv: ["node", "tools/cli/run-checks.mjs"], cwd: root, exit_code: 0, stdout_ref: output, executed_at: "2026-11-29T01:00:00.000Z" });
+        return { id, verdict: "pass", evidence: receipt };
+      });
+      const ac = put("ac18.json", { rows });
+      const result = spawnSync(process.execPath, [CLI, "--final", `--ac=${ac}`, `--spec=${REAL_SPEC}`, `--material-root=${root}`, "--since=2026-11-29T00:00:00.000Z", "--json"], { cwd: root, encoding: "utf8" });
+      const report = JSON.parse(result.stdout);
+      expect(report.rows.filter((row) => row.reason)).toEqual([]);
+      expect(result.status).toBe(0);
+      expect(report.rows).toHaveLength(18);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it("refuses a human-only AC presented as a machine row with a valid receipt (F4-2)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-mode-")));
+    try {
+      const put = (ref, body) => { const path = join(root, ref); mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, typeof body === "string" ? body : `${JSON.stringify(body, null, 2)}\n`); return path; };
+      const output = put("out/one.output", "named output\n");
+      const receipt = put("receipts/one.json", { argv: ["node", "x.mjs"], cwd: root, exit_code: 0, stdout_ref: output, executed_at: "2026-11-29T01:00:00.000Z" });
+      const spec = readFileSync(REAL_SPEC, "utf8");
+      const humanOnly = [...registeredAcModes(spec).entries()].find(([, mode]) => mode === "human")?.[0];
+      expect(humanOnly, "real spec must register at least one human-only AC").toBeTruthy();
+      const ac = put("ac-mode.json", { rows: [{ id: humanOnly, mode: "machine", verdict: "pass", evidence: receipt }] });
+      const result = spawnSync(process.execPath, [CLI, "--final", `--ac=${ac}`, `--spec=${REAL_SPEC}`, "--json"], { cwd: root, encoding: "utf8" });
+      expect(result.status).toBe(1);
+      const report = JSON.parse(result.stdout);
+      expect(report.rows.find((row) => row.id === humanOnly).reason).toBe("judge-mode-mismatch");
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 });

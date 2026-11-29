@@ -258,6 +258,32 @@ export function registeredAcIds(specText) {
   return ids;
 }
 
+// P7/T019 (F4-2): Appendix A also registers *how* each AC is judged
+// (`判定方式：只能人读` / `机器可判` / `需真实环境…`). A table row may not
+// self-declare a different mode: a human-only criterion presented as a machine
+// row with a receipt is exactly the bypass this gate exists to close.
+export function registeredAcModes(specText) {
+  const modes = new Map();
+  const lines = String(specText ?? "").split(/\r?\n/);
+  for (const [index, line] of lines.entries()) {
+    if (!/^\s*-\s*\[[ xX]\]\s/.test(line)) continue;
+    const id = AC_ID.exec(line)?.[0];
+    if (!id || modes.has(id)) continue;
+    let declared = null;
+    for (const next of lines.slice(index + 1, index + 24)) {
+      if (/^\s*-\s*\[[ xX]\]\s/.test(next)) break;
+      const match = /判定方式[：:]\s*(.+)$/.exec(next);
+      if (!match) continue;
+      const text = match[1];
+      declared = /只能人读|人读/.test(text) ? "human"
+        : /机器可判|自动化采集/.test(text) ? "machine" : null;
+      break;
+    }
+    if (declared) modes.set(id, declared);
+  }
+  return modes;
+}
+
 function splitTableRow(line) {
   const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
   return cells;
@@ -344,7 +370,9 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
     if (table.error === "empty-table" || table.rows.length === 0) {
       rows.push({ id: null, verdict: "fail", reason: "empty-table", detail: "读回表是空表；空表不是 vacuous pass" });
     }
-    const expected = new Set(registeredAcIds(readText(specPath)));
+    const specText = readText(specPath);
+    const expected = new Set(registeredAcIds(specText));
+    const registeredModes = registeredAcModes(specText);
     const seen = new Map();
     for (const source of table.rows) {
       const id = String(source.id ?? "").trim();
@@ -354,6 +382,12 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
       if (!expected.has(id)) { row.reason = "ac-unknown"; row.detail = `${id} 不在 Appendix A 的应验集合里`; continue; }
       if (seen.has(id)) { row.reason = "ac-duplicate"; row.detail = `${id} 出现多行`; seen.get(id).reason = "ac-duplicate"; seen.get(id).detail = `${id} 出现多行`; continue; }
       seen.set(id, row);
+      const registered = registeredModes.get(id) ?? null;
+      if (registered && registered !== row.mode) {
+        row.reason = "judge-mode-mismatch";
+        row.detail = `Appendix A 登记该 AC 的判定方式为 ${registered === "human" ? "只能人读" : "机器可判"}，读回行自报 ${row.mode}；自报方式不能改判据`;
+        continue;
+      }
       if (row.mode === "human") {
         const judge = String(source.judge ?? "").trim();
         const readback = String(source.readback ?? "").trim();

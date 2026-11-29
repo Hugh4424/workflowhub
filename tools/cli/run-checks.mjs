@@ -1045,8 +1045,11 @@ async function main() {
     // Record-model boundary: the single decision lives in step-coverage; this
     // call only makes the printed coverage metrics use the same denominator.
     applyRecordModelExclusions(report);
-    const { exit_code, declared, ...coverage } = stepCoverageExit(report);
-    // P7/T017: the CLI must name the declared-step rows, not only aggregate them.
+    // P7/T017 (F2-1): `stepCoverageExit` deliberately strips `declared` for its
+    // historical report shape, so read the same decision through the module here
+    // instead of destructuring the adapter's output (which was always undefined).
+    const full = declaredStepCoverage(report, { failClosed: true });
+    const { exit_code, declared, evaluable, named_evidence_gap, ...coverage } = full;
     for (const row of declared ?? []) console.log(`[run-checks][steps] declared ${row.source}#${row.step_slug}（${row.state}）`);
     coverage.declared = declared ?? [];
     let convergenceExit = exit_code;
