@@ -531,6 +531,20 @@ export function validatePhaseTestManifest({ required, listed } = {}) {
   return Object.freeze({ required: [...new Set(required)], listed: [...declared].sort() });
 }
 
+// `repos/<repo-id>/<repo-relative path>`: the multi-repository source namespace.
+// The runtime owns both ends (tools/cli/stage-runtime.mjs projects the key for
+// multi-repo scopes and reads it back out of the packet), so it is a request surface
+// rather than an undeclared semantic key. This function only rejects shapes that
+// cannot name a repo file (empty/`..` segments, absolute paths); bounding the key to
+// the task's changed paths is the caller's job where it has that set, and is not
+// asserted here.
+function repoNamespacedMaterialKey(key) {
+  if (typeof key !== "string" || !key.startsWith("repos/")) return false;
+  const segments = key.split("/");
+  return segments.length >= 3 && segments[0] === "repos"
+    && segments.slice(1).every(segment => segment !== "" && segment !== "." && segment !== "..");
+}
+
 export function validateMaterialAllowlist(rule, materials, { undeclaredMaterial = "refuse" } = {}) {
   const allowlist = materialAllowlistForRule(rule);
   const filtered = {};
@@ -541,6 +555,14 @@ export function validateMaterialAllowlist(rule, materials, { undeclaredMaterial 
       continue;
     }
     if (allowlist.forbidden.includes(key) || RETIRED_MATERIAL_KEYS.has(key)) throw new Error(materialForbiddenMessage(key, rule));
+    // A repo-namespaced source key (`repos/<repo-id>/<path>`) is a request surface the
+    // runtime projects itself (tools/cli/stage-runtime.mjs builds it for multi-repo
+    // scopes and reads it back from the packet). It is not an undeclared semantic key,
+    // so it passes through; every other undeclared key still refuses by name.
+    if (repoNamespacedMaterialKey(key)) {
+      filtered[key] = materials[key];
+      continue;
+    }
     // AC-REVIEW-003 / P3 face rule: a stage face declares its material keys, so an
     // undeclared key is a named refusal, never a silent drop. The material-only
     // surface (a request that names no declared material at all) still records a

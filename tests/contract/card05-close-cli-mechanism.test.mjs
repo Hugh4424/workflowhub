@@ -20,12 +20,28 @@ const git = (cwd, ...args) => execFileSync(realGit, args, { cwd, env: environmen
 // material's step-consumer declaration. Fixtures seed both so this case keeps
 // judging its own subject instead of tripping the gate. Evidence shape follows
 // the P9 hard-gate sample; no assertion or expectation is relaxed.
-const GATE_STEPS=[["make-decision","module-convergence"],["build-plan","spec-plan"],["build-code","write-red-tests"],["build-code","implement-change"],["build-code","inspect-and-route-actual-tests"],["build-code","run-tests"],["build-code","inspect-acceptance-and-ui"],["build-code","scan-diff"],["build-code","review-change"],["build-code","analyze-review-findings"]];
+// The declared-step gate reads the real workflows/*/steps.json, so the fixture
+// derives its sealed claims from those same manifests instead of a hand-kept list.
+// A hand-kept list drifts the moment a step is added or a step gains a `skill`
+// declaration, and then this case stops judging its own subject and starts failing
+// on an unrelated gate. Root manifests only: the report rows this fixture provokes
+// come from the root table, and seeding flow rows as well would duplicate slugs in
+// the step-consumer table and knock those rows back to unavailable.
+function gateSteps(){
+  const rows=[],seen=new Set();
+  const load=path=>JSON.parse(readFileSync(new URL(`../../${path}`,import.meta.url),"utf8"));
+  for(const stage of ["make-decision","build-plan","build-code","build-prd"]){
+    let root;try{root=load(`workflows/${stage}/steps.json`);}catch{continue;}
+    const push=(source,slug)=>{const key=source+"\0"+slug;if(seen.has(key))return;seen.add(key);rows.push([stage,slug,source]);};
+    for(const step of root.steps??[])push(`workflows/${stage}/steps.json`,step.step_slug);
+  }
+  return rows;
+}
 function seedStepEvidence(taskDir,materials,id){
   mkdirSync(join(taskDir,"quality","evidence"),{recursive:true});
   const claims=[],table=[];
-  for(const[stage,slug]of GATE_STEPS){
-    const source=`workflows/${stage}/steps.json`,ref=`quality/evidence/${slug}.json`;
+  for(const[stage,slug,source]of gateSteps()){
+    const ref=`quality/evidence/${stage}-${slug}.json`;
     writeFileSync(join(taskDir,ref),`${JSON.stringify({task_id:id,source,step_slug:slug,reader:"owned close fixture",inputs:["controlled observation"],observation:"controlled observation read back",criteria_ref:`workflows/${stage}/SKILL.md#方法`,conclusion:"completed",limits:[]})}\n`);
     claims.push({kind:"quality_evidence",source,step_slug:slug,ref,sha256:"0".repeat(64),command:"read controlled claim",exit_code:0,failure_signature:"none"});
     table.push(`| [${stage} steps:1](<../../${source}#L1>) \`${slug}\` | 受控观察 | human | 同 source 只替泛句 |`);
