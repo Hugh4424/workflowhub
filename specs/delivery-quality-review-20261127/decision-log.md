@@ -933,6 +933,8 @@
 反例：把第二轮那 9 条「已解决」当成首轮 22 条的处置（只按编号对账），回放会报「全部已处置」——这时必须能指出 `P3-R-10…22` 不在其中；另两个：只认 `verdict` 会把一份双轴失败读成没有结论，只数发现条数会把「没法审」读成零问题。
 证据：`design.md` 第 2 节回放表、第 10 节原件路径与三条复算命令；`research.md` 第 1、6、7 节；三份 P3 审查记录（PaperBuilder T05 任务库）与五份 `reviewer` 字符串原件；分级证据件三件套与那份通过断言的 p2 `review-tier.json`；`P3-frozen-execution-manifest.json` 的 `fixes_caused_by_review`。
 
+四个负控是：N1 结论词漂移、N2 id 语义翻转、N3 空发现不等于没问题、N4 两轴同源自述独立（`quality/evidence/decision-maker/p7/research.md` 第 7 节）；回放必须逐条点名抓住，只抓字段类即退化。
+
 #### 8. 风险/回退
 风险：收口三句靠人照着做，不照做拦不住，等于回到「写在正文里没人读」——这正是这一包要治的病，却没能用机器兜住。触发：下一次真实收口时三句都没写。回退：把三句退回到「未决」并交回审查域 owner，不假装已接；已交的回放原件与四个负控仍然成立，不受影响。
 
@@ -1212,6 +1214,8 @@ decision-maker、phase-maker、task-maker、run-phase 四支技能，上一个�
 反例：**①`#U-03` 今天退出 0**——实跑记录在调研第一节表（「截断标题」那一行），那是「指针指不到却派得出去」的现成例子；改完仍退出 0 就是没核。**②只改脚本不改散文**——四支还写着「缺行位、缺 sha」，改完与改前同病。**③把 `--check` 做成新脚本**——两处规则、两条维护链。**④顺手把 `HANDOFF` 的 sha 理解成「可以连原件身份一起删」**——改的是「引用形状」，产出物的身份仍要能回读；删成「见上文」就判失败。
 
 证据：调研第一节的实跑表（含 exit code）、`--check` 的输出原文、四支那一条的原文、`grep -n "行位\|原文三件\|路径:行号 + 结论\|路径 + sha256" skills/decision-maker/scripts/dispatch.mjs` 的空输出、两次 `git status`。**生成器输出只作证据不作判据——它证明派发物写了什么，不证明执行者真读了原件。**
+
+命令原文：`node skills/decision-maker/scripts/dispatch.mjs quality/evidence/<阶段>/<日期>-<单元>-context.json --check`。样例包字段按模板八项：name、goal、requirements、evidence、boundaries、acceptance、open_questions、output_path；样例包原件未找到（p10 证据区无 `-context.json`），owner=主会话，恢复条件=补一份样例包。
 
 #### 8. 风险/回退
 失败后果一：**载体丢失。** 触发信号：实施时 `dispatch.mjs` 里 `normaliseRequirements`／`verifyRequirementOrigin` 不在（主工作树的 176 行版就没有）。恢复：**停**，写明缺哪一段、谁补、恢复后再跑设计第八节第 2 步；不重造、不硬上。
@@ -1723,6 +1727,8 @@ decision-maker 有十一格卡、十一节人话卡。phase-maker 有一张 Phas
 失败后果：又多一处没人回头读的文件，原则攒成感想集——正是本任务要治的病。
 触发：三份收尾节那句各改各的、漂成三种说法；或写复盘的人顺手写「无」不看原则；或第二条写得太宽，把正当的检查也判成违规。
 恢复：那句只含「必答什么 + 没答的后果」，漂了就照设计原件 §1.4 的原句对一遍，三处同改；第二条的边界已写在「什么算违反」里（补救发生在原步骤之后才算违反），念一遍边界就能纠偏。
+
+回退：原件未找到——`quality/evidence/decision-maker/p14/card.md` 与 `p14/design.md` 均无回退段；owner=主会话，恢复条件=补回退段后再复述。
 
 #### 9. 未决/消费者/证据
 ①与前一个包的落盘先后。谁定：主持；设计里给的顺序是它先、本包追加，两个共享文件都只有主持一个手写。
