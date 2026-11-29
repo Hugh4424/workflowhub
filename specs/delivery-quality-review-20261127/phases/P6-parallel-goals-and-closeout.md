@@ -153,7 +153,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
 对应验收 12，只证任务 1 的规则和一次真实调度。
 
 - **怎么验**：真实任务。
-  先跑 `node tools/cli/check-delivery-claims.mjs --task-path=/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-review-20261127` 读派发与写集事实。
+  先跑 `node tools/cli/check-delivery-claims.mjs --task-path=/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-review-20261127` 读派发与写集事实；它退出非零表示收口事实缺口，不作本行通过判据。
   取一次 P6 规则生效后的真实包调度，读派出记录里的时刻与在途包。
   再打开收敛后包条目的写集格，对照拆包四块是否仍写写集。
   没有新调度时只读规则正文与改前反例，效果记 incomplete。
@@ -193,7 +193,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
 对应验收 13，只证任务 2 的模板、真实材料、审查判据、交接与复盘消费。
 
 - **怎么验**：真实任务。
-  先跑 `node tools/cli/run-checks.mjs --material-root=specs/delivery-quality-review-20261127` 读阶段目标句与必答面事实。
+  先跑 `node tools/cli/run-checks.mjs`（该脚本不接受参数；material 子检查本来就没有可用的开关）读仓内机械检查与阶段事实。
   逐份打开决策日志、规格、PRD 模板的第一处记录，找目标句。
   再读四阶段必答、审查首段、build-code 正文与阶段交接首段。
 - **测试数据从哪来**：仓内真实件为主。
@@ -256,7 +256,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
 对应验收 14 的历史部分，只证任务 3 的结账与真实回放。
 
 - **怎么验**：真实任务加受控反例。
-  先跑 `node tools/cli/check-decision-log-chain.mjs --file=specs/delivery-quality-review-20261127/decision-log.md` 读结账表与旧账链。
+  先跑 `node tools/cli/check-decision-log-chain.mjs --file specs/delivery-quality-review-20261127/decision-log.md` 读结账表与旧账链。
   先打开结账表逐项读结论、原件、owner 与恢复条件。
   再打开三份坏法反例，跑同一回放命令看是否被抓。
 - **测试数据从哪来**：仓内真实历史件为主。
@@ -341,7 +341,7 @@ owner＝`lead`；恢复条件＝改用能量正文的判据。
   V4-7（包7-12）：答复原文、证据路径等字段出现占位符形态，判未取得。
   `{ans}`、`<待填>`、空栏、`TODO` 一律判未取得，写提供者，不许当已取得。
   V4-8（包7-13）：Phase 卡「怎么验收」有机器消费者。
-  `node tools/cli/check-phase-acceptance.mjs --phase=phases/P6-parallel-goals-and-closeout.md` 读六件。
+  `node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-review-20261127/phases/P6-parallel-goals-and-closeout.md` 读六件。
   退出 0 且每条六件齐才算过；复制一份删掉一个标签，同命令必须退出 1 并点名缺哪件。
   P7/T019 未交或命令不存在 → 记 incomplete，owner=P7，不以人读替代。
   V4-9（包7-15）：门禁查到未留痕、未取得或 unavailable 必须退非零。
@@ -1216,7 +1216,7 @@ P7 卡、调研、设计及其指向的真实历史原件只读提供。
   另核占位符：`{ans}`、`<待填>`、空栏、`TODO` 一律判未取得并写提供者。
   读 P7/T019 交付的 `tools/cli/check-phase-acceptance.mjs`，不新建它。
   读取器未交 → 该行记 incomplete，owner=P7，不以人读替代。
-  跑 `node tools/cli/check-phase-acceptance.mjs --phase=phases/P6-parallel-goals-and-closeout.md`。
+  跑 `node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-review-20261127/phases/P6-parallel-goals-and-closeout.md`。
   六件齐才过；复制一份删一个标签，同命令必须退出 1 并点名缺件。
   读 P7 交付的 `tools/cli/check-stage-steps.mjs`，不新建、不改它。
   用任务一 145 次十二步 unavailable 的输入跑：P7 改后必须非零；全留痕输入退 0。
