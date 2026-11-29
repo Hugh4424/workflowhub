@@ -427,6 +427,20 @@ describe("ORACLE-P7-GATE-EXIT Appendix A registration", () => {
       expect(report.rows.filter((row) => row.reason)).toEqual([]);
       expect(result.status).toBe(0);
       expect(report.rows).toHaveLength(18);
+      // F4-1: every row names the judge it actually used — a machine receipt has
+      // no human judge, and a human row names its independent judge plus the
+      // readback and counterexample it was judged on.
+      for (const row of report.rows) {
+        expect(typeof row.judge, `${row.id} 必须回判者来源`).toBe("string");
+        expect(row.judge.length).toBeGreaterThan(0);
+        if (row.mode === "human") {
+          expect(row.judge).toBe("p7-independent-judge");
+          expect(row.readback).toBeTruthy();
+          expect(row.counterexample).toBeTruthy();
+        } else {
+          expect(row.judge).toBe("机器回执（无人工判者）");
+        }
+      }
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 

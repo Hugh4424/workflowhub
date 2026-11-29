@@ -34,7 +34,7 @@ import { createHash } from "node:crypto";
 import { validateSkillBundle } from "../../runtime/adapters/local-skill-resolver.mjs";
 import { findUndeclaredStaticDependencies } from "../../runtime/evidence/skill-static-deps.mjs";
 import yaml from "js-yaml";
-import { readFileSync, statSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, statSync, existsSync, readdirSync, realpathSync } from "node:fs";
 import { validateContract } from "../../runtime/evidence/validate-contract.mjs";
 import { CORE_FIELDS, validateRecord } from "../../metrics/record-schema.mjs";
 import { GAP, SIX_KEYS, validateExecutionRecord } from "../../metrics/execution-record.mjs";
@@ -663,7 +663,9 @@ async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = f
   // kind and the phase) instead of only a warning. It is still a record: the
   // exit code, `errors` and the dispatch gate never read this list.
   const gap = (kind, message, phase = "unknown") => {
-    if (enforce) { errors.push(message); return; }
+    // F-G3-1: the enforced path must keep the named reason code; a machine
+    // consumer reads `readiness.no-target` / `readiness.drift`, not prose.
+    if (enforce) { errors.push(message.includes(kind) ? message : `${kind}: ${message}`); return; }
     gaps.push({ kind, phase });
     console.log(`[run-checks][material] 缺件结论 ${kind} phase=${phase} ${message} `
       + `(diagnostic only: ${explicit ? `stage=${stage}` : "--stage was omitted"}; rerun with --stage=build-code to enforce)`);
@@ -723,6 +725,24 @@ async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = f
       continue;
     }
     const legacy = stored.schema_version !== "readiness.v2" || typeof stored.readiness_sha256 !== "string";
+    // F-G3-2: the original records the worktree it was captured in. When this
+    // material root is not that worktree's `specs/<task>` any more (an archived
+    // or historical copy), the original is read-only history: record
+    // `readiness.unavailable` and never re-judge it against current objects.
+    const recordedMaterialRoot = typeof stored.cwd === "string" && stored.cwd
+      ? resolve(stored.cwd, "specs", basename(resolve(root))) : null;
+    if (recordedMaterialRoot) {
+      let historical = false;
+      try { historical = realpathSync(recordedMaterialRoot) !== realpathSync(resolve(root)); }
+      catch { historical = true; }
+      if (historical) {
+        gap("readiness.unavailable",
+          `${root} readiness original ${ref} was recorded in ${stored.cwd}, not in this material root; `
+          + `archived/historical materials are read-only and are not re-judged (owner=${phase.rows[0]?.owner ?? "计划负责人"})`,
+          phase.phase_id);
+        continue;
+      }
+    }
     if (legacy) {
       // A v1 original has no per-phase key. Its own probes and outputs still
       // name the judged objects, so the reader names what actually changed.

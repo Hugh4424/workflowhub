@@ -737,3 +737,37 @@ it("ORACLE-PHASE-READINESS: 旧 readiness.v1 原件先记口径变更 stale，�
   expect.soft(check.status, `材料侧读到 v2 pass：${check.stdout.slice(-600)}`).toBe(0);
   expect.soft(check.stdout, "材料侧按 per-phase 值读回").toMatch(/readiness phase=P1 status=pass/);
 });
+
+// P7/T018 (F-G3-1, F-G3-2): the enforced readiness gate must name the reason code
+// it refused on, and an original recorded in another worktree is read-only
+// history (`readiness.unavailable`), not a current judgement.
+function runChecksOn(fixture, extraEnv = {}) {
+  const env = { ...cleanEnv(), WORKFLOWHUB_TASK_DIR: fixture.storage, HOME: fixture.home,
+    XDG_CONFIG_HOME: join(fixture.home, ".config"), ...extraEnv };
+  return spawnSync(process.execPath, [RUN_CHECKS, `--material-root=${fixture.materialRoot}`, "--stage=build-code"],
+    { cwd: fixture.worktree, env, encoding: "utf8", timeout: 60_000 });
+}
+
+it("ORACLE-PHASE-READINESS: 整表零读取目标时具名 readiness.no-target（F-G3-1）", () => {
+  const fixture = entryFixture({ probe: "date +%s" });
+  const recorded = fixture.runEntry(cursorInput());
+  expect(recorded.exit, `受控前置：零目标探针仍需真实录制；实际 ${summarise(recorded)}`).toBe(0);
+  const result = runChecksOn(fixture);
+  const text = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, `enforce 分支必须退非零；实际 ${text.slice(0, 400)}`).not.toBe(0);
+  expect(text).toContain("readiness.no-target");
+});
+
+it("ORACLE-PHASE-READINESS: 原件记录在别的工作树时记 readiness.unavailable（F-G3-2）", () => {
+  const fixture = entryFixture({ probe: PASSING_PROBE });
+  const recorded = fixture.runEntry(cursorInput());
+  expect(recorded.exit, `受控前置：必须先生成一份通过原件；实际 ${summarise(recorded)}`).toBe(0);
+  const original = latestReadinessRecord(fixture);
+  const path = join(fixture.taskDir, "quality/tests", original.name);
+  const value = JSON.parse(readFileSync(path, "utf8"));
+  writeFileSync(path, JSON.stringify({ ...value, cwd: join(fixture.root, "archived-worktree") }));
+  const result = runChecksOn(fixture);
+  const text = `${result.stdout}\n${result.stderr}`;
+  expect(result.status, `归档/历史原件不得按当前判据重判；实际 ${text.slice(0, 400)}`).not.toBe(0);
+  expect(text).toContain("readiness.unavailable");
+});

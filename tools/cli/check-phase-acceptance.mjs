@@ -376,7 +376,8 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
     const seen = new Map();
     for (const source of table.rows) {
       const id = String(source.id ?? "").trim();
-      const row = { id: id || null, verdict: String(source.verdict ?? ""), reason: null, detail: null, mode: isHumanRow(source) ? "human" : "machine" };
+      const row = { id: id || null, verdict: String(source.verdict ?? ""), reason: null, detail: null,
+        mode: isHumanRow(source) ? "human" : "machine", judge: null };
       rows.push(row);
       if (!id) { row.reason = "no-id"; continue; }
       if (!expected.has(id)) { row.reason = "ac-unknown"; row.detail = `${id} 不在 Appendix A 的应验集合里`; continue; }
@@ -390,6 +391,9 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
       }
       if (row.mode === "human") {
         const judge = String(source.judge ?? "").trim();
+        row.judge = judge || null;
+        row.readback = String(source.readback ?? "").trim() || null;
+        row.counterexample = String(source.counterexample ?? "").trim() || null;
         const readback = String(source.readback ?? "").trim();
         const counterexample = String(source.counterexample ?? "").trim();
         // A human row is only readable when an independent, verifiable judge
@@ -429,6 +433,9 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
           continue;
         }
       }
+      // F4-1: a machine row has no human judge, but the row must say so instead of
+      // leaving the field absent; the receipt is the judge it actually used.
+      row.judge = "机器回执（无人工判者）";
       row.evidence = { argv: receipt.argv, exit_code: receipt.exit_code, output_ref: receipt.stdout_ref, executed_at: receipt.executed_at };
     }
     for (const id of expected) if (!seen.has(id)) rows.push({ id, verdict: "fail", reason: `ac-missing:${id}`, detail: `${id} 在 Appendix A 里但没有读回行` });
