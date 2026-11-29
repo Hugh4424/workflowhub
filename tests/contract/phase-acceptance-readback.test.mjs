@@ -198,4 +198,18 @@ describe("ORACLE-P7-GATE-EXIT six-piece phase card", () => {
       expect(pointerRun.stdout).toContain("no-pointer:怎样算通过");
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
+
+  it("refuses a judge line that is only a confirmation word (V4-5 vague)", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-card-")));
+    try {
+      const vague = copyCard(root, (text) => text.replace(
+        /- \*\*谁判\*\*：[^\n]*(?:\n(?!- \*\*|#{1,6}\s)[^\n]*)*/g,
+        "- **谁判**：已确认。",
+      ));
+      const result = spawnSync(process.execPath, [CLI, `--phase=${vague}`], { encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("human-judge-missing");
+      expect(result.stdout).toContain("汇总：6 rows; 6 failed");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
 });

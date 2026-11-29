@@ -9,6 +9,8 @@
 //   --phase=<card>         each `### 验收` section must carry the six pieces
 //                          (怎么验 / 测试数据从哪来 / 怎样算通过 / 证据是哪一份 /
 //                          谁判 / 什么条件停手), with pointers that can be read.
+//                          「谁判」needs a readback pointer or a named judge;
+//                          a bare “已确认/OK/通过” is refused as human-judge-missing.
 //
 // `includes()` hits, heading counts and file existence are never a pass
 // condition. A string-only gate is refused with `string-gate` (exit 2).
@@ -22,7 +24,7 @@ const SIX = Object.freeze([
   { key: "测试数据从哪来", aliases: ["测试数据从哪来", "数据"], needsReceipt: false },
   { key: "怎样算通过", aliases: ["怎样算通过", "判据"], needsReceipt: true },
   { key: "证据是哪一份", aliases: ["证据是哪一份", "证据"], needsReceipt: false },
-  { key: "谁判", aliases: ["谁判"], needsReceipt: false },
+  { key: "谁判", aliases: ["谁判"], needsReceipt: false, needsJudge: true },
   { key: "什么条件停手", aliases: ["什么条件停手", "停手"], needsReceipt: false },
 ]);
 const STRING_GATE_PATTERNS = [
@@ -30,6 +32,41 @@ const STRING_GATE_PATTERNS = [
   /=== *\d+/, />= *\d+/,
 ];
 const NEGATIVE_CONTROL = /反例|负控|弄坏必红|必红|删掉.*红|delete.*red/i;
+
+// 「谁判」不是写着“已确认”就算有判者：一句话要么给出可读回的原件指针
+// （反引号里的路径/命令），要么点名判者身份（`p6-stage-reader` 这类角色 id，
+// 或「未参与…的独立读者」这类带独立性的角色名）。只有确认词的句子没有读回
+// 对象，等于自判。判据只用字符串，不读外部。
+const JUDGE_GENERIC = /^(?:已?确认(?:无误|通过)?|确认|ok|okay|pass|passed|通过|是|对|yes|y|完成|done|符合预期|没问题|无异议|可以|行|好|无)$/i;
+const JUDGE_ROLE_ID = /\bp\d+-[a-z0-9][a-z0-9-]*\b/i;
+const JUDGE_ROLE_INTRO = /(?:独立|未参与|第三方|第三人)[^\n。；]{0,40}?(?:读者|测试者|审查者|判者|校验者|评审人|验收人)/;
+const READBACK_COMMAND = /^(?:node|npm|pnpm|npx|yarn|git|bash|sh|python3?|pytest|vitest|rg|grep|awk|sed|cat|jq|curl|make|deno|bun)\b/i;
+
+function backtickedTokens(value) {
+  return [...String(value ?? "").matchAll(/`([^`\n]+)`/g)].map((hit) => hit[1].trim()).filter(Boolean);
+}
+
+function isReadbackPointer(token) {
+  if (!token) return false;
+  if (/^(?:lead|captain)$/i.test(token)) return true;
+  if (JUDGE_ROLE_ID.test(token)) return true;
+  if (READBACK_COMMAND.test(token)) return true;
+  if (/[\\/]/.test(token)) return true;
+  return /\.[A-Za-z0-9]{1,8}$/.test(token);
+}
+
+function isGenericJudge(value) {
+  const bare = String(value ?? "").replace(/[`"'“”‘’\s，。、；：,.;:!?！？—_-]/g, "");
+  return JUDGE_GENERIC.test(bare);
+}
+
+export function judgeIsVerifiable(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return false;
+  if (backtickedTokens(text).some(isReadbackPointer)) return true;
+  if (JUDGE_ROLE_ID.test(text)) return true;
+  return JUDGE_ROLE_INTRO.test(text);
+}
 
 function fail(code, detail) {
   return Object.assign(new Error(detail), { code });
@@ -240,6 +277,13 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
         if (!value || !value.trim()) {
           item.reason = piece.key === "谁判" ? "no-judge" : `no-pointer:${piece.key}`;
           item.detail = `${section.name} 缺「${piece.key}」或该件为空`;
+          break;
+        }
+        if (piece.needsJudge && !judgeIsVerifiable(value)) {
+          item.reason = "human-judge-missing";
+          item.detail = isGenericJudge(value)
+            ? `${section.name} 的「谁判」只有泛词「${value.replace(/[`\s，。、；：,.;:]/g, "").slice(0, 20)}」，没有可读回的原件指针或具名判者`
+            : `${section.name} 的「谁判」没有可读回的原件指针或具名判者：${value.slice(0, 60)}`;
           break;
         }
         if (piece.needsReceipt && !/`[^`]+`/.test(value)) {
