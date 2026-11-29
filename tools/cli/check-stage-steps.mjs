@@ -3186,6 +3186,41 @@ function dispatchBriefs(taskPath) {
   return found;
 }
 
+// Same walk, but keeps the execution-time facts the receipt already carries:
+// observed_at is written before the briefs are handed out, so a product that
+// claims to belong to this dispatch cannot precede it. No new field is added.
+function dispatchRecords(taskPath) {
+  const found = [];
+  const walk = (dir, depth) => {
+    if (depth < 0) return;
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) { if (!["node_modules", ".git"].includes(entry.name)) walk(path, depth - 1); continue; }
+      if (entry.name !== "dispatch-receipt.json") continue;
+      try {
+        const receipt = JSON.parse(readFileSync(path, "utf8"));
+        const refs = [receipt?.brief_ref, ...(Array.isArray(receipt?.brief_refs) ? receipt.brief_refs : [])];
+        for (const ref of refs) {
+          if (typeof ref !== 'string' || !ref.trim()) continue;
+          found.push({ ref: ref.trim(), observedAt: receipt?.observed_at ?? null, dispatchId: receipt?.dispatch_id ?? null, receiptPath: path });
+        }
+      } catch { /* an unreadable receipt is not a dispatch */ }
+    }
+  };
+  walk(taskPath, 6);
+  return found;
+}
+
+// A product may not precede the dispatch it claims: the receipt's observed_at is
+// written at execution time, before the briefs are handed out. Zero tolerance on
+// the earlier side (same task, same host, receipt first), five minutes on the
+// later side for a genuinely slow renderer; a timestamp far in the future is an
+// impossible fact and is refused by name.
+const PRODUCT_DISPATCH_SKEW_MS = 0;
+const PRODUCT_FUTURE_SKEW_MS = 5 * 60 * 1000;
+
 // B2/B3b: refuse the product unless its origin is the brief of the current
 // dispatch. Unbound input is a named "undecidable" fact, never a pass.
 export function productOriginGaps({ taskPath, product, dispatchBrief, outputDir = null } = {}) {
@@ -3215,6 +3250,24 @@ export function productOriginGaps({ taskPath, product, dispatchBrief, outputDir 
   if (!dispatched.length) return ["PRODUCT_ORIGIN_UNVERIFIED: 任务根没有派发回执（dispatch-receipt.json），--dispatch-brief 无法证明是本次派发；owner=P8/T023（派发回执生产），恢复条件＝该 Phase 落一份带回执的派发"];
   if (!dispatched.some((ref) => normalizedOrigin(taskPath, ref) === current)) {
     return [`PRODUCT_ORIGIN_FOREIGN: 给的 brief=${briefRef} 不在任何派发回执的 brief_ref 里；调用方自证的出处不算本次派发`];
+  }
+  const observedTimes = dispatchRecords(taskPath)
+    .filter((record) => normalizedOrigin(taskPath, record.ref) === current)
+    .map((record) => Date.parse(String(record.observedAt ?? "")))
+    .filter(Number.isFinite);
+  if (!observedTimes.length) {
+    return [`PRODUCT_ORIGIN_UNVERIFIED: 本轮派发回执没有可读的 observed_at（brief=${briefRef}）；派发时刻无法证明，不收`];
+  }
+  const dispatchedAtMs = Date.parse(header.dispatched_at);
+  // 同一份 brief 被重派过时，只有**最后一次**派发算「本轮」：早于最后一次派发的产物
+  // 就是拿旧产物配新回执的补录件。取最大值而不是最小值，才不会被旧回执压低地板。
+  const latestDispatchMs = Math.max(...observedTimes);
+  if (Number.isFinite(dispatchedAtMs) && dispatchedAtMs < latestDispatchMs - PRODUCT_DISPATCH_SKEW_MS) {
+    const behindSeconds = ((latestDispatchMs - dispatchedAtMs) / 1000).toFixed(3);
+    return [`PRODUCT_ORIGIN_PRE_DISPATCH: 产物 dispatched_at=${header.dispatched_at} 早于本轮派发回执 observed_at=${new Date(latestDispatchMs).toISOString()}（差 ${behindSeconds} 秒）；派发之前写好的产物按补录件拒收`];
+  }
+  if (Number.isFinite(dispatchedAtMs) && dispatchedAtMs > Date.now() + PRODUCT_FUTURE_SKEW_MS) {
+    return [`PRODUCT_ORIGIN_FUTURE_TIME: 产物 dispatched_at=${header.dispatched_at} 晚于当前时刻超过 5 分钟；不可能的时间戳按假件拒收`];
   }
   if (outputDir) {
     const dir = normalizedOrigin(taskPath, outputDir);
