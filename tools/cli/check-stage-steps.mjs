@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { WORKFLOW_STAGES } from '../../runtime/stage/stage-registry.mjs';
 // Report-only consumer of the existing final-chain evidence producer.
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync, openSync, readSync, closeSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync, openSync, readSync, closeSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve, dirname, relative, isAbsolute, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -3058,6 +3058,16 @@ export function firstCardGaps({ taskPath } = {}) {
   return gaps;
 }
 
+// P8/T028 (user ruling F11/Q1): a missing auxiliary first card is a fact, not
+// a stop. Only an existing-but-wrong card blocks. This split is the one place
+// that decides "absent" from "present but invalid".
+export function firstCardInput({ taskPath } = {}) {
+  if (!taskPath) return { present: false, gaps: [], facts: ["FIRST_CARD_MISSING: 未给任务根"] };
+  const body = p8read(taskPath, P8_FIRST_CARD);
+  if (body instanceof Error) return { present: false, gaps: [], facts: [`FIRST_CARD_MISSING: ${body.message}`] };
+  return { present: true, gaps: firstCardGaps({ taskPath }), facts: [] };
+}
+
 // P9/T034 owns readAuthoringOriginals / verifyProblemPair in
 // runtime/task/task-store.mjs. Until delivered, the authoring-originals face
 // stays incomplete with a named owner; a text substitute is refused.
@@ -3204,7 +3214,13 @@ function plainObject(value) { return value !== null && typeof value === 'object'
 // with a named owner). No gate ever writes a first card or a dispatch.
 export async function runConsumerGate(name, options = {}) {
   if (name === 'handoff-input') return { gaps: handoffInputGaps(options) };
-  if (name === 'first-card') return { gaps: firstCardGaps(options) };
+  if (name === 'first-card') {
+    const input = firstCardInput(options);
+    // Absent: record the named fact and keep dispatching. Present but wrong:
+    // refuse, because the next action would read the wrong direction.
+    if (!input.present) return { gaps: [], facts: input.facts, factsOnly: true };
+    return { gaps: input.gaps, facts: [] };
+  }
   if (name === 'invalidation-readback') return { gaps: invalidationReadbackGaps(options) };
   if (name === 'phase-dispatch') return { gaps: phaseDispatchGaps(options) };
   if (name === 'authoring-originals') {
@@ -3223,7 +3239,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // cards use spaces, this card uses `=`), so both forms are accepted. An
   // unknown flag stays a named error, and a real value is never silently
   // consumed as another flag.
-  const VALUE_FLAGS = new Set(['task-path', 'material-root', 'repo-root', 'stage', 'step', 'run-id', 'phase', 'commit', 'read-step-skill', 'current-read-receipt', 'skip-with-gap', 'reason', 'owner', 'recovery', 'stage-gate-ref', 'cost-decision-ref', 'cost-reason-ref', 'consumer', 'package', 'receipts-dir', 'stage-card', 'session-ledger', 'decision-log', 'baseline-commit', 'implementation-commit', 'dispatch-window-start']);
+  const VALUE_FLAGS = new Set(['task-path', 'material-root', 'repo-root', 'stage', 'step', 'run-id', 'phase', 'commit', 'read-step-skill', 'current-read-receipt', 'skip-with-gap', 'reason', 'owner', 'recovery', 'stage-gate-ref', 'cost-decision-ref', 'cost-reason-ref', 'consumer', 'package', 'receipts-dir', 'stage-card', 'session-ledger', 'decision-log', 'baseline-commit', 'implementation-commit', 'dispatch-window-start', 'gaps-out']);
   const argv = process.argv.slice(2);
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -3248,7 +3264,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (key === 'owner') owner = value.trim();
     else if (key === 'recovery') recovery = value.trim();
     else if (key === 'read-step-skill') readStepSkillRef = value;
-    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt', 'stage-gate-ref': 'stageGateRef', 'cost-decision-ref': 'costDecisionRef', 'cost-reason-ref': 'costReasonRef', consumer: 'consumer', package: 'packageId', 'receipts-dir': 'receiptsDir', 'stage-card': 'stageCard', 'session-ledger': 'sessionLedger', 'decision-log': 'decisionLog', 'baseline-commit': 'baselineCommit', 'implementation-commit': 'implementationCommit', 'dispatch-window-start': 'dispatchWindowStart' }[key]] = ['step', 'package'].includes(key) ? Number(value) : value;
+    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt', 'stage-gate-ref': 'stageGateRef', 'cost-decision-ref': 'costDecisionRef', 'cost-reason-ref': 'costReasonRef', consumer: 'consumer', package: 'packageId', 'receipts-dir': 'receiptsDir', 'stage-card': 'stageCard', 'session-ledger': 'sessionLedger', 'decision-log': 'decisionLog', 'baseline-commit': 'baselineCommit', 'implementation-commit': 'implementationCommit', 'dispatch-window-start': 'dispatchWindowStart', 'gaps-out': 'gapsOut' }[key]] = ['step', 'package'].includes(key) ? Number(value) : value;
   }
   if (options.consumer !== undefined) {
     if (readStepSkillRef !== undefined || options.card || skipStep !== undefined) inputErrors.push('--consumer 只读验收位，不与 --card／--read-step-skill／--skip-with-gap 同用');
@@ -3261,7 +3277,17 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     });
     if (json) console.log(JSON.stringify({ consumer: options.consumer, ...outcome }, null, 2));
     if (outcome.unknown) { console.error(`consumer 未执行：${outcome.gaps.join('；')}`); process.exitCode = 2; }
-    else if (outcome.gaps.length === 0) { console.log(`${options.consumer}: ok（读了政策原件，不是数文件）`); process.exitCode = 0; }
+    else if (outcome.gaps.length === 0) {
+      if (outcome.facts?.length) {
+        console.log(`${options.consumer}: 放行，并记录具名事实：${outcome.facts.join('；')}`);
+        if (options.gapsOut) {
+          try {
+            writeFileSync(options.gapsOut, `${JSON.stringify({ consumer: options.consumer, gaps: outcome.facts, recorded_at: new Date().toISOString() }, null, 2)}\n`);
+          } catch (error) { console.error(`写事实落点失败：${options.gapsOut}：${error.message}`); process.exitCode = 2; }
+        }
+      } else console.log(`${options.consumer}: ok（读了政策原件，不是数文件）`);
+      process.exitCode = 0;
+    }
     else if (outcome.undecidable) { console.error(`${outcome.gaps.join('\n')}`); process.exitCode = 3; }
     else { console.error(`${options.consumer}: 拒绝：${outcome.gaps.join('；')}`); process.exitCode = 1; }
   } else if (readStepSkillRef !== undefined) {

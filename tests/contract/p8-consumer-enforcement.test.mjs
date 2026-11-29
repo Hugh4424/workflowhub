@@ -117,8 +117,46 @@ test("first-card gate: a missing element stops the dispatch and no card is writt
   assert.match(run.stderr, /FIRST_CARD_ELEMENT_MISSING: 怎样验/);
 });
 
-test("first-card gate: no first card at all is refused before dispatch", () => {
-  expectRefused("无首卡", "first-card", fixture({ firstCard: false }), /FIRST_CARD_MISSING/);
+test("first-card gate: a missing card is a recorded fact and dispatch continues", () => {
+  const root = fixture({ firstCard: false });
+  const gapsOut = join(root, "gaps.json");
+  const run = gate("first-card", root, [`--gaps-out=${gapsOut}`]);
+  assert.equal(run.code, 0, `缺首卡不得硬阻断（F11/Q1）；stderr=${run.stderr}`);
+  assert.match(run.stdout, /FIRST_CARD_MISSING/);
+  const recorded = JSON.parse(readFileSync(gapsOut, "utf8"));
+  assert.ok(recorded.gaps.some((gap) => gap.startsWith("FIRST_CARD_MISSING")), "缺失必须记成具名事实");
+});
+
+test("first-card gate: a bad card that exists is still refused with the missing section named", () => {
+  const run = expectRefused("坏首卡", "first-card", fixture({ fiveElements: ELEMENTS.filter((element) => element !== "怎样验") }), /FIRST_CARD_ELEMENT_MISSING: 怎样验/);
+  assert.doesNotMatch(run.stdout, /FIRST_CARD_MISSING/);
+});
+
+test("pre-dispatch: only the first open build-code Phase reads the card, and a missing card is a fact", () => {
+  const root = fixture({ firstCard: false });
+  const index = "# Phase index\n\n| phase | authority ref |\n| --- | --- |\n| `P1` | `phases/P1-a.md` |\n| `P2` | `phases/P2-b.md` |\n";
+  mkdirSync(join(root, "quality/evidence/build-code"), { recursive: true });
+  writeFileSync(join(root, "quality/evidence/build-code/phase-progress-P1.json"), "{}\n");
+  return import(join(ROOT, "tools/cli/stage-runtime.mjs")).then(({ preDispatchFirstCard }) => {
+    const first = preDispatchFirstCard({ indexText: index, phaseId: "P2", taskPath: root });
+    assert.equal(first.checked, true, "P2 是首个没有进度的 build-code Phase");
+    assert.deepEqual(first.gaps, [], "缺件不进 gaps（不阻断）");
+    assert.ok(first.facts.some((fact) => fact.startsWith("FIRST_CARD_MISSING")), "缺件必须成为事实");
+    const later = preDispatchFirstCard({ indexText: index, phaseId: "P3", taskPath: root });
+    assert.equal(later.checked, false, "后续 Phase 不再检查首卡");
+    assert.deepEqual(later.facts, []);
+  });
+});
+
+test("pre-dispatch: an existing but bad card still blocks the first open Phase", () => {
+  const root = fixture({ fiveElements: ELEMENTS.filter((element) => element !== "失败怎么退") });
+  const index = "| phase | authority ref |\n| --- | --- |\n| `P1` | `phases/P1-a.md` |\n";
+  return import(join(ROOT, "tools/cli/stage-runtime.mjs")).then(({ preDispatchFirstCard }) => {
+    const result = preDispatchFirstCard({ indexText: index, phaseId: "P1", taskPath: root });
+    assert.equal(result.checked, true);
+    assert.ok(result.gaps.some((gap) => gap.includes("FIRST_CARD_ELEMENT_MISSING: 失败怎么退")), "坏件必须进 gaps 并阻断");
+    assert.deepEqual(result.facts, []);
+  });
 });
 
 test("authoring originals gate: P9 store functions absent stays incomplete, never a text substitute", () => {

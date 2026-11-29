@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
+import { firstCardInput } from "./check-stage-steps.mjs";
 
 import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -1325,6 +1326,21 @@ async function writeReadinessOriginal(context, phaseId, record) {
 // is reused so repeated calls never re-run non-idempotent probes.
 // The pre-crop scope is collected once by the caller with the same baseHead the
 // cursor will reuse; this entry only projects the existing fact.
+// Exported for the P8 contract test: the trigger is a programmatic fact (first
+// build-code Phase without a progress record), never a word scan over card text.
+export function preDispatchFirstCard({ indexText = "", phaseId = "", taskPath = "" } = {}) {
+  const ordered = [];
+  for (const line of String(indexText).split(/\r?\n/u)) {
+    const row = /^\|\s*`?(P\d+)`?\s*\|/u.exec(line.trim());
+    if (row && !ordered.includes(row[1])) ordered.push(row[1]);
+  }
+  const progressDir = join(taskPath, "quality/evidence/build-code");
+  const firstOpen = ordered.find((id) => !existsSync(join(progressDir, `phase-progress-${id}.json`))) ?? null;
+  if (firstOpen === null || phaseId !== firstOpen) return Object.freeze({ checked: false, first_open_phase: firstOpen, facts: Object.freeze([]), gaps: Object.freeze([]) });
+  const input = firstCardInput({ taskPath });
+  return Object.freeze({ checked: true, first_open_phase: firstOpen, facts: Object.freeze([...input.facts]), gaps: Object.freeze([...input.gaps]) });
+}
+
 async function evaluateBuildCodeReadiness(context, materials, phaseId, changeScope) {
   const spec = materials["spec.md"], index = materials["phases/index.md"];
   const phases = Object.fromEntries(Object.entries(materials).filter(([file]) =>
@@ -1345,13 +1361,19 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
   // P8/T022: pre-dispatch reads the first card before开发 may start. The duty is
   // declared by the Phase card itself naming the first-card original; a Phase
   // that does not declare one has no first-card dependency to check.
-  const cardText = String(phases[phaseFile] ?? "");
-  if (/首卡|quality\/evidence\/build-plan\/first-card\.md/u.test(cardText)) {
-    const { firstCardGaps } = await import("./check-stage-steps.mjs");
-    const firstCard = firstCardGaps({ taskPath: context.task.taskPath });
-    if (firstCard.length) {
-      throw new Error(`ORACLE-P8-CONSUMER-INPUT: pre-dispatch 缺首卡或五要素不齐，拒绝派发开发：${firstCard.join("；")}；owner=build-plan 首卡作者`);
-    }
+  // P8/T028 (user ruling F11/Q1): the first card is the build-plan → build-code
+  // handover input. It is read once, at the first build-code Phase that has no
+  // progress record yet; a missing auxiliary card is recorded as a named fact and
+  // dispatch continues. Only an existing-but-wrong card blocks, because the next
+  // action would read the wrong direction.
+  const firstCard = preDispatchFirstCard({
+    indexText: String(materials["phases/index.md"] ?? ""),
+    phaseId,
+    taskPath: context.task.taskPath,
+  });
+  const firstCardFacts = Object.freeze([...firstCard.facts]);
+  if (firstCard.checked && firstCard.gaps.length) {
+    throw new Error(`ORACLE-P8-CONSUMER-INPUT: 首卡存在但坏（占位／受阻／缺节／追不到来源），拒绝派发开发：${firstCard.gaps.join("；")}；owner=build-plan 首卡作者`);
   }
   // 2026-11-26 方案 C: the readiness binding is the judged table plus the real
   // state of each probe target, not the whole material snapshot. The gate
@@ -1498,6 +1520,7 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
     phase_file: phaseFile,
     probes: Object.freeze(probes),
     human_rows: Object.freeze(humanRows),
+    ...(firstCardFacts.length ? { gaps: firstCardFacts } : {}),
     ...(previous?.marker ? {
       recovered_from: previous.ref,
       recovered: Object.freeze({
