@@ -608,16 +608,29 @@ function captureScopedReviewSource(context,request,scope,attachmentRoot,captureS
   }
   // Validate declarations before projecting or starting any repository capture.
   // Task-owned facts retain their existing exact material-reference reader.
-  if(selected!==null)for(const path of selected){
-    const canonical=!isAbsolute(path)||resolve(path)===path;
-    const matches=scope.repositories.filter(repo=>{
-      if(!isAbsolute(path))return repo.id==='wh'&&repo.paths.includes(path);
-      const rel=relative(repo.sourceRoot,path);
-      return canonical&&rel&&!isAbsolute(rel)&&!rel.split('/').includes('..')&&repo.paths.includes(rel);
+  if(selected!==null){
+    const declared=selected.map(path=>{
+      const canonical=!isAbsolute(path)||resolve(path)===path;
+      const matches=scope.repositories.filter(repo=>{
+        if(!isAbsolute(path))return repo.id==='wh'&&repo.paths.includes(path);
+        const rel=relative(repo.sourceRoot,path);
+        return canonical&&rel&&!isAbsolute(rel)&&!rel.split('/').includes('..')&&repo.paths.includes(rel);
+      });
+      const fact=canonical&&isAbsolute(path)&&scope.evidenceFiles.some(({ref})=>path===resolve(scope.taskRoot,ref));
+      return {matches,fact};
     });
-    const fact=canonical&&isAbsolute(path)&&scope.evidenceFiles.some(({ref})=>path===resolve(scope.taskRoot,ref));
-    if(matches.length!==1&&!fact)throw new Error('SOURCE_UNAVAILABLE: Phase path outside approved read scope');
-    if(matches.length>1)throw new Error('SOURCE_UNAVAILABLE: Phase path has ambiguous approved repository scope');
+    // An approved read domain that cannot cover a single declared Phase path is
+    // an unavailable input, not a rejection: no comparison is possible at all
+    // (stage-write-set-reconciliation「keeps insufficient read scope
+    // unavailable」). The caller may report it as an unavailable fact. A domain
+    // that covers some declared paths but not all is a real scope refusal and
+    // stays an error.
+    if(declared.length>0&&declared.every(item=>item.matches.length!==1&&!item.fact))
+      throw Object.assign(new Error('SOURCE_UNAVAILABLE: approved read scope covers none of the declared Phase paths'),{code:'READ_DOMAIN_INSUFFICIENT'});
+    for(const {matches,fact} of declared){
+      if(matches.length!==1&&!fact)throw new Error('SOURCE_UNAVAILABLE: Phase path outside approved read scope');
+      if(matches.length>1)throw new Error('SOURCE_UNAVAILABLE: Phase path has ambiguous approved repository scope');
+    }
   }
   const captures=[];
   try{
@@ -655,6 +668,15 @@ function phaseReviewSourceProjection(context, request, source, attachmentRoot, r
   const invalidEmptyScope = phase?.write_set?.length === 0 && parsed.errors.some(error =>
     error.startsWith(`${phase.path} `) && /Write set is missing|Write set none declaration is invalid|unsafe Write set path:|write set differs from Phase index|must declare Phase /.test(error));
   if (!Array.isArray(phase?.write_set) || invalidEmptyScope) throw new Error("MATERIAL_INCOMPLETE: current Phase write set is unavailable");
+  // C01 card05-phase-path-and-contract-facts「external Phase has no self-granted
+  // default read authority」: without a host-approved scope the packet can only
+  // cover this workspace, so a Phase card that names an external (absolute)
+  // path would be reviewed on a silent subset. 5a7aab4d removed the write-set
+  // path-safety check that used to refuse this by accident; the refusal is
+  // stated here for exactly that case instead of widening the read.
+  if (reviewReadScope === undefined && phase.write_set.some((path) => isAbsolute(path))) {
+    throw new Error("SOURCE_UNAVAILABLE: external Phase path needs a host-approved read scope");
+  }
   const selectedPaths=reviewReadScope ? phase.write_set.flatMap(path=>{
     if(!isAbsolute(path))return [`repos/wh/${path}`];
     const repo=reviewReadScope.repositories.find(repo=>repo.paths.includes(relative(repo.sourceRoot,path)));
@@ -741,11 +763,17 @@ export function prepareTaskBoundBuildCodeReviewBundle(context, request, {
     // Only the same entry's own unavailable read domain degrades: a real source,
     // route or usage error still propagates with its own message.
     const message = String(error?.message ?? "");
-    // A real collection failure (Git range, approved read domain, source capture)
-    // is the only kind that degrades; cancellation, usage and route errors keep
-    // their own message and exit.
-    const collectionFailure = error?.code === "SOURCE_UNAVAILABLE"
-      || /SOURCE_UNAVAILABLE|读域|approved read scope/.test(message)
+    // C01 card05-phase-path-and-contract-facts「empty repositories reject
+    // identity drift」/「selected symlink and traversal grant are rejected by
+    // real owners」: a capture refusal (Git identity mismatch, symlink alias,
+    // untrusted source) is the owner's authenticated answer and must keep its
+    // own message — widening this to every SOURCE_UNAVAILABLE (84f76bd4) turned
+    // those real rejections into a packet with no diff and surfaced "OCR packet
+    // is missing its instructions, current diff, or full acceptance criteria"
+    // instead of the real cause. What still degrades is a genuinely absent read
+    // domain: a Git comparison failure, or an approved scope covering none of
+    // the declared Phase paths.
+    const collectionFailure = error?.code === "READ_DOMAIN_INSUFFICIENT"
       || /^Command failed: git\b/.test(message) || /not a git repository/.test(message);
     const unavailableReadDomain = changeScope?.status === "unknown_change_scope" && collectionFailure;
     if (!unavailableReadDomain) throw error;

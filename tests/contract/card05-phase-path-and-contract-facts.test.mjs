@@ -22,7 +22,15 @@ function materials(ref = target, { missingAc = false } = {}) {
   const phase = [
     '# Phase P1 — owned result', '- **Global spec**：`spec.md`', '- **Write set**：`README.md`', '- **Dependency**：none', '- **Consumer**：build-code',
     '## L0 — Outcome', '- **gate_cmd**：`' + command + '`', '- **expected_exit**：RED nonzero; GREEN 0', '- **oracle**：ORACLE-P1', '- **evidence_path**：quality/tests/owned.output', '- **STOP**：preserve actual failure', '- **Done**：real target result',
-    '## L1 — Contract', '### T001 — deliver owned result', 'This card delivers the owned visible result and keeps the lost-output failure replayable.', '- **Source / FR / AC**：R-001 / FR-001 / AC-001', '- **Files / symbols**：`README.md` symbol: N/A — fixture source text', '- **Action**：return the owned result', '- **Inputs**：owned input and a negative case', '- **Outputs / failure**：visible output or explicit failure', '- **Boundary / DO NOT TOUCH**：no external repository changes', '- **Dependency**：none', '- **Test tier / skill**：feature / backend-testing', '- **Scenario / fixture or service**：owned local result', '- **RED/GREEN gate_cmd**：`' + command + '`', '- **expected_exit**：RED target nonzero; GREEN 0', '- **RED target failure**：ORACLE-P1 assertion fails when result lost', '- **GREEN oracle**：ORACLE-P1 visible output assertion', '- **Evidence**：quality/tests/owned.output', '- **STOP / recovery**：preserve failure and continue safe repair', '- **Coverage limit**：no external provider quality', '- **Done**：real result and evidence', '## L2 — Removable reference', 'Owned fixture, not a workflow permit.', '',
+    '## L1 — Contract', '### T001 — deliver owned result', 'This card delivers the owned visible result and keeps the lost-output failure replayable.', '- **Source / FR / AC**：R-001 / FR-001 / AC-001', '- **Files / symbols**：`README.md` symbol: N/A — fixture source text', '- **Action**：return the owned result', '- **Inputs**：owned input and a negative case', '- **Outputs / failure**：visible output or explicit failure', '- **Boundary / DO NOT TOUCH**：no external repository changes', '- **Dependency**：none', '- **Test tier / skill**：feature / backend-testing', '- **Scenario / fixture or service**：owned local result', '- **RED/GREEN gate_cmd**：`' + command + '`', '- **expected_exit**：RED target nonzero; GREEN 0', '- **RED target failure**：ORACLE-P1 assertion fails when result lost', '- **GREEN oracle**：ORACLE-P1 visible output assertion', '- **Evidence**：quality/tests/owned.output', '- **STOP / recovery**：preserve failure and continue safe repair', '- **Coverage limit**：no external provider quality', '- **Done**：real result and evidence', '## L2 — Removable reference', 'Owned fixture, not a workflow permit.',
+    // b90ac739「feat(p5): 开工就绪检查与只读探针」added a pre-dispatch gate: a
+    // build-code Phase card must declare the five-column readiness table before
+    // `run --action=execute` may write the cursor. This fixture predates that
+    // gate, so the public-run case measured "missing readiness table" instead of
+    // the cursor it targets. The row is a real read-only probe of this owned
+    // worktree (non-empty Git output, exit 0), not a placeholder.
+    '### 开工就绪表', '| 命令 | 期望 | 证据 | 机器或人判 | 负责人 |', '| --- | --- | --- | --- | --- |',
+    '| `git rev-parse --verify HEAD` | 0 | quality/tests/readiness.output | 机器 | 计划负责人 |', '',
   ].join('\n');
   return { spec, index, phases: { [ref]: phase } };
 }
@@ -73,7 +81,8 @@ test('N1 baseline: incomplete contract does not block packet creation or broaden
 
 
 // C01 additions: independent scope/owned oracle; existing assertions above remain frozen.
-test('C01 wiring approved host scope and readonly owned boundaries', async () => {
+// TCR-card05-001：本用例末尾三条钉的是 5a7aab4d 之后的写集合同（只要求「至少点名一个路径」）。
+test('C01 wiring approved host scope and readonly boundaries under the post-write-set contract', async () => {
   const { pathToFileURL } = await import('node:url');
   const production = process.env.C01_WIRING_PRODUCTION_ROOT ?? fileURLToPath(rootUrl);
   const { prepareTaskBoundBuildCodeReviewBundle: prepare } = await import(pathToFileURL(join(production,'tools/cli/stage-runtime.mjs')).href);
@@ -108,11 +117,14 @@ test('C01 wiring approved host scope and readonly owned boundaries', async () =>
     .replace('- **Write set**：`README.md`','- **Write set**：none（只读验收，无生产修改）')
     .replace('`README.md` symbol: N/A — fixture source text','N/A — read-only symbol result; no production writes')
     .replace('return the owned result','read-only verification; do not produce or change code');
-  expect(validate(readOnly).errors.filter(e=>/Files \/ symbols must name owned write-set paths/.test(e))).toEqual([]);
+  // 自洽的只读 none 卡仍不需要点名路径（coherent readonly none remains supported）。
+  expect(validate(readOnly).errors.filter(e=>/Files \/ symbols must name (?:owned write-set paths|at least one path)/.test(e))).toEqual([]);
   const ordinary=materials();ordinary.phases[target]=ordinary.phases[target].replace('`README.md` symbol: N/A — fixture source text','`outside.md` symbol: result');
-  expect(validate(ordinary).errors.some(e=>/Files \/ symbols must name owned write-set paths/.test(e))).toBe(true);
+  // 新合同事实：Files/symbols 点名写集外的路径不再被拒——5a7aab4d 取消写集成员关系，只要求点名。
+  expect(validate(ordinary).errors.filter(e=>/(?:owned write-set paths|at least one path)/.test(e)),'post-write-set contract: a named path outside the write set is accepted').toEqual([]);
   readOnly.phases[target]=readOnly.phases[target].replace('read-only verification; do not produce or change code','implement new code');
-  expect(validate(readOnly).errors.some(e=>/Files \/ symbols must name owned write-set paths/.test(e))).toBe(true);
+  // 只读声明被肯定式改码改写后不再是只读卡，必须至少点名一个路径（新合同下唯一的只读兜底）。
+  expect(validate(readOnly).errors.some(e=>/Files \/ symbols must name at least one path/.test(e)),'an affirmative code action after a readonly clause must name a path').toBe(true);
 });
 
 
@@ -174,20 +186,24 @@ test('C01 wiring approved host scope and readonly owned boundaries — empty rep
   expect(readdirSyncForReviewedScope(f.attachmentRoot).filter(name=>name.startsWith('review-source-')||name.startsWith('.ocr-code-review-'))).toEqual([]);
 });
 function readdirSyncForReviewedScope(path){return process.getBuiltinModule('node:fs').readdirSync(path);}
-test('C01 wiring approved host scope and readonly owned boundaries — canonical aliases share one owner',async()=>{
+test('C01 wiring approved host scope and readonly boundaries — one physical source no longer collides as a second owner (TCR-card05-001)',async()=>{
   const f=await c01ReviewedScopeFixture(),abs='`'+f.f.wt+'/owned.mjs`',relative='`owned.mjs`';
   const equivalent={...f.m,index:f.m.index.replace(relative,abs),reviewReadScope:f.scope};
   expect(f.validate(equivalent).errors.filter(error=>/write set differs from Phase index/.test(error)),'different text for one approved source must have one identity').toEqual([]);
   const phase2=f.m.phases[target].replaceAll('P1','P2').replaceAll('T001','T002').replaceAll(relative,abs);
   const index=f.m.index+'| `P2` | `phases/P2-owned.md` | `phase-p2` | '+abs+' | `none` | build-code |\n';
   const duplicate=f.validate({...f.m,index,phases:{...f.m.phases,'phases/P2-owned.md':phase2},reviewReadScope:f.scope});
-  expect(duplicate.errors.some(error=>/write set duplicates.*owned.mjs.*owned by/.test(error)),'independent phases cannot disguise a source alias as a second owner').toBe(true);
+  // 5a7aab4d「同路径多阶段重复」不再校验：钉住实际可读事实——不再报重复所有者，
+  // 但两个 Phase 行都仍然在 facts 里。不是「原保护还在」。
+  expect(duplicate.errors.filter(error=>/write set duplicates/.test(error)),'duplicate-owner detection was cancelled; new contract, not restored protection').toEqual([]);
+  expect(duplicate.facts.phase_rows.map(row=>row.path),'both Phases stay readable facts').toEqual(expect.arrayContaining([target,'phases/P2-owned.md']));
 });
-test('C01 wiring approved host scope and readonly owned boundaries — alias capture emits one patch',async()=>{
+test('C01 wiring approved host scope and readonly boundaries — alias capture emits one patch and no duplicate-owner rejection (TCR-card05-001)',async()=>{
   const f=await c01ReviewedScopeFixture({aliases:true});writeFileSync(join(f.f.wt,'owned.mjs'),'WH UNIQUE CURRENT\n');const actual=f.attempt();expect(actual.error).toBeNull();
   expect((actual.diff.match(/^diff --git /gm)??[]).length,'relative/absolute aliases must not duplicate the physical patch').toBe(1);
   expect(actual.captures.find(source=>source.id==='wh').paths).toEqual(['owned.mjs']);expect(actual.diff).toContain('WH UNIQUE CURRENT');
-  expect(f.validate({...f.m,reviewReadScope:f.scope}).errors.some(error=>/write set duplicates.*owned.mjs.*owned by/.test(error))).toBe(true);
+  // 同「canonical aliases」：相对/绝对别名不产生第二个所有者报错，物理补丁仍只有一份。
+  expect(f.validate({...f.m,reviewReadScope:f.scope}).errors.filter(error=>/write set duplicates/.test(error))).toEqual([]);
 });
 
 
@@ -212,20 +228,21 @@ test.each(['owned.mjs.backup','guidance.md-sibling'])('C01 wiring reviewed major
  expect(actual.error,'matching SHA must not grant a workspace sibling').toBeTruthy();expect(actual.error.code).toBe('TASK_FILE_INVALID');expect(actual.error.message).toContain('outside approved');expect(actual.calls).toBe(0);expect(actual.received).toBeUndefined();
  expect(events.filter(event=>(event.event==='open'||event.event==='read')&&event.dev===secret.dev&&event.ino===secret.ino),'denial must precede actual worker open/read of this regular inode').toEqual([]);
 });
-test.each(['read-only verification; do not produce or change code; but implement new code in owned.mjs','只读核验，不修改代码；但是修改 owned.mjs 代码'])('C01 wiring reviewed major readonly scope — contradictory Action rejected: %s',async action=>{
+test.each(['read-only verification; do not produce or change code; but implement new code in owned.mjs','只读核验，不修改代码；但是修改 owned.mjs 代码'])('C01 wiring reviewed major readonly scope — a readonly clause reversed into an affirmative code action must still name a path: %s',async action=>{
  const f=await c01ReviewedScopeFixture({none:true}),original='read-only verification; do not produce or change code';
- expect(f.validate(f.m).errors.filter(error=>/Files \/ symbols must name owned write-set paths/.test(error)),'coherent readonly none remains supported').toEqual([]);
+ expect(f.validate(f.m).errors.filter(error=>/Files \/ symbols must name at least one path/.test(error)),'coherent readonly none remains supported').toEqual([]);
  const contradictory={...f.m,phases:{...f.m.phases,[target]:f.m.phases[target].replace(original,action)}};
- expect(f.validate(contradictory).errors.some(error=>/Files \/ symbols must name owned write-set paths/.test(error)),'negative phrase cannot conceal affirmative code mutation').toBe(true);
+ // 5a7aab4d 把该判据的报错改为「至少点名一个路径」；矛盾写法仍被拒，但拒绝理由已弱化（见 TCR 残留风险 1）。
+ expect(f.validate(contradictory).errors.some(error=>/Files \/ symbols must name at least one path/.test(error)),'a reversed readonly clause is no longer readonly, so the card must name a path').toBe(true);
 });
 
 // Supplement050: inspection nouns are readonly, later code actions remain owned.
 test.each([
  {read:'只读核验实现，不修改代码',write:'只读核验实现，不修改代码；但实现 owned.mjs 新代码'},
  {read:'只读审查重构结果，不修改代码',write:'只读审查重构结果，不修改代码；但重构 owned.mjs 模块'},
-])('C01 wiring readonly inspection noun — $read',async({read,write})=>{
+])('C01 wiring readonly inspection noun — a later affirmative code action must name a path — $read',async({read,write})=>{
  const f=await c01ReviewedScopeFixture({none:true}),original='read-only verification; do not produce or change code';
- const check=action=>f.validate({...f.m,phases:{...f.m.phases,[target]:f.m.phases[target].replace(original,action)}}).errors.filter(error=>/Files \/ symbols must name owned write-set paths/.test(error));
+ const check=action=>f.validate({...f.m,phases:{...f.m.phases,[target]:f.m.phases[target].replace(original,action)}}).errors.filter(error=>/Files \/ symbols must name (?:owned write-set paths|at least one path)/.test(error));
  expect(check(read),'readonly inspection of implementation/refactor result is not a production action').toEqual([]);
  expect(check(write).length,'inspection prefix cannot hide a later affirmative code action').toBeGreaterThan(0);
 });
@@ -285,13 +302,15 @@ test.each([
   expect(result.errors.some(error => /Source \/ FR \/ AC must bind|Requirement-to-Task Trace.*P2\/T002/.test(error)), name + ' cannot bypass product trace obligations').toBe(true);
 });
 
-test.each(['unapproved fact file', 'scope absent'])('C01 trace fact-only scope protection — %s', name => {
+test.each(['unapproved fact file', 'scope absent'])('C01 trace fact-only scope claim — %s keeps the P2 row and no unsafe-path rejection (TCR-card05-001)', name => {
   const { m } = c01NonAcFactTraceFixture();
   if (name === 'scope absent') delete m.reviewReadScope;
   else m.reviewReadScope.evidenceFiles.pop();
   const result = validatePostPhaseContract(m);
-  expect(result.errors.some(error => error.includes('P2') && error.includes('unsafe write set path: /controlled/task/quality/evidence/environment.md'))).toBe(true);
-  expect(result.facts.phase_rows.some(row => row.id === 'P2')).toBe(false);
+  // 5a7aab4d「索引行非空与路径安全」不再校验：钉住实际事实——没有 unsafe write set path 报错，
+  // 且 P2 行保留（旧断言要求索引行被丢弃后它消失）。
+  expect(result.errors.some(error => /unsafe write set path/.test(error)),'path-safety validation was cancelled by 5a7aab4d').toBe(false);
+  expect(result.facts.phase_rows.some(row => row.id === 'P2'),'the P2 row is kept because the index row is no longer dropped').toBe(true);
 });
 
 
@@ -367,11 +386,36 @@ test.each(['C09 owner reads baseline facts; TBD: absent measurement', 'C09 owner
 });
 
 // Regression for the existing readonly Action declaration seam, not a language parser.
-test.each(['unless','except','otherwise'])('C01 readonly conditional reversal remains an affirmative action — %s',async separator=>{
+test.each(['unless','except','otherwise'])('C01 readonly conditional reversal must still name a path — %s',async separator=>{
  const f=await c01ReviewedScopeFixture({none:true}),original='read-only verification; do not produce or change code';
- const check=action=>f.validate({...f.m,phases:{...f.m.phases,[target]:f.m.phases[target].replace(original,action)}}).errors.filter(error=>/Files \/ symbols must name owned write-set paths/.test(error));
+ const check=action=>f.validate({...f.m,phases:{...f.m.phases,[target]:f.m.phases[target].replace(original,action)}}).errors.filter(error=>/Files \/ symbols must name (?:owned write-set paths|at least one path)/.test(error));
  expect(check('read-only verification; do not produce or change code '+separator+' you implement owned.mjs').length,'conditional reversal must not conceal an affirmative implementation').toBeGreaterThan(0);
  expect(check('read-only verification; do not produce or change code '+separator+' you read the audit results'),'pure prohibition and readonly condition remain permitted').toEqual([]);
  expect(check('只读核验实现，不修改代码'),'existing Chinese readonly semantics remain permitted').toEqual([]);
  expect(check('只读核验实现，不修改代码；但实现 owned.mjs 新代码').length,'existing Chinese reversal remains rejected').toBeGreaterThan(0);
+});
+
+// GAP records approved with TCR-card05-001. These are intentionally RED: they pin
+// protections that 5a7aab4d removed but that no replacement rule now covers.
+// They must never be flipped green by weakening the assertion; a green value is
+// only allowed after the missing rule exists (owner decides).
+// residual-1 owner=计划负责人/用户；恢复条件=新增具名「只读声明与肯定式改码冲突」判据
+// （新机制，需登记 consumer）。
+test('GAP TCR-card05-001 residual-1: a readonly clause reversed by an affirmative code action is rejected even when a path is named', () => {
+  const m = materials();
+  m.index = m.index.replace('`README.md`', 'none（只读验收，无生产修改）');
+  m.phases[target] = m.phases[target]
+    .replace('- **Write set**：`README.md`', '- **Write set**：none（只读验收，无生产修改）')
+    .replace('`README.md` symbol: N/A — fixture source text', '`owned.mjs` symbol: N/A — named path on a readonly claim')
+    .replace('- **Action**：return the owned result', '- **Action**：read-only verification; do not produce or change code; but implement new code in owned.mjs');
+  const result = validatePostPhaseContract(m);
+  expect(result.errors.length, 'accepted today: a readonly claim naming a path can still be reversed by an affirmative code action (0 errors)').toBeGreaterThan(0);
+});
+// residual-2 owner=stage-runtime 作者；恢复条件=三处死判据（stage-runtime.mjs:602/606/656）
+// 要么删掉，要么连同生产者一起恢复；本断言记录现状：匹配串还在、生产者已无。
+test('GAP TCR-card05-001 residual-2: an index write-set path outside the approved scope is still refused by name', () => {
+  const m = materials();
+  m.index = m.index.replace('`README.md`', '`/outside/root/owned.mjs`');
+  const result = validatePostPhaseContract(m);
+  expect(result.errors.some(error => /unsafe write set path/i.test(error)), 'no producer exists for the string stage-runtime.mjs:602/606/656 still match (0 errors)').toBe(true);
 });
