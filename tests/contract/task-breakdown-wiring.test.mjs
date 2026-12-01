@@ -9,9 +9,10 @@
 // 七条断言 A1–A7：
 //  A1 技能与四份 references 可读，SKILL.md 有 <a id="breakdown-method"> 锚；
 //  A2 三处入口各至少 1 处指针，只含「必须按」不含软措辞；
-//  A3 三份 flow 各恰好 1 个 skill，落在翻译步、正文同指针、位置早于研究步；
+//  A3 三份 flow 的翻译步都真挂上 task-breakdown、正文同指针、位置早于研究步，
+//     且没有第二个步骤重复指向同一对象（不再锁「全文恰好 1 个 skill」）；
 //  A4 六处收成集合 size === 1；
-//  A5 三个根表的翻译步各恰好 1 处声明、正文同指针、位置在调研前、全文计数 2、
+//  A5 三个根表的翻译步都挂上 task-breakdown、正文同指针、位置在调研前，无第二处重复指向；
 //     designated 已登记；build-code 全文零命中；
 //  A8 第 0 条写四问、约束、落点与指针，模板需求表带意图格；
 //  A6 catalog／reuse／bundle 三处登记合规，bundle 文件集合＝目录内实际 .md 集合；
@@ -119,24 +120,30 @@ test("A2 三处入口各至少 1 处指针，只含必须按不含软措辞", ()
   }
 });
 
-test("A3 三份 flow 各恰好 1 个 skill，落在翻译步且正文同指针，位置早于研究步", () => {
+test("A3 三份 flow 各有 skill 声明落在翻译步且正文同指针，位置早于研究步", () => {
   const seen = [];
   for (const [level, { file, translationSlug, researchSlug }] of Object.entries(FLOW_FILES)) {
     const steps = JSON.parse(read(file)).steps ?? [];
+    // 过去锁「整个 steps.json 恰好 1 个 skill 字段」。给别的步骤加一个不相干的 skill 也会红，
+    // 而被保护的是「拆包这一步真挂上了」。按 2026-12-01 用户指令改成：
+    // 至少一条声明 + 翻译步必须是 task-breakdown + 没有第二步重复指向同一个 task-breakdown。
     const hits = steps.filter(step => step.skill);
-    assert.equal(hits.length, 1, `${level} 的 skill 声明应恰好 1 处，实为 ${hits.length}`);
-    assert.equal(hits[0].step_slug, translationSlug,
-      `${level} 的 skill 未落在翻译步 ${translationSlug}，实为 ${hits[0].step_slug}`);
-    assert.equal(hits[0].skill, ANCHOR_REF, `${level} 的 skill 值不是 ${ANCHOR_REF}`);
+    assert.ok(hits.length >= 1, `${level} 没有任何 skill 声明：翻译步至少要有 ${ANCHOR_REF}`);
     const translation = steps.find(step => step.step_slug === translationSlug);
     assert.ok(translation, `${level} 找不到翻译步 ${translationSlug}`);
+    assert.equal(translation.skill, ANCHOR_REF,
+      `${level} 翻译步 ${translationSlug} 的 skill 不是 ${ANCHOR_REF}，实为 ${translation.skill || "（空）"}`);
+    const duplicated = steps.filter(step => step.step_slug !== translationSlug
+      && String(step.skill ?? "").includes("task-breakdown"));
+    assert.deepEqual(duplicated, [],
+      `${level} 除翻译步外还有步骤把 skill 指向 task-breakdown：同一对象不该挂两处`);
     assert.ok(String(translation.observable_result).includes(ANCHOR_REF),
       `${level} 翻译步正文缺同一指针：轻档只挂字段等于没挂`);
     const translationIndex = steps.findIndex(step => step.step_slug === translationSlug);
     const researchIndex = steps.findIndex(step => step.step_slug === researchSlug);
     assert.ok(translationIndex >= 0 && researchIndex >= 0 && translationIndex < researchIndex,
       `${level} 翻译步不在研究步之前：${translationIndex} vs ${researchIndex}`);
-    seen.push(hits[0].skill);
+    seen.push(translation.skill);
   }
   assert.equal(new Set(seen).size, 1, `三份 flow 的 skill 值不一致：${seen.join(" / ")}`);
 });
@@ -152,21 +159,29 @@ test("A4 六处指针收成集合 size === 1", () => {
     refs.push(m[0]);
   }
   for (const { file } of Object.values(FLOW_FILES)) {
-    const hits = (JSON.parse(read(file)).steps ?? []).filter(step => step.skill);
-    assert.equal(hits.length, 1, `${file} 的 skill 应恰好 1 个`);
+    const steps = JSON.parse(read(file)).steps ?? [];
+    // 至少一处指向 task-breakdown；是否重复指向同一对象由 A3 按翻译步判。
+    const hits = steps.filter(step => String(step.skill ?? "").includes("task-breakdown"));
+    assert.ok(hits.length >= 1, `${file} 没有把任何步骤的 skill 指向 task-breakdown`);
     refs.push(hits[0].skill);
   }
   assert.equal(new Set(refs).size, 1, `六处指针不是同一 file#anchor：${JSON.stringify([...new Set(refs)])}`);
 });
 
-test("A5 三个根表翻译步各恰好 1 处声明、正文同指针、位置在调研前；build-code 零命中；designated 已登记", () => {
+test("A5 三个根表翻译步都挂上 task-breakdown、正文同指针、位置在调研前；build-code 零命中；designated 已登记", () => {
   for (const { stage, file, translationSlug, researchSlug, designated } of ROOT_SKILL_STEPS) {
     const manifest = JSON.parse(read(file));
     const steps = manifest.steps ?? [];
     const hits = steps.filter(step => step.skill === ANCHOR_REF);
-    assert.equal(hits.length, 1, `${stage} 的 task-breakdown 声明应恰好 1 处，实为 ${hits.length}`);
-    assert.equal(hits[0].step_slug, translationSlug,
-      `${stage} 的 task-breakdown 未落在翻译步 ${translationSlug}，实为 ${hits[0].step_slug}`);
+    // 过去锁「恰好 1 处」。这里要护的是「翻译步真挂上且没有第二处重复指向」，
+    // 所以改成：至少有 1 处 + 翻译步必须是它 + 其它步骤不许再指向同一对象。
+    assert.ok(hits.length >= 1, `${stage} 没有任何 task-breakdown 声明`);
+    const translationHit = hits.find(hit => hit.step_slug === translationSlug);
+    assert.ok(translationHit,
+      `${stage} 的 task-breakdown 未落在翻译步 ${translationSlug}，实为 ${hits.map(hit => hit.step_slug).join("、")}`);
+    const duplicatedHere = hits.filter(hit => hit.step_slug !== translationSlug);
+    assert.deepEqual(duplicatedHere, [],
+      `${stage} 除翻译步外还有步骤把 skill 指向 task-breakdown：同一对象不该挂两处`);
     const translation = steps.find(step => step.step_slug === translationSlug);
     assert.ok(translation, `${stage} 找不到翻译步 ${translationSlug}`);
     assert.ok(String(translation.observable_result).includes(ANCHOR_REF),
@@ -182,8 +197,10 @@ test("A5 三个根表翻译步各恰好 1 处声明、正文同指针、位置�
     assert.deepEqual(others, [], `${stage} 除翻译步外仍有步骤的 skill 含 task-breakdown`);
     const raw = read(file);
     const count = (raw.match(/task-breakdown/g) ?? []).length;
-    assert.equal(count, 2,
-      `${stage} 的 steps.json 全文 task-breakdown 应为 2 次（翻译步 skill 值 1 次 + 同一步 observable_result 指针 1 次），实为 ${count}`);
+    // 过去锁「全文恰好 2 次」（skill 值 1 次 + 同一步指针 1 次）。补一句说明就撞红。
+    // 那两处已分别由上面的 duplicatedHere 与 observable_result 断言护住，这里只要不是 0。
+    assert.ok(count >= 2,
+      `${stage} 的 steps.json 全文 task-breakdown 少于 2 次（翻译步 skill 值 1 次 + 同一步 observable_result 指针 1 次），实为 ${count}`);
     const checker = read("tools/cli/check-stage-steps.mjs");
     const mapStart = checker.indexOf("const DESIGNATED_STEP_SKILLS = new Map([");
     assert.ok(mapStart >= 0, "check-stage-steps.mjs 找不到 DESIGNATED_STEP_SKILLS");

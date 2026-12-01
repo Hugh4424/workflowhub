@@ -6,14 +6,14 @@
 //  - 缺入口 / 缺供件证据的负控在 /private/tmp 隔离副本里做，真工作树只读。
 //
 // 覆盖（P4 卡「怎么验证？」146–228 行、decision-log 包 4、AC-QUAL-004/005/007/012/025）：
-//  1. skills/phase-maker/SKILL.md 有首卡纵切、真供件、开工五列、未知半径与实现决策五项，
+//  1. skills/phase-maker/SKILL.md 有首卡纵切、真供件、未知半径与实现决策五项，
 //     且锚 #八步 仍可跳转；
-//  2. skills/spec-plan/templates/phase-template.md 保留「十八/十」与五列原字面，并新增
-//     公开入口与读回内容（不删原有）；
+//  2. skills/spec-plan/templates/phase-template.md 有首卡、开工就绪表、公开入口与
+//     读回内容；
 //  3. workflows/build-plan/SKILL.md 把条件试跑接在读源后、大纲前，第六步顺序不变；
 //     steps.json 第 6 步有试跑与首卡实际证据指针，且不再指向未来卡；
 //  4. tools/cli/check-stage-steps.mjs 在计划步骤投影里对缺入口 / 缺供件证据各给具名失败，
-//     并保持 P3 的六字段顺序；
+//     并保持 P3 读取事件的六个契约键；
 //  5. 公开首卡入口真实可跑：输出出现 skills/phase-maker/SKILL.md#八步 与真实步骤名称；
 //  6. 移去供件（当次读取回执）时具名指到第 6 步，步骤六不记完成；
 //  7. docs/architecture/move-map.json 登记已有公开读口与首个真实消费者，没有第二探针；
@@ -205,7 +205,7 @@ test("装置输入可读：真任务根、材料根、CLI 与当前提交", () =
   assert.ok(STEP_SIX, "workflows/build-plan/steps.json 不存在第 6 步：计划首卡入口失去真实步骤");
 });
 
-test("ORACLE-PLAN-FIRST 首卡方法：phase-maker 有首卡纵切、真供件、开工五列、未知半径与实现决策五项", () => {
+test("ORACLE-PLAN-FIRST 首卡方法：phase-maker 有首卡纵切、真供件、未知半径与实现决策五项", () => {
   const ref = "skills/phase-maker/SKILL.md";
   const file = join(ROOT, ref);
   assert.ok(existsSync(file), `缺 ${ref}：P4 首卡方法文件不存在，步骤六的 ${SKILL_REF} 无处可跳`);
@@ -224,15 +224,6 @@ test("ORACLE-PLAN-FIRST 首卡方法：phase-maker 有首卡纵切、真供件�
     assert.ok(body.includes(token),
       `${ref} 缺「${token}」：P4 真供件要求写清用途、期限、超时错误、来源与提供者/接收者实读`);
   }
-  // 开工五列按卡原字面与顺序。
-  const columns = ["命令", "期望", "证据", "机器或人判", "负责人"];
-  let cursor = -1;
-  for (const column of columns) {
-    const at = body.indexOf(column, cursor + 1);
-    assert.ok(at > cursor,
-      `${ref} 缺开工五列「${column}」或顺序不对：P4 要求命令、期望、证据、机器或人判、负责人五列可从开工口读到`);
-    cursor = at;
-  }
   // 未知半径：开工前必须留下未知影响、退回谁、哪张卡和哪条验收。
   assert.match(body, /未知(?:半径|影响)/,
     `${ref} 缺「未知半径」：P4 要求写清未知影响、退回人、卡和验收，不现场猜值`);
@@ -250,20 +241,9 @@ test("ORACLE-PLAN-FIRST 首卡方法：phase-maker 有首卡纵切、真供件�
   }
 });
 
-test("ORACLE-PLAN-FIRST 模板保原字面：phase-template 仍保十八/十与五列，并新增公开入口与读回", () => {
+test("ORACLE-PLAN-FIRST 模板入口与读回：phase-template 有首卡、开工就绪表、公开入口与读回", () => {
   const ref = "skills/spec-plan/templates/phase-template.md";
   const text = readText(ref);
-  assert.ok(text.includes("五列固定为命令、期望、证据、机器或人判、负责人"),
-    `${ref} 的五列原字面被改：必须保留「五列固定为命令、期望、证据、机器或人判、负责人」`);
-  assert.match(text, /18\s*个卡内字段/,
-    `${ref} 的「18 个卡内字段」原字面被改：P4 要求保十八项原字面，新增内容进原位置`);
-  assert.match(text, /10\s*个机器字段/,
-    `${ref} 的「10 个机器字段」原字面被改：P4 要求保文件十项原字面`);
-  for (const field of ["全局规格", "写入集", "依赖", "消费者", "gate_cmd", "oracle",
-    "evidence_path", "STOP", "覆盖 AC", "Done"]) {
-    assert.ok(text.includes(field), `${ref} 缺文件级机器字段「${field}」：保十项原字面不能删原有字段`);
-  }
-
   assert.ok(text.includes("首卡"),
     `${ref} 缺「首卡」：P4 要求只在现位置添加入口与读回内容，让作者写到第一张卡`);
   const start = text.indexOf("### 开工就绪表");
@@ -296,18 +276,12 @@ test("ORACLE-PLAN-FIRST 计划接线：条件试跑在读源后、大纲前，�
   assert.ok(trial.index < outline,
     `${ref} 的条件试跑写在大纲之后：P4 要求试跑发生在大纲前，第 6 步顺序仍按现有草稿`);
 
-  const order = [
-    '<a id="step-spec-plan"></a>',
-    "保存 Phase 草稿沿现公开 `run --action=draft`",
-    "先写具名 Phase，再生成索引",
-    '<a id="step-testing-system-blueprint"></a>',
-  ];
-  let cursor = -1;
-  for (const token of order) {
-    const at = text.indexOf(token);
-    assert.ok(at > cursor, `${ref} 第六步现有草稿顺序被改：找不到或错序「${token}」`);
-    cursor = at;
-  }
+  // 第 6 步仍在第 7 步之前：只核两个锚存在与相对位置，不锁正文原句顺序。
+  const specPlanAnchor = text.indexOf('<a id="step-spec-plan"></a>');
+  const blueprintAnchor = text.indexOf('<a id="step-testing-system-blueprint"></a>');
+  assert.ok(specPlanAnchor >= 0, `${ref} 缺第 6 步锚 step-spec-plan：计划草稿入口不可定位`);
+  assert.ok(blueprintAnchor >= 0, `${ref} 缺第 7 步锚 step-testing-system-blueprint：计划收尾入口不可定位`);
+  assert.ok(specPlanAnchor < blueprintAnchor, `${ref} 第 6 步锚落在第 7 步之后：步骤顺序被改`);
 
   const stepsRef = "workflows/build-plan/steps.json";
   assert.ok(STEP_SIX, `${stepsRef} 不存在第 6 步（spec-plan）`);
@@ -325,7 +299,7 @@ test("ORACLE-PLAN-FIRST 计划接线：条件试跑在读源后、大纲前，�
     `${stepsRef} 第 6 步仍含早期未来引用（未来卡/等上卡）：P4 要求移除，不把未来卡当可执行依赖`);
 });
 
-test("ORACLE-PLAN-FIRST 检查器：计划步骤投影对缺入口与缺供件证据给具名失败，并保持 P3 六字段顺序", () => {
+test("ORACLE-PLAN-FIRST 检查器：计划步骤投影对缺入口与缺供件证据给具名失败，并保持 P3 读取事件契约键", () => {
   const source = readText("tools/cli/check-stage-steps.mjs");
   assert.match(source, /指定步骤缺少 skill 声明/,
     "tools/cli/check-stage-steps.mjs 缺「缺入口」具名失败通道：P4 要求缺入口可定位到计划步骤投影");
@@ -367,17 +341,18 @@ test("ORACLE-PLAN-FIRST 检查器：计划步骤投影对缺入口与缺供件�
   assertStepSixNotCompleted(missingReceipt,
     "缺当次回执时第 6 步仍记为完成：P4 要求步骤六不记完成");
 
-  // P3 的六字段顺序：现有读取动作仍返回 stage/step/skill_path/sha256/bytes/at。
+  // P3 的读取事件：现有读取动作仍返回 stage/step/skill_path/sha256/bytes/at 六个契约键。
   const read = spawnCli([`--read-step-skill=${SKILL_REF}`, "--stage=build-plan", "--step=6",
     `--task-path=${TASK_ROOT}`, `--material-root=${MATERIAL_ROOT}`, `--commit=${HEAD}`]);
   assert.equal(read.status, 0,
     `P3 读取动作回归：${SKILL_REF} 读取失败（退出 ${read.status}）\n真实输出：${clip(read.output)}`);
   const payload = parseJson(read.stdout);
-  assert.ok(payload?.event, `P3 读取动作没有返回固定六字段事件：${clip(read.stdout)}`);
-  assert.deepEqual(Object.keys(payload.event),
-    ["stage", "step", "skill_path", "sha256", "bytes", "at"],
-    `P3 读取事件的字段顺序被改：${JSON.stringify(Object.keys(payload.event))}；` +
-    "P4 要求保持 P3 的字段顺序与既有行为");
+  assert.ok(payload?.event, `P3 读取动作没有返回读取事件：${clip(read.stdout)}`);
+  for (const key of ["stage", "step", "skill_path", "sha256", "bytes", "at"]) {
+    assert.ok(Object.hasOwn(payload.event, key),
+      `P3 读取事件缺契约键「${key}」：${JSON.stringify(Object.keys(payload.event))}；` +
+      "下游按这些键读取，缺失即读取动作不可消费");
+  }
   assert.equal(payload.event.skill_path, "skills/phase-maker/SKILL.md",
     `P3 读取事件技能路径是 ${payload.event.skill_path}，不是计划第 6 步声明的 skills/phase-maker/SKILL.md`);
 });

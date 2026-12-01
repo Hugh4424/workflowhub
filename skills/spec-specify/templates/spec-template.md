@@ -74,7 +74,7 @@
 ### 验收 2：合法配置的读取保持
 
 场景 2：使用者用同一命令行读取合法配置。
-落点：P2/T002 与 `phases/P2-配置错误定位.md`；门禁命令由该 Phase 卡给出。
+落点：P2/T001 与 `phases/P2-配置错误定位.md`；门禁命令由该 Phase 卡给出。
 判据：见 Appendix A 的 AC-DOMAIN-002；通过、失败与证据只在那里写。
 
 ## 打算怎么做？
@@ -141,14 +141,15 @@ Phase 1 交付加载与错误传播，Phase 2 是唯一末验收并读回 Phase 
 - **失败语义**：缺文件、非法内容与缺字段明确失败；位置 unknown 如实呈现，不重试、不回退默认值。
 - **新增控制面**：`N/A — 使用既有命令行与错误类型，无新控制面`。
 
-### 需求到任务追踪
+### 需求到阶段追踪
 
-两条来源各绑一条功能需求、一条验收、一个任务与一个判定器。
+两条来源各绑一条功能需求、一条验收、一个阶段与一个判定器。
+本表只到 Phase，不写 Task 编号：Phase 内的任务由该阶段卡自己的「来源 / FR / AC」承接，规格不重复记任务。
 
-| Source | FR | AC | Phase/Task | oracle |
+| Source | FR | AC | Phase | oracle |
 | --- | --- | --- | --- | --- |
-| R-001 / ADR-001（示例来源；真实原件待未决 1 核实） | FR-DOMAIN-001 | AC-DOMAIN-001 | P1/T001 | ORACLE-CONFIG-ERROR |
-| R-002（示例来源；真实原件待未决 1 核实） | FR-DOMAIN-002 | AC-DOMAIN-002 | P2/T002 | ORACLE-CONFIG-ERROR |
+| R-001 / ADR-001（示例来源；真实原件待未决 1 核实） | FR-DOMAIN-001 | AC-DOMAIN-001 | P1 | ORACLE-CONFIG-ERROR |
+| R-002（示例来源；真实原件待未决 1 核实） | FR-DOMAIN-002 | AC-DOMAIN-002 | P2 | ORACLE-CONFIG-ERROR |
 
 正文中文编号与机器编号的完整对照见 Appendix B。
 追踪只引用真实原件或明确缺口；ID 出现但没有具体行为与反例，不算覆盖。
@@ -375,12 +376,12 @@ ORACLE-CONFIG-ERROR 核文件路径、行号7、缺失文件的路径与 unknown
 - [ ] **AC-DOMAIN-002**：合法配置仍按既有路径读取并以退出码 0 结束。
   关联FR-DOMAIN-002。
 判定方式：机器可判；判定时点：P2 实现与独立审查改完后。
-落点：P2/T002 与 `phases/P2-配置错误定位.md`；门禁命令由该 Phase 卡给出。
+落点：P2/T001 与 `phases/P2-配置错误定位.md`；门禁命令由该 Phase 卡给出。
 验证：示例由测试作者提供仓库自带合法配置；独立执行者用同一命令行读取字段与退出码。
 ORACLE-CONFIG-ERROR 核合法配置字段与退出码0。
 环境与数据：本机 Node 与仓库自带合法配置；由测试作者提供并在临时目录构造。
 谁判：未参与实现的独立执行者，开发完成后判定，只读真实命令与原始输出。
-承接：结论写 P2/T002 的「完成」及示例 `quality/tests/config-valid-green.output`。
+承接：结论写 P2/T001 的「完成」及示例 `quality/tests/config-valid-green.output`。
 成本： executor=独立测试作者；estimate_min=5；hard_cap_min=15；
   resources=仓库自带合法配置、已核实的 Node 加载入口；
   observation=真实命令输出的字段与退出码；retry_cap=1；evidence_tier=命令级。
@@ -391,7 +392,7 @@ ORACLE-CONFIG-ERROR 核合法配置字段与退出码0。
 失败：合法字段形状改变、读取被新增错误拒绝，或退出码非 0。
 证据：示例 quality/tests/config-valid-green.output；实际单份原件路径由执行者发布，此处不是执行结果。
 
-> 验收判据停留在产品层；全局判定器映射见「需求到任务追踪」，精确命令留给所属 Phase。
+> 验收判据停留在产品层；全局判定器映射见「需求到阶段追踪」，精确命令留给所属 Phase。
 
 ## Appendix B — 需求与编号对照
 

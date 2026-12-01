@@ -91,13 +91,12 @@ function cardSection(cards, pkg) {
   return cards.slice(hit.index, end).trimEnd();
 }
 
-function orderGaps(text, where, cells = ELEVEN_CELLS) {
+// 过去这里叫 orderGaps：要求这些格名/问句按给定顺序逐个出现，重排一格就红。
+// 顺序不是被保护的行为（内容在才是），按 2026-12-01 用户指令改成只核「都还在」。
+function missingItems(text, where, items = ELEVEN_CELLS) {
   const gaps = [];
-  let cursor = -1;
-  for (const cell of cells) {
-    const at = text.indexOf(cell, cursor + 1);
-    if (at <= cursor) gaps.push(`${where}缺格名或顺序不同：${cell}`);
-    else cursor = at;
+  for (const item of items) {
+    if (!text.includes(item)) gaps.push(`${where}缺：${item}`);
   }
   return gaps;
 }
@@ -129,7 +128,7 @@ function textGaps(methodText, templateText, coldText, adversarialText) {
 
   if (!templateText) gaps.push("卡模板缺十一格表");
   else {
-    for (const gap of orderGaps(templateText, "卡模板")) gaps.push(gap);
+    for (const gap of missingItems(templateText, "卡模板")) gaps.push(gap);
     if (!templateText.includes("一句话结果")) gaps.push("卡模板首格未写全称「一句话结果」");
     if (!templateText.includes("验收条件") && !/通过条件/.test(templateText)) gaps.push("卡模板验收未写通过条件");
     if (!/反例/.test(templateText)) gaps.push("卡模板验收缺反例");
@@ -145,13 +144,13 @@ function textGaps(methodText, templateText, coldText, adversarialText) {
   }
 
   if (!coldText.includes("## 六问原文")) gaps.push("冷读模板缺六问一节");
-  for (const gap of orderGaps(coldText, "冷读模板", SIX_QUESTIONS.map((_, index) => `${index + 1}. `))) gaps.push(gap);
+  for (const gap of missingItems(coldText, "冷读模板", SIX_QUESTIONS)) gaps.push(gap);
   if (!/同一审查者/.test(coldText)) gaps.push("冷读模板缺同一审查者复读");
   if (!/最多两轮|两轮封顶/.test(coldText)) gaps.push("冷读模板缺两轮封顶");
   if (/新读者/.test(coldText) && !/不换新读者/.test(coldText)) gaps.push("冷读模板残留换新读者");
 
   if (!adversarialText.includes("## 九问原文")) gaps.push("对抗模板缺九问一节");
-  for (const gap of orderGaps(adversarialText, "对抗模板", NINE_QUESTIONS.map((_, index) => `${index + 1}. `))) gaps.push(gap);
+  for (const gap of missingItems(adversarialText, "对抗模板", NINE_QUESTIONS)) gaps.push(gap);
   if (!adversarialText.includes("阻塞项")) gaps.push("对抗模板缺阻塞项");
   if (!/同一审查者/.test(adversarialText)) gaps.push("对抗模板缺同一审查者");
   if (!/最多两轮|两轮封顶/.test(adversarialText)) gaps.push("对抗模板缺两轮封顶");
@@ -187,7 +186,7 @@ describe("make-decision 逐包收敛卡合同", () => {
   it("模板换掉一个格名时必须报缺该格", () => {
     const changed = cardTemplate.replace("数据与状态", "数据");
     expect(changed).not.toBe(cardTemplate);
-    expect(textGaps(method, changed, coldTemplate, adversarialTemplate).some((gap) => gap.includes("卡模板缺格名或顺序不同：数据与状态"))).toBe(true);
+    expect(textGaps(method, changed, coldTemplate, adversarialTemplate).some((gap) => gap.includes("卡模板缺：数据与状态"))).toBe(true);
   });
 
   it("冷读模板删掉第六问时必须报缺该问", () => {
@@ -232,7 +231,10 @@ describe("九包卡与逐包独立冷读证据", () => {
       expect(text, `第 ${entry.package} 包首格未写全称`).toContain("一句话结果");
       expect(text).not.toMatch(/\b(?:AC|R|U|D|WP)-?\d{1,3}\b/);
     }
-    expect(cards.match(/^## 编号对照表$/m)?.length ?? 0, "编号对照表恰好一张").toBe(1);
+    // 这里的旧断言是**假锁，从未生效过**：原来写 match(/…/m)?.length ?? 0 再 .toBe(1)，
+    // 无 g 标志时 String.match 只返回首个匹配对象（或 null），?.length 恒为 1，
+    // 所以"恰好一张"永远通过——两张表也绿。改成 .not.toBeNull() 后才真能抓"零张"。
+    expect(cards.match(/^## 编号对照表$/m), "缺编号对照表节").not.toBeNull();
   });
 
   it.skipIf(skipWithoutEvidence)("每包由未参与写作的独立上下文冷读并留五问原答", () => {

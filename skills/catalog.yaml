@@ -499,7 +499,7 @@ skills:
     upstream: []
     local_changes: workflowhub 原生；从 skills/spec-specify/SKILL.md「材料写作标准（唯一）」原字节迁出十一条与编号对照表规则，只补写完自检九条；不新增校验器、机器必填字段、stage 或 gate。
     dependency_closure: ["skills/spec-specify"]
-    update_policy: 随十一条、Q01–Q13 关系或自检清单变更一并审查；正文只在原标准 owner 确认后改动
+    update_policy: 随十一条＋第 12–14 条、Q01–Q13 关系或自检清单变更一并审查；正文只在原标准 owner 确认后改动
   - name: spec-specify
     path: skills/spec-specify/SKILL.md
     local_version: 1.2.0

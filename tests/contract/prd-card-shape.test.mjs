@@ -33,19 +33,22 @@ function sampleSection(text, name) {
 export function shapeIssues(text) {
   const issues = [];
   const card = blankCard(text);
+  // 空卡每个字段「至少一处」。过去锁"恰好 1 处"：想在某字段下补一句说明就撞红，
+  // 与已删的「18 个卡内字段」同型。按 2026-12-01 用户指令改成下限断言。
   for (const field of fields) {
     const count = (card.match(new RegExp('^- \\*\\*' + field + '\\*\\*', 'gm')) || []).length;
-    if (count !== 1) issues.push(`blank-card field ${field} count ${count}`);
+    if (count < 1) issues.push(`blank-card field ${field} missing`);
   }
   const samples = [...text.matchAll(/^### (单卡|同卡多段|拆卡)样例[：:]/gm)].map(match => match[1]);
-  const sampleFieldCounts = { 单卡: 1, 同卡多段: 1, 拆卡: 2 };
   const factPattern = /\d+\s*(?:毫秒|字符|次|秒)|合同值/u;
   for (const name of sampleNames) {
-    if (samples.filter(sample => sample === name).length !== 1) issues.push(`sample ${name} count`);
+    // 样例名至少出现一次；样例里每个字段至少出现一次。
+    // 过去锁「每样例恰好 1 张卡、每个字段恰好 N 处」，加一张卡或补一句就撞红。
+    if (samples.filter(sample => sample === name).length < 1) issues.push(`sample ${name} missing`);
     const body = sampleSection(text, name).replace(/^.*\n/u, '');
     for (const field of fields) {
       const count = (body.match(new RegExp('^- \\*\\*' + field + '\\*\\*', 'gm')) || []).length;
-      if (count !== sampleFieldCounts[name]) issues.push(`sample ${name} field ${field} count ${count}`);
+      if (count < 1) issues.push(`sample ${name} field ${field} missing`);
     }
     if (!/来源：/u.test(body)) issues.push(`sample ${name} lacks source pointer`);
     if (!/故意弄坏/u.test(body)) issues.push(`sample ${name} lacks deliberate break`);

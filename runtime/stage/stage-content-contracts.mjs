@@ -87,6 +87,7 @@ const FIELD_LABEL_ALIASES = Object.freeze({
   Done: ["完成"],
   "Risk and rollback": ["风险与回滚"],
   "Source / FR / AC": ["来源 / FR / AC"],
+  "Usage scenario": ["使用场景", "谁用，什么时候用", "谁在什么时候用"],
   Inputs: ["输入"],
   "Files / symbols": ["文件 / 符号"],
   Action: ["动作"],
@@ -544,7 +545,7 @@ const PHASE_HEADING_ALIASES = Object.freeze({
 const SPEC_DESIGN_HEADING_ALIASES = Object.freeze({
   "Code Anchors": ["代码锚点"],
   "Interfaces and Failure Semantics": ["接口与失败语义"],
-  "Requirement-to-Task Trace": ["需求到任务追踪"],
+  "Requirement-to-Task Trace": ["需求到任务追踪", "需求到阶段追踪"],
   "Global Verification Strategy": ["全局验证策略"],
 });
 
@@ -667,7 +668,11 @@ function missingTaskField(value) {
 }
 
 // A narrow fallback for an omitted label, not a general language classifier.
-function hasTaskProseAction(prose, files) {
+// `requireUse` is set for a use-oriented card: the prose must then also say who
+// uses the change and when, because a path plus a read/write verb alone is what
+// let a judgement-only card pass as an action.
+function hasTaskProseAction(prose, files, { requireUse = false } = {}) {
+  if (requireUse && !/(?:谁在什么时候用|谁用|什么时候用|何时用|使用者是|who uses|when used)\s*[：:]/i.test(String(prose ?? ''))) return false;
   const targets = inlinePaths(files ?? '').filter(path => /[/.]/.test(path));
   const declared = String(files ?? '').match(/(?:\bsymbols?|符号)\s*[:：]\s*([^;；\n]+)/i)?.[1] ?? '';
   const symbols = declared.replace(/[`*]/g, '').split(/[,，、]/).map(name => name.trim())
@@ -680,6 +685,25 @@ function hasTaskProseAction(prose, files) {
     return (targets.some(target => affirmative.includes(target)) || symbols.some(symbol => symbol.test(affirmative)))
       && /(?:读取|修改|写入|编写|删除|替换|新增|实现|校验|验证|检查|保存|read\b|write\b|change\b|replace\b|implement\b)/i.test(affirmative);
   });
+}
+
+// A use-oriented card (phase-card.v2) carries the four use slots as a field:
+// who | when it fires | the real input he holds | the change he observes.
+const USE_SLOT_SPLIT = /[｜|]/;
+const USE_GENERIC_ROLE = /^(?:未来的?实现者|后续\s*agent|下一位作者|开发者|用户|读者)[^。\n]*$/i;
+function usageSlots(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return { ok: false, reason: 'missing' };
+  if (/^(?:没有外部使用者|无外部使用者)\s*[：:]/u.test(raw)) return { ok: true, none: true };
+  const slots = raw.split(USE_SLOT_SPLIT).map(text => text.trim()).filter(Boolean);
+  if (slots.length < 4) return { ok: false, reason: `needs four slots (who | when | real input | observed change); found ${slots.length}` };
+  if (USE_GENERIC_ROLE.test(String(slots[0]).replace(/[`*_]/g, '').trim())) return { ok: false, reason: 'names only a generic role; name a real reader id or declare 「没有外部使用者：<reason>」' };
+  // A backticked role id is who, not what he opens: the real input must be a
+  // path- or command-shaped token, or the sentence cannot be replayed.
+  const tokens = [...raw.matchAll(/`([^`\n]+)`/g)].map((hit) => hit[1].trim());
+  const hasPointer = tokens.some((token) => /[/.]/.test(token) && !/^p\d+-[a-z0-9-]+$/i.test(token));
+  if (!hasPointer) return { ok: false, reason: 'needs one real input pointer (a path or command in backticks), not a summary or a role id' };
+  return { ok: true };
 }
 
 // Shared visibility for prose and Phase/Task boundaries; null marks fenced lines.
@@ -1429,9 +1453,8 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
   const factTraceRows = traceLines.map(analyzeMarkdownTableCells).filter(cells => cells.length === 5
     && sourceIds(cells[0]).length > 0 && nonAcceptance(cells[1])
     && !/\bFR-(?:[A-Z][A-Z0-9]*-\d{3}|\d{1,3})\b/.test(cells[1]) && identifiers(cells[1], ACCEPTANCE_CRITERION_ID).length === 0
-    && /^P\d+\/T\d{3,}$/.test(cells[2]) && /^ORACLE-[A-Z0-9-]+$/.test(cells[3]) && cells[4].trim().length > 0
+    && /^P\d+(?:\/T\d{3,})?$/.test(cells[2]) && /^ORACLE-[A-Z0-9-]+$/.test(cells[3]) && cells[4].trim().length > 0
     && !/^(?:N\/A|TBD|TODO|待补充)(?:\s*[:：]|$)/i.test(cells[4].trim()));
-  const factTaskTraces = new Map();
   const taskOwners = new Map();
   const taskCards = [];
   for (const row of (rows ?? [])) {
@@ -1564,20 +1587,45 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
     const acs = identifiers(body, ACCEPTANCE_CRITERION_ID);
     const cards = phaseTaskCards(body);
     if (cards.length === 0) commandError(`${expectedPath} requires independent ### Tnnn task cards; one-line Tasks is insufficient`);
+    // Use-oriented card declaration. A card that declares the new shape is held
+    // to the use-slot field; every older card keeps its byte-for-byte old reading,
+    // so existing materials never gain a false failure.
+    // A card declares the new shape three ways, and none of them is a byte-exact
+    // heading: the heading may carry a tail, the version marker may be a comment or
+    // a line, or a task card may already carry the 使用场景 field. Content wins over
+    // exact wording so a one-character rename cannot silently switch the gate off.
+    // Old cards have none of these, so their reading stays byte-for-byte old.
+    const useOriented = /^##\s*这一 Phase 给谁用[^\n]*$/m.test(body)
+      || /^\s*-?\s*\*{0,2}(?:卡版本|Card version)\*{0,2}\s*[:：]\s*`?phase-card\.v2`?/mi.test(body)
+      || /<!--\s*phase-card\.v2\s*-->/.test(body)
+      || /^\s*-\s*\*\*使用场景\*\*\s*[:：]/m.test(body);
+    const usagePhaseBody = useOriented
+      ? (markdownSections(body, 2).find(({ heading }) => heading.startsWith('这一 Phase 给谁用'))?.body ?? '')
+      : '';
+    // The 使用场景 field alone is enough to hold a card to the slot rule; it does not
+    // by itself declare the reader-facing section, so only a real heading or marker
+    // makes an empty section an error.
+    if (useOriented && !usagePhaseBody.trim()) {
+      errors.push(`${expectedPath} declares a use-oriented card but 「## 这一 Phase 给谁用，什么时候用？」is empty or missing`);
+    }
     for (const { body: cardBody, taskId, prose } of cards) {
       if (!taskId) {
         commandError(`${expectedPath} task card requires stable ### Tnnn — outcome heading`);
         continue;
       }
-      if (taskOwners.has(taskId)) commandError(`${expectedPath} duplicate task card ${taskId} owned by ${taskOwners.get(taskId)}`);
-      else taskOwners.set(taskId, expectedPath);
+      // Task ids restart at T001 inside every Phase, so ownership is scoped by
+      // Phase. A bare duplicate inside one Phase stays an error.
+      const ownerKey = `${expectedId}/${taskId}`;
+      if (taskOwners.has(ownerKey)) commandError(`${expectedPath} duplicate task card ${taskId} owned by ${taskOwners.get(ownerKey)}`);
+      else taskOwners.set(ownerKey, expectedPath);
       const required = [
         "Source / FR / AC", "Files / symbols", "Action", "Inputs", "Outputs / failure",
         "Boundary / DO NOT TOUCH", "Dependency", "Test tier / skill", "Scenario / fixture or service",
         "RED/GREEN gate_cmd", "expected_exit", "RED target failure", "GREEN oracle",
         "Evidence", "STOP / recovery", "Coverage limit", "Done",
       ];
-      const fields = Object.fromEntries(required.map((field) => [field, fieldValue(cardBody, field)]));
+      const cardFields = useOriented ? [...required, "Usage scenario"] : required;
+      const fields = Object.fromEntries(cardFields.map((field) => [field, fieldValue(cardBody, field)]));
       if (!prose) {
         cardProseGaps.push(`${expectedPath} ${taskId}`);
         if (proseMode === 'required') commandError(`${expectedPath} ${taskId} task card requires reader prose`);
@@ -1588,10 +1636,30 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
           fieldGaps.push(Object.freeze({ phase_id: expectedId, task_id: taskId, path: expectedPath, field }));
         }
       }
+      // The use slot is the one mandatory point of the use-oriented standard: a
+      // missing or slot-less 使用场景 must make the contract not-ok (errors), not
+      // merely add a field_gap. Only a card that declares the new shape is held
+      // to it, so old materials keep their old reading.
+      const usage = useOriented ? fields["Usage scenario"] : null;
+      const usageCheck = useOriented ? usageSlots(usage) : { ok: true };
+      if (!usageCheck.ok) {
+        const message = `${expectedPath} ${taskId} task card 「使用场景」${usageCheck.reason === 'missing' ? 'is missing' : `is incomplete: ${usageCheck.reason}`}`;
+        // Archived material is read-only history: like the reader-prose contract above,
+        // diagnostic mode records the gap instead of turning an old card hard-red.
+        // Live material (default `required`) always gets a real error, never a field_gap.
+        if (proseMode === 'required') errors.push(message);
+        else fieldGaps.push(Object.freeze({ phase_id: expectedId, task_id: taskId, path: expectedPath, field: 'Usage scenario', detail: message }));
+      }
       // A missing label alone is advisory; an absent actual action remains a
       // real failure. Navigation outside this Task cannot supply its action.
-      if (missingTaskField(fields.Action) && !hasTaskProseAction(prose, fields['Files / symbols'])) {
-        commandError(`${expectedPath} ${taskId} task card missing concrete Action`);
+      // A use-oriented card also requires the fallback to carry who/when: a
+      // path plus a read/write verb alone no longer counts.
+      if (missingTaskField(fields.Action)) {
+        const proseAction = hasTaskProseAction(prose, fields['Files / symbols'], { requireUse: useOriented });
+        const proseUse = usageCheck.ok;
+        if (!proseAction || !proseUse) {
+          commandError(`${expectedPath} ${taskId} task card missing concrete Action${useOriented && proseAction && !proseUse ? ' (and its prose carries no usable 使用场景)' : ''}`);
+        }
       }
       const cardFrs = identifiers(fields["Source / FR / AC"] ?? "", /\bFR-(?:[A-Z][A-Z0-9]*-\d{3}|\d{1,3})\b/g);
       const cardAcs = identifiers(fields["Source / FR / AC"] ?? "", ACCEPTANCE_CRITERION_ID);
@@ -1633,10 +1701,12 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
         const ownedPaths = inlinePaths(fields["Files / symbols"] ?? "");
         const documentPath = (path) => /\.md$/i.test(path);
         if (ownedPaths.length === 0 || ownedPaths.some((path) => !documentPath(path))) g2Missing.push("documentation-only owned write set");
-        // Bound this optional field to its own line: the general reader's \s
-        // can otherwise consume the next field when RED evidence is empty.
-        const redEvidenceLine = cardBody.split(/\r?\n/).find((line) => /^\s*-\s+\*\*(?:RED evidence|RED 证据)\*\*\s*[:：]/i.test(line));
-        const redEvidence = normalize(fieldValue(redEvidenceLine, "RED evidence"));
+        // Read this optional field with the same label+continuation reader as
+        // every other machine field. A line-only read dropped an indented
+        // continuation that material-writing clause 9 promises the validator
+        // will merge, so a legal folded field looked empty. An empty label line
+        // still yields null, so an actually-empty RED evidence remains an error.
+        const redEvidence = normalize(fieldValue(cardBody, "RED evidence"));
         if (!redEvidence) g2Missing.push("empty RED evidence / reason");
         else if (/^N\/A[。.]?$/i.test(redEvidence)) g2Missing.push("bare N/A / reason");
         if (!/^N\/A\s*[—–-]/i.test(redEvidence)
@@ -1691,13 +1761,15 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
         return identity.startsWith('["task-evidence",') && /\.md$/i.test(path);
       });
       const originalSources = sourceIds(fields["Source / FR / AC"]);
+      // A document-only Task card declares its own non-AC contract. The spec
+      // trace is Phase-level, so the row may name the Phase alone; a legacy
+      // per-Task row still binds when it names this card.
       const factTraces = factPaths && pureDocumentAlternative && !hasAffirmativeCodeWrite(fields.Action)
         && cardFrs.length === 0 && cardAcs.length === 0 && originalSources.length > 0
         && nonAcceptance(fields["Source / FR / AC"])
-        ? factTraceRows.filter(cells => cells[2] === `${expectedId}/${taskId}`
+        ? factTraceRows.filter(cells => (cells[2] === expectedId || cells[2] === `${expectedId}/${taskId}`)
           && cells[3] === greenOracle && sameIds(sourceIds(cells[0]), originalSources)) : [];
-      if (factTraces.length === 1) factTaskTraces.set(`${expectedId}/${taskId}`, factTraces[0].join(" | "));
-      else if (cardFrs.length === 0 || cardAcs.length === 0 || originalSources.length === 0) {
+      if (factTraces.length !== 1 && (cardFrs.length === 0 || cardAcs.length === 0 || originalSources.length === 0)) {
         errors.push(`${expectedPath} ${taskId} Source / FR / AC must bind original source, FR, and AC`);
       }
       if (!pureDocumentAlternative && !behaviorExit) {
@@ -1732,18 +1804,36 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
     if (!indexedPaths.has(path)) errors.push(`unindexed Phase file: ${path}`);
   }
   for (const [position, card] of taskCards.entries()) {
-    const refs = identifiers(card.dependency, /\b[PT]\d+\b/g);
+    // Every Phase restarts at T001, so a cross-Phase Task dependency must be
+    // qualified as Pn/Tnnn. A bare Tnnn names a Task of the card's own Phase;
+    // older materials that numbered Tasks globally keep working when that id is
+    // unique across the document.
+    const qualified = identifiers(card.dependency.replace(/\bP\d+\/T\d{3,}\b/g, " "), /\b[PT]\d+\b/g);
+    const qualifiedTasks = [...new Set([...card.dependency.matchAll(/\b(P\d+)\/(T\d{3,})\b/g)].map((match) => `${match[1]}/${match[2]}`))];
     const leading = card.dependency.match(/^\s*(?:`([^`]+)`|([^；;。，,\s]+))(?=$|[；;。，,\s])/u);
     const declaration = leading?.[1] ?? leading?.[2] ?? "";
-    if (refs.length === 0 && !WITHOUT_PREDECESSOR.test(declaration)) {
+    if (qualified.length === 0 && qualifiedTasks.length === 0 && !WITHOUT_PREDECESSOR.test(declaration)) {
       dependencyError(`${card.phase}/${card.id} dependency must be none or identify a Phase/Task`);
     }
-    for (const ref of refs) {
+    for (const ref of qualifiedTasks) {
+      const [phase, taskId] = ref.split("/");
+      if (!(rows ?? []).some((row) => row.phase === phase && Number(phase.slice(1)) < Number(card.phase.slice(1)))) {
+        dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an earlier Phase`);
+      } else if (!taskOwners.has(`${phase}/${taskId}`)) {
+        dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an existing earlier task`);
+      }
+    }
+    for (const ref of qualified) {
       if (ref.startsWith("P") && !(rows ?? []).some((row) => row.phase === ref && Number(ref.slice(1)) < Number(card.phase.slice(1)))) {
         dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an earlier Phase`);
       }
-      if (ref.startsWith("T") && (!taskOwners.has(ref) || taskCards.findIndex((task) => task.id === ref) >= position)) {
-        dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an existing earlier task`);
+      if (ref.startsWith("T")) {
+        const own = taskCards.findIndex((task) => task.phase === card.phase && task.id === ref);
+        const legacy = taskCards.findIndex((task) => task.id === ref);
+        const target = own === -1 ? legacy : own;
+        if (target === -1 || target >= position) {
+          dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an existing earlier task (qualify a cross-Phase Task as Pn/Tnnn)`);
+        }
       }
     }
   }
@@ -1768,21 +1858,29 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
   const traceRows = traceLines.filter((line) => /\b(?:R|U|PRD|CARD)-[A-Z0-9-]+\b/.test(line)
     && /\bFR-(?:[A-Z][A-Z0-9]*-\d{3}|\d{1,3})\b/.test(line)
     && identifiers(line, ACCEPTANCE_CRITERION_ID).length > 0
-    && /\bP\d+\/T\d{3,}\b/.test(line)
+    && /\bP\d+\b/.test(line)
     && /\bORACLE-[A-Z0-9-]+\b/.test(line));
-  if (traceRows.length === 0) commandError("spec.md Requirement-to-Task Trace needs source → FR → AC → Phase/Task → oracle rows");
+  if (traceRows.length === 0) commandError("spec.md Requirement-to-Task Trace needs source → FR → AC → Phase → oracle rows; Task ids are not recorded here");
   for (const id of acceptedFrs) if (!traceRows.some((row) => row.includes(id))) errors.push(`spec.md Requirement-to-Task Trace is missing FR: ${id}`);
   for (const id of acceptedAcs) if (!traceRows.some((row) => row.includes(id))) errors.push(`spec.md Requirement-to-Task Trace is missing AC: ${id}`);
+  // Phase-level replacement for the retired per-Task row rule: a Task card's
+  // FR/AC must appear in a trace row that names the card's own Phase. The spec
+  // records only Phases; each Phase's own cards keep the Task detail.
   for (const card of taskCards) {
-    const factTrace = factTaskTraces.get(`${card.phase}/${card.id}`);
-    const trace = factTrace ? [factTrace] : traceRows.filter((row) => row.includes(`${card.phase}/${card.id}`));
-    if (trace.length === 0 || card.frs.some((id) => !trace.some((row) => row.includes(id)))
-        || card.acs.some((id) => !trace.some((row) => row.includes(id)))) {
-      errors.push(`spec.md Requirement-to-Task Trace is missing ${card.phase}/${card.id} FR/AC binding`);
+    const phasePattern = (phase) => new RegExp(`(?:^|[^A-Za-z0-9_])${phase}(?![0-9])`);
+    const phaseRowsForCard = traceRows.filter((row) => phasePattern(card.phase).test(row));
+    const missing = [...card.frs, ...card.acs].filter((id) => !phaseRowsForCard.some((row) => row.includes(id)));
+    if (missing.length > 0) {
+      errors.push(`spec.md Requirement-to-Task Trace has no ${card.phase} row binding ${missing.join("、")} for ${card.phase}/${card.id}`);
     }
+    // The card's GREEN oracle must be one the Phase row actually declares, so a
+    // renamed or invented oracle cannot silently diverge from the spec. A
+    // document-only fact row carries no product FR/AC, so oracle matching reads
+    // every table line under this Phase rather than the product-trace subset.
+    const phaseLinesForCard = traceLines.filter((row) => phasePattern(card.phase).test(row));
     const oracle = card.oracle?.match(/^ORACLE-[A-Z0-9-]+\b/)?.[0];
-    if (oracle && !trace.some((row) => row.includes(oracle))) {
-      commandError(`spec.md Requirement-to-Task Trace ${card.phase}/${card.id} oracle differs from task card`);
+    if (oracle && !phaseLinesForCard.some((row) => row.includes(oracle))) {
+      errors.push(`spec.md Requirement-to-Task Trace has no ${card.phase} row carrying ${card.phase}/${card.id} oracle ${oracle}`);
     }
   }
   if (designBody["Global Verification Strategy"] && !/`(?:npx|npm|pnpm|yarn|bun|node|python|pytest|go|cargo|make|bash|sh|git|\.\/)[^`\n]+`/.test(designBody["Global Verification Strategy"])) {
@@ -1799,7 +1897,7 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
     card_prose_gaps: Object.freeze(cardProseGaps),
     write_set_reconciliation: reconcileWriteSetDiff({ phaseRows, phase_id, changeScope, reviewReadScope, selectedPhaseScopeValid }),
     phase_count: phaseRows.length,
-    task_count: [...new Set(phaseRows.flatMap((row) => row.task_ids))].length,
+    task_count: taskCards.length,
     phase_rows: Object.freeze(phaseRows),
     material_sha256: materialFingerprint({ spec, index, phases }),
     readiness: Object.freeze({

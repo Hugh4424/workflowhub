@@ -41,21 +41,19 @@ const BASELINE = '998614bd'; // task baseline cited by the phase card
 // The standard now lives once, in wh-review: eleven questions, one first
 // sentence, five common standards and eight face differences. The UI material
 // is one difference line instead of its own frozen section.
+// 这里曾有一份 ELEVEN 字面表与「至少 11 条编号」的条数锁：加问或改写任一条就撞锁，
+// 于是为了过测试去改设计。按 2026-12-01 用户指令删掉逐条字面锁与条数锁；
+// 现在只核本节还在、还能读到编号问句、第一问还在。加问与改写均不红。
 const SHARED_FIRST = '第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。';
+const SHARED_QUESTIONS_HEAD = '共用十一问';
 
-const ELEVEN = [
-  '意图兑现了没有',
-  '这一处要改什么',
-  '为什么必须改',
-  '边界在哪',
-  '怎么验',
-  '证据在哪',
-  '更小、更简单',
-  '藏了哪些没写出来的假设',
-  '是不是做复杂了',
-  '配套要改、迁、删什么',
-  '还有什么没定',
-];
+function sharedQuestionsBlock(text) {
+  const at = text.indexOf(SHARED_QUESTIONS_HEAD);
+  if (at < 0) return '';
+  const tail = text.slice(at + SHARED_QUESTIONS_HEAD.length);
+  const end = tail.search(/\n#{1,2} /u);
+  return end < 0 ? tail.slice(0, 2000) : tail.slice(0, end);
+}
 
 const FIVE_STANDARDS = ['对抗', '异源', 'OCR', '证据落盘', '结果卡'];
 
@@ -125,14 +123,33 @@ function directionSection(contract) {
 
 function checkMethod(method) {
   const gaps = [];
-  for (const question of ELEVEN) if (!method.includes(question)) gaps.push(`共用十一问缺：${question}`);
-  const numbered = method.split('\n').filter(line => /^\d+\. /.test(line)).length;
-  if (numbered < ELEVEN.length) gaps.push(`共用十一问编号不足：应至少 ${ELEVEN.length} 条编号问句，实际 ${numbered}`);
+  // 共用十一问：只核「节还在、还能读到编号问句、第一问还在」。条数与逐条字面不锁，
+  // 所以加问、改写任一条都不会红；把整节清空或删掉第一问才会红。
+  const questions = sharedQuestionsBlock(method);
+  if (!questions.trim()) gaps.push('共用十一问缺：本节读不到内容');
+  else if (!/(?:^|[\s：:])\d{1,2}\s*[.．、]?\s*[^\s\d。；]{2,}/u.test(questions)) {
+    gaps.push('共用十一问缺：本节只有标题、读不到编号问句');
+  }
+  if (questions && !questions.includes('意图兑现了没有')) gaps.push('共用十一问缺：意图兑现了没有');
+  // 第 1 问已从问句改成强制产出（P7 改造点 5）：三列表与两个 finding 锚是它的形状。
+  // 只核「形状还在」；表头措辞改了不红，整张表删掉才红。
+  // 形状的家是 unit-card.md（wh-review 只留一句指针），所以读那一份。
+  const unitCard = readFileSync(resolve(root, 'skills/wh-review/contracts/unit-card.md'), 'utf8');
+  if (!/^\|[^\n|]*意图[^\n|]*\|[^\n|]*兑现[^\n|]*\|[^\n|]*没兑现[^\n|]*\|/mu.test(unitCard)) {
+    gaps.push('共用十一问缺：第 1 问的意图对齐三列表（意图｜兑现｜没兑现）');
+  }
+  for (const anchor of ['requirement_ref', 'intent_ref']) {
+    if (!unitCard.includes(anchor)) gaps.push(`结果卡缺：finding 锚 ${anchor}`);
+  }
   if (!method.includes(SHARED_FIRST)) gaps.push(`审查结论第一句缺：${SHARED_FIRST}`);
   for (const standard of FIVE_STANDARDS) if (!method.includes(standard)) gaps.push(`五项通用标准缺：${standard}`);
   for (const face of FACES) if (!method.includes(face)) gaps.push(`八面差异缺：${face}`);
-  const notMine = method.split(NOT_MINE).length - 1;
-  if (notMine !== FACES.length) gaps.push(`八面差异的「${NOT_MINE}」行应为 ${FACES.length} 处，实际 ${notMine} 处`);
+  // 只核「每个面都写了不归本面」，不再要求「不归本面」恰好等于面数：
+  // 加面或同一面多写一条都不该红，某个面丢了边界声明才红。
+  for (const face of FACES) {
+    const statements = method.split('\n').filter(line => line.includes(face) && line.includes(NOT_MINE));
+    if (!statements.length) gaps.push(`八面差异缺：${face} 没有「${NOT_MINE}」行`);
+  }
   for (const key of ['状态', '实际执行者', '按来源分组的发现数', '读到与未读到的材料', '失败路与错误码', '原件位置']) {
     if (!method.includes(key)) gaps.push(`结果卡缺：${key}`);
   }

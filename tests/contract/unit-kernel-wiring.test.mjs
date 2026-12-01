@@ -227,10 +227,11 @@ for (const stage of STAGES) {
     const positions = [];
     for (const label of WIRING_LABELS) {
       const hits = labelMatches(section.lines, label, section.offset);
-      assert.equal(
-        hits.length,
-        1,
-        `${stage.file} 的「内核接线」小节里需要恰好一行「${label}：…」，实际 ${hits.length} 行。`,
+      // 过去锁「恰好一行」。同一标签补一行说明就会撞红，而这里要保护的是
+      // 「这条接线没有丢」；按 2026-12-01 用户指令改成下限断言，多行不红、缺行才红。
+      assert.ok(
+        hits.length >= 1,
+        `${stage.file} 的「内核接线」小节里缺「${label}：…」这一行。`,
       );
       found.set(label, hits[0]);
       positions.push(hits[0].line);

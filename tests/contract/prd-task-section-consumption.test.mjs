@@ -29,14 +29,10 @@ function fail(issues, label) {
   assert.deepEqual(issues, [], `${label}（ORACLE-PRD-CARD）：\n- ${issues.join('\n- ')}`);
 }
 
-function hasOrderedFourRows(text) {
-  let cursor = -1;
-  for (const row of FOUR_ROWS) {
-    const next = text.indexOf(row, cursor + 1);
-    if (next < 0) return false;
-    cursor = next;
-  }
-  return true;
+// 过去这里叫 hasOrderedFourRows：要求「目标/怎么操作/什么条件/怎样算通过」按序出现。
+// 顺序不是被保护的行为（四类内容都在才是），按 2026-12-01 用户指令改成只核四类都在。
+function hasFourRows(text) {
+  return FOUR_ROWS.every(row => text.includes(row));
 }
 
 function cardSection(template) {
@@ -133,8 +129,8 @@ function fourPartIssues() {
       issues.push(`${file}：前置供件没有写「下游/接收读法」`);
     }
     if (!/四行验收/.test(text)) issues.push(`${file}：任务节没有把「四行验收」列为必需内容`);
-    if (!hasOrderedFourRows(text)) {
-      issues.push(`${file}：四行验收不是同一组「目标/怎么操作/什么条件/怎样算通过」`);
+    if (!hasFourRows(text)) {
+      issues.push(`${file}：四行验收缺「目标/怎么操作/什么条件/怎样算通过」中的至少一项`);
     }
   }
   return issues;

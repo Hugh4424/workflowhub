@@ -545,7 +545,8 @@ function decisionOriginal(commands, materialRoot, decisionLog, limits, repoRoots
 }
 
 function tracking(spec) {
-  const body = section(spec,"需求到任务追踪");
+  // The trace section is Phase-level; older materials still use the 任务 heading.
+  const body = section(spec,"需求到阶段追踪") || section(spec,"需求到任务追踪");
   const lines = body.split("\n").filter(line=>line.trim().startsWith("|"));
   if (lines.length < 3) return [];
   const header = cells(lines[0]);

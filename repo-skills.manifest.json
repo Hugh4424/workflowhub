@@ -4,7 +4,7 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "8ac25579ca04eff7d1f3ed7f12fe7adaa9be876ecdcd03f956ba3d57ed7efa76",
+    "catalog_sha256": "5d61c084e6c11184b42b08a20ae09168c307efea823e060483a58cf2ffac5732",
     "reuse_registry": "skills/reuse-registry.md",
     "reuse_registry_sha256": "5749f5cab47264eb7e5f6f6f8ab11b3fc9e6d71606b4403afc8fa24e7a559bd2"
   },

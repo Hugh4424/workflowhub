@@ -19,7 +19,8 @@ description: Author implementation design in spec.md and independent Phase files
 
 ## Post-cohort authoring contract
 
-写全局实现设计、Phase 或 index 前，先读取 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」。
+写全局实现设计、Phase 或 index 前，先读取 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」十一条＋第 12–14 条（共 14 条）。
+交件前再按同文件的「写完自检」十条逐条核，有一条不过就改，不交出去；本技能不复述十一条与第 12–14 条正文。
 再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文，然后执行以下写作动作。
 消费者是计划作者与下游实施、独立验收读者；缺源如实 `unavailable`，不复制规范。
 
@@ -33,11 +34,191 @@ A superseded full-text body does not stay in this file either; the superseded te
 
 Each Phase owns a reader-facing outcome, an executable human-readable contract, removable reference material, exact write set, dependency, test design and oracle, coverage limit, STOP condition, done evidence, and rollback. Every Phase also carries the pre-dispatch readiness table from `templates/phase-template.md` (命令、期望、证据、机器或人判、负责人): the spec owns global conditions once, each Phase adds only its delta, machine rows are argv-only read-only commands with an expected exit, and human rows name the owner and stay unverified until evidenced. Missing rows, a removed read-only condition, an exit mismatch, or a stale material fingerprint must fail by name at the existing entry rather than be discovered after implementation starts.
 
-Use the template's reader-question sections: 写完之前先回答：这是一个能独立验收的结果吗？, 这份文件怎么用？, 这一 Phase 交出什么？, 为什么现在做，依据是什么？, 开始前读什么？, 每个文件由谁改，先做什么？, 怎么验证？, 下一消费者拿什么继续？, 验收 Phase 才能做的检查, and 每张任务卡怎么写？; 机器字段（校验器用，人可跳过） carries the literal field block, and 补充材料/完整作者材料示例 carry removable reference. Each section answers its reader question in prose before the necessary fields. Per exact path, explain the change, sole writer, real consumer and dependency; distinguish writable, read-only, prohibited and pending-authority surfaces. At a shared-path boundary name earlier and later writers, the handed-back current state, the real dependency and conflict owner. Give an actual rollback or repair route that preserves unrelated work and original failures. The final Phase consumes prior originals and handles unresolved cases; it must not replace a local first acceptance with a later signature.
+Use the template's reader-question sections in their fixed order: 写完之前先回答：这是一个能独立验收的结果吗？, 这份文件怎么用？, 为什么现在做，依据是什么？, 这一 Phase 交出什么？, 这一 Phase 给谁用，什么时候用？, 开工就绪表, 每个文件由谁改，先做什么？, 每张任务卡怎么写？, 这一 Phase 怎么验收？, 下一消费者拿什么继续？, 验收 Phase 才能做的检查; 机器字段（校验器用，人可跳过） carries the literal field block, and 补充材料/完整作者材料示例 carry removable reference. Each section answers its reader question in prose before the necessary fields. The acceptance section keeps its original heading and moves after the task cards: its body is one real-usage replay per AC, not a stack of judgement rules. Per exact path, explain the change, sole writer, real consumer and dependency; distinguish writable, read-only, prohibited and pending-authority surfaces. At a shared-path boundary name earlier and later writers, the handed-back current state, the real dependency and conflict owner. Give an actual rollback or repair route that preserves unrelated work and original failures. The final Phase consumes prior originals and handles unresolved cases; it must not replace a local first acceptance with a later signature.
 
 Within the task-card section, write an executable card for **every** Task using `templates/phase-template.md`. One Task is one user-perceivable delivery increment: consecutive steps of the same deliverable belong in one card's step sequence, not in separate cards. A one-line task list or Phase-level command is not a substitute for task inputs, exact code anchors/actions, outputs, paired RED/GREEN, failure oracle, evidence, and recovery. Keep actual execution status in task facts; authored cards describe intent, not invented completion.
 
-Task IDs are unique across the entire task, not per Phase. Assign `T001`, `T002`, … in `phases/index.md` Phase order and within-Phase execution order; the next Phase continues after the previous Phase's last ID. A Task dependency may name only an earlier Phase or already-defined Task. Continue the global sequence in every Phase.
+Task IDs restart at `T001` inside every Phase: assign `T001`, `T002`, … in within-Phase execution order, and every Phase begins again at `T001`. A bare `Tnnn` dependency names a Task of the card's own Phase; a cross-Phase Task dependency must be written `Pn/Tnnn` and may name only an earlier Phase.
+
+## 阶段卡八块骨架与分工线（唯一写法）
+
+这一节是阶段写法正文的唯一归口：`skills/phase-maker/SKILL.md` 只留八步动作与指针，模板照本节排节序。
+一条判据先回答「谁用、什么时候用」，再回答「怎么验」；答不出谁用的设计不进卡。
+
+写卡前读 `skills/material-writing/SKILL.md` 的十一条＋第 12–14 条，交件前按「写完自检」十条逐条核过；有一条不过就改，不交出去。
+本节与模板都只给这个指针，不复述十一条与第 12–14 条正文。
+
+### 一、分工线：什么进卡，什么进 run-phase
+
+原则一句：**同一个知识只写一处。每个 Phase 都做、做法一样的，写 run-phase；只有这件事才成立的，写阶段卡。**
+
+卡 = 这一件事的工作上下文（只此一次，不可复用）。
+run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内容无关）。
+
+| 内容类 | 放哪 | 理由 |
+| --- | --- | --- |
+| 背景与目标、原始需求与意图、改动范围、使用场景、验收标准、下游消费者 | 卡 | 只有这件事才有这些 |
+| 怎么开工、怎么先证目标失败、怎么最小实现、怎么检查测试环境、怎么选测试面、怎么派测试子代理、测试发现问题怎么回修与复测 | run-phase | 每个 Phase 一样 |
+| 怎么派审查、findings 怎么处置、怎么复测 | run-phase | 每个 Phase 一样 |
+| 证据文件的命名规则与字段格式、判者怎么保独立、什么算假绿 | run-phase **唯一一处** | 每个 Phase 一样；卡里不重复写文件名与字段 |
+| 怎么向主会话回报、怎么收尾复盘、角色边界与独立性 | run-phase | 每个 Phase 一样 |
+
+卡里出现下列句子即放错位置，应改成一句指针（指 run-phase 对应节）：「改完由同一测试者复测」「findings 按四态处置」「证据放 `quality/tests/` 带日期编号」。卡的证据节只写三件：这条 AC 要留哪一类证据、它证明哪几条需求、落点目录。
+
+**「下游」是谁**：下游 = 实际接收并使用这份产物的下一个角色或子代理，**可以是同一个实施父代理派出的子代理**，也可是下一个 Phase 的执行者、独立判者或真实用户。唯一硬约束：**不能是写下这份产物的人**。接受记录必须有具体动作与产物路径（他拿它做了什么、产出落在哪），只写一句「已接受」不算。
+
+### 二、八块骨架（顺序固定，每块只写它那一列）
+
+| 模块 | 只写什么 | 不写什么 |
+| --- | --- | --- |
+| 1 背景与目标（`## 为什么现在做，依据是什么？`） | 谁的什么缺口、不做的后果、这件事成什么样 | 业界综述、方案比选全文 |
+| 2 原始需求与意图（`## 本 Phase 服务哪些需求与意图？`） | 逐条原句（逐字）+ 意图翻译 + 使用场景 + 这条不承接时归谁 | 第二张意图总表、编号代替原句 |
+| 3 改动范围（`## 这一 Phase 交出什么？`） | 精确路径与符号、NEW/MODIFY/DO NOT TOUCH、前后写主、依赖 | 目录级或通配写集、发布流程 |
+| 4 使用场景（`## 这一 Phase 给谁用，什么时候用？`） | 谁、什么时候触发、手里有什么真实输入、看到什么变化、不做什么 | 读者名单、「未来的实现者」这类通称 |
+| 5 依赖与下游消费者（`## 开始前读什么？`／`## 每个文件由谁改，先做什么？`／`## 下一消费者拿什么继续？`） | 开工要谁先交什么、做完谁接手、拿什么继续 | 第二份进度、任务级执行状态 |
+| 6 任务卡（`## 每张任务卡怎么写？` 下的 `### Tnnn`） | 本 Phase 的可观察增量：动作、文件、输出与失败、边界、RED/GREEN | 把同一交付横切成实现、测试、文档假独立票 |
+| 7 验收标准（`## 这一 Phase 怎么验收？`，**排在任务卡之后**） | 每条 = 一次真实使用回放（六件）+ 证据落点 + 证明哪几条需求 | 六件的操作说明、审查轮次、findings 处置 |
+| 8 开工就绪表（`### 开工就绪表`，在本 Phase 交出什么之后） | 五列：命令、期望、证据、机器或人判、负责人 | 只列背景说明、不写可跑命令；缺表时 `stage-runtime.mjs` 直接抛 `ORACLE-PHASE-READINESS`，build-code 无法开工 |
+
+这张表是**写作顺序**，不是文件里的物理顺序：模型按 1→8 想清楚，落盘时节序按模板现状（开工就绪表跟「这一 Phase 交出什么？」放，验收节排任务卡之后）。两处不一致时以模板实际节序为准，本节不另立第二套顺序。
+
+节名照 `skills/spec-plan/templates/phase-template.md` 的原文用，不另造同义标题。**两个读者读两个名字，两个都要保**：`spec-analyze` 的块 A 读二级节 `## 这一 Phase 怎么验收？`；`node tools/cli/check-phase-acceptance.mjs --phase=<卡>` 读三级节 `### 验收 <N>：…`（每条 AC 一个小节，标题必须逐字以 `### 验收 ` 开头）。只保二级节名而把每条 AC 写成普通段落，读器会读成 `0 rows` 并退非零。
+
+验收节只换内容与位置——排在任务卡之后，主体是一次真实使用回放。机读部分仍是文件末 `## 机器字段（校验器用，人可跳过）`。
+
+另外两条同形要求：`### 验收活动预算怎么算？` 这类含「验收」字样的三级标题会被读器当成一条 AC，所以预算与其它可选读数一律降成四级小节；三级标题只留给真 AC。
+
+### 三、使用场景是字段，不是散文
+
+使用场景是机器可判字段，不是一段话：散文没法被判「缺了哪一格」，也没法被下游读器取出来用。
+
+**需求承接表**里它是固定一格：第 5 列 `使用场景`，列内容按固定四槽写，槽间用 `｜` 分隔：
+
+```
+谁（具名角色或唯一 id）｜什么时候触发（真实时刻）｜手里有什么真实输入（路径或原件）｜看到什么变化（可观察结果）
+```
+
+再补一格 `不做什么`（这条需求明确不覆盖的相邻事项，以及不做的交给谁），可以是第 5 列里第五个槽，也可以紧跟一行。
+
+**任务卡**里它也是字段：`- **使用场景**：<谁>｜<时点>｜<真实输入>｜<看到的变化>｜<不做什么>`，紧跟在 `- **动作**` 之后。字段值缺任一槽即判该卡缺使用场景，不按写了算。
+
+四槽的判法：
+
+1. **谁**用：具名角色或唯一 id（`p16-phase-runner`、`spec-plan 作者`）；「未来的实现者」「后续 agent」「下一位作者」这类通称直接判缺。
+2. **什么时候触发**：一个真实时刻（开工前、收到退回件后、每包收尾时）；「需要的时候」判缺。
+3. **他手里有什么**：真实输入（路径、上游原件、当前字节），**写成反引号里的路径或命令，且引号里要含 `/` 或 `.`**——只写裸路径、只写角色名或只写「相关材料」都判缺。这一条机器也判：`usageSlots` 要求四槽之外至少有一个形如路径或命令的反引号 token。
+4. **看到什么变化**：他能观察到的结果（多出一个文件、一条命令的输出变了、下游直接拿去用了）；「效果更好」判缺。
+
+允许正式写「没有外部使用者」，但必须同时写清「谁在什么情况下会读到它」：例如纯内部准备卡写 `没有外部使用者：本卡只产出构建脚本｜会读到它的人｜下一次构建失败时的排查者｜改动该脚本的下一位作者`。这一条合法，不判不合格；写成「暂无使用者」就不是这一条。
+
+三条禁令，出现即不算写了使用场景：写成通称；一张卡写两个以上互不相干的使用时刻（该拆卡）；把使用场景写成散文段落或做成覆盖矩阵打分。
+
+机器侧怎么读：`runtime/stage/stage-content-contracts.mjs` 的卡内必填字段表含 `使用场景`；新形状卡（带 `## 这一 Phase 给谁用，什么时候用？` 节的卡）缺字段或槽不足时 `errors.push`，`validatePostPhaseContract` 返回 `ok:false`、调用方非零退出——不是只进 `field_gaps`。判据只认四槽是否齐与是否通称，不认措辞好坏；措辞好坏由独立判者判。
+
+### 四、验收 = 一次真实使用回放
+
+一条验收只有一种形状：**开发完成后，由一个没参与实现的子代理，拿着改完的真实代码或真实产物，按使用场景实际用一遍（真实输入、真实命令、真实页面），拿到真实结果，并且这个结果被真实下游接受。**
+验收通过 = 用起来了并被接受；不是判据写得齐，不是命令退 0，不是字段存在。
+
+六件全部保留，一件不砍，只把每一件的问题从「记录怎么写」换成「真实使用怎么发生」：
+
+| 件 | 优化后要回答 | 为什么不能砍 |
+| --- | --- | --- |
+| 怎么验 | 谁在什么时点真实用一次；他实际做了什么动作 | 没有这一件，「验」就退回成读文档 |
+| 测试数据从哪来 | 真实输入从哪来：真实件路径、真实命令、真实页面 URL、真实消费者 | 没有真实输入，结果不可信 |
+| 怎样算通过 | 什么真实结果算通过：可指认的输出、下游接受的动作 | 这一件是「意图兑现」的落点 |
+| 证据是哪一份 | 结构化证据文件路径（按下一小节），不是目录、不是「已截图」 | 没有这一件，完成后无人能复查 |
+| 谁判 | 独立子代理，未参与实现与写卡；判的是「这份证据能否证明这几条需求被实现」 | 判者与实现者同人，等于没判 |
+| 什么条件停手 | 失败回谁修、修完复测哪一条、出现什么就停这条路径；并写清两条反假绿的停手线：命令退出 0 但输出为空即停、拿旧一轮证据顶这一轮即停 | 没有这一件，失败会被「下次再说」吞掉 |
+
+写「人工检查」「确认无误」「符合预期」「表现正常」一律不合格：它们没有被指认的对象，也没有可复查的原件。
+
+每条验收还要能抓住「根本没做」，三种写法出现即判不合格：**举不出一个具体例子**（说不出用哪份输入、哪个入口）；**举了例子仍判通过**（用的是别人做过的旧产物，或作者自己复述）；**把「做错了」当成「没做」**（做错是有读数、有行为，按读数判；没做是没有验收动作，两者不能互相顶替，也不能用「他做错了所以算没做」这种反向推理绕过证据要求）。
+两条反假绿禁令，强度不降：① 命令退出 0 但没有任何输出、或输出是空文件，不算通过，记真实现象并停该条；② 拿旧一轮的证据顶这一轮，不算通过，每条证据要能对上本次运行的 commit 与时间。同源另两条一并保留：只判产物文件存在不判它是不是这次产生的、拿实现者自述当证据。
+
+**纯文档/纯方法类 Phase 的出口**：没有可运行产物时，验收 = 把产物交给一个没参与写的人，**照着这份产物真做一次**（按新标准写一张卡、按新方法跑一次流程、按新技能执行一个单元），交出的产物由下游接受。禁止退回成「检查条款齐不齐」。文档类证据必须含 `consumer-run/`（他做出来的东西）；没有它不算证据。
+
+### 五、证据：卡的证据节只写三件
+
+卡里只写三件：**这条 AC 要留哪一类证据、它证明哪几条需求、落点目录**。文件名规则与字段格式只写在 `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」一处，卡里不重复。
+
+卡里只写落点目录这一件，写到 AC 编号为止：`quality/evidence/<阶段>/<P编号>/acceptance/<AC-id>/`，需要区分类型时再补一层 `<件名>`（`doc-1`、`flow-2`）。目录末段带 AC 编号，不带日期、不带执行者名字。
+
+**每条 AC 的每类证据一行，落在同一份索引** `quality/evidence/<阶段>/<P编号>/acceptance/index.json`——不是每条 AC 一个索引。索引行有哪些字段、每个子目录里必含哪些件、`use.json` 与 `verdict.md` 各写什么，只读 `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」一处；本节不复制第二份，也不给类型表。
+
+**需求反查链**：索引行必须声明这条证据证明了哪几条原始需求与意图（`requirements`、`intent_refs`，取自卡的需求承接表）。反查用一次性只读查询完成，不新增检查器；查不出对应行的 AC 记断链，断链的 Phase 不算完成。链是四段：原始需求 → 意图 → AC → 证据目录，四段都能点开。
+
+### 六、完成判据改成证据驱动
+
+Phase 完成 = 下面五条同时成立：
+
+1. 该 Phase 每条 AC 在 `acceptance/index.json` 有行；
+2. 每行的 `evidence_dir` 有本条类型的必需件（按 run-phase 的类型表），且这些件由本次运行产生（`receipt.json` 的 commit 与时间对得上本次）；
+3. 每行 `verdict` 为通过，且 `verdict.md` 的判者是未参与实现的独立子代理；
+4. 需求反查无断链；
+5. 没有 `planned`／`incomplete`／`unavailable` 未处置，或已写清 owner 与恢复条件。
+
+同时保留一条人判，不许机械化：**这份证据能证明哪几条原始需求被实现了**——要具名回答，答不出按未完成。
+明确禁止四种退化：文件存在即完成；目录非空即完成；`verdict.md` 由实现者自己写；把「没发生」写成「已完成」。
+
+### 七、任务怎么切：按开发范围与验收范围，不按文件、不按步骤
+
+**任务是最小开发与验收单位；Phase 是交付与审查单位。** 一个 Phase 里可以有很多任务，按任务逐个开发、逐个验收；不够切就再切任务，**不拆 Phase**。
+
+**切分的唯一判据**：这个任务做完，能不能单独跑一次验收就判它成不成？能就切对了；不能就说明它不是一个独立增量，合并或重切。
+
+- **按开发范围与验收范围切**：同一个交付里，改动范围成块、验收能单独跑的那一段，就是一个任务。
+- **不按文件切**：同一个文件里两件互不相干的事是两个任务；不同文件里为同一件事服务的改动是一个任务。
+- **不按步骤切**：一件事的开发、测试、证据是一个任务，不拆成「实现票」「测试票」「文档票」三张假独立卡。
+- **每个任务自带来两样**：开发范围（改哪些文件/符号、改到什么程度）＋ 验收范围（本任务独立能验收的哪几条 AC、哪一次真实使用回放）。验收范围必须是 Phase 验收节的子集。
+- **明令禁止的切法**：把多个互不相干的改造塞进一个任务（「标准正文＋模板＋机器点＋审查侧＋执行面＋删锁＋试写一起做」）。这是任务切太大，也是执行一拖几小时、验收迟迟不发生的主因。
+- **拆任务不加轮次**：审查与终末验收仍按 Phase 一次；多出来的是每个任务自己的 RED、自己的可观察产物、自己那条回放。
+
+**Phase 条数是交付与审查的粒度，不因为执行辛苦而增加。** 一个 Phase 拆成几个小 Phase，只说明 Phase 的工作范围定得太小或任务没切好——先查任务切分，再考虑 Phase 切分。
+
+### 卡面四条可执行性质：指认可核、用在手边、单一权威、可判或可申报
+
+**总纲**：一张卡要能被没参与过它的人直接执行。下面四条是「可执行」的四个侧面，不是穷举清单：拿到一个新问题，先问它落在哪一条下，按那一条判；四条都套不上，先查是不是内容缺失，不许临时加第五条细则。
+四条判的是**已经写下来的东西能不能用**；该写而卡里根本没有的内容（少一节、少一条前置、少一个 owner）属于内容缺失，按该卡自己的内容齐备要求判，不硬塞进这四条。
+归口示例：「两个互相矛盾的判据」落第 3 条与第 4 条；「读者不知道先做哪一步」若顺序写在别处落第 2 条；「字段要求写了但没有判断标准」落第 4 条。
+
+这一节只给判据；正反例、四件写法与四问表在 `skills/spec-plan/templates/phase-template.md` 的「写卡四条可执行性质」与「交付前自检」，本技能不复述模板正文。
+
+1. **指认可核**：卡里任何指向外部事实的话——路径、行号、节名、命令、行数、计数、「现在没有」——读者都能当场打开验证。
+   要读到落点原文，只核文件或目录存在不算核过；写清按材料根还是任务根读，换根打不开就补根名。
+   计数、行数与摘要写当次实读值，并写清读的是哪一次；读者复跑对不上，按没核过算。
+   现在核不了的，必须标成缺口并写清四件：现在是什么状态｜谁补｜补不上时停在哪｜谁能授权例外；缺一件即不合格，四件分散两处让读者自己拼也按缺件算。
+   判过＝每条指向当场能打开且读到的是同一处、计数复跑对得上，或未来落点四件齐全且在同一处。
+   判不过＝打不开、缺根名让读者找不到、用「某节之后」这类方位词代替落点、数字复跑对不上，或把未来落点写成现在可用。
+   治的是这一类：卡说得像事实，读者无法确认它是不是事实。
+
+2. **用在手边**：读者执行某一步要用的东西——名单、判据、数据位置、前置条件——就在那一处，不用跨节拼装、不用反推。
+   标题与导航摘要可以只写数字；正文第一次落到交、写、核的动作时，名字必须就地列全，项数等于数字。
+   判过＝读者不离开这一处就能数出与数字等量的名字，并知道每个名字指什么。
+   判不过＝只写数字不列名、名字要读者去别的节或别的行反推、项数与数字不符，或判据只给一句「见某节」。
+   治的是这一类：信息在卡里有，但读者得先跳三节才能用。
+
+3. **单一权威**：同一事实只在一处完整陈述，别处只给指针；同一主张第三次起合并或删除。
+   只换措辞、改成问句、拆成两段写也算同一主张。
+   与 `skills/material-writing/SKILL.md` 第 6 条「一段只讲一件事」同向，不另立标准。
+   判过＝第三处起只剩「见某节」这类指针或已删。
+   判不过＝第三处仍是完整句，或同一份名单在两处都写全。
+   治的是这一类：同一件事写了好几遍，读者不知道哪份算数。
+
+4. **可判或可申报**：完成条件要么可执行——写清谁判、怎么判、证据放哪；要么明确写出「实施者只能报改动已落、验收未执行」，并在同一处写清谁判、怎么判、证据放哪。
+   只能语义判的，写清判者身份、观察协议与证据落点，不写成「符合预期」。
+   判过＝照完成条件能直接判过不过，或能诚实申报到「哪一面未执行、owner 是谁、恢复条件是什么」。
+   判不过＝只写「符合预期」「做完即可」「测试会过」，或既不可执行又没有未执行申报。
+   治的是这一类：读者不知道该做到什么程度算完，或者被迫自己发明完成标准。
+
+**四条为什么互不重叠**：一个落点当场能打开、却要读者跳三节才用得上，过第 1 条、不过第 2 条。
+同一份名单在两处都列全，过第 2 条、不过第 3 条。
+同一个打不开的落点写了两遍，分别记在第 1 条与第 3 条下，不合并成一处。
+第 4 条只管「什么算完」，前三条只管事实与信息。
+
+**改短一份材料时另核三条（条件指针）**：写卡与改卡都按 `skills/material-writing/SKILL.md`
+第 12–14 条核「精炼没丢信息、没牺牲可读性」。
+只有材料比上一版短时才触发；字节降了而第 12–14 条不过，按没改好算，退回重改。本节不复述那三条正文。
 
 ## 设计必须逐条有源（唯一判据）
 
@@ -131,6 +312,7 @@ Every behavior Task records project-declared testing surfaces, a reason for test
 按原 AC 的每个适用条件安排验收：在既有验收正文与 Task 的 Inputs / Scenario 中写清结果对象、真实 producer/consumer、具体输入及其提供者、执行 owner 和取得结果的时点。技术接线可在当前任务通过真实入口或具名受控反例核；自然语言质量由独立读者消费完整实际材料；真实用户效果仍需要其实际旅程和输入。同一个 AC 的技术子条件与整体效果分别给证据，全部适用条件满足才判该 AC 通过；来源送达、工具读取或结构检查不额外要求证明 provider 理解，也不能代替真实效果。验收判据不写比例、计数或零值；只能靠数数或比例判的不是验收。不设通过阈值、不写读数为零。
 
 每条验收先算成本、资源与范围三笔账；写不出谁做、多久、靠什么、怎么观察的验收不进 Phase 文件，细则见 `workflows/build-plan/SKILL.md` 的「设计每个 Phase 的验收」。
+验收的形状、六件与证据落点只读本文「阶段卡八块骨架与分工线（唯一写法）」第四、五节；本节不复述第二份同义规则。
 
 计划确认前逐条展示本次无法闭环的具体条件、输入提供者与执行时点，同时保留当前能完成的技术和独立人读验收。未知落在缺输入的条件，不因部分真实效果要等后续任务而整批推迟。以下末 Phase 规则保原适用范围：可执行或混合交付除消费上游原件，还要执行必要未闭环 case；只读聚合只报告读回，不称端到端执行。纯文档/纯方法工作流沿下文 G-2 的具名豁免与风险、客观替代；不把此义务扩成所有任务一律实跑，不新增字段、状态或推进门。
 

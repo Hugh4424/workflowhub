@@ -244,15 +244,57 @@ describe("optional requirement and risk indexes", () => {
 const SHARED_SENTENCE = "第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。";
 const SHARED_QUESTIONS_HEAD = "共用十一问";
 const standard = () => readFileSync(new URL("../../skills/wh-review/SKILL.md", import.meta.url), "utf8");
-const ELEVEN = ["意图兑现了没有", "这一处要改什么", "为什么必须改", "边界在哪", "怎么验", "证据在哪", "更小、更简单", "藏了哪些没写出来的假设", "是不是做复杂了", "配套要改、迁、删什么", "还有什么没定"];
+// 过去这里有一份 ELEVEN 字面表，要求这 11 条问句逐个都在。加问或改写任意一条就撞锁，
+// 于是有人为了过测试去改设计而不是改问。按 2026-12-01 用户指令删掉逐条字面锁。
+// 现在只核「本节之内还能读到带编号的问句」：把问句清空会红，加问或改写不会红。
+// 条数与措辞不锁——wh-review/SKILL.md 自己规定十一问是上限，新增必答走合并或删旧问。
+// 本仓两种载体都认：技能正文是 `## 共用十一问` 标题（读到下一个标题为止），
+// 生成的指令是「共用十一问：1 …」内联（没有下一个标题，取固定长度窗口）。
+function sharedQuestionsBlock(text) {
+  const at = text.indexOf(SHARED_QUESTIONS_HEAD);
+  if (at < 0) return "";
+  const tail = text.slice(at + SHARED_QUESTIONS_HEAD.length);
+  const end = tail.search(/\n#{1,2} /u);
+  return end < 0 ? tail.slice(0, 2000) : tail.slice(0, end);
+}
+function readsNumberedQuestion(text) {
+  return /(?:^|[\s：:])\d{1,2}\s*[.．、]?\s*[^\s\d。；]{2,}/u.test(sharedQuestionsBlock(text));
+}
+// 只核「≥1 条」会放过「11 条删到 1 条」。这里按块内自称的数量做下限：本节开头若写了
+// 「共用十一问」「N 问」，编号条目数不得少于该数；没自称就不设下限（不锁措辞、不锁条数）。
+function countsNumberedQuestions(text) {
+  return (sharedQuestionsBlock(text).match(/(?:^|[\s：:])\d{1,2}\s*[.．、]\s*[^\s\d。；]{2,}/gu) || []).length;
+}
+function declaredQuestionCount(text) {
+  const head = text.match(/(?:共用)?(?:十([一二三四五六七八九])|([两二三四五六七八九十\d]{1,3}))问/u);
+  if (!head) return 0;
+  if (head[1]) return "一二三四五六七八九".indexOf(head[1]) + 10;
+  const map = { 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+  return map[head[2]] ?? Number(head[2]) ?? 0;
+}
+// 第 1 问改成强制产出后的形状：三列表头与两个锚名。删任一处即红；措辞可改写。
+const INTENT_TABLE_HEADERS = ["意图", "兑现", "没兑现"];
+const FINDING_ANCHORS = ["requirement_ref", "intent_ref"];
 const UNIT_FORBIDDEN = ["decision_log", "spec", "phase_authorities", "requirement_index", "research", "design", "self_assessment"];
 
 describe("one standard home with eight faces", () => {
-  it("keeps the shared first sentence and the eleven questions in the review skill", () => {
+  it("keeps the shared first sentence and the shared questions block in the review skill", () => {
     const text = standard();
     expect(text).toContain(SHARED_SENTENCE);
     expect(text).toContain(SHARED_QUESTIONS_HEAD);
-    for (const question of ELEVEN) expect(text).toContain(question);
+    expect(readsNumberedQuestion(text), "共用十一问节只剩标题、读不到任何编号问句").toBe(true);
+    expect(countsNumberedQuestions(text), "共用十一问节里编号问句少于本节自称的数量（删掉了几条却在标题里还写那么多）")
+      .toBeGreaterThanOrEqual(declaredQuestionCount(text) || 0);
+    const card = readFileSync(new URL("../../skills/wh-review/contracts/unit-card.md", import.meta.url), "utf8");
+    for (const header of INTENT_TABLE_HEADERS) {
+      expect(card, `unit-card.md 缺意图对齐表表头「${header}」：第 1 问的强制产出形状不见了`).toContain(header);
+    }
+    for (const anchor of FINDING_ANCHORS) {
+      expect(card, `unit-card.md 缺 finding 锚「${anchor}」：无锚的 finding 又会通过`).toContain(anchor);
+    }
+    // 必须是真表格行（三列），不是散文里提了一句「意图→兑现→没兑现」。
+    expect(card, "unit-card.md 缺三列表表格行：图/散文提到不算，表格被删即红")
+      .toMatch(/^\|[^\n|]*意图[^\n|]*\|[^\n|]*兑现[^\n|]*\|[^\n|]*没兑现[^\n|]*\|/mu);
     for (const face of ["make-decision", "build-plan", "build-prd", "build-code"]) expect(text).toContain(face);
     for (const face of ["decision-maker", "task-maker", "phase-maker", "run-phase"]) expect(text).toContain(face);
   });
@@ -266,7 +308,8 @@ describe("one standard home with eight faces", () => {
     ]) {
       expect(instruction).toContain(SHARED_SENTENCE);
       expect(instruction).toContain(SHARED_QUESTIONS_HEAD);
-      for (const question of ELEVEN) expect(instruction).toContain(question);
+      expect(readsNumberedQuestion(instruction),
+        "生成的审查指令里共用十一问节只剩标题、读不到编号问句").toBe(true);
       expect(instruction.indexOf(SHARED_SENTENCE)).toBeLessThan(400);
     }
   });
