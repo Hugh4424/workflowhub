@@ -4,7 +4,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { withLock } from "../interface/record-lock.mjs";
 import { appendRecord } from "../interface/safe-write.mjs";
 import { createTaskDiskWriteExecutor } from "../evidence/disk-budget.mjs";
-import { reviewIdentityFromInput, TERMINAL_REVIEW_SCOPE } from "./review-policy.mjs";
+import { reviewIdentityFromInput, reviewUnitFromInput, TERMINAL_REVIEW_SCOPE } from "./review-policy.mjs";
 import { parseReviewerOutput, reviewLensRequirement } from "./review-output.mjs";
 import { deriveTerminalConclusion } from "./canonical-review-result.mjs";
 import { redactProviderHostPaths } from "./provider-material-projection.mjs";
@@ -44,7 +44,7 @@ function subject(request) {
   // A unit face names its identity through the surface (`unit/<matrix-key>`); the
   // existing `request.unit` echo lets a reader see which unit judged without
   // opening the request file or parsing the surface string.
-  const unitIdentity=typeof request.surface==="string"&&/^unit\/[a-z-]+$/.test(request.surface)?request.surface.slice("unit/".length):null;
+  const unitIdentity=typeof request.surface==="string"&&/^unit\/[a-z-]+$/.test(request.surface)?request.surface.slice("unit/".length):identity.stage==="build-code"&&request.surface==="code"&&request.unit==="run-phase"?"run-phase":null;
   return {stage:identity.stage,review_track:identity.reviewTrack,review_kind:identity.reviewKind,review_scope:scope,
     subject_kind:scope==="phase" ? "phase" : scope===TERMINAL_REVIEW_SCOPE ? "worktree" : request.subject_kind ?? "document",phase_id:phase,surface:request.surface ?? null,...(unitIdentity?{unit:unitIdentity}:{})};
 }
@@ -231,7 +231,14 @@ export async function recordSimpleReviewRequest({taskDir,request,runRound=runSim
   checkedPath(root,{directory:true});
   const quality=join(root,"quality");try{checkedPath(quality,{directory:true});}catch(error){if(error.code!=="ENOENT")throw error;mkdirSync(quality);checkedPath(quality,{directory:true});}
   try{checkedPath(dir,{directory:true});}catch(error){if(error.code!=="ENOENT")throw error;checkedPath(quality,{directory:true});mkdirSync(dir);checkedPath(dir,{directory:true});}
-  const lockName=["review",tuple.stage,tuple.review_scope ?? tuple.review_track ?? tuple.review_kind ?? "document",tuple.phase_id].filter(Boolean).join("-").toLowerCase().replaceAll(".","-");
+  // Card bodies are the existing reviewed objects, unlike a shared role label
+  // such as PhaseMakerCard. Hold the long lock for that actual resolved body;
+  // appendRecord and the disk-budget leaf lock still protect every publication.
+  const unitBody=request.materials?.unit_material;
+  const unit=reviewUnitFromInput(request);
+  const unitObject=unit && unit.rule.source_bundle!=="diff" && unitBody!==undefined
+    ? createHash("sha256").update(typeof unitBody==="string"?unitBody:JSON.stringify(unitBody)).digest("hex").slice(0,48) : null;
+  const lockName=unitObject ? `review-unit-${unitObject}` : ["review",tuple.stage,tuple.review_scope ?? tuple.review_track ?? tuple.review_kind ?? "document",tuple.phase_id].filter(Boolean).join("-").toLowerCase().replaceAll(".","-");
   const performWrite=createTaskDiskWriteExecutor({taskRoot:root});
   return withLock(root,lockName,async()=>{
     if(signal?.aborted) throw coded("REVIEW_CANCELLED","review cancelled before dispatch");
@@ -259,7 +266,7 @@ export async function recordSimpleReviewRequest({taskDir,request,runRound=runSim
     // whitelist behaviour (an optional extra key is dropped) and then rejects a
     // clean available make-decision direction/detail result that has no legal
     // angle. Historical records without lens are never rewritten here.
-    const lensRequirement=reviewLensRequirement(tuple.stage,tuple.review_track);
+    const lensRequirement=unit ? null : reviewLensRequirement(tuple.stage,tuple.review_track);
     const droppedIllegalLens=[];
     let missingLens=0;
     const partialFindings=["unavailable","incomplete"].includes(result.status) && Array.isArray(result.findings) && result.findings.length>0;

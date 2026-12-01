@@ -1,4 +1,5 @@
 import { Script } from "node:vm";
+import { reviewUnitFromMaterials } from "./review-policy.mjs";
 
 /** Shared provider-visible text/JSON/UTF-8 byte projection.
  * Preserve public provenance and line positions; remove known credentials and
@@ -187,7 +188,9 @@ export function reviewActivationCohort(input) {
 export function providerMaterialEntries(input) {
   const materials = input?.materials;
   if (!materials || typeof materials !== "object" || Array.isArray(materials)) throw new Error("MATERIAL_INCOMPLETE: materials must be an object");
-  if (reviewActivationCohort(input) !== "post") return Object.entries(materials);
+  reviewUnitFromMaterials(materials);
+  const entries = Object.entries(materials).filter(([key]) => key !== "unit");
+  if (reviewActivationCohort(input) !== "post" || reviewUnitFromMaterials(materials)) return entries;
   const authorities = materials.phase_authorities;
   const index = materials.phase_index;
   if (!authorities || typeof authorities !== "object" || Array.isArray(authorities)

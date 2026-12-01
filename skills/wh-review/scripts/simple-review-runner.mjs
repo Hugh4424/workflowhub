@@ -12,7 +12,7 @@ import {
 import { buildReviewMaterials, directionRevealMaterialMessage, materialAllowlistForRule, materialForbiddenMessage, missingDirectionRevealMaterials, reviewInstructionsFor as canonicalReviewInstructionsFor,
   validateMaterialAllowlist, validateBuildPlanRequest } from "./review-materials.mjs";
 import { providerAdapter } from "../../../runtime/review/canonical-review-result.mjs";
-import { reviewIdentityFromInput, reviewRuleFor, TERMINAL_REVIEW_SCOPE } from "../../../runtime/review/review-policy.mjs";
+import { reviewIdentityFromInput, reviewRuleFor, reviewUnitFromMaterials, reviewUnitFromInput, TERMINAL_REVIEW_SCOPE } from "../../../runtime/review/review-policy.mjs";
 import { AUTHENTICATED_EVIDENCE_PATH, providerMaterialEntries, providerMaterialPath, redactProviderHostPaths, reviewActivationCohort } from "../../../runtime/review/provider-material-projection.mjs";
 import { reviewPacketMaterialId, deliveredMaterialId, authenticatedEvidenceBytes as canonicalAuthenticatedEvidenceBytes } from "../../../runtime/review/review-packet-identity.mjs";
 import { resolveReviewRouteIdentity } from "../../../runtime/review/review-route-identity.mjs";
@@ -682,7 +682,10 @@ function unavailableResult(input, error, pair = null, extra = {}) {
   // unavailable paths still compute the id and therefore fail closed on
   // malformed material or instruction inputs.
   let materialId = Object.hasOwn(extra, "material_id") ? extra.material_id : null;
-  if (!Object.hasOwn(extra, "material_id")) {
+  // A build-plan unit's real identity comes from its built unit bundle; the
+  // fallback stage instruction hash cannot authenticate that packet.
+  const unitPacket = input?.materials && Object.hasOwn(input.materials, "unit");
+  if (!Object.hasOwn(extra, "material_id") && !unitPacket) {
     try { materialId = materialIdForInput(input); }
     catch { materialId = null; }
   }
@@ -787,7 +790,7 @@ function runMaterialAllowlistPreflight(input, rule, pair = null, { rejectGenerat
   const { unit: unitIdentity, ...materials } = input.materials;
   // A unit request is validated against its unit-face rule by the builder; the
   // stage allowlist would refuse every unit material key as unknown.
-  if (unitIdentity) return null;
+  if (reviewUnitFromMaterials(input.materials)) return null;
   const allowlist = materialAllowlistForRule(rule);
   const generated = new Set(allowlist.generated);
   const forbidden = new Set(allowlist.forbidden);
@@ -899,7 +902,7 @@ function projectRunnerMaterials(input) {
   if (input.stage === "build-prd") return { input, discardedFacts: [] };
   // `unit` is identity, not material: a unit request must not be projected
   // through the stage allowlist, which would refuse the identity key by name.
-  if (typeof input.materials?.unit === "string" && input.materials.unit.trim()) return { input, discardedFacts: [] };
+  if (reviewUnitFromMaterials(input.materials)) return { input, discardedFacts: [] };
   const rule = staticReviewRule(input);
   const allowlist = materialAllowlistForRule(rule);
   const hasKnownMaterial = Object.keys(input.materials ?? {}).some((key) => allowlist.known.includes(key));
@@ -1458,6 +1461,10 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
       nextAction: "repair the provider route and retry",
     }), pair);
   }
+  // A unit has one review group, not one provider. Preserve the operator's
+  // complete trusted pool and let the existing broker dispatch it concurrently.
+  if (reviewUnitFromInput(canonicalInput)) route = { ...route, mode: "single_round" };
+  const result = await (async () => {
   if (providerSelection.providers.length === 0) {
     return unavailableResult(canonicalInput, { ...providerSelection.skipped_providers[0].error }, pair, {
       provider_selection: providerSelectionOutput(providerSelection),
@@ -1545,7 +1552,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
   try {
     let subset;
     try{subset=await validateReviewSupplement(input,{providers:selectedProviders,materialId:bundle.materialId,taskId:dependencies.taskId,readRecord:dependencies.readSupplementRecord});}
-    catch(error){return blockedPreflight(input,"ROUTE_UNAVAILABLE",error.message,error.diagnostic,pair);}
+    catch(error){return blockedPreflight(input,"ROUTE_UNAVAILABLE",error.message,error.diagnostic,pair,{material_id:bundle.materialId});}
     if(subset.length!==selectedProviders.length || input.only_providers!==undefined){
       const set=new Set(subset),filterMap=map=>map?Object.fromEntries(Object.entries(map).filter(([key])=>set.has(key))):map;
       providerSelection={...providerSelection,providers:subset,provider_identities:filterMap(providerSelection.provider_identities),provider_models:filterMap(providerSelection.provider_models),...(providerSelection.eligible_profiles?{eligible_profiles:providerSelection.eligible_profiles.filter(p=>set.has(p))}:{})};
@@ -1610,7 +1617,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
         const observation = error?.managed_observation;
         const source = observation?.group?.providers ?? observation?.providers ?? lifecycle?.group?.providers ?? lifecycle?.providers;
         const preserved = await preservedObservedFacts(source, { bundle, dependencies, pair, selectedIdentities, selectedModels,
-          requiredLenses: reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track),
+          requiredLenses: (reviewUnitFromInput(canonicalInput) ? null : reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track)),
           authenticated: observation?.material_id === bundle.materialId && observation?.request_id === requestId
             && observation?.runtime_id === lifecycle?.runtime_id });
         return unavailableResult(input, normalizeProviderError(error), pair, {
@@ -1653,6 +1660,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
           // an external input-limit response cannot be mistaken for the
           // retired local byte-cap preflight.
           dispatch_state: brokerFailureDispatchState(error),
+          material_id: bundle.materialId,
           minimum_heterologous: minimum,
           provider_selection: providerSelectionOutput(providerSelection),
         });
@@ -1663,7 +1671,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
       .map((key) => group[key]);
     if (brokerMaterialIds.some((materialId) => materialId !== bundle.materialId)) {
       const preserved = await preservedObservedFacts(group?.providers, { bundle, dependencies, pair, selectedIdentities, selectedModels,
-        requiredLenses: reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track) });
+        requiredLenses: (reviewUnitFromInput(canonicalInput) ? null : reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track)) });
       return unavailableResult(canonicalInput, {
         code: "REVIEW_MATERIAL_IDENTITY_MISMATCH",
         message: "broker material identity does not match the submitted review bundle",
@@ -1709,7 +1717,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
       }
     }
     const seenProviders = new Set();
-    const requiredLenses = reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track);
+    const requiredLenses = (reviewUnitFromInput(canonicalInput) ? null : reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track));
     const providers = receivedProviders.map((rawItem) => {
       const item = rawItem && typeof rawItem === "object"
         ? { ...rawItem, provider: rawItem.provider ?? rawItem.identity?.provider }
@@ -1803,7 +1811,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
         for (const finding of anchoredFindings) findings.push({ ...finding, provider: item.provider });
         const entries = providerMaterialEntries({ ...canonicalInput, materials: canonicalInput.materials });
         const sourceKeyByProviderKey = new Map(entries.map(([key]) => [key, key]));
-        if (reviewActivationCohort(canonicalInput) === "post") {
+        if (reviewActivationCohort(canonicalInput) === "post" && !reviewUnitFromInput(canonicalInput)) {
           for (const path of Object.keys(canonicalInput.materials.phase_authorities)) {
             sourceKeyByProviderKey.set(`phase_authority:${path}`, "phase_authorities");
           }
@@ -1869,7 +1877,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
         || new Set(providerNames).size !== providerNames.length
         || providerNames.length !== selectedProviders.length) {
       const preserved = await preservedObservedFacts(receivedProviders, { bundle, dependencies, pair, selectedIdentities, selectedModels,
-        requiredLenses: reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track) });
+        requiredLenses: (reviewUnitFromInput(canonicalInput) ? null : reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track)) });
       return unavailableResult(input, {
         code: "PROVIDER_RESULT_INVALID",
         message: "broker provider results could not be bound uniquely to the trusted review selection",
@@ -1925,7 +1933,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
       const supplements = group.supplements.map((supplement) => bindReviewSupplementToSelection(supplement, {
         selectedSet, selectedIdentities, selectedModels, bundleRoot: bundle.bundleRoot,
         deliveryManifest: bundle.deliveryManifest,
-        lensPolicy: reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track) ? "strict" : "ignore",
+        lensPolicy: (reviewUnitFromInput(canonicalInput) ? null : reviewLensRequirement(canonicalInput.stage, canonicalInput.review_track)) ? "strict" : "ignore",
       }));
       return supplements.reduce((current, supplement) => registerReviewSupplement(current, supplement), {
         ...baseResult,
@@ -1940,11 +1948,14 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
         provider_selection: providerSelectionOutput(providerSelection),
         provider_results: providers,
         findings,
+        material_id: bundle.materialId,
       });
     }
   } finally {
     bundle.dispose();
   }
+  })();
+  return result;
 }
 
 function isPairedMakeDecisionInput(input) {
@@ -2063,6 +2074,13 @@ export async function runSimpleReview(input, dependencies = {}) {
   catch (error) {
     return blockedPreflight(input, error.code ?? "MATERIAL_INCOMPLETE", error.message,
       preflightDiagnostic({ field: "materials", expected: "complete inline build-plan request", actual: "missing, unresolved or out of bounds", nextAction: "supply accepted decisions and complete current material through the existing public ref owner" }), null, { material_id: null });
+  }
+  if (input && reviewUnitFromInput(input)) {
+    const unit = reviewUnitFromInput(input);
+    if (unit.rule.source_bundle === "diff") return blockedPreflight(input,"ROUTE_UNAVAILABLE","run-phase requires the existing code review owner and OCR/tier executor",preflightDiagnostic({field:"unit",expected:"code review executor",actual:"document runner",nextAction:"invoke the existing public code review owner"}),null,{material_id:null});
+    // Unit identity controls this branch; caller role/pair/legacy cannot fan it out.
+    const { pair_id, pairId, role, ...single } = input;
+    return runSimpleReviewSingle({ ...single, surface: unit.surface }, dependencies, null);
   }
   const pairedBuildPlan = input?.stage === "build-plan" && reviewActivationCohort(input) === "post"
     && input.legacy !== true && !Object.hasOwn(input, "request_version")

@@ -7,6 +7,35 @@ const REVIEW_TRACKS = new Set(["direction", "detail"]);
 export const TERMINAL_REVIEW_SCOPE = "terminal";
 const REVIEW_SCOPES = new Set(["phase", TERMINAL_REVIEW_SCOPE]);
 
+// Shared matrix identity for the existing material/packet/public consumers.
+// Delete with the unit faces; never infer a unit from caller surface or truthiness.
+export function reviewUnitFromMaterials(materials) {
+  if (!materials || typeof materials !== "object" || Array.isArray(materials)
+      || Object.getPrototypeOf(materials) !== Object.prototype) {
+    throw new TypeError("MATERIAL_INCOMPLETE: materials must be a plain own object");
+  }
+  if (!Object.hasOwn(materials, "unit")) return null;
+  const unit = materials.unit;
+  const rule = typeof unit === "string" && unit.trim() !== ""
+    && Object.hasOwn(matrix.units ?? {}, unit) ? matrix.units[unit] : null;
+  if (!rule) throw new TypeError(`MATERIAL_INCOMPLETE: unknown unit ${String(unit)}`);
+  return Object.freeze({ unit, rule, surface: rule.surface });
+}
+
+// A material label never grants a different stage, scope, or code executor.
+// Consumers share this check before treating a request as a unit review.
+export function reviewUnitFromInput(input) {
+  if (!input?.materials || typeof input.materials!=="object" || Array.isArray(input.materials)) return null;
+  const unit = reviewUnitFromMaterials(input.materials);
+  if (!unit) return null;
+  const identity = reviewIdentityFromInput(input);
+  if (!unit.rule.stages?.includes(identity.stage)
+      || identity.stage === "make-decision" && identity.reviewTrack !== "detail") {
+    throw new TypeError(`MATERIAL_INCOMPLETE: unit ${unit.unit} does not match this stage review identity`);
+  }
+  return unit;
+}
+
 export function requiredReviewMode(input) {
   const identity = reviewIdentityFromInput(input);
   return identity.reviewScope === TERMINAL_REVIEW_SCOPE ? "single_round" : "full_only";

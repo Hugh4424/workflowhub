@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { redactProviderHostPaths, providerMaterialEntries, providerMaterialPath } from "../../../runtime/review/provider-material-projection.mjs";
 import { deliveredMaterialId } from "../../../runtime/review/review-packet-identity.mjs";
 import { gitDiffPath } from "../../../runtime/review/review-input-bounds.mjs";
-import { assertReviewIdentity, reviewIdentityFromInput, reviewRuleFor, TERMINAL_REVIEW_SCOPE } from "../../../runtime/review/review-policy.mjs";
+import { assertReviewIdentity, reviewIdentityFromInput, reviewRuleFor, reviewUnitFromMaterials, reviewUnitFromInput, TERMINAL_REVIEW_SCOPE } from "../../../runtime/review/review-policy.mjs";
 import { DETAIL_REVIEW_LENSES, DIRECTION_REVIEW_LENSES } from "../../../runtime/review/review-output.mjs";
 import stageMaterials from "../../../runtime/review/stage-materials.json" with { type: "json" };
 const here=dirname(fileURLToPath(import.meta.url));
@@ -31,9 +31,7 @@ export const SHARED_ELEVEN_QUESTIONS = "共用十一问：1 意图兑现了没�
 // whole log or spec pasted into a legal key.
 export const UNIT_INLINE_LIMIT_BYTES = 160 * 1024;
 export function unitMaterialRule(unit) {
-  const rule = Object.prototype.hasOwnProperty.call(stageMaterials.units ?? {}, unit) ? stageMaterials.units[unit] : null;
-  if (!rule) throw new Error(`MATERIAL_INCOMPLETE: unknown unit ${unit}; legal units: ${Object.keys(stageMaterials.units ?? {}).join(", ")}`);
-  return rule;
+  return reviewUnitFromMaterials({ unit }).rule;
 }
 // A legal key is not a licence to paste the whole document into it. The budget
 // is counted over the WHOLE delivered set, so splitting a 198KB log across two
@@ -51,9 +49,25 @@ export const BULK_CARRIER_LIMIT_BYTES = 1024 * 1024;
 export function assertInlineBudget(rule, materials, surface = rule.surface ?? rule.stage ?? "review") {
   const parts = [];
   let total = 0;
+  // A post plan's complete spec shares the existing Phase carrier's credit;
+  // it is not metadata and does not create a second bulk allowance. Unit and
+  // other stage contracts retain the original scalar and carrier limits.
+  const sharePlanDocuments = surface === "build-plan"
+    && ["draft_spec", "phase_authorities", "phase_index"].every(key => rule.required.includes(key))
+    && typeof materials.draft_spec === "string";
+  let planDocumentBytes = 0;
   for (const [key, value] of Object.entries(materials)) {
     if (rule.generated.includes(key)) continue;
-    if (BULK_CARRIER_KEYS.has(key)) {
+    if (sharePlanDocuments && (key === "draft_spec" || key === "phase_authorities")) {
+      const bytes = materialBytes(value).length;
+      planDocumentBytes += bytes;
+      if (planDocumentBytes > BULK_CARRIER_LIMIT_BYTES) {
+        throw Object.assign(new Error(`MATERIAL_FORBIDDEN: draft_spec and phase_authorities carry ${planDocumentBytes} bytes for ${surface}; their shared declared bulk carrier is capped at ${BULK_CARRIER_LIMIT_BYTES} bytes`), { code: "MATERIAL_FORBIDDEN" });
+      }
+      parts.push(`${key}=${bytes}`);
+      continue;
+    }
+    if (BULK_CARRIER_KEYS.has(key) || rule.bulk_materials?.includes(key)) {
       const carrierBytes = materialBytes(value).length;
       if (carrierBytes > BULK_CARRIER_LIMIT_BYTES) {
         throw Object.assign(new Error(`MATERIAL_FORBIDDEN: ${key} carries ${carrierBytes} bytes for ${surface}; a declared bulk carrier is capped at ${BULK_CARRIER_LIMIT_BYTES} bytes`), { code: "MATERIAL_FORBIDDEN" });
@@ -108,8 +122,30 @@ export const PHASE_DIFF_INLINE_LIMIT_BYTES = 288 * 1024;
 // transport used by existing callers. References are resolved by the public
 // task owner before this boundary, never by a second filesystem reader here.
 export function validateBuildPlanRequest(input) {
-  if (input.stage !== "build-plan" || (input.activation_cohort ?? input.activationCohort ?? "pre") !== "post") return;
   const materials = input.materials;
+  const unit = materials && typeof materials === "object" && Object.hasOwn(materials,"unit") ? reviewUnitFromInput(input) : null;
+  if (unit && unit.rule.source_bundle !== "diff") {
+    assertPlainMaterials(materials);
+    const { rule } = unit;
+    const callerRoute = ["provider", "providers", "model", "route", "provider_allowlist", "provider_selection", "provider_models", "provider_identities"].find(key => Object.hasOwn(input, key));
+    if (callerRoute) throw Object.assign(new Error(`ROUTE_UNAVAILABLE: ${callerRoute} is owned by the trusted route`), { code: "ROUTE_UNAVAILABLE" });
+    const content = Object.fromEntries(Object.entries(materials).filter(([key]) => key !== "unit"));
+    const legal = new Set([...rule.required, ...rule.optional]);
+    for (const key of Object.keys(content)) {
+      if (!legal.has(key) || rule.generated.includes(key)) throw Object.assign(new Error(materialForbiddenMessage(key, rule)), { code: "MATERIAL_FORBIDDEN" });
+    }
+    if (rule.artifact_shape === "text" && (typeof content.unit_material !== "string" || !content.unit_material.trim())) throw new Error("MATERIAL_INCOMPLETE: unit_material requires the complete author artifact text");
+    if (rule.artifact_shape === "plan") {
+      const body=content.unit_material;
+      if (!body || typeof body!=="object" || Array.isArray(body) || Object.keys(body).sort().join(",")!=="phase_authorities,phase_index,spec" || typeof body.spec!=="string" || !body.spec.trim()) throw new Error("MATERIAL_INCOMPLETE: unit_material requires the complete spec, phase_authorities and phase_index author artifact");
+      // Reuse the existing physical Phase/index reconciliation; never accept a
+      // map of unresolved ref descriptors as full Phase bodies.
+      providerMaterialEntries({stage:"build-plan",activation_cohort:"post",materials:{phase_authorities:body.phase_authorities,phase_index:body.phase_index}});
+    }
+    assertInlineBudget(rule, content);
+    return;
+  }
+  if (input.stage !== "build-plan" || (input.activation_cohort ?? input.activationCohort ?? "pre") !== "post") return;
   assertPlainMaterials(materials);
   const legacy = input.legacy === true || Object.hasOwn(input, "request_version");
   const required = stageMaterials.stages["build-plan"].profiles.post.required;
@@ -772,7 +808,7 @@ function renderReviewInstructionsFor(stage, track, uiScope, reviewScope, reviewK
   const findingBudget = stage === "build-plan"
     ? "每条 finding 给五项：锚点用 path/line，问题用 issue，依据在 root_cause/evidence 引用决定基线或可核原文，替代方案写 recommendation，覆盖范围也写 evidence，说明审到与未审到的对象。这是文档面审查，finding 允许 3–5 句：issue 先写哪一问不成立、会怎样让承诺失败；root_cause 写机制；recommendation 给最小修复；evidence 引原文与行号。四问都无 finding 时不得造 finding。按根因合并，保留独立风险。合法空 findings 不代表全覆盖；不要编造发现或新增 JSON 字段，不输出 verdict、summary 或检查清单。"
     : "按根因合并同类问题；不要把同一个问题重复写成多条 finding，也不要重复描述 provider、packet、snapshot、receipt 或审查流程。每条 finding 只写最小必要的 issue、root_cause、recommendation 和一到两句可复核 evidence；不要输出推理过程、背景复述或长篇总结。不要为了凑数量少报真正独立的交付风险。";
-  const candidateOcrToolBoundaries = candidateExperiment && (stage === "build-code")
+  const codeToolBoundaries = stage === "build-code" && reviewKind === null
     ? " Do not invoke Agent, subagent, child-agent, or other agent tools. Do not wait for or poll agents, sessions, or processes; do not invoke wait/poll tools."
     : "";
   // Presentation only; paths derive from the same material projection and normalized diff bytes.
@@ -785,7 +821,7 @@ function renderReviewInstructionsFor(stage, track, uiScope, reviewScope, reviewK
     if(navigation.diffBytes!==null)nav.push("完整变更：\x60"+(navigation.diffBytes>PHASE_DIFF_INLINE_LIMIT_BYTES?"diff-index.json":"changes.diff")+"\x60（索引所列分片完整保留字节）。");
     nav.push("以上仅为导航；按完整合同核对正文和失败边界。");
   }
-  return nav.map(line=>line+"\n").join("")+`Review stage ${scope}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read bundle/review-instructions.md and bundle/manifest.json first. If those exact paths do not exist, read review-instructions.md and manifest.json at the packet root; do not run shell commands or list directories. Do not add that transport prefix to findings anchors. Read contracts/ and ${skillInstruction} The manifest lists the supplied provider files. Do not fetch excluded raw logs or treat receipts and checksums as workflow permission. ${subjectReading} Use context/ only for map-selected dependencies. ${stageFocus}${uiNote ? ` ${uiNote}` : ""} ${verifyBound} ${roleBoundary} ${adviceBoundary} ${buildCodeBoundary} ${findingBudget} Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary, checklist, skill execution receipts, or a second JSON object. Do not access the repository, parent directories, Git, general shell, network, or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION}${candidateOcrToolBoundaries}\n`;
+  return nav.map(line=>line+"\n").join("")+`Review stage ${scope}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read bundle/review-instructions.md and bundle/manifest.json first. If those exact paths do not exist, read review-instructions.md and manifest.json at the packet root; do not run shell commands or list directories. Do not add that transport prefix to findings anchors. Read contracts/ and ${skillInstruction} The manifest lists the supplied provider files. Do not fetch excluded raw logs or treat receipts and checksums as workflow permission. ${subjectReading} Use context/ only for map-selected dependencies. ${stageFocus}${uiNote ? ` ${uiNote}` : ""} ${verifyBound} ${roleBoundary} ${adviceBoundary} ${buildCodeBoundary} ${findingBudget} Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary, checklist, skill execution receipts, or a second JSON object. Do not access the repository, parent directories, Git, general shell, network, or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION}${codeToolBoundaries}\n`;
 }
 
 function readRegisteredFile(path,label) {
@@ -886,6 +922,9 @@ function unitFaceOf(unit) {
   return "card";
 }
 function renderUnitInstructions(unit, rule) {
+  if (rule.bulk_materials?.includes("unit_material")) {
+    return `Review unit ${rule.surface}: the complete author artifact, including all its submitted sections, shared definitions, acceptance and declared Phase bodies/index where present. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read review-instructions.md, ${rule.contract}, contracts/provider-protocol.md and every manifest-listed material. Review the entire declared author artifact without sampling or truncating it. Do not substitute for its independently authored card/section reviews or a whole-stage conclusion. Do not read unrelated stage documents, author self assessment, repository, Git, shell or network. Missing source is a coverage limit, not a pass. Preserve unavailable and invalid provider facts. Return only one findings JSON with manifest-relative paths and concrete evidence, without verdict or completion claims. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
+  }
   const face = unitFaceOf(unit);
   const focus = face === "card"
     ? "Review one unit card: does this card serve the intent it names, is the translation right, are boundary, verification, open items and the paired migration/removal described, is one rejected alternative and its cost stated, can the four acceptance pieces be judged true or false?"
@@ -895,15 +934,17 @@ function renderUnitInstructions(unit, rule) {
   const notMine = face === "phase-code"
     ? "不归本面：计划意图、规则正文、测试与材料。"
     : "不归本面：代码规范、实现细节、重写所属 Phase 的验法。";
-  return `Review unit ${rule.surface}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read contracts/${rule.contract.replace("contracts/", "")} and contracts/provider-protocol.md first. Read only the unit material, the intent translation, the source pointers it names and the context packet. Do not read the whole decision log, the whole spec, the Phase card bodies, the full requirement index, or the executioner's research, design and self assessment; those are not review material and a packet that carries them is rejected. ${focus} ${notMine} Opening a source means following the pointer to the original file; a claim about the executioner's own reasoning is not a source. Missing material is a coverage limit, not a pass. An unavailable or non-terminal provider result is not advice and not empty findings. Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary or checklist. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
+  return `Review unit ${rule.surface}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read contracts/${rule.contract.replace("contracts/", "")} and contracts/provider-protocol.md first. Read the complete current unit_material, the intent translation, the source pointers it names and the context packet. Do not read unrelated whole decision logs or specifications, other Phase card bodies, the full requirement index, or the executioner's research, design and self assessment; those unrelated documents are not this unit's review material. ${focus} ${notMine} Opening a source means following the pointer to the original file; a claim about the executioner's own reasoning is not a source. Missing material is a coverage limit, not a pass. An unavailable or non-terminal provider result is not advice and not empty findings. Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary or checklist. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
 }
 
 export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,unit=null,undeclaredMaterial="refuse",...requestMetadata}={}) {
   // `unit` is an identity, not a material: accept it from the request's materials
   // map (the only place a caller can name it without a new field) and remove it
   // before key validation. An unknown unit is refused by name in unitMaterialRule.
+  assertPlainMaterials(materials);
+  const declaredUnit=reviewUnitFromMaterials(materials);
   let unitIdentity=unit;
-  if((unitIdentity===null||unitIdentity===undefined)&&materials&&Object.hasOwn(materials,"unit")){
+  if((unitIdentity===null||unitIdentity===undefined)&&declaredUnit){
     unitIdentity=materials.unit;
     materials=Object.fromEntries(Object.entries(materials).filter(([key])=>key!=="unit"));
   }
@@ -927,7 +968,7 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     if(stage==="make-decision" && reviewTrack==="direction") validateDirectionReviewInput({materials});
     assertInlineBudget(rule,materials,reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind)); filtered=validateMaterialAllowlist(rule,materials,{undeclaredMaterial});
   }
-  const legacyBuildPlan=stage==="build-plan"&&activationCohort==="post"&&(legacy===true||Object.hasOwn(requestMetadata,"request_version"));
+  const legacyBuildPlan=!unitRule&&stage==="build-plan"&&activationCohort==="post"&&(legacy===true||Object.hasOwn(requestMetadata,"request_version"));
   const generated=new Set(rule.generated ?? []);const missing=(rule.required ?? []).filter(key=>!generated.has(key)&&!materialPresent(filtered.materials[key])&&!(legacyBuildPlan&&key==="decision_baseline"));
   const legacyNote=legacyBuildPlan&&!materialPresent(filtered.materials.decision_baseline) ? "\nLEGACY_DECISION_BASELINE_MISSING: this historical request has no decision baseline; requirement coverage remains limited.\n" : "";
   const base=resolve(attachmentRoot ?? reviewDataRoot);if(realpathSync(base)!==base||!lstatSync(base).isDirectory())throw new Error("MATERIAL_INCOMPLETE: attachment root must be a real directory");
@@ -948,14 +989,14 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     const selection=stage==="build-plan"&&role!==null ? {...baseSelection,skills:[...new Set([...baseSelection.skills,"spec-specify"])]} : baseSelection;
     const instructionSelection=stage==="build-plan" && reviewKind===null
       ? selection : unitRule?baseSelection:selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,false,reviewScope);
-    const instruction=unitRule?renderUnitInstructions(unit,unitRule):documentFace
+    const instruction=unitRule?renderUnitInstructions(unitIdentity,unitRule):documentFace
       ? `Review stage build-code; subject_kind=phase; review_scope=phase; phase_id=${phaseId ?? "not supplied"}; surface=document. This is the current Phase's document review, not a build-plan stage result or an OCR code review. Read the complete submitted specification, Phase material, method/contract documents and metadata. Apply contracts/build-plan.md as the existing document review lens: requirement-to-implementation-to-consumer-to-verification, dependencies, boundary, recovery and necessity. The actual stage remains build-code. Do not evaluate unsubmitted code or demand snapshot/hash/receipt/lineage permits. Read manifest-declared reviewer skills and contracts/provider-protocol.md. Report only concrete delivery findings with relative file/line anchors and genuine serious evidence. Findings, including empty findings, are advice only; missing quality stays unknown and provider/transport/parse failure remains unavailable/incomplete. Do not access repository files, Git, general shell, network or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION} Return exactly one findings JSON.\n`
       : renderReviewInstructionsFor(stage,reviewTrack,uiScope,reviewScope,reviewKind,stage==="make-decision"&&reviewTrack==="direction"?"combined":"full",role,false,{entries:providerMaterialEntries({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind,activation_cohort:activationCohort,materials:filtered.materials}),codePacket,diffBytes:source?.diffPath ? reviewMaterialBytes("changes.diff",readRegisteredFile(source.diffPath,"supplied diff")).length : null},instructionSelection);
     write("review-instructions.md",instruction+legacyNote+(missing.length ? `\nSupplied material is incomplete: ${missing.join(", ")}. Missing quality is unknown, not a pass.\n` : ""));
     const surfaceName=unitRule?unitRule.surface:surface==="document"&&stage==="build-code" ? "build-plan" : reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind);const contract=unitRule?unitRule.contract:stageMaterials.surfaces?.[surfaceName]?.contract;
     if(typeof contract!=="string" || !/^contracts\/[a-z0-9-]+\.md$/.test(contract))throw new Error(`MATERIAL_INCOMPLETE: missing contract for ${surfaceName}`);
     write(contract,readRegisteredFile(resolve(here,"..",contract),contract));
-    if(stage==="build-plan"&&role!==null)write("contracts/authoring-contract.md",readRegisteredFile(resolve(workflowhubSkills,"spec-plan/references/authoring-contract.md"),"authoring-contract.md"));
+    if(stage==="build-plan"&&role!==null || unitRule?.contract==="contracts/build-plan.md")write("contracts/authoring-contract.md",readRegisteredFile(resolve(workflowhubSkills,"spec-plan/references/authoring-contract.md"),"authoring-contract.md"));
     write("contracts/provider-protocol.md",readRegisteredFile(resolve(here,"..","contracts","provider-protocol.md"),"provider-protocol.md"));
     for(const name of selection.skills) {
       if(typeof name!=="string" || !/^[a-z0-9][a-z0-9-]*$/.test(name))throw new Error("MATERIAL_INCOMPLETE: unsafe skill name");

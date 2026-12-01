@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { prepareConfiguredOcrHostContext, runConfiguredOcrHostReview, runOcrDelegationRound } from "../../runtime/review/ocr-delegation-adapter.mjs";
 import { authenticatedEvidenceDigest } from "../../runtime/review/review-packet-identity.mjs";
 import { appendRecord } from "../../runtime/interface/safe-write.mjs";
+import { buildReviewMaterials } from "../../skills/wh-review/scripts/review-materials.mjs";
 
 const roots = [];
 
@@ -23,6 +24,18 @@ function realOcrCommandMissing() {
   } catch (error) { return error.code === "ENOENT"; }
 }
 const realOcrMissing = realOcrCommandMissing();
+
+it.skipIf(realOcrMissing).each(['phase', 'terminal'])('UNIT-CODE ordinary generated %s packet reaches the existing OCR executor without a candidate-only prompt override', async scope => {
+  const root=realpathSync(mkdtempSync(join(tmpdir(),'unit-code-real-prompt-')));roots.push(root);
+  const diffPath=join(root,'actual.diff');writeFileSync(diffPath,'diff --git a/src/app.mjs b/src/app.mjs\n--- a/src/app.mjs\n+++ b/src/app.mjs\n@@ -1 +1 @@\n-export const value=0;\n+export const value=1;\n');
+  const materials=scope==='terminal'?{changed_files:'src/app.mjs',implementation_assessment:'Current implementation',test_context:'Controlled test source',open_risks:'none declared',acceptance_criteria:'AC-1 value becomes 1'}:{approved_spec:'Current code requirement',acceptance_criteria:'AC-1 value becomes 1',test_evidence:'Controlled current test source'};
+  const bundle=buildReviewMaterials({attachmentRoot:root,stage:'build-code',reviewScope:scope,surface:'code',materials,source:{diffPath,capturedHead:'a'.repeat(40),baseCommit:'b'.repeat(40)}});let calls=0;
+  try{
+    const result=await runOcrDelegationRound({stage:'build-code',review_scope:scope,surface:'code'}, {buildBundle:()=>({...bundle,manifest:bundle.deliveryManifest}),executor:async()=>{calls++;return{status:'unavailable',outcome:'unavailable',provider_results:[],findings:[],error:{code:'CONTROLLED_EXECUTOR',message:'No provider/model invoked by this test'}};}});
+    expect(calls,JSON.stringify(result.error)).toBe(1);expect(result.error?.code).not.toBe('OCR_PROMPT_CONSTRAINTS_MISSING');
+    expect(result.provider_results).toEqual([]);expect(result.status).toBe('unavailable');
+  }finally{bundle.dispose();}
+});
 
 const compliantReviewPrompt = [
   "Review the supplied implementation and report evidence-backed findings.",

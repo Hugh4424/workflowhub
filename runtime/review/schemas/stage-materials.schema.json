@@ -115,7 +115,11 @@
         "decision-maker",
         "phase-maker",
         "task-maker",
-        "run-phase"
+        "run-phase",
+        "spec-specify",
+        "spec-plan",
+        "spec-prd",
+        "spec-maker"
       ],
       "properties": {
         "card": {
@@ -135,6 +139,106 @@
         },
         "run-phase": {
           "$ref": "#/$defs/unitRule"
+        },
+        "spec-specify": {
+          "$ref": "#/$defs/unitRule",
+          "required": [
+            "artifact_shape",
+            "bulk_materials"
+          ],
+          "properties": {
+            "surface": {
+              "const": "unit/spec-specify"
+            },
+            "stages": {
+              "const": [
+                "build-plan"
+              ]
+            },
+            "artifact_shape": {
+              "const": "text"
+            },
+            "bulk_materials": {
+              "const": [
+                "unit_material"
+              ]
+            }
+          }
+        },
+        "spec-plan": {
+          "$ref": "#/$defs/unitRule",
+          "required": [
+            "artifact_shape",
+            "bulk_materials"
+          ],
+          "properties": {
+            "surface": {
+              "const": "unit/spec-plan"
+            },
+            "stages": {
+              "const": [
+                "build-plan"
+              ]
+            },
+            "artifact_shape": {
+              "const": "plan"
+            },
+            "bulk_materials": {
+              "const": [
+                "unit_material"
+              ]
+            }
+          }
+        },
+        "spec-prd": {
+          "$ref": "#/$defs/unitRule",
+          "required": [
+            "artifact_shape",
+            "bulk_materials"
+          ],
+          "properties": {
+            "surface": {
+              "const": "unit/spec-prd"
+            },
+            "stages": {
+              "const": [
+                "build-prd"
+              ]
+            },
+            "artifact_shape": {
+              "const": "text"
+            },
+            "bulk_materials": {
+              "const": [
+                "unit_material"
+              ]
+            }
+          }
+        },
+        "spec-maker": {
+          "$ref": "#/$defs/unitRule",
+          "required": [
+            "artifact_shape",
+            "bulk_materials"
+          ],
+          "properties": {
+            "surface": {
+              "const": "unit/spec-maker"
+            },
+            "stages": {
+              "const": [
+                "make-decision"
+              ]
+            },
+            "artifact_shape": {
+              "const": "plan"
+            },
+            "bulk_materials": {
+              "const": [
+                "unit_material"
+              ]
+            }
+          }
         }
       },
       "additionalProperties": false
@@ -421,7 +525,8 @@
         "required",
         "optional",
         "generated",
-        "forbidden"
+        "forbidden",
+        "stages"
       ],
       "properties": {
         "surface": {
@@ -468,6 +573,34 @@
           "items": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "make-decision",
+              "build-plan",
+              "build-prd",
+              "build-code"
+            ]
+          }
+        },
+        "artifact_shape": {
+          "enum": [
+            "text",
+            "plan"
+          ]
+        },
+        "bulk_materials": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "const": "unit_material"
           }
         }
       },

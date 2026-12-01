@@ -2,6 +2,33 @@
 
 审查当前提交的材料。provider 只读取 bundle，不访问真实仓库、Git、一般 shell、网络或宿主路径。只有实际 host transport 已证明原生硬包根、工具及环境边界的 Codex，可用 cat、sed、rg 等只读文件查看命令读取该 packet 内声明的路径。这不是一般 shell 许可：仍禁止写入、Git、网络、父目录、宿主材料、Agent/subagent 和 wait/poll。原生权限的 minimal runtime 例外只用于工具运行，不属于审查材料。
 
+## 哪些作者单元复用本合同？
+
+spec-specify、spec-plan 与普通路线 spec-maker 的作者单元也复用本合同的实质判断，
+不借 build-plan 阶段审查补签，不写阶段 row，不套阶段 red/blue pair。
+作者产物就绪先执行 `skills/wh-review/SKILL.md#author-review-dispatch`，
+身份与 stage 配置按该处映射；以下是单元材料分支，不替换后面的阶段材料合同。
+
+- `unit=spec-specify`：unit_material 是完整当前 spec 字符串，含唯一 Appendix A。
+  对照确认决定与所属意图，核需求解释、验收流程、测试标准、架构边界的实质内容。
+  spec-plan 尚未产出的代码锚点、Phase 全文与 index 不伪造为已提供；只判本次规格承诺。
+- `unit=spec-plan`：unit_material 是 `{spec, phase_authorities, phase_index}`。
+  spec 为当前完整正文；phase_authorities 为每个本次实际路径到完整 Phase 正文的 map；
+  phase_index 为纯指针 index 正文。全文与索引须对应，不能只送摘要或一张卡冒整计划。
+  本面核全局设计、依赖、共享写主、验法与跨卡连接，不补签 phase-maker 的单卡审查。
+- `unit=spec-maker`：复用上述整体计划输入和判断，真实发生地是 make-decision/detail，
+  以该地配置选源；完整当前 spec、当前 index 所列全部 Phase 全文和 index 一次组包，不拆为多个
+  helper 审查。本体由原 P10 后续创建，现有身份接入不证明本体或真人业务已实现。
+  不产规划 PRD，不用聊天方案卡替代三物实质。
+- 上述单元都给 intent_translation、source_refs、context_packet；来源中提供已确认决定、
+  原需求与真实答复，context 给本次必要的真实代码／供件事实，不含作者自评或前序发现。
+  指针必须有包内可读原文字节，缺原文只能报告对应覆盖限制，不能由文件名推已读。
+  review_instructions 沿原组包器生成，未声明键仍拒绝。
+
+完整本对象必须可读；卡／节面的“不给整 spec、多卡全文”不适用于这些整体作者。
+不混入无关整阶段材料、别人的自评、实现运行结论或额外权限。
+超现有 carrier 预算保具名材料错误，不截正文或换成单卡身份。
+
 ## 材料与问题
 
 post 先读 `decision_baseline`，再读当前 `draft_spec`、验收标准、独立 `phase_authorities` 与纯指针 `phase_index`。

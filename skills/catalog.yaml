@@ -313,7 +313,7 @@ skills:
     update_policy: 删除条件——当拆包方法被并入其它技能正文且入口指针同时改写、或出现替代的拆包技能时，删本技能、三处入口指针与三份子流程 skill 声明，并重生成 repo-skills.manifest.json；随决策与规格合同变更审查
   - name: unit-kernel
     path: skills/unit-kernel/SKILL.md
-    local_version: 1.3.0
+    local_version: 1.4.0
     last_reviewed_at: "2026-11-24"
     status: native
     metrics_enabled: false
@@ -322,7 +322,7 @@ skills:
     design_idea: 独立内核加薄接线；四阶段只引自己消费的条号并保留阶段专属动作，冲突以内核为准，升版先改正文再核四个真实读者
     used_by_stages: [build-code, build-plan, build-prd, make-decision]
     upstream: []
-    local_changes: workflowhub 原生；规则正文只在 skills/unit-kernel/SKILL.md 改，四阶段各留一处「内核接线」五行（入口版本、消费条款、阶段输出、冲突回报、升版顺序），条号 R1–R99 唯一；十一格与五段只在此定归口，字段语义正文由 P2 的 references/unit-fields.json 承接；P3 增 R8 审查角色与终审分界及 references/review-protocol.md；2026-11-28 P4/T007 新增「审查周期与实例预算」唯一数字段（R1 指向它：同源首审一次、异源至多一次、阻塞加一次同源复验、常规三个二级连执行者四个上下文、异源不可用固定两节），内核升 v1.2.0 并与四入口同批核条号；2026-11-28 P5/T009 新增 R9 单元总结卡与「单元总结卡的权威归口」节（七节固定、四类取值、五类旧写法、发送追责句），四支技能只留同一句指针，内核升 v1.3.0 并与四入口同批核条号；不新增 stage、gate、公共命令或 runtime 行为，也不接管阶段步骤编号与角色分工。
+    local_changes: workflowhub 原生；规则正文只在 skills/unit-kernel/SKILL.md 改，四阶段各留一处「内核接线」五行（入口版本、消费条款、阶段输出、冲突回报、升版顺序），条号 R1–R99 唯一；十一格与五段只在此定归口，字段语义正文由 P2 的 references/unit-fields.json 承接；P3 增 R8 审查角色与终审分界及 references/review-protocol.md；2026-11-28 P4/T007 新增「审查周期与实例预算」唯一数字段（R1 指向它：同源首审一次、异源至多一次、阻塞加一次同源复验、常规三个二级连执行者四个上下文、异源不可用固定两节），内核升 v1.2.0 并与四入口同批核条号；2026-11-28 P5/T009 新增 R9 单元总结卡与「单元总结卡的权威归口」节（七节固定、四类取值、五类旧写法、发送追责句），四支技能只留同一句指针，内核升 v1.3.0 并与四入口同批核条号；不新增 stage、gate、公共命令或 runtime 行为，也不接管阶段步骤编号与角色分工。2026-12-01 单元审查标准修复升 v1.4.0：R1 区分二级执行角色与配置全 pool 的 provider 模型上下文，作者同批自派同源与外 bundle，完整动作只在 wh-review；四入口同版接线，历史 v1.2/v1.3 计数不再作当前预算。
     dependency_closure: []
     update_policy: 随九条规则、两条流水线、审查协议或四阶段真实读者变更审查；改正文先升版本，再逐条核四个入口的接线五行
   - name: deep-research

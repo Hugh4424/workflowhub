@@ -7,6 +7,16 @@ description: Draft the post-cohort product specification and global implementati
 
 读者：build-plan 的产品规格作者；读完要能定位本文件的责任、写作动作、来源与失败边界。
 
+## 完整规格就绪后作者做什么？
+
+本技能独立承担完整产物时，作者在交最终件前实际执行
+`skills/wh-review/SKILL.md#author-review-dispatch`，以 `materials.unit=spec-specify`、`stage=build-plan` 选择本作者的单元。
+合同为 `skills/wh-review/contracts/build-plan.md 的规格单元分支`；输入是完整当前 spec 正文（含唯一 Appendix A）、所属意图、确认决定与原始来源、真实供件上下文。
+作者先按共用步骤同批发出审查，再逐来源打开原件、修复并交六项摘要，
+主会话只收件；不可用与未覆盖照实披露，字段齐备、自查或阶段审查均不替单元审。
+本技能仅为所属单元提供写法／局部增量时，交原作者随同一对象审查，不递归新开周期。
+本次实际产物及调用身份须与共用映射相符，不能改名 phase-maker 审完整规格或整套计划。
+
 ## Post-cohort specification contract
 
 写 spec 前，先读取 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」。

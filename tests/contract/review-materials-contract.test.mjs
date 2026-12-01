@@ -1,6 +1,6 @@
 import {mkdtempSync,realpathSync,readFileSync,writeFileSync,rmSync,existsSync} from "node:fs";import {tmpdir} from "node:os";import {join} from "node:path";
 import {afterEach,describe,expect,it} from "vitest";
-import {buildReviewMaterials,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths} from "../../skills/wh-review/scripts/review-materials.mjs";
+import {assertInlineBudget,UNIT_INLINE_LIMIT_BYTES,BULK_CARRIER_LIMIT_BYTES,buildReviewMaterials,validateBuildPlanRequest,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths} from "../../skills/wh-review/scripts/review-materials.mjs";
 import {assertReviewIdentity,reviewRuleFor} from "../../runtime/review/review-policy.mjs";
 const roots=[];afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
 function root(){const r=realpathSync(mkdtempSync(join(tmpdir(),"review-material-current-")));roots.push(r);return r;}
@@ -388,6 +388,33 @@ describe("unit card and unit section material contracts", () => {
     context_packet: "quality/evidence/p3/context.json",
   });
 
+  it("UNIT-BOUND only an own registered card unit avoids the full post stage contract", () => {
+    const request = materials => ({ stage: "build-plan", activation_cohort: "post", materials });
+    for (const unit of ["card", "phase-maker"]) expect(() => validateBuildPlanRequest(request({ unit, ...cardMaterials() }))).not.toThrow();
+    for (const unit of ["", "unknown", {}, null, false]) expect(() => validateBuildPlanRequest(request({ unit, ...cardMaterials() }))).toThrow(/unknown unit/);
+    expect(() => validateBuildPlanRequest(request(Object.assign(Object.create({ unit: "card" }), cardMaterials())))).toThrow(/plain object/);
+    expect(() => validateBuildPlanRequest(request(cardMaterials()))).toThrow(/decision_baseline/);
+    expect(() => validateBuildPlanRequest({ ...request(cardMaterials()), unit: "card", surface: "unit/card" })).toThrow(/decision_baseline/);
+    expect(() => validateBuildPlanRequest(request({ unit: "section", ...sectionMaterials() }))).toThrow(/unit section.*stage review identity/);
+  });
+
+  it("UNIT-GLOBAL-BUDGET keeps full author carriers independent of bounded context and reconciles every declared Phase", () => {
+    const source={intent_translation:"one visible result",source_refs:["spec.md#original"],context_packet:"original source"};
+    const plan={spec:"Complete specification including Appendix A",phase_authorities:{"phases/P1.md":"# Phase P1\nComplete Phase body"},phase_index:"## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n"};
+    const request=(unit,body)=>({stage:unit==="spec-maker"?"make-decision":unit==="spec-prd"?"build-prd":"build-plan",...(unit==="spec-maker"?{review_track:"detail"}:unit==="spec-prd"?{review_kind:"build_prd"}:{}),activation_cohort:"post",materials:{unit,unit_material:body,...source}});
+    for(const unit of ["spec-specify","spec-prd"]){
+      expect(()=>validateBuildPlanRequest(request(unit,"x".repeat(BULK_CARRIER_LIMIT_BYTES)))).not.toThrow();
+      expect(()=>validateBuildPlanRequest(request(unit,"x".repeat(BULK_CARRIER_LIMIT_BYTES+1)))).toThrow(/bulk carrier is capped/);
+      const over=request(unit,"Complete artifact");over.materials.context_packet="x".repeat(UNIT_INLINE_LIMIT_BYTES);expect(()=>validateBuildPlanRequest(over)).toThrow(/packet budget/);
+    }
+    for(const unit of ["spec-plan","spec-maker"]){
+      expect(()=>validateBuildPlanRequest(request(unit,plan))).not.toThrow();
+      expect(()=>validateBuildPlanRequest(request(unit,{...plan,phase_authorities:{}}))).toThrow(/physical files|phase_authorities/);
+      expect(()=>validateBuildPlanRequest(request(unit,{...plan,phase_authorities:{"phases/P1.md":{ref:"phase.md",sha256:"a".repeat(64)}}}))).toThrow(/missing or invalid/);
+      expect(()=>validateBuildPlanRequest(request(unit,{...plan,prd:"unrequested extra artifact"}))).toThrow(/complete spec/);
+    }
+  });
+
   it("builds both unit faces with their own contract and identity", () => {
     for (const [unit, materials, contract] of [["card", cardMaterials(), "contracts/unit-card.md"], ["section", sectionMaterials(), "contracts/unit-section.md"]]) {
       const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials });
@@ -423,6 +450,33 @@ describe("unit card and unit section material contracts", () => {
 
   it("rejects an unknown unit face", () => {
     expect(() => buildReviewMaterials({ attachmentRoot: root(), unit: "package", materials: cardMaterials() })).toThrow(/MATERIAL_INCOMPLETE|unknown unit/i);
+  });
+});
+
+describe('STAGE-TRANSPORT bounded complete post design documents', () => {
+  const rule = () => reviewRuleFor('build-plan', null, null).profiles.post;
+  const materials = () => ({ decision_baseline: 'Confirmed source', draft_spec: 'Whole design', acceptance_criteria: 'Whole AC', phase_authorities: { 'phases/P1.md': '# Phase P1\ncomplete body\n' }, phase_index: '## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n' });
+  const bulkBytes = value => Buffer.byteLength(JSON.stringify(value.phase_authorities, null, 2) + '\n');
+  it('accepts exactly the existing one MiB shared phase and spec envelope', () => {
+    const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value));
+    expect(() => assertInlineBudget(rule(), value, 'build-plan')).not.toThrow();
+  });
+  it('refuses one extra byte in that shared envelope without raising either constant', () => {
+    const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value) + 1);
+    expect(UNIT_INLINE_LIMIT_BYTES).toBe(163840); expect(BULK_CARRIER_LIMIT_BYTES).toBe(1048576);
+    expect(() => assertInlineBudget(rule(), value, 'build-plan')).toThrow(/MATERIAL_FORBIDDEN/);
+  });
+  it('retains the original nonbulk aggregate limit for ordinary metadata', () => {
+    const value = materials(); value.acceptance_criteria = 'a'.repeat(UNIT_INLINE_LIMIT_BYTES);
+    expect(() => assertInlineBudget(rule(), value, 'build-plan')).toThrow(/totals \d+ bytes/);
+  });
+  it('does not give an oversized draft metadata object document credit', () => {
+    const value = materials(); value.draft_spec = { note: 'x'.repeat(UNIT_INLINE_LIMIT_BYTES) };
+    expect(() => assertInlineBudget(rule(), value, 'build-plan')).toThrow(/MATERIAL_FORBIDDEN/);
+  });
+  it('keeps the same draft string under the original budget outside the post Phase contract', () => {
+    const value = materials(); value.draft_spec = 's'.repeat(UNIT_INLINE_LIMIT_BYTES + 1);
+    expect(() => assertInlineBudget({ required: ['draft_spec'], optional: [], generated: [] }, value, 'build-plan')).toThrow(/MATERIAL_FORBIDDEN/);
   });
 });
 

@@ -91,6 +91,34 @@ describe("ordinary review request/result lifecycle",()=>{
  it("preserves concrete ordinary phase identities from the submitted current tuple",async()=>{const f=await fixture();for(const input of [request("P1"),request("P2")]){const {value}=await record(f,async received=>{expect(received.phase_id).toBe(input.phase_id);return result();},input);expect(value.phase_id).toBe(input.phase_id);expect(value.review_scope).toBe("phase");expect(value.request.subject).toEqual(input.subject);expect(value.review_kind).toBe(input.review_kind??null);}});
  it.each(["mini_task.design","mini_task.implementation"])("rejects retired identity %s before runner and result effects",async review_kind=>{const f=await fixture();let calls=0;await expect(record(f,async()=>{calls++;return result();},{...request("P2"),review_kind})).rejects.toThrow(/unsupported|unknown|review.kind/i);expect(calls).toBe(0);expect(results(f)).toEqual([]);});
  it("appends each explicit request without retry/head/reuse gates and preserves prior original bytes",async()=>{const f=await fixture();let calls=0;const run=async()=>{calls++;return result();};const first=await record(f,run),second=await record(f,run,{...request(),reason:"another explicit request"}),third=await record(f,run,{...request(),materials:{approved_spec:"changed ordinary material"}});expect(calls).toBe(3);expect(new Set([first.ref.result_ref,second.ref.result_ref,third.ref.result_ref]).size).toBe(3);expect(f.task.readRecordBytes(first.ref.result_ref)).toEqual(first.bytes);});
+ it("UNIT-OVERLAP different Phase cards enter before either review completes and preserve both originals",async()=>{
+    const f=await fixture(); let enterFirst,releaseFirst;
+    const priorFacts=Buffer.from('{"record_kind":"stage","stage":"build-plan","review_result_ref":"quality/reviews/original-whole.json"}\n');
+    writeFileSync(join(f.task.taskPath,"facts.jsonl"),priorFacts);
+    const entered=new Promise(resolve=>enterFirst=resolve),release=new Promise(resolve=>releaseFirst=resolve);
+    const unit=body=>({stage:"build-plan",activation_cohort:"post",surface:"unit/phase-maker",materials:{unit:"phase-maker",unit_material:body,intent_translation:"one intent",source_refs:["spec.md#intent"],context_packet:"one source"}});
+    const rawA="first card original",rawB="second card original";
+    const first=record(f,async(_input,{onProviderOutput})=>{enterFirst();await release;const ref=await onProviderOutput({provider:"codex/owned",output:rawA});return result({provider_results:[member("codex/owned",{status:"failed",raw_output_ref:ref,error:{code:"OWNED_FAILED",message:"first"}})]});},unit("# Phase P1\nFirst actual card"));
+    await entered;
+    try {
+      const second=await record(f,async(_input,{onProviderOutput})=>{const ref=await onProviderOutput({provider:"codex/owned",output:rawB});return result({provider_results:[member("codex/owned",{status:"failed",raw_output_ref:ref,error:{code:"OWNED_FAILED",message:"second"}})]});},unit("# Phase P2\nSecond actual card"),{lockWaitMs:0});
+      expect(f.task.readRecord(second.value.provider_results[0].raw_output_ref)).toBe(rawB);
+      releaseFirst();const a=await first;
+      expect(a.ref.result_ref).not.toBe(second.ref.result_ref);
+      expect(f.task.readRecord(a.value.provider_results[0].raw_output_ref)).toBe(rawA);
+      expect(f.task.readRecordBytes(second.ref.result_ref)).toEqual(second.bytes);
+      expect(readFileSync(join(f.task.taskPath,"facts.jsonl"))).toEqual(priorFacts);
+    } finally {releaseFirst();await first;}
+  });
+  it("UNIT-SAME-OBJECT protects duplicate actual cards even when caller labels differ",async()=>{
+    const f=await fixture();let enter,finish,calls=0;
+    const ready=new Promise(resolve=>enter=resolve),release=new Promise(resolve=>finish=resolve);
+    const input={stage:"build-plan",activation_cohort:"post",surface:"unit/card",materials:{unit:"card",unit_material:"# Phase P1\nSame actual reviewed object",intent_translation:"intent",source_refs:["spec.md"],context_packet:"context"}};
+    const first=record(f,async()=>{calls++;enter();await release;return result();},input);
+    await ready;
+    try {await expect(record(f,async()=>{calls++;return result();},{...input,subject:{label:"different caller label"}},{lockWaitMs:0})).rejects.toMatchObject({code:"LOCK_HELD",exitCode:75});expect(calls).toBe(1);}
+    finally {finish();await first;}
+  });
  it("serializes concurrent ordinary requests and retains every original result",async()=>{const f=await fixture(),trace=[];let number=0;const run=async()=>{const id=++number;trace.push(`start${id}`);await new Promise(r=>setTimeout(r,20));trace.push(`end${id}`);return result();};const records=await Promise.all([record(f,run),record(f,run)]);expect(trace).toEqual(["start1","end1","start2","end2"]);expect(records[0].ref.result_ref).not.toBe(records[1].ref.result_ref);expect(results(f)).toHaveLength(2);});
  it("does not call an already cancelled runner and publishes no fake result",async()=>{const f=await fixture(),controller=new AbortController();controller.abort();let calls=0;await expect(record(f,async()=>{calls++;return result();},request(),{signal:controller.signal})).rejects.toMatchObject({code:"REVIEW_CANCELLED"});expect(calls).toBe(0);expect(results(f)).toEqual([]);});
  it("waits for a live cancelled round to settle, retains its original facts and releases the lock only after cleanup",async()=>{const f=await fixture(),controller=new AbortController();let started,finish;const ready=new Promise(r=>started=r),cleanup=new Promise(r=>finish=r),trace=[];const first=record(f,async(_input,{signal})=>{trace.push("first-start");started();await cleanup;expect(signal.aborted).toBe(true);trace.push("first-cleaned");return result({provider_results:[member("codex/owned",{status:"cancelled",error:{code:"OCR_PROVIDER_CANCELLED",message:"owned cancellation"}})]});},request(),{signal:controller.signal});await ready;controller.abort();const second=record(f,async()=>{trace.push("second-start");return result();});await new Promise(r=>setTimeout(r,20));expect(trace).toEqual(["first-start"]);finish();const [a,b]=await Promise.all([first,second]);expect(trace).toEqual(["first-start","first-cleaned","second-start"]);expect(a.value).toMatchObject({status:"unavailable",error:{code:"REVIEW_CANCELLED"},provider_results:[{status:"cancelled",error:{code:"OCR_PROVIDER_CANCELLED"}}]});expect(b.value.status).toBe("unavailable");});

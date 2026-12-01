@@ -10,12 +10,16 @@
 - 面名：`unit/section`；一张任务节归一个 `task-maker` 单元。
 - 审查对象是这一节独立交付的结果与它的当前材料，不是所属 Phase 的计划或代码。
 
+作者先在产物就绪动作执行 `skills/wh-review/SKILL.md#author-review-dispatch`；
+真实单元、stage 配置与实际结果 surface 读取该处映射，本文的 unit/card 或 unit/section
+是语义合同名，不取代真实作者身份。
+
 ## 材料只给这些
 
 - `unit_material`：被审的那一节正文。
 - `intent_translation`：所属包的意图翻译，逐字取自 `decision-log.md#p3` 或 `#p11` 的包表右列；由交付方在派发前写，审查者只读。
-- `source_refs`：原文三件与六列的指针，逐条一行；不是正文搬运。
-- `context_packet`：派发者填的上下文包路径。
+- `source_refs`：原文三件与六列的指针，逐条一行；不是作者推演；必要原文字节须在包内声明路径可读，不以孤立 ref 冒已送达。
+- `context_packet`：派发者填的上下文包及其包内可读原件路径；裸指针不能冒已读。
 - 可选：`principle_check`、`intent_reconciliation`（四列加「删掉哪条会红」）。
 
 不给：整份 decision-log、整份 spec、六卡全文、全量需求索引、执行者的调研/设计/自评与卡末推演。
@@ -31,7 +35,8 @@
 
 ## 不归本面
 
-代码风格、实现细节、重写所属 Phase 的验法。
+代码风格或代码运行结果裁决、代写所属 Phase 的验法。
+本任务节承诺的操作、依赖、方案与验收细节仍须判断。
 逐包／逐任务／逐 Phase 的其它单元审查不在本面；本面只判这一节。
 
 ## 结果怎么写

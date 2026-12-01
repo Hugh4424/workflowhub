@@ -90,7 +90,7 @@ node skills/decision-maker/scripts/dispatch.mjs "<上下文包绝对路径>"
 
 | 原文句 | 技能节 | 角色 | 原件 | 读者 | 失败验收 |
 | --- | --- | --- | --- | --- | --- |
-| 「四个技能每个写清执行、验收与流程」（`specs/archive/delivery-quality-plan-20261123/decision-log.md#原始需求`） | `skills/phase-maker/SKILL.md`「角色：执行者、审查者」 | 主会话派执行者（写卡）与审查者 | 执行者的调研与自判报告 `quality/evidence/<阶段>/<日期>-<单元>-research.md`；Phase 卡 `phases/P<n>-*.md`；审查原件 `quality/reviews/<日期>-<单元>-review.md` | 审查者、build-code 执行者 | 该步 claim 的 `inputs` 缺角色原件路径 → 该步判不了完成（人读；机器只核 `inputs` 非空） |
+| 「四个技能每个写清执行、验收与流程」（`specs/archive/delivery-quality-plan-20261123/decision-log.md#原始需求`） | `skills/phase-maker/SKILL.md`「角色：执行者、审查者」 | 主会话只派执行者（写卡）；作者按 wh-review 共用动作自派审查 | 执行者的调研与自判报告 `quality/evidence/<阶段>/<日期>-<单元>-research.md`；Phase 卡 `phases/P<n>-*.md`；审查原件 `quality/reviews/<日期>-<单元>-review.md` | 审查者、build-code 执行者 | 该步 claim 的 `inputs` 缺角色原件路径 → 该步判不了完成（人读；机器只核 `inputs` 非空） |
 
 ### 消费记录（六列逐列读回）
 

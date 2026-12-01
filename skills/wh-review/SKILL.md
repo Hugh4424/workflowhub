@@ -1,21 +1,140 @@
 ---
 name: wh-review
-description: 文档审查保留真实发现与失败；代码调用读取 Long-review 等待方法，OCR 不可用如实记录，同源补充轴独立执行。
+description: 作者产物就绪时自派同源独立审查和配置全源并行 bundle，原件直接回作者；代码保留风险分级、OCR 与独立测试适配，真实失败不冒通过。
 ---
 
 # wh-review
 
 ## 分工与真实消费者
 
-wh-review 执行 make-decision 方向/细节、build-plan 合并及 build-prd 文档审查。复杂任务 build-code 每 Phase 一次独立代码审查，按 `docs/standard-workflow.md`「三审查点与结论真实性」的 U-020 授权与 `runtime/review/review-policy.mjs` 的 `reviewTierFor` 选择执行者；低风险独立子代理，高风险或影响说不清外部 OCR，build-code 终末整卡固定外部 OCR 全审。小改动与普通任务审查方式不变；每次代码调用读取本文件 Long-review 等待方法，不因此改用 wh-review 执行。OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。具体 Phase/终末审查范围与补充派发读取当前 `workflows/build-code/SKILL.md` 或 `workflows/build-code/SKILL.md#最后-phase终末承接`。
+wh-review 执行 make-decision 方向/细节、build-plan 合并及 build-prd 文档审查。复杂任务 build-code 每 Phase 一次独立代码审查，按 `docs/standard-workflow.md`「三审查点与结论真实性」的 U-020 授权与 `runtime/review/review-policy.mjs` 的 `reviewTierFor` 选择执行者；低风险独立子代理，高风险或影响说不清外部 OCR，build-code 终末整卡按同一具名风险事实分流。小改动与普通任务审查方式不变；每次代码调用读取本文件 Long-review 等待方法，不因此改用 wh-review 执行。OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。具体 Phase/终末审查范围与补充派发读取当前 `workflows/build-code/SKILL.md` 或 `workflows/build-code/SKILL.md#最后-phase终末承接`。
 
 镜头沿现 `stage-skill-plan.json`：build-plan 合并审查的三个 lens 为 review、simplicity-guard、plan-eng-review，UI 条件另取 plan-design-review；build-code 取其自身登记的 simplicity-guard/review，终末取 review，不把计划三镜头搬成新的代码审查点。每 Phase 同源 Standards/Spec 两面必派互不继承上下文的独立执行者；只消费 `workflows/build-code/SKILL.md`「同源补充轴」与「Phase 三角色与七步顺序」的唯一派发规则，不能用一人两栏或实施者自审替代。review_host 只做 OCR 长等待宿主；真实失败与覆盖仍按本文件原合同保存。任务用户明确的轮次限制只约束该任务，已返回意见后修复与定向复验不新派正常审查；不因修后未重审宣称通过。
 
 stage-skill-plan.json 仍在本技能原路径提供 required_skills/optional_skills：文档组包读者和 OCR 合同/lens 适配读者复用这些声明。它是选材，不是另一个调度器或审查点；不会把它搬入 runtime/review。历史 build-spec 登记退出当前调用，旧集成审查不恢复为正常节点。
 
+<a id="author-review-dispatch"></a>
+
+## 作者在产物就绪后怎样派审并收回结果？
+
+作者亲自用当前宿主可用的委托工具执行本节，主会话只给作者 brief 和原件指针。
+这是可搬运的方法动作，不依赖某个宿主的专有 API；次数与实例预算只读内核 R1。
+单元审查不借阶段审查补签，不因文档 helper 被调用就递归派另一轮审查。
+
+1. **核对象与输入**：作者按下表选真实 unit、合同与 stage 路由，实际打开当前完整产物、
+   所属意图、原始来源、上下文包与适用专业规则。记录对象版本、输入引用、允许范围及
+   原件接收者。只读本次原件，不交整段父会话、作者自评或胜利摘要。
+   表中的完整产物不能被统一的“不得读整份 spec/Phase”禁令删掉；禁读的是无关对象。
+2. **同批发出**：作者在等待任何审查结果前，向同源独立角色和外源 bundle 执行角色
+   同时提交 brief。两者读取同版产物与合同，互不读取对方发现、不继承作者上下文。
+   brief 给目标、边界、输入引用、可检查结果；回传固定六项，直接回作者。
+   同源角色交冷读／对抗并排原件；phase-maker 的首卡回读仍另件且只沿卡内指针。
+   实现就绪的代码另派独立测试，审查不代跑测试、开发不自签测试。
+3. **执行外源 bundle**：外源执行者按合法 stage/unit 公共入口发请求，由工具自动读取可信配置的 initial，
+   保留所有启用 provider，不取首项、不按同 adapter 合并、不写死 provider 名。
+   沿现有 review 公共入口提交同一个 group 请求，内部各 provider 独立上下文并行，
+   不等一个来源结束再派下一个，不给 provider 同源发现或其它 provider 的意见。
+   文档 unit 的完整材料、顶层 ref 解析和单一原件 producer 沿本文件“现有接口”。
+   代码按下方适配边界执行，不能为了共用编排改走文档 runner。
+4. **逐源保真**：沿工具返回的实际 adapter/source/model 和可信身份事实，分开标明异族、同族补充、
+   unknown；无需手工 profile、版本或远端型号认证作为开审前置，配置声明不构成远端实际型号证明，缺可信身份就记 unknown。同家族外源只记 same_source_degraded 补充、不计异族；普通同族子代理不冒异源。全部配置项都须有本次实际结果、真实不可用，
+   或基于适用原规则的跳过理由；disabled、缺模型等保原路由诊断，不伪造执行尝试。
+   执行者守到全组真实 settled，保每路原文、终态、解析、覆盖、失败与取消原件。
+   部分成功不抹其它来源，空 findings、成功路数量和发送成功都不是质量通过。
+5. **原件回作者并消费**：外源执行者将 group 原件及逐路引用直接交原作者，
+   同源角色也直接交自己的原件；主会话不代派、不转述、不代审。
+   作者逐来源实际打开回件；等待其它来源时可做已证安全修复。本批同源及各应派配置来源均有实际结果、真实不可用／失败事实，未启用或配置不可用保原路由诊断，不伪造尝试；低风险主审选择不免本次外源补盲，再按位置、根因、后果最终归并，逐项保原发现及四态处置理由，
+   不按品牌或多数票消掉有效单源发现。普通修复回自己，影响方向／验收的歧义才交主会话
+   按既有 talk 原答处理；需要接受具体风险时仍只认该问题的真实用户答复。
+6. **汇合与完成陈述**：作者在本批适用结果汇合后按 R1 处理修后定向复验；后到的有效事实只交原作者和原首审上下文核新增受影响严重面，保旧已闭原件。按原测试合同复测受影响 AC，
+   再回主会话六项摘要与原件指针。逐项披露未读、未跑、不可用及下一消费者。
+   漏派不冒不可用；真实不可用保原主结论并继续安全工作，不声明覆盖全部或审查通过。
+   作者自查不能代独立质量裁决，主会话的汇总也不代审。
+
+<a id="unit-artifact-routing"></a>
+
+### 每种真实产物用哪个单元和合同？
+
+本表只定义调用和材料归属；专业判断沿原合同，不复制十一问。
+实际注册取 runtime/review/stage-materials.json 的 units；未知或跨 stage 身份拒绝，
+不能把名字改成 phase-maker、card 或 section 绕过。
+所有文档单元都提供 unit_material、intent_translation、source_refs、context_packet，
+review_instructions 由原组包器生成；可选键仍按现注册声明。
+card/section 旧别名只在其原作者的真实 stage 兼容，不作为跨 stage 的通用入口。
+外源执行者读取本表 stage 的实际 initial；这里不缓存用户 provider 清单。
+
+| 真实作者／完整对象 | materials.unit；结果 surface | stage 路由 | 复用合同与材料边界 |
+| --- | --- | --- | --- |
+| decision-maker：决策包卡 | decision-maker；unit/decision-maker | make-decision，review_track=detail | contracts/unit-card.md；完整包卡与其原需、意图、上下文 |
+| phase-maker：本张 Phase 卡 | phase-maker；unit/phase-maker | build-plan | contracts/unit-card.md；完整本卡、必要索引行及卡内来源；首卡回读另件 |
+| task-maker：本任务节 | task-maker；unit/task-maker | build-prd，review_kind=build_prd | contracts/unit-section.md；完整本节及地图对应行、真实答复，不冒整 PRD 审 |
+| spec-specify：完整产品规格 | spec-specify；unit/spec-specify | build-plan | contracts/build-plan.md 的规格单元分支；unit_material 是完整 spec 字符串，含唯一 Appendix A；source_refs/context_packet 给确认决定、来源及真实供件 |
+| spec-plan：全局设计与 Phase/index 整体 | spec-plan；unit/spec-plan | build-plan | 同合同的整体计划单元分支；unit_material 为 {spec, phase_authorities, phase_index}，spec 为完整当前正文，Phase map 每个路径给全文，index 为纯指针正文；索引与全文对应，不截断被审对象 |
+| spec-prd：完整 PRD | spec-prd；unit/spec-prd | build-prd，review_kind=build_prd | contracts/build-prd.md 的作者单元分支；unit_material 为完整 PRD，含地图、卡节及覆盖表；source_refs/context_packet 含父决定、真实地图答复、适用设计事实和替换时旧件全文 |
+| spec-maker：普通包 spec 与全部 Phase/index（本体计划由 P10 创建） | spec-maker；unit/spec-maker | make-decision，review_track=detail | contracts/build-plan.md 的整体计划分支；完整 {spec, phase_authorities, phase_index}，复用整体 carrier；真实普通路线一次审整包，内容 helper 不拆审 |
+| run-phase：当前实现 diff 与承接 AC | run-phase；代码原 surface/phase 元组 | build-code，review_scope=phase；最后 Phase 合并终末时为 terminal | contracts/build-code.md；approved_spec、acceptance_criteria、test_evidence、真实 diff/消费者与原执行件，保原代码适配，不用 unit 文档白名单替代 |
+
+同一作者只辅助所属单元写作时，把产物直接交该单元作者，随同一对象的周期消费；
+独立承担表中的整体交付时，才以自己的真实 unit 调用。
+spec-plan 的整体审查只核全局设计与跨卡连接，不补签各 phase-maker 的单卡审；
+spec-prd 的整体审查只核整稿关系，不补签 task-maker 的任务节审。
+各 unit 原件不覆盖阶段 row，不套整阶段 red/blue pair，也不宣称整个 stage 已审。
+阶段层原有合并调度仍归阶段 caller，本节不重写或重跑该调度。
+
+<a id="unit-helper-integration"></a>
+
+### 辅助方法和计划新增作者在哪里接入？
+
+下列方法在交回其所属作者前，实际核对本表的产物接收者和审查动作指针。
+辅助方法只交供件，不能代作者审；已经属于同一对象的供件不另开审查周期。
+
+| 实际方法 | 产物接收者／本轮审查归属 |
+| --- | --- |
+| decision-log、task-breakdown、deep-research、anysearch、knowledge-graph、talk-with-zhipeng、grill-with-docs | 原来源／答复／拆包供件回决策包或规格作者；原样整理不再生成独立决定，实际改变方案由所属单元作者交审 |
+| material-writing、unit-kernel、simplicity-guard、project-norm-init、norm-sync、ui-copy-discipline | 写法与规则是输入；实际材料由对应作者交审，规则更新仍按规范同步的独立验证合同 |
+| spec-clarify | 真实答复后的修订交 spec 作者；发题后未答分支立即返回，不提前改稿或启动审查 |
+| testing-system-blueprint、test-routing-advisor | 测试设计回 spec-plan／Phase 作者；执行时测试路线回 run-phase，判类不代测试 |
+| backend-testing、frontend-testing、fullstack-slice-testing、isolated-browser-qa | 原独立测试角色交真实命令／页面结果回开发；不为测试报告再递归派质量角色 |
+| design-source-readiness、design-source-extraction、figma-make-prompt、frontend-component-quality、frontend-prototype-render及 external 设计参考 | 设计供件回实际原型／产品作者；原型保 plan-design-review 独立设计审、浏览器验收及真实展示确认，代码仍走 run-phase |
+| answer-as-page、stage-handoff、stage-reflection、stage-close、workflowhub-host-protocol、workflowhub-multica-sync、resolving-merge-conflicts、diagnosing-bugs | 派生件／事实／修复交所属真实作者，保各自读回、独立测试与授权边界；不建新进度权威 |
+| review、architect-code-review、plan-ceo-review、plan-eng-review、plan-design-review、intake-decision-review、spec-analyze、third-review | 审查镜头／分析／执行适配供本次审查角色，原件回作者；reviewer 不递归自派 reviewer |
+| 计划新增 spec-maker（本体未创建，接入身份已约定） | P10 ordinary-package-work 在真实 make-decision/detail 内交完整普通包 spec、全部索引内 Phase 全文和 index，以自身 spec-maker 身份一次审整包；规格／计划写法是其内部 helper，不拆多个审查周期，也不假标 phase-maker。合法接入参数见下段 |
+| 计划新增 spec-task（当前未创建） | P9 的唯一任务细节标准，由 task-maker/spec-prd/spec-plan 实际消费；它不是第二作者或派发器，任务节回节面、工程 Task 回所属计划／代码面 |
+
+spec-maker 的接入身份为 `materials.unit=spec-maker`、`surface=unit/spec-maker`，
+真实发生地为 `stage=make-decision`、`review_track=detail`，仍用该地配置选源。
+合同内容复用 `contracts/build-plan.md` 的整体计划分支，输入形状与 spec-plan 相同，
+但身份与 stage 不互换；任务细节已在完整 Phase 正文内；本普通作者不产 PRD，不能混入规划 PRD 或要求额外产物。
+本体由原 P10 实现，既有接入不证明本体、真人答复或真实普通业务已实现；
+代码登记未就绪时只停该调用回原接线 owner，保真实错误，不冒已派。
+
+未来 producer 开工先实际读本节并交依赖供件：真实 caller、完整产物形状、适用合同、
+路由、回件作者与受影响验收。未注册只停该调用，交原接线 owner；不造空壳、
+不声称未来技能已存在、不改原十九卡或原 spec/index 代其实现。
+
+### 共用编排怎样保住代码审查？
+
+run-phase 作者实际按上述同批动作派发同源与外源执行角色，不以低风险免掉本次外源补盲。
+原代码主审仍由 reviewTierFor 和标准方法的具名风险事实选择独立子代理或外部 OCR；
+该 helper 只选择／核普通主审记录，不会自动启动独立主审或拼接两份结果。
+独立主审由作者自派隔离上下文，沿原 workflow 保存普通原件，不冒 OCR 或异族，
+不把它塞进要求 provider provenance 的外源 record producer。
+外源补盲实际调用合法代码 review 入口；新代码单元请求用 run-phase 身份，
+经真实 OCR adapter 自动读取该 stage 配置的全部启用 initial，各 provider 独立并行。
+本入口不按低风险省源；独立主审原件和实际 OCR 原件分别引用，不混身份。
+若同批已启动同任务、stage、scope、phase 与完整同版对象的真实 OCR 组，
+原外源执行者只持该同一请求到终态，实际原件同时供主审与补盲消费，不再次调 review。
+这是调用者只发一次并保同一原件引用，不是接口已有 reuse-ref 免派或自动复用分支。
+仅 HEAD 或 diff hash 相同不证明完整同包；材料、合同、manifest、来源与覆盖须实际相符。
+原件原本是 stage 则保 stage 身份，本来是 unit 就保 unit／无阶段行，不借复用补阶段签。
+代码 Standards/Spec 镜头、真实 diff、AC、原执行件和独立测试按 build-code 原合同；
+开发者直接派发并接收专业原件，主会话只 brief，不递归让 reviewer 派 reviewer。
+OCR 检测失败、缺源或实际不可用按原规则保源继续，不改用文档包审代码，
+不由材料中存在 unit 键推断执行者或绕过代码适配。
+
 ## 共用十一问
 
-八种审查每次派发都问同一套共用十一问，不另起第二套，也不分院派或红蓝两路。
+各审查类型每次派发都问同一套共用十一问，不另起第二套。单元不拆院派或红蓝；阶段 caller 已有的 pair 是同问的独立来源组织，不是另一套问句，本次不改其调度。
 1. 意图兑现了没有：这条需求或方案的意图兑现了没有，差在哪、谁吃亏？
 2. 这一处要改什么，改完谁看见什么变化？
 3. 为什么必须改，不改会怎样？
@@ -29,7 +148,7 @@ stage-skill-plan.json 仍在本技能原路径提供 required_skills/optional_sk
 11. 还有什么没定、谁定、最晚何时，下游只读这一处能否接续？
 
 十一问是上限，也是唯一一套；新增必答先合并或删掉一条旧问。
-八面「先看」各四条与 UI 六件只是十一问在本面的落点，不新增必答。
+各面「先看」的差异与 UI 六件只是十一问在本面的落点，不新增必答。
 合计数仍十一问；合同测试断言每面必答条目数不超过十一。
 字段、编号、计数、格式不进结论，由 `run-checks.mjs` 与 `check-stage-steps.mjs` 抓，审查者不报。
 
@@ -47,7 +166,7 @@ stage-skill-plan.json 仍在本技能原路径提供 required_skills/optional_sk
 ## 五项通用标准
 
 第 0 条是合格线（上一节）；下面五条是合格线之后的姿态与边界。
-1. **对抗**：八面同一姿态，找会让这一处返工的事实，不打分、不追空；阻塞与建议分开，阻塞写回给谁。
+1. **对抗**：各面同一姿态，找会让这一处返工的事实，不打分、不追空；阻塞与建议分开，阻塞写回给谁。
 2. **异源**：单元层也要有独立来源审查；它只补盲区，不可用记明并继续，不把同家族换 provider 键当异源。
 3. **OCR**：代码审查的执行者之一，不是第二套流程；不可用保留检测输出与原始失败，不换执行者。
 4. **证据落盘**：`review-record-route` 是唯一 producer；结论三条件、覆盖三键、冻结字段与不换执行者照旧。
@@ -55,10 +174,10 @@ stage-skill-plan.json 仍在本技能原路径提供 required_skills/optional_sk
 
 ## 八个审查面各自看什么
 
-八面是四个阶段面加四个单元面。八处是八个调用点，八面是八种审查类型，一处对应一面。
+本标题保留原回读锚点；阶段面与真实注册的作者单元面分别取对象，类型随真实 units 登记，不为保固定数量把整规格或整计划藏进卡面。
 阶段面看「过完这一段，你要的东西到了没有」；单元面看「手里这张卡或这份改动，兑现了没有」。
-阶段面不替四支技能做逐包、逐任务、逐 Phase 的单元审查；单元审查只在四支技能里发生。
-八面共用上面十一问与五项标准，只在「先看什么、不归我什么」上不同；标准正文只在本文件。
+阶段面不替真实作者的单元审查；具体作者、产物和调用动作见上方共用编排映射。
+各面共用上面十一问与五项标准，只在「先看什么、不归我什么」上不同；标准正文只在本文件。
 阶段审查一次看整阶段，不按包或任务切片：它答的是「整个阶段过完你拿到什么」，不是一堆「这块看起来可以」。
 四个阶段面各有一句自己的必答，问法各不相同，都落在上面十一问的第 1、2、5、11 问上；四句是落点，不新增问，所以十一问总数不变，也没有需要删的旧问。
 
@@ -67,9 +186,9 @@ stage-skill-plan.json 仍在本技能原路径提供 required_skills/optional_sk
 - **build-prd（阶段面）**：先看地图「结果」列是否用户可见；每条父决策有没有覆盖落点；没读父决定的人能否复述旅程与排除项；旧件阈值、否定与失败边界是否逐条对上。必答（共用十一问第 2 问）：每条结果用户可见没有、排除项能否复述？不归本面：代码实现、重做父决策。取意图：包三与包五的意图表。
 - **build-code（阶段面）**：先看每条验收有没有当前结论与证据、且不靠「命令退 0」判过；真实入口行为是否与承诺一致；用户会看见的失败态、可访问性与性能有没有变差；未闭环项是否写全类别与恢复条件。必答（共用十一问第 5 问）：真实入口行为与承诺一致没有、证据是不是当前？不归本面：重审已过单元、把单测通过当真实入口通过。取意图：包三与包五的意图表。
 - **decision-maker（单元面，决策包卡）**：先看这张卡服务哪条意图、翻译得对不对；边界、验法、未定与配套迁删是否说清；有没有一条被否替代与代价；验收四件能否判真假。不归本面：代码规范、排期、替下游单元判实现。取意图：包三与包十一的意图表。
-- **phase-maker（单元面，Phase 卡）**：先看目标是否对齐意图；验法与反例是否成立；写集是否越界、有没有前后写者；陌生人按卡能否找到入口并复现失败。不归本面：代码规范、实现细节、重写需求意图。取意图：包三与包十一的意图表。
-- **task-maker（单元面，任务节）**：先看这一节独立交付的结果是否用户可见；前置供件谁给、缺了会怎样；验收有没有对照物与独立复算者；「为什么做」有没有引原话。不归本面：代码风格、实现细节、重写所属 Phase 的验法。取意图：包三与包十一的意图表。
-- **run-phase（单元面，代码 Phase）**：先看域规则表命中的行是否写进「规则锚」；简洁性六问是否逐条有锚；是否只审当前 diff、失败是否可见、异常有没有被吞；新规矩是否回写 specs。不归本面：计划意图、规则正文、测试与材料。取意图：包三与包十一的意图表。
+- **phase-maker（单元面，Phase 卡）**：先看目标是否对齐意图；验法与反例是否成立；写集是否越界、有没有前后写者；陌生人按卡能否找到入口并复现失败。不归本面：代码风格或运行结果裁决、重写需求意图；方案的路径、接口与验法仍须审。取意图：包三与包十一的意图表。
+- **task-maker（单元面，任务节）**：先看这一节独立交付的结果是否用户可见；前置供件谁给、缺了会怎样；验收有没有对照物与独立复算者；「为什么做」有没有引原话。不归本面：代码风格或运行结果裁决、代写所属 Phase 验法；仍判本节实际方案、依赖和验收细节。取意图：包三与包十一的意图表。
+- **run-phase（单元面，代码 Phase）**：先看域规则表命中的行是否写进「规则锚」；简洁性六问是否逐条有锚；是否只审当前 diff、失败是否可见、异常有没有被吞；新规矩是否回写 specs。不归本面：重做计划方向、代写规范或代跑测试；仍核承接意图、适用规则、测试断言及原执行件。取意图：包三与包十一的意图表。
 
 UI 任务时按十一问另看六件：是不是 UI、设计稿齐不齐、视觉证据有没有、前端质量过不过、组件有没有复用和沉淀、功能有没有真接线；适用阶段：三阶段都问，问法见下（写需求问计划里有没有、排阶段问验收里有没有、写代码问实际证据有没有）；三来源都缺时记「未知」加负责人，不默认非 UI；缺截图或差异原件即报缺视觉证据；缺任一项即记发现、不算通过；实现者不能自签。第③问、第④问与第⑤问（第③④⑤三件）读第 7 步七项界面判定字段：UI 适用性、UI 合同、组件质量图、真实消费者、状态所有者、类型化视图模型、样式令牌所有者。方向审查（make-decision 四问）不加 UI 问；非 UI 任务不出现这套问题。
 审查记录写清读了哪些材料、看了哪些页面、哪些没看；材料存在不当已读；没看成记未读或不可用、不算通过；看不到页面时截图只支持视觉对照。
@@ -86,16 +205,16 @@ UI 任务时按十一问另看六件：是不是 UI、设计稿齐不齐、视�
 
 阶段面只给：所属包意图与当前阶段材料；六面另带意图翻译（`intent_translation`）与原则核对结论（`principle_check`）。
 细节、计划、代码三面另带一行一条的意图对账位（`intent_reconciliation`）：「意图→交付→证据→谁看」四列加「删掉哪条会红」一句；填了什么都进包，留空不另判看不全（U-018 已否掉「留空报看不全」）。
-单元面只给：所属包意图、当前单元材料、卡、原文三件与六列、上下文包。
-不给：整份 decision-log、整份 spec、六卡全文、全量需求索引。
-不给执行者的调研、设计、自评与卡末推演。
+单元面给本次被审的完整产物、所属意图、原始来源与上下文包，按作者产物映射选合同。
+卡／任务节面不给无关整份 decision-log、整份 spec、多卡全文或全量需求索引；整体规格／计划／PRD 面须给其本身全文，不受单卡禁令误伤。
+不把作者自评、前序审查发现与无关推演作为判断输入；本次被审的全局设计本身须给完整正文。
 需要核事实时沿原件列打开原始来源，不读执行者推演。
 可选键提供时只给模块指针或短摘录，不内联全文。
 缺料按面写「看不全」，不记通过，也不写成代码 finding。
 
 ## 输出和失败边界
 
-Phase 三角色按 [build-code「Phase 三角色与七步顺序」](../../workflows/build-code/SKILL.md#phase-三角色与七步顺序)：仅在开发完成并明确回报后启动审查，审查只读，不改代码、测试或材料。普通 finding 直接回原开发；迟到 finding 重开同一 Phase，回同一开发修，审查与测试只复验受影响面。审查明确回报 finding 与未解决项；测试另报命令、退出码、失败归因及覆盖限制；两方回报在开发最后确认前汇合，修复后受影响方重新明确回报，缺回报不提交。本规则不改下方真实失败/不可用口径与 P1 审查执行者选择。
+Phase 三角色按 [build-code「Phase 三角色与七步顺序」](../../workflows/build-code/SKILL.md#phase-三角色与七步顺序)：仅在实现就绪并明确回报后启动审查，审查只读，不改代码、测试或材料。普通 finding 直接回原开发；迟到 finding 重开同一 Phase，回同一开发修，审查与测试只复验受影响面。审查明确回报 finding 与未解决项；测试另报命令、退出码、失败归因及覆盖限制；两方回报在开发最后确认前汇合，修复后受影响方重新明确回报，缺回报不提交。本规则不改下方真实失败/不可用口径与 P1 审查执行者选择。
 
 复杂任务的每 Phase 审查用分级证据件核：输入 JSON＋实算输出＋断言通过（`assertReviewTierRecord` 照旧引用）。独立子代理写派发身份与上下文隔离，来源保持独立子代理，不写 `ocr` 身份或伪造 `provider_results`；外部 OCR 写 route、provider 原ref与真实终态。低风险判据及取数只以标准工作方法上述小节为权威；同输入同结论，证据不可核即外部 OCR，终末整卡全审保持。此正文记录不扩审查 schema 或任务事实 writer，也不删本文件「结果卡与修复卡」的两张人读卡及其发送、读回要求。
 
@@ -144,9 +263,9 @@ OCR 不可用时四件齐：检测输出与原始失败各沿其唯一原件引�
 
 ## Long-review host convention
 
-- 由专用审查子代理在一个连续 activation 承接一个同步请求，守到整轮 settled：全部真实 provider 终态且正常已启动请求的正式记录可读，才 final 交付。单来源完成不算整轮完成；失败/取消也算终态。
-- 宿主返回 running 时沿同一 job 使用宿主既有长等待，保持 owner 活动；不 final、重启请求或短轮询，不留待下次 activation 收尾。跨 activation 所有权持久性未经验证时保持同步 owner；不新增 tracker、状态、timeout、API 或进度对象。
-- 启动失败或未知 job 使正式记录无法取得时，按真实失败/unavailable 交付；显式取消沿既有信号回收并保留 settled 来源事实，未知保持未知。补派仍仅按第5条。
+- 外源执行角色持续持有同一宿主活动／任务所有权，守到各适用来源实际终态，并收取、读回实际产生且已保存的逐路原件与整组结果；未产生 raw、保存失败或收件不可得时保原错误及具名缺口，不造 ref。后台 jobid、单来源完成或发送成功都不是结果；失败／取消按真实终态分别保留。
+- 宿主返回 running 时沿同一原句柄使用宿主既有 managed wait，保持原 owner；不交「后台仍跑」的 final，不重启请求、不短轮询。若该宿主可能在 turn 结束时回收任务、且跨活动所有权未经验证，应保持活动直到收齐，不能假定后台持久。此为宿主适用条件，不断言任何具体宿主的回收因果，不新增 controller、tracker、账本、timeout、API 或进度对象。
+- job 失联先记执行／收取 unknown，限定原 packet、Task、时窗与句柄有界只读查既有 operation、最后实际事件及原件。仍不可得则按 unknown/incomplete 交付已观察事实、已收原件与恢复条件，不冒全部终态、零尝试或全部失败；无 exit／signal／cancel 证据不推断死因。不自动重发、不换上下文重扣费；真实启动失败保原 unavailable，显式取消沿原信号回收并保 settled 事实，补派仍仅按原第5条条件。
 
 | 实际结果 | 报告口径 |
 | --- | --- |

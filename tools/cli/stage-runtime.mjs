@@ -35,7 +35,8 @@ import { prepareConfiguredOcrHostContext, runConfiguredOcrHostReview, runOcrDele
 import { compactReviewDiff, compactVerifyCodeMaterials, gitDiffPath, verifyCodeChangedPaths } from "../../runtime/review/review-input-bounds.mjs";
 import { capturePreExecutionTaskChangeScope, collectTaskChangeScope } from "../../workflows/build-code/change-scope.mjs";
 import { captureReviewSource, readScopedReviewMaterial } from "../../skills/wh-review/scripts/review-source.mjs";
-import { buildReviewMaterials, canonicalMaterialManifest, reviewMaterialBytes, reviewInstructionsFor, unitMaterialRule, validateVerifyAcceptanceSummary } from "../../skills/wh-review/scripts/review-materials.mjs";
+import { buildReviewMaterials, canonicalMaterialManifest, reviewMaterialBytes, reviewInstructionsFor, validateVerifyAcceptanceSummary } from "../../skills/wh-review/scripts/review-materials.mjs";
+import { reviewUnitFromInput } from "../../runtime/review/review-policy.mjs";
 import { loadTrustedThirdReviewConfig } from "../../skills/wh-review/scripts/third-review-host-config.mjs";
 import { validateAcceptanceEvidence } from "../../runtime/evidence/acceptance-evidence-validator.mjs";
 import { buildRiskAcceptance, deriveSeriousReviewPause, validateRiskAcceptance } from "../../runtime/review/stage-review-disposition.mjs";
@@ -2300,10 +2301,15 @@ async function recordTaskReview(context, input, values, services = {}) {
     // A unit request names its identity in materials.unit; the result echoes that
     // identity in the existing `surface` field (unit/card, unit/section, …) so a
     // reader can see which unit face judged, not just that build-code ran.
-    const unitIdentity=typeof request.materials?.unit==="string"&&request.materials.unit.trim()?request.materials.unit:null;
-    if(unitIdentity)request.surface=unitMaterialRule(unitIdentity).surface;
+    // Bad non-unit material shapes retain the recorder/runner's original diagnosis.
+    const unitIdentity=request.materials!=null&&Object.hasOwn(request.materials,"unit")?reviewUnitFromInput(request):null;
+    const codeUnit=unitIdentity?.rule.source_bundle==="diff";
+    if(unitIdentity)request.surface=codeUnit ? "code" : unitIdentity.surface;
+    // A run-phase label is ordinary provenance, never permission to bypass the
+    // existing code/tier/OCR executor. Strip only its material identity marker.
+    if(codeUnit){request.unit=unitIdentity.unit;request.materials=Object.fromEntries(Object.entries(request.materials).filter(([key])=>key!=="unit"));}
     const codeSurface=request.stage === STAGE.BUILD_CODE
-      && (request.review_kind ?? request.reviewKind ?? null)===null && request.surface!=="document" && !unitIdentity;
+      && (request.review_kind ?? request.reviewKind ?? null)===null && request.surface!=="document";
     if(codeSurface)request.surface="code";
     // Reader-only storage-root adaptation: the authenticated workspace is never mutated or published as this root.
     // Reuses P1's unchanged stable reader; only this task's ordinary review JSON is admitted.
@@ -2388,6 +2394,7 @@ async function recordTaskReview(context, input, values, services = {}) {
     const bytes=context.task.readRecordBytes(saved.result_ref),artifact=JSON.parse(bytes.toString("utf8")),digest=sha256(bytes);
     const expected={stage:values.stage,review_track:request.review_track??request.reviewTrack??null,review_kind:request.review_kind??request.reviewKind??null,review_scope:request.review_scope??request.reviewScope??null,phase_id:request.phase_id??request.phaseId??null,subject_kind:request.subject_kind??((request.review_scope??request.reviewScope)==="terminal"?"worktree":(request.review_scope??request.reviewScope)==="phase"?"phase":"document")};
     if(artifact.task_id!==context.identity.taskId||artifact.authoritative!==false||Object.entries(expected).some(([key,value])=>artifact[key]!==value)||!Array.isArray(artifact.provider_results)||!Array.isArray(artifact.findings))throw new Error("saved review artifact differs from authenticated task subject");
+    if(unitIdentity)return saved;
     await withLock(context.task.taskPath,`workflowhub-${values.stage}-row`,async()=>{
       if(sha256(context.task.readRecordBytes(saved.result_ref))!==digest)throw new Error("saved review artifact changed before publication");
       const old=readTaskFacts(context.task.taskPath).find(row=>row.record_kind==="stage"&&row.stage===values.stage);

@@ -17,6 +17,29 @@ report/provider-fact surface, not a formal stage and not a completion gate.
   errors as facts. No second review flow, retry-for-clean-findings loop, or
   quality gate is created here.
 
+## Author-unit branch
+
+`materials.unit=spec-prd` reviews the actual author's complete PRD as a unit,
+using this contract's substantive focus and the build-prd / build_prd route.
+It does not claim a formal stage review, write a stage row or replace task-maker's
+sectional reviews. The author executes
+`skills/wh-review/SKILL.md#author-review-dispatch` before handing back the final PRD.
+
+In this branch, `unit_material` is the complete current PRD string, including
+its map, task sections and appendix B coverage table. `intent_translation` names
+the inherited intent. `source_refs` supplies readable original requirements,
+parent decisions and real map answers; `context_packet` supplies applicable design
+facts, shared definitions and scope. When replacing an old file, include its full
+body and known/unknown/conflicting research and risk facts in those source/context
+materials. Missing old text remains incomplete for fidelity, never inferred.
+`review_instructions` is generated. The common unit inputs replace only the
+carrier in this branch, not the PRD/source/confirmation obligations below.
+
+Read the complete PRD being judged; the single-section prohibition on unrelated
+whole documents cannot forbid this unit's own body. No engineering diff or
+canonical stage completion is admitted. The stage-level packet below remains
+unchanged and is not a substitute for this author action.
+
 ## Required packet materials
 
 The provider-visible bundle contains only the complete PRD review surface:

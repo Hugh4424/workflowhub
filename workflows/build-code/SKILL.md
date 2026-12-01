@@ -10,8 +10,8 @@ version: 2.3.0
 
 本阶段按 `skills/unit-kernel/SKILL.md` 同一版本引用共用规则，条文只在核心里改。
 
-- 入口版本：v1.3.0（与 `skills/unit-kernel/SKILL.md` 同版）
-- 消费条款：R1、R2、R5、R8 与执行流水线；R1 用于第 8 步 `review-change` 的单周期审查，R2 用于第 3 步唯一开发写手与共享文件串行，R5 用于第 9 步 `analyze-review-findings` 的四态处置，R8 用于第 8 步末段外部单路与代码四职责分界；R9 用于单元总结卡：四个单元完成时都交七节卡，主会话原样贴到聊天，没贴按该单元未完成记
+- 入口版本：v1.4.0（与 `skills/unit-kernel/SKILL.md` 同版）
+- 消费条款：R1、R2、R5、R8 与执行流水线；R1 用于第 8 步 `review-change` 的单周期审查，R2 用于第 3 步唯一开发写手与共享文件串行，R5 用于第 9 步 `analyze-review-findings` 的四态处置，R8 用于第 8 步按同一具名代码风险政策选择终末执行者与代码四职责分界；R9 用于单元总结卡：四个单元完成时都交七节卡，主会话原样贴到聊天，没贴按该单元未完成记
 - 阶段输出：当前 Phase 的最小正确改动、目标测试与验证原件、finding 处置表、终末承接报告
 - 冲突回报：与本内核冲突时以内核为准；内核缺条或条号对不上记具名缺口，回报内核 owner（`skills/unit-kernel/SKILL.md` 的维护者），不就地改写正文
 - 升版顺序：先改内核正文并升版本，再同批改四处接线指针，最后逐处核四处同版与条号
@@ -151,7 +151,7 @@ UI 实施先消费当前真实答复所批准原型与设计基准：沿build-pl
    组件质量图、真实消费者、状态所有者、类型化视图模型、样式令牌所有者；
    七项中缺任一项证据即未通过，实现者不能自签。
    设计源实施顺序、坑对照与更新同步见「第 7 步补充：设计源实施顺序与更新同步」一节。非 UI 跳过。
-8. <a id="step-review-change"></a>每次挑审先实际消费 `docs/standard-workflow.md` 的「三审查点与结论真实性」，主会话提交其要求的三维原始依据并记录应用与缺料回退。每个 Phase 对当前 diff、本 Phase 承接 AC 与声明测试面、实际执行原件和审查重点发起一次独立代码审查（审查周期与实例预算见内核 R1）：按上述标准工作方法的用户 U-020 授权规则，用 `reviewTierFor` 选择低风险独立子代理或高风险/影响说不清的外部 OCR；终末整卡按同一具名风险事实分流，不再固定外部 OCR 全审。先读取 `skills/wh-review/SKILL.md` 的「Long-review host convention」。审查用分级证据件核执行者、来源与三维读数（输入 JSON＋实算输出＋断言通过，`assertReviewTierRecord` 照旧引用）；独立子代理留派发身份与上下文隔离，不写 `ocr` 身份或伪造 `provider_results`；外部 OCR 留 route/provider 原ref与真实终态，不可用时仍保检测输出、原始失败与原执行者，口径见下节。同时显式派一次独立上下文的同源补充审查，方法见「同源补充轴」。各轴真实终态、原件与覆盖限制可定位才算完成本次审查工作；没有额外全 Phase 集成审查点，不为追空 findings 重派未变范围。
+8. <a id="step-review-change"></a>每次挑审先实际消费 `docs/standard-workflow.md` 的「三审查点与结论真实性」，主会话提交其要求的三维原始依据并记录应用与缺料回退。每个 Phase 对当前 diff、本 Phase 承接 AC 与声明测试面、实际执行原件和审查重点发起一次独立代码审查（审查周期与实例预算见内核 R1）：原主审按标准方法所引 Phase U-020 与后继终末答复，用 `reviewTierFor` 选择低风险独立子代理或高风险／影响说不清的外部 OCR；本次每个单元仍实际执行共用派发动作，同批保同源与全部配置外源补盲，主审分级不免外源。已有同批同范围完整同版实际 OCR 请求只持同一请求及原件，不再次发组；具体入口与原件身份只读共用代码适配分支。先读取 `skills/wh-review/SKILL.md` 的「Long-review host convention」。审查用分级证据件核执行者、来源与三维读数（输入 JSON＋实算输出＋断言通过，`assertReviewTierRecord` 照旧引用）；独立子代理留派发身份与上下文隔离，不写 `ocr` 身份或伪造 `provider_results`；外部 OCR 留 route/provider 原ref与真实终态，不可用时仍保检测输出、原始失败与原执行者，口径见下节。同时显式派一次独立上下文的同源补充审查，方法见「同源补充轴」。各轴真实终态、原件与覆盖限制可定位才算完成本次审查工作；没有额外全 Phase 集成审查点，不为追空 findings 重派未变范围。
    本次代码审查必须同时消费 `skills/simplicity-guard/SKILL.md` 的默认值与假成功两问、接口深度四问：逐问在本次审查的人读件（文件名由当前 Phase 卡指定）的对应节写结论，每条带可解析的锚——`<a id="…">` 全等或 `路径:起行-止行` 行锚；六问里有任何一问没有结论、或锚在目标文件里解析不到，本次审查工作即未完成，不能以「findings 0 条」当作完成。二问四问的结论是审查工作的人读部分，不向 provider 结果 JSON 加字段。
    UI 任务时，第 8 步另加设计审查角度：审查者读第 6 步两尺寸截图与逐项差异、
    第 7 步组件沉淀结论与七项界面判定字段，
@@ -195,11 +195,11 @@ UI 实施先消费当前真实答复所批准原型与设计基准：沿build-pl
 
 ## 同源补充轴
 
-每Phase的review-change与正式审查使用相同scope、当前artifact/基线/diff、本 Phase 承接 AC、执行原ref、阶段合同、provider协议、审查重点、所需lens全文和仓库规范；主会话按下段实际执行独立Standards/Spec派发与并列展示，两个执行者消费 `skills/review/SKILL.md` 的对应镜头。补充原文由主会话按 `docs/standard-workflow.md`「证据只留原始件（同字节即同一事实）」比较后用已认证task.appendRecord保存唯一原件或复用同字节原ref。
+每Phase的review-change与正式审查使用相同scope、当前artifact/基线/diff、本 Phase 承接 AC、执行原ref、阶段合同、provider协议、审查重点、所需lens全文和仓库规范；开发者按下段直接派出独立Standards/Spec专业执行者，分别接收原件并列展示，两个执行者消费 `skills/review/SKILL.md` 的对应镜头。补充原文直接回开发者，由开发者沿认证 task handle 按 `docs/standard-workflow.md`「证据只留原始件（同字节即同一事实）」比较后用已认证task.appendRecord保存唯一原件或复用同字节原ref。
 
-宿主执行同源补充时，向两个互不继承对方上下文的独立执行者同时提供上述共同材料，并分别给 Standards 规范/baseline 或 Spec 来源。执行者只返回原文，不写文件；宿主按当前 workflow 保存单份原件，在 Standards / Spec 两栏分别展示发现、范围和不可用原因，只汇总各栏数量及各栏最严重问题，不合并、不重排名、不选跨轴赢家。同源补充标为 same_source_degraded，不替代 OCR、不计异源 quorum；OCR 与补充也并排保留，各路失败、取消与迟到有效发现不被成功路覆盖。
+开发者按 `skills/wh-review/SKILL.md#author-review-dispatch` 同批启动适用审查角色和独立测试；开发者向互不继承对方上下文的 Standards/Spec 专业执行者同时提供上述共同材料，并分别给 Standards 规范/baseline 或 Spec 来源。执行者只返回原文，不写文件；各执行者将原件分别直接回开发者，由开发者按当前 workflow 保存，在 Standards / Spec 两栏分别展示发现、范围和不可用原因，只汇总各栏数量及各栏最严重问题，不合并、不重排名、不选跨轴赢家。同源补充标为 same_source_degraded，不替代 OCR、不计异源 quorum；OCR 与补充也并排保留，各路失败、取消与迟到有效发现不被成功路覆盖。
 
-Standards 与 Spec 是每 Phase 必派的两个独立补充执行者，不是三角色之外的常驻身份或人数上限。三角色描述职责；review_host 只做 OCR 长等待宿主，不裁决质量、不实施、不替代两个补充面。brief 八节和六项回传只取 `AGENTS.md`「派发与回传」；不在这里复制第二份派发合同。
+Standards 与 Spec 是由开发者直接派发的专业补充面，分别有独立上下文，不能用一人两栏或开发自审替代；执行角色与实际模型上下文预算只读内核 R1。三角色描述职责；review_host 只做 OCR 长等待宿主，不裁决质量、不实施、不替代两个补充面。brief 八节和六项回传只取 `AGENTS.md`「派发与回传」；不在这里复制第二份派发合同。
 
 现 stage row 保留真实 OCR 的 `review_origin`、失败及 `review_result_ref`；补充引用放既有 evidence/普通说明，不覆盖 OCR identity、不新增字段。单独读回补充事实时，`review_origin: same_source_degraded` 的 `review_result_ref.value` 为 `null` 且有 reason，原件仍由普通引用定位。已装 OCR 失败、超时或取消不被补充轴洗成通过；补充缺失、失败、取消、迟到 finding 各保原事实，继续安全修复，未测来源或空 findings 不冒成功。
 
@@ -209,19 +209,19 @@ Standards 与 Spec 是每 Phase 必派的两个独立补充执行者，不是三
 
 ### Phase 三角色与七步顺序
 
-**每一个** build-code Phase 都固定开发者、独立审查者、独立测试者三个角色；开发者是唯一 writer（唯一写主、未就绪只补就绪空位归内核 R2），独立审查者与独立测试者不改代码、测试或材料。执行 Phase **必须走** `skills/run-phase/SKILL.md` 的八个锚（`#step-write-red-tests` 到 `#step-analyze-review-findings`，该技能「角色」节）：主会话只做上下文设计、调研落盘与派遣，备好 Phase packet 后、开工前派一个执行父代理（开发者），**执行者自派**独立审查者（判 diff 与 findings）与独立测试者（只读跑声明的测试面；两份原件分开，可并行），finding 回原开发者修。审查与测试的 brief 由执行者发，主会话只发执行者 brief。单元总结卡由主会话发送，卡形状指内核 R9（P5/T009 已落）；本 Phase 不冒充闭环。主会话只派发、落盘、核原件；**主会话不得自己写代码、不得自己跑测试、不得自己写审查结论、不得自己判 Phase 完成**。审查只做一次，改完不交审查者再看；**测试与审查分开**：开发者改完必须重测受影响验收，独立测试者按声明测试面复跑**受影响的 file／case**（不是全量重跑），未重跑不得记该条验收成立；审查不复核测试，测试不替代审查。审查结论不转述：审查与测试的结论落 `quality/tests/` 原件，主会话只发路径与「自己判断怎么改」，不替开发者判断改不改。低风险 Phase 要省其中一角，必须在 Phase 契约头写缺口四件（本应由谁做、为什么没做、谁补、补之前哪条验收不成立）。**三角色与审查分级、失败来源口径互不改变**（原句唯一承载，删了就没有第二处）。
+**每一个** build-code Phase 都固定开发者、独立审查者、独立测试者三个角色；开发者是唯一 writer（唯一写主、未就绪只补就绪空位归内核 R2），独立审查者与独立测试者不改代码、测试或材料。执行 Phase **必须走** `skills/run-phase/SKILL.md` 的八个锚（`#step-write-red-tests` 到 `#step-analyze-review-findings`，该技能「角色」节）：主会话只做上下文设计、调研落盘与派遣，备好 Phase packet 后、开工前派一个执行父代理（开发者），**执行者自派**独立审查者（判 diff 与 findings）与独立测试者（只读跑声明的测试面；两份原件分开，可并行），finding 回原开发者修。审查与测试的 brief 由执行者发，主会话只发执行者 brief。单元总结卡由主会话发送，卡形状指内核 R9（P5/T009 已落）；本 Phase 不冒充闭环。主会话只派发、落盘、核原件；**主会话不得自己写代码、不得自己跑测试、不得自己写审查结论、不得自己判 Phase 完成**。审查周期与适用阻塞定向复验只读内核 R1，普通改稿不重开整轮；**测试与审查分开**：开发者改完必须重测受影响验收，独立测试者按声明测试面复跑**受影响的 file／case**（不是全量重跑），未重跑不得记该条验收成立；审查不复核测试，测试不替代审查。审查与测试原件直接回开发者，由开发者沿原 workflow 保存并消费；主会话只收摘要与原件引用，不中转结论、不替开发者判断改不改。低风险 Phase 要省其中一角，必须在 Phase 契约头写缺口四件（本应由谁做、为什么没做、谁补、补之前哪条验收不成立）。**三角色与审查分级、失败来源口径互不改变**（原句唯一承载，删了就没有第二处）。
 
 **主会话给什么、执行子代理怎么开工（本阶段可执行正文）**：主会话给执行子代理 Phase 卡（含写集、声明测试面、AC 与 `gate_cmd`）、上下文指针、开工就绪表与当前材料，只发执行者 brief 与原件路径，不自己写代码、不自己跑测试。执行子代理开工先读所属包需求与意图翻译表，再按第 1 步读当前 spec/Phase 与写集，之后按第 2–9 步走。它自派二级：独立审查者一个（只判差异与发现）、独立测试者一个（只读跑声明面并逐条做功能验收，发现问题回开发者修、改完同一人复测受影响验收）；开发不兼审、测试不判 findings。产物落 `quality/evidence/<phase>/`（验收观察落 `acceptance/`）、`quality/tests/` 与 `quality/reviews/`；每件写产物头 `origin`。回传固定六项直接回执行者，主会话只发路径、不代派、不转述。
 
 1. 主会话备 Phase packet，含 spec、Phase 卡、AC、写集、测试命令、上下文指针与基线，交开发子代理。派发前先跑一次现有开工入口——`node tools/cli/stage-runtime.mjs run --action=execute --stage=build-code --project=<项目> --task=<任务> --task-path=<任务库>` 的首步——实际执行 Phase 卡「开工就绪表」的机器项并读回原件：正常输入真跑只读探针，结果落任务 `quality/tests/` 的原始回执，阶段行只留一条事实引用。机器项只接受只读 allowlist（`git rev-parse`——仅此一个 git 子命令，`status/log/show/diff` 会刷新索引或调用外部 diff 驱动而被入口拒绝；`node --version`/`node -v`、`shasum`、`sha256sum`、`uname`、`sw_vers`、`pwd`、`whoami`、`id`、`date`、`test`），解释器 `-c/-e` 与 `rm` 等写删命令一律拒绝；精确白名单以实现 `runtime/stage/stage-content-contracts.mjs` 的 `READ_ONLY_PROBES` 为准，本文只列可用项。入口非零即停相关派发，按报出的具名失败（缺就绪表、缺探针、期望不符、权限探不到、旧材料指纹 stale）回原输入负责人修，修完重走同一入口；stale 需先看同名 stale 原件再显式重跑，材料侧只读回入口原件、不另跑探针。人判项只记未核实与提供者，不阻断。就绪调用只是派发前的一次检查，不改游标职责、不设第二进度权威、不新增门。材料侧 `run-checks --material-root` 只读回该入口原件：省略 `--stage` 时只诊断，任何就绪缺口只打印 warning、退出码不变；其中只有非 archive、根为 `.../specs/<task>`、有 `phases/P*.md` 且有 `decision-log.md` 的材料才按 build-code 面读取；显式 `--stage=build-code` 才把缺表/缺原件/stale/drift/证据列不合法当失败（exit 1）。五列表「证据」列是**计划路径**语义：写任务证据根相对的 `quality/...`，真正原件由入口落成并由上面 stored original 的 receipt/output 引用；材料侧校验它非空、非绝对路径、无反斜杠或 `..`，已存在则记 `resolved`，未生成则记 `planned`，形状不合法即具名失败。派发门仍是上面的入口，不是这个只读检查器。
 2. 开发实施、写测试、跑目标测试到通过，确认无待修项后通知主会话。
-3. 执行者再派审查与测试；两者可并行，不得早于实现就绪并明确通知。实现就绪只表示开发子代理完成实施、目标测试与自查，可进入独立审测；它不等于开发完成。
+3. 执行者在 `skills/run-phase/SKILL.md` 的实现就绪动作执行共用派发，适用同源／外源角色与独立测试同批发出，不得早于实现就绪并明确通知。实现就绪只表示开发子代理完成实施、目标测试与自查，可进入独立审测；它不等于开发完成。
 4. 普通 finding 回同一开发子代理；开发修完只复验受影响 file/case，审查与测试只复验受影响面。
 5. 开发在两方明确回报后，最后确认无待改项，再通知主会话。
 6. 主会话只核对四项：无 open finding、无未解释测试失败、Phase Done（按当前适用 AC 与缺口结论，不把带缺口冒完成）、AC 齐，然后推进。
 7. 只有改 AC 或方向、用户独占阻塞资源、必须有人承担严重风险，才回主会话按自动恢复方法处理，其余继续回原开发修复。
 
-两方回报须在开发最后确认之前汇合：审查回报列 finding 与未解决项；测试回报列命令、退出码、失败归因与覆盖限制。开发确认仅表示写主无待改项，不能替代两方回报。任一未回、仍有 open finding 或未解释测试失败，继续等该回报或回原开发修复，不提交本轮；无新消息不等于无问题。普通或迟到 finding 修复后，受影响方重新明确回报，开发再作最后确认。
+两方回报须在开发最后确认之前汇合：审查回报列 finding 与未解决项；测试回报列命令、退出码、失败归因与覆盖限制。开发确认仅表示写主无待改项，不能替代两方回报。任一未回、仍有 open finding 或未解释测试失败，继续等该回报或回原开发修复，不提交本轮；无新消息不等于无问题。普通或迟到 finding 修复后，测试者重报受影响验收；审查仅按 R1 适用阻塞条件定向复验，开发再作最后确认。
 
 完成语义：实现就绪可启动独立审查与测试，不是开发完成；开发完成要等两方回报汇合、本 Phase 适用 AC 有当前结论或显式缺口、受影响复验完成。unknown/incomplete 或缺缺口记录不阻止同任务安全修复与审测，但不能写成完成；带缺口交付可在 `Done`/契约头列明缺口、条件、owner 与恢复条件，按 spec 记 unavailable/incomplete，不写 pass。审查 provider 取消、不可用或失败保原检测与失败事实，不是继续修复或审测的门。
 
@@ -288,7 +288,7 @@ UI 任务在第 7 步实施设计源时，实施顺序沿 `skills/design-source-
 
 ## 最后 Phase：终末承接
 
-复杂任务最后 Phase 使用本节覆盖方法8、10、12的终末执行：本 Phase 常规审查与整 stage 终末审查合为同一轮按同一具名风险事实分流的独立审查（低风险独立子代理、高风险或影响说不清外部 OCR），不先 phase 再 terminal 双审；其它 Phase 原方法保持。最后 Phase 对账沿途结论；仅 AC-BOUND-001/002 因依赖完整最终字节，在此作最终边界首次独立判定。冻结仅固定审查对象，允许有效 finding 修复及定向复验，不重派正常审查。
+复杂任务最后 Phase 使用本节覆盖方法8、10、12的终末执行：本 Phase 常规审查与整 stage 终末审查合为同一轮，原主审按具名风险事实选执行者；本次同批同源与外源全配置补盲均须实际发出，低风险不免外源。同范围完整同版已发 OCR 只保该同一次请求与原件，不先 phase 再 terminal 双审；其它 Phase 原方法保持。最后 Phase 对账沿途结论；仅 AC-BOUND-001/002 因依赖完整最终字节，在此作最终边界首次独立判定。冻结仅固定审查对象，允许有效 finding 修复及定向复验，不重派正常审查。
 
 冻结前，开发必须按 `skills/frontend-testing/references/page-audit.md` 完成页面审计并回读报告原件。
 用 `node skills/frontend-testing/scripts/check-page-audit.mjs --input <report.json>` 校验形状；退出 0 仅证明形状。
@@ -327,7 +327,7 @@ UI 任务时，终末在四项之外另复核第 6 步的对照结论与第 7 �
 | RP-03 执行事实核对（原判据：方法 1 读真实入口/消费者/diff/完整 AC/build-code 原件，分清已跑、未跑、失败、不可用与覆盖限制） | 段 2 spec-analyze | 主会话；测试子代理供原件 | 五态清单（AC → 原件 → 状态 → 覆盖率限制） | 每条有状态与原因；未跑不写成通过；缺原件保持 incomplete/unavailable |
 | RP-04 理由与约束回源（原判据：方法 1 追问 why 时沿 git blame/log 与原决定逐环读理由与反证；按 knowledge-graph 有界回源领域与历史约束） | 段 2 spec-analyze | 独立执行者 | blame/log 读回与图查询原件；事实、竞争假设与 unknown 分栏 | 读不到写缺口与原因；不拿最新提交或自报轨迹当理由 |
 | RP-05 需求链抽查（原判据：方法 1 从原始需求→decision-log 裁决→spec FR/AC→phases 索引与物理Phase正文→实现与测试/质量原件逐项打开） | 段 2 spec-analyze | 主会话 | 抽查清单（每环真实路径与读回结果） | 每一环实际打开；缺索引/正文留 unknown/unavailable，不猜路径 |
-| RP-06 终末独立审查（原判据：方法 2 按 wh-review Long-review 发起一次终末独立代码审查；每路原始 findings 或真实失败/取消/unavailable 均可定位） | 段 4 终末独立审查 | 按同一具名风险事实选独立子代理或外部 OCR；执行者发起并存原件 | 每路终态/失败原件、实际执行者、覆盖限制、含整份交付 diff 的调用参数 | 身份 `build-code/terminal` 可调用；范围是整份交付 diff；路由为 single_round；至少一路终态或如实记 unavailable |
+| RP-06 终末独立审查（原判据：方法 2 按 wh-review Long-review 发起一次终末独立代码审查；每路原始 findings 或真实失败/取消/unavailable 均可定位） | 段 4 终末独立审查 | 原主审按具名风险事实选执行者；作者另按共用动作确保同批外源全配置，同对象已有 OCR 不重复发组 | 每路终态/失败原件、实际执行者、覆盖限制、含整份交付 diff 的调用参数 | 身份 `build-code/terminal` 可调用；范围是整份交付 diff；路由为 single_round；至少一路终态或如实记 unavailable |
 | RP-07 审查原件保全（原判据：方法 3 保留每路 findings、执行者、错误、取消与覆盖限制，迟到 findings 交同一回调，build-code Phase 审查不得充当终末第二次独立审查） | 段 4 终末独立审查 | 主会话 | provider 原始件、迟到 finding 记录、来源标注 | 各终态分别可定位；失败不被成功路漂白；Phase 审查不被冒记为终末审查 |
 | RP-08 测试面与检查可信度（原判据：方法 4 每 Phase 一行「声明面→原件 path/cwd/argv/exit/原始输出→已跑/未跑」；测试充分性节核断言/替身、缺 RED、受控变异与 diff 五类削弱） | 段 6 测试充分性与验收对象 | 测试子代理 | 逐 Phase 测试面表；削弱清单与原始读数 | 每个未跑面写阻碍、可跑条件与 owner；缺表保持 incomplete/inadequate |
 | RP-09 风险选样与三值结论（原判据：方法 4 按金钱、隐私权限、不可逆后果、外部副作用、跨 Phase 旅程、失败恢复风险独立选样，分别给 business_effect、semantic_test_adequacy、code_review） | 段 6 测试充分性与验收对象 | 独立执行者 | 选样表与逐 case/AC 的已查/未查理由 | 三类结论各有证据；缺数据/权限保持 unknown/unavailable，不按 provider coverage 推导 |

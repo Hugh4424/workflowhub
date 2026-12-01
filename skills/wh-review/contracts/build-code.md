@@ -21,9 +21,18 @@ review-instructions.md 中的当前审查重点，以及包内声明的 lens 技
 - 测试是否走到真实分支和失败路径；模拟是否绕过待验证行为。
 - 命令成功是否被错误地当成用户结果成功，未执行或不可用是否被误报为通过。
 
+## 作者怎样调用？
+
+实现就绪的开发者实际执行 `skills/wh-review/SKILL.md#author-review-dispatch` 的代码分支，
+声明 run-phase 与真实 phase／terminal scope，沿原代码 adapter 提交当前 diff、
+approved_spec、acceptance_criteria、test_evidence、消费者和原执行件。
+适用外部 OCR 时读取代码 stage 的真实全 pool；依法低风险走独立子代理时保原分级依据，
+不伪造 OCR 或异族，不把材料 unit 身份改成文档请求来绕过本合同。
+同源专业镜头与独立测试保各自原件，直接回开发者；主会话不代派。
+
 ## 审查执行者与来源
 
-复杂任务每 Phase 仍审一次，按 `docs/standard-workflow.md`「三审查点与结论真实性」的 U-020 授权、五个风险面、范围条件与三维取数，消费 `reviewTierFor` 选择执行者；低风险独立子代理，高风险或影响说不清外部 OCR；终末整卡固定外部 OCR 全审。执行者与来源、三维读数写普通审查记录正文，用 `assertReviewTierRecord` 核对。独立子代理留派发身份与上下文隔离，不写 `ocr` 身份或伪造 `provider_results`；外部 OCR 留 route/provider 原ref与真实终态。OCR 不可用仍保检测输出、原始失败、实际执行者与覆盖限制，不换执行者。小改动与普通任务不变；不新增 schema 字段、数字阈值、选择表、动态评分器或第二套审查点。
+复杂任务每 Phase 仍审一次，按 `docs/standard-workflow.md`「三审查点与结论真实性」的 U-020 授权、五个风险面、范围条件与三维取数，消费 `reviewTierFor` 选择执行者；低风险独立子代理，高风险或影响说不清外部 OCR；终末整卡按同一具名风险事实分流。执行者与来源、三维读数写普通审查记录正文，用 `assertReviewTierRecord` 核对。独立子代理留派发身份与上下文隔离，不写 `ocr` 身份或伪造 `provider_results`；外部 OCR 留 route/provider 原ref与真实终态。OCR 不可用仍保检测输出、原始失败、实际执行者与覆盖限制，不换执行者。小改动与普通任务不变；不新增 schema 字段、数字阈值、选择表、动态评分器或第二套审查点。
 
 ## 怎样报告
 
@@ -34,7 +43,7 @@ root_cause、evidence_kind 和可核对的源码证据。不要猜锚点，也�
 不可用≠空≠pass；空 findings 只表示本轮未提出具体问题，不能证明全部验收或交付完成。
 
 当前代码审查只含 Phase 审查和最终 worktree 审查，不新建 integration 审查步骤。
-发现由主会话逐条处理；后续修复只复验受影响行为，不为得到空 findings 重复同一审查。
+发现由原开发者逐来源处理，主会话只收摘要与原件；后续修复只复验受影响行为，不为得到空 findings 重复同一审查。
 
 有结论三条件核对：本次审查原件须同时保留至少一路真实 `completed && parse_outcome === "ok"`、该路发现或空 findings 的原始件引用、未确认项 `material_coverage.undetermined` 与真实 `discarded_facts`（若有；无真实丢弃事实不制造占位）。缺一则报告无结论与原因；三条件齐不表示质量通过。
 
@@ -42,7 +51,7 @@ OCR 不可用四件齐：检测输出、原始失败、实际执行者、覆盖�
 
 ## review_scope=terminal — 终末完整合同
 
-上述当前 Phase 对象仅适用于 review_scope=phase。terminal 对象为任务起点提交至冻结实现 HEAD 的整份交付 diff，完整适用 AC；single_round，一次终末外部 OCR，不额外派一次最后 Phase OCR。以下完整终末要求取代 phase 对象，主合同仍为本文件，不必读旧 verify 合同。
+上述当前 Phase 对象仅适用于 review_scope=phase。terminal 对象为任务起点提交至冻结实现 HEAD 的整份交付 diff，完整适用 AC；single_round，按同一代码风险政策执行终末审查，不额外派最后 Phase 审查。以下完整终末要求取代 phase 对象，主合同仍为本文件，不必读旧 verify 合同。
 
 # Verify Code 最终代码审查合同
 
@@ -65,7 +74,7 @@ OCR 不可用四件齐：检测输出、原始失败、实际执行者、覆盖�
 
 ## 执行方式与失败
 
-优先由已安装且符合 ADR-021 最低版本 1.12.9 的 OCR 执行同一代码审查面。
+执行者仍按当前具名风险政策选择；选择 OCR 时，须已安装且符合 ADR-021 最低版本 1.12.9，执行同一代码审查面。
 OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。
 不能把失败改写为空 findings。
 
@@ -77,5 +86,5 @@ OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 una
 按根因合并重复 finding，保留具体消费者、路径、真实行号和源码证据。
 严重 finding 必须包含 root_cause、evidence_kind、evidence；无可靠锚点时说明限制，不猜行号。
 只返回 provider-protocol 规定的一个 findings JSON，不输出 pass、阶段判决或完成结论。
-不可用≠空≠pass。每个实际代码 finding 由主会话处置；接受具体风险必须有真实用户回复、
+不可用≠空≠pass。每个实际代码 finding 由原开发者逐来源处置，主会话只收原件与摘要；接受具体风险必须有真实用户回复、
 明确影响和后果，不能用标签或空结果代替决定。修复不自动触发同主题的再次审查。

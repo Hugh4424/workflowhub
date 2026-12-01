@@ -24,7 +24,11 @@
 ## 一次调用的真实过程事实
 
 WorkflowHub 的 wh-review / ReviewProviderClient 保留 reviewer group 的输入、路由、身份及过程事实职责；一次审查只发一个公共 group 请求。实际使用 broker 协议时按其协议校验；现客户端的原生 Codex、Antigravity 和 Kimi transport 按各自真实原生会话、进程及工具边界记事实，不伪称旧 broker 已执行。
-请求中配置的 profile 各自保留 attribution；不同配置不能无声丢弃，异源判断按实际 adapter/source。
+作者派发和直接回件的唯一共用动作读 `skills/wh-review/SKILL.md#author-review-dispatch`，预算只读内核 R1。
+执行者解析本 stage 的 initial 全部启用 profile，同一 group 内独立上下文并行启动；
+不只选首项、不因共用 adapter 或二级角色预算裁掉其它 profile。
+请求中配置的 profile 各自保留 attribution、实际结果或原规则跳过原因；
+异源判断按实际 adapter/source/model 家族，同族和 unknown 单列，不冒异族。
 broker 附件传输按能力协商 file_only 或 always_embed；上述原生 transport 使用完整声明文件的受限 packet。必要合同、来源和内容不能截断，transport 差异不拆成新的公共审查。
 审查入口可等待同一次 managed 请求的真实终态；不能把仍 running 的成员当成 completed。
 公共结果的 identity、timing、usage、实际取消/清理、过程 outcome 与 provider 归属必须按实际 transport 校验。文档请求不设固定墙钟截止，以显式调用方取消、provider 自身终态或 `PROCESS_STALLED` 终态失败收场；其中经 3rd-review 执行的 provider，连续 5 个健康检查间隔无新进展判 `PROCESS_STALLED` 终态失败并回收进程组，有进展即清零、总时长不设上限。owner 丢失时分别由 3rd-review 的 runtime-guardian 或原生 transport 的 OCR_PROVIDER_SUPERVISOR 按真实 owner 身份回收。OCR direct code provider 不额外设置 elapsed-time host kill；其中 AG native 按当前任务 FR-CHAIN-007，由既有 runtime/review/ocr-delegation-adapter.mjs 的 native executor/supervisor 消费语义进展、首个真实终态与 owned 进程组回收；其余 direct provider 的停滞判定本轮不做。显式调用方取消、既有资源与失败边界及清理保持。health/output 不作为取消或继续的许可。首因、原始输出、已观察 session 与 usage 按真实过程保留，usage 不可得保持 null。
@@ -101,5 +105,5 @@ detail 五问依次用 delivery、acceptance、scope、risk、user_effect，
 空 findings 只表示本轮没有提出具体问题；可用传输、空发现与最终质量结论分别记事实。
 当前正式审查点为 make-decision、build-plan 和代码审查；build-code 只用当前 phase，
 build-code 终末 审当前最终 worktree，不新建 integration 审查或重新启用旧集成步骤。
-主会话逐条处置发现。拒绝错误 finding 应说明证据；接受风险需真实回复及具体影响/后果，
+单元发现由原作者逐来源处置；主会话只收原件与摘要，不代审。拒绝错误 finding 应说明证据；接受风险需真实回复及具体影响/后果，
 不能凭标签代替人类决定。发现、处置和未覆盖范围是普通事实，不构成机器放行步骤。

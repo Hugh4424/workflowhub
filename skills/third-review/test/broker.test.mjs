@@ -283,6 +283,31 @@ test("default route runs every heterologous provider in its first tier", async (
   assert.equal(result.outcome, "completed"); assert.equal(result.round, 1); assert.equal(result.selected_tier, 0);
 });
 
+test("UNIT-POOL-BARRIER all five configured providers start before any provider can settle", async () => {
+  const root=fs.realpathSync(temp()),runtime=path.join(root,"runtime");fs.mkdirSync(runtime);
+  const ids=["kimi/pro","pi/flash","antigravity/medium","codex/pro","antigravity/sonnet"];
+  const value=validateConfig({version:4,runtime:{root:runtime,liveness_interval_ms:1000},tiers:[ids],providers:Object.fromEntries(ids.map((id,index)=>[id,{enabled:true,command:process.execPath,model:`fixture-model-${index}`,source_id:`fixture-source-${index}`,allow_host_state:true}]))});
+  const gate=path.join(root,"release"),started=[];let allStarted;
+  const ready=new Promise(resolve=>allStarted=resolve);
+  const workers=await Promise.all(["kimi","pi","antigravity","codex"].map(async name=>(await import(`../lib/adapters/${name}.mjs`)).default));
+  for(const worker of workers){
+    vi.spyOn(worker,"start").mockImplementation((_provider,cwd)=>({command:process.execPath,argv:["-e",`const fs=require('node:fs');const gate=${JSON.stringify(gate)};const emit=()=>{process.stdout.write('{"findings":[]}');process.exit(0)};if(fs.existsSync(gate))emit();else {const w=fs.watch(${JSON.stringify(root)},()=>{if(fs.existsSync(gate)){w.close();emit()}});if(fs.existsSync(gate)){w.close();emit()}}`],cwd,input:null,env:{},redact:[]}));
+    vi.spyOn(worker,"parse").mockImplementation(stdout=>({ok:true,text:stdout,session_id:"controlled-fixture-session",usage:null}));
+  }
+  const attachments=fileOnlyAttachment(value);
+  const broker=new Broker(value,{onStart:pid=>{started.push(pid);if(started.length===5)allStarted();}});
+  let settled=false;
+  const execution=broker.run({version:4,host_provider:"dsh",required_result_protocol:"workflowhub-result.v3",provider_allowlist:ids,review_mode:"single_round",prompt:"Controlled concurrency fixture only",continuation:null,attachments}).finally(()=>{settled=true;});
+  let deadline;
+  try{
+    await Promise.race([ready,new Promise((_,reject)=>{deadline=setTimeout(()=>reject(new Error("five providers did not reach the held barrier")),5000)})]);
+    assert.equal(started.length,5);assert.equal(new Set(started).size,5);assert.equal(settled,false,"the gate prevents every child from returning before all five started");
+  }finally{clearTimeout(deadline);fs.writeFileSync(gate,"release held children");}
+  const result=await execution;
+  assert.deepEqual(result.providers.map(item=>item.identity.provider),ids);
+  assert.ok(result.providers.every(item=>item.status==="completed"));
+  removeRuntimeDirectory(runtime,result.runtime_id);
+});
 test("default route dispatches every provider in a tier concurrently", async () => {
   const value = config(temp(), [["kimi/one", "kimi/two"]]);
   value.providers["kimi/one"].command = slowSuccess; value.providers["kimi/two"].command = slowSuccess;

@@ -429,6 +429,10 @@
         "execution_research",
         "execution_design",
         "phase_cards"
+      ],
+      "stages": [
+        "make-decision",
+        "build-plan"
       ]
     },
     "section": {
@@ -460,6 +464,9 @@
         "execution_research",
         "execution_design",
         "phase_cards"
+      ],
+      "stages": [
+        "build-prd"
       ]
     },
     "decision-maker": {
@@ -491,6 +498,9 @@
         "execution_research",
         "execution_design",
         "phase_cards"
+      ],
+      "stages": [
+        "make-decision"
       ]
     },
     "phase-maker": {
@@ -522,6 +532,9 @@
         "execution_research",
         "execution_design",
         "phase_cards"
+      ],
+      "stages": [
+        "build-plan"
       ]
     },
     "task-maker": {
@@ -553,6 +566,9 @@
         "execution_research",
         "execution_design",
         "phase_cards"
+      ],
+      "stages": [
+        "build-prd"
       ]
     },
     "run-phase": {
@@ -579,6 +595,161 @@
         "review_instructions",
         "change_map",
         "test_summary"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ],
+      "stages": [
+        "build-code"
+      ]
+    },
+    "spec-specify": {
+      "surface": "unit/spec-specify",
+      "contract": "contracts/build-plan.md",
+      "source_bundle": "none",
+      "stages": [
+        "build-plan"
+      ],
+      "artifact_shape": "text",
+      "bulk_materials": [
+        "unit_material"
+      ],
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
+    },
+    "spec-plan": {
+      "surface": "unit/spec-plan",
+      "contract": "contracts/build-plan.md",
+      "source_bundle": "none",
+      "stages": [
+        "build-plan"
+      ],
+      "artifact_shape": "plan",
+      "bulk_materials": [
+        "unit_material"
+      ],
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
+    },
+    "spec-prd": {
+      "surface": "unit/spec-prd",
+      "contract": "contracts/build-prd.md",
+      "source_bundle": "none",
+      "stages": [
+        "build-prd"
+      ],
+      "artifact_shape": "text",
+      "bulk_materials": [
+        "unit_material"
+      ],
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
+      ],
+      "forbidden": [
+        "decision_log",
+        "spec",
+        "phase_authorities",
+        "requirement_index",
+        "research",
+        "design",
+        "self_assessment",
+        "execution_research",
+        "execution_design",
+        "phase_cards"
+      ]
+    },
+    "spec-maker": {
+      "surface": "unit/spec-maker",
+      "contract": "contracts/build-plan.md",
+      "source_bundle": "none",
+      "stages": [
+        "make-decision"
+      ],
+      "artifact_shape": "plan",
+      "bulk_materials": [
+        "unit_material"
+      ],
+      "required": [
+        "unit_material",
+        "intent_translation",
+        "source_refs",
+        "context_packet",
+        "review_instructions"
+      ],
+      "optional": [
+        "principle_check",
+        "intent_reconciliation"
+      ],
+      "generated": [
+        "review_instructions"
       ],
       "forbidden": [
         "decision_log",
