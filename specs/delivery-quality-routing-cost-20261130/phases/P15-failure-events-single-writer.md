@@ -905,6 +905,8 @@ P3/T001 交回内核字节；两项均未核实。
   完成条件（只写效果）：两张任务各自那次回放被独立判者判过，
   四类接手人与继续点、事件同作业续步与同文件唯一写主各被真实下游接住；
   当前设计不预填未来通过，异源不可用如实披露。
+- **AC-ROUTE-017**：incomplete `quality/evidence/build-code/P15/acceptance/AC-ROUTE-017/verdict.md`（四类接管与 R-009 失败次数观察点成立；R-009 长耗时缺真实 capture 原件，owner＝lead，恢复条件见 `quality/evidence/build-code/P15/acceptance/AC-ROUTE-017/doc-1/consumer-run/inputs/manifest.json` 的 `r009_samples[1]`）
+- **AC-ROUTE-018**：pass `quality/evidence/build-code/P15/acceptance/AC-ROUTE-018/verdict.md`
 
 ## 附录：需求与编号怎样对应？
 
