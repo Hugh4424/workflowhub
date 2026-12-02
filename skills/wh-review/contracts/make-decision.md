@@ -55,7 +55,7 @@ detail 轨的 `requirement_index` 与 `per_package_projection` 是可选键：**
   也不等于取得文件审身份。带真实 `unit=spec-maker` 的 detail 是现整包计划合同（完整 spec、Phase 全文与 index），
   普通 stage 日志的 detail 是另一个对象；两者同名枚举不代表可以互相顶替。首问与五问仍按本文件上方执行。
 - **业务文件审路**：本包审读本次规格增量、本次 Phase 全文与 index 本包行；全套审读完整规格、index 全文与全部 Phase 全文。
-  两层的对象、身份、判据、同批与外源规则、证据落点全取根节 `business-document-review`，本节不复写第二份。
+  两层的对象、身份、判据与处置的准据都在根节 `business-document-review`，本节不复写第二份；其它位置复述身份条件时须与根节逐字一致，不一致按根节。
   规划侧的 prd、全部 task 与唯一附录B 对象行由规划侧方法在同一小节补，判据仍指根节。
 - **结论不能互替**：detail 的绿报告不能当文件审已读全文，业务文件审的结论也不能替 detail 答复；
   两路同批可发，但原件、结论与处置各一份；合成一份报告即两路都没成立。

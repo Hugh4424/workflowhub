@@ -1297,8 +1297,11 @@ completed，antigravity/sonnet `PROVIDER_HEALTH_FAILED`），
   `gate3` `24 passed`；原件 `quality/evidence/build-code/P11/gate{1,2,3}-{before,after-*}.stdout.txt`），
   改前全文件 `1 failed | 29 passed` 唯一红为既有 `root keeps N6 15 slugs…`（非本组）。
   没验：四条验收回放（本包审、整套审、普通续步、合同边界两 caller），档位均 `incomplete`。
-  未验项类别均为**资源**：P10 未交回 `skills/spec-maker/SKILL.md` 与真实普通三物；
-  另有一句冻结句收窄等原决定人改前确认。所需条件与 owner 逐条见
+  未验项类别逐项记：P10 未交回 `skills/spec-maker/SKILL.md` 与真实普通三物属**资源**（owner＝P10 写主）；
+  普通第 6 步冻结句收窄待原决定人改前确认，属**用户独占阻塞资源**（owner＝原决定人，经 lead 转达）。
+  另两条已登记缺口：根 `workflows/make-decision/SKILL.md:517` 的审查点枚举仍只写方案审与实现审，
+  与本节新增两层正面冲突，owner＝本卡写主（经 lead 授权后可加一行指针）；
+  P12 卡与索引仍写「P11 交四条判据」，P12 只许加规划对象行并指回根节，owner＝P12 写主。所需条件与 owner 逐条见
   `quality/evidence/build-code/P11/acceptance/index.json` 各行与
   `quality/evidence/build-code/execution-checklist-P11.md` 的 `failures` 段；
   恢复条件：P10 交回当前字节与真件后，由本 Phase 写主补 T001 第二处并按验收 1–4 重跑。
