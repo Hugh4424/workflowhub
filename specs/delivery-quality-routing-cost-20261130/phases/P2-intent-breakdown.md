@@ -1006,6 +1006,10 @@ sha256=`22f488079af0cddd40f49dce9fac280f2f7a7bf2b95b9fed1e7c1727f3468163`。
   缺声明与缺本次读取分开拒绝，各坏例与恢复成立，finding 已处置。
   本设计不填未来产品完成；异源审查本轮有真实记录，其中一路 provider 失败按原事实保真，
   旧一轮 wrapper 保存缺口按上述恢复原件保真。
+- **AC-ROUTE-002**：`incomplete` `quality/evidence/build-code/P2/acceptance/index.json`
+  四条子面档位见索引：doc-1/doc-2 `incomplete`（独立判者未派出、无下游接受）；
+  behavior-3 `deferred`（18 格机械面成立，consumer-run 等 P3）；behavior-4 `incomplete`（受控正控成立，生产正控缺、consumer-run 等 P3）。
+  已知红：`four-skill-wiring` 的「证据形态合法」因根表第 2 步换证据种类变红，owner 是该冻结契约用例写主。
 
 ## 附录：追踪与编号怎样对应？
 
