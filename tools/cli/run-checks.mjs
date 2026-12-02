@@ -848,12 +848,19 @@ async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = f
 const LEVEL_WORD = "(轻档|小改动|单点小改动|普通|复杂|规划|small|normal|complex|planning)";
 const LEGACY_LEVEL_LINE = new RegExp(`^\\s*-?\\s*(?:\\*\\*)?推荐级别(?:\\*\\*)?[:：]\\s*${LEVEL_WORD}(?:任务)?(?:\\s*(?:（[^）\\n]*）|\\([^）\\n]*\\)))?[。.]?\\s*$`);
 const ANSWER_LEVEL_LINE = new RegExp(`^\\s*-?\\s*(?:\\*\\*)?(?:级别选择与用户答复|用户选择|真实用户选择|用户已确认级别|确认级别)(?:\\*\\*)?[:：]\\s*(.+)$`);
+// 归一沿用现语义，规划/planning 单列（卡 T004 步骤②）；唯一包外消费者
+// convergenceChecklistGaps 只对 "small" 分支（check-stage-steps.mjs:1549），
+// 因此 planning 与 full 同走非轻档检查，不新增档位语义或第二套判据。
 const normalizeLevelValue = (word) => /^(?:轻档|小改动|单点小改动|small)$/.test(word) ? "small"
   : /^(?:规划|planning)$/.test(word) ? "planning" : "full";
 function levelWordFromAnswer(payload) {
+  // “未答/未选”优先于任何级别词：代理推荐不是用户选择，不能据此走轻档早退。
+  if (/未答|未选|尚未选择|待用户|用户取消|用户拒绝/.test(payload)) return null;
   const userChoice = new RegExp(`用户(?:实际)?(?:选择|选|答复|已确认级别|确认级别)[^；;，,。\\n]*?${LEVEL_WORD}`).exec(payload);
-  const recommendation = new RegExp(`推荐(?:级别)?[^；;，,。\\n]*?${LEVEL_WORD}`).exec(payload);
-  return (userChoice ?? recommendation ?? new RegExp(LEVEL_WORD).exec(payload))?.[1] ?? null;
+  if (userChoice) return userChoice[1];
+  // 只有推荐、没有用户选择标记时同样不取推荐。
+  if (/推荐/.test(payload)) return null;
+  return new RegExp(LEVEL_WORD).exec(payload)?.[1] ?? null;
 }
 function readLevelLine(text) {
   const lines = String(text ?? "").split(/\r?\n/);
