@@ -187,7 +187,7 @@ F11 不让分析结果成为继续工作的许可。反向三条原需都在上�
 | `git rev-parse HEAD` | 0 | planned: quality/tests/p13-readiness-head.output；当次捕获真实 HEAD，不据此证明效果 | 机器 | lead 派发的唯一实施者 |
 | `shasum -a 256 skills/spec-analyze/SKILL.md` | 0 | planned: quality/tests/p13-method-skill.sha256；只证读到当前字节 | 机器 | 唯一实施者 |
 | `shasum -a 256 skills/spec-analyze/packet-lens.md` | 0 | planned: quality/tests/p13-method-nav.sha256；只证读到当前字节 | 机器 | 唯一实施者 |
-| `test -f tests/contract/spec-analyze-classes.test.mjs` | 0 | planned: quality/tests/p13-compat-entry.output；只证兼容入口在 | 机器 | 本地测试环境 owner |
+| `shasum -a 256 tests/contract/spec-analyze-classes.test.mjs` | 0 | 当次捕获该文件的改前摘要；只证兼容入口在并读到当前字节，不证测试通过 | 机器 | 本地测试环境 owner |
 | 人工核本工作树 `node_modules` 只有三个缓存目录、无 `vitest`，runner 在兄弟主检出 | 未核实 | planned: quality/evidence/build-code/P13/environment.md；写明相对位置与改法 | 人 | 本地测试环境 owner |
 | 人工读回 P9/T002 交回的真实 prd、全部 task、三列地图与附录B | 未核实 | planned: quality/evidence/build-code/P13/input-manifest.json；逐件映射实源 | 人 | P9/T002 原执笔 |
 | 人工核三类材料与两个类型原答各由谁在何时给 | 未核实 | planned: quality/evidence/build-code/P13/type-answers.md；缺哪件回哪位 | 人 | lead 与 P10 原作者 |
