@@ -1043,3 +1043,4 @@ owner 是 P9/T002 与 P11 的原写主，取件位置见「开始前读什么？
   完成条件（只写效果）：四个任务各自那次回放被独立判者判过，两层文件审与对象边界各出独立结论并被真实下游接下，最终确认仍取原真答；
   当前设计不预填未来通过，异源不可用如实披露。
 - **AC-ROUTE-013**：incomplete `quality/evidence/build-code/P12/acceptance/index.json`
+- **本 Phase 自带判据小结**：自己验了入口三样形态、五份供件名逐字、四项状态①-④与到期声明、两条门禁（原件 `quality/evidence/build-code/P12/{baseline,commands,checks,negative-control}/`；共用 gate_cmd 实跑 exit=1，唯一红为已披露既有红，`Test Files (3)`）；没验四条判据正文、整套审、规划第 7/8/9 步续步、合同边界（四条均 `incomplete`）。未验项类别均为**资源**：①P11/T001 根节、②P11/T002 根节第二小节与 P9/T002 真实全件、③P9/T002 交回的 planning 当前字节、④P11/T004 合同小节；恢复条件与卡在哪逐条见 `quality/evidence/build-code/P12/blocked/`。
