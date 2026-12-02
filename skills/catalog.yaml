@@ -509,7 +509,7 @@ skills:
     purpose: 从已确认决策生成可测试产品规格与全局实现设计
     design_idea: post spec 同时承载四件需求翻译和全局工程方案，Phase 只承载差异
     standalone: true
-    used_by_stages: &stages_build_plan ["build-plan"]
+    used_by_stages: ["build-plan","make-decision"]
     upstream:
       - <<: &speckit_b7e6_review_20260714
           github_url: https://github.com/github/spec-kit
@@ -552,7 +552,7 @@ skills:
     purpose: 扫描并逐题消除 spec 歧义
     design_idea: 10 维扫描、独立问题成批、依赖问题拆批写回
     standalone: true
-    used_by_stages: *stages_build_plan
+    used_by_stages: ["build-plan","make-decision"]
     upstream:
       - <<: *speckit_b7e6_review_20260714
         path: templates/commands/clarify.md
@@ -577,7 +577,7 @@ skills:
     purpose: 在 spec 中生成全局实现设计，并逐个生成独立 Phase 文件
     design_idea: 全局设计留 spec，Phase 只写本包差异、精确边界、测试和 STOP
     standalone: true
-    used_by_stages: *stages_build_plan
+    used_by_stages: ["build-plan","make-decision"]
     upstream:
       - <<: *speckit_b7e6_review_20260714
         path: templates/commands/plan.md
@@ -796,7 +796,7 @@ skills:
     metrics_enabled: true
     purpose: UI 信息架构、状态、可访问性和响应式审查 lens
     design_idea: 只在 UI scope 时审查设计风险
-    used_by_stages: *stages_build_plan
+    used_by_stages: ["build-plan"]
     upstream:
       - <<: *gstack_7c9d_review_20260714
         path: plan-design-review
@@ -958,7 +958,7 @@ skills:
     purpose: build-plan 的 advisory 测试设计输入，不承担执行器或交付 gate
     design_idea: blueprint 先于执行器，覆盖行为、状态、错误、seam 和交付限制
     standalone: true
-    used_by_stages: *stages_build_plan
+    used_by_stages: ["build-plan"]
     upstream:
       - <<: *agenthub_258f_review_20260714
         path: packages/core/agenthub/skills/testing-system-blueprint/SKILL.md

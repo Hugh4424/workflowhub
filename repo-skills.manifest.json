@@ -4,7 +4,7 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "0fdbc9a123460698c739f15a5080a48fcab2ac670738182307719a273aa667f7",
+    "catalog_sha256": "c4b32e464bbb2ce49bfa4e1df9da468ab25bd1f47b2ebb9f77f18ee2f135c206",
     "reuse_registry": "skills/reuse-registry.md",
     "reuse_registry_sha256": "36f1af88209cf1fe4df5af67e22763041f12c1e5a487cc403be9d4160d7c8b7f"
   },
@@ -763,7 +763,8 @@
       "local_version": "1.1.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-plan"
+        "build-plan",
+        "make-decision"
       ],
       "dependency_closure": [
         "skills/spec-specify"
@@ -812,7 +813,8 @@
       "local_version": "1.4.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-plan"
+        "build-plan",
+        "make-decision"
       ],
       "dependency_closure": [
         "skills/material-writing",
@@ -921,7 +923,8 @@
       "local_version": "1.2.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-plan"
+        "build-plan",
+        "make-decision"
       ],
       "dependency_closure": [
         "skills/decision-log",

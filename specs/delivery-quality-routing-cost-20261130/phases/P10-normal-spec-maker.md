@@ -1170,3 +1170,21 @@ writer 的 CLI main 加直接执行 guard，静态 import 时不跑 main、不�
   完成条件（只写效果）：AC-ROUTE-011 由非作者按本卡四次回放判过，
   三物被真实下游接下，坏例被指出，两版方法可判差；
   当前设计不预填未来通过，语义未执行记 `incomplete`，异源未派如实披露。
+- **AC-ROUTE-011**：incomplete `quality/evidence/build-code/P10/acceptance/index.json`
+
+**本 Phase 自带判据小结**（2026-12-03，实现提交 e4f706d8、84599d7c）：
+
+- 自己验了：T001 B5 门禁两步（具名 ✔，任务根 `quality/tests/p10-final-t001-gate.output`）、
+  T002 冻结文件整文件 2 passed（`p10-final-t002-gate.output`）、
+  T003 e2e 整文件 24 passed（`p10-final-e2e.output`）、
+  review-materials 57 passed、clarify 1 passed/29 skipped、登记投影两件 exit 0。
+- 没验什么，逐条带档位：验收 1（两版方法对照）`incomplete`、验收 4（真实普通包走完并接手）
+  `incomplete`，两项同因——真实普通选择/范围/原答未取得，owner=lead；
+  T001 的 `check-stage-steps --read-step-skill` 真实样本装载面 `incomplete`，
+  owner=lead；T001/T003 因产品边界窄例外原件未取得记 `incomplete`，owner=lead。
+- 未验项类别：设计/资源（真实样本与授权原件）；所需条件与 owner 见
+  `quality/evidence/phase-dispatch/P10/test/report.md` 与
+  `quality/evidence/phase-dispatch/P10/review/findings-disposition.md`。
+- 异源：唯一审查入口实跑，executor=ocr，kimi/flash 与 codex/flash completed、
+  antigravity/medium 真实不可用（PROVIDER_HEALTH_FAILED），见
+  `quality/evidence/phase-dispatch/P10/review/dispatch-receipt.json`。

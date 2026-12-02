@@ -34,7 +34,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { appendStepEvidence, argvMatchesCommand } from "../task/task-store.mjs";
 import { runFinalChainCheck } from "../task/final-chain-runner.mjs";
 
@@ -174,15 +174,17 @@ function flowStep(stepId, stage, { taskPath, materialRoot, manifest: taskManifes
   if (!declaredNormalLevel({ taskPath, materialRoot })) throw fail(`级别未声明为 normal，不能绑定 ${source}`);
   const manifest = readStepManifest(source, stage);
   const steps = Array.isArray(manifest.steps) ? manifest.steps : [];
-  if (text(claimStepSlug)) {
-    const bySlug = steps.find(item => item?.step_slug === claimStepSlug);
-    if (!bySlug) throw fail(`${source} 没有 ${claimStepSlug}`);
-    if (bySlug.step_id !== stepId) throw fail(`${source} 第 ${stepId} 步不是 ${claimStepSlug}（实际在第 ${bySlug.step_id} 步）`);
-    return { source, step: bySlug };
+  // Only the declared step-4 `module-convergence` slot may bind a flow source.
+  // A claim naming any other normal-flow step is refused rather than accepted
+  // just because its slot happens to exist in the flow table.
+  const claimedSlug = text(claimStepSlug) ? claimStepSlug : "module-convergence";
+  if (claimedSlug !== "module-convergence") {
+    throw fail(`${source} 只声明 module-convergence（第 4 步），不能绑定 ${claimedSlug}`);
   }
-  const step = steps.find(item => item?.step_id === stepId);
-  if (step?.step_slug !== "module-convergence") throw fail(`${source} 第 ${stepId} 步不是 module-convergence`);
-  return { source, step };
+  const bySlug = steps.find(item => item?.step_slug === claimedSlug);
+  if (!bySlug) throw fail(`${source} 没有 ${claimedSlug}`);
+  if (bySlug.step_id !== stepId) throw fail(`${source} 第 ${stepId} 步不是 ${claimedSlug}（实际在第 ${bySlug.step_id} 步）`);
+  return { source, step: bySlug };
 }
 
 function definition(stepId, stage, context = {}) {
@@ -211,8 +213,17 @@ async function checkStep({ taskPath, materialRoot, stage, stepId, stepSlug, sour
   let report;
   try { report = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: ROOT }); }
   catch (error) { throw fail(`--check 读不到步骤报告：${error.message}`); }
-  const row = (report?.workflow_steps ?? []).find(item => item.source === source
-    && item.stage === stage && item.step_slug === stepSlug);
+  const rows = report?.workflow_steps ?? [];
+  // The normal-flow step 4 slot must be read by exact source so a same-named
+  // root row cannot stand in. Every other step keeps the original stage+slug
+  // reading (the chain report may project a flow row for it).
+  const strict = source === "workflows/make-decision/flows/normal/steps.json";
+  // Other routes project a flow row whose slug is not the root slug, so the
+  // fallback matches the declared step number the report row carries; it never
+  // steals the normal-flow step-4 slot, which stays source-exact.
+  const row = rows.find(item => item.source === source && item.stage === stage && item.step_slug === stepSlug)
+    ?? (strict ? null : rows.find(item => item.stage === stage && item.step_id === stepId)
+      ?? rows.find(item => item.stage === stage && item.step_slug === stepSlug));
   if (!row) throw fail(`--check 没有读到 ${source}#${stepSlug}（${stage} 第 ${stepId} 步）`);
   return {
     stage, step: stepId, step_slug: stepSlug, state: row.state,
@@ -354,4 +365,10 @@ async function main() {
     process.exitCode = error.code === "EVIDENCE_SLOT_CONFLICT" || error.code === "EVIDENCE_SLOT_AMBIGUOUS" ? 1 : 2;
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();
+function invokedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch { return false; }
+}
+if (invokedDirectly()) await main();
