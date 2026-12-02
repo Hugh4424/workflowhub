@@ -129,7 +129,7 @@ N-015 的规划部分落在上表前五行，普通归 P11，N-016 归 P13。
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | 当次捕获原输出；`165b422` 只是设计观察 | 机器 | lead 派发的唯一实施者 |
-| `ls node_modules/vitest && ls node_modules/.bin` | 0 | 当次捕获原输出；2026-12-02 实读两者都不存在，故本树不能跑 `pnpm exec` 调的 `vitest` | 机器 | 依赖 owner 提供，实施者核 |
+| `ls node_modules` | 0 | 当次捕获原输出；2026-12-02 实读顶层只有 `.vite`、`.vite-temp`、`.vitest-cache` 三个缓存目录，没有 `vitest`，故本树不能跑 `pnpm exec` 调的 `vitest` | 机器 | 依赖 owner 提供，实施者核 |
 | `node ../workflowhub/node_modules/vitest/vitest.mjs --version` | 0 | 当次捕获原输出；2026-12-02 实读 `vitest/2.1.9 darwin-arm64 node-v24.14.0`、退 0。**兄弟检出是外部依赖、不是本仓保证**；缺失退非零按 `unavailable` 记，写恢复条件（装 `vitest 2.1.9` 或放回兄弟位置） | 机器 | 依赖 owner 提供，实施者核 |
 | `shasum -a 256 skills/task-maker/SKILL.md skills/wh-review/contracts/make-decision.md workflows/make-decision/SKILL.md workflows/make-decision/flows/planning/SKILL.md` | 0 | 当次捕获四个文件的改前摘要；只证读到当前字节 | 机器 | 实施者提供，独立读者核全文 |
 | `shasum -a 256 workflows/make-decision/flows/small/SKILL.md workflows/make-decision/flows/small/steps.json` | 0 | 当次捕获报轻档两件摘要；是否保全部字节另核 | 机器 | 实施者，审查者核原语义 |

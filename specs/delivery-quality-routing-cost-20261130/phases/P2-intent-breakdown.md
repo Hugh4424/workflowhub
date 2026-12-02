@@ -180,7 +180,7 @@ F10 由独立人读判自然语言，机器只判可观察缺项；F11 缺质量
 | `git rev-parse HEAD` | 0 | 当次捕获原输出；`165b422` 只是 2026-11-30 的设计观察 | 机器 | lead 派发的唯一实施者 |
 | `shasum -a 256 skills/task-breakdown/SKILL.md skills/task-breakdown/skill-bundle.json` | 0 | 当次捕获两文件改前摘要；只证读到当前字节 | 机器 | 实施者提供，独立读者核全文 |
 | `shasum -a 256 workflows/make-decision/flows/small/SKILL.md workflows/make-decision/flows/small/steps.json` | 0 | 当次捕获轻档两件摘要；同输入内部结果另由人核 | 机器 | 实施者，审查者核原语义 |
-| `shasum -a 256 workflows/make-decision/SKILL.md skills/task-breakdown/references/*.md` | 0 | 当次捕获根方法与拆包四份附件的改前摘要；验收 1、2 的改前对照按该摘要核输入 | 机器 | 实施者提供，独立读者核字节 |
+| `shasum -a 256 workflows/make-decision/SKILL.md skills/task-breakdown/references/存在性判据.md skills/task-breakdown/references/根因影响验收清单.md skills/task-breakdown/references/逐需求五问审查表.md` | 0 | 当次捕获根方法与三份既有拆包附件的改前摘要；验收 1、2 的改前对照按该摘要核输入。第四份 `拆包第0至9条正反例.md` 由本 Phase 新建，改前无字节，故不入本行 | 机器 | 实施者提供，独立读者核字节 |
 | 人工读回 P1/T001 交回的根入口当前字节与两处可改路线 | 当前字节可打开且属同一轮 | 当次独立首卡回读原件 | 人 | P1/T001 同一实施者 |
 | 人工核第零条当前指向与模板真实标题、日志段号 | 三处都能打开且指向一致 | 当次读回原件 | 人 | 实施者，独立读者复核 |
 | 人工核本阶段 diff 只含本卡可写的十二处路径，轻档全字节未变 | 只撤本阶段增量可复原 | 当次捕获的 diff 与独立读回 | 人 | 实施者与独立审查者 |
