@@ -61,9 +61,11 @@ post 任务的当前正文必须写入认证 worktree 的 `specs/<task-id>/decis
 
 ## 写作步骤
 
-写 decision-log 或改写本方法前，先读取 `skills/material-writing/SKILL.md`
+写 decision-log 或改写本方法前，按 `skills/unit-kernel/references/pointer-index.md`
+的概念行「材料写作形状」取行，沿行读 `skills/material-writing/SKILL.md`
 的「材料写作标准（唯一）」。
-再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文；
+再按同一导航的「技能写作规范」行读 `skills/spec-specify/SKILL.md`
+的 Q01–Q13 唯一正文；
 保原步骤、条件、权限、失败强度和受保护字面。
 服务于材料作者及后续 build-plan/build-code 读者，缺源如实写 `unavailable`，
 不复制规范。每步先写动作，再写做完长什么样、做错看到什么、下一步从哪进。
@@ -128,10 +130,12 @@ open/confirmed/deferred/not_applicable 四个状态分开。
 真实来源及原话锚点、事实／约束、source→constraint→choice→result 推理、
 受影响范围、后果与风险、拒绝的替代、未决与延期负责人；四字段不是四要点。
 按模块保持因果顺序，引用上游决定、FR/AC 与产物；
-下游所需 AC 与必要接口完整留主文；工程写集只指索引 `Execution Index` 的「写入集」列，不在本日志另列第二份写集表；实现细节由 spec 承载。
+下游所需 AC 与必要接口完整留主文；工程写集只指索引 `Execution Index`
+的「写入集」列，不在本日志另列第二份写集表；实现细节由 spec 承载。
 
-风险取舍。写重要决定的风险／取舍前，读 `skills/simplicity-guard/SKILL.md`
-的 Packet lens 三问，按实际路径回答幂等／半完成、共享状态的结构性串行与消除复杂度；
+风险取舍。写重要决定的风险／取舍前，按同一导航的「简洁三问」行
+读 `skills/simplicity-guard/SKILL.md` 的 Packet lens 三问，
+按实际路径回答幂等／半完成、共享状态的结构性串行与消除复杂度；
 已有权威承接写非目标，必要含义无承接则保留。
 
 拒绝替代。每个被拒替代逐项保拒绝理由与代价。
@@ -187,7 +191,8 @@ review 不能替用户作决定。
 
 ## 写完自检
 
-写完材料，按 `skills/material-writing/SKILL.md` 的「写完自检」逐条核；
+写完材料，按同一导航「材料写作形状」行到达的 `skills/material-writing/SKILL.md`
+的「写完自检」逐条核；
 核不过就改，不交出去。
 
 ## 更新写法
@@ -272,7 +277,8 @@ make-decision 先核决策草稿再最终确认。
 方向审查读取问题与客观事实，不混入候选／答案；
 细节审查读取当前决定与真实处置。本文不把已确认选择当盲审材料。
 
-领域术语与 ADR 方法读取 `skills/grill-with-docs/SKILL.md` 的唯一领域 owner：
+领域术语与 ADR 方法按同一导航的「领域术语与 ADR」行
+读 `skills/grill-with-docs/SKILL.md` 的唯一领域 owner：
 首个真实术语确定后才懒建目标项目 `GLOSSARY.md`，
 真实多上下文按该 owner 的 map/格式处理；
 术语载体只记录领域语言，不承载实现设计；
@@ -383,9 +389,7 @@ finding／风险／OI 归各自既有唯一格，未处置也具名写缺口，
 `skills/grill-with-docs/SKILL.md`、`skills/spec-specify/SKILL.md` 按上文实际条件读取。
 `skills/simplicity-guard/SKILL.md` 按上文实际条件读取。
 搬运时需同时提供或由调用者提供可读原件。
-共享概念导航（材料写作形状、技能写作规范、简洁三问、领域术语与 ADR）尚未取得。
-现在状态：四处标准引用仍按本条实物路径读取，未改指概念行。
-谁补：共用内核维护者（P3/T005）交回导航文件。
-补不上时只停这四处替换与验收 2，不建空标题，
-也不把 P3 卡那一节抄成第二份导航。
-例外由 lead 书面授权；未授权不先建该文件。
+共享概念导航已取得：`skills/unit-kernel/references/pointer-index.md`。
+四处标准引用按概念名取行：「材料写作形状」「技能写作规范」「简洁三问」「领域术语与 ADR」；
+沿行到达原节，实物路径仍写在上文，不建第二份导航。
+导航缺失时只停这四处替换与验收 2，owner 是共用内核维护者（P3/T005）。

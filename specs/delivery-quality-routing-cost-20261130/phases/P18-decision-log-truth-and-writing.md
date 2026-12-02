@@ -1305,7 +1305,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   按原名使用；旧判级读点对新旧两种写法都读出级别、读不到报具名缺口；
   现日志读出十二包且三种标题形状互不掉读数、旧形 121 份日志读数不变；
   当前设计不预填未来通过，异源不可用如实披露。
-- **AC-ROUTE-022**：fail `quality/evidence/build-code/P18/acceptance/index.json`
+- **AC-ROUTE-022**：incomplete `quality/evidence/build-code/P18/acceptance/index.json`
 
 ## 附录：独立读者从哪些真实原件开始？
 
