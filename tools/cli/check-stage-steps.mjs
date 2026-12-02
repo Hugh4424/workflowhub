@@ -2926,7 +2926,8 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
         const tokens = value => String(value ?? '').split(/[^A-Za-z0-9\u4e00-\u9fff-]+/).filter(Boolean);
         const idShaped = /^(?:CARD-\d+|T\d{3,})$/;
         const headingId = tokens(heading).find(token => idShaped.test(token));
-        if (heading && headingId ? headingId !== taskId : !tokens(declared).includes(taskId)) return { present: false, path: declared, reason: `冲突身份：地图任务 ${taskId} 与 ${declared} 的标题「${heading ?? ''}」不一致`, task_id: taskId };
+        const declaredHasTask = tokens(declared).some(token => token === taskId || token.startsWith(`${taskId}-`));
+        if (heading && headingId ? headingId !== taskId : !declaredHasTask) return { present: false, path: declared, reason: `冲突身份：地图任务 ${taskId} 与 ${declared} 的标题「${heading ?? ''}」不一致`, task_id: taskId };
         const bodyVisible = prdVisible(bodyLines).map(item => item.text);
         const missing = PRD_TASK_SECTIONS.find(name => !prdFieldValue(bodyVisible, name));
         if (missing) return { present: false, path: declared, reason: `task 正文缺实质：${missing}`, task_id: taskId, ...common(taskId) };

@@ -2191,7 +2191,7 @@ describe("P8 baseline inline design throw path", () => {
         '## 用户后来改了什么？', '| 答复 | 用户要什么（最小决定） | 落在哪 | 原件 |', '| --- | --- | --- | --- |', '| 答复 1 | 受控答复 | 决定 1 | Talk:A1 |',
         '## 工作包', '#### 决定 1 — 受控决定', '**选择**：受控选择。', '**理由**：受控理由。', '**影响**：受控影响。', ''].join('\n');
       const inline = ['### 包 4：同一个原包', '', ...items.map((label, index) => `#### ${index + 1}. ${label}\n\n当前决策正文记录${label}。`), ''].join('\n');
-      const logBody = entry => ['# 决策日志', '', header, '## 包目录', '', `- 收敛清单：\`${checklistRef}\``, '### 工作包 4：真实原包号', '', '## 每包设计', '', entry, '## 证据索引', '', `基准目录：\`${taskRoot}/\``, ''].join('\n');
+      const logBody = entry => ['# 决策日志', '', header, '## 包目录', '', `- 收敛清单：\`${checklistRef}\``, '### 工作包 4：真实原包号', '', '## 4. 工作包与决定', '', entry, '## 证据索引', '', `基准目录：\`${taskRoot}/\``, ''].join('\n');
       const decisionRef = `specs/${task}/decision-log.md`, specRef = `specs/${task}/spec.md`;
       put(work, specRef, '# 规格\n\n受控规格文本。\n');
       const run = () => spawnSync(process.execPath, [join(ROOT, 'skills/spec-plan/scripts/build-decision-baseline.mjs'), '--decision-log', decisionRef, '--spec', specRef], { cwd: work, env: { ...process.env, WORKFLOWHUB_TASK_DIR: base }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
