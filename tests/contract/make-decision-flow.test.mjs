@@ -303,7 +303,13 @@ describe('entry', () => {
     expect(entry.indexOf('开局四级选择')).toBeLessThan(entry.indexOf('| 用户选择 |'));
     // TCR: the human four-level answer replaces the recommended level; no
     // recommendation may stand in for the choice written back to the log.
-    expect(entry).toMatch(/开局四级选择[^\n]*四档[^\n]*(?:真实原答|用户真实答复)/);
+    // The question and the write-back sit on adjacent numbered lines, so order
+    // is checked across the section instead of inside one line.
+    const four = entry.indexOf('四档');
+    const answer = Math.min(...['真实原答','用户真实答复'].map(term => { const at = entry.indexOf(term); return at < 0 ? Number.POSITIVE_INFINITY : at; }));
+    expect(entry.indexOf('开局四级选择'), '开局四级选择 present').toBeGreaterThanOrEqual(0);
+    expect(four, 'four-level question after the name').toBeGreaterThan(entry.indexOf('开局四级选择'));
+    expect(answer, 'real answer write-back after the question').toBeGreaterThan(four);
     synced(1, '开局四级选择');
   });
   test('调研决策 offers three options and requires a skip reason', () => {

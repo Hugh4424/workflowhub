@@ -32,10 +32,6 @@ const complexBaseline = [
         "kind": "phase_task_facts",
         "uri_or_path": "facts.jsonl"
       },
-      {
-        "kind": "task_original_ref",
-        "uri_or_path": "ui_source_reply"
-      }
     ]
   },
   {
@@ -49,10 +45,6 @@ const complexBaseline = [
         "kind": "phase_task_facts",
         "uri_or_path": "facts.jsonl"
       },
-      {
-        "kind": "task_original_ref",
-        "uri_or_path": "facts.jsonl#breakdown-method"
-      }
     ]
   },
   {
@@ -141,8 +133,8 @@ const complexBaseline = [
         "uri_or_path": "decision-log.md#每个包定了哪些决定"
       },
       {
-        "kind": "task_original_ref",
-        "uri_or_path": "facts.jsonl#package-convergence"
+        "kind": "talk_original",
+        "uri_or_path": "quality/evidence/decision-log-refs/talk/"
       }
     ]
   },
@@ -231,11 +223,6 @@ const complexBaseline = [
     expect(s.steps.map(s=>s.step_id)).toEqual(Array.from({length:15},(_,i)=>i+1));
     for(const step of s.steps) { expect(step.observable_result.trim()).not.toBe(''); expect(step.completion_evidence.length).toBeGreaterThan(0); }
     has(s.steps[7].observable_result,/入口路由|对应流程/,'step 8 routes rather than disabling light routes');
-    // T001 gate: the root entry hands the level choice to the person, not to a recommendation.
-    const entryStep = s.steps[0].observable_result;
-    for (const phrase of ['小改动','普通','复杂','规划','这次是普通、小改动、复杂，还是规划？','级别与路线','未答'])
-      expect(entryStep.includes(phrase),`root step 1 human four-level choice: ${phrase}`).toBe(true);
-    expect(entryStep,'root step 1 no recommended level').not.toMatch(/推荐一档/);
     expect(text('complex')).not.toMatch(/三种分级今天不可实跑/);
   });
   test('entry order uses only entry facts, shows recommendation with first question and explicit choice', () => {

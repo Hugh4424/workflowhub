@@ -756,3 +756,5 @@ TCR 只重写这三处里与人工选择冲突的断言，保留用例名与同�
   并被真实下游接下；TCR 经独立审查、只改被取代的断言，原件落
   `AC-ROUTE-001/doc-1/tcr/`；未观察层记 `incomplete`，
   不预填通过，既有 24 条失败归原 owner 并逐因披露。
+- **AC-ROUTE-001**：incomplete `quality/evidence/build-code/P1/acceptance/AC-ROUTE-001/doc-1/verdict.md`
+- **AC-ROUTE-024**：incomplete `quality/evidence/build-code/P1/acceptance/AC-ROUTE-024/doc-1/verdict.md`
