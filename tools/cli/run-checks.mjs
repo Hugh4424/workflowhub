@@ -841,6 +841,38 @@ async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = f
   return errors;
 }
 
+// 判级行有三个真实写法：历史日志的 `推荐级别`、模板 v2 的
+// `级别选择与用户答复`、当前 make-decision 入口原答的 `用户选择：<档位>`。
+// `decideLevel` 与 `runMaterialChecks` 共用这一处读法，不再各写一份正则；
+// 读不到或两种写法冲突时报具名缺口，不静默返回默认级别。
+const LEVEL_WORD = "(轻档|小改动|单点小改动|普通|复杂|规划|small|normal|complex|planning)";
+const LEGACY_LEVEL_LINE = new RegExp(`^\\s*-?\\s*(?:\\*\\*)?推荐级别(?:\\*\\*)?[:：]\\s*${LEVEL_WORD}(?:任务)?(?:\\s*(?:（[^）\\n]*）|\\([^）\\n]*\\)))?[。.]?\\s*$`);
+const ANSWER_LEVEL_LINE = new RegExp(`^\\s*-?\\s*(?:\\*\\*)?(?:级别选择与用户答复|用户选择|真实用户选择|用户已确认级别|确认级别)(?:\\*\\*)?[:：]\\s*(.+)$`);
+const normalizeLevelValue = (word) => /^(?:轻档|小改动|单点小改动|small)$/.test(word) ? "small"
+  : /^(?:规划|planning)$/.test(word) ? "planning" : "full";
+function levelWordFromAnswer(payload) {
+  const userChoice = new RegExp(`用户(?:实际)?(?:选择|选|答复|已确认级别|确认级别)[^；;，,。\\n]*?${LEVEL_WORD}`).exec(payload);
+  const recommendation = new RegExp(`推荐(?:级别)?[^；;，,。\\n]*?${LEVEL_WORD}`).exec(payload);
+  return (userChoice ?? recommendation ?? new RegExp(LEVEL_WORD).exec(payload))?.[1] ?? null;
+}
+function readLevelLine(text) {
+  const lines = String(text ?? "").split(/\r?\n/);
+  const hits = [];
+  for (const [index, line] of lines.entries()) {
+    const legacy = LEGACY_LEVEL_LINE.exec(line);
+    if (legacy) { hits.push({ form: "推荐级别", level: normalizeLevelValue(legacy[1]), raw: line, line: index + 1 }); continue; }
+    const answer = ANSWER_LEVEL_LINE.exec(line);
+    if (!answer) continue;
+    const word = levelWordFromAnswer(answer[1]);
+    if (word) hits.push({ form: "级别选择与用户答复", level: normalizeLevelValue(word), raw: line, line: index + 1 });
+  }
+  if (!hits.length) return { level: null, raw: null, lineRange: [1, lines.length] };
+  const levels = [...new Set(hits.map(hit => hit.level))];
+  if (levels.length > 1) return { level: null, raw: null, conflict: levels, lines: hits.map(hit => hit.line), lineRange: [1, lines.length] };
+  const preferred = hits.find(hit => hit.form !== "推荐级别") ?? hits[0];
+  return { level: levels[0], raw: preferred.raw, form: preferred.form, line: preferred.line, lineRange: [1, lines.length] };
+}
+
 async function runMaterialChecks(root, { stage } = {}) {
   try {
     const rootStat = statSync(root);
@@ -859,9 +891,15 @@ async function runMaterialChecks(root, { stage } = {}) {
     const { validatePostPhaseContract } = await import("../../runtime/stage/stage-content-contracts.mjs");
     const inspection = inspectMaterialWorkspace(root);
     if (!Object.keys(inspection.files).length && !inspection.errors.length) return noInput("材料目录为空");
-    const section = inspection.files["decision-log.md"]?.match(/^## 级别与路线\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m)?.[1];
-    const basis = section?.split(/\r?\n/).find(line => /^\s*-?\s*(?:\*\*)?推荐级别(?:\*\*)?[:：]\s*(轻档|普通|复杂)(?:任务)?(?:\s*(?:（[^）\n]*）|\([^\)\n]*\)))?[。.]?\s*$/.test(line));
-    const light = basis && /[:：]\s*轻档/.test(basis);
+    const levelReading = readLevelLine(inspection.files["decision-log.md"] ?? "");
+    // 冲突与读不到都具名，不落进静默默认；冲突时按完整材料检查，不按任一级别跳过。
+    const basis = levelReading.conflict ? "不一致（两种级别写法冲突）；按完整材料检查" : levelReading.raw;
+    const light = levelReading.level === "small";
+    if (levelReading.conflict) {
+      console.error(`[run-checks][material] levelUnjudged ${root} 级别写法不一致（${levelReading.conflict.join(" / ")}；行 ${levelReading.lines.join("、")}）；按完整材料检查，不静默选一个`);
+    } else if (!levelReading.level) {
+      console.error(`[run-checks][material] level.unreadable ${root} lines=${levelReading.lineRange[0]}-${levelReading.lineRange[1]}；未读到级别事实（认「推荐级别」「级别选择与用户答复」「用户选择」三种行）；不按默认级别继续`);
+    }
     console.log(`[run-checks][material] level basis: ${basis ?? "未读到级别事实，按完整材料检查"}`);
     const phaseDirectory = resolve(root, "phases");
     const hasPhase = existsSync(phaseDirectory) && readdirSync(phaseDirectory).some(name => /^P\d+.*\.md$/.test(name));
@@ -1110,10 +1148,17 @@ async function main() {
       const { convergencePointerRefs, convergenceChecklistGaps, gapFailureCode, convergenceExitCode } = (await import("./check-stage-steps.mjs")).directionMaterialApi();
       const reportGaps = [];
       let body = null, level = null, decision = "";
-      const decideLevel = text => {
-        const match = /^\s*-?\s*(?:\*\*)?推荐级别(?:\*\*)?[:：]\s*(轻档|小改动|普通|复杂|small|normal|complex)/m.exec(text);
-        if (!match) return null;
-        return /^(?:轻档|小改动|small)$/.test(match[1]) ? "small" : "full";
+      const decideLevel = (text, source) => {
+        const reading = readLevelLine(text);
+        if (reading.conflict) {
+          reportGaps.push(`级别写法不一致（${reading.conflict.join(" / ")}；行 ${reading.lines.join("、")}；levelUnjudged）：按完整材料继续，不静默选一个`);
+          return null;
+        }
+        if (!reading.level) {
+          reportGaps.push(`level.unreadable ${source} lines=${reading.lineRange[0]}-${reading.lineRange[1]}`);
+          return null;
+        }
+        return reading.level;
       };
       // Pointer first: the task material owns the single current checklist
       // pointer. A missing pointer file is a named gap, never a silent exit 0.
@@ -1125,7 +1170,7 @@ async function main() {
       if (existsSync(decisionPath)) {
         try {
           decision = readFileSync(decisionPath, "utf8");
-          level = decideLevel(decision);
+          level = decideLevel(decision, decisionPath);
           const pointers = convergencePointerRefs(decision);
           if (pointers.length > 1) {
             reportGaps.push(`收敛清单指针候选数：${pointers.length}`);
