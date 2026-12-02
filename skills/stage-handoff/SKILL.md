@@ -87,8 +87,8 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 做错：把「发布成功」写成完成；返回路径读不回或字节不符仍写已发布；指针没真改就宣布已绑定；确认失败后回写同一不可变 handoff。
 接下来：进步骤 7 或阶段收口，把本次结果写进既有质量事实或下一次普通记录。
 
-发布前就要备好同一份指针：`quality/evidence/p9/<stage>-handoff.json` 的五个字段先写全——`handoff_path`（发布后要指向的实际路径；发布前先写一个尚未存在的目标名即可，不必等于 allocator 返回名）、`handoff_sha256`（准备发布的这份 `bytes` 的 sha256，用 `shasum -a 256` 实算）、`fifth_line_ref`、`cost_line_ref`、`spec_analyze_ref`（`facts.jsonl#<行>`）；缺一即退 `HANDOFF_POINTER_MISMATCH`。发布门按 `handoff_sha256` 与本次字节比对；`handoff_path` 只在该路径已存在且字节不同时拒。
-准备时不知道返回文件名：`appendRecord` 由 UTC 日期与同目录当日三位序号分配 `<YYYY-MM-DD>-<NNN>-<stage>-handoff.md`，所以发布后必须由原 pointer owner（写 `quality/evidence/p9/` 指针的收口执行者）把同一份指针的 `handoff_path` 改成本次返回的实际路径，再按指针第二次读回并核对 `handoff_sha256`；指针没真改到返回路径、或二次读回字节不符，写 incomplete 并点名 owner，不写已绑定。
+发布前就要备好同一份指针：`quality/evidence/p9/<stage>-handoff.json` 的五个字段先写全——`handoff_path`（发布后要指向的实际路径；发布前先写一个尚未存在的目标名即可，不必等于 allocator 返回名）、`handoff_sha256`（准备发布的这份 `bytes` 的 sha256，用 `shasum -a 256` 实算）、`fifth_line_ref`、`cost_line_ref`、`spec_analyze_ref`（`facts.jsonl#<行>`）；缺一即退 `HANDOFF_POINTER_MISMATCH`。发布门按 `handoff_sha256` 与本次字节比对；`handoff_path` 必须是 `quality/evidence/handoff/` 下的相对路径，写绝对路径或目录外路径、或该路径已存在且字节不同，都退 `HANDOFF_POINTER_MISMATCH`。
+准备时不知道返回文件名：`appendRecord` 由 UTC 日期与同目录当日三位序号分配 `<YYYY-MM-DD>-<NNN>-<stage>-handoff.md`，所以发布后必须由原 pointer owner（写 `quality/evidence/p9/` 指针的收口执行者）把同一份指针的 `handoff_path` 改成本次返回路径的 root 相对形式（`quality/evidence/handoff/<YYYY-MM-DD>-<NNN>-<stage>-handoff.md`），再按指针第二次读回并核对 `handoff_sha256`；指针没真改到返回路径、或二次读回字节不符，写 incomplete 并点名 owner，不写已绑定。
 已有历史交接件时只新增一份：不改写或覆盖旧件，旧件只读，不用旧件冒充本次成功。
 
 ### 步骤 7：接手者读回、说清三句并续做一步
