@@ -271,7 +271,7 @@ _Avoid_: 把阶段收口当新阶段、质量结论或删除动作；把已实�
 _Avoid_: 正式材料替身、质量裁决、授权或新的机器进度；方法见[stage-handoff](<skills/stage-handoff/SKILL.md#p17-who-reads>)。
 
 **业务仓经验文件**：业务仓根下 `specs/Improvements.md` 这一份文件，记录仍需人决定的未解待办和尚未进入规范的观察；已验证且已由规范同步写入规范的经验不再新增在这里，历史条目保留待迁移。按该仓模块分节、每节一张小表。
-_Avoid_: 工具仓回落、仓根旧位置、第二账本、机器状态、未选候选当已采纳、无真实解决答复就清理、把已验证经验继续堆在这里；方法见[stage-reflection](<skills/stage-reflection/SKILL.md#L9-L30>)，位置见 [ADR-0049](<docs/adr/0049-experience-file-under-specs-and-merged-with-todos.md>)。
+_Avoid_: 工具仓回落、仓根旧位置、第二账本、机器状态、未选候选当已采纳、无真实解决答复就清理、把已验证经验继续堆在这里；方法见[stage-reflection](<skills/stage-reflection/SKILL.md#方法>)，位置见 [ADR-0049](<docs/adr/0049-experience-file-under-specs-and-merged-with-todos.md>)。
 
 **可搬运技能、工作流与窄工具**：技能承载可独立消费的方法，工作流组织责任和调用顺序，窄工具承接已有具体事实职责；它们的存在不证明某次执行已发生。
 搬运判定只约束技能：单个技能目录复制到仓外空目录后，正文引用须在副本内可解析，或写明同仓依赖且与登记一致；皆不满足即断链，工作流与窄工具不适用该判定。

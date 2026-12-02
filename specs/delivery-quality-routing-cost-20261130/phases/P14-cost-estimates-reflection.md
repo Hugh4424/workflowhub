@@ -184,7 +184,7 @@ F11 不建控制面，只改四份既有正文。
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `node --version` | 0 | planned: `quality/tests/P14-node-readiness.json` | 机器 | P14 实施父代理 |
-| `test -f ../workflowhub/node_modules/vitest/vitest.mjs` | 0 | planned: `quality/tests/P14-vitest-entry.json` | 机器 | P14 实施父代理 |
+| `shasum -a 256 ../workflowhub/node_modules/vitest/vitest.mjs` | 0 | planned: `quality/tests/P14-vitest-entry.json` | 机器 | P14 实施父代理 |
 | `shasum -a 256 GLOSSARY.md skills/spec-plan/SKILL.md skills/spec-plan/templates/phase-template.md skills/stage-reflection/SKILL.md` | 0 | planned: `quality/tests/P14-method-readiness.json` | 机器 | P14 实施父代理 |
 | 逐件读回前写者完整方法、工具实际版本与成本输入分支 | 能说出当前版本、真实消费者、缺源与恢复；摘要与哈希不代正文 | planned: `quality/evidence/build-code/P14/readiness-consumption.md` | 人 | P14 实施父代理与未参与实现的独立读者 |
 | 人工核 PaperBuilder 真实账与两端原件可打开 | 四份原件可打开且属同一任务 | 当次独立读回原件 | 人 | P14 实施父代理，独立读者复核 |
