@@ -23,7 +23,7 @@ origin: quality/evidence/build-plan/phase-design/2026-11-30-005-execution-contra
 三步，每步一个真实路径；照做就是开工，不是读材料：
 
 1. **先打开** [计划方法](../../../skills/spec-plan/SKILL.md) 的「Post-cohort authoring contract」与[原入口](../../../skills/phase-maker/SKILL.md#八步)。你会看到现状：标准里交付与检查混写，八步第 6 步的顺序 8 项里 5 项是检查件，写卡人于是只会填可检查的字段。这是第一处要改的地方。
-2. **第一处改**：在计划方法里换掉「Phase 写法判据（唯一）」的正文——先写八块骨架与分工线（第 1、2 节），验收节**保留原节名 `## 这一 Phase 怎么验收？`**、内容换成一次真实使用回放并移到任务卡之后（第 4 节）。节名不换，`skills/spec-analyze/SKILL.md` 的块 A 与本卡读器都不用改。这一步改完，作者打开模板看到的才不是 186 行验收。
+2. **第一处改**：在计划方法里换掉「Phase 写法判据（唯一）」的正文——先写八块骨架与分工线（第 1、2 节），验收节**保留原节名 `## 这一 Phase 怎么验收？`**、内容换成一次真实使用回放并移到任务卡之后（第 4 节）。节名不换，`skills/spec-analyze/SKILL.md` 的块 A 与本卡读器都不用改。这一步改完，作者打开模板看到的才不是一段只讲「怎么检查」的验收节（`c8cefb48` 版 299 行、预算类字样 11 处；当前已降到 104 行、3 处）。
 3. **做完能看见**：拿一张真实待做 phase，由没参与写的子代理照新骨架做完第一步并交出产物，产物被下游接受。跑 `node tools/cli/check-phase-acceptance.mjs --phase=<新写的卡>` 读到 `0 failed` 只是前置，不是通过（行数随卡内验收条数变化，不写死）。
 
 ## 这一 Phase 交出什么？
@@ -32,13 +32,13 @@ origin: quality/evidence/build-plan/phase-design/2026-11-30-005-execution-contra
 
 - **本 Phase 结果**：阶段写法标准、它的八个改造点（含执行面 run-phase 与审查侧三处）一起改成"使用导向"，并用一张真实卡试写、一批真实审查结果复核证明它能被用起来；对应原问题见「设计必须逐条有源」。
 - **非目标**：不改 `spec.md`、`phases/index.md`、评分、AC 或依赖预算；不新增检查清单或校验器；不重排别的 Phase 的 Task 编号；本卡**不重写**其余 18 张卡（改写走「旧卡怎么办」那一节的门槛）。run-phase 正文**在本卡写集内**（改造点 8），执行面五处缺口由本卡补。
-- **改动前**（数字都带取法，可当场复跑）：19 卡正文合计 **10982 行 / 1112117 字节**（`wc -l specs/.../phases/P*.md`、`cat ... | wc -c`）；17 个卡内字段里只有 `动作` 一个在讲"做什么"，26 处合计 **11639 字节，占全卡 1.05%**（`grep -h '^- \*\*动作\*\*' ... | wc -c`）；内容行的使用/检查占比见[使用导向调研](</Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/build-plan/usage-audit/2026-12-01-p7-usage-oriented-redesign-research.md>)，三种口径给出不同数字，本卡不拿它当判据；4 个机器强制点没有一条会因为缺"谁用"而拒；一轮真实五源外审 34 条意见里锚在意图材料的是 0 条、**有结构化需求锚的是 0 条**。
+- **改动前**（数字都带取法，可当场复跑；两个基准别混：`51e9d986`＝19 卡首次落库的提交，`c8cefb48`＝它之前一版，19 卡尚未存在但方法/测试仍是改前字节）：19 卡正文在 `51e9d986` 是 **11597 行 / 1179804 字节**，当前树 **17771 行 / 1508625 字节**（2026-12-02 修复轮后；复跑 `cat specs/delivery-quality-routing-cost-20261130/phases/P*.md | wc -l -c`）；`动作` 字段在 `51e9d986` 的 19 卡里 35 处 / 13311 字节，当前树 62 处 / 9307 字节（`grep -h '^- \*\*动作\*\*' specs/.../P*.md | wc -l -c`，字段数变多而字节略降，因单条写短了）。「17 个卡内字段」「26 处合计 11639 字节 / 1.05%」「10982 行 / 1112117 字节」是旧稿数字，在本仓两版里都对不上，已作废、不再引用；内容行的使用/检查占比见[使用导向调研](</Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/build-plan/usage-audit/2026-12-01-p7-usage-oriented-redesign-research.md>)，三种口径给出不同数字，本卡不拿它当判据；4 个机器强制点在 `c8cefb48` 没有一条会因为缺"谁用"而拒；一轮真实五源外审 34 条意见里锚在意图材料的是 0 条、**有结构化需求锚的是 0 条**（那一轮原件在 `quality/reviews/P7/`，本轮不复核，卡只作已知反例引用）。
 - **改动后**：正文主体是"这件事怎么干"，验收是一条附节里的一次真实使用回放，每条 AC 有结构化证据并能反查到原始需求；卡里不再教怎么派测试、怎么处置 findings。
-- **与相邻 Phase 的边界**：P3 供共用规则，P6 供唯一规格标准，P8 做旧新读器兼容，P9 建任务标准新家，P16 持 run-phase 写集；本卡只改阶段写法正文、它的八个改造点（含执行面 run-phase 五处与审查侧三处），不改它们的其它产物。
+- **与相邻 Phase 的边界**：P3 供共用规则，P6 供唯一规格标准，P8 做旧新读器兼容，P9 建任务标准新家，P16 消费 run-phase 当前字节；本卡只改阶段写法正文、它的八个改造点（含执行面 run-phase 五处与审查侧三处），不改它们的其它产物。
 - **主要风险**：最大风险是"加了新节没人用"——现有机器面不会因为缺使用场景拒卡，作者会退回填字段。替代走法有两条：只加节不改强制点（不选，那样新标准不生效）；八个改造点一起改（选中，代价是要动模板、契约数组、验收识别、两条冻结测试、审查合同第 1 问、覆盖判据与结果形状）。
 - **下一步**：lead 按「每个文件由谁改」派实施者与独立子代理；缺件只停受影响面。
 - **动手前必读**：见「开始前读什么？」。
-- **未决事实**：八个改造点涉及的文件各有自己的 index 写入集 owner——`phase-template` 归 P8/P9/P14、`unit-card.md` 归 P10、`review-protocol.md` 归 P2/P10、`run-phase/SKILL.md` 归 P2/P16，`stage-content-contracts.mjs` 与 `check-phase-acceptance.mjs` 在 19 行里 0 命中；**P7 现行只在 `skills/phase-maker/SKILL.md`、`skills/spec-plan/SKILL.md` 两行里**。并入方式与授权见「让新标准真正生效」；未并入前只准备、不动字节。
+- **未决事实**：八个改造点的写集缺口**只闭合了一半**。已闭合：`phases/index.md` 的 P7 行 2026-12-02 由 lead 并入 15 个路径（见「每个文件由谁改，先做什么？」首段与「让新标准真正生效」授权原文）；`skills/wh-review/SKILL.md` 写序为 P7 先写、P10 后读。**未闭合**：P8 两处禁改句（`:170-172`、`:220-224`）仍只写「本卡不改」，没有「由 P7 改」——owner=P8 原 writer，恢复条件=该两行改成「由 P7 改、本卡只消费」并交回；P10/P16 的边界句同理由各自原 writer 做一行替换。执行按 index 行放行，但 P8 未替换前的跨卡冲突不因此消失，遇到时只停 P8 写面、不整批停。
 
 ### 开工就绪表
 
@@ -97,7 +97,7 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 
 #### run-phase 已够的和还缺的
 
-对照 `skills/run-phase/SKILL.md` 现有节读，逐条给结论（只点节名，不改它的正文；写权归 run-phase owner）：
+对照 `skills/run-phase/SKILL.md` 的 **`c8cefb48` 版**逐节读（改前基线；当前工作树已落地六处，见本节末「现状校正」）。run-phase 正文在本卡写集内（改造点 8）：本卡按 §1 的缺口补这五处，run-phase 的其它节与步骤号不动；P3/P16 的其它写入集不变。
 
 | 用户要的执行能力 | 现状 | 结论 |
 | --- | --- | --- |
@@ -115,11 +115,13 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 | 判者独立性规则 | 「角色」表有独立性一列 | 够了 |
 | 怎么收尾复盘 | 「收尾：单元复盘记录」 | 够了 |
 
-结论一句：run-phase 现有 12 节覆盖了 2–9 步的动作面，缺的是**测试环境检查、测试 brief 内容、回报形状、证据规范**四处；前两处并进现有节，第三处并进第 9 步，第四处新增一节。这四处都不需要新步骤号，也不改 `steps.json`。
+结论一句：run-phase 的 `c8cefb48` 版覆盖了 2–9 步的动作面，缺的是**测试环境检查、测试 brief 内容、回报形状、证据规范、验收＝下游接受**五处；前两处并进现有节，第三处并进第 9 步，第四处新增一节，第五处并进第 5、6 步。五处都不需要新步骤号，也不改 `steps.json`。（此前一处写「四处」、改造点 8 写「五处」，是本卡自相矛盾，以本节五处为准——「验收＝下游接受」漏在旧结论里。）
+
+**现状校正（2026-12-02 实测，别照旧结论当改前红）**：当前工作树的 `skills/run-phase/SKILL.md` 已 240 行，`## 粒度：任务是最小开发与验收单位，Phase 是交付与审查单位`（75 行）、`## 证据：放哪、叫什么、证明什么`（171 行）、测试 brief 五件（74 行）、第 4 步环境四项（108 行）、第 5 步「验收 = 下游接受」（121 行）、第 9 步回报三行（166 行）六处全部存在。所以本卡对 run-phase 的活不是「从零补五处」，而是：① 以 `c8cefb48` 版为真实改前基线取 RED；② 在当前字节上核这五处与旧结论逐条对得上、去掉重复与矛盾；③ 不再把「HEAD 没有」写进任何 RED 目标失败行。
 
 ### 2 新的阶段卡骨架：八个模块
 
-一张卡就是这八块，顺序固定；每块只写它那一列的东西。
+一张卡就是这八块，顺序固定：背景与目标 → 原始需求与意图 → 改动范围 → 使用场景 → 依赖与下游消费者 → 任务卡 → **验收标准（附节，在任务卡之后）** → 开工就绪表。每块只写它那一列的东西。这条顺序是本卡与模板的唯一口径；模板节序若与此不同，以本条为准改模板。
 
 | 模块 | 只写什么 | 不写什么 |
 | --- | --- | --- |
@@ -127,7 +129,7 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 | 原始需求与意图 | 逐条原句（逐字）+ 意图翻译 + 使用场景 + 这条不承接时归谁 | 第二张意图总表、编号代替原句 |
 | 改动范围 | 精确路径与符号、NEW/MODIFY/DO NOT TOUCH、前后写主、依赖 | 目录级或通配写集、发布流程 |
 | 使用场景 | 谁、什么时候触发、手里有什么真实输入、看到什么变化、不做什么 | 读者名单、"未来的实现者"这类通称 |
-| 验收标准 | 每条 = 一次真实使用回放（第 4 节的六件）+ 证据落点 + 证明哪几条需求 | 六件的操作说明、审查轮次、findings 处置 |
+| 验收标准（附节，排在任务卡之后） | 每条 = 一次真实使用回放（第 4 节的六件）+ 证据落点 + 证明哪几条需求 | 六件的操作说明、审查轮次、findings 处置 |
 | 依赖与下游消费者 | 开工要谁先交什么、做完谁接手、拿什么继续 | 第二份进度、任务级执行状态 |
 | 任务卡 | 本 Phase 的可观察增量：动作、文件、输出与失败、边界、RED/GREEN | 把同一交付横切成实现、测试、文档假独立票 |
 | 开工就绪表 | 五列：命令、期望、证据、机器或人判、负责人 | 只列背景说明、不写可跑命令；缺表时 `stage-runtime.mjs` 直接抛 `ORACLE-PHASE-READINESS`，build-code 无法开工 |
@@ -144,9 +146,9 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 谁（具名角色或唯一 id）｜什么时候触发（真实时刻）｜手里有什么真实输入（路径或原件）｜看到什么变化（可观察结果）
 ```
 
-再补一格 `不做什么`（这条需求明确不覆盖的相邻事项，以及不做的交给谁），可以是第 5 列里第五个槽，也可以紧跟一行。
+再补一格 `不做什么`（这条需求明确不覆盖的相邻事项，以及不做的交给谁）：**它是可选的第五槽**——写在同一格内时用 `｜` 分隔，单独紧跟一行也可以。**判据是四槽**（谁｜触发时点｜真实输入｜看到的变化）：缺这四槽任一项即判缺；第五槽缺只按「没写边界」记一条 finding，不判该卡缺使用场景。这一条与第 3 节前面的四槽定义、`usageSlots` 的机器判据（`runtime/stage/stage-content-contracts.mjs:694`）一致——机器只认四槽。
 
-**任务卡**里它也是字段，不是正文段落：`- **使用场景**：<谁>｜<时点>｜<真实输入>｜<看到的变化>｜<不做什么>`，紧跟在 `- **动作**` 之后。字段值缺任一槽即判该卡缺使用场景，不按写了算。
+**任务卡**里它也是字段，不是正文段落：`- **使用场景**：<谁>｜<时点>｜<真实输入>｜<看到的变化>｜<不做什么>`，紧跟在 `- **动作**` 之后。字段值缺前四槽任一项即判该卡缺使用场景，不按写了算；第五格 `不做什么` 缺记一条 finding、不判缺。
 
 四槽的判法：
 
@@ -173,7 +175,7 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 | 怎么验 | 谁在什么时点真实用一次；他实际做了什么动作 | 没有这一件，"验"就退回成读文档 |
 | 测试数据从哪来 | 真实输入从哪来：真实件路径、真实命令、真实页面 URL、真实消费者 | 没有真实输入，结果不可信 |
 | 怎样算通过 | 什么真实结果算通过：可指认的输出、下游接受的动作 | 这一件是"意图兑现"的落点 |
-| 证据是哪一份 | 结构化证据文件路径（按第 5 节），不是目录、不是"已截图" | 没有这一件，完成后无人能复查 |
+| 证据是哪一份 | 结构化证据**集**：一条 AC 一个目录（按第 5 节），卡里写目录与该条要留的类别，具体文件名只在索引与 run-phase 一处定 | 没有这一件，完成后无人能复查 |
 | 谁判 | 独立子代理，未参与实现与写卡；判的是"这份证据能否证明这几条需求被实现" | 判者与实现者同人，等于没判 |
 | 什么条件停手 | 失败回谁修、修完复测哪一条、出现什么就停这条路径；**并写清两条反假绿的停手线**：命令退出 0 但输出为空即停、拿旧一轮证据顶这一轮即停 | 没有这一件，失败会被"下次再说"吞掉 |
 
@@ -242,20 +244,20 @@ Phase 完成 = 下面五条同时成立：
 
 | 改造点 | 改成什么 | owner | 生效判据 | 对 19 卡一致性的影响 |
 | --- | --- | --- | --- | --- |
-| `skills/spec-plan/templates/phase-template.md` | 按第 2 节重排节序：八块在前；验收节**保留原节名、只换内容与位置**（移到任务卡之后、改成使用回放，供 `spec-analyze` 块 A 继续读）；186 行验收节里 57 行工时预算降为可选读数，不进验收主体 | 本卡（模板是阶段写法的一部分） | 新写的卡照模板自然长出使用场景；`spec-analyze` 块 A 仍能按节名找到验收 | 旧卡过渡期只读兼容；门槛满足后整批重产（见「旧卡怎么办」） |
+| `skills/spec-plan/templates/phase-template.md` | 按第 2 节重排节序：八块在前；验收节**保留原节名、只换内容与位置**（移到任务卡之后、改成使用回放，供 `spec-analyze` 块 A 继续读）；改前（`c8cefb48`）验收节 299 行、预算类字样 11 处；**当前树（=`51e9d986` 及之后）已是 104 行、3 处**——节序重排与预算降级在 `51e9d986` 就已落库，所以本改造点的活是「核这处确实到位、把仍占验收主体的预算句降成可选读数」，不是从零重排；RED 必须在 `c8cefb48` 版模板字节上取 | 本卡（模板是阶段写法的一部分） | 新写的卡照模板自然长出使用场景；`spec-analyze` 块 A 仍能按节名找到验收 | 旧卡过渡期只读兼容；G1–G6 全真后先产齐再一次性切换（见「旧卡怎么办」） |
 | `runtime/stage/stage-content-contracts.mjs` 必填字段 **（唯一强制点，必须进 `errors` 而不是 `field_gaps`）** | 卡内必填字段表新增"使用场景"（`Scenario / usage`）为**机器可判字段**：值必须含四槽（谁｜触发时点｜真实输入｜看到的变化），缺槽或出现通称即报错；不许退成散文段落。同时把动作缺失的兜底判据从"路径＋读写动词"改为"路径＋读写动词＋谁在何时用"。**关键**：现在的 `field_gaps` 不是强制点——它唯一的生产点是 `stage-content-contracts.mjs` 的 `facts.field_gaps`，而 `tools/cli/run-checks.mjs` 与 `tools/cli/stage-runtime.mjs` 对它 0 命中，`ok` 只由 `errors.length` 决定。所以缺使用场景必须 `errors.push(...)`，让 `validatePostPhaseContract` 返回 `ok:false`、调用方退出码非零 | 本卡 | 缺字段或槽不足时 `validatePostPhaseContract` 返回 `ok:false` 且调用方非零退出；实施时**必须拿一张缺该字段的真实卡跑出红**再改绿 | 旧卡按原判据只读；新字段只对新形状卡强制 |
 | `tools/cli/check-phase-acceptance.mjs` 验收识别 | **只换位置，不放行空**：读器接受 `### 验收` 出现在任务卡之后（原实现从 `##` 起截断，需按新位置继续读），**`0 rows` 在任何模式都继续判死**，不做"没有验收节也通过"的放宽。撤掉上一版"phase 模式 `0 rows` 不判死"的写法——那会给"整段验收删掉"开门，与本卡"六件一件不砍"自相矛盾 | 本卡 | 移走验收节的卡仍退 2；换位置但不删节的卡正常读出六件 | 19 卡现有 6 件全部继续可读，不重写 |
 | `tests/contract/phase-author-first-card.test.mjs`<br>`tests/contract/p8-method-readback.test.mjs` | **删掉限制性校验**：把"18 个卡内字段""六件固定六个名字"这类按条数/按字面锁死的断言删掉，改成"字段表含使用场景且非空""验收节可读且六件齐即可"的实质断言。不再走 TCR 迁就固定条数 | 本卡 | 加字段不再撞固定条数；断言仍能抓住"字段全缺" | 断言减少的是条数锁，不是抓假绿的能力 |
 | `skills/wh-review/contracts/unit-card.md`＋共用十一问第 1 问 | 第 1 问从**问句**改成**强制产出**：必须逐条列"本卡承接的意图 → 卡里哪一行兑现 → 哪一行没兑现"；缺这一节不判已审。同时把 `tests/contract/review-materials-contract.test.mjs:247` 与 `tests/contract/ui-stage-review.test.mjs:130` 按条数锁死十一问字面的断言改成"第 1 问存在强制产出形状"的实质断言（删限制性校验，不迁就） | 本卡（P7 扩容） | 任一审查原件里能找到逐条意图对齐表（三列：意图／兑现行／未兑现行） | 旧审查原件只读保留、不回溯重开；新审查按新形状 |
 | `skills/unit-kernel/references/review-protocol.md` 覆盖判据 | 现只写"没有覆盖的空发现，不判已审"，没定义"只读卡没读意图"算不算覆盖。改成：**`intent_translation` 未读的审查不判已审**；覆盖必须逐份材料自报 read/unread，不许只报聚合 | 本卡（P7 扩容） | 只读卡的审查不能标"已审"；覆盖行缺逐份读数即判未覆盖 | 十九张卡已过的审查不回溯重开，只影响新审查 |
 | 审查结果形状（`skills/wh-review/contracts/unit-card.md` 的结果卡） | 每条 finding 必须带 `requirement_ref` 或 `intent_ref`，指回它伤的是哪条需求或哪条意图；在结果卡里加一行，不新增公共命令、不新增 schema | 本卡（P7 扩容） | 审查原件里出现无需求/意图锚的 finding 判不合格 | 旧原件只读保留 |
-| **8 `skills/run-phase/SKILL.md` 的五处缺口（执行面，本卡写集内）** | 补五处：①「第 4 步」开头加**测试环境检查**（runner 可执行、依赖已装、真实输入可读、环境失败与目标失败可区分，缺一项停该面）；②「角色」表下加**测试 brief 内容**（受影响 file/case 集合、字面命令、真实输入路径、该 Phase 的验收条目、回执落点，缺一项不许派）；③「第 9 步」末加**回报形状三行**（做成了什么／证据索引在哪／未闭环几条带 owner）；④新增一节**证据：放哪、叫什么、证明什么**（文件名规则与字段格式的**唯一一处**，卡里只留指针）；⑤「第 5、6 步」加 **验收 = 下游接受**与**下游角色**（下游可以是同父派出的子代理，但不能是写产物的人；接受记录要有具体动作与产物路径） | 本卡（P7 扩容；正文由 run-phase owner 只读消费） | 执行子代理只拿卡＋run-phase 就能做完并交回被下游接受的产物与证据；五处任一缺失即判未接 | P2/P16 的既有写入集不变，本卡只在其中补这五处；不改步骤号、不改 `steps.json` |
+| **8 `skills/run-phase/SKILL.md` 的五处缺口（执行面，本卡写集内）** | 补五处：①「第 4 步」开头加**测试环境检查**（runner 可执行、依赖已装、真实输入可读、环境失败与目标失败可区分，缺一项停该面）；②「角色」表下加**测试 brief 内容**（受影响 file/case 集合、字面命令、真实输入路径、该 Phase 的验收条目、回执落点，缺一项不许派）；③「第 9 步」末加**回报形状三行**（做成了什么／证据索引在哪／未闭环几条带 owner）；④新增一节**证据：放哪、叫什么、证明什么**（文件名规则与字段格式的**唯一一处**，卡里只留指针）；⑤「第 5、6 步」加 **验收 = 下游接受**与**下游角色**（下游可以是同父派出的子代理，但不能是写产物的人；接受记录要有具体动作与产物路径） | 本卡（P7 扩容；正文由 run-phase owner 只读消费） | 执行子代理只拿卡＋run-phase 就能做完并交回被下游接受的产物与证据；五处任一缺失即判未接 | P3/P16 的既有写入集不变，本卡只在其中补这五处；不改步骤号，`steps.json` 只按「每个文件由谁改」表末行改一行指针 |
 
 写集问题（必须正面回答，不许回避）：
-- 现状是这八个改造点涉及的文件各有自己的 index 写入集 owner（`phase-template` 归 P8/P9/P14、`unit-card.md` 归 P10、`review-protocol.md` 归 P2/P10、`run-phase/SKILL.md` 归 P2/P16），`stage-content-contracts.mjs` 与 `check-phase-acceptance.mjs` 在 19 行里 0 命中；P7 现行只有 `skills/phase-maker/SKILL.md`、`skills/spec-plan/SKILL.md` 两行。且 `P8-reader-compatibility.md:285` 与 `P9-task-standard-and-planning-chain.md:318` 明文禁止改 `stage-content-contracts` 与 `check-phase-acceptance`。
+- 扩容前（2026-12-02 之前）这八个改造点涉及的文件各有自己的 index 写入集 owner（`phase-template` 归 P8/P9/P14、`unit-card.md` 归 P10、`review-protocol.md` 归 P3/P10、`run-phase/SKILL.md` 归 P3/P16），`stage-content-contracts.mjs` 与 `check-phase-acceptance.mjs` 在 19 行里 0 命中；P7 当时只有 `skills/phase-maker/SKILL.md`、`skills/spec-plan/SKILL.md` 两行。且两卡原文并不一致：`P8-reader-compatibility.md:170-172` 只写「需求原句点名的 `stage-content-contracts` 本卡不改」，`:220-224` 把 `runtime/stage/stage-content-contracts.mjs` 与 `tools/cli/check-phase-acceptance.mjs` 列进「禁止改动」——**全篇没有「由 P7 改」字样**；`P9-task-standard-and-planning-chain.md:293-297` 才写「`runtime/stage/stage-content-contracts.mjs` 与 `tools/cli/check-phase-acceptance.mjs`（由 P7 改，本卡只消费当前字节）」。所以写集闭合只到 P9：**P8 的两处仍是「本卡不改」的旧措辞**，要由 P8 原 writer 补成「由 P7 改、本卡只消费」才算闭合；本卡不能把它读成已闭合。
 - 三条路：新开一个 owner Phase（另起一张卡，代价是多一个阶段与一条依赖边）；改 P8/P9 的边界句（代价是动两张已审查过的卡的边界，需要它们原 writer 同批改一行）；P7 扩容（代价是 P7 从"改两份方法"变成"改两份方法＋八个改造点"）。
-- 选 **P7 扩容**，并做两件配套：① 本卡「改动前」明文废掉原文"不改模板、步骤表、检查器、索引模板或冻结测试"这句禁令（替换为"改模板与八个改造点，按需删掉限制性校验，改前留原字节与失败原件"）；② 由 lead 出一行裁决，授权 P8/P9/P10/P16 各把禁改句或边界句改成"由 P7 改，本卡只消费"，各自的原 writer 执行，本卡不改它们的正文。**执行面必须进写集**：用户要的是"执行子代理拿卡＋run-phase 就能做完"，run-phase 不改这条就永远不成立，所以 run-phase 五处缺口是本卡目标的一部分，不是别人的活。
-- 对旧卡的一致性影响写清：**旧卡不是永久保留**。旧卡在新标准生效前按原判据只读兼容（不改字节、不改节序、不重取审查），但这只是过渡；验证通过后整批移除旧卡、按新标准逐张重跑 phase-maker 重新产出（门槛与执行者见「旧卡怎么办」）。
+- 选 **P7 扩容**，并做两件配套：① 本卡「改动前」明文废掉原文"不改模板、步骤表、检查器、索引模板或冻结测试"这句禁令（替换为"改模板与八个改造点，按需删掉限制性校验，改前留原字节与失败原件"）；② 由 lead 出一行裁决，授权 P8/P9/P10/P16 各把禁改句或边界句改成"由 P7 改，本卡只消费"，各自的原 writer 执行，本卡不改它们的正文。**执行面必须进写集**：用户要的是"执行子代理拿卡＋run-phase 就能做完"，run-phase 不改这条就永远不成立，所以 run-phase 五处缺口是本卡目标的一部分，不是别人的活。该裁决部分执行：`phases/index.md` 的 P7 行已于 2026-12-02 由 lead 按本卡授权原文并入 15 个路径（见「每个文件由谁改，先做什么？」首段），**index 行这一半闭合**；P8 那一半（`:170-172` 与 `:220-224` 的禁改句）**仍未补成「由 P7 改」**，是未闭环项，owner=P8 原 writer；`skills/wh-review/SKILL.md` 也在其中，写序为 P7 先写、P10 后读（P10 默认无 hunk，若需 hunk 先重读 P7 当前字节）；P8/P9/P10 只做各自禁改句或边界句的「由 P7 改、本卡只消费」替换，P14 只读消费，P16 后续接本卡当前字节再迁移 run-phase；P7 执行者不再改索引。
+- 对旧卡的一致性影响写清：**旧卡不是永久保留**。旧卡在新标准生效前按原判据只读兼容（不改字节、不改节序、不重取审查），但这只是过渡；G1–G6 六条读数全真后，在隔离根按新标准逐张重跑 phase-maker 产齐 19 张，再由 lead 一次性切换（门槛、owner 与回写恢复见「旧卡怎么办」）。切换前不删活动卡。
 
 **授权原文一行（可追溯，来源是 lead 2026-12-01 的决定，不是仓内既有原文）**：
 
@@ -291,20 +293,51 @@ Phase 完成 = 下面五条同时成立：
 
 与第 4、5 节的关系：卡侧的"验收 = 一次真实使用回放"管的是**做出来有没有用**，审查侧这三条管的是**审的时候有没有判意图**。两件事都要有，缺一件就回到"检查全过、业务没实现"。
 
-### 7b 旧卡怎么办：验证通过后整批移除、按新标准重跑
+### 7b 旧卡怎么办：先产齐、逐条核、再一次切换
 
-旧卡不是永久保留，也不是逐张手改。用户 2026-12-01 已明确：**P7 开发完成，并且重写 P12 后能明确说质量非常高，就可以移除所有旧卡，然后重新执行每个 phase 的 phase-maker 逐张产出。**
+旧卡不是永久保留，也不是逐张手改。用户 2026-12-01 已明确方向：**P7 开发完成、并用 P12 重写证明新标准可执行后，可以重产 P1–P19。** 本卡保留这个方向，但把原方案的两个缺口改掉：触发条件不再用一个主观评语，而是六条可当场复跑或打开的读数；执行不再"先删全部再重产"，而是**先产齐 19 张、逐张核过、再一次切换**，切换前 `phases/` 下的旧卡一直是活动权威。
+
+#### 触发门槛（G1–G6 全部同时满足，缺一条不触发）
+
+| # | 条件 | 当场怎么复跑或打开 | 预期读数 |
+| --- | --- | --- | --- |
+| G1 | 本卡八个改造点落地，四条验收各有**本轮**真实证据 | 打开重建后的 `quality/evidence/build-plan/P7/acceptance/index.json` 与四条验收各自证据目录里的 `verdict.md` | `AC-ROUTE-007` 的每行 verdict=pass **且** `commit`＝本轮实施提交、`run_at` 晚于该提交；试跑件（2026-12-01 / c8cefb48）已被移出，任一行仍指旧提交即 G1 不满足 |
+| G2 | P12 重写卡被陌生人真做完第一步、产物被下游接受 | 打开 T007 的 `quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 与同目录 `consumer-run/downstream-acceptance.md` | `blocked_at` 为空；下游写清拿产物做了什么、落在哪 |
+| G3 | 19 张新卡全部通过结构验收 | 对隔离根逐张跑 `node tools/cli/check-phase-acceptance.mjs --phase=<新卡绝对路径>` | 19/19 exit 0；输出存 `rebuild-gate/check-phase-acceptance.txt` |
+| G4 | 至少 4 张新卡有真实使用回放（不是结构检查） | 打开 `rebuild-gate/usage-replay.json` 与各卡 `use.json`、`consumer-run/` | ≥4 张、覆盖 ≥3 个不同 AC-ROUTE 编号；每张有下游接受动作 |
+| G5 | 双向覆盖 0 真漏 | 按 `spec.md#需求到阶段追踪` 与 Appendix A 逐行做一次性只读查询 | 每张新卡至少接 1 条 AC；每条 AC 至少 1 个新卡落点；0 真漏，缺口逐条具名 |
+| G6 | 索引 19 行与新卡一致 | 打开 `rebuild-gate/index-consistency.txt`；再跑 `node tools/cli/run-checks.mjs --material-root <隔离根>` | 19 行路径、依赖、写集逐行对上；`errors=0` + `ALL CHECKS PASSED` |
+
+**门槛的阶段顺序**（否则会死锁）：G1、G2 先满足 → 才允许在隔离根重产 19 张 → G3–G6 才有对象可核 → 六条同时为真才由 lead 切换。G1、G2 不看的 G3–G6 不要求提前成立；反过来 G3–G6 读的新卡不得由未过 G1 的标准产出。
+
+G1–G6 的读数全部 append 到 `quality/evidence/build-plan/P7/acceptance/rebuild-gate/`，不预填；缺任一条即"未触发"，旧卡继续活动。
+
+#### 执行顺序（切换前不删活动卡）
+
+1. 在隔离输出根 `quality/evidence/build-plan/P7/rebuild/cards/` 按 `phases/index.md` 的依赖列逐张跑 phase-maker，产出 19 张新卡；`phases/` 下旧卡一字节不动。
+2. 每产出一张，当场跑 G3 的本卡命令并记录；任一张失败只停该卡、回该卡原作者修，不删任何旧卡，也不阻塞其它卡。
+3. G1–G6 全部满足后，由 **lead**（删除/切换的唯一 owner）触发切换；切换前由 lead 另指定**唯一导航写者**重渲染 `phases/index.md` 的 19 行与 `spec.md` 追踪表，写完交独立读者逐行读回；P7 执行者不写这两处。
+4. 切换动作：把 19 张新卡一次性放进 `phases/` 替换同名旧卡，同一批里不夹带第二件事；旧卡原字节、SHA、原审查原件、原首判结论事前存入 `quality/evidence/build-plan/P7/rebuild/archive/` 并附 `archive-manifest.json`。
+5. 切换后立刻复跑 G3、G6；任一不过，lead 按 `archive-manifest.json` 把旧卡逐张回写并复跑同样两条，**索引与 `spec.md` 追踪表同批回到切换前字节**（追踪表由导航写者改过，恢复时必须一并回写并复读，`archive-manifest.json` 要记该表切换前 sha256）；恢复完成前不派发依赖新卡的后续工作。
+
+#### 唯一 owner 与前置
+
+- **触发与切换 owner**：lead；只在 G1–G6 全真后触发，实施者不得自行判断提前切换。
+- **切换前置**：`archive-manifest.json` 可读、19 张旧卡 SHA 已记、导航写者已交索引与追踪表的重渲染原件、独立读者已读回；受影响 Phase 的原写主（P8、P9、P10、P16）各读一次新卡对应小节并交一行无异议。有异议只停相关卡、回该卡原作者，不否决整批，也不作为第二道质量门。
+- **失败回哪**：任一张新卡失败回该卡原作者；切换失败回 `archive-manifest.json` 记录的旧字节（lead 执行回写），失败原件与当次读数保留，不静默重试。
+- **索引为什么不断**：切换只在 `phases/` 内一次完成，索引行始终指向已存在的卡；切换中失败按上一条回写，索引不指向不存在文件。
 
 | 项 | 内容 |
 | --- | --- |
-| 验证门槛（两个都要满足） | ① 本卡（P7）开发完成：八个改造点全部落地、四条验收各有真实证据；② 用新标准重写 P12，并由独立子代理照重写后的卡真做完第一步、产物被下游接受，判者写"质量非常高" |
-| 门槛满足后做什么 | 移除 `phases/` 下全部旧卡（P1–P19），按新标准**逐张重跑 phase-maker** 重新产出，产出顺序按 `phases/index.md` 的依赖列 |
-| 谁触发 | lead 在门槛两条都满足后触发；不由实施者自行判断提前移除 |
-| 移除前必须留什么 | 每张旧卡的原字节、SHA、原审查原件、原首判结论一并留在任务库（`quality/reviews/`、`quality/evidence/`），旧卡正文不留第二份工作副本 |
-| 不得怎么做 | 门槛未满足就删旧卡；边删边改（应按新标准整张重产，不修补）；把"旧卡删了"当成本 Phase 完成的证据 |
-| 过渡期怎么读 | 门槛未满足前，旧卡按原判据只读兼容：不改字节、不改节序、不重取审查；新强制点只影响新形状卡 |
+| 验证门槛 | G1–G6 全部同时满足 |
+| 门槛满足后做什么 | 隔离根产齐 19 张 → 导航写者重渲染索引与追踪表 → lead 一次性切换 → 复跑 G3/G6 |
+| 谁触发／谁执行 | lead 触发；lead 是切换唯一 owner；导航重渲染由 lead 指定的唯一写者做 |
+| 切换前必须留什么 | 每张旧卡原字节、SHA、原审查原件、原首判结论；`archive-manifest.json` |
+| 失败怎么恢复 | 单卡失败：停该卡回原作者，旧卡仍活动；切换失败：按 manifest 逐张回写旧卡并复跑 G3/G6 |
+| 不得怎么做 | 门槛未满足就切；先删全部再产；边切边改；把"旧卡删了"当成本 Phase 完成的证据 |
+| 过渡期怎么读 | 切换前旧卡按原判据只读兼容：不改字节、不改节序、不重取审查；新强制点只影响新形状卡 |
 
-为什么可以整批重产而不是逐张补：19 张卡都是同一套旧标准长出来的，逐张补会留下 19 套"半新半旧"的形状，比整批重产更难维护；且旧卡的审查原件与首判结论已经留存，事实基础不因删卡丢失。
+为什么先产齐再切换：19 张卡是同一套旧标准长出来的，逐张替换会在 `phases/` 留下 19 套"半新半旧"的混合状态；先产齐再一次性切换，能让索引在任意时刻都指向一套完整、可执行的卡，且失败可逐张回写。
 
 ### 8 原 P7 的真要求逐条落点
 
@@ -361,7 +394,7 @@ Phase 完成 = 下面五条同时成立：
 
 ## 每个文件由谁改，先做什么？
 
-机器写入集仍以 `phases/index.md` 的 P7 行为唯一权威（现为 `skills/phase-maker/SKILL.md`、`skills/spec-plan/SKILL.md`）。下表是本次扩容后逐文件的责任与顺序；未并入 index 行前只准备、不动字节。
+机器写入集仍以 `phases/index.md` 的 P7 行为唯一权威；该行已于 2026-12-02 由 lead 按本卡扩容并入 15 个路径：`runtime/stage/stage-content-contracts.mjs`、`skills/phase-maker/SKILL.md`、`skills/run-phase/SKILL.md`、`skills/spec-plan/SKILL.md`、`skills/spec-plan/templates/phase-template.md`、`skills/unit-kernel/references/review-protocol.md`、`skills/wh-review/SKILL.md`、`skills/wh-review/contracts/unit-card.md`、`tests/contract/p8-method-readback.test.mjs`、`tests/contract/phase-author-first-card.test.mjs`、`tests/contract/phase-scratch-lifecycle.test.mjs`、`tests/contract/review-materials-contract.test.mjs`、`tests/contract/ui-stage-review.test.mjs`、`tools/cli/check-phase-acceptance.mjs`、`workflows/build-plan/steps.json`。下表是本次扩容后逐文件的责任与顺序；与 index 行冲突时以 index 行为准并按共享冲突回 lead。
 
 | 文件 | 改动及消费者 | 前后写主与依据 |
 | --- | --- | --- |
@@ -374,11 +407,12 @@ Phase 完成 = 下面五条同时成立：
 | [六件读回测试](../../../tests/contract/p8-method-readback.test.mjs) | 六件到五问的映射；删掉按条数锁死的断言 | 本卡改；P8 只读消费 |
 | [审查合同](../../../skills/wh-review/contracts/unit-card.md)＋共用十一问第 1 问 | 第 1 问改成逐条意图对齐的强制产出；结果卡每条 finding 带需求或意图锚 | 本卡扩容改；wh-review owner 只读消费 |
 | [审查协议](../../../skills/unit-kernel/references/review-protocol.md) | 覆盖判据：`intent_translation` 未读不判已审，需逐份自报 read/unread | 本卡扩容改；内核 owner 只读消费 |
+| [审查入口](../../../skills/wh-review/SKILL.md) | 只留一句指向审查合同与审查协议的指针，不复制第二份十一问、三列表或锚写法 | 本卡扩容改；P10 后读且默认无 hunk，若需 hunk 先重读本卡当前字节 |
 | [十一问条数测试](../../../tests/contract/review-materials-contract.test.mjs)、[UI 面条数测试](../../../tests/contract/ui-stage-review.test.mjs) | 删掉按条数锁死十一问的断言，改成第 1 问强制产出形状的实质断言 | 本卡改；只读消费方不变 |
 | [临时资源生命周期测试](../../../tests/contract/phase-scratch-lifecycle.test.mjs) | **删掉 `:168-171` 的 18 字段精确顺序锁**（`expectedFields` 数组 + `toEqual`）及其对 HEAD 基线的同构比对；保留同文件其它行为断言（scratch 只回收 scratch、外部 capture 保留） | 本卡改；删前留原断言与原字节 |
-| [run-phase 执行方法](../../../skills/run-phase/SKILL.md) | **五处缺口**：测试环境检查、测试 brief 内容、回报形状、证据规范唯一一处、验收 = 下游接受＋下游角色 | 本卡扩容改（改造点 8）；P2/P16 写集不变，只读消费 |
+| [run-phase 执行方法](../../../skills/run-phase/SKILL.md) | **五处缺口**：测试环境检查、测试 brief 内容、回报形状、证据规范唯一一处、验收 = 下游接受＋下游角色 | 本卡扩容改（改造点 8）；P3/P16 写集不变，只读消费 |
 | [步骤表](../../../workflows/build-plan/steps.json) | 第 6 步声明的技能锚不变；若文档形状变化影响读取，只在原地改一行指针 | 077 原归属未定，本卡只声明"由本卡改"并写依据，不改其它步骤 |
-| **DO NOT TOUCH** | `workflows/make-decision/flows/small` 全部字节与相同输入内部结果；`spec.md`、`phases/index.md`、`workflows/build-plan/steps.json` 除第 6 步指针外的行 | 共享冲突回 lead 与原 writer；不静默回退 |
+| **DO NOT TOUCH** | `workflows/make-decision/flows/small` 全部字节与相同输入内部结果；`spec.md`、`phases/index.md`（P7 写入集行已由 lead 于 2026-12-02 并入，执行者不再改索引）、`workflows/build-plan/steps.json` 除第 6 步指针外的行 | 共享冲突回 lead 与原 writer；不静默回退 |
 | **删锁原则（不是禁止改动）** | 删除**按数量、按次序、按字面锁定**的断言（18 字段精确顺序、十一问恰好 11 条、六件固定六个名字、开工五列字面等）；保留**能抓假绿的行为断言**（空输出不算通过、旧证据不能顶新一轮、缺件必须具名失败） | 删前留原断言、原字节与红的结果；不许为迁就限制性断言去改设计 |
 
 ## 怎么验证？
@@ -388,12 +422,24 @@ Phase 完成 = 下面五条同时成立：
 | 面 | 具名命令或观察 | 只证什么 |
 | --- | --- | --- |
 | 本卡仍可被读器消费 | `node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing-cost-20261130/phases/P7-phase-writing.md` | 验收节可读；不证新标准生效 |
-| 首卡冻结字面 | `node --test --test-name-pattern='ORACLE-PLAN-FIRST 首卡方法' tests/contract/phase-author-first-card.test.mjs` | 首卡词与五列；现基线本来通过 |
+| 首卡冻结字面 | 两步：先 `node --test --test-name-pattern='ORACLE-PLAN-FIRST 首卡方法' tests/contract/phase-author-first-card.test.mjs`，再 `grep -q "✔ ORACLE-PLAN-FIRST 首卡方法：phase-maker 有首卡纵切、真供件、未知半径与实现决策五项"` 该输出 | 首卡词与五列；现基线本来通过（两步合计退 0）。**第二步不能省**：`node --test` 零命中与真命中都报 `tests 1 / pass 1`、都退 0，只跑第一步等于没跑。把用例名换成错名后整条命令退 1（2026-12-02 实测） |
 | 六件读回 | `node --test tests/contract/p8-method-readback.test.mjs` | 六件读取与拒绝仍成立 |
 | 材料契约 | `node tools/cli/run-checks.mjs --material-root specs/delivery-quality-routing-cost-20261130` | 任务卡字段与 prose 形状 |
 | **必填字段真有强制力（B1）** | 拿一张缺 `使用场景` 的真实卡跑 `validatePostPhaseContract`：改前 `ok:true` 只多 `field_gaps`，改后必须 `ok:false` 且 `errors` 里有具名项 | 只有 `ok:false` 才算强制点落实；`ok:true` 即判未完成 |
 | **验收节只换位置不放行空（B2）** | 对一张只有 `## 机器字段` 的卡跑 `check-phase-acceptance --phase` | 必须退 2；退 0 说明又被放宽，撤掉 |
 | **新标准更好（主判）** | 见「新标准更好的验证方案」 | 只有这一行能支持"更好"，其余只作前置 |
+
+runner 依赖（2026-12-02 改，原句已作废）：vitest 用例的门禁用**兄弟主检出的相对入口**
+`node ../workflowhub/node_modules/vitest/vitest.mjs`，node:test 用例保持 `node --test`。
+**为什么改**：原句写「统一用本树 `pnpm exec` 调 `vitest`、不指向兄弟检出」，而本树 `node_modules` 只有
+`.vite`/`.vite-temp`/`.vitest-cache` 三个缓存目录、没有 `vitest`，`pnpm exec` 调 `vitest` 实跑 **退 254**、
+`Command "vitest" not found`——**三处门禁一次都没跑**。原句那句「不指向兄弟检出」正是把门禁钉死的原因，
+继续留着它等于要求下一位实施者把门禁改回空转。
+**兄弟检出是外部依赖、不是本仓保证**：换机、改名或兄弟检出缺失时这些门禁退非零，按
+「环境失败不是目标 RED」记 `unavailable`，写 owner 与恢复条件（依赖 owner 按 `package-lock.json`
+装 `vitest 2.1.9`，或把兄弟检出放回同一相对位置），不写死绝对路径，也不改断言求绿。
+依赖装好后三处应改回 `pnpm exec` 调 `vitest run` 写法，两种写法都进证据的 argv 原件。
+本条只换 runner，不改任何断言、不放宽任何判据。
 
 ## 新标准更好的验证方案
 
@@ -403,7 +449,7 @@ Phase 完成 = 下面五条同时成立：
 2. **新标准重写**：由没参与本卡写作的人按新骨架重写这张卡；写下他每一处"卡住"（第几行、缺什么）。
 3. **陌生人真做**：再派一个没参与写卡与重写的子代理，只给重写后的卡与 run-phase，让他**实际做完第一步并交出产物**（不要求做完整个 Phase）。记录三件：卡在第几行、缺什么、产物被下游接受还是退回。
 4. **旧卡对照**：同一任务、同一输入，让另一个同条件子代理照原卡做第一步，同样记录三件。
-5. **判据**：新版能做完且产物被接受、旧版做不完或产物被退回，才算新标准更好；两版都做不完则新标准未达标，回本卡改。一次样本不构成统计，但足以证伪——按 P-010 一条验收只要能抓住"根本没做"就够。
+5. **判据**：新版能做完、产物被下游接受，并且新版逐条满足 AC-ROUTE-007（首改、取输入、跑验法、读证据、恢复五项都能从卡和声明上游成立），才算新标准更好；旧版同任务、同输入、同隔离上下文只作对照事实，记录它实际做到哪一步、卡在哪个具名缺口，旧版能做完也如实记，不用来否定新版，也不能为了证明差别去制造旧版失败。新版也做不完时回本卡改。一次样本不构成统计，但足以证伪——按 P-010 一条验收只要能抓住"根本没做"就够。
 
 禁止的替代判法：数新卡有几个"谁用"、比两版字数、查关键词出现次数、看节标题是否齐全。这些都属于"只能靠数数或比例判"，不是验收。
 
@@ -421,23 +467,28 @@ Phase 完成 = 下面五条同时成立：
 
 ## 下一消费者拿什么继续？
 
-下一位取四件：新标准正文当前字节、模板与八个改造点的当前字节、一次真实试写的产物与判者原件、一批按新形状复核的真实审查原件。
+下一位取四件：新标准正文当前字节、模板与八个改造点的当前字节、一次真实试写的产物与判者原件、一批按新形状复核的真实审查原件。（四件指**文件面**；N-014 的聊天方案卡不进文件、不另存，见下段三件落点。）
+**N-014 三件的本卡落点**（phase-maker 这一支）：① 聊天方案卡＝本卡交回时在聊天贴的八块骨架卡（不进文件、不另存）；② 真实审查原件＝`quality/reviews/2026-12-02-030-p7-unit-heterologous-review.json` 这一轮的原件；③ 业务产物＝`phases/P7-phase-writing.md` 当前字节。**贴卡不等确认**：贴完即继续，不等人回「可以」；十一格卡与日志十项只归 decision-maker，phase-maker 不写。
 P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通规格作者直接用新骨架交卡；P14 取估算段（预算已是可选读数）；P19 只汇各阶段原判。
-未闭环项（八个改造点的 index 归属、P8/P9/P10/P16 边界句那一行裁决、旧卡整批重产的门槛）随交接写清 owner 与恢复条件，不由下一位补功能。
+未闭环项（准确清单，与「未决事实」一致）：① **P8 两处禁改句仍未改成「由 P7 改」**（`:170-172`、`:220-224`），owner=P8 原 writer，恢复条件=改成「由 P7 改、本卡只消费」并交回；② P10/P16 边界句同理由各自原 writer 做一行替换；③ 旧卡 G1–G6 切换门槛与 `archive-manifest.json` 回写恢复尚未执行（owner=lead）。index 归属这一项已闭合，不再列。以上随交接写清 owner 与恢复条件，不由下一位补功能。
 
 ## 每张任务卡怎么写？
 
 本卡只有一个可观察增量：让新标准真的生效并被用起来。
 
 本卡按**开发范围与验收范围**切成 7 个任务，一个任务 = 一个能独立开发并独立验收的增量：做完一个就跑它自己的验收，过了再进下一个。
-本卡四个改造点验收（`AC-ROUTE-007` 那四条）覆盖全部任务；每个任务的「验收范围」是那四条的**子集**，不凭空多出 AC。审查与终末验收仍按 Phase 一次，不因拆任务加轮次。
-
-**首次执行特例（如实记录，不是常规）**：本阶段的实际实施在 2026-12-01 一次连续执行里走完了下面七个任务的全部开发，未按任务逐个停下等验收；这是本卡第一次执行时的做法，**不是**后续执行的标准。后续按本卡执行时必须逐个任务做、逐个验收、逐个交回。按任务回填的实际结果见每个任务「完成」字段与 `quality/evidence/build-plan/P7/acceptance/index.json`。
-
-本卡按**开发范围与验收范围**切成 7 个任务，一个任务 = 一个能独立开发并独立验收的增量：做完一个就跑它自己的验收，过了再进下一个。
 本卡四条改造点验收（`AC-ROUTE-007`）覆盖全部任务；每个任务的「验收范围」是那四条的**子集**，不凭空多出 AC。审查与终末验收仍按 Phase 一次，不因拆任务加轮次。
 
-**首次执行特例（如实记录，不是常规）**：本阶段的实际实施在 2026-12-01 一次连续执行里走完了 7 个任务的全部开发，未按任务逐个停下等验收；这是本卡第一次执行时的做法，**不是**后续执行的标准。后续按本卡执行时必须逐个任务做、逐个验收、逐个交回。按任务回填的实际结果见每个任务「完成」字段与 `quality/evidence/build-plan/P7/acceptance/index.json`。
+**任务依赖与真实顺序（唯一一份）**：依赖只表示供件先后，不取消每个任务自己的独立验收。T001 接 P3、P6 后先做；T002、T004、T005 只依赖 T001，可并行；T003 必须等 T002（T002 用改完的模板重写一张 P12 卡，T003 拿它做契约 `ok:true` 正例）；T006 必须等 T002 与 T004（T002 先写使用场景断言，T004 先写审查侧断言，T006 再接当前字节删锁）；T007 必须等 T002 与 T005（先有模板与 run-phase，才做真实试写）。按任务号排出的执行序是：T001 → T002／T004／T005 → T003／T006／T007。每个任务交回时在回执里写「谁消费了它」，下一任务开工前先读该消费者记录的当前字节。
+
+**当前状态（如实记录）**：本卡是设计稿，实施尚未按本卡的任务顺序开始，任何任务都不预填已实施或已通过。2026-12-01 的一次连续试跑只作设计依据与证据落点参考（`quality/evidence/build-plan/P7/acceptance/`），**不充作**按任务逐个验收的完成证据，也不把试跑结论改写成任务的完成状态。后续 build-code 必须逐个任务做、逐个验收、逐个交回；完成状态只在真实证据齐备后回填。
+
+**执行前的强制隔离动作（owner=本卡实施者，必须在 G1 之前做完）**：`quality/evidence/build-plan/P7/acceptance/` 现有 `index.json` 5 行全 `verdict=pass`、`run_at` 全是 2026-12-01、`commit=c8cefb48`；其中 flow-1 行同一 `note` 里却写着「判者 p7-usage-reader 判 fail」——试跑件与判者结论冲突，不是本轮完成证据。开工第一步必须做齐三件：
+
+1. 把整个 `acceptance/` 目录原字节移到 `quality/evidence/build-plan/P7/acceptance-superseded-2026-12-01/` 并附 manifest（记每文件 sha256）；原目录清空后重建。
+2. 新 `index.json` 每行必须带 `commit`＝本轮实施提交、`run_at` 晚于该提交，并显式声明四个 FR（`FR-ROUTE-017`/`020`/`023`/`024`）——现有 5 行只声明 N- 编号，四个 FR 一个都没写。
+3. flow-1 那处「verdict=pass 与判者 fail 并存」按「以判者原件为准」重判并具名；冲突行不得计为通过。
+这三件没做完之前，G1 不得读该索引；读到旧行即判 G1 未满足。
 
 ### 任务 1：标准正文写成八块骨架与分工线，写卡人照它能排出一张卡
 
@@ -466,22 +517,23 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 - **场景 / 夹具或服务**：两份方法正文的真实字节；坏例：phase-maker 恢复成写完整规则（应红）、spec-plan 指针指向不存在的节（应红）。无外网。
 - **RED/GREEN 门禁命令**：node --test tests/contract/four-skill-wiring.test.mjs
 - **预期退出码**：RED nonzero（改前：phase-maker 恢复成写完整规则时 `four-skill-wiring` 的节结构断言失败）；GREEN 0（同一测试通过）。
-- **RED 目标失败**：ORACLE-ROUTE-007；目标断言「七节可读且 phase-maker 第 6 步只有指针」在改前失败；改前读数 19 卡正文 10982 行、17 个卡内字段里只有「动作」在讲做什么（11639 字节 / 1112117 = 1.05%）。
-- **GREEN 判定器**：ORACLE-ROUTE-007；同一测试退出 0 且七节逐节可读、phase-maker 第 6 步只有指针。
+- **RED 目标失败**：ORACLE-PLAN-FIRST；目标断言「七节可读且 phase-maker 第 6 步只有指针」在改前失败；改前读数（`51e9d986`＝19 卡首次落库那一版）19 卡正文 11597 行 / 1179804 字节、`动作` 字段 35 处 / 13311 字节；当前树 17771 行 / 1508625 字节、62 处 / 9307 字节（复跑 `grep -h '^- \*\*动作\*\*' specs/.../P*.md | wc -l -c`）。
+- **GREEN 判定器**：ORACLE-PLAN-FIRST；同一测试退出 0 且七节逐节可读、phase-maker 第 6 步只有指针。
 - **证据**：`flow-1/trace.jsonl` 的「改造点 7」「改造点 7b」两行（含文件 sha256 与行号）；`command-1/after-test-matrix.txt` 的 `four-skill-wiring` 与 `phase-contract-prose` 两行。
 - **覆盖上限**：不证明模板或机器点生效（那是任务 2、3）；不证明旧卡已重产。
 - **停止 / 恢复**：指针指向不存在的节回本卡 writer 补同对象；范围或判据变动交 lead 回原 owner。
-- **完成**：前置（不作完成条件）：两份方法正文可读。完成条件（只写效果）：写卡人照 `skills/spec-plan/SKILL.md` 七节能排出八块；`four-skill-wiring` 8 pass / 0 fail、`phase-contract-prose` 49 passed。**本次已作为连续执行完成**。
+- **完成**：前置（不作完成条件）：两份方法正文可读。完成条件（只写效果）：写卡人照 `skills/spec-plan/SKILL.md` 七节能排出八块；`four-skill-wiring` 8 pass / 0 fail、`phase-contract-prose` 49 passed。
 
-### 任务 2：模板按八块节序重排，验收节改成一次真实使用回放
+### 任务 2：模板按八块节序重排，验收节改成一次真实使用回放，并用它重写一张真实卡
 
-为什么做：模板是作者真正打开的那份；它现在的验收节 186 行里有 70 行在讲工时预算，写卡人照着写出来的卡只能被检查，不能被使用。
+为什么做：模板是作者真正打开的那份；`c8cefb48` 版验收节 299 行、预算类字样 11 处、`验收活动预算怎么算？` 占一节，工时预算被当成验收主体，写卡人照着写出来的卡只能被检查，不能被使用。**当前树已是 104 行/3 处的重排后版本**（`51e9d986` 落库），所以本任务的真实剩余增量是：核节序与预算降级已到位、补使用场景字段行与 P12 重写样本，不是再重排一遍。
 谁在什么时候用：`p7-next-phase-author`｜打开模板照着写下一张卡时｜`skills/spec-plan/templates/phase-template.md` 与 `skills/run-phase/SKILL.md`｜看到八块按序、验收节在任务卡之后且是一条回放｜不改读器、不改验收节名字
-交付什么：一份按八块节序排好的模板：交付背景在前、需求承接表带使用场景列、使用场景独立一节、任务卡 9 问含使用场景字段、验收节保留原节名并改成一次真实使用回放、预算降为可选读数。
+交付什么：一份按八块节序排好的模板：交付背景在前、需求承接表带使用场景列、使用场景独立一节、任务卡 9 问含使用场景字段、验收节保留原节名并改成一次真实使用回放、预算降为可选读数；并用它重写一张 P12 真实卡作落地样本。
 不做什么：不改验收节的名字（`spec-analyze` 块 A 与读器都按名字读）；不删掉碰页面六项与开工就绪表五列；不把可选读数写成 `### 验收…` 标题。
 前置：任务 1 已建立的八块骨架；缺它只停本任务。
+交付样本：用改完的模板把 P12 原卡重写成 `AC-ROUTE-007/doc-1/rewrite/` 的样本，交 T003 做契约正例、T007 做陌生人试写输入；不改 P12 正式卡。
 怎么做：按八块顺序重排节；验收节移到任务卡之后并把内容换成回放六件＋「证明哪几条需求」；预算小节降为四级可选读数；任务卡字段表加使用场景行；选节表与必填节数按新形状改准；加「每条 AC 一个小节」与切任务三条禁令。
-怎么验收：人读核：模板从上到下节序与八块一致；验收节名字是 `## 这一 Phase 怎么验收？` 且每条 AC 是 `### 验收 <N>：…`。机器核：`phase-scratch-lifecycle` 24 passed、`n11-plan-quality` 19 passed；对模板自身跑读器应为 `0 rows` 退 2（模板不含真 AC，不是通过）。
+怎么验收：人读核：模板从上到下节序与八块一致；验收节名字是 `## 这一 Phase 怎么验收？` 且每条 AC 是 `### 验收 <N>：…`；`AC-ROUTE-007/doc-1/rewrite/` 里的 P12 样本照模板长出八块、验收节在任务卡之后。机器核：`phase-scratch-lifecycle` 24 passed、`n11-plan-quality` 19 passed；对模板自身跑读器应为 `0 rows` 退 2（模板不含真 AC，不是通过）。
 证据：`flow-1/trace.jsonl` 的「改造点 1」各行，含 `### 验收 <N>` 与使用场景字段行号；`command-1/checker-b2-probe.txt` 的模板那一段。
 下游（含何时停）：P8 取模板供件做读兼容；P9 接指针。缺件回本任务。
 
@@ -489,23 +541,41 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 - **任务编号**：T002
 - **来源 / FR / AC**：CARD-WP03、CARD-WP10；N-007、N-010；FR-ROUTE-017；AC-ROUTE-007。
-- **输入**：任务 1 交回的 `skills/spec-plan/SKILL.md` 八块骨架；模板现有字节与各节行位。
-- **文件 / 符号**：owner=未指派；`skills/spec-plan/templates/phase-template.md`；符号为节标题 `## 这一 Phase 怎么验收？` 与 `### 开工就绪表`。
-- **动作**：本任务开发范围：只改模板。按八块顺序重排二级节；把验收节移到任务卡之后、内容换成一次真实使用回放；把 70 行工时预算降成四级可选读数；任务卡字段表加 `使用场景` 行；每个任务卡加「开发范围＋验收范围」判据与切任务三条禁令。
+- **输入**：任务 1 交回的 `skills/spec-plan/SKILL.md` 八块骨架；模板现有字节与各节行位；`tests/contract/phase-scratch-lifecycle.test.mjs` 当前字节；P12 原卡真实字节（431 行，sha256 记 `command-1/p12-original.sha256`）。
+- **文件 / 符号**：owner=未指派；`skills/spec-plan/templates/phase-template.md`、`tests/contract/phase-scratch-lifecycle.test.mjs`；符号为节标题 `## 这一 Phase 怎么验收？`、`### 开工就绪表` 与模板任务卡字段行 `| 使用场景 |`；证据 `AC-ROUTE-007/doc-1/rewrite/`。
+- **动作**：本任务开发范围：改模板、一条测试断言与一张重写样本。先在 `tests/contract/phase-scratch-lifecycle.test.mjs` 写下本任务所需的最小实质断言（模板任务卡字段表含 `| 使用场景 |` 行、`- **使用场景**:` 字段行四槽非占位），跑红；再改模板跑绿。该测试文件本任务先写这一处断言并声明为写主，T006 后接当前字节扩删锁、不重写本断言。模板侧按八块顺序重排二级节；把验收节移到任务卡之后、内容换成一次真实使用回放；把 `验收活动预算怎么算？` 一节降成四级可选读数；任务卡字段表加 `使用场景` 行；每个任务卡加「开发范围＋验收范围」判据与切任务三条禁令。最后用改完的模板重写 P12 原卡，产出 `AC-ROUTE-007/doc-1/rewrite/P12-planning-artifact-review.rewrite.md` 样本（只作模板落地证据，不改 P12 正式卡），交 T003 与 T007 消费。
 - **使用场景**：`p7-next-phase-author`｜打开模板照着写下一张卡时｜`skills/spec-plan/templates/phase-template.md`｜看到八块按序、验收节在任务卡之后｜不改读器、不改验收节名字
 - **输出 / 失败**：作者照模板能长出使用导向的卡；验收节名字不变、位置在任务卡之后。失败信号：读器对模板读成 1 行（把预算当 AC）、或新卡读成 0 行。
-- **边界 / 禁止改动**：不改模板里 `card05-author-example:*`、`scratch-lifecycle-example`、`authoring-sample:*` 三组机器标记的字节；`### 开工就绪表` 五列与 `首卡公开入口`／`读回` 两处 tokens 保留（缺表 `stage-runtime` 抛 `ORACLE-PHASE-READINESS`）。
+- **边界 / 禁止改动**：不改模板里 `card05-author-example:*`、`scratch-lifecycle-example`、`authoring-sample:*` 三组机器标记的字节；`### 开工就绪表` 五列与 `首卡公开入口`／`读回` 两处 tokens 保留（缺表 `stage-runtime` 抛 `ORACLE-PHASE-READINESS`）；不删该测试的其它断言，只加使用场景断言；不改 `check-phase-acceptance.mjs` 字节。
 - **依赖**：T001
 - **测试层级 / 技能**：材料方法消费；主方法 testing-system-blueprint；无页面操作。
-- **场景 / 夹具或服务**：模板真实字节；坏例：把预算小节写回 `### 验收…`（读器应把它当 AC 并报缺六件）、删掉开工就绪表（`stage-runtime` 应抛 `ORACLE-PHASE-READINESS`）。
-- **RED/GREEN 门禁命令**：node ../node_modules/vitest/vitest.mjs run tests/contract/phase-scratch-lifecycle.test.mjs
-- **预期退出码**：RED nonzero（改前：模板使用场景字段行断言失败）；GREEN 0（同一测试通过）。
-- **RED 目标失败**：ORACLE-ROUTE-007-TEMPLATE；目标断言「模板任务卡字段含使用场景且四槽非占位」在改前失败；改前模板验收节 186 行、预算占 70 行。
-- **GREEN 判定器**：ORACLE-ROUTE-007-TEMPLATE；同一测试 24 passed；模板自身跑读器为 `0 rows` 退 2（正确：模板不含真 AC）。
-- **证据**：`command-1/checker-b2-probe.txt`（模板段）与 `flow-1/trace.jsonl`「改造点 1」；`after-test-matrix.txt` 的 `phase-scratch-lifecycle`、`n11-plan-quality` 两行。
-- **覆盖上限**：不证明机器强制点生效（任务 3）；不证明旧卡按新骨架重写。
-- **停止 / 恢复**：模板读器读成 1 行或新卡读成 0 行时停下修模板，不迁就读器；缺八块骨架回任务 1。
-- **完成**：前置（不作完成条件）：模板与读器可读。完成条件（只写效果）：作者照模板能长出八块按序的卡、验收节名字不变且在任务卡之后；`phase-scratch-lifecycle` 24 passed、`n11-plan-quality` 19 passed；19 张原卡 `check-phase-acceptance --phase` 19/19 exit=0。**本次已作为连续执行完成**。
+- **场景 / 夹具或服务**：模板与 `phase-scratch-lifecycle` 测试的真实字节；坏例：把预算小节写回 `### 验收…`（读器应把它当 AC 并报缺六件）、删掉开工就绪表（`stage-runtime` 应抛 `ORACLE-PHASE-READINESS`）、删掉 `使用场景` 字段行（新断言应红）。
+- **RED/GREEN 门禁命令**：node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose tests/contract/phase-scratch-lifecycle.test.mjs tests/contract/n11-plan-quality.test.mjs > /tmp/p7-t002.log 2>&1 && grep -qE '^ +Test Files +2 passed \(2\)$' /tmp/p7-t002.log && grep -qE '^ +Tests +[0-9]+ passed \([0-9]+\)$' /tmp/p7-t002.log && grep -q '✓ tests/contract/phase-scratch-lifecycle.test.mjs > ' /tmp/p7-t002.log && grep -q '✓ tests/contract/n11-plan-quality.test.mjs > ' /tmp/p7-t002.log
+- **预期退出码**：RED nonzero（改前：`c8cefb48` 版模板缺 `| 使用场景 |` 行时 `phase-scratch-lifecycle` 的那条断言失败）；GREEN 0（同一命令在同一工作树上退 0）。
+  **本条 2026-12-02 已换掉死门禁**：原命令为 `pnpm exec` 调 `vitest run`（目标文件 `tests/contract/phase-scratch-lifecycle.test.mjs`）
+  在本树实跑 **`EXIT=254`**，`ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL Command "vitest" not found`
+  ——本树 `node_modules` 只有 `.vite`/`.vite-temp`/`.vitest-cache` 三个缓存目录，**一次都没跑到测试**。
+  **改后实测（2026-12-02，工作树根，`cmd > log 2>&1; echo EXIT=$?` 取真退出码）**：
+  `EXIT=0`、`Test Files 2 passed (2)`、`Tests 43 passed (43)`。
+  文件数必须核：三份里写错一份名字时 `vitest` **静默丢文件并退 0**，只报剩下的；本树实测把
+  `n11-plan-quality.test.mjs` 改名后 `Test Files 1 passed (1)`、`Tests 24 passed (24)`、`EXIT=0`。
+  所以门禁里 `Test Files … (2)` 与两条文件级 `✓` 是**并列条件**，只看退出码等于没跑。
+  `--reporter=verbose` 不是装饰：默认 reporter 只打文件级 `✓`，看不到用例级。
+  **本任务的 RED 取在 `c8cefb48` 版模板字节上**（`git show c8cefb48:skills/spec-plan/templates/phase-template.md`，
+  该版 `使用场景` 0 处）：同一命令退 1、`Test Files 1 failed | 1 passed (2)`、`Tests 1 failed | 42 passed (43)`，
+  具名失败 `ORACLE-SCRATCH-LIFECYCLE 使用场景 字段行仍是占位…`／`任务卡字段表缺 使用场景 行`。
+  **当前树不是红**，不许拿当前树冒充改前。
+  **兄弟检出是外部依赖、不是本仓保证**：`../workflowhub/node_modules/vitest/vitest.mjs` 不在本仓依赖里，
+  换机、改名或兄弟检出缺失时本条退非零，按「环境失败不是目标 RED」记 `unavailable`，
+  写恢复条件（依赖 owner 按 `package-lock.json` 装 `vitest 2.1.9`，或把兄弟检出放回同一相对位置），
+  不写死绝对路径，也不改断言求绿。依赖装好后本条应改回 `pnpm exec` 调 `vitest run` 写法。
+  **基线外的红**：本条两份文件在 2026-12-02 当前树是 43 passed 全绿，无既有红需要排除。
+- **RED 目标失败**：ORACLE-PLAN-FIRST；目标断言「模板任务卡字段含使用场景且四槽非占位」在 `c8cefb48` 版模板上失败（该版使用场景字段行 0 处）；同版验收节 299 行、预算类字样 11 处。复跑方式：`git show c8cefb48:skills/spec-plan/templates/phase-template.md` 后按 `## 这一 Phase 怎么验收？` 到 `## 怎么验证？` 截段数。**当前树不是红**：模板验收节已 104 行、使用场景字段行已在（`grep -n 使用场景 skills/spec-plan/templates/phase-template.md` 命中 153/166/226/230/341/489/494/562/614/627/642/750/1141 行），所以本任务不得拿当前树冒充改前。
+- **GREEN 判定器**：ORACLE-PLAN-FIRST；同一测试 24 passed；模板自身跑读器为 `0 rows` 退 2（正确：模板不含真 AC）。
+- **证据**：`command-1/checker-b2-probe.txt`（模板段）、`command-1/phase-scratch-usage-assert.diff`（本任务先写的断言）、`AC-ROUTE-007/doc-1/rewrite/P12-planning-artifact-review.rewrite.md`（模板落地样本）与 `flow-1/trace.jsonl`「改造点 1」；`after-test-matrix.txt` 的 `phase-scratch-lifecycle`、`n11-plan-quality` 两行。
+- **覆盖上限**：不证明机器强制点生效（任务 3 拿本任务样本做契约正例）；不证明陌生人能照卡做完（任务 7）；不证明旧卡按新骨架重写；不证明删锁完成（任务 6 接本任务断言后做）。
+- **停止 / 恢复**：模板读器读成 1 行或新卡读成 0 行时停下修模板，不迁就读器；断言写不进或四槽判法未定回任务 1；缺八块骨架回任务 1。
+- **完成**：前置（不作完成条件）：模板与读器可读。完成条件（只写效果）：作者照模板能长出八块按序的卡、验收节名字不变且在任务卡之后；并交出一张照新模板长出的 P12 重写样本；`phase-scratch-lifecycle` 24 passed、`n11-plan-quality` 19 passed；19 张原卡 `check-phase-acceptance --phase` 19/19 exit=0。
 
 ### 任务 3：缺使用场景的卡被机器判死，不是只记一条 field_gap
 
@@ -513,33 +583,33 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 谁在什么时候用：`p7-next-phase-author`｜交回一张声明新形状的卡时｜`runtime/stage/stage-content-contracts.mjs` 与 `quality/evidence/build-plan/P7/acceptance/index.json`｜缺使用场景时读到具名报错与 `ok:false`，不是一条 advisory｜不改旧卡判读、不加检查器
 交付什么：一份把「使用场景」变成唯一强制点的材料契约：声明新形状的卡缺字段或槽不足时进 `errors`，`ok:false`、调用方非零退出；旧卡与归档材料仍按原读法。
 不做什么：不加检查器、不加 schema；不改旧卡判读字节；不把旧卡也拉进新字段。
-前置：任务 1 的使用场景四槽定义；任务 2 的模板字段行。
-怎么做：在 `FIELD_LABEL_ALIASES` 加使用场景的三个别名；加 `usageSlots` 判四槽与通称、反引号真实输入指针；按内容判新形状（标题前缀／`卡版本` 标记／任务卡已带该字段）；缺字段或槽不足 `errors.push`；归档诊断模式改记 `field_gaps` 不硬红；删掉未被调用的死函数。
-怎么验收：机器核：对真按新标准重写的 P12 卡跑契约应 `ok:true`，删掉它的使用场景字段后应 `ok:false` 且 errors 具名；对归档路径跑诊断模式应 `ok:true` 且只进 `field_gaps`。
-证据：`command-1/contracts-b1-realcard.txt`、`contracts-b1-archive.txt`、`contracts-b1-probe.txt`、`checker-b2-probe.txt`。
+前置：任务 1 的使用场景四槽定义；任务 2 的模板字段行与 P12 重写样本。缺任一件只停本任务，不拿旧卡或合成卡顶。
+怎么做：在 `FIELD_LABEL_ALIASES` 加使用场景的三个别名；加 `usageSlots` 判四槽与通称、反引号真实输入指针；新形状由**交回入口与已知上下文**判——从新保存/交回入口来的卡一律按新形状，历史归档只按旧读法；不以被检查字段是否存在倒推形状，因此同时缺 `使用场景` 与形状标记的新卡仍按新形状判；缺字段或槽不足 `errors.push`；归档诊断模式改记 `field_gaps` 不硬红；删掉未被调用的死函数。
+怎么验收：机器核：对真按新标准重写的 P12 卡跑契约应 `ok:true`，删掉它的使用场景字段后应 `ok:false` 且 errors 具名；**负控：从新交回入口交回、同时缺 `使用场景` 与形状标记的卡必须 `ok:false` 且 errors 具名，不得因缺标记被判成旧卡放过**；对归档路径跑诊断模式应 `ok:true` 且只进 `field_gaps`。
+证据：`command-1/contracts-b1-realcard.txt`、`contracts-b1-archive.txt`、`contracts-b1-probe.txt`、`contracts-b1-new-entry-no-marker.txt`、`checker-b2-probe.txt`。
 下游（含何时停）：P8 读器兼容按本任务结果核；P16 取 run-phase 执行面。缺件回本任务。
 
 **校验器用，人可跳过**
 
 - **任务编号**：T003
 - **来源 / FR / AC**：CARD-WP10；N-013；FR-ROUTE-020；AC-ROUTE-007。
-- **输入**：任务 1 交回的使用场景四槽与三条禁令；任务 2 交回的模板字段行；材料契约当前字节。
+- **输入**：任务 1 交回的使用场景四槽与三条禁令；任务 2 交回的模板字段行与重写 P12 卡（`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/rewrite/`）；材料契约当前字节。
 - **文件 / 符号**：owner=未指派；`runtime/stage/stage-content-contracts.mjs`、`tools/cli/check-phase-acceptance.mjs`；符号为 `validatePostPhaseContract`、`usageSlots`、`phaseTaskCards`、`fieldValue`。
-- **动作**：本任务开发范围：改材料契约的字段表与判据。加使用场景别名与 `usageSlots`；新形状按内容判；缺字段或槽不足 `errors.push` 让 `ok:false`；归档诊断模式只记 `field_gaps`；删掉未被调用的 `hasAffirmativeChangeAction`。读器 `check-phase-acceptance.mjs` 实测无需改动，保持与 HEAD 逐字相同。
+- **动作**：本任务开发范围：改材料契约的字段表与判据。加使用场景别名与 `usageSlots`；新形状由交回入口与已知上下文判（从新入口交回或本次保存路径即按新形状，历史归档只读；不以被检查字段是否存在倒推，同时缺场景与形状标记的新卡仍按新形状判）；缺字段或槽不足 `errors.push` 让 `ok:false`；归档诊断模式只记 `field_gaps`；删掉未被调用的 `hasAffirmativeChangeAction`。读器 `check-phase-acceptance.mjs` 实测无需改动，保持与 HEAD 逐字相同。
 - **使用场景**：`p7-next-phase-author`｜交回一张声明新形状的卡时｜`runtime/stage/stage-content-contracts.mjs`｜缺使用场景时读到具名报错与 `ok:false`｜不改旧卡判读、不加检查器
 - **输出 / 失败**：真卡绿、删字段红、归档不硬红；19 张原卡回归逐卡 exit=0。失败信号：缺字段只进 `field_gaps` 而 `ok` 仍 true；或旧卡因新字段变红。
 - **边界 / 禁止改动**：不改 `check-phase-acceptance.mjs` 的字节（改造点 3 授权只是「只换位置、不放行空」，实测 HEAD 已满足，改动即超出授权）；不把旧卡拉进新字段；不改 `spec.md` 除追踪表 6 行外的字节与 `phases/index.md`。
 - **依赖**：T001、T002
 - **测试层级 / 技能**：材料接口与契约回归；主方法 testing-system-blueprint；无页面操作。
-- **场景 / 夹具或服务**：19 张真实卡 + 一张真按新标准重写的 P12 卡；坏例三组（删使用场景字段、四槽不足、用通称）；归档路径一份；探针脚本与探针卡归档在 `command-1/`。
+- **场景 / 夹具或服务**：19 张真实卡 + 任务 2 交回的真按新标准重写的 P12 卡；坏例四组（删使用场景字段、四槽不足、用通称、从新入口交回但缺场景与形状标记）；归档路径一份；探针脚本与探针卡归档在 `command-1/`。T002 的重写样本未交回时停本任务，不拿旧卡或合成卡顶正例。
 - **RED/GREEN 门禁命令**：node tools/cli/run-checks.mjs --material-root <材料绝对路径>
 - **预期退出码**：RED nonzero（改前：缺使用场景的卡 `ok` 仍 true，断言失败）；GREEN 0（改后同一输入 `ok:false` 且 errors 具名）。
-- **RED 目标失败**：ORACLE-ROUTE-007-CONTRACT；目标断言「声明新形状的卡缺使用场景时 `ok:false` 且 errors 具名」在改前失败：同一输入 `ok:true`、`usage_errors:[]`、`field_gaps:0`。
-- **GREEN 判定器**：ORACLE-ROUTE-007-CONTRACT；改后同一输入 `ok:false` 且 errors 含 `task card 「使用场景」is missing`；归档诊断模式 `ok:true` 且只进 `field_gaps`；`run-checks` `errors=0`。
-- **证据**：`command-1/contracts-b1-realcard.txt`（真卡红绿）、`contracts-b1-archive.txt`（归档例外）、`checker-b2-probe.txt`（换位置 exit=0 / 整段删 exit=2）、`raw-tester/` 下 19 卡原始输出。
+- **RED 目标失败**：ORACLE-PLAN-FIRST；目标断言「声明新形状的卡缺使用场景时 `ok:false` 且 errors 具名；从新入口交回且两样都缺仍 `ok:false`」在改前失败：同一输入 `ok:true`、`usage_errors:[]`、`field_gaps:0`，且缺标记时会被误判成旧卡。
+- **GREEN 判定器**：ORACLE-PLAN-FIRST；改后同一输入 `ok:false` 且 errors 含 `task card 「使用场景」is missing`；新入口两样都缺仍 `ok:false`；四组坏例各红；归档诊断模式 `ok:true` 且只进 `field_gaps`；`run-checks` `errors=0`。
+- **证据**：`command-1/contracts-b1-realcard.txt`（真卡红绿）、`contracts-b1-archive.txt`（归档例外）、`contracts-b1-new-entry-no-marker.txt`（新入口缺两样仍判死）、`checker-b2-probe.txt`（换位置 exit=0 / 整段删 exit=2）、`raw-tester/` 下 19 卡原始输出。
 - **覆盖上限**：不证明活动语义（槽内容好不好由判者判）；不证明旧卡已重产；不证明读器新增了内容闸（它没有，也不该有）。
-- **停止 / 恢复**：缺字段仍只进 `field_gaps` 时停本任务，把 `errors.push` 补上；旧卡变红时先查新形状判据是否误伤。
-- **完成**：前置（不作完成条件）：契约与 19 卡可读。完成条件（只写效果）：缺使用场景的卡 `ok:false` 且具名；删字段红、真卡绿、归档不硬红；`run-checks` → `errors=0` + `ALL CHECKS PASSED`；19 卡逐卡 exit=0。**本次已作为连续执行完成**。
+- **停止 / 恢复**：缺字段仍只进 `field_gaps` 时停本任务，把 `errors.push` 补上；重写 P12 未交回时停本任务，先取 T002 的 `doc-1/rewrite/` 当前字节；旧卡变红时先查新形状判据是否误伤。
+- **完成**：前置（不作完成条件）：契约与 19 卡可读。完成条件（只写效果）：缺使用场景的卡 `ok:false` 且具名；从新入口交回且两样都缺仍 `ok:false`；删字段红、真卡绿、归档不硬红；`run-checks` → `errors=0` + `ALL CHECKS PASSED`；19 卡逐卡 exit=0。
 
 ### 任务 4：审查者不再只判卡写得对不对，而要先判意图兑现
 
@@ -549,8 +619,8 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 不做什么：不加第十二问（十一问是上限）；不回溯重开已过的 19 卡审查；不新增公共命令或 schema。
 前置：任务 1 的交与判分工；缺它只停本任务。
 怎么做：在 `unit-card.md` 第 1 问处写三列表与「缺表不判已审」；在 `review-protocol.md` 写 `intent_translation` 未读不判已审与逐份自报；结果卡加 finding 锚；`wh-review/SKILL.md` 只留一句指针。
-怎么验收：人读核：三处各自只讲一件事、无近逐字重复。机器核：`review-materials-contract` 54 passed、`ui-stage-review` 19 passed；负控：删掉三列表 → 红、删掉 `requirement_ref` → 红。
-证据：`command-1/after-test-matrix.txt` 的 `review-materials-contract`、`ui-stage-review` 两行；负控结论记 `flow-1/trace.jsonl`「改造点 5／5b／6」。
+怎么验收：人读核：三处各自只讲一件事、无近逐字重复。机器核：`review-materials-contract` 54 passed、`ui-stage-review` 19 passed；负控：删掉三列表 → 红、删掉 `requirement_ref` → 红；**语义负控：给一份格式完整（三列表、逐份 read/unread、需求锚都在）但违背已确认意图的受控审查原件，判者必须指出哪条用户结果落空、谁受影响，只核表与锚不判结果即不通过**。
+证据：`command-1/after-test-matrix.txt` 的 `review-materials-contract`、`ui-stage-review` 两行；负控结论记 `flow-1/trace.jsonl`「改造点 5／5b／6」；受控语义变体与判者结论落 `flow-2/controlled-variant.md`。
 下游（含何时停）：P10、P12 直接消费新审查形状；旧原件只读保留。缺件回本任务。
 
 **校验器用，人可跳过**
@@ -561,19 +631,38 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 - **文件 / 符号**：owner=未指派；`skills/wh-review/contracts/unit-card.md`、`skills/wh-review/SKILL.md`、`skills/unit-kernel/references/review-protocol.md`、`tests/contract/review-materials-contract.test.mjs`、`tests/contract/ui-stage-review.test.mjs`；符号为 `readsNumberedQuestion`、`countsNumberedQuestions`、`checkMethod`、`INTENT_TABLE_HEADERS`。
 - **动作**：本任务开发范围：改审查侧三处文字与两条测试断言。`unit-card.md` 第 1 问写成三列表强制产出并加 finding 锚；`review-protocol.md` 写 `intent_translation` 未读不判已审与逐份自报；`wh-review/SKILL.md` 只留指针；两个测试文件把「≥1 条编号问句」补成「三列表在、锚名在」的实质断言。
 - **使用场景**：`p7-review-shape-reader`｜读到一份新形状审查原件时｜`skills/wh-review/contracts/unit-card.md`｜看到三列意图对齐表与带锚 finding｜不加第十二问、不回溯重开旧审查
-- **输出 / 失败**：审查原件里能找到三列意图对齐表、逐份 read/unread 与带锚 finding。失败信号：三处出现近逐字重复；或测试删掉三列表仍全绿。
+- **输出 / 失败**：审查原件里能找到三列意图对齐表、逐份 read/unread 与带锚 finding，且判者能对受控语义变体指出哪条用户结果落空。失败信号：三处出现近逐字重复；测试删掉三列表仍全绿；或判者放过格式完整但违背意图的变体。
 - **边界 / 禁止改动**：不加第十二问（`wh-review/SKILL.md` 仍写「十一问是上限」）；不改已过的 19 卡审查原件；不新增公共命令或 schema。
 - **依赖**：T001
 - **测试层级 / 技能**：审查方法消费与契约回归；主方法 testing-system-blueprint。
-- **场景 / 夹具或服务**：一轮真跑出来的新形状审查原件 + 34 条意见那组改前对照组；坏例：删掉三列表（应红）、删掉锚名（应红）、清空共用十一问（应红）。
-- **RED/GREEN 门禁命令**：node ../node_modules/vitest/vitest.mjs run tests/contract/review-materials-contract.test.mjs
-- **预期退出码**：RED nonzero（改前：「三列意图对齐表在」断言失败）；GREEN 0（补上后同一测试通过）。
-- **RED 目标失败**：ORACLE-ROUTE-007-REVIEW；目标断言「三列意图对齐表在」在改前失败：`unit-card.md` 第 1 问只是问句，34 条真实意见中带需求锚 0 条。
-- **GREEN 判定器**：ORACLE-ROUTE-007-REVIEW；同一测试 54 passed、`ui-stage-review` 19 passed；负控下删三列表与删锚名各红一条。
-- **证据**：`after-test-matrix.txt` 的 `review-materials-contract`、`ui-stage-review` 两行；新形状原件是 `flow-2/review-findings.md`、`flow-2/intent-alignment.md`、`flow-2/review-coverage.json`。
-- **覆盖上限**：不证明审查者真的按新形状审得更好（那是 `flow-2` 的判者结论）；不证明旧原件被重开。
+- **场景 / 夹具或服务**：一轮真跑出来的新形状审查原件 + 34 条意见那组改前对照组；结构坏例：删掉三列表（应红）、删掉锚名（应红）、清空共用十一问（应红）；语义坏例：格式完整、只改一处会改变用户结果的决定（判者必须点名结果落空，不许放过）。
+- **RED/GREEN 门禁命令**：node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose tests/contract/review-materials-contract.test.mjs tests/contract/ui-stage-review.test.mjs > /tmp/p7-t004.log 2>&1 && grep -qE '^ +Test Files +2 passed \(2\)$' /tmp/p7-t004.log && grep -qE '^ +Tests +[0-9]+ passed \([0-9]+\)$' /tmp/p7-t004.log && grep -q '✓ tests/contract/review-materials-contract.test.mjs > ' /tmp/p7-t004.log && grep -q '✓ tests/contract/ui-stage-review.test.mjs > ' /tmp/p7-t004.log
+- **预期退出码**：RED nonzero（改前：`c8cefb48` 版 `unit-card.md` 没有三列意图对齐表时两条断言各红一条）；GREEN 0（补上后同一命令退 0）。
+  **本条 2026-12-02 已换掉死门禁**：原命令为 `pnpm exec` 调 `vitest run`（目标文件 `tests/contract/review-materials-contract.test.mjs`）
+  在本树实跑 **`EXIT=254`**、`Command "vitest" not found`，**一次都没跑到测试**（同任务 1 的原病）。
+  **改后实测（2026-12-02 12:45 取基、13:19 复核）**：`EXIT=0`、`Test Files 2 passed (2)`、
+  `Tests 73 passed (73)`；13:19 复核时 P20 已把十一问改名十二问，同一命令仍 `EXIT=0`、
+  `Tests 76 passed (76)`——门禁判的是「两份文件都真跑且都绿」，不锁用例条数上限，所以并发改名不使它假绿或假红。
+  **文件数必须核**：写错一份文件名时 `vitest` 静默丢文件并退 0；本树实测把
+  `ui-stage-review.test.mjs` 改名 → `Test Files 1 passed (1)`、`Tests 54 passed (54)`、`EXIT=0`。
+  **本任务的 RED 取在 `c8cefb48` 版 `unit-card.md` 上**（`git checkout c8cefb48 -- skills/wh-review/contracts/unit-card.md`）：
+  同一命令退 1、`Test Files 2 failed (2)`、`Tests 2 failed | 71 passed (73)`，具名失败
+  `unit-card.md 缺意图对齐表表头「兑现」…` 与 `共用十一问缺：第 1 问的意图对齐三列表…；结果卡缺：finding 锚 requirement_ref`。
+  **兄弟检出是外部依赖、不是本仓保证**：缺失退非零记 `unavailable` 并写恢复条件，
+  不写死绝对路径、不改断言求绿；依赖装好后改回 `pnpm exec` 调 `vitest run` 写法。
+  **基线外的红（本条要连读）**：`review-materials-contract` 与 `ui-stage-review` 在 2026-12-02
+  被 **P20**（`phases/P20-review-process-upgrade.md` 任务 2/3）继续改「共用十一问→十二问」与
+  `unit-card.md` 锚点，P20 的写集含这两份测试文件。它在改的中间态会让本命令出现**与 P7 无关的红**
+  （实测 13:12 一次 `Tests 3 failed | 70 passed (73)`，三条 failure 全部是 `共用十一问` 字面与
+  `unit-card.md` 锚点，归 P20 任务 2 的改名未完成）。**那些红不算本卡目标、不由本卡修**；
+  判读口径是「基线之外的新增具名失败」，不是「退出码从 0 变 1」（本条基线本就可能为 1）。
+  P20 改名完成后本命令应回到 `EXIT=0` 且 `Test Files 2 passed (2)`。
+- **RED 目标失败**：ORACLE-PLAN-FIRST；目标断言「三列意图对齐表在」在改前失败：`unit-card.md` 第 1 问只是问句，34 条真实意见中带需求锚 0 条。
+- **GREEN 判定器**：ORACLE-PLAN-FIRST；同一测试 54 passed、`ui-stage-review` 19 passed；负控下删三列表与删锚名各红一条；受控语义变体被独立判者点名结果落空。
+- **证据**：`after-test-matrix.txt` 的 `review-materials-contract`、`ui-stage-review` 两行；新形状原件是 `flow-2/review-findings.md`、`flow-2/intent-alignment.md`、`flow-2/review-coverage.json`、`flow-2/controlled-variant.md`。
+- **覆盖上限**：不证明审查者真的按新形状审得更好（那是 `flow-2` 的判者结论）；不证明所有意图违背都能被抓（只证明格式完整时仍能点名一条结果落空）；不证明旧原件被重开。
 - **停止 / 恢复**：三处出现重复时停下改指针、不复制第二份；测试删掉三列表仍绿时先补断言、不迁就。
-- **完成**：前置（不作完成条件）：三份审查材料与两条测试可读。完成条件（只写效果）：新形状审查原件里三列意图对齐表、逐份 read/unread、带锚 finding 三项齐全；`review-materials-contract` 54 passed、`ui-stage-review` 19 passed，且删掉三列表或锚名会红。**本次已作为连续执行完成**。
+- **完成**：前置（不作完成条件）：三份审查材料与两条测试可读。完成条件（只写效果）：新形状审查原件里三列意图对齐表、逐份 read/unread、带锚 finding 三项齐全；`review-materials-contract` 54 passed、`ui-stage-review` 19 passed；删掉三列表或锚名会红；受控语义变体被独立判者点名哪条用户结果落空、谁受影响。
 
 ### 任务 5：执行子代理只拿卡加 run-phase 就能做完一个任务
 
@@ -595,19 +684,28 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 - **文件 / 符号**：owner=未指派；`skills/run-phase/SKILL.md`；符号为节标题 `## 证据：放哪、叫什么、证明什么` 与 `## 粒度：任务是最小开发与验收单位`。
 - **动作**：本任务开发范围：只改 run-phase。第 4 步开头加测试环境四项；角色表下加测试 brief 五件；第 9 步末加回报三行；新增证据一节；第 5、6 步加「验收＝下游接受」与下游角色；新增「粒度」一节写明任务内跑第 2–6 步、Phase 只跑第 7–9 步，且「再切任务、不拆 Phase」。
 - **使用场景**：`p7-task-runner`｜拿着卡上某个任务开工时｜`skills/run-phase/SKILL.md`｜看到按任务逐个跑的九步与五处缺口｜不改步骤号、不给每个任务各派审查
-- **输出 / 失败**：执行子代理只拿卡加 run-phase 就能做完一个任务并交回被下游接受的证据；每个任务有自己的 RED 与可观察产物。失败信号：仍写成整 Phase 一遍、或按任务跑就省掉 RED。
+- **输出 / 失败**：方法层交付：五处缺口逐处可读、粒度一节可照做；每个任务有自己的 RED 与可观察产物。失败信号：仍写成整 Phase 一遍、或按任务跑就省掉 RED。真实执行效果由 T007 的试写判定，不在本任务验收。
 - **边界 / 禁止改动**：不改步骤编号与 `steps.json`；不改角色表的三角色定义；不新增证据类型或第二套路径（`<phase>` 只一处定义，其余处引用它）。
 - **依赖**：T001
 - **测试层级 / 技能**：执行面方法消费与契约回归；主方法 testing-system-blueprint。
 - **场景 / 夹具或服务**：五个缺口各一条真实场景；坏例：把「按任务逐个」写回「整 Phase 一遍」（应与人读判据冲突）。
 - **RED/GREEN 门禁命令**：node --test tests/contract/p4-unit-roles.test.mjs
-- **预期退出码**：RED nonzero（改前：「证据路径与按任务逐个执行」断言失败）；GREEN 0（五处补齐后同一测试通过）。
-- **RED 目标失败**：ORACLE-ROUTE-007-RUNPHASE；目标断言「第 5/6 步证据路径与按任务逐个执行」在改前失败：HEAD 的 run-phase 178 行里无证据节、无测试 brief 五件、无回报三行、无环境检查、无下游接受。
-- **GREEN 判定器**：ORACLE-ROUTE-007-RUNPHASE；改后五处逐处可读、粒度一节写明任务是最小单位；`p4-unit-roles` 12 pass / 2 fail（两条改前就红，隔离树 HEAD 同结论）、`phase-independent-convergence` 9/9、`phase-public-demo` 7/7。
+- **预期退出码**：RED nonzero（在 `c8cefb48` 版 run-phase 上跑本任务断言的负控）；GREEN 0（同一测试通过）。**门禁用两步命令，第二步断言具名行**（2026-12-02 实测退出 0）：
+  ```sh
+  node --test --test-name-pattern='B1 |B5 |B10 |B11 ' tests/contract/p4-unit-roles.test.mjs > /tmp/p7-p4-gate.log 2>&1 \
+    && grep -q "✔ B5 根步骤表的结果首句写出执行者与技能" /tmp/p7-p4-gate.log \
+    && [ "$(grep -c '^✔ ' /tmp/p7-p4-gate.log)" -eq 4 ]
+  ```
+  第一步过滤式实跑 `4 pass / 0 fail`、exit 0；第二步断言那条具名 `✔` 行在、且具名行恰为 4 条。
+  **为什么必须这两步**：`node --test` 零命中与真命中都报 `tests 1 / pass 1`、都退 0，
+  只看第一步等于没跑。把用例名改成错名、或把条数断言写成 3／5，整条命令都必退 1。
+  整文件直跑是 `12 pass / 2 fail`、exit 1（两条改前就红：B12 与「四个阶段技能写清上下文与派发」，见 `GREEN 判定器`），所以「整文件 exit 0」不是可达到的门禁，本卡不写它。
+- **RED 目标失败**：ORACLE-PLAN-FIRST；目标断言「任务内循环可在 `run-phase` 正文里照做，且第 5/6 步带下游接受」在 `c8cefb48` 版正文上失败：该版 178 行，`## 粒度`、`## 证据：放哪、叫什么、证明什么`、测试 brief 五件、第 4 步环境四项、「验收 = 下游接受」、第 9 步回报三行六处逐条 `grep -c` 全 0。**当前工作树不是红**：HEAD 版已 240 行且六处都在（`grep -n` 分别命中 75、171、74、108、121、166 行附近），所以本任务的 RED 必须在 `c8cefb48` 版字节上取，不许拿当前树冒充改前；当前树的活是把这六处与「五处缺口」逐处对齐、去掉重抄与自相矛盾（§1 说四处、改造点 8 说五处），并把 §1 那句「不改它的正文；写权归 run-phase owner」改成与本卡写集一致。
+- **GREEN 判定器**：ORACLE-PLAN-FIRST；改后五处逐处可读、粒度一节写明任务是最小单位；门禁命令 `p4-unit-roles` 过滤式 4 pass / 0 fail、exit 0（2026-12-02 实测）；整文件读数仍记 `12 pass / 2 fail`（两条改前就红、隔离树 `c8cefb48` 同结论，不因本任务消掉也不为本任务放宽）、`phase-independent-convergence` 9/9、`phase-public-demo` 7/7。
 - **证据**：`after-test-matrix.txt` 三行；`raw-tester/head-tree-runs/` 的隔离树对照；改动前后 sha 在 `after-sha.txt`。
 - **覆盖上限**：不证明真有执行子代理按它做完（那是任务 7 的试写）；不证明步骤号或 `steps.json` 变更（不改）。
 - **停止 / 恢复**：五处任一缺失即判未接，回本任务补；粒度写成整 Phase 一遍时停下改，不迁就读者。
-- **完成**：前置（不作完成条件）：run-phase 与两个测试可读。完成条件（只写效果）：执行子代理只拿卡加 run-phase 能做完一个任务并交回被下游接受的证据；五处缺口逐处可读；粒度一节写明任务是最小单位；`p4-unit-roles` 12 pass / 2 fail（两条改前就红）、`phase-independent-convergence` 9/9、`phase-public-demo` 7/7。**本次已作为连续执行完成**。
+- **完成**：前置（不作完成条件）：run-phase 与两个测试可读。完成条件（只写效果）：五处缺口逐处可读，粒度一节写明任务是最小单位；门禁 `p4-unit-roles` 过滤式 4 pass / 0 fail、exit 0（整文件 12 pass / 2 fail 的两条红是既有事实，不记成本任务完成条件）；`phase-independent-convergence` 9/9、`phase-public-demo` 7/7。真实执行效果（执行子代理只拿卡＋run-phase 做完一个任务并交回被下游接受的证据）由 T007 的试写判定，本任务不以它作完成条件，也不预填。
 
 ### 任务 6：按条数、次序与字面锁死的断言被删掉，抓假绿的断言留住
 
@@ -615,8 +713,8 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 谁在什么时候用：`p7-next-phase-author`｜给阶段卡加字段或改问句时｜`tests/contract/phase-scratch-lifecycle.test.mjs` 与 `tests/contract/review-materials-contract.test.mjs`｜看到测试不再因条数或次序撞红，但整节清空仍红｜不删抓假绿的行为断言
 交付什么：四条冻结测试里的条数锁、顺序锁与逐条字面锁删掉，换成能抓「整节被清空」与「形状被删」的实质断言。
 不做什么：不删能抓假绿的行为断言；不放走「整节清空仍绿」。
-前置：任务 1 的删锁授权与「不许让设计迁就校验」；缺它只停本任务。
-怎么做：删 18 字段精确顺序锁与同构比对；删十一问逐条字面表与条数锁；补「三列表在、锚名在、使用场景字段行在且四槽非占位」的实质断言；每条删锁前留原断言与原字节。
+前置：任务 1 的删锁授权与「不许让设计迁就校验」；任务 2 的使用场景断言与任务 4 的审查侧断言已交回；缺任一件只停本任务。
+怎么做：在 T002、T004 已写断言后的当前字节上删 18 字段精确顺序锁与同构比对；删十一问逐条字面表与条数锁；补「三列表在、锚名在、使用场景字段行在且四槽非占位」的实质断言；每条删锁前留原断言与原字节。
 怎么验收：机器核：四个测试文件全绿；负控：清空共用十一问 → 红、删掉三列表 → 红、删掉使用场景字段行 → 红。
 证据：`after-test-matrix.txt` 的四个测试行；负控命令与输出记 `flow-1/trace.jsonl`「改造点 4a／4b」。
 下游（含何时停）：下一 Phase 作者加字段不再撞锁；独立审查者按实质断言核。缺件回本任务。
@@ -625,98 +723,160 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 - **任务编号**：T006
 - **来源 / FR / AC**：CARD-WP03 与用户 2026-12-01「不许让设计迁就校验」指令；N-007；FR-ROUTE-017；AC-ROUTE-007。
-- **输入**：四个冻结测试的当前字节；原断言与改写前字节（`command-1/contracts-HEAD-before.mjs` 与 `raw-tester/head-tree-runs/`）。
+- **输入**：四个冻结测试的当前字节；T002 预写的使用场景断言与 T004 预写的审查侧断言当前字节；原断言与改写前字节（`command-1/contracts-HEAD-before.mjs` 与 `raw-tester/head-tree-runs/`）。
 - **文件 / 符号**：owner=未指派；`tests/contract/phase-scratch-lifecycle.test.mjs`、`tests/contract/phase-author-first-card.test.mjs`、`tests/contract/review-materials-contract.test.mjs`、`tests/contract/ui-stage-review.test.mjs`；符号为 `expectedFields`（本次删掉）、`readsNumberedQuestion`、`checkMethod`、`INTENT_TABLE_HEADERS`。
-- **动作**：本任务开发范围：只改这四个测试文件。删掉按条数与按字面锁死的断言（18 字段精确顺序、十一问逐条字面、条数下限）；改成实质断言：三列表在、两个锚名在、使用场景字段行在且四槽非占位；每条删锁留原断言与原字节。
+- **动作**：本任务开发范围：只改这四个测试文件，且只接 T002、T004 已写断言的当前字节继续删锁。删掉按条数与按字面锁死的断言（18 字段精确顺序、十一问逐条字面、条数下限）；保留 T002、T004 已写的实质断言（三列表在、两个锚名在、使用场景字段行在且四槽非占位），只补「整节清空仍红」；每条删锁留原断言与原字节。
 - **使用场景**：`p7-next-phase-author`｜给阶段卡加字段或改问句时｜`tests/contract/phase-scratch-lifecycle.test.mjs`｜看到不再因条数或次序撞红、但整节清空仍红｜不删抓假绿的行为断言
 - **输出 / 失败**：删锁后四个测试全绿，且三种坏例各红一条。失败信号：删锁删到只剩「标题在」这类空断言。
 - **边界 / 禁止改动**：不删抓假绿的行为断言（scratch 回收、外部 capture 保留、断链检测）；不放走「整节清空仍绿」；不改测试之外的产品代码。
-- **依赖**：T001
+- **依赖**：T001、T002、T004
 - **测试层级 / 技能**：契约测试回归；主方法 testing-system-blueprint。
-- **场景 / 夹具或服务**：四个测试文件真实字节；三组负控（清空十一问、删三列表、删使用场景行）；隔离树 HEAD 对照。
-- **RED/GREEN 门禁命令**：node ../node_modules/vitest/vitest.mjs run tests/contract/phase-scratch-lifecycle.test.mjs
-- **预期退出码**：RED nonzero（改前：条数锁下加字段即断言失败）；GREEN 0（删锁并补实质断言后同一测试通过）。
-- **RED 目标失败**：ORACLE-ROUTE-007-LOCKS；目标断言「加字段不再失败、整节清空仍失败」在改前失败：`expectedFields` 精确顺序与 `ELEVEN` 逐条字面使任何加字段都撞红。
-- **GREEN 判定器**：ORACLE-ROUTE-007-LOCKS；改后四个测试全绿，且三种坏例各红一条。
+- **场景 / 夹具或服务**：四个测试文件真实字节与 T002/T004 交回的断言当前字节；三组负控（清空十一问、删三列表、删使用场景行）；隔离树 HEAD 对照。
+- **RED/GREEN 门禁命令**：node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose tests/contract/phase-scratch-lifecycle.test.mjs tests/contract/review-materials-contract.test.mjs tests/contract/ui-stage-review.test.mjs > /tmp/p7-t006-vitest.log 2>&1 && grep -qE '^ +Test Files +3 passed \(3\)$' /tmp/p7-t006-vitest.log && grep -qE '^ +Tests +[0-9]+ passed \([0-9]+\)$' /tmp/p7-t006-vitest.log && grep -q '✓ tests/contract/phase-scratch-lifecycle.test.mjs > ' /tmp/p7-t006-vitest.log && grep -q '✓ tests/contract/review-materials-contract.test.mjs > ' /tmp/p7-t006-vitest.log && grep -q '✓ tests/contract/ui-stage-review.test.mjs > ' /tmp/p7-t006-vitest.log && node --test --test-skip-pattern='ORACLE-PLAN-FIRST (公开首卡|改坏必红)' tests/contract/phase-author-first-card.test.mjs > /tmp/p7-t006-node.log 2>&1 && grep -q '✔ ORACLE-PLAN-FIRST 首卡方法：phase-maker 有首卡纵切、真供件、未知半径与实现决策五项' /tmp/p7-t006-node.log && grep -qE '^ℹ fail 0$' /tmp/p7-t006-node.log
+- **预期退出码**：RED nonzero（改前：`c8cefb48` 版测试里的 18 字段精确顺序锁下，给模板加一个字段即断言失败）；GREEN 0（删锁并补实质断言后同一命令退 0）。
+  **本条 2026-12-02 已换掉死门禁**：原命令为 `pnpm exec` 调 `vitest run`（目标文件 `tests/contract/phase-scratch-lifecycle.test.mjs`）
+  在本树实跑 **`EXIT=254`**、`Command "vitest" not found`，**一次都没跑到测试**。
+  **改后实测（2026-12-02）**：`EXIT=0`；vitest 段 `Test Files 3 passed (3)`、`Tests 97 passed (97)`
+  （13:19 复核 `Tests 100 passed (100)`，多出的是 P20 加的两条，不是本条改的）；
+  `node --test` 段 `tests 8 / pass 8 / fail 0`。**两段都真跑，缺一段不算绿。**
+  **为什么是四份文件两段**：本任务要证「四个冻结测试全绿且加字段不再撞锁」，
+  但 `phase-author-first-card.test.mjs` 是 `node:test` 文件、被 `vitest.config.mjs` 的 `exclude`
+  显式排除，混进 vitest 段会作为「不存在的文件」被静默丢掉（实测把它写进 vitest 命令后
+  `Test Files 3 passed (3)`、`Tests 97 passed (97)`、退 0，第四份根本没跑）——那才是假绿。
+  所以 vitest 段只放三份、`node --test` 单独跑第四份，段与文件一一对应。
+  **`node --test` 段为什么不能只写 `node --test`**：零命中与真命中都报 `tests 1 / pass 1`、都退 0
+  （实测 `--test-skip-pattern='ORACLE-PLAN-FIRST'` 全跳过 → `tests 1 / pass 1`、退 0）。
+  所以第二段必须同时核那条具名 `✔` 行与 `fail 0`；把跳过范围写宽成 `ORACLE-PLAN-FIRST`
+  时整条命令退 1（2026-12-02 实测）。
+  **为什么用 `--test-skip-pattern` 而不是整文件**：整文件是 `tests 10 / pass 8 / fail 2`、退 1，
+  那 2 条（`公开首卡`、`改坏必红`）在 `c8cefb48` 上就已失败，是**改前既有红**，
+  归 P7 公开首卡接线（由 `gate_cmd` 那条过滤式门禁单管），不属本任务的删锁目标。
+  `--test-skip-pattern` 写错时排不掉的用例照跑，只会变红不会变绿（P8 卡实测同结论）。
+  **文件数必须核**：三份里写错一份名字时 vitest 静默丢文件并退 0；本树实测把
+  `ui-stage-review.test.mjs` 改名 → `Test Files 2 passed (2)`、`Tests 78 passed (78)`、`EXIT=0`，
+  靠 `Test Files … (3)` 的分母才判得出「少跑了一份」。
+  **本任务的 RED 取在 `c8cefb48` 版测试字节上**：把该版 `phase-scratch-lifecycle.test.mjs` 与
+  `review-materials-contract.test.mjs` 放回当前树，同一 vitest 段退 1、`Test Files 1 failed | 2 passed (3)`、
+  `Tests 1 failed | 96 passed (97)`，具名失败 `ORACLE-SCRATCH-LIFECYCLE keeps the exact ordered 18 task-card fields`
+  ——这就是「加字段即撞锁」的那条。**当前树已没有 `expectedFields`**（`grep -c` = 0），
+  所以本任务不是「再删一次」，而是在当前字节上核「两处锁确实已不在、清空仍红」并补负控。
+  **兄弟检出是外部依赖、不是本仓保证**：`../workflowhub/node_modules/vitest/vitest.mjs` 缺失时
+  vitest 段退非零，按「环境失败不是目标 RED」记 `unavailable` 并写恢复条件
+  （依赖 owner 按 `package-lock.json` 装 `vitest 2.1.9`，或把兄弟检出放回同一相对位置），
+  不写死绝对路径、不改断言求绿；依赖装好后 vitest 段改回 `pnpm exec` 调 `vitest run` 写法。
+  `node --test` 段不受兄弟检出影响，是 `node:test` 自带 runner。
+  **基线外的红**：`review-materials-contract` 与 `ui-stage-review` 正被 **P20** 改名
+  「共用十一问→十二问」（P20 写集含这两份测试），中间态会出现与 P7 无关的红；
+  那些不算本卡目标、不由本卡修，判读口径是「基线之外的新增具名失败」。
+  P20 完成后本段应回到 `Test Files 3 passed (3)`。
+- **RED 目标失败**：ORACLE-PLAN-FIRST；目标断言「加字段不再失败、整节清空仍失败」在 `c8cefb48` 版测试上失败：该版 `tests/contract/phase-scratch-lifecycle.test.mjs` 有 `expectedFields` 精确顺序锁（`git show c8cefb48:...` 里 2 处命中），`review-materials-contract.test.mjs` 有 `ELEVEN` 逐条字面表，加字段即撞红。**当前工作树已没有 `expectedFields`**（`grep -c` = 0，只剩 160–176 行的使用场景实质断言），所以本任务不是「再删一次」，而是在当前字节上核「这两处锁确实已不在、清空仍红」并补上缺失的负控；把当前树描述成「尚未删锁」是错读数。
+- **GREEN 判定器**：ORACLE-PLAN-FIRST；改后四个测试全绿，且三种坏例各红一条。
 - **证据**：`after-test-matrix.txt` 四个测试行；负控与隔离树对照在 `raw-tester/` 与 `flow-1/trace.jsonl`「改造点 4a／4b」。
 - **覆盖上限**：不证明每个原有断言都被正确分类（由独立审查逐条核）；不证明旧卡重产。
-- **停止 / 恢复**：删锁后整节清空仍绿时先补实质断言、不回退；删到只剩标题时判过度删锁，回本任务补。
-- **完成**：前置（不作完成条件）：四个测试可读。完成条件（只写效果）：四个测试全绿；三种坏例各红一条；`expectedFields` 与 `ELEVEN` 两处条数锁不再存在。**本次已作为连续执行完成**。
+- **停止 / 恢复**：T002/T004 的断言未交回时停本任务，不回退它们；删锁后整节清空仍绿时先补实质断言、不回退；删到只剩标题时判过度删锁，回本任务补。
+- **完成**：前置（不作完成条件）：四个测试可读。完成条件（只写效果）：四个测试全绿；三种坏例各红一条；`expectedFields` 与 `ELEVEN` 两处条数锁不再存在。
 
-### 任务 7：一张真实卡被重写，并由陌生人照它做完第一步
+### 任务 7：陌生人照重写后的真实卡做完第一步
 
 为什么做：标准写得再齐，没人用它做出东西就是没生效；现在没有任何一张按新标准写出来的真实卡被陌生人用过。
-谁在什么时候用：`p7-usage-reader`｜本阶段执行交回后核这条验收时｜`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/step1.patch` 与 `doc-1/use.json`｜看到陌生人照新卡交出真产物并被下游接住，旧卡同条件下卡住｜不改 P12 范围、不拿合成探针顶真实试写
-交付什么：一张按新标准重写的真实待做卡（P12）、一个没参与写卡与重写的子代理照它做完第一步交出的产物、一份下游接着做第二步的接受记录，以及同条件下照旧卡做不完的对照。
-不做什么：不改 P12 的范围与事实；不把合成探针当真实试写；不重做已完成的实施工作。
-前置：任务 1、任务 2、任务 5 的交回字节；P12 原卡当前字节与 SHA。
-怎么做：取 P12 原卡按新八块骨架与验收回放重写；派没参与写卡与重写的子代理只拿新卡与 run-phase 做完第一步并交 patch；再派另一个子代理接着做第二步并写接受记录；同条件下另派一个子代理只拿旧卡与旧 run-phase，如实记它卡在哪。
-怎么验收：人读核：`doc-1/use.json` 的 `blocked_at` 为空、`consumer-run/` 里有真 patch 与下游接受记录；`doc-2/use.json` 的 `blocked_at` 有具名行号与缺失项；两组执行者不同上下文。
+谁在什么时候用：`p7-usage-reader`｜本阶段执行交回后核这条验收时｜`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/step1.patch` 与 `doc-1/use.json`｜看到陌生人照新卡交出真产物并被下游接住，旧卡同输入的回放被如实记录｜不改 P12 范围、不拿合成探针顶真实试写
+交付什么：取任务 2 交回的重写 P12 卡，一个没参与写卡与重写的子代理照它做完第一步交出的产物、一份下游接着做第二步的接受记录，以及同任务同输入照旧卡的回放记录（做到哪、卡在哪都照实写）。本任务不重复重写那张卡。
+不做什么：不改 P12 的范围与事实；不把合成探针当真实试写；不重做已完成的试跑记录；不为了证明差别去制造旧卡失败。
+前置：任务 1、任务 2、任务 5 的交回字节；任务 2 交回的重写 P12 卡当前字节与 SHA；P12 原卡当前字节与 SHA。
+怎么做：取任务 2 交回的重写 P12 卡（本任务不重写）；派没参与写卡与重写的子代理只拿新卡与 run-phase 做完第一步并交 patch；再派另一个子代理接着做第二步并写接受记录；同条件下另派一个子代理只拿旧卡与旧 run-phase，如实记它实际做到哪一步、卡在哪个具名缺口，能做完也照实记。
+怎么验收：人读核：`doc-1/use.json` 的 `blocked_at` 为空、`consumer-run/` 里有真 patch 与下游接受记录；`doc-2/use.json` 与 `old-card-attempt.md` 如实记旧卡组首动作与结果——缺件就写 `blocked_at` 具名行号与缺失项，能做完就写做到哪一步；两组执行者不同上下文。
 证据：`doc-1/`（`use.json`、`rewrite/`、`consumer-run/`）与 `doc-2/`（`use.json`、`old-card-attempt.md`、`verdict.md`）。
-下游（含何时停）：P8 读兼容、P12 正式实施、整任务验收者取这条对照；试写产物被退回则停标准改动回 writer。缺真实待做卡只停这一条。
+下游（含何时停）：P8 读兼容、P12 正式实施、整任务验收者取 `doc-2` 这条旧卡对照；`doc-1/rewrite/` 的**唯一生产者是 T002**（T003 的契约正例与 T007 的试写输入都取 T002 交回的那一份，本任务不产、不改写它）。试写产物被退回则停标准改动回 writer；缺真实待做卡只停这一条。
 
 **校验器用，人可跳过**
 
 - **任务编号**：T007
 - **来源 / FR / AC**：CARD-WP10 与用户 2026-12-01「卡要只拿卡加 run-phase 就能做完」指令；N-010、N-013；FR-ROUTE-023；AC-ROUTE-007。
-- **输入**：P12 原卡真实字节（431 行，sha256 记 `doc-1/use.json`）；`phases/index.md` 里未开工行；`skills/run-phase/SKILL.md` 当前与 HEAD 两个版本。
+- **输入**：P12 原卡真实字节（431 行，sha256 记 `doc-1/use.json`）与 T002 交回的重写 P12 卡当前字节；`phases/index.md` 里未开工行；T002 交回的模板当前字节与 T005 交回的 run-phase 当前字节；`skills/run-phase/SKILL.md` 当前与 HEAD 两个版本。
 - **文件 / 符号**：owner=未指派；N/A — 本任务不写产品文件，只产证据：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1|doc-2/`；符号锚点为证据目录 `doc-1/rewrite/P12-planning-artifact-review.rewrite.md`。
-- **动作**：本任务开发范围：不写产品代码，只产证据。取 P12 原卡按新骨架重写（`doc-1/rewrite/`）；派陌生人只拿新卡与 run-phase 做完第一步并交真 patch（`doc-1/consumer-run/step1.patch`）；派另一个子代理接着做第二步并写接受（`doc-1/consumer-run/downstream-acceptance.md`）；同条件下派旧卡对照组（`doc-2/`）。
+- **动作**：本任务开发范围：不写产品代码，只产证据。取任务 2 交回的重写 P12 卡（`doc-1/rewrite/`，本任务不重写）；派陌生人只拿新卡与 run-phase 做完第一步并交真 patch（`doc-1/consumer-run/step1.patch`）；派另一个子代理接着做第二步并写接受（`doc-1/consumer-run/downstream-acceptance.md`）；同条件下派旧卡对照组（`doc-2/`）；另派两个互不可见的作者上下文各只读 `c8cefb48` 版与当前版 phase-maker＋spec-plan、用同一份已验规格走完整 authoring route，交 `doc-3/`（`compare.md` 六列对照＋`verdict.md`）。
 - **使用场景**：`p7-usage-reader`｜本阶段执行交回后核这条验收时｜`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json`｜看到陌生人照新卡交出真产物并被下游接住｜不改 P12 范围、不拿合成探针顶真实试写
-- **输出 / 失败**：新卡能被陌生人做完第一步并交出被下游接受的产物；旧卡同条件下做不完且能指出具体行号。失败信号：新卡也被卡住；或旧卡意外做得很顺（先查是不是新卡没写清）。
+- **输出 / 失败**：新卡能被陌生人做完第一步并交出被下游接受的产物；旧卡组按同输入如实记录（能做完、缺件、产物被退回都照实）。失败信号：新卡也被卡住；或旧卡组记录与真实回放不符（编造失败或隐瞒能做完）。
 - **边界 / 禁止改动**：不改 P12 的范围、事实与 AC；不改 `spec.md` 除追踪表 6 行外的字节与 `phases/index.md`；不拿 `/tmp` 合成探针顶替真实试写。
 - **依赖**：T001、T002、T005
 - **测试层级 / 技能**：人读语义判定与真实执行回放；主方法 testing-system-blueprint。
 - **场景 / 夹具或服务**：P12 原卡与重写稿；两个互不可见的执行子代理；一个下游消费者；旧卡对照组。无外网、无真实库。
 - **RED/GREEN 门禁命令**：node tools/cli/check-phase-acceptance.mjs --phase=<重写稿绝对路径>
-- **预期退出码**：RED nonzero（改前：照旧卡做第一步的执行者卡住，`blocked_at` 非空断言成立）；GREEN 0（新卡组 `blocked_at` 为空）。读器 `2 rows; 0 failed` 只作前置，不作通过。
-- **RED 目标失败**：ORACLE-ROUTE-007-USAGE；目标断言「照旧卡做第一步的执行者卡住」在改前成立：`doc-2/use.json` 的 `blocked_at` 有 5 处具名缺失。这不是要修的失败，是对照组要证明的预期。
-- **GREEN 判定器**：ORACLE-ROUTE-007-USAGE；新卡组 `blocked_at` 为空、`consumer-run/` 有真 patch 与下游接受记录；旧卡组卡住且指明行号。
-- **证据**：`doc-1/use.json`、`doc-1/rewrite/`、`doc-1/consumer-run/`、`doc-2/use.json`、`doc-2/old-card-attempt.md`、`doc-2/verdict.md`。
-- **覆盖上限**：不证明 P12 的正式实施已完成（那归 P12）；不证明所有旧卡都做不完（只这一张对照）；不把读器 `0 failed` 当通过。
-- **停止 / 恢复**：新卡也被卡住时先查卡里缺哪一行，回 writer 补同对象；旧卡意外做顺时先查新卡是否没写清，再回标准。
-- **完成**：前置（不作完成条件）：读器可跑、真实卡可读。完成条件（只写效果）：陌生人照新卡做完第一步、交出真 patch 并被下游接住；旧卡同条件下卡住且指明行号；读器 `2 rows; 0 failed` 只作前置。**本次已作为连续执行完成，下游接受记录见 `doc-1/consumer-run/downstream-acceptance.md`**。
+- **预期退出码**：RED nonzero（改前：没有一张按新标准重写的卡被没参与写的子代理实际做完并交出被下游接受的产物，目标断言不成立）；GREEN 0（新卡组 `blocked_at` 为空且有下游接受记录）。读器 `2 rows; 0 failed` 只作前置，不作通过。
+- **RED 目标失败**：ORACLE-PLAN-FIRST；目标断言「存在一张按新标准重写的卡，被没参与写的子代理实际做完第一步并交出被下游接受的产物」在改前不成立。旧卡组不是要修的失败，只是同任务同输入的回放对照，不设 `blocked_at` 非空门槛，也不作通过条件。
+- **GREEN 判定器**：ORACLE-PLAN-FIRST；新卡组 `blocked_at` 为空、`consumer-run/` 有真 patch 与下游接受记录；旧卡组如实记录首动作与结果（缺件才有 `blocked_at`），两组不同上下文。
+- **证据**：`doc-1/use.json`、`doc-1/rewrite/`、`doc-1/consumer-run/`、`doc-2/use.json`、`doc-2/old-card-attempt.md`、`doc-2/verdict.md`、`doc-3/compare.md`、`doc-3/verdict.md`。
+- **覆盖上限**：不证明 P12 的正式实施已完成（那归 P12）；不证明这张旧卡对照能代表所有旧卡（只这一张同输入回放，旧卡能做顺也如实记）；不把读器 `0 failed` 当通过。
+- **停止 / 恢复**：新卡也被卡住时先查卡里缺哪一行，回 writer 补同对象；旧卡做得顺时如实记，不制造失败，先查新卡是否没写清，再回标准。
+- **完成**：前置（不作完成条件）：读器可跑、真实卡可读。完成条件（只写效果）：陌生人照新卡做完第一步、交出真 patch 并被下游接住；旧卡组按同输入如实记录（能做完就记能做完，缺件就记 `incomplete` 与 `blocked_at`），不作通过条件；读器 `2 rows; 0 failed` 只作前置。
 
 ## 这一 Phase 怎么验收？
 
 本卡示范新形状：节名保持原样（`spec-analyze` 块 A 与本卡读器按这个节名读），内容换成一次真实使用回放，位置在任务卡之后，不是判据堆叠。
-四条验收各一次回放；判者都是未参与写卡与实施的独立子代理。
+四条验收各一次回放；判者都是未参与写卡与实施的独立子代理。`doc-3/`（N-010 的完整新旧对照）是验收 1 的**追加证据行**，不是第五条验收——AC 编号仍只有一个 `AC-ROUTE-007`，不许在它之外造 `-A/-B` 之类的新 id。
 
-### 验收 1：新标准写出的卡能被陌生人做完第一步并交出产物
+### 验收 1：AC-ROUTE-007 新标准写出的卡能被陌生人做完第一步并交出产物
 
 - **怎么验**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 记录的那次回放——取一张真实待做 phase，按新标准重写，再派没参与写卡与重写的子代理只拿这张卡与 run-phase，实际做完第一步并交出产物。
 - **测试数据从哪来**：卡取自 `phases/index.md` 的未开工行，原字节与 SHA 记在 `use.json`；输入是真实仓内材料，不用合成件。
-- **怎样算通过**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/downstream-acceptance.md` 里写明下游用它做了哪一步；`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 的 `blocked_at` 为空；能做完但产物被退回算不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `doc` 行与其指向的 `AC-ROUTE-007/doc-1/`（含 `use.json`、`consumer-run/`、`verdict.md`）。
+- **怎样算通过**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/downstream-acceptance.md` 里写明下游用它做了哪一步；`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 的 `blocked_at` 为空；`doc-1/receipt.json` 记着真跑过验法命令（argv／exit／cwd 齐）；`doc-1/recovery.md` 记着坏例下的恢复动作与回到的具名下一步；能做完但产物被退回、或验法没真跑、或恢复路径答不出，都算不通过。
+- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `doc` 行与其指向的 `AC-ROUTE-007/doc-1/`，目录内必须齐五件：`use.json`、`consumer-run/`（含 `step1.patch` 与 `downstream-acceptance.md`）、`verdict.md`、`receipt.json`（真跑验法命令的 argv／cwd／exit）、`recovery.md`（坏例下的恢复动作与回到的具名下一步）。
 - **谁判**：`p7-usage-reader`，未参与写卡与实施，只读产物与原件。
-- **什么条件停手**：做不完就停该卡的标准改动，回 writer 补同对象；缺真实待做卡只停这一条，其余三条继续。
+- **怎么验（照样跑一次验法）**：同一次回放里，陌生人还要按新卡「怎么验证？」表里第一条命令真跑一次并留 `receipt.json`＋`stdout.txt`；跑不动就记具名断点，不许只读不跑。
+- **怎么验（恢复）**：另给一个具名坏例（删掉重写卡的 `### 开工就绪表` 整表），要求陌生人按新卡「失败了怎样恢复？」回到具名下一步并把恢复动作写进 `doc-1/recovery.md`；恢复路径答不出即本条不通过。
+- **什么条件停手**：做不完就停该卡的标准改动，回 writer 补同对象；缺真实待做卡只停这一条，其余三条继续。**两条反假绿停手线同样适用**：验法命令退出 0 但输出为空即停；拿旧一轮证据顶这一轮（`commit`/`run_at` 对不上本轮）即停。
+- **本条的覆盖上限（不许拿来顶 N-010 的完整对照）**：验收 1 只证「新卡能被陌生人做完第一步并交产物」——它观察首动作与产物被接受，不观察两份**完整业务产物**的首动作／顺序／输出／恢复逐项对比。N-010 要求的「同一真实输入、改前改后隔离消费、两份完整业务产物可比」由 **`AC-ROUTE-007/doc-3`** 承接：两个互不可见的作者上下文各只读 `c8cefb48` 版与当前版 phase-maker＋spec-plan，用同一份已验规格与真实增量走完完整 authoring route、各交完整 `phases/P<n>*.md` 与 `index.md` 行，再逐项比首动作／顺序／输出／恢复／跳步数／靠猜数；`doc-3/compare.md` 记六列对照，`doc-3/verdict.md` 由未参与两侧的判者写。缺 `doc-3` 时 N-010 只算部分证明，不得在 `index.json` 里标 N-010 已完整兑现。
 
-### 验收 2：旧卡同条件下做不完（对照，证明差别不是运气）
+### 验收 2：AC-ROUTE-007 旧卡同输入回放与具名断点复现（可假判）
 
-- **怎么验**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-2/use.json` 记录同一任务、同一输入下另一个同条件子代理照旧卡做第一步的全过程。
+- **怎么验**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-2/use.json` 记录同一任务、同一输入下另一个同条件子代理照旧卡做第一步的全过程；能做完就记做完，缺件就记 `blocked_at`，不要求失败。
 - **测试数据从哪来**：同一张真实卡的原始字节；执行者不与上一组共享上下文。
-- **怎样算通过**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-2/use.json` 的 `blocked_at` 有具名行号与缺失项；`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-2/verdict.md` 与新卡组逐条对照，两组执行者不同上下文。
-- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的第二个 `doc` 行与其指向的 `AC-ROUTE-007/doc-2/`。
+- **怎样算通过**：三件同时成立才算过，任一件不成立即不通过：
+  1. `doc-2/old-card-attempt.md` 记下旧卡组的首动作、实际产物或**具名断点**（第几行、缺什么），断点必须能在 `c8cefb48` 版卡上复现；
+  2. 旧卡组的断点在 `doc-3/compare.md` 里被新卡组对应位置消除（或新卡组也断在同一处 → 判新标准没解决该缺陷，本条不通过）；
+  3. 两组执行者不同上下文，`doc-2/verdict.md` 由未参与两侧的判者写。
+  **这一条是可假判的**：旧卡做得顺、又没有具名断点可复现时，本条判不通过（不是「如实记录即通过」）；旧卡本来就顺说明本卡要解决的缺陷不成立，回 writer 重新取缺陷样本，不许写成通过。
+- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的第二个 `doc` 行与其指向的 `AC-ROUTE-007/doc-2/`；`doc-3/`（完整新旧对照）是第三个 `doc` 行，两者不合并、互不替代。
 - **谁判**：`p7-usage-reader`，同一判者，两组互不可见。
-- **什么条件停手**：两组都由同一人完成则作废重派；旧卡意外做得很顺时，先查是不是新卡没写清，再回写标准。
+- **什么条件停手**：两组都由同一人完成则作废重派；旧卡做得顺时先查是不是缺陷样本取错（换一张真卡重取），换两次仍顺则本条记 `not_reproducible` 并回 writer 重定 N-010 的对照对象，不写成通过、也不为了凑红去制造旧卡失败。**反假绿**：两组证据的 `run_at` 必须晚于本轮提交，拿旧一轮对照顶这一轮即停。
 
-### 验收 3：证据链能反查原始需求且无断链
+### 验收 3：AC-ROUTE-007 证据链能反查原始需求且无断链
 
 - **怎么验**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的每一行都声明 requirements 与 intent_refs；用一次性只读查询沿行点回需求承接表与 decision-log 原句。
 - **测试数据从哪来**：本卡需求承接表与 decision-log 对应包条目的真实字节。
-- **怎样算通过**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/flow-1/trace.jsonl` 每行都有 `requirements` 与 `intent_refs` 指向本卡需求承接表与 decision-log 原句；任一行点不开即断链，判不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 与查询输原件。
+- **怎样算通过**：判对象只有 `index.json`（`trace.jsonl` 是支撑件，不作为判定对象）——`index.json` 里 `AC-ROUTE-007` 的每一行都有 `requirements` 与 `intent_refs`，且每行点得回本卡需求承接表与 decision-log 原句；`flow-1/trace.jsonl` 逐行对上这些声明（对不上即该行不算）。任一行点不开即断链，判不通过。**冲突规则**：`verdict` 与 `note`（或 `verdict.md`）矛盾时以判者原件为准并具名，矛盾行不计通过。
+  **指针能点开只是入场券，必须有下游真拿它产出一份可读的东西**：
+  下游是 `p7-navigation-writer`，本卡「执行顺序」第 3 步点名的唯一导航写者——
+  他在 G1–G6 全齐、lead 触发切换前那一刻，拿 `index.json` 的每一行重渲染
+  `spec.md#需求到阶段追踪` 与 `phases/index.md` 的 19 行。
+  他不能只抄卡上的编号，必须**从这些行反向装配**，动作是三件真产出：
+  ①按每行的 `requirements` 与 `intent_refs` 生成追踪表的「需求／意图 → AC → 承接 Task」列，
+  每行的 AC 与 Task 只能来自 `index.json`，不许另从卡面推；
+  ②反向再跑一遍双向覆盖：19 个 Phase 每行至少接 1 条 AC、每条 AC 至少 1 个落点，
+  有 AC 没有落点、或有 Phase 没有 AC 落点，各写成具名断链行，列出缺的编号与 owner，
+  **不许把空结果写成「0 真漏」**；
+  ③把任一行点不开或 `requirements`／`intent_refs` 缺项的情形写成具名阻断，
+  点名该行、缺什么、回谁补，并停该行不写进追踪表。
+  三件落在 `AC-ROUTE-007/flow-1/nav-render/`：
+  `tracking-table.md`（新追踪表行）、`coverage-reverse.md`（双向覆盖与具名断链）、
+  `blockers.md`（点不开或缺项的行）。
+  失败条件（任一成立即本条不通过）：下游拿不到 `index.json` 或缺读其中一行；
+  追踪表的 AC／Task 写在 `index.json` 之外（从卡面另抄一遍）；
+  双向覆盖把断链写成 0 真漏却没给出 19 行逐行落点；
+  或下一段实际没消费——切换后的 `spec.md` 追踪表里指不出它读了 `index.json` 哪一行。
+  只核「每行有这两个字段」「`trace.jsonl` 对得上」不判通过。
+- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json`（判对象）与 `AC-ROUTE-007/flow-1/trace.jsonl`（支撑件）＋一次性只读查询的原始输出＋`AC-ROUTE-007/flow-1/nav-render/`。
 - **谁判**：`p7-usage-reader`，只读索引与需求原句。
-- **什么条件停手**：需求承接表本身缺行时停该条，回本卡 writer 补表，不用编号代替原句。
+- **什么条件停手**：需求承接表本身缺行时停该条，回本卡 writer 补表，不用编号代替原句。**反假绿**：查询输出为空或只回退出码即停，不许拿「查过了」当结论。
 
-### 验收 4："意图对齐"这一节真的被审出来（否则标准写了等于没写）
+### 验收 4：AC-ROUTE-007 "意图对齐"这一节真的被审出来（否则标准写了等于没写）
 
-- **怎么验**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `flow` 行记录的那次复核——取一批**真实的审查结果原件**（本轮已有的 `quality/reviews/` 原件，含新 P7 那组的 34 条意见作为已知反例），按改造点 5–7 的新形状逐份核：第 1 问的逐条意图对齐表在不在、`intent_translation` 的 read/unread 有没有逐份写、每条 finding 有没有需求或意图锚。
+- **怎么验**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `flow` 行记录的那次复核——取一批**真实的审查结果原件**（本轮已有的 `quality/reviews/` 原件，含新 P7 那组的 34 条意见作为已知反例），按改造点 5–7 的新形状逐份核：第 1 问的逐条意图对齐表在不在、`intent_translation` 的 read/unread 有没有逐份写、每条 finding 有没有需求或意图锚；**载体要说准**：provider 的唯一语义输出是 `findings`（`skills/wh-review/contracts/provider-protocol.md#reviewer-唯一语义输出`），三列表与逐份覆盖**不写进 provider 回件**，而是由审查记录作者按合同写进 `quality/reviews/<phase>-review.md` 首段与结果卡第六项；本条核的是那份人读原件的三件齐不齐，不是要求 provider 多吐字段。缺三列表又标「已审」的是审查记录作者的责任，不是 provider 的协议违约。同一回放另加**受控语义变体**：取一份新形状审查原件或重写卡的受控副本，只改一处会改变用户结果的决定，保持三列表、逐份 read/unread 与需求锚格式完整，要求独立判者指出哪条用户结果落空、谁受影响、下游后果是什么。
 - **测试数据从哪来**：`quality/reviews/` 下已有的真实原件，不改动、不回溯重开；本轮 34 条意见那组作为"改前"对照组（0 条锚在意图、0 条带需求编号）。
-- **怎样算通过**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/flow-2/review-coverage.json` 逐份列出"意图对齐表 有/无""intent_translation read/unread""带锚 finding 数"；新形状的审查原件三项齐全，对照组三项全缺且缺得与实测数字一致；任一份审查原件缺意图对齐表却标了"已审"，判不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的第二个 `flow` 行与其指向的 `AC-ROUTE-007/flow-2/`（含 `review-coverage.json`、`verdict.md`、`consumer-run/`）。
+- **怎样算通过**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/flow-2/review-coverage.json` 逐份列出"意图对齐表 有/无""intent_translation read/unread""带锚 finding 数"；新形状的审查原件三项齐全，对照组三项全缺且缺得与实测数字一致；受控语义变体必须被判为未兑现，并在 `flow-2/controlled-variant.md` 点名失败的用户结果与受影响者；判者放过该变体、或只指出格式问题而不指出结果落空，判不通过；任一份审查原件缺意图对齐表却标了"已审"，判不通过。
+- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的第二个 `flow` 行与其指向的 `AC-ROUTE-007/flow-2/`（含 `review-coverage.json`、`controlled-variant.md`、`verdict.md`、`consumer-run/`）。
 - **谁判**：`p7-review-shape-reader`，未参与写卡与实施，只读审查原件。
-- **什么条件停手**：没有新形状的审查原件可核时，先按改造点 5–7 让一份审查实际跑一遍；跑不出来说明标准不可执行，回 writer 改标准，不用旧原件冒充新形状。
+- **什么条件停手**：没有新形状的审查原件可核时，先按改造点 5–7 让一份审查实际跑一遍；跑不出来说明标准不可执行，回 writer 改标准，不用旧原件冒充新形状；判者放过受控语义变体时停该回放，换独立判者重判，不拿格式齐当通过。**反假绿**：审查原件为空输出或只回 `findings: []` 且无覆盖读数即停，空 findings 不等于已审。
 
 ## 设计必须逐条有源（保留，压缩）
 
@@ -745,10 +905,10 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 | Source | FR | AC | Phase/Task | oracle |
 | --- | --- | --- | --- | --- |
-| CARD-WP03；N-007；seq592 第 7 条 | FR-ROUTE-017 | AC-ROUTE-007 | P7/T001 | ORACLE-ROUTE-007 |
-| CARD-WP10；N-010；seq753/1808 | FR-ROUTE-020 | AC-ROUTE-007 | P7/T001 | ORACLE-ROUTE-007 |
-| CARD-WP10；N-013；题 2397/答 2404 | FR-ROUTE-023 | AC-ROUTE-007 | P7/T001 | ORACLE-ROUTE-007 |
-| CARD-WP10；N-014；题 2633/答 2640 及 seq2303 | FR-ROUTE-024 | AC-ROUTE-007 | P7/T001 | ORACLE-ROUTE-007 |
+| CARD-WP03；N-007；seq592 第 7 条 | FR-ROUTE-017 | AC-ROUTE-007 | P7/T001、T002、T006 | ORACLE-PLAN-FIRST、-TEMPLATE、-LOCKS |
+| CARD-WP10；N-010；seq753/1808 | FR-ROUTE-020 | AC-ROUTE-007 | P7/T001、T002、T003、T007 | ORACLE-PLAN-FIRST、-TEMPLATE、-CONTRACT、-USAGE |
+| CARD-WP10；N-013；题 2397/答 2404 | FR-ROUTE-023 | AC-ROUTE-007 | P7/T004、T005、T007 | ORACLE-PLAN-FIRST、-REVIEW、-RUNPHASE、-USAGE |
+| CARD-WP10；N-014；题 2633/答 2640 及 seq2303 | FR-ROUTE-024 | AC-ROUTE-007 | P7/T004、T005 | ORACLE-PLAN-FIRST、-REVIEW、-RUNPHASE |
 
 | 正文编号 | 机器编号 |
 | --- | --- |
@@ -760,14 +920,14 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 | 需求编号 | 需求原句 | 来源 | 意图翻译 | 使用场景 |
 | --- | --- | --- | --- | --- |
-| N-007 | phase 设计能力统一到 spec-plan | [原翻译件意图表同号行](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md)；当前日志工作包三 | phase 设计只有一个家。 | 写卡人在 build-plan 第 6 步只打开一处标准；他手里是已确认方向与已判规格；他看到的是一份能直接照着写的骨架。 |
-| N-010 | 核心技能按 writing-for-agents 重写 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 14 份核心技能按「读者读完能照着走完」重写，每步有完成状态和失败信号，用两个子代理跑旧版与新版对比后直接替换，不并存。 | 执行卡的子代理在 build-code 开工前读卡与 run-phase 就能动手；他手里是真实仓内材料；他看到的是产物被下游接受而不是"字段填满"。 |
-| N-013 | 五支单元技能统一提速：不重复已知、审查并行、设计只写差异 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 五支单元技能按三条提速，各去掉一处重复阅读，不砍判断质量。 | 阶段作者与执行者在同一包里第二、三次用到同一结论时直接引用；他看到的是读取次数少了而判断项没少。 |
-| N-014 | 单元交付统一三件：聊天方案卡、审查原件、业务产物 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 输出统一三件，各技能只改第三件，不让专用格式绑住所有技能。 | 下一位接手者按固定路径取件；他手里是聊天卡、审查原件与业务产物；他看到的是三件都在且能直接用。 |
+| N-007 | phase 设计能力统一到 spec-plan | [原翻译件意图表同号行](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md)；当前日志工作包三 | phase 设计只有一个家。 | `p7-next-phase-author`｜build-plan 第 6 步动笔前｜`skills/spec-plan/SKILL.md` 与 `skills/phase-maker/SKILL.md` 当前字节｜只见一份写法正文、能照着排出下一张卡｜不重写其它 18 张卡，改写走 G1–G6 门槛 |
+| N-010 | 核心技能按 writing-for-agents 重写 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 14 份核心技能按「读者读完能照着走完」重写，每步有完成状态和失败信号，用两个子代理跑旧版与新版对比后直接替换，不并存。 | `p7-task-runner`｜build-code 开工前拿到卡与 run-phase 那一刻｜`skills/run-phase/SKILL.md` 与 `phases/P7-phase-writing.md` 当前字节｜照卡走得完、产物被下游接受而不是字段填满｜本卡只做阶段写法与执行入口的本地改写，其余方法仍归各原作者 |
+| N-013 | 五支单元技能统一提速：不重复已知、审查并行、设计只写差异 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 五支单元技能按三条提速，各去掉一处重复阅读，不砍判断质量。 | 阶段作者`p7-next-phase-author`｜同一包里第二、三次用到已答结论时｜`phases/P7-phase-writing.md` 与本包已知决定原件｜直接引用已答、只写差异，读取次数少而判断项没少｜**用时与跳步读数不在本卡承接**，归 P3 的 `decision-log.md#工作包-10` 包十读数与 P14 成本段；审查两路并行的派发面归 P3/P10 的 `author-review-dispatch` |
+| N-014 | 单元交付统一三件：聊天方案卡、审查原件、业务产物 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 输出统一三件，各技能只改第三件，不让专用格式绑住所有技能。 | 下一位接手者｜收到 phase-maker 单元交付那一刻｜`quality/reviews/<日期>-<单元>-review.md` 与 `phases/P<n>*.md` 当前字节｜聊天方案卡、真实审查原件、业务产物三件齐、贴卡不等确认｜十一格与十项只归 decision-maker，不给 phase-maker 加 |
 
-本卡承接范围逐条限定，原意图全文与 FR/AC 映射不变：
-N-007 由本卡收完整阶段写法与它的八个改造点；N-010 只承接阶段写法与执行入口的本地改写及各自前后消费，其余方法归规格阶段地图原作者；N-013 落本地重复读取的删除与同输入活动原件，不重做共用规则；N-014 落阶段作者的三件实物，不承接规划独立 task 文件链（归阶段九）与普通文件链（归阶段十、十一）。
-不承接：旧卡逐张改写成新形状，归下一次整卡重写；run-phase 正文补节，归 run-phase owner。
+本卡承接范围逐条限定，原意图全文与 FR/AC 映射不变。**N-013 只承接「不重复已知」与「设计只写差异」两条在本卡正文的落地**；第三条「审查并行」与「同包用时明显下降、跳步数」两个读数**不在本卡承接**：用时/跳步读数归 P3「工作包十」的 `decision-log.md#工作包-10` 读数节（`phases/P3-kernel-consumers.md:477-480` 已写同包新旧各记一次用时与等待点）与 P14 成本段，审查两路并行的派发面归 `skills/wh-review/SKILL.md#author-review-dispatch` 与 P10。本条写清是为了不让下游把 N-013 读成「本卡已证提速」。
+N-007 由本卡收完整阶段写法与它的八个改造点；**「spec-maker 调用 spec-plan 而非复制规则」这一半不在本卡写集**：`skills/spec-maker/SKILL.md` 当前尚不存在（`skills/` 下无该文件），调用方接线归 P10（`skills/spec-maker/` 全目录在 `phases/index.md` 的 P10 行），本卡只保证被调用的那份正文（`skills/spec-plan/SKILL.md#阶段卡八块骨架与分工线（唯一写法）`）存在且唯一；P10 交付后由 P10 的验收判调用方是否真引这一处。N-010 只承接阶段写法与执行入口的本地改写及各自前后消费，其余方法归规格阶段地图原作者；N-013 落本地重复读取的删除与同输入活动原件，不重做共用规则；N-014 落阶段作者的三件实物，不承接规划独立 task 文件链（归阶段九）与普通文件链（归阶段十、十一）。
+不承接：旧卡逐张改写成新形状，归下一次整卡重写；run-phase 正文五处执行面缺口归本卡改造点 8（写集见「每个文件由谁改，先做什么？」首段），其余 run-phase 正文归原 owner。
 
 ## 派发预算
 
@@ -781,12 +941,26 @@ N-007 由本卡收完整阶段写法与它的八个改造点；N-010 只承接�
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**：`spec.md#实现设计全局权威`
-- **写入集**：`phases/index.md#execution-index`；sha256=1c875716b682e1c029fabfcdae22f513032665c8ac5b04b99950ad17c39d8519
+- **写入集**：`phases/index.md#execution-index`；
+  sha256=aab3854d7a02b0c09926fa68dacba0d7f72f49f903b99e84981e1d4666cab0a2
+  （2026-12-02 快照；复跑 `shasum -a 256 phases/index.md`，对不上时按当前值重算，
+  本字段只作指针不作校验）
 - **依赖**：P3、P6
-- **消费者**：P8材料兼容作者、P10普通规格作者、P14估算作者与P19最终汇合
-- **gate_cmd**：node --test --test-name-pattern='ORACLE-PLAN-FIRST 首卡方法' tests/contract/phase-author-first-card.test.mjs
-- **oracle**：ORACLE-ROUTE-007
+- **消费者**：P8材料兼容作者、P10普通规格作者、P14估算作者、P16执行方法作者与P19最终汇合
+- **gate_cmd**：`node --test --test-name-pattern='ORACLE-PLAN-FIRST 首卡方法' tests/contract/phase-author-first-card.test.mjs > /tmp/p7-gate.log 2>&1 && grep -q "✔ ORACLE-PLAN-FIRST 首卡方法：phase-maker 有首卡纵切、真供件、未知半径与实现决策五项" /tmp/p7-gate.log`
+  两步：第一步跑过滤式，第二步断言那条具名 `✔` 行在；两步都过才是绿。
+- **gate 现基线**：**退出 0（2026-12-02 两步命令实测）**。第一步过滤式 `1 passed / 0 failed`，
+  第二步读到那条具名 `✔` 行。
+  **为什么必须两步**：`node --test` 零命中与单条真命中**都报 `tests 1 / pass 1`、都退 0**
+  （2026-12-02 实测同值），只断言条数等于什么都没断言。
+  **反证测法**：把第二步 `grep -q` 的用例名改成任意错名，整条命令必退 **1**（2026-12-02 实测 1）。
+  **整文件会带出的既有红**：整文件是 `10 tests / 8 pass / 2 fail`、exit 1，那 2 条是
+  `ORACLE-PLAN-FIRST 公开首卡` 与 `ORACLE-PLAN-FIRST 改坏必红`，**改名前就已失败**、
+  归 P7 公开首卡接线，不归本卡 phase_cmd。本任务只关心「首卡方法那条用例在」，
+  所以保留过滤式并用具名行锁死，比整文件更能表达意图。
+  **不许改成整文件、不许删第二步 `grep`**。
+- **oracle**：ORACLE-PLAN-FIRST
 - **evidence_path**：planned: quality/evidence/build-plan/P7/acceptance/index.json；实际 append ref 由执行交回
 - **STOP**：缺源只停相关试写面；坏正文、坏指针或断链回原 writer 补同对象；判据或范围变化回原 owner；保他人字节与原失败，不靠 P8／P19 补本 Phase 功能。
 - **覆盖 AC**：AC-ROUTE-007
-- **Done**：前置（不作完成条件）：读器可消费、冻结测试与材料契约命令可读；完成条件（只写效果）：四条 AC 各有真实执行者、真实输入、结构化证据与独立判者结论，试写产物被下游实际接受，旧卡对照有结论，finding 已处置，下一消费者取得实际 refs；当前只是设计，不预填未来已实施或已通过。
+- **Done**：前置（不作完成条件）：读器可消费、冻结测试与材料契约命令可读；完成条件（只写效果）：四条 AC 各有真实执行者、真实输入、结构化证据与独立判者结论，试写产物被下游实际接受，旧卡同输入对照有如实记录，finding 已处置，下一消费者取得实际 refs；本卡当前是设计稿，实施尚未开始，不预填未来已实施或已通过。

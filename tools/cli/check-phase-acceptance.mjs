@@ -18,7 +18,7 @@
 //
 // `includes()` hits, heading counts and file existence are never a pass
 // condition. A string-only gate is refused with `string-gate` (exit 2).
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -451,6 +451,23 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
       const hit = /^-\s*\*\*(?:gate_cmd|RED\/GREEN 门禁命令)\*\*[：:]\s*(.+)$/.exec(line);
       if (hit) commands.push({ ref: `${phasePath}:${index + 1}`, text: hit[1] });
     }
+    // P20/T007 A2: the oracle field now has an assertion position, and a name
+    // that no test asserts is refused instead of counting as coverage.
+    const oracleLine = /^-\s*\*\*oracle\*\*[：:]\s*(.+)$/mu.exec(text);
+    const oracleGaps = oracleLine
+      ? oracleBackedGaps({
+        oracle: oracleLine[1],
+        position: ORACLE_ASSERTION_POSITION.exec(oracleLine[1])?.[1] ?? null,
+        repoRoot,
+      })
+      : [];
+    if (oracleGaps.length) {
+      return {
+        exit_code: 2, mode: "phase",
+        rows: oracleGaps.map((gap) => ({ id: gap.oracle, verdict: "fail", reason: "oracle-not-backed", detail: `${gap.oracle} 在 tests/、tools/、runtime/ 全仓零命中，且没有声明断言位置（测试文件:行 或 人读协议＋判者角色 id）` })),
+        errors, summary: `${oracleGaps.length} oracles without an assertion`,
+      };
+    }
     const gateGaps = stringGateGaps(commands);
     if (gateGaps.length) {
       return {
@@ -535,6 +552,59 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
     return { exit_code: 2, mode: acPath ? "final" : "phase", rows, errors: [...errors, "没有任何可读行：空输出不是通过"], summary: "0 rows" };
   }
   return { exit_code: failures.length ? 1 : 0, mode: acPath ? "final" : "phase", rows, errors, summary: `${rows.length} rows; ${failures.length} failed` };
+}
+
+// P20/T007 A2: a gate can name an oracle that nothing in the repository asserts.
+// Filling `- **oracle**: ORACLE-X` used to be pure format: the name matched the
+// shape, the checker never looked for it, and the target assertion had never
+// run. The minimum honest refusal is named: a name with zero hits in tests/,
+// tools/ and runtime/ AND no declared assertion position is `oracle-not-backed`.
+// A declared position of `测试文件:行` is trusted to the named file existing; a
+// declared `人读协议` is trusted to the named judge role, because that assertion
+// really is read by a person and no file can hold it.
+const ORACLE_NAME = /^ORACLE-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
+const ORACLE_ASSERTION_POSITION = /断言位置\s*[=＝:：]\s*([^\n]+)/u;
+const ASSERTION_TEST_POINTER = /([A-Za-z0-9_./-]+\.(?:test|spec)\.mjs)(?::(\d+))?/u;
+const ASSERTION_HUMAN_PROTOCOL = /人读协议/u;
+const ASSERTION_JUDGE_ROLE = /\bp\d+-[a-z0-9][a-z0-9-]*\b/u;
+
+// The refusal is narrow on purpose: it fires only when the name is genuinely
+// absent from every assertion-bearing tree. A name that a real test mentions
+// already has an assertion somewhere; requiring a declared position on top
+// would turn an honest existing gate red for a formatting reason.
+function oracleMentionCount(name, repoRoot) {
+  let hits = 0;
+  for (const tree of ["tests", "tools", "runtime"]) {
+    const root = resolve(repoRoot, tree);
+    if (!existsSync(root)) continue;
+    hits += countNameInTree(root, name);
+  }
+  return hits;
+}
+function countNameInTree(dir, name, depth = 0) {
+  if (depth > 12) return 0;
+  let hits = 0;
+  let entries;
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return 0; }
+  for (const entry of entries) {
+    const path = resolve(dir, entry.name);
+    if (entry.isDirectory()) { if (entry.name !== "node_modules") hits += countNameInTree(path, name, depth + 1); }
+    else if (entry.isFile()) {
+      try { if (readFileSync(path, "utf8").includes(name)) hits += 1; } catch { /* unreadable is not a hit */ }
+    }
+  }
+  return hits;
+}
+export function oracleBackedGaps({ oracle, position, repoRoot }) {
+  const name = String(oracle ?? "").trim().replace(/[`；;，,。].*$/su, "").trim();
+  if (!ORACLE_NAME.test(name)) return [];
+  if (oracleMentionCount(name, repoRoot) > 0) return [];
+  const declared = String(position ?? "").trim();
+  // Zero hits: only a declared human-read protocol with a named judge excuses it.
+  const testPointer = ASSERTION_TEST_POINTER.exec(declared);
+  if (testPointer && existsSync(resolve(repoRoot, testPointer[1]))) return [];
+  if (ASSERTION_HUMAN_PROTOCOL.test(declared) && ASSERTION_JUDGE_ROLE.test(declared)) return [];
+  return [{ oracle: name, reason: "oracle-not-backed" }];
 }
 
 // A gate whose only evidence is "the string is present" is refused. A string

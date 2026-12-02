@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { constants, closeSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { redactProviderHostPaths, providerMaterialEntries, providerMaterialPath } from "../../../runtime/review/provider-material-projection.mjs";
+import { isUnresolvedMaterialRef, redactProviderHostPaths, providerMaterialEntries, providerMaterialPath } from "../../../runtime/review/provider-material-projection.mjs";
 import { deliveredMaterialId } from "../../../runtime/review/review-packet-identity.mjs";
 import { gitDiffPath } from "../../../runtime/review/review-input-bounds.mjs";
 import { assertReviewIdentity, reviewIdentityFromInput, reviewRuleFor, reviewUnitFromMaterials, reviewUnitFromInput, TERMINAL_REVIEW_SCOPE } from "../../../runtime/review/review-policy.mjs";
@@ -20,7 +20,204 @@ export const RETIRED_MATERIAL_KEYS=new Set(["phase_coverage","seam_index","phase
 // strings are the same words the generated instruction opens with, so the
 // standard cannot drift into a second version inside the packet builder.
 export const SHARED_INTENT_FIRST = "第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。";
-export const SHARED_ELEVEN_QUESTIONS = "共用十一问：1 意图兑现了没有 2 这一处要改什么 3 为什么必须改 4 边界在哪 5 怎么验 6 证据在哪 7 更小、更简单 8 藏了哪些没写出来的假设 9 是不是做复杂了 10 配套要改、迁、删什么 11 还有什么没定。";
+// P20/T002: the name says how many questions live here, so it must follow the
+// count. A name that says ELEVEN while the body carries twelve is one fact told
+// two ways; every reference site changes in the same batch (SKILL.md heading,
+// this constant, the three interpolations below, and the three test anchors).
+export const SHARED_REVIEW_QUESTIONS = "共用十二问：1 意图兑现了没有 2 这一处要改什么 3 为什么必须改 4 边界在哪 5 怎么验 6 证据在哪 7 更小、更简单的做法与被否代价 8 藏了哪些没写出来的假设 9 是不是做复杂了 10 配套要改、迁、删什么 11 还有什么没定 12 规范合规（违反哪条产品原则、哪条代码规范、哪条边界）。";
+
+// P20/T003: the principle slot names a location, never the text. Copying the
+// fifteen principles into the packet would create a second authority and blow
+// the 163840-byte budget, so the value is one pointer plus one digest.
+export const PRINCIPLE_SOURCE_POINTER = "specs/Principles/README.md";
+export const PRINCIPLE_SOURCE_SHAPE = /^specs\/Principles\/README\.md#[^\s#][^\s]*\ssha256=[a-f0-9]{64}$/u;
+export const PRINCIPLE_SLOT_CONTRACT = "原则槽怎么读：principle_source 只装原则原文的位置（specs/Principles/README.md#<锚> sha256=<64 位小写十六进制>）；派发入口按它把命中的那一条正文切出来，作为 principle_text 材料随包送达——那是只读切片，正本就是 specs/Principles/，不回写。第 12 问第①件直接引切片里那一条的编号与原句，不要再打开 README：本包读不到包外文件，包里出现 principle_text 就说明指针已校验通过。锚在 README 里不存在、组文件里切不出正文、sha256 对不上时，入口直接拒（PRINCIPLE_ANCHOR_NOT_FOUND／PRINCIPLE_BODY_NOT_FOUND／PRINCIPLE_SOURCE_DIGEST_MISMATCH），请求到不了你面前；只有切片缺失时才记 unavailable。principle_check 装作者按原文核对后的结论，三段齐：命中哪条原则（编号）→ 这条意图或设计为什么撞上它 → 怎么改或为什么不该改；它不是十五条的抄本，也不是审查者自己的判断。";
+/** Refuse a principle slot that carries text instead of a pointer+digest. */
+export function assertPrincipleSourceShape(value, surface = "review") {
+  if (value === undefined) return;
+  if (typeof value !== "string" || !PRINCIPLE_SOURCE_SHAPE.test(value)) {
+    throw Object.assign(new Error(`MATERIAL_INCOMPLETE: principle_source for ${surface} must be the pointer plus sha256 form ${PRINCIPLE_SOURCE_POINTER}#<anchor> sha256=<64 lowercase hex>; inline principle text is refused because it would become a second authority`), { code: "MATERIAL_INCOMPLETE" });
+  }
+}
+
+// The provider is packet-bound: it can open no file the packet does not carry.
+// A pointer to specs/Principles/README.md therefore never reached the principle
+// body, so 第 12 问第①件 could only answer `unavailable`. At dispatch the single
+// entry now cuts exactly the one principle the pointer names — and only that one
+// — out of its group file and delivers it as `principle_text`.
+// The original does not move and is not copied wholesale: specs/Principles/ is
+// still the only authority, and this material is a read-only dispatch slice that
+// records the README and group digests it was cut from and is never written back.
+export const PRINCIPLE_MATERIAL_KEY = "principle_text";
+export const PRINCIPLE_DIRECTORY = "specs/Principles";
+// The slice is the citation unit 第 12 问第①件 needs: the one heading, the one
+// falsifiable sentence, and 什么算违反. Measured across all fifteen entries of
+// this repository it is 187-265 bytes, so a 4096-byte cap is far above any real
+// entry and still refuses a fixture that would smuggle a whole group file in.
+export const PRINCIPLE_TEXT_LIMIT_BYTES = 4096;
+const PRINCIPLE_ID_ANCHOR = /^p-(\d{3})$/u;
+const PRINCIPLE_GROUP_FILE = /^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/u;
+// The skill lives inside the repository that holds specs/Principles; contracts
+// and reviewer skill bodies are already read from that same tree by this entry.
+const PRINCIPLE_REPOSITORY_ROOT = resolve(here, "..", "..", "..");
+
+function principleRefusal(code, message) {
+  return Object.assign(new Error(`MATERIAL_INCOMPLETE: ${code}: ${message}`), { code: "MATERIAL_INCOMPLETE", principle_code: code });
+}
+
+/** GitHub-style heading slug for the CJK + ASCII headings these files use. */
+export function principleHeadingSlug(value) {
+  return String(value).trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]+/gu, "").replace(/\s+/gu, "-");
+}
+
+// The README is a five-column navigation table; each row names one principle,
+// links the正文锚点 in its group file, and carries no body text of its own.
+function principleRows(readmeText) {
+  const rows = [];
+  for (const line of readmeText.split("\n")) {
+    if (!line.startsWith("|")) continue;
+    const cells = line.split("|").slice(1, -1).map(cell => cell.trim());
+    if (cells.length < 2) continue;
+    const heading = /^P-(\d{3})\s+(\S.*)$/u.exec(cells[0]);
+    if (!heading) continue;
+    const link = /\[[^\]]*\]\(([^)\s]+)\)/u.exec(cells[1]);
+    if (!link) continue;
+    const [file, subAnchor] = link[1].split("#");
+    rows.push({ id: `P-${heading[1]}`, title: heading[2], label: cells[0], file: file ?? "", subAnchor: subAnchor ?? "" });
+  }
+  return rows;
+}
+
+/**
+ * Cut the judgement body of one principle out of its group file.
+ * Returns null when the sub-anchor names no `###` heading, which is the
+ * "slug 错位" case: the README row exists, the body does not.
+ */
+export function principleEntrySlice(groupText, subAnchor) {
+  const lines = groupText.split("\n");
+  const want = String(subAnchor);
+  let start = -1;
+  for (const [index, line] of lines.entries()) {
+    const heading = /^###\s+(\S.*)$/u.exec(line);
+    if (heading && principleHeadingSlug(heading[1]) === want) { start = index; break; }
+  }
+  if (start < 0) return null;
+  let end = lines.length;
+  for (let index = start + 1; index < lines.length; index++) {
+    if (/^#{1,3}\s/u.test(lines[index])) { end = index; break; }
+  }
+  const block = lines.slice(start, end);
+  // The slice is the citation unit, not the whole entry: the row label, the one
+  // falsifiable sentence, and 什么算违反. 旧错原件 and 为什么 stay in the
+  // authority — the reviewer quotes a rule and its violation test, not the
+  // case history, and the packet budget only has ~200 bytes of headroom.
+  let sentence = null;
+  for (let index = 1; index < block.length; index++) {
+    const line = block[index].trim();
+    if (line === "") continue;
+    if (/^(?:\*\*|#)/u.test(line)) break;
+    sentence = line;
+    break;
+  }
+  const violation = block.find(line => /^\*\*什么算违反\*\*/u.test(line.trim()))?.trim() ?? null;
+  const parts = [block[0].trim().replace(/^###\s+(?:\d+\.\s+)?/u, "")];
+  if (sentence !== null) parts.push(sentence);
+  if (violation !== null) parts.push(violation.replace(/^\*\*什么算违反\*\*：/u, "违反："));
+  return {
+    lineStart: start + 1,
+    lineEnd: end,
+    sentence: sentence !== null,
+    violation: violation !== null,
+    text: parts.join("\n") + "\n",
+  };
+}
+
+// One provenance line, not a second document: the provider must be able to see
+// that this is a dispatch slice of a read-only authority and which bytes it came
+// from, without the packet carrying the authority itself. It travels in
+// review-instructions.md, which the entry writes outside the material budget, so
+// the declaration costs the packet no bytes it would otherwise have to take from
+// the card under review.
+function principleProvenance(slice) {
+  return `Principle slice this packet carries (material ${PRINCIPLE_MATERIAL_KEY}): ${slice.principle} ${slice.title} cut from ${PRINCIPLE_DIRECTORY}/${slice.groupFile} lines ${slice.lineStart}-${slice.lineEnd} (sha256=${slice.groupSha256}) via ${PRINCIPLE_SOURCE_POINTER}#${slice.anchor} (sha256=${slice.readmeSha256}). It is a read-only dispatch slice, not a second authority: ${PRINCIPLE_DIRECTORY}/ stays the only original and this material is never written back. It is the only principle text in this packet; ${PRINCIPLE_SOURCE_POINTER} itself is not delivered and cannot be opened from here.`}
+
+/**
+ * Resolve `principle_source` into exactly one principle's text.
+ *
+ * Three refusals, all raised here at the single entry and therefore before any
+ * provider is dispatched: the README digest must match the pointer, the anchor
+ * must exist as a README row, and that row's group file must yield the body at
+ * the sub-anchor it declares. A group file's own digest cannot be compared with
+ * the pointer (the pointer carries README's digest only); it is recorded in the
+ * slice so a reader can prove which bytes were opened.
+ */
+export function readPrincipleSlice(pointer, { surface = "review", repositoryRoot = PRINCIPLE_REPOSITORY_ROOT } = {}) {
+  assertPrincipleSourceShape(pointer, surface);
+  const [location, digest] = pointer.split(" sha256=");
+  const anchor = location.slice(location.indexOf("#") + 1);
+  let readmeBytes;
+  try {
+    readmeBytes = readRegisteredFile(resolve(repositoryRoot, PRINCIPLE_SOURCE_POINTER), PRINCIPLE_SOURCE_POINTER);
+  } catch (error) {
+    throw principleRefusal("PRINCIPLE_SOURCE_NOT_FOUND", `${PRINCIPLE_SOURCE_POINTER} could not be read (${error.message}); the principle slot cannot be resolved for ${surface}`);
+  }
+  const readmeDigest = sha256(readmeBytes);
+  if (readmeDigest !== digest) {
+    throw principleRefusal("PRINCIPLE_SOURCE_DIGEST_MISMATCH", `principle_source for ${surface} declares sha256=${digest} but ${PRINCIPLE_SOURCE_POINTER} is sha256=${readmeDigest}; re-read the file and use its current digest`);
+  }
+  const rows = principleRows(readmeBytes.toString("utf8"));
+  const idAnchor = PRINCIPLE_ID_ANCHOR.exec(anchor);
+  const row = idAnchor
+    ? rows.find(candidate => candidate.id === `P-${idAnchor[1]}`)
+    : rows.find(candidate => principleHeadingSlug(candidate.label) === anchor);
+  if (!row) {
+    throw principleRefusal("PRINCIPLE_ANCHOR_NOT_FOUND", `principle_source for ${surface} names #${anchor}, which is no row of ${PRINCIPLE_SOURCE_POINTER}; legal anchors are "#p-001".."#p-015" or a row's own title slug such as "#p-004-不许假绿"`);
+  }
+  if (!PRINCIPLE_GROUP_FILE.test(row.file) || row.file === "README.md" || !row.subAnchor) {
+    throw principleRefusal("PRINCIPLE_BODY_NOT_FOUND", `row ${row.id} in ${PRINCIPLE_SOURCE_POINTER} does not link a principle group file anchor (found ${JSON.stringify(row.file)}#${JSON.stringify(row.subAnchor)})`);
+  }
+  let groupBytes;
+  try {
+    groupBytes = readRegisteredFile(resolve(repositoryRoot, PRINCIPLE_DIRECTORY, row.file), `${PRINCIPLE_DIRECTORY}/${row.file}`);
+  } catch (error) {
+    throw principleRefusal("PRINCIPLE_BODY_NOT_FOUND", `row ${row.id} points at ${PRINCIPLE_DIRECTORY}/${row.file}, which could not be read (${error.message})`);
+  }
+  const slice = principleEntrySlice(groupBytes.toString("utf8"), row.subAnchor);
+  if (slice === null) {
+    throw principleRefusal("PRINCIPLE_BODY_NOT_FOUND", `row ${row.id} points at ${PRINCIPLE_DIRECTORY}/${row.file}#${row.subAnchor}, and no "### " heading there has that slug`);
+  }
+  if (!slice.sentence) {
+    throw principleRefusal("PRINCIPLE_BODY_NOT_FOUND", `row ${row.id} resolves to ${PRINCIPLE_DIRECTORY}/${row.file}#${row.subAnchor}, but that entry has no falsifiable sentence under its heading; there is no principle text to cite`);
+  }
+  const bytes = Buffer.byteLength(slice.text, "utf8");
+  if (bytes > PRINCIPLE_TEXT_LIMIT_BYTES) {
+    throw principleRefusal("PRINCIPLE_BODY_TOO_LARGE", `${row.id} carries ${bytes} bytes of principle text, over the ${PRINCIPLE_TEXT_LIMIT_BYTES}-byte single-principle slice cap`);
+  }
+  const groupDigest = sha256(groupBytes);
+  // The delivered material is the slice alone: provenance travels in
+  // review-instructions.md, so the budget pays for the principle text and not
+  // for a header repeating what the instruction already says.
+  const text = slice.text;
+  return Object.freeze({
+    key: PRINCIPLE_MATERIAL_KEY,
+    text,
+    bytes: Buffer.byteLength(text, "utf8"),
+    bodyBytes: bytes,
+    principle: row.id,
+    title: row.title,
+    anchor,
+    groupFile: row.file,
+    subAnchor: row.subAnchor,
+    lineStart: slice.lineStart,
+    lineEnd: slice.lineEnd,
+    readmeSha256: readmeDigest,
+    groupSha256: groupDigest,
+  });
+}
+export function principleSlotOf(rule) {
+  const keys = [...(rule?.required ?? []), ...(rule?.optional ?? [])];
+  return ["principle_source", "principle_check"].some((key) => keys.includes(key));
+}
 
 // Unit faces are contract and instruction projections, not new stages and not a
 // second public command. Their rules are declared in the material matrix
@@ -57,7 +254,11 @@ export function assertInlineBudget(rule, materials, surface = rule.surface ?? ru
     && typeof materials.draft_spec === "string";
   let planDocumentBytes = 0;
   for (const [key, value] of Object.entries(materials)) {
-    if (rule.generated.includes(key)) continue;
+    // A generated key is normally outside the request budget because the entry
+    // writes it as a control file. principle_text is generated but delivered as
+    // provider material, so it counts: a slice that silently grew into a whole
+    // group file has to fail the same budget as any other delivered bytes.
+    if (rule.generated.includes(key) && key !== PRINCIPLE_MATERIAL_KEY) continue;
     if (sharePlanDocuments && (key === "draft_spec" || key === "phase_authorities")) {
       const bytes = materialBytes(value).length;
       planDocumentBytes += bytes;
@@ -159,9 +360,17 @@ export function validateBuildPlanRequest(input) {
         throw Object.assign(new Error(`MATERIAL_MISSING: ${key} requires nonempty inline content`), { code: "MATERIAL_MISSING" });
       }
     }
+    // A required key already refuses above. An optional key must refuse by the
+    // same name: an unresolved top-level descriptor on any key would otherwise
+    // be serialized into the packet as JSON text and read as delivered bytes.
+    for (const [key, value] of Object.entries(materials)) {
+      if (isUnresolvedMaterialRef(value)) {
+        throw Object.assign(new Error(`MATERIAL_MISSING: ${key} reference must be resolved by the public review owner before packet delivery`), { code: "MATERIAL_MISSING" });
+      }
+    }
   } else {
     for (const [key, value] of Object.entries(materials)) {
-      if (value && typeof value === "object" && (Object.hasOwn(value, "ref") || Object.hasOwn(value, "sha256"))) {
+      if (isUnresolvedMaterialRef(value)) {
         throw Object.assign(new Error(`MATERIAL_MISSING: ${key} reference must be resolved by the public review owner before packet delivery`), { code: "MATERIAL_MISSING" });
       }
     }
@@ -821,7 +1030,7 @@ function renderReviewInstructionsFor(stage, track, uiScope, reviewScope, reviewK
     if(navigation.diffBytes!==null)nav.push("完整变更：\x60"+(navigation.diffBytes>PHASE_DIFF_INLINE_LIMIT_BYTES?"diff-index.json":"changes.diff")+"\x60（索引所列分片完整保留字节）。");
     nav.push("以上仅为导航；按完整合同核对正文和失败边界。");
   }
-  return nav.map(line=>line+"\n").join("")+`Review stage ${scope}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read bundle/review-instructions.md and bundle/manifest.json first. If those exact paths do not exist, read review-instructions.md and manifest.json at the packet root; do not run shell commands or list directories. Do not add that transport prefix to findings anchors. Read contracts/ and ${skillInstruction} The manifest lists the supplied provider files. Do not fetch excluded raw logs or treat receipts and checksums as workflow permission. ${subjectReading} Use context/ only for map-selected dependencies. ${stageFocus}${uiNote ? ` ${uiNote}` : ""} ${verifyBound} ${roleBoundary} ${adviceBoundary} ${buildCodeBoundary} ${findingBudget} Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary, checklist, skill execution receipts, or a second JSON object. Do not access the repository, parent directories, Git, general shell, network, or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION}${codeToolBoundaries}\n`;
+  return nav.map(line=>line+"\n").join("")+`Review stage ${scope}. ${SHARED_INTENT_FIRST} ${SHARED_REVIEW_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read bundle/review-instructions.md and bundle/manifest.json first. If those exact paths do not exist, read review-instructions.md and manifest.json at the packet root; do not run shell commands or list directories. Do not add that transport prefix to findings anchors. Read contracts/ and ${skillInstruction} The manifest lists the supplied provider files. Do not fetch excluded raw logs or treat receipts and checksums as workflow permission. ${subjectReading} Use context/ only for map-selected dependencies. ${stageFocus}${uiNote ? ` ${uiNote}` : ""} ${verifyBound} ${roleBoundary} ${adviceBoundary} ${buildCodeBoundary} ${findingBudget} Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary, checklist, skill execution receipts, or a second JSON object. Do not access the repository, parent directories, Git, general shell, network, or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION}${codeToolBoundaries}\n`;
 }
 
 function readRegisteredFile(path,label) {
@@ -921,9 +1130,16 @@ function unitFaceOf(unit) {
   if (unit === "task-maker" || unit === "section") return "section";
   return "card";
 }
-function renderUnitInstructions(unit, rule) {
+function renderUnitInstructions(unit, rule, principleSlice = null) {
+  // P20/T003 generation rule: a required slot with no reading contract is a blank
+  // the author can only guess at. These three answers travel with the
+  // instruction whenever the face carries a principle slot: where to read it,
+  // which entries to pick, and what to write when nothing applies.
+  const principleRule = principleSlotOf(rule)
+    ? ` ${PRINCIPLE_SLOT_CONTRACT} From where: the material ${PRINCIPLE_MATERIAL_KEY} in this packet is the one principle the pointer named, already cut; the fifteen-row table at ${PRINCIPLE_SOURCE_POINTER} is not in this packet and cannot be opened from here. Which entries: the one whose own sentence names a decision this unit actually makes — a card that decides scope is checked against the principles about intent, scope and false green, and against the single entry the pointer selected, not against all fifteen. When none applies: write 无原则可查 plus the owner, and do not claim a check you did not perform.${principleSlice === null ? " The slice is missing from this packet, so 第 12 问第①件 is unavailable this round." : ""}`
+    : "";
   if (rule.bulk_materials?.includes("unit_material")) {
-    return `Review unit ${rule.surface}: the complete author artifact, including all its submitted sections, shared definitions, acceptance and declared Phase bodies/index where present. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read review-instructions.md, ${rule.contract}, contracts/provider-protocol.md and every manifest-listed material. Review the entire declared author artifact without sampling or truncating it. Do not substitute for its independently authored card/section reviews or a whole-stage conclusion. Do not read unrelated stage documents, author self assessment, repository, Git, shell or network. Missing source is a coverage limit, not a pass. Preserve unavailable and invalid provider facts. Return only one findings JSON with manifest-relative paths and concrete evidence, without verdict or completion claims. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
+    return `Review unit ${rule.surface}: the complete author artifact, including all its submitted sections, shared definitions, acceptance and declared Phase bodies/index where present. ${SHARED_INTENT_FIRST} ${SHARED_REVIEW_QUESTIONS} Read review-instructions.md, ${rule.contract}, contracts/provider-protocol.md and every manifest-listed material. Review the entire declared author artifact without sampling or truncating it. Do not substitute for its independently authored card/section reviews or a whole-stage conclusion. Do not read unrelated stage documents, author self assessment, repository, Git, shell or network. Missing source is a coverage limit, not a pass. Preserve unavailable and invalid provider facts.${principleRule} Return only one findings JSON with manifest-relative paths and concrete evidence, without verdict or completion claims. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
   }
   const face = unitFaceOf(unit);
   const focus = face === "card"
@@ -934,10 +1150,10 @@ function renderUnitInstructions(unit, rule) {
   const notMine = face === "phase-code"
     ? "不归本面：计划意图、规则正文、测试与材料。"
     : "不归本面：代码规范、实现细节、重写所属 Phase 的验法。";
-  return `Review unit ${rule.surface}. ${SHARED_INTENT_FIRST} ${SHARED_ELEVEN_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read contracts/${rule.contract.replace("contracts/", "")} and contracts/provider-protocol.md first. Read the complete current unit_material, the intent translation, the source pointers it names and the context packet. Do not read unrelated whole decision logs or specifications, other Phase card bodies, the full requirement index, or the executioner's research, design and self assessment; those unrelated documents are not this unit's review material. ${focus} ${notMine} Opening a source means following the pointer to the original file; a claim about the executioner's own reasoning is not a source. Missing material is a coverage limit, not a pass. An unavailable or non-terminal provider result is not advice and not empty findings. Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary or checklist. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
+  return `Review unit ${rule.surface}. ${SHARED_INTENT_FIRST} ${SHARED_REVIEW_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read contracts/${rule.contract.replace("contracts/", "")} and contracts/provider-protocol.md first. Read the complete current unit_material, the intent translation, the source pointers it names and the context packet. Do not read unrelated whole decision logs or specifications, other Phase card bodies, the full requirement index, or the executioner's research, design and self assessment; those unrelated documents are not this unit's review material. ${focus} ${notMine} Opening a source means following the pointer to the original file; a claim about the executioner's own reasoning is not a source. Missing material is a coverage limit, not a pass. An unavailable or non-terminal provider result is not advice and not empty findings.${principleRule} Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary or checklist. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
 }
 
-export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,unit=null,undeclaredMaterial="refuse",...requestMetadata}={}) {
+export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,unit=null,undeclaredMaterial="refuse",principleRoot=PRINCIPLE_REPOSITORY_ROOT,...requestMetadata}={}) {
   // `unit` is an identity, not a material: accept it from the request's materials
   // map (the only place a caller can name it without a new field) and remove it
   // before key validation. An unknown unit is refused by name in unitMaterialRule.
@@ -959,8 +1175,15 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     // them: a unit packet that silently loses the intent is worse than a refusal.
     const legal=new Set([...unitRule.required,...unitRule.optional,...unitRule.generated]);
     for(const key of Object.keys(materials)) if(!legal.has(key)) throw Object.assign(new Error(materialForbiddenMessage(key,unitRule)),{code:"MATERIAL_FORBIDDEN"});
-    assertInlineBudget(unitRule,materials);
-    filtered={materials:{...materials},discarded_facts:[]};
+    // principle_text is cut here, from principle_source, by the same read-only
+    // resolver that refuses a bad anchor. A caller-supplied slice would skip
+    // those checks and become a second authority for the principle body.
+    if(Object.hasOwn(materials, PRINCIPLE_MATERIAL_KEY)) throw Object.assign(new Error(`MATERIAL_FORBIDDEN: ${PRINCIPLE_MATERIAL_KEY} is cut by the review entry from principle_source; the caller supplies the pointer, never the body`),{code:"MATERIAL_FORBIDDEN"});
+    assertPrincipleSourceShape(materials.principle_source, unitRule.surface);
+    const principleSlice=materials.principle_source===undefined?null:readPrincipleSlice(materials.principle_source,{surface:unitRule.surface,repositoryRoot:principleRoot});
+    const delivered=principleSlice===null?{...materials}:{...materials,[PRINCIPLE_MATERIAL_KEY]:principleSlice.text};
+    assertInlineBudget(unitRule,delivered);
+    filtered={materials:delivered,discarded_facts:[],principle_slice:principleSlice};
   } else {
     // The direction track owns its refusal text (MATERIAL_INCOMPLETE naming the
     // forbidden reveal key), so it runs before the shared allowlist and a
@@ -989,7 +1212,7 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     const selection=stage==="build-plan"&&role!==null ? {...baseSelection,skills:[...new Set([...baseSelection.skills,"spec-specify"])]} : baseSelection;
     const instructionSelection=stage==="build-plan" && reviewKind===null
       ? selection : unitRule?baseSelection:selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,false,reviewScope);
-    const instruction=unitRule?renderUnitInstructions(unitIdentity,unitRule):documentFace
+    const instruction=unitRule?renderUnitInstructions(unitIdentity,unitRule,filtered.principle_slice)+(filtered.principle_slice===null?"":` ${principleProvenance(filtered.principle_slice)}`):documentFace
       ? `Review stage build-code; subject_kind=phase; review_scope=phase; phase_id=${phaseId ?? "not supplied"}; surface=document. This is the current Phase's document review, not a build-plan stage result or an OCR code review. Read the complete submitted specification, Phase material, method/contract documents and metadata. Apply contracts/build-plan.md as the existing document review lens: requirement-to-implementation-to-consumer-to-verification, dependencies, boundary, recovery and necessity. The actual stage remains build-code. Do not evaluate unsubmitted code or demand snapshot/hash/receipt/lineage permits. Read manifest-declared reviewer skills and contracts/provider-protocol.md. Report only concrete delivery findings with relative file/line anchors and genuine serious evidence. Findings, including empty findings, are advice only; missing quality stays unknown and provider/transport/parse failure remains unavailable/incomplete. Do not access repository files, Git, general shell, network or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION} Return exactly one findings JSON.\n`
       : renderReviewInstructionsFor(stage,reviewTrack,uiScope,reviewScope,reviewKind,stage==="make-decision"&&reviewTrack==="direction"?"combined":"full",role,false,{entries:providerMaterialEntries({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind,activation_cohort:activationCohort,materials:filtered.materials}),codePacket,diffBytes:source?.diffPath ? reviewMaterialBytes("changes.diff",readRegisteredFile(source.diffPath,"supplied diff")).length : null},instructionSelection);
     write("review-instructions.md",instruction+legacyNote+(missing.length ? `\nSupplied material is incomplete: ${missing.join(", ")}. Missing quality is unknown, not a pass.\n` : ""));

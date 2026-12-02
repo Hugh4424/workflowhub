@@ -43,8 +43,12 @@
 ## 本 Phase 服务哪些需求与意图？
 
 当前 `decision-log.md` 没有旧模板所写「包N-行M」四列表，本表用真实 N 号与包锚，不造包行身份。
-需求原句逐字取 `decision-log.md` 第 61、62 行左列；
-意图翻译逐字取转译原件「一句意图」：N-015 第 93 行、N-016 第 102 行。
+需求原句逐字取 `decision-log.md` 第 61、62 行左列（这两行确是逐字，已复核）。
+意图翻译一列**不是逐字摘录**：N-015 的原句在转译原件**第 94 行**（第 93 行是「原件指针」行），
+N-016 的原句在**第 103 行**（第 102 行是「原件指针」行）。
+本表该列是**压缩复述**，有意省去「spec-maker 和 task-maker」「所以『产出了文件』不等于『文件能用』」
+等字样；完整原句以本卡「本 Phase 服务哪些需求与意图？」节引的四问与验收 1 为准。
+旧版写「逐字取」并给错行号，已按 findings 修正为「压缩复述＋正确行号」。
 
 | 需求编号 | 需求原句 | 来源 | 意图翻译 | 使用场景 |
 | --- | --- | --- | --- | --- |
@@ -125,9 +129,11 @@ N-015 的规划部分落在上表前五行，普通归 P11，N-016 归 P13。
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | 当次捕获原输出；`165b422` 只是设计观察 | 机器 | lead 派发的唯一实施者 |
+| `ls node_modules/vitest && ls node_modules/.bin` | 0 | 当次捕获原输出；2026-12-02 实读两者都不存在，故本树不能跑 `pnpm exec` 调的 `vitest` | 机器 | 依赖 owner 提供，实施者核 |
+| `node ../workflowhub/node_modules/vitest/vitest.mjs --version` | 0 | 当次捕获原输出；2026-12-02 实读 `vitest/2.1.9 darwin-arm64 node-v24.14.0`、退 0。**兄弟检出是外部依赖、不是本仓保证**；缺失退非零按 `unavailable` 记，写恢复条件（装 `vitest 2.1.9` 或放回兄弟位置） | 机器 | 依赖 owner 提供，实施者核 |
 | `shasum -a 256 skills/task-maker/SKILL.md skills/wh-review/contracts/make-decision.md workflows/make-decision/SKILL.md workflows/make-decision/flows/planning/SKILL.md` | 0 | 当次捕获四个文件的改前摘要；只证读到当前字节 | 机器 | 实施者提供，独立读者核全文 |
 | `shasum -a 256 workflows/make-decision/flows/small/SKILL.md workflows/make-decision/flows/small/steps.json` | 0 | 当次捕获报轻档两件摘要；是否保全部字节另核 | 机器 | 实施者，审查者核原语义 |
-| 人工读回 P9/T002 交回的真实 prd、全部 task、附录B、原需、真答与方法全文 | 四份供件可打开且属同一轮 | 当次认证捕获与原件 | 人 | P9/T002 同一规划执笔提供 |
+| 人工读回 P9/T002 交回的真实 prd、全部 task、附录B、原需、真答与方法全文 | 五份供件可打开且属同一轮 | 当次认证捕获与原件 | 人 | P9/T002 同一规划执笔提供 |
 | 人工核 task-maker 入口与规划第七、八、九步的对象、续步 | 三处正文能指到真实材料，不是只有标题 | 当次独立读回原件 | 人 | 实施者，独立读者复核 |
 | 人工核本阶段 diff 只含声明的四处增量，轻档全字节未变 | 只撤本阶段增量可复原 | 当次捕获的 diff 与独立读回 | 人 | 实施者与独立审查者 |
 
@@ -177,7 +183,7 @@ N-015 的规划部分落在上表前五行，普通归 P11，N-016 归 P13。
 
 | 文件与锚 | 前写者 | 本卡修改（只加文字，不删既有对象） | 失败归属 |
 | --- | --- | --- | --- |
-| `skills/task-maker/SKILL.md`（186 行） | P9/T002；旧同稿标准 P9/T001 先交 | 在「### 供件与拒认」节之后、锚行 `<a id="sectional-review"></a>` 之前加入口：派谁（未写本包、未审本包卡）、交哪四份供件、结论交谁、判据在哪；保两处锚 | 缺生产分支回 P9 原作者 |
+| `skills/task-maker/SKILL.md`（186 行） | P9/T002；旧同稿标准 P9/T001 先交 | 在「### 供件与拒认」节之后、锚行 `<a id="sectional-review"></a>` 之前加入口：派谁（未写本包、未审本包卡）、交哪五份供件（含已完包接口与共享事实正文）、结论交谁、判据在哪；保两处锚 | 缺生产分支回 P9 原作者 |
 | `workflows/make-decision/SKILL.md`（`business-document-review`，现命中 0 次） | P9 后由 P11 两任务先写 | 四条判据（唯一一份，名单与身份规则见任务 1「交付什么」）加处置归属；五条判据（唯一一份，名单见任务 2「交付什么」）加整套另起实例、附录B 唯一覆盖、未收敛不进第九步 | 共享冲突回前写者与 lead |
 | `workflows/make-decision/flows/planning/SKILL.md`（151 行） | P9/T002 | 第七步落三件、派本包审、阻塞先修、未收敛不产下一包；第八步分开 detail 与整套；第九步展示两层原件后取原第二真答 | 步骤选择不符回 flow owner |
 | `skills/wh-review/contracts/make-decision.md`（66 行，命中 0 次） | P11/T002 先写 | 边界小节点规划三物与根节 id；保完整日志必填、可选草案与原五问 | 合同冲突回原 owner |
@@ -248,23 +254,124 @@ detail 面允许 `draft_spec_or_acceptance` 序列化多个正文对象；
 
 命令只有一条，本卡与四张任务卡共用，在工作树根运行：
 ```sh
-node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/make-decision-flows.test.mjs tests/contract/review-materials-contract.test.mjs
+node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose \
+  tests/contract/make-decision-flows.test.mjs \
+  tests/contract/review-materials-contract.test.mjs \
+  tests/contract/ui-stage-review.test.mjs
 ```
 
-改前基线：2026-12-01 在 commit `c8cefb48d1a585474f820695c44b12892fd79f5e` 的该工作树实跑，
-  退出 1，`1 failed | 83 passed`。
-失败用例是 `ORACLE-FLOW-STEPS`，全名是
-「preserved complex and explicit route contracts >
-root keeps N6 15 slugs and artifact identities, including closeout」。
-原因是根 `steps.json` 的 `load-context` 步骤 `completion_evidence` 比该测试期望多一项
-  `task_original_ref`。
+**为什么换掉原命令（2026-12-02 实测，不是推测）**
+原命令是 `pnpm exec` 调 `vitest run …`。在本树实跑原命令（`pnpm exec` 调 `vitest run` 那两份文件，末尾 `; echo EXIT=$?` 取真实退出码）
+→ **EXIT=254**，`ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL Command "vitest" not found`。
+本树 `node_modules` 只有 `.vite`、`.vite-temp`、`.vitest-cache` 三个缓存目录，**没有 `node_modules/.bin`**。
+即：原命令**一次都没跑到测试**，五处门禁全是空转。这与 P16 原病同形，改法也照 P16。
+
+**改后是真跑的，读数如下（2026-12-02 实测）**
+上表那条命令本树实跑 **EXIT=1**，`Test Files 1 failed | 2 passed (3)`、`Tests 1 failed | 102 passed (103)`，
+`--reporter=verbose` 逐用例打印：`102` 条 `✓`、`1` 条 `×`。
+唯一那条红是既有红，具名并冻结在此：
+`ORACLE-FLOW-STEPS: preserved complex and explicit route contracts > root keeps N6 15 slugs and artifact identities, including closeout`
+（断言在 `tests/contract/make-decision-flows.test.mjs:222`；差异是 `steps.json` 三步的 `completion_evidence`
+与测试基线不同：`load-context`、`outline-hypothesis-talk`、`module-convergence`）。
+**这条红不属本卡、不由本卡修**：同步 owner 是根 `workflows/make-decision/steps.json` 与其测试的 owner，
+最晚在本卡实施开始前修，或由 lead 书面判为可继续。
+它修绿之后，本条命令的 `expected_exit` 应变成 **0**，`Tests 103 passed (103)`。
+不许把「退出 1 且只有这条红」写成「预期非 0 即通过」——那是把既有红洗成绿灯。
+
+**`--reporter=verbose` 不是装饰**
+`vitest` 默认 reporter 只打文件级 `✓`（如 `✓ tests/xxx.mjs (30 tests)`），**不是用例级**。
+要看到具名用例与它为什么红，必须加 `--reporter=verbose`；这也是上面 `102 ✓ / 1 ×` 的来源。
+另注：`node --test` 的 `✔` 才是用例级，`vitest` 默认 `✓` 是文件级，两者不可互读。
+
+**`-t` 过滤一律禁用**
+`vitest -t` 零命中时报 `N skipped` 且**退出 0**，会把「一条都没跑」伪装成绿。
+所以本卡所有门禁都是**整文件、无 `-t`**。
+
+**兄弟检出是外部依赖，不是本仓保证**
+`../workflowhub/node_modules/vitest/vitest.mjs` 是兄弟主检出的相对路径（本树实测 `vitest/2.1.9 darwin-arm64`，`--version` 退 0），
+**不是本仓 `package.json` 的已装依赖**：换机、改名、兄弟检出缺失时这条命令会退非零。
+缺失时按「**环境失败不是目标 RED**」记 `unavailable`，写恢复条件
+（依赖 owner 按 `package-lock.json` 装好 `vitest 2.1.9`，或把兄弟检出放回同一相对位置），
+**不许改断言求绿，也不许把兄弟检出缺失说成 ORACLE-PRD-REVIEW 已红**。
+恢复后本条命令改写回 `pnpm exec` 调 `vitest run …`（四条同改），两处写法都进证据的 argv 原件。
+
+**负控（2026-12-02 实跑，证明它真会变红并报具名原因）**
+在受控副本（真实 `tests/`、真实 git 基线，副本 finally 回收）里逐项破坏再跑同一条命令：
+1. **改错一个测试文件名**（`make-decision-flows` → `make-decision-flowss`，另两个仍写对）→
+   **EXIT=0、`Test Files 2 passed (2)`、`Tests 73 passed (73)`**。
+   这不是通过：`vitest` 静默丢掉了不存在的那个文件、只跑了剩下两个。
+   **所以本条命令的判读必须同时核 `Test Files … (3)` 的份数**，份数少于 3 即判 `unavailable`，不读退出码。
+   单文件写错名时则真红：`No test files found, exiting with code 1`，EXIT=1。
+2. **改坏根 `workflows/make-decision/SKILL.md` 的 `## 入口路由` 标题** → **EXIT=1**，
+   比基线**新增 3 条具名红**：`entry order uses only entry facts, shows recommendation with first question and explicit choice`、
+   `root and D-0xx use one entry fact writer while preserving return/failure contracts`、
+   `complex: each consumer reads canonical route at its own action boundary`。
+3. **改 `workflows/make-decision/flows/planning/SKILL.md` 第 7 步标题**
+   （`### 7. \`task-convergence\`` → 乱写）→ **EXIT=1**，比基线**新增 1 条具名红**：
+   `planning: every numbered step has a result and a next-step condition`。
+4. **删 `skills/wh-review/contracts/make-decision.md` 的 `缺反例`** → **EXIT=1**，
+   比基线**新增 2 条具名红**：`内存副本删掉 detail 设计镜头的「缺反例」，断言必须变红`、
+   `细节审查合同登记设计镜头，方向审查段与基线逐字相同`。
+四条负控都报出**用例全名**，不是只报一个非零退出码；判定口径是「基线失败集合之外的**新增**具名失败」，
+不是「退出码从 0 变 1」（本条基线本就 1）。
+
+**覆盖上限（必须连读，不许只读「预期 0」）**
+上面那条三文件命令**一份都不读 `skills/task-maker/SKILL.md`**：2026-12-02 实测三份测试文件对该路径
+`grep -c "task-maker/SKILL.md"` 均为 **0**。任务 1 的产物（`skills/task-maker/SKILL.md` 的新入口节）
+**因此不由这条命令校验**；它由任务 1 自己那条 `node --test` 门禁校验（见任务 1「RED/GREEN 门禁命令」）。
+本条命令只作结构前置，不产出验收结论；语义只由人读，退 0 不能替。
+
+改前基线（2026-12-01，commit `c8cefb48d1a585474f820695c44b12892fd79f5e`，**原两条文件的旧命令**）：
+  退出 1，`Test Files 1 failed | 1 passed (2)`、`Tests 1 failed | 83 passed (84)`。
+失败用例是 `ORACLE-FLOW-STEPS` 里那条 `root keeps N6 15 slugs and artifact identities, including closeout`。
+2026-12-02 复核（同一命令、同一 runner）：差异不止一处，实际有**三步**的
+  `completion_evidence` 与测试基线不同：`load-context`（多 `task_original_ref`／`ui_source_reply`）、
+  `outline-hypothesis-talk`（多 `task_original_ref`／`facts.jsonl#breakdown-method`）、
+  `module-convergence`（`talk_original` 被换成 `task_original_ref`／`facts.jsonl#package-convergence`）。
+  三层差异归属同一 owner：根 `steps.json` 与其测试的同步 owner。
+**改后命令的基线是 103 条里的同一条红**（见上「改后是真跑的」）：条数从 84 变 103，是因为本条命令
+新增读取了第三份文件 `tests/contract/ui-stage-review.test.mjs`（19 条全过），**不是**放宽或换 oracle。
 这是改前既有红，不属本卡目标，也不由 P12 改该测试或 `steps.json`。实施前保基线、最终字节同范围复跑；仍红逐因披露，不为凑绿改 oracle。
-这条命令只核原路线身份、确认位与材料合同，不替语义审签通过。
-本工作树的 `node_modules` 存在但没有 `vitest`，只有 `.vite`、`.vite-temp`、
-`.vitest-cache` 三个缓存目录（2026-12-01 `ls node_modules` 实读）。
-所以命令写相对路径 `../workflowhub/node_modules/vitest/vitest.mjs`：
-从本工作树根指向兄弟主检出 `workflowhub` 的 vitest，2026-12-02 在此实跑可执行。
-换机或主检出改名时按同一相对位置改这一处，不改成写死的绝对路径。
+本条命令只核原路线身份、确认位与材料合同，不替语义审签通过。
+
+**四个 ORACLE 名不是测试 id，不能当可执行判定器（按 findings 修正）**
+`ORACLE-PRD-REVIEW`、`-OVERALL`、`-FLOW`、`-BOUNDARY` 在 `spec.md` 的 oracle 登记表（第 826 行）里确有四个名字，
+但全仓 `*.mjs` 测试对它们**0 命中**：没有任何可执行用例断言它们（`-OVERALL`/`-FLOW`/`-BOUNDARY`
+只出现在 spec 登记表与本卡，不在 spec 正文的 AC-ROUTE-013 段里）。
+本卡又禁改 `tests/`，所以这四个名字**只能是「语义判据的代号」，不是「跑一下会红的用例」**。
+四张任务卡的 RED/GREEN 字段据此改写为：判定器＝独立读者按验收 1—4 做的人读回放原件，
+上面那条 vitest 命令**只作结构前置辅证**。任何把「命令退 0」或「有报告标题」当这些 ORACLE 通过的读法，一律按假绿判。
+
+**runner 现状与判法（2026-12-02 实读，不是推测）**
+本工作树的 `node_modules` 没有 `vitest`：`ls node_modules` 只有 `.vite`、`.vite-temp`、`.vitest-cache` 三个缓存目录，
+且**没有 `node_modules/.bin`**。在工作树根实跑 `pnpm exec` 调 `vitest --version` →
+`ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command "vitest" not found`，**退出码 254**。
+即：`pnpm exec` 调的 `vitest` 在本树**一次都跑不起来**，必须先换 runner。
+**2026-12-02 已换成兄弟相对入口** `node ../workflowhub/node_modules/vitest/vitest.mjs`（相对路径，非绝对路径），
+理由有两条：一是让门禁**真的跑**而不是记 `unavailable` 了事；二是它与 P8、P13、P14、P16 四卡同一入口。
+本树实读该入口 `--version` → `vitest/2.1.9 darwin-arm64 node-v24.14.0`，退 0。
+它是**外部依赖、不是本仓保证**（细则见上「兄弟检出是外部依赖」）。
+依赖 owner 按 `package-lock.json` 装好 `vitest 2.1.9` 后，本条改回 `pnpm exec` 调 `vitest run`。
+仍不 `npx` 联网下载。
+
+判者按下面的表判，不自行解释（表里的条数是**本条命令**的 103 条，不是旧两条命令的 84 条）：
+
+| 实跑结局 | 判法 | 归属与恢复 |
+| --- | --- | --- |
+| 退出 0，且 `Test Files … (3)`、`Tests 103 passed (103)` | 结构前置**满足**；仍不产出验收结论 | 语义仍只由人读 |
+| **兄弟入口不存在**（`Cannot find module …/vitest.mjs`，退非零） | 该面记 **`unavailable`**，不是目标 RED、不是目标 GREEN | owner＝依赖 owner；恢复条件＝装好 `vitest 2.1.9` 或把兄弟检出放回同一相对位置 |
+| 退出 1，且失败集合**恰为**已披露的 `root keeps N6 15 slugs and artifact identities, including closeout` 一条 | 结构前置**按「与基线一致」判可继续**；记「既有红 1 条」 | 同步 owner＝根 `steps.json` 与其测试的 owner；不属本卡 |
+| 退出 1，且出现上述以外的**新增**失败 | 结构前置**不满足**，停该面 | 归属＝引入该失败的本次改动，不写通过 |
+| `Test Files` 份数**少于 3** | 结构前置**不满足**：有文件被写错名而静默丢弃，退 0 也不算跑过 | 归属＝写错命令的这次改动，改回三份再跑 |
+
+四张任务卡仍写「客观检查预期 0；不执行 RED」（对应机器字段形态），
+但那个 0 **只是既有红修绿之后的目标值**，不是现在可宣称的读数。
+读「预期 0」时必须连读本表：现状 exit 1（既有红 1 条）＝与基线一致可继续；
+兄弟入口缺失 = `unavailable`；新增失败或份数不足 = 不满足。
+写成「0 已经达到」会把既有红算成本卡失败、或诱使实施者改 oracle 凑绿。
+四张任务卡与机器字段统一引用本表，不各写一套判法。
+`../workflowhub/node_modules/vitest` **现在是本条命令的执行路径**（不再是「只用于取源复核」）：
+这句在 2026-12-02 随 runner 更换一起改了，旧句「不是本卡命令的执行路径，也不写进 `gate_cmd`」已作废。
 
 ### 同输入正反例怎样判？
 
@@ -292,8 +399,13 @@ root keeps N6 15 slugs and artifact identities, including closeout」。
 ### 完整方法改前改后怎样消费？
 
 before 取前写者交回后、首改前的四处完整方法，after 取最终完整字节。
-每个被改方法由两个隔离子代理分别实用前版与后版、同一真实输入，不给现成方案答案；
-task-maker、planning 与根 make-decision 各有一对隔离作者，合同作匹配依赖全文供给。
+**归属先说清（旧版悬空，按 findings 修正）**：这一节的改前/改后整法消费**不是 Phase Done 条件**，
+也不新增第五次回放、不新增证据目录、不占派发预算。
+它是四个任务各自回放时的**取源方法**：任务 1—4 的实施者在做自己那次回放时，
+按本节取 before 与 after，同一真实输入各跑一次；不另派 6 个隔离子代理做独立的一整轮。
+四份证据落点仍是 `AC-ROUTE-013/doc-1/`、`doc-2/`、`flow-3/`、`doc-4/`，
+改前/改后对照记录并入各自的 `doc-*/use.json`（记 before／after 摘要与 sha256）。
+合同（第四处）作匹配依赖全文供给，不单独成对。
 不拿「两人读过四处路径」的总评冒各方法都实际执行；root 作者按真实规划分支消费。
 原真实选择与两答可作历史输入，不因此成为两侧新稿的本次确认；范围、验收或依赖一变，或无法证明覆盖，就保原确认点待答与原 owner，该侧终点只报草稿。
 产物作者只得原需、真实答复、已定地图与相配规则；另一独立读者读两侧完整产物，核顺序、遗漏与恢复。
@@ -348,7 +460,11 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
   `P9-task-standard-and-planning-chain.md` 指到的 prd 本包增量、
   该任务全文与附录B 覆盖行。
 交付什么：task-maker 多一个可派的入口，根节有唯一一份四条判据。
-  四条判据名单就地列全、只这一处：意图与边界、下一位能首改并验证、与已完成包接口不冲突、每条验收有失败与反例与原件。
+  四条判据名单就地列全、只这一处，逐字对齐规格「两层文件审分别看什么？」：
+  ①**意图/边界/非目标/验收落到正文**（四项缺一不可，不是只写「意图与边界」）；
+  ②**下一位能首改并验证**；
+  ③**与已完包接口/共享事实不冲突**（接口与共享事实两端都要，不是只看接口）；
+  ④**每条验收有失败、反例和可读原件**。
   处置归属是同源一人、异源至多一人、同批互不看、只做一次、处置回原作者。
 失败信号：四条判据在两处各写一份，或入口要求审任务卡内容，或入口形态（层级、标题原文、位置）与「怎么做」写死的三样不符；
 「入口指向不存在的节」只在 P11 已交回时算失败，未交回时按四项状态指针写缺件不算。
@@ -361,8 +477,12 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
   位置是「### 供件与拒认」整节最后一条之后、锚行之前，
   作为所属 `##` 节的最后一个子节，不嵌进前一节、不放到 `## 分节审查` 之后。
 节内正文写派谁（未写本包、未审本包卡）、结论交下一依赖包作者、
-  判据在哪只给根节指针；交以下四份供件，按此名照抄、不反推：
-  `prd 本包增量`、`该任务全文`、`地图本包行`、`附录B 覆盖行`。
+  判据在哪只给根节指针；交以下**五份**供件，按此名照抄、不反推：
+  `prd 本包增量`、`该任务全文`、`地图本包行`、`附录B 覆盖行`、
+  **`已完包接口与共享事实正文`**。
+  第五份是判据③的比对另一端：没有它，「与已完包接口/共享事实不冲突」无法判，
+  只能判「只能核已声明冲突」并记覆盖限制，不得记「冲突已排除」。
+  旧版只列四份，按 findings 补此一份。
 第二处：根节 `business-document-review` 下的第一小节。
   四项状态写进入口（第一处），作为指向该根节的状态指针；第二处正文不写。
   写卡时四项状态按序如下，一次读全：
@@ -376,7 +496,7 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
   这一形态是本分支的合法形态，不构成「入口指向不存在的节」这一失败。
   入口那段状态要自带到期声明：P11 交回后由写主删除本段状态。
 已交回支：接当前字节在其下写四条判据（名单见「交付什么」）与处置归属，不新建同义节；入口指针改指真实节名，这时指向不到真实节才算失败。
-实施者自检只查自己能验的部分，不替独立读者：三样形态、所走那一支的形态、四份供件名照抄。
+实施者自检只查自己能验的部分，不替独立读者：三样形态、所走那一支的形态、五份供件名照抄。
 三样齐可确认「我这一支写完了」；语义通过与否则由独立读者与 `p12-outcome-judge` 判，不得拿自检当验收。
 怎么验收：验收范围是验收 1，本任务单独可判；供件、坏例、判者与原件落点
   见验收 1 全文，锚是 `<a id="ac-route-013-package-replay"></a>`。
@@ -412,31 +532,64 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
 - **测试层级 / 技能**：文档消费与契约回归；无页面、无网络、无真实库，理由是本卡只改 `.md`。
 - **场景 / 夹具或服务**：G-2 文档无新行为；正例是同一批真实 prd、tasks、附录B。
   反向用例六类：移 task、删覆盖、换假路径、空正文、旧节冒文件、身份重叠；副本在 scratch 做并 finally 回收。
-- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run
-  tests/contract/make-decision-flows.test.mjs
-  tests/contract/review-materials-contract.test.mjs`
+- **RED/GREEN 门禁命令**：`node --test
+  tests/contract/prd-task-section-consumption.test.mjs
+  tests/contract/prd-sectional-review.test.mjs`
+  另加本卡共用那条结构前置：`node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose
+  tests/contract/make-decision-flows.test.mjs tests/contract/review-materials-contract.test.mjs
+  tests/contract/ui-stage-review.test.mjs`（见「怎么验证？」）。
+  **这两条都替换了原来的 `pnpm exec` 调 `vitest run`**：原命令在本树退 254、一次没跑（实测见「怎么验证？」）。
 - **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN。
-  改前基线与最终字节同范围复跑，现有红逐因披露；setup 与导入失败不作目标 RED。
-- **RED 目标失败**：ORACLE-ROUTE-013。
-  断言：规划件缺任务或缺覆盖时必须拒绝进入下一依赖包；detail 与旧分节结论不得冒本包文件审结论。
+  **那个 0 是既有红修绿之后的目标值，不是现在可宣称的读数**；现状两条都实测为红，如实写在下面。
+  `node --test` 那条**实测退出 1**，`tests 13 / pass 12 / fail 1`；
+  共用结构前置那条**实测退出 1**，`Tests 1 failed | 102 passed (103)`。
+  两条都不是 0，**都不许洗成「预期非 0 即通过」**：
+  ① 共用前置的 1 条红是 `root keeps N6 15 slugs and artifact identities, including closeout`（`steps.json` 三步差异，见「怎么验证？」）；
+  ② `prd-sectional-review` 的 1 条红是 `不引入新的用户答复要求，不改冻结审查与 steps schema`，
+  原因是 `workflows/build-prd/steps.json` 的 `required_evidence`／`completion_evidence` 与该测试期望不一致
+  （与 P3 卡 `:375` 披露的是同一条，属 P9 侧既有差异）。**这条绿的条件**：P9 侧把 `build-prd/steps.json`
+  改回该测试期望的形状；最晚在本卡 T001 实施开始前，或由 lead 书面判为可继续。
+  ①②都修绿后本行应变成 `tests 13 / pass 13 / fail 0`、退出 0，共用前置应为 0 与 `Tests 103 passed (103)`。
+  同一树另有**已通过**的窄门禁：`node --test tests/contract/prd-task-section-consumption.test.mjs` 单独跑
+  实测 `tests 7 / pass 7`、退出 0，它正是本次新增入口节所在文件的契约。
+  setup 与导入失败不作目标 RED；四种结局只读「怎么验证？」的 runner 表。
+  **兄弟检出是外部依赖、不是本仓保证**：`../workflowhub/node_modules/vitest/vitest.mjs` 缺失时退非零，
+  按「环境失败不是目标 RED」记 `unavailable`，写恢复条件（装 `vitest 2.1.9` 或放回兄弟位置），不改断言求绿。
+- **负控（2026-12-02 实测，真会变红并报具名原因）**
+  在受控副本里把 `skills/task-maker/SKILL.md` 的 `prd-template.md` 引用改成 `prd-templateX.md`，
+  再跑 `node --test tests/contract/prd-task-section-consumption.test.mjs` → **退出 1、`pass 6 / fail 1`**，
+  报具名失败 `模板与 task-maker 互相引用同一处（模板任务卡节 ↔ 展开任务分节）`，
+  原因行 `skills/task-maker/SKILL.md：没有引用模板 skills/spec-prd/templates/prd-template.md`。
+  另一条负控：把该文件的分节两路标记 `两路只读返回` 改成 `两路可写返回` → `prd-sectional-review` 仍报红，
+  但**该红与基线同名**（基线本就那一条），所以这一项不作有效判别，
+  **有效判别只看上面那条 `prd-task-section-consumption` 的具名新增失败**。
+  **注意 `node --test` 的零命中陷阱**：它与单条真命中都报 `tests 1 / pass 1`、都退 0，
+  所以「断言 tests == N」无效，判读必须核**具名用例**是否真跑过。
+- **RED 目标失败**：ORACLE-PRD-REVIEW（语义判据代号，不是可执行用例；见「怎么验证？」的 ORACLE 说明）。
+  断言（由人读回放判，不由 vitest 判）：规划件缺任务或缺覆盖时必须拒绝进入下一依赖包；
+  detail 与旧分节结论不得冒本包文件审结论。
 - **RED 证据**：N/A — 理由：文档无新增运行行为。风险为接手者误把只有标题的规划件当成已审。客观替代为独立文档审查真实 prd 与附录B。
-- **GREEN 判定器**：ORACLE-ROUTE-013。独立本包审者实读真文件后交出结论，坏例准确暴露阻塞续步；判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-code/P12/acceptance/index.json` 的
+- **GREEN 判定器**：ORACLE-PRD-REVIEW。
+  判定物是独立本包审者按验收 1 实读真文件后交出结论、坏例准确暴露阻塞续步的**人读回放原件**；
+  `gate_cmd` 不作判定器，只作结构前置；判定口径见「怎么验证？」首段。
+  （该名是语义判据代号：全仓 *.mjs 0 命中，没有可执行用例；见「怎么验证？」的 ORACLE 说明。）
+- **证据**：planned: `quality/evidence/build-plan/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第一条 `doc` 行，落点 `AC-ROUTE-013/doc-1/`。
 - **覆盖上限**：只证本包那一层与入口可被照做，不证整套、续步、合同边界与 provider 可用。
 - **停止 / 恢复**：判据出第二份即停改指针；已交回后入口指不到根节时回本 Task 写主补对象。
   缺真实规划件回 P9/T002；共享冲突回前写者与 lead；方向或验收变化交原决定人。
-- **完成**：按 P11 交回与否分两支，两支各有可诚实宣称的终态，不许把未交回支记成「永远做不完」。
+- **完成**：只有一个完成的定义——**任务完成＝验收 1 整条通过**。
+  面（入口可被照做／四条判据实审）是**同一验收的两个必过面**，不是两种完成。
+  P11 交回与否只决定**先后顺序**，不改变完成门槛：
+  已交回支：两处都落（入口 + 四条判据）＋验收 1 两回放面齐全，才可宣称任务完成；
+  回放含真件五份供件各指到正文、独立读者 `p12-package-files-reader` 真读、
+  下游 `p12-next-package-reader` 写清据此做了什么与产物落点。
+  未交回支：**任务状态是 `incomplete`（未完成），不是「完成」**；可如实报的只有
+  「入口已落盘、入口面已验证，四条判据那一面因 P11 未交回而 blocked」。
+  禁止把这句报成「未交回支完成」——本卡旧版曾把「只判一面」写成「即完成」，
+  与验收 1「两面都齐才判通过」直接相反，已按 findings 修正。
+  续步影响：本任务未通过前，任务 2 前置不成立、不启动；下一依赖包不因入口存在而开工。
   前置（不作完成条件）：已落的那处正文与根节或四项状态指针可回读。
-  已交回支：两处都落（入口 + 四条判据）＋验收 1 完整回放三段齐全，
-  才可宣称完成；回放含真件四份供件各指到正文、独立读者
-  `p12-package-files-reader` 真读、下游 `p12-next-package-reader`
-  写清据此做了什么与产物落点。
-  未交回支：第一处落盘（形态照「怎么做」）＋入口写全四项状态指针
-  （「怎么做」①至④）＋验收 1 只判「入口可被照做」这一面即完成；
-  另一面记 `incomplete`（原因、owner、恢复条件同上），
-  可如实报「未交回支完成，四条判据那一面 incomplete」，
-  不得只报「改动已落、验收未执行」。
   恢复路径：P11 交回后由唯一方法写主在任务 1 内补写第二处，
   并把该面改为按已交回支判；不另开任务、不另建同义节，
   任务 2 的前置到这一刻才成立。语义未判一律记 `incomplete`。
@@ -485,19 +638,33 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
 - **测试层级 / 技能**：文档消费与契约回归；无页面、无网络、无真实库，理由同上。
 - **场景 / 夹具或服务**：G-2 文档无新行为；正例是同一批真实全件。
   反向用例五类：删一行覆盖、改一端接口、造环、造孤儿、让包审者兼整套审；副本在 scratch 做并 finally 回收。
-- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run
-  tests/contract/make-decision-flows.test.mjs
-  tests/contract/review-materials-contract.test.mjs`
-- **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；现有红逐因披露，细则同任务 1。
-- **RED 目标失败**：ORACLE-ROUTE-013-OVERALL。
-  断言：整套未收敛时必须拒绝进入原第九步第二次确认；包审报告改名不得充当整套结论；断链必须指到两端。
+- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose
+  tests/contract/make-decision-flows.test.mjs tests/contract/review-materials-contract.test.mjs
+  tests/contract/ui-stage-review.test.mjs`
+  （即本卡共用那条结构前置，见「怎么验证？」。**替换了原来的 `pnpm exec` 调 `vitest run`**：原命令在本树退 254、一次没跑。）
+- **预期退出码**：  负控（实测）：删根 `workflows/make-decision/SKILL.md` 的 `## 入口路由` 标题 → 退 1，
+  比基线新增 3 条具名红（`entry order uses only entry facts…` 等）；该文件正是 T002 要改的同一份文件，判别力真实。
+  客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；现有红逐因披露，细则同任务 1。
+  **实测读数（2026-12-02）**：退出 1，`Test Files 1 failed | 2 passed (3)`、`Tests 1 failed | 102 passed (103)`，
+  `--reporter=verbose` 逐用例 102 `✓` / 1 `×`。
+  唯一那条红是 `root keeps N6 15 slugs and artifact identities, including closeout`（`steps.json` 三步差异），
+  是**改前既有红**，不属本卡、不由本卡修；同步 owner 是根 `steps.json` 与其测试的 owner，
+  最晚在本任务实施开始前修，或由 lead 书面判为可继续；修绿后本行应为 0、`Tests 103 passed (103)`。
+  **这条红不许洗成「预期非 0 即通过」。**
+  改错文件名时 `vitest` 会静默丢文件并退 0，故**必须核 `Test Files … (3)` 份数**，份数不足即判未跑过。
+  **兄弟检出是外部依赖、不是本仓保证**：缺失退非零按「环境失败不是目标 RED」记 `unavailable`，写恢复条件
+  （装 `vitest 2.1.9` 或放回同一相对位置），不改断言求绿；四种结局读同一张 runner 表。
+- **RED 目标失败**：ORACLE-PRD-REVIEW（语义判据代号；全仓 *.mjs 0 命中，见「怎么验证？」说明）。
+  断言（人读回放判）：整套未收敛时必须拒绝进入原第九步第二次确认；包审报告改名不得充当整套结论；断链必须指到两端。
 - **RED 证据**：N/A — 理由：文档无新增运行行为。
   风险为主持者误把没真派的整套审或改名报告当成整套结论。
   客观替代为独立整套审者实读完整 prd、全部 task 与附录B的文档审查。
   判据看断链是否指到两端。
-- **GREEN 判定器**：ORACLE-ROUTE-013-OVERALL。
-  独立整套审者实读全件后交出五条判据结论、坏例准确指到两端；判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-code/P12/acceptance/index.json` 的
+- **GREEN 判定器**：ORACLE-PRD-REVIEW。
+  判定物是独立整套审者按验收 2 实读全件后交出五条判据结论、坏例准确指到两端的**人读回放原件**；
+  `gate_cmd` 不作判定器。判定口径见「怎么验证？」首段。
+  （语义判据代号，全仓 *.mjs 0 命中。）
+- **证据**：planned: `quality/evidence/build-plan/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第二条 `doc` 行，落点 `AC-ROUTE-013/doc-2/`。
 - **覆盖上限**：只证整套那一层，不证本包入口、规划续步、合同边界与 provider 可用。
 - **停止 / 恢复**：判据混写时拆成两小节；整套身份放宽时改回未写包未参审。
@@ -552,20 +719,35 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
 - **测试层级 / 技能**：流程方法消费与契约回归；无页面、无网络、无真实库，理由同上。
 - **场景 / 夹具或服务**：G-2 文档无新行为；正例是按 7→8→9 走完一次真实规划链。
   反向用例四类：拿 detail 结论当文件审、未收敛仍推下一包、第八步只写一份、第九步展示错对象；副本在 scratch 做并 finally 回收。
-- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run
-  tests/contract/make-decision-flows.test.mjs
-  tests/contract/review-materials-contract.test.mjs`
-- **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；现有红逐因披露，细则同任务 1。
-- **RED 目标失败**：ORACLE-ROUTE-013-FLOW。
-  断言：第八步必须拒绝把 detail 结论与整套文件审结论合成一份；本包未收敛时第七步不得产出下一依赖包。
+- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose
+  tests/contract/make-decision-flows.test.mjs tests/contract/review-materials-contract.test.mjs
+  tests/contract/ui-stage-review.test.mjs`
+  （即本卡共用那条结构前置，见「怎么验证？」。**替换了原来的 `pnpm exec` 调 `vitest run`**：原命令在本树退 254、一次没跑。）
+- **预期退出码**：  负控（实测）：改 `workflows/make-decision/flows/planning/SKILL.md` 第 7 步标题
+  （`### 7. `task-convergence`` → 乱写）→ 退 1，比基线新增 1 条具名红
+  `planning: every numbered step has a result and a next-step condition`；该文件正是 T003 要改的同一份文件。
+  客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；现有红逐因披露，细则同任务 1。
+  **实测读数（2026-12-02）**：退出 1，`Test Files 1 failed | 2 passed (3)`、`Tests 1 failed | 102 passed (103)`，
+  `--reporter=verbose` 逐用例 102 `✓` / 1 `×`。
+  唯一那条红是 `root keeps N6 15 slugs and artifact identities, including closeout`（`steps.json` 三步差异），
+  是**改前既有红**，不属本卡、不由本卡修；同步 owner 是根 `steps.json` 与其测试的 owner，
+  最晚在本任务实施开始前修，或由 lead 书面判为可继续；修绿后本行应为 0、`Tests 103 passed (103)`。
+  **这条红不许洗成「预期非 0 即通过」。**
+  改错文件名时 `vitest` 会静默丢文件并退 0，故**必须核 `Test Files … (3)` 份数**，份数不足即判未跑过。
+  **兄弟检出是外部依赖、不是本仓保证**：缺失退非零按「环境失败不是目标 RED」记 `unavailable`，写恢复条件
+  （装 `vitest 2.1.9` 或放回同一相对位置），不改断言求绿；四种结局读同一张 runner 表。
+- **RED 目标失败**：ORACLE-PRD-REVIEW（语义判据代号；全仓 *.mjs 0 命中）。
+  断言（人读回放判）：第八步必须拒绝把 detail 结论与整套文件审结论合成一份；本包未收敛时第七步不得产出下一依赖包。
 - **RED 证据**：N/A — 理由：文档无新增运行行为。
   风险为执行者误把第八步 detail 与文件审混成一份结论，
   第九步展示的对象与第八步对不上。
   客观替代为独立执行者按 7→8→9 真走一次的文档审查。
   判据看两份对象不同的结论。
-- **GREEN 判定器**：ORACLE-ROUTE-013-FLOW。
-  执行者按改后方法走完三步，第八步交出两份对象不同的结论、第九步展示的对象与之一致；判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-code/P12/acceptance/index.json` 的
+- **GREEN 判定器**：ORACLE-PRD-REVIEW。
+  判定物是执行者按改后方法走完三步、第八步交出两份对象不同的结论、第九步展示与之一致的**人读回放原件**；
+  `gate_cmd` 不作判定器。判定口径见「怎么验证？」首段。
+  （语义判据代号，全仓 *.mjs 0 命中。）
+- **证据**：planned: `quality/evidence/build-plan/P12/acceptance/index.json` 的
   `AC-ROUTE-013` `flow` 行，落点 `AC-ROUTE-013/flow-3/`。
 - **覆盖上限**：只证三步对象与续步可被执行者照做，不证两层判据、合同边界与真答已取到。
 - **停止 / 恢复**：第八步仍是一件事时停该步回本卡写主拆开；第九步展示错对象时改指两层原件。
@@ -616,20 +798,35 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
 - **测试层级 / 技能**：文档消费与契约回归；无页面、无网络、无真实库，理由同上。
 - **场景 / 夹具或服务**：G-2 文档无新行为；正例是同一批真实全件与完整 `decision-log.md`。
   反向用例三类：把可选草案当文件审已读全文、拿文件审结论替 detail 答复、把两路写成一份报告；副本在 scratch 做并 finally 回收。
-- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run
-  tests/contract/make-decision-flows.test.mjs
-  tests/contract/review-materials-contract.test.mjs`
-- **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；现有红逐因披露，细则同任务 1。
-- **RED 目标失败**：ORACLE-ROUTE-013-BOUNDARY。
-  断言：合同里两路对象必须各写一行，两者结论必须拒绝互相冒名，可选草案不得充当文件审已读全文。
+- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose
+  tests/contract/make-decision-flows.test.mjs tests/contract/review-materials-contract.test.mjs
+  tests/contract/ui-stage-review.test.mjs`
+  （即本卡共用那条结构前置，见「怎么验证？」。**替换了原来的 `pnpm exec` 调 `vitest run`**：原命令在本树退 254、一次没跑。）
+- **预期退出码**：  负控（实测）：删 `skills/wh-review/contracts/make-decision.md` 的 `缺反例` → 退 1，
+  比基线新增 2 条具名红（`内存副本删掉 detail 设计镜头的「缺反例」，断言必须变红`、
+  `细节审查合同登记设计镜头，方向审查段与基线逐字相同`）；该文件正是 T004 要改的同一份文件。
+  客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；现有红逐因披露，细则同任务 1。
+  **实测读数（2026-12-02）**：退出 1，`Test Files 1 failed | 2 passed (3)`、`Tests 1 failed | 102 passed (103)`，
+  `--reporter=verbose` 逐用例 102 `✓` / 1 `×`。
+  唯一那条红是 `root keeps N6 15 slugs and artifact identities, including closeout`（`steps.json` 三步差异），
+  是**改前既有红**，不属本卡、不由本卡修；同步 owner 是根 `steps.json` 与其测试的 owner，
+  最晚在本任务实施开始前修，或由 lead 书面判为可继续；修绿后本行应为 0、`Tests 103 passed (103)`。
+  **这条红不许洗成「预期非 0 即通过」。**
+  改错文件名时 `vitest` 会静默丢文件并退 0，故**必须核 `Test Files … (3)` 份数**，份数不足即判未跑过。
+  **兄弟检出是外部依赖、不是本仓保证**：缺失退非零按「环境失败不是目标 RED」记 `unavailable`，写恢复条件
+  （装 `vitest 2.1.9` 或放回同一相对位置），不改断言求绿；四种结局读同一张 runner 表。
+- **RED 目标失败**：ORACLE-PRD-REVIEW（语义判据代号；全仓 *.mjs 0 命中）。
+  断言（人读回放判）：合同里两路对象必须各写一行，两者结论必须拒绝互相冒名，可选草案不得充当文件审已读全文。
 - **RED 证据**：N/A — 理由：文档无新增运行行为。
   风险为两个 caller 误把彼此对象互相当成自己那路，
   detail caller 拿到文件审的对象。
   客观替代为独立复放两个 caller 各按合同派一次的文档审查。
   判据看各读出自己那路的对象与落点。
-- **GREEN 判定器**：ORACLE-ROUTE-013-BOUNDARY。
-  两个 caller 各读出自己那路的对象与落点、混成一路时被点名，原 detail caller 按合同实际派发；判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-code/P12/acceptance/index.json` 的
+- **GREEN 判定器**：ORACLE-PRD-REVIEW。
+  判定物是两个 caller 各读出自己那路的对象与落点、混成一路时被点名、原 detail caller 按合同实际派发的**人读回放原件**；
+  `gate_cmd` 不作判定器。判定口径见「怎么验证？」首段。
+  （语义判据代号，全仓 *.mjs 0 命中。）
+- **证据**：planned: `quality/evidence/build-plan/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第三条 `doc` 行，落点 `AC-ROUTE-013/doc-4/`。
 - **覆盖上限**：只证合同层对象边界可读，不证两层判据、规划续步与 provider 行为。
 - **停止 / 恢复**：合同仍只写 detail 时补边界；五问或完整日志必填被改动时回原 owner；两路写成一份报告时拆回两段。
@@ -642,14 +839,29 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
 本节是附节，排在任务卡之后。
 主体只有一件事：开发完成后，一个没参与写卡与实施的人，拿改完的方法或合同与阶段九交回的真实规划件，按使用场景真用一次，结果被真实下游接住。
 判据不是六件写齐，不是命令退 0，也不是字段在场；口径同「怎么验证？」首段。
-四次回放各出各的原件：本包、整套、规划续步、合同边界各一次，互不代替；旧分节与日志 detail 的原件也另读原对象。
-每条 AC 只留一类证据、证明同一批需求、落一个目录。
+四次回放各出各的原件：本包、整套、规划续步、合同边界各一次，互不代替。
+**旧分节审不是第五次回放，但它必须有可判结论**：AC-ROUTE-013 原文要求「另核原分节审」，
+所以验收 1 同批读一份原分节审原件，只判三件——对象仍是同一 PRD 的当前任务节、
+结论与处置仍归原 unit/section、没有被拿去冒本包或整套文件审。
+判者与落点：`p12-outcome-judge` 判，记录并入 `AC-ROUTE-013/doc-1/` 的本次使用记录
+（不另设第五个证据目录，因为它不是本卡新增的一层）。
+负例：把旧分节审结论改名当本包结论时，必须被点名拦住；拦不住则该条不通过。
+日志 detail 的原件同批另读原对象，只核它没被冒用，不另判它是否合格。
+**证据分型按回放面算，不按 AC 算**：AC-ROUTE-013 一条下面有四类证据
+（`doc-1/`、`doc-2/`、`flow-3/`、`doc-4/`，见 `skills/run-phase/SKILL.md` 的证据节）。
+同一 AC 的多类证据是**该节的正常形态**，不是冲突；索引里这四条各一行、`ac` 字段同为 `AC-ROUTE-013`、
+`type` 各异，判者按 `type` 判，不要求一个 AC 只有一行。
 证据的文件名与字段格式只读 `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」一处。
+**复杂任务不加这两层（N-015 默认约束原句「复杂任务不加这两层」）**：
+本卡四处增量只服务普通与规划两条路；复杂路线仍走根 `steps.json` 十五步，
+不读 `business-document-review` 两小节，也不被要求派本包审或整套审。
+负例：拿复杂路线跑一遍，步骤数、确认点与审查对象应与改前一致；
+若复杂线出现两层文件审要求，判本卡越界（交原决定人，不自行增补）。
 「根本没做」长什么样：只写审查说明、只交 detail 的空发现、没打开真实 task 或没派文件审。
 即使命令退 0、地图与覆盖标题都在，仍判对应层没发生。
 
 不适用 —— 本卡没有页面、组件、布局或交互交付。
-写集是四处 `.md` 文件，仓库根无 `apps/` 目录（`ls -d apps` 退出 1，2026-12-01 实读），依据是全局非 UI 判断。
+判定依据：全局规格「验收对象是什么？」引的 `quality/evidence/build-plan/2026-11-30-015-conditional-ui-applicability.md`（sha256 `f365f387af5e55b096c1f846e207c821882014ffb35499d3b2dfbd2c767cba13`，第 18—21 行：本次十九项无前端写集；出现前端写集须回该件重判）；本卡写集是四处 `.md` 文件，仓库根无 `apps/` 目录（`ls -d apps` 退出 1，2026-12-01 实读）。若本卡写集出现页面／组件，按该件重判，不沿用 N/A。
 
 <a id="ac-route-013-package-replay"></a>
 
@@ -662,38 +874,62 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
   实际做一次本包审并写下结论。
 - **测试数据从哪来**：P9/T002 交回的真实 prd、独立 task 与唯一附录B 原字节；
   引用与 sha256 由测试者写进
-  `quality/evidence/build-code/P12/acceptance/AC-ROUTE-013/doc-1/` 的本次使用记录。
-  坏例只在他自己的同进程 scratch 里对副本做单点变体：移 task、删覆盖行、换假路径、写空正文。
+  `quality/evidence/build-plan/P12/acceptance/AC-ROUTE-013/doc-1/` 的本次使用记录。
+  坏例只在他自己的同进程 scratch 里对副本做单点变体，**必须覆盖任务 1 列的全部六类**：
+  移 task、删覆盖行、换假路径、写空正文、旧节冒文件、身份重叠（不是只做前四类）。
+  每一类都必须被对应的拒认或停手拦住；有一类拦不住，该条不通过。
 - **怎样算通过**：本次使用记录的中断点为空，以下结论各指到具体正文或覆盖行：意图与边界落到正文、下一位能首改并验证、与已完成包不冲突、
   每条验收有失败与反例与原件。
+  **处置闭环也要判**：使用记录里出现阻塞发现时，必须能读出它回到了**原 task 作者**同会话修、
+  由**原审者只复验受影响面一次**；修复后仍阻塞则保未收敛与原 owner。
+  只写「已提出阻塞」而没有回原作者的路径与复验结果的，该条不通过。
   同目录的下游接受记录写清 `p12-next-package-reader` 拿这条结论实际做了什么、
   产物落在哪；被下游接受才算通过，做得出但被退回算不通过；
-  指定合同命令退 0 只作前置。
-- **P11 未交回时本验收只判哪一面**：根节 `business-document-review` 不存在时，
-  只判「入口可被照做」——`p12-package-files-reader` 照三级入口与
-  「怎么做」①至④的四项状态指针，写出「这一包交给谁审」并指到正文；
-  四条判据那一面记 `incomplete`（原因、owner、恢复条件同上），
-  两面都齐才判通过。
-- **证据是哪一份**：`quality/evidence/build-code/P12/acceptance/index.json` 的
+  指定合同命令**退 0 只作前置，且退 0 不是必要的**：按「怎么验证？」的 runner 表，
+  兄弟入口缺失（`Cannot find module …/vitest.mjs`）时该面记 `unavailable`、不阻断语义回放；
+  退出 1 且新增失败**只限**已披露的 `root keeps N6 15 slugs and artifact identities, including closeout` 一条时
+  按「与基线一致」可继续；`Test Files` 份数不足 3 时按「未真跑」判，不读退出码。
+  四种结局的判法只读那张表，本处不复述。
+- **P11 未交回时这条验收不给通过**：根节 `business-document-review` 不存在时，
+  可先判的只有一面——`p12-package-files-reader` 照三级入口与
+  「怎么做」①至④的四项状态指针，写出「这一包交给谁审」并指到正文。
+  这一面的结论记「入口面：可照做」（或不可照做）；**整条验收记 `incomplete`，不记通过**：
+  四条判据那一面没有根节正文可读，记 blocked（原因、owner、恢复条件同上）。
+  两面都齐才判通过——「只判一面」不等于通过，也不等于任务完成。
+- **证据是哪一份**：`quality/evidence/build-plan/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第一条 `doc` 行，落点 `AC-ROUTE-013/doc-1/`。
 - **谁判**：`p12-outcome-judge`，未参与写卡与实施的独立判者；只读上述原件与两处方法正文，判这份证据能否证明本包那一层需求被实现。
 - **什么条件停手**：做不完或指不到具体正文时停该处方法改动，回本卡写主补对象。
   缺真实规划件回 P9/T002；下游退回则该条记不通过。
   两条反假绿线：命令退 0 但输出为空即停，拿旧一轮证据顶这一轮即停。
+- **外源入口未交回时怎样披露（四条验收同一条件，不各写一套）**：
+  规划 prd／独立 task 两层审的合法外源 unit 当前**未注册**（见「规划文件审的合法外源入口谁交？」）。
+  未交回时：**同源原文全文审照常做、照常判**；外源那一路记「未派／接口未决」，
+  不写成「已尝试且不可用」，也不写成「两路完成」。此时该条可以按同源结论通过，
+  但 `verdict.md` 必须同时写「异源覆盖＝未覆盖（接口未决）」及 owner 与恢复条件。
+  外源入口交回后，外源与同源同批独立派发，两路互不看发现；此时不得再用「未派」通过。
 - **证明哪几条需求**：N-015、FR-ROUTE-025、AC-ROUTE-013。
 
 ### 验收 2：AC-ROUTE-013 全套真实关系被另一个独立读者另审一次，原最终确认据此继续
 
 - **怎么验**：`p12-overall-artifacts-reader` 没写任何一包，也没参加验收 1 那一层。
-  在本阶段最后变更落盘后，他只拿改完的 `workflows/make-decision/SKILL.md` 当前字节。
-  再实读完整 prd、全部 task、唯一附录B 与相关接口正文，按五条判据做一次整套审，处置交原第九步第二次确认的主持者。
+  **先做一次前置核对**：拿任务地图逐包核本轮每一包的文件审结论与阻塞处置
+  （不是抽样）——任一包缺结论或阻塞未闭时，整套审**不得开始**，该条记 `incomplete`
+  并写缺哪一包、缺什么、owner。前置满足后，他只拿改完的
+  `workflows/make-decision/SKILL.md` 当前字节，再实读完整 prd、全部 task、
+  唯一附录B 与相关接口正文，按五条判据做一次整套审，处置交原第九步第二次确认的主持者。
+  负例：故意留一包无结论或留一个未闭阻塞，整套审必须停在该包之前；
+  停不住则该条不通过。
 - **测试数据从哪来**：同一批 P9/T002 真实件，加验收 1 已收敛的本包审原件
-  `quality/evidence/build-code/P12/acceptance/AC-ROUTE-013/doc-1/`，
+  `quality/evidence/build-plan/P12/acceptance/AC-ROUTE-013/doc-1/`，
   只读引用、不复制改名。
   整套坏例只在受控副本里删一行覆盖、改一端接口、造环或孤儿；独立预期来自原需与实际接口原值。
 - **怎样算通过**：本次使用记录的中断点为空，五条判据结论各指到具体跨包位置与断链两端，缺一端不算；未收敛不进入原第九步第二次确认，被下游接受才算通过。
-  同目录的下游接受记录写清 `p12-final-confirmer` 与 P13 各拿这条结论做了什么、产物落在哪里。
-- **证据是哪一份**：`quality/evidence/build-code/P12/acceptance/index.json` 的
+  同目录的下游接受记录只写**本阶段可交付**的两件：
+  `p12-final-confirmer` 拿这条结论在原第九步做了什么（展示了哪些对象、答复取到或仍待答）；
+  以及**面向上游 P13 的输入已可读**（P13 自己要读的 prd、tasks、附录B 路径与 sha256 可打开）。
+  不要求 P13 已经开工产出——P13 是下游消费者，它的产物不能成为 P12 的通过条件。
+- **证据是哪一份**：`quality/evidence/build-plan/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第二条 `doc` 行，落点 `AC-ROUTE-013/doc-2/`。
 - **谁判**：`p12-outcome-judge`，与验收 1 同一判者，两次回放互不可见。
   只读原件，判这份证据能否证明整套那一层需求被实现。
@@ -713,7 +949,7 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
 - **怎样算通过**：本次使用记录的中断点为空，三步各自的输入与产物能逐一读出；待答照记，不伪造答复。
   同目录的下游接受记录由 `p12-final-confirmer` 写清它据此在原第九步展示了
   哪些对象、答复取到或仍待答；拿 detail 冒文件审、或未收敛仍推进时该条不通过。
-- **证据是哪一份**：`quality/evidence/build-code/P12/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-plan/P12/acceptance/index.json` 的
   `AC-ROUTE-013` `flow` 行，落点 `AC-ROUTE-013/flow-3/`。
 - **谁判**：`p12-outcome-judge`，同一判者，三次回放互不可见，只读原件与 planning 三节正文。
 - **什么条件停手**：第八步仍写成一件事、或第九步展示错对象时停该步改动回本卡写主。
@@ -731,13 +967,30 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
   作两路各自的真实材料。反向用例是把 detail 的可选草案当文件审已读全文，
   以及拿文件审结论替 detail 答复。
 - **怎样算通过**：本次使用记录的中断点为空，且记录里能读出他这一路的对象与落点；两路混成一路时该条不通过。
+  **两条路分开判，不要求调用不存在的 unit**：
+  detail 路——按合同**实际派发**一次 detail 审，落点与合同写的一致；
+  规划文件审路——外源 unit 未注册前，只判「他能否按合同说清这一路读哪几份、
+  结论落哪、哪些不是自己对象、能不能拒绝被混成一路」，**不要求他真派一次**
+  （无合法 unit 时强行派发本身就是违规）。
+  外源入口交回后，规划文件审路才改为要求实际派发并留原件。
   同目录的下游接受记录由 `p12-detail-caller` 写清他照合同只派了自己那一路、实际派发材料与合同写的一致。
-- **证据是哪一份**：`quality/evidence/build-code/P12/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-plan/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第三条 `doc` 行，落点 `AC-ROUTE-013/doc-4/`。
 - **谁判**：`p12-outcome-judge`，同一判者，四次回放互不可见，只读原件与合同小节正文。
 - **什么条件停手**：合同仍只写 detail 时停并回本卡写主补边界。
   五问或完整日志必填被改动时回原 owner；两路写成一份报告时拆回两段。
 - **证明哪几条需求**：N-015、FR-ROUTE-025、AC-ROUTE-013。
+
+## 本次审查的材料切片限制（记限制，不改卡结论）
+
+本卡做多源异源审查时，四键合计 **84,627 字节 / 163,840 上限**，已内联本卡全文、
+N-015 转译原文、spec 的「两层文件审分别看什么？」与 AC-ROUTE-013 正文、工作包 12 的 D-1 至 D-7。
+**未内联、审者只能核卡内转述的**：P9/T002 交回的真实 prd／tasks／附录B 原件、P11 两任务交回的根节与合同当前字节
+（这两处本来就尚未存在，见「规划文件审的合法外源入口谁交？」与任务 1 的①至④）、
+以及 163,840 上限之外的长引用。
+后果与 owner：审者对这三类的判断只到「卡内转述是否自洽」，不能独立核实原件；
+owner 是 P9/T002 与 P11 的原写主，取件位置见「开始前读什么？」表。
+本限制不改变已处置的 findings 结论，也不把未核项写成已核。
 
 ## 派发预算
 
@@ -768,16 +1021,22 @@ task-maker、planning 与根 make-decision 各有一对隔离作者，合同作�
 
 - **全局规格**：`spec.md#实现设计全局权威`
 - **写入集**：`phases/index.md#execution-index`；
-  sha256=019d996d79d61e90bef7a68037263747bf35931e492809af9760ce2210c19213
-  （2026-12-01 实读；复跑 `sha256sum phases/index.md` 对同一值）
+  sha256=aab3854d7a02b0c09926fa68dacba0d7f72f49f903b99e84981e1d4666cab0a2
+  （2026-12-02 快照；复跑 `shasum -a 256 phases/index.md`，对不上时按当前值重算，
+  本字段只作指针不作校验）
 - **依赖**：P9、P11
 - **消费者**：P13分型核对者、P19最终汇合与未来规划执行者
-- **gate_cmd**：node ../workflowhub/node_modules/vitest/vitest.mjs run
+- **gate_cmd**：node ../workflowhub/node_modules/vitest/vitest.mjs run --reporter=verbose
   tests/contract/make-decision-flows.test.mjs
   tests/contract/review-materials-contract.test.mjs
-- **oracle**：ORACLE-ROUTE-013
+  tests/contract/ui-stage-review.test.mjs
+- **gate_cmd 实读**（2026-12-02）：退出 1，Test Files 1 failed | 2 passed (3)、Tests 1 failed | 102 passed (103)；
+  唯一红是既有那条 root keeps N6 15 slugs and artifact identities, including closeout。
+  兄弟检出是外部依赖、不是本仓保证：缺失按「环境失败不是目标 RED」记 `unavailable`，不改断言求绿。
+  判读须核 Test Files 份数为 3，份数不足即判未跑过。细则见「怎么验证？」。
+- **oracle**：ORACLE-PRD-REVIEW
 - **evidence_path**：planned:
-  `quality/evidence/build-code/P12/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-plan/P12/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：真文件、覆盖或接口未交回原作者，身份或对象不符回原派发者；共享路径冲突先保当前字节，方向或验收变化交原决定人。
 - **覆盖 AC**：AC-ROUTE-013
 - **Done**：前置（不作完成条件）：方法、供件与指定命令的原输出可读回。

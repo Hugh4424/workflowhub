@@ -11,6 +11,7 @@ description: Author implementation design in spec.md and independent Phase files
 
 本技能独立承担完整产物时，作者在交最终件前实际执行
 `skills/wh-review/SKILL.md#author-review-dispatch`，以 `materials.unit=spec-plan`、`stage=build-plan` 选择本作者的单元。
+外源 ≠ 起一个子代理：同族子代理只记 `same_source_degraded`，不算异源；外源必须走该节第 3 步登记的公共入口（判据只读该节，本技能不复述）。
 合同为 `skills/wh-review/contracts/build-plan.md 的整体计划单元分支`；输入是完整 `{spec, phase_authorities, phase_index}` 对象；spec 是当前完整正文，Phase map 每路径为本次完整卡正文，index 为纯指针正文，另给所属意图、确认决定、原始来源及真实代码上下文。
 作者先按共用步骤同批发出审查，再逐来源打开原件、修复并交六项摘要，
 主会话只收件；不可用与未覆盖照实披露，字段齐备、自查或阶段审查均不替单元审。

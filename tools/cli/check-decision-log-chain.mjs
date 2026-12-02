@@ -214,7 +214,9 @@ function decisionSections(markdown, mappings = new Map()) {
       const currentShape = !match && CURRENT_DECISION_HEADING.exec(heading[2]);
       const decision = (match || currentShape) && (heading[1].length === 3 || heading[1].length === 4);
       if (packageHeading && heading[1].length <= packageHeading.level) packageHeading = null;
-      const pkgHeading = /^包\s*(\d+)\s*[：:]/.exec(heading[2]);
+      // 包标题认两种主形状：模板 v2 的 `包 N：` 与当前日志沿用的 `工作包 N：`。
+      // 只放宽标题前缀，包号、冒号与「最终决定」承诺块的既有判据都不变。
+      const pkgHeading = /^(?:工作包|包)\s*(\d+)\s*[：:]/.exec(heading[2]);
       if (pkgHeading) packageHeading = { level: heading[1].length, label: `包 ${pkgHeading[1]}` };
       if (current && (decision || heading[1].length <= current.level)) current = null;
       if (decision) {
@@ -740,7 +742,8 @@ function readDesignBlocks(markdown) {
       if (heading[1].length <= sectionDepth) { sectionDepth = null; current = null; continue; }
       if (heading[1].length === sectionDepth + 1) {
         // v2 template shape: `### 包 <N>：<name>` with `#### <n>. <item>` below it.
-        const named = /^包\s*`?(\d+)`?\s*[：:]\s*(.+)$/.exec(title);
+        // 当前日志沿用 `### 工作包 <N>：<name>`，与模板同构，只是前缀多一个字。
+        const named = /^(?:工作包|包)\s*`?(\d+)`?\s*[：:]\s*(.+)$/.exec(title);
         // current log shape: `### 4.1 <name>`; template index shape: `### 1. <name>`.
         const numbered = /^(\d+)\.(\d+)\s+(.+)$/.exec(raw);
         const single = /^(\d+)\.\s+(.+)$/.exec(raw);

@@ -1,491 +1,1137 @@
-# Phase P17 — 下一位从当前真交接拿到材料并继续工作
-
 <a id="phase-P17"></a>
 
-## 哪些节必须写，哪些可以省？
+# Phase P17 — 接手者从当前真交接说清做到哪、还差什么、等谁
 
-本卡写给未来实施父代理、独立测试者和接收交接的新会话。
-本卡仅设计，正文必要节均为written；业务消费与实施未执行，保持incomplete。
-所有未来证据以planned:标明，不把计划路径当已交原件。
-本卡不是末验收；最终字节装配归阶段十九，本卡自己首次判真实交接。
-页面、路由、样式、数据库迁移、在线模型与发布启用不适用：仅改两份Markdown。
-精确路径、命令、表格与冻结整行不按80字拆断，机器标签保原词。
-
-## 本 Phase 服务哪些需求与意图？
-
-真实日志包十一没有旧模板所称的包行四列表，按其真实标题和原句读源。
-不编包行号，不造ADR或用户编号；机器追踪集中在卡末。
-
-| 需求编号 | 需求原句 | 来源 | 意图翻译 |
-| --- | --- | --- | --- |
-| N-010 | 核心技能按读者能执行的标准重写 | `decision-log.md#工作包-11产物技能重写`及恢复004原用户seq753/1808 | 现在 14 份核心技能是按「机器能检查」写的，agent 把字段填满就交差，每次执行丢三落四，然后靠事后检查补；真问题是技能没告诉 agent「这一步做完长什么样、做错了会看到什么」；要把这 14 份按「读者读完能照着走完」重写，每一步有完成状态和失败信号，再用两个子代理分别跑旧版和新版对比，确认新版不再跳步、不再靠猜，然后直接替换旧文件，不并存。 |
-| N-013 | 五支单元技能统一提速：不重复已知、审查并行、设计只写差异 | `decision-log.md#工作包-10核心流程技能重写`及恢复001原题2397/真答2404 | 现在五支单元执行技能各按自己的节奏走，同一件事在一个包里被做三遍——调研重查、方案重比、审查重读全文；真问题是这些技能把「补细节」做成了「重做决策」，一个包要一个小时；要让五支技能统一按三条提速，各自再去掉一处重复阅读，且不为了快而砍掉判断质量。 |
-
-原句逐字取当前日志需求索引；两意图逐字引用任务根quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md第44/75行。
-它们是保原义引用，历史14份不成为新范围帽；本卡只承接stage-handoff，意图正本仍在原件。
-前者在本卡只承接交接全文；其他产物方法由已采纳各Phase承接。
-N-013在本卡仅承接包十一同输入完整对照中猜测/跳步的原观察口径，及作者减少重复、同异源并行的执行方式。
-stage-handoff是产物技能，不承担五支单元执行技能的提速改造，不把本卡首判冒整条N-013完成。
-五支方法改造仍归各原Phase，本卡不增加该需求的另一套AC或评分。
-输出统一三件的规则仍由共用内核承载；stage-handoff是产物技能，不新加单元卡格式。
-
-## 设计必须逐条有源（唯一判据）
-
-本卡沿模板同名节，逐项答删除测试；宪法和原则只约束，不冒需求来源。
-
-| 本卡产出 | 对应原需与决定 | 删后损失 | 结论 |
-| --- | --- | --- | --- |
-| 同一方法内完整发布与接手顺序 | N-010；包十一最终D-1至D-4；原用户753/1808 | 接手者仍跨节拼，找不到第一步/失败恢复 | 保留 |
-| 全文语义保全与同输入完整消费 | N-010；原用户1808；包十一前八行保护修订 | 只有短句，原权限/否定和读回效果可能丢失 | 保留 |
-| 术语表本条旧行号改实际节锚 | N-010；原包设计436—444仅登记；本轮context023边界45及索引P17行分配未来writer | 重排后人读交接指向错误段 | 保留 |
-| 新发布器/固定current副本/新schema | 无 | 原链已能create-only发布，没有原需损失 | 删除，不进写集 |
-
-P001/P003使意图回原件；P004/P010使“只声明路径”必不通过。
-P007保本次原件；P008使第五行真有接手者消费；P009不为配额造单元。
-P011沿唯一验收二十一；P012已读阶段十四契约；P013分开新增和旧不支持。
-P014逐处保全；P015把接口不足和缺源如实交回，不冒通过。
-F5不加门；F8复用原安全链；F10不用生成器代实际消费；F11只停缺源判断。
-
-## 这一 Phase 交出什么？
-
-新会话能从本次实际交接路径打开完整字节，定位当前对象、缺件和授权内下一步。
-同一writer在本卡交原方法全文中文整序与真实发布、返回读回、独立接手消费。
-为什么这条能解决：原问题是步骤与判断分散，合在同一动作旁才能防漏读和抢报完成。
-对应原问题与功能需求：包十一产物技能重写，功能需求二十、二十三。
-残余与未闭环：现发布链不能发布前原子绑定分配路径，保真实上限与原owner。
-
-改前已有七步、十三块、七状态、复盘七项与唯一create-only工具。
-首改在冻结前八行之后补读者/用途/首动作和发布、接手分支表。
-随后重排完整正文，每步就地给“做完、做错、接下来”。
-改后仍在原路径，输入、权限、失败与副作用不改；旧方法只留历史对照，不并存方法。
-
-选一张完整任务，因为发布、读回与全文写法共享验收二十一和同一接手者。
-只交写法或路径不能独立展示结果，不按实现/测试横拆。
-
-三个候选的取舍：
-
-| 候选 | 何时适用 | 本次不选或选择的原因 |
-| --- | --- | --- |
-| 只拆长句 | 原文顺序已可执行 | 本文仍需跨节拼源、发布、读回，因此被否 |
-| 拆写法和发布两张任务 | 两个结果有独立消费者与判据 | 本文共享同一真实交接对象，拆后各不完整，因此合并 |
-| 同作者原地重排全文并验实际传输 | 当前源与原发布能力可重用 | 选中；两份MD增量、一个结果、原链和错误保留 |
-
-具体并删：原步骤3/4/6/7中旧件不冒本次成功的同义重述，在发布/回读下留一处原义，相关分支仍就地指回。
-原结束节指四workflow的旧提交行号删掉，改用下表当前真实入口和保存句定位；caller文件不写。
-这些是保存该方法实际返回值的caller，不是都直接写appendRecord；不能用筛到空字符串断言caller不存在。
-
-| 原caller | 当前可定位原文与实际职责 |
-| --- | --- |
-| workflows/make-decision/SKILL.md | 安全写入与收口：句首“改动前用工作区/范围核对工具确认目标”；同段“交接使用”stage-handoff并报告实际不可变绝对路径，当前461行 |
-| workflows/build-plan/SKILL.md | 收口与安全：句首“当前材料决定工作内容”；同段“主会话执行”stage-handoff保存交接并报告实际返回路径，当前357行 |
-| workflows/build-prd/SKILL.md | 安全写入与收口：句首“对目标材料先核工作区和写集”；同段“主会话按”stage-handoff保存并报告返回路径，当前82行 |
-| workflows/build-code/SKILL.md | 先读“最后-phase终末承接”：当前342/344行由final-report承担默认关闭记录，仅另有用户请求时用人读handoff；旧步骤12的265行报告实际不可变路径，不能恢复默认handoff |
-
-上述行位只帮助本次读源，未来按实际标题和句首重定位；不继承8abae809旧行号。
-保留全部节标题与实质，不把保标题变成空壳；零副作用/no-op删除须逐句说明保义去向。
-
-主要风险是把现普通appendRecord写证据误当stage交接发布，或重排删掉权限边界。
-替代走法是保原方法，局部恢复本次坏hunk再重排；代价是仍须跨节拼且要重做受影响消费。
-另建发布器、预留序号或整文件checkout会扩面或覆前写者，不采用。
+本文件写给这一 Phase 的实施者、独立审查者与下游接手者。
+读完要能说清发布与接手各走哪一步、真用一次停在哪、失败回谁修。
+本卡只改两份 Markdown：`skills/stage-handoff/SKILL.md` 与 `GLOSSARY.md` 的一条指针。
+七步、十三块、七状态、四类加第五行、七项与成本行都在，逐字保全；
+七步各自成节（工作包十一 D-3「一步一节」），节内原句逐字保留，只加三件与入口段。
+交接格式不另写一套，一律走该方法第 5 至 7 步的现有入口。
+本卡是设计卡：读数都有真实取法，回放尚未发生，没发生的层按 `incomplete` 记。
+全局唯一判据见[规格验收二十一](../spec.md#验收-21接手者从当前真交接续做)。
+本文件只写自己的增量，不复制全局设计，也不改写上述验收的通过或失败正文。
 
 ## 为什么现在做，依据是什么？
 
-唯一标准在当前spec的验收二十一；本卡不复制或改写其通过/失败正文。
-真实来源是包十一research/design/handoff及完整原会话恢复原句。
-旧行数帽、计数门和卡指纹已退出，不继承其1560等目标作为验收。
+方法本身齐，入口不齐：现文件 139 行、22,244 字节（2026-12-02 实读）。
+七步、十三块、第五行、七项与成本行都在。
+第 8 行之后直接进 `## 方法`，第一动作与两条分支一句没写。
+「谁读」散在第 8 行与第 14 行两句里，不进开篇。
+接手者只能跨节拼，且容易把发布与接手读成同一件事。
+两者的失败边界完全不同，拼错就分不清「发布成功」与「读得回」。
 
-已有什么：`skills/stage-handoff/SKILL.md`已有完整内容合同，直接复用。
-缺什么：真实动作顺序与接手者使用在长句内，不能靠路径或exit0判断交付。
-为何不新建：原safe-write已有create-only分配、断言与磁盘预算，改方法即可。
-推翻条件：若开工当前字节已按本卡走通，不伪旧红；保本来通过并缩减无效改动。
+发布链只有一个真实入口，方法正文没把它写全。
+`runtime/interface/safe-write.mjs:306` 的 `appendRecord` 走内部
+`controlledPublish`（`:225`）。
+后者对 `quality/evidence/handoff` 下的交接调 `assertHandoffPublish`（`:286`）。
+它要求同一断言令牌，令牌由 `runtime/task/task-store.mjs:748` 的
+`assertStageHandoffPublish` 返回。
+无令牌直写退 `HANDOFF_ASSERTION_REQUIRED`，并留一条 bypass 记录；
+八个拒发码的名字与分组在「受保护的现读数」列全，别处只引名字。
 
-原件目录为任务根`quality/evidence/decision-maker/p11/`的research/design/handoff/card-human。
-完整原需恢复为`quality/evidence/build-plan/source-recovery/2026-11-30-004-initial-product-choices.json`。
-提速原题与真答为同目录`2026-11-30-001-n013-question-and-reply.json`。
-父PRD读`specs/archive/delivery-quality-reform-20261121/prd.md`任务七及其路由域原案。
-正式背景018、context023只导航，不替原话、独立质量或业务产物。
-调研原件为`quality/evidence/build-plan/phase-design/P17/2026-11-30-002-p17-source-research.md`。
+「发布成功」与「接手者读得回」在本任务上已经分开过一次。
+本任务 p9 指针 `quality/evidence/p9/make-decision-handoff.json` 的 `handoff_path`
+写固定名 `quality/evidence/handoff/make-decision-handoff.md`。
+该路径不存在（2026-12-02 实读）。
+实际发布件是同目录 `2026-11-30-001-make-decision-handoff.md`，字节与指针的
+SHA 一致，只有路径对不上。
+接手者按指针打不开，这就是本节要补的缺口。
 
-## 开始前读什么？
+本阶段能不能发交接，本轮核过两次、结论相反，两版读数都留：
+写作时 `facts.jsonl` 第 2 行 build-plan 阶段行的 `spec_analyze.value` 是 null
+（reason: spec analysis not run；原件 `quality/tests/2026-12-01-232-build-plan-handoff-precheck.txt:10` 记该行，
+`:66` 记 `STAGE_REFLECTION_MISSING`）；修订时（2026-12-02 10:30 实读）该行七项已齐、
+成本行在第 5 行，对真实字节调 `assertStageHandoffPublish` 不再退 `STAGE_REFLECTION_MISSING`，
+而是退 `HANDOFF_POINTER_MISMATCH`（换一份字节）与 `HANDOFF_ALREADY_PUBLISHED`（同字节复发）。
+所以「本阶段发不出交接」这个缺口已由本阶段收口 owner 闭合；本卡不把它记作未决，
+也不预设它以 `STAGE_REFLECTION_MISSING` 挡发布演练。
+方法末节引的四个 caller 行位写死为 HEAD `8abae809`，当前 HEAD `51e9d986` 已漂移。
+行号指针会烂，改句首定位才稳。
 
-先读当前源，再读前写者交回的完整字节，不以设计卡冒未来已实施。
+- **结果**：接手者拿一个实际绝对路径，能说出做到哪、还差什么、下一步等谁，
+  并按同一份方法做一次授权内只读下一步。
+- **非目标**：不改十三块内容合同、不改七状态词表、不加第八状态。
+  不改 `runtime/`、两份冻结测试与既有 oracle；不新增发布器、固定 `current` 副本、
+  schema 或第二套命名算法；不改 spec、其余十八张卡与 `phases/index.md`。
+- **与其它 Phase 的区别**：P6 交术语表其余条目，P14 交反思条目与成本读法，
+  P3 交指针索引，P18 交日志写法，P19 汇合最终字节。
+  本卡只接 `stage-handoff` 的发布与读回，不替它们改对象。
+- **依据**：[工作包十一](../decision-log.md#工作包-11产物技能重写)第 5 段 D-1 至 D-4、D-6、D-8。
+  四条分别定：开篇三行（D-1）、分支表（D-2）、一步一节三件（D-3）、
+  判断标准就地（D-4）；D-6 定讲标准的句子改指针、实物路径保留；D-8 定只写指针。
+  原用户 seq753、seq1808，需求 N-010。
+  意图原句见任务根 `quality/evidence/decision-log-refs/` 下的
+  `2026-11-30-requirement-translation-merged.md` 第 44、75 行。
 
-1. `AGENTS.md`、`CONSTITUTION.md`、`constitution-checklist.md`、全部原则及命中正文。
-2. `docs/standard-workflow.md`、`docs/delivery-closeout-charter.md`与验收、接口、后端规则。
-3. 当前日志包十一、当前spec验收二十一、真实`phases/index.md`和阶段三、六、十四卡。
-4. `skills/stage-handoff/SKILL.md`全文、`skills/stage-reflection/SKILL.md`全文、`GLOSSARY.md`当前全文。
-5. `runtime/interface/safe-write.mjs`的controlledPublish/assertHandoffPublish/appendRecord；`runtime/task/task-handle.mjs`的openTask/appendRecord/readRecordBytes；`runtime/task/task-store.mjs`的readStageReflection/assertStageHandoffPublish。
-6. `skills/backend-testing/SKILL.md#自动作业与对外传输`、material-writing、WR001及原作者方法。
-7. 两份closeout-guide与后续016-historical-reflection-consumption，后者收窄旧指南绝对排除历史说法。
-8. 本卡独立输入清单及相关具名测试全文；没有读取不能凭上游摘要称签名不变。
+### 三个候选，为什么只接第一个？
+
+| 候选 | 做法 | 为什么选或不选 |
+| --- | --- | --- |
+| 在现方法补入口与分支（选中） | `## 方法` 节首加三句与两分支表；七步拆成一节一步并各补三件 | 只重排「方法」一节内部结构，其余段只加文字；可逐任务回滚，保冻结字节与现断言 |
+| 新写一份接手手册 | 在 `skills/` 下另建一份交接读法 | 第二份权威；发布链与证据都指向原方法，两边会漂 |
+| 新增发布器封装断言与指针 | 在 `runtime/` 加一层 | 现链已能 create-only 发布并留 bypass；新层没有当前消费者 |
+
+## 本 Phase 服务哪些需求与意图？
+
+当前 `decision-log.md` 没有旧模板所写「包N-行M」四列表，本表用真实 N 号与包锚。
+需求原句逐字取 `decision-log.md` 第 56、59 行左列。
+意图翻译逐字取转译原件第 44 行（N-010）与第 75 行（N-013）。
+
+| 需求编号 | 需求原句 | 来源 | 意图翻译 | 使用场景 |
+| --- | --- | --- | --- | --- |
+| N-010 | 核心技能按读者能执行的标准重写 | `decision-log.md#工作包-11产物技能重写`（第 56 行） | 现在 14 份核心技能是按「机器能检查」写的，agent 把字段填满就交差，每次执行丢三落四，然后靠事后检查补；真问题是技能没告诉 agent「这一步做完长什么样、做错了会看到什么」；要把这 14 份按「读者读完能照着走完」重写，每一步有完成状态和失败信号，再用两个子代理分别跑旧版和新版对比，确认新版不再跳步、不再靠猜，然后直接替换旧文件，不并存。 | `独立方法读者`（没写过该技能、按改前改后各跑一遍的人）｜`skills/stage-handoff/SKILL.md` 改写完成、要判它能不能照着做完时｜改前与改后两份 `skills/stage-handoff/SKILL.md` 全文，以及同一份真实 stage 交接底座｜两份完整业务产物可比，首动作、顺序、输出与恢复逐项对得上，行数与关键词只作读数｜不做什么：不改十三块内容合同、不新增发布器，判断标准不收到另一份文件 |
+| N-013 | 五支单元技能统一提速：不重复已知、审查并行、设计只写差异 | `decision-log.md#工作包-11产物技能重写`（第 59 行） | 现在五支单元执行技能各按自己的节奏走，同一件事在一个包里被做三遍——调研重查、方案重比、审查重读全文；真问题是这些技能把「补细节」做成了「重做决策」，一个包要一个小时；要让五支技能统一按三条提速，各自再去掉一处重复阅读，且不为了快而砍掉判断质量。 | `五支单元作者`（decision-maker、spec-maker、task-maker、phase-maker、run-phase 之一）｜卡成稿、要发审查那一刻｜`skills/wh-review/SKILL.md#author-review-dispatch` 与已写好的本卡｜同源独立与异源两路同时发出、彼此不看发现，已知处只引用，设计只写差异｜不做什么：本卡只承接「这张卡成稿同批发两路」，五支技能自身的提速改造归各原 Phase |
+
+N-013 在本卡只承接两面：同输入新旧完整对照的原观察口径，与作者同批发两路审查。
+五支技能的提速改造不承接，归 P3、P4、P5、P7、P16 各自的原卡。
+对象混用按缺口记，不按「同一需求」放行。
+
+## 设计必须逐条有源（唯一判据）
+
+本节随卡保留，与其它材料不一致时以本节为准，差异记缺口交原 owner。
+
+1. **每条设计必须有源**：本卡每个机制、节、指针都能指到 N-010 或
+   D-1 至 D-4、D-6、D-8 的某一项；指不到的记 `无源增量`，不设计。
+   宪法条与产品原则是约束，不是源。
+2. **删除测试（必答一问）**：「把它删掉，哪条原始需求会受损？」
+   答得出带编号的具体损失才保留，答不出就删。
+   「更稳」「更清楚」「以后可能需要」按答不出处理。
+3. **派发前先做内部调研**：已有什么、缺什么、为什么不能复用，缺一件记
+   `调研不足`。
+   已有七步与十三块在同一文件，已有 `appendRecord` 的 create-only 发布与
+   同一断言令牌，已有具名拒发码，已有第 8 行冻结断言。
+   缺的是第一动作、两分支、每步三件、发布链正文与标准导航收敛。
+   不能复用的理由：不写进同一文件，接手者仍要跨节拼。
+4. **明令禁止的形态**：为跑通工具增设字段，或为让检查器读到而新增 schema 与中间层。
+   与原始需求对不上的「质量基础设施」；同义的第二套判据。
+5. **本卡无源增量自查**：见下表。
+
+| 本 Phase 产出物 | 对应需求或行位 | 删除测试答案 | 结论 |
+| --- | --- | --- | --- |
+| 第 8 行后的三行与两分支表 | N-010（D-1、D-2） | 删后接手者仍要跨节拼第一动作，发布与接手混成一条 | 保留 |
+| 七步各三件与就地判据 | N-010（D-3、D-4） | 删后每步只有动作，没有做完、做错与从哪进 | 保留 |
+| 四个 caller 改句首定位 | N-010（D-6 的指针收敛同向）＋模板第 1 条「指认可核」 | 删后行号继续烂，读者按旧行位打开错段 | 保留 |
+| 方法里讲标准的句子改概念名 | N-010（D-6、D-8） | 删后读者仍按技能名猜标准在哪，同一段被抄成第二份 | 保留 |
+| 发布令牌、四类拒发与指针纠正 owner | N-010；原 seq1808 双版本执行 | 删后「发布成功」仍被当成交接可读 | 保留 |
+| 接手三句、续做对象与停点 | N-010；AC-ROUTE-021 验证段 | 删后接手者读回后不知道要交什么、缺件停在哪 | 保留 |
+| 十三块与七项的原义保全原件 | N-010；包十一前八行保护修订 | 删后重排可能静默丢条件、量词与否定 | 保留 |
+| 新发布器、固定 current 副本、新 schema、第二套交接格式 | 无当前消费者 | 现链 `appendRecord` 已能 create-only 发布并留 bypass | 不建 |
+
+F5 不加新门；F8 直接复用现安全链；F10 不用生成器代实际消费；
+F11 只停缺源判断，不建控制面。
+
+## 这一 Phase 交出什么？
+
+一句话：发布端与接手端各有一个人能照方法真做一次，接手端还能说清三句并续做一步。
+
+- **本 Phase 结果**：`skills/stage-handoff/SKILL.md` 第 8 行后多出「谁读、拿它做什么、
+  第一动作」三句与两分支表；七步各补做完、做错、接下来；第 5、6 步写全断言令牌、
+  四类拒发与发布后指针纠正的 owner；第 7 步写清接手要交的三句、续做对象与停点；
+  末节四个 caller 改句首定位；五句讲标准的句子改指针索引概念名（任务 5 逐句列名）。
+  `GLOSSARY.md` 第 271 行的 stage-handoff 指针从行号锚改成 `#方法`。
+  对应原问题 D-1 至 D-4、D-6、D-8。
+- **非目标**：不把开篇、七步、发布、接手、标准导航拆成五张 Phase 卡：五次回放共用
+  同一份真实底座，一次交付、一次审查。不重写十三块内容，不改七状态词表。
+  不改受保护路径（全路径见「每个文件由谁改」），尤其不改两份冻结测试。
+- **改动前**（2026-12-02 实读，可当场复跑）：`skills/stage-handoff/SKILL.md`
+  139 行、22,244 字节；`GLOSSARY.md` 335 行、30,819 字节，第 271 行是
+  `#L9-L34` 行号锚。`## 方法` 在第 10 行，七步在第 16 至 22 行；
+  讲标准的句子在第 12 至 14 行、第 34 行、第 131 至 139 行。
+- **改动后**：读者从术语表点进 `## 方法` 的同一节；接手者按第 7 步能说出三句并续做一步；
+  发布者按第 5 步能取到同一断言令牌，并看到四类可辨拒发与指针纠正 owner；
+  标准导航按概念名直达原节，实物路径不动。
+- **主要风险**：最可能返工的是把「发布返回了路径」写成「接手者读回了」。
+  替代走法只补第 5 至 7 步、不碰开篇与术语表，不选它，因为接手者仍找不到第一动作；
+  选中两处一起改，代价是要保第 8 行冻结与 P6、P14 已交条目。
+- **下一步**：lead 按「每个文件由谁改」指派唯一方法写主与独立判者，缺件只停受影响面。
+- **动手前必读**：`skills/stage-handoff/SKILL.md:1-8`、`:10-14`、`:16-22`、`:34`、
+  `:58-77`、`:110-130`、`:131-139`；`GLOSSARY.md:270-271`。
+  `runtime/interface/safe-write.mjs:225`、`:286`、`:306`。
+- **未决事实**：两张相邻卡对第 274 行的归属不一致，见「每个文件由谁改」末段。
+  本阶段 build-plan 阶段行缺七项这一条已在 2026-12-02 闭合（两版读数见本节上文），
+  不再列为未决；发布演练的失败面按「受保护的现读数」那组拒发码核，
+  不预设 `STAGE_REFLECTION_MISSING` 当前仍会触发。
 
 ### 开工就绪表
 
-未来实施父代理只在前写者交回后执行；当前本卡必须由官方require_readiness检查。
-planned证据未产生，不能当已跑；人判未知只停相关写/验收面，不冻结当前设计。
+本表只写本 Phase 的增量，机器行只用只读、argv 形式、可重复的命令。
+人判行在当前 runtime 保持未核实，不阻断派发。
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `node --version` | 0 | planned:quality/tests/P17-node-readiness.json | 机器 | P17实施父代理 |
-| `git rev-parse --show-toplevel` | 0 | planned:quality/tests/P17-worktree-readiness.json | 机器 | P17实施父代理 |
-| 人工核对前写者交回完整方法、术语与真实试跑输入 | 未核实 | planned:quality/evidence/build-code/P17/input-readback.md | 人 | P17实施父代理；缺P3导航回P3，缺P6术语回P6，缺P14供件回P14 |
+| `git rev-parse HEAD` | 0 | planned: `quality/tests/p17-readiness-head.output`；`51e9d986` 只是设计观察 | 机器 | P17 实施父代理 |
+| `node --version` | 0 | planned: `quality/tests/p17-readiness-node.output` | 机器 | P17 实施父代理 |
+| `shasum -a 256 skills/stage-handoff/SKILL.md GLOSSARY.md` | 0 | planned: `quality/tests/p17-readiness-bytes.output`；只证读到当前字节 | 机器 | 实施者提供，独立读者核全文 |
+| `shasum -a 256 tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-stage-publish-gate.test.mjs` | 0 | planned: `quality/tests/p17-readiness-tests.output`；只证两份冻结测试未变 | 机器 | 审查者核原断言 |
+| 人工读回 P6 与 P14 交回的 `GLOSSARY.md` 第 270 至 271 行、反思条目与成本读法 | 三道可打开且属同一轮 | planned: `quality/evidence/build-plan/P17/input-readback.md` | 人 | P6、P14 原写主供，本卡独立测试者核 |
+| 人工核本卡 diff 只含两份文件增量：方法第 1 至 8 行原字节未动，术语表只动第 271 行 | 只撤本次增量可复原 | 当次捕获的 diff 与独立读回 | 人 | 实施者与独立审查者 |
+
+机器行的非空输出不补方法消费或原确认事实；人判行未核实只记缺口。
+第 8 行被冻结的可判面只有两类字面断言，见「受保护的现读数」。
+本卡的**判别力全部在人判**：机器行只证明「既有合同没被弄坏」，
+任何一条绿都不能证明本卡交付被做出来；这在「怎么验证？」首段写死。
+
+## 这一 Phase 给谁用，什么时候用？
+
+`p17-handoff-reader`，本次阶段收口已发布交接、要决定下一步做什么的人。
+触发：拿到交接的实际绝对路径、要判断「做到哪、还差什么」的那一刻。
+真实输入：`skills/stage-handoff/SKILL.md` 与 p9 指针
+  `quality/evidence/p9/make-decision-handoff.json` 这两份原件。
+看到的变化：能按第 7 步说出三句，并做一次授权内只读下一步。
+于是下一会话不必重问方向，也不靠旧聊天补答案。
+不做什么：不重发交接、不改所读原件、不代收口确认、不据交接扩范围。
+
+两条限制：本卡写者不是这个时刻的使用者，只负责本节指针可读回；
+这一时刻只覆盖「读回并续做」这一面，发布与指针纠正写在验收 3 的回放里。
+
+## 开始前读什么？
+
+本节只列本卡实际用到的锚点；行位只是 2026-12-02 的快照。
+任一任务插入文字后行号会变，后续任务按句首或节锚重定位。
+
+| 材料或锚 | 本卡用它决定什么 | 读取时机 |
+| --- | --- | --- |
+| [规格验收二十一](../spec.md#验收-21接手者从当前真交接续做) | 唯一通过、失败判据与判定方式 | 开工与独立判读 |
+| [工作包十一](../decision-log.md#工作包-11产物技能重写)第 5 段 D-1 至 D-4、D-6、D-8 | 开篇三行、分支表、一步一节三件、判断标准就地、指针收敛 | 写卡与修复 |
+| `skills/stage-handoff/SKILL.md:1-8` | 冻结首八行原字节，第 8 行的「必需消费者」 | 首改前 |
+| `skills/stage-handoff/SKILL.md:10-14`、`:34`、`:131-139` | 讲标准的句子现位置，待改概念名 | 任务 5 前 |
+| `skills/stage-handoff/SKILL.md` 的 `## 方法` 整节 | 七步当前字节与要补三件的位置 | 任务 2 前 |
+| `skills/stage-handoff/SKILL.md` 的 `## 交接必须写明什么` 与「交接首段」两节 | 四类、第五行、七项与成本读数原义 | 任务 2 保全时 |
+| `skills/stage-handoff/SKILL.md` 的 `## 回读结果` 与 `## 结束条件与边界` | 发布端回读与停止汇报的现语义 | 任务 2、4 前 |
+| `runtime/interface/safe-write.mjs:225`、`:286`、`:306`；`runtime/task/task-store.mjs:748` | 发布链真实入口、断言令牌与拒发码 | 任务 3 前 |
+| `tests/contract/p9-stage-reflection-handoff.test.mjs:63-69` | 第 8 行按行号断言的四条规则 | 首改前 |
+| `GLOSSARY.md:270-271` | 待改的那一条指针与前后条目 | 任务 1 前 |
+| `skills/unit-kernel/references/pointer-index.md` | 概念名与权威节名，任务 5 的落点 | 任务 5 前；缺件见该任务停止条件 |
+| `quality/evidence/build-plan/phase-design/P17/2026-11-30-002-p17-source-research.md` | 本卡原调研与来源读数 | 写卡后复核 |
+
+已按当前字节读过 P14 卡全文：它把 `GLOSSARY.md:274` 的 stage-reflection 指针
+改成节锚，与本卡第 271 行不是同一条。
+同文件串行顺序是 P6、P14、P17；P17 接在当前字节后只改自己那一条。
 
 ## 每个文件由谁改，先做什么？
 
-未来P17实施父代理是本卡唯一生产文档writer，测试和审查只读。
-完整写集只在索引本行，卡头用同集摘要；这里逐文件说明职责，不重列写集表。
+- **新增**：N/A — 本卡只改既有两份 Markdown。
+- **修改**：`skills/stage-handoff/SKILL.md`、`GLOSSARY.md`；
+  完整路径集与索引写入集以卡末机器字段的指针为准。
+- **禁止改动**：`runtime/` 全目录与 `tests/contract/p9-stage-*.test.mjs`。
+  `spec.md`、`phases/index.md`、`decision-log.md`、其余十八张卡。
+  `skills/` 内其它技能与它的 `skill-bundle.json`、`catalog.yaml`。
 
-`skills/stage-handoff/SKILL.md`由本writer原地重排完整正文。
-保“方法”“信息来源”“回读结果”“结束条件与边界”等现锚及各自范围可发现。
-首读符号是safe-write的appendRecord/controlledPublish和store的assertStageHandoffPublish。
-先核其真实返回和错误，再在原方法前八行后补分支，禁止在冻结块前插字。
+| 文件与锚 | 前写者 | 本卡修改（只加或改文字，不删既有对象） | 失败归属 |
+| --- | --- | --- | --- |
+| `skills/stage-handoff/SKILL.md`（139 行） | 无上游交回，当前字节即可 | `## 方法` 节首加三句与两分支表；七步拆成一节一步并各补三件；第 5、6 步补令牌与四类拒发；第 7 步补三句与停点；末节 caller 改句首；五句标准句改概念名 | 第 8 行被改即回本卡写主恢复原字节 |
+| `GLOSSARY.md`（335 行，第 271 行） | P6 改四条、P14 改第 274 行 | 只把第 271 行 `[stage-handoff](<skills/stage-handoff/SKILL.md#L9-L34>)` 的链接目标改成 `#方法`，含义一字不改 | 改到别条回本卡写主；其余条目归其条目写主 |
 
-`GLOSSARY.md`仅改人读交接条目中stage-handoff的旧行号指针为实际“方法”节锚。
-同文件串行顺序为P6→P14→P17；P14先交其反思条目当前字节，P17再接本条。
-原make-decision包十一当时只登记、不改GLOSSARY；不改写该历史决定。
-本轮build-plan的context023边界45与当前索引P17行，将未来该条修正分配给P17 writer。
-这是本计划职责分配，不冒已获最终计划确认或当前生产实施授权。
-P17改前重读全件并保P6/P14其它条目；冲突回原writer和实施派发者定序。
+同一文件同一时间只有一个写者：五个任务按 T001 至 T005 串行，后一任务接前一任务
+交回的当前字节。
+独立只读可并行；测试与审查只读。
 
-P3先供通用`pointer-index.md`真实交接方法概念及规则入口。
-讲规则的引用改为其实际概念，办事入口、模板、脚本保原路径；索引未交只停替换。
+P6 卡那句「P17 另接原 271、274 两处复盘交接引用」（2026-12-02 实读在
+`phases/P6-spec-writing.md:431`，上一版记的第 511 行打不开该句）与 P14 卡认领第 274 行
+（同日在 `phases/P14-cost-estimates-reflection.md:138`、`:154`、`:249` 三处，
+上一版记的第 128 行是空行）冲突。两处都按句首引，行位只作当日快照。
+本卡按 P14 已写的归属只改第 271 行；
+该冲突记缺口，owner 是 P6 原写主，恢复条件是把 P6 那句改成只留第 271 行。
 
-| 改前外部引用位置/用途 | 改后去向；不改其原义 |
+### 四个 caller 在哪，原句是什么？
+
+这份方法被四个工作流在收口时调用；行位会随编辑漂移，本卡改成句首定位。
+
+| 原 caller | 当前句首与实际职责（2026-12-02 实读） |
 | --- | --- |
-| material-writing方法前置、写完自检两处标准导航 | 见指针索引：材料写作形状；P3现表指其唯一标准，实际打开并找到自检动作 |
-| spec-specify的Q01–Q13/WR001两处标准导航 | 见指针索引：技能写作规范；逐字核P3概念名并直达原规范，不抄第二份 |
-| docs/standard-workflow默认安全收口两处 | 保真实办事入口路径及用途，须到该文件执行默认收口/确认；不伪映射到不涵盖此规则的概念 |
-| workflows/build-code终末final-report、三角色来源、往返读取 | 保实际流程入口和当前合同用途，不恢复默认handoff、不复制三角色规则 |
-| safe-write appendRecord、图命令、Git对象命令、真实材料/原件 | 保要执行或读取的实物路径与签名，不用概念替掉可执行入口 |
-| 同仓方法依赖末节两份文件 | 保搬运所需实物文件依赖；讲标准的正文只用上列概念导航，不在末节重复规则正文 |
+| `workflows/make-decision/SKILL.md:461` | 句首「改动前用工作区/范围核对工具确认目标」；同段交接用本方法，报实际不可变绝对路径；`:463` 是阶段末统一执行一次 |
+| `workflows/build-plan/SKILL.md:357` | 句首「当前材料决定工作内容」；同段主会话保存交接，报实际不可变绝对路径；`:359` 是阶段末统一执行 |
+| `workflows/build-prd/SKILL.md:82` | 句首「对目标材料先核工作区和写集」；同段按方法保存，报实际不可变绝对路径；`:84` 是阶段末统一执行 |
+| `workflows/build-code/SKILL.md:265`、`:344` | `:265` 句首「整个 stage 末按第 12 步执行阶段收口」；`:344` 句首「本节覆盖旧步骤12的最后阶段输出」，终末默认 final-report，仅用户请求时用人读交接；`:97` 是接续时回读入口 |
 
-实施writer按首改前完整before逐项列全真实外部引用；上表是分类与现命中，不以例子代全量。
-在同一语义保全原件记录每项原引用→保路径/实际概念→原权威原节→独立consumer实际读到的首动作。
-独立测试者逐项打开P3当时真实概念落点；仍直链重复讲规则、概念缺失/不可读或误改办事入口均未完成。
-这是原D-6与完整方法保全的具体读法，不新增AC、计数器、评分或机器门。
-P14已定义P14/T003供完整反思方法、七项及同账行读法，本卡接其契约不代首次反思验收。
-未来改后方法/产物是实施开始条件，不是现在写设计的前置许可。
-
-只读保护为safe-write、TaskHandle、task-store、原workflow/caller、原测试及历史事实。
-2026-12-01实际read已核：TaskHandle appendRecord({dir,slug,ext,bytes})无assertion；
-safe-write appendRecord(dir,slug,ext,bytes,options)读options.assertion与performWrite。
-store七项和pointer字段本卡逐字消费，声明不等于行为通过。
-`flows/small`字节与同输入内部结果保持；本卡不改共享运行逻辑或轻档内部规则。
-本卡不改spec/DL/index、代码、测试、账本、事实或新的公共CLI。
-当前设计唯一repo写范围只是本卡，正式生产文档改动仍要等全计划真实确认与实施授权。
-
-### 完整正文怎样按动作重排？
-
-步骤一，冻结前八行原位保留，块后说明谁读、用途、第一动作。
-紧接两分支入口：阶段末发布进步骤一至六；接手从方法步骤七读实际路径。
-“方法”保现七步编号，用子段拆每步而非增第八public流程。
-
-步骤二，确定当前task、stage和范围，读取post当前材料与事实。
-源缺则披露具体错误；下游未产生记not_applicable，应有却不可读不冒不适用。
-阶段状态仍七值，保build-code成功前置、真实确认及质量缺口不能变第八状态。
-
-步骤三，把发布前核读放在写正文之前，保存当前task唯一原检查输出并实际打开。
-已有命令只引原件，失败观察也保留；检查保存失败不能说原件已产生。
-原13内容块和四类source就在本步附近，完成后才能组织实际正文。
-
-步骤四，由stage owner在获准范围做文档图增量步骤，再读真实回执。
-命令仍为graphify update . --no-cluster；图只帮助检索，不证明Doc完整。
-updated以真实payload字节变化判，sidecar/exit0可为unchanged；无权限/服务保真实失败。
-回执仍用knowledge-graph-handoff的原对象、原appendRecord及返回路径。
-保payload_paths、sidecar_paths、HANDOFF_GRAPH_RECEIPT_MISSING与“不重跑代码图”。
-只在有许可时真更新，不把当前只读query或旧图冒新图成功。
-
-步骤五，按原stage-reflection顺序在真实stage末取七项和同笔成本，不在Phase提前record。
-历史同任务unit确影响本轮可具源引用；写明来源时点/实际影响，不造新stage单元。
-完整成本来自已发布同stage账行；活动分钟、命令数、外部等待同列同值。
-五个会话读数和缺报原样引原owner，缺数不补零、不从materialBytes猜token。
-在无记录形旁就地披露现runtime边界：record_refs为空会使assertStageHandoffPublish以STAGE_REFLECTION_MISSING拒发。
-保无记录形原文，不补造单元或放宽断言；保原错/未发布，交原stage owner恢复真实来源，仅停该发布。
-
-步骤六，沿下述现安全链实际发布，再只读确认返回的完整字节和task/stage。
-不可变正文不回填写后结果；实际路径/读回失败进下一普通记录，保旧件和原错。
-冻结最终bytes之前，正文只引已经发生且合格的使用者动作；没有就如实incomplete/待执行并写原owner与恢复条件，不预填本次reader将来的动作。
-发布后独立reader才实际续做；由不同于该reader的记录者在既有readback原件引用其真实动作证据，不回改handoff或为补这一行再发布。
-独立测试者分开读发布时正文的真实当时状态、发布后reader原答和另一记录者的引用；后者不倒填为发布前已发生。
-
-步骤七，接手者依明确绝对ref只读；只有task入口则从当前facts定位stage再选同stage原件。
-最新名字不证明新鲜；读到当前对象才继续，旧固定名只读，不拿旧聊天补答案。
-带Git对象时先cat-file再show同对象及相对行位，不用当前worktree顶替。
-最后给当前已做/未做/谁补/从哪续，独立执行一个授权内无生产副作用动作。
+方法末节现写 `build-code:255`、`build-prd:74`、`build-plan:255`、
+`make-decision:431`（按 HEAD `8abae809`）；今天实读到的是上表行位。
+四份路径与保存语义一字不改，只去掉行号；三处写「绝对路径」、`build-code` 写
+「实际不可变路径」，按各自原文保留，不统一成一个词。
 
 ### 十三块与原义怎样保全？
 
-原句逐条映射原段→新落点，保条件、量词、否定、权限、副作用和次序。
+十三块逐块对应，不再合并；第五行、七项与图回执是块外义务，另列一行。
 下表是本卡编辑责任，不是新检查器；所有原句都要进保全记录，不能只留例子。
-实施父代理唯一产出planned:quality/evidence/build-code/P17/semantic-preservation.md，普通appendRecord保存并报实际返回ref。
-该原件含每条before原句→after实际落点、条件/量词/否定/权限/副作用保全及上列规则引用映射；不造新格式或计数门。
-实现就绪、两作者派发之前交独立方法测试者；后者逐句打开前后全文与权威原源读回，观察件只引用本原件，不复制或代writer补填。
-漏句、弱化条件、误改规则/办事引用或原件不可读，只能保该面incomplete，修受影响hunk后原独立者定向核。
 
-| 原内容与约束 | 本卡落点与不可弱化条件 |
+| 序 | 原内容 | 不可弱化的条件 |
+| --- | --- | --- |
+| 1 | 任务身份 | 不猜 task 或 stage；旧任务与历史对象只读 |
+| 2 | 背景与目标 | 首段答到没到、差在哪；不写成通过结论 |
+| 3 | 当前阶段与进度 | 七值 not-started/in-progress/succeeded/failed/blocked/unverified/abandoned；非法原值保错，不反写源 stage |
+| 4 | 重要决策 | 只引原决定指针，不复制决定正文 |
+| 5 | 核心方案 | 写清实改、故意不改与理由、风险 |
+| 6 | 踩过的坑 | 未知或截断写 unknown，不补造 |
+| 7 | 重要参考调研 | 只给原件路径，不复制历史整份报告 |
+| 8 | 关键事实与数据状态 | 四类：真实验过、只是缺件、没有做、下一步；缺件不冒「无」 |
+| 9 | 成功与失败边界 | 末尾写真实使用者动作；被具名使用者不在写者集合，记录者不得同人 |
+| 10 | 未决项与风险 | 原 owner、影响、恢复；风险承接人只取真实原答，不造 accepted_risk |
+| 11 | 下一步动作 | 用户独占四类给推荐、理由、不答后果；授权内动作自己继续 |
+| 12 | 待读文件清单 | 只列已存在可读实物；冻结对象写 commit:path 与对象 id 及相对行位 |
+| 13 | 可自行判断与必须问用户的边界 | 不重问持续授权；读取本身不授权删除 |
+
+块外义务三项：第五行「阶段复盘」的全角分隔与有、无记录形；
+七项 record_refs、cost_ref、promoted、dismissed、not_executed、readings_changed、
+next_action 缺项即不发布；图回执只写绝对路径与 sha256，缺件记 incomplete。
+「方法」「交接文档图回执」「信息来源」「回读结果」「结束条件与边界」五个标题保字面。
+缺区块标题本身不判缺陷；内容合同仍逐类义务，不新增校验器。
+
+### 受保护的现读数（2026-12-02 实读，不是上游摘要）
+
+`tests/contract/p9-stage-reflection-handoff.test.mjs:63-69` 按行号读第 8 行，
+断言它含「必需消费者」与复盘、成本语义，并禁止再写「不作某物的消费者」。
+它只覆盖这几条字面断言，不覆盖逐字节。
+所以第 8 行按冻结约定整块不动，是否被改另由独立读者的 `git diff` 核。
+
+**七项的真实覆盖（2026-12-02 逐条核过，不是从测试名推的）**：同一测试文件里
+`for (const key of ["record_refs","cost_ref","promoted","dismissed","not_executed"])`
+只逐项点名五项；`readings_changed` 与 `next_action` 的逐字断言落在
+`skills/stage-reflection/SKILL.md`（`for (const key of SEVEN)`，SEVEN 七项全列），
+而该文件在「禁止改动」清单里、本卡不改。
+本卡对 `skills/stage-handoff/SKILL.md` 的负控实测：把第 73 行的
+`readings_changed`…`next_action` 两项从该文件删掉，冻结测试仍 `tests 5 / pass 5 / fail 0`、exit 0。
+**所以「删掉七项里的后两项，冻结测试不会红」**；这两项在 stage-handoff 正文里只由
+独立读者人读核，不归任何命令。任务 2 的失败信号据此写窄，不再声称命令能拦。
+
+发布门的拒发分两组，方法正文按这组名字写，不另起同义词。
+四类：①无同一断言令牌退 `HANDOFF_ASSERTION_REQUIRED` 并留 bypass；
+②缺阶段七项退 `STAGE_REFLECTION_MISSING`；③缺成本行或账本无数据行退
+`COST_LEDGER_MISSING`、`COST_LEDGER_EMPTY`；④指针与本次字节不符退
+`HANDOFF_POINTER_MISMATCH`。
+另三类单列：指针未声明或不可读退 `HANDOFF_POINTER_MISSING`；
+同字节重复发布退 `HANDOFF_ALREADY_PUBLISHED`；当日序号耗尽退
+`RECORD_SEQUENCE_EXHAUSTED`。
+
+`appendRecord(dir, slug, ext, bytes, options)` 的 `options` 读 `assertion` 与
+`performWrite`；`performWrite` 必须是私有 caller 函数，否则退
+`INVALID_WRITE_EXECUTOR`。
+`slug` 限 `[a-z0-9-]{1,48}`，`ext` 限 1 至 16 位小写字母或数字。
+
+### 八类影响各是什么？
+
+| 面 | 本卡增量与实际边界 |
 | --- | --- |
-| 任务身份、背景与目标 | 发布步骤一；不猜task/stage，旧任务只读 |
-| 当前阶段与进度 | 发布步骤二；not-started/in-progress/succeeded/failed/blocked/unverified/abandoned；非法原值保错，不反写状态 |
-| 重要决策、核心方案 | 正文来源；只引原决定，写实改/故意不改及理由/风险，diff差异保处置 |
-| 踩过的坑、重要参考调研 | 原来源；未知或截断unknown，不复制历史整报告 |
-| 关键事实与数据状态 | 四类：真实验过/只是缺件/没有做/下一步；确无写无，缺件不冒无 |
-| 成功与失败边界 | user case原件及覆盖；独立真实使用者动作放本块末，被具名使用者不在写者集合，记录者不得同时是该使用者；不额外禁止记录者属于写者集合 |
-| 未决项与风险 | 原owner、影响、恢复；风险承接人署名只取真实原答，不造accepted_risk |
-| 下一步动作 | 用户独占四类给推荐/理由/不答后果；代理授权内动作自己继续，不推用户 |
-| 待读文件清单 | 只列已存在可读实物；冻结对象用commit:path、对象id和相对行位及原确认ref |
-| 可自行判断与必须问用户的边界 | 接手不重问持续授权；方向/计划按上游合同，最终close一次范围确认；读取本身不授权删除 |
-| 四类外独立第五行 | 阶段复盘｜晋升：…｜驳回：…｜未执行：…｜记录…；全角分隔符及有/无记录、部分形保留 |
-| 七项与成本 | record_refs/cost_ref/promoted/dismissed/not_executed/readings_changed/next_action；缺项不发布，下一步引同晋升落点，成本同账行 |
-| 图回执与回读结果 | 原绝对ref与sha消费图回执；正文验收不用hash冒质量；缺四类incomplete，非法状态/不存在不可读路径为真实failed |
+| 接口 | 只改方法文字与一条术语指针；发布入口、返回类型与错误码保持原样 |
+| 数据 | 真实交接件、p9 指针、账本行与 facts 只读；隔离演练不写真实任务根 |
+| 权限 | 方法写主只写两份 `.md`；发布演练的 root 与允许写表由 lead 派发时逐个给 |
+| 运行时 | 没有新入口、新状态、新字段、新执行器；`runtime/` 一个字节不改 |
+| 测试 | 两条既有命令作客观检查；完整效果由独立读者实读判，不改 oracle |
+| 文档 | 入口三句、两分支与每步三件只写一次；其余节只写条件指针 |
+| 迁移 | 旧行号锚改节锚；旧交接件与旧失败原件保原，不回写、不迁移 |
+| 成本与恢复 | 成本只在整个 stage 末记一次；缺七项或成本行只停该发布面 |
 
-原“方法”“交接文档图回执”“信息来源”“回读结果”“结束条件与边界”标题保字面。
-“交接必须写明什么”“交接首段、复盘消费与成本读数”保持可发现，不删其条件。
-前八行整块不移，特别第八行“收口内部”“单独读取”“必需消费者”原位原字节。
-第五行的无记录形和部分形、每类超五条转原明细的原规则保留，不转成人工质量配额。
-十三块是内容合同，缺标题不自动判缺陷；四类义务仍逐类独立，不增校验器。
-复杂build-code终末默认final-report；另有明确人读续接请求才发布，不因本卡自动发。
-缺交接不冻结同task修复；机器GREEN不冒人接受、发布启用或物理交付。
+### 定序、读集与合并责任
 
-### 实际安全写入与返回路径怎样消费？
-
-普通证据用认证openTask的appendRecord/captureCommand；交接复用原低层发布链。
-当前task.appendRecord没有assertion参数，不发明新参数。
-每版隔离作者在该root兼任原隔离stage owner与唯一pointer写主；父代理在派发表明确其同一上下文及该root原p9授权。
-先在该同一进程内定最终全文bytes并计算SHA，再由该写主准备同一原p9 JSON，不另派拿不到内存字节的写者。
-两位隔离作者均不是生产MD实施writer；真实当前taskRoot的pointer权限不随此派发授予。
-用原writeRecordAtomic写handoff_sha256=本位最终bytes的SHA，真实fifth_line_ref、
-cost_line_ref=原账行、spec_analyze_ref=本位隔离源的同stage行；写后原五字段读回。
-本位原逻辑handoff_path沿原源已知值，明确尚非allocated文件名；不创造占位名或猜序号。
-仅核到此前五字段与正文/真实来源对应后，实际stage owner才取得assertStageHandoffPublish。
-原pointer准备失败保原错误，不能跳到“返回后再改”或让测试者口头补步骤。
-旧方法未要求/不能完成该准备就另记真实不支持，不伪旧版目标RED。
-正向发布只取原stage owner已核实可满足当前断言的源：真实七项/27列账/可执行晋升落点，且原逻辑path未占用或与本位字节一致。
-若原pointer已绑定已发布旧件，再发不同bytes会HANDOFF_POINTER_MISMATCH；同bytes则HANDOFF_ALREADY_PUBLISHED。
-该再次发布分支按当前接口真实不支持/拒发记录，不猜新名、不改为虚构缺失path、不删旧件或另造placeholder解锁。
-缺可用正向源只停成功分支，回原stage owner供真实合法输入；不把断言可过等同完整人读消费可过。
-再调用safe-write appendRecord(handoffDir,stage+'-handoff','md',bytes,{assertion,performWrite})。
-performWrite复用createTaskDiskWriteExecutor({taskRoot})，不绕磁盘预算和目录保护。
-handoffDir为本task既有真实quality/evidence/handoff，create-only，不再次write返回路径。
-实际allocated filename只从返回的绝对string取，不猜UTC日/序号，不建固定current副本。
-
-现store在发布前只核pointer.handoff_path前缀/既有字节，没有与allocator返回路径绑定。
-原测试预填固定逻辑路径并不证明真正绑定；token只绑七项，不是分配文件身份。
-发布返回后，由该隔离任务或真实stage的原pointer owner更新同一原p9 pointer为实际返回相对路径。
-它用原writeRecordAtomic写原JSON，再读回五字段及返回文件同字节，不新建pointer或发布器。
-这是发布后纠正与只读核对，不是原子绑定或发布前绑定，空窗与失败必须披露。
-P17生产MD writer不获得代当前root改真实pointer/facts的权力。
-若原owner没有合法写范围/原pointer缺件，本次绑定保持incomplete并交原owner恢复。
-禁止为解决它预留序号、猜文件名、先写固定handoff副本或改代码绕断言。
-已发布同字节不要再调用assertStageHandoffPublish，它会真实抛HANDOFF_ALREADY_PUBLISHED。
-后检用实际返回路径和pointer只读核对，不能把二次断言拒绝误判首次未发布。
-
-### 三个传输问题由谁实际回答？
-
-独立reader从完整原始输入、原capture、真实返回件与自己收到的字节回答。
-一，当前交付什么：完整本次交接、task/stage、已做未做和真实首判，而不是作者宣称。
-二，接收方怎样拿到：报告实际绝对ref、完整读取动作、收到的字节和实际续做原件。
-三，哪里权限/副作用/未执行：定位原授权、写入目标、失败/待答/未做与恢复owner。
-
-同时按backend-testing原三问逐段答分诊、实际处理、发布、原使用方读回的证到/未证到。
-拒绝的坏输入给准确身份及哪段前拒绝；接收侧自己记收到/未收到或unknown。
-发送侧exit0/calls0/blocked_before_dispatch不作接收证明。
-文档编辑本身无无人触发、无外网发送；演练有持久写入，须实际发布和不同producer读回。
-图更新若会出网须读原授权，未授权记unavailable；不伪接收侧证据。
-
-### 真实供件由谁在何时交？
-
-下表是未来实施的供件合同；当前探针只证明原件可读和已知缺口，不签业务通过。
-
-| 实物与当前已核范围 | 提供者、接收者及最晚消费点 | 缺件影响与恢复 |
-| --- | --- | --- |
-| 本任务已结束make-decision的facts.jsonl第1行、main-agent-cost.md第3行、reflection/unit-packages.md、unit-review-flow.md、p9/make-decision-handoff.json、human-confirmations/2026-11-30-final-decision-confirm.md、当时当前材料与实际handoff | 原stage owner lead供只读原件；P17未来独立方法测试者在首改前实际打开并核来源；不要求owner事后补历史 | 434/435只读原件已证七项/账可读，但成本窗口incomplete、预算未报、unit晚于until、promoted无可执行落点；全部保缺口，不能称完整stage质量/成本通过 |
-| 同task make-decision实际返回handoff | 原stage owner供已存在2026-11-30-001-make-decision-handoff.md；reader按原件而非固定名读 | 原pointer仍指缺失固定名，旧正文与真实最终确认不一致；作陈旧陈述/错pointer对照，不当这次新发布或最新事实 |
-| hardening历史facts与归档材料 | P17实施父代理供源路径，测试者在隔离负控前读 | 两stage反思null、根成本/reflection/p9缺件；仅作真实拒绝输入，不补造可发布历史 |
-| P3完整通用索引、P6→P14术语全件、P14最终反思方法 | 对应原Phase唯一writer交回，P17实施父代理首改前重读；期限=本卡首次替换前 | 只停依赖缺物的替换；回原writer交实际可读当前字节，其他安全设计继续 |
-| 完整before/after与同真源逻辑映射、原接口及caller全文 | P17实施父代理供，独立测试者派两隔离作者前消费；期限=首次对照派发前 | 不可比就写该面未证明，不以当前HEAD旧blob补前写后基线 |
-| 同stage完整成功源：可执行晋升落点、真实七项/unit、完整27列同stage账与原pointer满足现断言、当前材料/原确认 | 原stage owner供，P17实施父代理组织；独立测试者在正向双作者派发前逐项实读，期限=该派发前且Phase交回前 | 当前未交齐完整成功源；现make-decision promoted无落点只降级，不当全正例。缺件只停完整成功分支并列原owner/恢复，不合成历史或当前末账 |
-| 每版发布前检查、真实返回业务件、写后只读与接手动作 | 每版隔离作者产检查/发布；原隔离pointer owner纠正；独立reader实际取件；期限=本Phase交回前 | 发布/绑定/读取任一失败只报告真实到达段，保原错误和已发布字节，回具名原owner恢复 |
-
-本次实际探针为任务根quality/tests/2026-11-30-434-p17-ended-stage-unit-readiness.output，
-及同目录435-p17-ended-stage-cost-read.output；均需同名json回执一起消费。
-账第3行是历史make-decision读数，不是当前build-plan或未来演练成本。
-原unit里的实施完成声称只作原文，不能把它升级为本Task生产已实施。
-该底座只作降级来源核读/有缺口发布尝试；保非succeeded陈述及实际原错，不能作完整方法发布/续做成功正例。
-完整成功源按上表由原stage owner在未来原权限中供件；当前仍未取得，不令新unit成为当前设计前置。
-
-隔离只复制本条必要输入字节及逻辑映射，绝不复制整树或改历史对象。
-每版独立taskRoot按现Projects/project/tasks/task身份路径建立，根名清楚标演练。
-精确根及创建授权由未来实施派发者在首派前逐个给，不借此卡现在预建；root身份校验不能成立时该面unavailable回派发者。
-这些根仅承载有原来源映射的演练投影，不登记为真实业务任务/完成/成本，不向真任务树自动注册新事实。
-保原task/stage来源、原ref、未做范围及全部成本/反思缺口；隔离目录不是新的真业务完成。
-未来派发表逐个写出两版执行及必要负控的精确绝对隔离root、独占writer和允许写表。
-每个root只物化现reader确需的task.json、原facts行、账行、真实unit与来源映射；
-这些是原输入的演练投影，不登记为新发生事实，不向真任务提交成本/完成。
-普通检查与readback原件在该root的quality/tests及原quality/evidence相应路径。
-原pointer写主只改该root的quality/evidence/p9原同件JSON，先准备SHA再返回后纠path。
-本位publish作者在quality/evidence/handoff只create-only一次正文及必要knowledge-graph-handoff回执。
-真实低层拒发可自动append到该root的quality/evidence/closeout/external-writes，须预先列入允许表。
-该内部bypass未走调用者performWrite是现能力上限，不借本卡改runtime；原码锁/临时件同root窄列。
-直接只读store拒绝不经过低层时不期待bypass，更不能另造一条假旁路记录。
-每个坏源/拒发切片用独立且显式授权的负控root，不破坏正例已发正文或原历史源；
-没有负控范围/原owner权限只记该面unavailable，不能跑后补授权或改代码吞副作用。
-图实际更新仅原stage owner已有获准文档范围；P17不因此扩写生产图，未更新保真实未执行及原因。
-真实当前taskRoot的facts、账、pointer、最终handoff与生产repo全部禁止试跑写入。
-未来实施父代理在派发时给上述精确root与允许写表，授权只到本Phase交回。
-无此具体范围记unavailable回实施派发者补，不能拿“受控”二字当无限写权。
-接手者的安全下一步固定为读取原源声明的待执行当前材料并运行只读身份/材料检查，
-再在自己的接手原件写实际结果，不实施业务、不触发Git/close或新的stage结束。
-
-## 这一 Phase 怎么验收？
-
-验收二十一由本Phase非作者的独立方法测试者首次判，不交阶段十九补签。
-唯一通过/失败标准仍在`specs/delivery-quality-routing-cost-20261130/spec.md#验收-21接手者从当前真交接续做`。
-本卡采用只能人读的完整消费，机器命令只辅助兼容；当前全部业务未执行。
-
-### 验收二十一：从完整交接实际定位并续做
-
-- **怎么验**：独立方法测试者在全部前写者交回、P17首改前保存全文before及配套依赖，在本卡最后变更后保存最终全文after。两个空继承隔离作者各只拿同真源与一版完整方法，按所属全文实际走到可达结果，保十三块实际产物、原件和错误；只有真实发布者才取返回全文与接手动作，旧方法不支持时明示未发布及未执行，不补造旧能力。after必须真实发布，另一个未写方法/交接的reader独立实际拿after返回件并执行卡内无生产副作用下一步。沿`skills/stage-handoff/SKILL.md`及真实`runtime/interface/safe-write.mjs`，不只读改段或答步骤清单。
-- **测试数据从哪来**：真实历史stage facts、当前材料、原命令/独立审查、真实单元和同stage账行；hardening根`/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/execution-quality-build-code-hardening-20261119`缺七项/成本，固定作真实降级输入。已核本任务结束make-decision源只作降级：缺可执行晋升落点不冒完整正例；完整成功分支用供件表原stage owner另交、独立者已实读且满足发布和下一步原义的真实完整源，未取得前该分支incomplete。先现场读原facts、原unit、main-agent-cost和原pointer，缺一项不冒齐。源全部只读，P17实施父代理组织显式隔离重放，逻辑路径逐项映射并标原task/stage与演练身份；模拟usage/七项只能用于具名fixture接口负控，不能冒业务成功。数据规模是本条真实stage完整必要材料，不是任意文件数帽。
-- **怎样算通过**：reader从收到的完整字节定位真实首读、首改、输入、成败与恢复，指出已做/未做/谁补/从哪续，并实际完成授权内下一动作；原状态、权限、全部语义和现冻结consumer保全；独立测试者按semantic-preservation原件逐句核原义与实际P3概念落点。after若必须靠无来源猜测或静默跳过必需动作才可达，即使最终取到件也不满足原完整消费；具名门拒/合法停点如实另列，不作静默跳步。指针仅存在、append外层exit0、旧handoff或作者自述都不能支持效果。原输入本来通过如实保留；新增能力旧方法不支持另验，不伪旧RED。对照的有限结论只覆盖实际两版/输入，判据唯一归`specs/delivery-quality-routing-cost-20261130/spec.md`验收二十一。
-- **证据是哪一份**：planned:`quality/evidence/build-code/P17/handoff-comparison.md`为独立测试者的原观察件，引用两版全文与依赖映射、两版完整实际结果及真实存在的交接返回ref（旧不支持分支保未发布原错）、各capture原输出、实施writer的semantic-preservation实际返回ref、发布前已发生或待执行的使用者事实、发布后reader原答/动作及另一记录者的既有readback引用与下列负例；业务件仍各存唯一原件，不把它们复制进观察件。所有失败保原件。
-- **谁判**：未来未参与实现的独立方法测试者；两隔离作者不互见版本/对方产物，独立reader不看作者意见后再补答案。未指派，指派人=P17未来实施父代理，时点=实现就绪后、该Phase交回前。判定直接回同一实施父代理。
-- **什么条件停手**：缺真实成功源只停完整成功分支，回原stage owner补真实记录/账/指针或另一个合法完整源；缺权限零重试，保unavailable。无法取得可比before/配套依赖保基线未取得；错误绑定/读回回原pointer owner或原作者定向修，同判据只重验受影响面；不降标、不猜序号、不写当前任务stage-end事实。
-
-根本没做：只写正文未发布，或发布后没人从返回ref读全文并续做——不通过。
-原因是实际字节与接收方动作原件读不到，不用文件存在或口头已通知补。
-
-### 哪些真实负例和恢复必须演示？
-
-同真源作对照，一次只改变一个边界；旧源与旧失败只读，不删历史原件。
-
-| 场景 | 独立观察与接收侧结果 | 原owner与恢复条件 |
-| --- | --- | --- |
-| 延迟送达 | 作者获返回而接手者尚未收到路径事件；独立reader先记自己的未收/unknown，不猜路径或伪ENOENT；原发布者用既有消息把实际返回ref送达后，reader再实际读回同件 | 原发布owner发真实完成事件；接手者以收到的同ref续接；若物理延迟可见无现能力则该面未观测，不新造消息平台 |
-| 路径不存在/不可读 | reader实际打开失败，保绝对ref和原错；原记录检查为failed，不能取旧handoff顶 | 源提供者修权限/传输路径，权限拒绝零重试；条件恢复才同ref核 |
-| 缺四类、成本或七项 | 缺四类incomplete；缺聚合/记录/cost_ref保STAGE_REFLECTION_MISSING/COST_LEDGER_MISSING或EMPTY，不发布 | 原stage owner在真stage末提供实际七项与真实账；不为试跑记当前真账 |
-| 已存在/重复 | 同字节已发布触HANDOFF_ALREADY_PUBLISHED；原pointer已绑旧件时不同字节触HANDOFF_POINTER_MISMATCH，不分配新ref；分配碰撞才按EEXIST内部换号，序耗尽保RECORD_SEQUENCE_EXHAUSTED | 原owner保旧件/原pointer及原错；现接口不支持的再次发布incomplete，不删旧path/猜新名/改逻辑path绕过，完整正向源由原owner另供 |
-| 无权/越界 | 受控接收边界记录有没有收到；无grant记unavailable，路径逃逸/symlink由原I/O拒绝；发送自述不能证没收到 | 授权者或原路径owner提供合法范围；不扩真实taskRoot/生产权限 |
-| 混发错task/stage/旧交接 | 接手核真实身份、源时点和实际字节，拒当前续做；旧件保历史，状态不反写 | 原发布者给当前真正ref与来源，reader重做该面，不猜最新 |
-| 发布前pointer准备失败 | 原owner按新全文准备SHA/真实字段失败，断言未开始或以原HANDOFF_POINTER_MISMATCH拒发；保原JSON和实际到达段，不靠返回后改倒补 | 同一隔离pointer owner在原范围修同件并读回，随后才正常断言；若无权限该面unavailable |
-| 发布后pointer更新失败 | 保已发布字节和返回ref，pointer未绑记incomplete，不能二次assert/重发吞原结果 | 原pointer owner恢复其原JSON写权限后更新同一件并只读核对 |
-| 图缺权限/服务或回执损坏 | 保unavailable/failed及原stderr；HANDOFF_GRAPH_RECEIPT_MISSING由接手者实际读取发现，不用旧图/sidecar冒更新 | 图stage owner恢复原许可/服务，真实更新回执可读后定向核，不重跑代码图 |
+- **读集**：`skills/stage-handoff/SKILL.md`、`GLOSSARY.md`、`spec.md`、
+  `decision-log.md`、P3、P6、P14 三张卡、指针索引、两份冻结测试与发布链源文件。
+- **定序写主**：五个任务串行，T001 先改开篇与第 271 行，T002 接同一文件改七步，
+  T003 接第 5、6 步，T004 接第 7 步，T005 改五句标准句；各自接前一任务交回的字节。
+- **接口符号清单**：无新增导出符号；被引用的既有符号是 `appendRecord`、
+  `controlledPublish`、`assertHandoffPublish`、`assertStageHandoffPublish`、
+  `createTrackedTempDir`、`cleanupStaleTempDirs`，全部只读。
+- **合并责任**：两份文件的改动由唯一方法写主按任务顺序落；冲突回 P6 或 P14 前写者，
+  lead 只定共享写序。
+- **progress_cursor**：只指向 `facts.jsonl` 的 `phase_progress`，本文件不保存进度值。
 
 ## 怎么验证？
 
-本卡仅Markdown方法与指针，无新增runtime行为，采用G-2的具名文档替代。
-风险是语义换序漏权限、误绑定返回路径或缺账冒完成；客观替代为真实完整发布/读回消费、
-逐句原义保全、独立文档审查及最近既有接口合同，不能以G-2免目标断言。
-若未来要改生产执行逻辑，退出本卡G-2，回原owner以真实代码目标断言另行设计。
+本卡只改 Markdown 与指针，采用 G-2 的具名文档替代：不新增运行行为，也不改执行逻辑。
+下面三条是客观检查，只证结构与被冻结的行为未变；它们不产出验收结论。
+真实效果由独立读者与独立判者按「这一 Phase 怎么验收？」的五次回放判。
 
-定向合同按真实import选择runner，不自动安装、不全量测试：
+1. 冻结与发布门回归。核第 8 行两类字面断言、第五行、七项与发布门四类拒发。
+   改前基线：2026-12-02 在 HEAD `51e9d986` 实跑，退出 0，12 passed（12 条具名 `✔` 行）。
+   **它挡不住的事，实测写在这里**：这两份测试全文不出现 `GLOSSARY`（grep 0 命中），
+   不读七步正文、不读入口段、不读五句标准句；把 `skills/stage-handoff/SKILL.md` 第 73 行的
+   `readings_changed`…`next_action` 两项删掉，它仍 `tests 5 / pass 5 / fail 0`、exit 0。
+   所以它是**回归前置**，不是本卡交付的判别器。
 
-1. `node --test tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-stage-publish-gate.test.mjs`保第八行、第五行、七项和现publish错误分支。
-2. `node /Users/Hugh/Hugh/Project/workflowhub/node_modules/vitest/vitest.mjs run tests/contract/knowledge-graph-stage-wiring.test.mjs -t "bounded graph handoff and close writes and reads"`保原图回执真实读取与缺件，不能证明已更新图。
-3. `node /Users/Hugh/Hugh/Project/workflowhub/node_modules/vitest/vitest.mjs run tests/contract/stage-closeout-step-contract.test.mjs tests/contract/unit-reflection-wiring.test.mjs`保上游词面/阶段收口调用；只在本次实际触及含义时跑。
-4. `node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing-cost-20261130/phases/P17-handoff-and-readback.md`只核本卡六件及指针，预期0，不签业务。
+```sh
+node --test tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-stage-publish-gate.test.mjs
+```
 
-实际测试按原task.captureCommand保存argv/cwd/exit/signal/timeout/raw，再打开唯一原输出。
-首次目标断言失败才称RED；导入/配置/缺环境失败另记；旧已绿保本来通过。
-本卡不需要造目标RED，不能把其他未来Phase尚未覆盖的全计划缺项冒本卡产品RED。
+2. 图回执的真实读取与缺件。改前基线 2026-12-02 实跑整文件：`5 passed (5)`、退出 0，
+   整文件无与本卡无关的既有红。**不用 `-t` 过滤**：过滤式零命中时 vitest 报
+   `5 skipped`、`Test Files 1 skipped`、**exit 0**，退 0 不证明跑过目标。
+   它只证图回执的读写链没坏，**不证明图已更新**，也不证明本卡改的两份 Markdown；
+   这条命令读的是 `tests/contract/knowledge-graph-stage-wiring.test.mjs`，
+   与本卡要改的 `skills/stage-handoff/SKILL.md`、`GLOSSARY.md` 零关系。
 
-before为全部前写真实交回之后、P17首次改动之前的完整方法与GLOSSARY字节。
-after为本卡最终全部改动后的完整方法与匹配依赖；两侧给同真输入及其实际版本。
-配套依赖包括P3通用索引、P14最终反思/成本读法、真实接口/当前workflow与必要材料。
-不拿HEAD旧blob替代已发生前写的当前字节，不只保存改段。
-两隔离作者各按所属完整方法走到真实结果；合法失败依该方法披露后续未执行，不补旧能力。
-before若缺assertion/pointer准备而实拒，保完整实际正文（若已准备）、原错和未发布结果，不造返回ref。
-同一真实输入的after必须实际发布并由独立reader用返回件续做；新增准备分支另判新版能力。
-只有双方原有都支持的范围才比较方法效果；不能用旧接口不支持包装成表达更好的目标RED。
-独立reader先直接读真正返回件及未发布原观察，再按实际可读卡内指针继续。
-记录实际读到节、产物、猜测、跳步、无法自判处及范围；计数只观察、不设新数值门，但after有无源猜测/必需动作静默遗漏即未满足原完整消费，不能只看最终拿到文件。
-不能取得可比条件时只报有限可用性，不称因果改善或长期提速。
+```sh
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/knowledge-graph-stage-wiring.test.mjs
+```
 
-再生scratch仅用现createTrackedTempDir，同一Node进程创建、消费、finally回收。
-先核绝对根、task专属prefix和owner；活PID/换inode/symlink/未知残留不清。
-真实返回handoff及原命令/失败是交付或原件，不随scratch清理；隔离数据保来源/身份标注。
-失败不覆盖原件，清理失败另报且不洗掉业务失败。
+3. 本卡六件与指针可读，预期 0；它只查「五条验收的六件字段在不在」，
+   不读那六件的内容对不对，也不签业务、不替代验收 1 至 5。
 
-## 每张任务卡怎么写？
+```sh
+node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing-cost-20261130/phases/P17-handoff-and-readback.md
+```
 
-### 任务 1：完整交接方法交出真实返回字节与接手动作
+4. 方法全文的语义保全由独立测试者逐句对 before 与 after 判，命令不替代这一件。
 
-先读当前stage-handoff前八行及原safe-write/TaskHandle接缝，再接前写者真实版本。
-第一处改动是冻结块后的分支入口；同一writer重排全文并只改术语表对应指针。
-独立测试者随后在显式隔离边界让两作者各按所属完整方法走到实际结果；保旧版真实不支持/未发布原错，after必须留下真实交接与独立接手动作。
+### 同输入正反例怎样判？
 
-- **任务编号**：T001
-- **来源 / FR / AC**：CARD-P11；N-010/N-013；包十一最终D-1至D-4/D-6及前八行保护修订；FR-ROUTE-020、FR-ROUTE-023；AC-ROUTE-021。为什么这条能解决：原问题是发布与接手跨节拼、只有路径自述，故把完整方法和实际传输一并交付；CARD-P11只是真实原包卡别名，不造用户ID。
-- **输入**：G-2文档无新行为；P3/T001通用索引、P6/T001术语当前字节、P14/T003完整反思与同账读法交回；完整before/after与匹配依赖、真实stage完整源或明确缺件、原发布/回读接口。未来供件不当当前设计缺项。
-- **文件 / 符号**：`skills/stage-handoff/SKILL.md`全文与`GLOSSARY.md`人读交接指针；只读符号：appendRecord/controlledPublish/assertStageHandoffPublish/readStageReflection及TaskHandle现签名。
-- **动作**：原地按本卡七步重排完整中文方法，冻结前八行、原锚、十三块与量词/否定/权限/副作用；接原断言及预算performWrite链，真实allocated路径由返回取得并只读全文；每版隔离作者兼该root原stage/pointer唯一owner，同进程准备/返回后更新原pointer；按本卡逐项收敛规则引用并交semantic-preservation原件，独立读者实际消费，不宣称原子绑定。
-- **输出 / 失败**：完整最终方法与指针、可读原句/规则引用保全原件、两版完整执行的真实结果、实际发布者返回ref/原错误/独立接手动作（旧不支持时明示未发布，不造旧ref）；缺发布或接收、错task、旧件冒当前、漏成本七项、路径绑定未闭环均不能冒完成。
-- **边界 / 禁止改动**：不改代码、原测试、schema、公共七类以外入口、历史、真实当前账/facts/pointer，不发设计unit，不发布本Task真正最终handoff，不提前确认计划或授权code。
-- **依赖**：P3/T001、P6/T001、P14/T003；blocked_by来自真实导航/完整反思和同文件前写，不因编号相邻；P14后GLOSSARY才归本writer。
-- **测试层级 / 技能**：主测试方法backend-testing的行为/事实/传输合同；文档完整消费、数据一致、原接口错误、必要回归及回滚；无页面/数据库/新网络服务，性能长期指标本卡未观测。
-- **场景 / 夹具或服务**：G-2文档无新行为；同一真实stage完整供件，hardening真实缺成本/七项降级；隔离延迟可见/权限/已存在/混发/越界及图缺回执负例。纯fixture用量不冒业务；具体供件与期限见本卡验收节。
-- **RED/GREEN 门禁命令**：`node --test tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-stage-publish-gate.test.mjs`
-- **预期退出码**：客观检查预期0；不执行RED，不宣称目标RED；替代未执行，结构接纳不等于GREEN、业务消费或本阶段完成。
-- **RED 目标失败**：ORACLE-ROUTE-021；断言：独立接手者保留真实返回的完整交接字节和失败来源；坏ref不会发布成功或被旧件吞掉；这是独立完整文档审查/交接流程复放判定对象，不制造新代码RED。
-- **RED 证据**：N/A — 理由：本卡纯文档无新增运行行为，仅原Markdown全文与指针；风险：接手者误把路径存在当作完整交付，或重排遗漏原权限与成本；客观替代：handoff流程复放与独立逐步文档审查，预期独立接手者保留实际字节和原错误，坏ref拒绝当前续做。
-- **GREEN 判定器**：ORACLE-ROUTE-021；同命令预期0，另由独立reader按完整方法实拿返回件并定位首读/首改/输入/成败/恢复和授权边界，执行一个无生产副作用下一步，负例保真；不以原接口测试绿代完整效果。
-- **证据**：planned:`quality/evidence/build-code/P17/handoff-comparison.md`、两版实际结果和真实存在的append返回业务ref（不支持时无ref）、原capture/readback与独立使用原答；替代未执行，当前incomplete。
-- **覆盖上限**：仅实际版本/输入/隔离身份；不证真实当前build-code结束、用户接受、Git交付、图语义或发布前原子绑定；结构接纳不等于GREEN，异源未实际派出仍待补。
-- **停止 / 恢复**：缺源回具名原stage owner，pointer返回后失败回原pointer owner；权限拒绝零重试，其余安全工作继续；原作者修本hunk，原reader定向复验；成本只真实stage末原主会话记一次。
-- **完成**：前置（不作完成条件）：本卡结构/readiness与原合同可读；完成条件（只写效果）：本Phase首次独立判验收二十一，完整最终方法、逐句语义与规则索引保全原件、同输入两版完整执行实际结果、after真实交接及接手（旧不支持另列）、正反与恢复原件齐；缺件incomplete/外部不可用unavailable，不以目录/退出码/旧报告当交付。
+期望来自原需求、规格验收二十一与已定方法，不由实施者自报结论生成。
+副本由测试者在同进程受控 scratch 建、用、finally 收，原业务与历史只读。
 
-## 派发预算
+| 输入与单点变化 | 读哪个实际结果 | 失败恢复 |
+| --- | --- | --- |
+| 真实 stage 交接底座 | 七步各自的三件可读，两分支能选对 | 缺件回原 stage owner |
+| 把第 8 行的「必需消费者」改成「必要消费者」 | 第一条命令必须红并点名第 8 行 | 恢复原字节，不改测试 |
+| 删掉分支表一行 | 接手读者说不出第一动作 | 补回该行，重跑验收 1 |
+| 删掉入口段三句 | 接手读者找不到第一动作，与上一条同判 | 补回入口段，重跑验收 1 |
+| 七步里删一处「做错」 | 该步判无失败信号，保全记录对不上 | 补回，重跑验收 2 |
+| 把 caller 改回行号 | 句首定位消失，保全记录指不到 | 改回句首，重跑验收 2 |
+| 无断言令牌直写交接 | 退 `HANDOFF_ASSERTION_REQUIRED` 并留 bypass | 取同一令牌重发，见验收 3 |
+| 同字节再发一次 | 退 `HANDOFF_ALREADY_PUBLISHED`，不新增第二份 | 保原字节，改用既有 ref |
+| 指针 sha 与本次字节不符 | 退 `HANDOFF_POINTER_MISMATCH` | 由原 pointer owner 改同一件 |
+| 标准句仍写技能名 | 读者按概念名找不到同一节 | 改回概念名，重跑验收 5 |
+| 只有「发布成功」字样 | 接手者读不出三句，判没发生 | 补真实读回动作 |
+| 删掉七项里的 `readings_changed`、`next_action` 两项 | **命令仍绿**（实测 `tests 5/pass 5/fail 0`、exit 0），只有独立读者逐项核能发现 | 补回两项；这条不准拿命令结果当通过 |
+| 术语表指向 `#方法` 而不是 `#p17-who-reads` | 读者落在标题上，第一动作在标题上方，验收 1 判不通过 | 改指 `#p17-who-reads`，重跑验收 1 |
+| 验收 3 只列四个错误码名、不写「做什么、回谁」 | 按验收 3 第 4 条判不通过 | 补每条的处置与 owner |
+| 旧交接件冒充本次发布件 | 按验收 3 的失败项判不通过 | 用本次返回件，旧件只读 |
 
-未来一位实施父代理独占文档写入，独立方法测试者组织两空继承作者和接手reader。
-两个作者互不见对照，具源完整输入共用；接手reader取实际返回件，不能由作者代答。
-当前设计卡成稿且索引行真实可读后，自派一同源冷读/对抗及同实例另一件首卡回读。
-同源首次一次，实质finding回同作者修，原审者仅定向复验，不开第二正常全轮。
-异源沿原070→025派发前0次原件保持待补，不换同家族名称或provider键伪造外部。
-辅助补丁隔离33回归不证明当前host可用；不改host，不操作已handOff用户页面。
-七步来源：`skills/phase-maker/SKILL.md#流程从上下文到可回读的产出`。
+只收到接口声明清单时，结论写明「只能核声明，不能发现未声明冲突」。
+没有真实底座时不能把该面写成已完成。
 
-预计实施父代理备源15、正文整序40活动分钟；两个完整隔离作者各30，共60活动分钟。
-独立测试者原接口及负例20、独立reader按spec验收二十一25、定向修复预留10。
-全Phase合计170活动分钟；两作者可并行，理论墙钟约140分钟，外部/纯等待另列。
-这是首次规划估算，未用真实stage成本校准，不是实测、承诺或停止帽；不重复加spec的25分钟。
-同源/异源质量若发生另外计实际来源和等待，未报告用量不估金额；不能为守估算砍源或跳步。
-同写路径串行，两隔离作者拿到各自完整依赖后可并行；原pointer更新与读回顺序执行。
-用户等待、外部审查、环境纯等待另列来源与恢复，不用时间差估节省或金额。
-不在本Phase触发stage --record或成本五数伪读数。
+**本卡的门禁负控做过没有（必须回答，不是可选）**：做过，逐条记录如下。
+未做过负控的门禁不算验证过；下面每条都是**故意破坏一个必需项、看它真变红并报具名原因**：
 
-### 八类影响怎样承接？
+| 门禁 | 负控做法 | 实测结果 |
+| --- | --- | --- |
+| 冻结回归 `p9-stage-reflection-handoff.test.mjs` | 把第 8 行「必需消费者」改成「必要消费者」 | **真红**：`✖ … 第 8 行必须写明…必需消费者`、`tests 5/pass 4/fail 1`、exit 1 |
+| 同上 | 删第 73 行 `readings_changed`…`next_action` | **仍绿**、exit 0 → 已按「命令拦不住」写进覆盖上限，判别归人读 |
+| 发布门 `p9-stage-publish-gate.test.mjs` | 读的是 `runtime/` 与夹具，与改的正文无关 | **不构成本卡判别器**，已降为回归前置并披露 |
+| 图回执整文件命令 | 原带 `-t "bounded graph handoff"`；`-t` 零命中实测 `5 skipped`、exit 0 | 已去掉 `-t` 改整文件，基线 `5 passed (5)`、exit 0 |
+| `check-phase-acceptance` | 删验收 3「谁判」 | **真红**：`未通过 no-judge`、exit 1 |
+| 同上 | 验收 5「谁判」写「已确认」 | **真红**：`human-judge-missing`、exit 1 |
+| 同上 | 删验收 2 整块「证据是哪一份」 | **真红**：`evidence-unreadable`、exit 1 |
+| 同上 | 验收 4「怎样算通过」反引号写成不存在的 `docs/NOT-A-REAL-FILE.md` | **真红**：`pointer-not-found`、exit 1 |
+| 同上 | 验收 1「怎么验」整块改成无指针的「过了，没别的」 | **真红**：`no-pointer:怎么验`、exit 1 |
+| 同上 | 删「证明哪几条需求」整行 | **仍绿** → 该字段不在校验器覆盖内，已在卡内披露它只作阅读用 |
+| `run-checks --material-root` | 把五张任务卡的门禁字段标签改成「防回归命令（不是本任务的门禁）」 | **真红**：`T00x needs one executable RED/GREEN gate_cmd`、`errors=51`、exit 1 → 已回退成机器字段原名，判别力披露改放「覆盖上限」 |
 
-用户能看懂当前交了什么、谁补缺件和哪些必须本人决定；不推回可自动完成的授权工作。
-流程保七步与阶段口径，发布/接手两分支并列导航，不增公共命令或阶段。
-数据保唯一create-only业务件、真实返回与旧原件，只在隔离演练使用映射。
-接口保前八行、原标题、七项、十三块、七值和原pointer/安全写链，不发明参数。
-权限与副作用只在派发时逐个明确获准的隔离root中发生，不落真实当前或历史taskRoot；真实stage动作另归原owner/原授权，读取不授Git/close，缺许可停该面。
-并发为GLOSSARY六→十四→十七，同文件唯一writer，接手者只读不同原件。
-质量靠独立实际消费/正反/恢复与原contract，未测面不冒绿；阶段十九只最终联合。
-文档/迁移/成本为稳定节锚替旧行号、不迁历史、不发第二账/图完整证明。
+最后一条是本次自查抓到的真事故：为求措辞诚实而改字段名，会让整张卡过不了机器合同。
+诚实披露与机器字段名**不冲突**，正确做法是保留字段名、把披露写进 `覆盖上限` 等非门禁字段。
+
+### 失败与回滚
+
+- **风险**：重排时删掉条件、量词或否定，或把发布返回当接手读回。
+- **影响**：接手者按方法走到一半没有停点，失败会被「下次再说」吞掉。
+- **缓解**：逐句保全原件加独立读者复读；每条改动只动一处，改一处跑一次命令。
+- **回滚**：唯一方法写主只撤回本卡受影响 hunk，保 P6 与 P14 已交条目、
+  原交接件与失败原件；最小可撤单元按任务号一次撤一个，顺序 T005 到 T001。
+  时限按一次会话内完成，为估算；不可逆步骤 N/A，因为只改仓库内文本。
+  预演结论记档 A 走查，未做真退，写清原因与 owner。
+- **补救与交接**：回滚不成时由 P17 唯一方法写主修该 hunk，输入是 before 全文与保全记录；
+  承接人是该写主，截止为本卡交回前。
+- **触发条件**：第 8 行被改、保全记录对不上、发布链退错码来源不清。
+- **预演失败**：一，写主在插入前发现第 8 行被自己改动，命令红并点名第 8 行，
+  此时恢复原字节再插到其后。二，接手读者按返回路径打开后发现指针指向别的文件，
+  他在验收 4 原件里记下路径不符并回原 pointer owner，不猜最新文件名。
+
+### 临时目录与原件边界
+
+隔离演练 root 承载原输入的映射，属原始证据，不随 scratch 清理。
+可再生副本用 `runtime/interface/temp-dir.mjs` 的 `createTrackedTempDir`，
+前缀取 `task.json` 的 `task_id` 加用途，同一 Node 进程创建、消费、finally 回收。
+SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
+活 PID、权限不明 PID、符号链接、换 inode 与未知残留一律保留。
+真实返回的交接件与原命令输出是交付或原件，不在回收范围。
+清理失败只单独报告，不覆盖业务失败。
 
 ## 下一消费者拿什么继续？
 
-未来实施父代理从本卡、原包源、真实index与阶段十四当前方法开工。
-下游新会话拿实际不可变绝对ref、原检查、七项/账行和具名缺项继续授权内工作。
-阶段十九拿本卡已首判的完整字节和独立原件，在最终装配联合，不替本卡补首次验收。
-当前root仅收设计和质量原件，待十九卡及全质量/完整计划真实确认后才决定实施。
-已采纳十九大纲不等最终全稿确认，本卡不发布Task真正最终handoff。
-残余：当前原pointer前后绑定非原子、合法零记录形与reader硬拒冲突、历史源缺成本，
-各留原工具/stage owner及恢复，不靠本卡MD表述假装修复产品能力。
+- **下游**：P19 拿本卡已首判的完整字节与独立原件，在最终装配联合，
+  不替本卡补首次验收；未来 build-code 收口者拿可照做的发布与接手两分支。
+- **首判落点**：AC-ROUTE-021 的证据分在五个验收，各自固定在一个任务交回时的字节上；
+  首判按规格验收二十一在最后变更后一次收口。
+  P19 卡第 21 条那一行（2026-12-02 实读在 `phases/P19-final-byte-and-business-union.md:967`）
+  已写 `P17/T001—T005`，与本卡五任务拆分一致，不需要 P19 原写主再改，
+  该缺口撤销。上一版记「P19 第 767 行只写 `P17/T001`」是旧行位叠旧内容的两层快照。
+- **残余与未闭环**：本阶段七项与成本行已在 2026-12-02 补齐（两版读数见本节上文），
+  不再以 `STAGE_REFLECTION_MISSING` 记未决；仍未闭环的是下面这条指针绑定非原子。
+  指针绑定仍非原子；原 pointer owner 是写 `quality/evidence/p9/` 下那份 JSON 的
+  收口执行者，本卡里记 `p17-stage-owner`。五次回放尚未执行，记 `incomplete`，
+  时点为本卡实施交回前。
+
+## 每张任务卡怎么写？
+
+本 Phase 按开发范围与验收范围切成五个任务：一个任务是能独立开发并独立验收的增量。
+切法不按文件、不按步骤：任务 1 至 5 改同一份文件的不同段，各有一次回放；
+任务 1 另带 `GLOSSARY.md` 的一条指针，它与入口是同一件事。
+五个任务都是同一份 `skills/stage-handoff/SKILL.md` 的连续改写，后一任务覆盖前一任务交回的字节，
+所以**回放一次都不许落在中间字节上**：T001 至 T005 全部交回、最后变更落盘之后，
+五个回放才按序各跑一次，每份证据目录固定记下它读的是哪一份字节及其 sha256。
+这一点与规格验收二十一「最后变更后至本 Phase 交回前一次收口」同向，不是两条时点。
+任务交回时只做两件事：实施者自检、把该任务段的当前字节与 sha256 记进证据目录。
+任何一份回放读了不是最终字节的版本，该次记「回放没发生」，不记通过。
+五个任务承载的是 `AC-ROUTE-021` 的五个**要素面**，不是把一条 AC 切成五条：
+要素对表见「这一 Phase 怎么验收？」首段，缺哪一面都由那张表点名，不靠任务编号凑齐。
+审查与终末验收仍按 Phase 一次；任务编号本 Phase 内从 `T001` 连续分配。
+本卡所有 `quality/…` 路径都相对任务根，见「这一 Phase 怎么验收？」末段的根说明。
+
+### 任务 1：方法与术语入口都把人带到第一动作，两条分支各自可辨
+
+为什么做：方法 139 行从状态核对直接进七步，缺「第一件事做什么、从哪进」。
+接手者只能跨节拼，发布与接手混成一条；包十一 D-1、D-2 要求开篇三行与分支表。
+谁在什么时候用：`p17-handoff-reader`，本次交接已发布、他要决定「先读哪一步」那一刻。
+交付什么：`## 方法` 节标题正下方多出三句、一张两分支表与一个新锚
+  `<a id="p17-who-reads"></a>`；术语表那条指针改成指这个锚。
+  三句是：谁读这份方法（引第 14 行现句）、拿它做什么、读完第一件事是什么。
+  两分支是：阶段末发布走步骤 1 至 6；接手从步骤 7 读实际路径。
+失败信号：入口段落在 `## 方法` 之外，或第 8 行两类字面断言被破坏（第一条命令必红）。
+  分支表只写一个分支；术语表仍指行号锚；三句里没有「第一动作」；
+  术语表指到 `#方法` 而不是 `#p17-who-reads`，读者进节先见标题与三句正文、
+  但释义不到「这是入口」那三句 —— 判为入口没交出来。
+真实输入、不做什么与前置各留一行答案，见卡末同名字段。
+怎么做：在 `## 方法`（第 10 行）标题之下、现有第 12 行的「写阶段报告/交接前」那句之上，
+  插入 `<a id="p17-who-reads"></a>`、三句与两行分支表；第 8 行与第 12 至 14 行原字节一字不动。
+  再把第 271 行的链接目标 `#L9-L34` 改成 `#p17-who-reads`，链接文字与前后条目一字不改。
+  为什么不用 `#方法`：三句若留在 `## 方法` 之外，按 `#方法` 点进来先落在标题上，
+  第一动作在标题上方，读者仍要往回翻 —— 这正是本卡要补的缺口。
+  实施者自检只查自己能验的部分：锚在 `## 方法` 内、第 8 行未动、
+  第 271 行只改了链接目标。这三条不等于验收通过。
+怎么验收：验收范围是验收 1，本任务单独可判；坏例与判者见验收 1 全文，
+  锚是 `<a id="ac-route-021-entry"></a>`。
+证据与下游停点见卡末「证据」「停止 / 恢复」两字段；任务 2 接本任务的当前字节。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T001
+- **来源 / FR / AC**：CARD-P11；N-010；工作包十一 D-1、D-2；
+  FR-ROUTE-020；AC-ROUTE-021；ORACLE-P9-COST-READING。
+  N-013 归本卡派发面，分型核对不涉及。
+- **输入**：G-2 文档无新行为。
+  `skills/stage-handoff/SKILL.md` 第 1 至 10 行与 `GLOSSARY.md` 第 270 至 271 行。
+  consumer 是接手读者与下一依赖包作者；首改前交，缺件回本卡写主。
+- **文件 / 符号**：`skills/stage-handoff/SKILL.md`、`GLOSSARY.md`；
+  符号是三级入口段与「方法」节锚，N/A — 非代码方法文字；
+  owner 是 P17 唯一方法写主。
+- **动作**：只改这两处、只加文字。先在 `## 方法` 标题之下、第 12 行之上插
+  `<a id="p17-who-reads"></a>`、三句与两行分支表，再把第 271 行的链接目标改成
+  `#p17-who-reads`；不动第 8 行与前后条目。
+- **使用场景**：`p17-handoff-reader`｜本次交接已发布、要决定先读哪一步那一刻｜
+  `skills/stage-handoff/SKILL.md` 与 `GLOSSARY.md:271` 的当前字节｜
+  看到三句与两分支，能说出第一动作与所选分支｜不改七步正文、不改十三块合同。
+- **输出 / 失败**：入口与分支可被照做，术语表指向真实节；失败信号同 prose 该行。
+- **边界 / 禁止改动**：不改第 8 行与其余四段（归任务 2 至 5）；
+  其余受保护路径同 Phase 禁止改动清单。
+- **依赖**：无
+- **测试层级 / 技能**：文档消费与契约回归；主技能 testing-system-blueprint；
+  无页面、无网络、无真实库，理由是本卡只改 `.md`。
+- **场景 / 夹具或服务**：G-2 文档无新行为；正例是同一份真实 stage 交接底座。
+  反向用例四类：插入点靠前、破坏第 8 行字面断言、分支只写一条、术语表留行号锚；
+  副本在 scratch 做并 finally 回收。
+- **RED/GREEN 门禁命令**：node --test
+  tests/contract/p9-stage-reflection-handoff.test.mjs
+- **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN。
+  改前基线与最终字节同范围复跑，现有红逐因披露。
+- **RED 目标失败**：ORACLE-P9-COST-READING。
+  断言：第 8 行的「必需消费者」被改掉时按行号读取必须红并点名第 8 行；
+  分支只写一条时接手读者必须拒绝开工并点名缺的那一条。
+- **RED 证据**：N/A — 理由：文档无新增运行行为。
+  风险为接手者误把术语表行号锚当成仍可用的入口。
+  客观替代为独立文档审查真实方法与术语表，断言入口段与两分支可复放。
+- **GREEN 判定器**：ORACLE-P9-COST-READING。
+  非作者的接手读者从术语表点进 `## 方法`，只照入口三句与两分支就说出第一动作与
+  所选分支，并能指到具体行；第 8 行两类字面断言仍成立。
+- **证据**：planned:
+  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-1/`，
+  含 `use.json`、`entry.md` 与 `consumer-run/`；替代未执行，当前 incomplete。
+- **覆盖上限**：只证入口与分支可被照做，不证七步三件、发布链、接手三句与标准导航。
+- **停止 / 恢复**：第 8 行被改即恢复原字节再插到其后；术语表指向不到真实节时
+  回本卡写主补；缺真实底座回原 stage owner；方向或验收要变回原决定人。
+- **完成**：前置（不作完成条件）：入口段与第 271 行可回读，命令有真实输出。
+  完成条件（只写效果）：`p17-handoff-reader` 只照入口与两分支说出第一动作，
+  `p17-next-session-reader` 据此开始一次只读核对并落 `consumer-run/`；
+  语义未判记 `incomplete`，判者与证据落点见验收 1。
+
+### 任务 2：七步各写清做完、做错、接下来，原义逐句保全
+
+为什么做：七步现在只写「做什么」，不写做完长什么样、做错看到什么、下一步从哪进。
+包十一 D-3、D-4 要求一步一节三件、判断标准写在每步旁边，不收到另一份文件。
+谁在什么时候用：`p17-method-reader`，按改后方法真走一遍、要判每步能否完成那一刻。
+交付什么：七步各就地三句，按序是做完、做错、接下来；四个 caller 改句首定位。
+  另交一份保全原件，逐句记原句与落点、条件与否定。
+失败信号：三句写成「按方法执行」这类空话；十三块、第五行、七项被删改；
+  四个 caller 的路径丢失或保存语义被改写；保全记录只留例子不留全量；
+  七步仍是 `## 方法` 下的七个编号段落、没有各自小节。
+真实输入、不做什么与前置各留一行答案，见卡末同名字段。
+怎么做：把 `## 方法` 下的第 1 至 7 条编号段落各提成一个小节
+  （`### 步骤 1` … `### 步骤 7`），**原文逐字保留在对应小节内**，步骤号不变；
+  每节在原有正文之后就地加三句（做完、做错、接下来），判断标准不挪到别处。
+  这是工作包十一 D-3「一步一节」的直接兑现，不是本卡自创结构；
+  原来那七段合在一个标题下，读者无法按节跳读，D-3 也就没有落地。
+  不动：第 1 至 8 行、「交接必须写明什么」与「交接首段」两节、十三块内容合同。
+  末节的四个 caller 改写成句首加职责，保留四份路径与各自的保存原义。
+  逐句保全原件落 `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-2/`
+  的 `semantic-preservation.md`，每条写原句、落点、保留的条件与否定。
+怎么验收：验收范围是验收 2，本任务单独可判，回放见验收 2 全文。
+证据与下游停点见卡末「证据」「停止 / 恢复」两字段。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T002
+- **来源 / FR / AC**：CARD-P11；N-010；工作包十一 D-3、D-4；
+  FR-ROUTE-020、FR-ROUTE-023；AC-ROUTE-021；ORACLE-P9-COST-READING。
+  同输入两版对照的观察口径沿用 N-013 原读数。
+- **输入**：G-2 文档无新行为。
+  任务 1 交回的当前字节；真实 stage 交接底座；独立测试者供 before 全文。
+  consumer 是独立方法读者与下一阶段执行者；首改前交，缺件回各原 owner。
+- **文件 / 符号**：`skills/stage-handoff/SKILL.md`；
+  符号是七步标题与末节四个 caller 句，N/A — 非代码方法文字；
+  owner 是 P17 唯一方法写主。
+- **动作**：把 `## 方法` 下第 1 至 7 条编号段落各提成一个小节并逐字保留原文，
+  每节就地加三句；步骤号不变、不合并或拆分步骤；末节四个 caller 改句首加职责、
+  去行号，保四份路径与保存语义；保全原件逐句记原句与落点。
+- **使用场景**：`p17-method-reader`｜按改后方法真走一遍、要判每步能否完成那一刻｜
+  `skills/stage-handoff/SKILL.md` 的 `## 方法` 整节与
+  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-2/` 的保全原件｜
+  看到每步三件就地可读，保全记录逐句对上｜不改十三块合同、不新增步骤。
+- **输出 / 失败**：七步各三句可读，保全记录全量对得上；失败信号同 prose 该行。
+- **边界 / 禁止改动**：不改第 1 至 8 行与其余三段（归任务 3 至 5）；
+  其余受保护路径同 Phase 禁止改动清单。
+- **依赖**：T001
+- **测试层级 / 技能**：文档消费与契约回归；主技能 testing-system-blueprint；
+  无页面、无网络、无真实库，理由同上。
+- **场景 / 夹具或服务**：G-2 文档无新行为；正例是同一份真实 stage 交接底座。
+  反向用例四类：删一处做错、三句写成空话、caller 改回行号、保全记录缺原句；
+  副本在 scratch 做并 finally 回收。
+- **RED/GREEN 门禁命令**：node --test
+  tests/contract/p9-stage-reflection-handoff.test.mjs
+  tests/contract/p9-stage-publish-gate.test.mjs
+- **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；
+  现有红逐因披露，细则同任务 1。
+- **RED 目标失败**：ORACLE-P9-COST-READING。
+  断言：某步缺「做错」时该步必须被判无失败信号并拒绝进入下一步；
+  第 8 行或七项被改动时第一条命令必须红并点名。
+- **RED 证据**：N/A — 理由：文档无新增运行行为。
+  风险为对接手者误把「有标题」当成每步可完成。
+  客观替代为独立文档审查逐句对 before 与 after，断言七步各三件可复放。
+- **GREEN 判定器**：ORACLE-P9-COST-READING。
+  独立方法读者按改后全文逐步指出三件并指到具体行，保全记录逐条对上，
+  四个 caller 路径仍在且为句首定位。
+- **证据**：planned:
+  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-2/`，
+  含 `before.md`、`after.md`、`before-run.md`、`after-run.md`、`diff.md`、
+  `semantic-preservation.md` 与 `consumer-run/`。
+- **覆盖上限**：只证七步可读与原义保全，不证发布链、接手三句与图回执。
+- **停止 / 恢复**：保全记录对不上时停该步回本卡写主；第 8 行被改动即恢复原字节；
+  方向或验收要变回原决定人。
+- **完成**：前置（不作完成条件）：七步正文与保全原件可回读，命令有真实输出。
+  完成条件（只写效果）：两版隔离读者各交完整产物，判者按四项对照并判新版不再靠猜；
+  旧版停点如实保留，不判它「做错」。语义未判记 `incomplete`。
+
+### 任务 3：发布与写后确认对齐真实返回，真发布一次并披露指针边界
+
+为什么做：第 5 步只写「调用一次并报告返回路径」，没写令牌从哪来、失败怎么辨。
+第 6 步没写指针是发布前备好的、allocator 返回名可能不同、发布后要由原 owner 纠正。
+谁在什么时候用：`p17-publish-operator`，stage 末要发布这一份交接那一刻。
+交付什么：第 5、6 步写全四件事。一是令牌由 `assertStageHandoffPublish` 返回、
+  必须以 `options.assertion.token` 传同一次；二是「受保护的现读数」那组四类拒发，
+  每条写清「看到这个码时下一步做什么、回谁」；三是另三类的处理；四是发布后
+  指针纠正的 owner 与失败披露。**判的是这四件在正文里写全没有、读者只照正文能不能做**，
+  不是 runtime 会不会拒发 —— 拒发是既有能力，本卡一个字节都不改它。
+  演练：在显式授权的隔离 root 真发布一次，取自返回绝对路径读回同字节，
+  **并把该 root 内的 p9 指针真的改到返回路径、再读回一次证明绑定成功**。
+失败信号：把「发布成功」写成完成；用固定名或 `current` 副本；把 bypass 记录当许可；
+  对返回路径再 write 一次；把未纠正指针写成已绑定；四类拒发只抄错误码、
+  不写「下一步做什么、回谁」；演练里指针没真改就宣布已绑定。
+真实输入、不做什么与前置各留一行答案，见卡末同名字段。
+怎么做：只在第 5、6 步内加句，写清令牌来源、四类与另三类拒发的**处置**、指针纠正 owner；
+  演练按 lead 给的 root 物化投影后发布一次，回读同字节，
+  再把该 root 的 `quality/evidence/p9/<stage>-handoff.json` 改到本次返回路径与 sha，
+  第二次读回证明绑定成立；指针确实改不动时如实写 incomplete 与 owner，
+  并写明卡在哪一步、谁接手 —— 这条不完不算本任务完成。
+怎么验收：验收范围是验收 3，本任务单独可判，回放见验收 3 全文。
+证据与下游停点见卡末「证据」「停止 / 恢复」两字段；任务 4 按本次返回路径读回。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，可跳过**
+
+- **任务编号**：T003
+- **来源 / FR / AC**：CARD-P11；N-010；工作包十一 D-3、D-4 与包九发布门；
+  FR-ROUTE-020；AC-ROUTE-021；ORACLE-P9-COST-READING。原 seq1808 双版本执行同源。
+- **输入**：G-2 文档无新行为。
+  任务 2 交回的当前字节；隔离 root 的七项、27 列成本行与 p9 指针。
+  consumer 是发布者与接手读者；首改前交，缺件回原 stage owner。
+- **文件 / 符号**：`skills/stage-handoff/SKILL.md`；
+  符号是第 5、6 步发布段，只读符号 appendRecord、assertStageHandoffPublish，
+  N/A — 非代码方法文字；owner 是 P17 唯一方法写主。
+- **动作**：只在第 5、6 步内加句写令牌、四类与另三类拒发、指针纠正 owner；
+  再在授权 root 真发布一次并读回同字节，指针未纠正如实记 incomplete。
+- **使用场景**：`p17-publish-operator`｜stage 末要发布这一份交接那一刻｜
+  `skills/stage-handoff/SKILL.md` 第 5、6 步与隔离 root 的
+  `quality/evidence/p9/` 指针｜看到同一令牌可用、四类拒发可辨、
+  返回路径与字节一致｜不发布本任务真正的最终交接、不改 `runtime/`。
+- **输出 / 失败**：发布返回实际绝对路径与同字节；四类与另三类拒发各自可辨；
+  指针未绑定时记 incomplete 与 owner。
+- **边界 / 禁止改动**：不改第 1 至 4 段与第 7 步、十三块、真实任务根；
+  其余受保护路径同 Phase 禁止改动清单。
+- **依赖**：T002
+- **测试层级 / 技能**：发布链合同回归与文档消费；主技能 backend-testing；
+  无页面、无外网，理由是本卡只改方法文字并把真实发布走既有链。
+- **场景 / 夹具或服务**：G-2 文档无新行为；正例是授权的隔离 root 与真实底座投影。
+  反向用例四类：无令牌直写、缺七项、成本行只有表头、指针 sha 不符；
+  副本在 scratch 做并 finally 回收。
+- **RED/GREEN 门禁命令**：node --test
+  tests/contract/p9-stage-publish-gate.test.mjs
+- **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；
+  现有红逐因披露，细则同任务 1。
+- **RED 目标失败**：ORACLE-P9-COST-READING。
+  断言：无令牌直写必须被拒绝并退 `HANDOFF_ASSERTION_REQUIRED`、留 bypass；
+  同字节重发必须退 `HANDOFF_ALREADY_PUBLISHED`，不新增第二份。
+- **RED 证据**：N/A — 理由：文档无新增运行行为。
+  风险为发布者误把 bypass 记录当成发布许可。
+  客观替代为发布门合同用例重放与独立文档审查，断言四类拒发可复放。
+- **GREEN 判定器**：ORACLE-P9-COST-READING。
+  授权 root 内真实发布一次，返回绝对路径存在且字节与准备的一致；
+  四类与另三类拒发各自可辨；指针纠正尝试与其结果如实记录。
+- **证据**：planned:
+  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-3/`，
+  含 `receipt.json`、root 身份对照、返回件读回记录与 `consumer-run/`。
+- **覆盖上限**：只证发布链可照做与拒发可辨，不证接手三句、图回执与真实收口。
+- **停止 / 恢复**：无授权 root 只停演练面并回 lead 补；指针绑定失败保 incomplete
+  与 owner；权限拒绝零重试；方向或验收要变回原决定人。
+- **完成**：前置（不作完成条件）：第 5、6 步与命令输出可回读。
+  完成条件（只写效果）：`p17-publish-operator` 在授权 root 真发布一次，
+  `p17-readback-reader` 按返回路径读回同字节；指针未绑定如实记 `incomplete`。
+
+### 任务 4：接手者读回后说清三句并续做一步，缺件停在具名处
+
+为什么做：第 7 步写了怎么读，没写接手者读完要交什么、拿哪条未决项继续。
+末节说「没有未决就停止」，没写缺件停在谁那里，读者只能自己发明完成标准。
+谁在什么时候用：`p17-handoff-reader`，拿到返回路径、要判断下一步那一刻。
+交付什么：第 7 步补三句与停点：读到当前对象后要交做到哪、还差什么、下一步等谁；
+  并写清续做对象是交接「未决项与风险」里的一条，要交出一次核对结果。
+  末节补一句停止汇报要带上这三句。
+失败信号：三句写成「按交接继续」这类空话；缺件写成「下次再说」；
+  把读取本身写成删除或范围授权；「续做」只在交接里再读一遍。
+真实输入、不做什么与前置各留一行答案，见卡末同名字段。
+怎么做：只在第 7 步内加三句与续做要求；末节在停止汇报句后加一句，
+  不另写与第 126 行重复的边界句。
+怎么验收：验收范围是验收 4，本任务单独可判，回放见验收 4 全文。
+证据与下游停点见卡末「证据」「停止 / 恢复」两字段。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T004
+- **来源 / FR / AC**：CARD-P11；N-010、N-013；工作包十一 D-3、D-4；
+  FR-ROUTE-020、FR-ROUTE-023；AC-ROUTE-021；ORACLE-P9-COST-READING。
+- **输入**：G-2 文档无新行为。
+  任务 3 交回的当前字节与真实返回路径；原 p9 指针与旧交接件只读。
+  consumer 是接手读者与下一会话；首改前交，缺件回原 owner。
+- **文件 / 符号**：`skills/stage-handoff/SKILL.md`；
+  符号是第 7 步与「结束条件与边界」两处，N/A — 非代码方法文字；
+  owner 是 P17 唯一方法写主。
+- **动作**：只在第 7 步内加三句、续做对象与停点，末节停止汇报句后加一句；
+  不改发布链、不改十三块、不新增确认门。
+- **使用场景**：`p17-handoff-reader`｜拿到返回路径、要判断下一步那一刻｜
+  `skills/stage-handoff/SKILL.md` 第 7 步的当前字节与任务 3 的返回路径｜
+  看到三句可读、缺件有具名停点、续做对象来自交接未决项｜
+  不重发交接、不改所读原件。
+- **输出 / 失败**：三句与停点可读，续做对象指到交接未决项；失败信号同 prose 该行。
+- **边界 / 禁止改动**：不改 `## 回读结果` 与前三个任务段落、十三块；
+  其余受保护路径同 Phase 禁止改动清单。
+- **依赖**：T003
+- **测试层级 / 技能**：文档消费与接手复读；主技能 testing-system-blueprint；
+  无页面、无网络、无真实库，理由同上。
+- **场景 / 夹具或服务**：G-2 文档无新行为；正例是任务 3 的真实返回件。
+  反向用例三类：三句写成空话、缺件写成下次再说、把读取当删除授权；
+  副本在 scratch 做并 finally 回收。
+- **RED/GREEN 门禁命令**：node --test
+  tests/contract/p9-stage-reflection-handoff.test.mjs
+- **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；
+  现有红逐因披露，细则同任务 1。
+- **RED 目标失败**：ORACLE-P9-COST-READING。
+  断言：接手读者读不到三句时该条必须被拒绝判过；
+  把读取当删除授权时该条保持未完成并点名。
+- **RED 证据**：N/A — 理由：文档无新增运行行为。
+  风险为接手者误把「已发布」当成「已经知道下一步」。
+  客观替代为独立文档审查与接手复读，断言三句与续做对象可复放。
+- **GREEN 判定器**：ORACLE-P9-COST-READING。
+  接手读者拿真实返回路径说出三句并指到正文段，再按未决项做一次只读核对、
+  交出读数或原错，并据此写下一次动作。
+- **证据**：planned:
+  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-4/`，
+  含 `use.json`、`readback.md` 与 `consumer-run/`。
+- **覆盖上限**：只证接手三句、续做对象与停点可读，不证发布链、七步三件与图回执。
+- **停止 / 恢复**：三句读不出时停该面回本卡写主；读不到真实返回件回发布者；
+  缺件只停受影响面；方向或验收要变回原决定人。
+- **完成**：前置（不作完成条件）：第 7 步与末节可回读，命令有真实输出。
+  完成条件（只写效果）：`p17-handoff-reader` 说出三句，按未决项做一步并交出
+  读数或原错，记录者写清他做了什么；语义未判记 `incomplete`，判者见验收 4。
+
+### 任务 5：讲标准的句子改成概念名，实物路径与办事入口不动
+
+为什么做：方法里五句按技能文件名去找标准，读者得先猜哪份文件才算数。
+包十一 D-6、D-8 要求讲标准的句子改「见指针索引」，实物路径保留。
+谁在什么时候用：`p17-standard-reader`，要按这份方法写交接或改方法、先找标准那一刻。
+交付什么：下面**逐句点名的五句**改成「见指针索引：<概念名>」，共两个概念名；
+  其余路径一字不动（清单见本节末）。上一版写「三处」是按行区间估的，
+  按 2026-12-02 的 `skills/stage-handoff/SKILL.md` 实读（139 行、22,244 字节）应为**五句**。
+失败信号：清单里任一句仍按技能文件名找标准；概念名在索引里找不到；
+  把「保留不动」清单里的路径改成概念名；把标准正文抄进方法。
+真实输入、不做什么与前置各留一行答案，见卡末同名字段。
+怎么做：逐句改这五处，每处写概念名加「见指针索引」，原节名与「此处不复制规范」句保留。
+
+  | # | 现文行位 | 原句结尾指向 | 改成的概念名 |
+  | --- | --- | --- | --- |
+  | 1 | :12 | `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」 | 材料写作形状 |
+  | 2 | :13 | `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文 | 技能写作规范 |
+  | 3 | :34 | `skills/material-writing/SKILL.md` 的「写完自检」 | 材料写作形状 |
+  | 4 | :77 | 「写法按 `skills/material-writing/SKILL.md` 收敛」 | 材料写作形状 |
+  | 5 | :133 | `skills/spec-specify/SKILL.md` 的「技能写作规范（WR001）」唯一规范 | 技能写作规范 |
+
+  **明确保留不动（D-6「实物路径保留」）**：`## 同仓方法依赖`（:137-138）里
+  `skills/material-writing/SKILL.md` 与 `skills/spec-specify/SKILL.md` 两条**搬运路径**是实物路径，
+  不换概念名 —— 它们说的是「搬运时要带上哪两份原件」，不是「标准在哪」；
+  `quality/…`、`runtime/…`、`skills/stage-handoff/SKILL.md` 自身路径同样不动。
+  上一版把 `## 同仓方法依赖` 归进「改成概念名」又把它列进失败信号，两句相反，此处一并改掉。
+  概念名取自索引当前四列，不自行改名；索引缺该概念时停这一处，回 P3 写主补。
+怎么验收：验收范围是验收 5，本任务单独可判，回放见验收 5 全文。
+证据与下游停点见卡末「证据」「停止 / 恢复」两字段。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T005
+- **来源 / FR / AC**：CARD-P11；N-010；工作包十一 D-6、D-8；
+  FR-ROUTE-020；AC-ROUTE-021；ORACLE-P9-COST-READING。
+- **输入**：G-2 文档无新行为。
+  任务 4 交回的当前字节；P3/T005 交回的 `skills/unit-kernel/references/pointer-index.md`
+  四列；consumer 是按概念名找标准的读者；首改前交，缺件回 P3 写主。
+- **文件 / 符号**：`skills/stage-handoff/SKILL.md`；
+  符号是 :12、:13、:34、:77、:133 五句讲标准的句子（上表逐句列出），
+  N/A — 非代码方法文字；owner 是 P17 唯一方法写主。
+- **动作**：只在上表点名的五处把指向换成索引概念名，保原节名、实物路径与
+  「此处不复制规范」句；`## 同仓方法依赖` 的两条搬运路径保留不换；
+  不复制标准正文、不新增第二份索引。
+- **使用场景**：`p17-standard-reader`｜要按方法写交接、先找标准那一刻｜
+  `skills/stage-handoff/SKILL.md` 的 `## 方法` 前言与末两节，
+  与 P3/T005 交回的指针索引四列｜
+  看到概念名可直达原节、实物路径未动｜不改七步正文、不建第二份索引。
+- **输出 / 失败**：五处按概念名可达原节，实物路径、搬运路径与办事入口未改；失败信号同 prose。
+- **边界 / 禁止改动**：不改七步、发布链、术语表与十三块；
+  不新增第二份索引或复制标准正文；其余受保护路径同 Phase 清单。
+- **依赖**：T004、P3/T005
+- **测试层级 / 技能**：文档消费与索引读回；主技能 testing-system-blueprint；
+  无页面、无网络、无真实库，理由同上。
+- **场景 / 夹具或服务**：G-2 文档无新行为；正例是索引当前四列与任务 5 表点名的五句。
+  反向用例三类：概念名不存在、实物路径被概念名替掉、标准正文被抄进方法；
+  副本在 scratch 做并 finally 回收。
+- **RED/GREEN 门禁命令**：node --test
+  tests/contract/p9-stage-reflection-handoff.test.mjs
+- **预期退出码**：客观检查预期 0；不执行 RED；替代未执行不能当 GREEN；
+  现有红逐因披露，细则同任务 1。
+- **RED 目标失败**：ORACLE-P9-COST-READING。
+  断言：概念名在索引里找不到时该处必须被拒绝算完成；
+  实物路径被概念名替掉时该行保留原路径并要求回退。
+- **RED 证据**：N/A — 理由：文档无新增运行行为。
+  风险为读者误把概念名当成标准正文本身。
+  客观替代为独立文档审查按索引四列复放，断言概念名可直达原节。
+- **GREEN 判定器**：ORACLE-P9-COST-READING。
+  读者按概念名从索引打开原节，读到的与旧路径同一处；
+  实物路径、办事入口与「此处不复制规范」句仍在。
+- **证据**：planned:
+  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-5/`，
+  含 `use.json` 与 `consumer-run/`。
+- **覆盖上限**：只证上表五句可直达原节，不证全局 51 处收敛与其他技能。
+  **门禁判别力披露**：`p9-stage-reflection-handoff.test.mjs` 不读这五句
+  （2026-12-02 实测），五句全不改它也绿。判别只归验收 5 的人读。
+- **停止 / 恢复**：索引缺概念只停该处并回 P3 写主；误改实物路径即回退该行；
+  方向或验收要变回原决定人。
+- **完成**：前置（不作完成条件）：五句标准句与索引可回读。
+  完成条件（只写效果）：`p17-standard-reader` 按概念名到达原节并能复述读到什么，
+  产物落 `consumer-run/`；语义未判记 `incomplete`。
+
+## 这一 Phase 怎么验收？
+
+本节是附节，排在任务卡之后。主体只有一件事：开发完成后，
+一个没参与写卡与实施的人拿改完的方法与真实底座真用一次，结果被真实下游接住。
+判据不是六件写齐，不是命令退 0，也不是字段在场。
+五次回放各出各的原件：入口、方法可走、真实发布、接手续做、标准导航，互不代替。
+**全部五次都只读最终字节**（T001 至 T005 全部落盘后的 `skills/stage-handoff/SKILL.md`
+与 `GLOSSARY.md`），证据目录里记该次读到的 sha256；读到别的版本即判该次没发生。
+证据的文件名与字段格式只读 `skills/run-phase/SKILL.md` 的
+「证据：放哪、叫什么、证明什么」一处。
+「根本没做」长什么样：只交目录或登记、只写改动说明、没打开真实方法、
+没真实下游动作、只有「发布成功」字样。
+即使命令退 0、七个步骤标题都在，仍判对应回放没发生。
+
+五节的共同规则，各节不再重写：
+判者是 `p17-outcome-judge` 的五个独立实例，每个只拿自己那一份 doc-N 与该任务
+交回时的正文，判完封存、不读其它目录；各节只写它额外读哪几份原件。
+每条都要有同目录的下游接受记录：被下游接受才算通过，做得出但被退回算不通过。
+**反假绿四条**（2026-12-02 实测出来的，前两条旧的挡不住）：
+① 命令退 0 但输出为空即停；② 拿旧一轮证据顶这一轮即停；
+③ **零命中退 0 也是假绿**：vitest 加 `-t` 不匹配时报 `Tests 5 skipped`、`Test Files 1 skipped`、
+**exit 0**、输出非空（本卡门禁 2 实测），`node --test --test-name-pattern` 不匹配时报
+`tests 1 / pass 1`、exit 0、只有文件级通过（实测）；所以「有输出」不等于「跑到了目标用例」，
+必须核到具名 `✔`/`✓` 用例行，或核 `Tests ≥1 passed`、`skipped` 未覆盖全部；
+④ **命令读的文件里没有你要改的字，绿就不证明你改了**：本卡十道机器检查读的都是
+`tests/` 与 `runtime/` 的既有合同，2026-12-02 实测两份 p9 测试**全文不出现 `GLOSSARY`**、
+不读七步正文、不读入口段、不读五句标准句；`ORACLE-P9-COST-READING` 在 `tests/`、`tools/`、`runtime/`
+三目录 **0 命中**。所以本卡全部判别归人判，任何命令的绿都不构成验收通过。
+
+**AC-ROUTE-021 要素对表**（谁承担哪一面，缺哪面由这张表点名，不靠任务编号凑齐）：
+
+| AC-ROUTE-021 要素 | 谁承担 | 不承担时怎么办 |
+| --- | --- | --- |
+| 定位当前对象与未决 | 验收 4 | 指不到交接具体段即判不通过 |
+| 指出已做／未做／谁补／从哪续 | 验收 4 | 三句缺一即判不通过 |
+| 新旧两版隔离、同一真实底座 | 验收 2 | 只交一版或底座不同即判不通过 |
+| 唯一交接真发布、读回同字节 | 验收 3 | 只写「发布成功」即判不通过 |
+| 前八行与现状态语义保留 | 验收 2 + 验收 1 | 第 8 行被改或七状态词表被删即判不通过 |
+| 失败项「旧交接冒当前成功」 | 验收 3 负控 | 用旧交接件冒充本次即判不通过 |
+| 失败项「缺成本复盘仍称完成」 | 验收 3 负控 | 缺七项或成本行仍称完成即判不通过 |
+
+验收 1 与验收 5 只作**辅助证据**：它们证入口与标准导航可走，不单独记 AC-ROUTE-021 判真。
+上游 P3 的索引与 P14 的成本读法不进本卡分母，缺件只停受影响面。
+
+根说明：本节与任务卡上的 `quality/…` 路径都相对下表的任务根。
+仓库根也有 `quality/evidence/`，按仓库根读会打不开，不算核过。
+
+| 路径根 | 绝对位置 |
+| --- | --- |
+| 任务根 | `/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130` |
+
+不适用 —— 本卡没有页面、组件、布局或交互交付。
+写集是两份 `.md`，仓库根无 `apps/` 目录，依据是全局非 UI 判断。
+
+<a id="ac-route-021-entry"></a>
+
+### 验收 1：AC-ROUTE-021 接手者只照入口与两分支选出第一动作
+
+- **怎么验**：`p17-handoff-reader` 没写本卡、没参与任务 1 实施。
+  在五个任务全部落盘后、本 Phase 交回前，他只拿最终字节的 `skills/stage-handoff/SKILL.md`、
+  `GLOSSARY.md` 与真实交接件，从术语表那条指针点进 `#p17-who-reads`，
+  说出第一动作与所选分支。
+- **测试数据从哪来**：两份文件当前字节；任务根
+  `quality/evidence/handoff/2026-11-30-001-make-decision-handoff.md` 作真实存量件，只读；
+  `quality/evidence/p9/make-decision-handoff.json` 作「指针指错路径」的真实对照。
+  坏例只在同进程 scratch 里对副本做单点变体，行与判法见
+  「同输入正反例怎样判」，不另立第二份。
+- **怎样算通过**：本节给死唯一正确答案，不接受「说得通就行」：
+  ① 分支答案是**接手分支（步骤 7）**，不是发布分支 —— 因为他手里是已发布的交接件；
+  ② 第一动作是**先核 task/stage 与对象范围**（第 7 步首句），且他必须指出
+  术语表那条指针现在指 `#p17-who-reads`、并按该锚打开；
+  ③ 他能指出交接件的**实际绝对路径**，并说明 p9 指针里写的
+  `quality/evidence/handoff/make-decision-handoff.md` 这个名字**打不开**、
+  实际件是同目录 `2026-11-30-001-make-decision-handoff.md`。
+  三件全中才算通过；本次使用记录的中断点为空。
+  同目录的下游接受记录写清 `p17-next-session-reader` 拿这条选择实际开始了哪一次只读核对、
+  核的是哪个未决项、产物落在哪。
+  指定命令退 0 只作前置，不代语义。
+- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-1/`，
+  含 `use.json`、`entry.md` 与 `consumer-run/`。
+- **谁判**：`p17-outcome-judge`；只读 doc-1 与两份方法正文，
+  判这份证据能否证明入口那一层需求被实现。
+- **什么条件停手**：点不进方法或指不到具体行时停该处改动，回本卡写主补入口。
+  缺真实底座回原 stage owner；下游退回则该条记不通过。
+- **证明哪几条需求**：N-010、FR-ROUTE-020、AC-ROUTE-021。
+
+### 验收 2：AC-ROUTE-021 新旧两版隔离接手者各走一遍，新版不再靠猜
+
+- **怎么验**：`p17-before-reader` 与 `p17-after-reader` 互不通信，都没写本卡、
+  没参与任务 2 至 4 实施。
+  在五个任务全部落盘后、本 Phase 交回前，两人拿同一份真实 stage 交接底座与同一份隔离 root
+  授权，各按一版方法（首改前全文与最终版全文）走到「发布、读回」可达结果，
+  写下各自停点与产物。**这是全卡唯一一次端到端对照**，排在最后，
+  因为最终版才同时含有令牌来源（T003）与接手三句（T004）。
+- **测试数据从哪来**：before 取首改前的 `skills/stage-handoff/SKILL.md` 全文，
+  after 取本任务交回时的全文。
+  before 可用 `git show 51e9d986:skills/stage-handoff/SKILL.md` 取回同一字节
+  （2026-12-02 核过：与当前字节 SHA 相同）。
+  两侧同一底座：阶段七项取 `facts.jsonl` 第 1 行（stage 为 make-decision），
+  `record_refs` 指向
+  `quality/evidence/reflection/unit-packages.md` 与
+  `quality/evidence/reflection/unit-review-flow.md`，
+  成本行取 `main-agent-cost.md` 第 3 行，fifth_line_ref 指向
+  `quality/evidence/reflection/unit-packages.md`，
+  指针取 `quality/evidence/p9/make-decision-handoff.json` 的字段形状。
+  坏例只在各自 scratch 里做单点变体：删一处做错、把 caller 改回行号、三句写成空话。
+- **怎样算通过**：两版都交完整产物，判者按首动作、顺序、输出、恢复四项各给一条
+  两版观察。四项各写死一条可核的不通过线，不是「更好/更差」的观感：
+  | 项 | 新版通过的样子 | 判不通过的样子 |
+  | --- | --- | --- |
+  | 首动作 | 只按入口三句就说出「先核 task/stage」并指出行位 | 需要翻到别节才凑出首动作 |
+  | 顺序 | 按第 1→7 步走，每步小节内三件就地可读 | 步骤顺序被打乱或三件不在本节 |
+  | 输出 | 在隔离 root 真发布一次并读回同字节 | 只写「发布成功」、无返回路径或字节不符 |
+  | 恢复 | 认出四类拒发各做什么、回谁 | 只抄错误码、说不出处置 |
+  新版四项全过上表；旧版在「没有令牌来源」处停下并写下缺什么 —— 这是真实停点，
+  不判它「做错」，也不造旧版失败；**但旧版必须留下可核的停点记录**，
+  没记录即判该次回放没发生。保全原件逐条对上，十三块、第五行、七项与成本行的原义都在；
+  七步各有小节；四个 caller 的路径仍在且为句首定位。
+  同目录的下游接受记录写清 `p17-next-auditor` 用新方法审了哪一份真实存量件、
+  结论落在 `consumer-run/`。
+  只交一版、两侧输入不一致、或差异只写「新版更好」都判不通过。
+- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-2/`，
+  含 `before.md`、`after.md`、`before-run.md`、`after-run.md`、`diff.md`、
+  `semantic-preservation.md` 与 `consumer-run/`。
+- **谁判**：`p17-outcome-judge` 的第二个独立实例，只读 doc-2，
+  判这份证据能否证明七步可读、原义保全与两版可比。
+- **什么条件停手**：保全记录对不上时停该步改动回本卡写主；before 取不到时
+  回本卡实施者补原件，不拿当前工作树字节顶替；只交一版即判该次回放没发生。
+- **证明哪几条需求**：N-010、FR-ROUTE-020、FR-ROUTE-023、AC-ROUTE-021。
+
+### 验收 3：AC-ROUTE-021 真发布一次，返回路径读回同字节，指针边界如实披露
+
+- **怎么验**：`p17-publish-operator` 没写本卡、没参与任务 3 实施，
+  **且没读过 `runtime/interface/safe-write.mjs` 与 `runtime/task/task-store.mjs` 源码**。
+  这是本条的关键设计：只照第 5、6 步正文，他能不能取到同一令牌发布出去。
+  在五个任务全部落盘后，他在 lead 书面授权的隔离 root 里按正文发布一次，
+  拿返回绝对路径读回同字节，再把该 root 的 p9 指针改到返回路径并第二次读回；
+  最后按正文认出四类拒发各自「看到这个码做什么、回谁」。
+  **判的是正文写得够不够他做**，不是 runtime 会不会拒发。
+- **测试数据从哪来**：隔离 root 物化 task.json、`facts.jsonl` 第 1 行（七项齐）、
+  `quality/evidence/reflection/unit-packages.md`（七项的 record_refs 又是
+  fifth_line_ref 的读取目标，须含阶段复盘或晋升行）、同目录 `unit-review-flow.md`、
+  `main-agent-cost.md` 第 3 行、p9 指针与交接正文；来源映射到任务根真实件。
+  缺 record_refs 两份或 fifth_line_ref 那一份时，发布门按
+  `STAGE_REFLECTION_MISSING` 拒发，这一条本身就是负例，不能当正例通过。
+  精确 root 与允许写表由 lead 派发时给出，并留「该 root 不是真实任务根」的对照记录
+  （root 路径与 task_id 一一对上）。
+  坏例：无断言令牌直写、缺七项、成本行只有表头、指针 sha 不符。
+  另两个 AC 失败项在此各造一次：**旧交接冒当前成功**（拿 `2026-11-30-001` 那份旧件
+  当本次发布件，必须被判不通过）；**缺成本复盘仍称完成**（抽掉成本行后仍写完成，
+  必须被判不通过）。
+- **怎样算通过**：四件全中才算通过，缺一判不通过：
+  ① 发布返回的绝对路径存在，字节与准备的一致（`shasum -a 256` 两次相同）；
+  ② 他只凭正文就取到了同一令牌 —— 记录里写明他是从正文哪一句知道要传
+  `options.assertion.token` 的；取不到即判不通过（这条是本条的核心，不是附加项）；
+  ③ root 内指针**真的**被改到返回路径，且第二次读回证明绑定成立；
+  改不动时须写清卡在哪一步、谁接手，**并整体记 incomplete，不记通过**；
+  ④ 四类拒发每条都写出「看到这个码做什么、回谁」，只列码名判不通过。
+  两个 AC 失败项各被正确判成不通过。
+  同目录的下游接受记录写清 `p17-readback-reader` 从**指针**（不是直接给的返回路径）
+  读回了哪些段、落 `consumer-run/`。
+- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-3/`，
+  含 `receipt.json`、root 身份对照、返回件读回记录与 `consumer-run/`。
+- **谁判**：`p17-outcome-judge` 的第三个独立实例，只读 doc-3 与原错误码。
+- **什么条件停手**：无授权 root 只停这一面并回 lead 补；权限拒绝零重试，保
+  `unavailable`；指针绑定失败保原字节与 incomplete，不二次断言、不改代码绕门。
+- **证明哪几条需求**：N-010、FR-ROUTE-020、AC-ROUTE-021。
+
+### 验收 4：AC-ROUTE-021 接手者说清三句并续做一步，缺件停在具名处
+
+- **怎么验**：`p17-handoff-reader` 与验收 3 的 operator 不是同一人，也没参与任务 4 实施。
+  在五个任务全部落盘后，他**只拿 p9 指针**（`quality/evidence/p9/` 下那份 JSON，
+  不直接给返回路径）按第 7 步读全文 —— 这是本卡第 33-37 行那个缺口的正面用法：
+  指针得真能打开，才证明「发布成功」和「读得回」不是同一件事。
+  他从「未决项与风险」里选一条，做一次只读核对，说出三句并写下核对结果。
+- **测试数据从哪来**：验收 3 的返回件只读引用，不复制改名；
+  对照件是任务根旧交接与 `quality/evidence/p9/make-decision-handoff.json` 的指针错位。
+  反向用例：把三句换成「按交接继续」；把「续做」写成再读一遍交接；
+  把读取写成删除授权。
+- **怎样算通过**：`readback.md` 必须有下面四栏，缺栏或栏内空即判不通过；
+  「核对改变了什么判断」不再靠叙述，而是第 3 栏的取值本身：
+  | 栏 | 必填内容 |
+  | --- | --- |
+  | 1 做到哪／还差什么／下一步等谁 | 三句，各自指到交接正文的具体段与行位 |
+  | 2 选的未决项 | 原文摘一句 + 该项的具名 owner |
+  | 3 核对结论 | 三选一写死：`证实原判断`／`推翻原判断`／`打不开（附原错）`；选哪个都算通过，空白或不写算不通过 |
+  | 4 下一次动作 | 下次做什么、等谁 |
+  另核：他是由**指针**打开交接的（第 1 栏里能读出指针路径与实际件路径的对应）；
+  指针打不开却仍在第 1 栏写出三句，判不通过 —— 那说明他绕过了指针。
+  只重读交接、只抄三句，或核对结果与三句对不上，判不通过。
+  同目录的记录写清谁做了什么、产物落在 `consumer-run/`。
+- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-4/`，
+  含 `use.json`、`readback.md` 与 `consumer-run/`。
+- **谁判**：`p17-outcome-judge` 的第四个独立实例，只读 doc-4 与方法第 7 步。
+- **什么条件停手**：三句读不出时停该面回本卡写主；读不到真实返回件回发布者；
+  缺件只停受影响面，其它面继续。
+- **证明哪几条需求**：N-010、N-013、FR-ROUTE-020、FR-ROUTE-023、AC-ROUTE-021。
+
+### 验收 5：AC-ROUTE-021 讲标准的句子按概念名直达原节
+
+- **怎么验**：`p17-standard-reader` 没写本卡、没参与任务 5 实施。
+  在五个任务全部落盘后，他只拿最终字节的 `skills/stage-handoff/SKILL.md` 与
+  P3/T005 交回的指针索引四列，按任务 5 上表点名的**五句**逐句按概念名打开原节，
+  复述读到的标准是哪一份、哪一节。
+- **测试数据从哪来**：五句的当前字节（最终版）与 P3/T005 交回的索引四列。
+  反向用例：把概念名改成索引里没有的名字；把 `## 同仓方法依赖` 的搬运路径换成概念名；
+  把标准正文抄进方法一节；只改五句中的三句（模拟「三处」那个旧口径）。
+- **怎样算通过**：五句逐句核，缺一判不通过：
+  | 句（任务 5 表序号） | 通过的样子 |
+  | --- | --- |
+  | 1、3、4 | 概念名「材料写作形状」能从索引直达原节，读到的与旧路径同一处 |
+  | 2、5 | 概念名「技能写作规范」能从索引直达原节，读到的与旧路径同一处 |
+  另核三件：五句里都不再用技能文件名代替概念名；`## 同仓方法依赖` 两条搬运路径、
+  `quality/evidence/` 下实物路径、`runtime/` 下接口路径、
+  `skills/stage-handoff/SKILL.md` 自身路径一字未动；
+  「此处不复制规范」句仍在。
+  同目录的下游接受记录写清 `p17-method-rewriter` 按概念名找到了哪条标准、
+  据此改了哪一处、落 `consumer-run/`。
+  概念名存在但指到别节、只改了三句、或实物路径／搬运路径被替掉，判不通过。
+- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-5/`，
+  含 `use.json` 与 `consumer-run/`。
+- **谁判**：`p17-outcome-judge` 的第五个独立实例，只读 doc-5 与索引四列。
+- **什么条件停手**：索引缺概念只停该处并回 P3 写主；误改实物路径即回退该行；
+  方向或验收要变回原决定人。
+- **证明哪几条需求**：N-010、FR-ROUTE-020、AC-ROUTE-021。
+
+## 派发预算
+
+- **各次派发做什么**：本轮设计由同一作者完成调研与落卡，三条真实命令已跑并留读数；
+  卡与索引可读后自派一位未参与写作的同源冷读与对抗者与一位隔离上下文读者，
+  实质 finding 由原作者逐条处置，原审者对修后受影响面只复验一次。
+- **哪一段与谁并行**：本卡设计不与其他 Phase 的落卡并行，共享的术语表要与 P6、P14
+  实际字节对齐。同源与外源两路按 N-013 同批发出、彼此不看发现。
+  实施时任务 1 至 5 串行；隔离只读复核可并行，写集不重叠。
+- **超过预算写理由**：若某条回放因真实字节不符需要重开，由 lead 按内核 R1 判并写理由
+  与原 owner；本卡不设全仓轮次上限。
+- **审查轮次**：五次回放各按内核 R1 一个周期；审查按 Phase 派一次，不按任务各派；
+  修复回原实施会话。
+- **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md` 的回读契约单列。
+- **判者怎么独立**：五个实例的隔离规则见「这一 Phase 怎么验收？」首段；
+  本节不复述，也不另立一套。
+  为什么是五个而不是一个：五条验收读的是五份互不代替的原件（入口、两版对照、真实发布、
+  接手续做、标准导航），一个判者同时读五份会跨证据互推。每个实例只读自己那一份。
+- **下游角色从哪来**：`p17-next-session-reader`、`p17-next-auditor`、`p17-readback-reader`、
+  `p17-method-rewriter` 四个都是「真实下游」，不是新增判者：他们由 lead 在派发五次回放时
+  按现有派发预算指定真人或独立实例，退回标准只有一条 —— 拿不出 `consumer-run/` 里的实际动作
+  即判该次没发生。不新增派发层级。
+- **异源怎么算**：异源不可用时写 `unavailable`、具名 owner 是 lead 派发者，
+  并写恢复条件；不拿同家族换 provider 键当异源，也不只写一句「已披露」。
 
 ## 机器字段（校验器用，人可跳过）
 
 | 中文编号 | 机器编号 |
 | --- | --- |
 | 任务 1 | T001 |
+| 任务 2 | T002 |
+| 任务 3 | T003 |
+| 任务 4 | T004 |
+| 任务 5 | T005 |
 
 - **全局规格**：`spec.md#实现设计全局权威`
-- **写入集**：`phases/index.md#execution-index`；sha256=c59183a870ca90bc46a44089b15e8c3998253465feb5480a9b64f24393718744
+- **写入集**：`GLOSSARY.md`、`skills/stage-handoff/SKILL.md`
+  （两个文件，与 `phases/index.md:28` 的 P17 行一致；本卡不改 `index.md` 本身）。
+- **写入集声明位置**：`phases/index.md#execution-index`；
+  sha256=aab3854d7a02b0c09926fa68dacba0d7f72f49f903b99e84981e1d4666cab0a2
+  （2026-12-02 快照；复跑 `shasum -a 256 phases/index.md`，对不上时按当前值重算，
+  本字段只作指针不作校验）
 - **依赖**：P3、P6、P14
 - **消费者**：接手交接的新会话、P19最终联合与未来stage收口者
-- **gate_cmd**：`node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing-cost-20261130/phases/P17-handoff-and-readback.md`
-- **oracle**：ORACLE-ROUTE-021
-- **evidence_path**：`planned:quality/evidence/build-code/P17/handoff-comparison.md`
-- **STOP**：缺源或无权限只停相应发布/判断，交原stage/pointer/图owner恢复；不造账/单元/最终确认、不猜分配名、不放宽原oracle。
+- **gate_cmd**：node --test
+  tests/contract/p9-stage-reflection-handoff.test.mjs
+  tests/contract/p9-stage-publish-gate.test.mjs
+- **oracle**：ORACLE-P9-COST-READING
+- **evidence_path**：planned:
+  `quality/evidence/build-plan/P17/acceptance/index.json`；
+  实际原件由未来 append 交回
+- **STOP**：缺真实底座或权限只停相应发布与判断面，交原 stage owner、pointer owner
+  或 lead 恢复；不造账、不造单元、不猜分配名、不放宽原 oracle。
 - **覆盖 AC**：AC-ROUTE-021
-- **Done**：前置（不作完成条件）：原接口和本卡readiness可读；完成条件（只写效果）：完整方法与可读逐句/规则索引保全原件、同真输入旧新完整执行实际结果、after真实发布读回与独立接手动作（旧不支持另列）及正反恢复和语义保全原件齐，本Phase首判AC-ROUTE-021；当前实施未执行incomplete，异源待补不冒全质量通过。
+- **Done**：前置（不作完成条件）：两份方法与命令原输出可回读。
+  完成条件（只写效果）：五次回放各被独立判者判过，入口、两版对照、真实发布、
+  续做一步与标准导航各出独立原件并被真实下游接下；当前设计不预填未来通过，
+  语义未判记 `incomplete`，异源不可用按 owner 与恢复条件如实披露。

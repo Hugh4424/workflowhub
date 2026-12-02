@@ -1,6 +1,6 @@
-import {mkdtempSync,realpathSync,readFileSync,writeFileSync,rmSync,existsSync} from "node:fs";import {tmpdir} from "node:os";import {join} from "node:path";
+import {mkdtempSync,realpathSync,readFileSync,writeFileSync,rmSync,existsSync} from "node:fs";import {createHash} from "node:crypto";import {tmpdir} from "node:os";import {join} from "node:path";
 import {afterEach,describe,expect,it} from "vitest";
-import {assertInlineBudget,UNIT_INLINE_LIMIT_BYTES,BULK_CARRIER_LIMIT_BYTES,buildReviewMaterials,validateBuildPlanRequest,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths} from "../../skills/wh-review/scripts/review-materials.mjs";
+import {assertInlineBudget,UNIT_INLINE_LIMIT_BYTES,BULK_CARRIER_LIMIT_BYTES,buildReviewMaterials,validateBuildPlanRequest,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths,assertPrincipleSourceShape} from "../../skills/wh-review/scripts/review-materials.mjs";
 import {assertReviewIdentity,reviewRuleFor} from "../../runtime/review/review-policy.mjs";
 const roots=[];afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
 function root(){const r=realpathSync(mkdtempSync(join(tmpdir(),"review-material-current-")));roots.push(r);return r;}
@@ -19,7 +19,8 @@ describe("current packet material contracts",()=>{
    expect(detail).not.toContain("answer five questions");
    for(const role of ["red","blue"]){
      const plan=reviewInstructionsFor("build-plan",null,false,null,null,"full",role);
-     for(const item of ["方案成立吗","验收可判吗","范围越界吗","风险覆盖吗","不新增必答","共用十一问"]) expect(plan).toContain(item);
+     for(const item of ["方案成立吗","验收可判吗","范围越界吗","风险覆盖吗","不新增必答"]) expect(plan).toContain(item);
+     expect(sharedQuestionsHead(plan), "生成的阶段指令读不到「共用 N 问」自称").not.toBeNull();
      expect(plan).not.toContain("answer the four questions");
    }
  });
@@ -242,18 +243,28 @@ describe("optional requirement and risk indexes", () => {
 // home of the standard) and must also open every generated instruction, so the
 // same words cannot drift into two versions.
 const SHARED_SENTENCE = "第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。";
-const SHARED_QUESTIONS_HEAD = "共用十一问";
+// 这里读的是「共用 N 问」这个自称，不是某个固定数字。P20/T002 把条数从十一
+// 扩到十二并整体改名，若这里写死字面，下次加问就又要改测试——那正是
+// 2026-12-01 已删掉的「逐条字面锁」换了个位置重犯。所以：
+// 标题用正则认「共用十?[一二三四五六七八九十\d]+问」，取实际命中的那一段当锚。
+const SHARED_QUESTIONS_HEAD_PATTERN = /共用\s*十[一二三四五六七八九]问|共用\s*\d{1,2}问/u;
+const SHARED_QUESTIONS_HEAD = SHARED_QUESTIONS_HEAD_PATTERN.source;
+function sharedQuestionsHead(text) {
+  return text.match(SHARED_QUESTIONS_HEAD_PATTERN)?.[0] ?? null;
+}
 const standard = () => readFileSync(new URL("../../skills/wh-review/SKILL.md", import.meta.url), "utf8");
 // 过去这里有一份 ELEVEN 字面表，要求这 11 条问句逐个都在。加问或改写任意一条就撞锁，
 // 于是有人为了过测试去改设计而不是改问。按 2026-12-01 用户指令删掉逐条字面锁。
 // 现在只核「本节之内还能读到带编号的问句」：把问句清空会红，加问或改写不会红。
-// 条数与措辞不锁——wh-review/SKILL.md 自己规定十一问是上限，新增必答走合并或删旧问。
-// 本仓两种载体都认：技能正文是 `## 共用十一问` 标题（读到下一个标题为止），
-// 生成的指令是「共用十一问：1 …」内联（没有下一个标题，取固定长度窗口）。
+// 条数与措辞不锁——但「本节的编号条目数不少于本节自称的数字」这条下限保留：
+// 它抓的是「标题还写十二问、正文已经删到三条」这种自相矛盾，不锁任何一版数字。
+// 本仓两种载体都认：技能正文是 `## 共用 N 问` 标题（读到下一个标题为止），
+// 生成的指令是「共用 N 问：1 …」内联（没有下一个标题，取固定长度窗口）。
 function sharedQuestionsBlock(text) {
-  const at = text.indexOf(SHARED_QUESTIONS_HEAD);
-  if (at < 0) return "";
-  const tail = text.slice(at + SHARED_QUESTIONS_HEAD.length);
+  const head = sharedQuestionsHead(text);
+  if (head === null) return "";
+  const at = text.indexOf(head);
+  const tail = text.slice(at + head.length);
   const end = tail.search(/\n#{1,2} /u);
   return end < 0 ? tail.slice(0, 2000) : tail.slice(0, end);
 }
@@ -261,16 +272,22 @@ function readsNumberedQuestion(text) {
   return /(?:^|[\s：:])\d{1,2}\s*[.．、]?\s*[^\s\d。；]{2,}/u.test(sharedQuestionsBlock(text));
 }
 // 只核「≥1 条」会放过「11 条删到 1 条」。这里按块内自称的数量做下限：本节开头若写了
-// 「共用十一问」「N 问」，编号条目数不得少于该数；没自称就不设下限（不锁措辞、不锁条数）。
+// 「共用 N 问」，编号条目数不得少于该数；没自称就不设下限（不锁措辞、不锁条数）。
 function countsNumberedQuestions(text) {
   return (sharedQuestionsBlock(text).match(/(?:^|[\s：:])\d{1,2}\s*[.．、]\s*[^\s\d。；]{2,}/gu) || []).length;
 }
+// 「共用十二问」曾在这里被读成 11：旧映射写的是 indexOf(字) + 10，
+// 而「十二」是 10+2，indexOf("二")=1 得 11，整整少一条。P20/T002 修两处：
+// ① 十X 的映射改成 10 + (序号 + 1)，即 10 + indexOf + 1；
+// ② 数字形态（「共用12问」「共用 12 问」）直接读数字，不再走中文映射兜底。
+// 自检：十一问→11、十二问→12、十二问的数字形态→12、十三问→13、无自称→0。
 function declaredQuestionCount(text) {
-  const head = text.match(/(?:共用)?(?:十([一二三四五六七八九])|([两二三四五六七八九十\d]{1,3}))问/u);
+  const head = text.match(/(?:共用)\s*(?:十\s*([一二三四五六七八九])|([两二三四五六七八九十\d]{1,3}))\s*问/u);
   if (!head) return 0;
-  if (head[1]) return "一二三四五六七八九".indexOf(head[1]) + 10;
+  if (head[1]) return "一二三四五六七八九".indexOf(head[1]) + 11;
+  if (/^\d+$/.test(head[2])) return Number(head[2]);
   const map = { 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
-  return map[head[2]] ?? Number(head[2]) ?? 0;
+  return map[head[2]] ?? 0;
 }
 // 第 1 问改成强制产出后的形状：三列表头与两个锚名。删任一处即红；措辞可改写。
 const INTENT_TABLE_HEADERS = ["意图", "兑现", "没兑现"];
@@ -281,9 +298,9 @@ describe("one standard home with eight faces", () => {
   it("keeps the shared first sentence and the shared questions block in the review skill", () => {
     const text = standard();
     expect(text).toContain(SHARED_SENTENCE);
-    expect(text).toContain(SHARED_QUESTIONS_HEAD);
-    expect(readsNumberedQuestion(text), "共用十一问节只剩标题、读不到任何编号问句").toBe(true);
-    expect(countsNumberedQuestions(text), "共用十一问节里编号问句少于本节自称的数量（删掉了几条却在标题里还写那么多）")
+    expect(sharedQuestionsHead(text), "技能正文读不到「共用 N 问」这一节标题").not.toBeNull();
+    expect(readsNumberedQuestion(text), "共用问句节只剩标题、读不到任何编号问句").toBe(true);
+    expect(countsNumberedQuestions(text), "共用问句节里编号问句少于本节自称的数量（删掉了几条却在标题里还写那么多）")
       .toBeGreaterThanOrEqual(declaredQuestionCount(text) || 0);
     const card = readFileSync(new URL("../../skills/wh-review/contracts/unit-card.md", import.meta.url), "utf8");
     for (const header of INTENT_TABLE_HEADERS) {
@@ -307,9 +324,9 @@ describe("one standard home with eight faces", () => {
       reviewInstructionsFor("build-code", null, false, "terminal"),
     ]) {
       expect(instruction).toContain(SHARED_SENTENCE);
-      expect(instruction).toContain(SHARED_QUESTIONS_HEAD);
+      expect(sharedQuestionsHead(instruction), "生成的指令读不到「共用 N 问」自称").not.toBeNull();
       expect(readsNumberedQuestion(instruction),
-        "生成的审查指令里共用十一问节只剩标题、读不到编号问句").toBe(true);
+        "生成的审查指令里共用问句节只剩标题、读不到编号问句").toBe(true);
       expect(instruction.indexOf(SHARED_SENTENCE)).toBeLessThan(400);
     }
   });
@@ -377,7 +394,14 @@ describe("eight material faces carry the original words and the intent", () => {
       // asserted as an acceptable state here, so the suite cannot lock the gap in.
       for (const key of ["changed_files", "implementation_assessment", "test_context", "open_risks"]) expect(rule.required).toContain(key);
     } else {
-      for (const key of ["intent_translation", "principle_check"]) expect(rule.optional, `${_name} optional`).toContain(key);
+      // P20/T003 把八个核心单元的原则两槽移进了 required，其余面仍是可选。
+      // 旧断言写死 `rule.optional`，那等于要求「principle_check 必须可选」——
+      // 正是本卡要改掉的旧状态。现在按该面自己的实际位置判：required 或 optional
+      // 任一即可，两个都没有才算红。这样加槽、移槽都不会逼人改设计来过测试。
+      for (const key of ["intent_translation", "principle_check"]) {
+        expect([...rule.required, ...rule.optional], `${_name} 的 ${key} 既不在 required 也不在 optional`)
+          .toContain(key);
+      }
     }
     const b = packet({ ...input(), materials: terminal ? input().materials : { ...input().materials, intent_translation: "R-1 -> delivered by P1", principle_check: "P-002: no false green" } });
     try {
@@ -473,6 +497,62 @@ describe("unit card and unit section material contracts", () => {
       } finally { b.dispose(); }
     }
     expect(unitMaterialRule("card").contract).not.toBe(unitMaterialRule("section").contract);
+  });
+
+  // P20/T003：六个核心单元把原则两槽移进 required，其余单元留可选。
+  // 这里按矩阵实际值判，不重抄一份名单：名单一旦重抄就成了第二份权威，
+  // 加单元或移槽时两处会各说一套。
+  it("puts the principle pointer and the author check in required for exactly the eight core units", () => {
+    const core = ["decision-maker", "phase-maker", "task-maker", "run-phase", "spec-specify", "spec-plan", "spec-prd", "spec-maker"];
+    const matrix = JSON.parse(readFileSync(new URL("../../runtime/review/stage-materials.json", import.meta.url), "utf8"));
+    for (const unit of core) {
+      const rule = matrix.units[unit];
+      expect(rule.required, `${unit} principle_source 未进 required`).toContain("principle_source");
+      expect(rule.required, `${unit} principle_check 未进 required`).toContain("principle_check");
+      // 只放开原则这一个文件：三样旧禁令必须还在 forbidden 里。
+      for (const key of ["spec", "research", "design"]) {
+        expect(rule.forbidden, `${unit} 的 ${key} 被放开了`).toContain(key);
+      }
+      expect(rule.forbidden, `${unit} 把原则文件列进了 forbidden`).not.toContain("specs/Principles/README.md");
+    }
+    for (const unit of ["card", "section"]) {
+      expect(matrix.units[unit].required, `非核心单元 ${unit} 不该被强加原则槽`).not.toContain("principle_source");
+    }
+  });
+
+  it("refuses principle_source carrying text instead of a pointer plus sha256", () => {
+    // 形态只认「路径#锚 sha256=<64 位小写hex>」；内联十五条正文会被拒。
+    const good = `specs/Principles/README.md#p-004-不许假绿 sha256=${"a".repeat(64)}`;
+    expect(() => assertPrincipleSourceShape(good, "unit/card")).not.toThrow();
+    expect(() => assertPrincipleSourceShape(undefined, "unit/card")).not.toThrow();
+    for (const bad of [
+      "P-004 不许假绿：验收必须能被弄坏",
+      "specs/Principles/README.md",
+      `specs/Principles/README.md#p-004 sha256=${"A".repeat(64)}`,
+      `specs/Principles/README.md#p-004 sha256=${"a".repeat(63)}`,
+    ]) {
+      expect(() => assertPrincipleSourceShape(bad, "unit/card"), bad).toThrow(/MATERIAL_INCOMPLETE.*principle_source/);
+    }
+  });
+
+  it("generates the principle slots' reading contract into the core unit instruction", () => {
+    // 生成规则三件（从哪读／挑哪几条／挑不出写什么）必须在跑出来的指令里，
+    // 否则「必填」只是一格空白，作者只能凭猜填。
+    // sha256 现在被真校验（P20 原则切片）：夹具不能再填假摘要，用 README 实际摘要。
+    const readmeSha = createHash("sha256").update(readFileSync(new URL("../../specs/Principles/README.md", import.meta.url))).digest("hex");
+    for (const unit of ["decision-maker", "task-maker", "spec-prd"]) {
+      const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials: {
+        ...cardMaterials(), ...(unit === "task-maker" ? sectionMaterials() : {}),
+        principle_source: `specs/Principles/README.md#p-004-不许假绿 sha256=${readmeSha}`,
+        principle_check: "P-004 → 本条 finding 依赖的命令退 0 判过 → 改成弄坏必红",
+      } });
+      try {
+        const text = readFileSync(join(b.bundleRoot, "review-instructions.md"), "utf8");
+        expect(text, `${unit} 指令缺原则两槽的读取契约`).toContain("principle_source");
+        expect(text, `${unit} 指令缺 unavailable 契约`).toContain("unavailable");
+        expect(text, unit === "spec-prd" ? "" : "x").not.toBe("never");
+      } finally { b.dispose(); }
+    }
   });
 
   it("records missing unit material as a coverage limit instead of a pass", () => {

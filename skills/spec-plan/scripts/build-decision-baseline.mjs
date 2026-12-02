@@ -624,7 +624,9 @@ export function readDesignPackages(markdown) {
       if (heading[1].length <= sectionDepth) { sectionDepth = null; current = null; closeItem(); continue; }
       if (heading[1].length === sectionDepth + 1) {
         const numbered = /^(\d+)\.(\d+)\s+(.+)$/.exec(heading[2].trim());
-        const named = /^包\s*`?(\d+)`?\s*[：:]\s*(.+)$/.exec(title);
+        // 模板 v2 的 `包 <N>：<名字>` 与当前日志的 `工作包 <N>：<名字>` 只差一个前缀字，
+        // 两者同构；包号、名字与「每包设计」的层级判据不变。
+        const named = /^(?:工作包|包)\s*`?(\d+)`?\s*[：:]\s*(.+)$/.exec(title);
         const name = numbered ? numbered[3].trim() : named?.[2]?.trim();
         const id = numbered ? Number(numbered[2]) : named ? Number(named[1]) : null;
         if (name && Number.isSafeInteger(id)) {

@@ -1544,9 +1544,14 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
       throw new TypeError("prepared review bundle is invalid");
     }
   } catch (error) {
+    // A refusal that happens while preparing the packet never reached a
+    // provider. Report that boundary exactly, so an unresolved material ref
+    // cannot be recorded as "dispatched" and later read as a provider failure.
+    const beforeDispatch = error?.code === "MATERIAL_MISSING" || error?.code === "MATERIAL_INCOMPLETE";
     return unavailableResult(reviewInput, normalizeProviderError(error), pair, {
       minimum_heterologous: minimum,
       provider_selection: providerSelectionOutput(providerSelection),
+      ...(beforeDispatch ? { dispatch_state: "blocked_before_dispatch", provider_attempts: 0 } : {}),
     });
   }
   try {

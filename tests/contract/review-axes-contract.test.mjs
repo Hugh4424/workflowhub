@@ -54,7 +54,10 @@ describe('review axes contract', () => {
     expect(calls[0].instruction).not.toContain('role=red');
     expect(calls[0].instruction).not.toContain('role=blue');
     expect(calls[0].instruction).toContain('第一句只判所属包意图兑现了没有');
-    expect(calls[0].instruction).toContain('共用十一问');
+    // P20/T002 raises the shared set to twelve and renames the constant, so this
+    // reads the section's own self-declaration instead of pinning one number.
+    expect(calls[0].instruction).toMatch(/共用\s*十[一二三四五六七八九]问|共用\s*\d{1,2}问/u,
+      '生成的指令里读不到「共用 N 问」这一节的自称');
     for (const question of ['方案成立吗', '验收可判吗', '范围越界吗', '风险覆盖吗']) {
       expect(calls[0].instruction).toContain(question);
     }

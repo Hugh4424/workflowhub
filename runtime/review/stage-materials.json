@@ -478,14 +478,17 @@
         "intent_translation",
         "source_refs",
         "context_packet",
-        "review_instructions"
+        "review_instructions",
+        "principle_check",
+        "principle_source",
+        "principle_text"
       ],
       "optional": [
-        "principle_check",
         "intent_reconciliation"
       ],
       "generated": [
-        "review_instructions"
+        "review_instructions",
+        "principle_text"
       ],
       "forbidden": [
         "decision_log",
@@ -512,14 +515,17 @@
         "intent_translation",
         "source_refs",
         "context_packet",
-        "review_instructions"
+        "review_instructions",
+        "principle_check",
+        "principle_source",
+        "principle_text"
       ],
       "optional": [
-        "principle_check",
         "intent_reconciliation"
       ],
       "generated": [
-        "review_instructions"
+        "review_instructions",
+        "principle_text"
       ],
       "forbidden": [
         "decision_log",
@@ -546,14 +552,17 @@
         "intent_translation",
         "source_refs",
         "context_packet",
-        "review_instructions"
+        "review_instructions",
+        "principle_check",
+        "principle_source",
+        "principle_text"
       ],
       "optional": [
-        "principle_check",
         "intent_reconciliation"
       ],
       "generated": [
-        "review_instructions"
+        "review_instructions",
+        "principle_text"
       ],
       "forbidden": [
         "decision_log",
@@ -579,7 +588,10 @@
         "approved_spec",
         "acceptance_criteria",
         "test_evidence",
-        "review_instructions"
+        "review_instructions",
+        "principle_check",
+        "principle_source",
+        "principle_text"
       ],
       "optional": [
         "phase_map",
@@ -588,13 +600,13 @@
         "acceptance_map",
         "raw_requirement",
         "intent_translation",
-        "principle_check",
         "intent_reconciliation"
       ],
       "generated": [
         "review_instructions",
         "change_map",
-        "test_summary"
+        "test_summary",
+        "principle_text"
       ],
       "forbidden": [
         "decision_log",
@@ -628,14 +640,17 @@
         "intent_translation",
         "source_refs",
         "context_packet",
-        "review_instructions"
+        "review_instructions",
+        "principle_check",
+        "principle_source",
+        "principle_text"
       ],
       "optional": [
-        "principle_check",
         "intent_reconciliation"
       ],
       "generated": [
-        "review_instructions"
+        "review_instructions",
+        "principle_text"
       ],
       "forbidden": [
         "decision_log",
@@ -666,14 +681,17 @@
         "intent_translation",
         "source_refs",
         "context_packet",
-        "review_instructions"
+        "review_instructions",
+        "principle_check",
+        "principle_source",
+        "principle_text"
       ],
       "optional": [
-        "principle_check",
         "intent_reconciliation"
       ],
       "generated": [
-        "review_instructions"
+        "review_instructions",
+        "principle_text"
       ],
       "forbidden": [
         "decision_log",
@@ -704,14 +722,17 @@
         "intent_translation",
         "source_refs",
         "context_packet",
-        "review_instructions"
+        "review_instructions",
+        "principle_check",
+        "principle_source",
+        "principle_text"
       ],
       "optional": [
-        "principle_check",
         "intent_reconciliation"
       ],
       "generated": [
-        "review_instructions"
+        "review_instructions",
+        "principle_text"
       ],
       "forbidden": [
         "decision_log",
@@ -742,14 +763,17 @@
         "intent_translation",
         "source_refs",
         "context_packet",
-        "review_instructions"
+        "review_instructions",
+        "principle_check",
+        "principle_source",
+        "principle_text"
       ],
       "optional": [
-        "principle_check",
         "intent_reconciliation"
       ],
       "generated": [
-        "review_instructions"
+        "review_instructions",
+        "principle_text"
       ],
       "forbidden": [
         "decision_log",

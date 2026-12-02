@@ -1,561 +1,1129 @@
-# Phase P14 — 成本结论有原件，估算有用途，复盘按时机走完
-
 <a id="phase-P14"></a>
 
-## 哪些节必须写，哪些可以省？
+# Phase P14 — 成本结论有原件，估算有用途，复盘按时机走完
 
-本卡写给未来实施父代理和独立测试者，当前仅完成设计。
-以下必要节均为written；命令与业务效果尚未执行，验收为incomplete。
-本卡不是末验收，最终跨阶段联合检查归阶段十九。
-UI、服务、数据库、发布与外部凭证不适用：交付全为现方法文字。
-所有计划证据以planned:标明，不把尚未存在路径当已交原件。
-
-## 本 Phase 服务哪些需求与意图？
-
-当前日志包七与包十一没有旧模板所称的逐包四列表；沿真实标题和R/N引用，
-不编包行号。意图正本仍为日志及其原始需求翻译，下面只列本卡责任。
-
-| 需求 | 原文定位 | 本卡承接 | 未承接去向 |
-| --- | --- | --- | --- |
-| R-003 阶段花销可查 | `decision-log.md#工作包-7成本账可读估算只留有人读的`原始需求、最终决定D-1/D-3/D-4 | 账行、两端原件和有限的可省/无发现/未证明结论 | 采集器和静默门修复归原工具owner，不扩本卡 |
-| R-007 估算与去重 | 同包D-2；父PRD任务七 | 留有效估算及真实消费，执行策略可选，必要复验保留 | 不发自动预算调度器或新预算门 |
-| N-010 产物技能重写 | `decision-log.md#工作包-11产物技能重写`最终决定；原用户seq753/1808 | stage-reflection完整方法按读者时机整理并做同输入对照 | 其余方法分别归已认领阶段 |
-| N-013 单元技能提速 | 原题seq2397＋真用户seq2404 | 本卡仅遵循复用已知、成稿并行审查、只设计差异的执行纪律，不冒五技能提速交付 | decision-maker归P4、spec-maker归P10、task-maker归P9、phase-maker归P7、run-phase归P16，共用规则归P3；各原作者供去一处重复阅读及判断项不减原件，本卡不代签用时改善 |
-
-## 设计必须逐条有源（唯一判据）
-
-沿`skills/spec-plan/templates/phase-template.md#设计必须逐条有源唯一判据`。
-本卡选择复用既有能力，新增脚本、schema、writer、字段和机器状态均为零。
-
-| 产物 | 源 | 删除后受损 | 结论 |
-| --- | --- | --- | --- |
-| 成本读取与四件结论 | R-003，包七D-1/D-3/D-4 | 收口者仍只能看计数，不能确认重复两端 | 保留 |
-| 估算说明及真实消费者登记 | R-007，包七D-2 | 可被机器读的数值被误删，计划缺项后果不可知 | 保留 |
-| 三时机全文整理及实际消费 | N-010/N-013，包十一 | 读者仍跨节拼、写完就冒完成 | 保留 |
-| 术语表stage-reflection指针 | N-010，包十一配套 | 全文换序后原行号指错含义 | 保留为节锚指针，不增第二定义 |
-
-## 这一 Phase 交出什么？
-
-阶段收口者能用真实账和两端原件判断能省什么；计划者保有可用估算；
-执行者在开工、真单元完成和阶段末各走对完整方法。
-三个结果分别由T001、T002、T003首判，均在本阶段交回。
-
-改前已有账本解析、成本分支、单元和阶段读回接口。
-缺口是成本读后没有完整结论协议、模板少缺项后果且消费者登记漏真实链，
-全文的实际时机与读者动作又散在多个主题节。
-改后仍是原文件和原底座；同一writer先形成成本和估算语义，再交完整重排版本。
-本阶段先判验收十五、二十五、十六，阶段十九只在最终字节上联合复核。
-
-选择：一位writer在同一Phase交成本方法和完整三时机重排。
-替代一是只补一段成本句，适合旧结构已经可直接执行时；这里会漏表达结果。
-替代二是新脚本或第二本账，增加权威与维护面且无独立新需求，因此不选。
-若完整重排破坏既有条件，回原作者按保全表修，原正文与失败原件保留，
-只撤本次有归属增量，不覆盖前写者字节；不把重排延期给最终验收。
+本文件写给这一 Phase 的实施者、独立审查者与下游接手者。
+读完要能说清三处方法各改哪一段、改完谁在哪一刻真用一次、用不成停在哪一步。
+本卡只改四份既有方法或术语文字与一处指针，不新增文件、脚本、schema 或字段。
+改完以后，阶段收口者读完真账能落「可省／无发现／未证明」三态之一。
+计划者写下的每条估算点到真实读者；复盘的四类读者各按一个时机走到完整分支。
+全局唯一判据见[规格验收十五](../spec.md#验收-15真账支持可省或无发现结论)、
+[验收二十五](../spec.md#验收-25估算有人读去重不删必要复验)与
+[验收十六](../spec.md#验收-16复盘三模式走对且可读回)。
+本卡是设计卡：读数是 2026-12-02 实读，三次回放尚未发生。
+没发生的层按 `incomplete` 记，不预填通过。
 
 ## 为什么现在做，依据是什么？
 
-父PRD任务七和日志包七/十一决定是产品依据，当前规格Appendix A为唯一AC。
-用户反对3KB等死帽；原题和真答是任务库source-recovery的001、003、004、005，
-恢复件006仅作导航，不把助手建议或摘要当用户原话。
+账本已经能读出活动、等待与窗口三项，读完之后却没有地方说该写出什么。
+收口者只能报计数：哪一步重复、下次省哪步、缺一边证据算不算无发现，全凭各自理解。
+计划卡一侧相反：估算写下了，却没有任何读者被点名使用它，缺项时也没写会怎样。
+复盘方法一侧，四类读者共用一套顺序，写卡现场的入口又藏在不显眼处。
+读的人要么跳三节拼动作，要么写完就冒完成。
 
-真实静态链为`runtime/task/stage-cost.mjs`的parsePhaseBudget→evaluateStageCost，
-经`tools/cli/check-stage-steps.mjs`的runStageStepsCheck进入closeout与step_gate.cost。
-另有`tools/cli/measure-main-agent-cost.mjs`的phaseBudget/readCostLedger独立读取链。
-总额解析、软硬值比较、CLI只打印预算和独立作者用估算排测试，必须分开说。
-root已撤销误用的buildPlanEstimateSummary概括名，不造同名函数补空。
+- **结果**：三处方法各交出一段能判真假的增量，三件事互不替代。
+  阶段收口者读完真账，写出零到三条可省动作、无发现或未证明，每条可省动作带四件。
+  计划者的每条估算点到一个真实读者，缺项写明读作没记录并点名。
+  复盘的三类读者各走到完整分支，写卡现场在入口表里单独可见。
+- **非目标**：不建第二本账、不新增采集器、不加预算必填字段或新门。
+  不改 `runtime/`、`tools/`、`tests/` 与其中既有 oracle。
+  不改 `spec.md`、`phases/index.md`、`decision-log.md` 与其它十八张卡。
+- **与其它 Phase 的区别**：P3 交内核与导航指针，P6 交术语表，P7 交阶段与计划写法，
+  P8 交旧材料兼容读法，P9 交 spec-plan 的窄指针。
+  本卡接这些字节只写成本、估算与复盘三处增量。
+  P17 取最终方法写自己的交接入口，P19 只在最终字节上联合复核。
+本卡不是末验收：跨阶段的最终字节与业务联合检查归 P19。
+- **依据**：[工作包 7](../decision-log.md#工作包-7成本账可读估算只留有人读的) 的 D-1 至 D-4。
+  四条分别定：读回之后要写出什么、缺项读作没记录、不建第二账本、
+  缺一边证据只能写未取得。
+  [工作包 11](../decision-log.md#工作包-11产物技能重写) 的 D-1 至 D-8。
+  八条分别定：开篇三行、分支表、一步一节三件、判断标准写在步旁、
+  英文被字面读的句子保原文、指针收敛、run-phase 审查一次即结论、不产十一格卡与十项。
+  原用户 seq753 与 seq1808 的改写要求，原用户 seq2397 与确认 seq2404 的提速要求。
+  真实 N 号是 N-010 与 N-013。
+  原话取任务根 `quality/evidence/decision-maker/p7/` 与 `p11/` 下三件。
 
-`stageCost=null`且未进入求值的现路径不是已检查通过。
-独立读者须先确认phaseRef/materialRoot和实际分支；缺指针由实施父代理补合法输入，
-若原reader仍静默，提交原工具维护者修复，保实际报告与限制。
-本卡只在方法明确未检查及其影响，不把null改为成功，也不扩成采集平台。
+### 三个候选，为什么只接第一个？
 
-当前任务成本仍只有旧make-decision行；root确认本轮真实开工点为
-2026-11-30T13:38:48.939Z，尚未在本阶段末留账。
-本设计父代理只读，不能record、reset、重启窗口或代root写当前阶段账。
+| 候选 | 做法 | 为什么选或不选 |
+| --- | --- | --- |
+| 在原文件内补写（选中） | 任务 1、2 在原位增补或局部替换、保周边结构与原锚；任务 3 只对 `stage-reflection` 一份做结构重排，但**不删任何既有义务、不改锚名、不动七项与单元触发点** | 两件事分工写明：原位增补（T1/T2）与结构重排（T3）不是同一条指令；不新增控制面，可逐 hunk 回滚 |
+| 新脚本或第二本账 | 另写复盘脚本，把可省动作做成机器字段 | 工作包 7 的 D-3 明确不建，且没有当前消费者 |
+| 只补一段成本句 | 只给收口者加一句「读完要写结论」 | 漏表达结果：四件、三态与返工归因仍无处落 |
 
-## 开始前读什么？
+只改句长不算候选：四类读者仍共用一套顺序，写卡现场仍藏着。
 
-先核认证cwd、分支和HEAD，再读以下实际材料：
+## 本 Phase 服务哪些需求与意图？
 
-1. `AGENTS.md`、`CONSTITUTION.md`、`constitution-checklist.md`、`specs/Principles/README.md`及相关正文、`docs/standard-workflow.md`、`docs/delivery-closeout-charter.md`。
-2. 当前`decision-log.md`包七/十一、当前`spec.md`的验收十五/十六/二十五、`phases/index.md`及P3/P6/P7/P8/P9卡真实交回。
-3. 任务库`quality/evidence/build-plan/phase-contexts/quality/2026-11-30-017-quality-design-timing-correction.md`、`2026-11-30-015-p14-requirements-background-final.md`、`2026-11-30-021-p14-context-timing-corrected.json`；074源检查只证指针。
-4. 任务库`quality/evidence/decision-maker/p7/research.md`、`design.md`、`handoff.md`和p11同名三件；不重新测已知数字，不采用旧行数硬帽或旧的全局零consumer结论。
-5. `skills/spec-plan/SKILL.md`及其模板；`skills/stage-reflection/SKILL.md`全文；`skills/stage-handoff/SKILL.md`的第五行及成本消费；`GLOSSARY.md`复盘指针。
-6. `skills/material-writing/SKILL.md`、`skills/spec-specify/SKILL.md#技能写作规范wr001`、writing-for-agents实际方法、`skills/backend-testing/SKILL.md#自动作业与对外传输`。
-7. 下述真实实现与定向合同；生产代码只读，任何行为变更需回原owner重新收窄设计。
+本表用真实 R 号与 N 号，不造包行身份。
+需求原句逐字取 [需求 3](../spec.md#需求-3成本账能解释可省动作)、
+[需求 7](../spec.md#需求-7估算有消费者去重先核输入)、
+[需求 20](../spec.md#需求-20核心方法让新读者照着完成)、
+[需求 23](../spec.md#需求-23减少重复审查两路并行)。
+意图翻译逐字取 `decision-log.md` 第 39、43、56、59 行的「一句意图」。
+四槽逐字取同四节的「谁／什么时刻／手里有什么／看到什么变化」。
+来源列一律写日志里的真实落点：需求 3、7 写包 7 的节标题行，
+需求 20、23 写原始需求表的那两行。
+
+| 需求编号 | 需求原句 | 来源 | 意图翻译 | 使用场景 |
+| --- | --- | --- | --- | --- |
+| 需求 3 | 阶段收口者读真账的活动、等待和窗口状态；可省动作给重复两头原件和下次代价。缺列保原值和提供者；无提交窗口不推节省金额。只有提出返工因果主张才需同条件单动作真实对照；缺则假设、反例推翻改因，连续任务保口径且单窗不外推。 | `decision-log.md#工作包-7成本账可读估算只留有人读的`（395 行）；[需求 3](../spec.md#需求-3成本账能解释可省动作) | 阶段结束能打开账指出钱花在哪、哪步可省 | `stage-reflection 收口者`｜收口第三步记完成本、`measure-main-agent-cost.mjs` 记账之后｜任务根 `main-agent-cost.md` 的新增数据行与可省动作两头的重复原件｜账上活动、等待、窗口三项可读，可省动作给出下次代价；缺列时保原值与提供者，无提交窗口不写节省金额｜不重跑采集器、不推金额、不把单窗外推连续任务 |
+| 需求 7 | 计划作者保留原计划与验收读者使用的估算，执行预算仍为可选人读建议。同命令、同输入、同观察范围才判重复；条件变化的合法复验及独立判断保留。 | `decision-log.md#工作包-7成本账可读估算只留有人读的`（395 行）；[需求 7](../spec.md#需求-7估算有消费者去重先核输入) | 只留有人读的估算，合并重复前证明输入相同 | `spec-plan 作者`｜写验收成本与派发预算那一刻｜`skills/spec-plan/templates/phase-template.md` 的验收节与同命令、同输入的原件｜每条估算都点到真实读者；判重前先核输入，条件变化的复验与独立判断保留｜不建调度器、不把执行预算写成硬停止线 |
+| 需求 20 | 各技能读者拿同一真实输入，按执行顺序交该技能的完整业务产物。用改前改后隔离消费核首动作/顺序/输出/恢复；行数和关键词只报读数。 | `decision-log.md#工作包-10核心流程技能重写`（56 行）；[需求 20](../spec.md#需求-20核心方法让新读者照着完成) | 核心技能按读者能执行的标准重写 | `独立方法读者`，没写过该技能、按改前改后各跑一遍的人｜技能改写完成、要判它能不能照着做完时｜改前与改后两份 `SKILL.md` 全文，以及同一份真实输入｜两份完整业务产物可比，首动作、顺序、输出与恢复逐项对得上；行数与关键词只作读数｜不判产品方向，方向变化归原决定人 |
+| 需求 23 | 五支单元直接引用已知，已知错才展开；设计只写差异；卡成稿后同时发同源独立与异源。不是设计与审查并行；无3KB硬帽；不同输入的复验和独立质量判断保留。 | `decision-log.md#工作包-10核心流程技能重写`（59 行）；[需求 23](../spec.md#需求-23减少重复审查两路并行) | 五支单元技能统一提速：不重复已知、审查并行、设计只写差异 | `五支单元作者`，decision-maker、spec-maker、task-maker、phase-maker、run-phase 之一｜卡成稿、要发审查那一刻｜`skills/wh-review/SKILL.md#author-review-dispatch` 与已写好的卡｜同源独立与异源两路同时发出，彼此不看发现；已知处只引用，设计只写差异｜其余四支按具名映射归 P4、P10、P9、P7，run-phase 归 P16；本卡不代签它们的用时改善 |
+
+需求 23 的五支一支都不在本卡：decision-maker 归 P4、spec-maker 归 P10、
+task-maker 归 P9、phase-maker 归 P7、run-phase 归 P16。
+本卡改的两份方法不属那五支：复盘方法在 `stage-reflection`，估算在 `spec-plan` 与模板。
+所以需求 23 在本卡只兑现「不同输入的复验与独立判断保留」这一条，
+五支提速的用时读数不在这里签。
+需求 20 同理：本卡只接 `stage-reflection` 一份，规格、阶段、任务标准与执行方法
+分别归 P10、P7、P9、P16。
+
+**具名边界缺口（跨卡指针冲突，本卡不改它卡字节）**：`phases/P7-phase-writing.md:814` 与 `:817-818`
+两处把「用时／跳步读数」写成「归 P3 的 `decision-log.md#工作包-10` 包十读数节 **与 P14 成本段**」，
+其中「与 P14 成本段」这一半与本卡第 79 行的排除句冲突（2026-12-02 逐字实读）。
+按第 79 行判，P14 不承接该读数；按 P7 原文找，下游会到本卡要一份本卡不打算交的证据。
+单向可判的口径在此写死：**该读数的唯一落点是 `phases/P3-kernel-consumers.md:474-480`
+（同包新旧各记一次实际用时与等待点，只作读数不作停止门），P14 不供这一项。**
+owner = P7 原写主，处理动作 = 删除 `:814`／`:817-818` 两处「与 P14 成本段」六字，时点 = P7 下次窄修。
+本卡不写别人的字节，只记缺口、owner 与恢复条件；本卡也没有任何验收以这项读数为证据。
+缺口未闭合时下游按上面写死的唯一落点读，不把本卡的沉默读成「P14 欠一份读数」。
+
+## 设计必须逐条有源（唯一判据）
+
+本节随卡保留，与其它材料不一致时以本节为准，差异记缺口交原 owner。
+判据正文只读 `skills/spec-plan/SKILL.md` 的同名节，本卡不复述第二份。
+
+1. **每条设计必须有源**：本卡每个机制、节与指针，都能指到需求 3、7、20、23
+   或工作包 7 的 D-1 至 D-4、工作包 11 的 D-1 至 D-8 的某一项。
+   指不到的记 `无源增量`，不设计；宪法条与产品原则是约束，不是源。
+2. **删除测试（必答一问）**：「把它删掉，哪条原始需求会受损？」
+   答得出带编号的具体损失才保留，答不出就删；「更稳」「更清楚」按答不出处理。
+3. **派发前先做内部调研**：已有什么、缺什么、为什么不能复用。
+   已有成本读回在 `skills/stage-reflection/SKILL.md:18` 与 `:22-26`；
+   已有预算两项可选读数在 `skills/spec-plan/templates/phase-template.md:824`；
+   已有三笔账一句在 `skills/spec-plan/SKILL.md:314`。
+   不能复用：前两处只说记什么、没说读完写什么；第三处没有读者与缺项后果。
+4. **明令禁止的形态**：为跑通工具增设字段，或为让检查器读到而新增 schema。
+   与原始需求对不上的「质量基础设施」；同义的第二套判据。
+5. **本卡无源增量自查**：见下表。
+
+| 本 Phase 产出物 | 对应需求或行位 | 删除测试答案 | 结论 |
+| --- | --- | --- | --- |
+| 成本结论五段与四件 | 需求 3；包 7 D-1 | 删后收口者仍只报计数，可省动作无法复查 | 保留 |
+| 三态结论与无发现范围 | 需求 3；包 7 D-4 | 删后空账与缺一边被写成无发现 | 保留 |
+| 条件性返工归因分支 | 需求 3 原句第 3 句 | 删后无对照的主张被当因果通过 | 保留 |
+| 估算三层读者与缺项后果 | 需求 7；包 7 D-2 | 删后缺项静默放过，打印值被当采用 | 保留 |
+| 消费者登记换真实链 | 需求 7 原句第 1 句 | 删后登记仍写成「复盘与审查」，无人可追 | 保留 |
+| 三个模式重排与写卡现场单列 | 需求 20、23；包 11 D-1 至 D-3 | 删后读者仍跨节拼，写卡现场被当背景 | 保留 |
+| 术语表行号改节锚 | 需求 20；包 11 第 9 段「未决」的 GLOSSARY 六处行号项 | 删后重排使原行号指错含义 | 保留 |
+| 验收的下游接受记录与 `consumer-run/` | 非产品需求；源是 `skills/spec-plan/SKILL.md` 第四节「纯文档／纯方法类 Phase 的出口」 | 删后只剩命令退 0 与字段在场，等于没验效果 | 保留 |
+| 新脚本、第二本账、预算必填字段、新门 | 无当前消费者；包 7 D-3 已否 | 只为工具方便，删掉不损原需 | 不建 |
+
+F5 不加新门；F8 在原文件内补写；F10 用真实账与真实计划消费，不造生成器；
+F11 不建控制面，只改四份既有正文。
+
+## 这一 Phase 交出什么？
+
+一句话：阶段的成本结论有原件可查，计划的估算有读者可用，复盘的方法按时机可走。
+三处各由一张任务卡首判，都在本阶段交回。
+
+- **本 Phase 结果**：`skills/stage-reflection/SKILL.md` 的第 3 步扩成五段，
+  写三类候选、一条可省动作的四件、三态结论与条件性返工归因。
+  同一份文件的全文再按三个模式重排，四类入口进一张分支表，写卡现场单列跳转。
+  `skills/spec-plan/SKILL.md` 的 314 行那句写估算三层读者与缺项后果。
+  `skills/spec-plan/templates/phase-template.md` 的预算节写缺项读作没记录并点名，
+  1094 行的消费者登记换成真实链。
+  `GLOSSARY.md` 的 274 行把 stage-reflection 指针从行号区间改成节锚。
+  对应原问题 R-003、R-007、N-010 与 N-013 的四条损失。
+- **非目标**：不把成本、估算与复盘拆成三个各自不能交接的 Phase。
+  三件事共用同一批真实输入与同一批前写者字节，所以并成一张卡里的三个任务。
+  不重写 P3 的内核条款、P6 的术语体例、P7 的阶段写法、P8 的兼容读法。
+  不改受保护路径（全路径见「每个文件由谁改」），不新增方法附件与生成器。
+- **改动前**（2026-12-02 实读，可当场复跑）：
+  `skills/stage-reflection/SKILL.md` 147 行、23342 字节。
+  第 3 步「记录阶段成本」在 18 行，成本边界段在 22 至 26 行。
+  单元模式在 28 行、写卡模式在 76 行、阶段模式在 89 行，三处都是同级二级节。
+  三份被改方法里搜「可省」各 0 次命中。
+  `skills/spec-plan/SKILL.md` 385 行、52379 字节；三笔账只在 314 行一句，
+  没有说读者是谁、缺项怎么记。
+  `skills/spec-plan/templates/phase-template.md` 1637 行、138727 字节。
+  817 行是四级节「验收活动预算怎么算？」，824 行给两项可选读数，
+  827 行只有一句执行预算可选，缺项后果没有；1094 行的数值读者写成「复盘与审查」。
+  `GLOSSARY.md` 335 行、30819 字节；274 行把 stage-reflection 指到 `#L9-L30`。
+- **改动后**：收口者读完账能落三态之一并给四件，缺一边写未证明而不是无发现。
+  计划者的每条估算点到真实读者，缺 `acceptance_cost_total` 时写明走 `unrecorded`。
+  复盘的四类入口在一张表里各有一步，写卡现场可直接跳；
+  术语表那一行指到节锚，不再指会漂的行号区间。
+- **与相邻 Phase 的边界**：P3 交导航与退役口径，P6 交术语表当前字节，
+  P7 交 spec-plan 与模板当前字节，P8 交旧材料兼容读法，P9 交 spec-plan 窄指针。
+  本卡接这些字节只写成本、估算与复盘三处增量；P17 取最终方法写交接，P19 只读最终字节。
+- **主要风险**：最大风险是重排整份复盘方法时把只在原文出现一次的条件洗掉。
+  替代走法只补成本段、不动全文顺序；不选它，因为写卡现场与模式入口仍散在各主题节。
+  选中走法先补成本语义、再整理全文，代价是同一份文件串行写两次并逐段核原条件。
+- **下一步**：lead 按「每个文件由谁改」指派唯一实施者与独立判者，缺件只停受影响那一段。
+- **动手前必读**：`skills/stage-reflection/SKILL.md:10-26`、
+  `skills/spec-plan/SKILL.md:313-315`、
+  `skills/spec-plan/templates/phase-template.md:817-828`、`GLOSSARY.md:274`，
+  以及本卡「每个文件由谁改」下的四张清单。
+- **未决事实**：`stageCost=null` 且未进入求值的路径仍不在任何检查里，
+  owner 是原工具维护者，下次核实时点是本阶段实施交回前。
+  本卡只写明未检查与影响，不把空值改成通过，也不扩成采集平台。
+  工作包 7 调研记「真实账本 82 行只 19 行三项齐全」，本轮没有复核，
+  owner 是原调研作者；它不影响开工，只影响可省动作在旧账上的覆盖面。
+  本任务账本只有一行 make-decision，窗口到 `2026-11-30T13:38:48.939Z`，
+  本阶段末尚未留账（2026-12-02 实读任务根 `main-agent-cost.md#L3`）。
+  本设计父代理只读，不能 record、reset、重启窗口或代 root 写当前阶段账。
 
 ### 开工就绪表
 
-这些检查只确认前置，不签业务质量；未来实施父代理在前写者交回后执行。
+本表只写本 Phase 的增量，机器行只用只读、argv 形式、可重复的命令。
+人判行在当前 runtime 保持未核实，不阻断派发。
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `node --version` | 0 | planned:`quality/tests/P14-node-readiness.json` | 机器 | P14实施父代理 |
-| `shasum -a 256 GLOSSARY.md skills/spec-plan/SKILL.md skills/spec-plan/templates/phase-template.md skills/stage-reflection/SKILL.md` | 0 | planned:`quality/tests/P14-method-readiness.json` | 机器 | P14实施父代理 |
-| 逐件读回前写者完整方法、工具实际版本及成本输入/分支 | 能说出当前版本、真实消费者、缺源及恢复；摘要和哈希不代正文 | planned:`quality/evidence/build-code/P14/readiness-consumption.md` | 人 | P14实施父代理与未参与实现的独立读者 |
+| `node --version` | 0 | planned: `quality/tests/P14-node-readiness.json` | 机器 | P14 实施父代理 |
+| `test -f ../workflowhub/node_modules/vitest/vitest.mjs` | 0 | planned: `quality/tests/P14-vitest-entry.json` | 机器 | P14 实施父代理 |
+| `shasum -a 256 GLOSSARY.md skills/spec-plan/SKILL.md skills/spec-plan/templates/phase-template.md skills/stage-reflection/SKILL.md` | 0 | planned: `quality/tests/P14-method-readiness.json` | 机器 | P14 实施父代理 |
+| 逐件读回前写者完整方法、工具实际版本与成本输入分支 | 能说出当前版本、真实消费者、缺源与恢复；摘要与哈希不代正文 | planned: `quality/evidence/build-code/P14/readiness-consumption.md` | 人 | P14 实施父代理与未参与实现的独立读者 |
+| 人工核 PaperBuilder 真实账与两端原件可打开 | 四份原件可打开且属同一任务 | 当次独立读回原件 | 人 | P14 实施父代理，独立读者复核 |
 
-机器行只读真实对象并返回非空版本或摘要，依现readinessProbeArgv允许面执行；哈希不证明方法语义。
-原单卡结构命令仍在“怎么验证”和gate_cmd，由普通capture运行，不作为就绪机器探针。
-前写卡、完整方法、实际工具版本和真实双端来源由父代理逐件读回并留capture/人判；缺哪一件只停其依赖写入。
+机器行只读真实对象并返回非空版本或摘要，依现 readiness 允许面执行；
+哈希不证明方法语义。
+前写卡、完整方法、实际工具版本与真实双端来源由父代理逐件读回并留 capture 或人判；
+缺哪一件只停其依赖写入。
+原单卡结构命令仍在「怎么验证？」，由普通 capture 运行，不作就绪机器探针。
+
+## 这一 Phase 给谁用，什么时候用？
+
+`p14-cost-reader`，阶段末做成本收口的那个人。
+触发：收口第三步记完成本、`measure-main-agent-cost.mjs --record` 之后。
+真实输入：任务根 `main-agent-cost.md` 的新增 27 列数据行，与可省动作两头的重复原件。
+看到的变化：四件判据与三态结论写在同一段，他能写出一句可复查的结论并给下次代价。
+不做什么：不重跑采集器、不推金额、不把单窗比较外推成连续任务总体。
+
+两条限制：本卡写者不是这个时刻的使用者，他只负责本节指针可读回。
+这一时刻只覆盖成本那一层，估算与复盘三层分别写在验收 2 与验收 3 的回放里。
+
+## 开始前读什么？
+
+未来实施先按当前字节读前写者，再按锚定位；下列行位只是 2026-12-02 的快照。
+
+| 材料或锚 | 本卡用它决定什么 | 读取时机 |
+| --- | --- | --- |
+| [规格验收十五](../spec.md#验收-15真账支持可省或无发现结论)、[验收二十五](../spec.md#验收-25估算有人读去重不删必要复验)、[验收十六](../spec.md#验收-16复盘三模式走对且可读回) | 三条 AC 的对象、正反例、判者与证据落点 | 开工与独立判读 |
+| [需求 3](../spec.md#需求-3成本账能解释可省动作)、[需求 7](../spec.md#需求-7估算有消费者去重先核输入)、[需求 20](../spec.md#需求-20核心方法让新读者照着完成)、[需求 23](../spec.md#需求-23减少重复审查两路并行) | 四槽原句与意图，验收 1 至 3 分别对回 | 写卡与修复 |
+| [工作包 7](../decision-log.md#工作包-7成本账可读估算只留有人读的) 的 D-1 至 D-4 | 成本结论形状、缺项口径、不建第二账本 | 写任务 1、2 前 |
+| [工作包 11](../decision-log.md#工作包-11产物技能重写) 的 D-1 至 D-8 | 开篇三行、分支表、一步一节三件、术语表按节锚 | 写任务 3 前 |
+| `skills/stage-reflection/SKILL.md:10-26`、`:28`、`:76`、`:89` | 现第 3 步、成本边界与三个模式的真实字节 | 首改前 |
+| `skills/spec-plan/SKILL.md:313-315`、`skills/spec-plan/templates/phase-template.md:817-828`、`:1094` | 现三笔账、预算节与消费者登记 | 首改前 |
+| `runtime/task/stage-cost.mjs:50`、`:90`、`tools/cli/check-stage-steps.mjs:1948`、`tools/cli/measure-main-agent-cost.mjs:760` | 真实读取链：解析、求值、进 closeout、独立读取 | 写缺项后果前 |
+| `GLOSSARY.md:274` | 现指针形状与要换成的节锚 | 首改前 |
+| 前序五卡「下一消费者拿什么继续」：P3、P6、P7、P8、P9 | 上游交回的字节、失败语义与未决 | 开工前，原件未来提供 |
+| 任务根 `quality/evidence/decision-maker/p7/` 的 `research.md`、`design.md`、`handoff.md` 与 p11 同名三件 | 已定读数、被否候选与方案细节 | 写卡与修复 |
+
+前写者字节未交回前不声称其新义务已落盘；交回后先实际重读再改，锚或义务不符回原写主。
+P7 与 P9 对同一份 spec-plan 有先后写序，本卡接当前字节只补估算一段，不回退到任务初始文件。
 
 ## 每个文件由谁改，先做什么？
 
-未来完整repo写入集恰为四个Markdown：
-`GLOSSARY.md`、`skills/spec-plan/SKILL.md`、
-`skills/spec-plan/templates/phase-template.md`、`skills/stage-reflection/SKILL.md`。
+- **新增**：N/A，本卡只改四份既有方法或术语文字，不新增方法文件、脚本或字段。
+- **修改**：下表四份；完整路径集合与索引写入集以文件末机器字段的指针为准。
+  验收证据落 `quality/evidence/build-plan/P14/acceptance/` 下，属本卡预期产出，
+  不计写集漂移。
+- **禁止改动**：下列路径逐个点名，理由见下表失败归属。
+  `runtime/`、`tools/`、`tests/` 三个目录与其中既有 oracle；
+  `spec.md`、`phases/index.md`、`decision-log.md` 与其它十八张卡；
+  `workflows/build-code/SKILL.md` 与
+  `workflows/build-code/steps.json`（执行策略只在任务 2 只读核）；
+  `workflows/make-decision/flows/small/` 全目录；
+  `skills/unit-kernel/`、`skills/wh-review/`、`skills/norm-sync/` 与
+  `skills/stage-handoff/`；宿主配置与凭据。
 
-| 文件 | 上游实际供件 | 本卡首改与责任 | 后写者 |
+| 文件与锚 | 前写者 | 本卡修改（T1/T2 原位增补或局部替换；T3 对 `stage-reflection` 一份结构重排，不删既有义务、不改锚名） | 失败归属 |
 | --- | --- | --- | --- |
-| `skills/stage-reflection/SKILL.md` | 当前完整方法及P3导航 | 同一P14writer先T001成本语义，T003再全文整理；不能拆给两个并发writer | P17只消费本次结果，不返写本方法 |
-| `skills/spec-plan/SKILL.md` | P6窄责任→P7完整写法→P9新家窄指针 | T002只估算、用途和缺项口径，保前写者全文 | 最终联合只核真实字节 |
-| `skills/spec-plan/templates/phase-template.md` | P7方法引用、P8兼容搬位→P9同构句 | T002成本节及消费者登记；不重排其它模板规则 | 最终联合只核真实字节 |
-| `GLOSSARY.md` | P6已交回术语表 | T003只把stage-reflection行号改实际节锚，含义一致给no-change依据 | P17后来只接stage-handoff相关指针 |
+| `skills/stage-reflection/SKILL.md`（147 行） | 本任务内无前写者：`phases/index.md` 的 P3 至 P9 六行写入集都不含它（2026-12-02 逐行实读，P3 行只列 `skills/unit-kernel/…` 等，无该文件），P3 只持它的指针索引行 | 任务 1 只改「## 方法」第 3 步与成本边界句；任务 3 再接当前字节按三个模式重排全文，各节标题与单元触发点不动 | 缺任务初始字节回 lead 或本卡写主；条件被删回本卡写主 |
+| `skills/spec-plan/SKILL.md`（385 行） | P6 窄责任 → P7 完整写法 → P9 新家窄指针 | 任务 2 只改 314 行那句与相邻两行，写估算三层读者与缺项后果；保前写者全文 | 缺前写者字节回 P7；同义第二套判据回本卡写主 |
+| `skills/spec-plan/templates/phase-template.md`（1637 行） | P7 节序重排 → P8 兼容搬位 → P9 同构句（索引 P7、P8、P9 三行都列它，顺序七→八→九→十四）；本卡只做十四那一步，只消费估算段、不重排其它规则 | 任务 2 改 817 至 828 的预算节与 1094 行的消费者登记；不重排其它模板规则 | 模板规则被改回原 owner |
+| `GLOSSARY.md`（335 行） | P6 已交回术语表 | 任务 3 只把 274 行的 stage-reflection 指针从 `#L9-L30` 改成实际节锚；含义不变时给 no-change 依据 | 缺节锚回本卡写主；其余五行归原 owner |
 
-Phase显式依赖P3、P6、P7、P8、P9；前写真实交回后才能编辑共享路径。
-T001与T002的调研和只读准备可并行；写入均由同一实施writer串行。
-T003等二者交回，在同一完整版本上收敛，不能抢写并覆盖成本段。
-本轮before取全部前写者交回、P14首改之前的完整相关方法与依赖；
-after取P14最后变更后的完整方法及匹配依赖。
+### 成本结论的四件与三态是什么？
 
-### 成本结论怎样写才有依据？
-
-T001把现方法第3步展开成“记录、读回、比较、结论、交给下一次动作”。
-保原record时机、身份、首笔start-ref、非重叠续窗、失败码及27列原字节边界。
-先读账行的真实窗口、活动分钟、命令数、外部等待、五数及缺报。
-三类候选为重复取证、空转、重复派发；只在可读两端的范围内判断。
-
-每条可省动作交四件：账行；两端操作原件；同命令、同输入、同观察范围、
-目的兼容的判重依据；下一次省哪步及代价。
+任务 1 把第 3 步展开成五段：记录、读回、比较、结论、交给下一次动作。
+三类候选是重复取证、空转、重复派发，只在可读两端的范围内判断。
+一条可省动作交四件，名字就地列全：账行、两端操作原件、判重依据、下一次省哪步及代价。
+判重依据要求同命令、同输入、同观察范围。
 有变化输入、目的、环境恢复或独立复验义务时保两端，不把合法重验当重复。
-同命令、同字节数、相似标题或时间差都不能独立证明重复。
-已可读范围内无可省项，写无发现并给行、读数、实际比较范围及限制。
-账空、缺一边或不能比较写未证明/未取得、具体提供者和恢复，不冒无发现通过。
-零至三条只是原决定的报告形状，不是停止发现或砍验收的上限。
-不从时间差、计数、局部elapsed或估算折算金额、浪费小时或节省额。
+同一命令、同一字节数、相似标题或时间差都不能单独证明重复。
+三态是：可省、无发现、未证明。
+包 7 的 D-4 把后两态写成「无」与「未取得」，本卡按同义读，不另立第三套词。
+**三态的判据各自成立、互不顶替；四件只属于「可省」那一态，不是三态的共同通过条件。**
 
-返工归因是另一个有条件的结论分支，来源为父PRD任务七“成本与无效重复”第4条。
-只有报告主张“某动作造成返工”时，才选能推翻该说法的小样，
-在相同条件下只改变该动作并读真实结果。反例推翻主张时改归因，
-缺少这种对照只能标为假设；真实双端判重成立本身不证明返工因果。
-未作返工因果主张的成本结论不强制追加对照，不为本设计制造因果试验。
-比较连续任务时逐项保留各自来源、窗口、用量/等待口径、可用分段、受影响角色与缺报，
-口径不同明确不可比面；单个账窗只支持该窗范围观察，不能外推跨连续任务总体。
-本分支不新增采集器、配额、固定小样数或因果平台；T003全文整理须保此条件。
+| 态 | 什么时候落这一态 | 必须交出什么（缺一项即该态不成立） |
+| --- | --- | --- |
+| 可省 | 账本可读，逐行读过后找到至少一对同命令、同输入、同观察范围的重复 | 一条动作四件齐：账行、两端操作原件、判重依据、下一次省哪步及代价 |
+| 无发现 | 账本可读、行确实逐行读过，读完没有一对构成重复（`无` 不是默认答案） | 读过的行、读数、实际比较范围与限制；账窗口状态如实保留 |
+| 未证明 | 账本缺失或不可读、可省动作缺一端原件、或两端不能按同条件比较 | 缺的是哪一件、具体提供者、恢复条件 |
 
-真实样本固定为PaperBuilder的strategy-iteration-t08-market-update-20261115：
-任务根`/Users/Hugh/Hugh/Knowledge/Projects/PaperBuilder/tasks/strategy-iteration-t08-market-update-20261115`。
-`main-agent-cost.md#L3`及`quality/evidence/build-plan/2026-11-17-cost-readback.json`为真实读数原件。
-两端取`quality/tests/2026-11-17-p3-p4-target-red-attempt-2.json`及其.output、
-同目录attempt-3.json及其.output；attempt-1仅作失败原件不足的旁证。
-它们位于原账窗口，窗口incomplete保留，不把局部比较升级为整任务无浪费。
-attempt2→3两个输入测试hash改变且恢复shared目录，P4由环境失败转为目标断言，
-因此该对必须保留，能给有据的限定无可退出重复结论。
-旧PaperBuilder源码、测试及任务事实一律只读，不重跑其外部业务。
-缺一边的负控只在隔离副本拿掉引用，不删历史原件。
+`账空` 本身不是一态，必须先分两种：账本文件不存在或整份读不出，是 `未证明`（缺件保提供者）；
+账本可读但逐行读完后没有可比对的对，是 `无发现`（按上一行写读过的行与读数）。
+不得把「文件打不开」写成 `无发现`，也不得把「读完了没找到」写成 `未证明`。
+零到三条只是原决定的报告形状，不是发现上限；正文按 D-1 的形状展示前三条并各给四件，
+第四条及以后不丢弃：按同一四件格式另列入候选段并保留原件指针，供下一消费者复查。
+条数本身不进通过条件，砍验收的理由也不成立。
+不从时间差、计数、局部 elapsed 或估算折算金额、浪费小时与节省额。
+返工归因是另一个有条件的结论分支，只在报告主张「某动作造成返工」时才需要对照。
+对照要求同条件、只改该动作的真实结果；缺对照写假设，反例推翻主张就改归因。
+**归因这一支的三种可判情形各给一个判法**（AC-ROUTE-015 失败行逐条对应）：
+① 报告主张返工且给了同条件单动作对照 → 核对对照是否真的只改该动作；只改了别的变量即判不成立；
+② 报告主张返工但没有对照 → 必须写成假设，写成已证结论即判不通过；
+③ 出现反例且主张未改归因 → 判不通过，归因必须改到与反例一致的新原因上。
+报告完全不提返工因果时，这一支不触发，不因缺对照判不通过。
+连续任务逐项保留来源、窗口、口径、可用分段与缺报；单个账窗不外推总体。
 
-### 怎样拒认超出证据的返工归因？
+真实样本固定为 PaperBuilder 的 `strategy-iteration-t08-market-update-20261115`。
+下列原件同属一个任务根，除任务根本身外都相对它读：
 
-独立成本测试者在T001结论消费时、T003最终保义后，使用一个显著标fixture的错误归因场景：
-给它已核PaperBuilder账行和两端引用，候选报告却额外声称“第二次取证造成返工”，
-不提供同条件只改该动作的真实对照。测试者须保两端必要复验判断，
-把额外返工归因降为假设，不把有真账和双端当因果通过。
-该受控case另有两个变体：已提供的反例结果推翻主张时，报告必须改归因；
-只给一个账窗却写“连续任务总体都浪费”时，报告必须退回本窗范围并标跨任务不可比/未证明。
-这些变体的报告和对照结果只在隔离fixture内模拟，不冒真实因果实验、历史事实或用量。
-正常控制为只作限定判重而没有返工因果主张的报告，不因缺对照被要求补试验。
+| 原件 | 相对任务根的位置 |
+| --- | --- |
+| 任务根 | `/Users/Hugh/Hugh/Knowledge/Projects/PaperBuilder/tasks/strategy-iteration-t08-market-update-20261115` |
+| 账行 | `main-agent-cost.md#L3` |
+| 读回 | `quality/evidence/build-plan/2026-11-17-cost-readback.json` |
+| 两端之一 | `quality/tests/2026-11-17-p3-p4-target-red-attempt-2.json` 与其 `.output` |
+| 两端之二 | `quality/tests/2026-11-17-p3-p4-target-red-attempt-3.json` 与其 `.output` |
+| 旁证 | `quality/tests/2026-11-17-p3-p4-target-red-attempt-1.json` |
 
-测试者在planned:`quality/evidence/build-code/P14/cost-consumption.md`内留各候选原文、
-输入引用、独立判词、被拒认原因与改写结果，单列“判重/因果假设/连续任务外推”三种判断。
-实际业务若将来提出返工归因，由提出者在该次结论前供真实可推翻对照；
-拿不到由同一独立读者写假设与缺源，不用模拟场景填补业务因果证据。
+`attempt-1` 只作失败原件不足的旁证。
+四份原件都落在原账窗口内，窗口记为 `incomplete`，
+不把局部比较升级成整任务无浪费。
+attempt-2 到 3 两个输入测试的 hash 改变并恢复 shared 目录，
+P4 由环境失败转为目标断言，所以该对必须保留。
+它给得出「有据的限定无可退出重复结论」，不能读成整任务无浪费。
+旧 PaperBuilder 源码、测试与任务事实只读，不重跑其外部业务。
+缺一边的负控只在隔离副本里拿掉引用，不删历史原件。
 
-### 有用估算怎样保留并真正使用？
+### 有用估算的三层与缺项后果是什么？
 
-T002保逐AC活动估算和串行相加、并行最大、共享准备、重试预留的算法。
-计划者用同一组独立验收活动安排测试者与串并行、重算总额并交下一读者说明采用。
-`execution_budget`退役的是强制声明/机器许可门；现有可选人读策略不删，用户/审查/环境纯等待分账，
-取消派发数字比较不等于删验收估算；依赖frontier仍决定合法先后。
+任务 2 把估算拆成三层，并写明各层读者。
+真实静态链是 `runtime/task/stage-cost.mjs` 的 `parsePhaseBudget` 到 `evaluateStageCost`。
+它经 `tools/cli/check-stage-steps.mjs` 的 `runStageStepsCheck` 进入 closeout，
+再进 `step_gate.cost`；
+另有 `tools/cli/measure-main-agent-cost.mjs` 的 `phaseBudget` 独立读取链。
+字段名合同归模板与两条现测试；数值读取归 `parsePhaseBudget` 与 `evaluateStageCost`。
+真正用于安排归计划作者与独立测试组织者；只输出显示归 `phaseBudget` 与 CLI。
+保留逐 AC 活动估算与串行相加、并行最大、共享准备、重试预留的算法。
+执行预算退役的是强制声明与机器许可门；可选人读策略不删，纯等待仍单独列。
+缺 `acceptance_cost_total` 或合法 `phase_budget` 时，`parsePhaseBudget` 返回空。
+`evaluateStageCost` 随后走 `unrecorded` 分支、退出 1。
+`reasons` 实际返回**两条**（`runtime/task/stage-cost.mjs:97` 逐字实读）：
+`"no-budget"` 加一条合并说明「阶段卡缺 acceptance_cost_total 或 phase_budget；不拿派生值替代真实读数」；
+而 `missing` 那一项固定写 `phase_budget`，不区分缺的是哪一项。
+所以**实现自己说不出缺的是哪一项**：`missing.field` 与 `reasons` 都不带区分信息。
+点名责任在**读回的人**，不在卡作者——卡作者正是漏写那一项的人，不能指望他在卡里预先点名自己的漏写。
+收口者或计划读者在读回结论里写清缺的是 `acceptance_cost_total`、`phase_budget` 还是两者都缺，
+写在 `conclusion.md` 的缺项段与 `use.json` 的 `missing_field` 字段（本卡新增的只是这个**读回记录字段名**，
+不是 runtime 字段、不进模板、不新增机器门）。
+卡里要写明这一点，别让缺项静默放过，也别夸成所有路线必报。
+已撤销的 `buildPlanEstimateSummary` 概括名不再造：全仓搜它 0 次命中（2026-12-02 实读），
+本卡不新增同名函数补空。
+`variance_threshold` 现在只解析透传，不当新分支判据。
+预算数值是计划或观察，账本三列另取，不补齐真实缺数。
+`workflows/build-code/SKILL.md` 与 `steps.json` 的可选文字由实施者只读核。
+若前写后又出现强制语句，交索引已认领的 P3 或 P16 原 writer 窄修。
+本卡不扩四写集，也不以本卡可选句代签整个入口已修。
 
-模板成本节缺acceptance_cost_total或合法phase_budget时，写明现parse返回缺预算，
-进入已运行成本求值时为unrecorded/未留痕；先核读口真的进入，不能夸所有路线必报。
-consumer登记纠正为实际parse/evaluate/closeout链、CLI phaseBudget、独立计划/测试读者，
-并区分字段名合同、数值读取、真正用于安排及仅输出显示。
-variance_threshold目前仅解析透传，不当新分支判据。
-预算数值是计划/观察，账本实际三列另取，不补齐真实缺数。
-当前`workflows/build-code/SKILL.md`“长任务怎么控制”及`workflows/build-code/steps.json`
-须由实施父代理只读核其可选文字；现retirement-registry的budget declaration retirement合同
-同时核这两个入口与模板，不把旧父文所记的强制声明当现状。
-本卡没有这两个入口写权；若前写后又出现强制语句，交索引已认领的P3/P16原writer窄修，
-保原拒绝，不扩大四写集或以本卡可选句代签整个入口已修。
+### 复盘的三模式、三到达时机与写卡现场在哪？
 
-T002的独立下游作者用真实已确认验收十五/十六/二十五输入试写一张完整计划卡，
-重算自身实际安排，口述哪项估算改变测试顺序或并行安排并交原件。
-不把只读字段、打印数值、模板套壳或作者自己的总和当“实际采用”。
-该试写全在隔离材料，不替当前任务改spec或生成新业务授权。
+先把两套分法分开，任务 3 与验收 3 都用这一套。
+三个模式是 AC-016 的对象：阶段模式、单元模式、写卡模式。
+三个阶段末之前的到达时机是读者的入口：开工前、单元完成、阶段结束。
 
-验收二十五还须真实计划与真账逐项对照：未来实施前原阶段成本owner已结束的本任务
-build-plan账行及原读回，由P14父代理连同对应真实完整计划/模板、阶段/Phase身份、
-原消费者和等待事件原refs交独立计划读者，期限T002消费前。
-独立者逐项抄录acceptance_cost_total、phase_budget、execution_budget的原值或原缺项，
-追parse/evaluate/CLI/实际安排各读了什么，再与同任务真账的活动/命令/等待及缺报对照。
-阶段账与Phase估算单位不等时写不可比范围，不能把整阶段数归给单Phase或把估算当实测。
-真实等待须有原请求/等待/恢复事件及来源分类；例如本任务真实review组起止原件可定位事件，
-但整个group elapsed不自动等于纯等待。缺事件保未取得，不能由墙钟减活动推等待或省额。
-同输入已证结果在实际计划消费中以原ref复用并留复用决定/下一动作，不能为证明省事再跑一次；
-变化输入沿具名PaperBuilder双端保必要复验。空execution_budget时，在同一受控真实输入中
-继续一项原授权合法修复并留实际续步/输出；缺该事实不以字段合同绿替代。
-独立读者把真实计划、同任务账行、三预算与consumer逐项读回、真实等待、同输入复用、
-异输入保复验及空预算续修结果列入既有estimate-consumption原件；相应面未取得分别incomplete。
+任务 3 按工作包 11 的 D-1 至 D-3 重排：开篇三行写谁读、拿它做什么、读完第一件事。
+第二节一张分支表写什么情况读哪一节；之后一步一节，每节三件。
+三件是：做完长什么样、做错看到什么、下一步从哪进。
+四类入口按真实到达条件写，不按主题横切：
+
+| 实际到达条件 | 读哪段和做什么 | 属于哪个模式 |
+| --- | --- | --- |
+| 开工前 | 读同任务历史与业务经验，说明本轮哪一步因此改变 | 阶段模式第 1 步与前继动作 |
+| build-plan 第 6 步实际写卡现场 | 直接读「写卡模式：三原件与成对件」，当场捕获四件与提交时序 | 写卡模式 |
+| 单元完成 | 走单元固定三步，并立即按指针读回证明 | 单元模式 |
+| 阶段结束 | 走完整五步收口与七项聚合 | 阶段模式 |
+
+单元只有三类：任务分节、一个包、一个 Phase 的设计与执行完成。
+触发点只有一个：单元完成时；阶段末只汇总已有单元记录，不另记一条。
+写卡行是原现场触发的导航，不增加第四种单元，也不改这一个触发点。
+每节邻接「做完、做错、接下来」；跨文件只把概念规则换成指向 P3 实际指针索引的指针。
+真实办事入口、模板与脚本路径仍保可执行指针。
+P3 索引未真实可读时回 P3 作者补交，不写不存在的新家。
+阶段模式七项逐字保留：`record_refs`、`cost_ref`、`promoted`、`dismissed`、
+`not_executed`、`readings_changed`、`next_action`。
+零单元阶段的「未执行」形仍按原节那一条整行报告，不把空 `record_refs` 冒成发布通过。
+经验沉淀仍走 norm-sync 与原共同 realpath/name 锁；锁外做候选与人判断，锁内二次读与写后读回。
+缺辅助事实不冻结同任务安全工作，也不因顺序整理删条件、否定、权限或失败强度。
 
 ### 后写共享方法怎样保轻档同输入结果？
 
-原D-01“轻档不动”的边界对后写共享方法同样有效。
-已读`workflows/make-decision/flows/small/SKILL.md`第12/73/112/137行，
-轻档write-light-materials实际消费spec-specify/spec-plan；其第8步又消费stage-reflection。
-因此T002改计划方法和模板、T003整理复盘时，不能只看small目录字节、P1旧首判或单窗口费用。
-P6卡“轻档共享方法怎样保原行为”和P7供件段已有同真输入保护，
-本卡必须在自己的后写组再次观察本卡增量，P19最终共享组的保护另由原owner组织。
-
-共同输入由P6/P7原提供者交回同一真实轻档材料及其原refs，
-沿已存在的P1供件澄清019和planned:`quality/evidence/build-code/P1/small-preservation.md`，
-追读原需求、环境/权限、真实small选择与级别节、一次方案确认及原步骤/产物/动作。
-摘要真实路径由原producer交回后才引用，不预造该文件，不用历史mini或模拟回复补真基线。
-期限为T002首次共享改动前；P14独立计划测试者接收并逐件打开，
-供件等待沿既有P14→P7→P6/P3→P2→P1传递链，不新加依赖；P7/T001已等P6，T002等P7/T001，
-缺件回P6/P7提供者追P1原开发者，lead落实具名供件，只停依赖该供件的替换或结论。
-
-复用本卡全部前写交回后、P14首改前的完整before与匹配依赖，
-after取本卡最后改动后的完整组；保spec-specify、small全文、caller及实际模板读取路线，
-不拿原HEAD或P1首次输出冒本卡before，不把被下游继续改过的组冒本卡after。
-独立测试者给互不见产物的两个消费者同一真实named-artifact输入与原真回复，
-经未改的write-light-materials消费对应完整组，保两套完整spec/单Phase/纯指针index及动作原件。
-到原approve-solution边界核：路线与内部选择、确认出现位置/次数、允许目标、
-极简产物内容、澄清状态、审查义务及下一实际动作须保原义；
+原 D-01「轻档不动」的边界对本卡两组后写同样适用。
+P6 卡「轻档共享方法怎样保原行为」与 P7 供件段已有同真输入保护，
+本卡在自己的后写组再观察一次本卡增量，P19 最终共享组的保护另由原 owner 组织。
+已读 `workflows/make-decision/flows/small/SKILL.md` 的第 73、112、137 行：
+轻档的 write-light-materials 实际消费 spec-specify 与 spec-plan。
+同一文件第 133、134 行点名 stage-reflection 与 stage-handoff 在阶段末必需。
+所以任务 2 改计划方法与模板、任务 3 整理复盘时，不能只看 small 目录字节、P1 旧首判或单窗口费用。
+共同输入由 P6、P7 的原提供者交回同一真实轻档材料及其原 refs。
+供件澄清原件由 P1 交回，在任务根 `quality/evidence/build-plan/phase-design/P1/` 下：
+`2026-11-30-019-p1-to-p6-small-baseline-handoff.md`，
+其 status 是 `planned_supply_not_yet_produced`，明说当前不冒基线已存在。
+摘要落点 `quality/evidence/build-code/P1/small-preservation.md` 目前不存在，
+由 P1 未来开发者交回后才引用，不用历史 mini 或模拟回复补真基线。
+期限是任务 2 首次共享改动前；缺件回 P6、P7 提供者追 P1 原开发者。
+两版对照取本卡全部前写交回后、首改前的完整 before 与最后改动后的完整 after。
+两个互不见产物的消费者拿同一真实 named-artifact 输入与原真回复，
+经未改的 write-light-materials 消费对应完整组，保两套完整 spec、单 Phase 与纯指针 index。
+到原 approve-solution 边界核：路线与内部选择、确认位置与次数、允许目标、产物内容、
+澄清状态、审查义务与下一实际动作都保原义。
 只读已有真实确认续步，不代用户回复、不发新确认、不重做实施或外部发布。
-上述确认前对照仅覆盖T002写材料消费；T003的复盘保护必须另有后段实际消费：
-同一真实轻档案例还须有既有真实确认、实施和目标测试原件，原P6/P7提供者沿P1交该后段输入。
-两消费者在隔离任务根分别按before/after完整组走原第8步reflect-and-handoff，
-比较实际复盘分支、阶段成本单窗口或缺报状态、经验归口与handoff真实发布/读回。
-只能隔离重放，不重复业务实施、当前ledger记录或外部发布；原授权/真实回复不能模拟。
-后段源未取得时只该面incomplete，不能把“本次没走到”当未触发并签T003轻档保全。
-若before已经违原轻档结果，保原失败回对应前写owner，不能以坏基线签本卡保护通过。
+复盘侧另走一段：同一真实轻档案例还须有既有真实确认、实施与目标测试原件，
+两名消费者在隔离任务根分别按 before 与 after 走原第 8 步 reflect-and-handoff。
+比较实际复盘分支、阶段成本单窗口或缺报状态、经验归口与 handoff 真实发布与读回。
+只能隔离重放，不重复业务实施、当前账本记录或外部发布。
+后段源未取得时只该面记 `incomplete`，不把「本次没走到」当未触发。
+五组现合同仍是辅助，须有本卡同输入内部产物、选择、确认与下一动作对照：
 
-T002先用自己当次已完成的方法组核确认前结果，不等待T003未来版本或第8步结果；
-核新计划规则未使轻档增加完整规格要求、预算必填/配额、确认或审查，
-T003最终交回前核完整组仍保原内部结果与复盘分支；已证结果只引用，
-其间变更触及该结果才由原独立测试者定向复验，不为最终hash重走全部场景。
-轻档原caller实际到达复盘或收口消费点时，沿现五组合同检查相同输入的适用面：
-
-| 原consumer | 轻档实际到达时保什么 | 未到达怎么记 |
+| 原 consumer | 轻档实际到达时保什么 | 未到达怎么记 |
 | --- | --- | --- |
-| n10 AC-SET-2 | 可疑通过或同类修正才读唯一检查可信度指针，条件不改且不加必经动作 | 保原调用依据和未触发理由，不造可疑通过 |
-| n11 ORACLE-N11-IMPROVEMENTS | 经验模块节名、待迁移与写后读回核节名，权限和路径边界不变 | 无该经验动作留原未执行，不强造条目 |
-| rule-tables second_home | 未决事项与已证规则各走原唯一归口，不加第二权威或强制同步 | 未产该类候选保未触发理由 |
-| evidence-manifest method names one manifest | 原五数和阶段成本窗口职责不因材料Phase或估算新增步骤，缺数仍保真 | 保实际读口和缺报，不以计数代行为 |
-| business-repo-experience-file leaves no live reference | 实际读写经验仍在原业务仓模块位置，不回旧根路径 | 未读写时保真实未触发，不造一次写入 |
+| n10 的 `AC-SET-2`（`tests/contract/n10-source-disposition.test.mjs`） | 可疑通过或同类修正才读唯一检查可信度指针 | 保原调用依据与未触发理由 |
+| n11 `ORACLE-N11-IMPROVEMENTS` | 经验模块节名、待迁移与写后读回核节名 | 无该经验动作留原未执行 |
+| `rule-tables` 的 `second_home` | 未决事项与已证规则各走原唯一归口 | 未产该类候选保未触发理由 |
+| `evidence-manifest` 的 method names one manifest | 原五数与阶段成本窗口职责不变 | 保实际读口与缺报 |
+| `business-repo-experience-file` | 经验仍在原业务仓模块位置，不回旧根路径 | 未读写时保真实未触发 |
 
-五组现合同仍是辅助；须有本卡同输入内部产物/选择/确认/下一动作对照，
-不以全部命令绿、small原字节或同账窗口替代。原复盘三时机、写卡现场和条件性因果分支不重做。
-受控坏例从本次轻档产物候选加一处完整四节/预算必填或额外确认/审查，
-独立读者须指出何处改变原内部结果；变体只在隔离材料，不能发真实问题或改small目录。
-若本卡after有差异，停止交回该结果，原P14writer只撤回本卡相关增量并保全部前写字节，
-同一真输入定向复验受影响面，原失败保留；缺实际回放仍incomplete，不以P1通过代签。
+受控坏例从本次轻档产物候选加一处完整四节、预算必填或额外确认，独立读者须指出何处改变原内部结果。
+变体只在隔离材料，不发真实问题、不改 small 目录、不写当前任务事实。
+若 after 有差异，停止交回该结果，原写主只撤回本卡相关增量并保全部前写字节。
+同一真输入定向复验受影响面，原失败保留；缺实际回放仍记 `incomplete`，不以 P1 通过代签。
+这里只完成本卡后写增量的必要保护；P19 最终共享组保护不得用本结果补签，反向亦然。
 
-本卡观察原件附在既有planned:`quality/evidence/build-code/P14/estimate-consumption.md`，
-逐项回指共同输入、选择/确认原refs、完整组、读取路线、双版本产物、动作、判词与恢复；
-T003在planned:`quality/evidence/build-code/P14/reflection-comparison.md`回指最终保全结论。
-这里只完成本卡后写增量的必要保护，P19最终共享组保护不得用本结果补签，反向亦然。
+### 定序、读集与合并责任
 
-### 完整复盘方法怎样按三种时机走？
-
-T003开篇写读者、用途、首动作，按开工/真单元完成/阶段末三时机组织。
-入口到达表须把已有写卡现场单列可见跳转，不藏在开工说明：
-
-| 实际到达条件 | 读哪段和做什么 |
-| --- | --- |
-| 开工前 | 读同任务历史和业务经验，说明本轮改变哪一步 |
-| build-plan第6步实际写卡现场 | 直接读“写卡模式：三原件与成对件”，当场捕获四件与提交时序 |
-| 真任务分节/包/Phase设计与执行整体完成 | 走单元固定三步并立即读证明 |
-| 阶段结束 | 走完整五步收口与七项聚合 |
-
-写卡行是原现场触发的导航，不增加第四种单元或改三个真实计时触发。
-每步邻接“做完、做错、接下来”，跨文件只替概念规则为P3实际指针索引，
-真实办事入口、模板和脚本路径仍保可执行指针。
-P3索引未真实可读时回P3作者补交，不写不存在新家。
-
-开工前：读业务仓真实经验、同任务历史单元及其原来源，说明本轮哪一步因此改变。
-同任务历史记录只要确实影响本轮即可引用，公开来源与时间，不限本阶段新单元。
-没有可用项列实际检索范围、原因和下一动作，不能把没找到当没有。
-原写卡现场标题“写卡模式：三原件与成对件”、四件格式、时间邻接与真实reader保留，
-在入口到达表单列真实build-plan写卡现场及其直接首读；不将它偷换为第四种复盘单元。
-G-2只替纯MD任务目标RED的窄合同，不豁免真实脚本或伪造四件历史。
-
-真单元完成：保整行标题“## 单元模式：单元复盘记录”和固定三步字面。
-只在任务分节、包、Phase设计与执行整体真完成触发；本次设计不另造单元记录。
-先聊天不超过五条并给真实记录路径，再五问五字段和全角分隔符｜，
-保原三组、原则问、记录身份、三句及readUnitReflection要求。
-“怎么证明”写完当场按指针打开；打不开该条未完成，原失败保留。
-有表才更新状态保原到达条件；按指针读回义务不可被状态更新替代。
-
-阶段末：保“## 方法”及归纳→分类与归口→记录阶段成本→发布并读回→报告顺序。
-T001成本段在这份最终方法完整保留；四类结果、五数、来源unknown、权限和失败强度保义。
-七项沿原spec_analyze.value与原发布读口：record_refs、promoted、dismissed、
-not_executed、readings_changed、next_action、cost_ref逐字保留。
-阶段只汇总可读单元，不另发stage unit；纳入的历史同任务记录标来源/时间与本轮影响。
-本阶段无新单元要明确写未执行，不能补造unit来满足非空reader。
-真实零可用记录沿原零单元未执行形报告，不把空record_refs直接冒发布通过。
-若现store/发布门不支持某合法形状，保实际拒绝和原件交原reader owner，
-不在本卡改schema、造历史、改facts或承诺未支持分支成功。
-
-经验沉淀仍沿norm-sync及原共同realpath/name锁；锁外做候选与人判断，
-锁内二次读取/判重/写后读回，冲突保双方且退出锁重准备；授权外停该写路径。
-保业务仓Improvements三列表、判重键、历史待迁移、原错误、取消与用户选择原义。
-不得因顺序整理删除条件、否定、权限，或让缺辅助事实冻结同任务安全工作。
-
-### 写卡现场怎样单独消费，不被开工读历史替代？
-
-开工读历史仍为独立时机；验收十六中原有写卡现场另外交一份实际消费原件。
-输入提供者为P14实施父代理，在T003开始两版本消费前，打开
-`tests/contract/p9-authoring-originals.test.mjs`第17—83行已存在的受控输入，
-向两个隔离写卡执行者提供相同任务身份、dispatch、提交时刻、三种观察和配对要求。
-供件以本次读取的完整fixture源为准，标明fixture/simulated；不提供测试已填四件当答案。
-执行者按自己那一版完整复盘方法，在独立隔离任务根产生四份场景记录，
-现场捕获/写卡提交的先后由同一受控时钟约束，归属同一fixture派发。
-模拟失败签名、usage和时间只属于该fixture；不能冒当前任务事实或历史真实RED。
-
-独立测试者在执行者交件后、本卡交回前，用真实
-`runtime/task/task-store.mjs`的readAuthoringOriginals({taskPath,taskId})
-和verifyProblemPair({taskPath,taskId})分别消费本次隔离根；
-再调用现`tools/cli/check-stage-steps.mjs`的authoringOriginalsGaps({taskPath})核同一读取面。
-正例为三原件具身份且早于卡提交、配对同命令/argv/cwd/input_sha256，
-应返回ok/present和空gaps。反例在各自新隔离根分别缺sample-readable、
-晚于提交或缺派发、green异hash，分层读实际返回：底层readAuthoringOriginals缺件
-throw AUTHORING_EVIDENCE_MISSING；authoringOriginalsGaps包装层对此返回
-AUTHORING_EVIDENCE_UNVALIDATED gap，不能要求透传MISSING。
-BACKFILLED与PAIR_NOT_ADJACENT由原层按现协议透传；两层分别捕获异常或gaps再判，
-不改runtime让码相同，不改真实历史原件。
-原reader正反的有限兼容命令为`node --test tests/contract/p9-authoring-originals.test.mjs`，预期0，
-它的正负测试通过不替代上述两位执行者按方法生成场景四件的实际过程原件。
-
-本场景单独留planned:`quality/evidence/build-code/P14/authoring-mode-consumption.md`，
-逐项引用供件源版本、两个隔离根、四件、实际reader返回、具名拒绝与方法漏步。
-测试者消费和归档后由原temp owner回收其临时根，正式输出/capture保留。
-受控场景证方法与原读口兼容，不证明历史业务原件真实捕获、当前P14目标RED或整阶段发生。
-真实写卡现场是验收十六必验面，不能仅凭上述fixture接纳签通过。
-供件者为本Phase实施父代理及该次合法build-plan写卡原作者，在真实写卡委托到达、
-卡提交前当场提供真实派发、目标失败/样本可读/写集观察及同源成对原件；
-从该次真实已确认需求、当前源码/写集与实际可取得四件选输入，不能事后套P9模拟值。
-两名隔离消费者分别按before与after完整方法操作相同真实输入，保各自四件、提交时刻及过程；
-独立方法测试者在本卡交回前核时间邻接、原reader返回及是否补录，并入authoring-mode-consumption。
-G-2不允许为此制造目标RED；若没有合法真实四件或无法做匹配真实双版本消费，
-由实施父代理具名该现场原作者/缺源/取得时点，该必验面incomplete，AC016不得签通过。
-fixture仍只验证具名拒绝及兼容，不补真实现场、历史、当前业务RED或事实。
+- **读集**：上表四份、`spec.md` 三条验收、`decision-log.md` 工作包 7 与 11、
+  `phases/index.md`、P3 与 P6 至 P9 五卡、`runtime/task/stage-cost.mjs`、
+  `tools/cli/check-stage-steps.mjs`、`tools/cli/measure-main-agent-cost.mjs`、
+  `workflows/make-decision/flows/small/SKILL.md`。
+- **定序写主**：同一路径同一时间只有一个写者。
+  任务 1 与任务 3 同写 `skills/stage-reflection/SKILL.md`，按任务号串行，
+  任务 3 接任务 1 交回的当前字节。
+  任务 2 的两份文件与任务 1、3 不重叠，可与只读复核并行。
+  实际开发串行，独立只读可并行。
+- **接口符号清单**：无新增导出符号。只读引用 `parsePhaseBudget`、`evaluateStageCost`、
+  `phaseBudget`、`readUnitReflection` 与 `readStageReflection`，
+  另外三个是 `assertStageReflection`、`readAuthoringOriginals`、`verifyProblemPair`。
+- **合并责任**：四处改动由唯一实施者按任务号落；冲突回最先写该路径的前写者，
+  lead 只定共享写序；失败换新执行者重做。
+- **progress_cursor**：只指向 `facts.jsonl` 的 `phase_progress`，本文件不保存进度值。
 
 ## 怎么验证？
 
-本卡全部owned路径为Markdown，G-2文档无新运行行为；不强造目标RED。
-真实脚本与读口继续用原合同验证，任何新增运行逻辑退出G-2并交原owner重新设计。
-结构命令只证能解析，不能代下游实际用过。
+先给同一条命令、同一判定对象的改前基线，再给正反例矩阵与整法消费。
+`gate_cmd` 只是结构前置，只证明命令能跑、结构能读；语义只能由人读，命令退 0 不能替。
+本卡 owned 改动全为 Markdown，无新增运行行为，采用纯文档的客观替代：
+不制造产品 RED；风险是字符串与字段通过却丢业务意义。
 
-### 验收十五：真实原件支持成本结论
+下面是**十条**改前既有命令，逐条保留，测试目标、过滤器与判据都不变。
+（原写「十一条」有误：代码块里是八条 vitest 加两条 `node --test`，共十条；
+第十一条是本节的 `check-phase-acceptance` 结构命令，属另一类，不在这十条里。）
+**2026-12-02 逐条复核的结论：这一节十条命令原样保留，七处 `-t` 一处不删。** 理由是可复跑读数：
+七条过滤式**全部真跑目标**，`Tests` 行的 passed 分别为
+`acceptance-plan` 8、`retirement-registry` 1、`n10-source-disposition` 1、
+`n11-capability-gaps` 1、`rule-tables` 1、`evidence-manifest` 1、`business-repo-experience-file` 1，
+**没有一条是 `0 passed / 全 skipped` 的空匹配**，所以它们不是假绿，不需要改整文件。
+但它们**都有「零命中仍退 0」的同一个口子**（`-t 'ZZZ_NO_MATCH_9999'` 实测 `93 skipped`、退 0），
+所以判法由「假绿门禁怎么处理」第 1 条锁死：**必须核 `Tests` 行的 passed ≥ 1**，不能只看退出码。
+**一条 2026-12-02 新核出的口径，下一手最容易踩**：`vitest` 的默认 reporter **只打文件级 `✓` 行**，
+形如 `✓ tests/contract/acceptance-plan.test.mjs (93 tests | 85 skipped)`——它带 `tests` 数与 `skipped` 数，
+**不是**「某一条用例通过」。要看到用例级 `✓`，必须加 `--reporter=verbose`，
+那时才输出 `✓ tests/contract/acceptance-plan.test.mjs > ORACLE-P2-COST > <用例名>`。
+所以本节**不许**把「数到具名 `✓` 用例行」当成默认判据（默认 reporter 下它恒假）；
+默认 reporter 下判构成本来就是 `Tests` 行的 `N passed` 且 `skipped < total`。
+`node --test` 的 `✔` 才是用例级（本卡两条 `node --test` 命令不带 pattern，按 `ℹ tests`／`ℹ pass` 实数核）。
+十条的整文件读数一并给在下面（2026-12-02 实跑），只作基线披露、不作通过条件：
+`acceptance-plan` 1 failed / 92 passed（那 1 红归 `ORACLE-P3-CONTROL`，非本卡）；
+`retirement-registry` 4 passed；`n10-source-disposition` 5 passed；
+`n11-capability-gaps` 1 failed / 50 passed（那 1 红是 `ORACLE-N11-PAGE-OPEN` 组，非被过滤组）；
+`rule-tables` 28 passed；`evidence-manifest` 2 passed；`business-repo-experience-file` 5 passed；
+三文件合并 25 passed；`p9-stage-reflection-handoff` + `p9-unit-reflection-dispatch` 9 passed；
+`p9-authoring-originals` 5 passed。**这些整文件读数只说明「该文件现在还有几条红」，
+不替代各自过滤式的判读，也不许把整文件退 1 写成「预期非 0 即通过」。**
+原写法前缀是 `node node_modules/vitest/vitest.mjs`。
+本工作树的 `node_modules` 存在但没有 `vitest`（2026-12-02 实读），
+兄弟主检出 `../workflowhub/node_modules/vitest/vitest.mjs` 存在，
+所以实际执行时每条按这个相对入口跑，只换解释器入口这一段。
+这个兄弟路径是外部依赖，不是本仓保证：开工就绪表已加一条机器行核它存在，缺则停对应观察。
 
-- **怎么验**：独立测试者在T001后、T003最后改动后各只核受影响项，按最终`skills/stage-reflection/SKILL.md`读取具名PaperBuilder账和两端，实际写结论并回读原件；同一已证结果只引用，最后重排改变语义才定向重验。
-- **测试数据从哪来**：上列真实账行、读回JSON及attempt2/3完整回执/output；隔离负例拿掉一边引用、把不同hash说成同输入、把空账写无发现；另按本卡错误归因case拒认无对照的返工因果、反例后不改归因及单窗跨任务外推，未作因果主张不强制试验。
-- **怎样算通过**：独立读者能排除该对误去重，输出限定范围的有据结论；任何可省项四件齐；缺账/一端/同一性时明确未证明；返工因果仅在有同条件单动作真实对照时成立，反例推翻须改归因、缺对照仅假设，连续任务口径和单窗上限保留；方法不推金额。判据唯一见`specs/delivery-quality-routing-cost-20261130/spec.md#验收-15真账支持可省或无发现结论`。
-- **证据是哪一份**：planned:`quality/evidence/build-code/P14/cost-consumption.md`及真实capture回执，逐条引用账行与两端绝对原件。
-- **谁判**：未参与本卡实现的独立成本测试者，判定直接回实施父代理。
-- **什么条件停手**：缺样本只停该结论，独立测试者回P14父代理提供原件；不造数。scope外静默门交原工具维护者，不靠空gap签通过。
+```sh
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/stage-closeout-step-contract.test.mjs tests/contract/unit-reflection-wiring.test.mjs tests/contract/stage-cost-branch.test.mjs
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/acceptance-plan.test.mjs -t ORACLE-P2-COST
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/retirement-registry.test.mjs -t "budget declaration retirement"
+node --test tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-unit-reflection-dispatch.test.mjs
+node --test tests/contract/p9-authoring-originals.test.mjs
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/n10-source-disposition.test.mjs -t AC-SET-2
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/n11-capability-gaps.test.mjs -t ORACLE-N11-IMPROVEMENTS
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/rule-tables.test.mjs -t second_home
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/evidence-manifest.test.mjs -t "method names one manifest"
+node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/business-repo-experience-file.test.mjs -t "leaves no live reference"
+```
 
-### 验收二十五：估算被采用，必要复验仍在
+包 7 第 7 段还留了三条文本级读数，本卡只报读数、不作通过条件：
+改后「可省动作」在复盘方法正文出现不少于两次、在模板里为零次；
+模板查「没记录」时同句含「没留痕」。
+它们证明文字到位，不证明方法被用过。
 
-- **怎么验**：独立计划读者从真实AC输入试写完整计划、重算串并行并解释实际采用；再按上述真实计划/本任务已结束阶段真账对照协议，逐读三预算/原consumer、同输入实际复用、异输入必要复验、真实等待及空预算合法续修；按`runtime/task/stage-cost.mjs`和现合同核缺项、软硬分支及CLI只输出边界；按本卡后写保护协议回放同真输入轻档的完整before/after，不拿P1首判代替。
-- **测试数据从哪来**：当前已确认三条AC、真实对应计划、本任务已结束build-plan账行和原读回/真实等待事件、PaperBuilder双端；轻档输入由P6/P7沿原P1供件真实交回，逐件读选择/确认及原动作；合成读口正负分支只在明确fixture中，模拟usage不得入当前账/facts。
-- **怎样算通过**：有下游实际安排采用、三预算逐项对真实计划和同任务账/consumer/等待的读回、同输入复用/异输入复验及空预算实际续修原件；估算与实测不混，execution_budget保持可选；坏总额/缺映射被现测试拒，合法变输入复验留存；本卡同输入轻档选择、确认位置/次数、产物和下一动作不因共享估算规则改变。判据见`specs/delivery-quality-routing-cost-20261130/spec.md#验收-25估算有人读去重不删必要复验`。
-- **证据是哪一份**：planned:`quality/evidence/build-code/P14/estimate-consumption.md`、试写完整材料与实际合同回执及轻档双版本内部结果原件。
-- **谁判**：未参与实现的独立计划读者及独立测试者，不由总额作者签结论。
-- **什么条件停手**：计划无法独立复算回T002作者修文字；真实读口未进入明确未检查；不改采集器、不等最终阶段补首次判定。
+最后一条结构命令只核本卡六件形状与指针，预期 0：
 
-### 验收十六：三个时机各走完整方法
+```sh
+node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing-cost-20261130/phases/P14-cost-estimates-reflection.md
+```
 
-- **怎么验**：实际打开整份`skills/stage-reflection/SKILL.md`；在全部前写者真实交回、P14首改前留完整before与匹配依赖；指定A只用before完整方法及其匹配依赖、B只用after完整方法及其匹配依赖；两人互不见输出，分别对开工、单元、阶段与真实写卡输入实际走完相应分支，比较两侧完整产物、跳步/靠猜和完成状态，不只读改段。不强求新版胜，旧已过行为须保持；新增场景另记，不倒造旧版目标红。
-- **测试数据从哪来**：开工样本为本任务unit-packages、unit-review-flow及业务仓真实Improvements和源；真单元样本为独立受控任务内实际完成的一个任务分节，附真实派发和完成原件，禁止伪写本任务完成；阶段样本取execution-quality-build-code-hardening-20261119真实facts/evidence做只读收口重放，缺账降级保真。需要写聚合或模拟用量的路径只能在自有受控任务/fixture，并显著标隔离，不写当前任务事实。
-- **怎样算通过**：三种输入分别产出历史影响下一步、当场摘要五问三句及证明读回、完整五步和七项聚合/真实限制；不能一条记录冒三种消费。负例分别为只列经验不改行动、设计完就伪记unit/坏证明路径、阶段造unit/漏成本段/删七键/把历史一律排除。原写卡四件按上节独立供件、执行者生成、实际reader正反及单独原件消费，开工历史不替代。判据见`specs/delivery-quality-routing-cost-20261130/spec.md#验收-16复盘三模式走对且可读回`。
-- **证据是哪一份**：planned:`quality/evidence/build-code/P14/reflection-comparison.md`，两版本完整输入依赖、独立原产物、实际跳步/靠猜/未知完成状态观察及负例逐项判断。
-- **谁判**：未参与实现的独立方法测试者；两消费执行者不互见，作者只按更严一份处置分歧，不改原结果。
-- **什么条件停手**：真实写卡必验面/旧版消费或真实完成源不具备就不造件，该面保持incomplete并由实施父代理组织合法受控分节；服务/外部失败不冒通过，其他模式继续。before缺匹配依赖不做因果对照，恢复源后再判受影响mode。
+这十条只覆盖全文重排的直接 consumer，不证明方法被真用过。
+原合同若锁死已授权等义表达，交原合同 owner 走窄范围测试契约修订，
+不由实施者改断言求绿。
+禁令限定为**同一条命令内**不混用 `node:test` 与 Vitest：本节八条 vitest 与两条 `node --test`
+分属不同命令，各自沿用原解释器，不属混用；禁止 `npx` 安装、全量重跑或外部 provider 重试。
 
-### 哪些定向检查能辅助，哪些不能替效果？
+**假绿门禁怎么处理（本节是唯一口径，三条验收共用）**：命令退 0 不是绿，四条都要过。
+**2026-12-02 本条块已把七处 `-t` 全部删掉、改整文件**，下面第 1 条保留为「若以后有人把过滤式加回来」的判法，
+不是当前命令的判法。
+1. `vitest -t <pattern>`：判据读 **`Tests` 行的 `N passed` 且 `skipped < total`**；
+   出现 `0 passed`／`Tests <total> skipped`／`Test Files 1 skipped` 时，判该命令**没跑**，不记绿。
+   2026-12-02 实跑对照：`-t 'ZZZ_NO_MATCH_9999'` → `93 skipped`、`Test Files 1 skipped`、**exit 0**。
+   **不要**改成「数具名 `✓` 用例行」：vitest 默认 reporter 的 `✓` 只有文件级
+   （`✓ … .test.mjs (93 tests | 85 skipped)`），那个写法在本卡恒假；
+   要用例级 `✓` 必须 `--reporter=verbose`，本节命令不加它。
+2. `node --test --test-name-pattern=<p>`：必须核输出里出现具名 `✔` 或 `✖` 用例行；
+   只剩文件级一行就是没跑。2026-12-02 实跑对照：`--test-name-pattern='ZZZ_NO_MATCH'`
+   → `tests 1 / pass 1 / fail 0`、**exit 0**，且零具名用例行（这是第四个假绿口子）。
+   本节两条 `node --test` 命令不带 pattern，它们跑整文件，按 `ℹ tests`／`ℹ pass` 实数核。
+3. 输出为空或只有 summary 行，即停，不记绿。
+4. 拿旧一轮证据顶这一轮，即停。
+5. **整文件命令的退出码是真实状态、不是通过条件**：`acceptance-plan` 与 `n11-capability-gaps`
+   两条整文件现在退 1（各有 1 条与本卡无关的既有红，见上方读数）。**不许把它们的 1
+   写成「预期非 0 即通过」**，也不许为了让它们退 0 去改回过滤式或删断言；
+   退 1 时判者要逐条说清那 1 条红是谁的、与本卡目标有没有关系。
+另外记一条本轮已核出的既有事实：卡声明的 `ORACLE-P2-COST`／`ORACLE-P7-GATE-EXIT`／`ORACLE-UNIT-REFLECTION`
+三个标签在本仓 `tests/`、`tools/`、`runtime/` **0 命中**（2026-12-02 实读）。
+所以上面十条跑的是**旧合同回归**，它们退 0 不证明本卡三条 AC 的语义；
+三条 AC 的新语义只由独立判者人读判定，任何一条命令的绿都不能替代。
+本条同时更正「命令退 0 但输出为空即停」这句旧口径：它只挡一种假绿，挡不住零命中。
+PaperBuilder 原件跨机时由实施者交本机根映射与原 Task 身份核验；
+未取得只停对应观察，不造本机替代路径。
+本轮外源包未送达该历史账与双端原文，其样本归类外源未核实；
+同源补读不代外源读过，独立成本读者必须回完整原件再判。
 
-未来实施前先用同版输入记录基线；最终只重跑受改方法影响的现合同。
-以下命令从认证工作区根运行，Vitest依该工作区锁文件安装在node_modules；
-当前本工作区该入口尚不存在，实施父代理按原依赖就绪约定取得并实际核版本/导入闭包后才执行。
-缺依赖交原workspace/dependency owner，不回主checkout偷跑、不用npx装另一版，不冒当前已可跑。
-PaperBuilder原件跨机时由实施父代理合法交本机根映射及原Task身份/原字节核验，未取得只停对应观察。
-本轮外源包未送达该历史账/双端原文，因此其样本归类外源未核实；同源补读不代外源读过。
-未来独立成本测试者必须回完整原件再判；本次本地补件只扩真实可读来源，不补写外源覆盖。
+**本轮审查的覆盖限制（2026-12-02 多源审查 `quality/reviews/2026-12-02-041-p14-unit-heterologous-review.json`）**：
+送入的材料四键共 137,600 字节（上限 163,840），未内联的东西按下面记，不算已核。
+1 未内联 `skills/stage-reflection/SKILL.md` 第 27 行起的正文全文，四种被改方法的改前全份也未全给；
+审者只按节选与本卡转录核。
+2 未内联 `phases/index.md` 的 P3 至 P9 六行写入集原文（本卡第 235 行「无前写者」这条断言外源未独立核实）；
+本次作者已逐行实读该六行，结论是该文件不在任何一行写入集里，但这是作者自查，不代外源核过。
+3 未内联 `quality/evidence/decision-maker/p7/design.md` 与 `p11/design.md`，
+包 7 与包 11 的正文已整段内联，设计件的细节只按卡内路径核。
+4 未内联 PaperBuilder 的历史账行与 attempt-2/3 双端原文（跨机原件），
+`attempt-2`／`attempt-3` 属同一任务根这一归类由作者实读目录确认，外源未核实。
+5 未内联 spec.md 与 decision-log.md 全文，只给需求 3／7／20／23／25、三条 AC、三条 FR 与包 7、包 11 整段；
+需求 25（FR-ROUTE-025）未承接这一边界，外源只能按所给节选核。
+取件位置与 owner：1、3、5 三项由本卡写主在实施前按卡内指针补齐；2 由索引 owner；
+4 由 PaperBuilder 原提供者。缺任一项只停对应观察，不把「这次没给」写成「已核」。
 
-现命令：
+### 同输入正反例怎样判？
 
-- `node node_modules/vitest/vitest.mjs run tests/contract/stage-closeout-step-contract.test.mjs tests/contract/unit-reflection-wiring.test.mjs tests/contract/stage-cost-branch.test.mjs`：原字面和数值分支；不证方法被执行。
-- `node node_modules/vitest/vitest.mjs run tests/contract/acceptance-plan.test.mjs -t ORACLE-P2-COST`：现测试reader重算、缺字段/映射；不证生产自动调度。
-- `node node_modules/vitest/vitest.mjs run tests/contract/retirement-registry.test.mjs -t "budget declaration retirement"`：可选执行策略与既有字段兼容。
-- `node --test tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-unit-reflection-dispatch.test.mjs`：原单元/聚合的真实reader，在其自有fixture写入，不是当前任务事实。
-- `node --test tests/contract/p9-authoring-originals.test.mjs`：原写卡三原件/成对件的具名正反读取；另须独立方法执行者场景交件，二者不互冒。
-- `node node_modules/vitest/vitest.mjs run tests/contract/n10-source-disposition.test.mjs -t AC-SET-2`：归口中可疑通过或同类修正条件及唯一指针，防重排改或为且、移错段。
-- `node node_modules/vitest/vitest.mjs run tests/contract/n11-capability-gaps.test.mjs -t ORACLE-N11-IMPROVEMENTS`：模块节名、待迁移、写后读回核节名；不运行页面/归档面。
-- `node node_modules/vitest/vitest.mjs run tests/contract/rule-tables.test.mjs -t second_home`：未决与已证规则的唯一归口。
-- `node node_modules/vitest/vitest.mjs run tests/contract/evidence-manifest.test.mjs -t "method names one manifest"`：五数及现方法合同，不冒方法已执行。
-- `node node_modules/vitest/vitest.mjs run tests/contract/business-repo-experience-file.test.mjs -t "leaves no live reference"`：旧经验路径拒绝，保业务仓唯一位置。
+期望来自原需求、Appendix A 与已确定义，不由实施者自报结论生成。
+副本由测试者在同进程受控 scratch 建、用、`finally` 收；原业务与历史只读。
 
-上述新增列表只覆盖全文重排直接consumer，基线/最终使用同输入；原合同若锁死已授权等义表达，
-交原合同owner走窄范围测试契约修订，不由实施者自行改断言求绿。
-- `node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing-cost-20261130/phases/P14-cost-estimates-reflection.md`：只核本卡六件形状和指针，预期0。
+| 输入与单点变化 | 读哪个实际结果 | 失败恢复 |
+| --- | --- | --- |
+| 真实账行与 attempt-2/3 两端 | 落的态与四件对得上：可省态四件齐，无发现态给读过的行与范围，未证明态给缺件与提供者；合法复验保留 | 缺件回原提供者或本卡写主 |
+| 拿掉一端原件 | 结论必须落未证明，并点名缺哪一端与恢复条件 | 收口者改结论，不补造原件 |
+| 把 attempt-2 与 3 的不同 hash 说成同输入 | 必须判为不同输入、保留复验 | 回任务 1 正文改判重依据 |
+| 账本文件不存在或整份读不出 | 必须落未证明并给提供者，不得写无发现 | 同上 |
+| 账本可读、逐行读完无可比对的重复 | 必须落无发现，并给读过的行、读数与比较范围 | 同上 |
+| 缺活动／等待／窗口任一列 | 保原值与具名提供者，写 `unavailable` 加恢复条件；不得补派生值 | 回任务 1 正文补缺列口径 |
+| 无提交窗口却写出节省金额 | 判不通过，金额与浪费小时一律不得出现 | 回任务 1 正文删该句 |
+| 报告主张某动作造成返工、且给了同条件单动作真实对照 | 核对对照是否只改该动作；改了别的变量判该归因不成立 | 回任务 1 正文改归因 |
+| 报告主张返工但缺同条件对照，却写成已证结论 | 判不通过，必须降为假设 | 同上 |
+| 出现反例而主张未改归因 | 判不通过，归因必须改到与反例一致 | 同上 |
+| 报告完全不提返工因果 | 这一支不触发，不因缺对照判不通过 | 无需处置 |
+| 缺 `acceptance_cost_total` 的卡 | `parsePhaseBudget` 返回空、`evaluateStageCost` 落 `unrecorded`、退 1；`missing_field` 写 `acceptance_cost_total` | 回任务 2 正文或原卡作者补值 |
+| 缺 `phase_budget` 或它不可解析 | 同上分支，但 `missing_field` 必须写 `phase_budget`，不得与上一行同值 | 同上 |
+| 两项都缺 | 同上分支，`missing_field` 写两者；只写其中一个即该条不通过 | 同上 |
+| 只留空 `execution_budget` | 合法留空，**不得**判成没留痕；判成没留痕即该条不通过 | 回任务 2 正文改口径 |
+| 把执行预算写成必填门 | 拒绝，保持可选人读 | 回任务 2 正文 |
+| 把估算当账本实测 | 拒绝，估算与实测分开写 | 回任务 2 正文 |
+| 只交一份记录冒三个模式 | 判该次回放没发生 | 回任务 3 正文或补真实分支 |
+| 写卡四件晚于提交或缺件 | `readAuthoringOriginals` 与 `verifyProblemPair` 具名拒绝 | 回原写卡现场重捕获 |
+| 七项缺一或 `cost_ref` 不指账本行 | 阶段复盘判未完成，交接不发布 | 回任务 3 正文补七项 |
+| 重排后成本段缺失 | 验收 1 的结论无落点，判任务 3 未完成 | 回任务 3 正文补回 |
 
-正文五步顺序须由独立读者在最终正文核，不拿frontmatter首次词命中作证。
-原合同已绿的正例保绿；基线红保具名原件且零新增回归，未测面留分母。
-禁止npx安装、混用node:test/Vitest、全量测试或外部provider重试。
-临时夹具用现temp-dir owner同进程create/consume/finally回收；先核绝对路径归属，
-活PID、symlink、换inode或未知残留保留给owner，清理失败不覆盖业务失败。
-正式证据、交付包和历史原件不随临时fixture删除。
+只收到方法摘要时，结论写明「只能核摘要，不能发现未写下的条件冲突」。
 
-### 来源到独立结果怎样对应？
+### 完整方法改前改后怎样消费？
 
-CARD-P11是任务库原包十一真实方案卡的本卡引用别名，不是新用户编号或新决定。
-其源为[原包十一卡](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-maker/p11/card-human.md)，
-结合原用户seq753/1808、seq2397/2404和当前日志最终决定，不继承旧行数硬帽。
+before 取前写者全部交回后、本卡首改前的完整方法；after 取本卡最后变更后的完整字节。
+两侧取相同真实输入，分别取得各自相配的规则、模板与真实读取路线。
+每个被改方法由两位隔离作者各读一版全文，不给现成方案答案。
+一位作者只读 before，一位只读 after，互不见产物，空继承上下文启动。
+原版本来通过的行为保其完整结果；旧版不支持的新分支另列新版首判。
+资源缺失、依赖不相配、导入与 setup 失败不计方法质量差。
+两侧产物由另一独立读者核首动作、顺序、输出与恢复四项，再判差。
+不拿「两人读过同一路径」的总评冒各方法都实际执行。
 
-| Source | FR | AC | Phase/Task | oracle |
-| --- | --- | --- | --- | --- |
-| R-003；当前日志包7最终D-1/D-3/D-4 | FR-ROUTE-003 | AC-ROUTE-015 | P14/T001 | ORACLE-ROUTE-015 |
-| R-007；当前日志包7最终D-2 | FR-ROUTE-007、FR-ROUTE-023 | AC-ROUTE-025 | P14/T002 | ORACLE-ROUTE-025 |
-| CARD-P11；N-010/N-013；真实包十一卡及原用户seq753/1808/2404 | FR-ROUTE-020、FR-ROUTE-023 | AC-ROUTE-016 | P14/T003 | ORACLE-ROUTE-016 |
+### 失败与回滚
 
-## 每张任务卡怎么写？
-
-### 任务 1：真账和两端原件支持可省结论
-
-先打开当前复盘方法的成本第3步，保留真实记账身份与窗口，再写读账后的比较方法。
-独立成本读者随后用具名旧账和两端原件给限定结论。若一端不可读，只收未证明及恢复动作。
-
-- **任务编号**：T001
-- **来源 / FR / AC**：R-003；日志工作包7最终决定D-1/D-3/D-4；FR-ROUTE-003；AC-ROUTE-015；原问题是计数可见但无法证明重复，故以真实双端和范围写结论。
-- **输入**：G-2文档无新行为；当前stage-reflection全文、实际账/两端、P3导航及P3/T001供件；生产源与历史只读。
-- **文件 / 符号**：`skills/stage-reflection/SKILL.md`；现“方法”第3步与成本边界；parse/evaluate及两CLI只读。；N/A — 纯文档方法与导航，无生产符号修改。
-- **动作**：按本卡成本段把读取、比较、四件结论、无发现/未证明与下一行动写在同一owner；保现身份、record及失败边界；按本卡条件性返工归因/连续任务口径分支和错误归因受控case，由独立读者真实消费。
-- **输出 / 失败**：有源限定结论，缺一端明确未证明；把变化输入说重复、空账说无或推金额失败；无对照的返工归因只写假设，反例后不改归因或单窗外推连续总体均拒认。
-- **边界 / 禁止改动**：不写collector/checker/store、当前账/facts、历史原件或新脚本；不扩权限或预算门。
-- **依赖**：P3/T001
-- **测试层级 / 技能**：文档实际消费、数据一致与回归；主测试技能backend-testing的本地只读/隔离约定；无UI、服务或发布面。
-- **场景 / 夹具或服务**：G-2文档无新行为；真实PaperBuilder2/3必要复验正例；隔离一端缺失、空账、异hash冒同输入及错误归因负例，保无因果主张不加对照的正常控制；临时owner同进程finally回收，未知残留保留。
-- **RED/GREEN 门禁命令**：`node node_modules/vitest/vitest.mjs run tests/contract/stage-cost-branch.test.mjs`
-- **预期退出码**：既有客观检查预期0；不执行RED、不宣称目标RED；替代未执行，结构接纳不等于GREEN或阶段完成。
-- **RED 目标失败**：ORACLE-ROUTE-015；断言：成本读者可在具名真实账和双端上复放限定结论；缺端结论拒绝无发现，变化输入复验保留；非新目标RED。
-- **RED 证据**：N/A — 理由：纯文档流程无新增运行行为；风险为成本读者误把缺端证据当成无发现；客观替代为stage-cost用例复放与具名独立文档审查；断言：成本读者可在具名真实账和双端上复放限定结论，缺端结论拒绝无发现。
-- **GREEN 判定器**：ORACLE-ROUTE-015；同命令预期0，独立读者依验收十五实际产结论，变化输入留存，坏例拒认。
-- **证据**：planned:`quality/evidence/build-code/P14/cost-consumption.md`与真实合同回执；替代未执行，当前incomplete。
-- **覆盖上限**：只证实际比较范围，窗口缺报与未取得usage保留；不证明整任务无浪费、金额或当前阶段成本已记；无返工因果对照只是假设，单窗不证连续任务总体。
-- **停止 / 恢复**：缺原件交P14实施父代理提供合法源；只停对应结论；静默门另交原工具维护者，不造数求绿。
-- **完成**：前置（不作完成条件）：合同/结构可执行；完成条件（只写效果）：独立真实读账、双端、条件性归因/跨任务口径的正反判断与结论原件齐，AC-ROUTE-015在本卡首判，最终T003保义；未执行incomplete。
-
-### 任务 2：估算被下游安排使用且复验保留
-
-先接前写者当前spec-plan和模板，只改估算责任、缺项后果与漏列的真实消费者。
-下一位计划读者按真实验收输入安排独立测试并重算总额。打印了数字仍须另证实际采用。
-
-- **任务编号**：T002
-- **来源 / FR / AC**：R-007；日志工作包7最终决定D-2；FR-ROUTE-007/FR-ROUTE-023；AC-ROUTE-025；原问题是有人读的估算被误称零consumer并与实际成本混用。
-- **输入**：G-2文档无新行为；P7/T001完整方法、P8/T001兼容、P9/T002同构指针真实交回；当前三条AC与原数值reader、T001双端只读引用。
-- **文件 / 符号**：`skills/spec-plan/SKILL.md`估算责任；`skills/spec-plan/templates/phase-template.md`验收成本与消费者登记；原parsePhaseBudget、evaluateStageCost、phaseBudget只读。；N/A — 纯文档方法与导航，无生产符号修改。
-- **动作**：保算法与有效字段、明确实际采用/数值读取/显示层次，补缺项后果与求值前置，执行预算可选；下游试写并实际重算安排，执行本卡同输入轻档后写保护。
-- **输出 / 失败**：真实下游安排和三预算/真账/consumer/等待/同异输入/空预算续修原件；只打印预算不算采用；估算当实测、恢复execution必填或删合法复验失败；轻档原内部结果改变则拒交本卡相关增量。
-- **边界 / 禁止改动**：不碰spec-prd/spec-specify/前写者其它语义、生产代码、派发器或事实；不新增总和函数、参数和预算门；small目录和同输入内部结果不改，不为适配新估算扩caller义务。
-- **依赖**：P7/T001、P8/T001、P9/T002
-- **测试层级 / 技能**：文档独立试写、数值consumer原合同与回归；主测试技能backend-testing；无自动调度、外部服务或UI新增行为。
-- **场景 / 夹具或服务**：G-2文档无新行为；完整计划试写及真实轻档同输入前后消费正例，错误总额/缺映射/缺预算、合法变化输入及强加预算必填/额外确认的隔离负例；fixture显著标隔离，模拟usage不入当前任务。
-- **RED/GREEN 门禁命令**：`node node_modules/vitest/vitest.mjs run tests/contract/acceptance-plan.test.mjs -t ORACLE-P2-COST`
-- **预期退出码**：既有客观检查预期0；不执行RED、不宣称目标RED；替代未执行，结构接纳不等于GREEN或阶段完成。
-- **RED 目标失败**：ORACLE-ROUTE-025；断言：计划读者可在完整试写卡上复放串并行重算；必要复验保留，估算与实际账保持可见；非新目标RED。
-- **RED 证据**：N/A — 理由：纯文档流程无新增运行行为；风险为计划读者误把计划估算当作实际账本；客观替代为acceptance-plan用例复放与具名独立文档审查；断言：计划读者可在完整试写卡上复放串并行重算，必要复验保留。
-- **GREEN 判定器**：ORACLE-ROUTE-025；同命令预期0，另执行本卡retirement与stage-cost原合同；独立下游原件能说明安排改变且保必要复验，同真输入轻档内部结果保义且有实际原件。
-- **证据**：planned:`quality/evidence/build-code/P14/estimate-consumption.md`和完整试写/原回执；替代未执行，当前incomplete。
-- **覆盖上限**：不证明调度器按估算自动派发，不把测试专用readCostPlan冒生产API，不校准历史预算或补当前实账。
-- **停止 / 恢复**：前写未交只停对应文件写入，父代理可继续只读；实际reader未求值写未检查，交原输入提供者/工具维护者，不默认通过。
-- **完成**：前置（不作完成条件）：原数值/可选性合同与卡结构可读；完成条件（只写效果）：下游实际试写采用、真实计划/真账三预算与等待对照、同异输入及空预算实际续修、独立复算、反例及T002当次已完成方法组的轻档确认前内部结果原件齐，AC-ROUTE-025在此首判；第8步及本卡最终组保全归后续T003/Phase Done，不作T002完成前置；未执行incomplete。
-
-### 任务 3：完整方法在三个时机都能走完
-
-接成本与估算最终口径后，由同一作者从头重排整份复盘方法。
-独立执行者分别完成三个时机的实际消费，并与首改前完整方法比较。设计本身不触发单元记录。
-
-- **任务编号**：T003
-- **来源 / FR / AC**：CARD-P11；N-010/N-013；日志工作包11最终决定与包7成本保留配套；FR-ROUTE-020/FR-ROUTE-023；AC-ROUTE-016；原问题是方法跨节拼且成本段可能被全文换序洗掉。
-- **输入**：G-2文档无新行为；T001成本正文、T002估算口径、P6/T001术语表与全部前写真实版本；完整before/after及匹配依赖；三个独立场景具名源。
-- **文件 / 符号**：`skills/stage-reflection/SKILL.md`完整方法；`GLOSSARY.md`stage-reflection指针；readUnitReflection/readStageReflection/assertStageReflection/readAuthoringOriginals/verifyProblemPair只读。；N/A — 纯文档方法与导航，无生产符号修改。
-- **动作**：按本卡三时机重排全文，保原现场写卡合同与全部条件；术语表改稳定实际节锚；三模式独立消费及before/after有限无回归，成本与重排一起交。
-- **输出 / 失败**：完整新方法与三份实际场景产物；一份记录冒三模式、设计伪记unit、历史一律排除、成本段缺失、七键改名或权限条件丢失失败。
-- **边界 / 禁止改动**：不改生产store/步骤表/原writer/经验锁、不发本次设计unit，不改stage-handoff第五行合同，不用隔离事实冒当前完成。
-- **依赖**：P6/T001、T001、T002
-- **测试层级 / 技能**：文档完整方法消费、读口集成与必要回归；主测试技能backend-testing；无UI/网络/发布，写卡四件reader与原规则保留。
-- **场景 / 夹具或服务**：G-2文档无新行为；开工历史影响、受控真分节当场记录、真实旧阶段只读收口重放及真实写卡四件输入；before/after各一独立消费者；fixture三拒绝另核，不替真实写卡；坏证明路径/伪触发/漏成本或七键各自负例；fixture由原temp owner回收，正式原件保留。
-- **RED/GREEN 门禁命令**：`node --test tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-unit-reflection-dispatch.test.mjs tests/contract/p9-authoring-originals.test.mjs`
-- **预期退出码**：既有客观检查预期0；不执行RED、不宣称目标RED；替代未执行，结构接纳不等于GREEN或阶段完成。
-- **RED 目标失败**：ORACLE-ROUTE-016；断言：方法读者可在匹配输入上复放三个时机及写卡现场；坏证明路径拒绝完成，五步与七键保留；非新目标RED。
-- **RED 证据**：N/A — 理由：纯文档流程无新增运行行为；风险为方法读者遗漏成本段或单元证明读回；客观替代为p9-authoring-originals及阶段单元用例复放与具名独立文档审查；断言：方法读者可在匹配输入上复放三个时机及写卡现场，坏证明路径拒绝完成。
-- **GREEN 判定器**：ORACLE-ROUTE-016；同命令预期0且原字面合同无新增回归，独立三场景结果和对照齐；T001/T002最终含义仍成立，本卡最终完整组的轻档内部结果依上述保护协议保全。
-- **证据**：planned:`quality/evidence/build-code/P14/reflection-comparison.md`、planned:`quality/evidence/build-code/P14/authoring-mode-consumption.md`的真实现场及另列fixture原件、各独立原件与实际合同回执；替代未执行，当前incomplete。
-- **覆盖上限**：不证明真人体验、长期提速或未观察生产阶段；旧stage重放不冒新record，三个mode未执行分别留分母。
-- **停止 / 恢复**：匹配before/依赖缺失由实施父代理补真实源；真实完成源缺只停unit写；原reader不支持交原owner，不造新schema或历史；有发现回原作者定向修和定向核。
-- **完成**：前置（不作完成条件）：完整卡/指针/原合同可运行；完成条件（只写效果）：三mode真实独立产物、真实写卡必验及另列fixture、before/after各自完整实际消费、直接consumer反例、语义保全、本卡后写组轻档内部结果及独立审查齐，AC-ROUTE-016本卡首判；未执行incomplete。
-
-## 派发预算
-
-未来实施父代理独占四份方法写入，一位独立测试者组织三个实际场景与下游试写。
-同源独立冷读/对抗一次，另份首卡回读；发现回原作者修，仅核影响项。
-可用异源在成稿后同时派，当前原070→025未派出限制保真，非法输入零重试。
-不改host/provider，不把无异源结果补写已审。实例按实际调用报告，不新设全仓帽。
-七步来源为`skills/phase-maker/SKILL.md#流程从上下文到可回读的产出`。
-设计当前未实施，未发本Phase unit记录。
-
-人读计划估算沿原spec三AC的20/25/20活动分钟合计65；本卡不改原AC估值。
-另列真实写卡取件/双版本现场15、直接合同核对10、共同准备10、轻档写材料及第8步回放15、
-可能定向重验10，共串行125活动分钟；阶段/模式输入同一准备只计一次，不把等待计入。
-- `acceptance_cost_total=125 active_min`：65+15+10+10+15+10，作者待校准活动估算，非实测。
-- `phase_budget={soft_min:125,hard_min:250,variance_threshold:1.5,source:provisional}`：
-  软值沿本估算，硬值沿模板示例的两倍观察幅度，均为作者待校准观察数，非用户已接风险/新停工门。
-未来派发前原成本策略owner核真实来源及现求值分支；未确认的阈值不得冒已授权限额，
-到值不删验收、不硬杀合法工作，真实over决定仍按原工具绑定当次来源；缺确认保该分支未决。
-共享正文有先后依赖，三mode的独立准备可并行，执行按实际触发独立产物。
-用户、审查、环境等待分账。估算供未来测试组织者实际重排，不凭耗时停合法工作。
-本卡不造execution_budget必填数值，不把本估算填当前账。
-
-### 八类影响怎样承接？
-
-直接改动为四份Markdown；调用方为计划作者、单元执行者、收口者和原读口。
-配置、权限、凭据无新增；数据、字段、版本和历史账本不迁移。
-旧表述只在替代方法通过有限消费后退出，受保护字面与原入口保留。
-测试与验收是上列具名合同及三种实际消费，原基线与未测面保留。
-文档与交接由P17消费本卡最终七项及同账行；无页面或发布变化。
-跨阶段共享按前写表串行，最终字节联合归P19，不能转交本卡首次验收。
+文件缺失或空正文回前写者：`skills/stage-reflection/SKILL.md` 在本任务内无前写者，缺件回 lead 或本卡写主
+（P3 只持它的指针索引行，不持该文件字节，不能当它的前写者）；
+`skills/spec-plan/SKILL.md` 与模板回 P7，`GLOSSARY.md` 其余条目回 P6。
+锚名或节标题不符回本卡写主；方法插入冲突回前写者与派发者，保当前全部字节。
+有效写法发现由本卡实施者在同会话修对应段，只复验受影响面，不重开整轮。
+需要变更范围、验收或判据时交原决定人，只停相应决定路径。
+回滚由唯一实施者只撤本卡增量，逐 hunk 核保 P3、P6、P7、P8、P9 已交字节。
+最小可撤单位是一段 hunk；撤回顺序先撤任务 3 的全文重排，再撤任务 1 的成本段。
+不整份 checkout，不删真实账、双端原件或旧报告。
+撤回增量后交付保持未完成，不能靠回滚后的旧方法绿称验收 15 通过。
+不可逆步骤 N/A：本卡只改仓库内文本，没有写库、发布、改权限或删版本控制外内容的动作。
+回滚时限估计十活动分钟含同输入验证，实施者在首次实际走查后回填真实耗时。
+预演失败一：任务 3 重排把成本段并进「开工前」，收口者按新方法读不到四件。
+处理是停该步完成判断，撤回该 hunk，按任务 1 交回的段恢复。
+预演失败二：任务 2 把执行预算写成检查项，轻档真输入多出一个必填步骤。
+处理是撤回该 hunk，保可选人读，交原测试组织者复验同输入结果。
+预演失败三：术语表改锚时改成不存在的节名，274 行打不开。
+处理是回本卡写主按真实节名重改，不改其它五行。
 
 ## 下一消费者拿什么继续？
 
-上游：P3导航、P6/P7方法、P8兼容和P9窄指针须真实交回；依赖只是开工输入。
-下游：P17实际打开完整方法、七项与同账行，只整理自己的交接入口。
-P19读取本卡三个已首判原件在最终字节联合，不替P14补首次成本或三mode验收。
-未来run-phase按三Task实施，自派独立测试与审查，不由主会话代写、代测或自签。
-残余：原stageCost空指针静默路径仍为工具owner范围；明确实际输入与未检查状态，
-不把它隐藏成通过，不以未知冻结其它设计。各未执行效果仍为incomplete。
+- **下游**：P17 实际打开完整复盘方法、七项与同账行，只整理自己的交接入口，
+  不补写本卡的第一次判定。
+  P19 读本卡三条已首判原件在最终字节上联合，不替 P14 补成本或模式验收。
+  未来 run-phase 按三张任务卡实施，自派独立测试与审查，
+  不由主会话代写、代测或自签。
+- **残余与未闭环**：`stageCost=null` 的静默路径仍归原工具维护者，
+  恢复条件是原工具补真实输入与未检查状态。
+  三次回放与整法前后消费尚未执行，记 `incomplete`，时点是本阶段实施交回前。
+  指定命令在本工作树缺 `vitest` 包，实际入口见「怎么验证？」首段，
+  缺依赖交原 workspace owner。
+  任务根 `quality/evidence/decision-maker/p7/` 与 p11 三件若未交回，
+  只停对应任务，其余任务继续。
+
+## 每张任务卡怎么写？
+
+本 Phase 按开发范围与验收范围切成三个任务：做完一个就跑它自己那次回放，过了再进下一个。
+「过了再进下一个」指的是**该任务自己的可判子面**过，不是该任务的终判：每个任务的最终效果
+都要等到本阶段最后变更落盘后才判（见各验收「怎么验」首句）。
+所以每个任务在放行下一个之前，先按它自己的子面自判一次（例：任务 2 的子面是
+「三处文字写好、三预算各有真实读者、缺项后果写明」，不看任务 3 的重排）；
+阶段末再按三条验收各做一次终判。子面过不等于该 AC 过，也不等于阶段完成。
+任务 1 交成本结论，任务 2 交估算读者与缺项后果，任务 3 交三个模式与写卡现场。
+切法不按文件：任务 1 与任务 3 同写一份文件，但它们是两件互不相干的交付、各有一次回放。
+任务 2 改两份文件里的同一件事，所以不拆成两张。
+三个任务的验收范围是 `AC-ROUTE-015`、`AC-ROUTE-025`、`AC-ROUTE-016` 的子集，不凭空多出 AC。
+审查与终末验收仍按 Phase 一次；任务编号本 Phase 内从 `T001` 连续分配，
+跨 Phase 引用写全 `Pn/Tnnn`。
+任务卡里的 `G-2` 指纯文档豁免：写集全为 `.md`、无新增运行行为时，
+用既有客观检查加独立文档审查代替目标 RED，并在预期退出码写清替代未执行。
+
+### 任务 1：收口者读完真账能写出可省、无发现或未证明
+
+为什么做：账本已有 27 列数据行，读完之后没有地方说该写出什么。
+收口者只能报计数：哪一步重复、下次省哪步、缺一边算不算无发现，全凭各自理解。
+不写的后果是同一段账被读成「无浪费」或「应分析成本」，两种都不可复查。
+真实输入：任务根 `main-agent-cost.md` 的新增行与可省动作两头的重复原件。
+交付什么：第 3 步五段与四件写在同一段内；名字与三态见本卡
+「成本结论的四件与三态是什么？」。
+失败信号：判重只凭同命令、相似标题或时间差；其余见卡末「输出 / 失败」。
+前置：开工读任务初始字节即可；缺件回 lead。
+怎么做：只改「## 方法」第 3 步（18 行）与成本边界段（22 至 26 行）内的边界句，只加文字。
+五段与四件的名字见本卡「成本结论的四件与三态是什么？」，只写这一处。
+三件事必须写进那一段，缺一条该任务不算写完：
+① 三态各自的判据与各自的必交件（照该节的表逐行写，不写「四件齐」这种统一条件）；
+② 缺列与无提交窗口：缺活动／等待／窗口任一列时保原值与具名提供者、写 `unavailable` 与恢复条件，
+   不补派生值；无提交窗口时不写节省金额，金额、浪费小时、折算节省额一律不出现；
+③ 返工归因的三种情形：有同条件单动作对照的核对照是否只改该动作；无对照却写成已证结论的判不通过；
+   反例已出而主张未改归因的判不通过；报告不提因果时这一支不触发。
+保原 record 时机、首笔 `--start-ref`、非重叠续窗、失败码与 27 列原字节边界。
+真实样本、两端与保留理由按该节的绝对路径写，不另存一份副本。
+怎么验收：验收范围是验收 1，本任务单独可判；六件与坏例见验收 1 全文。
+证据：类型与落点见卡末「证据」字段，证明 R-003、FR-ROUTE-003、AC-ROUTE-015。
+下游（含何时停）：任务 3 接本任务交回的当前字节做全文重排。
+四件或三态出现第二份即停并改成指针；缺真实账回实施父代理取合法源。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T001
+- **来源 / FR / AC**：CARD-P14；R-003；工作包 7 的 D-1、D-3、D-4；需求 3；FR-ROUTE-003；
+  AC-ROUTE-015。原问题是计数可见但无法证明重复，故以真实双端与范围写结论。
+- **输入**：G-2 文档无新行为。当前 `skills/stage-reflection/SKILL.md` 全文；
+  PaperBuilder 任务根的 `main-agent-cost.md#L3` 与
+  `quality/evidence/build-plan/2026-11-17-cost-readback.json`；
+  两端是 attempt-2 与 attempt-3 的 `.json` 与 `.output`；
+  该文件在本任务内无前写者，P3 只供指针索引。
+  consumer 是阶段收口者与下一次计划作者；首改前交。
+- **文件 / 符号**：`skills/stage-reflection/SKILL.md`；符号 N/A — 非代码方法正文，
+  被定位的是「## 方法」第 3 步与成本边界段；owner 是 P14 唯一方法写主。
+- **动作**：开发范围是该方法第 3 步与成本边界段。先在 18 行按五段写记录、读回、比较、结论、
+  下一次动作；再写三类候选与一条可省动作的四件；最后写三态结论、无发现的范围要求与
+  条件性返工归因分支。不新增节、不改第 1、2、4、5 步与既有判据。
+- **使用场景**：`p14-cost-reader`｜阶段末收口第三步记完成本、
+  `measure-main-agent-cost.mjs --record` 之后｜
+  任务根 `main-agent-cost.md#L3` 的数据行与可省动作两头的重复原件｜
+  看到四件判据与可省、无发现、未证明三态，能写出限定结论并给下次代价｜
+  不重跑采集器、不推金额、不把单窗外推连续任务。
+- **输出 / 失败**：三态结论各有落点，四件可逐条指到原件；
+  失败信号是变化输入被说成重复、把打不开的账写成无发现、把读完没找到写成未证明、
+  无对照的返工因果当结论、缺列时补派生值、无提交窗口仍写节省金额、反例已出仍不改归因；
+  另有两条形态失败：可省动作缺「下次省哪步及代价」，或把四件当成三态的共同条件；
+  回滚是逐 hunk 撤回第 3 步增量，保成本边界原判据。
+- **边界 / 禁止改动**：不改 `runtime/`、`tools/`、`tests/`、账本、facts 与历史原件；
+  不新增脚本、字段、预算门或权限；不改第 1、2、4、5 步与三个模式节。
+- **依赖**：无 — 该文件在本任务内无前写者，见「前置」
+- **测试层级 / 技能**：文档实际消费、数据一致与回归；主测试技能
+  `skills/backend-testing/SKILL.md#行为测试与证伪`；无页面、无网络、无真实库，
+  理由是本卡只改 `.md`。
+- **场景 / 夹具或服务**：G-2 文档无新行为；正例是 PaperBuilder 真账与 attempt-2/3 两端。
+  反向用例按「同输入正反例怎样判？」那张表逐行做：拿掉一端、把不同 hash 说成同输入、
+  账本打不开却写无发现、读完没找到却写未证明、缺列补派生值、无提交窗口写金额、
+  返工因果的三种情形各一次（有对照但改了别的变量／无对照写成已证／反例已出不改归因）、
+  报告完全不提因果作为不触发的正常对照；
+  另有只作限定判重而无因果主张的正常控制。
+  副本只在同进程 scratch 里改，`finally` 回收，历史原件只读。
+- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run
+  tests/contract/stage-cost-branch.test.mjs`
+- **预期退出码**：客观检查预期 0；不执行 RED、不宣称目标 RED；
+  替代未执行，结构接纳不等于 GREEN 或阶段完成；setup 与导入失败不作目标 RED。
+- **RED 目标失败**：ORACLE-P2-COST。断言：缺一端证据时必须拒绝写成无发现；
+  变化输入的复验必须保留；无对照的返工因果必须降为假设。
+- **RED 证据**：N/A — 理由：纯文档任务，写集全为 `.md`，无新增运行行为，G-2 不制造目标 RED。
+  风险为收口者误把缺端账读成无发现，或把相似标题当成重复，于是同一段账被读成没有浪费。
+  客观替代为独立文档审查：用真实账与两端复放，判定对象是四件是否齐、三态是否落对。
+  披露：替代未执行时本 Task 记 `incomplete`，不写「已 GREEN」。
+- **GREEN 判定器**：ORACLE-P2-COST。改后独立读者用同一账与两端写出限定结论，
+  缺端时拒绝无发现，变化输入留存；判定口径见「怎么验证？」首段。
+- **证据**：planned，落点是本 AC 证据目录：
+  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-015/`
+  件名 `cost-consumption/`，内含 `use.json`、`conclusion.md` 与 `consumer-run/`。
+- **覆盖上限**：只证实际比较范围内的结论形态，不证整任务无浪费、不折算金额，
+  也不证当前阶段账已记或采集器已修。
+- **停止 / 恢复**：缺原件回 P14 实施父代理取合法源，只停该条结论；
+  静默门交原工具维护者；不造数求绿。
+  恢复方式是原提供者交回真实原件后按验收 1 重判一次。
+- **完成**：前置（不作完成条件）：方法第 3 步与十一条命令的原输出可回读。
+  完成条件（只写效果）：独立读者在真实账与两端上写出四件齐的结论、坏例被拒认，
+  并由下游接住写下一次动作；语义未判记 `incomplete`，写判者、观察协议与证据落点。
+
+### 任务 2：计划者的估算点到真实读者，缺项写明读作没记录
+
+为什么做：三个预算值写下了，下游没有一处说谁读、读了做什么。
+缺 `acceptance_cost_total` 的卡会被静默放过，读的人还容易把「打印了数字」当「有人用」。
+真实输入：`skills/spec-plan/templates/phase-template.md` 的验收节与同命令、同输入的原件。
+交付什么：模板 817 至 828 的预算节写缺项读作没记录、收口判没留痕并点名；
+1094 行的消费者登记换成真实链：解析、求值、closeout、CLI、独立计划与测试读者；
+另外两处写法见下「怎么做」。
+失败信号见卡末「输出 / 失败」。
+不做什么：不为适配新估算扩 caller 义务；其余禁改范围见卡末「边界 / 禁止改动」。
+前置：见卡末「依赖」与「输入」；缺件只停本任务。
+怎么做：只改三处，只加文字。314 行那句写三层与各自读者；预算节写缺项后果与点名；
+1094 行换消费者名单。执行预算保持可选，`variance_threshold` 只解析透传。
+`workflows/build-code/SKILL.md` 与 `steps.json` 只读核，出现强制语句交 P3 或 P16 原 writer。
+怎么验收：验收范围是验收 2，本任务单独可判；六件与坏例见验收 2 全文。
+证据：类型与落点见卡末「证据」字段，证明 R-007、FR-ROUTE-007、FR-ROUTE-023、AC-ROUTE-025。
+下游（含何时停）：任务 3 只读本任务交回的口径，不返写。
+三处出现同义第二套判据即停并改成指针；实际读口未进入时写未检查，不默认通过。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T002
+- **来源 / FR / AC**：CARD-P14；R-007；工作包 7 的 D-2、D-3；需求 7 与需求 23；
+  FR-ROUTE-007、FR-ROUTE-023；AC-ROUTE-025。
+  原问题是有人读的估算被误称零 consumer，并与实际成本混用。
+- **输入**：G-2 文档无新行为。P7/T001 的完整方法、P8/T001 的兼容读法、
+  P9/T002 的同构指针真实交回；当前三条 AC 与原数值 reader；
+  任务 1 的双端原件只读引用。consumer 是计划作者与独立测试组织者；首改前交。
+- **文件 / 符号**：`skills/spec-plan/SKILL.md` 的三笔账一句、
+  `skills/spec-plan/templates/phase-template.md` 的预算节与消费者登记行；
+  符号 N/A — 非代码方法正文，被引用的既有符号是 parsePhaseBudget、evaluateStageCost 与
+  phaseBudget，只读。owner 是 P14 唯一方法写主。
+- **动作**：开发范围是三处文字。先改 314 行那句写三层与读者；再改模板预算节写缺项后果；
+  最后改 1094 行换消费者名单。只加文字，不动算法与既有字段名，
+  不新增总和函数、参数或预算门。
+- **使用场景**：`p14-plan-reader`｜写验收成本与派发预算那一刻｜
+  `skills/spec-plan/templates/phase-template.md` 的验收节与同命令、同输入的原件｜
+  看到每条估算点到真实读者，缺项写明读作没记录并点名｜
+  不建调度器、不把执行预算写成硬停止线。
+- **输出 / 失败**：三处文字各能指到真实读者与缺项后果；
+  失败信号是只打印不采用、执行预算变必填、合法复验被删；
+  回滚是逐 hunk 撤回三处增量，保前写者全文。
+- **边界 / 禁止改动**：不改 spec-prd、spec-specify 与任务标准；不改生产代码、派发器、
+  事实与宿主配置；不改 `workflows/make-decision/flows/small/` 与同输入结果；
+  不改 `workflows/build-code/` 两份入口（只读核）。
+- **依赖**：P7/T001、P8/T001、P9/T002
+- **测试层级 / 技能**：文档独立试写、数值 consumer 原合同与回归；主测试技能
+  `skills/backend-testing/SKILL.md#行为测试与证伪`；无自动调度、外部服务或 UI 新增行为。
+- **场景 / 夹具或服务**：G-2 文档无新行为；正例是完整计划试写与真实轻档同输入前后消费。
+  反向用例五类：缺 `acceptance_cost_total`、缺映射、把执行预算写成必填、
+  把估算当实测、强加额外确认或审查；fixture 显著标隔离，模拟 usage 不入当前任务。
+- **RED/GREEN 门禁命令**：`node ../workflowhub/node_modules/vitest/vitest.mjs run
+  tests/contract/acceptance-plan.test.mjs -t ORACLE-P2-COST`
+- **预期退出码**：客观检查预期 0；不执行 RED、不宣称目标 RED；
+  替代未执行，结构接纳不等于 GREEN 或阶段完成。
+  **2026-12-02 核过、本卡判断不改这一条**：该过滤式实测 `8 passed / 85 skipped`、退出 0，
+  目标用例真跑（8 条具名 `✓` 行），**不属假绿**；`-t` 零命中时是 `93 skipped`、退 0，
+  所以判者仍须核 `Tests` 行的 passed ≥ 1（口径见「怎么验证？」第 1 条）。
+  整文件是 `1 failed / 92 passed`、exit 1，那 1 红（`ORACLE-P3-CONTROL` 组）与本卡无关；
+  改成整文件会把本卡这条 G-2 结构检查从「预期 0」变成「预期 1」，
+  等于把无关红含进本卡门禁，故**保留过滤式**，只在判法上锁死「必须数到具名通过行」。
+- **RED 目标失败**：ORACLE-P7-GATE-EXIT。断言：计划读者可在完整试写卡上复放串并行重算；
+  必要复验保留；估算与账本实测保持可见；缺项必须被点名而不是静默放过。
+- **RED 证据**：N/A — 理由：纯文档任务，写集全为 `.md`，无新增运行行为，G-2 不制造目标 RED。
+  风险为计划读者误把打印值当采用，或把估算当成实际账本，于是缺项与实测混成一份。
+  客观替代为独立文档审查：读真实计划、试写卡与三条数读取口，
+  判定对象是三预算各有真实读者、缺项后果写明、复验保留。
+  披露：替代未执行时本 Task 记 `incomplete`，不写「已 GREEN」。
+- **GREEN 判定器**：ORACLE-P7-GATE-EXIT。独立计划读者用真实 AC 输入试写并重算，
+  缺项卡被点名、可选执行预算未被写成门；判定口径见「怎么验证？」首段。
+- **证据**：planned，落点是本 AC 证据目录：
+  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-025/`
+  件名 `estimate-consumption/`，内含 `use.json`、`conclusion.md` 与 `consumer-run/`。
+- **覆盖上限**：不证明调度器按估算自动派发，不把测试专用 readCostPlan 冒生产 API，
+  不校准历史预算，也不补当前实账。
+- **停止 / 恢复**：前写未交只停对应文件写入，其余只读继续；
+  实际 reader 未求值写未检查，交原输入提供者或工具维护者；不默认通过。
+- **完成**：前置（不作完成条件）：三处文字与原合同、卡结构可读。
+  完成条件（只写效果）：下游试写实际采用了估算并改了安排，缺项卡被点名，
+  同输入轻档内部结果保全；另有真实计划与真账的三预算、consumer 与等待对照。
+  第 8 步与最终组保全归任务 3，不作本任务完成前置；语义未判记 `incomplete`。
+
+### 任务 3：全文按三个模式重排，写卡现场单独可见
+
+为什么做：一份技能里四类读者共用一套顺序，写卡现场藏在开工读历史那一段。
+整法重排时，写卡现场最容易被当背景删掉；成本段也可能被顺序洗掉。
+真实输入：改后的 `skills/stage-reflection/SKILL.md` 全文与同任务真实材料。
+交付什么：全文按开篇三行、分支表、一步一节三件重排；步骤见下「怎么做」。
+失败信号：历史被一律排除；权限与锁条件丢失；写卡现场被偷换成第四种单元；
+其余见卡末「输出 / 失败」。
+前置：见卡末「依赖」；缺件只停本任务。
+怎么做：只改这一份方法与术语表那一行，只加文字并重排本文件内顺序。
+四类入口按「复盘的三模式、三到达时机与写卡现场在哪？」那张表和顺序写。
+写卡现场保原标题、四件格式、时间邻接与真实 reader。
+七项、五步与三组只读行逐字保留；术语表只改锚不改含义。
+怎么验收：验收范围是验收 3，本任务单独可判；两版对照与写卡现场另交一份原件。
+证据：类型与落点见卡末「证据」字段，证明 N-010、FR-ROUTE-020、FR-ROUTE-023、AC-ROUTE-016。
+下游（含何时停）：P17 取本方法写交接入口，P19 只读最终字节。
+写卡现场被当背景或七项缺一时停该节回本卡写主；真实完成源缺只停单元那一段。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T003
+- **来源 / FR / AC**：CARD-P11；N-010 与 N-013；工作包 11 的 D-1 至 D-4、D-6、D-8；
+  需求 20 与需求 23；FR-ROUTE-020、FR-ROUTE-023；AC-ROUTE-016。
+  原问题是方法跨节拼，且成本段可能被全文换序洗掉。
+- **输入**：G-2 文档无新行为。任务 1 的成本正文、任务 2 的估算口径、
+  P6/T001 的术语表与全部前写真实版本；完整 before/after 及匹配依赖；
+  三个模式的具名源与写卡受控 fixture。consumer 是复盘读者、P17 与 P19；首改前交。
+- **文件 / 符号**：`skills/stage-reflection/SKILL.md` 全文与 `GLOSSARY.md` 的 274 行；
+  符号 N/A — 非代码方法正文，被引用的既有符号是 readUnitReflection、
+  readStageReflection、assertStageReflection、readAuthoringOriginals 与
+  verifyProblemPair，只读。owner 是 P14 唯一方法写主。
+- **动作**：开发范围是整份方法与术语表一行。先写开篇三行与分支表；
+  再按一步一节三件重排，四类入口进表；最后保七项与成本段逐字，
+  并把术语表指针改成实际节锚。不改单元触发点与既有锚名。
+- **使用场景**：`p14-method-reader`｜技能改写完成、要判它能不能照着做完时｜
+  `skills/stage-reflection/SKILL.md` 的改后全文与同任务真实材料｜
+  看到四类入口在一张表里各指一步，写卡现场单独可见｜
+  不改单元触发点、不产十一格卡与十项。
+- **输出 / 失败**：四类入口各有一步，三个模式各能走到完整分支，写卡现场单独可见；
+  失败信号是一份记录冒三种模式、成本段缺失、七项改名、写卡现场被当背景；
+  回滚是先撤本次重排再撤任务 1 的段，保前写者字节。
+- **边界 / 禁止改动**：不改生产 store、`steps.json`、原 writer 与经验锁；
+  不改 `skills/stage-handoff/SKILL.md` 第五行合同；不改 small 目录；
+  不用隔离事实冒当前完成，不发本次设计 unit。
+- **依赖**：T001、T002、P6/T001、P3/T001（P3 的指针索引 `skills/unit-kernel/references/pointer-index.md`；
+  任务 3 要把跨文件概念规则换成指向它的指针，索引未落地则本任务该段只停不造）
+- **测试层级 / 技能**：文档完整方法消费、读口集成与必要回归；主测试技能
+  `skills/backend-testing/SKILL.md#行为测试与证伪`；无 UI、网络或发布，
+  写卡四件 reader 与原规则保留。
+- **场景 / 夹具或服务**：G-2 文档无新行为；正例是开工历史、受控真分节、
+  真实旧阶段只读收口重放与真实写卡四件输入；before 与 after 各一个独立消费者。
+  反向用例四类：坏证明路径、伪触发单元、漏成本段、七项改名；
+  fixture 由原 temp owner 回收，正式原件保留。
+- **RED/GREEN 门禁命令**：`node --test
+  tests/contract/p9-stage-reflection-handoff.test.mjs`
+- **预期退出码**：客观检查预期 0；不执行 RED、不宣称目标 RED；
+  替代未执行，结构接纳不等于 GREEN 或阶段完成。
+- **RED 目标失败**：ORACLE-UNIT-REFLECTION。断言：只交一份记录不得冒充三个模式；
+  写卡四件缺件或晚于提交必须被拒；七项缺一或 `cost_ref` 不指账本行必须拒绝发布。
+- **RED 证据**：N/A — 理由：纯文档任务，写集全为 `.md`，无新增运行行为，G-2 不制造目标 RED。
+  风险为方法读者误把成本段当背景删掉，或遗漏单元那条读回证明。
+  客观替代为独立文档审查：两版完整方法各由一位隔离作者实际走三个模式，
+  再由独立读者读两侧产物，判定对象是四条入口、七项与写卡四件是否都还在。
+  披露：替代未执行时本 Task 记 `incomplete`，写卡现场那一面单独记。
+- **GREEN 判定器**：ORACLE-UNIT-REFLECTION。独立执行者在匹配输入上复放三个模式与写卡现场，
+  坏证明路径被拒绝完成，五步与七项保留；判定口径见「怎么验证？」首段。
+- **证据**：planned，落点是本 AC 证据目录：
+  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-016/`
+  两个件名是 `reflection-comparison/` 与 `authoring-mode-consumption/`，
+  各有 `use.json` 与 `consumer-run/`。
+- **覆盖上限**：不证明真人体验、长期提速或未观察的生产阶段；
+  旧阶段重放不冒新记录，三个模式未执行分别留分母。
+- **停止 / 恢复**：匹配 before 或依赖缺失由实施父代理补真实源；
+  真实完成源缺只停单元那一段；原 reader 不支持交原 owner，
+  不造新 schema 或历史；有发现回原作者定向修与定向核。
+- **完成**：前置（不作完成条件）：完整卡、指针与原合同可运行。
+  完成条件（只写效果）：三个模式的真实独立产物齐、写卡现场另交一份真实消费、
+  before 与 after 各自完整实际消费、直接 consumer 反例可读、语义保全；
+  语义未判记 `incomplete`，写判者、观察协议与证据落点。
+
+## 这一 Phase 怎么验收？
+
+本节是附节，排在任务卡之后，主体是一条验收一次真实使用回放。
+三条 AC 各起一个小节，六件各写在本小节内，互不代替。
+判据不是六件写齐，不是命令退 0，也不是字段在场。
+证据的文件名与字段格式只读 `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」一处。
+「根本没做」长什么样：只写改动说明、只交一份记录冒三个模式、
+没打开真实账与两端、没让下游真用一次。
+即使命令退 0、字段与标题都在，仍判该次回放没发生。
+
+不适用 —— 本卡没有页面、组件、布局或交互交付，
+也没有服务、数据库、发布与外部凭证改动。
+写集是四份 `.md` 文件，仓库根无 `apps/` 目录，依据是全局非 UI 判断。
+
+### 验收 1：AC-ROUTE-015 独立成本读者用真账与两端写出限定结论，下游据此改下一次动作
+
+- **怎么验**：`p14-cost-reader` 没写本卡、没参与任务 1 实施，也没写过 PaperBuilder 该任务。
+  回放分两次。任务 1 交回后、任务 3 重排前，他拿那一次的第 3 步与成本边界段字节回放一次：
+  打开真实账行与两端原件，实际写一次结论，逐条记下读了哪一行、四件是否齐、落了哪个态。
+  任务 3 最后改动落盘后，同一位读者只核受影响项：成本段是否仍在、四件与三态是否保义。
+  同一已证结果只引用；语义变了才按同一协议重跑。
+- **测试数据从哪来**：真实原件按绝对路径读，任务根与四件如下：
+
+| 原件 | 位置 |
+| --- | --- |
+| 任务根（绝对） | `/Users/Hugh/Hugh/Knowledge/Projects/PaperBuilder/tasks/strategy-iteration-t08-market-update-20261115` |
+| 账行 | `main-agent-cost.md#L3`（相对任务根） |
+| 读回 | `quality/evidence/build-plan/2026-11-17-cost-readback.json`（相对任务根） |
+| 两端 | `quality/tests/` 下 attempt-2 与 attempt-3 各一份 `.json` 与 `.output` |
+
+  `attempt-1` 只作失败原件不足的旁证。
+  边界判据取改后的成本边界段（任务 1 前是 22 至 26 行），与第 3 步一并交给读者。
+  坏例只在他自己的同进程 scratch 里对副本做单点变体：
+  拿掉一端、把不同 hash 说成同输入、账本打不开却写无发现、读完没找到却写未证明、
+  缺列补派生值、无提交窗口写金额，以及返工因果的三种情形各一次。
+- **怎样算通过**：本次使用记录的中断点为空，结论落三态之一，且落的态与「成本结论的四件与三态」那张表逐行对得上。
+  这一条按态分别判，不把四件当三态的共同条件：
+  落 `可省` 时，四件各指到原件——账行、两端、判重依据、下次省哪步及代价，且下游据此改了动作；
+  落 `无发现` 时，交读过的行、读数、实际比较范围与限制，下游确认保留合法复验且没有把它当浪费删掉；
+  落 `未证明` 时，交缺的那一件、具名提供者与恢复条件，并**明确保留该条未证**，不升成通过。
+  三态任一成立时都不要求「下次省哪步及代价」——那是 `可省` 的专属件，不是必要件。
+  窗口 `incomplete` 如实保留，不把局部比较升级成整任务无浪费。
+  attempt-2 到 3 的输入 hash 改变与 shared 目录恢复必须被保留成合法复验，
+  不能被当重复删掉；返工因果按上面写死的①②③三种情形判，报告不提因果时这一支不触发。
+  缺列与无提交窗口按原需求判：缺活动／等待／窗口任一项时，保留原值与具名提供者，
+  写成 `unavailable` 并给恢复条件，不得留空或补派生值；无提交窗口时不写节省金额，
+  写了任何金额、浪费小时或折算节省额即该条不通过。
+  同目录的下游接受记录写清 `p14-reflect-consumer` 拿这条结论实际改了下一次动作或复验安排，
+  产物落 `consumer-run/`。
+  被下游接受才算通过；做得出但被退回算不通过。
+- **证据是哪一份**：本 AC 证据目录是
+  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-015/`。
+  件名 `cost-consumption/`，内含 `use.json`、`conclusion.md` 与 `consumer-run/`。
+- **谁判**：`p14-outcome-judge`，未参与写卡与实施的独立判者。
+  只读上述原件、第 3 步与成本边界段，判这份证据能否证明成本结论那一层需求被实现。
+- **什么条件停手**：缺一端或账行打不开时停该条结论，回 P14 实施父代理取合法源，不造数。
+  静默门另交原工具维护者；下游退回则该条记不通过。
+  反假绿线按「怎么验证？」的「假绿门禁怎么处理」四条判：换个人照本节复跑，命令退 0 不算绿，
+  零命中（只有 skipped 或只有文件级行）按没跑记，输出为空即停，拿旧一轮证据顶这一轮即停。
+- **证明哪几条需求**：R-003、FR-ROUTE-003、AC-ROUTE-015。
+
+### 验收 2：AC-ROUTE-025 计划读者按估算实际安排测试，缺项与实测分开
+
+- **怎么验**：`p14-plan-reader` 没写本卡、没参与任务 2 实施。
+  在本阶段最后变更落盘后，他拿改后的 `skills/spec-plan/SKILL.md` 与
+  `skills/spec-plan/templates/phase-template.md`。
+  用本任务已确认的三条 AC 输入试写一张完整计划卡，重算串行相加与并行最大，
+  再说明哪一项估算实际改变了他的测试顺序。
+- **测试数据从哪来**：输入取 `specs/delivery-quality-routing-cost-20261130/spec.md` 的
+  验收 15、16、25 三行与 `skills/spec-plan/templates/phase-template.md:817-828`。
+  数值读取取 `runtime/task/stage-cost.mjs` 的 `parsePhaseBudget`
+  与 `evaluateStageCost`。
+  真账与等待取本任务已结束的 build-plan 账行与原读回。
+  坏例只在他的同进程 scratch 里对副本做单点变体，按三种缺项分别做一次，不许合成一个：
+  ① 删掉 `acceptance_cost_total`；② 删掉 `phase_budget` 或把它写成不可解析；③ 两项都删。
+  每次都要核 `parsePhaseBudget` 返回空、`evaluateStageCost` 落 `unrecorded`、退出 1，
+  且点名段落写清缺的是哪一项（`missing_field` 的值随变体改变，不能三次都写 `phase_budget`）。
+  另有三个变体：把执行预算写成必填、把估算当实测数字填进账本对照、
+  只留空 `execution_budget`（这一形必须**不**被判成没留痕，属合法留空）。
+- **怎样算通过**：试写卡上三预算各点到真实读者与用途，缺项写明
+  `parsePhaseBudget` 返回空、`evaluateStageCost` 走 `unrecorded`、退出 1 并点名。
+  「点名」落在哪两处写死：`conclusion.md` 的缺项段逐字写缺的是 `acceptance_cost_total`、
+  `phase_budget` 还是两者都缺；`use.json` 的 `missing_field` 字段存同一个值。
+  只写「缺了预算」不算点名，两名判者据此统一判。
+  实际采用有记录：他说得出哪一项估算改了测试顺序或并行安排。
+  **真实等待对照不能省**：另取本任务已结束的 build-plan 账行与原读回，
+  把用户等待、审查等待、环境等待三类各列真实来源与读数，与计划里写的等待分列比较；
+  三类都不得混进 `active_min`，也不得用估算数冒充实测数。
+  只做试写卡、没做这份真实计划与真账的等待对照，判不通过。
+  `execution_budget` 保持可选，不成为硬停止线；同输入已证结果以原 ref 复用并留复用决定，
+  变化输入仍保必要复验；空执行预算不阻合法续修。
+  同目录的下游接受记录写清 `p14-test-organizer` 按这张卡实际排了测试顺序与并行组，
+  产物落 `consumer-run/`。
+  只打印数字、模板套壳或作者自己的总和都不算采用。
+- **证据是哪一份**：本 AC 证据目录是
+  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-025/`。
+  件名 `estimate-consumption/`，内含 `use.json`、`conclusion.md` 与 `consumer-run/`。
+- **谁判**：`p14-outcome-judge`，与验收 1 同一判者，两次回放互不可见。
+  只读原件与改后三处文字，判这份证据能否证明估算那一层需求被实现。
+- **什么条件停手**：计划无法独立复算回任务 2 写主修文字；
+  真实读口未进入时写未检查，交原工具维护者；不改采集器，不等最终阶段补首判。
+  反假绿线同上（「怎么验证？」的四条）：命令退 0 不算绿，零命中按没跑记，输出为空即停，旧证据顶本轮即停。
+- **证明哪几条需求**：R-007、FR-ROUTE-007、FR-ROUTE-023、AC-ROUTE-025。
+
+### 验收 3：AC-ROUTE-016 三个模式各有一次真实消费，写卡现场另交一份原件
+
+- **怎么验**：三个模式**各配一对**互不可见的隔离消费者，一共六位，另加一位判差者。
+  每个模式的一对是「一位只读改前全文、一位只读改后全文」，两人拿同一份真实输入、
+  互不见对方产物、都没写过本卡；每对各自交出该模式的完整业务产物，各存一份。
+  配对表（每个模式两版各一人，不许一人兼两种模式或兼两版）：
+
+| 模式 | 改前版消费者（读 `git show <首改前提交>:skills/stage-reflection/SKILL.md`） | 改后版消费者（读改后全文） | 同一真实输入 |
+| --- | --- | --- | --- |
+| 阶段模式 | `p14-stage-author-before` | `p14-stage-author-after` | `execution-quality-build-code-hardening-20261119` 的真实 facts 与 evidence |
+| 单元模式 | `p14-unit-author-before` | `p14-unit-author-after` | 同一独立受控任务内已完成的那个任务分节及其派发与完成原件 |
+| 写卡模式 | `p14-authoring-reader-before` | `p14-authoring-reader-after` | 同一真实写卡现场的三原件与成对件（见「测试数据从哪来」） |
+
+  判差者 `p14-method-diff-reader` 只读三对产物（共六份）与两版全文，逐模式比四项。
+  三份消费物的旧口径作废：通过要求是**三对共六份**产物齐、判差者对每个模式都能给四项观察。
+  只交三份（每模式一份）判该次对照没发生。
+- **测试数据从哪来**：阶段样本取 `execution-quality-build-code-hardening-20261119` 的真实
+  facts 与 evidence 做只读收口重放，缺账降级保真。
+  单元样本取独立受控任务内实际完成的一个任务分节，附真实派发与完成原件，
+  禁止伪写本任务完成。
+  写卡模式要两份**不同角色**的输入，不许拿一份兼两用：
+  ① 真实现场（通过判据的判读对象）＝本任务在一次真实 build-plan 写卡事件里由写卡者当场捕获的
+  三原件与成对件，落在该任务根 `quality/evidence/authoring/` 下，
+  由 P14 实施父代理在首次真实写卡时提供并留指针；这三件必须早于卡提交时刻（`readAuthoringOriginals` 会核）。
+  ② 受控 fixture（只作负控）＝`tests/contract/p9-authoring-originals.test.mjs:17-83` 的受控件，
+  只用来核「补录、晚于提交、不同源成对件」被具名拒绝，不当真实现场用。
+  真实现场未取得时，写卡模式记 `incomplete` 并交实施父代理组织合法受控分节；
+  不得用 fixture 顶替，也不得因此把阶段／单元两个模式一起判掉。
+  开工前读历史不单列成模式，它是阶段模式第 1 步与前继动作的一部分。
+- **怎样算通过**：三对共六份产物齐、各指到真实材料并落对模式，判差者对每个模式各给四项观察。
+  阶段那两份（改前、改后各一份）都走完五步与七项聚合，缺账写真实限制，
+  并写出一条历史怎样改变本轮一步；判差者据此判改后的首动作、顺序、输出、恢复有无变化。
+  单元那两份都先发不超过五条摘要、再写五问、后按指针读回证明。
+  写卡那两份的四件由 `readAuthoringOriginals` 与 `verifyProblemPair` 读回为 present 且 gaps 为空；
+  真实现场那份必须来自真实 build-plan 写卡事件，补录与晚于提交被具名拒绝；
+  fixture 只在负控里出现，不能用它冲掉真实现场。
+  两个读口在 `runtime/task/task-store.mjs`，包装层是
+  `tools/cli/check-stage-steps.mjs` 的 `authoringOriginalsGaps`。
+  底层缺件抛 `AUTHORING_EVIDENCE_MISSING`，包装层对它只回
+  `AUTHORING_EVIDENCE_UNVALIDATED`，两种码不要求透传相同；
+  `PAIR_NOT_ADJACENT` 由原层按现协议透传，两层分别捕获再判。
+  两版差异表按首动作、顺序、输出、恢复四项各给一条观察；旧版本来通过的行为保持。
+  同目录的下游接受记录写清 `p17-handoff-reader` 拿改后方法写出自己的交接入口，
+  产物落 `consumer-run/`。
+  三种模式只交三份（每模式一份、缺改前或改后任一侧）、或写卡模式只有 fixture 没有真实现场，判不通过。
+- **证据是哪一份**：本 AC 证据目录是
+  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-016/`。
+  件名 `reflection-comparison/` 内含 `use.json`、`diff.md` 与 `consumer-run/`，
+  另按模式各一个子目录 `stage/`、`unit/`、`authoring/`，每个子目录内含该模式的
+  `before.md` 与 `after.md`（共六份产物）及各自的 `use.json`；
+  件名 `authoring-mode-consumption/` 内含 `use.json`、`conclusion.md`
+  与 `consumer-run/`。
+- **谁判**：`p14-outcome-judge`，与验收 1、2 同一判者，三次回放互不可见。
+  他读三位消费者的产物与改动原文，不读他们的过程记录。
+- **什么条件停手**：真实写卡现场或匹配的 before 缺件时不造件，该模式记 `incomplete`，
+  交实施父代理组织合法受控分节；其他模式继续。
+  原 reader 不支持某合法形状时交原 owner，不造新 schema 或历史。
+  反假绿线同上（「怎么验证？」的四条）：命令退 0 不算绿，零命中按没跑记，输出为空即停，旧证据顶本轮即停。
+- **证明哪几条需求**：N-010、FR-ROUTE-020、FR-ROUTE-023、AC-ROUTE-016。
+  其中 FR-ROUTE-023 的落点是「不同输入的复验与独立判断保留」这一条（本卡第 78-79 行）：
+  本验收判它靠上面那条「三对六份产物、每对同一真实输入」——同一输入才许复用，换输入必须各跑一版，
+  不许拿一版的产物当另一版的结论；判差者本人独立给出四项观察，不采消费者自评。
+  本验收不判五支提速的用时读数（那项归 P3，见本卡第 82 行起的边界缺口）。
+
+## 派发预算
+
+- **各次派发做什么**：本轮设计由同一作者完成调研与落卡。
+  卡写完后同批派两路：一份同源冷读与对抗回传，一份按另一套读法的独立审查。
+  两路互不见产物；实质 finding 由原作者修，原审者只做一次定向复验。
+  本轮两路都出自同一模型路由，按读法与上下文隔离记，不称异族。
+- **哪一段与谁并行**：本卡设计不与其他 Phase 的落卡并行；
+  P3 与 P6 至 P9 交回后，本卡实施可与 P15 的设计并行，只共用只读真件，写集不重叠。
+  任务 1 与任务 3 同写一份文件，串行；任务 2 两份文件可与只读复核并行。
+- **未来两层怎么派**：产物作者按 `skills/wh-review/SKILL.md#author-review-dispatch`
+  同批发给独立同源角色与外源 bundle，互不读对方或其它 provider 的发现。
+  预算只读 `skills/unit-kernel/SKILL.md#审查周期与实例预算`，本卡不重抄人数或上限。
+- **超过预算写理由**：若某次回放因真实变更需要重开一轮，由 lead 按内核 R1 判并写理由；
+  本卡不设全仓轮次上限。
+- **审查轮次**：三次回放各按内核 R1 一个周期；审查按 Phase 派一次，不按任务各派；
+  修复回原实施会话。
+- **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md#回读契约` 单列。
+- **七步流程指针**：`skills/phase-maker/SKILL.md#流程从上下文到可回读的产出`。
+
+人读计划估算沿原 spec 三条 AC 的 20／25／20 活动分钟合计 65；本卡不改原 AC 估值。
+另列真实写卡取件与双版本现场 15、直接合同核对 10、共同准备 10、
+轻档写材料与第 8 步回放 15、可能定向重验 10，共串行 125 活动分钟。
+阶段与模式输入同一准备只计一次，等待不计入。
+
+| 读数 | 值 | 说明 |
+| --- | --- | --- |
+| `acceptance_cost_total=125 active_min` | 125 | 65+15+10+10+15+10，作者待校准的活动估算，非实测 |
+| `phase_budget={soft_min:125,hard_min:250,variance_threshold:1.5,source:provisional}` | 125／250 | 软值沿本估算；硬值沿模板示例的两倍观察幅度；均为待校准观察数 |
+| `variance_threshold` | 1.5 | 现只解析透传，不作新分支判据 |
+| `execution_budget` | 不填 | 本卡不造必填数值，不把估算填进当前账 |
+
+这两项只作可选人读读数，不建立机器退出门，也不按命令数硬杀。
+未来派发前原成本策略 owner 核真实来源与现求值分支；未确认的阈值不得冒已授权限额。
+到值不删验收、不硬杀合法工作；真实 over 决定仍按原工具绑定当次来源，缺确认保该分支未决。
+共享正文有先后依赖，三个模式的独立准备可并行，执行按实际触发独立产物。
+用户、审查与环境等待分账；估算供未来测试组织者实际重排，不凭耗时停合法工作。
 
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**：`spec.md#实现设计全局权威`
-- **写入集**：`phases/index.md#execution-index`；sha256=629f063cd39bce0f49bb7c690a3b7e3bf852371d70590b41840e39b53b744f6f
+- **写入集**：`phases/index.md#execution-index`；
+  sha256=aab3854d7a02b0c09926fa68dacba0d7f72f49f903b99e84981e1d4666cab0a2
+  （2026-12-02 快照；复跑 `shasum -a 256 phases/index.md`，对不上时按当前值重算，
+  本字段只作指针不作校验）
+  全路径写全时用这条命令：
+  shasum -a 256 specs/delivery-quality-routing-cost-20261130/phases/index.md
 - **依赖**：P3、P6、P7、P8、P9
 - **消费者**：P17交接作者、P19最终汇合与未来成本复盘及计划执行者
-- **gate_cmd**：`node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing-cost-20261130/phases/P14-cost-estimates-reflection.md`
-- **oracle**：ORACLE-P14-COST-ESTIMATES-REFLECTION
-- **evidence_path**：`planned:quality/evidence/build-code/P14/reflection-comparison.md`
-- **STOP**：只停缺真实源的结论或共享写路径，回原输入提供者/工具owner补齐；合法工作继续；不造数、历史或新许可门。
-- **覆盖 AC**：AC-ROUTE-015、AC-ROUTE-016、AC-ROUTE-025
-- **Done**：前置（不作完成条件）：gate结构预期0且原合同可执行；完成条件（只写效果）：十五、二十五、十六按各独立观察协议在本阶段首判并保正反原件、下游实际消费、完整方法对照、本卡后写共享组轻档同真输入保护和独立审查；各效果尚未执行为incomplete，未取得面具名owner及恢复条件；P19只联合最终字节。
+- **gate_cmd**：`node --test
+  tests/contract/p9-stage-reflection-handoff.test.mjs`
+- **oracle**：ORACLE-P2-COST、ORACLE-P7-GATE-EXIT、ORACLE-UNIT-REFLECTION
+  （原卡级别名已废弃；2026-12-02 按代码改为这三个真实标签，逐条判定器见 Appendix C）
+- **evidence_path**：planned:
+  `quality/evidence/build-plan/P14/acceptance/index.json`；实际原件由未来 append 交回
+- **STOP**：只停缺真实源的结论或共享写路径，回原输入提供者或工具 owner 补齐；
+  合法工作继续；不造数、不造历史、不新增许可门。
+- **覆盖 AC**：AC-ROUTE-015、AC-ROUTE-025、AC-ROUTE-016
+- **Done**：前置（不作完成条件）：方法、供件与指定命令的原输出可读回。
+  完成条件（只写效果）：三条验收各由同一独立判者只读本次原件判过——
+  真账结论、估算采用与缺项、三个模式与写卡现场，各有下游接受；
+  当前设计不预填未来通过，异源不可用如实披露；P19 只联合最终字节。
+
+## 附录：内部追踪怎样回到原源？
+
+| 中文任务 | Task | 真实原源与意图 | FR | 唯一 AC | 独立 oracle |
+| --- | --- | --- | --- | --- | --- |
+| 任务 1：收口者写出可省、无发现或未证明 | T001 | R-003；工作包 7 的 D-1、D-3、D-4；需求 3；父 PRD 任务七 | FR-ROUTE-003 | AC-ROUTE-015 | ORACLE-P2-COST |
+| 任务 2：估算点到真实读者，缺项写明后果 | T002 | R-007；工作包 7 的 D-2、D-3；需求 7 与需求 23；原 user2404 | FR-ROUTE-007、FR-ROUTE-023 | AC-ROUTE-025 | ORACLE-P7-GATE-EXIT |
+| 任务 3：三个模式各走到完整分支 | T003 | CARD-P11；N-010 与 N-013；工作包 11 的 D-1 至 D-4、D-6、D-8 与第 9 段未决；原 user753/1808 | FR-ROUTE-020、FR-ROUTE-023 | AC-ROUTE-016 | ORACLE-UNIT-REFLECTION |
+
+源到结果：成本要求落四件、三态与返工归因；估算要求落三层读者与缺项后果；
+复盘要求落四类入口、七项与写卡现场。
+反向核每项产出都有该源；术语表改锚只服务复盘重排，不新增功能。
+N-013 其余四支不承接：decision-maker 归 P4、spec-maker 归 P10、
+task-maker 归 P9、phase-maker 归 P7，本卡不写它们的判据。

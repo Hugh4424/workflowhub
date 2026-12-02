@@ -2,10 +2,10 @@
   "schema_version": 1,
   "name": "wh-review",
   "commands": {
-    "run": "scripts/wh-review-cli.mjs run",
     "verify-final": "scripts/wh-review-cli.mjs verify-final",
     "doctor": "scripts/wh-review-cli.mjs doctor"
   },
+  "review_entry": "node tools/cli/stage-runtime.mjs review --action=record",
   "runtime_review": {
     "stage_materials": "runtime/review/stage-materials.json",
     "schemas": {

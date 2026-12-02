@@ -185,9 +185,25 @@ export function reviewActivationCohort(input) {
   return cohort;
 }
 
+/**
+ * A top-level material that is still an unresolved pointer at packet-build
+ * time. `resolveMaterialRefs` accepts exactly `{ref, sha256}` with a relative
+ * POSIX ref and a 64-char lowercase sha256; anything left in either shape here
+ * was never resolved by the public review entry, so it would be serialized as
+ * JSON text and read as delivered bytes. The refusal below is deliberately
+ * wider than the accepted shape (any `ref`/`sha256` key refuses by name), so a
+ * malformed descriptor cannot fall through as ordinary JSON material.
+ */
+export function isUnresolvedMaterialRef(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value)
+    && (Object.hasOwn(value, "ref") || Object.hasOwn(value, "sha256"));
+}
+
 export function providerMaterialEntries(input) {
   const materials = input?.materials;
   if (!materials || typeof materials !== "object" || Array.isArray(materials)) throw new Error("MATERIAL_INCOMPLETE: materials must be an object");
+  const unresolved = Object.entries(materials).filter(([, value]) => isUnresolvedMaterialRef(value)).map(([key]) => key);
+  if (unresolved.length) throw Object.assign(new Error(`MATERIAL_MISSING: ${unresolved.join(", ")} reference must be resolved by the public review owner before packet delivery`), { code: "MATERIAL_MISSING" });
   reviewUnitFromMaterials(materials);
   const entries = Object.entries(materials).filter(([key]) => key !== "unit");
   if (reviewActivationCohort(input) !== "post" || reviewUnitFromMaterials(materials)) return entries;
