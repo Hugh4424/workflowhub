@@ -1,6 +1,6 @@
 ---
 name: spec-plan
-description: Author implementation design in spec.md and independent Phase files for post-cohort build-plan.
+description: Supplement verified global implementation design in spec.md per the single spec standard, and author independent Phase files for post-cohort build-plan.
 ---
 
 # Spec Plan
@@ -25,9 +25,13 @@ description: Author implementation design in spec.md and independent Phase files
 再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文，然后执行以下写作动作。
 消费者是计划作者与下游实施、独立验收读者；缺源如实 `unavailable`，不复制规范。
 
-Write one global implementation design in `spec.md`, then one independent Phase delta file per Phase, each pointing back to that global goal.
+按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」唯一标准，在同一 `spec.md` 原地补已核全局设计，
+再写一个独立 Phase 增量文件，各指回全局目标；本文件不自带第二套设计判据，不再独立承诺另写一份全局设计。
 
-Read the confirmed `decision-log.md`, current `spec.md`, and verified current code facts. `spec.md` owns the global product contract **and implementation design**: code anchors, chosen solution, interfaces, global file boundary, dependency graph, source → FR → AC → Phase → oracle trace, risks, rollback, and testing strategy. Extend its implementation design section in place; preserve its product narrative and acceptance criteria.
+Read the confirmed `decision-log.md`, current `spec.md`, and verified current code facts.
+全局实现设计的内容与判据只在 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」一处；
+本节不重列 code anchors、chosen solution、interfaces 等写法清单，也不另定义 spec 判据。
+Extend its implementation design section in place; preserve its product narrative and acceptance criteria.
 
 This skill is the sole Phase engineering author. Write one independent `phases/P<n>-<结果短名>.md` file per Phase using `templates/phase-template.md`. Choose an independently deliverable and verifiable outcome, not a module count; explain any split beyond the work packages in the global spec. Historical bare `P<n>.md` files remain read-only compatible input. A Phase contains only its implementation delta and a stable pointer to the global goal in `spec.md`, not a copy of the global design or another Phase.
 
@@ -290,9 +294,11 @@ Task 卡描述 task graph：每张卡在现有依赖字段明确写 `blocked_by`
 
 ## Design and boundary
 
-Choose reuse before narrow extension before new mechanism, and declare verified interfaces plus exact NEW, MODIFY and DO NOT TOUCH paths.
+Choose reuse before narrow extension before new mechanism.
+接口与 NEW/MODIFY/DO NOT TOUCH 的写法只按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」一处，
+本文件不另立判据。
 
-Choose reuse, then narrow extension, then new mechanism with stated consumer, owner, test, and removal condition. Record verified interfaces and failure behavior. Unknown facts stay `unknown` with owner and next action. Declare suggested NEW, MODIFY, and DO NOT TOUCH paths in `spec.md` as a recommendation; 2026-11-25 用户裁决取消写集校验，阶段可改范围以实际需要为准，不再强制落在该边界内。 Phase boundaries must follow independently deliverable and verifiable units, not physical file ownership or technical layers; the write set declares the result of that decomposition. Order producers before consumers. Parallel work within one batch still needs independent inputs; 可能冲突的阶段不要并行，由计划作者在卡里用文字点名，不靠写集判定。 Name the earlier writer, later writer and dependency basis at each shared-path Phase boundary; the earlier writer hands back the verified current state, or records unknown with the reason when it cannot be read, without blocking work. Declare individual paths, not directory-wide or glob write sets.
+Choose reuse, then narrow extension, then new mechanism with stated consumer, owner, test, and removal condition. Record verified interfaces and failure behavior. Unknown facts stay `unknown` with owner and next action. 全局 NEW/MODIFY/DO NOT TOUCH 边界按同一标准写在 `spec.md` 的全局设计里，本文件不复述该写法；2026-11-25 用户裁决取消写集校验，阶段可改范围以实际需要为准，不再强制落在该边界内。 Phase boundaries must follow independently deliverable and verifiable units, not physical file ownership or technical layers; the write set declares the result of that decomposition. Order producers before consumers. Parallel work within one batch still needs independent inputs; 可能冲突的阶段不要并行，由计划作者在卡里用文字点名，不靠写集判定。 Name the earlier writer, later writer and dependency basis at each shared-path Phase boundary; the earlier writer hands back the verified current state, or records unknown with the reason when it cannot be read, without blocking work. Declare individual paths, not directory-wide or glob write sets.
 
 Apply both halves of the granularity rules in `templates/phase-template.md`: when to split and when to merge. The template owns those predicates; explain each candidate boundary with its delivery, verifier and real consumer, then declare the write set and ordered writers.
 
@@ -323,7 +329,9 @@ G-2 for pure documentation or exploratory work permits N/A only with a concrete 
 
 Cross-check the original requirement, decision, `spec.md`, every `phases/P<n>.md`, and generated `phases/index.md` for omissions, contradictions, cycles, duplicated bodies, boundary widening, and two-way traceability. Perform an execution dry-run on each Task card: can an implementer using only current spec, index, and that Phase identify the first symbol to inspect, the first edit, target RED, GREEN, negative case, and recovery without inventing a product choice? Repair any no. Independent findings review and final `spec-analyze` are quality facts, not work permits. Preserve partial and unavailable facts honestly; repair valid findings in this task.
 
-核模板改造效果的完整作者消费时，由未参与实现的作者取得调用者提供的真实受控需求、来源与运行原件，直接使用 spec 模板的读者问题节（「这是什么，给谁用？」到「有什么风险和未决？」，含「实现设计（全局权威）」原词）、Phase 模板的读者问题节（「写完之前先回答：这是一个能独立验收的结果吗？」到「每张任务卡怎么写？」，含「机器字段（校验器用，人可跳过）」原词）和 index 模板创作完整产物；涉及的状态、验收对象、材料导航、逐文件责任、共享写主/并行、风险/回滚与未决均实际填写，确实不适用则给来源与理由。试写保留独立作者身份、每份唯一原件和逻辑材料引用映射，再交现 reader；读者按当前 AC 回答首改、输入、判定和失败恢复，工程师执行其中一条有实际断言且无生产副作用的命令。既有四块示例只测 reader 兼容，替换其路径/符号不能证明新版完整结构被消费。原输入已经满足目标时记本来通过，不回退原件造 RED；目标值错误、类型错误与导入失败分开记录。此处落实原 Task 的消费义务，不新增阶段、运行入口或审查轮。
+核模板改造效果的完整作者消费时，由未参与实现的作者取得调用者提供的真实受控需求、来源与运行原件，直接使用 spec 模板的读者问题节（「这是什么，给谁用？」到「有什么风险和未决？」，含「实现设计（全局权威）」原词）、Phase 模板的读者问题节（「写完之前先回答：这是一个能独立验收的结果吗？」到「每张任务卡怎么写？」，含「机器字段（校验器用，人可跳过）」原词）和 index 模板创作完整产物；涉及的状态、验收对象、材料导航、逐文件责任、共享写主/并行、风险/回滚与未决均实际填写，确实不适用则给来源与理由。试写保留独立作者身份、每份唯一原件和逻辑材料引用映射，再交现 reader；读者按当前 AC 回答首改、输入、判定和失败恢复，工程师执行其中一条有实际断言且无生产副作用的命令。既有四块示例只测 reader 兼容，替换其路径/符号不能证明新版完整结构被消费。
+四设计小节的内容与判据只按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」；
+本段只核模板对该标准的消费效果，不另铺内容合同。原输入已经满足目标时记本来通过，不回退原件造 RED；目标值错误、类型错误与导入失败分开记录。此处落实原 Task 的消费义务，不新增阶段、运行入口或审查轮。
 
 作者收口实际消费既有无状态 `validatePostPhaseContract({spec,index,phases})` 与 `checkSkillConsistency(root)`：前者按原 `{ok,errors,facts}` 返回机械合同缺项，后者只沿现 `reports` 报告可判缺例/占位、不可判散文保持 unknown；缺验收例先定位真实 Task 与原文，不用编号或模板在场冒完整。缺例用占位明示时应在现报告可见，整段语义缺失而工具不能判时由独立读者报告该缺口；不新增校验器、状态或持久报告对象，不改变任何原退出语义，也不把 reports 升为许可。开头仍让读者能定位交付结果与真实依赖。
 
