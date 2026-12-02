@@ -1,11 +1,13 @@
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { createTask } from "../../runtime/task/task-handle.mjs";
 import { initializeTaskStore, writeStageRow } from "../../runtime/task/task-store.mjs";
+import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
+import { evaluateEntryRoute } from "../../workflows/make-decision/scripts/entry-evaluation.mjs";
 
 const runtime = fileURLToPath(new URL("../../tools/cli/stage-runtime.mjs", import.meta.url));
 
@@ -122,4 +124,488 @@ describe("public vNext runtime cutover", () => {
     }
   });
 
+});
+
+// ---------------------------------------------------------------------------
+// P10/T002 + T003 controlled e2e additions.
+//
+// Controlled local tasks never represent a real user's choice or business PASS.
+// These cases drive the public runtime seam only. Every case above is untouched
+// and keeps its original bytes and meaning.
+// ---------------------------------------------------------------------------
+
+const sourceRoot = realpathSync(fileURLToPath(new URL("../../", import.meta.url)));
+const evidenceWriter = fileURLToPath(new URL("../../runtime/interface/record-step-evidence.mjs", import.meta.url));
+const NORMAL_FLOW_STEPS = "workflows/make-decision/flows/normal/steps.json";
+const CONTROLLED_PROJECT = "workflowhub";
+const CONTROLLED_TASK = "p10-controlled-stage-e2e";
+const CONTROLLED_PHASE_REF = "phases/P1-controlled.md";
+const CONTROLLED_SLUG = "module-convergence";
+const CONTROLLED_OWNER_REF = "skills/spec-maker/SKILL.md#ordinary-package-work";
+const CONTROLLED_READER = "controlled-independent-reader";
+const CONTROLLED_TIMEOUT = 180000;
+
+// The controlled Phase body is a publication input, not completed business work.
+// It carries the reader prose the existing post-cohort gate requires.
+const CONTROLLED_PHASE_BODY = `# Phase P1 — Controlled result publication
+
+## L0 — Outcome
+This controlled draft is a publication input, not completed business work.
+
+## L1 — Contract
+### T001 — Preserve the controlled result
+
+Why: the next author needs the exact saved Phase, not a placeholder index.
+Deliver src/controlled-result.mjs with its existing controlledResult export.
+Read the single controlled input and preserve its result without external I/O.
+Verify the value with the named local check; an original error stays visible.
+If the input is absent, return to this fixture's author rather than proceeding.
+
+- **Source / FR / AC**: R-001 / FR-001 / AC-001
+- **Files / symbols**: \`src/controlled-result.mjs\`; symbol: controlledResult
+- **Action**: Preserve controlledResult for the one controlled input.
+- **Inputs**: Controlled local source and its one expected result.
+- **Outputs / failure**: Exact controlled result or the original input error.
+- **Boundary / DO NOT TOUCH**: No external I/O or other source changes.
+- **Dependency**: none
+- **Test tier / skill**: simple / backend-testing
+- **Scenario / fixture or service**: Controlled local input; no real service.
+- **RED/GREEN gate_cmd**: \`node --test tests/controlled-result.test.mjs\`
+- **expected_exit**: RED nonzero; GREEN 0
+- **RED target failure**: ORACLE-CONTROLLED-RESULT asserts the result is retained.
+- **GREEN oracle**: ORACLE-CONTROLLED-RESULT
+- **Evidence**: planned: quality/tests/controlled-result.json
+- **STOP / recovery**: Missing controlled input returns to the fixture author.
+- **Coverage limit**: One local controlled result, no real business conclusion.
+- **Done**: The independent controlled result check passes.
+
+## L2 — Reference
+The first authored Phase is saved before its navigation index is added.
+`;
+
+function fixtureGit(cwd, args, env) {
+  return execFileSync("git", args, {
+    cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 20000,
+  }).trim();
+}
+
+function controlledDecisionLog(choiceRef, entryRef, levelValue) {
+  const facts = {
+    scope: "one local Phase draft",
+    change_kind: "controlled feature",
+    independent_units: "1",
+    risk: "bounded local draft",
+    credentials: "none",
+    dependencies: "local existing runtime only",
+    acceptance: "exact draft bytes",
+  };
+  const lines = Object.entries(facts).map(([key, value]) => `${key}：${value}；来源：${choiceRef}`).join("\n");
+  return `# Controlled T002/T003 e2e input
+
+## 任务身份
+
+- **任务类型**：普通任务
+
+## 级别与路线
+
+Controlled fixture selection, never a real user reply.
+用户选择：${levelValue}
+原 ref：${choiceRef}
+入口返回原 ref：${entryRef}
+${lines}
+`;
+}
+
+async function controlledFixture() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "p10-stage-e2e-")));
+  const repo = join(root, "repo");
+  const worktree = join(root, "worktree");
+  const storage = join(root, "storage");
+  const home = join(root, "child-home");
+  for (const dir of [storage, home]) mkdirSync(dir);
+  const env = {
+    ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config"),
+    WORKFLOWHUB_TASK_DIR: storage, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
+  };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("GIT_") && !["GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL"].includes(key)) delete env[key];
+  }
+  const baseline = fixtureGit(sourceRoot, ["rev-parse", "HEAD"], env);
+  // Local object reuse only: no new commit, network fetch, provider, or install.
+  fixtureGit(root, ["clone", "--quiet", "--shared", "--single-branch", "--branch", "main", sourceRoot, repo], env);
+  fixtureGit(repo, ["worktree", "add", "--quiet", "-b", `task/${CONTROLLED_PROJECT}/${CONTROLLED_TASK}`, worktree, baseline], env);
+  const task = await createTask({ storageRoot: storage, manifest: {
+    schema_version: "1.0.0", project_name: CONTROLLED_PROJECT, task_id: CONTROLLED_TASK,
+    created_at: new Date().toISOString(), target_repo_root: repo,
+    workspace_mode: "existing", workspace_root: worktree, baseline_commit: baseline,
+    activation_cohort: "post", execution_mode: "per_invocation",
+    record_model: "vnext-single-write", issue_ids: [], inputs: {},
+  } });
+  await initializeTaskStore(task.taskPath, { taskId: CONTROLLED_TASK });
+  const materialRoot = join(worktree, "specs", CONTROLLED_TASK);
+  mkdirSync(materialRoot, { recursive: true });
+  const original = async (slug, value) => {
+    const ref = await task.appendRecord({ dir: "quality/evidence/controlled-fixture",
+      slug, ext: "json", bytes: `${JSON.stringify(value, null, 2)}\n` });
+    return relative(task.taskPath, ref);
+  };
+  const entry = evaluateEntryRoute({ boundary_clear: true, single_outcome: true,
+    limited_impact: true, major_architecture: false, migration: false,
+    permission: false, security: false });
+  expect(entry.status, "controlled entry assessment must actually run").toBe("suitable");
+  const entryRef = await original("controlled-entry", { kind: "controlled-fixture", result: entry });
+  const choiceRef = await original("controlled-choice", {
+    kind: "controlled-fixture-not-user-reply", selected: "normal",
+  });
+  writeFileSync(join(materialRoot, "decision-log.md"), controlledDecisionLog(choiceRef, entryRef, "normal"));
+  writeFileSync(join(materialRoot, "spec.md"), "# Controlled specification\n\nFR-001 / AC-001 preserve the controlled result.\n");
+  const source = join(root, "controlled-phase.md");
+  writeFileSync(source, CONTROLLED_PHASE_BODY);
+  // Authenticate the fixture through the real reader, not a manufactured flag.
+  const level = runFinalChainCheck({ taskPath: task.taskPath, materialRoot, workflowRoot: sourceRoot }).level;
+  expect(level, "controlled original references and seven facts must resolve through the actual reader")
+    .toEqual({ value: "normal", declared: true, source: "level-declaration" });
+  return {
+    root, repo, worktree, storage, home, env, task, materialRoot, source, baseline,
+    decisionRef: choiceRef, entryRef,
+    dispose: () => rmSync(root, { recursive: true, force: true }),
+  };
+}
+
+function controlledCli(f, behavior, stage, extra = []) {
+  return spawnSync(process.execPath, [runtime, behavior,
+    ...(behavior === "status" ? ["--action=begin"] : ["--action=draft"]),
+    `--stage=${stage}`, `--project=${CONTROLLED_PROJECT}`, `--task=${CONTROLLED_TASK}`,
+    `--task-path=${f.task.taskPath}`, ...extra], {
+    cwd: f.worktree, env: f.env, encoding: "utf8", timeout: 60000,
+  });
+}
+
+function controlledStageRow(f, stage = "make-decision") {
+  const raw = readFileSync(join(f.task.taskPath, "facts.jsonl"), "utf8");
+  const rows = raw.trim().split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+  return rows.find(row => row.record_kind === "stage" && row.stage === stage) ?? null;
+}
+
+function controlledSlots(f, { source = NORMAL_FLOW_STEPS, stepSlug = CONTROLLED_SLUG, stage = "make-decision" } = {}) {
+  const row = controlledStageRow(f, stage);
+  const values = Array.isArray(row?.evidence?.value) ? row.evidence.value : [];
+  return values.filter(entry => entry?.source === source && entry?.step_slug === stepSlug);
+}
+
+// A declared-step write needs an existing same-stage row; without it the store
+// refuses with STEP_EVIDENCE_STAGE_ROW_MISSING and the case would prove nothing.
+async function controlledStageEvidenceRow(f) {
+  await writeStageRow(f.task.taskPath, {
+    task_id: CONTROLLED_TASK, stage: "make-decision",
+    source: "controlled T003 owner-bridge fixture; no completion claim",
+    created_at: new Date().toISOString(),
+  });
+}
+
+function controlledClaim(f, slug, overrides = {}) {
+  const claim = {
+    source: NORMAL_FLOW_STEPS,
+    step_slug: CONTROLLED_SLUG,
+    reader: CONTROLLED_READER,
+    criteria_ref: CONTROLLED_OWNER_REF,
+    inputs: [`quality/evidence/controlled-fixture/readback-${slug}-input.json`],
+    observation: `controlled module-convergence readback observation for ${slug}`,
+    conclusion: "completed",
+    limits: [],
+    commit: f.baseline,
+    ...overrides,
+  };
+  const dir = join(f.task.taskPath, "quality", "evidence", "controlled-fixture");
+  mkdirSync(dir, { recursive: true });
+  const ref = `quality/evidence/controlled-fixture/readback-${slug}.json`;
+  writeFileSync(join(f.task.taskPath, ref), `${JSON.stringify(claim, null, 2)}\n`);
+  writeFileSync(join(f.task.taskPath, claim.inputs[0]), `${JSON.stringify({ slot: slug }, null, 2)}\n`);
+  return ref;
+}
+
+function controlledWriterArgv(f, ref, options = {}) {
+  const {
+    replaceSha, readerOwner = CONTROLLED_READER, stage = "make-decision",
+    step = "4", taskPath = f.task.taskPath,
+    command = "controlled module-convergence readback",
+  } = options;
+  return [process.execPath, evidenceWriter,
+    `--task-path=${taskPath}`,
+    `--stage=${stage}`,
+    `--step=${step}`,
+    `--ref=${ref}`,
+    `--commit=${f.baseline}`,
+    `--material-root=${f.materialRoot}`,
+    `--command=${command}`,
+    "--exit-code=0",
+    "--failure-signature=none",
+    "--no-receipt",
+    `--reader-action=${command}`,
+    `--reader-owner=${readerOwner}`,
+    "--json",
+    ...(replaceSha === undefined ? [] : ["--replace", `--expect-sha256=${replaceSha}`])];
+}
+
+function controlledSubmit(f, argv, slug, stage = "make-decision") {
+  const inputPath = join(f.root, `verify-${slug}.json`);
+  writeFileSync(inputPath, `${JSON.stringify({ argv, slug })}\n`);
+  return spawnSync(process.execPath, [runtime, "verify", "--action=execute",
+    `--stage=${stage}`, `--project=${CONTROLLED_PROJECT}`, `--task=${CONTROLLED_TASK}`,
+    `--task-path=${f.task.taskPath}`, `--input=${inputPath}`], {
+    cwd: f.worktree, env: f.env, encoding: "utf8", timeout: 60000,
+  });
+}
+
+// Attribution only: the capture file merges the child's stdout and stderr, so
+// the trailing text (or, for a rejected write, the whole file) is the writer's
+// own message. This never feeds an assertion.
+function capturedWriterMessage(result) {
+  try {
+    const capture = JSON.parse(result.stdout);
+    if (!capture?.output_ref) return "";
+    const text = readFileSync(capture.output_ref, "utf8");
+    const cut = text.lastIndexOf("}");
+    const tail = (cut >= 0 ? text.slice(cut + 1) : text).trim();
+    return (tail || text.trim()).replace(/\s+/g, " ").slice(0, 260);
+  } catch {
+    return "";
+  }
+}
+
+function controlledDiagnose(label, result) {
+  const detail = `stdout=${result.stdout || ""} stderr=${result.stderr || ""}`.replace(/\s+/g, " ").slice(0, 500);
+  const writer = capturedWriterMessage(result);
+  console.log(`[p10-diag] ${label}: exit=${result.status} signal=${result.signal ?? "null"} ${detail}${writer ? ` writer=${writer}` : ""}`);
+}
+
+function capturedWriterOutput(result) {
+  const capture = JSON.parse(result.stdout);
+  // The capture file merges the child's stdout and stderr. The writer's --json
+  // object is written first and is the only JSON value in the file; the
+  // degraded-readback notice follows it as plain stderr text.
+  const text = readFileSync(capture.output_ref, "utf8");
+  return JSON.parse(text.slice(0, text.lastIndexOf("}") + 1));
+}
+
+describe("P10 T002 controlled normal first-Phase publication", () => {
+  it("T002 e2e: a declared-normal post author saves its first Phase before the index", async () => {
+    const f = await controlledFixture();
+    try {
+      expect(existsSync(join(f.materialRoot, "phases/index.md"))).toBe(false);
+      const first = controlledCli(f, "run", "make-decision",
+        [`--name=${CONTROLLED_PHASE_REF}`, `--input=${f.source}`]);
+      controlledDiagnose("T002 first Phase draft", first);
+      expect(first.status, first.stderr).toBe(0);
+      expect(JSON.parse(first.stdout).artifact_ref).toBe(`specs/${CONTROLLED_TASK}/${CONTROLLED_PHASE_REF}`);
+      expect(readFileSync(join(f.materialRoot, CONTROLLED_PHASE_REF))).toEqual(Buffer.from(CONTROLLED_PHASE_BODY));
+      expect(existsSync(join(f.materialRoot, "phases/index.md")),
+        "Phase drafting must not fabricate its navigation index").toBe(false);
+
+      const indexBody = `## Execution Index\n\n| phase | authority ref |\n| --- | --- |\n| \`P1\` | \`${CONTROLLED_PHASE_REF}\` |\n`;
+      const indexPath = join(f.root, "controlled-index.md");
+      writeFileSync(indexPath, indexBody);
+      const indexed = controlledCli(f, "run", "make-decision",
+        ["--name=phases/index.md", `--input=${indexPath}`]);
+      controlledDiagnose("T002 later index draft", indexed);
+      expect(indexed.status, indexed.stderr).toBe(0);
+      expect(JSON.parse(indexed.stdout).artifact_ref).toBe(`specs/${CONTROLLED_TASK}/phases/index.md`);
+
+      const readback = controlledCli(f, "status", "make-decision");
+      controlledDiagnose("T002 indexed readback", readback);
+      expect(readback.status, readback.stderr).toBe(0);
+      const status = JSON.parse(readback.stdout);
+      expect(status.materials[CONTROLLED_PHASE_REF]).toBe(true);
+      expect(status.missing_materials).toEqual([]);
+    } finally {
+      f.dispose();
+    }
+  }, CONTROLLED_TIMEOUT);
+});
+
+describe("P10 T002 level counterexamples keep their original rejection", () => {
+  async function rejected(mutate, label) {
+    const f = await controlledFixture();
+    try {
+      const logPath = join(f.materialRoot, "decision-log.md");
+      writeFileSync(logPath, mutate(readFileSync(logPath, "utf8")));
+      const result = controlledCli(f, "run", "make-decision",
+        [`--name=${CONTROLLED_PHASE_REF}`, `--input=${f.source}`]);
+      controlledDiagnose(label, result);
+      expect(result.status, `${label}: ${result.stderr}`).not.toBe(0);
+      expect(existsSync(join(f.materialRoot, CONTROLLED_PHASE_REF)),
+        `${label}: a rejected route must not publish a Phase`).toBe(false);
+    } finally {
+      f.dispose();
+    }
+  }
+
+  it("T002 e2e counterexample: a missing 用户选择 line leaves the level undeclared", async () => {
+    await rejected(text => text.replace(/^用户选择：.*\n/m, ""), "level missing");
+  }, CONTROLLED_TIMEOUT);
+
+  it("T002 e2e counterexample: 用户选择：复杂 is not the declared normal route", async () => {
+    await rejected(text => text.replace("用户选择：normal", "用户选择：复杂"), "level complex");
+  }, CONTROLLED_TIMEOUT);
+
+  it("T002 e2e counterexample: a small route keeps its indexed-Phase requirement", async () => {
+    await rejected(text => text.replace("用户选择：normal", "用户选择：small"), "level small unindexed");
+  }, CONTROLLED_TIMEOUT);
+});
+
+describe("P10 T003 private declared-step owner bridge", () => {
+  it("T003 e2e: one normal module-convergence claim binds exactly one declared slot", async () => {
+    const f = await controlledFixture();
+    try {
+      await controlledStageEvidenceRow(f);
+      const ref = controlledClaim(f, "normal4-owner-readback");
+      const result = controlledSubmit(f, controlledWriterArgv(f, ref), "normal4-owner-readback");
+      controlledDiagnose("T003 positive write", result);
+      expect(result.status, result.stderr).toBe(0);
+
+      const slots = controlledSlots(f);
+      expect(slots).toHaveLength(1);
+      expect(slots[0].source).toBe(NORMAL_FLOW_STEPS);
+      expect(slots[0].step_slug).toBe(CONTROLLED_SLUG);
+      expect(slots[0].receipt_kind).toBe("readback");
+      expect(slots[0].degraded?.owner).toBe(CONTROLLED_READER);
+
+      const factsBefore = readFileSync(join(f.task.taskPath, "facts.jsonl"));
+      const replay = controlledSubmit(f, controlledWriterArgv(f, ref), "normal4-owner-readback-replay");
+      controlledDiagnose("T003 same-ref replay", replay);
+      expect(replay.status, replay.stderr).toBe(0);
+      expect(capturedWriterOutput(replay).action).toBe("unchanged");
+      expect(readFileSync(join(f.task.taskPath, "facts.jsonl")).equals(factsBefore),
+        "an unchanged replay must not rewrite facts").toBe(true);
+      expect(controlledSlots(f)).toHaveLength(1);
+    } finally {
+      f.dispose();
+    }
+  }, CONTROLLED_TIMEOUT);
+
+  it("T003 e2e CAS: --replace with the actual sha rewrites the slot and keeps the old ref", async () => {
+    const f = await controlledFixture();
+    try {
+      await controlledStageEvidenceRow(f);
+      const firstRef = controlledClaim(f, "normal4-owner-readback");
+      const first = controlledSubmit(f, controlledWriterArgv(f, firstRef), "normal4-first");
+      controlledDiagnose("T003 CAS first write", first);
+      expect(first.status, first.stderr).toBe(0);
+      const firstSlot = controlledSlots(f);
+      expect(firstSlot).toHaveLength(1);
+      const firstSha = firstSlot[0].sha256;
+
+      // A replacement claim is a new file with different bytes, same source/slug.
+      const secondRef = controlledClaim(f, "normal4-owner-replacement");
+      const replaced = controlledSubmit(f, controlledWriterArgv(f, secondRef, { replaceSha: firstSha }), "normal4-replace");
+      controlledDiagnose("T003 CAS replace", replaced);
+      expect(replaced.status, replaced.stderr).toBe(0);
+      const afterReplace = controlledSlots(f);
+      expect(afterReplace).toHaveLength(1);
+      expect(afterReplace[0].sha256).not.toBe(firstSha);
+      expect(afterReplace[0].replaces?.ref).toBe(firstRef);
+      expect(afterReplace[0].replaces?.sha256).toBe(firstSha);
+
+      const wrongRef = controlledClaim(f, "normal4-owner-wrong-cas");
+      const wrongSha = "0".repeat(64);
+      const wrong = controlledSubmit(f, controlledWriterArgv(f, wrongRef, { replaceSha: wrongSha }), "normal4-wrong-cas");
+      controlledDiagnose("T003 CAS wrong sha", wrong);
+      expect(wrong.status, wrong.stderr).not.toBe(0);
+      const afterWrong = controlledSlots(f);
+      expect(afterWrong).toHaveLength(1);
+      expect(afterWrong[0].sha256).toBe(afterReplace[0].sha256);
+      expect(afterWrong[0].ref).toBe(afterReplace[0].ref);
+    } finally {
+      f.dispose();
+    }
+  }, CONTROLLED_TIMEOUT);
+
+  it("T003 e2e counterexample: a wrong stage never binds the normal slot", async () => {
+    const f = await controlledFixture();
+    try {
+      await controlledStageEvidenceRow(f);
+      const ref = controlledClaim(f, "normal4-wrong-stage");
+      const result = controlledSubmit(f, controlledWriterArgv(f, ref, { stage: "build-plan" }), "normal4-wrong-stage", "build-plan");
+      controlledDiagnose("T003 wrong stage", result);
+      expect(result.status, result.stderr).not.toBe(0);
+      expect(controlledSlots(f)).toHaveLength(0);
+    } finally {
+      f.dispose();
+    }
+  }, CONTROLLED_TIMEOUT);
+
+  it("T003 e2e counterexample: a wrong task-path cannot borrow the authenticated task", async () => {
+    const f = await controlledFixture();
+    try {
+      await controlledStageEvidenceRow(f);
+      const factsBefore = readFileSync(join(f.task.taskPath, "facts.jsonl"));
+      // A foreign task needs its own worktree: two manifests on one worktree is
+      // an identity conflict, not the foreign-task rejection this case proves.
+      const foreignWorktree = join(f.root, "foreign-worktree");
+      fixtureGit(f.repo, ["worktree", "add", "--quiet", "-b",
+        `task/${CONTROLLED_PROJECT}/p10-other-controlled`, foreignWorktree, f.baseline], f.env);
+      const other = await createTask({ storageRoot: f.storage, manifest: {
+        schema_version: "1.0.0", project_name: CONTROLLED_PROJECT, task_id: "p10-other-controlled",
+        created_at: new Date().toISOString(), target_repo_root: f.repo,
+        workspace_mode: "existing", workspace_root: foreignWorktree, baseline_commit: f.baseline,
+        activation_cohort: "post", execution_mode: "per_invocation",
+        record_model: "vnext-single-write", issue_ids: [], inputs: {},
+      } });
+      await initializeTaskStore(other.taskPath, { taskId: "p10-other-controlled" });
+      const ref = controlledClaim(f, "normal4-wrong-task-path");
+      const result = controlledSubmit(f, controlledWriterArgv(f, ref, { taskPath: other.taskPath }), "normal4-wrong-task-path");
+      controlledDiagnose("T003 wrong task-path", result);
+      expect(result.status, result.stderr).not.toBe(0);
+      expect(readFileSync(join(f.task.taskPath, "facts.jsonl")).equals(factsBefore),
+        "a rejected foreign task-path must not touch the authenticated facts").toBe(true);
+      expect(controlledSlots(f)).toHaveLength(0);
+    } finally {
+      f.dispose();
+    }
+  }, CONTROLLED_TIMEOUT);
+
+  it("T003 e2e counterexample: step 5 is not the module-convergence declaration", async () => {
+    const f = await controlledFixture();
+    try {
+      await controlledStageEvidenceRow(f);
+      const ref = controlledClaim(f, "normal4-wrong-step");
+      const result = controlledSubmit(f, controlledWriterArgv(f, ref, { step: "5" }), "normal4-wrong-step");
+      controlledDiagnose("T003 wrong step", result);
+      expect(result.status, result.stderr).not.toBe(0);
+      expect(controlledSlots(f)).toHaveLength(0);
+    } finally {
+      f.dispose();
+    }
+  }, CONTROLLED_TIMEOUT);
+
+  it("T003 e2e counterexample: a decision-log without a level cannot resolve the flow", async () => {
+    const f = await controlledFixture();
+    try {
+      await controlledStageEvidenceRow(f);
+      const logPath = join(f.materialRoot, "decision-log.md");
+      writeFileSync(logPath, readFileSync(logPath, "utf8").replace(/^用户选择：.*\n/m, ""));
+      const ref = controlledClaim(f, "normal4-missing-level");
+      const result = controlledSubmit(f, controlledWriterArgv(f, ref), "normal4-missing-level");
+      controlledDiagnose("T003 missing level", result);
+      expect(result.status, result.stderr).not.toBe(0);
+      expect(controlledSlots(f)).toHaveLength(0);
+    } finally {
+      f.dispose();
+    }
+  }, CONTROLLED_TIMEOUT);
+
+  it("T003 e2e counterexample: a reader-owner that differs from the claim reader is refused", async () => {
+    const f = await controlledFixture();
+    try {
+      await controlledStageEvidenceRow(f);
+      const ref = controlledClaim(f, "normal4-wrong-reader");
+      const result = controlledSubmit(f,
+        controlledWriterArgv(f, ref, { readerOwner: "someone-else" }), "normal4-wrong-reader");
+      controlledDiagnose("T003 wrong reader", result);
+      expect(result.status, result.stderr).not.toBe(0);
+      expect(controlledSlots(f)).toHaveLength(0);
+    } finally {
+      f.dispose();
+    }
+  }, CONTROLLED_TIMEOUT);
 });

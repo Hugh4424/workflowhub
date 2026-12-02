@@ -18,6 +18,8 @@ import { LOCAL_RUNNER_CONTRACT, LOCAL_SKILL_BUNDLE_CONTRACT } from "../../runtim
 import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
 import { projectPortableWorkflowStatus, runPortableWorkflow } from "../../runtime/task/portable-workflow-run.mjs";
 import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, isPhaseMaterialFile } from "../../runtime/task/material-workspace.mjs";
+import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
+import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/record-step-evidence.mjs";
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
@@ -47,6 +49,17 @@ const DESIGN_ARTIFACTS = Object.freeze({
 });
 
 const PHASE_PROGRESS_ONLY_SOURCE = "phase-progress-cursor";
+const WORKFLOW_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const BOUND_STEP_WRITER = resolve(WORKFLOW_ROOT, "runtime/interface/record-step-evidence.mjs");
+
+// P10/T002: only a real declared `normal` level may draft its first Phase
+// before the navigation index exists. The reader is the existing chain check;
+// we consume its `level` only and never let another ring's state gate the save.
+function declaredNormalLevel({ taskPath, materialRoot }) {
+  const level = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: WORKFLOW_ROOT })?.level ?? null;
+  return level?.declared === true && level.value === "normal";
+}
+
 
 function isDesignArtifact(stage, name, activationCohort = "pre", materials = {}) {
   if (stage === "make-decision" && activationCohort === "post") {
@@ -2467,10 +2480,16 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
   }
   if (command === "artifact") {
     const prd = values.stage === "build-prd" && values.name === "prd.md";
+    // P10/T002: a declared-normal post make-decision author drafts its first
+    // named Phase before the index exists. This is decided before the index is
+    // read; every other route keeps its original allow/reject judgement.
+    const normalFirstPhase = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
+      && typeof values.name === "string" && isPhaseMaterialFile(values.name)
+      && declaredNormalLevel({ taskPath: context.task.taskPath, materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId) });
     const indexedMaterials = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
-      && typeof values.name === "string" && values.name.startsWith("phases/") && values.name !== "phases/index.md"
+      && typeof values.name === "string" && values.name.startsWith("phases/") && values.name !== "phases/index.md" && !normalFirstPhase
       ? { "phases/index.md": context.artifacts.read("phases/index.md") } : {};
-    if (!prd && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
+    if (!prd && !normalFirstPhase && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
     if (prd && readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) !== "规划任务") {
       throw new TypeError("portable build-prd writes require an explicit planning task type in the current decision-log");
     }
@@ -2490,6 +2509,18 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     if (Object.keys(input).some((key) => !allowed.has(key))) throw new TypeError("verify input has unknown fields");
     if (input.shell !== undefined && input.command !== undefined) throw new TypeError("verify accepts shell or command, not both");
     if (input.timeoutMs !== undefined && input.timeout_ms !== undefined) throw new TypeError("verify accepts one timeout field");
+    // P10/T003: a canonical invocation that targets this Runner's private
+    // declared-step writer is preflighted by the same parser and source checks
+    // the writer itself uses. Any other command keeps the original capture path.
+    if (values.stage === "make-decision" && Array.isArray(input.argv) && input.argv.length >= 2
+        && /^node(?:\.exe)?$/.test(basename(String(input.argv[0] ?? "")))
+        && resolve(String(input.argv[1] ?? "")) === BOUND_STEP_WRITER) {
+      validateBoundStepEvidenceInvocation(input.argv, {
+        taskPath: context.task.taskPath,
+        materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId),
+        stage: values.stage,
+      });
+    }
     // Only supplied current-task originals may be selected before receipt publication.
     const recordDir = join(context.task.taskPath, "quality", "tests");
     mkdirSync(recordDir, { recursive: true });

@@ -62,8 +62,8 @@
       "observable_result": "派遣子代理执行 spec-maker 技能逐包收敛并当次交出本包三处文件。 接包与收敛：读该包原需、已答与未答、当前 spec 与接口事实，只核真未知，收敛方向并写已定判断；已定方向不复比，未定轴留第五步澄清。 条件：本包未决清零，零未决写来源与理由；包边界、已答与未答能指到原件。 判定消费：skills/spec-maker/SKILL.md#ordinary-package-work；原件：接包记录、已定判断与未定轴。",
       "completion_evidence": [
         {
-          "kind": "quality_evidence",
-          "uri_or_path": "quality/evidence/decision-log-refs/convergence-checklist.md"
+          "kind": "task_original_ref",
+          "uri_or_path": "module-convergence"
         },
         {
           "kind": "phase_task_facts",
