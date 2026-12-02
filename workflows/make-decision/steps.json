@@ -35,7 +35,7 @@
     {
       "step_id": 2,
       "step_slug": "outline-hypothesis-talk",
-      "observable_result": "主会话产出问题与边界、各模块方向假设组成的大纲，显式标为可修改假设并写明推翻证据；不作基线，不承诺范围或成本。 判定消费：SKILL.md#方法 第2步；原件：decision大纲与真实Talk回复。 大纲前真实提问并等待本题调研答复，未答不产大纲；级别答复不替调研答复，范围、为什么、跳过会缺什么、谁决定与答复原ref沿现日志单写。 留痕边界：Talk 原件目录含多批次，不区分本步大纲假设。 UI 任务时调研顺带查现有页面、路由、组件与规范；非 UI 跳过。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认；没被用户认过的写「未确认」，不进入下一步调研，也不进入第 3 步调研。本步 completion_evidence 的 facts.jsonl#breakdown-method 只作缺件报告，不作完成证据。",
+      "observable_result": "主会话产出问题与边界、各模块方向假设组成的大纲，显式标为可修改假设并写明推翻证据；不作基线，不承诺范围或成本。 判定消费：SKILL.md#方法 第2步；原件：decision大纲与真实Talk回复。 大纲前真实提问并等待本题调研答复，未答不产大纲；级别答复不替调研答复，范围、为什么、跳过会缺什么、谁决定与答复原ref沿现日志单写。 留痕边界：Talk 原件目录含多批次，不区分本步大纲假设。 UI 任务时调研顺带查现有页面、路由、组件与规范；非 UI 跳过。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认；没被用户认过的写「未确认」，不进入下一步调研，也不进入第 3 步调研。本步 completion_evidence 的 decision-log.md#原始需求 只作缺件报告，不作完成证据。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -46,8 +46,8 @@
           "uri_or_path": "facts.jsonl"
         },
         {
-          "kind": "task_original_ref",
-          "uri_or_path": "facts.jsonl#breakdown-method"
+          "kind": "decision_log_section",
+          "uri_or_path": "decision-log.md#原始需求"
         }
       ],
       "method_anchor": "step-outline-hypothesis-talk",

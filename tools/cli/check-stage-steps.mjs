@@ -1598,6 +1598,17 @@ const DESIGNATED_STEP_SKILLS = new Map([
 // The P3 table applies to the canonical stage table only. A light-route flow
 // (workflows/<stage>/flows/<level>/steps.json) keeps its own step 9 and must not
 // inherit the canonical declaration by stage/step number alone.
+// P2/T003: the root, normal and planning tables each carry one translation step.
+// Its missing skill declaration and its missing current read are named separately
+// in both reading modes (whole stage and --card). The light flow, build-plan,
+// build-prd and every other step keep the previous report semantics; this map is
+// not a second P3 designated table and does not feed designatedSkillFor.
+const TRANSLATION_DECLARED_SKILL = 'skills/task-breakdown/SKILL.md#breakdown-method';
+const TRANSLATION_STEP_SOURCES = new Map([
+  ['workflows/make-decision/steps.json', { step_id: 2, step_slug: 'outline-hypothesis-talk' }],
+  ['workflows/make-decision/flows/normal/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
+  ['workflows/make-decision/flows/planning/steps.json', { step_id: 2, step_slug: 'direction-outline' }],
+]);
 function designatedSkillFor(name, stepId, source) {
   if (source !== `workflows/${name}/steps.json`) return null;
   return DESIGNATED_STEP_SKILLS.get(`${name}:${stepId}`) ?? null;
@@ -1706,7 +1717,11 @@ function cardSkillRef({ taskPath, materialRoot, repoRoot, name, stepId, commit }
   const skill = row?.skill;
   if (!skill?.file) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置`);
   const path = report.card?.paths?.find(value => typeof value === 'string' && value.startsWith(`${skill.file}#`));
-  if (!path) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${skill.file}#${skill.anchor ?? ''}`);
+  // P2/T003: a card is withheld while an evidence gap exists (including the
+  // translation step's missing current read). The step row still carries the
+  // same declaration the card would project, so the read action takes the
+  // declared location from it instead of deadlocking on the withheld card.
+  if (!path) return skillRefParts(`${skill.file}#${skill.anchor ?? ''}`);
   return skillRefParts(path);
 }
 // A passed receipt is stale when a later capture for the same stage/step exists.
@@ -2043,6 +2058,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   };
   const reports = [];
   const skillBindingErrors = [];
+  let translationBindingActive = false;
   for (const name of stages.filter(name => !stage || name === stage)) {
     if (name === 'make-decision' && levelUnjudged) {
       errors.push(`读不到步骤定义：make-decision（${levelUnjudged}）；步骤是否完成未判定，不按「未留痕」报告`);
@@ -2078,6 +2094,43 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       ? skillDeclarationGaps({ definitions: scopedDefinitions, name, source, repoRoot })
       : { gaps: [] };
     for (const gap of skillBinding.gaps) { errors.push(gap); skillBindingErrors.push(gap); }
+    // P2/T003: right after the shared declaration face and before the step
+    // projection. Only the translation step of the three make-decision sources is
+    // in scope. A whole-stage run (no --step/--card) now names both gaps too, but
+    // the old enforceSkillBinding switch stays off for every other step.
+    const translationTarget = name === 'make-decision' ? TRANSLATION_STEP_SOURCES.get(source) : null;
+    // Only the two reading modes this card names: a whole-stage report and this
+    // step's own card. Any other --step/--card projection keeps the old report
+    // semantics, so an earlier translation step cannot fail a later step's card.
+    const translationReadingMode = Boolean(translationTarget)
+      && ((selectedStep === undefined && !card)
+        || (card && selectedStep === translationTarget.step_id));
+    const translationGapsBySlug = new Map();
+    if (translationReadingMode) {
+      const translationStep = definitions.find(step => step.step_id === translationTarget.step_id
+        && step.step_slug === translationTarget.step_slug);
+      if (translationStep) {
+        const gaps = [];
+        let declarationGap = null;
+        const declarationNamed = skillBinding.gaps.some(gap => gap.includes(`${name} 第 ${translationStep.step_id} 步`));
+        if (!parseDeclaredSkill(translationStep.skill)?.file && !declarationNamed) {
+          declarationGap = `三来源翻译步缺声明：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的 steps.json 没有可读 skill 字段；期望 ${TRANSLATION_DECLARED_SKILL}，删掉声明不得回退流程方法`;
+          gaps.push(declarationGap);
+        }
+        const load = skillLoadFor(name, translationStep, source);
+        if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的当前读取回执无效：${load.reason}`);
+        if (gaps.length) {
+          translationGapsBySlug.set(translationStep.step_slug, gaps);
+          translationBindingActive = true;
+          // Both gaps enter the existing skill_binding face; only the declaration
+          // gap joins the general errors list, exactly like the existing P3
+          // declaration face. The read gap is named by skill_binding and by the
+          // step projection instead of turning every clean whole-stage report red.
+          for (const gap of gaps) skillBindingErrors.push(gap);
+          if (declarationGap) errors.push(declarationGap);
+        }
+      }
+    }
     if (enforceSkillBinding && selectedStep !== undefined && !card) {
       const selected = definitions.find(step => step.step_id === selectedStep);
       if (selected && designatedSkillFor(name, selected.step_id, source)) {
@@ -2238,6 +2291,10 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         judgment: '不适用', state: 'not_applicable', basis: row?.basis ?? [],
         gap: '既有 producer 判不适用；本检查不另作完成判断' };
       const producerGap = (row?.limits ?? []).join('；');
+      const translationGap = translationGapsBySlug.get(step.step_slug);
+      if (translationGap) return { ...identity,
+        judgment: '未判定', state: 'unavailable', basis: row?.basis ?? [],
+        gap: `${translationGap.join('；')}；三来源翻译步的缺声明与缺本次读取分别具名，二者任一存在都不投影 completed` };
       if (original) return { ...identity,
         judgment: '已留痕', state: 'unavailable', basis: row?.basis ?? [],
         gap: [`原件只证明留痕，不判完成；完成事实需既有 producer 判据${checks.some(check => check.reason.includes('多步共用')) ? '；含同 stage 共用目录/文件，通用留痕不等于本步专属原件' : ''}`, producerGap].filter(Boolean).join('；') };
@@ -2899,7 +2956,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root }) {
   }
   if (card && current && selectedStep === undefined) currentStage.steps = currentStage.steps.filter(row => row.step_id <= current.step_id);
   return { stages: reports, step_gate: stepGate, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
-    ...(card || selectedStep !== undefined ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
+    ...(card || selectedStep !== undefined || translationBindingActive ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
     closeout: { state: skipGaps.length || errors.some(error => error.startsWith('跳过缺口不可读')) ? 'incomplete' : 'unavailable', gaps: skipGaps,
       reason: '收口必须逐项消费未清缺口；无跳过缺口也不证明步骤或阶段完成。' },
     modules, convergence, level, supersede: { source: 'decision-log.md', invalidated: invalidatedList, records: invalidatedRecords, gaps: invalidationGaps }, errors,

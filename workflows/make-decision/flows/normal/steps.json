@@ -24,7 +24,7 @@
       "step_slug": "outline-hypothesis",
       "method_anchor": "2. `outline-hypothesis` — 完整大纲",
       "requires_user_reply": false,
-      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原始需求翻译契约」一节。",
+      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。",
       "completion_evidence": [
         {
           "kind": "talk_original",

@@ -16,7 +16,7 @@ version: 3.3.0
 - 冲突回报：与本内核冲突时以内核为准；内核缺条或条号对不上记具名缺口，回报内核 owner（`skills/unit-kernel/SKILL.md` 的维护者），不就地改写正文
 - 升版顺序：先改内核正文并升版本，再同批改四处接线指针，最后逐处核四处同版与条号
 
-方法条款：本阶段第 9 步消费 `skills/decision-maker/SKILL.md#package-convergence` 的方法与产物判据；本阶段正文只留步骤编号与产物，不另立第二套方法。任务拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 做：按一手来源定覆盖分母、逐条需求过拆包五问再切包，切完交每包人话卡；轻档同样。
+方法条款：本阶段第 9 步消费 `skills/decision-maker/SKILL.md#package-convergence` 的方法与产物判据；本阶段正文只留步骤编号与产物，不另立第二套方法。任务拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 做：按一手来源定覆盖分母、逐条需求过拆包五问再切包，切完交每包人话卡；轻档同样。前置编排的到达条件与按类型派发只在 `skills/task-breakdown/SKILL.md#frontmatter-consumption` 一节，本阶段只按它调用并把四段原件返回当前材料，不在这里另写一份。
 
 当前真实作者的产物就绪动作分别在各 SKILL 内，统一调用
 `skills/wh-review/SKILL.md#author-review-dispatch`；
@@ -196,11 +196,11 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
    分层、服务活动、主干、最小切片的定义与参数只按该节，本节不复述。
    需求覆盖的唯一原件是 `coverage-matrix-5d.md`，基准目录与逐行落位规则按模板「覆盖结论是什么？」节，本节只引用。
    旧件形状差异按模板「答复登记：原话和语气怎样保留？」与「包清单怎样分层，主干与最小切片写在哪？」两节的旧件条款，不覆盖未知字节。
-   将同原需求、大纲与两份原件交独立助手做前置自检，非质量裁决：覆盖与缺口直接用 `skills/decision-log/SKILL.md` 的 coverage audit；粒度直接用 `skills/spec-plan/templates/phase-template.md` 的拆／并判据，核独立消费者、独立验收、单独删减，同时报应拆与应并，不用工时、行数或验收条数门；原规则管实施边界，此处管大纲工作包，同族不同消费者。依赖沿该模板的单向无环规则。四查正文各一行写结论／依据／缺口，明细只在覆盖表，供 build-plan 与最终验收直接读取；三类缺口（没人接／有承接无落点／有落点无验收）逐条写谁接、何时接。核跨任务牵连并写谁先写谁后写。粒度负例消费归档 `design-execution-efficiency-20261014` 的 P8/T022 真实目标句，不能以单节占比代判。
+   将同原需求、大纲与两份原件交独立助手做前置自检，非质量裁决：覆盖与缺口直接用 `skills/decision-log/SKILL.md` 的 coverage audit；粒度必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 的 `#breakdown-package` 子锚判据，核独立消费者、独立验收、单独删减，同时报应拆与应并，不用工时、行数或验收条数门；原规则管实施边界，此处管大纲工作包，同族不同消费者。依赖沿该模板的单向无环规则。四查正文各一行写结论／依据／缺口，明细只在覆盖表，供 build-plan 与最终验收直接读取；三类缺口（没人接／有承接无落点／有落点无验收）逐条写谁接、何时接。核跨任务牵连并写谁先写谁后写。粒度负例消费归档 `design-execution-efficiency-20261014` 的 P8/T022 真实目标句，不能以单节占比代判。
    完整原文、索引与覆盖表缺任一件时明确缺项，不能仍宣覆盖完整；压缩原话、编号占位、无理由不适用分别报出并恢复受影响内容。
 
    UI 任务时设计源四路选择与无稿风险并进骨架四查落位；非 UI 跳过。
-5. <a id="step-outline-talk"></a>`outline-talk`：本步确认的包划分与每包范围，同批写进当前 decision-log 第 5 段「每包设计」的同一包条目（前四项）；不另建第二份包清单。
+5. <a id="step-outline-talk"></a>`outline-talk`：本步确认的包划分与每包范围，同批写进当前 decision-log 第 4 段「每包设计」的同一包条目（前四项）；不另建第二份包清单。
    骨架前五问：假设三个月后失败具体如何失败、五个原因；每个原因现在有何苗头；什么证据能排除；归需求/方案/执行/外部哪类；哪条可观察信号叫停、谁修、如何恢复。第6步只读回同次原件，不重复造。
    第7步方向审与第10步细节审用第⑤问“效果谁看”（谁观察/何时/什么证据），按 `skills/wh-review/contracts/make-decision.md`；第13步 spec-analyze 做逐原话效果回读，第14步最终确认消费；五时点与逐句判词按 `skills/spec-analyze/SKILL.md`「真实效果回读」。
    大纲确认：本步确认骨架；第14步才确认最终方向、范围、验收与风险，两次展示与真实答复分别回读。骨架确认的真实答复按答复登记逐字入库并引用编号；验收引用带同一语气，允许不写成要求，建议不写成命令。确认展示按模板「确认点：三问、可改项与叫停怎样记？」节执行；未答不代确认。

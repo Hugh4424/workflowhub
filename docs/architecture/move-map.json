@@ -11045,6 +11045,23 @@
       ],
       "delete_condition": "声明步证据生产者由经独立验证的同一职责替代实现承接且全部调用者迁移后删除；已写入 facts 条目保留为历史事实。",
       "retention_basis": "delivery-quality-code-20261124 P9/T057；A1 宪法修正（record-* 只作私有实现）；登记不证明已验收。"
+    },
+{
+      "source": "skills/task-breakdown/references/拆包第0至9条正反例.md",
+      "destination": "skills/task-breakdown/references/拆包第0至9条正反例.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "拆包第 0 至 9 条的逐条正例与反例：跳步、源覆盖双向差集与无确认三类各给可观察样本；不复制判据正文。",
+      "owner": "task-breakdown 方法维护者",
+      "consumer": "skills/task-breakdown/SKILL.md#breakdown-method 与 #intent-translation 的正文按需读取；skills/task-breakdown/skill-bundle.json 经 runtime/adapters/local-skill-resolver.mjs 解析，供三阶段拆包者与独立方法读者核对；tests/contract/task-breakdown-wiring.test.mjs 的 A6 核 bundle 集合与目录实际 .md 一致。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/task-breakdown/SKILL.md"
+      ],
+      "delete_condition": "拆包方法正文不再引用逐条正反例、且独立读者可用同一职责的替代原件判真假后，随该技能一并删除；删除前重生成 repo-skills.manifest.json。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P2/T001；N-009、N-011；登记不证明已验收。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
