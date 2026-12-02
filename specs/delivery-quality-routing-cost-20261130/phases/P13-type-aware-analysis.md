@@ -938,6 +938,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
   完成条件（只写效果）：五次回放各被独立判者判过，
   三类报告按类型落对象且被真实下游接下，缺 task 点名三处，
   两版对照不丢事实；当前设计不预填未来通过，异源不可用如实披露。
+- **AC-ROUTE-014**：incomplete `quality/evidence/build-code/P13/acceptance/index.json`
 
 ## 附录：追踪与编号怎样对应？
 
