@@ -24,6 +24,7 @@ import { describe, expect, test } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const METHOD = 'workflows/build-code/SKILL.md';
+const RUN_PHASE = 'skills/run-phase/SKILL.md';
 const STEPS = 'workflows/build-code/steps.json';
 const PACK = 'skills/frontend-testing/references/page-audit.md';
 const DEPS = 'workflows/build-code/skill-deps.yaml';
@@ -99,11 +100,31 @@ const gitShow = (commit, path) => {
 // step 1 is the first "1. " in the file; later numbered lists start after the
 // last method step.
 const stepSection = (text, id) => {
-  const start = text.search(new RegExp(`^${id}\\. `, 'm'));
+  // Scope to the method section: the stage preflight section also has a
+  // numbered list, and must never be mistaken for method step 1.
+  const methodAt = text.search(/^## 方法$/m);
+  const scoped = methodAt < 0 ? text : text.slice(methodAt);
+  const start = scoped.search(new RegExp(`^${id}\\. `, 'm'));
   if (start < 0) return '';
-  const body = text.slice(start + `${id}. `.length);
+  const body = scoped.slice(start + `${id}. `.length);
   const end = body.search(/^(?:\d+\. |## )/m);
   return end < 0 ? body : body.slice(0, end);
+};
+
+// The UI-conditioned part of a run-phase step: from its UI premise to the
+// end of the step. Baseline prefixes never count, as in the build-code test.
+const uiPortion = text => {
+  const at = text.indexOf('UI 任务时');
+  return at < 0 ? '' : text.slice(at);
+};
+
+// run-phase declares each step with an explicit anchor, not a numbered list.
+const phaseStepSection = (text, anchor, nextAnchor) => {
+  const start = text.indexOf(`<a id="${anchor}"></a>`);
+  if (start < 0) return '';
+  const rest = text.slice(start);
+  const end = nextAnchor ? rest.indexOf(`<a id="${nextAnchor}"></a>`) : -1;
+  return end < 0 ? rest : rest.slice(0, end);
 };
 
 const terminalSection = text => {
@@ -335,6 +356,26 @@ function checkBuildCodeUi({ method, steps, pack, deps, baselineMethod, baselineS
   return gaps;
 }
 
+// ORACLE-CODE-UI run-phase side: the same UI literals now live in the
+// run-phase step sections. Assertions are unchanged; only the read position moves.
+function checkRunPhaseUi(phase) {
+  const gaps = [];
+  const step6 = uiPortion(phaseStepSection(phase, 'step-inspect-acceptance-and-ui', 'step-scan-diff'));
+  const step7 = uiPortion(phaseStepSection(phase, 'step-scan-diff', 'step-review-change'));
+  for (const token of [...VIEWPORTS, ...ENVIRONMENT, '逐项', '差异']) {
+    if (!step6.includes(token)) gaps.push(`第 6 步缺：${token}`);
+  }
+  if (!step6.includes('偏差由用户确认')) gaps.push('第 6 步缺「偏差由用户确认」');
+  if (!step6.includes('不由实现者自签')) gaps.push('第 6 步缺「不由实现者自签」');
+  for (const token of QUALITY) {
+    if (!`${step6}\n${step7}`.includes(token)) gaps.push(`前端质量最低判据缺：${token}`);
+  }
+  for (const token of WRITEBACK) if (!step7.includes(token)) gaps.push(`第 7 步缺：${token}`);
+  for (const name of UI_SEVEN) if (!step7.includes(name)) gaps.push(`第 7 步缺：${name}`);
+  if (phase.includes('实现者确认偏差')) gaps.push('偏差写成实现者自签');
+  return gaps;
+}
+
 const fixture = () => ({
   method: read(METHOD),
   steps: JSON.parse(read(STEPS)),
@@ -359,8 +400,7 @@ describe('ORACLE-CODE-UI build-code UI quality criteria', () => {
   });
 
   test('第 6 步按 1440×900 与 390×844 固定环境截图并记用户接受的偏差', () => {
-    const legal = fixture();
-    const step6 = stepSection(legal.method, 6);
+    const step6 = phaseStepSection(read(RUN_PHASE), 'step-inspect-acceptance-and-ui', 'step-scan-diff');
     for (const token of [...VIEWPORTS, ...ENVIRONMENT]) {
       expect(step6, `第 6 步缺：${token}`).toContain(token);
     }
@@ -371,11 +411,8 @@ describe('ORACLE-CODE-UI build-code UI quality criteria', () => {
   });
 
   test('三项速度阈值带来源句，200% 缩放与读屏不可用记法写全', () => {
-    const legal = fixture();
-    // Only the appended UI tails count: a baseline sentence in the same step
-    // must never satisfy the frontend-quality minimum.
-    const tail = id => stepSection(legal.method, id).slice(stepSection(legal.baselineMethod, id).length);
-    const block = `${tail(6)}\n${tail(7)}`;
+    const phase = read(RUN_PHASE);
+    const block = `${phaseStepSection(phase, 'step-inspect-acceptance-and-ui', 'step-scan-diff')}\n${phaseStepSection(phase, 'step-scan-diff', 'step-review-change')}`;
     for (const token of QUALITY) {
       expect(block, `前端质量最低判据缺：${token}`).toContain(token);
     }
@@ -383,7 +420,7 @@ describe('ORACLE-CODE-UI build-code UI quality criteria', () => {
 
   test('第 7 步写组件复用与沉淀、写回目标项目根并产出七项界面判定字段', () => {
     const legal = fixture();
-    const step7 = stepSection(legal.method, 7);
+    const step7 = phaseStepSection(read(RUN_PHASE), 'step-scan-diff', 'step-review-change');
     for (const token of WRITEBACK) {
       expect(step7, `第 7 步缺：${token}`).toContain(token);
     }
@@ -438,56 +475,53 @@ describe('ORACLE-CODE-UI build-code UI quality criteria', () => {
   });
 
   test('内存副本删「390×844」，检查函数必须报缺该尺寸', () => {
-    const legal = fixture();
-    const changed = { ...legal, method: legal.method.replaceAll('390×844', '') };
-    expect(changed.method).not.toBe(legal.method);
-    const gaps = checkBuildCodeUi(changed);
+    const legal = read(RUN_PHASE);
+    const changed = legal.replaceAll('390×844', '');
+    expect(changed).not.toBe(legal);
+    const gaps = checkRunPhaseUi(changed);
     expect(missing(gaps, '第 6 步缺：390×844'), `缺口：${gaps.join('；')}`).toBe(true);
-    expect(checkBuildCodeUi(legal), '原字节不被反例污染').toEqual([]);
+    expect(checkRunPhaseUi(legal), '原字节不被反例污染').toEqual([]);
   });
 
   test('内存副本加一句「实现者确认偏差」，检查函数必须报偏差自签', () => {
-    const legal = fixture();
-    const changed = {
-      ...legal,
-      method: legal.method.replace('偏差由用户确认', '实现者确认偏差'),
-    };
-    expect(changed.method).not.toBe(legal.method);
-    const gaps = checkBuildCodeUi(changed);
+    const legal = read(RUN_PHASE);
+    const changed = legal.replace('偏差由用户确认', '实现者确认偏差');
+    expect(changed).not.toBe(legal);
+    const gaps = checkRunPhaseUi(changed);
     expect(missing(gaps, '偏差写成实现者自签'), `缺口：${gaps.join('；')}`).toBe(true);
     expect(missing(gaps, '第 6 步缺「偏差由用户确认」'), `缺口：${gaps.join('；')}`).toBe(true);
   });
 
   test('内存副本删「逐项写通过、差异」，第 6 步断言必须变红', () => {
-    const legal = fixture();
-    const changed = { ...legal, method: legal.method.replaceAll('逐项写通过、差异', '') };
-    expect(changed.method).not.toBe(legal.method);
-    const gaps = checkBuildCodeUi(changed);
+    const legal = read(RUN_PHASE);
+    const changed = legal.replaceAll('逐项写通过、差异', '');
+    expect(changed).not.toBe(legal);
+    const gaps = checkRunPhaseUi(changed);
     expect(missing(gaps, '第 6 步缺：逐项'), `缺口：${gaps.join('；')}`).toBe(true);
     expect(missing(gaps, '第 6 步缺：差异'), `缺口：${gaps.join('；')}`).toBe(true);
   });
 
   test('内存副本删「可访问名非空」，检查函数必须报缺该句', () => {
-    const legal = fixture();
-    const changed = { ...legal, method: legal.method.replaceAll('可访问名非空', '') };
-    expect(changed.method).not.toBe(legal.method);
-    const gaps = checkBuildCodeUi(changed);
+    const legal = read(RUN_PHASE);
+    const changed = legal.replaceAll('可访问名非空', '');
+    expect(changed).not.toBe(legal);
+    const gaps = checkRunPhaseUi(changed);
     expect(missing(gaps, '前端质量最低判据缺：可访问名非空'), `缺口：${gaps.join('；')}`).toBe(true);
   });
 
   test('内存副本删「无横向滚动」，检查函数必须报缺该句', () => {
-    const legal = fixture();
-    const changed = { ...legal, method: legal.method.replaceAll('无横向滚动', '') };
-    expect(changed.method).not.toBe(legal.method);
-    const gaps = checkBuildCodeUi(changed);
+    const legal = read(RUN_PHASE);
+    const changed = legal.replaceAll('无横向滚动', '');
+    expect(changed).not.toBe(legal);
+    const gaps = checkRunPhaseUi(changed);
     expect(missing(gaps, '前端质量最低判据缺：无横向滚动'), `缺口：${gaps.join('；')}`).toBe(true);
   });
 
   test('内存副本从七项界面判定字段删「状态所有者」，检查函数必须报缺', () => {
-    const legal = fixture();
-    const changed = { ...legal, method: legal.method.replaceAll('状态所有者', '') };
-    expect(changed.method).not.toBe(legal.method);
-    const gaps = checkBuildCodeUi(changed);
+    const legal = read(RUN_PHASE);
+    const changed = legal.replaceAll('状态所有者', '');
+    expect(changed).not.toBe(legal);
+    const gaps = checkRunPhaseUi(changed);
     expect(missing(gaps, '第 7 步缺：状态所有者'), `缺口：${gaps.join('；')}`).toBe(true);
   });
 

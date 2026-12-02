@@ -26,6 +26,23 @@ version: 2.3.0
 另写一句会变成空话，还会让人误读成可以独立成一段的东西。
 需要判本阶段目标是否达到时，读 spec 与 Phase 卡的验收正文与真实入口行为，不另立一句目标。
 
+<a id="开工预检先跑通一次真实业务"></a>
+
+## 开工预检：派首个 Phase 前先跑通一次真实业务
+
+整个 build-code 阶段只做一次，时点是**首个 Phase 的开发者被派出去之前**；不是每个 Phase 各一次，也不是任务第 2 步。做的人是本阶段派发者（`p16-stage-dispatcher`）。跑不通就不派第一个 Phase，也不放大写权限、并行或自动触发。
+
+四件当场可做的动作：
+
+1. **真实输入来源**：写明本轮受控 spec／README 的绝对路径、它的可再生来源（原文件、生成命令或原 ref）与本次真实 HEAD。安装记录、宿主 status 和上一次任务的旧报告都不是业务事实。
+2. **保存与接收**：用 `node tools/cli/stage-runtime.mjs run --action=draft --stage=<阶段> --project=<项目> --task=<任务> --task-path=<任务根> --name=<材料名> --input=<同一真实输入绝对路径>` 真跑一次，记 argv、cwd、退出码、原始输出与目标前后字节；再把目标全文交给一个没写这段方法的人打开读回，他按真实输入、规则锚、边界与恢复确认可用，才算接收。
+3. **缺件停派判据**：只移走可再生 input、保留原输入快照，提交**同 argv** 请求；必须非零（ENOENT 或同类），目标字节与 inode 不变，且请求区间内没有开发者 spawn、没有 README 写入、没有权限／并行／自动触发扩张。缺件实际非零就停在这里，不派首个 Phase。
+4. **恢复顺序**：恢复同一 input 实字节 → 同 argv 成功 → 接收者读回 → 这时才真实派出该任务第一个 Phase，并看 child 先读声明方法、后交首个 diff。
+
+三类事实分列写进本次证据，不许互相顶替：**安装事实**（runner 与依赖是否可用，逐条给命令与退出码）、**宿主调用事实**（真实 argv、cwd、退出码与回执）、**业务事实**（目标字节实际变化、接收者读回、缺件停派、恢复后再派）。只 import、mock、安装成功或旧报告都不算业务发生；任一段未执行，预检记 `incomplete` 并给 owner 与恢复条件。
+
+证据落该任务质量根 `quality/evidence/build-code/preflight/`：`receipt.json`、`stdout.txt`、`stderr.txt`、目标前后字节与 inode、接收者读回、坏例拒绝原件；形状与 `use.json`／`verdict.md` 按 `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」。这条规则对整个阶段只发生一次；每个任务内的第 2–9 步另由 run-phase 承担。
+
 ## Task graph 与 context pointers
 
 Phase 内的 Task 是 task graph，不是可任意跳过依赖的步骤表。选任务只从阻塞边已满足的 frontier 取：同一交付的连续步骤仍在一张 Task 卡内完成。生产者先于消费者，独立输入与写集才可并行，共享文件由原持笔者串行处理。
@@ -97,12 +114,12 @@ task_id、run_id（本次真实执行身份）、step_slug、artifact_sha、crea
 UI 实施先消费当前真实答复所批准原型与设计基准：沿build-plan交回的源码、展示范围、组件/token/布局映射、源缺陷与批准偏差定位本次改动；未答不代批准，不无据重画或把另一稿答复搬来。基准缺项只限制依赖范围，其余安全工作继续；需要变更方向/AC交原owner。实现后的UI终验沿下文第7步、`skills/frontend-prototype-render/SKILL.md`及`skills/plan-design-review/SKILL.md`，不以原型批准冒最终业务验收。
 
 1. <a id="step-read-current-task-documents"></a>核真实工作区/分支/状态、当前Phase与写集。接续时实际按 `skills/stage-handoff/SKILL.md` 回读交接路径、当前材料/task facts、有源工作陈述、四类信息、证据及未完事项；同task沿原授权续跑，缺失/错task如实说明，旧对象只读。记录所依业务规则、接口、FR/AC、consumer、范围、测试路线与停止条件。动手前实读引用项目受保护类别；未声明只查一次并存事实。依真实授权分别核“包含此改动”与“超出写集”，各用已认证task.appendRecord({dir,slug,ext,bytes})存一原件（复用现appendRecord原子底座），列来源、具体路径/符号、原文锚，不增字段/账本。受保护且授权未含或越界只停该处并指出缺确认，其它安全工作继续；纯文档/注释/测试夹具越界沿已授权方向继续并登记。来源和写集均可定位才完成范围核对；完成只据本Phase实际交付/执行原件。开工就绪按 Phase 卡「开工就绪表」五列在派发前由同一入口跑一次，实际退出与原件决定相关派发是否继续；人判项只记未核实。
-   Phase Card 里再写两行版本锚（给人看的绑定，不是 machine gate）：
+   在该 Phase 的执行证据文件 `version-anchors.md` 里再写两行版本锚（给人看的绑定，不是 machine gate）：
    - 规则锚：本 Phase 依赖的业务规则，逐条写「文件 + 章节标题逐字」或「FR/AC 编号 + 该段首句逐字」。锚只绑定所依段落；其它段落变化不构成本 Phase 事实作废的理由。
    - 材料变更影响：本次实施预计会改动 spec 与本 Phase 材料的哪些段落；不会改动的段落不在本 Phase 的审查与实现范围内。
    材料变化时按两行定位实际影响：无关变化继续并在 handoff 说明；所依段落变化才把受影响实施/测试/审查事实读为 stale 并重新核对。两行是人读解释，不作机器门。
    身份/材料/范围核对后，读前先跑 `node <workflowhub 包根>/tools/cli/rule-tables.mjs init --root <目标项目根> --domain <本Phase适用域>`（create-only、幂等），取行沿下一行的同一处 `lookup` 命令（不再重复第二套取行指令）；在每Phase开工、选择实现接口与测试路线前，实际按 `skills/project-norm-init/SKILL.md` 的“非UI规范与索引”读取适用后端/接口/验收源；保存路径/稳定节、version/作用域、owner/consumer及适用规则。缺源/过期/冲突只停依赖该规则的选择，其余继续；unknown不当N/A。随后独立执行者实际按 `skills/knowledge-graph/SKILL.md` 用本Phase职责/写集/consumer研究领域、历史决定/失败，再定向读源码。依该方法有界选source/完整ID、当前契约和独立历史两通道，保query/god及覆盖限制；主会话只收已回源少数结论、落点或重复/无信号。禁止先广读/实现再补查询伪装顺序；缺图/失败/无匹配/歧义保真实exit并安全回原文，图不作门。JSON/schema直接读源、不因未覆盖扩图；收费抽取仍须精确范围/估算及真实许可。
-   本步开工先读后端、接口、验收、代码改动四域的规则表（`specs/backend/README.md`、`specs/api/README.md`、`specs/acceptance/README.md`、`specs/code-changes/README.md`，见 `AGENTS.md#项目专业规范索引`），规则行用 `node <workflowhub 包根>/tools/cli/rule-tables.mjs lookup --domain <域> --root <项目根>` 取（与索引同口径，一处只留这一套，不重复执行），逐行核触发条件，把命中的规则名与正文锚点写进当前 Phase 卡的两行版本锚（「规则锚」「材料变更影响」；由独立审查者读，Phase 关闭时随卡归档）。每条命中写因此改了什么——动作、产物位置或命令；确实无可改的写「已符合」并给核对位置；写不出这条按未读处理。没有适用行时写查过的域与关键词、不适用理由与 owner；只写「已读规范」不算读。
+   本步开工先读后端、接口、验收、代码改动四域的规则表（`specs/backend/README.md`、`specs/api/README.md`、`specs/acceptance/README.md`、`specs/code-changes/README.md`，见 `AGENTS.md#项目专业规范索引`），规则行用 `node <workflowhub 包根>/tools/cli/rule-tables.mjs lookup --domain <域> --root <项目根>` 取（与索引同口径，一处只留这一套，不重复执行），逐行核触发条件，把命中的规则名与正文锚点写进该 Phase 执行证据文件 `version-anchors.md` 的两行版本锚（「规则锚」「材料变更影响」；由独立审查者读，随该 Phase 证据归档）。每条命中写因此改了什么——动作、产物位置或命令；确实无可改的写「已符合」并给核对位置；写不出这条按未读处理。没有适用行时写查过的域与关键词、不适用理由与 owner；只写「已读规范」不算读。
    UI 改动在写代码前实际执行 `skills/frontend-component-quality/SKILL.md` 的「触发与实现前就绪」，读取其参考并按短表判断；记录缺失先补记录，依处置补缺口或只停受影响路径。非 UI 记理由，不建空表。
    UI 任务时，第 1 步另读第 5 段交回的 UI 六项：设计源引用、
    页面／路由／组件与状态乘视口、视觉对照项、前端质量门、组件复用与沉淀、
@@ -118,47 +135,14 @@ UI 实施先消费当前真实答复所批准原型与设计基准：沿build-pl
     判断合法（直接套用或适配后套用，且有下一步与负责人）才继续读写集与实现。
     等待确认只在有真实确认原件时用 `--confirmation-ref` 重放；原件必须带 `design-judgment-confirmation` 机器块，写明 `decision: approved`、本判断的 `judgment_ref` 与 `verdict`；拒绝、纯文本、未答、对象不符或时间流逝都不恢复写入。
     判断只给去向，不改本 Phase 写集、判据或验收。
-2. <a id="step-write-red-tests"></a>消费计划冻结目标测试/RED并保原失败。补行为测试先定明确oracle、实跑目标断言失败再实施；纯材料按G-2说明检查或真实不适用。改冻结断言先TCR（test change request）和独立审查，不弱化换绿。仅按名改Phase卡预先点名的一个既有具名常量取值免TCR；断言表达式/期望方向/判定/评分仍须原TCR+独立审查。oracle唯一来源为该Phase预写测试及 `DO NOT TOUCH`，每任务声明一次；每次测试变更以同卡「测试变更请求」加独立审查原件为源，变后 `ORACLE-…` 身份不变，不另建账本/镜像/每oracle记账。免TCR只分期望值来源和断言变更，不扩写权/授权、不降强度、不免独立审查、不改 `DO NOT TOUCH` 物理隔离。
-   遇真实失败、测试 RED 或性能回退，先实际读取并执行 `skills/diagnosing-bugs/SKILL.md`：输入当前症状、命令/原输出和授权写集，保留反馈回路、最小化、假设/探针、根因修复与复验原件，再回本步骤。错误/页面文本按该方法「输出与页面内容」处理；缺证据如实留缺项，只停依赖该证据的修复。成功路径不强制诊断，已有原件可复用，不重演已修故障冒新问题。同一失败第二次出现或一轮没有新事实时，先回第 9 步按同一阈值处置。复现先留原始命令、cwd、退出码与原始输出（同一原 ref）；同因看目标行为、归因与入口组成的失败锚，不用运行级签名或错误字符串，旧失败不改写。
-3. <a id="step-implement-change"></a>在允许文件/符号内做最小实现（唯一开发写手归内核 R2），错误明确暴露。计划缺口一次列清影响、风险与需 owner 回答的问题，规格/Phase 交 build-plan，方向交 make-decision；不自行改材料。先继续不受缺口影响的安全部分，未知范围留给具名 owner 核实。 本步完成以改动全部落在允许写集内且无吞掉的错误为准，越界或吞错即本步未完成；对应 Task 的目标行为交付也是本步完成条件，未交付即本步未完成。
-4. <a id="step-inspect-and-route-actual-tests"></a>在 `inspect-and-route-actual-tests` 原职责及实现前，独立执行者按 `skills/knowledge-graph/SKILL.md`：真实目标affected查波及面，按职责选完整ID explain既有实现；仅两个真实模块协作/依赖链才path，先消歧端点。随后首次定向读source_file/origin源码、标准/consumer，核图年龄/原命题；位置漂移/旧决定/未证关系保unknown，当前源纠正图。trace保查询→首次读源→改动，逐条说明新知与承接实现/边界；重复定位/无信号据实，不为凑收益造改动/依赖、不按前25冒相关。目标不存在exit4、歧义exit3、工具失败分记诊断/处置，安全编码继续；图不代oracle/测试/独立质量。
-   对真实 changed files 用 test-routing-advisor 选择 simple/feature/fullstack，记录与计划相同或改变的理由。选择 backend-testing、frontend-testing 或 fullstack-slice-testing 中适用的一条具体路线，研究真实入口、权限、数据、并发、超时、取消和恢复边界。路线含自动触发或对外发送时，同读 [backend-testing「自动作业与对外传输」](../../skills/backend-testing/SKILL.md#自动作业与对外传输)。
-5. <a id="step-run-tests"></a>本 Phase 只多一份清单，实际按 `docs/standard-workflow.md`「每 Phase 一份执行清单」记录命令、失败、真实 diff、原件与材料指针，清单不是第二进度。开发先跑开发期定向测试；独立测试按唯一七步顺序在实现就绪并明确通知后派发，可与审查并行。测试子代理按当前 Phase 及 Task 声明的面，逐面把 `gate_cmd` 与 `RED/GREEN gate_cmd` 的字面命令提交现有 `verify --action=execute`，不能从 Phase 文本自动抓命令运行。跑声明的针对性命令和必要相邻检查，用已认证 `task.captureCommand`（底层唯一 `runtime/interface/run-command.mjs`）保存实际 cwd、argv、exit、signal、timeout/cancel、输出和清理事实，原始输出只存单份。证据去重与临时输出处理，实际读取并执行 `docs/standard-workflow.md`「证据只留原始件（同字节即同一事实）」；保本次真实immutable回执与正确output_ref。build-code 的实际整数回执由运行时汇总进现有 stage evidence；保已有非空事实与游标，更新游标也不把 evidence 回落为 null。未执行或无整数退出保原回执与具体原因，不捏 exit0；契约校验的 contract_ok、contract_error_count、errors 片段、AC/FR 覆盖与 command_oracle_checks 随现 source.json 送审，只记录事实、不作失败门。每个未跑面明写“哪一面／卡在哪／什么条件下能跑”，不能只有 unavailable 或 incomplete。只跑受影响测试，不用无范围全量回归代替；环境、收集和配置失败不当成目标 RED，exit0 不自动证明业务通过。 按 `AGENTS.md`「卡住与升级」的适用范围分类该失败信号；属于外部不可重试时第一次即零重试，按第 9 步的四类分诊落位，停该外部失败路径并记原因与恢复条件，其余安全工作继续。
-   Task 声明了 `check-added-failure-masks` 门命令时，按 `node tools/cli/check-added-failure-masks.mjs --base <phase_progress.base_head 的完整 sha> --task-path <任务根> --phase P<N> --strict` 执行；未声明该门命令的 Task 不套用。基线只取 build-code 首步 `run --action=execute` 写入的 `phase_progress.base_head`，不取卡上开工就绪表的 HEAD。由本步 `verify --action=execute` 捕获实际 argv/cwd/exit/output_ref 与回执，回执只挂本步；不带 `--strict` 退 0 只打印候选、不当作通过；退 2 是输入/环境错，记 unavailable 与原因、恢复条件，不记 finding。
-6. <a id="step-inspect-acceptance-and-ui"></a>对声明的 command/service 验收执行真实场景，逐项对照 oracle、可观察效果与失败反例。记录每条 AC 的实际结果、原始输出、输入/环境和覆盖限制；真实服务缺失、未执行、部分或不可用保持原样，模拟效果不冒充外部效果。
-   验收证据人读词表为 pass/fail/inconclusive/deferred/missing/inconsistent/incomplete/unavailable，来源 `runtime/evidence/acceptance-evidence-validator.mjs:6`；本词表只约束人读措辞，不改变现有 writer。未达成如实记为未达成并进失败事实清单，这一条不新增任何推进前置。
-   UI 任务时，第 6 步按 1440×900 与 390×844 两种视口各截图一张，两张并排看：
-   固定浏览器、系统默认字体、缩放 100%、固定数据；
-   逐项写通过、差异与用户接受的偏差，偏差由用户确认，不由实现者自签。
-   前端质量最低判据照决策记录工作包 4「前端质量的最小判据」：
-   1440×900 与 390×844 都能打开、无控制台错误、无横向滚动；
-   390 宽下主操作不被裁切、能到达；主操作可键盘到达、焦点可见、可访问名非空；
-   本地静态、1440×900、冷缓存下 LCP 不超过 2.5 秒、CLS 不超过 0.1、
-   INP 不超过 200 毫秒；200% 缩放下主操作可达、不裁切、无横向滚动；
-   物理读屏做一次真实读屏并记录结论，做不了记不可用、
-   写负责人与恢复条件，不写通过。
-   测不到的质量项记不可用，不写通过；不用功能测试通过代替视觉验收。非 UI 跳过。
-7. <a id="step-scan-diff"></a>检查实际 diff 与声明写集、真实消费者、接口两端、状态、错误传播、并发原子性和资源释放。UI 按组件质量地图与真实页面验证状态和 DTO→ViewModel，浏览器 QA 先读取并执行 `skills/isolated-browser-qa/SKILL.md`，保留隔离、取消和自建资源清理事实。 仅声明写集没有任何浏览器可见面时，记 `N/A — 理由` 并引用写集；已声明适用而缺工具时记 unavailable。QA engine、route/场景、截图路径或 not_observed 的真实原因保在唯一原 ref，不伪造浏览器通过。来源、样本、场景、浏览器或截图缺失不宣称 UI 完成。
-   读第 5 步同一份 check-added-failure-masks 回执（同一 `receipt_ref`/`output_ref`，不重跑捕获），逐条候选写处置：修、留理由注释、或确认为绕行时写 finding 并交 build-plan 补票（本步与审查都不在卡上写票）；没有处置的候选不许留白。确要重跑用同一 `--base` 与 `--task-path`，不在本步另起捕获。
-   凡页面、路由、组件、样式改动或声明 UI 交付，冻结前必须执行页面审计；适用性不确定时按适用处理。
-   UI 适用时，先读 `skills/project-norm-init/SKILL.md` 的「规范职责」，再取本步适用的具体来源：③组件读 `specs/design/components.md`，独立工程正文确需时另读 `specs/frontend/components.md`，否则读 `specs/frontend/frontend.md`；④布局读 `specs/design/layouts.md`，独立工程正文确需时另读 `specs/frontend/layouts.md`，否则读 `specs/frontend/frontend.md`；⑤通用交互读 `specs/design/interaction.md`，控件内合同引用组件源；⑧质量判据确需独立正文时读 `specs/design/quality.md`，工程/运行共用 `specs/frontend/ui-quality.md`。路径相对目标项目根，同职责等价实质源优先，八类不是强制八文件。以该「规范职责」表为准，本处路径随表更新；逐类保实际路径/稳定节、version/作用域、owner/consumer、适用规则及 missing/stale/unknown 的影响与承接者，不把当前代码反推为应然标准，不把读取冒成方法调用或实际页面验证。先按「规则的建与读」取该域规则表行与锚点；本句列出的 `specs/design/…` 等路径只是建表后该行的默认锚点，表内未登记该类写 `no_registered_rule`，不从默认路径直读。
-   本步开工先读设计、前端两域的规则表（`specs/design/README.md`、`specs/frontend/README.md`，见 `AGENTS.md#项目专业规范索引`），规则行用 `node <workflowhub 包根>/tools/cli/rule-tables.mjs lookup --domain <域> --root <项目根>` 取（与索引同口径，一处只留这一套，不重复执行），逐行核触发条件，把命中的规则名与正文锚点写进当前 Phase 卡的两行版本锚（「规则锚」「材料变更影响」；由独立审查者读，Phase 关闭时随卡归档）。每条命中写因此改了什么——动作、产物位置或命令；确实无可改的写「已符合」并给核对位置；写不出这条按未读处理。没有适用行时写查过的域与关键词、不适用理由与 owner；只写「已读规范」不算读。
-   本 Phase 涉及 UI 且有合法可读设计源时，在实施前读取 `skills/design-source-extraction/SKILL.md` 与任务原 ref 的 `design-source-extraction.json`；以 `items` 原值和证据、`pending_review` 待议与 `low_fidelity.blocked_scope` 作为实施输入，按 `references/isolated-consumption.md` 保初始 missing、独立实测与回填，不把待议当批准。按实际当前上下文核 `freshness`：unknown 不补默认 current，stale 通过已有 `node skills/design-source-extraction/scripts/collect-design-source.mjs --plan <已认证冻结plan>` 重提炼，依赖项未补齐保影响、无关项继续。仅消费已核 source 与范围；默认 ego 复用模式失败明确报错，不隐式启动备用浏览器/窗口，显式引擎沿原 isolated-browser-qa 合同。非 UI 保原专业源流程，不强制提炼。
-   需构造采集plan时读 `skills/design-source-extraction/references/collection-plan.md` 与同目录模板，使用真实任务输入与probe回执。
-   UI 任务时，第 7 步页面审计另写组件复用与沉淀结论：
-   复用哪些既有组件、改动或新增组件、它们的真实消费者；
-   写回目标项目根下的组件规范，演练时目标项目是演练副本，
-   写清回写路径与读的人；没有可复用组件时写「无沉淀」及理由。
-   同时产出七项界面判定字段交第 7 段审查读：UI 适用性、UI 合同、
-   组件质量图、真实消费者、状态所有者、类型化视图模型、样式令牌所有者；
-   七项中缺任一项证据即未通过，实现者不能自签。
-   设计源实施顺序、坑对照与更新同步见「第 7 步补充：设计源实施顺序与更新同步」一节。非 UI 跳过。
-8. <a id="step-review-change"></a>每次挑审先实际消费 `docs/standard-workflow.md` 的「三审查点与结论真实性」，主会话提交其要求的三维原始依据并记录应用与缺料回退。每个 Phase 对当前 diff、本 Phase 承接 AC 与声明测试面、实际执行原件和审查重点发起一次独立代码审查（审查周期与实例预算见内核 R1）：原主审按标准方法所引 Phase U-020 与后继终末答复，用 `reviewTierFor` 选择低风险独立子代理或高风险／影响说不清的外部 OCR；本次每个单元仍实际执行共用派发动作，同批保同源与全部配置外源补盲，主审分级不免外源。已有同批同范围完整同版实际 OCR 请求只持同一请求及原件，不再次发组；具体入口与原件身份只读共用代码适配分支。先读取 `skills/wh-review/SKILL.md` 的「Long-review host convention」。审查用分级证据件核执行者、来源与三维读数（输入 JSON＋实算输出＋断言通过，`assertReviewTierRecord` 照旧引用）；独立子代理留派发身份与上下文隔离，不写 `ocr` 身份或伪造 `provider_results`；外部 OCR 留 route/provider 原ref与真实终态，不可用时仍保检测输出、原始失败与原执行者，口径见下节。同时显式派一次独立上下文的同源补充审查，方法见「同源补充轴」。各轴真实终态、原件与覆盖限制可定位才算完成本次审查工作；没有额外全 Phase 集成审查点，不为追空 findings 重派未变范围。
-   本次代码审查必须同时消费 `skills/simplicity-guard/SKILL.md` 的默认值与假成功两问、接口深度四问：逐问在本次审查的人读件（文件名由当前 Phase 卡指定）的对应节写结论，每条带可解析的锚——`<a id="…">` 全等或 `路径:起行-止行` 行锚；六问里有任何一问没有结论、或锚在目标文件里解析不到，本次审查工作即未完成，不能以「findings 0 条」当作完成。二问四问的结论是审查工作的人读部分，不向 provider 结果 JSON 加字段。
-   UI 任务时，第 8 步另加设计审查角度：审查者读第 6 步两尺寸截图与逐项差异、
-   第 7 步组件沉淀结论与七项界面判定字段，
-   按 `skills/plan-design-review/SKILL.md` 的八维看真实截图；
-   截图、差异或证据缺失记未测，不把功能测试通过当视觉通过。非 UI 跳过。
+    本阶段派第一个 Phase 之前，派发者先按「开工预检：派首个 Phase 前先跑通一次真实业务」段真跑一次并留停派原件；没有该原件不派首个 Phase，执行者的 brief 要带该原件引用。
+2. <a id="step-write-red-tests"></a>按 `skills/run-phase/SKILL.md#step-write-red-tests` 执行：消费计划冻结目标测试与 `DO NOT TOUCH`，实跑目标断言拿真 RED 并保原失败；改冻结断言先走 TCR 与独立审查，不弱化换绿。同一失败第二次出现或一轮没有新事实时，回第 9 步按同一阈值处置。
+3. <a id="step-implement-change"></a>按 `skills/run-phase/SKILL.md#step-implement-change` 执行：在允许文件/符号内做最小实现并接公开入口（唯一开发写手归内核 R2），越界或吞错即本步未完成；计划缺口交 build-plan，方向缺口交 make-decision。
+4. <a id="step-inspect-and-route-actual-tests"></a>按 `skills/run-phase/SKILL.md#step-inspect-and-route-actual-tests` 执行：先做测试环境四项检查，再按真实 changed files 选测试路线；环境失败与环境不可用不冒充目标 RED。
+5. <a id="step-run-tests"></a>按 `skills/run-phase/SKILL.md#step-run-tests` 执行：本 Phase 只多一份清单，真实命令走 `verify --action=execute` 与 `task.captureCommand` 捕获。外部不可重试失败第一次即零重试，按第 9 步四类分诊停该路径并记恢复条件。
+6. <a id="step-inspect-acceptance-and-ui"></a>按 `skills/run-phase/SKILL.md#step-inspect-acceptance-and-ui` 执行：对声明验收跑真实场景并逐条对照 oracle；UI 任务按两尺寸截图与用户接受偏差，非 UI 跳过。
+7. <a id="step-scan-diff"></a>按 `skills/run-phase/SKILL.md#step-scan-diff` 执行：整体 diff 一次扫全部任务，UI 页面审计与设计源顺序按该步正文；扫描写权不转给审查者。
+8. <a id="step-review-change"></a>按 `skills/run-phase/SKILL.md#step-review-change` 执行：每 Phase 对当前 diff、本 Phase 承接 AC 与声明测试面、实际执行原件发起一次独立审查（审查周期与实例预算见内核 R1），同批同源与外源补盲，两方回报在开发最后确认前汇合。
 9. <a id="step-analyze-review-findings"></a>主会话保留每条 finding 原文和真实处置。有效问题回原实施会话自动修复，先列受影响 file/case，再只跑该集合并写实际结果；严重问题优先修复，不以请求用户承担风险代替修复。确实无法在当前任务范围内解决时，写清影响、证据、原因和剩余选项，继续不受影响的工作；未处理保持 incomplete。只有已有绑定该 finding 的用户真实决定才可记 accepted_risk，不能自行接受风险或伪造通过（四态与接受风险判据归 `skills/unit-kernel/SKILL.md` R5）。本步只消费本段真 RED、演示、写入与读回，不重复实现；后段消费本段原件，不重新证明一遍。
    每次修复与验收后，在本 Phase 执行清单 `failures` 追加一行，固定五要素：轮次、新事实、严重度、结果、选择。执行清单落任务 `quality/evidence/build-code/execution-checklist-<phase>.md`；`run-checks --material-root --stage=build-code` 读该文件的 `failures` 段做最小可执行记录校验：五要素缺一、写空、只写「未取得」、缺两轮锚、连续两轮新事实「无」仍选继续修、或把只改行号/只换夹具/改断言当新事实，都具名失败。
    轮次写本 Phase 连续第几轮；新事实写这轮改变了哪个继续条件，没有就写「无」；同因＝同目标行为＋同归因＋同入口，不是错误字符串或运行级签名。
@@ -267,10 +251,6 @@ authorize只记录/消费已有授权。每次Git前用 `runtime/interface/git-a
 整个 stage 末按第 12 步执行阶段收口；交接内容与独立读取沿 `skills/stage-handoff/SKILL.md`「信息来源」「回读结果」「结束条件与边界」，报告实际不可变路径。缺失与未执行给原因及影响，披露不代完成。正式事实仍由既有公共流程发布，不增机器认证、第二账本或推进许可。
 
 在每个Phase收口、审后提交前，实际读取并执行 `skills/norm-sync/SKILL.md`，处理本Phase已独立验证变化，核目标/权利/before及项目共同锁、delta和逐件读回；不延迟至整stage末。无适用变化给具名原ref；重复触发核task＋条款ID，首次建设尚未就绪的早期Phase只记真实晚期回核，不倒称已执行。
-
-### 第 7 步补充：设计源实施顺序与更新同步
-
-UI 任务在第 7 步实施设计源时，实施顺序沿 `skills/design-source-extraction/SKILL.md` 的「新页面八步流程」；实施中复现的坑对照同技能 `references/anti-patterns.md`；设计源或规范变化时沿同技能「设计稿更新后怎么同步」重新提炼，不沿用旧读数。
 
 ## 写作与固定来源
 

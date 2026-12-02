@@ -4,9 +4,16 @@ import {describe, expect, it} from 'vitest';
 import {readFileSync} from 'node:fs';
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-const paths = ['AGENTS.md', 'docs/standard-workflow.md', 'workflows/build-code/SKILL.md', 'skills/diagnosing-bugs/SKILL.md'];
+const paths = ['AGENTS.md', 'docs/standard-workflow.md', 'workflows/build-code/SKILL.md', 'skills/run-phase/SKILL.md', 'skills/diagnosing-bugs/SKILL.md'];
 const sources = Object.fromEntries(paths.map(path => [path, read(path)]));
 const section = (body, heading, next = /^#{1,3} /m) => body.split(`${heading}\n`)[1]?.split(next)[0] ?? '';
+const anchorBody = (body, anchor, nextAnchor) => {
+  const start = body.indexOf(`<a id="${anchor}"></a>`);
+  if (start < 0) return '';
+  const rest = body.slice(start);
+  const end = nextAnchor ? rest.indexOf(`<a id="${nextAnchor}"></a>`) : -1;
+  return end < 0 ? rest : rest.slice(0, end);
+};
 
 // Expected outcomes come from the approved S1-S4 facts, never from the table under test.
 const scenarios = [
@@ -93,17 +100,17 @@ describe('ORACLE-AUTO-RECOVERY: real material triage', () => {
 
 describe('ORACLE-AUTO-RECOVERY: ordered recovery and preserved boundaries', () => {
   it('method 2 triggers method 9 at a repeated failure and method 5 uses the same triage', () => {
-    const body = sources['workflows/build-code/SKILL.md'];
-    const step2 = body.split('\n2. ')[1]?.split('\n3. ')[0] ?? '';
-    const step5 = body.split('\n5. ')[1]?.split('\n6. ')[0] ?? '';
+    const body = sources['skills/run-phase/SKILL.md'];
+    const step2 = anchorBody(body, 'step-write-red-tests', 'step-implement-change');
+    const step5 = anchorBody(body, 'step-run-tests', 'step-inspect-acceptance-and-ui');
     expect(step2).toContain('同一失败第二次出现或一轮没有新事实时');
     expect(step2).toContain('第 9 步');
     expect(step5).toMatch(/外部不可重试.*第 9 步.*四类分诊/);
   });
 
   it('method 9 gives six recovery actions in order while keeping the Phase and original evidence', () => {
-    const body = sources['workflows/build-code/SKILL.md'];
-    const step9 = body.split('\n9. ')[1]?.split('\n10. ')[0] ?? '';
+    const body = sources['skills/run-phase/SKILL.md'];
+    const step9 = anchorBody(body, 'step-analyze-review-findings', 'evidence-where-and-what');
     const terms = ['先停重复动作', '三检查', '换路径', '四类分诊', '外部不可重试', '不设次数或时长上限'];
     let previous = -1;
     for (const term of terms) { const position = step9.indexOf(term); expect(position, term).toBeGreaterThan(previous); previous = position; }
@@ -112,7 +119,7 @@ describe('ORACLE-AUTO-RECOVERY: ordered recovery and preserved boundaries', () =
   });
 
   it('the three other bodies point to the single AGENTS triage table', () => {
-    for (const path of paths.slice(1)) {
+    for (const path of ['docs/standard-workflow.md', 'skills/run-phase/SKILL.md', 'skills/diagnosing-bugs/SKILL.md']) {
       expect(sources[path], path).toMatch(/AGENTS\.md[^\n]*卡住与升级[^\n]*四类分诊/);
       expect(sources[path], path).not.toMatch(/^\| 分类 \| 判定条件 \| 处置 \|/m);
     }
@@ -149,7 +156,7 @@ describe('ORACLE-AUTO-RECOVERY: ordered recovery and preserved boundaries', () =
   });
 
   it('retains the existing neighboring contract words', () => {
-    for (const path of ['workflows/build-code/SKILL.md', 'docs/standard-workflow.md']) for (const term of ['最小可证伪集合', '未知影响面', '全局重跑', '一次', '事先说明', '本 Phase 承接 AC 与声明测试面']) expect(sources[path], `${path}: ${term}`).toContain(term);
+    for (const path of ['workflows/build-code/SKILL.md', 'docs/standard-workflow.md']) for (const term of ['判断不了影响面', '具名缺口', '根因与影响面', '全局重跑', '一次', '事先说明', '本 Phase 承接 AC 与声明测试面']) expect(sources[path], `${path}: ${term}`).toContain(term);
   });
 
   it('registers the existing diagnostic and recovery consumers without a new owner mechanism', () => {
