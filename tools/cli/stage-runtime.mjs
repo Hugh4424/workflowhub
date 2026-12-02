@@ -1725,6 +1725,20 @@ function thinMaterials(context) {
 
 // This reader projects independently produced ordinary facts. It never changes
 // the canonical review, originals, cursor, or delivery authorization.
+// P8: the terminal acceptance denominator lives under Appendix A or the current
+// `## 验收判据` heading. The slice ends at the next same-level section, so an AC
+// named elsewhere in the spec cannot be borrowed as the declared denominator.
+function terminalAppendix(spec) {
+  const lines=String(spec??"").split(/\r?\n/);
+  let start=-1;
+  for(let index=0;index<lines.length;index+=1){
+    const heading=/^(#{2,6})\s+(.+?)\s*$/.exec(lines[index]);
+    if(!heading)continue;
+    if(start<0){if(heading[1].length===2&&/^(?:Appendix A\b|验收判据)/.test(heading[2].trim()))start=index+1;continue;}
+    if(heading[1].length<=2)return lines.slice(start,index).join("\n");
+  }
+  return start<0?"":lines.slice(start).join("\n");
+}
 function terminalAssessmentQuality(context, row) {
   if (!row?.terminal_assessment_ref) return null;
   const gaps = [], coverage = [], refs = [];
@@ -1929,7 +1943,7 @@ function terminalAssessmentQuality(context, row) {
   const changed=new Set([...git(["diff","--name-only","-z",implementationBase,"--"]).split("\0"),...git(["ls-files","--others","--exclude-standard","-z"]).split("\0")].filter(Boolean));
   const implementationPaths=new Set([...changed].filter(p=>!materialPaths.includes(p)));
   checkPaths(a.implementation,"implementation",implementationPaths);
-  const spec=context.artifacts.read("spec.md"),appendix=spec.split(/^##\s+Appendix A.*$/m)[1]??"";
+  const spec=context.artifacts.read("spec.md"),appendix=terminalAppendix(spec);
   const acIds=[...new Set([...appendix.matchAll(/^\s*(?:-\s*(?:\[[ xX]\]\s*)?\*\*(AC-[A-Za-z0-9][A-Za-z0-9_-]*)\*\*|###\s+(AC-[A-Za-z0-9][A-Za-z0-9_-]*)\b|\|\s*`?(AC-[A-Za-z0-9][A-Za-z0-9_-]*)`?\s*\|)/gm)].map(m=>m[1]??m[2]??m[3]))];
   requireFact(acIds.length>0,"acceptance: current spec has no readable declared AC denominator");
   const results=new Set(["pass","fail","inconclusive","deferred","missing","inconsistent","incomplete","unavailable"]);

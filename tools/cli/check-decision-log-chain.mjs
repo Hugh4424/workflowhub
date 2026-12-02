@@ -732,15 +732,26 @@ function readDesignBlocks(markdown) {
   }
   const packages = [];
   let current = null, sectionDepth = null;
+  // An item is only present when its body carries real content: a heading or a
+  // bold label with an empty or placeholder-only body is a named missing item,
+  // not a completed one. `none()` is the same placeholder rule as run-checks.
+  let pending = null;
+  const substantive = lines => lines.some(line => line.trim() && !none(line.replace(/^\s*[-*+]\s+/, '')));
+  const closeItem = () => {
+    if (pending && current && DESIGN_ITEMS.includes(pending.name) && substantive(pending.body)) current.items.add(pending.name);
+    pending = null;
+  };
   for (const { text: line, line: lineNo } of visible) {
     const heading = /^(#{1,6})\s+(.+)$/.exec(line);
     if (heading) {
+      const depth = heading[1].length;
       const raw = heading[2].trim();
       const title = raw.replace(/^\d+(?:\.\d+)*[.、]?\s*/, '');
-      if (title === '每包设计') { sectionDepth = heading[1].length; current = null; continue; }
+      if (pending && depth <= pending.level) closeItem();
+      if (title === '每包设计' || title === '工作包与决定') { closeItem(); sectionDepth = depth; current = null; continue; }
       if (sectionDepth === null) continue;
-      if (heading[1].length <= sectionDepth) { sectionDepth = null; current = null; continue; }
-      if (heading[1].length === sectionDepth + 1) {
+      if (depth <= sectionDepth) { closeItem(); sectionDepth = null; current = null; continue; }
+      if (depth === sectionDepth + 1) {
         // v2 template shape: `### 包 <N>：<name>` with `#### <n>. <item>` below it.
         // 当前日志沿用 `### 工作包 <N>：<name>`，与模板同构，只是前缀多一个字。
         const named = /^(?:工作包|包)\s*`?(\d+)`?\s*[：:]\s*(.+)$/.exec(title);
@@ -749,19 +760,30 @@ function readDesignBlocks(markdown) {
         const single = /^(\d+)\.\s+(.+)$/.exec(raw);
         const id = named ? Number(named[1]) : numbered ? Number(numbered[2]) : single ? Number(single[1]) : null;
         const name = named ? named[2].trim() : numbered ? numbered[3].trim() : single ? single[2].trim() : null;
-        if (name && Number.isSafeInteger(id)) { current = { id, name, line: lineNo, level: heading[1].length, items: new Set(), acs: [] }; packages.push(current); continue; }
+        if (name && Number.isSafeInteger(id)) { closeItem(); current = { id, name, line: lineNo, level: depth, items: new Set(), acs: [] }; packages.push(current); continue; }
       }
-      if (!current || heading[1].length <= current.level) continue;
+      if (!current || depth <= current.level) continue;
       const itemHeading = /^(\d+)\.\s*(.+)$/.exec(raw);
-      if (itemHeading && DESIGN_ITEMS.includes(designItemName(itemHeading[2]))) current.items.add(designItemName(itemHeading[2]));
+      if (itemHeading && DESIGN_ITEMS.includes(designItemName(itemHeading[2]))) {
+        closeItem();
+        pending = { name: designItemName(itemHeading[2]), level: depth, body: [] };
+        addAcs(current.acs, designAcs(line));
+        continue;
+      }
       addAcs(current.acs, designAcs(line));
       continue;
     }
     if (!current) continue;
-    const bold = /^\*\*([^*]+)\*\*\s*[：:]?/.exec(line.trim());
-    if (bold && DESIGN_ITEMS.includes(designItemName(bold[1]))) current.items.add(designItemName(bold[1]));
+    const bold = /^\*\*([^*]+)\*\*\s*[：:]?\s*(.*)$/.exec(line.trim());
+    const boldName = bold ? designItemName(bold[1]) : null;
+    if (bold && DESIGN_ITEMS.includes(boldName)) {
+      closeItem();
+      if (String(bold[2] ?? '').trim() && !none(bold[2])) current.items.add(boldName);
+      else pending = { name: boldName, level: 6, body: [] };
+    } else if (pending) pending.body.push(line);
     addAcs(current.acs, designAcs(line));
   }
+  closeItem();
   return packages.map(pkg => ({ ...pkg, missing: DESIGN_ITEMS.filter(item => !pkg.items.has(item)) }));
 }
 

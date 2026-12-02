@@ -2858,54 +2858,107 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
 // PRD step 4: locate the current PRD's actual task section and its provider
 // from the same doc. This is a narrow read of an existing material, not a new
 // checker; other stages/steps keep the old card output unchanged.
-function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root }) {
+const PRD_TASK_FIELDS = Object.freeze(['为什么做', '交付什么', '不做什么', '前置／依赖', '怎么验收', '风险与没定']);
+const PRD_RESULT_ROWS = Object.freeze(['目标', '怎么操作', '什么条件', '怎样算通过']);
+const PRD_TASK_SECTIONS = Object.freeze([...PRD_TASK_FIELDS, '具体改动点']);
+const prdPlaceholder = value => !String(value ?? '').trim() || /^(?:无|没有|待定|待补|待第\s*\d+\s*步|TBD|todo|—|-{1,2})[。；;！!]?$/i.test(String(value ?? '').trim());
+const prdCells = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim().replace(/\*\*|`/g, ''));
+const prdVisible = lines => { const out = []; let fence = null; lines.forEach((text, index) => { const marker = /^\s*(`{3,}|~{3,})/.exec(text); if (fence) { if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length) fence = null; return; } if (marker) { fence = marker[1]; return; } out.push({ text, index }); }); return out; };
+const prdLabelValue = (body, label) => { for (const line of body) { const index = line.indexOf(label); if (index < 0) continue; const value = line.slice(index + label.length).replace(/^[\s*:：|]+/, '').trim(); if (!prdPlaceholder(value)) return value; } return null; };
+const prdCoverageAt = (lines, taskId) => { if (!taskId) return -1; for (let index = 0; index < lines.length; index += 1) { if (!/^\s*\|/.test(lines[index])) continue; const cells = prdCells(lines[index]); if (cells.some(cell => cell.split(/[\s，,、;；:：/|（）()]+/).filter(Boolean).includes(taskId))) return index; } return -1; };
+// P8 T004: two already-decided PRD layouts. The old same-document section is
+// read from `## 任务卡`; the current map is the three-column `## 任务地图`
+// (任务名 / 一句话目的 / task 文件路径) whose third cell points at a material
+// task file. A titled but empty section or a titled but empty task file is a
+// named gap, never present=true. The map is only recognised when its header
+// carries the task-file column, so the older five-column map keeps the old path.
+function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, taskPath } = {}) {
   if (cardStage !== 'build-prd' || stepId !== 4 || !root) return null;
   const file = 'prd.md';
   let text;
   try { text = readFileSync(join(root, file), 'utf8'); }
   catch (error) { return { present: false, path: file, reason: `${file} 不可读：${error.code ?? error.message}` }; }
   const lines = text.split(/\r?\n/);
-  let fence = false;
-  let sectionAt = -1;
-  for (let index = 0; index < lines.length; index += 1) {
-    if (/^\s*```/.test(lines[index])) { fence = !fence; continue; }
-    if (!fence && /^##\s+任务卡\s*$/.test(lines[index])) { sectionAt = index; break; }
-  }
-  if (sectionAt < 0) return { present: false, path: file, reason: '缺「## 任务卡」节' };
-  let headingAt = -1, heading = null, taskId = null;
-  fence = false;
-  for (let index = sectionAt + 1; index < lines.length; index += 1) {
-    if (/^\s*```/.test(lines[index])) { fence = !fence; continue; }
-    if (fence) continue;
-    if (/^##\s+/.test(lines[index])) break;
-    const match = /^#{3,4}\s+(.+?)\s*$/.exec(lines[index]);
-    if (!match || /空卡模板|四行验收/.test(match[1])) continue;
-    const id = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(match[1])?.[0] ?? null;
-    if (id) { headingAt = index; heading = match[1]; taskId = id; break; }
-    if (headingAt < 0) { headingAt = index; heading = match[1]; }
-  }
-  if (headingAt < 0) return { present: false, path: file, reason: '「任务卡」节没有任务分节' };
-  if (!taskId) taskId = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(heading)?.[0] ?? null;
-  const coverageStart = lines.findIndex(line => /^##\s+.*(?:附录 B|决策覆盖表)/.test(line));
-  const findCoverage = start => {
-    if (!taskId) return -1;
-    for (let index = Math.max(start, 0); index < lines.length; index += 1) {
-      if (index === headingAt || !/^\s*\|/.test(lines[index])) continue;
-      if (lines[index].includes(taskId)) return index;
-    }
-    return -1;
-  };
-  let coverageAt = coverageStart >= 0 ? findCoverage(coverageStart) : -1;
-  if (coverageAt < 0) coverageAt = findCoverage(0);
-  const providerAt = lines.findIndex(line => /^>\s*写入者[：:]/.test(line));
+  const providerAt = prdVisible(lines).find(item => /^>\s*写入者[：:]/.test(item.text))?.index ?? -1;
   const provider = providerAt >= 0
     ? (/^>\s*写入者[：:]\s*([^|\n]+)/.exec(lines[providerAt])?.[1]?.trim().replace(/`/g, '') ?? null)
     : null;
+  const common = taskId => ({ provider, provider_ref: providerAt >= 0 ? `${file}:${providerAt + 1}` : null, coverage_ref: (at => at >= 0 ? `${file}:${at + 1}` : null)(prdCoverageAt(lines, taskId)) });
+  const visible = prdVisible(lines);
+  // New layout: six sections of a real material task file.
+  const mapAt = visible.find(item => /^##\s+任务地图\s*$/.test(item.text))?.index ?? -1;
+  if (mapAt >= 0) {
+    let end = lines.length;
+    for (let index = mapAt + 1; index < lines.length; index += 1) if (/^##\s+/.test(lines[index])) { end = index; break; }
+    const headerLine = (() => { for (let index = mapAt + 1; index < end - 1; index += 1) if (/^\s*\|/.test(lines[index]) && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1] ?? '')) return index; return -1; })();
+    const header = headerLine < 0 ? [] : prdCells(lines[headerLine]);
+    const rows = [];
+    for (let index = headerLine < 0 ? mapAt + 1 : headerLine + 2; index < end; index += 1) {
+      if (!/^\s*\|/.test(lines[index])) continue;
+      const cells = prdCells(lines[index]);
+      if (!cells.length || cells.every(cell => /^:?-{3,}:?$/.test(cell))) continue;
+      rows.push({ index, cells });
+    }
+    if (rows.length) {
+      const currentMap = header.length === 3 && /task/i.test(header[2] ?? '') && /文件|路径/.test(header[2] ?? '');
+      if (currentMap) {
+        const first = rows[0];
+        const [taskId, purpose, declared] = first.cells;
+        const defect = !taskId ? '空任务名'
+          : prdPlaceholder(purpose) ? '空目的'
+          : prdPlaceholder(declared) ? '无 task 文件路径'
+          : !/^tasks\/[^/\\]+\.md$/.test(declared) ? 'task 文件路径必须是材料根内 tasks/*.md'
+          : null;
+        if (defect) return { present: false, path: file, reason: `任务地图第 ${first.index + 1} 行：${defect}`, task_id: taskId || null };
+        const checked = readDeclaredEvidence({ kind: 'material', uri_or_path: declared }, { taskPath, materialRoot: root, namedOnly: true });
+        if (!checked.present) return { present: false, path: declared, reason: `任务地图第 ${first.index + 1} 行指向的 task 文件不可读：${checked.reason ?? '未取得'}` };
+        let body = '';
+        try { body = readFileSync(resolve(root, declared), 'utf8'); } catch (error) { return { present: false, path: declared, reason: `task 文件不可读：${error.code ?? error.message}` }; }
+        const bodyLines = body.split(/\r?\n/);
+        const headingAt = bodyLines.findIndex(line => /^#{1,3}\s+/.test(line));
+        const heading = headingAt < 0 ? null : bodyLines[headingAt].replace(/^#{1,3}\s+/, '').trim();
+        const identity = taskId.split(/[^A-Za-z0-9-]+/).filter(Boolean)[0] ?? taskId;
+        if (heading && !heading.includes(identity) && !declared.includes(identity)) return { present: false, path: declared, reason: `冲突身份：地图任务 ${taskId} 与 ${declared} 的标题「${heading}」不一致`, task_id: taskId };
+        const bodyVisible = prdVisible(bodyLines).map(item => item.text);
+        const missing = PRD_TASK_SECTIONS.find(name => !prdLabelValue(bodyVisible, name));
+        if (missing) return { present: false, path: declared, reason: `task 正文缺实质：${missing}`, task_id: taskId, ...common(taskId) };
+        return {
+          present: true, path: declared, line: headingAt < 0 ? null : headingAt + 1, heading, task_id: taskId,
+          ...common(taskId), reason: '任务地图与 task 正文可读',
+        };
+      }
+    }
+  }
+  // Old same-document layout: `## 任务卡` with H3/H4 task sections.
+  const sectionAt = visible.find(item => /^##\s+任务卡\s*$/.test(item.text))?.index ?? -1;
+  if (sectionAt < 0) return { present: false, path: file, reason: '缺「## 任务卡」节' };
+  let headingAt = -1, heading = null, taskId = null;
+  for (const item of visible) {
+    if (item.index <= sectionAt) continue;
+    if (/^##\s+/.test(item.text)) break;
+    const match = /^#{3,4}\s+(.+?)\s*$/.exec(item.text);
+    if (!match || /空卡模板|四行验收/.test(match[1])) continue;
+    const id = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(match[1])?.[0] ?? null;
+    if (id) { headingAt = item.index; heading = match[1]; taskId = id; break; }
+    if (headingAt < 0) { headingAt = item.index; heading = match[1]; }
+  }
+  if (headingAt < 0) return { present: false, path: file, reason: '「任务卡」节没有任务分节' };
+  if (!taskId) taskId = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(heading)?.[0] ?? null;
+  const level = /^(#{1,6})/.exec(lines[headingAt])?.[1]?.length ?? 3;
+  const body = [];
+  for (const item of visible) {
+    if (item.index <= headingAt) continue;
+    const next = /^(#{1,6})\s+/.exec(item.text);
+    if (next && next[1].length <= level) break;
+    body.push(item.text);
+  }
+  const missingField = PRD_TASK_FIELDS.find(name => !prdLabelValue(body, name));
+  if (missingField) return { present: false, path: file, reason: `任务分节缺字段或正文：${missingField}`, task_id: taskId, ...common(taskId) };
+  const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(body, name));
+  if (missingRow) return { present: false, path: file, reason: `任务分节缺结果四行：${missingRow}`, task_id: taskId, ...common(taskId) };
   return {
     present: true, path: file, line: headingAt + 1, heading, task_id: taskId,
-    provider, provider_ref: providerAt >= 0 ? `${file}:${providerAt + 1}` : null,
-    coverage_ref: coverageAt >= 0 ? `${file}:${coverageAt + 1}` : null,
-    reason: provider ? '同稿任务分节与提供者可读' : '同稿任务分节可读；PRD 头缺「> 写入者：」行，提供者未取得',
+    ...common(taskId), reason: provider ? '同稿任务分节与提供者可读' : '同稿任务分节可读；PRD 头缺「> 写入者：」行，提供者未取得',
   };
 }
 
@@ -2913,7 +2966,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root }) {
   const current = selectedStep !== undefined
     ? currentStage?.steps.find(row => row.step_id === selectedStep)
     : currentStage?.steps.find(row => !['completed', 'not_applicable'].includes(row.state));
-  const prdTask = card && current ? prdTaskSectionFact({ stage, stepId: current.step_id, materialRoot }) : null;
+  const prdTask = card && current ? prdTaskSectionFact({ stage, stepId: current.step_id, materialRoot, taskPath }) : null;
   const currentCard = card && current && !skillBindingErrors.length ? {
     stage, step_id: current.step_id, step_slug: current.step_slug,
     skill: current.skill,

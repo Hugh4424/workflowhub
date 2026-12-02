@@ -21,10 +21,10 @@ const section = (raw, title) => raw.match(new RegExp(`^#{2,3} ${title}[^\\n]*\\n
 // so neither shape is judged by a heading the material never used.
 // 决定标题只认新节名与更早的 工作包与决定。
 const DECISION_LOG_REQUIRED_HEADINGS = Object.freeze([
-  Object.freeze(["任务身份"]),
+  Object.freeze(["任务身份", "这是什么任务"]),
   Object.freeze(["原始需求"]),
-  Object.freeze(["工作包与决定", "每个包定了哪些决定？"]),
-  Object.freeze(["未决项", "还有什么没定，谁来定？"]),
+  Object.freeze(["工作包与决定", "每个包定了哪些决定？", "每包设计"]),
+  Object.freeze(["未决项", "还有什么没定，谁来定？", "全局未决"]),
 ]);
 const SPEC_REQUIRED_HEADINGS = Object.freeze([
   Object.freeze(["功能需求", "一页看懂：谁要什么结果，怎么算通过？"]),

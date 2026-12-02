@@ -2659,3 +2659,54 @@ describe('P3 AC-P3-009 gapFailureCode and convergenceExitCode', () => {
     expect(convergenceExitCode({ stage: 'make-decision', gap_codes: ['跨包合批：批次 b1 被包 1、2 共用'].map(gapFailureCode) })).toBe(0);
   });
 });
+
+// P8 ORACLE-READER-COMPAT (task 4): the build-prd step-4 card projection reads a
+// real task body. The old same-document section must carry its six fields and
+// per-result four rows; the current three-column map must resolve a material
+// `tasks/*.md` file, its provider and its coverage row; a titled but empty body
+// is a named gap with the actual path, never present=true.
+describe('P8 PRD task layout compatibility', () => {
+  const six = ['为什么做', '交付什么', '不做什么', '前置／依赖', '怎么验收', '风险与没定'].map(name => `- **${name}**：受控内容 ${name}。`).join('\n');
+  const four = ['目标', '怎么操作', '什么条件', '怎样算通过'].map(name => `- ${name}：受控 ${name}。`).join('\n');
+  function prdCase({ prd, files = [] }) {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'p8-prd-')));
+    const put = (base, path, value) => { const file = join(base, path); mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, value); };
+    const task = join(root, 'task'), materials = join(root, 'materials');
+    try {
+      put(task, 'task.json', JSON.stringify({ schema_version: '1.0.0', task_id: 'p8-prd', baseline_commit: 'HEAD', target_repo_root: resolve('.'), activation_cohort: 'post' }));
+      put(task, 'facts.jsonl', '');
+      put(materials, 'decision-log.md', '# D\n## 原始需求\nR-001。\n');
+      put(materials, 'phases/index.md', '# Index\n');
+      put(materials, 'spec.md', '# Spec\n');
+      put(materials, 'prd.md', prd);
+      for (const [path, value] of files) put(materials, path, value);
+      return checker.runStageStepsCheck({ taskPath: task, materialRoot: materials, repoRoot: resolve('.'), stage: 'build-prd', step: 4, card: true }).card?.task_section ?? null;
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }
+  const oldPrd = `# PRD\n> 写入者：prd-author\n## 任务卡\n### CARD-001 — 配置位置\n${six}\n#### 结果 1\n${four}\n## 附录 B\n| 任务 | 落点 |\n| --- | --- |\n| CARD-001 | prd.md#CARD-001 |\n`;
+  const mapPrd = `# PRD\n> 写入者：prd-author\n## 任务地图\n| 任务名 | 一句话目的 | task 文件路径 |\n| --- | --- | --- |\n| CARD-001 | 配置位置可读 | tasks/CARD-001-config-location.md |\n## 附录 B\n| 任务 | 落点 |\n| --- | --- |\n| CARD-001 | tasks/CARD-001-config-location.md |\n`;
+  const taskBody = `# CARD-001 配置位置\n${six}\n- **具体改动点**：改一处。\n`;
+  it('ORACLE-READER-COMPAT: the old same-document section needs its six fields and four rows', () => {
+    expect(prdCase({ prd: oldPrd })).toMatchObject({ present: true, path: 'prd.md', task_id: 'CARD-001', provider: 'prd-author' });
+    const missing = prdCase({ prd: oldPrd.replace('- **交付什么**：受控内容 交付什么。\n', '') });
+    expect(missing.present).toBe(false);
+    expect(missing.reason).toContain('交付什么');
+  });
+  it('ORACLE-READER-COMPAT: the three-column map reads the real task body, provider and coverage', () => {
+    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', taskBody]] });
+    expect(fact).toMatchObject({ present: true, path: 'tasks/CARD-001-config-location.md', task_id: 'CARD-001', heading: 'CARD-001 配置位置', line: 1, provider: 'prd-author', provider_ref: 'prd.md:2', coverage_ref: 'prd.md:6' });
+  });
+  it('ORACLE-READER-COMPAT: a bad first map row is named and later rows are not used', () => {
+    const prd = mapPrd.replace('| CARD-001 | 配置位置可读 | tasks/CARD-001-config-location.md |', '| CARD-001 |  | tasks/CARD-001-config-location.md |\n| CARD-002 | 合法第二行 | tasks/CARD-002.md |');
+    const fact = prdCase({ prd, files: [['tasks/CARD-001-config-location.md', taskBody], ['tasks/CARD-002.md', taskBody.replaceAll('CARD-001', 'CARD-002')]] });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('第 6 行');
+    expect(fact.reason).toContain('空目的');
+    expect(fact.task_id).toBe('CARD-001');
+  });
+  it('ORACLE-READER-COMPAT: a titled but empty task file stays present=false with the real path', () => {
+    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', '# CARD-001 配置位置\n']] });
+    expect(fact).toMatchObject({ present: false, path: 'tasks/CARD-001-config-location.md', task_id: 'CARD-001' });
+    expect(fact.reason).toContain('为什么做');
+  });
+});

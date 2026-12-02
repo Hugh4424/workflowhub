@@ -619,7 +619,9 @@ export function readDesignPackages(markdown) {
     const heading = /^(#{1,6})\s+(.+)$/.exec(line);
     if (heading) {
       const title = headingTitle(heading[2]);
-      if (title === '每包设计') { sectionDepth = heading[1].length; current = null; closeItem(); continue; }
+      // P8: the current log entry may be titled `工作包与决定`; both entries
+      // resolve to the same package list and item names.
+      if (title === '每包设计' || title === '工作包与决定') { sectionDepth = heading[1].length; current = null; closeItem(); continue; }
       if (sectionDepth === null) continue;
       if (heading[1].length <= sectionDepth) { sectionDepth = null; current = null; closeItem(); continue; }
       if (heading[1].length === sectionDepth + 1) {

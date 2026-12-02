@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { runStageStepsCheck } from "../../tools/cli/check-stage-steps.mjs";
 import { checkDecisionLogChain, stripLeadingMarker, fenceStep } from "../../tools/cli/check-decision-log-chain.mjs";
+import { readDesignPackages as baselineReadDesignPackages } from "../../skills/spec-plan/scripts/build-decision-baseline.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const CLI = join(ROOT, "tools/cli/check-decision-log-chain.mjs");
@@ -1429,6 +1430,51 @@ describe("P10 ORACLE-LOG-V2-TERMINAL template shape, real dispositions and ten r
     writeFileSync(join(copy, "facts.jsonl"), `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`);
     const without = api.runFinalChainCheck({ taskPath: copy, materialRoot });
     expect(without.rings.find((row) => row.ring === 2).state).toBe("unavailable");
+  });
+});
+
+// P8 ORACLE-READER-COMPAT (task 1): the design-package entry accepts the current
+// `工作包与决定` title beside `每包设计`; an empty or placeholder-only item body is
+// a real missing item, so a titled-but-blank package cannot pass as complete.
+describe("P8 design-package entry and substance compatibility", () => {
+  it("ORACLE-READER-COMPAT: 工作包与决定 reads the same packages and items as 每包设计", () => {
+    const v2 = p10TemplateShape();
+    const every = checkDecisionLogChain({ markdown: v2 });
+    const current = checkDecisionLogChain({ markdown: v2.replace("## 4. 每包设计", "## 4. 工作包与决定") });
+    expect(current.design_packages.map((pkg) => [pkg.id, pkg.name, pkg.missing_items]))
+      .toEqual(every.design_packages.map((pkg) => [pkg.id, pkg.name, pkg.missing_items]));
+    expect(current.design_packages[0].missing_items).toEqual([]);
+    expect(current.exit_code).toBe(0);
+  });
+  it("ORACLE-READER-COMPAT: an empty or 无-only item body counts as missing and keeps the advisory exit", () => {
+    const blank = p10TemplateShape().replace("#### 4. 调研\n- 受控内容：调研。\n", "#### 4. 调研\n");
+    const empty = checkDecisionLogChain({ markdown: blank });
+    expect(empty.design_packages[0].missing_items).toContain("调研");
+    const gap = empty.warnings.find((item) => item.code === "package_design_incomplete");
+    expect(gap.message).toContain("调研");
+    expect(empty.exit_code).toBe(0);
+    const placeholder = checkDecisionLogChain({ markdown: p10TemplateShape().replace("#### 4. 调研\n- 受控内容：调研。\n", "#### 4. 调研\n- 无\n") });
+    expect(placeholder.design_packages[0].missing_items).toContain("调研");
+    expect(placeholder.exit_code).toBe(0);
+  });
+});
+
+// P8 ORACLE-READER-COMPAT (task 2): the baseline package reader accepts the
+// current `工作包与决定` entry beside `每包设计`, and a titled item with no real
+// body is still reported as missing (a blank title is not substance).
+describe("P8 baseline design-package entry compatibility", () => {
+  const items = ['原始需求', '最初方案', '发散与被否', '调研', '最终决定', '完整方案', '验收', '风险/回退', '未决/消费者/证据', '配套与影响'];
+  const markdown = title =>
+    ['# Controlled', `## 4. ${title}`, '### 包 1：受控包', ...items.map((name, index) => `#### ${index + 1}. ${name}\n- 受控正文：${name}。`), ''].join('\n');
+  it("ORACLE-READER-COMPAT: 工作包与决定 reads the same package and all ten items as 每包设计", () => {
+    const every = baselineReadDesignPackages(markdown('每包设计'));
+    const current = baselineReadDesignPackages(markdown('工作包与决定'));
+    expect(current.map((pkg) => [pkg.id, pkg.name, pkg.missingItems]))
+      .toEqual(every.map((pkg) => [pkg.id, pkg.name, pkg.missingItems]));
+    expect(current[0].missingItems).toEqual([]);
+    const chainEvery = checkDecisionLogChain({ markdown: markdown('每包设计') }).design_packages;
+    const chainCurrent = checkDecisionLogChain({ markdown: markdown('工作包与决定') }).design_packages;
+    expect(chainCurrent.map((pkg) => pkg.missing_items)).toEqual(chainEvery.map((pkg) => pkg.missing_items));
   });
 });
 
