@@ -158,12 +158,13 @@ F5 不新增门；F8 窄修原函数；F10 现测试实跑；F11 不造状态或
 | `git rev-parse HEAD` | 0 | 当次捕获原输出；`165b422` 只是 2026-11-30 的设计观察 | 机器 | lead 派发的唯一实施者 |
 | `shasum -a 256 runtime/task/final-chain-runner.mjs tools/cli/check-decision-log-chain.mjs skills/spec-plan/scripts/build-decision-baseline.mjs tools/cli/stage-runtime.mjs tools/cli/check-stage-steps.mjs` | 0 | 当次捕获五处读口改前摘要；只证读到当前字节 | 机器 | 实施者提供，独立读者核全文 |
 | `shasum -a 256 workflows/make-decision/flows/small/SKILL.md workflows/make-decision/flows/small/steps.json` | 0 | 当次捕获轻档两件摘要；同输入内部结果另由人核 | 机器 | 实施者，审查者核原语义 |
-| `git diff --name-only 165b422b44063fbefac469425277c7648dc28498 -- workflows/make-decision/flows/small` | 0 | 当次捕获轻档全字节 diff；空 diff 本身不证明语义 | 机器 | 实施者；独立读者核原语义 |
+| `shasum -a 256 workflows/make-decision/flows/small/SKILL.md workflows/make-decision/flows/small/steps.json` | 0 | 当次捕获轻档两件当前摘要；与设计期记录比对才证字节未变，单次摘要本身不证明语义 | 机器 | 实施者；独立读者核原语义 |
 | `shasum -a 256 skills/phase-maker/SKILL.md skills/spec-plan/SKILL.md tools/cli/check-stage-steps.mjs` | 0 | 当次捕获原方法与声明对象摘要；不替技能正文回读 | 机器 | 实施者；独立读者核全文 |
 | `node tools/cli/check-stage-steps.mjs --read-step-skill=skills/phase-maker/SKILL.md#八步 --stage=build-plan --step=6 --task-path=/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130 --material-root=/Users/Hugh/Hugh/Project/workflowhub-delivery-quality-routing-cost-20261130/specs/delivery-quality-routing-cost-20261130 --commit=$(git rev-parse HEAD)` | 0 | 核当前声明、实际整文与首改可定位；复跑得 skill sha256 与字节 | 人 | 实施者提供原件，独立读者回读 |
 | 人工读回 P3/T004 交回的 checker 与三份共享测试当前字节 | 当前字节可打开且属同一轮 | 当次独立首卡回读原件 | 人 | P3/T004 同一实施者 |
 | 人工核门禁标签零命中与 853 skipped 基线 | 4 files / 853 tests 全 skipped、exit 0 | 当次捕获的原输出 | 人 | 实施者，独立读者复核 |
-| `wc -l spec.md decision-log.md phases/index.md` | 0 | 当次捕获的三个行数；与「受保护的现读数」逐条对齐 | 机器 | 实施者 |
+| `shasum -a 256 specs/delivery-quality-routing-cost-20261130/spec.md specs/delivery-quality-routing-cost-20261130/decision-log.md specs/delivery-quality-routing-cost-20261130/phases/index.md` | 0 | 当次捕获三件当前摘要；与设计期记录比对才知是否变动，单次摘要不证明行数 | 机器 | 实施者 |
+| 人工读回三件的行数与「受保护的现读数」逐条对齐 | 三个行数与设计期记录一致或差异具名 | 当次读回原件 | 人 | 实施者 |
 | 人工核本阶段 diff 只含十二处路径，轻档全字节未变 | 只撤本阶段增量可复原 | 当次捕获的 diff 与独立读回 | 人 | 实施者与独立审查者 |
 
 机器行的非空输出不补方法消费或语义结论；人判行未核实只记缺口，不阻断派发。
