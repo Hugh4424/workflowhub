@@ -1047,3 +1047,5 @@ skill 与 MD 类证据必须有 `consumer-run/`，没有他做出来的东西不
 | 任务 1 | T001 | R-006、N-010 / FR-ROUTE-006、FR-ROUTE-020 / AC-ROUTE-019 / ORACLE-PHASE-READINESS |
 | 任务 2 | T002 | N-010、N-013、N-014 / FR-ROUTE-020、FR-ROUTE-023、FR-ROUTE-024 / AC-ROUTE-020 / ORACLE-P4-UNIT-DELEGATION |
 | 验收 1 与 2 | AC-ROUTE-019、AC-ROUTE-020 | 两次回放各判本 Phase 的一个面，两面齐才判通过 |
+- **AC-ROUTE-019**：incomplete `quality/evidence/build-code/P16/acceptance/index.json`
+- **AC-ROUTE-020**：incomplete `quality/evidence/build-code/P16/acceptance/index.json`
