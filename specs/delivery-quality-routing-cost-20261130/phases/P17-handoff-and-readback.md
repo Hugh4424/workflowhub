@@ -129,7 +129,7 @@ F11 只停缺源判断，不建控制面。
   第一动作」三句与两分支表；七步各补做完、做错、接下来；第 5、6 步写全断言令牌、
   四类拒发与发布后指针纠正的 owner；第 7 步写清接手要交的三句、续做对象与停点；
   末节四个 caller 改句首定位；五句讲标准的句子改指针索引概念名（任务 5 逐句列名）。
-  `GLOSSARY.md` 第 271 行的 stage-handoff 指针从行号锚改成 `#方法`。
+  `GLOSSARY.md` 第 271 行的 stage-handoff 指针从行号锚改成 `#p17-who-reads`。
   对应原问题 D-1 至 D-4、D-6、D-8。
 - **非目标**：不把开篇、七步、发布、接手、标准导航拆成五张 Phase 卡：五次回放共用
   同一份真实底座，一次交付、一次审查。不重写十三块内容，不改七状态词表。
@@ -221,7 +221,7 @@ F11 只停缺源判断，不建控制面。
 | 文件与锚 | 前写者 | 本卡修改（只加或改文字，不删既有对象） | 失败归属 |
 | --- | --- | --- | --- |
 | `skills/stage-handoff/SKILL.md`（139 行） | 无上游交回，当前字节即可 | `## 方法` 节首加三句与两分支表；七步拆成一节一步并各补三件；第 5、6 步补令牌与四类拒发；第 7 步补三句与停点；末节 caller 改句首；五句标准句改概念名 | 第 8 行被改即回本卡写主恢复原字节 |
-| `GLOSSARY.md`（335 行，第 271 行） | P6 改四条、P14 改第 274 行 | 只把第 271 行 `[stage-handoff](<skills/stage-handoff/SKILL.md#L9-L34>)` 的链接目标改成 `#方法`，含义一字不改 | 改到别条回本卡写主；其余条目归其条目写主 |
+| `GLOSSARY.md`（335 行，第 271 行） | P6 改四条、P14 改第 274 行 | 只把第 271 行 `[stage-handoff](<skills/stage-handoff/SKILL.md#L9-L34>)` 的链接目标改成 `#p17-who-reads`，含义一字不改 | 改到别条回本卡写主；其余条目归其条目写主 |
 
 同一文件同一时间只有一个写者：五个任务按 T001 至 T005 串行，后一任务接前一任务
 交回的当前字节。
@@ -1135,3 +1135,11 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   完成条件（只写效果）：五次回放各被独立判者判过，入口、两版对照、真实发布、
   续做一步与标准导航各出独立原件并被真实下游接下；当前设计不预填未来通过，
   语义未判记 `incomplete`，异源不可用按 owner 与恢复条件如实披露。
+- **AC-ROUTE-021**：incomplete `quality/evidence/build-code/P17/acceptance/index.json`
+
+## 本 Phase 自带判据小结
+
+- **自己验了什么**：`node --test tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-stage-publish-gate.test.mjs`（终轮 `1d1aa818`，exit 0、12 条具名 `✔`），原件 `quality/tests/2026-12-03-p17-gate-fix2.output`；`check-phase-acceptance` exit 0（`5 rows; 0 failed`）；第 8 行改前改后同 sha、改前 139 行非空 90 行中 89 行逐行命中。
+- **没验什么（逐条带档位）**：验收 1 入口（`pass`，doc-1）；验收 2 两版对照（`pass`，doc-2）；验收 3 真发布（`pass`，doc-3）；验收 4 接手续做（`pass`，doc-4）——四面均以独立读者/操作员原件与判者 verdict 为准，本小结不替判者签；验收 5 标准导航（`incomplete`，doc-5）。
+- **未验项类别**：验收 5 属「设计/供件缺口」一类——依赖 P3/T005 的 `skills/unit-kernel/references/pointer-index.md` 未交回，文件不存在。
+- **所需条件与具名 owner**：P3/T005 写主交回索引四列且含「材料写作形状」「技能写作规范」两个概念名后，按本卡任务 5 五句逐句改并重跑验收 5；owner＝P3/T005 写主与 lead。
