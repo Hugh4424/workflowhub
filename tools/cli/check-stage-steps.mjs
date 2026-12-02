@@ -2381,7 +2381,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     !fencedLine[index] && new RegExp(`^##\\s*${number}\\.\\s*${title}\\s*$`).test(line));
   const anySectionHeadingIndex = title => decisionLines.findIndex((line, index) =>
     !fencedLine[index] && new RegExp(`^##\\s*\\d+\\.\\s*${title}\\s*$`).test(line));
-  const designIndex = anySectionHeadingIndex('每包设计');
+  const designIndex = ['每包设计', '工作包与决定'].map(title => anySectionHeadingIndex(title)).filter(index => index >= 0).sort((left, right) => left - right)[0] ?? -1;
   const designNumber = designIndex >= 0 ? /^##\s*(\d+)\./.exec(decisionLines[designIndex])[1] : null;
   const v2Heading = designNumber ? new RegExp(`^###\\s+${designNumber}\\.(\\d+)\\s`) : null;
   // The v2 section form counts only inside 「每包设计」; a `### <n>.<m>` heading in
@@ -2864,8 +2864,13 @@ const PRD_TASK_SECTIONS = Object.freeze([...PRD_TASK_FIELDS, '具体改动点'])
 const prdPlaceholder = value => !String(value ?? '').trim() || /^(?:无|没有|待定|待补|待第\s*\d+\s*步|TBD|todo|—|-{1,2})[。；;！!]?$/i.test(String(value ?? '').trim());
 const prdCells = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim().replace(/\*\*|`/g, ''));
 const prdVisible = lines => { const out = []; let fence = null; lines.forEach((text, index) => { const marker = /^\s*(`{3,}|~{3,})/.exec(text); if (fence) { if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length) fence = null; return; } if (marker) { fence = marker[1]; return; } out.push({ text, index }); }); return out; };
+// The task-file face accepts the downstream `前置依赖` spelling beside the PRD
+// card's `前置／依赖`: P9/P13 already write the former in their own cards, and a
+// material task file must not be judged missing for that literal. The PRD card
+// face stays literal to skills/spec-prd/templates/prd-template.md.
+const prdFieldValue = (lines, name) => prdLabelValue(lines, name) ?? (name === '前置／依赖' ? prdLabelValue(lines, '前置依赖') : null);
 const prdLabelValue = (body, label) => { for (const line of body) { const index = line.indexOf(label); if (index < 0) continue; const value = line.slice(index + label.length).replace(/^[\s*:：|]+/, '').trim(); if (!prdPlaceholder(value)) return value; } return null; };
-const prdCoverageAt = (lines, taskId) => { if (!taskId) return -1; for (let index = 0; index < lines.length; index += 1) { if (!/^\s*\|/.test(lines[index])) continue; const cells = prdCells(lines[index]); if (cells.some(cell => cell.split(/[\s，,、;；:：/|（）()]+/).filter(Boolean).includes(taskId))) return index; } return -1; };
+const prdCoverageAt = (lines, taskId) => { if (!taskId) return -1; const visible = prdVisible(lines); const section = visible.find(item => /^##\s+.*(?:附录 B|决策覆盖表)/.test(item.text)); if (!section) return -1; let end = lines.length; for (let index = section.index + 1; index < lines.length; index += 1) if (/^##\s+/.test(lines[index])) { end = index; break; } for (let index = section.index + 1; index < end; index += 1) { if (!/^\s*\|/.test(lines[index])) continue; const cells = prdCells(lines[index]); if (cells.some(cell => cell.split(/[\s，,、;；:：/|（）()]+/).filter(Boolean).includes(taskId))) return index; } return -1; };
 // P8 T004: two already-decided PRD layouts. The old same-document section is
 // read from `## 任务卡`; the current map is the three-column `## 任务地图`
 // (任务名 / 一句话目的 / task 文件路径) whose third cell points at a material
@@ -2899,8 +2904,9 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
       if (!cells.length || cells.every(cell => /^:?-{3,}:?$/.test(cell))) continue;
       rows.push({ index, cells });
     }
+    const currentMap = header.length === 3 && /task/i.test(header[2] ?? '') && /文件|路径/.test(header[2] ?? '');
+    if (currentMap && !rows.length) return { present: false, path: file, reason: '任务地图为空：没有数据行' };
     if (rows.length) {
-      const currentMap = header.length === 3 && /task/i.test(header[2] ?? '') && /文件|路径/.test(header[2] ?? '');
       if (currentMap) {
         const first = rows[0];
         const [taskId, purpose, declared] = first.cells;
@@ -2910,18 +2916,22 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
           : !/^tasks\/[^/\\]+\.md$/.test(declared) ? 'task 文件路径必须是材料根内 tasks/*.md'
           : null;
         if (defect) return { present: false, path: file, reason: `任务地图第 ${first.index + 1} 行：${defect}`, task_id: taskId || null };
-        const checked = readDeclaredEvidence({ kind: 'material', uri_or_path: declared }, { taskPath, materialRoot: root, namedOnly: true });
+        const checked = readDeclaredEvidence({ kind: 'material', uri_or_path: declared }, { taskPath, materialRoot: root });
         if (!checked.present) return { present: false, path: declared, reason: `任务地图第 ${first.index + 1} 行指向的 task 文件不可读：${checked.reason ?? '未取得'}` };
         let body = '';
         try { body = readFileSync(resolve(root, declared), 'utf8'); } catch (error) { return { present: false, path: declared, reason: `task 文件不可读：${error.code ?? error.message}` }; }
         const bodyLines = body.split(/\r?\n/);
         const headingAt = bodyLines.findIndex(line => /^#{1,3}\s+/.test(line));
         const heading = headingAt < 0 ? null : bodyLines[headingAt].replace(/^#{1,3}\s+/, '').trim();
-        const identity = taskId.split(/[^A-Za-z0-9-]+/).filter(Boolean)[0] ?? taskId;
-        if (heading && !heading.includes(identity) && !declared.includes(identity)) return { present: false, path: declared, reason: `冲突身份：地图任务 ${taskId} 与 ${declared} 的标题「${heading}」不一致`, task_id: taskId };
+        const tokens = value => String(value ?? '').split(/[^A-Za-z0-9\u4e00-\u9fff-]+/).filter(Boolean);
+        const idShaped = /^(?:CARD-\d+|T\d{3,})$/;
+        const headingId = tokens(heading).find(token => idShaped.test(token));
+        if (heading && headingId ? headingId !== taskId : !tokens(declared).includes(taskId)) return { present: false, path: declared, reason: `冲突身份：地图任务 ${taskId} 与 ${declared} 的标题「${heading ?? ''}」不一致`, task_id: taskId };
         const bodyVisible = prdVisible(bodyLines).map(item => item.text);
-        const missing = PRD_TASK_SECTIONS.find(name => !prdLabelValue(bodyVisible, name));
+        const missing = PRD_TASK_SECTIONS.find(name => !prdFieldValue(bodyVisible, name));
         if (missing) return { present: false, path: declared, reason: `task 正文缺实质：${missing}`, task_id: taskId, ...common(taskId) };
+        const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(bodyVisible, name));
+        if (missingRow) return { present: false, path: declared, reason: `task 正文缺结果四行：${missingRow}`, task_id: taskId, ...common(taskId) };
         return {
           present: true, path: declared, line: headingAt < 0 ? null : headingAt + 1, heading, task_id: taskId,
           ...common(taskId), reason: '任务地图与 task 正文可读',
@@ -2954,8 +2964,22 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
   }
   const missingField = PRD_TASK_FIELDS.find(name => !prdLabelValue(body, name));
   if (missingField) return { present: false, path: file, reason: `任务分节缺字段或正文：${missingField}`, task_id: taskId, ...common(taskId) };
-  const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(body, name));
-  if (missingRow) return { present: false, path: file, reason: `任务分节缺结果四行：${missingRow}`, task_id: taskId, ...common(taskId) };
+  const resultBlocks = [];
+  let block = null;
+  for (const line of body) {
+    const heading = /^#{3,6}\s+(.+)$/.exec(line);
+    if (heading && /结果|验收/.test(heading[1])) { block = []; resultBlocks.push(block); continue; }
+    if (block) block.push(line);
+  }
+  if (resultBlocks.length) {
+    for (const [index, lines] of resultBlocks.entries()) {
+      const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(lines, name));
+      if (missingRow) return { present: false, path: file, reason: `第 ${index + 1} 个结果缺四行：${missingRow}`, task_id: taskId, ...common(taskId) };
+    }
+  } else {
+    const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(body, name));
+    if (missingRow) return { present: false, path: file, reason: `任务分节缺结果四行：${missingRow}`, task_id: taskId, ...common(taskId) };
+  }
   return {
     present: true, path: file, line: headingAt + 1, heading, task_id: taskId,
     ...common(taskId), reason: provider ? '同稿任务分节与提供者可读' : '同稿任务分节可读；PRD 头缺「> 写入者：」行，提供者未取得',

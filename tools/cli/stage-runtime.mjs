@@ -1730,8 +1730,11 @@ function thinMaterials(context) {
 // named elsewhere in the spec cannot be borrowed as the declared denominator.
 function terminalAppendix(spec) {
   const lines=String(spec??"").split(/\r?\n/);
-  let start=-1;
+  let start=-1,fence=null;
   for(let index=0;index<lines.length;index+=1){
+    const marker=/^\s*(`{3,}|~{3,})/.exec(lines[index]);
+    if(fence){if(marker&&marker[1][0]===fence[0]&&marker[1].length>=fence.length)fence=null;continue;}
+    if(marker){fence=marker[1];continue;}
     const heading=/^(#{2,6})\s+(.+?)\s*$/.exec(lines[index]);
     if(!heading)continue;
     if(start<0){if(heading[1].length===2&&/^(?:Appendix A\b|验收判据)/.test(heading[2].trim()))start=index+1;continue;}

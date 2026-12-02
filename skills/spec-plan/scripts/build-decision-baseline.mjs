@@ -539,7 +539,9 @@ function renderBaseline({ decisionLog, spec = '', decisionRef = 'decision-log.md
   // build-plan consumes the per-package design, so the baseline carries it as a
   // verbatim excerpt instead of a summary; the item list is the template's own
   // definition of a package record, not a new gate.
-  const designHeading = /^(?:每包设计)$/;
+  // P8: the current log entry may be titled `工作包与决定`; the excerpt must not
+  // silently disappear for the same shape the package reader already accepts.
+  const designHeading = /^(?:每包设计|工作包与决定)$/;
   let designed = 0;
   if (convergence && !convergence.inlineDesign) {
     lines.push('## 每包设计（外置方案卡原文）', '', `当前收敛清单：${convergence.checklistRef}。仅收录已核卡节 SHA-256 的正文；同包其他原件只核声明一致性，未复读，不证明用户批准本版卡。`, '');

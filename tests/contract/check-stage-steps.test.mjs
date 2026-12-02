@@ -2684,17 +2684,34 @@ describe('P8 PRD task layout compatibility', () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   }
   const oldPrd = `# PRD\n> 写入者：prd-author\n## 任务卡\n### CARD-001 — 配置位置\n${six}\n#### 结果 1\n${four}\n## 附录 B\n| 任务 | 落点 |\n| --- | --- |\n| CARD-001 | prd.md#CARD-001 |\n`;
+  const twoResults = oldPrd.replace(`#### 结果 1\n${four}\n`, `#### 结果 1\n${four}\n#### 结果 2\n${four}\n`).replace(`#### 结果 2\n${four}`, `#### 结果 2\n- 目标：受控 目标。\n`);
   const mapPrd = `# PRD\n> 写入者：prd-author\n## 任务地图\n| 任务名 | 一句话目的 | task 文件路径 |\n| --- | --- | --- |\n| CARD-001 | 配置位置可读 | tasks/CARD-001-config-location.md |\n## 附录 B\n| 任务 | 落点 |\n| --- | --- |\n| CARD-001 | tasks/CARD-001-config-location.md |\n`;
-  const taskBody = `# CARD-001 配置位置\n${six}\n- **具体改动点**：改一处。\n`;
+  const taskBody = `# CARD-001 配置位置\n${six}\n- **具体改动点**：改一处。\n${four}\n`;
   it('ORACLE-READER-COMPAT: the old same-document section needs its six fields and four rows', () => {
     expect(prdCase({ prd: oldPrd })).toMatchObject({ present: true, path: 'prd.md', task_id: 'CARD-001', provider: 'prd-author' });
     const missing = prdCase({ prd: oldPrd.replace('- **交付什么**：受控内容 交付什么。\n', '') });
     expect(missing.present).toBe(false);
     expect(missing.reason).toContain('交付什么');
   });
+  it('ORACLE-READER-COMPAT: each result segment must carry its own four rows', () => {
+    const fact = prdCase({ prd: twoResults });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('第 2 个结果缺四行');
+  });
   it('ORACLE-READER-COMPAT: the three-column map reads the real task body, provider and coverage', () => {
     const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', taskBody]] });
-    expect(fact).toMatchObject({ present: true, path: 'tasks/CARD-001-config-location.md', task_id: 'CARD-001', heading: 'CARD-001 配置位置', line: 1, provider: 'prd-author', provider_ref: 'prd.md:2', coverage_ref: 'prd.md:6' });
+    expect(fact).toMatchObject({ present: true, path: 'tasks/CARD-001-config-location.md', task_id: 'CARD-001', heading: 'CARD-001 配置位置', line: 1, provider: 'prd-author', provider_ref: 'prd.md:2', coverage_ref: 'prd.md:10' });
+  });
+  it('ORACLE-READER-COMPAT: coverage only comes from the appendix row, never the map row', () => {
+    const noRow = mapPrd.replace('| CARD-001 | tasks/CARD-001-config-location.md |\n', '');
+    const fact = prdCase({ prd: noRow, files: [['tasks/CARD-001-config-location.md', taskBody]] });
+    expect(fact.present).toBe(true);
+    expect(fact.coverage_ref).toBe(null);
+  });
+  it('ORACLE-READER-COMPAT: the map task body also needs the four result rows', () => {
+    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', `# CARD-001 配置位置\n${six}\n- **具体改动点**：改一处。\n`]] });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('缺结果四行');
   });
   it('ORACLE-READER-COMPAT: a bad first map row is named and later rows are not used', () => {
     const prd = mapPrd.replace('| CARD-001 | 配置位置可读 | tasks/CARD-001-config-location.md |', '| CARD-001 |  | tasks/CARD-001-config-location.md |\n| CARD-002 | 合法第二行 | tasks/CARD-002.md |');
@@ -2703,6 +2720,17 @@ describe('P8 PRD task layout compatibility', () => {
     expect(fact.reason).toContain('第 6 行');
     expect(fact.reason).toContain('空目的');
     expect(fact.task_id).toBe('CARD-001');
+  });
+  it('ORACLE-READER-COMPAT: an empty map is a named gap, not a fallback to the old section', () => {
+    const empty = '# PRD\n> 写入者：prd-author\n## 任务地图\n| 任务名 | 一句话目的 | task 文件路径 |\n| --- | --- | --- |\n## 任务卡\n### CARD-001 — 配置位置\n' + six + '\n' + four + '\n';
+    const fact = prdCase({ prd: empty });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('任务地图为空');
+  });
+  it('ORACLE-READER-COMPAT: a conflicting identity (CARD-001 vs CARD-0010) is rejected', () => {
+    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', `# CARD-0010 配置位置\n${six}\n- **具体改动点**：改一处。\n${four}\n`]] });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('冲突身份');
   });
   it('ORACLE-READER-COMPAT: a titled but empty task file stays present=false with the real path', () => {
     const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', '# CARD-001 配置位置\n']] });

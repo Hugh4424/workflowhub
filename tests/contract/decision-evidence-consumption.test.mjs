@@ -2156,3 +2156,57 @@ describe("P3 AC-P3-009 gap_codes at the run-checks seam", () => {
     expect(`${result.stdout}${result.stderr}`).toContain("未收敛：1 controlled");
   });
 });
+
+// P8 ORACLE-READER-COMPAT (task 2, F-09): the package-entry compatibility must
+// reach the real throw path, not only `readDesignPackages`'s return value. This
+// rebuilds the frozen convergence fixture (same construction as
+// review-decision-baseline.test.mjs, no cross-file import) and drives the real
+// baseline CLI: a legal inline package exits 0; a bullet placeholder, a bare
+// placeholder and an empty item exit 1 with `BASELINE_SOURCE_INVALID` naming 调研.
+describe("P8 baseline inline design throw path", () => {
+  const items = ['原始需求', '最初方案', '发散与被否', '调研', '最终决定', '完整方案', '验收', '风险/回退', '未决/消费者/证据', '配套与影响'];
+  it("ORACLE-READER-COMPAT: 工作包与决定 reaches checkInlineDesign and - 无 / 无 / empty all throw", () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'p8-throw-')));
+    const project = 'p8-fixture', task = 'p8-throw';
+    const repo = join(base, 'repo'), work = join(base, `repo-${task}`), taskRoot = join(base, 'Projects', project, 'tasks', task);
+    const put = (root, ref, bytes) => { const file = join(root, ref); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, bytes); };
+    try {
+      mkdirSync(repo);
+      const git = (...args) => spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf8' });
+      expect(git('init', '-q').status).toBe(0);
+      expect(git('-c', 'user.name=Baseline Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture').status).toBe(0);
+      expect(git('worktree', 'add', '-qb', `task/${project}/${task}`, work).status).toBe(0);
+      put(taskRoot, 'task.json', JSON.stringify({ schema_version: '1.0.0', activation_cohort: 'post', project_name: project, task_id: task, target_repo_root: repo }));
+      const card = '## 工作包 4\n\n独立卡正文原句。\n';
+      const digest = createHash('sha256').update(card).digest('hex');
+      const binding = `任务=${task}；包=4；批次=demo-01；卡节sha256=${digest}`;
+      const cardRef = 'quality/evidence/decision-maker/p04/card.md';
+      const checklistRef = 'quality/evidence/decision-log-refs/convergence-checklist.md';
+      const checklist = ['# 收敛清单', '', '## 工作包 4', '', '### 包 4 五件同包原件',
+        `- 当前方案卡：\`${cardRef}#工作包-4\`；${binding}`,
+        ...['质询', '冷读', '对抗', '真实答复'].map((kind, index) => `- 当前${kind}：\`quality/evidence/companion-${index}.md\`；${binding}`), ''].join('\n');
+      put(taskRoot, cardRef, `# 卡\n\n${card}`);
+      put(taskRoot, checklistRef, checklist);
+      const header = ['## 原来要求做成什么？', '| 需求 | 原来要求什么 | 来源 | 落在哪 |', '| --- | --- | --- | --- |', '| 需求 1 | 受控需求 | 原需求:1 | 决定 1 |',
+        '## 用户后来改了什么？', '| 答复 | 用户要什么（最小决定） | 落在哪 | 原件 |', '| --- | --- | --- | --- |', '| 答复 1 | 受控答复 | 决定 1 | Talk:A1 |',
+        '## 工作包', '#### 决定 1 — 受控决定', '**选择**：受控选择。', '**理由**：受控理由。', '**影响**：受控影响。', ''].join('\n');
+      const inline = ['### 包 4：同一个原包', '', ...items.map((label, index) => `#### ${index + 1}. ${label}\n\n当前决策正文记录${label}。`), ''].join('\n');
+      const logBody = entry => ['# 决策日志', '', header, '## 包目录', '', `- 收敛清单：\`${checklistRef}\``, '### 工作包 4：真实原包号', '', '## 每包设计', '', entry, '## 证据索引', '', `基准目录：\`${taskRoot}/\``, ''].join('\n');
+      const decisionRef = `specs/${task}/decision-log.md`, specRef = `specs/${task}/spec.md`;
+      put(work, specRef, '# 规格\n\n受控规格文本。\n');
+      const run = () => spawnSync(process.execPath, [join(ROOT, 'skills/spec-plan/scripts/build-decision-baseline.mjs'), '--decision-log', decisionRef, '--spec', specRef], { cwd: work, env: { ...process.env, WORKFLOWHUB_TASK_DIR: base }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      put(work, decisionRef, logBody(inline));
+      const legal = run();
+      expect(legal.status, legal.stderr).toBe(0);
+      expect(legal.stdout).toContain('当前决策正文记录调研。');
+      for (const body of ['', '- 无', '无']) {
+        put(work, decisionRef, logBody(inline.replace('#### 4. 调研\n\n当前决策正文记录调研。\n', `#### 4. 调研\n\n${body}\n`)));
+        const bad = run();
+        expect(bad.status, body).toBe(1);
+        expect(bad.stdout).toBe('');
+        expect(bad.stderr).toContain('BASELINE_SOURCE_INVALID');
+        expect(bad.stderr).toContain('调研');
+      }
+    } finally { rmSync(base, { recursive: true, force: true }); }
+  }, 120000);
+});

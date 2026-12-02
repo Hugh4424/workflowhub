@@ -14,6 +14,7 @@ import { captureCommand } from '../../runtime/interface/run-command.mjs';
 import { stageRuntimeCliMain } from '../../tools/cli/stage-runtime.mjs';
 import { evaluateWorkflowSteps, summarizeWorkflow } from '../../runtime/task/final-chain.mjs';
 import { countDecisionLogDecisions } from '../../runtime/task/final-chain-runner.mjs';
+import { checkDecisionLogChain } from '../../tools/cli/check-decision-log-chain.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const roots = [];
 afterEach(() => { vi.restoreAllMocks(); for (const path of roots.splice(0)) rmSync(path, { recursive: true, force: true }); });
@@ -934,6 +935,20 @@ describe('final-chain current question-title acceptance (P8)',()=>{
     expect(ring.state).toBe('incomplete');
     expect(JSON.stringify(ring.basis??[])).toMatch(/必要段缺失/);
   });
+});
+// P8 F-06: the real hardening archive keeps its measured post-change readings
+// visible: group 1 is a genuine miss (its section is 「任务是什么」, neither
+// 任务身份 nor 这是什么任务), groups 3 and 4 are now recognised through 每包设计
+// and 全局未决, so the aggregate stays false and both readers see ten packages.
+it('ORACLE-READER-COMPAT: the real hardening archive keeps false/true/true/true and ten packages',()=>{
+  const raw=readFileSync(join(ROOT,'specs/archive/execution-quality-build-code-hardening-20261119/decision-log.md'),'utf8');
+  const groups=[['任务身份','这是什么任务'],['原始需求'],['工作包与决定','每个包定了哪些决定？','每包设计'],['未决项','还有什么没定，谁来定？','全局未决']];
+  const readings=groups.map(titles=>titles.some(title=>raw.includes(title)));
+  expect(readings).toEqual([false,true,true,true]);
+  expect(readings.every(Boolean)).toBe(false);
+  const parsed=checkDecisionLogChain({markdown:raw});
+  expect(parsed.design_packages).toHaveLength(10);
+  expect(parsed.design_packages.every(pkg=>pkg.missing_items.length===0)).toBe(true);
 });
 describe('final-chain current template title binding',()=>{
   it('binds the accepted current titles to the real template headings',()=>{
