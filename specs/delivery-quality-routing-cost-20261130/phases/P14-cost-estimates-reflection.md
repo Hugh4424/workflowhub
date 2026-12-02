@@ -1113,6 +1113,9 @@ before 取前写者全部交回后、本卡首改前的完整方法；after 取�
   完成条件（只写效果）：三条验收各由同一独立判者只读本次原件判过——
   真账结论、估算采用与缺项、三个模式与写卡现场，各有下游接受；
   当前设计不预填未来通过，异源不可用如实披露；P19 只联合最终字节。
+- **AC-ROUTE-015**：pass `quality/evidence/build-code/P14/acceptance/AC-ROUTE-015/cost-consumption/verdict.md`（索引行见 `quality/evidence/build-code/P14/acceptance/index.json`；判者 p14-outcome-judge，最终字节 6b57958f）
+- **AC-ROUTE-025**：pass `quality/evidence/build-code/P14/acceptance/AC-ROUTE-025/estimate-consumption/verdict.md`（索引行同上；三种缺项点名各不相同、空执行预算不误判）
+- **AC-ROUTE-016**：incomplete `quality/evidence/build-code/P14/acceptance/AC-ROUTE-016/reflection-comparison/verdict.md`＋`quality/evidence/build-code/P14/acceptance/AC-ROUTE-016/authoring-mode-consumption/verdict.md`（阶段与单元两对四份成立；写卡真实现场未取得，六份只有四份。owner=p14-dev/lead；恢复条件=一次真实 build-plan 写卡事件当场捕获三原件与成对件，再由同一判者重判该模式）
 
 ## 附录：内部追踪怎样回到原源？
 
