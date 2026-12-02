@@ -1135,11 +1135,11 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   完成条件（只写效果）：五次回放各被独立判者判过，入口、两版对照、真实发布、
   续做一步与标准导航各出独立原件并被真实下游接下；当前设计不预填未来通过，
   语义未判记 `incomplete`，异源不可用按 owner 与恢复条件如实披露。
-- **AC-ROUTE-021**：incomplete `quality/evidence/build-code/P17/acceptance/index.json`
+- **AC-ROUTE-021**：pass `quality/evidence/build-code/P17/acceptance/index.json`
 
 ## 本 Phase 自带判据小结
 
 - **自己验了什么**：`node --test tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-stage-publish-gate.test.mjs`（终轮 `1d1aa818`，exit 0、12 条具名 `✔`），原件 `quality/tests/2026-12-03-p17-gate-fix2.output`；`check-phase-acceptance` exit 0（`5 rows; 0 failed`）；第 8 行改前改后同 sha、改前 139 行非空 90 行中 89 行逐行命中。
-- **没验什么（逐条带档位）**：验收 1 入口（`pass`，doc-1）；验收 2 两版对照（`pass`，doc-2）；验收 3 真发布（`pass`，doc-3）；验收 4 接手续做（`pass`，doc-4）——四面均以独立读者/操作员原件与判者 verdict 为准，本小结不替判者签；验收 5 标准导航（`incomplete`，doc-5）。
-- **未验项类别**：验收 5 属「设计/供件缺口」一类——依赖 P3/T005 的 `skills/unit-kernel/references/pointer-index.md` 未交回，文件不存在。
-- **所需条件与具名 owner**：P3/T005 写主交回索引四列且含「材料写作形状」「技能写作规范」两个概念名后，按本卡任务 5 五句逐句改并重跑验收 5；owner＝P3/T005 写主与 lead。
+- **没验什么（逐条带档位）**：验收 1 入口（`pass`，doc-1）；验收 2 两版对照（`pass`，doc-2）；验收 3 真发布（`pass`，doc-3）；验收 4 接手续做（`pass`，doc-4）；验收 5 标准导航（`pass`，doc-5，P3/T005 索引落盘后补跑）——五面均以独立读者/操作员原件与判者 verdict 为准，本小结不替判者签。
+- **未验项类别**：无。
+- **所需条件与具名 owner**：无；验收 5 补跑的索引为工作树字节、尚未提交（P3 审后统一提交），本 Phase 提交只含方法、卡与证据。
