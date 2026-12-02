@@ -294,11 +294,11 @@ Task 卡描述 task graph：每张卡在现有依赖字段明确写 `blocked_by`
 
 ## Design and boundary
 
-Choose reuse before narrow extension before new mechanism.
+复用优先于窄扩、窄扩优先于新机制，理由与代价写在同一处。
 接口与 NEW/MODIFY/DO NOT TOUCH 的写法只按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」一处，
 本文件不另立判据。
 
-Choose reuse, then narrow extension, then new mechanism with stated consumer, owner, test, and removal condition. Record verified interfaces and failure behavior. Unknown facts stay `unknown` with owner and next action. 全局 NEW/MODIFY/DO NOT TOUCH 边界按同一标准写在 `spec.md` 的全局设计里，本文件不复述该写法；2026-11-25 用户裁决取消写集校验，阶段可改范围以实际需要为准，不再强制落在该边界内。 Phase boundaries must follow independently deliverable and verifiable units, not physical file ownership or technical layers; the write set declares the result of that decomposition. Order producers before consumers. Parallel work within one batch still needs independent inputs; 可能冲突的阶段不要并行，由计划作者在卡里用文字点名，不靠写集判定。 Name the earlier writer, later writer and dependency basis at each shared-path Phase boundary; the earlier writer hands back the verified current state, or records unknown with the reason when it cannot be read, without blocking work. Declare individual paths, not directory-wide or glob write sets.
+Choose reuse, then narrow extension, then new mechanism with stated consumer, owner, test, and removal condition. 被保护接口与失败语义的已核实读结果按同一标准记录，本文件只核它存在、不重定写法。 Unknown facts stay `unknown` with owner and next action. 全局 NEW/MODIFY/DO NOT TOUCH 边界按同一标准写在 `spec.md` 的全局设计里，本文件不复述该写法；2026-11-25 用户裁决取消写集校验，阶段可改范围以实际需要为准，不再强制落在该边界内。 Phase boundaries must follow independently deliverable and verifiable units, not physical file ownership or technical layers; the write set declares the result of that decomposition. Order producers before consumers. Parallel work within one batch still needs independent inputs; 可能冲突的阶段不要并行，由计划作者在卡里用文字点名，不靠写集判定。 Name the earlier writer, later writer and dependency basis at each shared-path Phase boundary; the earlier writer hands back the verified current state, or records unknown with the reason when it cannot be read, without blocking work. Declare individual paths, not directory-wide or glob write sets.
 
 Apply both halves of the granularity rules in `templates/phase-template.md`: when to split and when to merge. The template owns those predicates; explain each candidate boundary with its delivery, verifier and real consumer, then declare the write set and ordered writers.
 
