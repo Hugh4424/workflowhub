@@ -1603,7 +1603,6 @@ const DESIGNATED_STEP_SKILLS = new Map([
 // in both reading modes (whole stage and --card). The light flow, build-plan,
 // build-prd and every other step keep the previous report semantics; this map is
 // not a second P3 designated table and does not feed designatedSkillFor.
-const TRANSLATION_DECLARED_SKILL = 'skills/task-breakdown/SKILL.md#breakdown-method';
 const TRANSLATION_STEP_SOURCES = new Map([
   ['workflows/make-decision/steps.json', { step_id: 2, step_slug: 'outline-hypothesis-talk' }],
   ['workflows/make-decision/flows/normal/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
@@ -1718,10 +1717,18 @@ function cardSkillRef({ taskPath, materialRoot, repoRoot, name, stepId, commit }
   if (!skill?.file) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置`);
   const path = report.card?.paths?.find(value => typeof value === 'string' && value.startsWith(`${skill.file}#`));
   // P2/T003: a card is withheld while an evidence gap exists (including the
-  // translation step's missing current read). The step row still carries the
-  // same declaration the card would project, so the read action takes the
-  // declared location from it instead of deadlocking on the withheld card.
-  if (!path) return skillRefParts(`${skill.file}#${skill.anchor ?? ''}`);
+  // translation step's missing current read). Only for the three translation
+  // sources' own step does the read action take the declared location from the
+  // step row instead of deadlocking on the withheld card; every other stage and
+  // step keeps the original "the card must name the skill" guard.
+  const flow = /^workflows\/([^/]+)\/(?:flows\/([^/]+)\/)?steps\.json$/.exec(String(row?.source ?? ''));
+  const translationSource = flow && flow[1] === 'make-decision'
+    ? (flow[2] ? `workflows/make-decision/flows/${flow[2]}/steps.json` : 'workflows/make-decision/steps.json')
+    : null;
+  if (!path && translationSource && TRANSLATION_STEP_SOURCES.get(translationSource)?.step_id === stepId) {
+    return skillRefParts(`${skill.file}#${skill.anchor ?? ''}`);
+  }
+  if (!path) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${skill.file}#${skill.anchor ?? ''}`);
   return skillRefParts(path);
 }
 // A passed receipt is stale when a later capture for the same stage/step exists.
@@ -2112,13 +2119,20 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       if (translationStep) {
         const gaps = [];
         let declarationGap = null;
+        const declared = parseDeclaredSkill(translationStep.skill);
+        const declaredSkill = DESIGNATED_STEP_SKILLS.get('make-decision:2');
         const declarationNamed = skillBinding.gaps.some(gap => gap.includes(`${name} 第 ${translationStep.step_id} 步`));
-        if (!parseDeclaredSkill(translationStep.skill)?.file && !declarationNamed) {
-          declarationGap = `三来源翻译步缺声明：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的 steps.json 没有可读 skill 字段；期望 ${TRANSLATION_DECLARED_SKILL}，删掉声明不得回退流程方法`;
+        if (!declared?.file && !declarationNamed) {
+          declarationGap = `三来源翻译步缺声明：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的 steps.json 没有可读 skill 字段；期望 ${declaredSkill.file}#${declaredSkill.anchor}，删掉声明不得回退流程方法`;
           gaps.push(declarationGap);
         }
-        const load = skillLoadFor(name, translationStep, source);
-        if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的当前读取回执无效：${load.reason}`);
+        // With no declaration there is no declared read to judge: the fallback
+        // stage method would make every retained receipt look mismatched and
+        // report a second cause that the step does not actually have.
+        if (declared?.file) {
+          const load = skillLoadFor(name, translationStep, source);
+          if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的当前读取回执无效：${load.reason}`);
+        }
         if (gaps.length) {
           translationGapsBySlug.set(translationStep.step_slug, gaps);
           translationBindingActive = true;
@@ -2273,6 +2287,13 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       const missingDeclaredPhysical = declaredPhysical.filter(entry => !checks.some(check => check.present === true && check.ref === entry.uri_or_path));
       const declarationUnsupported = missingDeclaredPhysical.length > 0
         || (checks.length > 0 && !checks.some(check => check.present === true));
+      // P2/T003: a producer's completed original never exempts the translation
+      // step from its declaration and current-read obligations, and both gaps
+      // are named before any completion projection.
+      const translationGap = translationGapsBySlug.get(step.step_slug);
+      if (translationGap) return { ...identity,
+        judgment: '未判定', state: 'unavailable', basis: row?.basis ?? [],
+        gap: `${translationGap.join('；')}；三来源翻译步的缺声明与缺本次读取分别具名，二者任一存在都不投影 completed` };
       if (producerState === 'completed' && producerCurrent) {
         const skillLoad = skillLoadFor(name, step, source);
         if (!skillLoad.ok) return { ...identity, judgment: '未判定', state: 'unavailable', basis: row?.basis ?? [],
@@ -2291,10 +2312,6 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         judgment: '不适用', state: 'not_applicable', basis: row?.basis ?? [],
         gap: '既有 producer 判不适用；本检查不另作完成判断' };
       const producerGap = (row?.limits ?? []).join('；');
-      const translationGap = translationGapsBySlug.get(step.step_slug);
-      if (translationGap) return { ...identity,
-        judgment: '未判定', state: 'unavailable', basis: row?.basis ?? [],
-        gap: `${translationGap.join('；')}；三来源翻译步的缺声明与缺本次读取分别具名，二者任一存在都不投影 completed` };
       if (original) return { ...identity,
         judgment: '已留痕', state: 'unavailable', basis: row?.basis ?? [],
         gap: [`原件只证明留痕，不判完成；完成事实需既有 producer 判据${checks.some(check => check.reason.includes('多步共用')) ? '；含同 stage 共用目录/文件，通用留痕不等于本步专属原件' : ''}`, producerGap].filter(Boolean).join('；') };
