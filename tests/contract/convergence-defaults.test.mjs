@@ -1,12 +1,18 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createTask, openTask } from "../../runtime/task/task-handle.mjs";
+import { createTrackedTempDir } from "../../runtime/interface/temp-dir.mjs";
 
 const ROOT = resolve(".");
-const TASK_ROOT = "/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-foundation-20261122";
+// P3/T004 夹具修正（2026-12-03）：原来 TASK_ROOT 硬指旧 foundation 任务根、材料根指已移走的
+// specs/delivery-quality-foundation-20261122/。现改为本次受控临时根（createTrackedTempDir），
+// 材料改指 specs/archive/ 下现路径；历史原件只读，不写回、不复制。
+const TEMP = createTrackedTempDir("p3-convergence-defaults-");
+const TASK_ROOT = TEMP.path;
+const MATERIALS = "specs/archive/delivery-quality-foundation-20261122";
 const SCRATCH = join(TASK_ROOT, "quality/scratch/convergence-defaults");
 const STORAGE = join(SCRATCH, "storage");
 const TASK = join(STORAGE, "Projects/fixture/tasks/convergence-defaults"), MATERIAL = join(SCRATCH, "material");
@@ -15,6 +21,10 @@ const sha = text => createHash("sha256").update(text).digest("hex");
 
 afterEach(() => {
   if (existsSync(SCRATCH) && realpathSync(SCRATCH) === SCRATCH) rmSync(SCRATCH, { recursive: true, force: true });
+});
+
+afterAll(() => {
+  TEMP.dispose();
 });
 
 function put(base, path, bytes) {
@@ -75,11 +85,11 @@ async function fixture(kind) {
   } });
   if (created.taskPath !== TASK) throw new Error(`unexpected createTask root: ${created.taskPath}`);
   put(MATERIAL, "decision-log.md", `# Controlled\n## 级别与路线\n- 推荐级别：复杂\n${[1, 2, 3].map(decisionBlock).join("\n")}清单：\`quality/evidence/decision-log-refs/convergence-checklist.md\`\n`);
-  put(MATERIAL, "spec.md", readFileSync(join(ROOT, "specs/delivery-quality-foundation-20261122/spec.md"), "utf8"));
-  put(MATERIAL, "step-consumer-design.md", readFileSync(join(ROOT, "specs/delivery-quality-foundation-20261122/step-consumer-design.md"), "utf8"));
-  put(MATERIAL, "phases/index.md", readFileSync(join(ROOT, "specs/delivery-quality-foundation-20261122/phases/index.md"), "utf8"));
+  put(MATERIAL, "spec.md", readFileSync(join(ROOT, MATERIALS, "spec.md"), "utf8"));
+  put(MATERIAL, "step-consumer-design.md", readFileSync(join(ROOT, MATERIALS, "step-consumer-design.md"), "utf8"));
+  put(MATERIAL, "phases/index.md", readFileSync(join(ROOT, MATERIALS, "phases/index.md"), "utf8"));
   for (let id = 1; id <= 7; id += 1) {
-    const source = join(ROOT, `specs/delivery-quality-foundation-20261122/phases/P${id}.md`);
+    const source = join(ROOT, `${MATERIALS}/phases/P${id}.md`);
     if (existsSync(source)) put(MATERIAL, `phases/P${id}.md`, readFileSync(source, "utf8"));
   }
   put(TASK, "quality/evidence/decision-log-refs/controlled-module-details.md", [1, 2, 3].map(id => `## ${id} 模块\n实现只读报告并保留原件。\n`).join("\n"));
@@ -179,11 +189,12 @@ describe("ORACLE-CONVERGENCE-VERSION public CLI defaults", () => {
     }
   });
 
-  it("rejects a changed card digest without the same-reviewer's second read", async () => {
+  // P3/T004 窄 TCR（2026-12-03）：R12 取消审查者指纹后，「改卡后没有同一审查者第二轮复读」
+  // 不再判失效。原反例改成不追签正常例：两条公开入口都不得再报卡版本／摘要／复读这类追签缺口。
+  it("accepts a changed card without a second re-read（R12：改卡不追签）", async () => {
     const task = await fixture("revised-no-reread");
     for (const result of await runPair(task, "revised-no-reread")) {
-      expect(result.exit_code, output(result)).not.toBe(0);
-      expect(output(result)).toMatch(/复读|第二轮|修订/);
+      expect(output(result)).not.toMatch(/卡版本不匹配|卡片摘要不符|冷读原件未绑定卡摘要|修订后未经同一审查者复读|修订未复读/);
     }
   });
 
@@ -191,7 +202,8 @@ describe("ORACLE-CONVERGENCE-VERSION public CLI defaults", () => {
     const task = await fixture("third-round");
     for (const result of await runPair(task, "third-round")) {
       expect(result.exit_code, output(result)).not.toBe(0);
-      expect(output(result)).toMatch(/第三轮|两轮|轮次/);
+      // 检查器的真实文案是「第三遍超出两遍上限…」；断言按真实文案认同一件事（第三轮被拒），不放宽判据。
+      expect(output(result)).toMatch(/第三遍|两遍|轮次/);
     }
   });
 

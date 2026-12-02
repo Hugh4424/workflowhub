@@ -391,3 +391,157 @@ test("调用边：skills/decision-maker/SKILL.md 引用内核", () => {
     `${path} 没有引用共用内核：需要出现 \`unit-kernel/SKILL.md\`（可带 ../）。`,
   );
 });
+
+// ── P3 增量：通用概念导航（pointer-index.md）读回与坏例 ────────────────────────
+//
+// 机器契约（本段只增，不改上文任何断言）：
+// 1. `skills/unit-kernel/references/pointer-index.md` 存在，表头逐字四列
+//    `| 概念名 | 权威文件与节名 | 什么时候读 | 谁是 owner |`，至少 15 行数据行；
+// 2. 每行的「权威文件与节名」里每个反引号指针都是 `<仓库相对路径>#<锚>`，
+//    文件真实存在，锚能在该文件里解析到**非空正文**；
+// 3. 坏例必须被同一个校验器点名：不存在的锚、只有标题没有正文的节、
+//    指向只存在于 `skills/catalog.yaml` 元数据的锚，都不算可用导航。
+const NAV_PATH = "skills/unit-kernel/references/pointer-index.md";
+const NAV_COLUMNS = ["概念名", "权威文件与节名", "什么时候读", "谁是 owner"];
+
+/** GitHub 风格标题锚：小写、去标点（保留 - 与 _）、空格转 -、合并连续 -。 */
+function headingSlug(title) {
+  let out = "";
+  for (const ch of String(title).trim()) {
+    if (/[\p{P}\p{S}]/u.test(ch)) {
+      if (ch === "-" || ch === "_") out += ch;
+      continue;
+    }
+    out += ch === " " ? "-" : ch.toLowerCase();
+  }
+  return out.replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
+}
+
+/**
+ * 解析一个 markdown 文件的锚 → 正文。显式 `<a id="x"></a>` 归给它正下方的标题；
+ * 标题锚按 GitHub slug 生成；正文取到下一个同级或更高级标题之前。
+ */
+function anchoredBodies(text) {
+  const lines = String(text).split(/\r?\n/);
+  const headings = [];
+  lines.forEach((line, index) => {
+    const match = /^(#{1,6})\s+(.+?)\s*$/.exec(line);
+    if (match) headings.push({ index, level: match[1].length, title: match[2] });
+  });
+  const bodies = new Map();
+  headings.forEach((heading, position) => {
+    let end = lines.length;
+    for (let next = position + 1; next < headings.length; next += 1) {
+      if (headings[next].level <= heading.level) { end = headings[next].index; break; }
+    }
+    const body = lines
+      .slice(heading.index + 1, end)
+      .filter((line) => !/^<a id="[^"]+"><\/a>\s*$/.test(line.trim()))
+      .join("\n")
+      .trim();
+    bodies.set(headingSlug(heading.title), body);
+    // 标题上方可以连写多个 <a id>：全部归给同一个标题的正文。
+    for (let back = heading.index - 1; back >= 0; back -= 1) {
+      const raw = lines[back].trim();
+      if (!raw) continue;
+      const explicit = /^<a id="([^"]+)"><\/a>$/.exec(raw);
+      if (!explicit) break;
+      bodies.set(explicit[1], body);
+    }
+  });
+  for (const line of lines) {
+    const explicit = /^<a id="([^"]+)"><\/a>$/.exec(line.trim());
+    if (explicit && !bodies.has(explicit[1])) bodies.set(explicit[1], "");
+  }
+  return bodies;
+}
+
+/**
+ * 导航校验器：只读注入的 `readText(相对路径)`，不碰磁盘。
+ * 返回缺项数组；每条都点名概念名与具体原因，空数组才算可用。
+ */
+function navigationGaps(indexText, readText) {
+  const gaps = [];
+  const lines = String(indexText).split(/\r?\n/);
+  const headerIndex = lines.findIndex((line) => {
+    const cells = rowCells(line);
+    return cells !== null && NAV_COLUMNS.every((column, index) => cells[index] === column);
+  });
+  if (headerIndex === -1) return [`导航缺表头：需要一行 \`| ${NAV_COLUMNS.join(" | ")} |\``];
+  let rows = 0;
+  for (let index = headerIndex + 2; index < lines.length; index += 1) {
+    const cells = rowCells(lines[index]);
+    if (cells === null) continue;
+    if (cells.length < NAV_COLUMNS.length) { gaps.push(`第 ${index + 1} 行列数不足四列`); continue; }
+    rows += 1;
+    const concept = cells[0];
+    if (!concept) gaps.push(`第 ${index + 1} 行缺概念名`);
+    const pointers = [...cells[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+    if (pointers.length === 0) { gaps.push(`${concept}：权威文件与节名里没有可读指针`); continue; }
+    let carriedFile = null; // 同一格里后续的 `` `#锚` `` 沿用前一个文件名
+    for (const pointer of pointers) {
+      const [rawFile, anchor] = pointer.split("#");
+      if (!anchor) { gaps.push(`${concept}：指针「${pointer}」缺锚`); continue; }
+      const file = rawFile || carriedFile;
+      if (!file) { gaps.push(`${concept}：指针「${pointer}」缺文件或锚`); continue; }
+      carriedFile = file;
+      let target = null;
+      try { target = readText(file); } catch { gaps.push(`${concept}：文件打不开「${file}」`); continue; }
+      const bodies = anchoredBodies(target);
+      if (!bodies.has(anchor)) { gaps.push(`${concept}：锚打不开「${pointer}」`); continue; }
+      if (!bodies.get(anchor)) { gaps.push(`${concept}：空标题没有正文「${pointer}」`); continue; }
+    }
+    if (!cells[2]) gaps.push(`${concept}：缺「什么时候读」`);
+    if (!cells[3]) gaps.push(`${concept}：缺「谁是 owner」`);
+  }
+  if (rows < 15) gaps.push(`导航只有 ${rows} 行，少于 15 行`);
+  return gaps;
+}
+
+test("概念导航：四列齐全、至少十五行、每行锚可读回非空正文", () => {
+  const indexText = readText(NAV_PATH);
+  const gaps = navigationGaps(indexText, (relative) => readText(relative));
+  assert.deepEqual(gaps, [], `${NAV_PATH} 有不可用的行：\n- ${gaps.join("\n- ")}`);
+});
+
+test("概念导航坏例：无效锚、空正文、只命中 catalog 元数据都被点名", () => {
+  const goodFile = "# 目标\n\n## 有正文的节\n\n这一节有真实正文，读者能读回。\n\n## 空节的标题\n\n## 另一个节\n\n也有正文。\n";
+  const catalogOnly = "# 别的技能\n\n## 材料写作标准\n\n这一节在别的文件里，不在 catalog 元数据。\n";
+  // catalog 里只有元数据（skills 列表与 purpose 字符串），没有可回读的规则正文标题。
+  const catalogMeta = "skills:\n  - name: 材料写作形状\n    purpose: 材料写作标准\n";
+  const sources = {
+    "fake/good.md": goodFile,
+    "fake/catalog-only.md": catalogOnly,
+    "skills/catalog.yaml": catalogMeta,
+  };
+  const header = `| ${NAV_COLUMNS.join(" | ")} |\n| --- | --- | --- | --- |\n`;
+  const rowsOf = (body) => `${header}${body}`;
+
+  const build = (pointer, readText = (relative) => {
+    if (!(relative in sources)) throw new Error(`ENOENT ${relative}`);
+    return sources[relative];
+  }) => navigationGaps(rowsOf(`| 概念甲 | \`${pointer}\` | 读之前 | owner 甲 |\n`), readText);
+
+  assert.ok(build("fake/good.md#有正文的节").some((gap) => gap.includes("少于 15 行")), "正例本身也要过行数下限");
+  assert.deepEqual(
+    build("fake/good.md#有正文的节").filter((gap) => !gap.includes("少于 15 行")),
+    [],
+    "有正文的锚不应报缺项",
+  );
+  assert.ok(
+    build("fake/good.md#世上不存在的锚").some((gap) => gap.includes("锚打不开")),
+    "无效锚必须被点名",
+  );
+  assert.ok(
+    build("fake/good.md#空节的标题").some((gap) => gap.includes("空标题没有正文")),
+    "只有标题没有正文的节必须被点名",
+  );
+  assert.ok(
+    build("skills/catalog.yaml#材料写作标准").some((gap) => gap.includes("锚打不开")),
+    "只命中 catalog 元数据的锚不算可用，必须被点名",
+  );
+  assert.ok(
+    build("fake/missing.md#任何锚").some((gap) => gap.includes("文件打不开")),
+    "指向不存在文件的指针必须被点名",
+  );
+});

@@ -15,6 +15,7 @@ version: 2.3.0
 - 阶段输出：当前 Phase 的最小正确改动、目标测试与验证原件、finding 处置表、终末承接报告
 - 冲突回报：与本内核冲突时以内核为准；内核缺条或条号对不上记具名缺口，回报内核 owner（`skills/unit-kernel/SKILL.md` 的维护者），不就地改写正文
 - 升版顺序：先改内核正文并升版本，再同批改四处接线指针，最后逐处核四处同版与条号
+- 阶段口径四项：派谁（本阶段派执行者与独立审查/测试角色）、按什么走（引用哪份单元技能）、什么情况停（停止条件）、阶段末怎么收（收口产物与门）；收窄按内核 R11，删「每个 Phase 怎么干」的步骤叙述，四类口径字面原样留
 
 方法条款：本阶段第 2–9 步消费 `skills/run-phase/SKILL.md` 的 `#step-write-red-tests`、`#step-implement-change`、`#step-inspect-and-route-actual-tests`、`#step-run-tests`、`#step-inspect-acceptance-and-ui`、`#step-scan-diff`、`#step-review-change`、`#step-analyze-review-findings` 的方法与产物判据；本阶段正文只留步骤编号与产物，不另立第二套方法。
 

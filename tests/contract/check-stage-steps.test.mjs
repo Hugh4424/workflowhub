@@ -555,24 +555,34 @@ describe('ten-column status table names unconverged packages', () => {
     expect(report.convergence.complete).toBe(false);
     expect(report.convergence.gaps.some(gap => gap.includes('冷读五问不全'))).toBe(true);
   }, tail => tail.replace('⑤ 还有什么没定：无。\n', '')));
-  it('reports a card section digest mismatch and exits 1', () => evidenceGap(tail => tail.replace(coldSha(cardSection('1')), '0'.repeat(64)), '卡片摘要不符'));
-  it('reports a card edited after the cold read even when only the block digest was bumped', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, ref, put, original }) => {
-    const edited = cardSection('1') + '\n补充：卡在冷读之后又改了一句。';
+  // P3/T004 窄 TCR（2026-12-03）：R12 取消卡版本指纹后，卡节摘要不符不再是失败——
+  // 有效审查后只改卡的解释字，不追签。原反例改成不追签的正常例。
+  it('accepts a card section digest mismatch as a reading note（R12：改卡不追签）', () => tenColumnFixture(
+    header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'),
+    ({ invoke, task, ref, put, original }) => {
+      put(task, ref, original.replace(coldSha(cardSection('1')), '0'.repeat(64)));
+      const result = invoke(true);
+      const report = JSON.parse(result.stdout);
+      expect(report.convergence.complete).toBe(true);
+      expect(report.convergence.gaps.some(gap => gap.includes('卡片摘要不符'))).toBe(false);
+    }));
+  // P3/T004 窄 TCR：改卡后摘要变化不判失效（原「改卡后摘要不一致」反例改成正常例）。
+  it('accepts a card edited after the cold read（R12：改卡不追签）', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, ref, put, original }) => {
+    const edited = cardSection('1') + '\n补充：卡在冷读之后又改了一句解释。';
     put(task, COLD_CARDS, edited + '\n' + cardSection('2'));
     put(task, ref, original.replace(coldSha(cardSection('1')), coldSha(edited)));
     const result = invoke(true);
-    expect(result.status).toBe(1);
     const report = JSON.parse(result.stdout);
-    expect(report.convergence.complete).toBe(false);
-    expect(report.convergence.gaps.some(gap => gap.includes('卡片摘要与冷读原件不一致'))).toBe(true);
+    expect(report.convergence.complete).toBe(true);
+    expect(report.convergence.gaps.some(gap => /摘要|复读/.test(gap))).toBe(false);
   }));
-  it('reports a cold-read original that does not bind the card digest', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, put }) => {
+  it('reports a cold-read original that binds no card section at all', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, put }) => {
     put(task, coldRef('1'), coldDoc('1', 'subagent:controlled-reader-1').replace(/^- 读的卡：.*\n/m, ''));
     const result = invoke(true);
     expect(result.status).toBe(1);
     const report = JSON.parse(result.stdout);
     expect(report.convergence.complete).toBe(false);
-    expect(report.convergence.gaps.some(gap => gap.includes('冷读原件未绑定卡摘要'))).toBe(true);
+    expect(report.convergence.gaps.some(gap => gap.includes('冷读原件未绑定卡节'))).toBe(true);
   }));
   it('reports a cold-read original digest mismatch and exits 1', () => evidenceGap(tail => tail.replace(coldSha(coldDoc('1', 'subagent:controlled-reader-1')), '0'.repeat(64)), '冷读原件摘要不符'));
   it('accepts a legacy revised card re-read by a new reader', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, put, task }) => {
@@ -587,14 +597,12 @@ describe('ten-column status table names unconverged packages', () => {
       .replace('| 修订 | 无 |', '| 修订 | 修订：受控改动；修后复读。 |');
   }));
   it('reports a revised card whose cold-read original did not change and exits 1', () => evidenceGap(tail => tail.replace('| 修订 | 无 |', '| 修订 | 修订：受控改动；修后复读。 |'), '修订未复读'));
-  it('restores the same check after the controlled break is reverted', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, ref, put, original }) => {
+  // P3/T004 窄 TCR：陈旧摘要不再让判定翻转；复原与原样都判 complete。
+  it('keeps the same verdict after a stale digest is reverted（R12）', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, ref, put, original }) => {
     put(task, ref, original.replace(coldSha(cardSection('2')), '0'.repeat(64)));
-    expect(invoke(true).status).toBe(1);
-    expect(JSON.parse(invoke(true).stdout).convergence.complete).toBe(false);
+    expect(JSON.parse(invoke(true).stdout).convergence.complete).toBe(true);
     put(task, ref, original);
-    const restored = invoke(true);
-    expect(restored.status).not.toBe(0);
-    expect(JSON.parse(restored.stdout).convergence.complete).toBe(true);
+    expect(JSON.parse(invoke(true).stdout).convergence.complete).toBe(true);
   }));
 });
 
@@ -639,11 +647,16 @@ describe('method-shape cold read is accepted without inventing a third shape', (
 
 // P1-TEXT-GUARD-START
 function assertP1TextContract(methods, template) {
-  const required=['缺失即未完成','跨包不合批','确认与推进分开问','少打扰不等于跳过步骤','`steps.json`','不在决策日志新增步骤节','问答原件开头写明批次类型','不证明完成','- 推荐级别：复杂','既有日志不回改'];
+  const required=['缺失即未完成','跨包不合批','确认与推进分开问','少打扰不等于跳过步骤','`steps.json`','不在决策日志新增步骤节','问答原件开头写明批次类型','不证明完成','既有日志不回改'];
+  // P3/T004 窄 TCR（2026-12-03，按 lead 对 P8/P11 的裁定 ①）：P1 把 make-decision 的入口行
+  // 从「- 推荐级别：<档位>」改成「- 用户选择：<档位>」，这里是同仓第二个冻结断言，须接受两形之一，
+  // 不能只认旧字面；判据仍是「入口档位行可解析」，强度不变。
+  const LEVEL_LINE=/(?:^|[`\s])[-*]?\s*(?:推荐级别|用户选择)\s*[：:]/m;
   for(const [stage,body] of Object.entries(methods)) {
     const lines=body.split(/\r?\n/).filter(line=>line.startsWith('执行纪律：'));
     if(lines.length!==1)throw Error(`discipline:${stage}`);
     for(const text of required)if(!lines[0].includes(text))throw Error(`discipline:${stage}:${text}`);
+    if(!LEVEL_LINE.test(body))throw Error(`discipline:${stage}:level-line`);
     if(!lines[0].includes(`node tools/cli/check-stage-steps.mjs --stage=${stage} --task-path=<任务目录>`))throw Error(`command:${stage}`);
     if(stage==='make-decision'&&!['第9步逐包收敛','更新8项证据指针与包状态','第10步细节审查前','有未收敛包就停在细节审查前','5 列状态表点名未收敛包并以非 0 退出'].every(text=>lines[0].includes(text)))throw Error('make-decision:advance');
   }
@@ -2194,12 +2207,16 @@ describe('P1 five same-package original declaration', () => {
     ['缺冷读', /冷读：缺冷读当前原件/],
     ['缺真实答复', /真实答复：缺真实答复当前原件/],
     ['换包', /质询：包号不符/],
-    ['异版', /质询：卡节 sha256 与方案卡不一致（异版）/],
-    ['卡节不符', /方案卡：卡节摘要不符/],
   ])('rejects %s with a named package-class gap', (variant, pattern) => {
     const result = fixture(variant);
     expect(result.present).toBe(true);
     expect(result.gaps.join('\n')).toMatch(pattern);
+  });
+  // P3/T004 窄 TCR：卡节摘要不再判失效——异版引用与方案卡摘要不符都只作人读事实。
+  it.each(['异版', '卡节不符'])('accepts %s as a reading note, not a failure（R12：改卡不追签）', variant => {
+    const result = fixture(variant);
+    expect(result.present).toBe(true);
+    expect(result.gaps).toEqual([]);
   });
 });
 
@@ -2289,7 +2306,6 @@ describe('P1 same-package five originals through the real CLI', () => {
     ['缺对抗', /对抗：缺对抗当前原件/],
     ['缺真实答复', /真实答复：缺真实答复当前原件/],
     ['换包', /质询：包号不符/],
-    ['异版', /质询：卡节 sha256 与方案卡不一致（异版）/],
     ['总确认代卡', /方案卡：不是方案卡原件/],
     ['假卡原件', /方案卡：不是方案卡原件/],
     ['缺原件身份', /质询：原件缺任务身份/],
@@ -2298,6 +2314,12 @@ describe('P1 same-package five originals through the real CLI', () => {
     expect(status, `${variant} must fail the direction check`).toBe(1);
     expect(report.convergence.complete, `${variant} must not leave a complete package`).toBe(false);
     expect(report.convergence.gaps.join('\n')).toMatch(pattern);
+  });
+  // P3/T004 窄 TCR：真实入口上，异版引用（卡节 sha256 不同）不再判失效。
+  it('accepts a stale card-section digest through the real CLI（R12：改卡不追签）', () => {
+    const { report } = fixture('异版');
+    expect(report.convergence.complete).toBe(true);
+    expect(report.convergence.gaps.join('\n')).not.toMatch(/异版|卡节 sha256/);
   });
 });
 

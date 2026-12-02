@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // 机械检查一张十一格卡：先看结构（真表格行，而不是散落的关键词），
 // 再做一种具名窄内容检查（判据档整句空话），最后看卡末声明的角色原件与
-// 包级答复是否仍与当前卡版本对得上。
+// 包级答复是否可读、身份是否对得上。
+// 审查一次即结论（内核 R12）：这里不再把审查原件的 reviewed_card_sha256
+// 与当前卡正文比对；改卡解释字不判失效，卡版本只作人读读数（--version）。
 // 机器只判形状、绑定与这一种窄内容项：够不够轻、方案成不成立、审查者是否
 // 真的独立，归人读。
 import fs from 'node:fs';
@@ -320,7 +322,7 @@ export function validateCard({ cardPath, bind = false, packageDir = null } = {})
     if (fields.has('设计者') && fields.has('审查者') && fields.get('设计者') === fields.get('审查者')) {
       reasons.push(`审查者与卡作者同一身份：${fields.get('设计者')}`);
     }
-    const version = cardVersion(text);
+    // 卡版本只作读数（返回值里的 cardVersion 与 --version），不参与绑定判定。
     const seenPaths = new Map();
 
     for (const key of ROLE_ORIGINALS) {
@@ -372,8 +374,8 @@ export function validateCard({ cardPath, bind = false, packageDir = null } = {})
       if (REVIEW_ORIGINALS.includes(key)) {
         const reviewer = machineValue(content, 'reviewer');
         if (reviewer !== fields.get('审查者')) gaps.push(`审查者身份不符：${key}`);
-        const reviewed = machineValue(content, 'reviewed_card_sha256');
-        if (reviewed !== version) gaps.push(`卡版本不匹配：${key}（审过的卡与当前卡正文不同）`);
+        // R12：审查只做一次，结论有效即通过。审查原件里的 reviewed_card_sha256
+        // 只作人读参考；改了卡正文不据此判失效，也不再要求该字段存在。
         const expected = key === '冷读原件' ? 6 : 9;
         const seen = numberedLines(content);
         for (let index = 1; index <= expected; index += 1) {

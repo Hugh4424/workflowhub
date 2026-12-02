@@ -17,11 +17,11 @@
 - dispatched_at: `<收到派发的时间>`
 - reviewer: `<审查者名，必须和卡末的审查者一致；首审与复读都是同一个人>`
 - designer: `<卡末的设计者名>`
-- reviewed_card_sha256: `<node skills/decision-maker/scripts/validate-card.mjs <card.md> --version 的输出>`
+- reviewed_card_sha256: `<可选，只作人读参考、不作通过条件（内核 R12）；要写就写 node skills/decision-maker/scripts/validate-card.mjs <card.md> --version 的输出>`
 - round: `<1=首审；2=同一审查者阻塞复验；遍次上限归内核 R1，不开第三遍>`
 - batch: `<本包讨论批次，与卡同批>`
 - 读的卡：`<卡 ref>`
-- 卡节sha256：`<该卡节摘要；与 reviewed_card_sha256 同源>`
+- 卡节sha256：`<可选，同上只作人读参考；写清读的是哪一版卡节>`
 - 读过的材料：`<卡 ref；上下文包 ref>`
 - 结论：`<过（六问全答出）/ 不过>`；不过时写改什么。
 
@@ -37,6 +37,6 @@
 ## 复读
 
 - 改了什么：`<...>`
-- 同一审查者复读：`<同一 reviewer；复读 ref>`；复读结论：`<过 / 不过>`；新的 reviewed_card_sha256：`<...>`。
+- 同一审查者复读：`<同一 reviewer；复读 ref>`；复读结论：`<过 / 不过>`；卡版本变了不追签、不重审（R12），复读只核受影响的阻塞面。
 - 复验遍次用完后仍有阻塞：写成未决＋owner，不再换人开下一遍（上限与复验条件见内核 R1）；原审查者不可用自记「不可用」，不换人冒充通过。
 - 对抗栏：`<同一份回传里的对抗九问答复 ref 与结论；不另开文件>`。

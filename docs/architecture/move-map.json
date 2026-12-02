@@ -11049,7 +11049,7 @@
       "delete_condition": "声明步证据生产者由经独立验证的同一职责替代实现承接且全部调用者迁移后删除；已写入 facts 条目保留为历史事实。",
       "retention_basis": "delivery-quality-code-20261124 P9/T057；A1 宪法修正（record-* 只作私有实现）；登记不证明已验收。"
     },
-{
+    {
       "source": "skills/task-breakdown/references/拆包第0至9条正反例.md",
       "destination": "skills/task-breakdown/references/拆包第0至9条正反例.md",
       "status": "add",
@@ -11116,6 +11116,25 @@
       ],
       "delete_condition": "普通首个 Phase 保存接缝由经独立验证的等价门禁承接后，由测试 owner 与冻结源提供者同批删除。",
       "retention_basis": "delivery-quality-routing-cost-20261130 P10/T002；ORACLE-LIGHT-MATERIALS；只证保存顺序断言，不证业务质量。"
+    },
+    {
+      "source": "skills/unit-kernel/references/pointer-index.md",
+      "destination": "skills/unit-kernel/references/pointer-index.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "通用概念导航：只给四列（概念名、权威文件与节名、什么时候读、谁是 owner），读者按概念名直达现标准原节；不复制任何规则正文，不建第二个索引家。",
+      "owner": "unit-kernel 维护者（本文件作者）；被导航各节仍归各自技能 owner",
+      "consumer": "P6/T001 写规格前的标准读者、P7 计划方法作者、P17 交接作者与后续按概念名取标准的执行者；skills/unit-kernel/SKILL.md 与 skills/catalog.yaml 的登记读者。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/unit-kernel/SKILL.md",
+        "skills/catalog.yaml",
+        "repo-skills.manifest.json",
+        "tests/contract/unit-kernel-wiring.test.mjs"
+      ],
+      "replacement": "替代「按技能名猜标准在哪」的散读；同一批标准仍各有唯一正文，本文件只做导航。",
+      "delete_condition": "全部现标准引用已由另一份单一导航承接且真实读者迁完之后，由内核维护者同批退 skill-bundle、本表与 repo-skills.manifest.json 的登记后删除。",
+      "retention_basis": "spec.md#通用概念导航由谁供件谁维护（and 需求 20 的「按概念名直达」）；只证导航可读回与锚有效，不证被导航正文的质量。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

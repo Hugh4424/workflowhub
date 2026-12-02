@@ -827,15 +827,17 @@ function chatReceiptOk({ id, block, taskPath, batch }) {
   if (!receiptRef || !digests.length) return false;
   try {
     const text = readTaskOriginal(taskPath, receiptRef.split('#')[0]);
+    // 回执自身的内容摘要仍要核（破原件仍拒），这是原件完整性，不是被审对象的版本绑定。
     if (createHash('sha256').update(text).digest('hex') !== digests[0]) return false;
     if (!new RegExp(`工作包\\s*${Number(id)}`).test(text)) return false;
     if (batch && !text.includes(batch)) return false;
-    if (!cardRef || digests.length < 2) return false;
+    // R12：聊天展示里点名的那一节卡只要可回读即可；不再要求第二份卡节摘要、
+    // 也不再拿它与当前卡字节比对（改卡解释字不追签）。
+    if (!cardRef) return false;
     const cardBytes = readTaskOriginal(taskPath, cardRef.split('#')[0]);
     const anchor = cardRef.split('#')[1] ?? '';
     const cardText = anchor ? (anchoredSection(cardBytes, anchor) ?? '') : cardBytes.trim();
     if (!cardText) return false;
-    if (createHash('sha256').update(cardText).digest('hex') !== digests[1]) return false;
     return true;
   } catch { return false; }
 }
@@ -986,28 +988,29 @@ function coldReadGaps({ id, body, taskPath, taskName }) {
     errors.push(`${taskName}/冷读: 结论未写“${versionedCold ? '六问全答出' : '五问全答出'}”`);
   }
   const card = cardPointer(cardLine);
-  if (!card.ref || !card.ref.includes('#') || !card.digest) {
+  // R12：收敛格只要点名可回读的当前卡节；卡节 sha256 可写可不写，不再据它判失效。
+  if (!card.ref || !card.ref.includes('#')) {
     gaps.push('收敛格缺当前卡节');
-    errors.push(`${taskName}/冷读: 缺可回读的当前卡节与摘要`);
+    errors.push(`${taskName}/冷读: 缺可回读的当前卡节`);
   } else {
     try {
       const [ref, anchor] = card.ref.split('#');
       const sectionText = anchoredSection(readTaskOriginal(taskPath, ref), anchor);
-      if (!sectionText || coldDigest(sectionText) !== card.digest) {
-        gaps.push('卡片摘要不符');
-        errors.push(`${taskName}/冷读: 卡片摘要不符`);
+      if (!sectionText) {
+        gaps.push('收敛格缺当前卡节');
+        errors.push(`${taskName}/冷读: 当前卡节不可回读`);
       }
     } catch (error) {
-      gaps.push('卡片摘要不符');
+      gaps.push('收敛格缺当前卡节');
       errors.push(`${taskName}/冷读: 卡片不可回读（${error.message}）`);
     }
   }
   // 冷读原件绑定：原件的卡引用、节摘要与当前卡节逐项比较；缺绑定或不一致都算未复读。
   if (coldOriginal) {
     const bound = coldCardBinding(coldOriginal);
-    if (!bound || !bound.digest) {
-      gaps.push('冷读原件未绑定卡摘要');
-      errors.push(`${taskName}/冷读: 冷读原件未绑定当前卡节摘要`);
+    if (!bound || !bound.ref) {
+      gaps.push('冷读原件未绑定卡节');
+      errors.push(`${taskName}/冷读: 冷读原件未绑定当前卡节`);
     } else {
       const boundIdentity = cardIdentity(bound.ref, bound.title);
       if (card.ref) {
@@ -1021,35 +1024,32 @@ function coldReadGaps({ id, body, taskPath, taskName }) {
           gaps.push('冷读原件读的卡与当前卡节不一致');
           errors.push(`${taskName}/冷读: 冷读原件读的卡与当前卡节不一致`);
         }
-        if (card.digest && bound.digest !== card.digest) {
-          gaps.push('卡片摘要与冷读原件不一致');
-          errors.push(`${taskName}/冷读: 收敛格卡摘要与冷读原件不一致`);
-        }
+        // R12：不再比对两份卡节摘要。
       }
       const boundRef = bound.ref.split('#')[0];
       const boundAnchor = bound.ref.includes('#')
         ? boundIdentity.anchor
         : (bound.title || (boundIdentity.number ? `工作包 ${boundIdentity.number}` : null));
       if (!boundAnchor) {
-        gaps.push('冷读原件未绑定卡摘要');
+        gaps.push('冷读原件未绑定卡节');
         errors.push(`${taskName}/冷读: 冷读原件没有可回读的卡节锚点`);
       } else {
         try {
           const boundSection = anchoredSection(readTaskOriginal(taskPath, boundRef), boundAnchor);
-          if (!boundSection || coldDigest(boundSection) !== bound.digest) {
-            gaps.push('卡片摘要不符');
-            errors.push(`${taskName}/冷读: 冷读原件绑定的卡节摘要不符`);
+          if (!boundSection) {
+            gaps.push('冷读原件未绑定卡节');
+            errors.push(`${taskName}/冷读: 冷读原件绑定的卡节不可回读`);
           }
         } catch (error) {
-          gaps.push('卡片摘要不符');
+          gaps.push('冷读原件未绑定卡节');
           errors.push(`${taskName}/冷读: 冷读原件绑定的卡不可回读（${error.message}）`);
         }
       }
     }
   }
   const first = pointerFields(firstLine);
-  const revised = (revisionText && !/^(?:无|不适用)/.test(revisionText))
-    || Boolean(first.ref && /复读/.test(firstLine) && first.digest !== currentDigest);
+  // R12：修订与否只看收敛格里写明的「修订」与首轮对照指针，不再拿摘要变化去猜。
+  const revised = Boolean(revisionText && !/^(?:无|不适用)/.test(revisionText));
   if (revised) {
     const firstReader = first.reader || readerMatch(firstLine);
     if (!first.ref || !first.digest) {
@@ -1061,10 +1061,8 @@ function coldReadGaps({ id, body, taskPath, taskName }) {
     } else if (!versionedCold && firstReader && readerFinal && firstReader === readerFinal) {
       gaps.push('修订未复读');
       errors.push(`${taskName}/冷读: 修订后仍由原读者复读（历史版本规则）`);
-    } else if (first.digest === currentDigest) {
-      gaps.push('修订未复读');
-      errors.push(`${taskName}/冷读: 修订后冷读原件未变化`);
     }
+    // R12：不再用「首轮与复读摘要相同」判未复读；轮次与读者身份仍是判据。
   }
   return { gaps, errors };
 }
@@ -1284,16 +1282,11 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDige
   if (reviewer && cold.designer && reviewer === cold.designer) push('审查者与设计者同一身份');
   if (cold.round !== null && cold.round !== coldRound) push(`冷读原件轮次与声明不一致（${cold.round}/${coldRound}）`);
   if (adversarial.round !== null && adversarial.round !== adversarialRound) push(`对抗原件轮次与声明不一致（${adversarial.round}/${adversarialRound}）`);
-  const declaredCardDigest = declarationField(coldLine, '卡节\\s*sha256') ?? declarationField(adversarialLine, '卡节\\s*sha256');
-  if (cardDigest && declaredCardDigest && declaredCardDigest.toLowerCase() !== cardDigest.toLowerCase()) {
-    push('修订后未经同一审查者复读（第二轮缺失）：冷读/对抗绑定的不是当前卡节');
-  }
-  if (cardDigest && cold.digest && cold.digest.toLowerCase() !== cardDigest.toLowerCase()) {
-    push('修订后未经同一审查者复读（第二轮缺失）：冷读原件读的不是当前卡');
-  }
-  if (cardDigest && adversarial.digest && adversarial.digest.toLowerCase() !== cardDigest.toLowerCase()) {
-    push('修订后未经同一审查者复读（第二轮缺失）：对抗原件读的不是当前卡');
-  }
+  // R12：审查原件不再绑定被审版本。这里不据卡节摘要比对判失效：
+  // 有效审查后只改卡的解释字，不追签、也不要求第二轮复读。
+  void declarationField(coldLine, '卡节 sha256');
+  void declarationField(adversarialLine, '卡节 sha256');
+  void cardDigest;
   if (currentRound >= 2) {
     const firstColdLine = lineNamed('首轮冷读'), firstAdversarialLine = lineNamed('首轮对抗');
     if (!firstColdLine || !firstAdversarialLine) {
@@ -1308,7 +1301,7 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDige
           const firstAdversarial = reviewIdentity(readTaskOriginal(taskPath, firstAdversarialRef));
           if (firstCold.reviewer && firstCold.reviewer !== reviewer) push(`修订后换读者（首轮 ${firstCold.reviewer}，复读 ${reviewer}）`);
           if (firstAdversarial.reviewer && firstAdversarial.reviewer !== reviewer) push(`修订后换读者（首轮对抗 ${firstAdversarial.reviewer}，复读 ${reviewer}）`);
-          if (firstCold.digest && cold.digest && firstCold.digest === cold.digest) push('修订后冷读原件未变化（首轮与复读同一卡摘要）');
+          // R12：首轮与复读不再按摘要比对判「未变化」；轮次与读者身份仍是判据。
         } catch (error) { push(`首轮对照原件不可回读（${error.message}）`); }
       }
     }
@@ -1441,13 +1434,12 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
     const ref = /`([^`]+)`/.exec(value)?.[1] ?? null;
     if (!ref) { pushGap(cls, `缺${cls}指针`); continue; }
     const declaredPackage = field(value, '包');
-    const digest = field(value, '卡节\\s*sha256');
+    // R12：卡节 sha256 只作人读参考，缺失或与当前卡不同都不再判失效。
     const batch = field(value, '批次');
     const declaredTaskExplicit = field(value, '任务');
     const declaredTask = declaredTaskExplicit;
     if (!declaredPackage) { pushGap(cls, '缺包号身份'); continue; }
     if (String(Number(declaredPackage)) !== packageId) { pushGap(cls, `包号不符（声明 ${declaredPackage}）`); continue; }
-    if (!digest || !/^[0-9a-f]{64}$/i.test(digest)) { pushGap(cls, '缺卡节 sha256'); continue; }
     if (!batch) { pushGap(cls, '缺批次身份'); continue; }
     if (cls === '方案卡') {
       if (!ref.includes('#')) { pushGap(cls, '缺本包卡节锚点；总确认或整份文件不能代替'); continue; }
@@ -1462,7 +1454,7 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
       }
       // Declared digest/batch are pure declaration facts: compare them before
       // any file read so material-only callers keep the same identity checks.
-      cardDigest = digest.toLowerCase();
+      cardDigest = null;
       cardBatch = batch;
       if (!taskPath) continue;
       let sectionText = null;
@@ -1473,32 +1465,27 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
       if (!headingMatch || Number(headingMatch[1]) !== Number(id)) {
         pushGap(cls, '卡节标题不是本包 ## 工作包 N'); continue;
       }
-      const actual = coldDigest(sectionText);
-      const declaredDigest = digest.toLowerCase();
-      const newlineActual = coldDigest(`${sectionText}\n`);
-      if (actual !== declaredDigest && newlineActual !== declaredDigest) { pushGap(cls, '卡节摘要不符'); continue; }
-      cardDigest = declaredDigest;
+      // R12：不再把卡节摘要当版本绑定。
       cardText = sectionText;
       continue;
     }
     if (!declaredTask) { pushGap(cls, '缺任务身份'); continue; }
     if (taskId && declaredTask !== taskId) { pushGap(cls, `任务不符（声明 ${declaredTask}）`); continue; }
-    if (cardDigest && digest.toLowerCase() !== cardDigest) { pushGap(cls, '卡节 sha256 与方案卡不一致（异版）'); continue; }
+    // R12：原件与方案卡的卡节摘要一致性不再判失效。
     if (cardBatch && batch !== cardBatch) { pushGap(cls, '批次与方案卡不一致'); continue; }
     if (!taskPath) continue;
     let text;
     try { text = readTaskOriginal(taskPath, ref.split('#')[0]); }
     catch (error) { pushGap(cls, `原件不可回读（${error.message}）`); continue; }
     const actualTask = field(text, '任务'), actualPackage = field(text, '包');
-    const actualBatch = field(text, '批次'), actualDigest = field(text, '卡节\\s*sha256');
+    const actualBatch = field(text, '批次');
     if (!actualTask) { pushGap(cls, '原件缺任务身份'); continue; }
     if (actualTask !== declaredTask) { pushGap(cls, `原件任务不符（声明 ${actualTask}）`); continue; }
     if (!actualPackage) { pushGap(cls, '原件缺包号身份'); continue; }
     if (String(Number(actualPackage)) !== packageId) { pushGap(cls, `原件包号不符（声明 ${actualPackage}）`); continue; }
     if (!actualBatch) { pushGap(cls, '原件缺批次身份'); continue; }
     if (actualBatch !== batch) { pushGap(cls, '原件批次不符'); continue; }
-    if (!actualDigest) { pushGap(cls, '原件缺卡节 sha256'); continue; }
-    if (actualDigest.toLowerCase() !== digest.toLowerCase()) { pushGap(cls, '原件卡节 sha256 不符（异版）'); continue; }
+    // R12：原件的卡节摘要不再与方案卡比对；身份用任务/包/批次三项核。
   }
   const declaresRound = ['冷读', '对抗'].some(cls => (declared.get(cls) ?? []).some(value => /轮次\s*[=:：]/.test(value)));
   if (!historicalBlock && (versioned || declaresRound)) {

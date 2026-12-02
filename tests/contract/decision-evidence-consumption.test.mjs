@@ -1167,13 +1167,16 @@ describe("ORACLE-P3-ROLE-SOURCES bound card, wrong source and wrong bytes", () =
     expect(p3Run(P3_STATUS, [pkg.dir, "--require-complete"]).status).toBe(1);
   });
 
-  it("rejects role originals that reviewed different card bytes", () => {
+  // P3/T004 窄 TCR（2026-12-03）：D-8/R12 取消审查者指纹后，有效审查只改卡解释字
+  // 不再判失效。原「换字节→退 1」反例改成「换字节→退 0」的正常例；判据改成
+  // ①退出 0 ②不再出现「卡版本不匹配」这个 gap ③读出的卡版本确实变了（证明改的是同一张卡的正文）。
+  it("accepts role originals that reviewed different card bytes (改卡不追签)", () => {
     const pkg = p3Package();
-    writeFileSync(pkg.card, readFileSync(pkg.card, "utf8").replace("| 边界 | 受控卡片输入", "| 边界 | 受控卡片输入（审查后改过的字节）"));
+    writeFileSync(pkg.card, readFileSync(pkg.card, "utf8").replace("第一句写真实写集", "第一句写真实写集（审查后改过的字节）"));
     const run = p3Run(P3_VALIDATOR, [pkg.card, "--bind", "--json"]);
     const finding = JSON.parse(run.stdout);
-    expect(run.status).toBe(1);
-    expect(finding.gaps.join("\n")).toContain("卡版本不匹配");
+    expect(run.status, run.stderr).toBe(0);
+    expect(finding.gaps.join("\n")).not.toContain("卡版本不匹配");
     expect(finding.cardVersion).not.toBe(pkg.version);
   });
 
@@ -1364,7 +1367,7 @@ describe("ORACLE-AC-NUMBER-NORMALIZATION normalized ids and spec reconciliation"
 // incomplete (missing title groups), ring 8 as completed and ring 9 as
 // unavailable. The task materials live outside the repo; WORKFLOWHUB_TASK_ROOT
 // overrides the default task-library location.
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs"; // realpathSync 已在文件头导入（P3/T004 窄去重，2026-12-03）
 const P10_TASK = "execution-quality-build-code-hardening-20261119";
 const P10_SPEC = `archive/${P10_TASK}`;
 const P10_ITEMS = ["原始需求", "最初方案", "发散与被否", "调研", "最终决定", "完整方案", "验收", "风险/回退", "未决/消费者/证据", "配套与影响"];
