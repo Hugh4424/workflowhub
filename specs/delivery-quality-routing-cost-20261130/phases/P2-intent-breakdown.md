@@ -1001,12 +1001,19 @@ sha256=`22f488079af0cddd40f49dce9fac280f2f7a7bf2b95b9fed1e7c1727f3468163`。
 - **STOP**：真确认缺失只停依赖轴；共享冲突回 lead 与原 writer；轻档差异先撤相关 hunk；
   缺合法外源只保该次未派发，不改已恢复执行事实，不冒质量通过。
 - **覆盖 AC**：AC-ROUTE-002
+- **测试变更请求**：TCR-P2-001——`tests/contract/four-skill-wiring.test.mjs` 的「证据形态合法」期望由
+  「必须有 `task_original_ref`＋`facts.jsonl#…` 逻辑槽」改为「逻辑槽或已登记 kind 的具名具体原件至少一条」；
+  判据是先实读证明该槽按路径/锚打不开（`P2/tcr/2026-12-03-001-fake-slot-real-read.md`），
+  改前 7 pass/1 fail、改后 8 pass/0 fail（`P2/tcr/tcr-before.*`、`tcr-after.*`），oracle 身份不变、生产实现零改动；
+  独立 TCR 审查见 `P2/tcr/2026-12-03-002-tcr-independent-review.md` 与 `2026-12-03-004-tcr-recheck.md`（定向复审）。
 - **Done**：前置（不作完成条件）：索引、卡与当前入口投影可读。
   完成条件（只写效果）：独立判者据完整原件确认真实意图、三型消费、共享定义单家与四行展示，
   缺声明与缺本次读取分开拒绝，各坏例与恢复成立，finding 已处置。
   本设计不填未来产品完成；异源审查本轮有真实记录，其中一路 provider 失败按原事实保真，
   旧一轮 wrapper 保存缺口按上述恢复原件保真。
-- **AC-ROUTE-002**：`incomplete` `quality/evidence/build-code/P2/acceptance/index.json`
+- **AC-ROUTE-002**：`incomplete` `quality/evidence/build-code/P2/acceptance/AC-ROUTE-002/judge-summary.md`
+  独立判者 p2-outcome-judge 四面判读：doc-1 `incomplete`、doc-2 `incomplete`、behavior-3 `deferred`、behavior-4 `incomplete`；
+  四面 verdict 各在 `acceptance/AC-ROUTE-002/<面>/verdict.md`，索引 `acceptance/index.json`。
   四条子面档位见索引：doc-1/doc-2 `incomplete`（独立判者未派出、无下游接受）；
   behavior-3 `deferred`（18 格机械面成立，consumer-run 等 P3）；behavior-4 `incomplete`（受控正控成立，生产正控缺、consumer-run 等 P3）。
   已知红：`four-skill-wiring` 的「证据形态合法」因根表第 2 步换证据种类变红，owner 是该冻结契约用例写主。
