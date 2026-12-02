@@ -11,9 +11,9 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 
 <a id="p17-who-reads"></a>
 
-这份方法给两类读者：发布交接的人与接手交接的人；消费者是接收交接的用户与下游新会话，缺源如实 `unavailable`（引本节「消费者是接收交接的用户与下游新会话」原句，不另抄第二份）。
+这份方法给两类读者：发布交接的人与接手交接的人；消费者是接收交接的用户与下游新会话，缺源如实 `unavailable`（消费者一句见本节下方原句，不另抄第二份）。
 拿它做什么：发布端在阶段末把当前材料与 task facts 发布成一份人读交接；接手端拿这份交接定位做到哪、还差什么、下一步等谁。
-第一动作：接手者先核 task/stage 与对象范围（步骤 7 首句）；发布者先读步骤 1，备好步骤 3 的发布前检查原件。
+第一动作：接手者先按步骤 7 首句核 task/stage，再按步骤 1 核对象范围；发布者先读步骤 1，备好步骤 3 的发布前检查原件。
 
 | 你现在的处境 | 走哪条分支 |
 | --- | --- |
@@ -68,10 +68,10 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 
 四类拒发，每条写清「看到这个码做什么、回谁」：
 
-- `HANDOFF_ASSERTION_REQUIRED`：没有同一令牌，或令牌与本次字节不符；先按上一句取同一令牌再发。直写会在 `quality/evidence/closeout/external-writes/` 留一条 `handoff_assertion_bypass` 记录，那是失败留痕，不是发布许可；回原 stage owner 核发布路径。
+- `HANDOFF_ASSERTION_REQUIRED`：没有同一令牌，或令牌不是本次由 `assertStageHandoffPublish` 签发；先按上一句取同一令牌再发。直写会在 `quality/evidence/closeout/external-writes/` 留一条 `handoff_assertion_bypass` 记录，那是失败留痕，不是发布许可；回原 stage owner 核发布路径。
 - `STAGE_REFLECTION_MISSING`：当前 stage 行没有七项聚合、`record_refs` 打不开或 `cost_ref` 不是账本行；回阶段收口执行者（owner＝原 stage owner）补齐 `facts.jsonl` 阶段行七项后重发，不造七项。
 - `COST_LEDGER_MISSING`／`COST_LEDGER_EMPTY`：账本不存在、没有 27 列真实数据行，或复盘 `cost_ref` 与最新行不一致；回阶段成本记录者按既有成本入口补一行，缺行不发。
-- `HANDOFF_POINTER_MISMATCH`：指针的 `handoff_sha256`、`cost_line_ref`、`spec_analyze_ref` 或 `handoff_path` 与本次字节不符；回原 pointer owner 改同一份 `quality/evidence/p9/<stage>-handoff.json` 后重取令牌重发，不换固定名。
+- `HANDOFF_POINTER_MISMATCH`：指针的 `handoff_sha256`、`cost_line_ref`、`spec_analyze_ref`、`fifth_line_ref`（读不到阶段复盘或晋升行）与本次不符，或 `handoff_path` 已存在且字节不同；回原 pointer owner 改同一份 `quality/evidence/p9/<stage>-handoff.json` 后重取令牌重发，不换固定名。
 
 另三类各按名字处置：
 
@@ -87,7 +87,7 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 做错：把「发布成功」写成完成；返回路径读不回或字节不符仍写已发布；指针没真改就宣布已绑定；确认失败后回写同一不可变 handoff。
 接下来：进步骤 7 或阶段收口，把本次结果写进既有质量事实或下一次普通记录。
 
-发布前就要备好同一份指针：`quality/evidence/p9/<stage>-handoff.json` 的五个字段先写全——`handoff_path`（发布后要指向的实际路径）、`handoff_sha256`（准备发布的这份 `bytes` 的 sha256，用 `shasum -a 256` 实算）、`fifth_line_ref`、`cost_line_ref`、`spec_analyze_ref`（`facts.jsonl#<行>`）；缺一即退 `HANDOFF_POINTER_MISMATCH`。
+发布前就要备好同一份指针：`quality/evidence/p9/<stage>-handoff.json` 的五个字段先写全——`handoff_path`（发布后要指向的实际路径；发布前先写一个尚未存在的目标名即可，不必等于 allocator 返回名）、`handoff_sha256`（准备发布的这份 `bytes` 的 sha256，用 `shasum -a 256` 实算）、`fifth_line_ref`、`cost_line_ref`、`spec_analyze_ref`（`facts.jsonl#<行>`）；缺一即退 `HANDOFF_POINTER_MISMATCH`。发布门按 `handoff_sha256` 与本次字节比对；`handoff_path` 只在该路径已存在且字节不同时拒。
 准备时不知道返回文件名：`appendRecord` 由 UTC 日期与同目录当日三位序号分配 `<YYYY-MM-DD>-<NNN>-<stage>-handoff.md`，所以发布后必须由原 pointer owner（写 `quality/evidence/p9/` 指针的收口执行者）把同一份指针的 `handoff_path` 改成本次返回的实际路径，再按指针第二次读回并核对 `handoff_sha256`；指针没真改到返回路径、或二次读回字节不符，写 incomplete 并点名 owner，不写已绑定。
 已有历史交接件时只新增一份：不改写或覆盖旧件，旧件只读，不用旧件冒充本次成功。
 
