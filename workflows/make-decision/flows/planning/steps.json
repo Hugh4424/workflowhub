@@ -7,7 +7,7 @@
       "step_slug": "entry-route",
       "method_anchor": "1. `entry-route` — 入口与规划级别",
       "requires_user_reply": false,
-      "observable_result": "入口与规划级别：规划性质、推荐、理由、入口事实与真实选择只写decision-log.md「级别与路线」。 条件：首问同批推荐/高亮/理由，用户可覆盖；缺事实/未答推荐复杂并记未选缺口。 判定消费：SKILL.md#步骤 第1步；原件：decision级别与真实答复ref。",
+      "observable_result": "入口与规划级别：入口七项事实、四档问法与真实原答只写 decision-log.md「级别与路线」；未答保持未选，规划只规划不改档。 条件：首问同批展示七项事实后问四档；有真实原答才按所选档继续，缺事实/未答保持未选并记缺口，不按推荐开流程。 判定消费：SKILL.md#步骤 第1步；原件：decision级别与真实答复ref。",
       "completion_evidence": [
         {
           "kind": "decision_log_section",
