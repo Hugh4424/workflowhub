@@ -1188,3 +1188,9 @@ writer 的 CLI main 加直接执行 guard，静态 import 时不跑 main、不�
 - 异源：唯一审查入口实跑，executor=ocr，kimi/flash 与 codex/flash completed、
   antigravity/medium 真实不可用（PROVIDER_HEALTH_FAILED），见
   `quality/evidence/phase-dispatch/P10/review/dispatch-receipt.json`。
+- 审查 findings 处置（lead 三条裁定见
+  `quality/evidence/phase-dispatch/P10/review/lead-rulings-2026-12-03.md`）：
+  F-01 维持 `incomplete`，lead 不伪造产品边界例外原件、向原决定人一次问清；
+  F-02 为「程序有缺口、内容已核、lead 追认保留 `e4f706d8`」，不写成程序完备；
+  F-03/F-04/F-05 已修并由原测试者复测；F-06 交 `runtime/task/step-coverage.mjs` 读口维护者。
+  处置表 `quality/evidence/phase-dispatch/P10/review/findings-disposition.md`。
