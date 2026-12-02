@@ -818,10 +818,14 @@ index 各一行，三条都成立才算该 AC 通过，任一条不单独冒整�
   口径见验收 3），各有原件与下游接受；
   当前设计不预填未来通过，异源不可用如实披露。
 - **AC-ROUTE-004**：fail `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/judge-summary.md`
-  独立判者 p4-outcome-judge 逐面判：走完一包 fail、八项义务唯一落点 fail、
-  改前改后对照 fail（用时 7→23 分钟未下降，判断项缺失 15 多于新增 12）。
-  三面都按 `55fa9644` 的 `811ba3f2…` 字节判过；补提交 `b99d4bf3`／`e69123ac`
-  只做文本定向复验，未重跑回放。缺什么、owner 与恢复条件见 judge-summary.md。
+  独立判者按 `55fa9644` 的 `811ba3f2…` 字节判三面均 fail（走完一包、八项义务唯一落点、
+  改前改后对照：用时 7→23 分钟、判断项 87→84）。lead 裁定后已做定向修复（不改判）：
+  `a04d77e2` 按派发层／落盘层分开「一份回传」与「两件同源原件」，两条冻结断言通过；
+  flow-1 在 `a04d77e2` 上重跑 v2（`flow-1/v2/`：4.5 先展示、七节卡与复盘已落盘、
+  下游结构面接住）；doc-3 缺失 15 条逐条列名并回补（`doc-3/missing-15.md`、
+  `after-supplement.md`）。判据类「用时下降」不改判，由 P19 终末按真实口径重判；
+  定向复验记录在途（owner p4-rulings-verifier），已落的下游接包原件见
+  `flow-1/v2/consumer-run-v2/accepted.md`。
 
 ## 附录：内部追踪怎样回到原源？
 
