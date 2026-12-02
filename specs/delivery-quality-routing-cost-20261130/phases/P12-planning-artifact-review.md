@@ -130,7 +130,7 @@ N-015 的规划部分落在上表前五行，普通归 P11，N-016 归 P13。
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | 当次捕获原输出；`165b422` 只是设计观察 | 机器 | lead 派发的唯一实施者 |
 | 人工读回 `node_modules` 顶层目录名，确认没有 `vitest` | 顶层只有 `.vite`、`.vite-temp`、`.vitest-cache` 三个缓存目录 | 当次读回的目录名清单；只证本树没有本地 vitest，不证测试能否跑 | 人 | 依赖 owner 提供，实施者核 |
-| `shasum -a 256 ../workflowhub/node_modules/vitest/package.json` | 0 | 当次捕获兄弟检出 vitest 包的摘要；只证该文件在且读到字节，不证版本可跑。**兄弟检出是外部依赖、不是本仓保证**；缺失退非零按 `unavailable` 记，写恢复条件（装 `vitest 2.1.9` 或放回兄弟位置）。版本与 node 版本另由下面的人判行读回 | 机器 | 依赖 owner 提供，实施者核 |
+| `shasum -a 256 ../workflowhub/node_modules/vitest/package.json` | 0 | 当次捕获兄弟检出 vitest 包的摘要；只证该文件在且读到字节，不证版本可跑。**兄弟检出是外部依赖、不是本仓保证**；缺失退非零按 `unavailable` 记，写恢复条件（装 `vitest 2.1.9` 或放回兄弟位置）。版本与 node 版本按本卡「怎么验证？」的 runner 段实读句（`vitest/2.1.9 darwin-arm64 node-v24.14.0`）读回 | 机器 | 依赖 owner 提供，实施者核 |
 | `shasum -a 256 skills/task-maker/SKILL.md skills/wh-review/contracts/make-decision.md workflows/make-decision/SKILL.md workflows/make-decision/flows/planning/SKILL.md` | 0 | 当次捕获四个文件的改前摘要；只证读到当前字节 | 机器 | 实施者提供，独立读者核全文 |
 | `shasum -a 256 workflows/make-decision/flows/small/SKILL.md workflows/make-decision/flows/small/steps.json` | 0 | 当次捕获报轻档两件摘要；是否保全部字节另核 | 机器 | 实施者，审查者核原语义 |
 | 人工读回 P9/T002 交回的真实 prd、全部 task、附录B、原需、真答与方法全文 | 五份供件可打开且属同一轮 | 当次认证捕获与原件 | 人 | P9/T002 同一规划执笔提供 |

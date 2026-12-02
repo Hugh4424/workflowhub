@@ -135,7 +135,7 @@ description: build-prd 第 4 步的同作者任务分节与地图供件契约：
 
 本包独立 task 落盘后，派一个**没写这一包、也没审过本包卡**的独立读者，只审本包文件本身，不重做任务卡内容审；他按判据交回结论，结论交给**下一个依赖包作者**。
 
-四条判据只由 `workflows/make-decision/SKILL.md#business-document-review` 的第一小节承载（现在尚未存在，见下方四项状态），本节只给指针，不复写名单、不另存摘要。
+四条判据只由 `workflows/make-decision/SKILL.md#business-document-review` 的第一小节承载，本节只给指针，不复写名单、不另存摘要。
 
 交以下五份供件，名字照用、不改名、不反推：
 
@@ -145,7 +145,7 @@ description: build-prd 第 4 步的同作者任务分节与地图供件契约：
 - `附录B 覆盖行`：决策覆盖表里本包对应的覆盖行。
 - `已完包接口与共享事实正文`：已完成包对外的接口与共享事实正文，是判据③的比对另一端；缺这一份时只能判「只能核已声明冲突」并记覆盖限制，不得记「冲突已排除」。
 
-四项状态（P11 交回前按此读；P11 交回后由唯一方法写主删本段，把指针改指真实节名）：
+四项状态（P11 交回前按此读；P11 交回后由唯一方法写主删本段，删后判据指针直接指 `workflows/make-decision/SKILL.md#business-document-review` 的真实节名）：
 
 1. **现在状态**：P11 未交回，根节 `business-document-review` 与合同小节 `business-document-boundary` 都还不存在；写卡时 `business-document` 在根文件与合同各命中 0 次。本入口指向 `workflows/make-decision/SKILL.md#business-document-review`（**尚未存在**）。
 2. **谁补**：P11 原写主（P11/T001 交根节，P11/T004 交合同小节）。
