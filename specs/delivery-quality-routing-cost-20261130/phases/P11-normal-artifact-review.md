@@ -1298,11 +1298,13 @@ completed，antigravity/sonnet `PROVIDER_HEALTH_FAILED`），
 - **AC-ROUTE-012**：incomplete `quality/evidence/build-code/P11/acceptance/index.json`
 - **本 Phase 自带判据小结**：
   自己验了：根节两小节与合同小节的实际字节、两个锚、四条/五条判据各只一处、合同原五问与完整日志必填逐字未动（diff 只有新增）、
-  normal 第 5/6/7 步的对象与续步句；三条声明门禁改前改后同读数（`gate1`/`gate2` `1 passed | 29 skipped (30)` 且具名用例在，
+  normal 第 5/6/7 步的对象与续步句；spec-maker 的 `### 本包产物谁审、审完谁接？`（145-163 行，只给指针与特有供件，不复制判据）；
+  三条声明门禁改前改后同读数（`gate1`/`gate2` `1 passed | 29 skipped (30)` 且具名用例在，
   `gate3` `24 passed`；原件 `quality/evidence/build-code/P11/gate{1,2,3}-{before,after-*}.stdout.txt`），
   改前全文件 `1 failed | 29 passed` 唯一红为既有 `root keeps N6 15 slugs…`（非本组）。
   没验：四条验收回放（本包审、整套审、普通续步、合同边界两 caller），档位均 `incomplete`。
-  未验项类别逐项记：P10 未交回 `skills/spec-maker/SKILL.md` 与真实普通三物属**资源**（owner＝P10 写主）。
+  未验项类别逐项记：P10 验收 1 的真实普通三物尚未产出（P10 仍停在 T001，`P10/acceptance/` 为空）属**资源**（owner＝P10 写主）；
+  `skills/spec-maker/SKILL.md` 已由 P10 `e4f706d8` 交回、本 Phase 已在其上补 T001 第二处，不再是阻断。
   已闭环两条：普通第 6 步冻结句收窄经用户 2026-12-03 确认「改成新写法」后已落（原件
   `quality/evidence/build-code/P11/2026-12-03-002-user-confirmation.md`）；根 `workflows/make-decision/SKILL.md:517`
   一行指针经 lead 2026-12-03 书面授权后已落（第三处，只加指针不删旧枚举）。
