@@ -484,7 +484,7 @@ TCR 只重写这三处里与人工选择冲突的断言，保留用例名与同�
 - **GREEN 判定器**：ORACLE-FLOW-STEPS。同一用例在改后正文上通过：
   入口展示七项事实并问四档，真实原答写回，接手者按所选打开对应 flow 并做首步；
   只摆三档、仍自动给结论、未答仍开流程或两路同首动作都必须失败。
-- **证据**：planned: `quality/evidence/build-plan/P1/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P1/acceptance/index.json` 的
   `AC-ROUTE-001` 第一条 `doc` 行，落点 `AC-ROUTE-001/doc-1/` 与 `consumer-run/`；
   改前读数在任务根 `quality/tests/` 的 047 与 048 原件；
   TCR 原件另落 `AC-ROUTE-001/doc-1/tcr/`，含独立审查者、结论与只改三处断言的原件，
@@ -630,7 +630,7 @@ TCR 只重写这三处里与人工选择冲突的断言，保留用例名与同�
   改前全文取首改前提交的当前字节，改后全文取最终字节，两份都用单点可逆样本；
   规划方法另由 P9 的 AC-ROUTE-010 做完整规划链验收，本卡只核它的入口与首动作。
   真实原件路径由原供件者在首次改动前给出；引用与 sha256 由测试者写进
-  `quality/evidence/build-plan/P1/acceptance/AC-ROUTE-001/doc-1/use.json`。
+  `quality/evidence/build-code/P1/acceptance/AC-ROUTE-001/doc-1/use.json`。
   取不到真实原件时该条记 `incomplete`，不由本卡补造样本。
 - **怎样算通过**：本次使用记录的中断点为空，并逐项可读：
   普通人选后日志「级别与路线」写出「普通」、复杂写出「复杂」、规划写出「规划」，
@@ -652,7 +652,7 @@ TCR 只重写这三处里与人工选择冲突的断言，保留用例名与同�
   不是 P2 作者，也不是写卡与实施的人，所以 P1 不等 P2。
   被下游接受才算通过，做得出但被退回算不通过。
   只留级别字段、两路同首动作、未答仍开流程、耗时或失败次数自动停，都判不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P1/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P1/acceptance/index.json` 的
   `AC-ROUTE-001` 第一条 `doc` 行，落点 `AC-ROUTE-001/doc-1/`。
   按 `skills/run-phase/SKILL.md#证据放哪叫什么证明什么` 的文档类型，
   必须有 `use.json`、`verdict.md`、`before.md`、`after.md`、`diff.md`、
@@ -701,7 +701,7 @@ TCR 只重写这三处里与人工选择冲突的断言，保留用例名与同�
   出现这种变化先停该共享 hunk，交原决定人（D01）定是否保留兼容句，不在本卡暗改轻档。
   根本没做：只有字节对照、没有同输入行为原件，判未完成；哈希相同不冒行为相同。
   同目录的下游接受记录写清 `p1-small-consumer` 拿这条结论与原件做了什么。
-- **证据是哪一份**：`quality/evidence/build-plan/P1/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P1/acceptance/index.json` 的
   `AC-ROUTE-024` `doc` 行，落点 `AC-ROUTE-024/doc-1/`。
   按同一文档类型必须有 `use.json`、`verdict.md`、`before.md`、`after.md`、
   `diff.md` 与 `consumer-run/`；两轮重放原件另存 `replay-before.json`

@@ -301,8 +301,8 @@ Phase 完成 = 下面五条同时成立：
 
 | # | 条件 | 当场怎么复跑或打开 | 预期读数 |
 | --- | --- | --- | --- |
-| G1 | 本卡八个改造点落地，四条验收各有**本轮**真实证据 | 打开重建后的 `quality/evidence/build-plan/P7/acceptance/index.json` 与四条验收各自证据目录里的 `verdict.md` | `AC-ROUTE-007` 的每行 verdict=pass **且** `commit`＝本轮实施提交、`run_at` 晚于该提交；试跑件（2026-12-01 / c8cefb48）已被移出，任一行仍指旧提交即 G1 不满足 |
-| G2 | P12 重写卡被陌生人真做完第一步、产物被下游接受 | 打开 T007 的 `quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 与同目录 `consumer-run/downstream-acceptance.md` | `blocked_at` 为空；下游写清拿产物做了什么、落在哪 |
+| G1 | 本卡八个改造点落地，四条验收各有**本轮**真实证据 | 打开重建后的 `quality/evidence/build-code/P7/acceptance/index.json` 与四条验收各自证据目录里的 `verdict.md` | `AC-ROUTE-007` 的每行 verdict=pass **且** `commit`＝本轮实施提交、`run_at` 晚于该提交；试跑件（2026-12-01 / c8cefb48）已被移出，任一行仍指旧提交即 G1 不满足 |
+| G2 | P12 重写卡被陌生人真做完第一步、产物被下游接受 | 打开 T007 的 `quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 与同目录 `consumer-run/downstream-acceptance.md` | `blocked_at` 为空；下游写清拿产物做了什么、落在哪 |
 | G3 | 19 张新卡全部通过结构验收 | 对隔离根逐张跑 `node tools/cli/check-phase-acceptance.mjs --phase=<新卡绝对路径>` | 19/19 exit 0；输出存 `rebuild-gate/check-phase-acceptance.txt` |
 | G4 | 至少 4 张新卡有真实使用回放（不是结构检查） | 打开 `rebuild-gate/usage-replay.json` 与各卡 `use.json`、`consumer-run/` | ≥4 张、覆盖 ≥3 个不同 AC-ROUTE 编号；每张有下游接受动作 |
 | G5 | 双向覆盖 0 真漏 | 按 `spec.md#需求到阶段追踪` 与 Appendix A 逐行做一次性只读查询 | 每张新卡至少接 1 条 AC；每条 AC 至少 1 个新卡落点；0 真漏，缺口逐条具名 |
@@ -310,14 +310,14 @@ Phase 完成 = 下面五条同时成立：
 
 **门槛的阶段顺序**（否则会死锁）：G1、G2 先满足 → 才允许在隔离根重产 19 张 → G3–G6 才有对象可核 → 六条同时为真才由 lead 切换。G1、G2 不看的 G3–G6 不要求提前成立；反过来 G3–G6 读的新卡不得由未过 G1 的标准产出。
 
-G1–G6 的读数全部 append 到 `quality/evidence/build-plan/P7/acceptance/rebuild-gate/`，不预填；缺任一条即"未触发"，旧卡继续活动。
+G1–G6 的读数全部 append 到 `quality/evidence/build-code/P7/acceptance/rebuild-gate/`，不预填；缺任一条即"未触发"，旧卡继续活动。
 
 #### 执行顺序（切换前不删活动卡）
 
-1. 在隔离输出根 `quality/evidence/build-plan/P7/rebuild/cards/` 按 `phases/index.md` 的依赖列逐张跑 phase-maker，产出 19 张新卡；`phases/` 下旧卡一字节不动。
+1. 在隔离输出根 `quality/evidence/build-code/P7/rebuild/cards/` 按 `phases/index.md` 的依赖列逐张跑 phase-maker，产出 19 张新卡；`phases/` 下旧卡一字节不动。
 2. 每产出一张，当场跑 G3 的本卡命令并记录；任一张失败只停该卡、回该卡原作者修，不删任何旧卡，也不阻塞其它卡。
 3. G1–G6 全部满足后，由 **lead**（删除/切换的唯一 owner）触发切换；切换前由 lead 另指定**唯一导航写者**重渲染 `phases/index.md` 的 19 行与 `spec.md` 追踪表，写完交独立读者逐行读回；P7 执行者不写这两处。
-4. 切换动作：把 19 张新卡一次性放进 `phases/` 替换同名旧卡，同一批里不夹带第二件事；旧卡原字节、SHA、原审查原件、原首判结论事前存入 `quality/evidence/build-plan/P7/rebuild/archive/` 并附 `archive-manifest.json`。
+4. 切换动作：把 19 张新卡一次性放进 `phases/` 替换同名旧卡，同一批里不夹带第二件事；旧卡原字节、SHA、原审查原件、原首判结论事前存入 `quality/evidence/build-code/P7/rebuild/archive/` 并附 `archive-manifest.json`。
 5. 切换后立刻复跑 G3、G6；任一不过，lead 按 `archive-manifest.json` 把旧卡逐张回写并复跑同样两条，**索引与 `spec.md` 追踪表同批回到切换前字节**（追踪表由导航写者改过，恢复时必须一并回写并复读，`archive-manifest.json` 要记该表切换前 sha256）；恢复完成前不派发依赖新卡的后续工作。
 
 #### 唯一 owner 与前置
@@ -481,11 +481,11 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 **任务依赖与真实顺序（唯一一份）**：依赖只表示供件先后，不取消每个任务自己的独立验收。T001 接 P3、P6 后先做；T002、T004、T005 只依赖 T001，可并行；T003 必须等 T002（T002 用改完的模板重写一张 P12 卡，T003 拿它做契约 `ok:true` 正例）；T006 必须等 T002 与 T004（T002 先写使用场景断言，T004 先写审查侧断言，T006 再接当前字节删锁）；T007 必须等 T002 与 T005（先有模板与 run-phase，才做真实试写）。按任务号排出的执行序是：T001 → T002／T004／T005 → T003／T006／T007。每个任务交回时在回执里写「谁消费了它」，下一任务开工前先读该消费者记录的当前字节。
 
-**当前状态（如实记录）**：本卡是设计稿，实施尚未按本卡的任务顺序开始，任何任务都不预填已实施或已通过。2026-12-01 的一次连续试跑只作设计依据与证据落点参考（`quality/evidence/build-plan/P7/acceptance/`），**不充作**按任务逐个验收的完成证据，也不把试跑结论改写成任务的完成状态。后续 build-code 必须逐个任务做、逐个验收、逐个交回；完成状态只在真实证据齐备后回填。
+**当前状态（如实记录）**：本卡是设计稿，实施尚未按本卡的任务顺序开始，任何任务都不预填已实施或已通过。2026-12-01 的一次连续试跑只作设计依据与证据落点参考（`quality/evidence/build-code/P7/acceptance/`），**不充作**按任务逐个验收的完成证据，也不把试跑结论改写成任务的完成状态。后续 build-code 必须逐个任务做、逐个验收、逐个交回；完成状态只在真实证据齐备后回填。
 
-**执行前的强制隔离动作（owner=本卡实施者，必须在 G1 之前做完）**：`quality/evidence/build-plan/P7/acceptance/` 现有 `index.json` 5 行全 `verdict=pass`、`run_at` 全是 2026-12-01、`commit=c8cefb48`；其中 flow-1 行同一 `note` 里却写着「判者 p7-usage-reader 判 fail」——试跑件与判者结论冲突，不是本轮完成证据。开工第一步必须做齐三件：
+**执行前的强制隔离动作（owner=本卡实施者，必须在 G1 之前做完）**：`quality/evidence/build-code/P7/acceptance/` 现有 `index.json` 5 行全 `verdict=pass`、`run_at` 全是 2026-12-01、`commit=c8cefb48`；其中 flow-1 行同一 `note` 里却写着「判者 p7-usage-reader 判 fail」——试跑件与判者结论冲突，不是本轮完成证据。开工第一步必须做齐三件：
 
-1. 把整个 `acceptance/` 目录原字节移到 `quality/evidence/build-plan/P7/acceptance-superseded-2026-12-01/` 并附 manifest（记每文件 sha256）；原目录清空后重建。
+1. 把整个 `acceptance/` 目录原字节移到 `quality/evidence/build-code/P7/acceptance-superseded-2026-12-01/` 并附 manifest（记每文件 sha256）；原目录清空后重建。
 2. 新 `index.json` 每行必须带 `commit`＝本轮实施提交、`run_at` 晚于该提交，并显式声明四个 FR（`FR-ROUTE-017`/`020`/`023`/`024`）——现有 5 行只声明 N- 编号，四个 FR 一个都没写。
 3. flow-1 那处「verdict=pass 与判者 fail 并存」按「以判者原件为准」重判并具名；冲突行不得计为通过。
 这三件没做完之前，G1 不得读该索引；读到旧行即判 G1 未满足。
@@ -499,7 +499,7 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 前置：P3 共用规则与 P6 唯一规格标准的实际交回字节；缺件只停相应面。
 怎么做：在计划方法里建立「阶段卡八块骨架与分工线（唯一写法）」一至七节；把 phase-maker 八步第 6 步与回读改成动作加指针，完整写法指回 spec-plan。
 怎么验收：人读核：`skills/spec-plan/SKILL.md` 的七节逐节可读、每节只讲一件事；`skills/phase-maker/SKILL.md` 八步仍 8 条且第 6 步只有动作与指针。机器核：`node --test tests/contract/four-skill-wiring.test.mjs` 与 `phase-contract-prose`。
-证据：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/flow-1/trace.jsonl` 里「改造点 7／7b」两行，含文件 sha256 与行号。
+证据：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/flow-1/trace.jsonl` 里「改造点 7／7b」两行，含文件 sha256 与行号。
 下游（含何时停）：P8 取模板供件做读兼容、P9 接指针、P10 直接用新骨架；缺件回原提供者。
 
 **校验器用，人可跳过**
@@ -580,7 +580,7 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 ### 任务 3：缺使用场景的卡被机器判死，不是只记一条 field_gap
 
 为什么做：现在 `field_gaps` 没有任何消费者，`ok` 只由 `errors.length` 决定；所以「缺使用场景」如果只进 `field_gaps`，等于没有强制点，标准仍然可以被绕过。
-谁在什么时候用：`p7-next-phase-author`｜交回一张声明新形状的卡时｜`runtime/stage/stage-content-contracts.mjs` 与 `quality/evidence/build-plan/P7/acceptance/index.json`｜缺使用场景时读到具名报错与 `ok:false`，不是一条 advisory｜不改旧卡判读、不加检查器
+谁在什么时候用：`p7-next-phase-author`｜交回一张声明新形状的卡时｜`runtime/stage/stage-content-contracts.mjs` 与 `quality/evidence/build-code/P7/acceptance/index.json`｜缺使用场景时读到具名报错与 `ok:false`，不是一条 advisory｜不改旧卡判读、不加检查器
 交付什么：一份把「使用场景」变成唯一强制点的材料契约：声明新形状的卡缺字段或槽不足时进 `errors`，`ok:false`、调用方非零退出；旧卡与归档材料仍按原读法。
 不做什么：不加检查器、不加 schema；不改旧卡判读字节；不把旧卡也拉进新字段。
 前置：任务 1 的使用场景四槽定义；任务 2 的模板字段行与 P12 重写样本。缺任一件只停本任务，不拿旧卡或合成卡顶。
@@ -593,7 +593,7 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 - **任务编号**：T003
 - **来源 / FR / AC**：CARD-WP10；N-013；FR-ROUTE-020；AC-ROUTE-007。
-- **输入**：任务 1 交回的使用场景四槽与三条禁令；任务 2 交回的模板字段行与重写 P12 卡（`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/rewrite/`）；材料契约当前字节。
+- **输入**：任务 1 交回的使用场景四槽与三条禁令；任务 2 交回的模板字段行与重写 P12 卡（`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/rewrite/`）；材料契约当前字节。
 - **文件 / 符号**：owner=未指派；`runtime/stage/stage-content-contracts.mjs`、`tools/cli/check-phase-acceptance.mjs`；符号为 `validatePostPhaseContract`、`usageSlots`、`phaseTaskCards`、`fieldValue`。
 - **动作**：本任务开发范围：改材料契约的字段表与判据。加使用场景别名与 `usageSlots`；新形状由交回入口与已知上下文判（从新入口交回或本次保存路径即按新形状，历史归档只读；不以被检查字段是否存在倒推，同时缺场景与形状标记的新卡仍按新形状判）；缺字段或槽不足 `errors.push` 让 `ok:false`；归档诊断模式只记 `field_gaps`；删掉未被调用的 `hasAffirmativeChangeAction`。读器 `check-phase-acceptance.mjs` 实测无需改动，保持与 HEAD 逐字相同。
 - **使用场景**：`p7-next-phase-author`｜交回一张声明新形状的卡时｜`runtime/stage/stage-content-contracts.mjs`｜缺使用场景时读到具名报错与 `ok:false`｜不改旧卡判读、不加检查器
@@ -779,7 +779,7 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 ### 任务 7：陌生人照重写后的真实卡做完第一步
 
 为什么做：标准写得再齐，没人用它做出东西就是没生效；现在没有任何一张按新标准写出来的真实卡被陌生人用过。
-谁在什么时候用：`p7-usage-reader`｜本阶段执行交回后核这条验收时｜`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/step1.patch` 与 `doc-1/use.json`｜看到陌生人照新卡交出真产物并被下游接住，旧卡同输入的回放被如实记录｜不改 P12 范围、不拿合成探针顶真实试写
+谁在什么时候用：`p7-usage-reader`｜本阶段执行交回后核这条验收时｜`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/step1.patch` 与 `doc-1/use.json`｜看到陌生人照新卡交出真产物并被下游接住，旧卡同输入的回放被如实记录｜不改 P12 范围、不拿合成探针顶真实试写
 交付什么：取任务 2 交回的重写 P12 卡，一个没参与写卡与重写的子代理照它做完第一步交出的产物、一份下游接着做第二步的接受记录，以及同任务同输入照旧卡的回放记录（做到哪、卡在哪都照实写）。本任务不重复重写那张卡。
 不做什么：不改 P12 的范围与事实；不把合成探针当真实试写；不重做已完成的试跑记录；不为了证明差别去制造旧卡失败。
 前置：任务 1、任务 2、任务 5 的交回字节；任务 2 交回的重写 P12 卡当前字节与 SHA；P12 原卡当前字节与 SHA。
@@ -793,9 +793,9 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 - **任务编号**：T007
 - **来源 / FR / AC**：CARD-WP10 与用户 2026-12-01「卡要只拿卡加 run-phase 就能做完」指令；N-010、N-013；FR-ROUTE-023；AC-ROUTE-007。
 - **输入**：P12 原卡真实字节（431 行，sha256 记 `doc-1/use.json`）与 T002 交回的重写 P12 卡当前字节；`phases/index.md` 里未开工行；T002 交回的模板当前字节与 T005 交回的 run-phase 当前字节；`skills/run-phase/SKILL.md` 当前与 HEAD 两个版本。
-- **文件 / 符号**：owner=未指派；N/A — 本任务不写产品文件，只产证据：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1|doc-2/`；符号锚点为证据目录 `doc-1/rewrite/P12-planning-artifact-review.rewrite.md`。
+- **文件 / 符号**：owner=未指派；N/A — 本任务不写产品文件，只产证据：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1|doc-2/`；符号锚点为证据目录 `doc-1/rewrite/P12-planning-artifact-review.rewrite.md`。
 - **动作**：本任务开发范围：不写产品代码，只产证据。取任务 2 交回的重写 P12 卡（`doc-1/rewrite/`，本任务不重写）；派陌生人只拿新卡与 run-phase 做完第一步并交真 patch（`doc-1/consumer-run/step1.patch`）；派另一个子代理接着做第二步并写接受（`doc-1/consumer-run/downstream-acceptance.md`）；同条件下派旧卡对照组（`doc-2/`）；另派两个互不可见的作者上下文各只读 `c8cefb48` 版与当前版 phase-maker＋spec-plan、用同一份已验规格走完整 authoring route，交 `doc-3/`（`compare.md` 六列对照＋`verdict.md`）。
-- **使用场景**：`p7-usage-reader`｜本阶段执行交回后核这条验收时｜`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json`｜看到陌生人照新卡交出真产物并被下游接住｜不改 P12 范围、不拿合成探针顶真实试写
+- **使用场景**：`p7-usage-reader`｜本阶段执行交回后核这条验收时｜`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/use.json`｜看到陌生人照新卡交出真产物并被下游接住｜不改 P12 范围、不拿合成探针顶真实试写
 - **输出 / 失败**：新卡能被陌生人做完第一步并交出被下游接受的产物；旧卡组按同输入如实记录（能做完、缺件、产物被退回都照实）。失败信号：新卡也被卡住；或旧卡组记录与真实回放不符（编造失败或隐瞒能做完）。
 - **边界 / 禁止改动**：不改 P12 的范围、事实与 AC；不改 `spec.md` 除追踪表 6 行外的字节与 `phases/index.md`；不拿 `/tmp` 合成探针顶替真实试写。
 - **依赖**：T001、T002、T005
@@ -817,10 +817,10 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 ### 验收 1：AC-ROUTE-007 新标准写出的卡能被陌生人做完第一步并交出产物
 
-- **怎么验**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 记录的那次回放——取一张真实待做 phase，按新标准重写，再派没参与写卡与重写的子代理只拿这张卡与 run-phase，实际做完第一步并交出产物。
+- **怎么验**：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 记录的那次回放——取一张真实待做 phase，按新标准重写，再派没参与写卡与重写的子代理只拿这张卡与 run-phase，实际做完第一步并交出产物。
 - **测试数据从哪来**：卡取自 `phases/index.md` 的未开工行，原字节与 SHA 记在 `use.json`；输入是真实仓内材料，不用合成件。
-- **怎样算通过**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/downstream-acceptance.md` 里写明下游用它做了哪一步；`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 的 `blocked_at` 为空；`doc-1/receipt.json` 记着真跑过验法命令（argv／exit／cwd 齐）；`doc-1/recovery.md` 记着坏例下的恢复动作与回到的具名下一步；能做完但产物被退回、或验法没真跑、或恢复路径答不出，都算不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `doc` 行与其指向的 `AC-ROUTE-007/doc-1/`，目录内必须齐五件：`use.json`、`consumer-run/`（含 `step1.patch` 与 `downstream-acceptance.md`）、`verdict.md`、`receipt.json`（真跑验法命令的 argv／cwd／exit）、`recovery.md`（坏例下的恢复动作与回到的具名下一步）。
+- **怎样算通过**：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/downstream-acceptance.md` 里写明下游用它做了哪一步；`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 的 `blocked_at` 为空；`doc-1/receipt.json` 记着真跑过验法命令（argv／exit／cwd 齐）；`doc-1/recovery.md` 记着坏例下的恢复动作与回到的具名下一步；能做完但产物被退回、或验法没真跑、或恢复路径答不出，都算不通过。
+- **证据是哪一份**：`quality/evidence/build-code/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `doc` 行与其指向的 `AC-ROUTE-007/doc-1/`，目录内必须齐五件：`use.json`、`consumer-run/`（含 `step1.patch` 与 `downstream-acceptance.md`）、`verdict.md`、`receipt.json`（真跑验法命令的 argv／cwd／exit）、`recovery.md`（坏例下的恢复动作与回到的具名下一步）。
 - **谁判**：`p7-usage-reader`，未参与写卡与实施，只读产物与原件。
 - **怎么验（照样跑一次验法）**：同一次回放里，陌生人还要按新卡「怎么验证？」表里第一条命令真跑一次并留 `receipt.json`＋`stdout.txt`；跑不动就记具名断点，不许只读不跑。
 - **怎么验（恢复）**：另给一个具名坏例（删掉重写卡的 `### 开工就绪表` 整表），要求陌生人按新卡「失败了怎样恢复？」回到具名下一步并把恢复动作写进 `doc-1/recovery.md`；恢复路径答不出即本条不通过。
@@ -829,20 +829,20 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 ### 验收 2：AC-ROUTE-007 旧卡同输入回放与具名断点复现（可假判）
 
-- **怎么验**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/doc-2/use.json` 记录同一任务、同一输入下另一个同条件子代理照旧卡做第一步的全过程；能做完就记做完，缺件就记 `blocked_at`，不要求失败。
+- **怎么验**：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-2/use.json` 记录同一任务、同一输入下另一个同条件子代理照旧卡做第一步的全过程；能做完就记做完，缺件就记 `blocked_at`，不要求失败。
 - **测试数据从哪来**：同一张真实卡的原始字节；执行者不与上一组共享上下文。
 - **怎样算通过**：三件同时成立才算过，任一件不成立即不通过：
   1. `doc-2/old-card-attempt.md` 记下旧卡组的首动作、实际产物或**具名断点**（第几行、缺什么），断点必须能在 `c8cefb48` 版卡上复现；
   2. 旧卡组的断点在 `doc-3/compare.md` 里被新卡组对应位置消除（或新卡组也断在同一处 → 判新标准没解决该缺陷，本条不通过）；
   3. 两组执行者不同上下文，`doc-2/verdict.md` 由未参与两侧的判者写。
   **这一条是可假判的**：旧卡做得顺、又没有具名断点可复现时，本条判不通过（不是「如实记录即通过」）；旧卡本来就顺说明本卡要解决的缺陷不成立，回 writer 重新取缺陷样本，不许写成通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的第二个 `doc` 行与其指向的 `AC-ROUTE-007/doc-2/`；`doc-3/`（完整新旧对照）是第三个 `doc` 行，两者不合并、互不替代。
+- **证据是哪一份**：`quality/evidence/build-code/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的第二个 `doc` 行与其指向的 `AC-ROUTE-007/doc-2/`；`doc-3/`（完整新旧对照）是第三个 `doc` 行，两者不合并、互不替代。
 - **谁判**：`p7-usage-reader`，同一判者，两组互不可见。
 - **什么条件停手**：两组都由同一人完成则作废重派；旧卡做得顺时先查是不是缺陷样本取错（换一张真卡重取），换两次仍顺则本条记 `not_reproducible` 并回 writer 重定 N-010 的对照对象，不写成通过、也不为了凑红去制造旧卡失败。**反假绿**：两组证据的 `run_at` 必须晚于本轮提交，拿旧一轮对照顶这一轮即停。
 
 ### 验收 3：AC-ROUTE-007 证据链能反查原始需求且无断链
 
-- **怎么验**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的每一行都声明 requirements 与 intent_refs；用一次性只读查询沿行点回需求承接表与 decision-log 原句。
+- **怎么验**：`quality/evidence/build-code/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的每一行都声明 requirements 与 intent_refs；用一次性只读查询沿行点回需求承接表与 decision-log 原句。
 - **测试数据从哪来**：本卡需求承接表与 decision-log 对应包条目的真实字节。
 - **怎样算通过**：判对象只有 `index.json`（`trace.jsonl` 是支撑件，不作为判定对象）——`index.json` 里 `AC-ROUTE-007` 的每一行都有 `requirements` 与 `intent_refs`，且每行点得回本卡需求承接表与 decision-log 原句；`flow-1/trace.jsonl` 逐行对上这些声明（对不上即该行不算）。任一行点不开即断链，判不通过。**冲突规则**：`verdict` 与 `note`（或 `verdict.md`）矛盾时以判者原件为准并具名，矛盾行不计通过。
   **指针能点开只是入场券，必须有下游真拿它产出一份可读的东西**：
@@ -865,16 +865,16 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
   双向覆盖把断链写成 0 真漏却没给出 19 行逐行落点；
   或下一段实际没消费——切换后的 `spec.md` 追踪表里指不出它读了 `index.json` 哪一行。
   只核「每行有这两个字段」「`trace.jsonl` 对得上」不判通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json`（判对象）与 `AC-ROUTE-007/flow-1/trace.jsonl`（支撑件）＋一次性只读查询的原始输出＋`AC-ROUTE-007/flow-1/nav-render/`。
+- **证据是哪一份**：`quality/evidence/build-code/P7/acceptance/index.json`（判对象）与 `AC-ROUTE-007/flow-1/trace.jsonl`（支撑件）＋一次性只读查询的原始输出＋`AC-ROUTE-007/flow-1/nav-render/`。
 - **谁判**：`p7-usage-reader`，只读索引与需求原句。
 - **什么条件停手**：需求承接表本身缺行时停该条，回本卡 writer 补表，不用编号代替原句。**反假绿**：查询输出为空或只回退出码即停，不许拿「查过了」当结论。
 
 ### 验收 4：AC-ROUTE-007 "意图对齐"这一节真的被审出来（否则标准写了等于没写）
 
-- **怎么验**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `flow` 行记录的那次复核——取一批**真实的审查结果原件**（本轮已有的 `quality/reviews/` 原件，含新 P7 那组的 34 条意见作为已知反例），按改造点 5–7 的新形状逐份核：第 1 问的逐条意图对齐表在不在、`intent_translation` 的 read/unread 有没有逐份写、每条 finding 有没有需求或意图锚；**载体要说准**：provider 的唯一语义输出是 `findings`（`skills/wh-review/contracts/provider-protocol.md#reviewer-唯一语义输出`），三列表与逐份覆盖**不写进 provider 回件**，而是由审查记录作者按合同写进 `quality/reviews/<phase>-review.md` 首段与结果卡第六项；本条核的是那份人读原件的三件齐不齐，不是要求 provider 多吐字段。缺三列表又标「已审」的是审查记录作者的责任，不是 provider 的协议违约。同一回放另加**受控语义变体**：取一份新形状审查原件或重写卡的受控副本，只改一处会改变用户结果的决定，保持三列表、逐份 read/unread 与需求锚格式完整，要求独立判者指出哪条用户结果落空、谁受影响、下游后果是什么。
+- **怎么验**：`quality/evidence/build-code/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `flow` 行记录的那次复核——取一批**真实的审查结果原件**（本轮已有的 `quality/reviews/` 原件，含新 P7 那组的 34 条意见作为已知反例），按改造点 5–7 的新形状逐份核：第 1 问的逐条意图对齐表在不在、`intent_translation` 的 read/unread 有没有逐份写、每条 finding 有没有需求或意图锚；**载体要说准**：provider 的唯一语义输出是 `findings`（`skills/wh-review/contracts/provider-protocol.md#reviewer-唯一语义输出`），三列表与逐份覆盖**不写进 provider 回件**，而是由审查记录作者按合同写进 `quality/reviews/<phase>-review.md` 首段与结果卡第六项；本条核的是那份人读原件的三件齐不齐，不是要求 provider 多吐字段。缺三列表又标「已审」的是审查记录作者的责任，不是 provider 的协议违约。同一回放另加**受控语义变体**：取一份新形状审查原件或重写卡的受控副本，只改一处会改变用户结果的决定，保持三列表、逐份 read/unread 与需求锚格式完整，要求独立判者指出哪条用户结果落空、谁受影响、下游后果是什么。
 - **测试数据从哪来**：`quality/reviews/` 下已有的真实原件，不改动、不回溯重开；本轮 34 条意见那组作为"改前"对照组（0 条锚在意图、0 条带需求编号）。
-- **怎样算通过**：`quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/flow-2/review-coverage.json` 逐份列出"意图对齐表 有/无""intent_translation read/unread""带锚 finding 数"；新形状的审查原件三项齐全，对照组三项全缺且缺得与实测数字一致；受控语义变体必须被判为未兑现，并在 `flow-2/controlled-variant.md` 点名失败的用户结果与受影响者；判者放过该变体、或只指出格式问题而不指出结果落空，判不通过；任一份审查原件缺意图对齐表却标了"已审"，判不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的第二个 `flow` 行与其指向的 `AC-ROUTE-007/flow-2/`（含 `review-coverage.json`、`controlled-variant.md`、`verdict.md`、`consumer-run/`）。
+- **怎样算通过**：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/flow-2/review-coverage.json` 逐份列出"意图对齐表 有/无""intent_translation read/unread""带锚 finding 数"；新形状的审查原件三项齐全，对照组三项全缺且缺得与实测数字一致；受控语义变体必须被判为未兑现，并在 `flow-2/controlled-variant.md` 点名失败的用户结果与受影响者；判者放过该变体、或只指出格式问题而不指出结果落空，判不通过；任一份审查原件缺意图对齐表却标了"已审"，判不通过。
+- **证据是哪一份**：`quality/evidence/build-code/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的第二个 `flow` 行与其指向的 `AC-ROUTE-007/flow-2/`（含 `review-coverage.json`、`controlled-variant.md`、`verdict.md`、`consumer-run/`）。
 - **谁判**：`p7-review-shape-reader`，未参与写卡与实施，只读审查原件。
 - **什么条件停手**：没有新形状的审查原件可核时，先按改造点 5–7 让一份审查实际跑一遍；跑不出来说明标准不可执行，回 writer 改标准，不用旧原件冒充新形状；判者放过受控语义变体时停该回放，换独立判者重判，不拿格式齐当通过。**反假绿**：审查原件为空输出或只回 `findings: []` 且无覆盖读数即停，空 findings 不等于已审。
 
@@ -960,7 +960,7 @@ N-007 由本卡收完整阶段写法与它的八个改造点；**「spec-maker �
   所以保留过滤式并用具名行锁死，比整文件更能表达意图。
   **不许改成整文件、不许删第二步 `grep`**。
 - **oracle**：ORACLE-PLAN-FIRST
-- **evidence_path**：planned: quality/evidence/build-plan/P7/acceptance/index.json；实际 append ref 由执行交回
+- **evidence_path**：planned: quality/evidence/build-code/P7/acceptance/index.json；实际 append ref 由执行交回
 - **STOP**：缺源只停相关试写面；坏正文、坏指针或断链回原 writer 补同对象；判据或范围变化回原 owner；保他人字节与原失败，不靠 P8／P19 补本 Phase 功能。
 - **覆盖 AC**：AC-ROUTE-007
 - **Done**：前置（不作完成条件）：读器可消费、冻结测试与材料契约命令可读；完成条件（只写效果）：四条 AC 各有真实执行者、真实输入、结构化证据与独立判者结论，试写产物被下游实际接受，旧卡同输入对照有如实记录，finding 已处置，下一消费者取得实际 refs；本卡当前是设计稿，实施尚未开始，不预填未来已实施或已通过。

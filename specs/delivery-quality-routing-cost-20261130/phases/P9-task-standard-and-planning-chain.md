@@ -246,7 +246,7 @@ F10 复用最近接缝并保业务语义首判；F11 不加字段、调度或预
 | `git rev-parse HEAD` | 0 | planned: `quality/tests/p9-readiness-head.output`；`165b422` 只是 2026-11-30 的设计观察 | 机器 | 执行父代理 |
 | `shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub/node_modules/vitest/vitest.mjs` | 0 | planned: `quality/tests/p9-readiness-runner.output` | 机器 | 本地测试环境 owner |
 | `node --version` | 0 | planned: `quality/tests/p9-readiness-node.output` | 机器 | 本地测试环境 owner |
-| 人工读回前写者交回的内核、兼容读器与共享方法当时字节 | 未核实 | planned: `quality/evidence/build-plan/P9/before-method-map.json` | 人 | 唯一开发写手；独立测试者复读 |
+| 人工读回前写者交回的内核、兼容读器与共享方法当时字节 | 未核实 | planned: `quality/evidence/build-code/P9/before-method-map.json` | 人 | 唯一开发写手；独立测试者复读 |
 | 首卡公开读取：`node tools/cli/check-stage-steps.mjs --stage=build-prd --step=4 --card --json --task-path=/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130 --material-root=/Users/Hugh/Hugh/Project/workflowhub-delivery-quality-routing-cost-20261130/specs/delivery-quality-routing-cost-20261130 --commit=<开工时 git rev-parse HEAD 的真实值>` | skill 指针、step_slug 与缺材料原因可读；不当业务件 | planned: `quality/tests/p9-first-entry.output` | 人 | 独立回读者；`165b422` 只是 2026-11-30 的设计观察 |
 
 本次设计的方法读取回执是
@@ -745,7 +745,7 @@ T004 判公开保存（不归任务 1 或 2）；
   合同只读那三份文件、不读新家目录，7 项仍可全绿——
   所以「新家被实质消费」不得写成「同一断言必红」，它的判定器是
   验收 1 的独立读者与 §「同输入正反例」第 2、3 行，不是本命令。
-- **证据**：planned: `quality/evidence/build-plan/P9/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P9/acceptance/index.json` 的
   `AC-ROUTE-009` `doc` 行，落点 `AC-ROUTE-009/doc-1/`，含 `consumer-run/`。
 - **覆盖上限**：只证旧入口真实消费新标准与登记一致；
   不证新规划文件链、保存面、外部审查与整篇重写。
@@ -903,7 +903,7 @@ stage、step_id、step_slug、requires_user_reply 与 completion_evidence 形状
   它读的是 `readdirSync` 的文件名与文件数）；**地图加第四列**机器不可红
   ——目录断言只读文件名，不读表头，所以三列地图与「任务卡节只导航」
   改由验收 2 第一面的独立执笔与独立下游判，不写成「同一断言必红」。
-- **证据**：planned: `quality/evidence/build-plan/P9/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P9/acceptance/index.json` 的
   `AC-ROUTE-010` 第一条 `doc` 行，落点 `AC-ROUTE-010/doc-1/`，含 `consumer-run/`。
 - **覆盖上限**：只证规划模板、三列地图与四步交付可照做；
   不证公开保存、整篇重写与内容质量。
@@ -1015,7 +1015,7 @@ stage、step_id、step_slug、requires_user_reply 与 completion_evidence 形状
   反向行为只写机器真能红的那条：把四行验收或供件定义删成三行，
   合同第 1 项必红。顺序复制回流与失败信号缺失由独立读者判，
   不写成「同一断言必红」。
-- **证据**：planned: `quality/evidence/build-plan/P9/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P9/acceptance/index.json` 的
   `AC-ROUTE-010` 第三条 `doc` 行，落点 `AC-ROUTE-010/doc-3/`，含 `consumer-run/`。
 - **覆盖上限**：只证 task-maker 一份可照着走完；
   不证 spec-prd 全文、规划四步、公开保存与 provider 可用。
@@ -1121,7 +1121,7 @@ P8 先交同文件读取分支，本卡后接写允许面，安全实现只读�
 - **GREEN 判定器**：ORACLE-PRD-CARD；同命令退 0 且原字节可读；
   独立执笔按验收 2 交出三处文件与两真答，独立下游据此开工；
   反向行为：去掉人选或改成 complex，同一断言必红。
-- **证据**：planned: `quality/evidence/build-plan/P9/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P9/acceptance/index.json` 的
   `AC-ROUTE-010` `flow` 行，落点 `AC-ROUTE-010/flow-2/`，含 `consumer-run/`。
 - **覆盖上限**：只证公开保存与拒绝面；不证方法文本、内容质量、文件审与分型核对。
 - **停止 / 恢复**：公开面拒绝回本开发修原分支，安全保护不放宽；
@@ -1176,7 +1176,7 @@ P8 先交同文件读取分支，本卡后接写允许面，安全实现只读�
   模板 v2 一侧取 `skills/decision-log/templates/decision-log-template-v2.md`
   的交回字节，按它写一份轻档日志副本给 P18/T004 的判级读点跑；
   引用与 sha256 由测试者写进
-  `quality/evidence/build-plan/P9/acceptance/AC-ROUTE-009/use.json`。
+  `quality/evidence/build-code/P9/acceptance/AC-ROUTE-009/use.json`。
   坏例只在他自己的同进程 scratch 里对副本做单点变体：
   移走新家、任务节只留标题、地图孤儿、指针指回旧节。
 - **怎样算通过**：`use.json` 的中断点为空，且结论各指到具体正文或覆盖行：
@@ -1197,7 +1197,7 @@ P8 先交同文件读取分支，本卡后接写允许面，安全实现只读�
   三件齐且读出「轻档」才算这一面过；读者打不出级别、或只贴模板原文、
   或拿 T004 尚未实现的脚本来跑却记成已读出，均判这一面没发生。
   第一条门禁命令退 0 只作前置。
-- **证据是哪一份**：`quality/evidence/build-plan/P9/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P9/acceptance/index.json` 的
   `AC-ROUTE-009` `doc` 行，落点 `AC-ROUTE-009/doc-1/`。
 - **谁判**：`p9-outcome-judge`，未参与写卡与实施的独立判者；
   只读上述原件与三处方法正文，判这份证据能否证明旧入口真的消费了新标准。
@@ -1232,7 +1232,7 @@ P8 先交同文件读取分支，本卡后接写允许面，安全实现只读�
   第三面的改前与改后 `skills/task-maker/SKILL.md` 全文与同一真实任务七输入，
   各存一份到 `AC-ROUTE-010/doc-3/` 的本次使用记录；
   引用与 sha256 写进
-  `quality/evidence/build-plan/P9/acceptance/AC-ROUTE-010/use.json`。
+  `quality/evidence/build-code/P9/acceptance/AC-ROUTE-010/use.json`。
   坏例在受控副本上做：删一个 task、清空对应覆盖、改成只有路径、
   用首答代最终答、任一答复是拒绝或确认的是另一稿。
 - **怎样算通过**：`use.json` 的中断点为空，且三面各指到自己的产物与覆盖行；
@@ -1255,7 +1255,7 @@ P8 先交同文件读取分支，本卡后接写允许面，安全实现只读�
   写清 `p9-next-package-consumer` 拿它做了什么、落在哪；
   被接受才算通过；三面任一面不成立即不通过。
   第二条门禁只作结构前置；影子文件的既有红逐因披露，不作本 AC 依据。
-- **证据是哪一份**：`quality/evidence/build-plan/P9/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P9/acceptance/index.json` 的
   `AC-ROUTE-010` `doc` 行与 `flow` 行；
   落点 `AC-ROUTE-010/doc-1/`、`AC-ROUTE-010/flow-2/`、`AC-ROUTE-010/doc-3/`，
   三面各写各的 `verdict.md`，同一判者判、三面互不可见。
@@ -1415,7 +1415,7 @@ fixture 取该根 HEAD，由其 main ref 起共享 clone，再以实际 baseline
   两条都在「怎么验证？」写全，不合并成一条
 - **oracle**：ORACLE-PRD-CARD
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P9/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P9/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：缺标准、正文、覆盖或真答只停依赖路径并回原 owner；
   旧入口或旧模板受损回同一开发修；合同 setup 失败不作 RED；
   不越界改读器、历史、宿主或延期删节。

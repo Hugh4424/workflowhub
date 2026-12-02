@@ -431,7 +431,7 @@ plan-reader-original、坏例与版本供件映射，逻辑名不冒已生成目
   P17 另接原 271、274 两处复盘交接引用，本卡不替它预写节名；P19 只汇合首判。
 - **残余与未闭环**：真实双版本作者、独立读者与轻档同输入复放均待本 Phase 组织，
   四次回放未执行、记 `incomplete`，时点在本阶段实施交回前。判读汇总另落
-  `quality/evidence/build-plan/P6/semantic-verdict.md`，作 P7 输入、不替代四个
+  `quality/evidence/build-code/P6/semantic-verdict.md`，作 P7 输入、不替代四个
   `verdict.md`。异源 unit 入口当前不可达，owner 为 wh-review 公共入口与 R1 维护者，
   恢复为合法单实例单元公开能力可用，再由本阶段作者同 origin 派发。读器兼容由 P8
   承接；本卡保现语法并先判自己的效果，末验不补首判。归档日志的未闭环历史项不继承
@@ -560,7 +560,7 @@ plan-reader-original、坏例与版本供件映射，逻辑名不冒已生成目
   四行跳转；判据是四设计小节各有实质、四个实质节各有判据、每条 AC 有源、术语表四行都落到真实节。
 - **GREEN 判定器**：ORACLE-C07-AUTHORING。独立读者按唯一条款判实质，坏例被具体识别，
   术语表四行都能打开；同命令结构结果不代语义。
-- **证据**：planned: `quality/evidence/build-plan/P6/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P6/acceptance/index.json` 的
   `AC-ROUTE-006` 前两条 `doc` 行，落点 `AC-ROUTE-006/doc-1/` 与 `doc-2/`，
   各含 `consumer-run/`。
 - **覆盖上限**：只证规格方法与四条术语引用；不证 plan 窄改、P7 全文重排、
@@ -638,7 +638,7 @@ plan-reader-original、坏例与版本供件映射，逻辑名不冒已生成目
   新指针是否可达。
 - **GREEN 判定器**：ORACLE-C07-AUTHORING（PLAN 面）。独立计划作者只按同一标准交出完整计划，
   独立读者确认新指针可达、Phase 与 Task 职责未受损、第二份清单已不存在。
-- **证据**：planned: `quality/evidence/build-plan/P6/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P6/acceptance/index.json` 的
   `AC-ROUTE-006` 第三条 `doc` 行与 `flow` 行，
   落点 `AC-ROUTE-006/doc-3/` 与 `AC-ROUTE-006/flow-4/`，各含 `consumer-run/`。
 - **覆盖上限**：只证 plan 方法的引用与局部职责保全；
@@ -659,7 +659,7 @@ plan-reader-original、坏例与版本供件映射，逻辑名不冒已生成目
 验收 2 至 4 各按本节「证明哪几条需求」证 N-005 或 N-010 的增量面；
 索引行的 requirements 与 intent_refs 照该行写。
 每条 AC 只留一类证据、证明同一批需求、落一个目录；四条落点都在
-`quality/evidence/build-plan/P6/acceptance/AC-ROUTE-006/` 下，卡里只写子目录。
+`quality/evidence/build-code/P6/acceptance/AC-ROUTE-006/` 下，卡里只写子目录。
 证据的文件名与字段格式只读 `skills/run-phase/SKILL.md` 的
 「证据：放哪、叫什么、证明什么」一处。
 四条回放的读者都没写本卡、没参与被评任务实施；另守四条共同规则：判者都是
@@ -687,7 +687,7 @@ plan-reader-original、坏例与版本供件映射，逻辑名不冒已生成目
   `specs/archive/execution-quality-build-code-hardening-20261119/`；
   坏例只在同进程 scratch 对副本做单点变体：空四设计小节、加无源 AC、标记来源不可得。切片起止、原路径、当前 hash 与
   读取时点写进
-  `quality/evidence/build-plan/P6/acceptance/AC-ROUTE-006/doc-1/use.json`；
+  `quality/evidence/build-code/P6/acceptance/AC-ROUTE-006/doc-1/use.json`；
   改前方法字节由实施者在首改前从 baseline-sha 取出，与改后全文、两版 diff 落盘。
 - **怎样算通过**：两份完整 spec 都在且同输入。类型件是改前与改后方法及两版 diff；
   两版完整 spec 落 `consumer-run/`，读者原答写进同目录的下游接受记录。
@@ -819,8 +819,8 @@ plan-reader-original、坏例与版本供件映射，逻辑名不冒已生成目
   /Users/Hugh/Hugh/Project/workflowhub-delivery-quality-routing-cost-20261130
 - **oracle**：ORACLE-C07-AUTHORING
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P6/acceptance/index.json`；
-  semantic-verdict 汇总另落 `quality/evidence/build-plan/P6/semantic-verdict.md`；
+  `quality/evidence/build-code/P6/acceptance/index.json`；
+  semantic-verdict 汇总另落 `quality/evidence/build-code/P6/semantic-verdict.md`；
   实际原件由未来 append 交回
 - **STOP**：缺源、归口断链或中文降强度只停受影响替换，回同 writer 补；共享路径
   冲突先保当前字节，方向或验收变化交原决定人，保他人工作与原失败。

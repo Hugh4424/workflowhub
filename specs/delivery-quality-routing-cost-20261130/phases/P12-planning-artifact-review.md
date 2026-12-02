@@ -573,7 +573,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   判定物是独立本包审者按验收 1 实读真文件后交出结论、坏例准确暴露阻塞续步的**人读回放原件**；
   `gate_cmd` 不作判定器，只作结构前置；判定口径见「怎么验证？」首段。
   （该名是语义判据代号：全仓 *.mjs 0 命中，没有可执行用例；见「怎么验证？」的 ORACLE 说明。）
-- **证据**：planned: `quality/evidence/build-plan/P12/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第一条 `doc` 行，落点 `AC-ROUTE-013/doc-1/`。
 - **覆盖上限**：只证本包那一层与入口可被照做，不证整套、续步、合同边界与 provider 可用。
 - **停止 / 恢复**：判据出第二份即停改指针；已交回后入口指不到根节时回本 Task 写主补对象。
@@ -664,7 +664,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   判定物是独立整套审者按验收 2 实读全件后交出五条判据结论、坏例准确指到两端的**人读回放原件**；
   `gate_cmd` 不作判定器。判定口径见「怎么验证？」首段。
   （语义判据代号，全仓 *.mjs 0 命中。）
-- **证据**：planned: `quality/evidence/build-plan/P12/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第二条 `doc` 行，落点 `AC-ROUTE-013/doc-2/`。
 - **覆盖上限**：只证整套那一层，不证本包入口、规划续步、合同边界与 provider 可用。
 - **停止 / 恢复**：判据混写时拆成两小节；整套身份放宽时改回未写包未参审。
@@ -747,7 +747,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   判定物是执行者按改后方法走完三步、第八步交出两份对象不同的结论、第九步展示与之一致的**人读回放原件**；
   `gate_cmd` 不作判定器。判定口径见「怎么验证？」首段。
   （语义判据代号，全仓 *.mjs 0 命中。）
-- **证据**：planned: `quality/evidence/build-plan/P12/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P12/acceptance/index.json` 的
   `AC-ROUTE-013` `flow` 行，落点 `AC-ROUTE-013/flow-3/`。
 - **覆盖上限**：只证三步对象与续步可被执行者照做，不证两层判据、合同边界与真答已取到。
 - **停止 / 恢复**：第八步仍是一件事时停该步回本卡写主拆开；第九步展示错对象时改指两层原件。
@@ -826,7 +826,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   判定物是两个 caller 各读出自己那路的对象与落点、混成一路时被点名、原 detail caller 按合同实际派发的**人读回放原件**；
   `gate_cmd` 不作判定器。判定口径见「怎么验证？」首段。
   （语义判据代号，全仓 *.mjs 0 命中。）
-- **证据**：planned: `quality/evidence/build-plan/P12/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第三条 `doc` 行，落点 `AC-ROUTE-013/doc-4/`。
 - **覆盖上限**：只证合同层对象边界可读，不证两层判据、规划续步与 provider 行为。
 - **停止 / 恢复**：合同仍只写 detail 时补边界；五问或完整日志必填被改动时回原 owner；两路写成一份报告时拆回两段。
@@ -874,7 +874,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   实际做一次本包审并写下结论。
 - **测试数据从哪来**：P9/T002 交回的真实 prd、独立 task 与唯一附录B 原字节；
   引用与 sha256 由测试者写进
-  `quality/evidence/build-plan/P12/acceptance/AC-ROUTE-013/doc-1/` 的本次使用记录。
+  `quality/evidence/build-code/P12/acceptance/AC-ROUTE-013/doc-1/` 的本次使用记录。
   坏例只在他自己的同进程 scratch 里对副本做单点变体，**必须覆盖任务 1 列的全部六类**：
   移 task、删覆盖行、换假路径、写空正文、旧节冒文件、身份重叠（不是只做前四类）。
   每一类都必须被对应的拒认或停手拦住；有一类拦不住，该条不通过。
@@ -896,7 +896,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   这一面的结论记「入口面：可照做」（或不可照做）；**整条验收记 `incomplete`，不记通过**：
   四条判据那一面没有根节正文可读，记 blocked（原因、owner、恢复条件同上）。
   两面都齐才判通过——「只判一面」不等于通过，也不等于任务完成。
-- **证据是哪一份**：`quality/evidence/build-plan/P12/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第一条 `doc` 行，落点 `AC-ROUTE-013/doc-1/`。
 - **谁判**：`p12-outcome-judge`，未参与写卡与实施的独立判者；只读上述原件与两处方法正文，判这份证据能否证明本包那一层需求被实现。
 - **什么条件停手**：做不完或指不到具体正文时停该处方法改动，回本卡写主补对象。
@@ -921,7 +921,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   负例：故意留一包无结论或留一个未闭阻塞，整套审必须停在该包之前；
   停不住则该条不通过。
 - **测试数据从哪来**：同一批 P9/T002 真实件，加验收 1 已收敛的本包审原件
-  `quality/evidence/build-plan/P12/acceptance/AC-ROUTE-013/doc-1/`，
+  `quality/evidence/build-code/P12/acceptance/AC-ROUTE-013/doc-1/`，
   只读引用、不复制改名。
   整套坏例只在受控副本里删一行覆盖、改一端接口、造环或孤儿；独立预期来自原需与实际接口原值。
 - **怎样算通过**：本次使用记录的中断点为空，五条判据结论各指到具体跨包位置与断链两端，缺一端不算；未收敛不进入原第九步第二次确认，被下游接受才算通过。
@@ -929,7 +929,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   `p12-final-confirmer` 拿这条结论在原第九步做了什么（展示了哪些对象、答复取到或仍待答）；
   以及**面向上游 P13 的输入已可读**（P13 自己要读的 prd、tasks、附录B 路径与 sha256 可打开）。
   不要求 P13 已经开工产出——P13 是下游消费者，它的产物不能成为 P12 的通过条件。
-- **证据是哪一份**：`quality/evidence/build-plan/P12/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第二条 `doc` 行，落点 `AC-ROUTE-013/doc-2/`。
 - **谁判**：`p12-outcome-judge`，与验收 1 同一判者，两次回放互不可见。
   只读原件，判这份证据能否证明整套那一层需求被实现。
@@ -949,7 +949,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
 - **怎样算通过**：本次使用记录的中断点为空，三步各自的输入与产物能逐一读出；待答照记，不伪造答复。
   同目录的下游接受记录由 `p12-final-confirmer` 写清它据此在原第九步展示了
   哪些对象、答复取到或仍待答；拿 detail 冒文件审、或未收敛仍推进时该条不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P12/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P12/acceptance/index.json` 的
   `AC-ROUTE-013` `flow` 行，落点 `AC-ROUTE-013/flow-3/`。
 - **谁判**：`p12-outcome-judge`，同一判者，三次回放互不可见，只读原件与 planning 三节正文。
 - **什么条件停手**：第八步仍写成一件事、或第九步展示错对象时停该步改动回本卡写主。
@@ -974,7 +974,7 @@ before 取前写者交回后、首改前的四处完整方法，after 取最终�
   （无合法 unit 时强行派发本身就是违规）。
   外源入口交回后，规划文件审路才改为要求实际派发并留原件。
   同目录的下游接受记录由 `p12-detail-caller` 写清他照合同只派了自己那一路、实际派发材料与合同写的一致。
-- **证据是哪一份**：`quality/evidence/build-plan/P12/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P12/acceptance/index.json` 的
   `AC-ROUTE-013` 第三条 `doc` 行，落点 `AC-ROUTE-013/doc-4/`。
 - **谁判**：`p12-outcome-judge`，同一判者，四次回放互不可见，只读原件与合同小节正文。
 - **什么条件停手**：合同仍只写 detail 时停并回本卡写主补边界。
@@ -1036,7 +1036,7 @@ owner 是 P9/T002 与 P11 的原写主，取件位置见「开始前读什么？
   判读须核 Test Files 份数为 3，份数不足即判未跑过。细则见「怎么验证？」。
 - **oracle**：ORACLE-PRD-REVIEW
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P12/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P12/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：真文件、覆盖或接口未交回原作者，身份或对象不符回原派发者；共享路径冲突先保当前字节，方向或验收变化交原决定人。
 - **覆盖 AC**：AC-ROUTE-013
 - **Done**：前置（不作完成条件）：方法、供件与指定命令的原输出可读回。

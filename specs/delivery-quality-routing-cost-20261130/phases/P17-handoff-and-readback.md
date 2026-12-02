@@ -164,7 +164,7 @@ F11 只停缺源判断，不建控制面。
 | `node --version` | 0 | planned: `quality/tests/p17-readiness-node.output` | 机器 | P17 实施父代理 |
 | `shasum -a 256 skills/stage-handoff/SKILL.md GLOSSARY.md` | 0 | planned: `quality/tests/p17-readiness-bytes.output`；只证读到当前字节 | 机器 | 实施者提供，独立读者核全文 |
 | `shasum -a 256 tests/contract/p9-stage-reflection-handoff.test.mjs tests/contract/p9-stage-publish-gate.test.mjs` | 0 | planned: `quality/tests/p17-readiness-tests.output`；只证两份冻结测试未变 | 机器 | 审查者核原断言 |
-| 人工读回 P6 与 P14 交回的 `GLOSSARY.md` 第 270 至 271 行、反思条目与成本读法 | 三道可打开且属同一轮 | planned: `quality/evidence/build-plan/P17/input-readback.md` | 人 | P6、P14 原写主供，本卡独立测试者核 |
+| 人工读回 P6 与 P14 交回的 `GLOSSARY.md` 第 270 至 271 行、反思条目与成本读法 | 三道可打开且属同一轮 | planned: `quality/evidence/build-code/P17/input-readback.md` | 人 | P6、P14 原写主供，本卡独立测试者核 |
 | 人工核本卡 diff 只含两份文件增量：方法第 1 至 8 行原字节未动，术语表只动第 271 行 | 只撤本次增量可复原 | 当次捕获的 diff 与独立读回 | 人 | 实施者与独立审查者 |
 
 机器行的非空输出不补方法消费或原确认事实；人判行未核实只记缺口。
@@ -541,7 +541,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   非作者的接手读者从术语表点进 `## 方法`，只照入口三句与两分支就说出第一动作与
   所选分支，并能指到具体行；第 8 行两类字面断言仍成立。
 - **证据**：planned:
-  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-1/`，
+  `quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-1/`，
   含 `use.json`、`entry.md` 与 `consumer-run/`；替代未执行，当前 incomplete。
 - **覆盖上限**：只证入口与分支可被照做，不证七步三件、发布链、接手三句与标准导航。
 - **停止 / 恢复**：第 8 行被改即恢复原字节再插到其后；术语表指向不到真实节时
@@ -569,7 +569,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   原来那七段合在一个标题下，读者无法按节跳读，D-3 也就没有落地。
   不动：第 1 至 8 行、「交接必须写明什么」与「交接首段」两节、十三块内容合同。
   末节的四个 caller 改写成句首加职责，保留四份路径与各自的保存原义。
-  逐句保全原件落 `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-2/`
+  逐句保全原件落 `quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-2/`
   的 `semantic-preservation.md`，每条写原句、落点、保留的条件与否定。
 怎么验收：验收范围是验收 2，本任务单独可判，回放见验收 2 全文。
 证据与下游停点见卡末「证据」「停止 / 恢复」两字段。
@@ -592,7 +592,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   去行号，保四份路径与保存语义；保全原件逐句记原句与落点。
 - **使用场景**：`p17-method-reader`｜按改后方法真走一遍、要判每步能否完成那一刻｜
   `skills/stage-handoff/SKILL.md` 的 `## 方法` 整节与
-  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-2/` 的保全原件｜
+  `quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-2/` 的保全原件｜
   看到每步三件就地可读，保全记录逐句对上｜不改十三块合同、不新增步骤。
 - **输出 / 失败**：七步各三句可读，保全记录全量对得上；失败信号同 prose 该行。
 - **边界 / 禁止改动**：不改第 1 至 8 行与其余三段（归任务 3 至 5）；
@@ -618,7 +618,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   独立方法读者按改后全文逐步指出三件并指到具体行，保全记录逐条对上，
   四个 caller 路径仍在且为句首定位。
 - **证据**：planned:
-  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-2/`，
+  `quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-2/`，
   含 `before.md`、`after.md`、`before-run.md`、`after-run.md`、`diff.md`、
   `semantic-preservation.md` 与 `consumer-run/`。
 - **覆盖上限**：只证七步可读与原义保全，不证发布链、接手三句与图回执。
@@ -694,7 +694,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   授权 root 内真实发布一次，返回绝对路径存在且字节与准备的一致；
   四类与另三类拒发各自可辨；指针纠正尝试与其结果如实记录。
 - **证据**：planned:
-  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-3/`，
+  `quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-3/`，
   含 `receipt.json`、root 身份对照、返回件读回记录与 `consumer-run/`。
 - **覆盖上限**：只证发布链可照做与拒发可辨，不证接手三句、图回执与真实收口。
 - **停止 / 恢复**：无授权 root 只停演练面并回 lead 补；指针绑定失败保 incomplete
@@ -760,7 +760,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   接手读者拿真实返回路径说出三句并指到正文段，再按未决项做一次只读核对、
   交出读数或原错，并据此写下一次动作。
 - **证据**：planned:
-  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-4/`，
+  `quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-4/`，
   含 `use.json`、`readback.md` 与 `consumer-run/`。
 - **覆盖上限**：只证接手三句、续做对象与停点可读，不证发布链、七步三件与图回执。
 - **停止 / 恢复**：三句读不出时停该面回本卡写主；读不到真实返回件回发布者；
@@ -841,7 +841,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   读者按概念名从索引打开原节，读到的与旧路径同一处；
   实物路径、办事入口与「此处不复制规范」句仍在。
 - **证据**：planned:
-  `quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-5/`，
+  `quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-5/`，
   含 `use.json` 与 `consumer-run/`。
 - **覆盖上限**：只证上表五句可直达原节，不证全局 51 处收敛与其他技能。
   **门禁判别力披露**：`p9-stage-reflection-handoff.test.mjs` 不读这五句
@@ -930,7 +930,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   同目录的下游接受记录写清 `p17-next-session-reader` 拿这条选择实际开始了哪一次只读核对、
   核的是哪个未决项、产物落在哪。
   指定命令退 0 只作前置，不代语义。
-- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-1/`，
+- **证据是哪一份**：`quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-1/`，
   含 `use.json`、`entry.md` 与 `consumer-run/`。
 - **谁判**：`p17-outcome-judge`；只读 doc-1 与两份方法正文，
   判这份证据能否证明入口那一层需求被实现。
@@ -973,7 +973,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   同目录的下游接受记录写清 `p17-next-auditor` 用新方法审了哪一份真实存量件、
   结论落在 `consumer-run/`。
   只交一版、两侧输入不一致、或差异只写「新版更好」都判不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-2/`，
+- **证据是哪一份**：`quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-2/`，
   含 `before.md`、`after.md`、`before-run.md`、`after-run.md`、`diff.md`、
   `semantic-preservation.md` 与 `consumer-run/`。
 - **谁判**：`p17-outcome-judge` 的第二个独立实例，只读 doc-2，
@@ -1013,7 +1013,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   两个 AC 失败项各被正确判成不通过。
   同目录的下游接受记录写清 `p17-readback-reader` 从**指针**（不是直接给的返回路径）
   读回了哪些段、落 `consumer-run/`。
-- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-3/`，
+- **证据是哪一份**：`quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-3/`，
   含 `receipt.json`、root 身份对照、返回件读回记录与 `consumer-run/`。
 - **谁判**：`p17-outcome-judge` 的第三个独立实例，只读 doc-3 与原错误码。
 - **什么条件停手**：无授权 root 只停这一面并回 lead 补；权限拒绝零重试，保
@@ -1043,7 +1043,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   指针打不开却仍在第 1 栏写出三句，判不通过 —— 那说明他绕过了指针。
   只重读交接、只抄三句，或核对结果与三句对不上，判不通过。
   同目录的记录写清谁做了什么、产物落在 `consumer-run/`。
-- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-4/`，
+- **证据是哪一份**：`quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-4/`，
   含 `use.json`、`readback.md` 与 `consumer-run/`。
 - **谁判**：`p17-outcome-judge` 的第四个独立实例，只读 doc-4 与方法第 7 步。
 - **什么条件停手**：三句读不出时停该面回本卡写主；读不到真实返回件回发布者；
@@ -1071,7 +1071,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   同目录的下游接受记录写清 `p17-method-rewriter` 按概念名找到了哪条标准、
   据此改了哪一处、落 `consumer-run/`。
   概念名存在但指到别节、只改了三句、或实物路径／搬运路径被替掉，判不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P17/acceptance/AC-ROUTE-021/doc-5/`，
+- **证据是哪一份**：`quality/evidence/build-code/P17/acceptance/AC-ROUTE-021/doc-5/`，
   含 `use.json` 与 `consumer-run/`。
 - **谁判**：`p17-outcome-judge` 的第五个独立实例，只读 doc-5 与索引四列。
 - **什么条件停手**：索引缺概念只停该处并回 P3 写主；误改实物路径即回退该行；
@@ -1126,7 +1126,7 @@ SIGKILL 之后只对本任务记录的前缀调 `cleanupStaleTempDirs`；
   tests/contract/p9-stage-publish-gate.test.mjs
 - **oracle**：ORACLE-P9-COST-READING
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P17/acceptance/index.json`；
+  `quality/evidence/build-code/P17/acceptance/index.json`；
   实际原件由未来 append 交回
 - **STOP**：缺真实底座或权限只停相应发布与判断面，交原 stage owner、pointer owner
   或 lead 恢复；不造账、不造单元、不猜分配名、不放宽原 oracle。

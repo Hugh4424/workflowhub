@@ -172,8 +172,8 @@ F11 不让辅助质量成为继续修复许可。
 | `git rev-parse HEAD` | 0 | planned: quality/tests/p10-readiness-head.output；输出当次 HEAD，分支与归属另由独立者读回 | 机器 | lead 派发前指定的唯一实施者 |
 | `shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub/node_modules/vitest/vitest.mjs` | 0 | planned: quality/tests/p10-readiness-runner.output；同一本地 runner 字节摘要 | 机器 | 本地测试环境 owner |
 | `shasum -a 256 workflows/make-decision/flows/small/SKILL.md workflows/make-decision/flows/small/steps.json` | 0 | planned: quality/tests/p10-small-bytes.output；只捕获两件当前摘要，不据此判未变 | 机器 | 唯一实施者；独立测试者复读 |
-| 前序标准、索引与 reader 交回全文与独立原件；本次 before/after 完整方法版本、登记与三物映射 | 未核实 | planned: quality/evidence/build-plan/P10/input-manifest.json；逐物映射实源与 append ref | 人 | P3、P6、P7、P8 提供，本卡实施者接收，独立测试者核 |
-| 当前普通样本原话、范围、真实选择与原包输入；完整三物与接手原答 | 未核实 | planned: quality/evidence/build-plan/P10/ordinary-input.md；历史复杂选择不能代此原答 | 人 | lead 提供，独立测试者核；作者启动前 |
+| 前序标准、索引与 reader 交回全文与独立原件；本次 before/after 完整方法版本、登记与三物映射 | 未核实 | planned: quality/evidence/build-code/P10/input-manifest.json；逐物映射实源与 append ref | 人 | P3、P6、P7、P8 提供，本卡实施者接收，独立测试者核 |
+| 当前普通样本原话、范围、真实选择与原包输入；完整三物与接手原答 | 未核实 | planned: quality/evidence/build-code/P10/ordinary-input.md；历史复杂选择不能代此原答 | 人 | lead 提供，独立测试者核；作者启动前 |
 | 首卡公开读取：`node tools/cli/check-stage-steps.mjs --read-step-skill=skills/spec-maker/SKILL.md#ordinary-package-work --stage=make-decision --step=4 --task-path=<真实样本任务根> --material-root=<真实样本材料根> --commit=<首行探针实取 HEAD>` | 未核实 | planned: quality/tests/p10-normal-first-entry.output；读到 skill 指针与 step_slug=module-convergence | 人 | 独立读者；先核真实 CLI 参数 |
 
 本次设计方法回执是 `quality/tests/2026-11-30-256-p10-step6-method-read.json`。
@@ -703,7 +703,7 @@ B5 窄 TCR 由 lead 具名的合同 owner 在首 hunk 前批准并落地，
   ③ 反向行为：把 normal 第四步首句改回旧执行者字符串后 B5 必须红；
   另须构造「只改首句、`skill` 仍为空」的负例并证明 ①绿而 ②红，
   以证明两件确实分治、B5 的绿不是装载通过的证据。
-- **证据**：planned: `quality/evidence/build-plan/P10/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P10/acceptance/index.json` 的
   `AC-ROUTE-011` 第一条 `doc` 行，落点 `AC-ROUTE-011/doc-1/`；
   端到端三物见 `doc-4/`，RED 与 GREEN 原件落 `quality/tests/p10-t001-*.output`。
 - **覆盖上限**：只证正文、登记与第四／五步声明可读；
@@ -796,7 +796,7 @@ small、pre／history、绝对路径、越界、别名、symlink 不得获新增
   该条记 `incomplete`，不按 GREEN 记。
   另外「三处字节一致」由 `readFileSync` 落盘字节比对证明（现 e2e 文件的
   既有写法即如此），`status` 只报在场、不报字节；两句判据不得互相顶替。
-- **证据**：planned: `quality/evidence/build-plan/P10/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P10/acceptance/index.json` 的
   `AC-ROUTE-011` 第二条 `doc` 行，落点 `AC-ROUTE-011/doc-2/`；
   RED 与 GREEN 原件落 `quality/tests/p10-t002-*.output`。
 - **覆盖上限**：只证首 Phase 保存与 index 顺序，以及三类拒绝；
@@ -918,7 +918,7 @@ writer 的 CLI main 加直接执行 guard，静态 import 时不跑 main、不�
   normal4 一槽、CAS 替换与旧 ref 留存、六类拒绝均成立；
   反向行为是无 stage 或 root 源冒 flow 时仍报原错误。
   整文件绿还须核输出里出现新增的具名用例行；只有文件级通过行不算。
-- **证据**：planned: `quality/evidence/build-plan/P10/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P10/acceptance/index.json` 的
   `AC-ROUTE-011` `flow` 行，落点 `AC-ROUTE-011/flow-3/`；
   RED 与 GREEN 原件落 `quality/tests/p10-t003-*.output`。
 - **覆盖上限**：只证 normal4 读回绑定与 CAS，以及六类拒绝；
@@ -1000,10 +1000,10 @@ writer 的 CLI main 加直接执行 guard，静态 import 时不跑 main、不�
   元数据不足、两侧口径不同或判断项缺项即不通过，不得以「看着更快」代替。
   下游 `p10-next-package-reader` 取改后包实际开始一项规划动作，
   产物落在 `consumer-run/` 子目录，完整路径是
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/doc-1/consumer-run/`。
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/doc-1/consumer-run/`。
   只交一版、两版不同输入、或差异只写「新版更好」都判不通过。
 - **证据是哪一份**：技能／Markdown，目录
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/doc-1/`。
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/doc-1/`。
   `before.md`、`after.md` 各装一版包，`diff.md`、`method-comparison.md` 记读数，
   `consumer-run/` 是下游产物，`use.json` 同目录。
 - **谁判**：`p10-outcome-judge`，未参与写卡与实施的独立判者；
@@ -1032,9 +1032,9 @@ writer 的 CLI main 加直接执行 guard，静态 import 时不跑 main、不�
   pre／history／越界／别名／symlink 仍拒。
   同目录的下游接受记录写清 `spec-maker 作者` 据这条结论
   实际保存了哪个 Phase、产物落在 `consumer-run/` 子目录，完整路径是
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/doc-2/consumer-run/`。
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/doc-2/consumer-run/`。
 - **证据是哪一份**：流程／方法，目录
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/doc-2/`，
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/doc-2/`，
   含 `use.json`、`trace.jsonl`、`result.json` 与 `consumer-run/`。
 - **谁判**：`p10-outcome-judge`，同一判者；只读 `doc-2` 与保存分支，不读其它回放。
 - **什么条件停手**：level 缺失或 complex 被放行时停该分支回本卡写主；
@@ -1059,10 +1059,10 @@ writer 的 CLI main 加直接执行 guard，静态 import 时不跑 main、不�
   六类拒绝各返回原错误，没有一例落槽。`--check` 仍只读，未被当成完成判据。
   同目录的下游接受记录写清 `spec-maker 作者` 据这条结论
   实际做了什么，产物落在 `consumer-run/` 子目录，完整路径是
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/`
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/`
   下的 `flow-3/consumer-run/`。
 - **证据是哪一份**：流程／方法，目录
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/flow-3/`，
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/flow-3/`，
   含 `use.json`、`trace.jsonl`、`result.json` 与 `consumer-run/`。
 - **谁判**：`p10-outcome-judge`，同一判者；只读 `flow-3` 与 writer／预检，不读其它回放。
 - **什么条件停手**：错误语义被放宽时停该处回本卡写主；CAS 冲突被吞时补冲突路径；
@@ -1094,11 +1094,11 @@ writer 的 CLI main 加直接执行 guard，静态 import 时不跑 main、不�
   否则判导航被冲掉。坏的注入反例与好的重渲染正例分开跑、分开存原件。
   同目录的下游接受记录写清 `p10-next-package-reader` 拿这三物
   实际做了什么首改、产物落在 `consumer-run/` 子目录，完整路径是
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/doc-4/consumer-run/`。
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/doc-4/consumer-run/`。
   他不再跑 build-plan 补设计，就能定位首改、取到输入、执行验法与恢复。
   被下游接受才算通过，做得出但被退回算不通过；指定命令退 0 只作前置。
 - **证据是哪一份**：流程／方法，目录
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/doc-4/`。
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/doc-4/`。
   `use.json` 记本次使用，`trace.jsonl` 记各步输入与成败，
   `result.json` 记三物与原答，`consumer-run/` 是下游产物。
 - **谁判**：`p10-outcome-judge`，同一判者；判这次只读 `doc-4` 的原件与改后方法正文，
@@ -1160,7 +1160,7 @@ writer 的 CLI main 加直接执行 guard，静态 import 时不跑 main、不�
 - **gate_cmd**：node --test tests/contract/normal-spec-maker-consumption.test.mjs
 - **oracle**：ORACLE-LIGHT-MATERIALS
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P10/acceptance/index.json`；
+  `quality/evidence/build-code/P10/acceptance/index.json`；
   实际原件由未来 append 交回
 - **STOP**：缺源或三物未齐只停依赖面，回原提供者与同作者；
   索引坏行保原错误与旧路径恢复；

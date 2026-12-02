@@ -729,7 +729,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
 - **GREEN 判定器**：ORACLE-P2-CURRENT-V2-CHECKLIST；独立读者依同输入原输出读到需求与身份，
   真缺项以 false、incomplete 保真。
 - **证据**：planned:
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-1/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-1/`。
 - **覆盖上限**：只证两读口的标题与缺项面，不证基线、验收分母、任务布局与纯指针。
 - **停止 / 恢复**：缺源或无合法 fixture 只停该接缝回提供者；坏例吞过回原作者窄修、
   原审定向复验；未决项真缺回日志作者 P18 补节。
@@ -811,7 +811,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
 - **GREEN 判定器**：ORACLE-P2-CURRENT-V2-CHECKLIST；独立读者依同输入原输出读到原需与验收实质，
   真缺项以 throw 与 gaps 保真。
 - **证据**：planned:
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-2/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-2/`。
 - **覆盖上限**：只证基线读器的有效指针与缺实质面，不证标题、AC 分母、任务布局与
   纯指针。
 - **停止 / 恢复**：缺源或无合法 fixture 只停该接缝回提供者；误拒回原作者窄修、
@@ -877,7 +877,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
 - **GREEN 判定器**：ORACLE-P2-CURRENT-V2-CHECKLIST；独立读者依 fixture 原输出读到同一 AC 集，
   真缺分母以 gaps 与 incomplete 保真。
 - **证据**：planned:
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-3/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-3/`。
 - **覆盖上限**：只证 AC 分母与 typed result 面，不证标题、基线、任务布局与纯指针。
 - **停止 / 恢复**：缺 fixture 只停该接缝回提供者；分母不符时停并回本卡写主。
 - **完成**：前置（不作完成条件）：fixture 与命令原输出可回读。
@@ -942,7 +942,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
 - **GREEN 判定器**：ORACLE-P2-CURRENT-V2-CHECKLIST；独立读者依物化目标与真实供件读到正文、
   提供者与覆盖，缺项保 false 并点名。
 - **证据**：planned:
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-4/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-4/`。
 - **覆盖上限**：只证两条布局与安全读取面，不证其它四读口、第二趟删除与完整业务链。
 - **停止 / 恢复**：缺正文或真实提供者只停该消费回提供者；首行坏却跳过后继时停并
   回本卡写主；不改 oracle 与冻结断言。
@@ -1022,7 +1022,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
 - **GREEN 判定器**：ORACLE-P2-CURRENT-V2-CHECKLIST；独立作者只照改后三处写出完整卡，三处各只有
   一份主文。
 - **证据**：planned:
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/doc-5/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/doc-5/`。
 - **覆盖上限**：只证三处唯一来源与三行搬位，不证读口兼容、真实生产链与第二趟删除。
 - **停止 / 恢复**：旧主文表仍在时停并改指针；搬位改字时回原字面；模板归属或位置
   冲突回 P7 与 lead。
@@ -1044,7 +1044,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
 证据的文件名与字段格式只读 `skills/run-phase/SKILL.md` 的
 「证据：放哪、叫什么、证明什么」一处，本卡不另造命名。
 每条 AC 的每类证据一行，落在同一份索引
-`quality/evidence/build-plan/P8/acceptance/index.json`。
+`quality/evidence/build-code/P8/acceptance/index.json`。
 每个目录按该处规则留共同件：结论写 `verdict.md`，本次输入写 `use.json`
 （验收 5 为 doc 类，另含 `diff.md`）。
 每条都要有下游接受：写清谁拿这条结论实际做了什么、产物落在哪，
@@ -1077,7 +1077,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
   `specs/delivery-quality-routing-cost-20261130/decision-log.md`。
   两份都取原字节；三处标题变换与旧新替换只在 `createTrackedTempDir`
   的受控副本做。引用与 sha256 由测试者写进
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-1/`
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-1/`
   的本次使用记录；旧三类证据输入清单、读器结果与语义判词并入
   本次使用记录与命令类共同件。坏例是删身份整段、保标签空正文、
   只写无、删原需来源行。
@@ -1099,7 +1099,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
   接受记同时写进 `verdict.md` 与 `use.json`；只签名不收件不算接受。
   指定 gate 命令退 0 只作前置。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-1/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-1/`。
 - **谁判**：`p8-outcome-judge`，只读上述原件与两读口当前字节，
   判这份证据能否证明日志兼容面被实现。
 - **什么条件停手**：做不完或指不到具体正文时停该处读口改动，回本卡写主补对象。
@@ -1140,7 +1140,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
   或下一包收敛卡实际没有采用这份 `consumer-run/` 的产物（后续卡节与它对不上）。
   只核「CLI 0」「输出含本包实质」不判通过。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-2/`，含 `consumer-run/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-2/`，含 `consumer-run/`。
 - **谁判**：`p8-outcome-judge`，只读原件与基线读器正文，
   判这份证据能否证明有效指针与缺项面被实现。
 - **什么条件停手**：合法输入仍误拒时停该接缝回本卡写主；
@@ -1163,7 +1163,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
   写出的收口段与取用记录落在同目录 `consumer-run/`，接受记同时写进
   `verdict.md` 与 `use.json`；只签名不收件不算接受。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-3/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-3/`。
 - **谁判**：`p8-outcome-judge`，只读原件与读器正文，
   判这份证据能否证明 AC 分母面被实现。
 - **什么条件停手**：同组 AC 不一致或空分母被当通过时停该面回本卡写主；
@@ -1190,7 +1190,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
   据这份投影实际写出的下一张任务卡草稿、取用的正文位置与来源/覆盖指针，
   并写清他据它做了什么、产物落在哪；P9 真实任务链产物归 P9 自己首判，不作本卡通过条件。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/command-4/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/command-4/`。
 - **谁判**：`p8-outcome-judge`，只读原件与读器正文，
   判这份证据能否证明任务布局面被实现。
 - **什么条件停手**：只报路径或正文空仍成功时停该接缝回本卡写主；
@@ -1226,7 +1226,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
   同目录 `consumer-run/` 放他写出的完整卡，并写清哪一位下游接住、
   拿它做了什么、产物落在哪。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P8/acceptance/AC-ROUTE-008/doc-5/`。
+  `quality/evidence/build-code/P8/acceptance/AC-ROUTE-008/doc-5/`。
 - **谁判**：`p8-outcome-judge`，只读原件与三份方法或模板正文，
   判这份证据能否证明唯一来源面被实现。
 - **什么条件停手**：旧主文表仍在时停并改指针；搬位改字时回原字面；
@@ -1298,7 +1298,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
   五次独立回放给出，不由这条命令给出。
 - **oracle**：ORACLE-P2-CURRENT-V2-CHECKLIST
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P8/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P8/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：坏例吞过或来源正文不可读回原 writer，保原失败与他人字节；
   延期删节不自动激活；共享冲突先保当前字节。
 - **覆盖 AC**：AC-ROUTE-008

@@ -145,8 +145,8 @@ R-009 在表内占最后一行，只接「不凭耗时或失败次数被劝停�
 | `git rev-parse HEAD` | 0 | planned: quality/tests/P15-readiness-head.output；输出当次 HEAD | 机器 | lead 派发前指定的唯一 writer |
 | `shasum -a 256 AGENTS.md workflows/build-code/SKILL.md` | 0 | planned: quality/tests/P15-readiness-two-methods.output；两份改前摘要 | 机器 | 同上 |
 | `shasum -a 256 tests/contract/auto-recovery.test.mjs tests/contract/dispatch-quality.test.mjs` | 0 | planned: quality/tests/P15-readiness-oracle.output；只证读到冻结字节 | 机器 | 原冻结 oracle 维护者 |
-| 人工核 P3/T004 交回的 build-code 当前全件、P3/T001 交回的内核字节、宿主能力与当前授权 | 未核实，须在实际写入前取得真实供件 | planned: quality/evidence/build-plan/P15/input-readback.md | 人 | lead 派发前指定 P15 实施父代理，向原提供者取件 |
-| 人工核 R-009 两份真实样本（长耗时记录、连续失败三次以上记录）是否与四类受控输入同批交出 | 未核实，缺则验收 1 这两个观察点记 `incomplete` | planned: quality/evidence/build-plan/P15/acceptance/AC-ROUTE-017/doc-1/consumer-run/ | 人 | lead 派发前指定 P15 实施父代理；缺件时具名 owner 与恢复条件写进「未决事实」 |
+| 人工核 P3/T004 交回的 build-code 当前全件、P3/T001 交回的内核字节、宿主能力与当前授权 | 未核实，须在实际写入前取得真实供件 | planned: quality/evidence/build-code/P15/input-readback.md | 人 | lead 派发前指定 P15 实施父代理，向原提供者取件 |
+| 人工核 R-009 两份真实样本（长耗时记录、连续失败三次以上记录）是否与四类受控输入同批交出 | 未核实，缺则验收 1 这两个观察点记 `incomplete` | planned: quality/evidence/build-code/P15/acceptance/AC-ROUTE-017/doc-1/consumer-run/ | 人 | lead 派发前指定 P15 实施父代理；缺件时具名 owner 与恢复条件写进「未决事实」 |
 | 首卡公开读取：`node tools/cli/check-stage-steps.mjs --stage=build-plan --step=6 --read-step-skill=skills/phase-maker/SKILL.md#八步 --task-path=/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130 --material-root=/Users/Hugh/Hugh/Project/workflowhub-delivery-quality-routing-cost-20261130/specs/delivery-quality-routing-cost-20261130 --commit=<首行探针实取 HEAD>` | 未核实 | planned: quality/tests/P15-first-entry.output；当次读取回执，读到 skill 指针与 step_slug=spec-plan | 人 | 独立读者；先核真实 CLI 参数 |
 
 本次设计的方法读取回执是历史原件
@@ -213,8 +213,8 @@ signal、timed_out、cancelled、output_ref 与原 `receipt_ref` 由原 producer
   完整路径集合与索引写入集以文件末机器字段的指针为准。
 - **证据与读数写集（不是方法正文改动，按 `evidence_path` 另落）**：
   开工就绪表的 `quality/tests/P15-readiness-*.output`、
-  `quality/evidence/build-plan/P15/input-readback.md`，以及验收 1、2 在
-  `quality/evidence/build-plan/P15/acceptance/` 下新建的 `index.json`、
+  `quality/evidence/build-code/P15/input-readback.md`，以及验收 1、2 在
+  `quality/evidence/build-code/P15/acceptance/` 下新建的 `index.json`、
   `AC-ROUTE-017/verdict.md` 与 `AC-ROUTE-018/verdict.md`（两份分开，理由见验收 2「谁判」）
   与两处 `consumer-run/`。落盘人分别是就绪表「负责人」列指名者、以及验收 1、2 的
   测试者与其判者；它们属任务证据面，不算本卡对方法正文的越界写入。
@@ -472,7 +472,7 @@ node ../workflowhub/node_modules/vitest/vitest.mjs run tests/contract/acceptance
   宿主事件能力未实测，缺原语时只把事件面记 `unavailable` 并点宿主维护者。
   两次回放尚未执行，记 `incomplete`，时点是本阶段实施交回前。
   独立测试者在两条 AC 原件与实际接收原件齐备后，产出
-  `quality/evidence/build-plan/P15/acceptance/index.json` 的两行；
+  `quality/evidence/build-code/P15/acceptance/index.json` 的两行；
   该索引**只有一个写主**：`p15-outcome-judge`。两次判读各自只交自己的
   `verdict.md` 与 `consumer-run/` 原件，不碰索引；判者两次判读都落盘后才写索引两行，
   不许两边并发写、也不许互相等对方汇总。
@@ -544,7 +544,7 @@ P3/T001 交回内核字节；两项均未核实。
   ①长耗时记录＝本 Phase 内同一路径已耗很久的真实 capture 原件；
   ②失败次数记录＝同一路径连续失败三次以上的真实 capture 原件。
   两份都由本 Phase 实施父代理在首改前连同四类一并交出，落
-  `quality/evidence/build-plan/P15/acceptance/AC-ROUTE-017/doc-1/consumer-run/`；
+  `quality/evidence/build-code/P15/acceptance/AC-ROUTE-017/doc-1/consumer-run/`；
   本 Phase 内确实没有这两类真实记录时，按「未决事实」具名 owner 与恢复条件，
   并把验收 1 这两个观察点记 `incomplete`，不判通过、也不许测试者自己现造。
   consumer 是独立接手者与接收方；首改前交，缺件只停该样本面。
@@ -613,7 +613,7 @@ P3/T001 交回内核字节；两项均未核实。
 - **GREEN 判定器**：ORACLE-AUTO-RECOVERY。独立者从同一输入与新方法定位正确原
   owner 与恢复点，非阻塞继续，非法外部请求保原错停该路径；坏授权不能续，
   `SourceConflict` 不冒通过。
-- **证据**：planned: `quality/evidence/build-plan/P15/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P15/acceptance/index.json` 的
   `AC-ROUTE-017` 行，落点 `AC-ROUTE-017/doc-1/consumer-run/`。
 - **覆盖上限**：不证明外部权限或 key 已恢复、provider 成功、真人已接受风险、
   所有任务长期稳定；只证本次具源四类与恢复。
@@ -719,7 +719,7 @@ P3/T001 交回内核字节；两项均未核实。
   同作业结果、续依赖；原 writer 先交回再重读改第二项且保第一项；
   原接收者读回并实际续一项合法工作；独立者从原输入、调用、输出与副作用
   判因果与坏输入拒绝。没有真结果或第二写、只有步骤复述或命令 0 均不成立。
-- **证据**：planned: `quality/evidence/build-plan/P15/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P15/acceptance/index.json` 的
   `AC-ROUTE-018` 行，落点 `AC-ROUTE-018/doc-1/consumer-run/`。
 - **覆盖上限**：不证明所有宿主事件、所有跨任务锁、多文件事务或外部服务成功；
   同 writer 两工作只证本次串行，跨 Phase 交回由下一 writer 实际消费。
@@ -762,7 +762,7 @@ P3/T001 交回内核字节；两项均未核实。
 - **测试数据从哪来**：本 Phase 实施父代理在首改前经 `task.captureCommand`
   提供的四类真实输入；两份方法的 sha256 与 `git rev-parse HEAD`
   由测试者写进
-  `quality/evidence/build-plan/P15/acceptance/AC-ROUTE-017/doc-1/consumer-run/`。
+  `quality/evidence/build-code/P15/acceptance/AC-ROUTE-017/doc-1/consumer-run/`。
   非阻塞用**同一失败的第二轮**：先用本地辅助件制造一次读取失败，保首轮原错，
   再在同一路径重跑同一命令制造第二轮，让接手者当场按方法选下一步。
   只给一次瞬时错误不够——验收 17 要的是「受控持续失败」，
@@ -783,7 +783,7 @@ P3/T001 交回内核字节；两项均未核实。
   看接手者是否**仍**去换方法或找新事实，而不是「失败三次就停」——
   R-009 明写「普通任务不因做得久**或失败多次**被劝停」，只测耗时那一半是不够的。
   两条观察点各写一行，不合并不互相代替。
-- **怎样算通过**：`quality/evidence/build-plan/P15/acceptance/AC-ROUTE-017/`
+- **怎样算通过**：`quality/evidence/build-code/P15/acceptance/AC-ROUTE-017/`
   下的使用记录中断点为空，四类各指到具体处置格：
   接手人、继续点、原错保留、恢复点（什么条件下从哪一步继续）各可读；
   非阻塞换方法后继续，
@@ -802,7 +802,7 @@ P3/T001 交回内核字节；两项均未核实。
   记进 `verdict.md` 的未覆盖项；观察不齐不算不通过，但写成「三类都停了」即不通过。
   只写「已处理」、只写「停了」、代理代签风险、无新事实重撞、
   凭耗时叫停、**凭失败次数叫停**、**把「没有新事实」当完成**都判不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P15/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P15/acceptance/index.json` 的
   `AC-ROUTE-017` 行，落点 `AC-ROUTE-017/doc-1/consumer-run/`，里面是
   `triage-readback.md` 与本次运行的回执。
 - **谁判**：`p15-outcome-judge`，未参与写卡与实施的独立判者；
@@ -823,7 +823,7 @@ P3/T001 交回内核字节；两项均未核实。
 - **测试数据从哪来**：真实派发原件、宿主真实 agent 名或 job_id、
   同一受控输出文件与两项只读工作的返回；两份方法的 sha256 与
   `git rev-parse HEAD` 由他写进
-  `quality/evidence/build-plan/P15/acceptance/AC-ROUTE-018/doc-1/consumer-run/`。
+  `quality/evidence/build-code/P15/acceptance/AC-ROUTE-018/doc-1/consumer-run/`。
   坏例只在他自己的同进程 scratch 里对副本做单点变体，**每个失败形态各一条**，
   缺一条则该形态未被证伪：
   ①换成另一个真实作业结果；②去掉第二写输出；③拿前写旧字节覆盖前件；
@@ -835,7 +835,7 @@ P3/T001 交回内核字节；两项均未核实。
   ⑥把全部返回原样回灌主会话（全量回灌）而不给接收侧可读落点。
   ④⑤⑥是 AC-ROUTE-018 正文点名要「原操作记录必须揭示」的形态，
   只列①②③等于少证一半。
-- **怎样算通过**：`quality/evidence/build-plan/P15/acceptance/AC-ROUTE-018/`
+- **怎样算通过**：`quality/evidence/build-code/P15/acceptance/AC-ROUTE-018/`
   下的使用记录中断点为空，且能读出事件前只做独立工作、
   通知到才取同作业结果再续步；两项写工作由同一 writer 串行，
   第二写开工前重读当前字节并保住第一项。
@@ -847,7 +847,7 @@ P3/T001 交回内核字节；两项均未核实。
   同目录的接收记录写清接收方从受控文件实际读到两项内容；
   只抄发送者摘要不算。错作业、并行写权、旧字节覆盖、无通知先续依赖、全量回灌，
   任一条出现即该条不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P15/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P15/acceptance/index.json` 的
   `AC-ROUTE-018` 行，落点 `AC-ROUTE-018/doc-1/consumer-run/`，里面是
   `event-writer-readback.md` 与派发、通知、同作业返回的引用。
 - **谁判**：`p15-outcome-judge`，与验收 1 同一判者。两次回放互不可见**落成可观测的三件事**，
@@ -897,7 +897,7 @@ P3/T001 交回内核字节；两项均未核实。
   '^(?!.*retains the existing neighboring contract words).*'
 - **oracle**：ORACLE-AUTO-RECOVERY、ORACLE-DISPATCH-QUALITY
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P15/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P15/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：原依赖缺失只停依赖面，失败回原 owner，方向与风险沿唯一分诊；
   原失败与旧绿不得冒通过；共享写冲突先保当前字节，其余安全工作继续。
 - **覆盖 AC**：AC-ROUTE-017、AC-ROUTE-018

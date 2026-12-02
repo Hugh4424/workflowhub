@@ -528,7 +528,7 @@ A6 要求 bundle 的文件集合等于目录内实际 `.md` 集合。
   同命令 8 项全过，且独立读者按改后正文走完三型、各交出带消费者与验法的切片；
   反向行为分开算：删掉附件登记由 A6 当场红；删三型表任一行由独立读者按语义判失败，
   不拿 A6 冒充三型表的机器负控。
-- **证据**：planned: `quality/evidence/build-plan/P2/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P2/acceptance/index.json` 的
   `AC-ROUTE-002` 第一条 `doc` 行，落点 `AC-ROUTE-002/doc-1/`，含 `consumer-run/`。
 - **覆盖上限**：只证拆包正文可照着走完三型与登记一致；
   不证前置编排单一出处、检查器行为、provider 可用与用户未来效果。
@@ -640,7 +640,7 @@ normal 与 planning 的翻译步 `observable_result` 里那半句
 - **GREEN 判定器**：ORACLE-FLOW-STEPS（FRONTMATTER 面）。
   同命令全过，执行者按改后方法走完前置：原需与真答先到、分型大纲与覆盖再出、
   方向审真实结果到手后才派发；反向行为：结果未回就派发或派错角色时该次判失败。
-- **证据**：planned: `quality/evidence/build-plan/P2/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P2/acceptance/index.json` 的
   `AC-ROUTE-002` `doc-2` 行，落点 `AC-ROUTE-002/doc-2/`，含 `consumer-run/`。
 - **覆盖上限**：只证编排单家与三型调用可读；
   不证拆包正文可走完、检查器行为、专业研究规则与真实方向审质量。
@@ -739,7 +739,7 @@ build-plan 与 build-prd 的原声明、取卡与指定单步校验原样保留�
 - **GREEN 判定器**：ORACLE-FLOW-STEPS（READING 面）。
   同一断言绿：缺声明与缺本次读取分别具名，恢复同一条件后只消对应错误；
   故意再删一条供件仍具名拒绝；机器通过不替语义。
-- **证据**：planned: `quality/evidence/build-plan/P2/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P2/acceptance/index.json` 的
   `AC-ROUTE-002` `behavior-3` 与 `behavior-4` 行，落点 `AC-ROUTE-002/behavior-3/`
   与 `AC-ROUTE-002/behavior-4/`。
 - **覆盖上限**：只证三来源翻译步的两种缺失在整段与取卡两种读法下分别具名；
@@ -805,7 +805,7 @@ build-plan 与 build-prd 的原声明、取卡与指定单步校验原样保留�
   坏例：把翻译换成「优化流程、提升质量」，或用未解释的内部编号替换白话；
   只写假设不写会推翻它的事；未确认却仍往下走。
   三种坏例读者都必须判失败；被判通过即本条不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P2/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P2/acceptance/index.json` 的
   `AC-ROUTE-002` 第一条 `doc` 行，落点 `AC-ROUTE-002/doc-1/`，含 `consumer-run/`。
 - **谁判**：`p2-outcome-judge`，未参与写卡与实施的独立判者；
   只读上述原件、三型完整产物与两版对照记录，判这份证据能否证明
@@ -834,7 +834,7 @@ build-plan 与 build-prd 的原声明、取卡与指定单步校验原样保留�
   形状对照用任务根 `quality/evidence/build-plan/phase-design/P2/` 的
   `2026-11-30-024-recovered-original-managed-terminal.json`。
   反向用例只在他自己的受控副本里删一行调用或改回旧正文。
-- **怎样算通过**：`quality/evidence/build-plan/P2/acceptance/AC-ROUTE-002/doc-2/`
+- **怎样算通过**：`quality/evidence/build-code/P2/acceptance/AC-ROUTE-002/doc-2/`
   的本次使用记录中断点为空；三型各有一条记录，且三条记录的派发接收角色分别是
   spec-maker、task-maker、decision-maker 中与实际类型相符的那一个，派错即该型不通过；
   他能在同一处解释成功、未确认与缺源之后各自下一步做什么，
@@ -846,7 +846,7 @@ build-plan 与 build-prd 的原声明、取卡与指定单步校验原样保留�
   由他当场打开两份表字节读回，不靠命令命中。
   同目录的下游接受记录要写清下一角色拿这次切片做了什么、产物落在哪；
   被下游接受才算通过，被退回算不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P2/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P2/acceptance/index.json` 的
   `AC-ROUTE-002` 第二条 `doc` 行，落点 `AC-ROUTE-002/doc-2/`，含 `consumer-run/`。
 - **谁判**：`p2-outcome-judge`，同一判者，各次回放互不可见；
   只读原件、四条路径正文与改前/改后对照记录，判这份证据能否证明
@@ -899,7 +899,7 @@ build-plan 与 build-prd 的原声明、取卡与指定单步校验原样保留�
   拿得到但矩阵有格填不出具名缺口；`projection-change.diff` 不存在、只改注释或未落实际规则；
   或下一段（P3 的错误面）实际没消费这份矩阵——P3 交回件里指不出它读了矩阵哪一格、
   据它改了哪行。只核「18 份都在」「每份都有错误名」不判通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P2/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P2/acceptance/index.json` 的
   `AC-ROUTE-002` `behavior-3` 行，落点 `AC-ROUTE-002/behavior-3/`，含 `consumer-run/`。
 - **谁判**：`p2-outcome-judge`，同一判者，各格回放互不可见；
   只读原始输出与 578、579 两条原件，判这份证据能否证明 N-004、N-009 的技术子条件。
@@ -919,7 +919,7 @@ build-plan 与 build-prd 的原声明、取卡与指定单步校验原样保留�
 - **测试数据从哪来**：三份步骤表与物化评分源同验收 3；
   producer 完成原件用受控副本构造，原任务事实只读，不写生产目录。
 - **怎样算通过**：五份原始返回（一次正控、两次负控 × 两种读法）都收在
-  `quality/evidence/build-plan/P2/acceptance/AC-ROUTE-002/behavior-4/`；
+  `quality/evidence/build-code/P2/acceptance/AC-ROUTE-002/behavior-4/`；
   正控那次该步为 `completed`；只删回执那两次只点名缺本次读取、不误报缺声明；
   只删声明那两次只点名缺声明、不误报缺读取；三个负控都不出现 `completed`，
   并保留原 `basis` 与历史原件。
@@ -942,7 +942,7 @@ build-plan 与 build-prd 的原声明、取卡与指定单步校验原样保留�
   `projection-change.diff` 不在、只改注释或没落实际判定；或下一段实际没消费——
   P3 交回件里指不出它读了判定表哪一格、据它改了哪行。
   只核「五份齐」「正控 completed、负控不出现 completed」不判通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P2/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P2/acceptance/index.json` 的
   `AC-ROUTE-002` `behavior-4` 行，落点 `AC-ROUTE-002/behavior-4/`，含 `consumer-run/`。
 - **谁判**：`p2-outcome-judge`，同一判者，各面回放互不可见；
   只读两种读法的原始返回与 578 原件，判完成态是否被冒名。
@@ -997,7 +997,7 @@ sha256=`22f488079af0cddd40f49dce9fac280f2f7a7bf2b95b9fed1e7c1727f3468163`。
   其余参数原样取「怎么验证？」第三条命令；两个绝对路径过长，只在那里写全
 - **oracle**：ORACLE-FLOW-STEPS
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P2/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P2/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：真确认缺失只停依赖轴；共享冲突回 lead 与原 writer；轻档差异先撤相关 hunk；
   缺合法外源只保该次未派发，不改已恢复执行事实，不冒质量通过。
 - **覆盖 AC**：AC-ROUTE-002

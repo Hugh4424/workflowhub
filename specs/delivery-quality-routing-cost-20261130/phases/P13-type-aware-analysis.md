@@ -188,10 +188,10 @@ F11 不让分析结果成为继续工作的许可。反向三条原需都在上�
 | `shasum -a 256 skills/spec-analyze/SKILL.md` | 0 | planned: quality/tests/p13-method-skill.sha256；只证读到当前字节 | 机器 | 唯一实施者 |
 | `shasum -a 256 skills/spec-analyze/packet-lens.md` | 0 | planned: quality/tests/p13-method-nav.sha256；只证读到当前字节 | 机器 | 唯一实施者 |
 | `test -f tests/contract/spec-analyze-classes.test.mjs` | 0 | planned: quality/tests/p13-compat-entry.output；只证兼容入口在 | 机器 | 本地测试环境 owner |
-| 人工核本工作树 `node_modules` 只有三个缓存目录、无 `vitest`，runner 在兄弟主检出 | 未核实 | planned: quality/evidence/build-plan/P13/environment.md；写明相对位置与改法 | 人 | 本地测试环境 owner |
-| 人工读回 P9/T002 交回的真实 prd、全部 task、三列地图与附录B | 未核实 | planned: quality/evidence/build-plan/P13/input-manifest.json；逐件映射实源 | 人 | P9/T002 原执笔 |
-| 人工核三类材料与两个类型原答各由谁在何时给 | 未核实 | planned: quality/evidence/build-plan/P13/type-answers.md；缺哪件回哪位 | 人 | lead 与 P10 原作者 |
-| 首卡回读：未参与写卡的读者按本卡读出首读符号、首改路径、目标失败与恢复 | 未核实 | planned: quality/evidence/build-plan/P13/readback.md；答不出补卡 | 人 | 独立读者，计划负责人复读 |
+| 人工核本工作树 `node_modules` 只有三个缓存目录、无 `vitest`，runner 在兄弟主检出 | 未核实 | planned: quality/evidence/build-code/P13/environment.md；写明相对位置与改法 | 人 | 本地测试环境 owner |
+| 人工读回 P9/T002 交回的真实 prd、全部 task、三列地图与附录B | 未核实 | planned: quality/evidence/build-code/P13/input-manifest.json；逐件映射实源 | 人 | P9/T002 原执笔 |
+| 人工核三类材料与两个类型原答各由谁在何时给 | 未核实 | planned: quality/evidence/build-code/P13/type-answers.md；缺哪件回哪位 | 人 | lead 与 P10 原作者 |
+| 首卡回读：未参与写卡的读者按本卡读出首读符号、首改路径、目标失败与恢复 | 未核实 | planned: quality/evidence/build-code/P13/readback.md；答不出补卡 | 人 | 独立读者，计划负责人复读 |
 
 机器行的非空输出不补业务核对、方法消费或语义结论；人判行未核实只记缺口。
 
@@ -272,7 +272,7 @@ F11 不让分析结果成为继续工作的许可。反向三条原需都在上�
 **「同文件中文顺序重排」在写集内，但它有独立判据与回滚单元，不许和「只加方法文字」混成一句**：
 重排只允许动本卡已列的四节（材料与责任段、块 A、覆盖核对、收口卡第 4 节）**在文件里的先后位置**，
 不改块名、不改判词、不改原六类与六披露名的字面。
-重排前后必须各存一份 `sha256` 与节序清单，落 `quality/evidence/build-plan/P13/acceptance/` 同目录；
+重排前后必须各存一份 `sha256` 与节序清单，落 `quality/evidence/build-code/P13/acceptance/` 同目录；
 节序变了但块名、判词与六类原串逐字未变，才算合法重排。
 按行号引用这两处文件的外部指针不由本卡迁改：本卡只登记它们的现读位置，
 行号落点漂移时由各自 owner 重定位，本卡不代其改（与「禁止改动」中「其它技能与 Phase」一条一致）。
@@ -543,7 +543,7 @@ AC 唯一权威、索引双向；可开工那一查五样就地点名：
 - **GREEN 判定器**：ORACLE-C07-AUTHORING。独立核对者按类型读完三类真实材料，
   交出双端位置的报告，缺 task 时点名三处并拒绝「完整一致」；
   判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-plan/P13/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P13/acceptance/index.json` 的
   `AC-ROUTE-014` 第一至四条 `doc` 行，落点 `AC-ROUTE-014/doc-1/` 至 `doc-4/`。
 - **覆盖上限**：只证分析侧的取材、块表与报告，不证两层文件审、任务标准、
   真实规划件的产出，也不证 provider 或宿主可用。
@@ -631,7 +631,7 @@ SKILL.md 的节名只作回仓核对，不复制方法正文。
 - **GREEN 判定器**：ORACLE-C07-AUTHORING。file_only 读者只按导航就能取到
   与类型表一致的清单，缺料时写 `material_incomplete`；
   判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-plan/P13/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P13/acceptance/index.json` 的
   `AC-ROUTE-014` 第五条 `doc` 行，落点 `AC-ROUTE-014/doc-5/`。
 - **覆盖上限**：只证导航可被便携读者照做，不证方法语义、三类报告与 provider 可用；
   机器覆盖为 0（本任务的机器前置命令不读 `packet-lens.md`），全部判别落在验收 5 的人读原件上。
@@ -735,7 +735,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
 - **测试数据从哪来**：`specs/archive/delivery-quality-code-20261124/`
   的 `decision-log.md`（第 27 行用户选择复杂）、`spec.md` 与 `phases/` 原字节；
   引用与 sha256 由测试者写进
-  `quality/evidence/build-plan/P13/acceptance/AC-ROUTE-014/doc-1/` 的本次使用记录。
+  `quality/evidence/build-code/P13/acceptance/AC-ROUTE-014/doc-1/` 的本次使用记录。
   坏例只在他自己的同进程 scratch 里对副本做单点变体。
 - **怎样算通过**：按上文**判据 A** 判「中断点为空」（该段只一条 `无`），
   按**判据 B** 判「六类各有双端位置」（六类各 1 对起，逐行表在报告里）；报告首页写出真实类型与来源。
@@ -746,7 +746,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
   由它按原判词与块名（块 A–F、收口总结卡、六英文披露名）实际打开本次报告并写出读到的判词，
   旧块不可读即本条**不通过**（AC-ROUTE-014 的失败条件，不是 `incomplete`）。没有这份记录本条不许判 pass。
   指定命令退 0 只作前置，不代语义。
-- **证据是哪一份**：`quality/evidence/build-plan/P13/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P13/acceptance/index.json` 的
   `AC-ROUTE-014` 第 1 条 `doc` 行，落点 `AC-ROUTE-014/doc-1/consumer-run/`。
 - **谁判**：`p13-outcome-judge`；只读上述原件与方法正文，
   判这份证据能否证明复杂这一类的核对读对了对象。
@@ -766,7 +766,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
   `specs/delivery-quality-routing-cost-20261130/phases/` 全部卡与
   `specs/delivery-quality-routing-cost-20261130/phases/index.md`
   在该次交回时的字节；引用与 sha256 写进
-  `quality/evidence/build-plan/P13/acceptance/AC-ROUTE-014/doc-2/` 的本次使用记录。
+  `quality/evidence/build-code/P13/acceptance/AC-ROUTE-014/doc-2/` 的本次使用记录。
   取「本材料根现值」与 P10/T001 交回值不同的，以 P10/T001 那次为准并在记录里写明差异；
   两版混读即本条不通过（避免「读的是同一套三物」说不清）。
   类型原答缺失时该面记 `incomplete`，四项见「三类真实材料各由谁交？」。
@@ -781,7 +781,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
   （`接受并修｜补了哪一节`／`接受但无需修｜理由`／`退回｜理由`），两种都要留，不要求一定有修改。
   类型原答未取得时**不许给部分正向判断**：只做三物盘点（列出读到的三件与 sha256），
   普通语义验收整条按判据 A 写 `缺件｜<ref>｜lead 与 P10/T001｜停在普通选材`，记 `incomplete`。
-- **证据是哪一份**：`quality/evidence/build-plan/P13/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P13/acceptance/index.json` 的
   `AC-ROUTE-014` 第 2 条 `doc` 行，落点 `AC-ROUTE-014/doc-2/consumer-run/`。
 - **谁判**：`p13-outcome-judge`；只读原件、普通四查正文与六类×三型表，
   判普通这一类的对象是否读对。
@@ -810,7 +810,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
   不把「无 Phase」当不适用；恢复同一对象后同一方法定向复核一致。
   同目录的下游接受记录写清 `p13-planning-consumer` 据此退回给谁、
   产物落在哪。
-- **证据是哪一份**：`quality/evidence/build-plan/P13/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P13/acceptance/index.json` 的
   `AC-ROUTE-014` 第 3 条 `doc` 行，落点 `AC-ROUTE-014/doc-3/consumer-run/`。
 - **谁判**：`p13-outcome-judge`；只读原件、规划四查正文与六类×三型表，
   判规划这一类的对象是否读对。
@@ -845,7 +845,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
   差异只落在本卡声明的类型分支上；行数与关键词只作读数，不作判据。
   同目录的下游接受记录写清 `p13-method-consumer` 的处置三选一
   （`接受并修｜保留还是撤回、产物落在哪`／`接受但无需修｜理由`／`退回｜理由`）。
-- **证据是哪一份**：`quality/evidence/build-plan/P13/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P13/acceptance/index.json` 的
   `AC-ROUTE-014` 第 4 条 `doc` 行，落点 `AC-ROUTE-014/doc-4/consumer-run/`。
 - **谁判**：`p13-outcome-judge`；只读两侧完整报告与下游记录，
   判改短与重排有没有丢事实、丢失败信号或丢恢复。
@@ -885,7 +885,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
   缺料时仍写 `material_incomplete` 并给 owner，不改成「按需读」。
   同目录的下游接受记录写清 `p13-portable-consumer` 据此实际读了哪几份、
   产物落在哪。
-- **证据是哪一份**：`quality/evidence/build-plan/P13/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P13/acceptance/index.json` 的
   `AC-ROUTE-014` 第 5 条 `doc` 行，落点 `AC-ROUTE-014/doc-5/consumer-run/`。
 - **谁判**：`p13-outcome-judge`；只读导航、取材料记录与类型表，
   判只读导航能不能取对材料。
@@ -929,7 +929,7 @@ AC-ROUTE-014 原文的通过条件是「旧报告consumer仍读到真实判词�
   2026-12-02 已删掉 `-t`：原过滤式只跑 3 条，selector 零命中时报 16 skipped 且退出仍 0。
 - **oracle**：ORACLE-C07-AUTHORING
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P13/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P13/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：缺类型或真实件只停对应语义面并回原提供者；
   块 A 或原块失读回本卡写主；共享冲突先保当前字节；
   改方向或验收交原决定人，不改冻结断言与历史。

@@ -187,11 +187,11 @@ P3（`phases/P3-kernel-consumers.md:102`）。
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0 | `quality/evidence/build-plan/P18/readiness-git.output`；`165b422` 是设计观察 | 机器 | lead 派发的唯一方法写者 |
-| `shasum -a 256 skills/decision-log/SKILL.md` | 0 | `quality/evidence/build-plan/P18/readiness-skill-before.sha256` | 机器 | 方法写者提供，独立读者核全文 |
-| `shasum -a 256 specs/delivery-quality-routing-cost-20261130/decision-log.md` | 0 | `quality/evidence/build-plan/P18/readiness-log-before.sha256` | 机器 | 方法写者；缺件回原日志 owner |
-| `shasum -a 256 tools/cli/run-checks.mjs` | 0 | `quality/evidence/build-plan/P18/readiness-run-checks-before.sha256`；只证改前字节身份，不证读法对错 | 机器 | T004 写者提供，独立读者核全文 |
-| 人工核 P3/T005 四列导航与四概念名可打开、各指原规则首动作 | 未核实 | `quality/evidence/build-plan/P18/input-readback.md` | 人 | lead 派发前指定实施者与独立读者 |
+| `git rev-parse HEAD` | 0 | `quality/evidence/build-code/P18/readiness-git.output`；`165b422` 是设计观察 | 机器 | lead 派发的唯一方法写者 |
+| `shasum -a 256 skills/decision-log/SKILL.md` | 0 | `quality/evidence/build-code/P18/readiness-skill-before.sha256` | 机器 | 方法写者提供，独立读者核全文 |
+| `shasum -a 256 specs/delivery-quality-routing-cost-20261130/decision-log.md` | 0 | `quality/evidence/build-code/P18/readiness-log-before.sha256` | 机器 | 方法写者；缺件回原日志 owner |
+| `shasum -a 256 tools/cli/run-checks.mjs` | 0 | `quality/evidence/build-code/P18/readiness-run-checks-before.sha256`；只证改前字节身份，不证读法对错 | 机器 | T004 写者提供，独立读者核全文 |
+| 人工核 P3/T005 四列导航与四概念名可打开、各指原规则首动作 | 未核实 | `quality/evidence/build-code/P18/input-readback.md` | 人 | lead 派发前指定实施者与独立读者 |
 | 人工核 P8/T001 两份读口、P9/T001 方法当前字节与模板第 36 行 | 未核实 | 同上，逐件给真实 ref 与行位 | 人 | 同上；缺件只停受影响面 |
 
 机器行只观察本方法字节与仓库根的可读结果，不以退出 0 或校验值判语义。
@@ -722,7 +722,7 @@ T005 的日志标题与两份读口还必须同批落，纯 MD 豁免在这里�
   客观替代：独立逐步文档审查与日志复放。
 - **GREEN 判定器**：ORACLE-LOG-V2-TERMINAL。独立读者实读真件，四件各指到正文；
   退出 0 只证结构。
-- **证据**：planned: `quality/evidence/build-plan/P18/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P18/acceptance/index.json` 的
   `AC-ROUTE-022` 第 1 条 `doc` 行，落点 `AC-ROUTE-022/doc-1/`。
 - **覆盖上限**：只证写日志这一支；不证四处指针、未决节与 P19。
 - **停止 / 恢复**：缺题/答/原件回原主会话与原 producer；其余见验收 1。
@@ -779,7 +779,7 @@ P3/T005 交回导航文件。怎么做：先各打开一次目标概念行与原
   客观替代：独立逐步文档审查，按四个概念名各走一次并说出首动作。
 - **GREEN 判定器**：ORACLE-LOG-V2-TERMINAL。独立读者四处各到原节并说出首动作，
   实物路径仍可打开。
-- **证据**：planned: `quality/evidence/build-plan/P18/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P18/acceptance/index.json` 的
   `AC-ROUTE-022` 第 2 条 `doc` 行，落点 `AC-ROUTE-022/doc-2/`。
 - **覆盖上限**：只证四处引用可走通；不证方法其余段落、未决节与 provider。
 - **停止 / 恢复**：导航未交回按四项状态写指针；指针空节回 P3/T005；
@@ -834,7 +834,7 @@ P8 卡把这一节的真缺归给本卡（`phases/P8-reader-compatibility.md:126
   客观替代：独立逐步文档审查，拿原日志逐行回核表内每行。
 - **GREEN 判定器**：ORACLE-LOG-V2-TERMINAL。独立读者逐行回核原文行位，owner 与时点
   齐；差异具名写出。
-- **证据**：planned: `quality/evidence/build-plan/P18/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P18/acceptance/index.json` 的
   `AC-ROUTE-022` 第 3 条 `doc` 行，落点 `AC-ROUTE-022/doc-3/`。
 - **覆盖上限**：只证这一节可回原文与可读；不证方法正文、四处指针与读器全过。
 - **停止 / 恢复**：缺 owner 写缺口与承接人；两条不一致时并列交原包作者。
@@ -935,7 +935,7 @@ P8 卡把这一节的真缺归给本卡（`phases/P8-reader-compatibility.md:126
   实施者首改前须真跑并把输出落到该路径，不许拿本条引文顶原件。
 - **GREEN 判定器**：ORACLE-LOG-V2-TERMINAL。同一命令退出 0；三例分别读出级别或
   报具名缺口；反向行为是只认一种写法的实现必须让另一例失败。
-- **证据**：planned: `quality/evidence/build-plan/P18/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P18/acceptance/index.json` 的
   `AC-ROUTE-022` 第 4 条 `code` 行，落点 `AC-ROUTE-022/code-4/`；
   RED 与 GREEN 原始输出另落 `quality/tests/p18-t004-*.output`。
 - **覆盖上限**：只证这两处读点认两种写法并报具名缺口；
@@ -1041,7 +1041,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
 - **GREEN 判定器**：ORACLE-LOG-V2-TERMINAL。同一命令四项断言全过、退出 0；
   全仓 122 份 `decision-log.md` 除本任务这份外读数与改前逐条相同（**加法口径：
   只许新增读出的包，不许已有包的 id 或读数变化**——因为放宽前缀只会让更多日志被读出）。
-- **证据**：planned: `quality/evidence/build-plan/P18/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P18/acceptance/index.json` 的
   `AC-ROUTE-022` 第 5 条 `code` 行，落点 `AC-ROUTE-022/code-5/`；
   RED 与 GREEN 原始输出另落 `quality/tests/p18-t005-*.output`。
 - **覆盖上限**：只证这两个读口的包标题识别；不证 `check-stage-steps.mjs`
@@ -1095,10 +1095,10 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   由 `p18-log-drafter` 写清读回后先补哪条决定、要哪份原件，被下游接受才算通过；
   不写正式日志，命令退 0 只作前置。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P18/acceptance/AC-ROUTE-022/doc-1/use.json`
+  `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/use.json`
   与同目录 `consumer-run/decision-log-draft.md`、
   `consumer-run/decision-log-old-draft.md`、`consumer-run/downstream-note.md`；
-  索引行在 `quality/evidence/build-plan/P18/acceptance/index.json`。
+  索引行在 `quality/evidence/build-code/P18/acceptance/index.json`。
 - **谁判**：`p18-source-reader`，没参与写卡与实施，也没写这份日志；
   只读上述原件与方法正文，判这份证据能否证明「日志来源能追到真实原题原答」。
 - **什么条件停手**：错题、漏义、来源不可读只停其决定与验收面，回具名原 producer
@@ -1119,7 +1119,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   改前实读的 36 行超 80 字是旧版读数，只作对照不作目标。
 - **怎样算通过**：新版**至少一处**已知不再读原文（改走 P3 概念行直达），
   且**判断项一项没少**（逐项对照旧版清单）。这是「不重复已知」在日志这一支的**唯一**可判形态。
-  判者按 `quality/evidence/build-plan/P18/acceptance/AC-ROUTE-022/doc-1/repeat-reads.md`
+  判者按 `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/repeat-reads.md`
   逐行回核，缺该文件或表内任一行无原文件路径即判不通过。
 - **明确不证**：不证整包用时下降、不证跳步数下降、不证五支全提速——
   这三项归 P3 `:474-480` 与 P14 成本段，本卡不供读数、也不因本卡绿了就当成 N-013 已兑现。
@@ -1127,7 +1127,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
 - **什么条件停手**：新版没有任何一处少读 → 判本条不通过、回 T002 写主补真实指针；
   判断项比旧版少 → 停该面并回 T002，不把「读得少」当成功；
   表内任一行无法给出原文件路径 → 判不通过，不补猜测行。两条反假绿线同验收 1。
-- **证据**：`quality/evidence/build-plan/P18/acceptance/AC-ROUTE-022/doc-1/repeat-reads.md`。
+- **证据**：`quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/repeat-reads.md`。
 - **证明哪几条需求**：N-013（仅日志一支的「不重复已知」）、FR-ROUTE-023、AC-ROUTE-022。
 
 ### 验收 2：AC-ROUTE-022 读者按四个概念名各到原规则首动作，方法里没有第二份正文
@@ -1147,7 +1147,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   方法里没有第二份标准正文。同目录的下游接受记录写清 `p18-log-drafter`
   照新指针实际取到哪份标准、用在哪一步。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P18/acceptance/AC-ROUTE-022/doc-2/use.json`
+  `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-2/use.json`
   与同目录 `consumer-run/pointer-walk.md`；索引行在同一 `index.json`。
 - **谁判**：`p18-source-reader`，与验收 1 同一判者，五次回放互不可见；
   只读四处指针、原节与本次使用记录，判这份证据能否证明「已知处只引用」这一面。
@@ -1171,7 +1171,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   缺的写缺口与承接人；包 7 五件只具名三件、包 3 五件只有一件有 owner 这类差异
   被具名写出。下游接受记录写清 `p18-closeout-reader` 排了哪一项、产物落在哪。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P18/acceptance/AC-ROUTE-022/doc-3/use.json`
+  `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-3/use.json`
   与同目录 `consumer-run/oi-walk.md`；索引行在同一 `index.json`。
 - **谁判**：`p18-source-reader`，与验收 1 同一判者，五次回放互不可见；
   只读原件与表内每行，判这份证据能否证明「未决可定位」这一面。
@@ -1206,11 +1206,11 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   打出「未读到级别事实」即不通过。五例各留原始 stdout、退出码与命令 argv；
   同目录的下游接受记录写清 `p18-level-consumer`（跑材料检查的人）
   据此读到哪个级别、在哪一步用了它，记录与产物落
-  `quality/evidence/build-plan/P18/acceptance/AC-ROUTE-022/code-4/consumer-run/`；
+  `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/code-4/consumer-run/`；
   只认一种写法、两写法冲突静默选一、或读不到仍按默认继续，都判不通过。
   命令退 0 只作前置。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P18/acceptance/AC-ROUTE-022/code-4/use.json`
+  `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/code-4/use.json`
   与同目录 `level-walk.md`、`consumer-run/`，加 `quality/tests/p18-t004-*.output`；
   索引行在同一 `index.json`。
 - **谁判**：`p18-source-reader`，与验收 1 同一判者，五次回放互不可见；
@@ -1239,7 +1239,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   `errors=0` + `ALL CHECKS PASSED`，19 卡逐卡 exit=0；
   `spec.md` 与十二卡里 100 处指向旧标题锚的引用不断（36 个不同锚名，含 1 个不完整的 `工作包-10`）。
 - **证据是哪一份**：
-  `quality/evidence/build-plan/P18/acceptance/AC-ROUTE-022/code-5/readout.json`
+  `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/code-5/readout.json`
   与同目录 `shapes/` 三份样例读数、`old-logs/` 121 份逐份读数；
   索引行在同一 `index.json`。
 - **谁判**：`p18-source-reader`，与验收 1 同一判者，五次回放互不可见；
@@ -1296,7 +1296,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   --phase=phases/P18-decision-log-truth-and-writing.md`
 - **oracle**：ORACLE-LOG-V2-TERMINAL
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P18/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P18/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：缺真源只停其绑定面；不造 ADR、签名、回答或确认，不写正式日志试验，
   不覆前写或历史，冲突回原 writer 与 lead。
 - **覆盖 AC**：AC-ROUTE-022

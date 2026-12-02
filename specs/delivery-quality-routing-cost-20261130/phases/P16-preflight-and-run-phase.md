@@ -153,7 +153,7 @@ F10 用既有窄合同回归辅证；F11 控制面不扩大。
 | `shasum -a 256 workflows/build-code/SKILL.md` | 0 | planned: quality/tests/P16-readiness-build-code.output | 机器 | lead 派发前指定的 P16 实施父代理 |
 | `git rev-parse HEAD` | 0 | planned: quality/tests/P16-readiness-head.output | 机器 | 同一 P16 实施父代理 |
 | `shasum -a 256 skills/run-phase/SKILL.md` | 0 | planned: quality/tests/P16-readiness-run-phase.output | 机器 | 同一 P16 实施父代理 |
-| 人工读回 P3 与 P15 交回的当前全件、真实授权、角色、input 与接收方 | 未核实；首改与派发前读同一真实原件，按原角色捕获并独立读回 | planned: quality/evidence/build-plan/P16/input-readback.md | 人判 | 同一 P16 实施父代理向原提供者取件 |
+| 人工读回 P3 与 P15 交回的当前全件、真实授权、角色、input 与接收方 | 未核实；首改与派发前读同一真实原件，按原角色捕获并独立读回 | planned: quality/evidence/build-code/P16/input-readback.md | 人判 | 同一 P16 实施父代理向原提供者取件 |
 
 机器行的非空输出不补业务效果、方法消费或原确认事实；人判行未核实只记缺口。
 正式材料结构核对必须传 `require_readiness: true`，
@@ -256,12 +256,12 @@ doctor、status、run、review、verify、confirm、authorize。
 | `skills/run-phase/SKILL.md` | 修改：P3/T001 与 P7 交回后由同一写主接完整第 2–9 步、步骤读取与第七步补充；首 hunk 前重读 P7 交回的当前字节，并按 `phases/P7-phase-writing.md` 第 254 行的五项逐条打勾确认仍在，再按顺序迁移、全文整理；真实 Phase 开发、测试与审查消费 | 五处任一缺失或与本卡迁移后字节对不上，回本卡写主；缺块、重复或覆盖 P7 增量也回本卡写主 |
 | `tests/contract/ui-stage-build-code.test.mjs` | 修改：独立合同 owner 先审九组中七组的新来源与其 fixture、负控联动，同写主依批准窄改，不改原判据 | 未批即改回该 owner |
 | `tests/contract/auto-recovery.test.mjs` | 修改：九组中两组转新家；含第九步六动作顺序 case，另两源不动；独立 owner 不由开发自签 | 同上 |
-| 本卡（只读） | **不写入本卡**；状态与证据只落 `quality/evidence/build-plan/P16/…`；验收节、AC、oracle、门禁与 Task 对实施者与判者全部只读 | 越界改本卡回 lead |
+| 本卡（只读） | **不写入本卡**；状态与证据只落 `quality/evidence/build-code/P16/…`；验收节、AC、oracle、门禁与 Task 对实施者与判者全部只读 | 越界改本卡回 lead |
 
 同一路径同一时间只有一个写者；实际开发串行，独立只读可并行。
 任务 1 改两处：**开工段**（在目标与材料之后、Task graph 之前加开工动作与首步指向），
 以及**第 1 步「两行版本锚」落点那一处窄改**（从「写进 Phase Card」改成「写进该 Phase 的执行证据文件 `version-anchors.md`」），
-后者需 lead 在首派前具名批准一次窄追加；两行版本锚本身落 `quality/evidence/build-plan/P16/version-anchors.md`，不写本卡；
+后者需 lead 在首派前具名批准一次窄追加；两行版本锚本身落 `quality/evidence/build-code/P16/version-anchors.md`，不写本卡；
 任务 2 接任务 1 与 P7 交回的当前字节，
 再动 run-phase、build-code 的第 2–9 步旧正文与两测试。
 规则导航取 P3 实际 pointer-index，真实业务命令、模板与脚本仍保直接路径。
@@ -270,7 +270,7 @@ doctor、status、run、review、verify、confirm、authorize。
 
 现 build-code 第 1 步第 99—100 行要求两行人读版本锚；
 它没有授权开发者修改验收或评分。
-**本卡不是写集成员**：两行不写进本卡，改写 `quality/evidence/build-plan/P16/version-anchors.md`；
+**本卡不是写集成员**：两行不写进本卡，改写 `quality/evidence/build-code/P16/version-anchors.md`；
 同一任务把 build-code 第 1 步「Phase Card 里再写两行版本锚」的落点句同批改成「写进该 Phase 的执行证据文件 `version-anchors.md`」，使任何 Phase 执行者都不改自己的验收卡。
 由 lead 在首派前具名批准一次窄追加；P16 实施者与独立判者都不改本卡的验收节、AC、oracle、门禁与 Task。
 唯一实施写主在实际读完所依规则后、作依赖该规则的实现选择前，串行追加到该证据文件。
@@ -583,7 +583,7 @@ AC-ROUTE-019。
   独立提供者保真实输入、预期语义与只读原评分，注册不代授权。
 - **文件 / 符号**：`workflows/build-code/SKILL.md` 的开工段与首步；
   本卡不写；两行版本锚落
-  `quality/evidence/build-plan/P16/version-anchors.md`，非评分事实。
+  `quality/evidence/build-code/P16/version-anchors.md`，非评分事实。
   符号 N/A — 方法正文；只读 stageRuntimeMain、artifact 分支、
   ArtifactDir 的 writeAtomic、bootstrapTask、createTask、
   readStepSkill 与宿主真实 subagent 调用；
@@ -633,10 +633,10 @@ AC-ROUTE-019。
   判定物是人读回放原件：独立者按验收 1 核本轮业务增量、接收侧内容、
   缺件停扩与恢复重复安全；安装、旧报告或布尔不能过。
   本卡不声称存在「跑一条命令就证明这个 ORACLE 绿」的东西。
-- **证据**：planned: `quality/evidence/build-plan/P16/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P16/acceptance/index.json` 的
   `AC-ROUTE-019` 第一条 `command` 行，落点 `AC-ROUTE-019/`，
   含 `receipt.json`、`stdout.txt`、`stderr.txt` 与 `consumer-run/`；
-  汇总原件另保 `quality/evidence/build-plan/P16/preflight-business-result.md`，
+  汇总原件另保 `quality/evidence/build-code/P16/preflight-business-result.md`，
   与真实 capture 返回 ref；提供者为本卡写主与独立测试、接收者，
   首派前取得；当前产品面未执行。无测试变更请求。
 - **覆盖上限**：只证 WorkflowHub 真实材料业务与本轮派发控制，
@@ -777,9 +777,9 @@ FR-ROUTE-023、FR-ROUTE-024、AC-ROUTE-020。
   判定物是验收 2 的双侧完整执行原件：同原断言与负控仍拒错，
   现 caller 读取新家完整方法，两侧完整执行产物与独立判词保角色、义务与恢复；
   只词命中、退出 0、或本卡那条整文件门禁变绿都不能过。
-- **证据**：planned: `quality/evidence/build-plan/P16/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P16/acceptance/index.json` 的
   `AC-ROUTE-020` 第一条 `doc` 行，落点 `AC-ROUTE-020/`，含 `consumer-run/`；
-  方法对照原件另保 `quality/evidence/build-plan/P16/full-method-comparison.md`，
+  方法对照原件另保 `quality/evidence/build-code/P16/full-method-comparison.md`，
   真实目标 RED 与 GREEN 捕获、九组 TCR 与独立 owner 原件同存；
   当前目标 RED 记 `unavailable` — 设计未实施、未改测试，实施前由独立 owner 取得，不能冒已跑。
 - **覆盖上限**：只说明本阶段匹配多文件组与具源单元样本，
@@ -810,7 +810,7 @@ skill 与 MD 类证据必须有 `consumer-run/`，没有他做出来的东西不
 写集是**两处生产 `.md`**（`workflows/build-code/SKILL.md`、`skills/run-phase/SKILL.md`）
 与**两处 `.mjs`**（`tests/contract/ui-stage-build-code.test.mjs`、`tests/contract/auto-recovery.test.mjs`），
 本卡自身只读、不算写集成员；
-另有一份**证据写面**不是生产写集：`quality/evidence/build-plan/P16/version-anchors.md`（两行事实，需 lead 首派前具名批准一次窄追加）。
+另有一份**证据写面**不是生产写集：`quality/evidence/build-code/P16/version-anchors.md`（两行事实，需 lead 首派前具名批准一次窄追加）。
 仓库根无 `apps/` 目录（`ls -d apps` 退出 1，2026-12-02 实读），
 依据是全局非 UI 判断；UI 规则仍由测试保全，但不驱动页面。
 
@@ -886,12 +886,12 @@ skill 与 MD 类证据必须有 `consumer-run/`，没有他做出来的东西不
   任一段记 `unavailable`／未执行时，本条整体不判通过，只按该段的真实读数记缺口与恢复条件。
   同目录的下游接受记录写清接收者拿这条结论实际做了什么、产物落在哪；
   被下游接受才算通过，做得出但被退回算不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P16/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P16/acceptance/index.json` 的
   `AC-ROUTE-019` 第一条 `command` 行，落点
   `AC-ROUTE-019/`，使用记录是 `use.json`，
   命令原件是 `receipt.json` 与 `stdout.txt`、`stderr.txt`，
   下游产物是 `consumer-run/` 下的接收记录与受控 README 差异；
-  汇总原件另保 `quality/evidence/build-plan/P16/preflight-business-result.md`。
+  汇总原件另保 `quality/evidence/build-code/P16/preflight-business-result.md`。
 - **谁判**：`p16-outcome-judge`，未参与写卡与实施的独立判者；
   只读上述原件与两处方法正文，判这份证据能否证明开工预检这一面被实现。
 - **什么条件停手**：缺合法隔离根、范围、真实输入或原宿主观测时，
@@ -973,11 +973,11 @@ skill 与 MD 类证据必须有 `consumer-run/`，没有他做出来的东西不
   按验收 1 同定义的另一受控 task 复验
   AC-ROUTE-019 的正反、首派、child 与坏例；早期原件不签最后字节。
   同目录的下游接受记录写清执行者与最终汇合者各拿这条结论做了什么、产物落在哪。
-- **证据是哪一份**：`quality/evidence/build-plan/P16/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P16/acceptance/index.json` 的
   `AC-ROUTE-020` 第一条 `doc` 行，落点
   `AC-ROUTE-020/`，使用记录是 `use.json`，
   下游产物是 `consumer-run/` 下的两侧单元结果与方法读取记录；
-  方法对照原件另保 `quality/evidence/build-plan/P16/full-method-comparison.md`，
+  方法对照原件另保 `quality/evidence/build-code/P16/full-method-comparison.md`，
   内含 before 与 after 完整字节、两侧完整产物与唯一 capture、原句到新家或具源退役映射。
 - **谁判**：`p16-outcome-judge` 与 `p16-contract-owner` 各判一面，
   两人都未参与写卡与实施，也互不可见对方的判断；
@@ -1024,7 +1024,7 @@ skill 与 MD 类证据必须有 `consumer-run/`，没有他做出来的东西不
   （在材料根 `specs/delivery-quality-routing-cost-20261130/` 运行）
 - **oracle**：ORACLE-PHASE-READINESS、ORACLE-P4-UNIT-DELEGATION
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P16/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P16/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：只停缺真实供件、授权、当前新家或冻结合同相容的具体路径，
   回原提供者与本卡写主或独立 oracle owner 恢复；保原错误与其它安全工作，
   不把质量缺口当全任务停机。

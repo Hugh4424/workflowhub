@@ -230,7 +230,7 @@ P7 与 P9 对同一份 spec-plan 有先后写序，本卡接当前字节只补�
 
 - **新增**：N/A，本卡只改四份既有方法或术语文字，不新增方法文件、脚本或字段。
 - **修改**：下表四份；完整路径集合与索引写入集以文件末机器字段的指针为准。
-  验收证据落 `quality/evidence/build-plan/P14/acceptance/` 下，属本卡预期产出，
+  验收证据落 `quality/evidence/build-code/P14/acceptance/` 下，属本卡预期产出，
   不计写集漂移。
 - **禁止改动**：下列路径逐个点名，理由见下表失败归属。
   `runtime/`、`tools/`、`tests/` 三个目录与其中既有 oracle；
@@ -709,7 +709,7 @@ before 取前写者全部交回后、本卡首改前的完整方法；after 取�
 - **GREEN 判定器**：ORACLE-P2-COST。改后独立读者用同一账与两端写出限定结论，
   缺端时拒绝无发现，变化输入留存；判定口径见「怎么验证？」首段。
 - **证据**：planned，落点是本 AC 证据目录：
-  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-015/`
+  `quality/evidence/build-code/P14/acceptance/AC-ROUTE-015/`
   件名 `cost-consumption/`，内含 `use.json`、`conclusion.md` 与 `consumer-run/`。
 - **覆盖上限**：只证实际比较范围内的结论形态，不证整任务无浪费、不折算金额，
   也不证当前阶段账已记或采集器已修。
@@ -792,7 +792,7 @@ before 取前写者全部交回后、本卡首改前的完整方法；after 取�
 - **GREEN 判定器**：ORACLE-P7-GATE-EXIT。独立计划读者用真实 AC 输入试写并重算，
   缺项卡被点名、可选执行预算未被写成门；判定口径见「怎么验证？」首段。
 - **证据**：planned，落点是本 AC 证据目录：
-  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-025/`
+  `quality/evidence/build-code/P14/acceptance/AC-ROUTE-025/`
   件名 `estimate-consumption/`，内含 `use.json`、`conclusion.md` 与 `consumer-run/`。
 - **覆盖上限**：不证明调度器按估算自动派发，不把测试专用 readCostPlan 冒生产 API，
   不校准历史预算，也不补当前实账。
@@ -871,7 +871,7 @@ before 取前写者全部交回后、本卡首改前的完整方法；after 取�
 - **GREEN 判定器**：ORACLE-UNIT-REFLECTION。独立执行者在匹配输入上复放三个模式与写卡现场，
   坏证明路径被拒绝完成，五步与七项保留；判定口径见「怎么验证？」首段。
 - **证据**：planned，落点是本 AC 证据目录：
-  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-016/`
+  `quality/evidence/build-code/P14/acceptance/AC-ROUTE-016/`
   两个件名是 `reflection-comparison/` 与 `authoring-mode-consumption/`，
   各有 `use.json` 与 `consumer-run/`。
 - **覆盖上限**：不证明真人体验、长期提速或未观察的生产阶段；
@@ -935,7 +935,7 @@ before 取前写者全部交回后、本卡首改前的完整方法；after 取�
   产物落 `consumer-run/`。
   被下游接受才算通过；做得出但被退回算不通过。
 - **证据是哪一份**：本 AC 证据目录是
-  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-015/`。
+  `quality/evidence/build-code/P14/acceptance/AC-ROUTE-015/`。
   件名 `cost-consumption/`，内含 `use.json`、`conclusion.md` 与 `consumer-run/`。
 - **谁判**：`p14-outcome-judge`，未参与写卡与实施的独立判者。
   只读上述原件、第 3 步与成本边界段，判这份证据能否证明成本结论那一层需求被实现。
@@ -979,7 +979,7 @@ before 取前写者全部交回后、本卡首改前的完整方法；after 取�
   产物落 `consumer-run/`。
   只打印数字、模板套壳或作者自己的总和都不算采用。
 - **证据是哪一份**：本 AC 证据目录是
-  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-025/`。
+  `quality/evidence/build-code/P14/acceptance/AC-ROUTE-025/`。
   件名 `estimate-consumption/`，内含 `use.json`、`conclusion.md` 与 `consumer-run/`。
 - **谁判**：`p14-outcome-judge`，与验收 1 同一判者，两次回放互不可见。
   只读原件与改后三处文字，判这份证据能否证明估算那一层需求被实现。
@@ -1034,7 +1034,7 @@ before 取前写者全部交回后、本卡首改前的完整方法；after 取�
   产物落 `consumer-run/`。
   三种模式只交三份（每模式一份、缺改前或改后任一侧）、或写卡模式只有 fixture 没有真实现场，判不通过。
 - **证据是哪一份**：本 AC 证据目录是
-  `quality/evidence/build-plan/P14/acceptance/AC-ROUTE-016/`。
+  `quality/evidence/build-code/P14/acceptance/AC-ROUTE-016/`。
   件名 `reflection-comparison/` 内含 `use.json`、`diff.md` 与 `consumer-run/`，
   另按模式各一个子目录 `stage/`、`unit/`、`authoring/`，每个子目录内含该模式的
   `before.md` 与 `after.md`（共六份产物）及各自的 `use.json`；
@@ -1105,7 +1105,7 @@ before 取前写者全部交回后、本卡首改前的完整方法；after 取�
 - **oracle**：ORACLE-P2-COST、ORACLE-P7-GATE-EXIT、ORACLE-UNIT-REFLECTION
   （原卡级别名已废弃；2026-12-02 按代码改为这三个真实标签，逐条判定器见 Appendix C）
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P14/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P14/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：只停缺真实源的结论或共享写路径，回原输入提供者或工具 owner 补齐；
   合法工作继续；不造数、不造历史、不新增许可门。
 - **覆盖 AC**：AC-ROUTE-015、AC-ROUTE-025、AC-ROUTE-016

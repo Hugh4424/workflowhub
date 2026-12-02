@@ -695,7 +695,7 @@ owner 是 P11 唯一方法写主，缺件回各原 owner。
   非作者且未审前置方案卡或聊天方案卡的审者实读真实三物与相关上游，
   四面结论逐处落正文，原作者处置与原审窄复验可读；
   缺件与身份坏例得到具名未收敛且不交下一依赖包。
-- **证据**：planned: `quality/evidence/build-plan/P11/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P11/acceptance/index.json` 的
   `AC-ROUTE-012` 第一条 `doc` 行，落点 `AC-ROUTE-012/doc-1/`，含 `consumer-run/`；
   本包审查与独立判定另保 `quality/reviews/p11-package-artifact-review.md` 与
   `quality/evidence/build-code/P11/package-independent-assessment.md`；
@@ -791,7 +791,7 @@ owner 是 P11 唯一方法写主，缺件回各原 owner。
 - **GREEN 判定器**：ORACLE-P3-REVIEW-CONTRACT。
   独立整体审者实读完整对象与源，五面跨包可复读，接口负例点两端并回原作者同上下文修
   与原审窄复验；与 detail 原件分开、未收敛不进原确认，不按报告数量或退出码判。
-- **证据**：planned: `quality/evidence/build-plan/P11/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P11/acceptance/index.json` 的
   `AC-ROUTE-012` 第二条 `doc` 行，落点 `AC-ROUTE-012/doc-2/`，含 `consumer-run/`；
   全套审查与独立判定另保 `quality/reviews/p11-overall-artifact-review.md` 与
   `quality/evidence/build-code/P11/overall-independent-assessment.md`；
@@ -908,7 +908,7 @@ owner 是 P11 唯一方法写主，缺件回各原 owner。
 - **GREEN 判定器**：ORACLE-P3-REVIEW-CONTRACT。
   执行者按改后方法走完 5→6→7：第五步接本包审、第六步两对象分开、
   第七步只据两层原件确认；反向行为被点名。
-- **证据**：planned: `quality/evidence/build-plan/P11/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P11/acceptance/index.json` 的
   `AC-ROUTE-012` `flow` 行，落点 `AC-ROUTE-012/flow-3/`，含 `consumer-run/`；
   兼容读数另保 `quality/tests/p11-normal-flow-compat.output`。
 - **覆盖上限**：只证三步对象与续步可被执行者照做，不证两层判据、合同边界与真答已取到。
@@ -1001,7 +1001,7 @@ owner 是 P11 唯一方法写主，缺件回各原 owner。
 - **GREEN 判定器**：ORACLE-P3-REVIEW-CONTRACT。
   两个 caller 各读出自己那路的对象与落点、混成一路时被点名，
   原 detail caller 按合同实际派发；判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-plan/P11/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P11/acceptance/index.json` 的
   `AC-ROUTE-012` 第四条 `doc` 行，落点 `AC-ROUTE-012/doc-4/`，含 `consumer-run/`；
   合同边界独立审查另保 `quality/reviews/p11-contract-boundary-review.md`。
 - **覆盖上限**：只证合同层对象边界可读，不证两层判据、普通续步与 provider 行为。
@@ -1032,7 +1032,7 @@ P10 交回的真实普通件，按使用场景真用一次，结果被真实下�
 - **「下游接受」**：不只是「看过了」。要写清三件：谁（具名角色 id）、
   拿这条结论做了什么具体动作、产物落在哪个路径。
   只写「已接受」「确认无误」按没接受记。
-本卡 acceptance 索引统一在 `quality/evidence/build-plan/P11/` 的
+本卡 acceptance 索引统一在 `quality/evidence/build-code/P11/` 的
 `acceptance/index.json`，同一 AC 每次回放一行；
 同类证据按件名分目录，四次回放落同一索引。
 旧 review、assessment 与 method-comparison 原件仍在
@@ -1076,7 +1076,7 @@ P10 交回的真实普通件，按使用场景真用一次，结果被真实下�
   这次回放是新做一次审，不复用产品路径的单元审原件；复用规则只适用于实施后的真实业务。
 - **测试数据从哪来**：P10 验收 1 的 `p10-after-reader` 交回的真实规格、
   独立 Phase 与唯一索引原字节；原件目录
-  `quality/evidence/build-plan/P10/acceptance/AC-ROUTE-011/doc-1/`；
+  `quality/evidence/build-code/P10/acceptance/AC-ROUTE-011/doc-1/`；
   引用与 sha256 由测试者写进 `AC-ROUTE-012/doc-1/` 的本次使用记录。
   坏例只在他自己的同进程 scratch 里对副本做单点变体：
   缺 Phase、缺本包 AC、删 index 行、换假路径、只给包卡；
@@ -1097,7 +1097,7 @@ P10 交回的真实普通件，按使用场景真用一次，结果被真实下�
   **这两个文件名按实际分支择一**，`证据是哪一份` 两行都列，不预设哪一种。
   指定合同命令退 0 只作前置（且那三条命令读不到本任务改的字节，见「假绿门禁怎么处理的？」）。
 - **根本没做**：只拿包卡或日志结论、没打开真实三物；使用记录里没有三物的实际读取行。
-- **证据是哪一份**：落点 `quality/evidence/build-plan/P11/acceptance/AC-ROUTE-012/doc-1/`，
+- **证据是哪一份**：落点 `quality/evidence/build-code/P11/acceptance/AC-ROUTE-012/doc-1/`，
   含 `consumer-run/`；使用记录是该目录下 `use.json`；
   下游产物按实际分支是 `consumer-run/next-package-plan.md`（有第二包）
   或 `consumer-run/final-handoff.md`（没有第二包）。
@@ -1279,7 +1279,7 @@ completed，antigravity/sonnet `PROVIDER_HEALTH_FAILED`），
   run tests/contract/make-decision-flows.test.mjs -t 'normal: plan review'
 - **oracle**：ORACLE-P3-REVIEW-CONTRACT
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P11/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P11/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：缺源、缺物、身份冲突或断链未处置只停该依赖消费；
   原作者同上下文修，原审仅窄复验；范围或验收回原决定人，
   不以 provider 失败冻合法修复。

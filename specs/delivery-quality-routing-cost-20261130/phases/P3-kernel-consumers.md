@@ -656,7 +656,7 @@ lead 对「按 v1.4.0 补条款、不升版」的书面答复（未到前不落�
   本轮未物化 `667` 的 mjs，故只引用历史 RED，不冒本轮已复跑。
 - **GREEN 判定器**：ORACLE-UNIT-RULES。同一命令转绿，且坏署名、假原答、错包、
   破原件四类仍具名失败；独立读者 `p3-decision-runner` 交出业务件与三件后被下游接住。
-- **证据**：planned: `quality/evidence/build-plan/P3/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P3/acceptance/index.json` 的
   `AC-ROUTE-003` 行；落点 `AC-ROUTE-003/consumer-run/decision-maker/`。
 - **覆盖上限**：只证决策支与内核这一版条款，不证另三支回放、全文表达与 provider 可用。
 - **停止 / 恢复**：判据出第二份即停改指针；少署名变绿先撤相应 hunk、保原拒绝面；
@@ -1027,7 +1027,7 @@ lead 对「按 v1.4.0 补条款、不升版」的书面答复（未到前不落�
   计划支取归档 `delivery-quality-plan-20261123/spec.md` 与原验收四目标；
   执行支取本阶段真实 T001 卡与两份相同起点副本；
   导航支取 `skills/unit-kernel/references/pointer-index.md` 与它指向的两节现正文。
-  引用与 sha256 由各读者写进 `quality/evidence/build-plan/P3/acceptance/`
+  引用与 sha256 由各读者写进 `quality/evidence/build-code/P3/acceptance/`
   `AC-ROUTE-003/consumer-run/` 的本次使用记录。
 - **怎样算通过**：五份使用记录的中断点为空，且能读出三件口径一致、十一格与十项只在
   decision-maker 出、内核 v1.4.0 与四入口同版、两组卡（方案卡与七节卡）各按各的时机贴；
@@ -1043,10 +1043,10 @@ lead 对「按 v1.4.0 补条款、不升版」的书面答复（未到前不落�
   并用「两路可用时怎样验提速」要求的实际用时读数佐证判断项一个不少。
   下游接受记录写清 `p3-next-plan-reader` 与 P16 各拿哪份结论、做了什么、产物落在哪；
   被下游接受才算通过，做出但被退回算不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P3/acceptance/index.json`
+- **证据是哪一份**：`quality/evidence/build-code/P3/acceptance/index.json`
   的 `AC-ROUTE-003` 行，
   每支一行，落点
-  `quality/evidence/build-plan/P3/acceptance/AC-ROUTE-003/consumer-run/`，
+  `quality/evidence/build-code/P3/acceptance/AC-ROUTE-003/consumer-run/`，
   四支各一子目录：`decision-maker/`、`task-maker/`、`phase-maker/`、
   `run-phase/`，导航读回在 `navigation/`。
   四支每行的必需件含聊天展示 ref、审查原件与业务产物，缺这份 ref 的行不算齐；
@@ -1093,7 +1093,7 @@ lead 对「按 v1.4.0 补条款、不升版」的书面答复（未到前不落�
 - **gate_cmd**：node --test tests/contract/unit-kernel-wiring.test.mjs
 - **oracle**：ORACLE-UNIT-RULES
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P3/acceptance/index.json`；
+  `quality/evidence/build-code/P3/acceptance/index.json`；
   实际原件由未来 append 交回；旧名 `quality/evidence/build-code/P3/consumer-results.md`
   已被本形状取代
 - **STOP**：卡变字仍被 reader 追签、缺署名冒通过或轻档同输入改变时停受影响 hunk，

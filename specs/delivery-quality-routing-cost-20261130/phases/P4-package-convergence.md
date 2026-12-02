@@ -161,7 +161,7 @@ D-5、D-6 只支撑「不重复已知、指针只写内核」那一行，不支�
 | `node --version` | 0 | 当次捕获；`v24.14.0` 是设计时实读 | 机器 | 实施者 |
 | 人工读回 P3/T001 交回的内核与 decision-maker 当前字节 | 五处锚与节标题可打开且锚下有非空正文（按 P3 交回的实际字节核；本卡改后的指针态不在开工时核） | 当次独立读回原件 | 人 | P3 同一写主提供 |
 | 人工核 P2/T001 交回的包目标、需求原句、意图与边界 | 四样可读且属同一批 | 当次认证捕获与原件 | 人 | P2 同一写主提供 |
-| 首卡公开入口：`node tools/cli/check-stage-steps.mjs --stage=make-decision --step=9 --card --task-path=/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130 --material-root=/Users/Hugh/Hugh/Project/workflowhub-delivery-quality-routing-cost-20261130/specs/delivery-quality-routing-cost-20261130 --commit=165b422b44063fbefac469425277c7648dc28498` | 读到 `skill.file` 与 `step_slug=module-convergence`；退出非零至少有两类来源：本步具名原件未取得（`task_original_ref`），与收敛清单 `gap_codes` 命中（包 8–12 同包五件等）；两类都只证明前置缺，不算入口坏；五列由读者在卡上复读 | planned：`quality/evidence/build-plan/P4/readiness-first-card-readback.md`，首次执行时由 capture 落盘 | 人 | 计划负责人 |
+| 首卡公开入口：`node tools/cli/check-stage-steps.mjs --stage=make-decision --step=9 --card --task-path=/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130 --material-root=/Users/Hugh/Hugh/Project/workflowhub-delivery-quality-routing-cost-20261130/specs/delivery-quality-routing-cost-20261130 --commit=165b422b44063fbefac469425277c7648dc28498` | 读到 `skill.file` 与 `step_slug=module-convergence`；退出非零至少有两类来源：本步具名原件未取得（`task_original_ref`），与收敛清单 `gap_codes` 命中（包 8–12 同包五件等）；两类都只证明前置缺，不算入口坏；五列由读者在卡上复读 | planned：`quality/evidence/build-code/P4/readiness-first-card-readback.md`，首次执行时由 capture 落盘 | 人 | 计划负责人 |
 
 机器行的非空输出不补业务完整、方法消费或原答事实；人判行未核实只记缺口。
 首卡入口与读回：入口是上表最后一行这条只读命令，读取位置是投影里的
@@ -214,7 +214,7 @@ P3 交回前不声称其新义务已经落盘；交回后先实际重读再改�
 
 - **新增**：N/A，本卡只改既有方法正文，不新增方法文件或目录。
 - **修改**：`skills/decision-maker/SKILL.md`；完整路径集合以文件末机器字段的指针为准。
-  验收证据落 `quality/evidence/build-plan/P4/` 下，属本卡的预期产出，
+  验收证据落 `quality/evidence/build-code/P4/` 下，属本卡的预期产出，
   不计写集漂移；`git diff --name-only` 里这几条按预期产出自证，不作越界。
 - **禁止改动**：下列十一个路径逐个点名，理由见下表失败归属。
   `skills/unit-kernel/SKILL.md`
@@ -543,7 +543,7 @@ before 取 P3 交回后、本卡首改前的完整方法；after 取最终完整
   客观替代为独立文档审查真实包十原件与改后全文，判据看八步是否各有三件。
 - **GREEN 判定器**：ORACLE-DIRECTION-HANDOFF。独立方法读者照改后八步走完一个真实包，
   交出十一格卡与日志十项，且被下游接下；判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-plan/P4/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P4/acceptance/index.json` 的
   `AC-ROUTE-004` 第一条 `flow` 行，落点 `AC-ROUTE-004/flow-1/`。
 - **覆盖上限**：只证顺序唯一与一次走包，不证义务归位、两版对照与长期真人效率。
 - **停止 / 恢复**：仍跨三序时停并回本卡写主；缺 P3 字节回 P3 原写主；
@@ -627,7 +627,7 @@ before 取 P3 交回后、本卡首改前的完整方法；after 取最终完整
   客观替代为独立文档审查包十的四份审查原件与改后正文，判据看八项各有唯一处。
 - **GREEN 判定器**：ORACLE-DIRECTION-HANDOFF。独立读者拿真实包记录把八项义务逐个指到步骤，
   删掉一项的副本能指出哪一步失去失败信号；判定口径见「怎么验证？」首段。
-- **证据**：planned: `quality/evidence/build-plan/P4/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P4/acceptance/index.json` 的
   `AC-ROUTE-004` 第二条 `flow` 行，落点 `AC-ROUTE-004/flow-2/`。
 - **覆盖上限**：只证八项义务的唯一落点，不证主链可走完、两版对照与真人效率。
 - **停止 / 恢复**：义务两处正文时停并改指针；P3 退役口径未到只停该节；
@@ -679,14 +679,14 @@ index 各一行，三条都成立才算该 AC 通过，任一条不单独冒整�
   重抄一段已定内容进设计正文时，第 3 步失败信号必须出现（N-013「设计只写差异」）。
   同目录的下游接受记录写清 `p4-build-plan-reader` 拿这条结论实际做了什么、
   产物落在 `consumer-run/` 子目录，完整路径是：
-  `quality/evidence/build-plan/P4/acceptance/AC-ROUTE-004/flow-1/consumer-run/`；
+  `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/flow-1/consumer-run/`；
   他能在不改顺序的情况下指到原意图、选中与被否方案、原答怎样改变产物与首个动作。
   被下游接受才算通过，做得出但被退回算不通过；指定命令退 0 只作前置。
 - **证据是哪一份**：本条类型是流程／方法，目录
-  `quality/evidence/build-plan/P4/acceptance/AC-ROUTE-004/flow-1/`。
+  `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/flow-1/`。
   `trace.jsonl` 记八个步骤的输入、完成与失败信号，`result.json` 记四件业务，
   `consumer-run/` 是下游产物；共用 `use.json` 同目录，路径是
-  `quality/evidence/build-plan/P4/acceptance/AC-ROUTE-004/flow-1/use.json`。
+  `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/flow-1/use.json`。
 - **谁判**：`p4-outcome-judge`，未参与写卡与实施的独立判者；
   只读上述原件与改后方法正文，判这份证据能否证明顺序与业务完整被实现。
 - **什么条件停手**：走不完或某步没有完成信号时停该步改动，回本卡写主补动作。
@@ -713,12 +713,12 @@ index 各一行，三条都成立才算该 AC 通过，任一条不单独冒整�
   两项都成立才算通过；只读出名单、指不到步骤按不通过。
   同目录的下游接受记录写清 `p4-log-writer` 据这份映射把该包十项写进日志、
   产物落在 `consumer-run/` 子目录，完整路径是：
-  `quality/evidence/build-plan/P4/acceptance/AC-ROUTE-004/flow-2/consumer-run/`。
+  `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/flow-2/consumer-run/`。
 - **证据是哪一份**：本条类型是流程／方法，目录
-  `quality/evidence/build-plan/P4/acceptance/AC-ROUTE-004/flow-2/`。
+  `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/flow-2/`。
   `trace.jsonl` 记八项义务逐个指到哪一步，`result.json` 记删项后的断点观察，
   `consumer-run/` 是下游产物；共用 `use.json` 同目录，路径是
-  `quality/evidence/build-plan/P4/acceptance/AC-ROUTE-004/flow-2/use.json`。
+  `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/flow-2/use.json`。
 - **谁判**：`p4-outcome-judge`，与验收 1 同一判者；判这次时只读 flow-2 的原件，
   不读 flow-1 的结论与下游记录，两次独立成立。
 - **什么条件停手**：义务出现第二份正文或删项后指不到断点时，停该节改动回本卡写主。
@@ -762,13 +762,13 @@ index 各一行，三条都成立才算该 AC 通过，任一条不单独冒整�
   改后包按同一口径逐条映射，记保留、缺失、新增。五类标题齐全不算对上；
   缺失项多于新增替代项、任一条无法映射或没有基准清单时判不通过。
 - **证据是哪一份**：本条类型是技能／Markdown／文档，目录
-  `quality/evidence/build-plan/P4/acceptance/AC-ROUTE-004/doc-3/`。
+  `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/doc-3/`。
   `before.md` 装改前作者交出的完整包，`after.md` 装改后作者交出的完整包，
   `method-comparison.md` 记两版同一口径的起止时间与汇总、判断项逐条映射与计数
   （原始时间戳在各自 `use.json`），
   `diff.md` 是差异表，`consumer-run/` 是下游产物；
   共用的 `use.json` 同目录，路径是
-  `quality/evidence/build-plan/P4/acceptance/AC-ROUTE-004/doc-3/use.json`。
+  `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/doc-3/use.json`。
 - **谁判**：`p4-outcome-judge`，与验收 1、2 同一判者；判这次时只读 `doc-3` 目录里的原件与两版包，
   不读前两次的结论，三次独立成立。两端用时读数与判断项计数由他本人读 `use.json` 原始记录
   与两版原件，作者自报的用时或计数只作待核材料，不作通过依据。
@@ -808,7 +808,7 @@ index 各一行，三条都成立才算该 AC 通过，任一条不单独冒整�
   tests/contract/direction-package-review-scope.test.mjs
 - **oracle**：ORACLE-DIRECTION-HANDOFF
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P4/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P4/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：共用供件不符回前写者；本地顺序或义务缺失回同一 P4 开发者；
   缺真答不代答；对照泄漏停该面修输入；原失败保留，其他安全工作继续。
 - **覆盖 AC**：AC-ROUTE-004

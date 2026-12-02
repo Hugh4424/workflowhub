@@ -93,7 +93,7 @@ run-phase 这些核心单元的审查质量才是重中之重**。
 | 需求编号 | 需求原句 | 来源 | 意图翻译 | 使用场景 |
 | --- | --- | --- | --- | --- |
 | R-025 / FR-ROUTE-025 | 两类型都有两层文件审 | `decision-log.md` 第 61 行 N-015；[需求 25](../spec.md#需求-25两类型都有两层文件审) | 普通和规划作者落完文件后审本包，全包齐再核跨包关系；阻塞回同一作者；普通看 spec/Phase/index，规划看 prd/task/覆盖；detail 和分节审不能冒业务文件审 | `p20-contract-writer`｜本卡实施、要改八个单元合同那一刻｜`skills/wh-review/SKILL.md` 与 `skills/wh-review/contracts/` 五个合同的当前字节｜每个核心单元合同都出现「方案层问哪几类 + 可判判据」的落点，且与本卡任务清单逐条对得上｜不做什么：不重审 19 卡、不改生产方法正文、不新增审查轨 |
-| N-014 / FR-ROUTE-024 | 单元交付统一三件：聊天方案卡、审查原件、业务产物 | `decision-log.md` 第 60 行；[需求 24](../spec.md#需求-24单元交付三件) | 五支单元在聊天贴适合本技能的方案卡，交真实审查原件和业务产物；贴卡不等确认；十一格和日志十项仅 decision-maker；取消卡版本指纹，保独立署名、真原件与失败 | `p20-scheme-judge`｜改造后第一次跑方案层单轮、要判这一轮有没有产出真结论那一刻｜`quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/` 下的方案结论原件与 findings 原件｜同一对象既有 findings 列表又有一段方案结论，两者指到不同事实、互不替代｜不做什么：不重跑已交回单元的常规轮、不代原作者处置 finding |
+| N-014 / FR-ROUTE-024 | 单元交付统一三件：聊天方案卡、审查原件、业务产物 | `decision-log.md` 第 60 行；[需求 24](../spec.md#需求-24单元交付三件) | 五支单元在聊天贴适合本技能的方案卡，交真实审查原件和业务产物；贴卡不等确认；十一格和日志十项仅 decision-maker；取消卡版本指纹，保独立署名、真原件与失败 | `p20-scheme-judge`｜改造后第一次跑方案层单轮、要判这一轮有没有产出真结论那一刻｜`quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/` 下的方案结论原件与 findings 原件｜同一对象既有 findings 列表又有一段方案结论，两者指到不同事实、互不替代｜不做什么：不重跑已交回单元的常规轮、不代原作者处置 finding |
 
 两条都归 AC-ROUTE-012、AC-ROUTE-013 的适用面；首判仍归 P11/P12，
 本卡不首判、不改原判词。AC 条数保持 26，理由见「机器字段」的「覆盖 AC」行。
@@ -203,8 +203,8 @@ run-phase 这些核心单元的审查质量才是重中之重**。
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | planned: quality/tests/p20-readiness-head.output | 机器 | lead 派发前指定的唯一实施者 |
 | `node --version` | 0 | planned: quality/tests/p20-readiness-node.output | 机器 | 本地测试环境 owner |
-| 人工核对：五个合同当前字节与卡内「改动前」实读值一致 | 一致 | planned: quality/evidence/build-plan/P20/input-readback.md | 人 | 唯一实施者；独立判者复读 |
-| 人工核对：`skills/wh-review/SKILL.md` 仍写「十一问是上限」，未被前写者改掉 | 未改 | planned: quality/evidence/build-plan/P20/rule-still-present.md | 人 | P7 写主 |
+| 人工核对：五个合同当前字节与卡内「改动前」实读值一致 | 一致 | planned: quality/evidence/build-code/P20/input-readback.md | 人 | 唯一实施者；独立判者复读 |
+| 人工核对：`skills/wh-review/SKILL.md` 仍写「十一问是上限」，未被前写者改掉 | 未改 | planned: quality/evidence/build-code/P20/rule-still-present.md | 人 | P7 写主 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -509,7 +509,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   缺文件或导入失败只记环境失败，不算 RED。
 - **GREEN 判定器**：ORACLE-P3-REVIEW-CONTRACT；两个合同各有一条具名落点句，
   第 7 问要求给被否更简做法与代价；命令只证字面在场，语义由独立读者判。
-- **证据**：planned: `quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/doc-1/`
+- **证据**：planned: `quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/doc-1/`
   下的 `contracts-before.md`、`contracts-after.md` 与 `readback.md`；本次未执行。
 - **覆盖上限**：只判三份合同文字是否落位，不证明审查质量提高，不证明审查者会用。
 - **停止 / 恢复**：前写者字节不可读时停该面，回 P7 写主；其它面继续。
@@ -619,7 +619,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
 - **GREEN 判定器**：ORACLE-REVIEW-LENS；五断言全过，
   仓库内 `grep -rn "SHARED_ELEVEN_QUESTIONS"` 为 0，
   且独立读者能读出第 12 问的三件必答（原则编号、规范路径、边界所有者）。
-- **证据**：planned: `quality/evidence/build-plan/P20/acceptance/AC-ROUTE-013/doc-1/`
+- **证据**：planned: `quality/evidence/build-code/P20/acceptance/AC-ROUTE-013/doc-1/`
   下的 `skill-before.md`、`skill-after.md`、`instructions-run.output` 与 `readback.md`；本次未执行。
 - **覆盖上限**：只判三处口径一致，不证明审查者会答第 12 问，不证明答得对。
 - **停止 / 恢复**：字面常量或测试断言不可读时停该面；
@@ -751,7 +751,7 @@ lead 报 P9 实测已用 153869（94%）——这个占用率本卡未复核，�
   原则文件不在 `forbidden`、`spec`／`research`／`design` 仍在 `forbidden`、
   生成规则能回答「从哪读／挑哪几条／挑不出写什么」、预算四键合计不超 163840；
   命令只证键位，语义与指针失败行为由独立判者按验收 2 核。
-- **证据**：planned: `quality/evidence/build-plan/P20/acceptance/AC-ROUTE-013/doc-2/`
+- **证据**：planned: `quality/evidence/build-code/P20/acceptance/AC-ROUTE-013/doc-2/`
   下的 `matrix-before.json`、`matrix-after.json`、`packet-budget.output`、
   `principle-source-negative.md` 与 `readback.md`；本次未执行。
 - **覆盖上限**：只判键位与预算，不证明 `principle_check` 的内容质量，
@@ -815,7 +815,7 @@ lead 报 P9 实测已用 153869（94%）——这个占用率本卡未复核，�
 - **RED 目标失败**：ORACLE-P3-REVIEW-CONTRACT；任一合同缺落点节必须失败。
 - **GREEN 判定器**：ORACLE-P3-REVIEW-CONTRACT；五合同各有落点节，
   且逐单元表能读出「适用哪几域 + 可判形态 + 填空位」三列。
-- **证据**：planned: `quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/doc-2/`
+- **证据**：planned: `quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/doc-2/`
   下的 `contracts-scheme.md`、`unit-domains.md` 与 `readback.md`；本次未执行。
 - **覆盖上限**：只判落点与问题域在场，不证明审查者问得出问题，不证明问题问得对。
 - **停止 / 恢复**：T002 未交回时停规范合规一域，其余四域继续。
@@ -920,7 +920,7 @@ summary、pass/fail、阶段状态、checklist 或执行凭证」。方案结论
 - **GREEN 判定器**：ORACLE-REVIEW-TIER；四槽、互不替代句、`## 方案结论` 节名、
   「主审记录作者」写者四处都在，且 `provider-protocol.md:59` 原句未变；
   独立读者能从一份真实记录里分出首段结论、方案结论、findings 三件。
-- **证据**：planned: `quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/doc-3/`
+- **证据**：planned: `quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/doc-3/`
   下的 `verdict-shape.md`、`sample-record.md`、`three-part-separation.md` 与 `readback.md`；本次未执行。
 - **覆盖上限**：只判四槽与载体在场、provider 边界未被改，
   不证明主审写得好，不证明方案结论比 findings 更能抓问题。
@@ -978,7 +978,7 @@ summary、pass/fail、阶段状态、checklist 或执行凭证」。方案结论
 - **RED 目标失败**：ORACLE-REVIEW-UI；缺节或缺任一必答件必须失败。
 - **GREEN 判定器**：ORACLE-REVIEW-UI；四件齐，
   且独立读者能说出这一轮与常规轮的先后与判者差异。
-- **证据**：planned: `quality/evidence/build-plan/P20/acceptance/AC-ROUTE-013/doc-3/`
+- **证据**：planned: `quality/evidence/build-code/P20/acceptance/AC-ROUTE-013/doc-3/`
   下的 `scheme-round.md`、`two-verdicts.md` 与 `readback.md`；本次未执行。
 - **覆盖上限**：只判四件在场，不证明这一轮真的能抓出方案问题。
 - **停止 / 恢复**：T005 未交回时停；两轮并发冲突回 lead 定序。
@@ -1038,7 +1038,7 @@ summary、pass/fail、阶段状态、checklist 或执行凭证」。方案结论
 - **RED 目标失败**：ORACLE-P3-REVIEW-MATERIAL-FACES；模板缺「断言位置」或缺检查器拒绝时必须失败。
 - **GREEN 判定器**：ORACLE-P3-REVIEW-MATERIAL-FACES；两处落点在场，
   且八行归因表每行的 owner 可指名到人；命令只证字面，语义由独立读者判。
-- **证据**：planned: `quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/doc-4/`
+- **证据**：planned: `quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/doc-4/`
   下的 `disease-attribution.md`、`oracle-backed.md` 与 `readback.md`；本次未执行。
 - **覆盖上限**：只判八行三答完整，不证明工具性修法已实现，不证明病已消失。
 - **停止 / 恢复**：owner 不具名时停该行，回 lead 指派；其它行继续。
@@ -1195,7 +1195,7 @@ E 冗余与重复、F 判据有效性）、`spec.md:1538` 的审查强度失败�
 - **GREEN 判定器**：ORACLE-REVIEW-UI；该行「先看」含最简性、意图可实现性、
   规范合规三类，且必答不再写「第 11 问」那一句；
   命令只证字面在场，语义由独立读者判。
-- **证据**：planned: `quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/doc-5/`
+- **证据**：planned: `quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/doc-5/`
   下的 `face-line-before.md`、`face-line-after.md`、
   `face-mandatory-count.output` 与 `readback.md`；本次未执行。
 - **覆盖上限**：只判该行字面与必答编号，不证明审查者据这一面问得出方案问题，
@@ -1236,7 +1236,7 @@ E 冗余与重复、F 判据有效性）、`spec.md:1538` 的审查强度失败�
   技能正文与生成指令问句口径一致，或差异处有具名 `incomplete` 与 owner；
   下游 `p20-contract-reader` 的判断被 lead 接住并据此定具体问句。
   任一合同指不出落点节，该合同不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/doc-1/`
+- **证据是哪一份**：`quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/doc-1/`
   下 `contracts-after.md`、`skill-after.md`、`instructions-run.output`、`readback.md`。
 - **谁判**：`p20-contract-reader`，未参与写卡与改造的独立读者。
 - **什么条件停手**：前写者字节不可读时停该合同，回 P7 或 P10；
@@ -1259,7 +1259,7 @@ E 冗余与重复、F 判据有效性）、`spec.md:1538` 的审查强度失败�
   样例回件里四槽与 findings 互不替代；
   新增节能读出时点、材料、问什么、谁判四件；
   下游 lead 拿这份结构去定具体单元问句并真的填了至少一个单元。
-- **证据是哪一份**：`quality/evidence/build-plan/P20/acceptance/AC-ROUTE-013/doc-1/`
+- **证据是哪一份**：`quality/evidence/build-code/P20/acceptance/AC-ROUTE-013/doc-1/`
   下 `matrix-after.json`、`packet-budget.output`、`sample-return.md`、
   `scheme-round.md`、`readback.md`。
 - **谁判**：`p20-scheme-judge`，未参与写卡、改造与验收 1 的独立读者。
@@ -1283,7 +1283,7 @@ E 冗余与重复、F 判据有效性）、`spec.md:1538` 的审查强度失败�
   的 `fieldValue` 与 `tools/cli/check-phase-acceptance.mjs` 的 `stringGateGaps`；
   下游对应 owner 接住并给出何时改的答复，答复收在 `owner-replies.md`。
   任一行缺三答，该行不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/doc-4/`
+- **证据是哪一份**：`quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/doc-4/`
   下 `disease-attribution.md`、`oracle-backed.md`、`owner-replies.md`、`readback.md`。
 - **谁判**：`p20-disease-reader`，未参与写卡、改造与验收 1、2 的独立读者。
 - **什么条件停手**：某行 owner 无法指派时停该行，回 lead；其它行继续。
@@ -1307,7 +1307,7 @@ E 冗余与重复、F 判据有效性）、`spec.md:1538` 的审查强度失败�
   面内必答仍是一句、不再写第 11 问；其它七面逐字未变。
   下游 `lead` 据此认定这一面已开方案层入口，并把该行纳入任务 6 单轮的取源。
   任一件说不出，本条不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P20/acceptance/AC-ROUTE-012/doc-5/`
+- **证据是哪一份**：`quality/evidence/build-code/P20/acceptance/AC-ROUTE-012/doc-5/`
   下 `face-line-after.md`、`face-line-before.md`、`other-faces-diff.output`、`readback.md`。
 - **谁判**：`p20-face-reader`，未参与写卡、改造与验收 1、2、3 的独立读者。
 - **什么条件停手**：该行读不出方案层先看时停该面，回任务 8 写主；
@@ -1383,7 +1383,7 @@ E 冗余与重复、F 判据有效性）、`spec.md:1538` 的审查强度失败�
   **这一栏是对本卡的自我要求，不是新门**：`check-phase-acceptance.mjs` 不读它，
   也不新增字段；它只是把「填了一个没有断言的名字」这件事在本卡身上先堵上。
   读者若发现某个名字的「断言位置」栏写的是空话，按任务 7 的 A2 判该名字未填。
-- **evidence_path**：planned: `quality/evidence/build-plan/P20/acceptance/index.json`；
+- **evidence_path**：planned: `quality/evidence/build-code/P20/acceptance/index.json`；
   实际原件由未来 append 交回
 - **STOP**：只停缺前写者当前字节、矩阵不可解析、owner 无法指派的具体面；
   质量缺失不冒完成，安全工作继续。

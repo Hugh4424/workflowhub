@@ -130,7 +130,7 @@
   （`ls specs/delivery-quality-routing-cost-20261130/phases/P*.md`
   经 `wc -l` 得 19）。
   任务根 `quality/evidence/build-plan/P19` 不存在（`ls` 退出 1）。
-  26 条 AC 中只有 `quality/evidence/build-plan/P7/acceptance/AC-ROUTE-007/`
+  26 条 AC 中只有 `quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/`
   一处有原件，其 `index.json` 五行判词为 pass（2026-12-01，commit `c8cefb4`）。
   `flow-1` 首判曾 fail，终判见该目录 `final-judge.md`。
 - **改动后**：最终字节能装、普通与规划两类新链各有本次业务物与下游动作；
@@ -185,8 +185,8 @@ AC-ROUTE-026 的失败条件已在 `spec.md:1535` 含「不改审查强度」三
 | --- | --- | --- | --- | --- |
 | `shasum -a 256 runtime/stage/stage-skill-runtime.mjs runtime/adapters/local-skill-resolver.mjs` | 0 | planned: quality/tests/p19-loader-bytes.output；只证读到当前两件字节 | 机器 | P19 未来执行者 |
 | `git rev-parse --show-toplevel` | 0 | planned: quality/tests/p19-worktree-root.output；只定位认证工作树 | 机器 | P19 未来执行者 |
-| 人工核全部原写主最后交回后的同一最终字节、完整 dirty 基线与实际授权 | 未核实 | planned: quality/evidence/build-plan/P19/final-input-readback.md | 人 | lead 指定执行者与独立读者 |
-| 人工核两类新链真选择、原需、原答、manifest 与前序首判原件 | 未核实 | planned: quality/evidence/build-plan/P19/source-union.md | 人 | 各原供件者与 P19 独立读者 |
+| 人工核全部原写主最后交回后的同一最终字节、完整 dirty 基线与实际授权 | 未核实 | planned: quality/evidence/build-code/P19/final-input-readback.md | 人 | lead 指定执行者与独立读者 |
+| 人工核两类新链真选择、原需、原答、manifest 与前序首判原件 | 未核实 | planned: quality/evidence/build-code/P19/source-union.md | 人 | 各原供件者与 P19 独立读者 |
 
 机器两行只定位当前 loader 与 resolver 字节、认证工作树根，
 不证明最终交付、真实差异或业务效果。
@@ -225,7 +225,7 @@ AC-ROUTE-026 的失败条件已在 `spec.md:1535` 含「不改审查强度」三
 | `decision-log.md` 第 44、47、48、54 行与工作包 4、5、6、12 的最终决定 | 原句、意图与不建新平台的边界 | 写卡与修复 |
 | `phases/index.md#execution-index` 的 19 行 | 每张卡的真实路径、依赖与消费者；完整流程回放按这 19 行逐段走 | 开工前与完整流程回放前 |
 | P1—P18 各卡的「下一消费者拿什么继续」与 `acceptance/index.json`（各卡交回后才有） | 各原首判的对象、判者、时点与限制 | 逐源汇合前 |
-| `quality/evidence/build-plan/P7/acceptance/index.json` | 当前唯一已交回的 AC 原件样例 | 汇合前 |
+| `quality/evidence/build-code/P7/acceptance/index.json` | 当前唯一已交回的 AC 原件样例 | 汇合前 |
 | `runtime/stage/stage-skill-runtime.mjs:90`、`runtime/adapters/local-skill-resolver.mjs:133` | 从实际最终根读 deps 与 payload，不以 import 成功代载荷 | 装载前 |
 | `workflows/make-decision/skill-deps.yaml`（P9/T002 与 P10/T001 交回后应声明 spec-maker 与 spec-task） | 装载 gate 的真实声明来源；未声明记环境未就绪，不算目标 RED | 装载前 |
 | `runtime/distribution/skill-bundle-release.mjs:423`、`:569`、`tools/cli/build-release.mjs:353` | 便携闭包与最终装配的真实组合 | 装载前 |
@@ -382,7 +382,7 @@ P19 的验收证「19 段拼起来能跑通」。两者不能互相替代：
 **写谁、写在哪**（这一条与「本卡写入集 none」不冲突，两者管的是不同对象）：
 回放**不重做** P1—P18 的业务，它只在各 Phase 已交回的真实产物上做接缝消费与留痕；
 新增写入面只有三处，都由 `p19-end-to-end-runner` 唯一写：
-`quality/evidence/build-plan/P19/acceptance/AC-ROUTE-023/flow-2/`（本次回放原件）、
+`quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/flow-2/`（本次回放原件）、
 各真实业务任务已授权的业务根（样本本身，与 P10/P9 原写主同根但**不覆盖**其原件，
 按 append 或新编号落，原 byte 不动）、以及受控 scratch（`finally` 回收）。
 与 P1—P18 原写主的先后写死：**原写主先交、回放只读后置**；
@@ -407,7 +407,7 @@ P19 的验收证「19 段拼起来能跑通」。两者不能互相替代：
 与恢复条件；「靠人补」「靠人跳过」「没被消费」都不属 `incomplete`，直接判失败。
 
 **这条挂在哪条 AC**：挂进现有的 AC-ROUTE-023 通过/失败条件（不新增第 27 条 AC），
-证据落 `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-023/flow-2/`，
+证据落 `quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/flow-2/`，
 与「两条新链各交出可用业务结果」的 `flow-1` 分开、互不代替。
 
 ### 两类新链与复杂兼容怎样在最终字节上联合？
@@ -476,7 +476,7 @@ after 取 P1—P18 最后交回并装载的真实根。
 P14 的局部补件、P1 早期首判、最终 small hash 相同都不满足「同一最终组」。
 已有原件覆盖同一真实输入、同一完整最终组且此后无相关变化时，
 可直接引用并写明依据。
-记录附在 `quality/evidence/build-plan/P19/final-business-union.md`
+记录附在 `quality/evidence/build-code/P19/final-business-union.md`
 的实际 append 返回原件后，回指原输入、原确认、两位消费者与两业务物。
 补件由 `p19-light-path-observer` 判，原首判仍归 P1/T001；
 本卡只交最终组补件与接收原答，不改原判词。
@@ -697,9 +697,9 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   三业务与真实接收及缺件恢复，明确拒孤立目录和旧绿；
   gate 只判装载子面。
 - **证据**：planned:
-  `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-023/flow-1/use.json`
+  `quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/flow-1/use.json`
   同目录 `loader.json`、`business/`、`negative-controls.md` 与 `consumer-run/`；
-  另 `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-023/flow-2/` 下
+  另 `quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/flow-2/` 下
   `route.json`（两条路线各一份）、`walk.jsonl`、`breaks.md` 与 `consumer-run/`；
   RED 原件记被移走件与拒绝原文，GREEN 原件记本次 release 根、bundle 根、
   loader 路径与三者 sha256；本次未执行。
@@ -765,7 +765,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   原缺件回原 owner。开发范围是只读汇合与证据保存。
 - **使用场景**：`p19-platform-boundary-reader`｜任务 1 交出最终字节后、
   要判整任务边界那一刻｜任务 1 的最终载荷与
-  `quality/evidence/build-plan/P7/acceptance/index.json` 等各 Phase 首判目录｜
+  `quality/evidence/build-code/P7/acceptance/index.json` 等各 Phase 首判目录｜
   看到 26 条逐条有原件、边界判词点名未声明控制面｜
   不补前序首判、不签发布启用。
 - **输出 / 失败**：逐源原判词与 AC-ROUTE-026 独立结论；
@@ -800,7 +800,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   {projectName:'workflowhub',
   taskId:'delivery-quality-routing-cost-20261130'});
   const ref=readFileSync('original-ref.txt','utf8').trim();
-  assert(ref.startsWith('quality/evidence/build-plan/P19/'),
+  assert(ref.startsWith('quality/evidence/build-code/P19/'),
   'ORACLE-FINAL-COVERAGE-SCAN wrong record scope');
   const bytes=readFileSync('platform-boundary.json','utf8');
   assert.equal(bytes,t.readRecord(ref),
@@ -828,7 +828,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   为 pass；独立者依原 Source 与完整 diff 及 caller 判边界，
   26 条保原状态；命令只证报告、ref 与原件字节一致，不代语义通过。
 - **证据**：planned:
-  `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-026/doc-1/use.json`
+  `quality/evidence/build-code/P19/acceptance/AC-ROUTE-026/doc-1/use.json`
   同目录 `source-union.md`、`platform-boundary.json` 与 `consumer-run/`；
   独立判者署名、输入、原答、发现与处置逐件保存；
   当前未执行，不预填 pass。
@@ -880,7 +880,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   **两条强制负控与正例同批复跑**：① 把下一依赖包提前放行（首包审结论未落盘
   就让下游进入第二包），必须判失败并点名被提前放行的包；② 未等全部包齐
   就发起整体验收（只留前一半包的审结论），必须判失败并点名缺的包。
-  两条负控的失败读数落 `quality/evidence/build-plan/P19/acceptance/`
+  两条负控的失败读数落 `quality/evidence/build-code/P19/acceptance/`
   `AC-ROUTE-023/flow-1/negative-controls.md`；任一条没被判失败，该次回放不通过。
   另按全局验证策略跑一次复杂既有流程作共享变更兼容回归，单列为风险观察项，
   不计 AC 分母、不作通过条件。
@@ -895,7 +895,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   完整流程落 `flow-2/`，互不代替。
 - **测试数据从哪来**：P1—P18 交回的最终全件与首判原件；
   P10/T001 的普通三物样本，入口
-  `quality/evidence/build-plan/P10/acceptance/index.json`，
+  `quality/evidence/build-code/P10/acceptance/index.json`，
   P10 交回后才有；
   P9/T002 的规划三物与两真答；complex 取真实复杂原需、选择与 manifest。
   两类新链真选择的原话在
@@ -918,7 +918,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   两处读者观察各留缺口面、owner 与恢复动作，不冒充 loader 的 RED。
   下游 `p19-downstream-task-runner` 拿普通业务物实际开始一项后续动作，
   产物落在 `consumer-run/` 子目录，完整路径是
-  `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-023/`
+  `quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/`
   `flow-1/consumer-run/`；被下游退回算不通过，命令退 0 只作前置。
   **完整流程回放这一面**：`p19-end-to-end-runner` 从 P1 入口走到 P19 出口，
   每一段交回件都是本次真实产物，且每一段都能指出下一段读了它的哪一段、
@@ -928,12 +928,12 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   `incomplete` 只用于本次授权内确实取不到真实输入的段，且须具名 owner 与恢复条件。
   只核格式、只核字段在场、只核文件存在，都按「没消费」记，判该段失败。
 - **证据是哪一份**：两个目录各出各的——
-  `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-023/flow-1/` 是两类新链：
+  `quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/flow-1/` 是两类新链：
   `use.json` 记谁、何时、拿什么、看到什么；
   `loader.json` 记装载 argv 与输出；`business/` 装两类新链业务物与复杂观察；
   `negative-controls.md` 记提前放行、未齐先发起两条负控的失败读数；
   `consumer-run/` 是下游产物。
-  `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-023/flow-2/` 是完整流程回放：
+  `quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/flow-2/` 是完整流程回放：
   `use.json` 记执行者、起止时点、拿到的入口与出口原件；
   `walk.jsonl` 每行一段（段号、本段交回件 ref、下一段读了哪一段、
   在下一段产物里驱动了什么实际动作、是否靠人补或跳过）；`breaks.md` 记断点、
@@ -956,7 +956,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   本卡装载 gate 因此打印 `bundle_root=` 与 `delivered_loader_sha256=` 并对 capture 逐字比对。
 - **AC-ROUTE-024 的补件谁判**：触发时由 `p19-light-path-observer` 按轻档节
   协议判；原首判仍归 P1/T001，本卡只交最终组补件与接收原答，
-  判词落 `quality/evidence/build-plan/P19/final-business-union.md`。
+  判词落 `quality/evidence/build-code/P19/final-business-union.md`。
 - **证明哪几条需求**：R-008、N-001、N-002、N-008、FR-ROUTE-008、
   FR-ROUTE-011、FR-ROUTE-012、FR-ROUTE-018、AC-ROUTE-023。
 
@@ -978,7 +978,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   本卡判词写成已读或断链，判该次汇合不通过。
 - **测试数据从哪来**：各原 Phase 独立判者提供的判定时输入、版本、
   原答与范围；任务 1 的最终字节与两链原件，路径在
-  `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-023/flow-1/`；
+  `quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/flow-1/`；
   当前变化涉及的原 owner 交必要复验原件。
   原 Source 与真用户答仍是期望来源，哈希不能替语义。
 - **怎样算通过**：AC-ROUTE-026 的通过条件只判平台边界：
@@ -1042,7 +1042,7 @@ node tools/cli/check-phase-acceptance.mjs --phase=specs/delivery-quality-routing
   只核「26 条都打开了」「每行有一个档位」不判通过；
   26 条读回本身仍按上段判 T002 交付面，两者不互相代替。
 - **证据是哪一份**：目录
-  `quality/evidence/build-plan/P19/acceptance/AC-ROUTE-026/doc-1/`。
+  `quality/evidence/build-code/P19/acceptance/AC-ROUTE-026/doc-1/`。
   `use.json` 记本次使用；`source-union.md` 记 26 条逐条读回；
   `platform-boundary.json` 是沿 `acceptance-evidence.v1` 的独立判词；
   `consumer-run/` 是收口者的实际动作。
@@ -1085,7 +1085,7 @@ P19 自己的两条也按此放。
 下表只记「本卡怎么核、不得丢什么」；状态以原 Phase 交回的原件为准，
 本卡不代签。26 条缺任一条，T002 不完成、Phase 不收口。
 2026-12-02 实读：26 条里只有 AC-ROUTE-007 已交回原件，
-入口是 `quality/evidence/build-plan/P7/acceptance/index.json`，五行判词为 pass。
+入口是 `quality/evidence/build-code/P7/acceptance/index.json`，五行判词为 pass。
 其余 25 条未交回，逐条按上三步读，读不到记 `incomplete` 与 owner。
 
 | 附录 A 验收号 | AC | Phase／承接 Task | 本卡怎么核、不得丢什么 |
@@ -1147,7 +1147,7 @@ P19 只收事实，不自己补签。
 1. **入口准则**：逐条核 P1—P18 的实际 Done、写集交回与原首判，
    不以卡上写着 Done 冒事实。
 2. **两份就绪件**：数据就绪件与环境就绪件各一份，独立成件放
-   `quality/evidence/build-plan/P19/`，各写 status。
+   `quality/evidence/build-code/P19/`，各写 status。
 3. **授权边界**：写目标账号与环境、副作用白名单与上限、
    明确禁止的动作、有效期与失败即停条件；全自动执行，不等用户到场。
    本卡不新增无人逐步调用的入口，也不新增出网或远端发布入口；
@@ -1241,7 +1241,7 @@ P19 只收事实，不自己补签。
   只是**辅助子判据**（装载可否、判词原件是否被篡改），
   绿不证明语义通过，红也只证被断言的子面。
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P19/acceptance/index.json`；
+  `quality/evidence/build-code/P19/acceptance/index.json`；
   实际原件由未来 append 交回
 - **STOP**：只停缺当前最终字节、真实类型与授权、业务物、原首判或原 Source
   的具体面，回原 writer、独立判者或供件者恢复；

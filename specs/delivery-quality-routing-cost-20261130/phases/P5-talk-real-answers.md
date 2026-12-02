@@ -494,7 +494,7 @@ before 取首改前的完整方法，after 取最终完整字节。
 - **GREEN 判定器**：ORACLE-N11-FIVE-CATEGORIES。独立判者沿规格验收五读候选与题面，
   再读下游落下的批次四列；抓已答重问、未答冒同意、仓库能答仍进卡；
   定向命令只证兼容。
-- **证据**：planned: `quality/evidence/build-plan/P5/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P5/acceptance/index.json` 的
   `AC-ROUTE-005` 第一条 `doc` 行，落点 `AC-ROUTE-005/doc-1/`。
 - **覆盖上限**：只证分诊那一层与入口可被照做，不证重排、唯一返回与原作者续做。
 - **停止 / 恢复**：四去向出现第二份即停改指针；缺真实题面回恢复件原 owner。
@@ -567,7 +567,7 @@ before 取首改前的完整方法，after 取最终完整字节。
   替代未执行不报效果通过。
 - **GREEN 判定器**：ORACLE-N11-FIVE-CATEGORIES。独立判者读两侧完整业务件与原作者接收侧续步；
   抓已答重问、未答冒同意、错题套答、伪选项、漏返回；定向命令只证兼容。
-- **证据**：planned: `quality/evidence/build-plan/P5/acceptance/index.json` 的
+- **证据**：planned: `quality/evidence/build-code/P5/acceptance/index.json` 的
   `AC-ROUTE-005` 第二与第三条 `doc` 行，落点 `AC-ROUTE-005/doc-2/` 与 `doc-3/`。
 - **覆盖上限**：只证七步可照走与返回唯一，不证分诊那一层与真实业务首判。
 - **停止 / 恢复**：返回出现第二份即停改指针；五类被压成结论时回本卡补原文。
@@ -620,7 +620,7 @@ before 取首改前的完整方法，after 取最终完整字节。
   与批次 JSON，本卡不造该 fixture，所以本条不跑它，更不拿它当通过条件。
   本条只对 T001 交回字节成立，不据它声称最终字节仍满足分诊；
   最终字节上的同一面由验收 2 在最后变更后复核，两处各留各的原件。
-- **证据是哪一份**：`quality/evidence/build-plan/P5/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P5/acceptance/index.json` 的
   `AC-ROUTE-005` 第一条 `doc` 行，落点 `AC-ROUTE-005/doc-1/`。
   文档类要集齐六件：`use.json`、`verdict.md`、`before.md`、`after.md`、
   `diff.md`、`consumer-run/`；`consumer-run/` 里放他做出来的产物、
@@ -668,7 +668,7 @@ before 取首改前的完整方法，after 取最终完整字节。
   同目录的下游接受记录由 `p5-original-author` 写清他拿到哪一原答、
   哪一轴已定或未定、影响原产物哪一处，并实际采取授权内的下一动作。
   做得出但没被接住算不通过。
-- **证据是哪一份**：`quality/evidence/build-plan/P5/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P5/acceptance/index.json` 的
   `AC-ROUTE-005` 第二条 `doc` 行，落点 `AC-ROUTE-005/doc-2/`。
   文档类六件照验收 1 集齐：`use.json`、`verdict.md`、`before.md`、`after.md`、
   `diff.md`、`consumer-run/`；`before.md` 直接引验收 1 存下的那份保存件，
@@ -702,7 +702,7 @@ before 取首改前的完整方法，after 取最终完整字节。
   要他先在两处之间选，或草稿被退回，本条不通过。
   改后字节那次命令退出 0 只作前置，不进判据；
   既有负例（测试内已构造的坏变体）仍变红，不要求读者改产品文件。
-- **证据是哪一份**：`quality/evidence/build-plan/P5/acceptance/index.json` 的
+- **证据是哪一份**：`quality/evidence/build-code/P5/acceptance/index.json` 的
   `AC-ROUTE-005` 第三条 `doc` 行，落点 `AC-ROUTE-005/doc-3/`。
   文档类六件照验收 1 集齐；`consumer-run/` 放那份包条目草稿、
   `blocked_at` 与 `p5-log-author` 的接受记录；命令原件另存同目录。
@@ -753,7 +753,7 @@ before 取首改前的完整方法，after 取最终完整字节。
   'ORACLE-N11-FIVE-CATEGORIES|ORACLE-N11-PLAIN-LANGUAGE'
 - **oracle**：ORACLE-N11-FIVE-CATEGORIES
 - **evidence_path**：planned:
-  `quality/evidence/build-plan/P5/acceptance/index.json`；实际原件由未来 append 交回
+  `quality/evidence/build-code/P5/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：错配原题原答、假答、未答代选或丢来源回同一 Talk 作者修；
   缺 P3 实际供件只停未来依赖面；方向或验收变化交原决定人。
 - **覆盖 AC**：AC-ROUTE-005
