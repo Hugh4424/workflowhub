@@ -319,7 +319,7 @@ Every behavior Task records project-declared testing surfaces, a reason for test
 
 每条验收先算成本、资源与范围三笔账；写不出谁做、多久、靠什么、怎么观察的验收不进 Phase 文件，细则见 `workflows/build-plan/SKILL.md` 的「设计每个 Phase 的验收」。
 
-三笔账拆成三层，每层的读者与用途写死，缺一层不许当已记录：逐 AC 的活动估算（串行相加、并行最大、共享准备、重试预留）由计划作者与独立测试组织者用来排测试顺序与并行组；`phase_budget` 的 `soft_min`／`hard_min` 只作人读读数，到值不删验收、不按命令数硬杀合法工作；`execution_budget` 保持可选人读，`window_minutes`、`command_cap`、`wait_cap` 不写成必填对象或硬停止线，合法留空不等于没留痕。`variance_threshold` 只解析透传，不作新分支判据。数值本身是计划或观察，账本三列实测另取，不互相替代；缺 `acceptance_cost_total` 或合法 `phase_budget` 时的读回分支与点名写法只写在 `skills/spec-plan/templates/phase-template.md` 的「验收活动预算怎么算？」一处，本节不复制第二份。
+三笔账拆成三层，每层点名读者与用途，点不出才算未记录：逐 AC 的活动估算（串行相加、并行最大、共享准备、重试预留）由计划作者与独立测试组织者用来排测试顺序与并行组；`phase_budget` 的 `soft_min`／`hard_min` 是 `parsePhaseBudget` 与 `evaluateStageCost` 的运行时分支读数（under／between／over），由阶段收口人对照分支读，缺项落 `unrecorded`、收口判没留痕，到值不删验收、不按命令数硬杀合法工作；`execution_budget` 保持可选人读，由长任务执行者与独立测试组织者按 `window_minutes`、`command_cap`、`wait_cap` 写执行策略，不写成必填对象或硬停止线，合法留空不算缺层、也不等于没留痕。`variance_threshold` 只解析透传，不作新分支判据。数值本身是计划或观察，账本三列实测另取，不互相替代；缺 `acceptance_cost_total` 或合法 `phase_budget` 时的读回分支与点名写法只写在 `skills/spec-plan/templates/phase-template.md` 的「验收活动预算怎么算？」一处，本节不复制第二份。
 验收的形状、六件与证据落点只读本文「阶段卡八块骨架与分工线（唯一写法）」第四、五节；本节不复述第二份同义规则。
 
 计划确认前逐条展示本次无法闭环的具体条件、输入提供者与执行时点，同时保留当前能完成的技术和独立人读验收。未知落在缺输入的条件，不因部分真实效果要等后续任务而整批推迟。以下末 Phase 规则保原适用范围：可执行或混合交付除消费上游原件，还要执行必要未闭环 case；只读聚合只报告读回，不称端到端执行。纯文档/纯方法工作流沿下文 G-2 的具名豁免与风险、客观替代；不把此义务扩成所有任务一律实跑，不新增字段、状态或推进门。
