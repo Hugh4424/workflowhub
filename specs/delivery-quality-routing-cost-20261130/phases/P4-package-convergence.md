@@ -817,8 +817,11 @@ index 各一行，三条都成立才算该 AC 通过，任一条不单独冒整�
   走完一包、八项义务唯一落点、改前改后两版对照（含用时下降与判断项不少，
   口径见验收 3），各有原件与下游接受；
   当前设计不预填未来通过，异源不可用如实披露。
-- **AC-ROUTE-004**：incomplete `quality/evidence/build-code/P4/acceptance/index.json`
-  三次回放原件目录与判者见索引；未判完前不预填 pass。
+- **AC-ROUTE-004**：fail `quality/evidence/build-code/P4/acceptance/AC-ROUTE-004/judge-summary.md`
+  独立判者 p4-outcome-judge 逐面判：走完一包 fail、八项义务唯一落点 fail、
+  改前改后对照 fail（用时 7→23 分钟未下降，判断项缺失 15 多于新增 12）。
+  三面都按 `55fa9644` 的 `811ba3f2…` 字节判过；补提交 `b99d4bf3`／`e69123ac`
+  只做文本定向复验，未重跑回放。缺什么、owner 与恢复条件见 judge-summary.md。
 
 ## 附录：内部追踪怎样回到原源？
 
