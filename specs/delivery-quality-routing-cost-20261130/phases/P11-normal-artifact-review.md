@@ -591,6 +591,8 @@ owner 是 P11 唯一方法写主，缺件回各原 owner。
 前置：P10 写主交回 spec-maker 当前字节；P10 验收 1 交回真实普通三物；
   P3 交回共用规则；缺件只停受影响面。
 怎么做：只改这两处、只加文字，不自加第三处。
+（2026-12-03 lead 书面授权第三处：根 `## 人为门与审查点` 加一行指针，用于消掉同文件旧枚举与本节的冲突；
+只加指针，不删旧枚举、不加新判据。裁定消息见任务根 `quality/evidence/build-code/P11/diff-scan.md` 追加段。）
 第一处：在 `workflows/make-decision/SKILL.md` 的「## 升级到复杂流程与材料接管」之后、
   「## 方法」之前加入根节，标题逐字 `## 业务文档两段审（普通与规划）`，
   锚 `<a id="business-document-review"></a>`。
@@ -851,6 +853,9 @@ owner 是 P11 唯一方法写主，缺件回各原 owner。
   与第 7 步前的确认准备；本任务在第 6 步进入条件里补一句
   「草稿与核对按第 10 步原有动作执行，其结论与两层原件一并交第七步确认主持者」，
   只加这一句指针，不新写核对方法、不改第 10 步。
+  （2026-12-03 执行勘误：该句按 OCR 审查 P11-REV-01 与 `spec.md` 的「整体审→草稿与核对→最终确认」顺序改为
+  「第 7 步前按 `skills/spec-analyze/SKILL.md` 原方法核对，实施后第 10 步照原样」；
+  原句指到第 10 步，而第 10 步在第 7 步之后，结论交不回第七步。原件 `quality/evidence/build-code/P11/findings.md`。）
   detail 保可选草案原语义；本包或全套文件审不能代该对象，detail 原件也不能代两个文件对象。
   第六步结束时分别读取 detail 与整体文件审的原结论和处置。
   未处置阻塞不得进入第七步原最终确认，不移动、重建或取消确认。
@@ -1297,11 +1302,13 @@ completed，antigravity/sonnet `PROVIDER_HEALTH_FAILED`），
   `gate3` `24 passed`；原件 `quality/evidence/build-code/P11/gate{1,2,3}-{before,after-*}.stdout.txt`），
   改前全文件 `1 failed | 29 passed` 唯一红为既有 `root keeps N6 15 slugs…`（非本组）。
   没验：四条验收回放（本包审、整套审、普通续步、合同边界两 caller），档位均 `incomplete`。
-  未验项类别逐项记：P10 未交回 `skills/spec-maker/SKILL.md` 与真实普通三物属**资源**（owner＝P10 写主）；
-  普通第 6 步冻结句收窄待原决定人改前确认，属**用户独占阻塞资源**（owner＝原决定人，经 lead 转达）。
-  另两条已登记缺口：根 `workflows/make-decision/SKILL.md:517` 的审查点枚举仍只写方案审与实现审，
-  与本节新增两层正面冲突，owner＝本卡写主（经 lead 授权后可加一行指针）；
-  P12 卡与索引仍写「P11 交四条判据」，P12 只许加规划对象行并指回根节，owner＝P12 写主。所需条件与 owner 逐条见
+  未验项类别逐项记：P10 未交回 `skills/spec-maker/SKILL.md` 与真实普通三物属**资源**（owner＝P10 写主）。
+  已闭环两条：普通第 6 步冻结句收窄经用户 2026-12-03 确认「改成新写法」后已落（原件
+  `quality/evidence/build-code/P11/2026-12-03-002-user-confirmation.md`）；根 `workflows/make-decision/SKILL.md:517`
+  一行指针经 lead 2026-12-03 书面授权后已落（第三处，只加指针不删旧枚举）。
+  定向复验（2026-12-03T06:27）：gate1/gate2 `1 passed | 29 skipped (30)`、全文件同一既有红、
+  `make-decision-flow` 23 failed 同数、prose 49 passed（原件 `quality/evidence/build-code/P11/reverify2-*.stdout.txt`）。
+  仍开一条：P12 卡与索引仍写「P11 交四条判据」，P12 只许加规划对象行并指回根节，owner＝P12 写主。所需条件与 owner 逐条见
   `quality/evidence/build-code/P11/acceptance/index.json` 各行与
   `quality/evidence/build-code/execution-checklist-P11.md` 的 `failures` 段；
   恢复条件：P10 交回当前字节与真件后，由本 Phase 写主补 T001 第二处并按验收 1–4 重跑。
