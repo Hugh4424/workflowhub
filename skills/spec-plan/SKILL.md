@@ -294,7 +294,6 @@ Task 卡描述 task graph：每张卡在现有依赖字段明确写 `blocked_by`
 
 ## Design and boundary
 
-复用优先于窄扩、窄扩优先于新机制，理由与代价写在同一处。
 接口与 NEW/MODIFY/DO NOT TOUCH 的写法只按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」一处，
 本文件不另立判据。
 

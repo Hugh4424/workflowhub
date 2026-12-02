@@ -828,7 +828,7 @@ plan-reader-original、坏例与版本供件映射，逻辑名不冒已生成目
 - **Done**：前置：三处正文与指定命令原输出可读回。完成条件（只写效果）：四次回放
   各由独立判者判过，规格四设计小节有实质、四个实质节各有判据、术语表四条跳到真实节、轻档同输入结果不变、
   plan 只指同一标准，并被真实下游接下；不预填未来通过，异源不可用如实披露。
-- **AC-ROUTE-006**：incomplete `quality/evidence/build-code/P6/acceptance/index.json`（doc-1、doc-2 已跑并留回放原件，独立判读 `verdict.md` 未出；doc-3 只跑归口窄改检查，两版完整计划对照未跑；flow-4 缺 P1 供件。owner：P6 开发者、P1 开发者与 p6-tester）
+- **AC-ROUTE-006**：incomplete `quality/evidence/build-code/P6/acceptance/index.json`（doc-1 带四处试写产物内缺陷；doc-3 只跑单向窄改检查；flow-4 缺 P1 供件；doc-2 四条落点与含义成立、下游已接受，待终判。owner：P6 开发者、P1 开发者与最终判者）
 
 ## 附录：追踪与编号怎样对应？
 
