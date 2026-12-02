@@ -1,6 +1,6 @@
 ---
 name: decision-log
-description: Convert decision material into a structured downstream record.
+description: Turn supplied decision material into structured downstream records.
 ---
 
 # Decision Log
@@ -35,6 +35,12 @@ description: Convert decision material into a structured downstream record.
   两次确认不能互代，「一：A 二：A」回到真实题目和选项；
   规划不产工程 spec/Phase，不实施，不为对齐机器合同伪造。
 
+每个 source map 项写逻辑位置、实际绝对根与唯一 ref 与锚、producer、
+支持范围与未取得项；不建另一持久需求或进度账本，原件不复制。
+真实 R/N 与包标题优先，机器 Source 兼容用 CARD-P11 别名并回原需与原事件；
+CARD 别名不是用户编号。包内 D-n 带完整包标题及「最终决定」条；
+既有 N/ADR/D 与 legacy 位数不重编。
+
 ## 写入目标与边界
 
 post 任务的当前正文必须写入认证 worktree 的 `specs/<task-id>/decision-log.md`。
@@ -56,7 +62,7 @@ post 任务的当前正文必须写入认证 worktree 的 `specs/<task-id>/decis
 ## 写作步骤
 
 写 decision-log 或改写本方法前，先读取 `skills/material-writing/SKILL.md`
-的「材料写作标准（唯一）」与「写完自检」。
+的「材料写作标准（唯一）」。
 再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文；
 保原步骤、条件、权限、失败强度和受保护字面。
 服务于材料作者及后续 build-plan/build-code 读者，缺源如实写 `unavailable`，
@@ -67,8 +73,9 @@ post 任务的当前正文必须写入认证 worktree 的 `specs/<task-id>/decis
 动作：读取原始需求、已确认答复、约束、调研／Grill／独立发现的真实来源，
 并读真实人选路线及其原 ref；记录任务类型（规划任务／普通任务）。
 业务性质「普通任务」不能盖过路线「复杂」。
-做完长什么样：来源都有原件或具名缺口；类型与路线各有真实选择，不靠目录名猜。
-做错了看到什么：缺源写成默认、按路径或旧任务猜类型、拿业务性质盖路线。
+做完长什么样：来源都有原件或具名缺口；缺源或来源矛盾写 `unknown`；
+类型与路线各有真实选择，不靠目录名猜。
+做错了看到什么：缺源或矛盾写成已定、按路径或旧任务猜类型、拿业务性质盖路线。
 下一步：进第 2 步选需求框架。
 
 ### 第 2 步：选最小需求框架
@@ -85,7 +92,7 @@ post 任务的当前正文必须写入认证 worktree 的 `specs/<task-id>/decis
 动作：按模板 `## 外置事实索引` 的消费者定义与下方「内容边界」，
 把每件材料分配成主文或任务库根唯一原件；主文保最小决定、来源指针与 U/V/R 关系；
 不同来源分别记录，缺失写具体缺口。
-复杂、普通、规划三类各按上一节分支落位。
+复杂、普通、规划三类各按「三种类型各保什么」的分支落位。
 做完长什么样：每件材料只有一个归属，主文能回读来源，缺口具名。
 做错了看到什么：同一结论两处全文、原件复制第二份、缺源写成「无」。
 下一步：进第 4 步维护未决问题。
@@ -97,7 +104,8 @@ post 任务的当前正文必须写入认证 worktree 的 `specs/<task-id>/decis
 每项写问题、来源、影响、真实处置和需谁决定；
 open/confirmed/deferred/not_applicable 四个状态分开。
 按真实回复重排，零问题合法。
-做完长什么样：每项四件齐、状态正确，零问题时写明「无」与理由。
+做完长什么样：每项都写齐问题、来源、影响、真实处置与需谁决定，状态正确；
+零问题时写明「无」与理由。
 做错了看到什么：把推断写成 open、把已答重开、用「已确认」吞掉未答。
 下一步：进第 5 步比较候选。
 
@@ -373,5 +381,9 @@ finding／风险／OI 归各自既有唯一格，未处置也具名写缺口，
 `skills/grill-with-docs/SKILL.md`、`skills/spec-specify/SKILL.md` 按上文实际条件读取。
 `skills/simplicity-guard/SKILL.md` 按上文实际条件读取。
 搬运时需同时提供或由调用者提供可读原件。
-共享概念导航（材料写作形状、技能写作规范、简洁三问、领域术语与 ADR）尚未取得：
-owner 是共用内核维护者（P3/T005）；取得前四处标准引用保本条实物路径。
+共享概念导航（材料写作形状、技能写作规范、简洁三问、领域术语与 ADR）尚未取得。
+现在状态：四处标准引用仍按本条实物路径读取，未改指概念行。
+谁补：共用内核维护者（P3/T005）交回导航文件。
+补不上时只停这四处替换与验收 2，不建空标题，
+也不把 P3 卡那一节抄成第二份导航。
+例外由 lead 书面授权；未授权不先建该文件。
