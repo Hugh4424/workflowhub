@@ -760,7 +760,7 @@ before 取首改前的完整方法，after 取最终完整字节。
 - **Done**：前置（不作完成条件）：方法正文、供件与命令原输出可读回。
   完成条件（只写效果）：三次回放各被独立判者判过，分诊、唯一返回与续做
   各出独立结论并被真实下游接下；当前设计不预填未来通过。
-- **AC-ROUTE-005**：incomplete `quality/evidence/build-code/P5/acceptance/index.json`
+- **AC-ROUTE-005**：fail `quality/evidence/build-code/P5/acceptance/AC-ROUTE-005/doc-3b/verdict.md`
 
 ### 附录：编号怎样对应？
 
