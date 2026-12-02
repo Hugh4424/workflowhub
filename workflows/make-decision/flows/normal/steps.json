@@ -59,7 +59,7 @@
       "step_slug": "module-convergence",
       "method_anchor": "4. `module-convergence` — 逐模块收敛",
       "requires_user_reply": false,
-      "observable_result": "派遣子代理执行 decision-maker 技能进行收敛。 逐模块收敛：按模块消费 N6 调研/发散/收敛/就地讨论/定验收五段，方案、替代、验收、后果与真实决定有原件；深度随模块。 完整逐包与复杂路线同版：每包一张十一格卡（含配套与影响）、同一审查者冷读六问与对抗九问写在同一份回传两栏，遍次槽 `轮次=1|2` 只作枚举，上限归内核 R1（审查周期与实例预算见内核 R1）；小改动例外按小改路线只保留一卡一次冷读。 条件：每个未决项有处置，真实未决清零；零未决记录来源与理由，不写死问答轮数。 判定消费：SKILL.md#步骤 第4步；原件：模块五段表、十一格卡、冷读与对抗原件、OI/真实答复。",
+      "observable_result": "派遣子代理执行 spec-maker 技能逐包收敛并当次交出本包三处文件。 接包与收敛：读该包原需、已答与未答、当前 spec 与接口事实，只核真未知，收敛方向并写已定判断；已定方向不复比，未定轴留第五步澄清。 条件：本包未决清零，零未决写来源与理由；包边界、已答与未答能指到原件。 判定消费：skills/spec-maker/SKILL.md#ordinary-package-work；原件：接包记录、已定判断与未定轴。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
@@ -69,14 +69,18 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ]
+      ],
+      "skill": {
+        "file": "skills/spec-maker/SKILL.md",
+        "anchor": "ordinary-package-work"
+      }
     },
     {
       "step_id": 5,
       "step_slug": "write-light-materials",
       "method_anchor": "5. `write-light-materials` — 写方案与Phase",
       "requires_user_reply": false,
-      "observable_result": "写方案与Phase：spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；1–2 个 Phase 与纯指针 phases/index.md。 条件：默认 1 个 Phase，确有独立交付单元才 2；数量是作者义务，不新增runtime gate。spec-specify/spec-plan 原方法消费完，有驾驶舱则按下节更新。 规格作者先实际读取 skills/spec-clarify/SKILL.md：继承已答与范围，分类 Locked upstream decision / Upstream unresolved item / New ambiguity 并做十维核对；无实质歧义显式 trigger=false、具名原因、零开放方向问题；有实质歧义仅当前frontier批问，发卡归还控制，未获真实回复不改spec或审查，真实回复后只续已具前提轴，已答不复问。 判定消费：SKILL.md#步骤 第5步；原件：spec/Phase/index与clarify原件。 留痕边界：spec 与索引只证明材料存在，不证明方案可实施。",
+      "observable_result": "写方案与Phase：spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；1–2 个 Phase 与纯指针 phases/index.md。 同一实例续写：第四步同一 spec-maker 实例在本步写三物，不另派规格作者重读整包调研。 条件：默认 1 个 Phase，确有独立交付单元才 2；数量是作者义务，不新增runtime gate。spec-specify/spec-plan 原方法消费完，有驾驶舱则按下节更新。 规格作者先实际读取 skills/spec-clarify/SKILL.md：继承已答与范围，分类 Locked upstream decision / Upstream unresolved item / New ambiguity 并做十维核对；无实质歧义显式 trigger=false、具名原因、零开放方向问题；有实质歧义仅当前frontier批问，发卡归还控制，未获真实回复不改spec或审查，真实回复后只续已具前提轴，已答不复问。 判定消费：SKILL.md#步骤 第5步；原件：spec/Phase/index与clarify原件。 留痕边界：spec 与索引只证明材料存在，不证明方案可实施。",
       "completion_evidence": [
         {
           "kind": "material",
@@ -90,7 +94,11 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ]
+      ],
+      "skill": {
+        "file": "skills/spec-maker/SKILL.md",
+        "anchor": "ordinary-package-work"
+      }
     },
     {
       "step_id": 6,

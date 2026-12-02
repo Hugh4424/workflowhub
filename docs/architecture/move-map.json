@@ -11033,12 +11033,15 @@
       "destination": "runtime/interface/record-step-evidence.mjs",
       "status": "add",
       "role": "production",
-      "responsibility": "声明步单步证据的唯一私有写入口：校验 receipt/claim 后经 runtime/task/task-store.mjs#appendStepEvidence 写 facts；不是公共 runtime behavior，不新增公共命令节点。",
+      "responsibility": "声明步单步证据的唯一私有写入口：校验 receipt/claim 后经 runtime/task/task-store.mjs#appendStepEvidence 写 facts；不是公共 runtime behavior，不新增公共命令节点。P10 增量：普通第四步（make-decision，post 且 declared=normal）在读实际 task 与 materialRoot 后复用 runFinalChainCheck 的 level，取 flows/normal/steps.json 该步定义；checkStep 以 source+stage+step_slug 精确匹配；导出同一 parser 与来源校验的私有 validateBoundStepEvidenceInvocation 供 stage-runtime capture-tests 预检；CLI main 加直接执行 guard，静态 import 不跑 main、不污染 stdout。",
       "owner": "runtime/task（task-store 写入口）",
-      "consumer": "build-code 阶段执行者以 `node runtime/interface/record-step-evidence.mjs` 显式调用；tests/contract/four-skill-wiring.test.mjs 以子进程 spawn 调用（模块 import 关系为无）；不进入 RUNTIME_BEHAVIORS、不是 stage 步骤。",
-      "module_consumers": [],
+      "consumer": "build-code 阶段执行者以 `node runtime/interface/record-step-evidence.mjs` 显式调用；make-decision 普通第四步的真实读回由阶段执行器经 stage-runtime verify→capture-tests 委托本 writer 登记（P10）；tests/contract/four-skill-wiring.test.mjs 以子进程 spawn 调用（模块 import 关系为无）；不进入 RUNTIME_BEHAVIORS、不是 stage 步骤。",
+      "module_consumers": [
+        "tools/cli/stage-runtime.mjs"
+      ],
       "named_data_readers": [
         "workflows/make-decision/steps.json",
+        "workflows/make-decision/flows/normal/steps.json",
         "workflows/build-prd/steps.json",
         "workflows/build-plan/steps.json",
         "workflows/build-code/steps.json"
@@ -11062,6 +11065,57 @@
       ],
       "delete_condition": "拆包方法正文不再引用逐条正反例、且独立读者可用同一职责的替代原件判真假后，随该技能一并删除；删除前重生成 repo-skills.manifest.json。",
       "retention_basis": "delivery-quality-routing-cost-20261130 P2/T001；N-009、N-011；登记不证明已验收。"
+    },
+    {
+      "source": "skills/spec-maker/SKILL.md",
+      "destination": "skills/spec-maker/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "普通路线第四步的逐包作者时序：接包、调研收敛、澄清、规格增量、独立 Phase、索引行、当包交付；七步各写输入、动作、产物、完成与失败信号，写法仍归 spec-specify、spec-plan 与 spec-clarify。",
+      "owner": "spec-maker 方法维护者（P10 唯一实施者）",
+      "consumer": "workflows/make-decision/flows/normal/steps.json 第 4／5 步的 skill 声明与 tools/cli/check-stage-steps.mjs --read-step-skill 的锚读取；P11 普通文件审与下一依赖包作者按当包三物接手。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "workflows/make-decision/flows/normal/steps.json",
+        "workflows/make-decision/flows/normal/SKILL.md",
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "delete_condition": "普通路线不再由 spec-maker 当包交三物，且经独立验证的等价承接接管后，由方法维护者同批退正文、bundle 与登记。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T001；N-001；只证真实入口、锚与读取回执，不证完整业务质量。"
+    },
+    {
+      "source": "skills/spec-maker/skill-bundle.json",
+      "destination": "skills/spec-maker/skill-bundle.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "spec-maker 的便携包清单，列全本技能目录下随包运行的文件。",
+      "owner": "spec-maker 方法维护者（P10 唯一实施者）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与 workflows/make-decision/skill-deps.yaml 的实际调用者；只列本技能文件。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/catalog.yaml"
+      ],
+      "delete_condition": "spec-maker 退役或不再随包分发时，与 SKILL.md 同批删除。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T001；便携包只证明文件闭包，不证方法质量。"
+    },
+    {
+      "source": "tests/contract/normal-spec-maker-consumption.test.mjs",
+      "destination": "tests/contract/normal-spec-maker-consumption.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "普通 post 认证任务的首个 Phase 必须先存、后补 index 的冻结断言：合法 normal 声明、已注册 Git worktree、真实七事实；受控 choice 不冒真实用户授权。",
+      "owner": "独立测试 owner（P10 冻结源由 plan-test-preparation 提供，sha256 a28620cd…）",
+      "consumer": "P10 任务 2 的 gate_cmd `node --test tests/contract/normal-spec-maker-consumption.test.mjs` 与独立测试者；实现者只读，不改冻结断言。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "workflows/make-decision/flows/normal/steps.json",
+        "runtime/task/final-chain-runner.mjs"
+      ],
+      "delete_condition": "普通首个 Phase 保存接缝由经独立验证的等价门禁承接后，由测试 owner 与冻结源提供者同批删除。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T002；ORACLE-LIGHT-MATERIALS；只证保存顺序断言，不证业务质量。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

@@ -36,6 +36,7 @@
 | spec-specify | 从已确认决定起草规格与全局实现设计骨架，或查写作方法 Q01–Q13。 | [读取正文](spec-specify/SKILL.md) |
 | spec-clarify | 已有规格存在影响实施的歧义，需要澄清。 | [读取正文](spec-clarify/SKILL.md) |
 | spec-plan | 把实现设计写入规格，拆成各自可交付的Phase。 | [读取正文](spec-plan/SKILL.md) |
+| spec-maker | 普通路线第四步逐包收敛并当场交 spec 增量、独立 Phase 与索引行；七步只排时序，写法复用 spec-specify／spec-plan／spec-clarify。 | [读取正文](spec-maker/SKILL.md) |
 | phase-maker | build-plan 第 6 步的拆卡与回读契约；完整写作方法复用 spec-plan。 | [读取正文](phase-maker/SKILL.md) |
 | task-maker | build-prd 第 4 步的同作者任务分节与地图供件契约；完整 PRD 方法复用 spec-prd。 | [读取正文](task-maker/SKILL.md) |
 | run-phase | build-code 第 2–9 步的窄执行契约；完整方法与写权仍在 build-code 正文。 | [读取正文](run-phase/SKILL.md) |

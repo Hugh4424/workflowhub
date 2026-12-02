@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "57caeec552b8d5d893e0e772aa4399bcf51d05fa5540dfe7326643f2347147e4",
+    "catalog_sha256": "0fdbc9a123460698c739f15a5080a48fcab2ac670738182307719a273aa667f7",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "5749f5cab47264eb7e5f6f6f8ab11b3fc9e6d71606b4403afc8fa24e7a559bd2"
+    "reuse_registry_sha256": "36f1af88209cf1fe4df5af67e22763041f12c1e5a487cc403be9d4160d7c8b7f"
   },
   "skills": [
     {
@@ -789,6 +789,24 @@
       ]
     },
     {
+      "name": "spec-maker",
+      "path": "skills/spec-maker/SKILL.md",
+      "local_version": "0.1.0",
+      "status": "native",
+      "used_by_stages": [
+        "make-decision"
+      ],
+      "dependency_closure": [
+        "skills/spec-clarify",
+        "skills/spec-plan",
+        "skills/spec-specify",
+        "skills/unit-kernel",
+        "skills/wh-review"
+      ],
+      "local_changes": "workflowhub 原生；P10 交付，consumer 是 make-decision 普通第四／五步与 P11 普通文件审；七步只排时序与交接，不复制规格、阶段与澄清写法；新增正文、bundle、五处登记与 normal 第四／五步声明，不新增审查面、provider 路由、schema 或第二进度对象；删除条件为普通 caller 迁到经独立验证的等价承接、全部现读者已迁后，由原 owner 同批退正文、bundle 与登记。",
+      "upstream": []
+    },
+    {
       "name": "spec-plan",
       "path": "skills/spec-plan/SKILL.md",
       "local_version": "1.4.0",
@@ -1387,6 +1405,10 @@
     {
       "name": "spec-clarify",
       "entry": "skills/spec-clarify/SKILL.md"
+    },
+    {
+      "name": "spec-maker",
+      "entry": "skills/spec-maker/SKILL.md"
     },
     {
       "name": "spec-plan",

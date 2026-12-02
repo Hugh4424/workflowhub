@@ -624,6 +624,19 @@ skills:
     dependency_closure: ["skills/simplicity-guard","skills/spec-specify","skills/material-writing"]
 
     update_policy: 比较 Spec Kit 与 Superpowers planning 变更，只吸收不重复编排的规则
+  - name: spec-maker
+    path: skills/spec-maker/SKILL.md
+    local_version: 0.1.0
+    last_reviewed_at: '2026-12-03'
+    status: native
+    metrics_enabled: false
+    purpose: 普通路线第四步的逐包作者时序：接包、收敛、澄清、规格增量、独立 Phase、索引行、当次交三物并自派审查
+    design_idea: 同一实例当包串行写三物；写法仍复用 spec-specify、spec-plan 与 spec-clarify，不新增第二套顺序或阶段
+    used_by_stages: [make-decision]
+    upstream: []
+    local_changes: workflowhub 原生；P10 交付，consumer 是 make-decision 普通第四／五步与 P11 普通文件审；七步只排时序与交接，不复制规格、阶段与澄清写法；新增正文、bundle、五处登记与 normal 第四／五步声明，不新增审查面、provider 路由、schema 或第二进度对象；删除条件为普通 caller 迁到经独立验证的等价承接、全部现读者已迁后，由原 owner 同批退正文、bundle 与登记。
+    dependency_closure: ["skills/unit-kernel","skills/spec-specify","skills/spec-plan","skills/spec-clarify","skills/wh-review"]
+    update_policy: 随普通路线第四／五步、spec 与 Phase 写法或审查派发合同变更一并审查
   - name: spec-tasks
     local_version: 2.2.0
     last_reviewed_at: '2026-07-14'

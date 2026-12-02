@@ -48,14 +48,24 @@ test("B5 根步骤表的结果首句写出执行者与技能", () => {
     const observed = String(step(file, slug).observable_result ?? "");
     assert.ok(observed.startsWith(opener), `${file} 的 ${slug} 结果首句缺「${opener}」，实为：${observed.slice(0, 40)}`);
   }
-  for (const [file, slug] of [
-    ["workflows/make-decision/flows/small/steps.json", "thin-convergence"],
-    ["workflows/make-decision/flows/normal/steps.json", "module-convergence"],
-    ["workflows/make-decision/flows/planning/steps.json", "task-convergence"],
+  for (const [file, slug, opener] of [
+    ["workflows/make-decision/flows/small/steps.json", "thin-convergence", "派遣子代理执行 decision-maker 技能"],
+    ["workflows/make-decision/flows/normal/steps.json", "module-convergence", "派遣子代理执行 spec-maker 技能"],
+    ["workflows/make-decision/flows/planning/steps.json", "task-convergence", "派遣子代理执行 decision-maker 技能"],
   ]) {
-    const observed = String(step(file, slug).observable_result ?? "");
-    assert.ok(observed.startsWith("派遣子代理执行 decision-maker 技能"), `${file} 的 ${slug} 结果首句没写出派遣 decision-maker 的执行者`);
+    const ownStep = step(file, slug);
+    const observed = String(ownStep.observable_result ?? "");
+    assert.ok(observed.startsWith(opener), `${file} 的 ${slug} 结果首句没写出派遣 ${opener} 的执行者`);
     assert.ok(!observed.includes("并行"), `${file} 的 ${slug} 首句误加了并行承诺：并行条件归 P6/T011`);
+    if (opener.includes("spec-maker")) {
+      assert.equal(String(ownStep.skill?.file ?? ""), "skills/spec-maker/SKILL.md",
+        `${file} 的 ${slug} 没有把 skill.file 指到新角色正文`);
+      assert.equal(String(ownStep.skill?.anchor ?? ""), "ordinary-package-work",
+        `${file} 的 ${slug} 的 skill.anchor 没指到 ordinary-package-work`);
+      const sameInstance = step(file, "write-light-materials");
+      assert.equal(String(sameInstance.skill?.file ?? ""), "skills/spec-maker/SKILL.md",
+        `${file} 的 write-light-materials 没有声明同一实例续写的技能位置`);
+    }
   }
 });
 
