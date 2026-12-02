@@ -603,8 +603,13 @@ function checkInlineDesign(packages, cards) {
   if (missing.length || extra.length || duplicates.length) throw fail([...missing, ...extra, ...duplicates].join('；'));
   for (const pkg of packages) {
     const empty = TEMPLATE_DESIGN_ITEMS.filter(name => {
-      const body = (pkg.items.get(name)?.lines ?? []).map(line => line.trim().replace(/^\*\*[^*]+\*\*\s*[：:]?\s*/, '')).join('\n').trim();
-      return !body || PLACEHOLDER.test(body) || /^待第\s*\d+\s*步/.test(body) || /^`?<[^<>\n]+>`?[。.]?$/.test(body);
+      // P8: a bullet placeholder (`- 无`) is the same "no substance" as a bare
+      // `无`. Strip the list marker before the placeholder check, and require at
+      // least one real line instead of testing the joined paragraph as a whole.
+      const body = (pkg.items.get(name)?.lines ?? []).map(line => line.trim()
+        .replace(/^[-*+]\s+/, '').replace(/^\*\*[^*]+\*\*\s*[：:]?\s*/, '')).filter(line => line.length > 0);
+      const substance = body.some(line => !PLACEHOLDER.test(line) && !/^待第\s*\d+\s*步/.test(line) && !/^`?<[^<>\n]+>`?[。.]?$/.test(line));
+      return !substance;
     });
     if (empty.length) throw fail(`包 ${pkg.id} 缺实质条目：${empty.join('、')}`);
   }
