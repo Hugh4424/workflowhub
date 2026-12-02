@@ -1307,6 +1307,7 @@ before 取所有前写者交回后、本阶段首改前的完整 decision-log �
   完成条件（只写效果）：五处读口与三条纯指针各由独立读者回放一次，
   旧新同义、真缺项保真，各坏例与恢复成立，finding 已处置；
   当前只计划，异源仅按当次原件范围保真实已判或未判面。
+- **AC-ROUTE-008**：incomplete `quality/evidence/build-code/P8/acceptance/index.json#AC-ROUTE-008`
 
 ## 附录：追踪与编号怎样对应？
 
