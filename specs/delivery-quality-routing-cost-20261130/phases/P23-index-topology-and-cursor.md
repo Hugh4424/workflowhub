@@ -173,7 +173,8 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **任务编号**：T001
 - **来源 / FR / AC**：CARD-P23；PRD-P7；N-047；包 15 D-1；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023；AC-ROUTE-029
 - **输入**：`phases/index.md:10-31`；`skills/spec-plan/SKILL.md` 拆卡节
-- **文件 / 符号**：`phases/index.md`、`skills/spec-plan/SKILL.md`；符号 `拓扑序`
+- **文件 / 符号**：`phases/index.md`、`skills/spec-plan/SKILL.md`、`tests/contract/phase-index-write-authority.test.mjs`；符号 `拓扑序`
+  （测试文件进写集是必须的：本任务的 RED 靠**新增断言**，而该文件现 `grep -c ORACLE-P23-TOPOLOGY` = 0，不把断言加进去就永远没有可失败的 RED）
 - **动作**：只拿依赖列排一次 → 抽查两对互相等 → 排不出即合并并写理由
 - **使用场景**：`p23-scheduler`｜切完卡那一刻｜`phases/index.md` 依赖列｜排出无环序｜只画图不排不算
 - **输出 / 失败**：无环序与抽查记录；失败信号是排不出却写「已定序」
@@ -183,7 +184,8 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **场景 / 夹具或服务**：正例是当前 24 行；反例是 A 等 B 且 B 写 A 的文件的表，必须判切错并合并
 - **RED/GREEN 门禁命令**：`node --test tests/contract/phase-index-write-authority.test.mjs`
 - **预期退出码**：RED nonzero; GREEN 0
-- **RED 目标失败**：ORACLE-P23-TOPOLOGY；断言「索引依赖列能排出无环序」在改前必须因缺「切完即排」正文而失败
+- **RED 目标失败**：ORACLE-P23-TOPOLOGY；**本任务先把这条断言加进上述测试文件**，再在正文改动前跑一次——它必须因「缺『切完即排』正文／依赖列排不出无环序」而失败。
+  **先前写法不成立，已改**：原文只写「改前必须失败」，但该测试文件当时 `grep -c ORACLE-P23-TOPOLOGY` = 0、整文件 13 条 7 过 6 跳过 0 红，凭现有断言永远不会有 RED；所以 RED 的前提是**本任务自建断言**，测试文件必须同时进写集（见「文件 / 符号」）
 - **GREEN 判定器**：ORACLE-P23-TOPOLOGY；无环序可排、抽查两对被合并；反例是硬排一张环，必须仍红
 - **证据**：`quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-1/`
 - **覆盖上限**：只证排得出，不证排期执行
@@ -251,8 +253,10 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
    - **完成信号**：三条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 42 条分开记。
    - **不过长什么样**：只写「检查通过」不给命令；拿 `npx vitest run` 的 `No test files found` 当通过；
      拿 `grep -c 可并行组` 命中当「并行组已落正文」；抄上一轮输出当这次跑的。
-   - **判据可执行**：本卡两张任务卡（T001、T002）的门禁文件 `tests/contract/phase-index-write-authority.test.mjs` 基线 **0 红**
-     （13 条／7 过／6 跳过），整文件 exit 0 可用；凡引用基线有红的文件（`tests/contract/phase-acceptance-readback.test.mjs` 8 红、
+   - **判据可执行**：门禁文件 `tests/contract/phase-index-write-authority.test.mjs` 基线 **0 红**
+     （13 条／7 过／6 跳过），所以 **T001 的 RED 只能来自它自己新增的断言**——
+     T001 必须先加断言再跑，禁止写「整文件改前已红」（那是假的：不新增就永远绿）。
+     T001 用 `-t` 点名新用例；T002 同样。原文此处与 T001「RED 目标失败」互相矛盾，已同批改；凡引用基线有红的文件（`tests/contract/phase-acceptance-readback.test.mjs` 8 红、
      `tests/contract/stage-progress-contract.test.mjs` 3 红）**一律用 `-t` 用例级判据**，不写整文件 exit 0。
 2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
    - **输入**：本卡五件事——判定器一句话、两张任务卡各改哪一处、四个动作落在哪一句、三条验收各判什么、哪一件没做／未验。

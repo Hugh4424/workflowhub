@@ -7,7 +7,7 @@
 本卡的判定器只有一个：**一个没写过这五支技能的人，只拿五支技能与一份已认意图，写出一张卡并真做一小步。**
 写不出、或写得出但每步产物只写名字不写路径，即本卡未解决。
 全局唯一判据见规格 `spec.md#Appendix A`；本卡把新增验收编号写成 AC-ROUTE-027，并给出要贴进 Appendix A 的原文（见「机器字段」前的末节），
-追加动作 owner=lead、时点=本卡执行前；本卡不改 `spec.md`。
+追加动作**已于 2026-12-03 完成**（lead 落 `Appendix A` 验收 27，`grep -c '^### 验收 ' spec.md` = 30）；本卡不改 `spec.md`。
 本卡是设计卡：读数都有真实取法与真实 commit，真实回放尚未发生，没发生的面按 `incomplete` 记。
 
 ## 为什么现在做，依据是什么？
@@ -394,7 +394,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 - **下游**：P22 拿「四个动作的正文位置」与「每步产物带的路径形状」，把门的判据编码成坏材料必红；
   P23 拿「字段名唯一家」与「写集列写法」，算冲突图与并行组。
-  残余/未闭环：`spec.md#Appendix A` 尚未追加 AC-ROUTE-027（owner=lead）；`p4-unit-roles` 基线 3 红未修（见机器字段）。
+  残余/未闭环：`spec.md#Appendix A` 的 AC-ROUTE-027 **已于 2026-12-03 追加**（不再是缺口）；`p4-unit-roles` 基线 3 红仍未修——按判据「用例级」处理，不要求整文件转绿（见机器字段）。
 - **没有可交接的已核实事实时**：不适用——本卡交回的是真实字节与两份原件。
 
 ## 每张任务卡怎么写？
@@ -581,7 +581,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **GREEN 判定器**：ORACLE-P21-INTENT-GATE；四处入口各一句且都指同一锚；反例是只加「请先看意图」，必须仍红
 - **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/intent-gate.md`
 - **覆盖上限**：只证入口句与判据正文在场，不证门真拦住
-- **停止 / 恢复**：判者身份（必须不是写需求的人）未定时，该面记 `incomplete` 并写 owner=lead
+- **停止 / 恢复**：判者已点名 `p21-intent-gate-judge`（要求：没写过这四条意图、没参与本卡设计）；该判者未到前记 `incomplete` 并写 owner=lead
 - **完成**：前置：命令可跑。完成条件：一处判据、四处入口、负例由验收 3 判
 
 ### 任务 6：一份文件里不许有两套带编号的步骤
@@ -843,7 +843,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md` 的回读契约单列。
 - **七步流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`。
 
-## 新增验收要贴进 `spec.md`（owner=lead，本卡不改该文件）
+## 新增验收曾要贴进 `spec.md`（**已于 2026-12-03 由 lead 落地**，此节保留作增量原件）
 
 ```markdown
 - [ ] **AC-ROUTE-027**：五支写卡技能只剩一套写法，陌生人拿一份已认意图能写出一张能开工的卡。
@@ -859,9 +859,9 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 ### 已知预期红：本卡落盘后 `run-checks` 红在哪、谁修、什么时候修
 
 本卡不改 `spec.md`（追踪行由设计步骤另写）。所以本卡落盘、而追踪行未补时，
-`node tools/cli/run-checks.mjs --material-root <材料根>` 在本卡上红 **20 条**，全是同一类：
-`spec.md Requirement-to-Task Trace` 缺一张含 `P21` 的行，于是 10 张任务卡的 FR/AC 与 10 个 oracle 都报
-「no P21 row binding …」或「no P21 row carrying … oracle …」。**修复 owner=lead、时点=本卡执行前。**
+**已修复，以下为历史读数**：本卡初稿时 `run-checks` 红 **20 条**，全是同一类：
+`spec.md Requirement-to-Task Trace` 缺一张含 `P21` 的行。**2026-12-03 lead 补行与 Appendix A 后实测 `errors=0`**，
+此段保留作「当时的红长什么样」，不再是要修的事。
 把下面这一行原样贴进 `spec.md` 的 Requirement-to-Task Trace 表，这 20 条红即归零，不新增字段：
 
 ```markdown

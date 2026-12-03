@@ -96,10 +96,13 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 - **下一步**：用户点头已取得（2026-12-03，统一＝按阶段分键），宪法那一句已落地；lead 指定唯一实施者与独立判者后做剩余实现面；本卡不并批。
 - **动手前必读**：`CONSTITUTION.md:165-180`、`constitution-checklist.md` 全表、`tools/cli/stage-runtime.mjs:700-760`、
   `tools/cli/check-stage-steps.mjs:3040-3070`、`docs/architecture/move-map.json`（不新增文件，无需登记）。
-- **未决事实**：用户是否同意改宪法这一句**已决**（2026-12-03，统一＝按阶段分键）；
-  **仍未决**的是「清单同批一条判法」的落点——`constitution-checklist.md` 现 69 行里没有 `phase_progress`
-  或进度游标的专属行，最近一条是 F8「不新增第二套进度平台」；owner=lead，时点=本卡实施前，
-  未定点前 T001 只交宪法与代码两件，不自行给清单加无判法的行。
+- **已决事实**：用户是否同意改宪法这一句**已决**（2026-12-03，统一＝按阶段分键）。
+  「清单同批一条判法」的落点**已于 2026-12-03 由 lead 裁定：清单不加新行**。
+  理由：`constitution-checklist.md` 现 69 行里没有 `phase_progress` 专属行，最近的是 F8「不新增第二套进度平台」——
+  按新增条款要配一条可判清单行，而本卡**不改宪法条款编号、只改一句既有条款的正文**，
+  所以正确的判法是「F8 那条继续管第二套平台，本句不另立清单行」；
+  硬加一行「进度游标按阶段分键」而没有独立判法，会造出 N-034 明禁的「无判法的行」。
+  **因此 T001 交宪法正文与代码两件，清单不改，AC-ROUTE-030 的 face-2 记 `incomplete` 并写明「清单无对应行，属有意不加」。**
 
 ### 开工就绪表
 
@@ -168,7 +171,7 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
   `writeBuildCodePhaseProgressCursor` 每次都把 `phase_progress` 覆盖成新对象，`runtime/task/task-store.mjs` 的
   `writeStageRowLocked` 找到同一条 build-code 行就整行替换、`validateCursor` 只认 `phase_id/task_id/phases_head/base_head/recorded_at`
   五个键，`tests/contract/stage-progress-contract.test.mjs:78` 已把 `rows.length===1` 钉住；信号是 T002 改完该用例仍绿、
-  真写两次仍只剩一条，动作是回 lead 决定写入侧与存储校验是否并入写集（owner=lead；2026-12-03 陌生人首步回放实测）。
+  真写两次仍只剩一条——**该项已于 2026-12-03 由 lead 裁定并入写集**（见下方「文件 / 符号」与做法顺序），不再挂未决；陌生人在裁定前看到的是旧字节，现已不是当前状态。
 
 ## 下一消费者拿什么继续？
 
@@ -213,8 +216,8 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
 - **GREEN 判定器**：ORACLE-P24-CONSTITUTION；宪法句分键、清单一条、语义未变；反例是删掉「不证明完成」，必须仍红
 - **证据**：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1/`
 - **覆盖上限**：只证两处字节，不证分键已实现
-- **停止 / 恢复**：点头已取得（2026-12-03）；清单落点未定前只交宪法面与代码面，不自行加无判法的行
-- **完成**：前置：用户点头原件可读（已有）。完成条件：一句一条、语义未变、反例红；清单面未定点前本任务判 `incomplete`
+- **停止 / 恢复**：点头已取得（2026-12-03）；清单落点已裁定为**不加新行**（2026-12-03 lead），不自行加无判法的行
+- **完成**：前置：用户点头原件可读（已有）。完成条件：一句一条、语义未变、反例红；清单面按裁定不改，face-2 记 `incomplete` 并注明「清单无对应行，属有意不加」
 
 ### 任务 2：两处读取按 phase_id 取，同一 stage 内两个 Phase 各留一条记录
 
@@ -246,7 +249,7 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
 - **任务编号**：T002
 - **来源 / FR / AC**：CARD-P24；PRD-P7；N-055；FR-ROUTE-020；AC-ROUTE-019
 - **输入**：`tools/cli/stage-runtime.mjs:700-760`；`tools/cli/check-stage-steps.mjs:3040-3070`；`facts.jsonl` 的 stage row
-- **文件 / 符号**：上述两份与 `tests/contract/check-stage-steps.test.mjs`；符号 `phase_progress`、`stage`
+- **文件 / 符号**：读取侧 `tools/cli/stage-runtime.mjs`、`tools/cli/check-stage-steps.mjs`；**写入侧 `tools/cli/stage-runtime.mjs`（`writeBuildCodePhaseProgressCursor`，约 `:1598`）、`runtime/task/task-store.mjs`（`validateCursor` `:66`、`phase_progress` 落行 `:93`）**；测试 `tests/contract/check-stage-steps.test.mjs`、`tests/contract/stage-progress-contract.test.mjs`；符号 `phase_progress`、`phase_id`、`stage`
 - **动作**：两处读取按当前阶段取 → 写两条同时写的用例 → 核身份校验
 - **使用场景**：`p24-two-stage-writer`｜同一 stage 内两个 Phase 同时写进度｜`facts.jsonl`｜两条记录都在、各自可读｜不改进度语义
 - **输出 / 失败**：两条记录、身份校验可定位；失败信号是只剩一条或读错阶段
