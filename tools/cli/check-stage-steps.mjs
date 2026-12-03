@@ -1243,7 +1243,7 @@ function cardTableCells(text) {
   }
   return cells.length ? cells : null;
 }
-function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDigest }) {
+function versionedReviewGaps({ id, block, taskPath, taskName, cardText }) {
   const packageId = String(Number(id));
   const name = taskName || `包 ${packageId}`;
   const gaps = [], errors = [];
@@ -1284,9 +1284,6 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDige
   if (adversarial.round !== null && adversarial.round !== adversarialRound) push(`对抗原件轮次与声明不一致（${adversarial.round}/${adversarialRound}）`);
   // R12：审查原件不再绑定被审版本。这里不据卡节摘要比对判失效：
   // 有效审查后只改卡的解释字，不追签、也不要求第二轮复读。
-  void declarationField(coldLine, '卡节 sha256');
-  void declarationField(adversarialLine, '卡节 sha256');
-  void cardDigest;
   if (currentRound >= 2) {
     const firstColdLine = lineNamed('首轮冷读'), firstAdversarialLine = lineNamed('首轮对抗');
     if (!firstColdLine || !firstAdversarialLine) {
@@ -1422,7 +1419,6 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
     || /^quality\/evidence\/convergence\/(?:[^/]+\/)*(?:[^/]*-)?cards(?:-\d+)?\.md$/.test(file)
     || /^quality\/evidence\/convergence\/(?:[^/]+\/)*card\.md$/.test(file);
 
-  let cardDigest = null;
   let cardBatch = null;
   let cardText = '';
   const historicalBlock = /历史只读|历史版本/.test(String(block ?? ''));
@@ -1454,7 +1450,6 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
       }
       // Declared digest/batch are pure declaration facts: compare them before
       // any file read so material-only callers keep the same identity checks.
-      cardDigest = null;
       cardBatch = batch;
       if (!taskPath) continue;
       let sectionText = null;
@@ -1489,7 +1484,7 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
   }
   const declaresRound = ['冷读', '对抗'].some(cls => (declared.get(cls) ?? []).some(value => /轮次\s*[=:：]/.test(value)));
   if (!historicalBlock && (versioned || declaresRound)) {
-    const version = versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDigest });
+    const version = versionedReviewGaps({ id, block, taskPath, taskName, cardText });
     gaps.push(...version.gaps);
     errors.push(...version.errors);
   }

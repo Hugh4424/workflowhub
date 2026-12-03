@@ -11049,7 +11049,7 @@
       "delete_condition": "声明步证据生产者由经独立验证的同一职责替代实现承接且全部调用者迁移后删除；已写入 facts 条目保留为历史事实。",
       "retention_basis": "delivery-quality-code-20261124 P9/T057；A1 宪法修正（record-* 只作私有实现）；登记不证明已验收。"
     },
-    {
+{
       "source": "skills/task-breakdown/references/拆包第0至9条正反例.md",
       "destination": "skills/task-breakdown/references/拆包第0至9条正反例.md",
       "status": "add",
