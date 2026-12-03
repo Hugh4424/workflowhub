@@ -170,7 +170,8 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 1. **按面取最新**：同一个验收面（同一份材料或同一个 `<AC-id>/<件名>`）有多行时取最新一行。
    「最新」只按一种方式定：有 `recorded_at` 的按它 `升序取最后一行`；没有 `recorded_at`
    的按文件内出现顺序取最后一行；两行 `recorded_at` 完全相同（`并列`）时——档位相同就取
-   该档，档位不同就记 `conflict` 并具名这两行。`不许「随便挑一条」`。
+   该档，档位不同就记 `inconsistent` 并具名这两行（档位词只有
+   `ACCEPTANCE_STATUS_RANK` 里那几个，不新造 `conflict` 一类同义词）。`不许「随便挑一条」`。
 2. **多面取 worst**：一条 AC 跨多个面时，取各面最新档位里最差的那个。档位高低只读
    `runtime/stage/stage-content-contracts.mjs` 的 `ACCEPTANCE_STATUS_RANK`，本节不复写
    档位表，也不改它的语义。

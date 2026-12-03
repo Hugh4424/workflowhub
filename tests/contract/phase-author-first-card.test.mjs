@@ -649,5 +649,12 @@ test("P22 证据只留一种形状：目录式一处，文件式判缺件", () =
     const fileRun = spawnSync(process.execPath, [join(ROOT, "tools/cli/check-phase-acceptance.mjs"), `--phase=${fileCard}`], { encoding: "utf8" });
     assert.equal(fileRun.status, 1, `文件式证据必须判缺件：${fileRun.stdout}`);
     assert.match(fileRun.stdout, /evidence-unreadable/, "文件式证据没有报 evidence-unreadable");
+
+    // 存在也不行：单一写法是目录，文件式「存在即通过」就是第二种写法（同源/异源审都实测到过）。
+    const existingFileCard = join(root, "existing-file.md");
+    writeFileSync(existingFileCard, card("`skills/run-phase/SKILL.md`"));
+    const existingRun = spawnSync(process.execPath, [join(ROOT, "tools/cli/check-phase-acceptance.mjs"), `--phase=${existingFileCard}`], { encoding: "utf8" });
+    assert.equal(existingRun.status, 1, `仓内真实文件当证据也必须判缺件：${existingRun.stdout}`);
+    assert.match(existingRun.stdout, /evidence-unreadable/, "仓内真实文件当证据没有报 evidence-unreadable");
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

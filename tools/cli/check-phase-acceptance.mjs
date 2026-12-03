@@ -255,11 +255,12 @@ function evidenceTokenReadable(token, repoRoot) {
   const path = pointerPathOf(token);
   if (!/[\\/]/.test(path)) return /\.[A-Za-z0-9]{1,8}$/.test(path);
   if (!/\.[A-Za-z0-9]{1,8}$/.test(path.split(/[\\/]/).pop() ?? "")) return true;
-  // `quality/…` is a task-kit evidence pointer: it lives under the task root,
-  // not this repository, so only its shape is checked. A file-shaped pointer
-  // there is refused by N-054 — evidence has one written shape, a directory.
-  if (/^quality[\\/]/.test(path)) return false;
-  return existsSync(isAbsolute(path) ? path : resolve(repoRoot, path));
+  // N-054: evidence has ONE written shape, a directory. A file-shaped PATH is
+  // refused whether or not the file exists — accepting an existing file is the
+  // second shape this rule exists to remove. `quality/…` (a task-kit pointer)
+  // and repository paths follow the same rule; only a bare named piece such as
+  // `facts.jsonl`, with no path separator, still names a document.
+  return false;
 }
 
 export function evidenceIsReadable(value, { repoRoot = process.cwd() } = {}) {
