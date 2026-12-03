@@ -76,17 +76,22 @@
       "step_slug": "approve-outline",
       "method_anchor": "5. `approve-outline` — 第一次确认方向骨架",
       "requires_user_reply": true,
-      "observable_result": "第一次确认方向骨架：用户对当前方向骨架的真实第一次确认原件。 条件：骨架展示与答复绑定，未答保草稿；确认后才做方向审。 判定消费：SKILL.md#步骤 第5步；原件：骨架展示与human-confirm原ref。 留痕边界：确认目录含多类确认，不区分本步第一次确认。",
+      "observable_result": "第一次确认方向骨架：实际展示之前由现主会话向指定唯一内容作者发第一次实际内容调用；该作者执行 task-maker 规划分支并读 spec-prd 整体方法与规划专用模板，输入是第四步方向骨架、全任务原需、已切包与共享定义，不等第七步产首图；交同一 prd.md 的整体骨架与首版三列地图（任务｜一句话目的｜task 文件，路径可待建），不提前写任务详情。 条件：骨架展示与答复绑定，未答保草稿；拒绝、要求修改、取消、未答或确认另一稿都仍是草稿，不进方向审与任务详情；确认后才做方向审。 判定消费：SKILL.md#5-approve-outline--第一次确认方向骨架；原件：整体骨架与首版三列地图、骨架展示与human-confirm原ref。 留痕边界：确认目录含多类确认，不区分本步第一次确认。",
       "completion_evidence": [
         {
           "kind": "human_confirmation",
           "uri_or_path": "quality/evidence/human-confirmations/"
         },
         {
+          "kind": "quality_evidence",
+          "uri_or_path": "prd.md#任务地图"
+        },
+        {
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ]
+      ],
+      "skill": "skills/task-maker/SKILL.md#expand-task-section"
     },
     {
       "step_id": 6,
@@ -110,11 +115,15 @@
       "step_slug": "task-convergence",
       "method_anchor": "7. `task-convergence` — 逐任务卡收敛",
       "requires_user_reply": false,
-      "observable_result": "派遣子代理执行 decision-maker 技能进行收敛。 逐任务卡收敛：逐任务卡八字段（审查周期与实例预算见内核 R1）：任务目标；范围与不做什么；调研与依据；方向与方案（含取舍）；依赖与顺序；验收标准；风险与未知；产出物与消费者。每卡保N6调研/发散/收敛/就地讨论/定验收的动作与来源。 条件：真实未决清零；零未决写来源理由，不写死问题数或轮数；任务卡方向可独立交付验收但不写实现代码。 判定消费：SKILL.md#步骤 第7步；原件：各任务卡及研究/Talk/来源/验收原ref。",
+      "observable_result": "逐任务卡收敛：第五步真答与第六步方向审处置交回后，在第七步入口发第二次持续调用，持续到全部包详情交回；该作者自派各包收敛/研究与审查执行者，包执行者只回本包草稿与两行增量，不写共享 prd.md 或 tasks/。每包完成后由同一执笔重读当前 prd.md，同批写三处：具名 tasks/T<数字>-<任务名>.md（七段读 spec-task 模板、逐格判据读 spec-task 正文）、prd.md 三列地图该包行、附录 B 该包覆盖行，写完按下游读法回读同一对象。逐任务卡八字段（任务目标；范围与不做什么；调研与依据；方向与方案含取舍；依赖与顺序；验收标准；风险与未知；产出物与消费者）写在具名任务文件的七段里，不写进 prd.md 的任务卡节。每卡保N6调研/发散/收敛/就地讨论/定验收的动作与来源。 条件：真实未决清零；零未决写来源理由，不写死问题数或轮数；任务卡方向可独立交付验收但不写实现代码；三处同批齐；中途失败保已写草稿与原错误，点名缺哪一件，恢复时重读真实三处只补受影响增量，不重写前包字节。 判定消费：SKILL.md#7-task-convergence--逐任务卡收敛；原件：各 tasks/ 文件、地图行、覆盖行及研究/Talk/来源/验收原ref。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
           "uri_or_path": "quality/evidence/decision-log-refs/convergence-checklist.md"
+        },
+        {
+          "kind": "material",
+          "uri_or_path": "tasks/T001-<任务名>.md"
         },
         {
           "kind": "phase_task_facts",
@@ -127,11 +136,15 @@
       "step_slug": "detail-review",
       "method_anchor": "8. `detail-review` — 一次任务卡细节审",
       "requires_user_reply": false,
-      "observable_result": "一次任务卡细节审：沿wh-review detail轨做细节审，审全部任务卡的调研、方向、方案、决策与顺序一次，保原始审查事实与处置。 条件：逐卡收敛完成，方向或验收分歧回真实用户，其余安全修复；不把结构检查冒质量通过。 判定消费：SKILL.md#步骤 第8步；原件：完整任务卡包、review/失败与处置。 留痕边界：reviews 目录不区分 detail 轨回执与其它审查。",
+      "observable_result": "一次任务卡细节审：沿wh-review detail轨做细节审，审全部任务卡的调研、方向、方案、决策与顺序一次，保原始审查事实与处置。审的对象是决策层调研、方向、方案、决定与顺序；第七步不再把范围、依赖、验收、风险写成任务正文副本，本步只留决定与指向具名 tasks/ 文件的指针；任务正文只在具名 tasks/ 文件里，两处不一致以具名任务文件为准并回原执笔改同一稿。 条件：逐卡收敛完成，方向或验收分歧回真实用户，其余安全修复；不把结构检查冒质量通过。 判定消费：SKILL.md#8-detail-review--一次任务卡细节审；原件：完整任务卡包、review/失败与处置。 留痕边界：reviews 目录不区分 detail 轨回执与其它审查。",
       "completion_evidence": [
         {
           "kind": "review",
           "uri_or_path": "quality/reviews/"
+        },
+        {
+          "kind": "material",
+          "uri_or_path": "tasks/T001-<任务名>.md"
         },
         {
           "kind": "phase_task_facts",
@@ -144,11 +157,15 @@
       "step_slug": "approve-details",
       "method_anchor": "9. `approve-details` — 第二次确认任务卡细节",
       "requires_user_reply": true,
-      "observable_result": "第二次确认任务卡细节：真实第二次确认当前任务卡细节、范围、风险与验收原件。 条件：本次展示后的用户答复可读；未答保草稿，不能用骨架答复代替。 判定消费：SKILL.md#步骤 第9步；原件：细节展示稿与第二次confirm原ref。 留痕边界：确认目录含多类确认，不区分本步第二次确认。",
+      "observable_result": "第二次确认任务卡细节：展示全 prd.md、全部 tasks/ 文件、附录 B 覆盖表与「与第五步的差异」；无差异也要给一条来源理由；旧地图答复不能替代本次最终答复。 条件：本次展示后的用户答复可读；未答保草稿，不能用骨架答复代替。 判定消费：SKILL.md#9-approve-details--第二次确认任务卡细节；原件：细节展示稿与第二次confirm原ref。 留痕边界：确认目录含多类确认，不区分本步第二次确认。",
       "completion_evidence": [
         {
           "kind": "human_confirmation",
           "uri_or_path": "quality/evidence/human-confirmations/"
+        },
+        {
+          "kind": "material",
+          "uri_or_path": "tasks/T001-<任务名>.md"
         },
         {
           "kind": "phase_task_facts",
@@ -182,7 +199,7 @@
       "step_slug": "closeout",
       "method_anchor": "11. `closeout` — 交接写PRD阶段",
       "requires_user_reply": false,
-      "observable_result": "交接写PRD阶段：把已确认方向、八字段任务卡、来源、风险/缺口及唯一交接原件交给写 PRD 的 build-prd owner；接收者读取decision-log「级别与路线」。 条件：本路线不产 spec/Phase，不做实施、不做物理交付；只交接，执行下一阶段仍沿真实用户授权，不自动启动后继工作。 判定消费：SKILL.md#步骤 第11步；原件：handoff实际路径、任务卡来源与后继输入。 留痕边界：handoff 与授权件只证明留痕，不证明物理交付完成。",
+      "observable_result": "交接写PRD阶段：把整体 prd.md、全部 tasks/T<数字>-<任务名>.md、附录 B 覆盖表、第五与第九步两次真实答复原件、来源与风险缺口及唯一交接原件交给后续执行者（下游接手实施或下一阶段的人）；不再要求补跑 build-prd，旧同稿入口仍可用但不是本路线必需前置。接收者读取decision-log「级别与路线」。 条件：本路线不产 spec/Phase，不做实施、不做物理交付；只交接，执行下一阶段仍沿真实用户授权，不自动启动后继工作。 判定消费：SKILL.md#11-closeout--交接写prd阶段；原件：handoff实际路径、prd.md、tasks/、覆盖行与两次答复原件。 留痕边界：handoff 与授权件只证明留痕，不证明物理交付完成。",
       "completion_evidence": [
         {
           "kind": "handoff",

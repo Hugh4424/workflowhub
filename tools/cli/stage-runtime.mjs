@@ -52,14 +52,26 @@ const PHASE_PROGRESS_ONLY_SOURCE = "phase-progress-cursor";
 const WORKFLOW_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const BOUND_STEP_WRITER = resolve(WORKFLOW_ROOT, "runtime/interface/record-step-evidence.mjs");
 
-// P10/T002: only a real declared `normal` level may draft its first Phase
-// before the navigation index exists. The reader is the existing chain check;
-// we consume its `level` only and never let another ring's state gate the save.
-function declaredNormalLevel({ taskPath, materialRoot }) {
+// One reader for both narrow producer surfaces: P10/T002's declared-`normal`
+// first Phase (before the index exists) and P9/T004's planning save. The reader
+// is the existing chain check; we consume its `level` only and never let another
+// ring's state gate a save. An undeclared, unreadable or conflicting level is
+// null here, so the caller keeps its original rejection instead of a default.
+function declaredLevel({ taskPath, materialRoot }) {
   const level = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: WORKFLOW_ROOT })?.level ?? null;
-  return level?.declared === true && level.value === "normal";
+  return level?.declared === true ? level.value : null;
 }
 
+
+// P9/T004: a planning task's own PRD and its named task files. This is the
+// narrow producer surface the decision log's planning type authorises; it is
+// deliberately not a route classifier and not a new entry field. Both the
+// declared task type and the resolved level must hold at once — either one
+// alone leaves the write rejected with the original unsupported message.
+const PLANNING_TASK_FILE = /^tasks\/T(?!0+[-.])[0-9]+-[^/\\.\s|`:\x00-\x1f]+\.md$/;
+function isPlanningSaveName(name) {
+  return typeof name === "string" && (name === "prd.md" || PLANNING_TASK_FILE.test(name));
+}
 
 function isDesignArtifact(stage, name, activationCohort = "pre", materials = {}) {
   if (stage === "make-decision" && activationCohort === "post") {
@@ -2485,11 +2497,20 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     // read; every other route keeps its original allow/reject judgement.
     const normalFirstPhase = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
       && typeof values.name === "string" && isPhaseMaterialFile(values.name)
-      && declaredNormalLevel({ taskPath: context.task.taskPath, materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId) });
+      && declaredLevel({ taskPath: context.task.taskPath, materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId) }) === "normal";
     const indexedMaterials = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
       && typeof values.name === "string" && values.name.startsWith("phases/") && values.name !== "phases/index.md" && !normalFirstPhase
       ? { "phases/index.md": context.artifacts.read("phases/index.md") } : {};
-    if (!prd && !normalFirstPhase && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
+    // P9/T004: a post planning task may save its own `prd.md` and its named
+    // `tasks/T<n>-<name>.md`. Both necessary conditions are read from the real
+    // sources above; a missing choice, a `complex`/`normal`/`small` level, an
+    // unreadable ref or a conflicting level all keep the original rejection.
+    const planningName = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
+      && isPlanningSaveName(values.name);
+    const planningSave = planningName && readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) === "规划任务"
+      && declaredLevel({ taskPath: context.task.taskPath,
+        materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId) }) === "planning";
+    if (!prd && !normalFirstPhase && !planningSave && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
     if (prd && readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) !== "规划任务") {
       throw new TypeError("portable build-prd writes require an explicit planning task type in the current decision-log");
     }

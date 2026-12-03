@@ -77,6 +77,15 @@ post 任务的当前 decision-log 唯一落点是认证 worktree 的 `specs/<tas
 
 选定轻档只读取对应正文与条件命中的技能，跳过是不调用，不能把根复杂 15 步空跑一遍。三套子 flow 是本地认证 worktree 的方法分支，stage_slug 仍为 make-decision，不新增 stage 或步骤运行时；当前分发收集器未发布子 flow，不宣称安装包已支持这些路径。
 
+**规划路线交付两句**（路由表四行逐字不动，只补表下这两句）：
+规划路线第五步展示前与第七步逐包收敛，由同一内容执笔当次交出
+整体 `prd.md`、具名 `tasks/T<数字>-<任务名>.md` 与附录 B 覆盖行三处，
+两次展示各有真实答复；任务正文的逐格判据只在 `skills/spec-task/SKILL.md`，
+规划模板用 `skills/spec-prd/templates/planning-prd-template.md`。
+跨级接管时读已有 `prd.md`、`tasks/`、两真答与未完成项：
+规划成果存在不等于实施授权，复杂十五步身份不动，升级仍按
+「升级到复杂流程与材料接管」逐项核前置。
+
 ## 方向地图与 fog
 
 五段方向信息写回同一 decision-log，不另建 map 文件、tracker 或第二决策权威；「大纲地图」只是顶层节目录，不承载五段信息。

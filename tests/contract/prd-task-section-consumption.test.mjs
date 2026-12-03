@@ -210,9 +210,23 @@ function limitIssues() {
   if (!/(?:任务)?地图(?:就是|是|即|作为)(?:唯一)?(?:的)?索引/.test(`${taskMaker}\n${specPrd}`)) {
     issues.push(`${TASK_MAKER} 或 ${SPEC_PRD}：没有声明任务地图就是唯一索引`);
   }
+  // 2026-12-03 窄迁（第一轮 dispatch p9-narrow-tcr-2026-12-03-001）：T002 新增具名规划模板后，
+  // 目录内允许白名单内的模板；白名单外任何模板仍按「第二份索引类模板」点名失败。
+  // 第二轮（dispatch p9-narrow-tcr-r5-2026-12-03-001，finding R5）修假绿：
+  // 上一轮只删 planning-prd-template.md 时这条仍绿，所以现在模板集合双向核——
+  // 已知的两份都必须在场并点名缺哪份，白名单外仍点名多哪份；
+  // 不许放宽成「有一份模板就绿」。
+  const REQUIRED_TEMPLATES = ['prd-template.md', 'planning-prd-template.md'];
   const templateFiles = readdirSync(join(ROOT, TEMPLATE_DIR)).sort();
-  if (templateFiles.length !== 1 || templateFiles[0] !== 'prd-template.md') {
-    issues.push(`${TEMPLATE_DIR}：出现第二份索引类模板（${templateFiles.join('、')}），交付不得新增独立索引`);
+  const missingTemplates = REQUIRED_TEMPLATES.filter((file) => !templateFiles.includes(file));
+  const outsideWhitelist = templateFiles.filter((file) => !REQUIRED_TEMPLATES.includes(file));
+  if (missingTemplates.length > 0) {
+    issues.push(
+      `${TEMPLATE_DIR}：已知模板缺失（${missingTemplates.join('、')}），模板集合必须是 ${REQUIRED_TEMPLATES.join('、')}，交付不得新增独立索引`,
+    );
+  }
+  if (outsideWhitelist.length > 0) {
+    issues.push(`${TEMPLATE_DIR}：出现第二份索引类模板（多出 ${outsideWhitelist.join('、')}），交付不得新增独立索引`);
   }
   return issues;
 }

@@ -609,3 +609,231 @@ describe("P10 T003 private declared-step owner bridge", () => {
     }
   }, CONTROLLED_TIMEOUT);
 });
+
+// ---------------------------------------------------------------------------
+// P9/T004 controlled planning save additions.
+//
+// Controlled local tasks never represent a real user's choice or business PASS.
+// These cases drive the public runtime seam only. The planning level and the
+// planning task type are read back by the real readers (the chain check and the
+// decision-log task identity reader), never manufactured by this file. Every
+// case above keeps its original bytes and meaning, and no existing helper is
+// modified.
+// ---------------------------------------------------------------------------
+
+const PLANNING_SAVE_PROJECT = "workflowhub";
+const PLANNING_SAVE_TASK = "p9-controlled-planning-save";
+const PLANNING_SAVE_TIMEOUT = 180000;
+
+// Distinct bodies per saved file: each target is compared with its own input
+// bytes, so a cross-file copy cannot satisfy a positive assertion.
+const PLANNING_PRD_BODY = "# Controlled planning PRD\n\nFR-001 / AC-001 keep the controlled planning draft.\n";
+const PLANNING_TASK_BODY = "# Controlled planning task T1\n\nControlled fixture work item; never real user work.\n";
+
+// The declared planning type and the declared planning level are both fixture
+// inputs. They are not a real user reply and not a business conclusion.
+function planningDecisionLog(choiceRef, entryRef, { taskType = "规划任务", level = "规划" } = {}) {
+  const facts = {
+    scope: "one controlled planning PRD and its named task file",
+    change_kind: "controlled planning draft",
+    independent_units: "1",
+    risk: "bounded local draft",
+    credentials: "none",
+    dependencies: "local existing runtime only",
+    acceptance: "exact draft bytes",
+  };
+  const lines = Object.entries(facts).map(([key, value]) => `${key}：${value}；来源：${choiceRef}`).join("\n");
+  return `# Controlled P9 planning e2e input
+
+## 任务身份
+
+- **任务类型**：${taskType}
+
+## 级别与路线
+
+Controlled fixture selection, never a real user reply.
+用户选择：${level}
+原 ref：${choiceRef}
+入口返回原 ref：${entryRef}
+${lines}
+`;
+}
+
+async function planningSaveFixture() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "p9-planning-e2e-")));
+  const repo = join(root, "repo");
+  const worktree = join(root, "worktree");
+  const storage = join(root, "storage");
+  const home = join(root, "child-home");
+  for (const dir of [storage, home]) mkdirSync(dir);
+  const env = {
+    ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, ".config"),
+    WORKFLOWHUB_TASK_DIR: storage, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null",
+  };
+  for (const key of Object.keys(env)) {
+    if (key.startsWith("GIT_") && !["GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL"].includes(key)) delete env[key];
+  }
+  const baseline = fixtureGit(sourceRoot, ["rev-parse", "HEAD"], env);
+  // Local object reuse only: no new commit, network fetch, provider, or install.
+  fixtureGit(root, ["clone", "--quiet", "--shared", "--single-branch", "--branch", "main", sourceRoot, repo], env);
+  fixtureGit(repo, ["worktree", "add", "--quiet", "-b",
+    `task/${PLANNING_SAVE_PROJECT}/${PLANNING_SAVE_TASK}`, worktree, baseline], env);
+  const task = await createTask({ storageRoot: storage, manifest: {
+    schema_version: "1.0.0", project_name: PLANNING_SAVE_PROJECT, task_id: PLANNING_SAVE_TASK,
+    created_at: new Date().toISOString(), target_repo_root: repo,
+    workspace_mode: "existing", workspace_root: worktree, baseline_commit: baseline,
+    activation_cohort: "post", execution_mode: "per_invocation",
+    record_model: "vnext-single-write", issue_ids: [], inputs: {},
+  } });
+  await initializeTaskStore(task.taskPath, { taskId: PLANNING_SAVE_TASK });
+  const materialRoot = join(worktree, "specs", PLANNING_SAVE_TASK);
+  mkdirSync(materialRoot, { recursive: true });
+  const original = async (slug, value) => {
+    const ref = await task.appendRecord({ dir: "quality/evidence/controlled-fixture",
+      slug, ext: "json", bytes: `${JSON.stringify(value, null, 2)}\n` });
+    return relative(task.taskPath, ref);
+  };
+  const entry = evaluateEntryRoute({ boundary_clear: true, single_outcome: true,
+    limited_impact: true, major_architecture: false, migration: false,
+    permission: false, security: false });
+  expect(entry.status, "controlled entry assessment must actually run").toBe("suitable");
+  const entryRef = await original("controlled-entry", { kind: "controlled-fixture", result: entry });
+  const choiceRef = await original("controlled-planning-choice", {
+    kind: "controlled-fixture-not-user-reply", selected: "planning",
+  });
+  const decisionLogPath = join(materialRoot, "decision-log.md");
+  writeFileSync(decisionLogPath, planningDecisionLog(choiceRef, entryRef));
+  writeFileSync(join(materialRoot, "spec.md"),
+    "# Controlled planning specification\n\nFR-001 / AC-001 keep the controlled planning draft.\n");
+  const source = join(root, "controlled-prd.md");
+  writeFileSync(source, PLANNING_PRD_BODY);
+  const taskSource = join(root, "controlled-task.md");
+  writeFileSync(taskSource, PLANNING_TASK_BODY);
+  // Authenticate the fixture through the real reader, not a manufactured flag.
+  const level = runFinalChainCheck({ taskPath: task.taskPath, materialRoot, workflowRoot: sourceRoot }).level;
+  expect(level, "the planning level must be resolved by the real chain reader, not manufactured here")
+    .toEqual({ value: "planning", declared: true, source: "level-declaration" });
+  return {
+    root, repo, worktree, storage, home, env, task, materialRoot, source, taskSource,
+    baseline, decisionLogPath, choiceRef, entryRef,
+    dispose: () => rmSync(root, { recursive: true, force: true }),
+  };
+}
+
+function planningSaveCli(f, name, input, stage = "make-decision") {
+  return spawnSync(process.execPath, [runtime, "run", "--action=draft", `--stage=${stage}`,
+    `--project=${PLANNING_SAVE_PROJECT}`, `--task=${PLANNING_SAVE_TASK}`,
+    `--task-path=${f.task.taskPath}`, `--name=${name}`, `--input=${input}`], {
+    cwd: f.worktree, env: f.env, encoding: "utf8", timeout: 60000,
+  });
+}
+
+function planningSaveError(result) {
+  try { return JSON.parse(String(result.stderr).trim()).error; } catch { return null; }
+}
+
+describe("P9 T004 controlled planning save", () => {
+  it("T004 e2e: a declared planning post author saves prd.md and its named task file", async () => {
+    const f = await planningSaveFixture();
+    try {
+      // Read again after the fixture is built: the saving CLI must agree with
+      // this same real reader, so the assertion is not a captured constant.
+      expect(runFinalChainCheck({ taskPath: f.task.taskPath, materialRoot: f.materialRoot, workflowRoot: sourceRoot }).level)
+        .toEqual({ value: "planning", declared: true, source: "level-declaration" });
+      expect(existsSync(join(f.materialRoot, "prd.md"))).toBe(false);
+      const decisionBefore = readFileSync(f.decisionLogPath);
+
+      const prd = planningSaveCli(f, "prd.md", f.source);
+      expect(prd.status, prd.stderr).toBe(0);
+      expect(JSON.parse(prd.stdout).artifact_ref).toBe(`specs/${PLANNING_SAVE_TASK}/prd.md`);
+      expect(readFileSync(join(f.materialRoot, "prd.md"))).toEqual(Buffer.from(PLANNING_PRD_BODY));
+
+      const named = planningSaveCli(f, "tasks/T1-controlled.md", f.taskSource);
+      expect(named.status, named.stderr).toBe(0);
+      expect(JSON.parse(named.stdout).artifact_ref).toBe(`specs/${PLANNING_SAVE_TASK}/tasks/T1-controlled.md`);
+      expect(readFileSync(join(f.materialRoot, "tasks/T1-controlled.md")))
+        .toEqual(Buffer.from(PLANNING_TASK_BODY));
+
+      // The save publishes the target only; the decision log keeps its bytes.
+      expect(readFileSync(f.decisionLogPath).equals(decisionBefore),
+        "a planning save must not rewrite its own decision log").toBe(true);
+    } finally {
+      f.dispose();
+    }
+  }, PLANNING_SAVE_TIMEOUT);
+
+  it("T004 e2e counterexample: 用户选择：复杂 is not a declared planning level", async () => {
+    const f = await planningSaveFixture();
+    try {
+      writeFileSync(f.decisionLogPath, readFileSync(f.decisionLogPath, "utf8")
+        .replace("用户选择：规划", "用户选择：复杂"));
+      const specBefore = readFileSync(join(f.materialRoot, "spec.md"));
+      const result = planningSaveCli(f, "prd.md", f.source);
+      expect(result.status, result.stderr).not.toBe(0);
+      expect(planningSaveError(result)).toBe("unsupported make-decision artifact: prd.md");
+      expect(existsSync(join(f.materialRoot, "prd.md")),
+        "a rejected level must not publish prd.md").toBe(false);
+      expect(readFileSync(join(f.materialRoot, "spec.md")).equals(specBefore),
+        "a rejected save must not touch other material bytes").toBe(true);
+    } finally {
+      f.dispose();
+    }
+  }, PLANNING_SAVE_TIMEOUT);
+
+  it("T004 e2e counterexample: 用户选择：普通 is not a declared planning level", async () => {
+    const f = await planningSaveFixture();
+    try {
+      writeFileSync(f.decisionLogPath, readFileSync(f.decisionLogPath, "utf8")
+        .replace("用户选择：规划", "用户选择：普通"));
+      const result = planningSaveCli(f, "prd.md", f.source);
+      expect(result.status, result.stderr).not.toBe(0);
+      expect(planningSaveError(result)).toBe("unsupported make-decision artifact: prd.md");
+      expect(existsSync(join(f.materialRoot, "prd.md"))).toBe(false);
+    } finally {
+      f.dispose();
+    }
+  }, PLANNING_SAVE_TIMEOUT);
+
+  it("T004 e2e counterexample: a 普通任务 identity keeps the unsupported rejection", async () => {
+    const f = await planningSaveFixture();
+    try {
+      writeFileSync(f.decisionLogPath, readFileSync(f.decisionLogPath, "utf8")
+        .replace("- **任务类型**：规划任务", "- **任务类型**：普通任务"));
+      for (const [name, input] of [["prd.md", f.source], ["tasks/T1-controlled.md", f.taskSource]]) {
+        const result = planningSaveCli(f, name, input);
+        expect(result.status, `${name}: ${result.stderr}`).not.toBe(0);
+        expect(planningSaveError(result), `${name}: the original rejection sentence must survive`)
+          .toBe(`unsupported make-decision artifact: ${name}`);
+        expect(existsSync(join(f.materialRoot, name)),
+          `${name}: a non-planning identity must not publish`).toBe(false);
+      }
+    } finally {
+      f.dispose();
+    }
+  }, PLANNING_SAVE_TIMEOUT);
+
+  it("T004 e2e counterexample: names outside the planning save surface stay rejected", async () => {
+    const f = await planningSaveFixture();
+    try {
+      const outcomes = [];
+      for (const name of ["tasks/T0-x.md", "tasks/T1-x.txt", "tasks/sub/T1-x.md", "plan.md"]) {
+        const result = planningSaveCli(f, name, f.taskSource);
+        outcomes.push({
+          name, status: result.status, error: planningSaveError(result),
+          published: existsSync(join(f.materialRoot, name)),
+          stderr: result.stderr,
+        });
+      }
+      for (const outcome of outcomes) {
+        expect(outcome.status, `${outcome.name}: ${outcome.stderr}`).not.toBe(0);
+        expect(outcome.error, `${outcome.name}: the rejection must name that exact name`)
+          .toBe(`unsupported make-decision artifact: ${outcome.name}`);
+        expect(outcome.published, `${outcome.name}: a rejected name must not publish`).toBe(false);
+      }
+      expect(existsSync(join(f.materialRoot, "prd.md")),
+        "an unlisted name must not fall back to prd.md").toBe(false);
+    } finally {
+      f.dispose();
+    }
+  }, PLANNING_SAVE_TIMEOUT);
+});

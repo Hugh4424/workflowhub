@@ -6,6 +6,9 @@ skills:
   - name: task-maker
     path: skills/task-maker/SKILL.md
     trigger: step4_same_author_task_section_after_real_map_reply
+  - name: spec-task
+    path: skills/spec-task/SKILL.md
+    trigger: step4_task_section_field_criteria_and_four_row_acceptance
   - name: knowledge-graph
     path: skills/knowledge-graph/SKILL.md
     trigger: stage_opening_and_existing_source_research

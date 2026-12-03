@@ -45,6 +45,12 @@ Within the task-card section, write an executable card for **every** Task using 
 
 Task IDs restart at `T001` inside every Phase: assign `T001`, `T002`, … in within-Phase execution order, and every Phase begins again at `T001`. A bare `Tnnn` dependency names a Task of the card's own Phase; a cross-Phase Task dependency must be written `Pn/Tnnn` and may name only an earlier Phase.
 
+**任务内容与阶段内容的分工一句**：阶段卡写这一 Phase 独有的工作上下文，
+一个任务里每一格写什么（独立结果、六字段、四行验收、前置供件）只在
+`skills/spec-task/SKILL.md` 写一份，本技能与阶段模板都只指过去、不复制判据正文。
+阶段卡里的 Task 卡仍按本文件的八块骨架与 `templates/phase-template.md` 写；
+两者不是同一种卡：Task 卡描述这一件事的实施上下文，spec-task 描述一个任务正文的格子内容。
+
 ## 阶段卡八块骨架与分工线（唯一写法）
 
 这一节是阶段写法正文的唯一归口：`skills/phase-maker/SKILL.md` 只留八步动作与指针，模板照本节排节序。

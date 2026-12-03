@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "1d205653bb8a3405d6ce9db32e3aeec5da495672d2f155ea311e3a1b8f7c2caa",
+    "catalog_sha256": "1cbfce6fc6f42c1cc735b5efda1cfc876f99321ba3558e8235a1d524ce38812f",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "36f1af88209cf1fe4df5af67e22763041f12c1e5a487cc403be9d4160d7c8b7f"
+    "reuse_registry_sha256": "24796c79e0ee41df4fcb20f814ad2c67ca45dda299e921e9f6fd4650147c1772"
   },
   "skills": [
     {
@@ -884,7 +884,7 @@
     {
       "name": "spec-prd",
       "path": "skills/spec-prd/SKILL.md",
-      "local_version": "1.3.0",
+      "local_version": "1.4.0",
       "status": "native",
       "used_by_stages": [
         "build-prd"
@@ -895,7 +895,7 @@
         "skills/spec-specify",
         "skills/stage-handoff"
       ],
-      "local_changes": "workflowhub 原生可搬运内容技能；只写显式提供的单一 PRD 目标，不伪造平台、确认或交付事实；来源为本仓build-prd与prd-template.md职责/确认合同，既有User Stories方法吸收Matt to-spec#user-stories，完整来源在本条upstream；本次未新增第三方字节复制。2026-11-05 升 1.2.0：PRD 改为头部 + 7 节 + 附录 B/C，每卡六字段逐字段内容要求，五列地图，四行写对照物与独立复算，决策覆盖表进附录 B，验收不写比例、计数或零值；bundle 文件清单不变。2026-11-25 升 1.3.0（minor）：本任务 P6/P7 增任务卡/子任务六字段与四行验收、地图唯一索引及分节审查指针，分节方法与卡节摘要算法仍留 task-maker；不复制方法或新增第三次内容调用。",
+      "local_changes": "workflowhub 原生可搬运内容技能；只写显式提供的单一 PRD 目标，不伪造平台、确认或交付事实；来源为本仓build-prd与prd-template.md职责/确认合同，既有User Stories方法吸收Matt to-spec#user-stories，完整来源在本条upstream；本次未新增第三方字节复制。2026-11-05 升 1.2.0：PRD 改为头部 + 7 节 + 附录 B/C，每卡六字段逐字段内容要求，五列地图，四行写对照物与独立复算，决策覆盖表进附录 B，验收不写比例、计数或零值；bundle 文件清单不变。2026-11-25 升 1.3.0（minor）：本任务 P6/P7 增任务卡/子任务六字段与四行验收、地图唯一索引及分节审查指针，分节方法与卡节摘要算法仍留 task-maker；不复制方法或新增第三次内容调用。2026-12-03 P9/T001–T002 升 1.4.0（minor）：旧模板的六字段表只留「字段名｜写作预算」两列，逐格「写什么／不写什么」判据正文移到 skills/spec-task/SKILL.md 唯一家，四要素只留名字与指针；新增 planning-prd-template.md（三列地图、任务卡节只导航、附录 B 逐包回填）并入 bundle 并加模板选择一句；旧模板七节、五列地图、附录 B/C、UI 三段与空卡/样例形状保原样，不新增第三次内容调用、不建第二份索引。",
       "upstream": [
         {
           "github_url": "https://github.com/mattpocock/skills",
@@ -967,6 +967,23 @@
           "review_outcome": "accepted"
         }
       ]
+    },
+    {
+      "name": "spec-task",
+      "path": "skills/spec-task/SKILL.md",
+      "local_version": "0.1.0",
+      "status": "native",
+      "used_by_stages": [
+        "build-prd",
+        "make-decision"
+      ],
+      "dependency_closure": [
+        "skills/spec-prd",
+        "skills/task-maker",
+        "skills/unit-kernel"
+      ],
+      "local_changes": "workflowhub 原生；P9/T001 交付，两个真实 consumer 是 build-prd 第 4 步（同稿任务节，经 skills/task-maker/SKILL.md#expand-task-section 与 skills/spec-prd/templates/prd-template.md#task-section-fields 指进来）与 make-decision 规划路线（逐包 tasks/T<数字>-<任务名>.md，经 skills/task-maker/SKILL.md 规划分支与 skills/spec-prd/templates/planning-prd-template.md 指进来）；本技能不是第二作者、不建任务索引、不派发审查、不新增任务卡字段；目录与已退役的复数 spec-tasks 无关，不复活其索引职责，历史条目只读；删除条件为两处 consumer 都迁到经独立验证的等价承接后，由原 owner 同批退正文、bundle、模板与四处登记。",
+      "upstream": []
     },
     {
       "name": "spec-tasks",
@@ -1424,6 +1441,10 @@
     {
       "name": "spec-specify",
       "entry": "skills/spec-specify/SKILL.md"
+    },
+    {
+      "name": "spec-task",
+      "entry": "skills/spec-task/SKILL.md"
     },
     {
       "name": "stage-close",

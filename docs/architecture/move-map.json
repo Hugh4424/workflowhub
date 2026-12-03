@@ -11067,6 +11067,60 @@
       "retention_basis": "delivery-quality-routing-cost-20261130 P2/T001；N-009、N-011；登记不证明已验收。"
     },
     {
+      "source": "skills/spec-task/SKILL.md",
+      "destination": "skills/spec-task/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收与前置供件四件；供旧 build-prd 第 4 步同稿任务节与新规划 tasks/T<数字>-<任务名>.md 两处消费，不建第二份索引、不当第二作者。",
+      "owner": "spec-task 方法维护者（P9 唯一实施者）",
+      "consumer": "skills/task-maker/SKILL.md#expand-task-section 与 #task-section-checks 的读点、skills/spec-prd/templates/prd-template.md#task-section-fields 的四要素指针、skills/spec-prd/templates/planning-prd-template.md 的任务卡节导航、skills/spec-prd/SKILL.md#任务卡与子任务、skills/spec-plan/SKILL.md 的新家分工句、skills/decision-log/SKILL.md 的任务细节指针；下游是 build-prd 第 4 步作者与 make-decision 规划逐包执笔。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "skills/task-maker/SKILL.md",
+        "skills/spec-prd/SKILL.md",
+        "skills/spec-prd/templates/prd-template.md",
+        "skills/spec-prd/templates/planning-prd-template.md",
+        "skills/spec-plan/SKILL.md",
+        "skills/decision-log/SKILL.md"
+      ],
+      "delete_condition": "两处 consumer 都迁到经独立验证的等价承接、四要素与六字段判据已回到单一正文家后，由方法维护者同批退正文、bundle、模板与四处登记。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P9/T001；N-006、N-008、N-012；只证真实入口、锚与读取回执，不证任务正文质量。"
+    },
+    {
+      "source": "skills/spec-task/skill-bundle.json",
+      "destination": "skills/spec-task/skill-bundle.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "spec-task 的便携包清单，列全本技能目录下随包运行的文件。",
+      "owner": "spec-task 方法维护者（P9 唯一实施者）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与实际调用者；只列本技能文件。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/catalog.yaml"
+      ],
+      "delete_condition": "spec-task 退役或不再随包分发时，与 SKILL.md 同批删除。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P9/T001；便携包只证明文件闭包，不证方法质量。"
+    },
+    {
+      "source": "skills/spec-task/templates/task-template.md",
+      "destination": "skills/spec-task/templates/task-template.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "一个具名任务文件的七段形状与占位：为什么做、交付什么、不做什么、前置依赖、怎么验收、风险与没定、具体改动点。",
+      "owner": "spec-task 方法维护者（P9 唯一实施者）",
+      "consumer": "make-decision 规划路线逐包写 tasks/T<数字>-<任务名>.md 的执笔；build-prd 第 4 步同稿任务节按同一七段语义落。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "skills/spec-task/skill-bundle.json"
+      ],
+      "delete_condition": "规划路线不再交具名任务文件、且同稿任务节也不再用这套七段时，与 SKILL.md 同批删除。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P9/T001；N-002；只证形状与占位，不证写出的任务正文质量。"
+    },
+    {
       "source": "skills/spec-maker/SKILL.md",
       "destination": "skills/spec-maker/SKILL.md",
       "status": "add",

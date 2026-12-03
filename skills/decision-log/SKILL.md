@@ -59,6 +59,13 @@ post 任务的当前正文必须写入认证 worktree 的 `specs/<task-id>/decis
 按旧四材料口径读。当前任务只有 `specs/<task-id>/decision-log.md` 一个日志入口，
 旧模板与历史日志只读，不改写、不双写，也不另建第二份当前日志。
 
+**任务细节去新家一句**：日志里的规划任务细节（一个任务里每一格写什么、
+四行验收怎么写、前置供件四件）不在本技能写，只指
+`skills/spec-task/SKILL.md`。本技能只保来源、决定与必要指针，不复制任务判据，
+也不把日志的每包十项写成第二种任务标准——十项讲为什么与要什么，任务正文讲每一格写什么，
+两者都留在各自唯一的家。规划任务的正文落在 `tasks/T<数字>-<任务名>.md`；
+旧 build-prd 同稿内的任务节仍写在同一份 `prd.md`，两种落法共用同一套判据。
+
 ## 写作步骤
 
 写 decision-log 或改写本方法前，按 `skills/unit-kernel/references/pointer-index.md`

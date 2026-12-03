@@ -1426,6 +1426,8 @@ fixture 取该根 HEAD，由其 main ref 起共享 clone，再以实际 baseline
   完整方法改前改后被两个隔离作者消费且独立读者判过，四合同由独立原 owner 审；
   模板 v2 交回字节写的日志被 P18/T004 的判级读点读出级别（见验收 1 末段）；
   当前设计不预填未来通过，异源不可用如实披露。
+- **AC-ROUTE-009**：incomplete `quality/evidence/build-code/P9/acceptance/AC-ROUTE-009/doc-1/consumer-run/blocked_at.json`
+- **AC-ROUTE-010**：incomplete `quality/evidence/build-code/P9/acceptance/AC-ROUTE-010/doc-1/blocked_at.json`
 
 ## 附录：追踪与编号怎样对应？
 
