@@ -74,14 +74,14 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 
 - **本 Phase 结果**：索引能读出排期，`run-phase` 写死游标三句，`spec-plan` 写死切完即排。
 - **非目标**：不改宪法；不新增字段；不改历史 20 行；不做 P24 的分键。
-- **与相邻 Phase 的边界**：P21 交回字段名与写集列写法；本卡按它算冲突图；P22 与本卡无先后。
+- **与相邻 Phase 的边界**：P21 交回字段名与写集列写法；本卡按它算冲突图。**P22 与本卡串行，不是无先后**（2026-12-04 异源审查 finding 4 修正）：两卡共享 `skills/spec-plan/SKILL.md`、`skills/spec-plan/templates/phase-template.md`、`skills/run-phase/SKILL.md` 三处，索引里本卡依赖 P22；并行会同时改同一批文件、覆盖前写者字节。
 - **改动前**（`575c9f61` 实读）：`phases/index.md` 表体 21 行（P1–P20 加当时已落的三行）、两列俱在；`grep -c phase_progress CONSTITUTION.md` = 1（`:174`）；
   `check-stage-steps.mjs:3055` 按单游标读；索引里没有「可并行组」字样。
 - **改动后**：索引导航段有一行可并行组；`spec-plan` 有「切完排一次拓扑序」；`run-phase` 有三句游标口径；
   `task-breakdown` 有一句「冲突图只排期」。
 - **主要风险**：导航段那一行会被后写者按旧模板重渲染洗掉。替代走法（不选，代价写明）：
   派生值不落正文、每次现算。代价是读者要自己跑一次才知道哪几路可并行，而实测没人会跑。
-- **下一步**：lead 指定唯一实施者与独立判者；本卡可与 P22 并行落卡。
+- **下一步**：lead 指定唯一实施者与独立判者；**本卡必须在 P22 交回之后开工**，开工第一步重读那三处当前字节（不是与 P22 并行落卡——原写「可并行」与 §派发预算的「与 P22 串行」自相矛盾，已删）。
 - **动手前必读**：`phases/index.md:1-58`、`skills/spec-plan/SKILL.md` 的索引与拆卡节、`skills/run-phase/SKILL.md` 的游标节、
   `skills/task-breakdown/SKILL.md#breakdown-package`。
 - **未决事实**：「可并行组」落正文还是派生值：owner=索引写者（导航 owner），时点=本卡执行前；
@@ -112,7 +112,8 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 ## 每个文件由谁改，先做什么？
 
 - **新增**：N/A — 只改既有索引与三份方法正文。
-- **修改**：**六个路径**，见下表（第 6 个是测试文件，缺它就没有可失败的 RED）。
+- **修改**：**七个路径**，见下表（第 6 个是测试文件，缺它就没有可失败的 RED；
+  第 7 个是 `index-template.md`，缺它「可并行组」会被下次重渲染洗掉）。
 - **禁止改动**：`CONSTITUTION.md`（P24 单独处理）；历史 20 行索引数据；其它 21 张卡；`spec.md`。
 
 | 文件 | 改什么 | 任务 | 需求 |
@@ -122,9 +123,10 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 | `skills/run-phase/SKILL.md` | 游标三句：只记最近一次、收口读回执、不得当基线 | T002 | N-042 |
 | `skills/task-breakdown/SKILL.md` | 冲突图只排期、不判包界（指针，不复制 S1–S4） | T002 | N-042 |
 | `skills/spec-plan/templates/phase-template.md` | 索引「依赖」列后一句「可并行组由写集算」 | T002 | N-042 |
+| `skills/spec-plan/templates/index-template.md` | **导航段加「可并行组」必填行并写明算法**（finding 11：不加进写集，缓解措施就是越权） | T002 | N-042 |
 | `tests/contract/phase-index-write-authority.test.mjs` | **新增** `ORACLE-P23-TOPOLOGY` 用例：断言 `skills/spec-plan/SKILL.md` 含「切完即排」正文（见下方断言体） | T001 | N-047 |
 
-- **读集**：上表六个路径当前字节，加 `phases/index.md` 的行数与依赖清单。
+- **读集**：上表七个路径当前字节，加 `phases/index.md` 的行数与依赖清单。
 - **定序写主**：同一路径一个写者；T001 先排顺序，T002 再算并行组（后者读前者的顺序）。
 - **接口符号清单**：无新增导出符号；被引用的是索引两列的列名与 `phase_progress` 字段名。
 - **合并责任**：唯一实施者按任务号合入；索引行冲突回导航写者。
@@ -138,7 +140,11 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 
 - **风险**：「可并行组」一行被重渲染洗掉；把冲突图当包界。
 - **影响**：所有读索引的人；未来并行开工的执行者。
-- **缓解**：把这一行写进 `index-template.md` 的必填段，或改成派生值（二选一由 phase-maker 定，见未决）。
+- **缓解（2026-12-04 异源审查 finding 11 后定死，不再留「二选一由 phase-maker 定」）**：
+  **走「写进模板必填段」这一条**，并把 `skills/spec-plan/templates/index-template.md` **加进本卡写集**。
+  理由：选「派生值」要在读索引的那一刻重算写集冲突图，等于把排期权威从索引挪到运行期算法，与 N-034「同一事实一处正本」相反；而写进模板必填段是让**每次重渲染都自带这一行**，成本最低。
+  **落地三件（缺一即洗掉）**：①`index-template.md` 导航段加「可并行组」必填行并写明算法（由写集算、只排期不判包界）；②本卡当前索引补同一行；③**验收里加一条「重渲染后该行仍在」的负控**（用模板重渲染一次索引，`grep -c '可并行组' phases/index.md` 必须仍 ≥1）。
+  **写集同步**：本卡写集加 `skills/spec-plan/templates/index-template.md`（原写集没有它，缓解措施落在写集之外，执行者照风险段做就是越权——这正是 finding 11 的实质）。
 - **回滚**：索引一行与三份方法正文各自独立可回退；不动历史 20 行；不可逆步骤：无。
 - **补救与交接**：索引行被洗掉时回导航写者补同一行；承接人=`p23-writer`；截止=本卡收口前。
 - **触发条件**：重渲染后索引里读不到「可并行组」；或拓扑序排不出。
@@ -212,7 +218,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 为什么做：单游标后写覆盖前写；按文件耦合切让并行度掉到 1–2 路。
 交付什么：`skills/run-phase/SKILL.md`（游标三句）；`phases/index.md`（导航段「可并行组」一行）；`skills/spec-plan/templates/phase-template.md`（一句「可并行组由写集算」）；`skills/task-breakdown/SKILL.md`（一句「只排期不判包界」）。
 失败信号：后写覆盖前写且无人指出；只写「允许并行」而没有可读回执。
-谁在什么时候用：`p23-parallel-runner`｜三个 Phase 并行开工后｜`phases/index.md` 与各自回执｜回执各自可读、基线各不相同｜不拿游标当基线。
+谁在什么时候用：`p23-parallel-runner`｜三个 Phase 并行开工后｜`phases/index.md` 与各自回执｜回执各自可读、**各自记真实 base commit 且能对上所属 phase_id**｜不拿游标当基线，也不要求基线互不相同。
 不做什么：不改宪法、不加分键字段、不新增第二账本。
 前置：T001 的无环序；`stage-runtime.mjs:730`、`check-stage-steps.mjs:3055` 的现状。
 怎么做：写三句 → 加索引一行 → 算可并行组 → 用 P2 被 P4／P5／P6 覆盖的实测当反例。
@@ -228,7 +234,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **输入**：`tools/cli/stage-runtime.mjs:730`、`tools/cli/check-stage-steps.mjs:3055` 的单游标现状；`phases/index.md` 写入集列
 - **文件 / 符号**：`skills/run-phase/SKILL.md`、`phases/index.md`、`skills/spec-plan/templates/phase-template.md`、`skills/task-breakdown/SKILL.md`、`tests/contract/phase-index-write-authority.test.mjs`（本任务只在该文件加一条「可并行组由写集算」的形状断言，不加内容判据）；符号 `可并行组`、`phase_progress`
 - **动作**：写游标三句 → 索引加一行 → 按写集算可并行组 → 用 P2 被覆盖的实测当反例
-- **使用场景**：`p23-parallel-runner`｜三个 Phase 并行开工后｜`phases/index.md` 与各自回执｜回执各自可读、基线各不相同｜不拿游标当基线
+- **使用场景**：`p23-parallel-runner`｜三个 Phase 并行开工后｜`phases/index.md` 与各自回执｜回执各自可读、**各自记真实 base commit 且能对上所属 phase_id**｜不拿游标当基线，也不要求基线互不相同
 - **输出 / 失败**：三句、索引一行、可并行组；失败信号是仍有人拿游标当基线
 - **边界 / 禁止改动**：不改宪法、不加分键字段、不新增第二账本、不改历史行
 - **依赖**：T001
@@ -281,7 +287,8 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
    - **不过长什么样**：只给路径不给件；把「可并行组」写成已经落了正文（基线 `grep -c 可并行组 phases/index.md` = 0）；
      贴完等确认才继续；`display.md` 里只有文件名、没有贴出的原文首句。
 3. **同源＋异源两路审**（自己派、自己不可代答）
-   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——完整当前 spec、索引所列全部 Phase 全文 map、index 正文；
+   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——**完整当前 spec、本包新增或改动的 Phase 全文 map、index 正文**；
+  **不送整份计划的全部 Phase 全文**（2026-12-03 修订：`wh-review/contracts/build-plan.md` 的 `unit=spec-maker` 已改为「材料范围按本次审的那个包取」）。照旧写「索引所列全部 Phase 全文」会重新构造一个 24 卡负载，既超范围又可能再撞 carrier 上限——这正是上一轮三次被入口拒收的原因。；
      不是聊天卡、摘要或裸指针。
    - **动作**：① 同批发两路：同源独立一份（冷读＋对抗并排原件）、异源一份；两路读同一版产物，提交前互不可见，都不继承本实例上下文
      （两路的身份、提交要求与回件形状只在 `skills/wh-review/SKILL.md#author-review-dispatch` 一处，本卡不复写）；
@@ -312,6 +319,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
      **不新增 AC 面**、不改「三次回放」的派发预算。
 5. **落正本＋对账过期**（交付进仓，不落证据目录；只追加不改旧正文）
    - **动作 1（落正本）**：把「哪几张卡对应哪些需求、新 AC 号是否已登记」追加到材料根 `decision-log.md` 的
+  **`decision-log.md` 不在本卡写集**（该文件写主是 P18；索引里四张卡的写入集都不含它）。本卡只交「追加内容 + 原引用」这一件交付物，**落盘由 lead 或 P18 具名写者做**；执行者不得直接改它——否则只能在「跳过必需交付动作」与「越权改共享正本」之间二选一。
      `## 6. 证据索引` 表末（现末行 `E-043`，`grep -c '^| E-' decision-log.md` = 43）——**只追加**，`git diff` 只有新增行。
      四卡与需求的对应已由 `E-037` 一行承载，本卡追加本轮步骤补齐那一行，不重写 E-037。
      三处定稿是 `specs/delivery-quality-routing-cost-20261130/phases/P23-index-topology-and-cursor.md`、
@@ -374,7 +382,8 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
   让三个 Phase 并行开工（或按真实并行的历史回放），完后读各自派发回执与基线 commit，再读一次收口时的游标。
 - **测试数据从哪来**：真实回执取 `quality/reviews/` 与 `quality/evidence/build-code/P23/` 下的三份；
   历史反例取 B-5 原件（P2 被 P4／P5／P6 依次覆盖那次）。
-- **怎样算通过**：三份回执各自可读、基线各不相同；收口件里不出现「游标作为基线」的用法。
+- **怎样算通过**：三份回执各自可读、**每份能对上自己的 `phase_id` 与实际 base commit**；收口件里不出现「游标作为基线」的用法。
+  **不要求「基线各不相同」**（2026-12-04 异源审查 finding 5 修正）：合法的并行 Phase 完全可以从同一 HEAD 开工，要求基线不同会**误拒正确实现**；而且「基线不同」本身也证明不了回执独立或进度未覆盖。并行不覆盖由 P24 的同 stage 分键用例判定，不由 base commit 是否不同判定。
   **「两个 Phase 的记录互不覆盖」不在本条判**（归 P24 的 AC-ROUTE-030），本条不冒领。
   下游接受记录：`p23-judge` 据三份回执写「并行真的能并」，产物在 `consumer-run/`，完整路径
   `quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-2/consumer-run/`。

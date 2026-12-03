@@ -421,7 +421,8 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
    - **不过长什么样**：只给路径不给件；把「宪法那一句已落地」说成整卡已完成（清单面与两处读取都还没动）；
      贴完等确认才继续；`display.md` 里只有文件名、没有贴出的原文首句。
 3. **同源＋异源两路审**（自己派、自己不可代答）
-   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——完整当前 spec、索引所列全部 Phase 全文 map、index 正文；
+   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——**完整当前 spec、本包新增或改动的 Phase 全文 map、index 正文**；
+  **不送整份计划的全部 Phase 全文**（2026-12-03 修订：`wh-review/contracts/build-plan.md` 的 `unit=spec-maker` 已改为「材料范围按本次审的那个包取」）。照旧写「索引所列全部 Phase 全文」会重新构造一个 24 卡负载，既超范围又可能再撞 carrier 上限——这正是上一轮三次被入口拒收的原因。；
      不是聊天卡、摘要或裸指针。
    - **动作**：① 同批发两路：同源独立一份（冷读＋对抗并排原件）、异源一份；两路读同一版产物，提交前互不可见，都不继承本实例上下文
      （两路的身份、提交要求与回件形状只在 `skills/wh-review/SKILL.md#author-review-dispatch` 一处，本卡不复写）；
@@ -455,6 +456,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
      `quality/evidence/build-code/P7/spec-maker-3-stranger-replay/p24-answer.md`（E-040）——**改卡后重开一次，旧答保留不覆盖**。
 5. **落正本＋对账过期**（交付进仓，不落证据目录；只追加不改旧正文）
    - **动作 1（落正本）**：把「哪几张卡对应哪些需求、新 AC 号是否已登记」追加到材料根 `decision-log.md` 的
+  **`decision-log.md` 不在本卡写集**（该文件写主是 P18；索引里四张卡的写入集都不含它）。本卡只交「追加内容 + 原引用」这一件交付物，**落盘由 lead 或 P18 具名写者做**；执行者不得直接改它——否则只能在「跳过必需交付动作」与「越权改共享正本」之间二选一。
      `## 6. 证据索引` 表末（现末行 `E-043`，`grep -c '^| E-' decision-log.md` = 43）——**只追加**，`git diff` 只有新增行。
      四卡与需求的对应已由 `E-037` 承载、用户点头由 `E-042` 承载；本卡追加本轮步骤补齐那一行，不重写 E-037／E-042。
      定稿是 `specs/delivery-quality-routing-cost-20261130/phases/P24-progress-per-stage.md`、`phases/index.md` 的本卡行、
@@ -513,6 +515,27 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 - **谁判**：`p24-judge`，未参与写卡与实施的独立判者。
 - **什么条件停手**：只剩一条时停该改动，回 T002；写乱历史记录时立即停并保留原失败。
 - **证明哪几条需求**：N-055；AC-ROUTE-030。
+
+### 验收 1b：AC-ROUTE-030 两个写入真正重叠，两条记录与值都还在
+
+**为什么单列（2026-12-04 异源审查 finding 9）**：验收 1 的用例是**三次顺序写**，
+它只证明「按 `phase_id` 分键 + 同一 Phase 重写只留一条」；**顺次写证明不了「同时写」**——
+一个「读-改-写」实现（先读整行、再整行写回）在并发下会丢更新，而顺序写照样全绿。
+
+- **怎么验**：`p24-two-stage-writer` 让**同一 task、同一 build-code stage** 的两个 Phase
+  **真正重叠地**各写一次进度：两次写入必须并发发起（`Promise.all` 两个 `run --action=execute`，
+  或两个独立进程同时启动），不是一前一后。写完后:
+  ① 读**原始 `facts.jsonl`**（不经 `store.readTaskFacts`）核 build-code 记录**恰好两条**；
+  ② 两条各自 `phase_id` 正确、`base_head`／`phases_head` 与各自写入时给的值一致（**值没被对方改写**）；
+  ③ 再用生产读路径各读一次，两 Phase 都读到自己那条。
+- **怎样算通过**：三条全中。**任一条丢失或值被对方覆盖即判不合格。**
+  反例：把写入保持为「读整行→改→写回同一 build-code 行」，并发两次后必然丢一条——
+  这一条现在会红，正是它要抓的。
+- **证据**：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1b/`；
+  两次并发写入的起止时间戳（证明重叠，不是顺序）、原始 `facts.jsonl` 副本、生产读路径回读记录。
+- **谁判**：`p24-judge`，与验收 1 同一判者；只读 face-1b 原件。
+- **与验收 1 的分工**：验收 1 抓 **append-only**（同 Phase 重写后总数仍 2）；
+  本条抓 **lost update**（并发重叠后两条都在）。**两条都要，不能互相代替。**
 
 ### 验收 2：AC-ROUTE-030 宪法一句已分键、清单零改动，进度语义没被放宽
 
@@ -573,12 +596,12 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 - **写入集**（推荐，不校验）：`phases/index.md#execution-index`；完整路径集合见索引行。
 - **依赖**：`P22、P23、P16`
 - **消费者**：阶段收口者、并行 build-code 执行者与后续读 phase_progress 的检查器
-- **gate_cmd**：npx vitest run tests/contract/check-stage-steps.test.mjs
-- **oracle**：ORACLE-P24-PROGRESS-SPLIT；断言位置=`tests/contract/check-stage-steps.test.mjs` 的新用例（同一 stage 内两个 Phase 同时写）
+- **gate_cmd**：npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'
+- **oracle**：ORACLE-P24-PROGRESS-SPLIT；**断言位置=`tests/contract/stage-progress-contract.test.mjs` 的「P24 分键」用例**（2026-12-04 异源审查 finding 6 修正：原写 `check-stage-steps.test.mjs`，但本卡自己已证明该 CLI **零写入**，按原机器字段执行会在核心分键未实现时得到绿灯）；`check-stage-steps.test.mjs` 只保留**读侧**辅助覆盖，不作两条写入记录的门禁。
 - **evidence_path**：planned: `quality/evidence/build-code/P24/acceptance/index.json`
 - **STOP**：用户未点头时记 `blocked-by-user` 并停；只剩一条记录时停该改动；语义被放宽时回滚该句；原失败保留。
 - **覆盖 AC**：AC-ROUTE-030
-- **Done**：前置（不作完成条件）：`gate_cmd` 退出 0、两张任务卡的門禁命令可读、用户点头原件可读。
+- **Done**：前置（不作完成条件）：`gate_cmd`（`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`）改后绿、改前红、两张任务卡的門禁命令可读、用户点头原件可读。
   完成条件（只写效果）：两次回放由同一独立判者逐次只读本次原件判过——两条记录互不覆盖、宪法语义未放宽；
   `spec.md#Appendix A` 的 AC-ROUTE-030 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
   本卡单独验证：不并批、不引用亦不被引用其它三卡的验收结论。

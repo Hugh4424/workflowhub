@@ -240,7 +240,12 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
   按共享顺序串行，不建第二协调账本。
 - **progress_cursor**：只指向 `facts.jsonl` 的 `phase_progress`，本文件不保存进度值。
 
-### 七步的产物行改造对照（唯一步数表）
+### spec-maker 12 步的产物行改造对照（唯一步数表）
+
+**这张表必须按 `spec-maker` 当前的 12 步写，不是 7 步。**
+实测 `grep -cE '^### [0-9]+\.' skills/spec-maker/SKILL.md` = **12**（`bc42d684` 由 7 步改成 12 步）；
+所以只改前 7 行会漏掉后 5 步——那 5 步的产物不受 N-019／N-037 约束，
+即使回放全绿也证明不了「每一步产物都能当场打开」。
 
 本表只有这一份；五支技能的每步「产物」行按它改，别处只引用。
 「根」一栏：材料路径按材料根（`specs/<task-id>/`）读，任务原件按任务根（`quality/`）读。
@@ -254,7 +259,13 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | spec-maker 5 独立 Phase | 「一份独立 Phase 文件」（`:96`） | `specs/<task-id>/phases/P<n>-<slug>.md`（全文与任务卡） | 材料 |
 | spec-maker 6 索引行 | 「可解析的本包索引行」（`:105`） | `specs/<task-id>/phases/index.md`（只本包行） | 材料 |
 | spec-maker 7 交付 | 「三件与原答」（`:124`） | 上三处定稿；审查原件 `quality/reviews/<日期>-spec-maker-review.md` | 材料＋任务 |
+| **spec-maker 8 意图门** | 无此步（12 步改造后新增，`bc42d684`） | `quality/evidence/<阶段>/<P#>/<inst>-intent-gate.md` | 任务 |
+| **spec-maker 9 派 spec 写者** | 无此步（同上） | `quality/evidence/<阶段>/<P#>/<inst>-spec-writer/spec-delta.md` ＋ 写者身份与边界核验记录 | 任务 |
+| **spec-maker 10 机械自检** | 无此步（同上） | `quality/evidence/<阶段>/<P#>/<inst>-selfcheck.txt`（命令＋退出码＋输出摘录＋归因） | 任务 |
+| **spec-maker 11 陌生人首步回放** | 无此步（同上） | `quality/evidence/<阶段>/<P#>/<inst>-stranger-replay/`（原答逐字、读了哪些卡外文件） | 任务 |
+| **spec-maker 12 落正本＋对账** | 无此步（同上） | `specs/<task-id>/decision-log.md` 的追加段 ＋ `quality/evidence/<阶段>/<P#>/<inst>-reconcile.md` | 材料＋任务 |
 | task-maker 1–7 | 步骤有动作、无产物行 | 同上七行，路径换 `tasks/T<nnn>-<名>.md` 与 `prd.md` | 材料 |
+| **（对照口径）** | — | **spec-maker 按 12 行改，task-maker 按 7 行改，phase-maker 按 8 步改**——三支步数不同，别拿 spec-maker 的 12 行去套 task-maker | — |
 | phase-maker 1 读输入 | 无产物行（`:96`） | `specs/<task-id>/spec.md` 的「实现设计」依据行 | 材料 |
 | phase-maker 2 定全局设计 | 无产物行（`:99`） | `specs/<task-id>/spec.md`（实现设计：代码锚、方案、接口、写集） | 材料 |
 | phase-maker 3 切 Phase | 无产物行（`:100`） | `specs/<task-id>/phases/index.md`（Phase 行与依赖列） | 材料 |
@@ -308,7 +319,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
    - **不过长什么样**：只给路径不给件；把卡写成目录或文件清单；贴完等确认才继续；把「已全部完成」写在有未验项时；
      `display.md` 里只有文件名、没有贴出的原文首句。
 3. **同源＋异源两路审**（自己派、自己不可代答）
-   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——完整当前 spec、索引所列全部 Phase 全文 map、index 正文；
+   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——**完整当前 spec、本包新增或改动的 Phase 全文 map、index 正文**；
+  **不送整份计划的全部 Phase 全文**（2026-12-03 修订：`wh-review/contracts/build-plan.md` 的 `unit=spec-maker` 已改为「材料范围按本次审的那个包取」）。照旧写「索引所列全部 Phase 全文」会重新构造一个 24 卡负载，既超范围又可能再撞 carrier 上限——这正是上一轮三次被入口拒收的原因。；
      不是聊天卡、摘要或裸指针。
    - **动作**：① 同批发两路：同源独立一份（冷读＋对抗并排原件）、异源一份；两路读同一版产物，提交前互不可见，都不继承本实例上下文
      （两路的身份、提交要求与回件形状只在 `skills/wh-review/SKILL.md#author-review-dispatch` 一处，本卡不复写）；
@@ -342,6 +354,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      `quality/evidence/build-code/P7/spec-maker-3-stranger-replay/p21-answer.md`（E-040）——**改卡后重开一次，旧答保留不覆盖**。
 5. **落正本＋对账过期**（交付进仓，不落证据目录；只追加不改旧正文）
    - **动作 1（落正本）**：把「哪几张卡对应哪些需求、新 AC 号是否已登记」追加到材料根 `decision-log.md` 的
+  **`decision-log.md` 不在本卡写集**（该文件写主是 P18；索引里四张卡的写入集都不含它）。本卡只交「追加内容 + 原引用」这一件交付物，**落盘由 lead 或 P18 具名写者做**；执行者不得直接改它——否则只能在「跳过必需交付动作」与「越权改共享正本」之间二选一。
      `## 6. 证据索引` 表末（现末行 `E-043`，`grep -c '^| E-' decision-log.md` = 43）——**只追加**，`git diff` 只有新增行。
      四卡与需求的对应已由 `E-037` 一行承载，本卡追加的是本轮步骤补齐那一行，不重写 E-037。
      三处定稿是 `specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md`、
@@ -468,7 +481,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 交付什么：`skills/material-writing/SKILL.md`（`## 产物行与落点` 与自核正文）；五支每步 `产物` 行带仓内相对路径，三支只留指针。
 失败信号：出现「本次接包记录」这类没有落点的产物名，或自核正文出现在第二处。
 谁在什么时候用：`p21-stranger-writer`｜写第一张卡的第 1 步时｜`skills/spec-maker/SKILL.md`｜每步产物能打开｜不判产物内容。
-不做什么：不删步（删步会触发 `dispatch.mjs:474-478` 的 ≥7 门槛，见本卡七步表末段）。
+不做什么：不删步（删步会触发 `dispatch.mjs:474-478` 的 ≥7 门槛，见本卡 12 步表末段；现为 12 步，删到 7 以下才会撞门，正常改造不会）。
 前置：T001 的 R13 节名；本卡「七步的产物行改造对照」表。
 怎么做：按对照表逐行改五支的产物行；把自核正文搬进 `material-writing` 并给可观察形状；三支改指针。
 怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，且新断言逐条打开产物行的路径。
@@ -482,7 +495,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **来源 / FR / AC**：CARD-P21；PRD-P7；N-018、N-019、N-037；包 13 D-2、D-3、D-11；FR-ROUTE-020；AC-ROUTE-020
 - **输入**：本卡「七步的产物行改造对照」表；`skills/material-writing/SKILL.md` 的现行自核段；五支技能当前字节
 - **文件 / 符号**：`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/phase-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/run-phase/SKILL.md`、`skills/material-writing/SKILL.md`；符号 `交付前自核`、`## 产物行与落点`
-- **动作**：开发范围是六份 `.md` 的产物行与自核两处。先按对照表改 spec-maker 七行，再改另四支，
+- **动作**：开发范围是六份 `.md` 的产物行与自核两处。**先按对照表改 spec-maker 的 12 行**（不是 7 行；`bc42d684` 已把该技能改成 12 步，只改前 7 行会漏掉后 5 步的产物约束），再改另四支，
   再搬自核正文，最后核 `steps.json` 里对步骤号的字面引用是否需要同批改。
 - **使用场景**：`p21-stranger-writer`｜写卡第 1 步结束时｜`skills/spec-maker/SKILL.md`｜产物行给出一条能打开的仓内路径｜不判产物内容对
 - **输出 / 失败**：五支每步都有可打开路径、自核正文一处；失败信号是仍出现「一份文件」「本次记录」这类无落点名
@@ -492,7 +505,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **场景 / 夹具或服务**：正例是改后五支真实字节；反例是把 `spec-maker:96` 改回「一份独立 Phase 文件」，断言必须失败
 - **RED/GREEN 门禁命令**：`node --test tests/contract/p8-method-readback.test.mjs`
 - **预期退出码**：RED nonzero; GREEN 0
-- **RED 目标失败**：ORACLE-P21-PRODUCT-PATH；断言「每步产物行含仓内相对路径」在改前必须失败（当前 7 行 0 条含路径）
+- **RED 目标失败**：ORACLE-P21-PRODUCT-PATH；断言「每步产物行含仓内相对路径」在改前必须失败。**原写的「当前 7 行 0 条含路径」已失效**：实测当前 `grep -c '^- \*\*产物\*\*：' skills/spec-maker/SKILL.md` = **12**、含仓内路径 **10** 条（`bc42d684` 已改成 12 步）。**所以 RED 要落在剩下的 2 行不含路径**——断言改成「12 步每步都含路径」，改前因那 2 行失败，改后 12/12 全含
 - **GREEN 判定器**：ORACLE-P21-PRODUCT-PATH；五支每步产物行含一个可打开路径且写清根；反例是只补 `<路径>` 占位符，必须仍红
 - **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/product-lines.md`
 - **覆盖上限**：只证路径字符串可打开，不证产物内容正确
@@ -797,11 +810,25 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 - **怎么验**：`p21-stranger-writer` 没写过本卡、没参与任何任务实施，也没写过五支技能。
   在本卡最后变更落盘后，他只拿改后的五支技能、一份已认意图与一个包目标，
-  从第 1 步走到第 7 步，交出：①一张符合模板的卡；②每步 `产物` 行给的可打开路径清单；
+  **从第 1 步走到第 12 步**（不是第 7 步——`spec-maker` 现为 12 步），交出：①一张符合模板的卡；②每步 `产物` 行给的可打开路径清单；
   ③承接表里「由哪一步产生」逐条指到的真实步骤；④他被哪一句卡住时停下的原话（没有就写「无」）。
 - **测试数据从哪来**：任务根下 `quality/evidence/build-code/2026-12-03-141-intent-translations-v3.md`
   与 `2026-12-03-210-intents-n035-n039.md` 提供已认意图；包目标取 `decision-log.md` 包 13 行；
   卡模板取 `skills/spec-plan/templates/phase-template.md`。反例只用他同进程 scratch 里的副本。
+
+- **两条必须真回放的行为面（缺一即判假绿，见 2026-12-04 异源审查 finding 2）**：
+
+  **① N-035 专职 spec／prd 写者**：结构断言（技能里有「spec 写者」这个身份）**不能证明分工真变了**。
+  必须做一次**真实派发回放**：主会话按 normal 路线派一个只读 `skills/spec-specify/SKILL.md` 的写者，
+  看它是否**只交 spec 增量、不兼写 Phase**；planning 路线同样派一个只读 `skills/spec-prd/SKILL.md` 的 prd 写者，
+  看它只交 PRD 增量、不兼写 task。**产物**：两次派发的请求与交付件路径、以及「它有没有碰 Phase／task」的核对记录。
+  **不做这条回放，N-035 必须从本 AC 的已承接范围里移出**（不许用「技能里写了身份」代替）。
+
+  **② N-045 谁写谁判一套口径**：`grep` 到同一句话**不能证明口径统一**。
+  必须核**五支技能 ＋ 四个阶段技能**（`make-decision`／`build-plan`／`build-prd`／`build-code`）里
+  「谁派测试、谁派判者、谁写 `verdict`」的说法是否**只有一套**；**用现存冲突原句作负例**
+  （卡上说「lead 指定」、`run-phase` 说「开发者自派」——这两句现在都在仓里，取出来当负例，
+  核完必须只剩一套说法）。**产物**：九处逐处引文 ＋ 冲突原句两条 ＋ 改后只剩一套的证据。
 - **怎样算通过**：四样都交得出；卡里每步产物行的路径逐个能打开（材料根或任务根，行内写清）；
   承接列没有空指；四个动作名在五支各出现一次且指向同一内核节。
   任一产物行只写名字、承接列写「见实施阶段」、或四个动作只在三支里出现，判没解决。

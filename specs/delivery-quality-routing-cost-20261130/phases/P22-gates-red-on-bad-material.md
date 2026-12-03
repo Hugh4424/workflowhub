@@ -168,6 +168,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 | `tests/contract/phase-author-first-card.test.mjs` | 空壳负控：删空正文后必红 | T001 | N-023 |
 | `tests/contract/review-materials-contract.test.mjs` | 缺范围／缺原则字节的拒绝断言 | T005 | N-041、N-049 |
 | `tests/contract/check-stage-steps.test.mjs` | 缺第 N 件必报缺哪件的断言 | T006 | N-046 |
+| `tests/contract/phase-acceptance-readback.test.mjs` | 新增「P22 形状合规只称形状」用例（先建用例跑红）；与 `stage-runtime.mjs` 的读器改动同批 | T002、T004 | N-026、N-038 |
+| `tests/contract/p8-method-readback.test.mjs` | 新增「真走一步」相关断言（先建用例跑红） | T007 | N-038、N-039 |
 
 - **读集**：上表十一个路径当前字节，加 `runtime/evidence/acceptance-evidence-validator.mjs`（只读）、
   `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」节。
@@ -507,7 +509,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
    - **不过长什么样**：只给路径不给件；把「九份坏材料」写成「一组坏材料」而不列九条；
      贴完等确认才继续；把「已全部完成」写在有未验项时；`display.md` 里只有文件名、没有贴出的原文首句。
 3. **同源＋异源两路审**（自己派、自己不可代答）
-   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——完整当前 spec、索引所列全部 Phase 全文 map、index 正文；
+   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——**完整当前 spec、本包新增或改动的 Phase 全文 map、index 正文**；
+  **不送整份计划的全部 Phase 全文**（2026-12-03 修订：`wh-review/contracts/build-plan.md` 的 `unit=spec-maker` 已改为「材料范围按本次审的那个包取」）。照旧写「索引所列全部 Phase 全文」会重新构造一个 24 卡负载，既超范围又可能再撞 carrier 上限——这正是上一轮三次被入口拒收的原因。；
      不是聊天卡、摘要或裸指针。
    - **动作**：① 同批发两路：同源独立一份（冷读＋对抗并排原件）、异源一份；两路读同一版产物，提交前互不可见，都不继承本实例上下文
      （两路的身份、提交要求与回件形状只在 `skills/wh-review/SKILL.md#author-review-dispatch` 一处，本卡不复写）；
@@ -541,6 +544,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
    - **判者**：`p22-judge`（与验收 1、2 同一判者），判这次只读 face-3 原件；本卡三条验收的原件互不代替。
 5. **落正本＋对账过期**（交付进仓，不落证据目录；只追加不改旧正文）
    - **动作 1（落正本）**：把「哪几张卡对应哪些需求、新 AC 号是否已登记」追加到材料根 `decision-log.md` 的
+  **`decision-log.md` 不在本卡写集**（该文件写主是 P18；索引里四张卡的写入集都不含它）。本卡只交「追加内容 + 原引用」这一件交付物，**落盘由 lead 或 P18 具名写者做**；执行者不得直接改它——否则只能在「跳过必需交付动作」与「越权改共享正本」之间二选一。
      `## 6. 证据索引` 表末（现末行 `E-043`，`grep -c '^| E-' decision-log.md` = 43）——**只追加**，`git diff` 只有新增行。
      四卡与需求的对应已由 `E-037` 一行承载，本卡追加本轮步骤补齐那一行，不重写 E-037。
      三处定稿是 `specs/delivery-quality-routing-cost-20261130/phases/P22-gates-red-on-bad-material.md`、
