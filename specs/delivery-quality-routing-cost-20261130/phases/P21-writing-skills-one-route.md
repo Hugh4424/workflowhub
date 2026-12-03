@@ -1,0 +1,810 @@
+<a id="phase-P21"></a>
+
+# Phase P21 — 五支写卡技能只剩一套写法，陌生人拿一份合格意图就能写出一张能开工的卡
+
+本文件写给本 Phase 的实施者、独立审查者与下游（P22、P23 的作者）。
+读完要能说清首改哪一处、改完谁在哪一刻真写一张卡、卡在哪一句就说明卡不合格。
+本卡的判定器只有一个：**一个没写过这五支技能的人，只拿五支技能与一份已认意图，写出一张卡并真做一小步。**
+写不出、或写得出但每步产物只写名字不写路径，即本卡未解决。
+全局唯一判据见规格 `spec.md#Appendix A`；本卡把新增验收编号写成 AC-ROUTE-027，并给出要贴进 Appendix A 的原文（见「机器字段」前的末节），
+追加动作 owner=lead、时点=本卡执行前；本卡不改 `spec.md`。
+本卡是设计卡：读数都有真实取法与真实 commit，真实回放尚未发生，没发生的面按 `incomplete` 记。
+
+## 为什么现在做，依据是什么？
+
+五支写卡技能各自的步骤清单、产物名、字段名、自核说法、审查派法已经不一致，
+而需求层写好的那套标准（N-017…N-045 这一段）在 Phase 层与执行层都没有落点。
+具体读到的现状（commit `575c9f61`，命令与读数逐条可复跑）：
+
+- `skills/spec-maker/SKILL.md` 有 7 个 `- **产物**：` 行（`:58`、`:67`、`:76`、`:86`、`:96`、`:105`、`:124`），
+  **带可打开路径的 0 条**；第 5 步（`:96`）只写「一份独立 Phase 文件」。
+  上一轮 spec-maker 就把卡写进了证据目录，完全合规而用户看不见（N-037 的原件就是这里）。
+- `skills/phase-maker/SKILL.md:50` 把「八步」与「七步」的取舍推给读者，`:93` 另有 `<a id="八步">` 与 `## 八步：…`；
+  同一文件里两套带编号的步骤清单（N-017）。`workflows/build-plan/SKILL.md:20` 与 `:152` 两处消费 `#八步`。
+- `交付前自核` 这一说法：`phase-maker` 2 处、`spec-maker` 0 处、`task-maker` 0 处；
+  三支的「写完自检」指向三种不同落点（N-018）。
+- 同一字段两个名字：`skills/spec-task/SKILL.md:44/:55/:63/:72` 用「前置／依赖」，
+  `:115` 与 `skills/spec-task/templates/task-template.md:40` 用「前置依赖」（N-021）。
+- 证据落点：`skills/spec-prd/templates/prd-template.md` **0 处**，`skills/spec-task/SKILL.md` 5 处；
+  照样例抄 `prd-template` 抄不出 `spec-task` 要的判据（N-021 的「抄出来不合规」实测）。
+- 意图锚 `task-breakdown#intent-translation` 全仓 0 处被下游消费；四个技能里三个已有一句「读意图表」，
+  仍没有任何一处判它合不合格（N-030）。
+- 四个必做动作的实测计数（自检／贴卡／双路）：`decision-maker` 5／4／41、`phase-maker` 3／3／12、
+  `task-maker` 0／1／11、`spec-maker` 2／3／3、`run-phase` 0／1／10（N-036 原件读数）。
+
+- **结果**：一个人按五支技能走完一包，交出的卡每步都有能打开的仓内路径、四个动作各做一次、
+  字段名与自核说法各只有一处；他不知道有第二套写法，因为文件里没有第二套。
+- **非目标**：不改五支技能各自的方法正文（finding 质量、十一格内容归原 owner）；
+  不改 `spec.md`、不改 `specs/Principles/`、不改另外 20 张卡；
+  不新增技能文件、不新增检查器、不新增字段（B-2）。
+- **与其它 Phase 的区别**：P22 判「坏材料喂进门会不会红」，P23 判「索引排不排得出」，
+  P24 判「进度游标分不分键」。本卡只判「照技能写得出卡」。
+- **依据**：`decision-log.md` 第 3 段包 13 行、第 4 段包 13 的 D-1…D-15 与本轮意图原件
+  `2026-12-03-141`、`2026-12-03-180`、`2026-12-03-210`、`2026-12-03-260`、`2026-12-03-270`（任务根相对）。
+
+### 为什么这是一张卡而不是三张？（S1–S4 逐条）
+
+| 判据 | 本卡 | 结论 |
+| --- | --- | --- |
+| S1 共享同一条验收判据 | 19 条需求都只在同一个动作里露出来：陌生人拿五支技能与一份意图写一张卡并做一小步 | 应当并 |
+| S2 判 B 必须看到 A 的产出 | 门（N-030）是这件事的输入端、形态（N-031／N-032）是同一处正文、四个动作（N-036）是同一批文件的同一位置 | 应当并 |
+| S3 一起交给同一消费者 | 都由同一批「未来写卡的人」消费；拆开就是同一消费者拿三份互不引用的标准 | 应当并 |
+| S4 拆开后各自没有外部可观察变化 | 单拆任一条，陌生人的动作一次都不变；拆开只多一个判者判同一件事 | 应当并 |
+
+所以本卡一张卡、十张任务卡。上一轮把 21 条需求切成 4 张卡，用户判「非常低」；
+本轮按 S1 合回一张，按「一个可独立验收的增量」切任务。
+**不按文件切**：同一份 `phase-maker` 会被 T001（四个动作）、T002（产物行）、T006（步骤清单）、
+T008（读者归位）各改一段，由同一实施者按任务号串行写，不拆成四张卡。
+
+## 本 Phase 服务哪些需求与意图？
+
+需求原句逐字取意图原件的小节标题行；完整原句在本轮需求索引原件第二节，本卡不复制第二份。
+`来源` 指 `decision-log.md` 的包锚；N-050／N-053 已由日志第 3 段 `:285` 记入包 13（D-14／D-15，`:1567-1570`）。
+
+| 需求编号 | 需求原句 | 来源 | 意图翻译 | 使用场景 |
+| --- | --- | --- | --- | --- |
+| N-017 | 写卡技能只能有一套带编号的步骤 | `decision-log.md#工作包-13写卡技能与模板只剩一套写法` | 读者不该被迫裁决听哪一套；真解决是文件里没有第二套可选 | `未来写卡作者`｜第一次打开 `skills/phase-maker/SKILL.md`｜`skills/phase-maker/SKILL.md` 全文｜只看到一份带编号步骤、不需要选｜不判导读有没有用 |
+| N-018 | 三条写卡路线交件前有同一套核对 | 同上 | 没核过就交不出去；真解决是「躲不掉」不是「记得核」 | `写卡作者`｜交件前那一刻｜`skills/material-writing/SKILL.md#交付前自核`｜核不过就交不出｜不判核得对不对 |
+| N-019 | 每一步的产物都能当场打开 | 同上 | 产物叫什么不等于产物在哪；写不出路径的步不产实物，该合并 | `接手人`｜拿到上一位交回的包时｜`specs/<task-id>/phases/P<n>-*.md`｜每步产物能打开｜不判产物内容好坏 |
+| N-021 | 同一个字段只有一个名字 | 同上 | 改一处其余自动跟对；照样例抄出来就合规 | `照 prd-template 抄的人`｜写第一张任务卡时｜`skills/spec-task/templates/task-template.md`｜抄出来的卡能过 spec-task 判据｜不判两个名字是否故意区分 |
+| N-028 | 承接了需求要说清哪一步产生它的用户结果 | 同上 | 承接是承诺、产生是事实；指不出就是没有落点 | `独立审查者`｜审承接表那一刻｜`skills/spec-plan/templates/phase-template.md`｜每条需求指到真实步骤或一组步骤加读数｜不判那一步做得好不好 |
+| N-030 | 四个技能开工前必须检查意图翻译是否合格 | 同上 | 不合格就出不去，不是提醒重视 | `四个技能的开工者`｜开工第一步｜`skills/task-breakdown/SKILL.md#intent-translation` 与手边意图｜不合格停在本步并退回写需求的人｜不判意图写得好不好 |
+| N-031 | 意图输出形态改为一段 | 同上 | 读的人一屏读完四件；真解决是形态固定到不用问 | `写需求的人`｜写下一条意图时｜`skills/task-breakdown/SKILL.md#intent-translation`｜四件固定、每节一到三句｜不限字数 |
+| N-032 | 第 3 条判据改义为「信息不对称」 | 同上 | 要的是双方各自以为却没人说过的那条约束，不是技术假设清单 | `写需求的人`｜写第 3 件时｜同上｜读的人能看出「用户以为 X、实际 Y」｜不写假设与推翻条件 |
+| N-033 | 规则按读者归位 | 同上 | 主会话只读阶段技能、子代理只读单元技能；两边各读自己那份就够 | `子代理`｜只拿单元技能开工时｜`skills/spec-maker/SKILL.md` 等五支｜读不到「主会话该怎么做」的句子｜不把单元特有句子搬走 |
+| N-033a | 四条路线在同一位置写「派哪个单元」 | 同上 | 一处就能看到本路线派谁；位置不一就是没解决 | `主会话派活者`｜选完路线那一刻｜`workflows/make-decision/flows/normal/SKILL.md` 等方法正文｜同一节名各写一句「本路线派 <单元>」｜不改步骤表首句作第二份正文 |
+| N-035 | spec 与 prd 由专职子代理写 | 同上 | 换一个人专做这件事，不是同一个人多做一步 | `spec 写者`｜主会话派它的那一刻｜`skills/spec-specify/SKILL.md`｜只做写 spec 这一件并交回增量｜不兼写 Phase |
+| N-036 | 五个写卡技能必须有同构的四个动作 | 同上 | 五支在同一位置同措辞各有一句；补几节不算解决 | `审查者`｜按卡真走一步后｜五支技能与 `skills/unit-kernel/SKILL.md`｜四名都在且各指到同一处正文｜不把字符串命中当动作真做到 |
+| N-037 | 每一步产物必须写明落盘路径 | 同上 | 路径写在纸面上，不是执行者凭经验知道放哪 | `接手人`｜接上一包时｜`specs/<task-id>/phases/`｜按产物行逐个打开都在｜不把证据目录里的副本算交付 |
+| N-040 | 命令不能只是「看起来能跑」 | 同上 | 写进来之前真跑过；纯文档 Phase 有条明确写法 | `写卡作者`｜填就绪表那一刻｜`skills/spec-plan/templates/phase-template.md#开工就绪表`｜每条命令带 exit 与首行输出，纯文档写 `N/A — <理由>`｜不新增脚本 |
+| N-043 | 流程不能自己把自己卡住 | 同上 | 改卡不重开整卡首审；收口得到不是多发几次审 | `作者`｜有效审后改了一个字那一刻｜`skills/wh-review/SKILL.md#author-review-dispatch`｜只做受影响面定向复验｜不设轮次上限 |
+| N-044 | 改一处要能查出另一处过期 | 同上 | 过期可被发现；不产生红字的那类错要被查出来 | `改字的人`｜改完一句共享字面时｜全仓引用点清单｜能当场重算出还有谁引用｜不只避免一种写法 |
+| N-045 | 谁写谁判要说成一套 | 同上 | 一处说了算，不是两边各写一遍 | `派测试与判者的人`｜派发那一刻｜`skills/unit-kernel/SKILL.md`｜五支与四阶段读同一套口径｜不逐处重复写 |
+| N-050 | 验收里的数字必须能被别人复现 | `decision-log.md:285`；D-14（`:1567`）；原件 `2026-12-03-270` | 数字可重算；更精确的单次读数照样不可复现 | `复算的人`｜读到验收里一个数字时｜同一张卡的读数行｜按括号里的命令重算得同一个数｜不把数字写得更准 |
+| N-053 | 验收不许要求本阶段不会产生的现场 | `decision-log.md:285`；D-15（`:1570`）；原件 `2026-12-03-270` | 现场有来源；降标准不解决现场不存在 | `写 AC 的人`｜写「现场来源」那一句时｜`skills/spec-plan/templates/phase-template.md` 验收节｜每条 AC 指到本阶段产生它的一步｜不把判据放宽 |
+
+**N-050／N-053 的归包已由日志作出，不是本卡的裁定**：
+`decision-log.md:285` 的包 13 行现写 19 条并把这两条列名，`:33` 记「包 13 覆盖 17→19 条」，
+逐条理由在 `:1567-1570`（D-14／D-15）与 `:1723`（A-5／A-14 的正本）。本卡只消费这个判定，不再另立 owner。
+同理：N-051／N-052／N-054 归 P22（日志 `:286`、`:2013-2022` 的 D-11…D-13），N-055 归 P24。
+**被更正的一处**：本卡初稿曾按「日志未记、补记 owner=lead」写，那是读了旧字节；现按当前日志改正。
+不承接：N-034（`specs/Principles/` 无写权，见 `decision-log.md` 第 4 段末节，交原则 owner）；
+N-025（判回包 12）；N-029（已撤，不占分母）。
+
+## 设计必须逐条有源（唯一判据）
+
+本节随卡保留，与其它材料不一致时以本节为准，差异记缺口交原 owner。
+判据正文只读 `skills/spec-plan/SKILL.md` 的同名节，本卡不复述第二份。
+
+1. **每条设计必须有源**：本卡十张任务卡的每一处改动都指到上表某条 N 号；
+   指不到的记 `无源增量`，不设计。宪法条与产品原则是约束，不是源。
+2. **删除测试（必答一问）**：「把它删掉，哪条原始需求会受损？」
+   答得出带编号的具体损失才保留，答不出就删；「更稳」「更清楚」按答不出处理。
+3. **派发前先做内部调研**：已有什么、缺什么、为什么不能复用。
+   已有一份 `交付前自核` 正文在 `skills/material-writing/SKILL.md`（`spec-maker:168` 与 `phase-maker:32` 指向它）；
+   已有四个动作的正文只在 `skills/decision-maker/SKILL.md` 第 4、4.5、5、6、7 步；
+   已有字段名唯一家 `skills/spec-task/SKILL.md`；已有承接表在 `phase-template.md`。
+   不能复用：五支各写一份自核（正是 N-021 要禁的重复），或把四支照抄一遍（正是 N-036 的「五份各写一遍」）。
+4. **明令禁止的形态**：为跑通工具增设字段；为让检查器读到而新增 schema 或第二个检查器；
+   与任何原始需求都对不上的「质量基础设施」；同义的第二套判据。
+5. **本卡无源增量自查**：见下表。
+
+| 本 Phase 产出物 | 对应需求或行位 | 删除测试答案 | 结论 |
+| --- | --- | --- | --- |
+| `unit-kernel` R13 一条正文 | N-036 | 删后五支各写一份四动作，第四处重复立刻出现 | 保留 |
+| 五支各一句四动作指针 | N-036 | 删后审查者只能靠措辞差异绕过 | 保留 |
+| 每步产物行 `**产物**：<路径>（<是什么>）` | N-019、N-037 | 删后产物只有名字，卡又流回证据目录 | 保留 |
+| 自核正文收进 `material-writing` 一处 | N-018 | 删后三支各写一份自核，N-021 被自己违反 | 保留 |
+| 字段名唯一家与样例同源 | N-021 | 删后照抄样例仍不合规 | 保留 |
+| 承接表「由哪一步产生」列 | N-028 | 删后承接表只有承诺没有事实 | 保留 |
+| 意图门四处「不合格即停」 | N-030 | 删后意图不合格照旧往下设计 | 保留 |
+| 意图形态四件与信息不对称判据 | N-031、N-032 | 删后意图写五节也算合规 | 保留 |
+| `phase-maker` 七步导读去编号 | N-017 | 删后读者仍要自己选一套 | 保留 |
+| 第 4（5）步写者身份与交付件 | N-035 | 删后同一人兼写 spec 与 Phase，标准照旧没人守 | 保留 |
+| 四条路线同一位置「派谁」 | N-033a | 删后主会话仍四处翻 | 保留 |
+| 主会话规则逐条归位 | N-033 | 删后两边继续为对方的活操心 | 保留 |
+| 就绪表命令真跑与纯文档写法 | N-040 | 删后命令执行时才暴露不能跑 | 保留 |
+| 改卡不追签与 `target_commit` 口径 | N-043 | 删后每改一个字重发一次审，收敛不到 | 保留 |
+| 编号引用改节锚与一次对账 | N-044 | 删后 16 处引用过期无人发现 | 保留 |
+| 谁派测试／判者／verdict 一处口径 | N-045 | 删后同一批人两种做法都算合规 | 保留 |
+| 读数带命令与前提、AC 带现场来源 | N-050、N-053 | 删后数字不可复算、现场不存在 | 保留 |
+| 新增检查器或第二个自核脚本 | 无源 | 只为工具方便，删掉不损任何一条原需 | 不建 |
+
+F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面。
+
+## 这一 Phase 交出什么？
+
+一句话：一个没写过这五支技能的人，只拿它们与一份已认意图，能写出一张每步产物都有路径的卡，
+并在真实仓库里做出第一小步；他不需要在两套步骤、两个字段名、两种自核之间做任何选择。
+
+- **本 Phase 结果**：五支写卡技能与三份模板的字节改成同一套写法，陌生人回放能交出卡与第一步。
+  对应原问题：`decision-log.md` 包 13 的「一份意图进、一张卡出」。
+- **非目标**：不改四支技能的方法质量判据；不做 P22 的门、P23 的排期、P24 的宪法改动；
+  不改 `spec.md`（追踪行由设计步骤另写，本卡给出要贴的 AC 原文）。
+- **与相邻 Phase 的边界**：P10 与 P14 交回 `phase-maker`、`phase-template` 当前字节；
+  本卡交回五支技能与三份模板的当前字节与「四个动作」正文位置，P22 据此编码门、P23 据此算写集。
+- **改动前**（`575c9f61` 实读，可当场复跑）：
+  `grep -c '^- \*\*产物\*\*：' skills/spec-maker/SKILL.md` = 7，其中含仓内路径的 0 条；
+  `grep -n '^## 八步\|^## 七步' skills/phase-maker/SKILL.md` 命中 1 处（`:93-94`），
+  另有 `:50` 把两套步骤的取舍留给读者；
+  `grep -c '交付前自核' skills/phase-maker/SKILL.md skills/spec-maker/SKILL.md skills/task-maker/SKILL.md` = 2/0/0；
+  `grep -c '证据落点' skills/spec-prd/templates/prd-template.md` = 0，`skills/spec-task/SKILL.md` = 5。
+- **改动后**：五支每步 `产物` 行都带一个能打开的仓内相对路径（交付件按材料根读，审查与测试原件按任务根读，根写在行内）；
+  自核正文只在 `material-writing` 一处；字段名只有一处定义；承接表能指到产生它的步骤；
+  四个动作名在五支各出现一次并指向同一条内核正文。
+- **主要风险**：最大风险是把「补了路径字符串」写成「产物真产得出」——这正是 N-019 点名的理解错的样子。
+  替代走法（不选，代价写明）：不给路径、改由审查者每次问作者要落点。代价是每次交接多一轮问答，
+  且证据目录里的卡仍会被当成交付（上一轮的真实失败）。
+- **下一步**：lead 按「每个文件由谁改」指定唯一实施者与独立审查者；P22 在 P21 交回后开工。
+- **动手前必读**：`skills/spec-maker/SKILL.md`（全文 168 行）、`skills/phase-maker/SKILL.md:38-100`、
+  `skills/unit-kernel/SKILL.md` 的 R1／R9、`skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」、
+  `skills/decision-maker/SKILL.md:210-330`（四个动作的现行正文）。
+- **未决事实**：`skills/phase-maker/SKILL.md` 的两套步骤里，导读段是否保留为不带编号的目录，
+  由 T006 按「删后 build-plan 两处消费点仍能打开」当场定；未定前不删。owner=本卡实施者。
+
+### 开工就绪表
+
+| 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
+| --- | --- | --- | --- | --- |
+| `git rev-parse HEAD` | 0 | quality/tests/readiness-p21-head.output | 机器 | 计划负责人 |
+| `node --version` | 0 | quality/tests/readiness-p21-node.output | 机器 | 计划负责人 |
+| `node --test tests/contract/p8-method-readback.test.mjs` | 0 | quality/tests/readiness-p21-method.output | 机器 | 唯一实施者；独立测试者复读 |
+| `npx vitest run tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p21-review.input | 机器 | 唯一实施者；独立测试者复读 |
+| 人工核：五支技能与三份模板在 `575c9f61` 上的当前字节可读，前写者 P10／P14 已交回 | 原件可读 | quality/evidence/build-code/P21/before-bytes.md | 人 | 计划负责人；P10／P14 原写主确认 |
+
+## 这一 Phase 给谁用，什么时候用？
+
+> `p21-stranger-writer`｜本卡最后变更落盘后、要判「照技能能不能写出卡」那一刻｜`skills/spec-maker/SKILL.md` 与一份已认意图（`decision-log.md#工作包-13写卡技能与模板只剩一套写法`）｜他写出一张每步产物带路径的卡并做出第一小步｜不判卡的内容质量与产品方向。
+
+## 开始前读什么？
+
+| 材料或锚点 | 本 Phase 用它做什么 | 读取时机 |
+| --- | --- | --- |
+| `skills/spec-maker/SKILL.md#ordinary-package-work` | 改七个步骤的产物行；对照四个动作缺哪几处 | 写卡前 |
+| `skills/phase-maker/SKILL.md:38-100` | 删七步导读、去两套编号；保留 `#八步` 锚 | 写卡前 |
+| `skills/unit-kernel/SKILL.md` | 加 R13 四个必做动作；口径节留一处 | 写卡前 |
+| `skills/material-writing/SKILL.md` | 收「交付前自核」正文与「产物行带路径」规则 | 写卡前 |
+| `skills/decision-maker/SKILL.md:210-330` | 四个动作的现行正文与措辞（本卡的唯一参照） | 写卡前 |
+| `skills/spec-task/SKILL.md:44-115` | 字段名唯一家与两种写法的实测位置 | 写卡前 |
+| `skills/spec-plan/templates/phase-template.md` | 承接表、就绪表、AC 六件三处 | 写卡前 |
+| `decision-log.md#工作包-13写卡技能与模板只剩一套写法` | 本卡 19 条需求的正本与 D-1…D-15 | 写卡前 |
+| `2026-12-03-141-intent-translations-v3.md` 等五份意图原件（任务根） | 逐条意图的逐字原文 | 写卡前 |
+
+## 每个文件由谁改，先做什么？
+
+- **新增**：N/A — 本卡只改既有技能、模板与两处步骤表字面，不建新文件。
+- **修改**：二十五个路径（四个 `steps.json` 逐份计），逐文件责任见下表与十张任务卡；完整路径集合以文件末机器字段与索引行为准。
+- **禁止改动**：`spec.md`（追踪行与 Appendix A 由设计步骤另写，owner=lead）；
+  `specs/Principles/` 全目录（原则 owner）；`CONSTITUTION.md`（P24 单独处理，本卡不碰）；
+  `specs/delivery-quality-routing-cost-20261130/phases/P1-*.md` 至 `P20-*.md`（其它 20 张卡只读）。
+
+| 文件 | 改什么 | 任务 | 需求 |
+| --- | --- | --- | --- |
+| `skills/unit-kernel/SKILL.md` | 加 R13「单元四个必做动作」；读者归位与口径各一节只此一处 | T001、T008、T009 | N-036、N-033、N-045、N-043 |
+| `skills/material-writing/SKILL.md` | 收「交付前自核」正文与「每步产物带路径」两条规则 | T002 | N-018、N-019、N-037 |
+| `skills/spec-maker/SKILL.md` | 七步产物行带路径；第 4 步写者身份；四动作指针 | T001、T002、T007 | N-036、N-037、N-035 |
+| `skills/task-maker/SKILL.md` | 同上（第 5 步写者身份） | T001、T002、T007 | N-036、N-037、N-035 |
+| `skills/phase-maker/SKILL.md` | 删七步导读或去编号；产物行；四动作指针 | T001、T002、T006 | N-017、N-036、N-037 |
+| `skills/decision-maker/SKILL.md` | 四动作指针；读者声明收窄 | T001、T008 | N-036、N-033 |
+| `skills/run-phase/SKILL.md` | 四动作指针；谁派测试口径指针 | T001、T008 | N-036、N-045 |
+| `skills/spec-task/SKILL.md` | 字段名唯一家；「前置／依赖」二名合一 | T003 | N-021 |
+| `skills/spec-task/templates/task-template.md` | `## 前置依赖` 改指针到唯一家 | T003 | N-021 |
+| `skills/spec-plan/SKILL.md` | 承接列判法；就绪表与读数口径；写集写法 | T003、T004、T010 | N-021、N-028、N-040、N-050、N-053 |
+| `skills/spec-plan/templates/phase-template.md` | 承接表加列；就绪表真跑；AC 加现场来源 | T004、T010 | N-028、N-040、N-050、N-053 |
+| `skills/spec-prd/templates/prd-template.md` | 补「证据落点」5 处，与 `spec-task` 同源 | T003 | N-021 |
+| `skills/task-breakdown/SKILL.md` | `#intent-translation` 判据正文与形态（唯一一处） | T005 | N-030、N-031、N-032 |
+| `skills/wh-review/SKILL.md` | 不追签一句；编号引用改节锚 | T009 | N-043、N-044 |
+| `workflows/make-decision/SKILL.md` | 四条路线「派谁」同位置；口径指针 | T008 | N-033a、N-045 |
+| `workflows/make-decision/flows/normal/SKILL.md` | 「本路线派 spec-maker」一句；写者派发时机 | T007、T008 | N-033a、N-035 |
+| `workflows/make-decision/flows/planning/SKILL.md` | 「本路线派 task-maker」一句；prd 写者时机 | T007、T008 | N-033a、N-035 |
+| `workflows/make-decision/flows/small/SKILL.md` | 「本路线派 decision-maker」一句 | T008 | N-033a |
+| `workflows/make-decision/steps.json` 与三个 `flows/*/steps.json` | 结果首句作同一句指针；步骤号引用同批核 | T006、T008 | N-017、N-033a、N-044 |
+| `workflows/build-plan/SKILL.md` | `:20`、`:152` 两处 `#八步` 消费点随导读同批改 | T006 | N-017 |
+| `tests/contract/p4-unit-roles.test.mjs` | 加一条同型用例：五支各命中四名且指向同一内核节 | T001 | N-036 |
+| `tests/contract/p8-method-readback.test.mjs` | 复核 `#八步` 相关断言在改后仍可读 | T006 | N-017 |
+
+- **读集**：上表二十五个路径的当前字节，加 `skills/wh-review/contracts/unit-card.md`（只读）、
+  `skills/decision-log/templates/decision-log-template-v2.md`（只读）。
+- **定序写主**：同一路径同一时间只有一个写者；本卡十个任务由同一实施者按 T001→T010 串行写，
+  其中 T001 先落（四名与内核节名是其余任务的引用目标）；`phase-maker` 与 `phase-template`
+  接 P10／P14 交回的当前字节后再改，不覆盖其 hunk。
+- **接口符号清单**：本卡不改导出符号；被引用的既有符号是 `validatePostPhaseContract`（P22 消费）、
+  `phaseTaskCards`（P22 消费）与 `verifyDispatchRefs`（本卡 T002 的字面对账对象）。
+- **合并责任**：十个任务的改动由唯一实施者按任务号合入；冲突回最先写该路径的前写者，
+  按共享顺序串行，不建第二协调账本。
+- **progress_cursor**：只指向 `facts.jsonl` 的 `phase_progress`，本文件不保存进度值。
+
+### 七步的产物行改造对照（唯一步数表）
+
+本表只有这一份；五支技能的每步「产物」行按它改，别处只引用。
+「根」一栏：材料路径按材料根（`specs/<task-id>/`）读，任务原件按任务根（`quality/`）读。
+
+| 技能·步 | 改前产物（`575c9f61` 实读） | 改后产物行 | 根 |
+| --- | --- | --- | --- |
+| spec-maker 1 接包 | 「本次接包记录」（`:58`） | `specs/<task-id>/phases/P<n>-<slug>.md` 的「开始前读什么？」表 | 材料 |
+| spec-maker 2 调研收敛 | 「已定判断与未定轴清单」（`:67`） | 同一文件的「为什么现在做，依据是什么？」与「设计必须逐条有源」两节 | 材料 |
+| spec-maker 3 澄清 | 「真问题批次，或 trigger=false…」（`:76`） | `specs/<task-id>/spec.md` 对应 FR/AC 行（有答复时）；无答复写进本卡「依据」行的具名原因 | 材料 |
+| spec-maker 4 规格增量 | 「spec 增量…」（`:86`） | `specs/<task-id>/spec.md`（FR、AC 与追踪增量；写者身份见 T007） | 材料 |
+| spec-maker 5 独立 Phase | 「一份独立 Phase 文件」（`:96`） | `specs/<task-id>/phases/P<n>-<slug>.md`（全文与任务卡） | 材料 |
+| spec-maker 6 索引行 | 「可解析的本包索引行」（`:105`） | `specs/<task-id>/phases/index.md`（只本包行） | 材料 |
+| spec-maker 7 交付 | 「三件与原答」（`:124`） | 上三处定稿；审查原件 `quality/reviews/<日期>-spec-maker-review.md` | 材料＋任务 |
+| task-maker 1–7 | 步骤有动作、无产物行 | 同上七行，路径换 `tasks/T<nnn>-<名>.md` 与 `prd.md` | 材料 |
+| phase-maker 1 读输入 | 无产物行（`:96`） | `specs/<task-id>/spec.md` 的「实现设计」依据行 | 材料 |
+| phase-maker 2 定全局设计 | 无产物行（`:99`） | `specs/<task-id>/spec.md`（实现设计：代码锚、方案、接口、写集） | 材料 |
+| phase-maker 3 切 Phase | 无产物行（`:100`） | `specs/<task-id>/phases/index.md`（Phase 行与依赖列） | 材料 |
+| phase-maker 4 写契约头 | 无产物行（`:101`） | `specs/<task-id>/phases/P<n>-<slug>.md`（契约头与「交出什么」） | 材料 |
+| phase-maker 5 写写集 | 无产物行（`:102`） | 同一文件的「每个文件由谁改」节 | 材料 |
+| phase-maker 6 写任务卡 | 无产物行（`:103`） | 同一文件的任务卡与验收节 | 材料 |
+| phase-maker 7 渲染索引 | 无产物行（`:104`） | `specs/<task-id>/phases/index.md`（全文重渲染，保前包行） | 材料 |
+| phase-maker 8 回读 | 无产物行（`:105`） | `quality/reviews/<日期>-phase-maker-readback.md`；异源 `…-heterologous.md` | 任务 |
+| decision-maker 4／4.5／5／6／7／8 | 已有四动作正文，无统一产物行 | 沿用现行原件落点；只加四动作指针，不改正文 | 任务 |
+| run-phase 各步 | 已有产物 | 加四动作指针；测试原件落任务根 | 任务 |
+
+删步只在某步连「写进哪一节」都指不出时发生，并同批改 `skills/decision-maker/scripts/dispatch.mjs:474-478`
+的 `seven_steps_ref` 条数门槛（该门要求所指数节 ≥7 条）；本卡默认不删步，只给路径。
+
+### 四个动作落在哪一句（与 decision-maker 同构）
+
+本卡要求五支各有一句同措辞的指针，指向 `skills/unit-kernel/SKILL.md` 的 R13；正文只在 R13 一处。
+四个动作名逐字固定为：**机械自检／贴卡要点／同源＋异源两路审／落正本**。
+本卡自己的交付也要把这四个动作真做一次，写清是什么、怎么做：
+
+1. **机械自检**（作者自己做，不许跳）：`node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`
+   必须报 `errors=0`（执行期；落卡期因 `spec.md` 缺本卡追踪行而红，见「已知预期红」，那 20 条不算自检通过）；
+  `node --test tests/contract/p8-method-readback.test.mjs` 与
+   `npx vitest run tests/contract/review-materials-contract.test.mjs` 各自退出 0。
+   跑不了就写 `unavailable — 原因＋owner`，不写通过；脚本退 0 只算形状合规，不算内容通过（N-026）。
+2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）：贴的是本卡五件事——
+   判定器一句话、十张任务卡各改哪一处、四个动作落在哪一句、七步产物行改成什么、三条验收各判什么。
+   贴出即交付，不等确认；贴的动作与时间写进 `quality/evidence/build-code/P21/display.md`。
+3. **同源＋异源两路审**（自己派、自己不可代答）：同源一人、异源一个 bundle，
+   同批发 `skills/wh-review/SKILL.md#author-review-dispatch`，两路读同一版完整产物、互不看发现。
+   本卡要求两路都交回原件；任一路真不可用记 `未执行`、owner、恢复条件，**不记 `unavailable` 了事**，
+   也不拿一路冒两路。异源与同源的原件落 `quality/reviews/`（任务根）。
+4. **落正本**（交付进仓，不落证据目录）：三处定稿分别是
+   `specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md`、
+   `specs/delivery-quality-routing-cost-20261130/phases/index.md` 的本卡行、以及本卡十张任务卡改动的技能与模板字节；
+   证据目录只放原件与读数，**不放卡的副本**（N-037 的原件失败形态）。
+
+## 怎么验证？
+
+先改 `unit-kernel` 的 R13 与五处指针，再改产物行与自核，再改字段名、承接列、意图门、步骤清单、专职写者、
+读者归位、复审与引用、卡上事实，最后补 `p4-unit-roles` 的同型用例。
+每一步都先跑该步的 `RED/GREEN 门禁命令`：改前必须因具名断言失败（RED），改后同一命令退出 0（GREEN）；
+`RED 由 setup 失败产生` 不算 RED。
+本卡只证结构事实（四名在不在、路径打开得开、字段名一处、承接列指不指得到），
+**不证明四个动作真做到**——那一面由「验收 3」的人读回放判，字符串命中不许当动作完成。
+
+- **风险**：把「补了路径字符串」当「产物产得出」；把「四名都命中」当「四个动作真做」。
+- **影响**：五支技能与三份模板的读者会同时换写法，任何一处漏改都会让陌生人回放卡在某一句。
+- **缓解**：每张任务卡各自带一条可跑断言；`spec-analyze` 的「无源增量」块对本卡逐产出物核一次。
+- **回滚**：逐文件回退到 `575c9f61` 的字节（`git checkout -- <path>` 逐个点名），顺序与施工相反；
+  最小可撤单元是单张任务卡的 hunk；不可逆步骤：无。
+- **补救与交接**：某文件被后写者抢先时，回该路径前写者（P1／P7／P8／P9／P10／P14）补同一件再重读当前字节；
+  承接人=`p21-writer`；截止=本卡收口前。
+- **触发条件**：`git status` 出现本表以外的路径被改，或任一步的 GREEN 命令由红转绿的同一个提交里包含别卡 hunk。
+- **预演失败**：①`p21-writer` 在 T002 落盘前发现 `spec-maker` 已被 P10 之后的会话改过——信号是
+  `git diff --stat skills/spec-maker/SKILL.md` 多出非本卡 hunk，动作是停下 T002、回 P10 原写主补交界句；
+  ②`p21-judge` 在验收 2 打开 `phases/P9-T5.md` 时发现路径打不开——信号是产物行的路径指向不存在的卡，
+  动作是判该步未交付、回 T002 补真实路径；③T006 删导读后 `npx vitest run tests/contract/check-stage-steps.test.mjs`
+  从 237 绿变红——信号是 `build-plan` 两处消费点读不到 `#八步`，动作是回滚该 hunk、改指针与删导读同批做。
+
+## 下一消费者拿什么继续？
+
+- **下游**：P22 拿「四个动作的正文位置」与「每步产物带的路径形状」，把门的判据编码成坏材料必红；
+  P23 拿「字段名唯一家」与「写集列写法」，算冲突图与并行组。
+  残余/未闭环：`spec.md#Appendix A` 尚未追加 AC-ROUTE-027（owner=lead）；`p4-unit-roles` 基线 3 红未修（见机器字段）。
+- **没有可交接的已核实事实时**：不适用——本卡交回的是真实字节与两份原件。
+
+## 每张任务卡怎么写？
+
+本节十张任务卡按「一个能独立开发并独立验收的增量」切；同一文件的四段改动落在不同任务，
+由同一实施者串行写，不拆成四张卡。字段名与逐格判据只读 `skills/spec-task/SKILL.md` 与
+`skills/spec-plan/templates/phase-template.md`，本节不复述。
+
+### 任务 1：内核一条 R13，五支各一句同措辞指针，测试断言五支都命中
+
+为什么做：读者没有一处权威说「一个单元必做哪四个动作」；实测只有 `decision-maker` 落实，主用技能最薄。
+交付什么：`skills/unit-kernel/SKILL.md`（R13 正文）；另五支各多一句指针，`tests/contract/p4-unit-roles.test.mjs` 多一条同型用例。
+失败信号：五支里任一支只换措辞、或第四处又写一份正文。
+谁在什么时候用：`p21-stranger-writer`｜本卡最后变更落盘后｜`skills/unit-kernel/SKILL.md` 与五支技能｜看到四个动作名各一次且都指向同一节｜不改四支的方法正文。
+不做什么：不改 `decision-maker` 的四动作正文；不把 R13 写成检查器。
+前置：`decision-maker/SKILL.md:210-330` 的四动作现行正文；`p4-unit-roles.test.mjs:1-40` 的既有形状。
+怎么做：先在 `unit-kernel` 加 R13（四个动作名、各自一句话、机器只判形状），
+再在五支的「交付」或「角色」节各加一句同措辞指针，最后在 `p4-unit-roles` 加一条用例断言五支各命中四名。
+怎么验收：`node --test tests/contract/p4-unit-roles.test.mjs`；改前该用例必须失败（四名缺三支），改后退出 0。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不能证明动作真做到。
+下游（含何时停）：T002 与本卡其余任务读 R13 的节名；R13 节名未定时停 T002。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T001
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-036；包 13 D-10；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`skills/decision-maker/SKILL.md:210-330` 的四动作正文；`skills/phase-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/spec-maker/SKILL.md`、`skills/run-phase/SKILL.md` 当前字节；`tests/contract/p4-unit-roles.test.mjs` 当前用例
+- **文件 / 符号**：`skills/unit-kernel/SKILL.md`（新增 R13）、五支 `SKILL.md`（各一句指针）、`tests/contract/p4-unit-roles.test.mjs`（新用例 `B13`）；符号 `R13 单元四个必做动作`
+- **动作**：开发范围只这七个文件的三类改动：内核一条正文、五支各一句、一条测试断言。先写 R13，
+  再写五句指针，最后写断言；不改四支方法正文，不加脚本。
+- **使用场景**：`p21-writer`｜本卡最后变更落盘后｜`skills/unit-kernel/SKILL.md`｜五个技能各命中四个动作名并指到 R13｜不判动作真做到
+- **输出 / 失败**：R13 可读、五句指针同措辞；失败信号是某支只换措辞、或第三处出现第二份正文
+- **边界 / 禁止改动**：不改四支技能的方法正文与判据、不改 `spec.md`、不改另外 20 张卡
+- **依赖**：无
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；不测行为面（本任务无运行行为）
+- **场景 / 夹具或服务**：正例是改后五支真实字节；反例是把 `spec-maker` 的四个动作名改成一个同义词，断言必须失败
+- **RED/GREEN 门禁命令**：`node --test tests/contract/p4-unit-roles.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-FOUR-ACTIONS；断言「五支各命中四个动作名」在改前必须失败（当前 `spec-maker` 只命中 2）
+- **GREEN 判定器**：ORACLE-P21-FOUR-ACTIONS；五支各命中四个动作名且都含 `unit-kernel` 的 R13 锚；反例是把其中一支的动作名改成同义词后仍须红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`（改前改后两份原件）
+- **覆盖上限**：只证名字与指针在场，不证四个动作被真做
+- **停止 / 恢复**：`p4-unit-roles` 基线已有 3 红（B5、B12、四阶段）时，按「基线红与本卡红分开记」处理：只核本卡新增用例的红绿，不把基线红算进本任务
+- **完成**：前置（不作完成条件）：命令可跑、输出可读。完成条件（只写效果）：五支各命中四名、
+  反向用例失败、`spec-maker` 与 `task-maker` 不低于另三支；语义面由验收 3 的人读回放判，未执行记 `incomplete`
+
+### 任务 2：每一步的产物行带一个能打开的路径，自核正文只留一处
+
+为什么做：产物只有名字，卡就流进证据目录；三支自核各有说法，作者不知道核哪一份。
+交付什么：`skills/material-writing/SKILL.md`（`## 产物行与落点` 与自核正文）；五支每步 `产物` 行带仓内相对路径，三支只留指针。
+失败信号：出现「本次接包记录」这类没有落点的产物名，或自核正文出现在第二处。
+谁在什么时候用：`p21-stranger-writer`｜写第一张卡的第 1 步时｜`skills/spec-maker/SKILL.md`｜每步产物能打开｜不判产物内容。
+不做什么：不删步（删步会触发 `dispatch.mjs:474-478` 的 ≥7 门槛，见本卡七步表末段）。
+前置：T001 的 R13 节名；本卡「七步的产物行改造对照」表。
+怎么做：按对照表逐行改五支的产物行；把自核正文搬进 `material-writing` 并给可观察形状；三支改指针。
+怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，且新断言逐条打开产物行的路径。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不证产物内容对。
+下游：T007 在第 4 步产物行上加写者身份；P22 用同一路径形状编门。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T002
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-018、N-019、N-037；包 13 D-2、D-3、D-11；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：本卡「七步的产物行改造对照」表；`skills/material-writing/SKILL.md` 的现行自核段；五支技能当前字节
+- **文件 / 符号**：`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/phase-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/run-phase/SKILL.md`、`skills/material-writing/SKILL.md`；符号 `交付前自核`、`## 产物行与落点`
+- **动作**：开发范围是六份 `.md` 的产物行与自核两处。先按对照表改 spec-maker 七行，再改另四支，
+  再搬自核正文，最后核 `steps.json` 里对步骤号的字面引用是否需要同批改。
+- **使用场景**：`p21-stranger-writer`｜写卡第 1 步结束时｜`skills/spec-maker/SKILL.md`｜产物行给出一条能打开的仓内路径｜不判产物内容对
+- **输出 / 失败**：五支每步都有可打开路径、自核正文一处；失败信号是仍出现「一份文件」「本次记录」这类无落点名
+- **边界 / 禁止改动**：不改步骤方法与判据、不改 `dispatch.mjs` 的门槛、不建新文件
+- **依赖**：T001
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是改后五支真实字节；反例是把 `spec-maker:96` 改回「一份独立 Phase 文件」，断言必须失败
+- **RED/GREEN 门禁命令**：`node --test tests/contract/p8-method-readback.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-PRODUCT-PATH；断言「每步产物行含仓内相对路径」在改前必须失败（当前 7 行 0 条含路径）
+- **GREEN 判定器**：ORACLE-P21-PRODUCT-PATH；五支每步产物行含一个可打开路径且写清根；反例是只补 `<路径>` 占位符，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/product-lines.md`
+- **覆盖上限**：只证路径字符串可打开，不证产物内容正确
+- **停止 / 恢复**：某路径在 `specs/` 下尚不存在时，写路径模板（`specs/<task-id>/…`）并按「模板不算实物」记缺口，不编一个假路径
+- **完成**：前置：命令可跑。完成条件：五支产物行全含路径、自核一处、反例红；语义面归验收 3
+
+### 任务 3：字段名只有一处定义，照样例抄出来就合规
+
+为什么做：同一字段两个名字，两处由不同包维护；照 `prd-template` 抄的人抄不出 `spec-task` 要的判据。
+交付什么：`skills/spec-task/SKILL.md`（唯一家）；`skills/spec-task/templates/task-template.md`、`skills/spec-plan/SKILL.md` 只引；`skills/spec-prd/templates/prd-template.md` 补证据落点 5 处。
+失败信号：两个名字都还是定义；样例与判据仍不同源。
+谁在什么时候用：`p21-copier`｜写第一张任务卡时｜`skills/spec-task/templates/task-template.md`｜照抄产出能过 `spec-task` 判据｜不判两个名字是否有意区分。
+不做什么：不改 `spec-task` 的六字段判据内容；不合并两个概念。
+前置：`spec-task/SKILL.md:44-115` 与 `task-template.md:40` 当前字节。
+怎么做：定唯一家 → 改两处指针 → 按 `spec-task` 的 5 处要求补 `prd-template` → 用照抄件跑一次判据。
+怎么验收：`npx vitest run tests/contract/review-materials-contract.test.mjs` 退出 0，加一条断言「两名字只一处定义」。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/`；不证两个概念该不该合并。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T003
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-021；包 13 D-4；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`skills/spec-task/SKILL.md:44-115`；`skills/spec-task/templates/task-template.md:40`；`skills/spec-plan/SKILL.md` 引用处；`skills/spec-prd/templates/prd-template.md`
+- **文件 / 符号**：`skills/spec-task/SKILL.md`、`skills/spec-task/templates/task-template.md`、`skills/spec-plan/SKILL.md`、`skills/spec-prd/templates/prd-template.md`；符号 `前置／依赖`、`证据落点`
+- **动作**：定 `spec-task` 为唯一家 → 改 `task-template:40` 与 `spec-plan` 为指针 → 补 `prd-template` 5 处 → 抄一份样例跑判据
+- **使用场景**：`p21-copier`｜写第一张任务卡时｜`skills/spec-task/templates/task-template.md`｜照抄出来的卡能过 `spec-task` 判据｜不判两名字是否故意区分
+- **输出 / 失败**：一处定义、样例与判据同源；失败信号是两处都还是定义
+- **边界 / 禁止改动**：不改六字段判据内容、不改 `spec-task` 的证据类型定义
+- **依赖**：无（可与 T002 并行，写集不重叠）
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是照 `prd-template` 抄出的样例；反例是保留两个名字的定义，断言必须失败
+- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/review-materials-contract.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-ONE-FIELD-NAME；断言「`前置依赖` 只在一处定义为正文」在改前必须失败（当前两处）
+- **GREEN 判定器**：ORACLE-P21-ONE-FIELD-NAME；两名字只一处定义、`prd-template` 有 5 处证据落点、照抄件能过判据；反例是把指针改回同名定义，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/copy-run.md`
+- **覆盖上限**：只证名字一处与样例同源，不证判据内容对
+- **停止 / 恢复**：`prd-template` 若被 P19 后写者占用，回该路径前写者补同一处再重读
+- **完成**：前置：命令可跑。完成条件：一处定义、样例合规、反例红
+
+### 任务 4：承接表能指到「由哪一步产生」
+
+为什么做：承接是承诺、产生是事实，卡里只有承诺。
+交付什么：`skills/spec-plan/templates/phase-template.md`（承接表加「由哪一步产生」列）；`skills/spec-plan/SKILL.md` 写死效果型需求的写法。
+失败信号：列在但填「见实施阶段」；效果型需求硬塞给单一步骤。
+谁在什么时候用：`p21-judge`｜审承接表那一刻｜`skills/spec-plan/templates/phase-template.md`｜每条需求指到真实步骤或一组步骤加读数｜不判那一步做得好不好。
+不做什么：不改承接表其它四列，不改 `decision-log` 的需求正本。
+前置：`phase-template.md` 现有承接表；P7／P8／P9／P14 四个前写者已交回。
+怎么做：加列 → 写判法两条 → 用本任务自身 19 条需求试填一次，指不出的当场发现。
+怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，加断言「承接表含该列且有空指反例」。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/`；不证步骤内容对。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T004
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-028；包 13 D-5；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`skills/spec-plan/templates/phase-template.md` 承接表；`skills/spec-plan/SKILL.md` 同节
+- **文件 / 符号**：`skills/spec-plan/templates/phase-template.md`、`skills/spec-plan/SKILL.md`；符号 `由哪一步产生`
+- **动作**：加列 → 写两条判法（效果型需求指到几步共同产生加读数；空指判不通过）→ 用本卡 19 条需求试填
+- **使用场景**：`p21-judge`｜审承接表那一刻｜`skills/spec-plan/templates/phase-template.md`｜每条承接需求指到真实步骤｜不判步骤质量
+- **输出 / 失败**：列在且能指到步骤；失败信号是填「见实施阶段」也能过
+- **边界 / 禁止改动**：不改承接表其它列、不改需求正本
+- **依赖**：无
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是本卡 19 条试填；反例是「由哪一步产生」填「见实施阶段」，必须判不通过
+- **RED/GREEN 门禁命令**：`node --test tests/contract/p8-method-readback.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-SOURCE-STEP；断言「承接表含「由哪一步产生」列」在改前必须失败
+- **GREEN 判定器**：ORACLE-P21-SOURCE-STEP；列在、两条判法在、空指反例判不通过；反例是只加列名不写判法，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/table.md`
+- **覆盖上限**：只证能指到，不证指得对
+- **停止 / 恢复**：`phase-template` 四前写者未全交回时停该面，回原写主补交界句
+- **完成**：前置：命令可跑。完成条件：列与判法在、空指反例红、本卡 19 条能指到
+
+### 任务 5：意图不合格就停在本步，意图形态固定四件
+
+为什么做：意图锚全仓 0 处被下游消费；三个技能已有「读意图表」一句，仍没人判它合格。
+交付什么：`skills/task-breakdown/SKILL.md#intent-translation` 一处判据正文（四件形态＋信息不对称）；四技能第一步各一句「不合格即停」。
+失败信号：四处只加了一句「请先看意图」；判据写成四条清单而无正例。
+谁在什么时候用：`p21-gate-reader`｜开工第一步｜`skills/task-breakdown/SKILL.md#intent-translation`｜不合格停在本步并退回写需求的人｜不判意图写得好不好。
+不做什么：不新建门或检查器；不把「写得不够好」纳入拒绝范围。
+前置：四技能第一步的现有入口句（`task-maker:315`、`decision-maker:132`、`phase-maker:74`，`spec-maker` 为 0）。
+怎么做：改一处判据正文 → 四技能各加一句 → 用一份不合格意图试停一次，用一份合格意图试过。
+怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，加断言四处第一步都有「不合格即停」且都指同一锚。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/`；不证门真拦住（那是验收 3 的负例）。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T005
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-030、N-031、N-032；包 13 D-7、D-8、D-9；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`skills/task-breakdown/SKILL.md#intent-translation`；四技能第一步现句
+- **文件 / 符号**：`skills/task-breakdown/SKILL.md`、`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/phase-maker/SKILL.md`；符号 `#intent-translation`、`不合格即停`
+- **动作**：改一处判据正文（四件固定、每节一到三句、第 3 件为信息不对称并给正例）→ 四技能第一步各加一句 → 试停一次
+- **使用场景**：`p21-gate-reader`｜开工第一步｜`skills/task-breakdown/SKILL.md#intent-translation`｜不合格停在本步并退回写需求的人｜不判意图写得好不好
+- **输出 / 失败**：一处判据、四处入口；失败信号是四处只有提醒没有停
+- **边界 / 禁止改动**：不新建检查器、不改四技能其余步骤、不把「写得好不好」纳入
+- **依赖**：T002（第一步的产物行先有路径）
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是一份四件齐的意图；反例是一句换说法的「假意图」，门必须拒
+- **RED/GREEN 门禁命令**：`node --test tests/contract/p8-method-readback.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-INTENT-GATE；断言「四个技能第一步各有一句不合格即停」在改前必须失败（当前一处也没有）
+- **GREEN 判定器**：ORACLE-P21-INTENT-GATE；四处入口各一句且都指同一锚；反例是只加「请先看意图」，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/intent-gate.md`
+- **覆盖上限**：只证入口句与判据正文在场，不证门真拦住
+- **停止 / 恢复**：判者身份（必须不是写需求的人）未定时，该面记 `incomplete` 并写 owner=lead
+- **完成**：前置：命令可跑。完成条件：一处判据、四处入口、负例由验收 3 判
+
+### 任务 6：一份文件里不许有两套带编号的步骤
+
+为什么做：`phase-maker` 同时有七步导读与八步正文，读者被迫当裁判。
+交付什么：`skills/phase-maker/SKILL.md` 只剩一份带编号步骤；`workflows/build-plan/SKILL.md` 两处消费点同批改；冻结断言复核。
+失败信号：导读改成「不含编号但仍是七条」，读者仍读成第二套。
+谁在什么时候用：`p21-stranger-reader`｜第一次打开 `phase-maker`｜`skills/phase-maker/SKILL.md`｜只看到一份带编号步骤｜不判导读有没有用。
+不做什么：不删八步正文；不改 `#八步` 锚名（冻结测试点名它）。
+前置：`phase-maker:50`、`:93-94`；`build-plan/SKILL.md:20`、`:152`。
+怎么做：读两处消费点 → 把导读改成不带编号的目录或删 → 同批改消费点 → 跑冻结测试。
+怎么验收：`npx vitest run tests/contract/check-stage-steps.test.mjs` 退出 0（基线 237 绿），加断言「一份带编号清单」。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不证导读的信息有没有丢。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T006
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-017；包 13 D-1；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`skills/phase-maker/SKILL.md:38-100`；`workflows/build-plan/SKILL.md:20`、`:152`；`workflows/make-decision/steps.json` 与三个 `flows/*/steps.json`
+- **文件 / 符号**：`skills/phase-maker/SKILL.md`、`workflows/build-plan/SKILL.md`、四份 `steps.json`；符号 `#八步`
+- **动作**：判导读去留 → 删或去编号 → 同批改两处消费点 → 跑 `check-stage-steps` 与 `p8-method-readback` → 核步骤号字面引用
+- **使用场景**：`p21-stranger-reader`｜第一次打开 `phase-maker`｜`skills/phase-maker/SKILL.md`｜只看到一份带编号步骤、不用选｜不判导读有没有用
+- **输出 / 失败**：一份编号清单、两处消费点可打开；失败信号是导读改成「无编号但仍是七条」
+- **边界 / 禁止改动**：不删八步正文、不改 `#八步` 锚名、不改 `dispatch.mjs` 门槛
+- **依赖**：T001（四动作指针先落，避免同段两次改）
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是改后 `phase-maker` 全文；反例是把导读改成「不带编号的七条」，断言必须仍红
+- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/check-stage-steps.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-ONE-STEP-LIST；断言「`phase-maker` 只有一份编号清单」在改前必须失败（当前两套）
+- **GREEN 判定器**：ORACLE-P21-ONE-STEP-LIST；一份编号清单、两处消费点可打开；反例是无编号七条，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/step-list.md`
+- **覆盖上限**：只证一份清单与消费点可读，不证导读价值
+- **停止 / 恢复**：`build-plan` 两处消费点读不到 `#八步` 时回滚该 hunk，指针与删导读同批做
+- **完成**：前置：命令可跑。完成条件：一份清单、消费点可读、反例红、陌生人回读由验收 1 判
+
+### 任务 7：spec 与 prd 交给专职写者，第 4 步产物写「写者身份＋交付件」
+
+为什么做：一个人兼写 spec 与 Phase，`spec-specify` 的标准反而没人在乎。
+交付什么：`skills/spec-maker/SKILL.md` 第 4 步与 `skills/task-maker/SKILL.md` 第 5 步的产物行写「写者身份＋交付件路径」；`workflows/make-decision/flows/normal/SKILL.md` 与 `flows/planning/SKILL.md` 写明何时派。
+失败信号：产物行只有路径没有身份，或只有身份没有路径。
+谁在什么时候用：`p21-dispatch-reader`｜主会话要派 spec 写者那一刻｜`workflows/make-decision/flows/normal/SKILL.md`｜能看到何时派、派谁、交回什么｜不替写者定内容。
+不做什么：不新增技能文件；不改 `spec-specify`／`spec-prd` 正文。
+前置：T002 的产物行改造。
+怎么做：改两处产物行 → 两条路线各加一句派发时机 → 核 `steps.json` 首句不出现第二份正文。
+怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，加断言两处产物行含身份与路径。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/`；不证写者真专做（那是执行面）。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T007
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-035；包 13 D-12；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`skills/spec-maker/SKILL.md:81-99`、`skills/task-maker/SKILL.md` 第 5 步；`workflows/make-decision/flows/normal/SKILL.md`、`flows/planning/SKILL.md`
+- **文件 / 符号**：`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`workflows/make-decision/flows/normal/SKILL.md`、`workflows/make-decision/flows/planning/SKILL.md`；符号 `写者身份`
+- **动作**：改两处产物行 → 两条路线各加一句派发时机 → 核 `steps.json` 首句
+- **使用场景**：`p21-dispatch-reader`｜主会话要派 spec 写者时｜`workflows/make-decision/flows/normal/SKILL.md`｜看得到何时派、派谁、交回什么｜不替写者定内容
+- **输出 / 失败**：两处产物行含身份与路径；失败信号是缺任一件
+- **边界 / 禁止改动**：不新增技能文件、不改 `spec-specify`／`spec-prd` 正文
+- **依赖**：T002
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是改后两处产物行；反例是只写路径不写身份，断言必须失败
+- **RED/GREEN 门禁命令**：`node --test tests/contract/p8-method-readback.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-SPEC-WRITER；断言「第 4 步产物行含写者身份与交付件路径」在改前必须失败
+- **GREEN 判定器**：ORACLE-P21-SPEC-WRITER；两处产物行两件齐、两条路线各一句；反例是只写路径，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/writer.md`
+- **覆盖上限**：只证产物行与派发句在场，不证写者真专做
+- **停止 / 恢复**：主会话侧两条路线被前写者占用时回该路径前写者补同一句
+- **完成**：前置：命令可跑。完成条件：两处两件齐、两条路线各一句、反例红
+
+### 任务 8：规则按读者归位，四条路线在同一位置写「派谁」
+
+为什么做：主会话与子代理都在为对方的活操心；四条路线各在不同位置写派谁。
+交付什么：`skills/unit-kernel/SKILL.md` 一处口径；五支与四阶段各留指针；`workflows/make-decision/SKILL.md` 与三个 `flows/*/SKILL.md` 同一节名各一句。
+失败信号：同一规则两处都说一遍；四条路线位置仍不一。
+谁在什么时候用：`p21-stage-reader`｜选完路线要派活那一刻｜`workflows/make-decision/SKILL.md` 等方法正文｜一处看到本路线派谁｜不读单元技能的方法正文。
+不做什么：不搬单元特有句子；不改步骤表首句作第二份正文。
+前置：`575c9f61` 实测「主会话」共 128 处：五支 51 处（decision-maker 21、phase-maker 9、task-maker 9、spec-maker 3、run-phase 9），四阶段 77 处（make-decision 21、build-plan 14、build-prd 11、build-code 31）；命令 `grep -c 主会话 skills/*/SKILL.md workflows/*/SKILL.md`。
+怎么做：逐条判全部 128 处（五支 51 处逐条判；四阶段 77 处只判与单元重复的那几条，其余留）→ 能搬则搬并留指针 → 四条路线各加一句 → 口径落内核一处。
+怎么验收：`node --test tests/contract/p4-unit-roles.test.mjs` 退出 0（只核本任务新增断言），加断言四条路线各有一句。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不证读者体验。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T008
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-033、N-033a、N-045；包 13 D-10、D-13；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`575c9f61` 实测「主会话」分布（五支 21／9／9／3／9，四阶段 21／14／11／31）；四条路线方法正文；`skills/unit-kernel/SKILL.md`
+- **文件 / 符号**：`skills/unit-kernel/SKILL.md`、五支技能、`workflows/make-decision/SKILL.md` 与三个 `flows/*/SKILL.md`；符号 `本路线派`
+- **动作**：逐条判「主会话」句 → 能搬则搬并留原位指针 → 四条路线同一节名各一句 → 口径落内核一处
+- **使用场景**：`p21-stage-reader`｜选完路线要派活那一刻｜`workflows/make-decision/SKILL.md`｜一处看到本路线派谁｜不读单元方法正文
+- **输出 / 失败**：四条路线同位置各一句、口径一处；失败信号是同一句在两处都写全
+- **边界 / 禁止改动**：不搬单元特有句、不改步骤表首句作正文、不改四阶段其它口径
+- **依赖**：T001（内核先有 R13 节）
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是四条路线同节名各一句；反例是把同一句在阶段与单元各写一遍，断言必须失败
+- **RED/GREEN 门禁命令**：`node --test tests/contract/p4-unit-roles.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-READER-SPLIT；断言「四条路线同一节名各有一句本路线派谁」在改前必须失败
+- **GREEN 判定器**：ORACLE-P21-READER-SPLIT；四句同措辞同节名、内核口径一处；反例是两处都写全，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/reader-split.md`
+- **覆盖上限**：只证位置与措辞，不证读者真不用翻第二份
+- **停止 / 恢复**：某句搬走后原位置变得读不通时，保留原句并在相邻处加指针，不删成空白
+- **完成**：前置：命令可跑。完成条件：四句同位置、口径一处、反例红
+
+### 任务 9：有效审后改卡不追签，编号引用改节锚
+
+为什么做：改一个字就重发一次审，永远收敛不了；16 处编号引用会集体过期且不产生红字。
+交付什么：`skills/unit-kernel/SKILL.md` 与 `skills/wh-review/SKILL.md` 各一句「不追签」与 `target_commit` 口径；16 处「第 N 问／第 N 条」改节锚。
+失败信号：仍规定改卡重发；改了节锚但引用点没改。
+谁在什么时候用：`p21-author`｜有效审后改了一个字那一刻｜`skills/wh-review/SKILL.md#author-review-dispatch`｜只做受影响面定向复验｜不设轮次上限。
+不做什么：不加轮次上限字段；不删审查原件。
+前置：`575c9f61` 实测「第 N 问」类引用 16 处（旧读数 24 已过期，以本卡实测为分母）。
+怎么做：改两句口径 → 逐处把编号引用换成节锚 → 留一条可重算的对账命令。
+怎么验收：`npx vitest run tests/contract/check-stage-steps.test.mjs` 退出 0，加断言不出现新增编号引用。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/`；不证审查质量。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T009
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-043、N-044；包 13 D-13；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`skills/wh-review/SKILL.md#author-review-dispatch`；`575c9f61` 的 16 处编号引用清单
+- **文件 / 符号**：`skills/unit-kernel/SKILL.md`、`skills/wh-review/SKILL.md`、`skills/decision-maker/SKILL.md`、被引用的 16 处；符号 `target_commit`、`不追签`
+- **动作**：改两句口径 → 16 处改节锚 → 留对账命令（改动前后命中数对比）
+- **使用场景**：`p21-author`｜有效审后改了一个字｜`skills/wh-review/SKILL.md#author-review-dispatch`｜只做受影响面复验｜不设轮次上限
+- **输出 / 失败**：不追签一句、`target_commit` 一句、16 处节锚；失败信号是仍要求重发或引用点未改
+- **边界 / 禁止改动**：不加轮次上限字段、不删审查原件、不改内核 R1 数字
+- **依赖**：T001
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是改后节锚可打开；反例是保留「第 N 问」编号引用，断言必须失败
+- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/check-stage-steps.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-NO-RESIGN；断言「审查入口不出现新增『第 N 问』编号引用」在改前必须失败（当前 16 处）
+- **GREEN 判定器**：ORACLE-P21-NO-RESIGN；编号引用清零或改节锚、两句口径同节相邻；反例是改回一处编号引用，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/anchors.md`
+- **覆盖上限**：只证引用形状，不证读者读得懂
+- **停止 / 恢复**：某处改节锚后原文读不通时保原句加指针，不删成空白
+- **完成**：前置：命令可跑。完成条件：两句口径、16 处节锚、对账命令可重算、反例红
+
+### 任务 10：卡上的命令、数字与现场都要能复算
+
+为什么做：命令写进就绪表才暴露不能跑；单次读数换个人读就是别的数；AC 要求本阶段不会产生的现场。
+交付什么：`skills/spec-plan/templates/phase-template.md`（就绪表加「写进来之前真跑一次」与纯文档 `N/A — <理由>`；数字带命令与前提；AC 加「现场来源」）；`skills/spec-plan/SKILL.md` 同两处判法。
+失败信号：命令没跑就写进表；数字只写读数；现场指不到本阶段的一步。
+谁在什么时候用：`p21-ac-writer`｜填就绪表与写 AC 时｜`skills/spec-plan/templates/phase-template.md`｜每条命令带 exit 与首行、每个数字带前提、每条 AC 指到现场来源｜不新增脚本。
+不做什么：不加脚本、不加字段。
+前置：`phase-template.md#开工就绪表` 与验收节现文。
+怎么做：加两句要求与四类反例 → 数字写法一处 → AC 六件加「现场来源」一句 → 用本卡自身试填一次。
+怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，加断言三处正文在场。
+证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/`；不证命令真跑（那是执行面）。
+
+<!-- markdownlint-disable-next-line MD036 -->
+**校验器用，人可跳过**
+
+- **任务编号**：T010
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-040、N-050、N-053；包 13 D-13、D-14、D-15；FR-ROUTE-020；AC-ROUTE-020
+- **输入**：`skills/spec-plan/templates/phase-template.md#开工就绪表` 与「这一 Phase 怎么验收？」；`skills/spec-plan/SKILL.md` 同节
+- **文件 / 符号**：`skills/spec-plan/templates/phase-template.md`、`skills/spec-plan/SKILL.md`；符号 `现场来源`、`N/A — <理由>`
+- **动作**：加就绪表两句要求与四类反例 → 数字写法一处 → AC 六件加「现场来源」→ 本卡自身试填
+- **使用场景**：`p21-ac-writer`｜填就绪表与写 AC 时｜`skills/spec-plan/templates/phase-template.md`｜命令带 exit 与首行、数字带前提、AC 指到现场来源｜不新增脚本
+- **输出 / 失败**：三处正文在场且本卡试填合规；失败信号是命令没跑就写进表
+- **边界 / 禁止改动**：不加脚本、不加字段、不改验收六件的其余五件
+- **依赖**：无
+- **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
+- **场景 / 夹具或服务**：正例是本卡就绪表（命令均带真实 exit）；反例是写「按需验证」，断言必须失败
+- **RED/GREEN 门禁命令**：`node --test tests/contract/p8-method-readback.test.mjs`
+- **预期退出码**：RED nonzero; GREEN 0
+- **RED 目标失败**：ORACLE-P21-RECOMPUTE；断言「就绪表节含真跑一次与纯文档写法两句」在改前必须失败
+- **GREEN 判定器**：ORACLE-P21-RECOMPUTE；三处正文在场、四类反例在场；反例是只加「命令要能跑」一句，必须仍红
+- **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/recompute.md`
+- **覆盖上限**：只证写法在场，不证每条命令真跑过
+- **停止 / 恢复**：`phase-template` 被 P22 同批占用时，按「一段一个写主」由本卡先写、P22 后接
+- **完成**：前置：命令可跑。完成条件：三处正文与四反例在场、本卡试填合规、反例红
+
+## 这一 Phase 怎么验收？
+
+本节是附节，排在任务卡之后。主体只有一件事：开发完成后，一个没参与写卡与实施的人，
+拿改后的五支技能与一份已认意图，真写一张卡并做出第一小步。
+判据不是六件齐，不是命令退 0，不是字段在场；口径同「怎么验证？」首段。
+三次回放各出各的原件：陌生人写卡、负例停住、四个动作的人读面各一次，互不代替。
+每条 AC 的证据落一个目录，按类型分子目录并共用同一 AC 编号。
+证据的文件名与字段格式只读 `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」一处。
+
+不适用 —— 本卡没有页面、组件、布局或交互交付；写集是一组 `.md` 与四份 `steps.json`，仓库根无 `apps/`。
+
+<a id="ac-route-027-writing-skills-replay"></a>
+
+### 验收 1：AC-ROUTE-027 陌生人按五支技能写出一张卡，每步产物都有路径
+
+- **怎么验**：`p21-stranger-writer` 没写过本卡、没参与任何任务实施，也没写过五支技能。
+  在本卡最后变更落盘后，他只拿改后的五支技能、一份已认意图与一个包目标，
+  从第 1 步走到第 7 步，交出：①一张符合模板的卡；②每步 `产物` 行给的可打开路径清单；
+  ③承接表里「由哪一步产生」逐条指到的真实步骤；④他被哪一句卡住时停下的原话（没有就写「无」）。
+- **测试数据从哪来**：任务根下 `quality/evidence/build-code/2026-12-03-141-intent-translations-v3.md`
+  与 `2026-12-03-210-intents-n035-n039.md` 提供已认意图；包目标取 `decision-log.md` 包 13 行；
+  卡模板取 `skills/spec-plan/templates/phase-template.md`。反例只用他同进程 scratch 里的副本。
+- **怎样算通过**：四样都交得出；卡里每步产物行的路径逐个能打开（材料根或任务根，行内写清）；
+  承接列没有空指；四个动作名在五支各出现一次且指向同一内核节。
+  任一产物行只写名字、承接列写「见实施阶段」、或四个动作只在三支里出现，判没解决。
+  同目录的下游接受记录写清 `p21-judge` 拿这张卡做了什么、产物落在 `consumer-run/` 子目录，完整路径是
+  `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/consumer-run/`。
+- **证据是哪一份**：本条类型是流程／方法，目录 `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`。
+  `trace.jsonl` 记七个步骤的输入、完成与失败信号；`result.json` 记四样交付；`consumer-run/` 是下游产物；
+  `use.json` 同目录，路径是 `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/use.json`。
+- **谁判**：`p21-judge`，未参与写卡与实施的独立判者；只读上述原件与改后技能正文，判这份证据能否证明「照技能写得出卡」。
+- **什么条件停手**：走不完或某步产物打不开时停该步改动，回该任务改写；缺已认意图回任务库原提供者；
+  两条反假绿线：命令退 0 但输出为空即停，旧一轮证据顶这一轮即停。
+- **证明哪几条需求**：N-017、N-019、N-021、N-028、N-035、N-036、N-037；AC-ROUTE-027。
+
+### 验收 2：AC-ROUTE-027 坏意图与坏卡各撞一次，都停在被点名的那一步
+
+- **怎么验**：`p21-gate-reader` 没写过本卡、没参与任务 5，也没参加过验收 1。
+  在本卡最后变更落盘后，他拿两份坏材料：①一句换说法的「假意图」；②一张每步产物只写名字、承接列空指的卡。
+  他按四技能的开工第一步与审查侧判据各走一次，记停在哪一句。
+- **测试数据从哪来**：坏意图取任务根 `quality/evidence/build-code/P7/redesign/spec-maker/`
+  下一份旧草稿（脱敏副本），坏卡取本卡验收 1 交出的卡副本；原件只读，坏例只在他同进程 scratch 里造。
+- **怎样算通过**：两份都停，且都报出「停在哪一句、缺哪一件」；假意图停在第一步的「不合格即停」；
+  坏卡停在产物行或承接列那一句。两份任一放行即判没解决。
+  下游接受记录：`p21-judge` 据这两份停点写出「这条门判不了什么」的一段，产物在 `consumer-run/`，完整路径
+  `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/consumer-run/`。
+- **证据是哪一份**：本条类型是流程／方法，目录 `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/`。
+  `trace.jsonl` 记两次停点原话；`result.json` 记两份坏材料与判词；`use.json` 同上目录。
+- **谁判**：`p21-judge`，与验收 1 同一判者；判这次只读 face-2 原件，不读 face-1 结论，两次独立成立。
+- **什么条件停手**：两份都放行时停该门改动，回 T005／T002 补判据；坏材料取不到就写 `incomplete` 与 owner，不伪造。
+- **证明哪几条需求**：N-030、N-031、N-032、N-019、N-028；AC-ROUTE-027。
+
+### 验收 3：AC-ROUTE-027 四个动作各做一次，不是只命中四个名字
+
+- **怎么验**：`p21-action-reader` 没写过本卡、没参与任务 1 与 2，也没参加过前两次回放。
+  在本卡最后变更落盘后，他按四个动作各真做一次：跑一次机械自检并记 exit；把要点直接贴进聊天并记时间；
+  同源与异源各派一路并收回两份原件；把交付落进 `phases/` 并核对「证据目录里没有卡的副本」。
+  他逐条写「做到了什么、缺在哪一句」，不写「符合预期」。
+- **测试数据从哪来**：真实产物是本卡的三处定稿与四份审查原件（任务根 `quality/reviews/`）；
+  机械自检命令是 `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`，
+  其输出与 exit 记原件；聊天要点取本卡「四个动作」节第 2 条贴出的原文。
+- **怎样算通过**：四件都有真实动作与原 ref：自检有 exit 与输出首行；贴卡有时间与原文；
+  两路各有独立原件（异源真不可用时记未执行＋owner＋恢复条件，且不得写成已审）；交付在 `phases/` 且证据目录无副本。
+  任一件只有声明、没有动作，判该次回放没发生。
+  下游接受记录：`p21-judge` 据四件动作写出「四个动作面成立／不成立」并指到原件，产物在 `consumer-run/`，
+  完整路径 `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/consumer-run/`。
+- **证据是哪一份**：本条类型是技能／文档，目录 `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/`。
+  `trace.jsonl` 记四个动作各一次；`result.json` 记判定；`use.json` 同上目录。
+- **谁判**：`p21-judge`，与前两次同一判者；判这次只读 face-3 原件。
+- **什么条件停手**：任一路审查真不可用时，停该路并写未执行、owner、恢复条件；不许拿一路冒两路；
+  自检脚本跑不了写 `unavailable — 原因`，不写通过。
+- **证明哪几条需求**：N-036、N-018、N-043；AC-ROUTE-027。
+
+## 派发预算
+
+- **各次派发做什么**：本轮设计由同一作者完成调研、落卡与 finding 处置；卡与索引可读后自派同源一份冷读与对抗，
+  再派一份异源；实质 finding 回原作者修，原审者只复验受影响面。
+- **哪一段与谁并行**：T003、T004、T010 写集不与 T001／T002 重叠，可并行；T002 依赖 T001、T007 依赖 T002、T005 依赖 T002，
+  串行。与 P22、P23 的落卡可并行（写集不重叠），但它们要读本卡交回的字节。
+- **超过预算写理由**：若陌生人回放因真实变更需要重开一轮，由 lead 按内核 R1 判并写理由；本卡不设全仓轮次上限。
+- **审查轮次**：三次回放各按内核 R1 一个周期；审查按 Phase 派一次，不按任务各派；修复回原实施会话。
+- **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md` 的回读契约单列。
+- **七步流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`。
+
+## 新增验收要贴进 `spec.md`（owner=lead，本卡不改该文件）
+
+```markdown
+- [ ] **AC-ROUTE-027**：五支写卡技能只剩一套写法，陌生人拿一份已认意图能写出一张能开工的卡。
+  - **需求**：N-017、N-018、N-019、N-021、N-028、N-030、N-031、N-032、N-033、N-033a、N-035、
+    N-036、N-037、N-040、N-043、N-044、N-045、N-050、N-053（19 条；N-050／N-053 待补记）。
+  - **通过条件**：`p21-stranger-writer` 按改后五支技能写出一张卡并做一小步，四样交付齐、每步产物路径可打开、
+    四个动作各真做一次；坏意图与坏卡各撞一次都停。
+  - **失败条件**：任一产物行只写名字；承接列空指；四个动作只在三支里出现；坏材料放行；改卡后重发整卡首审。
+  - **反例**：给一份「把四个动作名改成四个同义词」的技能改动，字符串判据仍绿、人读回放必须红。
+  - **证据路径**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/`。
+```
+
+### 已知预期红：本卡落盘后 `run-checks` 红在哪、谁修、什么时候修
+
+本卡不改 `spec.md`（追踪行由设计步骤另写）。所以本卡落盘、而追踪行未补时，
+`node tools/cli/run-checks.mjs --material-root <材料根>` 在本卡上红 **20 条**，全是同一类：
+`spec.md Requirement-to-Task Trace` 缺一张含 `P21` 的行，于是 10 张任务卡的 FR/AC 与 10 个 oracle 都报
+「no P21 row binding …」或「no P21 row carrying … oracle …」。**修复 owner=lead、时点=本卡执行前。**
+把下面这一行原样贴进 `spec.md` 的 Requirement-to-Task Trace 表，这 20 条红即归零，不新增字段：
+
+```markdown
+| [P21卡来源](phases/P21-writing-skills-one-route.md#phase-P21)：CARD-P21；PRD-P7；N-017、N-018、N-019、N-021、N-028、N-030、N-031、N-032、N-033、N-033a、N-035、N-036、N-037、N-040、N-043、N-044、N-045、N-050、N-053；包 13 D-1…D-13 | FR-ROUTE-020 | AC-ROUTE-020、AC-ROUTE-027 | P21 | ORACLE-P21-WRITING-SKILLS、ORACLE-P21-FOUR-ACTIONS、ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-FIELD-NAME、ORACLE-P21-SOURCE-STEP、ORACLE-P21-INTENT-GATE、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER、ORACLE-P21-READER-SPLIT、ORACLE-P21-NO-RESIGN、ORACLE-P21-RECOMPUTE | 逐卡决定与首判见本 Phase 卡；AC 新号待登记；current |
+```
+
+判法：贴完重跑同一命令，本卡的 20 条红消失；其它卡的红不因此变化。
+在这行补上之前，本卡不宣称 `run-checks` 通过，也不把既有红算成本卡覆盖。
+
+## 机器字段（校验器用，人可跳过）
+
+- **全局规格**：`spec.md#Appendix A`
+- **写入集**（推荐，不校验）：`phases/index.md#execution-index`；完整路径集合见索引行。
+- **依赖**：`P10、P14`
+- **消费者**：P22 门与审查作者、P23 排期作者与未来五支写卡技能的使用者
+- **gate_cmd**：node --test tests/contract/p8-method-readback.test.mjs
+- **oracle**：ORACLE-P21-WRITING-SKILLS；断言位置=`tests/contract/p4-unit-roles.test.mjs:35` 的同型新用例与 `tests/contract/p8-method-readback.test.mjs` 的产物行断言
+- **evidence_path**：planned: `quality/evidence/build-code/P21/acceptance/index.json`；实际原件由未来 append 交回
+- **STOP**：技能文件被前写者占用回 P1／P7／P8／P9／P10／P14 原写主；坏材料取不到写 `incomplete` 与 owner；
+  异源不可用记未执行＋owner＋恢复条件；原失败保留，其它安全工作继续。
+- **覆盖 AC**：AC-ROUTE-027
+- **Done**：前置（不作完成条件）：`gate_cmd` 退出 0、十张任务卡的门禁命令各自可读、`run-checks --material-root` 在本卡上 0 条非追踪行红
+  （落卡期仍有 20 条追踪行红，见「已知预期红」，owner=lead，补行后归零）。
+  完成条件（只写效果）：三次回放由同一独立判者逐次只读本次原件判过——陌生人写卡、坏材料停住、四个动作各做一次，
+  各有原件与下游接受；`spec.md#Appendix A` 的 AC-ROUTE-027 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
+  已知基线红（不记成本卡新增覆盖）：`p4-unit-roles.test.mjs` 3 红（B5、B12、四阶段）、
+  `phase-acceptance-readback.test.mjs` 8 红，均在 `575c9f61` 上已红。
