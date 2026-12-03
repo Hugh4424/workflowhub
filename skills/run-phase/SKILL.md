@@ -43,10 +43,11 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 | --- | --- | --- |
 | `skills/wh-review/contracts/build-code.md` | 执行阶段合同（五件与终末） | 写到那一步才发现没有模板，得回头找 |
 | `skills/design-source-extraction/references/anti-patterns.md` | 反模式清单（实现前先看） | 写到那一步才发现没有模板，得回头找 |
-| `skills/design-source-extraction/references/isolated-consumption.md` | 隔离消费口径 | 写到那一步才发现没有模板，得回头找 |
+| `references/isolated-consumption.md` | 隔离消费口径 | 写到那一步才发现没有模板，得回头找 |
 | `skills/frontend-testing/references/page-audit.md` | 页面核对口径 | 写到那一步才发现没有模板，得回头找 |
 | `skills/decision-maker/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
 | `skills/spec-plan/templates/phase-template.md` | Phase 卡模板（八块节序） | 写到那一步才发现没有模板，得回头找 |
+| `contracts/build-code.md` | 执行阶段合同（五件与终末） | 写到那一步才发现没有模板，得回头找 |
 
 ## 分支：什么情况读哪一节
 

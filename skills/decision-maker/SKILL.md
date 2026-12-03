@@ -34,12 +34,13 @@ description: 逐包做调研、方案与审查，产出能直接写进 decision-
 | 件 | 什么时候用 | 不读会怎样 |
 | --- | --- | --- |
 | `skills/wh-review/contracts/unit-card.md` | 单元卡合同（六件卡面） | 写到那一步才发现没有模板，得回头找 |
-| `skills/decision-maker/templates/adversarial.md` | 对抗审模板 | 写到那一步才发现没有模板，得回头找 |
-| `skills/decision-maker/templates/card-human.md` | 人话卡模板 | 写到那一步才发现没有模板，得回头找 |
-| `skills/decision-maker/templates/card.md` | 十一格卡模板 | 写到那一步才发现没有模板，得回头找 |
-| `skills/decision-maker/templates/cold-read.md` | 冷读卡模板 | 写到那一步才发现没有模板，得回头找 |
+| `templates/adversarial.md` | 对抗审模板 | 写到那一步才发现没有模板，得回头找 |
+| `templates/card-human.md` | 人话卡模板 | 写到那一步才发现没有模板，得回头找 |
+| `templates/card.md` | 十一格卡模板 | 写到那一步才发现没有模板，得回头找 |
+| `templates/cold-read.md` | 冷读卡模板 | 写到那一步才发现没有模板，得回头找 |
 | `skills/decision-log/templates/decision-log-template-v2.md` | 决策日志模板 | 写到那一步才发现没有模板，得回头找 |
 | `skills/decision-maker/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
+| `templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
 
 ## 目的与边界
 

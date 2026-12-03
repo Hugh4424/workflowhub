@@ -42,6 +42,7 @@ description: 一个任务怎么切与怎么写：接手前核三件、六字段�
 | `skills/spec-prd/templates/planning-prd-template.md` | 规划 prd 模板 | 写到那一步才发现没有模板，得回头找 |
 | `skills/spec-prd/templates/prd-template.md` | prd 模板（规划任务） | 写到那一步才发现没有模板，得回头找 |
 | `skills/spec-task/templates/task-template.md` | 任务卡模板（照它抄六字段） | 写到那一步才发现没有模板，得回头找 |
+| `skills/wh-review/contracts/unit-section.md` | 任务分节合同（六列与判据） | 写到那一步才发现没有模板，得回头找 |
 
 ## 一条顺序，七步
 

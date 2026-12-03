@@ -35,6 +35,7 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 | `skills/wh-review/contracts/unit-card.md` | 单元卡合同（六件卡面） | 写到那一步才发现没有模板，得回头找 |
 | `skills/decision-maker/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
 | `skills/spec-plan/templates/phase-template.md` | Phase 卡模板（八块节序） | 写到那一步才发现没有模板，得回头找 |
+| `skills/wh-review/contracts/unit-card.md` | 单元卡合同（六件卡面） | 写到那一步才发现没有模板，得回头找 |
 
 ## 与 spec-plan 的分工
 
