@@ -1966,7 +1966,8 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
     }
     for (const ref of qualifiedTasks) {
       const [phase, taskId] = ref.split("/");
-      if (!(rows ?? []).some((row) => row.phase === phase && Number(phase.slice(1)) < Number(card.phase.slice(1)))) {
+      const inSameCycle = cycleMembers.has(card.phase) && cycleMembers.has(phase);
+      if (!inSameCycle && !(rows ?? []).some((row) => row.phase === phase && Number(phase.slice(1)) < Number(card.phase.slice(1)))) {
         dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an earlier Phase`);
       } else if (!taskOwners.has(`${phase}/${taskId}`)) {
         dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an existing earlier task`);

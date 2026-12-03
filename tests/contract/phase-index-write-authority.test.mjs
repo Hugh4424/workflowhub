@@ -481,6 +481,23 @@ describe('ORACLE-P23-TOPOLOGY 切完即排：真环必合并、单向共写只�
       `环内不许再给「改成更早 Phase」这条相反处置：环排不出先后，只能合并；当前错误：\n${text}`);
   });
 
+  it('环内任务卡的跨 Phase 依赖也不再被要求改成更早 Phase', () => {
+    const material = twoPhaseMaterial({ p1Dependency: 'P2', p2Dependency: 'P1', p1Paths: ['src/alpha.mjs'], p2Paths: ['src/beta.mjs'] });
+    const withTaskDependency = {
+      ...material,
+      phases: {
+        ...material.phases,
+        [PHASE_FILE]: material.phases[PHASE_FILE].replace('- **Dependency**：none', '- **Dependency**：`P2/T001`'),
+      },
+    };
+    const result = validatePostPhaseContract({ ...withTaskDependency, phase_id: 'P1' });
+    const text = errorsText(result);
+    assert.equal(result.ok, false, `环材料必须判失败；当前错误：\n${text}`);
+    assert.match(text, /PHASE_DEPENDENCY_CYCLE/, `必须给出合并处置；当前错误：\n${text}`);
+    assert.doesNotMatch(text, /must be an earlier Phase/,
+      `环内任务卡依赖也不许再给「改成更早 Phase」的相反处置；当前错误：\n${text}`);
+  });
+
   it('单向依赖 + 共写同一文件不是环：不许合并、不许判冲突，只按依赖串行写', () => {
     const result = validatePostPhaseContract({
       ...twoPhaseMaterial({ p1Dependency: 'none', p2Dependency: 'P1', p1Paths: ['src/alpha.mjs'], p2Paths: ['src/alpha.mjs'] }),
