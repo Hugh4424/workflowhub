@@ -1725,6 +1725,10 @@ FR-ROUTE-023、FR-ROUTE-024。
 | 需求 23 | FR-ROUTE-023 |
 | 需求 24 | FR-ROUTE-024 |
 | 需求 25 | FR-ROUTE-025 |
+| 验收 27 | AC-ROUTE-027（P21 首判） |
+| 验收 28 | AC-ROUTE-028（P22 首判） |
+| 验收 29 | AC-ROUTE-029（P23 首判） |
+| 验收 30 | AC-ROUTE-030（P24 首判，宪法级单独验证） |
 | 需求 26 | FR-ROUTE-026 |
 | 验收 1 | AC-ROUTE-001 |
 | 验收 2 | AC-ROUTE-002 |

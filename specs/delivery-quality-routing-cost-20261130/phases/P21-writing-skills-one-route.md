@@ -194,6 +194,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | `skills/phase-maker/SKILL.md:38-100` | 删七步导读、去两套编号；保留 `#八步` 锚 | 写卡前 |
 | `skills/unit-kernel/SKILL.md` | 加 R13 四个必做动作；口径节留一处 | 写卡前 |
 | `skills/material-writing/SKILL.md` | 收「交付前自核」正文与「产物行带路径」规则 | 写卡前 |
+| `tools/cli/stage-runtime.mjs` | **draft 分支加自核校验**（`SELFCHECK_MISSING`／`SELFCHECK_STALE`，按自核原件字节摘要比对） | T002 | N-018 |
+| `tests/contract/stage-runtime-draft-selfcheck.test.mjs` | **新增行为用例两条**（不做自核发布必须拒／自核后改正文发布必须拒），先写用例跑红 | T002 | N-018 |
 | `skills/decision-maker/SKILL.md:210-330` | 四个动作的现行正文与措辞（本卡的唯一参照） | 写卡前 |
 | `skills/spec-task/SKILL.md:44-115` | 字段名唯一家与两种写法的实测位置 | 写卡前 |
 | `skills/spec-plan/templates/phase-template.md` | 承接表、就绪表、AC 六件三处 | 写卡前 |
@@ -212,8 +214,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | --- | --- | --- | --- |
 | `skills/unit-kernel/SKILL.md` | 加 R13「单元四个必做动作」；读者归位与口径各一节只此一处 | T001、T008、T009 | N-036、N-033、N-045、N-043 |
 | `skills/material-writing/SKILL.md` | 收「交付前自核」正文与「每步产物带路径」两条规则 | T002 | N-018、N-019、N-037 |
-| `skills/spec-maker/SKILL.md` | 七步产物行带路径；第 4 步写者身份；四动作指针 | T001、T002、T007 | N-036、N-037、N-035 |
-| `skills/task-maker/SKILL.md` | 同上（第 5 步写者身份） | T001、T002、T007 | N-036、N-037、N-035 |
+| `skills/spec-maker/SKILL.md` | **12 步产物行带路径；第 5 步（派 spec 写者）写者身份**；四动作指针 | T001、T002、T007 | N-036、N-037、N-035 |
+| `skills/task-maker/SKILL.md` | 同上（其**自己的**写者身份所在步，按该文件真实编号，不套 spec-maker 的 5） | T001、T002、T007 | N-036、N-037、N-035 |
 | `skills/phase-maker/SKILL.md` | 删七步导读或去编号；产物行；四动作指针 | T001、T002、T006 | N-017、N-036、N-037 |
 | `skills/decision-maker/SKILL.md` | 四动作指针；读者声明收窄 | T001、T008 | N-036、N-033 |
 | `skills/run-phase/SKILL.md` | 四动作指针；谁派测试口径指针 | T001、T008 | N-036、N-045 |
@@ -248,6 +250,24 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 > **顺序按 `skills/spec-maker/SKILL.md` 的真实编号，不许把新增五步追加到末尾。**
 > 实测该文件：`1 意图门 → 2 接包 → 3 调研收敛 → 4 澄清 → 5 派 spec 写者 → 6 独立 Phase → 7 机械自检 → 8 陌生人首步回放 → 9 索引行 → 10 贴卡要点 → 11 双路审 → 12 落正本`。
+**这张表的 12 行是 `spec-maker` 专用；另四支的步数不同，不能照抄（第五轮 finding 4）**。
+2026-12-04 实测各支的真实步数与形状：
+
+| 技能 | 步骤数 | 步骤标题形状 | 产物行现状 |
+| --- | --- | --- | --- |
+| `spec-maker` | **12** | `### N. 标题` | 12 行产物，10 行含路径 |
+| `task-maker` | **7** | `### 第 N 步：标题` | 有动作、无产物行 |
+| `phase-maker` | **8** | 八步（`1. **读输入**` … `8. **回读**`），另有导读与自核节 | 无产物行 |
+| `decision-maker` | **8 ＋ 2 插入步（3.5／4.5）** | `N. **标题**` | 十一格卡与日志十项在卡模板里，步骤本身无产物行 |
+| `run-phase` | **4 个编号步 ＋ 分节** | `## 分节` 与编号步混排 | 无产物行 |
+
+**实例化规则（另四支照这个推，不许照抄 spec-maker 的 12 行）**：
+① 按该文件**自己**的步骤序号逐个推：这一步结束时，谁会在磁盘上留下什么？
+② 找得到就写**该文件的真实路径**（材料根或任务根，行内写明哪个根）；
+③ **找不到就说明这步不产实物**——按 N-019 的要求**合并进相邻步**，不许硬编一个名字；
+④ 步骤标题形状不统一（`### N.` vs `### 第 N 步`）不要求统一，**要求「编号连续＋每步有产物」**；
+⑤ 改完逐支自证：`grep -c '产物'` 在五支都 ≥ 该支步数，且逐行能用 `test -e` 打开。
+
 > **意图门必须在任何调研、设计、写入之前（第 1 步，不是第 8 步）**；**派 spec 写者必须在写 spec 增量之前（第 5 步，不是第 9 步）**——
 > 我曾把新增五步按「8–12」追加到表尾，那会让实施者先用未确认意图开工、由非专职写者先写 spec，直接背离 N-030 与 N-035（第四轮 finding 1）。
 
@@ -487,10 +507,15 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **拦截点＝已有的公共材料发布路由 `run --action=draft`**（不是新造检查器）：
 发布草稿时，若**对应的自核原件不存在、或自核之后正文又被改过**（自核原件记录的字节摘要 ≠ 当前待发布字节），**拒绝发布并报 `SELFCHECK_MISSING` / `SELFCHECK_STALE`**，给出自核原件的期望路径与 owner。
 **两个负例必须各跑一次**：①**不做自核直接发布** → 必须被拒（`SELFCHECK_MISSING`）；②**自核后改正文再发布** → 必须被拒（`SELFCHECK_STALE`）。两个都不被拒即判本任务未解决。
-**写集说明**：拦截点挂在 `run --action=draft` 的既有校验里，涉及文件已在 `workflows/make-decision/SKILL.md` 与 `runtime/` 的既有权重内；**若实施时发现需要改 `runtime/`，停该步回 lead 扩写集**，不许越权改。
+**写集说明（第四轮我写得太含混，第五轮 finding 3 要求落到实处）**：`run --action=draft` 的实现存在——`tools/cli/stage-runtime.mjs:2693` 的 `run: ["draft", "execute"]` 与 `:2713` 的 `draft` 参数集。**所以「要拒绝」必须改三处，不能只在文档里声明**：
+① `tools/cli/stage-runtime.mjs` 的 draft 分支加自核校验（`SELFCHECK_MISSING`／`SELFCHECK_STALE`）；
+② 对应行为测试（在 `tests/contract/stage-runtime-*.test.mjs` 里新增用例，先写用例跑红）；
+③ `skills/material-writing/SKILL.md` 写清自核原件的**期望路径**与**字节摘要格式**。
+**这三处都已加进本卡写集**（见「修改」表与索引写入集）；**若实施时发现还需改别的 `runtime/` 文件，停该步回 lead 扩写集，不许越权改。**
+**若不愿意扩写集**（它会让本卡从纯文档卡变成代码卡），**唯一的替代是把 N-018 从本卡已承接范围移除**，并在 `decision-log.md` 记明移交给哪个包——**不许保留「已承接」却既不改代码也不给拒绝入口**（那是假绿）。
 怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，且新断言逐条打开产物行的路径。
 证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不证产物内容对。
-下游：T007 在第 4 步产物行上加写者身份；P22 用同一路径形状编门。
+下游：T007 在 **第 5 步（派 spec 写者并核交付）** 上加写者身份与交付件路径——**不是第 4 步（澄清）**；P22 用同一路径形状编门。
 
 <!-- markdownlint-disable-next-line MD036 -->
 **校验器用，人可跳过**
@@ -658,10 +683,10 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **停止 / 恢复**：`build-plan` 两处消费点读不到 `#八步` 时回滚该 hunk，指针与删导读同批做
 - **完成**：前置：命令可跑。完成条件：一份清单、消费点可读、反例红、陌生人回读由验收 1 判
 
-### 任务 7：spec 与 prd 交给专职写者，第 4 步产物写「写者身份＋交付件」
+### 任务 7：spec 与 prd 交给专职写者，第 5 步产物写「写者身份＋交付件」
 
 为什么做：一个人兼写 spec 与 Phase，`spec-specify` 的标准反而没人在乎。
-交付什么：`skills/spec-maker/SKILL.md` 第 4 步与 `skills/task-maker/SKILL.md` 第 5 步的产物行写「写者身份＋交付件路径」；`workflows/make-decision/flows/normal/SKILL.md` 与 `flows/planning/SKILL.md` 写明何时派。
+交付什么：`skills/spec-maker/SKILL.md` **第 5 步**（派 spec 写者并核交付）与 `skills/task-maker/SKILL.md` **其真实编号对应的写者步**的产物行写「写者身份＋交付件路径」（**spec-maker 是第 5 步，不是第 4 步——第 4 步是澄清**；实施时按各文件当前真实编号核，不套用）；`workflows/make-decision/flows/normal/SKILL.md` 与 `flows/planning/SKILL.md` 写明何时派。
 失败信号：产物行只有路径没有身份，或只有身份没有路径。
 谁在什么时候用：`p21-dispatch-reader`｜主会话要派 spec 写者那一刻｜`workflows/make-decision/flows/normal/SKILL.md`｜能看到何时派、派谁、交回什么｜不替写者定内容。
 不做什么：不新增技能文件；不改 `spec-specify`／`spec-prd` 正文。
@@ -686,7 +711,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **场景 / 夹具或服务**：正例是改后两处产物行；反例是只写路径不写身份，断言必须失败
 - **RED/GREEN 门禁命令**：`node --test tests/contract/p8-method-readback.test.mjs`
 - **预期退出码**：RED nonzero; GREEN 0
-- **RED 目标失败**：ORACLE-P21-SPEC-WRITER；断言「第 4 步产物行含写者身份与交付件路径」在改前必须失败
+- **RED 目标失败**：ORACLE-P21-SPEC-WRITER；断言「**第 5 步**产物行含写者身份与交付件路径」在改前必须失败，**并加一条负向位置断言**：第 4 步（澄清）**不得**出现写者交付义务——即 `grep -n '第 4 步' specs/.../P21-*.md` 与 `grep -n '第 5 步'` 两条定位断言的指向必须与 `skills/spec-maker/SKILL.md` 的真实编号一致。**原写「第 4 步」是表格改顺序之前的残留**，照它实施会把写者身份写到澄清步。
 - **GREEN 判定器**：ORACLE-P21-SPEC-WRITER；两处产物行两件齐、两条路线各一句；反例是只写路径，必须仍红
 - **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/writer.md`
 - **覆盖上限**：只证产物行与派发句在场，不证写者真专做

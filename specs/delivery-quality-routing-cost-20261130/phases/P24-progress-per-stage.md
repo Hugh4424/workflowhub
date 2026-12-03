@@ -31,7 +31,7 @@
   `tools/cli/check-stage-steps.mjs:3055` 同样按 `row.stage === 'build-code'` 取一条。
 - `facts.jsonl` 的 stage row 以 `stage` 为键之一；真正的键位是**同一 stage row 内的 `phase_id`（或经用户确认的等价键）**，
   读的时候按自己的 `phase_id` 读，而不是同一 stage 内所有 Phase 共用一个位置。
-- `constitution-checklist.md` 是逐条对照表，改宪法必须同批改它并对齐每一条的判法。
+- `constitution-checklist.md` 是逐条对照表；**本卡按 2026-12-03 裁定对它只读、零改动**（只改一句既有条款正文、不动条款编号，F8「不新增第二套进度平台」继续管，故不加无独立判法的新行）。
 
 - **结果**：同一 build-code stage 内两个 Phase 同时写进度，各自的记录都在、互不覆盖；读的人按自己的 `phase_id` 读到自己的那一条。
 - **非目标**：不改「进度不证明完成」这条语义；不改七类公共入口；不新建第二份进度账本或第二套状态机；
@@ -71,7 +71,7 @@ A-8 无正本，登记未决，owner=lead。
 | 产出物 | 对应需求 | 删除测试答案 | 结论 |
 | --- | --- | --- | --- |
 | `CONSTITUTION.md:174` 那一句改成分键 | N-055 | 删后宪法仍只许一个游标，分键实现无依据 | 保留 |
-| `constitution-checklist.md` 同批一条 | N-055 | 删后改宪法没有对照判法 | 保留 |
+| `constitution-checklist.md` **零改动**（历史口径是「同批一条」，已废止） | N-055 | 保留「零改动」这条判据：改宪法只动一句既有条款正文时，清单按裁定不加行 | 保留 |
 | `stage-runtime.mjs` 读取按阶段取 | N-055 | 删后读的还是那一条，后写覆盖 | 保留 |
 | `check-stage-steps.mjs` 读取按阶段取 | N-055 | 删后身份校验读错阶段 | 保留 |
 | 第二条进度账本或新状态机 | 无源 | 删掉不损原需，且违反既有边界 | 不建 |
@@ -474,7 +474,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
      | --- | --- | --- | --- |
      | 追踪行红数（「已知预期红」段） | 4 条、owner=lead、时点=本卡执行前 | **0 条**：追踪行已在 `spec.md:840`；该段口径过期，只作历史保留 | `grep -c 'P24卡来源' spec.md` = 1；`run-checks` 实测 `errors=0` |
      | 宪法那一句 | 已按用户裁决落地为分键 | **已落地**：`CONSTITUTION.md:174` 实读「进度位置按阶段分键……后写者不覆盖先写者」 | `sed -n '174p' CONSTITUTION.md` |
-     | 清单那一条 | 「待 lead 定点后同批补」 | **未补**：`grep -c '分键' constitution-checklist.md` = 0 → T001 清单面记 `incomplete`，不写通过 | `grep -c '分键' constitution-checklist.md` |
+     | 清单零改动 | 「待 lead 定点后同批补」（**历史口径，已废止**） | **零改动即通过**：`git diff --stat constitution-checklist.md` 为空 → T001 清单面判**通过**；有改动（含自行加行）→ 判**红** | `git diff --stat constitution-checklist.md` |
      | 两处读取仍是单游标 | `stage-runtime.mjs:730`、`check-stage-steps.mjs:3055` | 两处仍按 `row.stage === "build-code"` 取一条 | `sed -n '730p' tools/cli/stage-runtime.mjs`；`sed -n '3055p' tools/cli/check-stage-steps.mjs` |
      | `stage-progress-contract` 的 `rows.length===1` | 在 `:78` | 仍在 `:78`，且该断言落在**已红**的 `ORACLE-CURSOR-GIT` 用例内 | `sed -n '78p' tests/contract/stage-progress-contract.test.mjs` |
      | 本卡规模 | 2 张任务卡、**3 条验收**、3 个 oracle | 2／3／3 | `grep -c '^### 任务 '`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P24-[A-Z-]*' \| sort -u \| wc -l` |
@@ -569,6 +569,15 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
   这样「两条变一条」是必然而不是偶然。**负控不通过＝这条用例没有判别力，判本条未完成。**
 
   **不许做的**：拿「启动时间接近」当临界区交错的证据；用共享 `cursor-input.json` 并发写不同 Phase。
+
+  **另须一条「生产锁路径」的确定性验证（第五轮 finding 11）**：上面两条只证明「人为无锁变体会失败」，
+  证明不了**真实生产锁**是否真的阻止了丢更新。补一条：
+  让写者 A 进入受保护临界区（已持锁）后**停在临界区内**，此时让写者 B 尝试同一 task 的写入——
+  断言 **B 在 A 释放前拿不到锁、或读到的是 A 写完后的新状态**（二者任一，取决于锁的实现是阻塞还是重试），
+  且 **B 绝不会读到 A 修改前的旧状态再写回**。
+  判据：A 停在临界区内时 `facts.jsonl` 是 A 写前的状态；B 完成后最终记录**恰好两条且值都正确**。
+  证据：`face-1b/lock-path/`（A 的持锁标记、B 的等待或重试记录、最终原始 `facts.jsonl`）。
+  **若发现生产路径没有锁**，那本身就是 finding：记 `unavailable` + owner 并停该面，**不许**用「无锁负例已经红过」顶替「生产锁存在」。
 - **怎样算通过**：三条全中。**任一条丢失或值被对方覆盖即判不合格。**
   反例：把写入保持为「读整行→改→写回同一 build-code 行」，并发两次后必然丢一条——
   这一条现在会红，正是它要抓的。
