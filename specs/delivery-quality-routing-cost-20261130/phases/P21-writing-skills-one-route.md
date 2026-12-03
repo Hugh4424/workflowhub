@@ -290,7 +290,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      拿 `grep -c` 命中当功能通过（A-13）；抄上一轮输出当这次跑的；把 warning 说成 error 或反过来。
    - **判据可执行**：本卡两张任务卡（T001、T008）的门禁落在 `tests/contract/p4-unit-roles.test.mjs`，该文件基线已有 3 条既有红
      （B5／B12／「四个阶段技能写清上下文与派发」），**整文件 exit 0 在本卡内不可达，不许写**；一律用用例级判据——
-     改前 `node --test --test-name-pattern=B13 tests/contract/p4-unit-roles.test.mjs` 必须失败，改后同一命令该用例通过，
+     改前 `node --test --test-name-pattern=B13 tests/contract/p4-unit-roles.test.mjs` 必须失败，改后同一命令该用例通过
+     （**B13 是本任务新建的用例**：实测当前 `grep -c 'B13' tests/contract/p4-unit-roles.test.mjs` = 0；零匹配会印 `pass 1 / fail 0` 假绿，所以先建再跑红），
      另核那 3 条既有红的条数改前改后不变（变了即说明碰了不该碰的断言）。
      `tests/contract/phase-acceptance-readback.test.mjs` 基线 8 红（22 条用例／14 过／8 红），本卡只引用它的归因，**不拿它当门禁**。
 2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
@@ -681,6 +682,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是四条路线同节名各一句；反例是把同一句在阶段与单元各写一遍，断言必须失败
 - **RED/GREEN 门禁命令**：`node --test --test-name-pattern='规则按读者归位' tests/contract/p4-unit-roles.test.mjs`
+  （**用例名尚未存在，本任务先建**：实测该文件里 `grep -c '规则按读者归位'` = 0，`B13` 也 = 0——两者都是**本卡要新建**的用例，不是现成的。零匹配时 `node --test` 会印 `pass 1 / fail 0` 的假绿，所以必须先建用例再跑红。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「规则按读者归位」；整文件基线 3 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P21-READER-SPLIT；断言「四条路线同一节名各有一句本路线派谁」在改前必须失败
 - **GREEN 判定器**：ORACLE-P21-READER-SPLIT；四句同措辞同节名、内核口径一处；反例是两处都写全，必须仍红

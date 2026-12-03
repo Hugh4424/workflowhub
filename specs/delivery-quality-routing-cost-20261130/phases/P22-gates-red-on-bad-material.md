@@ -236,7 +236,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：无
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是 P7 卡 7 张任务卡；反例是删空正文后返回 `[]`，必须红
-- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='空壳' tests/contract/phase-author-first-card.test.mjs`
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='P22 空壳必红' tests/contract/phase-author-first-card.test.mjs`（**用例名尚未存在，本任务先建**：实测该文件 10 条用例名无一含此串，`node --test --test-name-pattern='<该串>'` 零匹配时会印 `pass 1 / fail 0`——**那是假绿，不是红**。所以本任务第一步是**新增这条用例**，再让它红。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「空壳」；整文件基线 2 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-SHELL-RED；断言「删空正文后 `phaseTaskProseGaps` 返回 7 条」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-SHELL-RED；删光、只留标题、每格占位词三档都红；反例是只加字数下限，必须仍红
@@ -272,7 +272,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：T001（缺件口径先定）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是证据全缺的材料；反例是只把「通过」换成「OK」，必须仍红
-- **RED/GREEN 门禁命令**：`npx vitest run -t '形状合规' tests/contract/phase-acceptance-readback.test.mjs`
+- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/phase-acceptance-readback.test.mjs -t 'P22 形状合规只称形状'`（**用例名尚未存在，本任务先建**：实测该文件 22 条用例名无一含「形状合规」，`-t '形状合规'` 实测 `22 skipped`——**零匹配等于什么都没跑**。第一步是新增这条用例。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「形状合规」；整文件基线 8 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-READER-STRENGTH；断言「证据全缺时输出不含可被当功能结论的『通过』」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-READER-STRENGTH；措辞与汇总行同时表达形状合规、exit 不单独作功能结论；反例是换同义词，必须仍红
@@ -344,7 +344,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：T003（判据时点先有落点）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是 P21 卡真走一次；反例是回件只写「通过」，断言必须失败
-- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='真走一步' tests/contract/phase-author-first-card.test.mjs`
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='P22 真走一步' tests/contract/phase-author-first-card.test.mjs`（**用例名尚未存在，本任务先建**：实测 10 条用例名无一含「真走一步」，零匹配会印假绿。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「真走一步」；整文件基线 2 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-STEP-THROUGH；断言「验收节含真走一步、回放对象 sha、下游角色三句」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-STEP-THROUGH；三句在场、回件停点段在场；反例是回件只写通过，必须仍红
@@ -452,7 +452,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：T002
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是 P8 那 5 条目录式；反例是文件式路径，必须判缺件
-- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='一种形状' tests/contract/phase-author-first-card.test.mjs`
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='P22 证据只留一种形状' tests/contract/phase-author-first-card.test.mjs`（**用例名尚未存在，本任务先建**：实测 10 条用例名无一含「一种形状」，零匹配会印假绿。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「一种形状」；整文件基线 2 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-EVIDENCE-ONE-SHAPE；断言「证据节只写一种形状且两类分目录」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-EVIDENCE-ONE-SHAPE；一种形状、两类分目录、文件式判缺件；反例是只加注释说明，必须仍红
@@ -488,8 +488,12 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
    - **判据可执行**：**不许写整文件 exit 0** 的两处——
      ① `tests/contract/phase-author-first-card.test.mjs` 基线 10 条用例／8 过／**2 红**（`ORACLE-PLAN-FIRST 公开首卡：真实 CLI 输出首个读取指针与真实步骤名称`、`ORACLE-PLAN-FIRST 改坏必红：删 phases/index.md 后公开首卡读回不完整并点名缺件`），整文件退 0 在本卡内不可达；
      ② `tests/contract/phase-acceptance-readback.test.mjs` 基线 22 条／14 过／**8 红**（`ORACLE-P7-GATE-EXIT` 六件判据 6 条＋`Appendix A registration` 2 条）。
-     四处门禁（T001／T002／T004／T007）一律用用例级判据：`node --test --test-name-pattern='空壳' tests/contract/phase-author-first-card.test.mjs`、
-     `npx vitest run -t 'ORACLE-P22-READER-STRENGTH' tests/contract/phase-acceptance-readback.test.mjs`；改前该用例必须失败、改后同一命令通过，
+     四处门禁（T001／T002／T004／T007）一律用用例级判据，**且用例由本任务先建**：
+     `node --test --test-name-pattern='P22 空壳必红' tests/contract/phase-author-first-card.test.mjs`、
+     `npx vitest run tests/contract/phase-acceptance-readback.test.mjs -t 'P22 形状合规只称形状'`；改前该用例必须失败、改后同一命令通过，
+     **实测依据**：这四个模式原写的串（`空壳`／`形状合规`／`真走一步`／`一种形状`／`ORACLE-P22-READER-STRENGTH`）
+     在对应文件里 `grep -c` 全为 **0**——不先建用例，命令永远零匹配：`node --test` 会印 `pass 1 / fail 0`（假绿），
+     `vitest -t` 会印 `22 skipped`（什么都没跑）。
      另核两条既有红（2 条／8 条）改前改后条数不变；不属本卡的红写 owner 与恢复条件，不删断言求绿。
 2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
    - **输入**：本卡五件事——判定器一句话、七张任务卡各改哪一处、四个动作落在哪一句、九份坏材料是哪九份、三条验收各判什么。
