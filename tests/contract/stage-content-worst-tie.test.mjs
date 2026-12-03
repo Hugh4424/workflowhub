@@ -32,3 +32,15 @@ test('秩不同时仍按秩取更差：unavailable 输给 fail', () => {
     assert.equal(worst(order), 'fail');
   }
 });
+
+// 混合时间戳：无时间行之间必须取 worst，不能按文件顺序取最后一条
+// （2026-12-04 计算者实测：按文件顺序取时，两条无时间行档位不同会随倒序翻转结论）
+test('无时间行之间取 worst：档位不同的两条无时间行，正序倒序结论相同', () => {
+  const forward = ['fail', 'incomplete'];
+  const backward = ['incomplete', 'fail'];
+  const byFileOrder = (xs) => xs[xs.length - 1];
+  assert.notEqual(byFileOrder(forward), byFileOrder(backward), '若这两者相同，本用例就失去判别力');
+  assert.equal(worst(forward), 'fail');
+  assert.equal(worst(backward), 'fail');
+  assert.equal(worst(forward), worst(backward), '无时间行取 worst 后必须与顺序无关');
+});
