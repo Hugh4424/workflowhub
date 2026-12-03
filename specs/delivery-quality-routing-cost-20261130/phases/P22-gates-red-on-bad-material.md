@@ -295,8 +295,11 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 谁在什么时候用：`p22-two-calculators`｜同一份多行材料各算一次｜`skills/spec-plan/SKILL.md`｜两次算出同一档位｜不判规则对不对。
 不做什么：不改 `ACCEPTANCE_STATUS_RANK`；不加检查器。
 前置：`stage-content-contracts.mjs:999-1018` 的既有合成；`判据时点` 全仓 11 处现状。
-怎么做：写两条正文 → 给一个环的负例 → 两人各算一次。
-怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，加断言两条正文在场。
+怎么做：写两条正文 → 给一个环的负例 → **两人各算三类材料，逐类比档位**：
+（a）**同一面两条不同档位**（如一行 `pass`、一行 `fail`）——两人必须都算出同一个具名档位；
+（b）**输入顺序互换**（同一组行，一次按 `recorded_at` 升序、一次降序摆）——**结论必须相同**；顺序能改变结论即说明「最新」的定义没写死，判未解决；
+（c）**并列时间戳**（两行 `recorded_at` 完全相同但档位不同）——两人必须都记 `inconsistent` 并具名这两行，不许一人记 `fail` 一人记 `pass`。
+怎么验收：`node --test --test-name-pattern='P22 多行合成' tests/contract/p8-method-readback.test.mjs`——改前红（两条正文不在）、改后绿；并附三类材料（a／b／c）两人各自的具名档位，三类的档位必须两两相同，顺序互换后结论必须不变。
 证据：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-2/`；不证规则对不对。
 下游：T004 的验收节读同一节名。
 
