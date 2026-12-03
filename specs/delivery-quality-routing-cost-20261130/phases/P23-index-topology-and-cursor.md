@@ -17,13 +17,14 @@
 **「后写覆盖前写」这一面归 P24**（真实缺陷面是同一 build-code stage 内多个 Phase 共用那一个游标，
 见 `decision-log.md` 第 3 段末的实测更正）；本卡只做不碰宪法的三句。逐条实读（`575c9f61`）：
 
-- `CONSTITUTION.md:174` 现写「当前 build-code stage row 可保存**一个** `phase_progress` 游标，
-  只定位位置、不证明完成、不形成历史序列」；`tools/cli/stage-runtime.mjs:730` 与
+- `CONSTITUTION.md:174` **现已写「进度位置按阶段分键：每个阶段只在自己那条 stage row 上保存自己的进度游标……同一阶段内多个 Phase 并行时各按自己的 Phase 分开存、读时按自己那一份读，后写者不覆盖先写者」**
+  （2026-12-04 实测当前字节；**原卡写的「只保存一个游标、所以分键是 P24 的事」是 `bc42d684` 之前的字节，已过期**——
+  那个改动早于本卡基线 `bae0e99e`，所以本卡开工时宪法已经是分键写法）。
   `tools/cli/check-stage-steps.mjs:3055` 都按「一条 stage row 的一个游标」读，**没有分键字段**。
   分键是宪法级改动，不在本卡（见 P24）。
 - `phases/index.md:10-31` 已有「依赖」与「写入集」两列，导航段写明「写入集列是新同仓卡完整路径集合的唯一作者输入」；
   无环序与冲突图都能从现有两列算出，**不需要新增字段**。
-- 本任务当前索引 24 行（P1–P20 加 P21、P22、本卡、P24；`wc -l phases/index.md` 读 62 行、表体 24 行）里，`skills/spec-plan/templates/phase-template.md` 被四张卡写、
+- 本任务当前索引 24 行（P1–P20 加 P21、P22、本卡、P24；`wc -l phases/index.md` 读 **64** 行、表体 24 行（2026-12-04 实测；原写 62 是加导航行之前的读数））里，`skills/spec-plan/templates/phase-template.md` 被四张卡写、
   `workflows/make-decision/SKILL.md` 被多张卡写——这是 B-5／C-1 的实测来源。
 - `skills/task-breakdown/SKILL.md#breakdown-package` 明写「包的边界不按改哪些文件判；两包改同一批文件
   不构成拆开理由，反而应合成一个包」——所以冲突图只能排期，不能定包界（本卡的一处保留）。
@@ -112,8 +113,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 ## 每个文件由谁改，先做什么？
 
 - **新增**：N/A — 只改既有索引与三份方法正文。
-- **修改**：**七个路径**，见下表（第 6 个是测试文件，缺它就没有可失败的 RED；
-  第 7 个是 `index-template.md`，缺它「可并行组」会被下次重渲染洗掉）。
+- **修改**：**九个路径**，见下表（测试文件与 `index-template.md` 缺一就没有可失败的 RED 或会被重渲染洗掉；`stage-content-contracts.mjs` 与 `check-skill-consistency.mjs` 是 T001/T002 的实现落点，**2026-12-04 子代理指出原表只有 7 条、少了这两个**，已补）。
 - **禁止改动**：`CONSTITUTION.md`（P24 单独处理）；历史 20 行索引数据；其它 21 张卡；`spec.md`。
 
 | 文件 | 改什么 | 任务 | 需求 |
@@ -125,8 +125,10 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 | `skills/spec-plan/templates/phase-template.md` | 索引「依赖」列后一句「可并行组由写集算」 | T002 | N-042 |
 | `skills/spec-plan/templates/index-template.md` | **导航段加「可并行组」必填行并写明算法**（finding 11：不加进写集，缓解措施就是越权） | T002 | N-042 |
 | `tests/contract/phase-index-write-authority.test.mjs` | **新增** `ORACLE-P23-TOPOLOGY` 用例：断言 `skills/spec-plan/SKILL.md` 含「切完即排」正文（见下方断言体） | T001 | N-047 |
+| `runtime/stage/stage-content-contracts.mjs` | **`validatePostPhaseContract` 加依赖环判定**（`PHASE_DEPENDENCY_CYCLE`，点名两端并给「必须合并」；环内抑制旧「更早 Phase」错误；共写不判） | T001 | N-047 |
+| `tools/cli/check-skill-consistency.mjs` | 索引模板「可并行组」必留项检查 | T002 | N-042 |
 
-- **读集**：上表七个路径当前字节，加 `phases/index.md` 的行数与依赖清单。
+- **读集**：上表九个路径当前字节，加 `phases/index.md` 的行数与依赖清单。
 - **定序写主**：同一路径一个写者；T001 先排顺序，T002 再算并行组（后者读前者的顺序）。
 - **接口符号清单**：无新增导出符号；被引用的是索引两列的列名与 `phase_progress` 字段名。
 - **合并责任**：唯一实施者按任务号合入；索引行冲突回导航写者。
@@ -168,7 +170,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 失败信号：排不出却写「已定序」；用「先写哪个文件」当顺序。
 谁在什么时候用：`p23-scheduler`｜切完卡那一刻｜`phases/index.md` 依赖列｜排出无环序｜只画图不排不算。
 不做什么：不改历史 20 行；不新增字段。
-前置：索引现有依赖列；本卡执行时 24 行现状（`wc -l` 62）。
+前置：索引现有依赖列；本卡执行时 24 行现状（`wc -l` **64**）。
 怎么做（**两种「排不出」必须分开处理**——2026-12-04 第三轮 finding 11 修正）：
 ① **依赖环**（A 的依赖列含 B、B 的依赖列含 A，即**真实的双向产出依赖**）→ 判切错，合并那两张并写理由；
 ② **写集冲突**（两张卡依赖方向明确，只是**写同一个文件**）→ **这不是环**，不许合并；按依赖顺序**串行写**，后写者开工前重读前写者当前字节（与 `task-breakdown#breakdown-package`「包边界不按文件清单判」同一条）。
@@ -224,19 +226,29 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
   **先前写法不成立，已改两次**：原文只写「改前必须失败」，但该测试文件当时 `grep -c ORACLE-P23-TOPOLOGY` = 0、
   整文件 13 条 7 过 6 跳过 0 红，凭现有断言永远不会有 RED；所以 RED 的前提是**本任务自建断言**。
 
-  **断言体（照这个写，RED 才真会红）**：不要用「依赖列能排出无环序」当断言——
-  索引现有 24 行实测**已能全部排出且无环**，照 oracle 名字写会直接绿。要断言的是**方法正文缺了那句**：
+  **断言体（照这个写，RED 才真会红）——必须断言生产入口的行为，不许 `assert.match` 文档正文**
+  （2026-12-04 P23 子代理指出：本条原先给的是「`grep` 方法正文那两句」，
+  与本节「不许只断言正文」和我给它的 brief 直接矛盾；按旧写法做出来的 RED 是假的）：
 
   ```js
-  it('ORACLE-P23-TOPOLOGY 切完即排：spec-plan 方法正文必须要求切完立刻排拓扑序', () => {
-    const body = readFileSync('skills/spec-plan/SKILL.md', 'utf8');
-    assert.match(body, /切完.{0,4}即排|切完.{0,6}拓扑序/, '缺「切完即排」正文');
-    assert.match(body, /排不出.{0,8}合并|有环.{0,8}合并/, '缺「排不出即合并」正文');
+  // 用本文件已 import 的 validatePostPhaseContract（该文件头禁止 import 私有辅助函数）
+  it('ORACLE-P23-TOPOLOGY 真双向依赖必须判切错并点名合并', () => {
+    const r = validatePostPhaseContract(materialsWith({ 'phases/P1.md': dep('P2'), 'phases/P2.md': dep('P1') }));
+    assert.equal(r.ok, false);
+    assert.match(r.errors.join('\n'), /PHASE_DEPENDENCY_CYCLE/);
+    assert.match(r.errors.join('\n'), /必须合并/);
+  });
+  it('ORACLE-P23-TOPOLOGY 单向依赖＋共写必须 ok（共写不是环）', () => {
+    const r = validatePostPhaseContract(materialsWith({ 'phases/P1.md': writeSet('a.mjs'), 'phases/P2.md': dep('P1') + writeSet('a.mjs') }));
+    assert.equal(r.ok, true);
   });
   ```
-  **改前必红**：`skills/spec-plan/SKILL.md` 当前 `grep -c '切完即排'` = 0、`grep -c '有环'` = 0，
-  两条 `assert.match` 都会失败。**改后必绿**：T001 把这两句写进方法正文。
-- **GREEN 判定器**：ORACLE-P23-TOPOLOGY；上面两条 `assert.match` 都命中；另外人工核一次「无环序可排、抽查两对被合并」；反例是把 `spec-plan` 那两句删掉，断言必须重新变红
+
+  **改前必红**：`validatePostPhaseContract` 当前对真环只报「dependency must match the index and reference only earlier Phase IDs」，
+  既没有 `PHASE_DEPENDENCY_CYCLE` 也没有「必须合并」——第一条用例红。
+  **改后必绿**：T001 在 `stage-content-contracts.mjs` 加环判定。
+  **判别力自证**：把实现改成「一律合并」与「一律不合并」，两个用例必须**各自变红一次**。
+- **GREEN 判定器**：ORACLE-P23-TOPOLOGY；上面两条**行为用例**都绿（真环红、单向+共写 ok）；另外人工核一次「无环序可排、抽查两对被合并」；反例是把实现改成「一律合并」或「一律不合并」，两条必须各自变红
 - **证据**：`quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-1/`
 - **覆盖上限**：只证排得出，不证排期执行
 - **停止 / 恢复**：排不出时停该两张卡的合并，回原切卡作者重切
@@ -318,13 +330,13 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
      **必须用 `node --test`**：该文件在 `vitest.config.mjs` 的 `exclude` 列里，`pnpm exec vitest run` 对它报
      `No test files found`、exit 1——那不是红也不是绿，写进自检就是判据失效；
      ② `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——期望
-     `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 42 条「缺件结论」
-     （readiness.evidence 22／readiness.stale 14／readiness.missing-original 6），那 42 条**只记录、不改 exit**，不算通过也不成本卡覆盖；
+     `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 **32** 条「缺件结论」（2026-12-04 实测）
+     （readiness.evidence 22／readiness.stale 14／readiness.missing-original 6），那 32 条**只记录、不改 exit**，不算通过也不成本卡覆盖；
      ③ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` = 24、
      `grep -c '^### 任务 ' <本卡>` = 2、`grep -c '^### 验收 ' <本卡>` = 3。
    - **产物**：任务根 `quality/evidence/build-code/P23/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
      真跑后 `test -e` 该路径必须退 0，没有这个文件 = 本步没做。
-   - **完成信号**：三条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 42 条分开记。
+   - **完成信号**：三条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 32 条分开记。
    - **不过长什么样**：只写「检查通过」不给命令；拿 `pnpm exec vitest run` 的 `No test files found` 当通过；
      拿 `grep -c 可并行组` 命中当「并行组已落正文」；抄上一轮输出当这次跑的。
    - **判据可执行**：门禁文件 `tests/contract/phase-index-write-authority.test.mjs` 基线 **0 红**
@@ -506,7 +518,9 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **依赖**：`P21、P22、P16`
 - **消费者**：build-code 并行执行者、未来切卡的计划作者与 P24 作者
 - **gate_cmd**：node --test tests/contract/phase-index-write-authority.test.mjs
-- **oracle**：ORACLE-P23-SCHEDULE；断言位置=`tests/contract/phase-index-write-authority.test.mjs` 的索引解析用例与本卡新增的拓扑序断言
+- **oracle**：ORACLE-P23-SCHEDULE；**2026-12-04 实测 `grep -rc ORACLE-P23-SCHEDULE tests/` = 0——全仓没有任何断言带这个标签**。所以它不是「已有落点」，而是**本卡要新建的标签**：
+  T001 新增的拓扑序用例与 T002 的三角反例用例各在标题里带 `ORACLE-P23-SCHEDULE`，**改后 `grep -rc ORACLE-P23-SCHEDULE tests/` 必须 ≥2**；等于 0 或 1 即判本条 oracle 没落地。
+  **原写「断言位置=…索引解析用例」是假设了一个不存在的落点**（那个文件里没有这个标签），已改。
 - **evidence_path**：planned: `quality/evidence/build-code/P23/acceptance/index.json`
 - **STOP**：排不出时判切错并合并，不硬排；索引行被洗掉回导航写者；分键诉求转 P24，不私自改宪法。
 - **覆盖 AC**：AC-ROUTE-029
