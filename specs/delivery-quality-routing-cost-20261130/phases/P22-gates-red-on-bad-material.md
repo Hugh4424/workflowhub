@@ -274,6 +274,23 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
   若「多行验收」指卡内验收节而非读回表，这份要换入口重跑。
 - **另**：喂料者一开始把证据写进了**仓库**的 `quality/evidence/...`（正确位置是任务根），我已搬回任务根。
   搬运时我误删了仓库里 265 个已跟踪文件，用 `git checkout -- quality/evidence` 全部恢复，工作树已干净。
+- **判者 `judge-a` 三处拍板（2026-12-04，我照办不改判据）**：
+  ①**⑧ 认 `cannot_judge`**：判者自己在 HEAD `c41be9e3` 重跑了 `case8`（真目录、里面只有 64 字节 `steps.md`）
+  与 `case8b`（指向不存在目录），**输出逐字相同**（`形状合规`／`1 rows; 0 failed`／exit 0）；
+  机制在 `check-phase-acceptance.mjs:252-254`——尾斜杠目录直接 `return true`，不查存在性。
+  **要它变红只有两条路**：产品侧给 `runtime/evidence/acceptance-evidence-validator.mjs` 加「目录存在且非空」这一面，
+  或 AC 侧写明豁免＋owner（改 AC 是用户的事）。**该 validator 目前只校验 `refs`／`sha256` 结构、不知道文件系统根**，
+  加存在性检查要改函数签名，而本卡禁改它——**记 owner 缺口，不硬改**。
+  ②**⑨ 判红**，按「具名截住＋不判通过」：包具名 `principle_check, principle_source`、写
+  「Missing quality is unknown, not a pass」、不发 `principle_text` 切片。若改按「拒派才算红」，⑨ 变绿、
+  总数 7 红 1 判不了 1 绿，**总判不变**。
+  ③**⑤ 不用换入口重跑**：卡 `:666-670` 把「多行验收材料」定义成读回表（`face-2/multirow.json`），⑤ 同义；
+  `bad-materials/` 只是「放哪」。保留意见：该入口只抓「同 AC 多行」，**不单独判「档位相反」**——要报「相反」是加判据，不是重跑。
+- **④ 的覆盖收窄（判者确认）**：本轮 ④ 是「整行不写」形状（红），**不是**旧一轮「指到不存在目录」形状；
+  后者与 ⑧ 是同一盲区（读器看不见），不作为 ④ 的第二种形状。
+- **AC-028 总判 `needs_revision`**（判者 `verdict.md`；上一轮原文保留 `verdict-r1.md`）：
+  验收 1 `needs_revision`（8 红 0 绿 1 判不了）、验收 2 与 3 `incomplete`（`calc-a.md`／`calc-b.md` 不存在、`face-3/` 空）、
+  三处 `consumer-run/` 缺。`P22/acceptance/index.json` 已按判者要求补上（三面档位＋判者裁定＋known_gaps，不自判）。
 - **GREEN 判定器**：ORACLE-P22-SHELL-RED；删光、只留标题、每格占位词三档都红；反例是只加字数下限，必须仍红
 - **证据**：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/`
 - **覆盖上限**：只证空不空，不证内容好不好
