@@ -278,7 +278,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 ```js
 // tests/contract/stage-progress-contract.test.mjs，沿用本文件 fixture() 与 assert
 // 前提（见下方「必须补的两点」）：POST_PHASE_MATERIALS 里要先有 P23 与 P24 两行
-test('P24 分键：同一 build-code stage 内两个 Phase 各写一次，两条记录都在且互不覆盖', () => {
+test('P24 分键：不同 Phase 各一条、同一 Phase 重写只留一条', () => {
   const f = fixture();
   try {
     const write = phase => {
@@ -286,36 +286,56 @@ test('P24 分键：同一 build-code stage 内两个 Phase 各写一次，两条
         JSON.stringify({ phase_progress: { phase_id: phase, task_id: 'T001' } }));
       return success(f.run());           // success() 断言 exit 0 并返回 json
     };
-    // 必须写**两个不同 Phase**：同一 Phase 写两次，按分键只该留一条，
-    // 写 P1/P1 会让 rows.length===2 永远不绿，且只 append 不按 phase 分的错实现反而会绿
-    const first = write('P23');
-    const second = write('P24');
-    const rows = store.readTaskFacts(f.taskPath)
+    const readRows = () => store.readTaskFacts(f.taskPath)
       .filter(r => r.record_kind === 'stage' && r.stage === 'build-code');
-    // 改前：rows.length === 1 → 这条先红，红因是「后写覆盖先写」而不是「根本没写」
-    assert.equal(rows.length, 2, '两个不同 Phase 必须各留一条；当前整行替换只会剩一条');
-    const byPhase = new Map(rows.map(r => [r.phase_progress?.phase_id, r.phase_progress]));
-    assert.ok(byPhase.has('P23') && byPhase.has('P24'), '两 Phase 各自可读');
-    // 比 recorded_at 区分「谁被覆盖」：两 Phase 的 base_head 可能相同（同一 HEAD）
-    assert.notEqual(byPhase.get('P23').recorded_at, byPhase.get('P24').recorded_at, '两条记录时间各自独立');
+    const rowsFor = phase => readRows().filter(r => r.phase_progress?.phase_id === phase);
+
+    const p24First = write('P24');       // 先写 P24
+    const p23First = write('P23');       // 再写 P23（不同 Phase，应各留一条）
+    assert.equal(readRows().length, 2, '两个不同 Phase 应各留一条');
+
+    // 关键：把 P23 再写一次。分键正确的实现只该覆盖 P23 自己那条；
+    // 「每次都 append、不按 phase 分键」的错实现会变成 3 条 / P23 两条 —— 这条才抓得到 append-only。
+    const p23Second = write('P23');
+
+    assert.equal(readRows().length, 2, '同一 Phase 重写后总数仍应为 2；append-only 会变 3');
+    assert.equal(rowsFor('P23').length, 1, '同一 Phase 只该留一条；append-only 会是 2');
+    assert.equal(rowsFor('P24').length, 1, '另一 Phase 不受影响');
+
+    // 证明「是覆盖、不是留着旧的」：存活那条的 recorded_at 应等于第三次写入自己的值
+    assert.equal(rowsFor('P23')[0].phase_progress.recorded_at, p23Second.phase_progress.recorded_at,
+      '留下的应是最后一次写入，不是第一次');
+    assert.equal(rowsFor('P24')[0].phase_progress.recorded_at, p24First.phase_progress.recorded_at,
+      'P24 未被这次写入影响');
+    // 两个 Phase 的记录各自独立（不拿 base_head 比：两 Phase 可能在同一 HEAD 写完）
+    assert.ok(p23First && p23First.phase_progress.phase_id === 'P23');
   } finally { f.cleanup(); }
 });
 ```
 
-**必须补的两点（不做这两点，snippet 跑不出正确的红与绿）**：
+**必须补的一点 + 这条用例抓什么**：
 
 ① **`POST_PHASE_MATERIALS` 里要先有 P23 与 P24**。该文件 `:4` 现在只有 P1 一行
 （`phases/index.md` 一行 + `phases/P1.md`），必须先加 P23／P24 两行索引与
 `phases/P23.md`／`P24.md` 两份正文，否则 `f.run()` 会因「phase 不在索引」被拒。
 
-② **两次写必须是两个不同 Phase**（snippet 已改成 `write('P23')`／`write('P24')`）。
-**不能写 P1/P1**：按正确的按 `phase_id` 分键，同一 Phase 写两次只该留**一条**，
-`assert.equal(rows.length, 2)` 就**永远不会绿**；反过来，一个「只 append、不按 phase 分键」的错实现
-反而会让 P1/P1 的 `rows.length===2` 通过——那样用例测的不是分键，是 append 次数。
+② **用例必须含「同一 Phase 再写一次」这一步**（snippet 里的第三次 `write('P23')`）。
+**只写两个不同 Phase 抓不到 append-only**：一个「每次写都 append、不按 phase 分键」的错实现，
+写 P24 再写 P23 同样得到两条、也能各自读到——**照样全绿**。
+只有「同一 Phase 重写后总数仍为 2、且该 Phase 只留一条」才把 append-only 与正确分键分开。
+所以不是「不能写同一 Phase」，而是**必须补一次同一 Phase 的重写**。
 
-**第一条 `assert.equal(rows.length, 2)` 才是本条的红点**（不是「第二条」）；
-第二、三条比的是 `phase_id` 集合与 `recorded_at`——**不拿 `base_head` 比**，
-因为两个 Phase 可能在同一 HEAD 上写完，`base_head` 相同会被误判成「被覆盖」。
+**这条用例对三种实现的判别（这是它的设计依据）**：
+
+| 实现 | `rows.length`（三次写后） | 本条判 |
+| --- | --- | --- |
+| 正确分键（按 `phase_id` 覆盖自己那条） | 2 | **绿** ✅ |
+| 整行替换（当前实现，所有 Phase 共用一条） | 1 | **红**在 `assert.equal(readRows().length, 2)` ✅ |
+| 只 append、不按 phase 分键 | 3 | **红**在同一条 + `rowsFor('P23').length` 为 2 ✅ |
+| append 但按 phase 分组保留多条 | 3 | **红**同上 ✅ |
+
+**比的不是 `base_head`**：两个 Phase 可能在同一 HEAD 写完，`base_head` 相同会被误判成「被覆盖」；
+所以改用「总数 + 每 Phase 条数 + 存活记录的 `recorded_at` 是否等于最后一次写入」三组断言。
 
 **改前必红的依据**：`task-store.mjs:93` 现在把 `row.phase_progress` 整个赋值（同一条 build-code 行被整行替换），
 `stage-progress-contract.test.mjs:78` 又把 `rows.length===1` 钉死——所以第一次写完后 `rows.length` 必为 1，
