@@ -112,7 +112,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 ## 每个文件由谁改，先做什么？
 
 - **新增**：N/A — 只改既有索引与三份方法正文。
-- **修改**：五个路径，见下表。
+- **修改**：**六个路径**，见下表（第 6 个是测试文件，缺它就没有可失败的 RED）。
 - **禁止改动**：`CONSTITUTION.md`（P24 单独处理）；历史 20 行索引数据；其它 21 张卡；`spec.md`。
 
 | 文件 | 改什么 | 任务 | 需求 |
@@ -122,8 +122,9 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 | `skills/run-phase/SKILL.md` | 游标三句：只记最近一次、收口读回执、不得当基线 | T002 | N-042 |
 | `skills/task-breakdown/SKILL.md` | 冲突图只排期、不判包界（指针，不复制 S1–S4） | T002 | N-042 |
 | `skills/spec-plan/templates/phase-template.md` | 索引「依赖」列后一句「可并行组由写集算」 | T002 | N-042 |
+| `tests/contract/phase-index-write-authority.test.mjs` | **新增** `ORACLE-P23-TOPOLOGY` 用例：断言 `skills/spec-plan/SKILL.md` 含「切完即排」正文（见下方断言体） | T001 | N-047 |
 
-- **读集**：上表五个路径当前字节，加 `phases/index.md` 的行数与依赖清单。
+- **读集**：上表六个路径当前字节，加 `phases/index.md` 的行数与依赖清单。
 - **定序写主**：同一路径一个写者；T001 先排顺序，T002 再算并行组（后者读前者的顺序）。
 - **接口符号清单**：无新增导出符号；被引用的是索引两列的列名与 `phase_progress` 字段名。
 - **合并责任**：唯一实施者按任务号合入；索引行冲突回导航写者。
@@ -185,8 +186,22 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **RED/GREEN 门禁命令**：`node --test tests/contract/phase-index-write-authority.test.mjs`
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P23-TOPOLOGY；**本任务先把这条断言加进上述测试文件**，再在正文改动前跑一次——它必须因「缺『切完即排』正文／依赖列排不出无环序」而失败。
-  **先前写法不成立，已改**：原文只写「改前必须失败」，但该测试文件当时 `grep -c ORACLE-P23-TOPOLOGY` = 0、整文件 13 条 7 过 6 跳过 0 红，凭现有断言永远不会有 RED；所以 RED 的前提是**本任务自建断言**，测试文件必须同时进写集（见「文件 / 符号」）
-- **GREEN 判定器**：ORACLE-P23-TOPOLOGY；无环序可排、抽查两对被合并；反例是硬排一张环，必须仍红
+  **先前写法不成立，已改两次**：原文只写「改前必须失败」，但该测试文件当时 `grep -c ORACLE-P23-TOPOLOGY` = 0、
+  整文件 13 条 7 过 6 跳过 0 红，凭现有断言永远不会有 RED；所以 RED 的前提是**本任务自建断言**。
+
+  **断言体（照这个写，RED 才真会红）**：不要用「依赖列能排出无环序」当断言——
+  索引现有 24 行实测**已能全部排出且无环**，照 oracle 名字写会直接绿。要断言的是**方法正文缺了那句**：
+
+  ```js
+  it('ORACLE-P23-TOPOLOGY 切完即排：spec-plan 方法正文必须要求切完立刻排拓扑序', () => {
+    const body = readFileSync('skills/spec-plan/SKILL.md', 'utf8');
+    assert.match(body, /切完.{0,4}即排|切完.{0,6}拓扑序/, '缺「切完即排」正文');
+    assert.match(body, /排不出.{0,8}合并|有环.{0,8}合并/, '缺「排不出即合并」正文');
+  });
+  ```
+  **改前必红**：`skills/spec-plan/SKILL.md` 当前 `grep -c '切完即排'` = 0、`grep -c '有环'` = 0，
+  两条 `assert.match` 都会失败。**改后必绿**：T001 把这两句写进方法正文。
+- **GREEN 判定器**：ORACLE-P23-TOPOLOGY；上面两条 `assert.match` 都命中；另外人工核一次「无环序可排、抽查两对被合并」；反例是把 `spec-plan` 那两句删掉，断言必须重新变红
 - **证据**：`quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-1/`
 - **覆盖上限**：只证排得出，不证排期执行
 - **停止 / 恢复**：排不出时停该两张卡的合并，回原切卡作者重切
