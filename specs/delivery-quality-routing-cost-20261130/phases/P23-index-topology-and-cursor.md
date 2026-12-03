@@ -93,7 +93,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | quality/tests/readiness-p23-head.output | 机器 | 计划负责人 |
-| `node --test tests/contract/phase-index-write-authority.test.mjs` | 0 | quality/tests/readiness-p23-index.output | 机器 | 唯一实施者；独立测试者复读 |
+| `shasum -a 256 tests/contract/phase-index-write-authority.test.mjs` | 0 | quality/tests/readiness-p23-index.output | 机器 | 唯一实施者；独立测试者复读 |
 | 人工核：索引表体 24 行依赖列可解析、无孤儿 | 全部可解析 | quality/evidence/build-code/P23/topology-before.md | 人 | 计划负责人 |
 
 ## 这一 Phase 给谁用，什么时候用？

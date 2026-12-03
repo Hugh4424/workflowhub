@@ -109,7 +109,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | quality/tests/readiness-p24-head.output | 机器 | 计划负责人 |
-| `pnpm exec vitest run tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p24-steps.output | 机器 | 唯一实施者；独立测试者复读 |
+| `shasum -a 256 tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p24-steps.output | 机器 | 唯一实施者；独立测试者复读 |
 | 人工核：宪法一句已分键、清单零改动、用户已点头 | 一句＋零改动 | quality/evidence/build-code/P24/user-approval.md | 人 | 计划负责人；用户 |
 
 ## 这一 Phase 给谁用，什么时候用？

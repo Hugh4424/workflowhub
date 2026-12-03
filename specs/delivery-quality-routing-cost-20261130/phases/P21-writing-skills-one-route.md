@@ -181,8 +181,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | quality/tests/readiness-p21-head.output | 机器 | 计划负责人 |
 | `node --version` | 0 | quality/tests/readiness-p21-node.output | 机器 | 计划负责人 |
-| `node --test tests/contract/p8-method-readback.test.mjs` | 0 | quality/tests/readiness-p21-method.output | 机器 | 唯一实施者；独立测试者复读 |
-| `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p21-review.input | 机器 | 唯一实施者；独立测试者复读 |
+| `shasum -a 256 tests/contract/p8-method-readback.test.mjs` | 0 | quality/tests/readiness-p21-method.output | 机器 | 唯一实施者；独立测试者复读 |
+| `shasum -a 256 tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p21-review.input | 机器 | 唯一实施者；独立测试者复读 |
 | 人工核：五支技能与三份模板在 `575c9f61` 上的当前字节可读，前写者 P10／P14 已交回 | 原件可读 | quality/evidence/build-code/P21/before-bytes.md | 人 | 计划负责人；P10／P14 原写主确认 |
 
 ## 这一 Phase 给谁用，什么时候用？

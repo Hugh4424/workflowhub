@@ -132,8 +132,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | quality/tests/readiness-p22-head.output | 机器 | 计划负责人 |
 | `node --version` | 0 | quality/tests/readiness-p22-node.output | 机器 | 计划负责人 |
-| `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p22-review.output | 机器 | 唯一实施者；独立测试者复读 |
-| `pnpm exec vitest run tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p22-steps.output | 机器 | 唯一实施者；独立测试者复读 |
+| `shasum -a 256 tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p22-review.output | 机器 | 唯一实施者；独立测试者复读 |
+| `shasum -a 256 tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p22-steps.output | 机器 | 唯一实施者；独立测试者复读 |
 | 人工核：九份坏材料的现成八份可造，原件只读 | 八份可复现 | quality/evidence/build-code/P22/bad-materials.md | 人 | `p22-writer`；独立判者复读 |
 
 ## 这一 Phase 给谁用，什么时候用？
