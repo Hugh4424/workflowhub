@@ -3130,7 +3130,14 @@ export function handoffInputGaps({ taskPath, packageId = null } = {}) {
     if (current && /^[-*]\s+/u.test(line)) current.rows.push(line.replace(/^[-*]\s+/, ''));
   }
   const wanted = packageId === null ? blocks : blocks.filter((block) => block.id === Number(packageId));
-  if (!wanted.length) return [`FIVE_PIECES_BLOCK_MISSING: 收敛清单里没有「### 包 ${packageId ?? '<N>'}」或「### 包 N 五件同包原件」声明块`];
+  if (!wanted.length) {
+    const gaps = [`FIVE_PIECES_BLOCK_MISSING: 收敛清单里没有「### 包 ${packageId ?? '<N>'}」或「### 包 N 五件同包原件」声明块`];
+    // P22/T006: with the whole block absent, all five pieces are missing. Naming
+    // only the block made「一件都没交」and「缺第 N 件」report the same thing; each
+    // class gets its named gap whenever a package was named.
+    if (packageId !== null) for (const label of P8_FIVE_PIECES) gaps.push(`FIVE_PIECES_INCOMPLETE: 包 ${Number(packageId)} 缺 ${label}`);
+    return gaps;
+  }
   for (const block of wanted) {
     const seen = {};
     for (const row of block.rows) {

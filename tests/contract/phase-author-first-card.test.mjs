@@ -541,8 +541,11 @@ function p22Cards(body) {
 }
 
 // 三档坏材料都由真实 P7 卡改造，不另造夹具（卡里 7 张是真实规模）。
+// 切块按真实结构：`### 任务 N` 的卡体到下一个二/三级标题为止。按 `### ` 切会把
+// 卡后的 `## 这一 Phase 怎么验收？` 整节吞进最后一张卡的卡体，让「删空」变成「还剩
+// 一节正文」——那正是本用例要抓的漏报（独立测试子代理实测只报 6 条就是这么来的）。
 function p22ShellBody(keepMachineFields) {
-  return readFileSync(P22_CARD, "utf8").split(/\n(?=### )/).map(chunk => {
+  return readFileSync(P22_CARD, "utf8").split(/\n(?=#{2,3} )/).map(chunk => {
     if (!/^### 任务 /.test(chunk)) return chunk;
     const lines = chunk.split("\n");
     const kept = keepMachineFields ? lines.filter(line => /^- \*\*/.test(line)) : [];

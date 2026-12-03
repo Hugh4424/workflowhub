@@ -248,11 +248,17 @@ function isDocumentPointer(token) {
 function evidenceTokenReadable(token, repoRoot) {
   if (READBACK_COMMAND.test(token)) return true;
   if (/^《[^》]+》$/.test(token)) return true;
+  const raw = String(token).trim().replace(/[#?].*$/, "");
+  // A trailing slash is a directory, whatever the last segment looks like:
+  // `` `doc-1/` `` and `` `face-1/` `` are the supported shape, not file names.
+  if (/[\\/]$/.test(raw)) return true;
   const path = pointerPathOf(token);
-  const tail = path.split(/[\\/]/).pop() ?? "";
-  const fileShaped = /\.[A-Za-z0-9]{1,8}$/.test(tail);
-  if (!/[\\/]/.test(path)) return fileShaped;
-  if (!fileShaped) return true;
+  if (!/[\\/]/.test(path)) return /\.[A-Za-z0-9]{1,8}$/.test(path);
+  if (!/\.[A-Za-z0-9]{1,8}$/.test(path.split(/[\\/]/).pop() ?? "")) return true;
+  // `quality/…` is a task-kit evidence pointer: it lives under the task root,
+  // not this repository, so only its shape is checked. A file-shaped pointer
+  // there is refused by N-054 — evidence has one written shape, a directory.
+  if (/^quality[\\/]/.test(path)) return false;
   return existsSync(isAbsolute(path) ? path : resolve(repoRoot, path));
 }
 

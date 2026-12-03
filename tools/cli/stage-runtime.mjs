@@ -15,7 +15,7 @@ import { bootstrapStage } from "../../runtime/stage/stage-context.mjs";
 import { openTask } from "../../runtime/task/task-handle.mjs";
 import { invokeRuntimeCommand, RUNTIME_BEHAVIORS } from "../../runtime/interface/runtime-facade.mjs";
 import { LOCAL_RUNNER_CONTRACT, LOCAL_SKILL_BUNDLE_CONTRACT } from "../../runtime/interface/runner-contract.mjs";
-import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
+import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseTaskPlaceholderGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
 import { projectPortableWorkflowStatus, runPortableWorkflow } from "../../runtime/task/portable-workflow-run.mjs";
 import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, isPhaseMaterialFile } from "../../runtime/task/material-workspace.mjs";
 import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
@@ -2553,6 +2553,13 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       context.artifacts.path(relativeName);
       const gaps = phaseTaskProseGaps(bytes.toString("utf8"));
       if (gaps.length) throw new TypeError(`${relativeName} ${gaps.join(", ")} task card requires reader prose`);
+      // A card whose cells are still the template's placeholders reads as filled.
+      // This is the same write entry, so the gate belongs here beside the prose
+      // one; the two are separate functions only because a template sample and a
+      // placeholder-filled card are structurally identical — the file identity,
+      // which only this caller has, is what tells them apart.
+      const placeholders = phaseTaskPlaceholderGaps(bytes.toString("utf8"));
+      if (placeholders.length) throw new TypeError(`${relativeName} ${placeholders.join(", ")} task card still carries the template placeholder in its cells`);
     }
     verifyDraftSelfcheck({
       taskPath: context.task.taskPath, stage: values.stage,

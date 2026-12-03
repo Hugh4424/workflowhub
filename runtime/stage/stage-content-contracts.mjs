@@ -760,6 +760,16 @@ export function phaseTaskCards(body) {
     .map(card => ({ ...card, taskId: taskCardId(card, newShape), prose: taskCardProse(card.body) }));
 }
 
+// A card body runs to the next level-3 heading, but a real Phase card ends with
+// its own level-2 section (`## 这一 Phase 怎么验收？`). That section's prose
+// belongs to the card's neighbour, not to the last task card: counting it let
+// the final card keep "prose" after every task body was deleted, so a fully
+// emptied card reported 6 gaps instead of 7.
+function taskCardReaderProse(card) {
+  const body = String(card.body ?? "").split(/^##\s/mu)[0];
+  return taskCardProse(body);
+}
+
 // A card keeps its identity in three places, in this order: the `任务编号`
 // field, the `### 任务 N：…` heading, and finally its position. Returning only
 // the field id is what let a card with its numbering deleted drop out of the
@@ -780,7 +790,7 @@ export function phaseTaskProseGaps(body) {
     return [...String(body ?? "").matchAll(/^###\s+(任务\s*\d+\s*[：:][^\n]*)$/gmu)].map(match => match[1].trim());
   }
   return cards.map((card, index) => ({ card, index }))
-    .filter(({ card }) => !card.prose)
+    .filter(({ card }) => !taskCardReaderProse(card))
     .map(({ card, index }) => taskCardLabel(card, index));
 }
 
@@ -814,13 +824,19 @@ function taskFieldUnfilled(name, value, defaults) {
 // A card whose cells still hold the template's placeholder is an empty card
 // wearing filled-looking fields. Judged per field VALUE; dropping the field
 // line first would both lose real content and call a legitimate reuse empty.
-export function phaseTaskPlaceholderGaps(body) {
+// A card with no `任务编号` is still the template/skeleton shape: its defaults
+// are the placeholder source, not a filled card, so the placeholder judgement
+// applies only once the card has a real identity.
+function taskCardPlaceholderFields(card) {
+  if (!card.taskId) return [];
   const defaults = templateFieldDefaults();
+  const fields = [...String(card.body ?? "").matchAll(/^- \*\*([^*]+)\*\*[：:]\s*(.*)$/gmu)];
+  return fields.filter(([, name, value]) => taskFieldUnfilled(name, value, defaults)).map(([, name]) => name.trim());
+}
+
+export function phaseTaskPlaceholderGaps(body) {
   return phaseTaskCards(body).map((card, index) => ({ card, index }))
-    .filter(({ card }) => {
-      const fields = [...String(card.body ?? "").matchAll(/^- \*\*([^*]+)\*\*[：:]\s*(.*)$/gmu)];
-      return fields.length > 0 && fields.some(([, name, value]) => taskFieldUnfilled(name, value, defaults));
-    })
+    .filter(({ card }) => taskCardPlaceholderFields(card).length > 0)
     .map(({ card, index }) => taskCardLabel(card, index));
 }
 
