@@ -201,7 +201,7 @@ F5 复用原判定入口、不加新门；F8 去掉重复绑定；F10 沿现自�
 | 人工核 P2/T001 交回的一致组、当前入口与 checker 及先后 | 未核实；取得 P2 当前字节作 before 后才动依赖面 | `quality/evidence/build-plan/phase-design/P2/2026-11-30-010-p2-design-handback.md` 只证设计；真实交回 ref 待交 | 人 | lead 派发前指定 P2/T001 原 writer |
 | 人工核四支业务输入与真答的适用范围、作者与下游 | 未核实；旧地图只按同输入重放，新真答不能借旧确认 | 本卡「怎么验证？」所指原问答与归档输入 | 人 | 执行父代理与独立测试者 |
 | 人工核 225 语法失败、导入窄修范围与先交 P8 的顺序 | 未核实；重复导入仍在，按 setup 窄修，不把修后件当已有 | `quality/tests/2026-11-30-225-p8-test-plan-syntax-probe.json` 及 `.output` | 人 | 任务 4 写主先修导入，独立测试者核范围 |
-| 人工核 lead 对「按 v1.4.0 补条款、不升版」的书面答复 | 未核实；答复未到前任务 1 不落版本节定稿句，该条记 `incomplete` | 本卡「未决事实」第一条与 AC-ROUTE-003 的 v1.4.0 冻结口径 | 人 | lead |
+| 人工核 lead 对「按 v1.4.0 补条款、不升版」的书面答复 | **已核实**（2026-12-03）：书面答复原件见任务根 `quality/evidence/build-code/P3/2026-12-03-001-lead-version-answer.md`；版本字面保持 `v1.4.0`，条款表后标明 R10–R12 属本批新增，窄例外两条边界写进「版本与升版」 | 该答复原件；内核「版本与升版」节 | 人 | lead（已答）；实施者已落 |
 
 矩阵不要求开工前已有新导航、新版条款、四支新业务或 consumer 结果：那些是这次要创建与验证的。
 225 的语法失败保 setup 原错，不冒目标 RED；`node --check` 只证语法前提。
@@ -1102,3 +1102,6 @@ lead 对「按 v1.4.0 补条款、不升版」的书面答复（未到前不落�
 - **Done**：前置（不作完成条件）：技能正文、四入口接线、两条命令与测试原输出可读回。
   完成条件（只写效果）：四支各自那次回放被独立判者判过，三件口径一致、十一格只在一支、
   改卡复走通过且坏来源仍拒；当前设计不预填未来通过，异源不可用如实披露。
+- **AC-ROUTE-003**：incomplete `quality/evidence/build-code/P3/acceptance/index.json`
+  （产品字节与读口已落地并复跑；四支当次回放与导航读者回放未执行，consumer-run 只到 `blocked_at`，
+  判者 verdict 与 owner 见同目录 `AC-ROUTE-003/` 与 `quality/evidence/build-code/execution-checklist-P3.md`）
