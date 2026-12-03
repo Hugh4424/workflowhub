@@ -23,6 +23,7 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 | `skills/task-breakdown/SKILL.md` | 意图门四件判据（第 1 步） | 那一步会停在「不知道格式」上 |
 | `skills/wh-review/SKILL.md` | 第 11 步双路审的请求形状 | 那一步会停在「不知道格式」上 |
 | `skills/stage-reflection/SKILL.md` | 交回前的单元复盘五问 | 那一步会停在「不知道格式」上 |
+| `skills/catalog.yaml` | 来源与版本登记（本支条目的权威） | 引错版本或写到已退役条目 |
 
 **只备齐还不够**：每份都要能打开、能读到该节；打不开就停在该步并回该件的写主，
 不要凭印象补格式——补出来的第二份写法正是本技能要消灭的东西。

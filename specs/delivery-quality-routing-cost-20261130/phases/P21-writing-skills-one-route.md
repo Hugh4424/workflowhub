@@ -328,7 +328,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      ② `node --test tests/contract/p8-method-readback.test.mjs`——期望 `pass 6 / fail 0`、exit 0（基线实测）；
      ③ `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`——期望 `Tests 57 passed (57)`（基线实测）；
      ④ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` = 24、
-     `grep -c '^### 任务 ' <本卡>` = 10、`grep -c '^### 验收 ' <本卡>` = 3。
+     **任务卡共 10 张，但 `grep -c '^### 任务 ' <本卡>` 只数得出 9**——任务 1 没有 `### 任务 1：` 小节标题（它并在「T001」那段里写）。2026-12-04 第三轮回放者实测指出这个不一致，如实记：**要以 10 为准时不能用这条 grep**，改用 `grep -cE '^- \*\*任务编号\*\*：'`（每张卡都有该字段）；`grep -c '^### 验收 '` = 3 仍准确。
    - **产物**：任务根 `quality/evidence/build-code/P21/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
      真跑后 `test -e` 该路径必须退 0，没有这个文件 = 本步没做。
    - **完成信号**：四条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 32 条分开记。
@@ -397,7 +397,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      | 索引表体 | 24 行 | 24 | `grep -cE '^\| .P[0-9]+' phases/index.md` |
      | `spec.md` 验收条数（E-037 记） | 26 | **30**（AC-ROUTE-027…030 已登记为验收 27…30） | `grep -c '^### 验收 ' spec.md` |
      | R13 锚 | 指向 `unit-kernel` 的 R13 | **0 处**（T001 未落盘，现在还不能当锚用） | `grep -c 'R13' skills/unit-kernel/SKILL.md` |
-     | 本卡规模 | 10 张任务卡、3 条验收、11 个 oracle | 10／3／11 | `grep -c '^### 任务 '`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P21-[A-Z-]*' \| sort -u \| wc -l` |
+     | 本卡规模 | 10 张任务卡、3 条验收、11 个 oracle | 10／3／11（**`grep -c '^### 任务 '` 只给 9，任务 1 无小节标题**；数任务卡改用 `grep -cE '^- \*\*任务编号\*\*：'`） | `grep -cE '^- \*\*任务编号\*\*：'`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P21-[A-Z-]*' \| sort -u \| wc -l` |
 
      差异写 owner 与落点，已能改的同批改，改不了的登记；**发现过期只在聊天里说、不落文件的不算**。
    - **产物**：`decision-log.md` 的追加段（材料根）＋ 任务根 `quality/evidence/build-code/P21/reconcile.md`

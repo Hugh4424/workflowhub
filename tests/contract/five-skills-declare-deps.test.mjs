@@ -11,7 +11,7 @@ const HEADING = /## 开工前备齐哪些件（N-037）[\s\S]*?(?=\n## )/;
 const refs = (text) => [...text.matchAll(/skills\/([a-z-]+)\/SKILL\.md/g)].map((m) => m[1]);
 // 2026-12-04 扩：回放者指出只声明「技能」不够，正文还指模板／合同／参考，
 // 只按开头清单收件仍会中途找件。所以把这三类也纳入「声明集合必须覆盖正文」。
-const assetRefs = (text) => [...text.matchAll(/`(skills\/[a-z-]+\/(?:templates|contracts|references)\/[a-z0-9./-]+\.md)`/g)].map((m) => m[1]);
+const assetRefs = (text) => [...text.matchAll(/`(skills\/[a-z-]+\/(?:templates|contracts|references)\/[a-z0-9./-]+\.md|skills\/catalog\.yaml)`/g)].map((m) => m[1]);
 
 for (const slug of SKILLS) {
   test(`${slug}：开头声明的依赖与该支正文实际指到的集合相等`, () => {
