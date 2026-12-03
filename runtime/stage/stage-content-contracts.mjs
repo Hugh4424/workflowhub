@@ -1150,11 +1150,26 @@ function declaredAcceptanceCriterionIds(spec) {
   return [...new Set([...String(spec ?? "").matchAll(new RegExp(String.raw`^-\s+(?:\[[ xX]\]\s+)?\*\*(${ACCEPTANCE_CRITERION_SOURCE})\b`, "gm"))].map((match) => match[1]))];
 }
 
+// 同秩时的固定取词序（2026-12-04 补）：`ACCEPTANCE_STATUS_RANK` 里 `fail` 与 `missing` 同为 7。
+// 只用「遇到更大才替换」会让 `[fail, missing]` 得 `fail`、`[missing, fail]` 得 `missing`——
+// **同一组值倒序换出两个不同结论**，违反「顺序能改变结论就判未解决」。
+// 取词序把 `fail` 排在 `missing` 之前：`fail` 是**已发生的失败**（事实），`missing` 是**缺件**（没判到）。
+// 把 `fail` 记成 `missing` 等于把「确定不过」换成「材料没到」，下游会以为补材料还有机会。
+// 这是约定，不是从秩表推出的；行为判据见 tests/contract/stage-content-worst-tie.test.mjs。
+const ACCEPTANCE_STATUS_TIE_ORDER = Object.freeze([
+  "fail", "missing", "unavailable", "inconsistent", "partial", "inconclusive", "incomplete", "deferred", "pass",
+]);
+// 具名导出供行为门用（同秩取词是这条门唯一要钉的东西）。
+export function acceptanceWorstForTest(values) { return acceptanceWorst(values); }
 function acceptanceWorst(values) {
   let worst = null;
   for (const value of values) {
     if (!ACCEPTANCE_STATUS_SET.has(value)) continue;
-    if (worst === null || ACCEPTANCE_STATUS_RANK[value] > ACCEPTANCE_STATUS_RANK[worst]) worst = value;
+    if (worst === null) { worst = value; continue; }
+    const delta = ACCEPTANCE_STATUS_RANK[value] - ACCEPTANCE_STATUS_RANK[worst];
+    if (delta > 0) { worst = value; continue; }
+    // 同秩：按固定取词序，与输入顺序无关
+    if (delta === 0 && ACCEPTANCE_STATUS_TIE_ORDER.indexOf(value) < ACCEPTANCE_STATUS_TIE_ORDER.indexOf(worst)) worst = value;
   }
   return worst;
 }

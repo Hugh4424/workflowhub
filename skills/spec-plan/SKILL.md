@@ -185,9 +185,16 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
    **`fail` 与 `missing` 同为 7**。若用「遇到更大才替换」的写法，`worst([fail, missing])` 得 `fail`、
    `worst([missing, fail])` 得 `missing`——**同一组行倒序就换出两个不同档位**，直接违反本节最后一句
    「顺序能改变结论就判未解决」。所以：**同秩一律按固定优先序取，优先序写死为
-   `missing` > `fail` > `unavailable` > `inconsistent` > `partial` > `inconclusive` > `incomplete`
-   > `deferred` > `pass`**（即同秩时取更靠前那个）；实现用「先按秩、秩相同按此序」比较，
-   **不得依赖输入顺序**。行为判据：把同一组行正序与倒序各算一次，结果**必须逐字相同**。
+   `fail` > `missing` > `unavailable` > `inconsistent` > `partial` > `inconclusive` > `incomplete`
+   > `deferred` > `pass`**（同秩时取更靠前那个）；实现用「先按秩、秩相同按此序」比较，
+   **不得依赖输入顺序**。
+   **为什么 `fail` 排在 `missing` 前（判者裁定，2026-12-04 我原写 `missing` 在前后改）**：
+   两者同秩 7，但 `fail` 是**已发生的失败**（事实），`missing` 是**缺件**（没判到）。
+   把 `fail` 记成 `missing` 等于把「确定不过」换成「材料没到」，**下游会以为补材料还有机会**——
+   这正是本节修规则 3 时说的「把已经发生的失败记轻」。
+   **这是约定，不是从秩表推出的**，所以必须有行为门钉住：
+   `tests/contract/stage-content-worst-tie.test.mjs`（4 条，含全排列换序）。
+   行为判据：同一组行正序倒序各算一次，结果**必须逐字相同**。
 3. **冲突记 inconsistent——但只在一处生效：同一面内部并列且档位不同**。
    **本句不再复写判据，直接指回第 1 句的并列子句**（2026-12-04 第四处补：第三个计算者指出
    「同一条规则存两份」——第 1 句已写同面并列记 `inconsistent`，本句又单列一遍，上次两份措辞走偏
