@@ -44,3 +44,14 @@ test('无时间行之间取 worst：档位不同的两条无时间行，正序�
   assert.equal(worst(backward), 'fail');
   assert.equal(worst(forward), worst(backward), '无时间行取 worst 后必须与顺序无关');
 });
+
+// 整面都没有时间戳：也必须取 worst，不能按文件顺序取最后一行
+// （2026-12-04 计算者指出：原条款只覆盖「部分有部分没有」的混合面，整面全无时间戳时两句给不同答案）
+test('整面无时间戳：档位不同的两行，正序倒序结论相同', () => {
+  const forward = ['fail', 'pass'];
+  const backward = ['pass', 'fail'];
+  const byFileOrder = (xs) => xs[xs.length - 1];
+  assert.notEqual(byFileOrder(forward), byFileOrder(backward), '若相同，本用例失去判别力');
+  assert.equal(worst(forward), 'fail');
+  assert.equal(worst(backward), 'fail');
+});
