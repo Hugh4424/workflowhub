@@ -754,14 +754,34 @@ function phaseReviewSourceProjection(context, request, source, attachmentRoot, r
   return Object.freeze({ ...source, diffPath, diffBytes: Buffer.byteLength(selected, "utf8"), contract_facts: contractFacts });
 }
 
+// P24: one build-code stage row per Phase. A read that names a Phase binds to
+// that Phase's own row; a read with no Phase binds to the current row, which is
+// the most recently written one (the cursor writer keeps it last).
+function buildCodeStageRows(rows) {
+  return rows.filter(row => row?.record_kind === "stage" && row.stage === "build-code");
+}
+function buildCodeRowForPhase(rows, phaseId) {
+  return buildCodeStageRows(rows).find(row => row.phase_progress?.phase_id === phaseId) ?? null;
+}
+function currentBuildCodeRow(rows) {
+  // Replacing a row keeps its position, so "last line" is not "last recorded".
+  // The current row is the one whose own cursor was recorded most recently.
+  const candidates = buildCodeStageRows(rows);
+  if (!candidates.length) return null;
+  const recorded = (row) => Date.parse(row.phase_progress?.recorded_at ?? "");
+  const timed = candidates.filter(row => Number.isFinite(recorded(row)));
+  if (!timed.length) return candidates.at(-1);
+  return timed.reduce((best, row) => recorded(row) >= recorded(best) ? row : best);
+}
+
 function phaseReviewDiffBase(context, request) {
   if (request.stage !== "build-code" || (request.review_kind ?? request.reviewKind ?? null) !== null || (request.review_scope ?? request.reviewScope) !== "phase") return null;
   const taskPath = context?.task?.taskPath;
   if (typeof taskPath !== "string") return null;
   try { lstatSync(join(taskPath, "facts.jsonl")); }
   catch (error) { if (error.code === "ENOENT") return null; throw error; }
-  const cursor = readTaskFacts(taskPath).find(row => row?.record_kind === "stage" && row.stage === "build-code")?.phase_progress;
-  return cursor && cursor.phase_id === request.phase_id && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)
+  const cursor = buildCodeRowForPhase(readTaskFacts(taskPath), request.phase_id)?.phase_progress;
+  return cursor && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)
     ? cursor.base_head : null;
 }
 
@@ -1291,7 +1311,7 @@ export function buildGateResultArtifact({ taskId, taskPath, worktreeRoot, receip
 
 async function recordBuildCodeCommandEvidence(context, receipt) {
   return withLock(context.task.taskPath, "workflowhub-build-code-row", async () => {
-    const current = readTaskFacts(context.task.taskPath).find(row => row?.record_kind === "stage" && row.stage === "build-code");
+    const current = currentBuildCodeRow(readTaskFacts(context.task.taskPath));
     const prior = current ? Object.fromEntries([...STAGE_ROW_KEYS, "phase_progress"].filter(key => Object.hasOwn(current, key)).map(key => [key, current[key]])) : {};
     const evidence = [...(current?.evidence?.value ?? [])];
     if (Number.isInteger(receipt.exit_code)) {
@@ -1643,8 +1663,7 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     if (!phaseProgressTargetExists(inputCursor, materials)) {
       throw new TypeError(`phase_progress target ${inputCursor.phase_id}/${inputCursor.task_id} is not in the current indexed Phase files`);
     }
-    const currentRow = readTaskFacts(context.task.taskPath).find((row) =>
-      row?.record_kind === "stage" && row.stage === "build-code") ?? null;
+    const currentRow = buildCodeRowForPhase(readTaskFacts(context.task.taskPath), inputCursor.phase_id);
     const cursor = currentRow?.phase_progress;
     const samePhaseBase = cursor?.phase_id === inputCursor.phase_id && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)
       ? cursor.base_head : null;
@@ -2295,13 +2314,19 @@ async function writeReplayCasesBinding(context, reference) {
     try { value = JSON.parse(bytes.toString("utf8")); }
     catch { throw new Error("replay_cases_ref must name a readable replay cases JSON original"); }
     if (!value || typeof value !== "object" || !Array.isArray(value.cases)) throw new Error("replay_cases_ref must name a replay cases JSON original with a cases array");
-    const current = readTaskFacts(context.task.taskPath).find(row => row?.record_kind === "stage" && row.stage === "build-code");
+    const rows = readTaskFacts(context.task.taskPath);
+    // P24: the binding is read from the row that already carries it, so a later
+    // Phase row cannot turn a bound replay into "unbound".
+    const current = rows.filter(row => row?.record_kind === "stage" && row.stage === "build-code")
+      .find(row => String(row.source ?? "").includes("; replay-cases: ")) ?? currentBuildCodeRow(rows);
     if (!current) throw new Error("replay case binding requires an existing build-code facts row");
     const prior = Object.fromEntries([...STAGE_ROW_KEYS, "phase_progress"].filter(key => Object.hasOwn(current, key)).map(key => [key, current[key]]));
     const marker = `; replay-cases: ${reference.ref}#sha256=${reference.sha256}`;
     const source = String(current.source ?? "replay cases binding").includes(marker) ? String(current.source) : `${current.source ?? "replay cases binding"}${marker}`;
     const saved = await writeStageRow(context.task.taskPath, { ...prior, source });
-    const row = readTaskFacts(context.task.taskPath).find(row => row?.record_kind === "stage" && row.stage === "build-code");
+    const readbackRows = readTaskFacts(context.task.taskPath);
+    const row = readbackRows.filter(value => value?.record_kind === "stage" && value.stage === "build-code")
+      .find(value => String(value.source ?? "").includes("; replay-cases: ")) ?? currentBuildCodeRow(readbackRows);
     if (!String(row?.source ?? "").includes(marker)) throw new Error("replay case binding readback differs");
     return { status: "recorded", task_id: context.identity.taskId, stage: "build-code", replay_cases_ref: { ref: reference.ref, sha256: reference.sha256 }, ref: saved.ref };
   });
@@ -2314,7 +2339,10 @@ async function writeTerminalAssessmentReference(context, reference) {
     if(sha256(raw)!==reference.sha256)throw new Error("terminal_assessment_ref sha256 mismatch");
     const original=JSON.parse(raw.toString("utf8"));
     if(original.task_id!==context.identity.taskId||original.stage!=="build-code")throw new Error("terminal assessment differs from current task/stage identity");
-    const old=readTaskFacts(context.task.taskPath).find(r=>r.record_kind==="stage"&&r.stage==="build-code");
+    const rows=readTaskFacts(context.task.taskPath);
+    // P24: the terminal reference stays on the row that already carries it; a
+    // later Phase row must not make the terminal fact unreadable.
+    const old=rows.filter(r=>r.record_kind==="stage"&&r.stage==="build-code").find(r=>r.terminal_assessment_ref)??currentBuildCodeRow(rows);
     const fields=old?Object.fromEntries([...STAGE_ROW_KEYS,"phase_progress"].filter(k=>Object.hasOwn(old,k)).map(k=>[k,old[k]])):{stage:"build-code",source:"terminal-assessment-reference"};
     const saved=await writeStageRow(context.task.taskPath,{...fields,terminal_assessment_ref:reference});
     return {status:"recorded",task_id:context.identity.taskId,stage:"build-code",terminal_assessment_ref:reference,ref:saved.ref,authoritative:false};
@@ -2472,10 +2500,13 @@ async function recordTaskReview(context, input, values, services = {}) {
     if(unitIdentity)return saved;
     await withLock(context.task.taskPath,`workflowhub-${values.stage}-row`,async()=>{
       if(sha256(context.task.readRecordBytes(saved.result_ref))!==digest)throw new Error("saved review artifact changed before publication");
-      const old=readTaskFacts(context.task.taskPath).find(row=>row.record_kind==="stage"&&row.stage===values.stage);
+      const wantedPhase=request.phase_id??request.phaseId??null;
+      const rows=readTaskFacts(context.task.taskPath);
+      const buildCodeRow=(source)=>wantedPhase===null?(currentBuildCodeRow(source)??null):(buildCodeRowForPhase(source,wantedPhase)??currentBuildCodeRow(source));
+      const old=values.stage==="build-code"?buildCodeRow(rows):rows.find(row=>row.record_kind==="stage"&&row.stage===values.stage);
       const fields=old?Object.fromEntries([...STAGE_ROW_KEYS,"phase_progress"].filter(key=>Object.hasOwn(old,key)).map(key=>[key,old[key]])):{stage:values.stage,source:"review-record"};
       await writeStageRow(context.task.taskPath,{...fields,review_origin:"conducted",review_result_ref:saved.result_ref});
-      const row=readTaskFacts(context.task.taskPath).find(row=>row.record_kind==="stage"&&row.stage===values.stage);
+      const readback=readTaskFacts(context.task.taskPath),row=values.stage==="build-code"?buildCodeRow(readback):readback.find(value=>value.record_kind==="stage"&&value.stage===values.stage);
       if(row?.review_result_ref!==saved.result_ref)throw new Error("saved review publication readback differs");
     });
     return saved;
@@ -2509,8 +2540,9 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     const needed = values.stage === "make-decision" ? [] : values.stage === "build-plan" ? ["decision-log.md"]
       : values.stage === "build-prd" ? ["decision-log.md"] : cohort === "post" ? materialFilesForCohort(cohort, materials) : ["decision-log.md", "spec.md", "plan.md", "tasks.md"];
     const missing = needed.filter((file) => materials[file] === null || !String(materials[file] ?? "").trim());
-    const row = rows.find((value) => value.record_kind === "stage" && value.stage === values.stage) ?? null;
-    const currentCursor = rows.find((value) => value.record_kind === "stage" && value.stage === "build-code")?.phase_progress ?? null;
+    const row = values.stage === "build-code" ? currentBuildCodeRow(rows)
+      : rows.find((value) => value.record_kind === "stage" && value.stage === values.stage) ?? null;
+    const currentCursor = currentBuildCodeRow(rows)?.phase_progress ?? null;
     const phasesHead = cohort === "post" ? currentPhaseMaterialsHead(context) : null;
     const assessment = values.stage === "build-code" ? terminalAssessmentQuality(context, row) : null;
     const qualityStatus = assessment?.status ?? thinQuality(context, row);

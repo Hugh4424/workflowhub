@@ -348,14 +348,22 @@ export function gateIdentityFromCapture({ phases, command, phaseId = null } = {}
 }
 
 function gateMarkers(facts) {
-  const row = facts.find((value) => value?.record_kind === "stage" && value.stage === "build-code");
-  if (!row) return [];
-  const source = typeof row.source === "string" ? row.source : "";
-  return [...source.matchAll(GATE_MARKER)].map((match) => {
-    const raw = match[1].trim();
-    const bound = /^([A-Za-z0-9._/-]+)#sha256=([a-f0-9]{64})$/.exec(raw);
-    return bound ? Object.freeze({ ref: bound[1], sha256: bound[2] }) : Object.freeze({ invalid: raw });
-  });
+  // P24: one build-code row per Phase, so the stage's gate markers are spread
+  // across those rows. Read every row (not just the current one) and keep one
+  // entry per captured original, in first-seen order.
+  const rows = facts.filter((value) => value?.record_kind === "stage" && value.stage === "build-code");
+  const seen = new Set(), markers = [];
+  for (const row of rows) {
+    const source = typeof row.source === "string" ? row.source : "";
+    for (const match of source.matchAll(GATE_MARKER)) {
+      const raw = match[1].trim();
+      if (seen.has(raw)) continue;
+      seen.add(raw);
+      const bound = /^([A-Za-z0-9._/-]+)#sha256=([a-f0-9]{64})$/.exec(raw);
+      markers.push(bound ? Object.freeze({ ref: bound[1], sha256: bound[2] }) : Object.freeze({ invalid: raw }));
+    }
+  }
+  return markers;
 }
 
 // The delivery gate is the latest capture whose own `gate_identity` names the
@@ -974,7 +982,7 @@ export function readDeliveryClaims({ taskPath } = {}) {
   const taskId = manifest.task_id;
   const facts = readTaskFacts(root);
   const material = materialSnapshot(root);
-  const buildCodeRow = facts.find((value) => value?.record_kind === "stage" && value.stage === "build-code") ?? null;
+  const buildCodeRow = facts.filter((value) => value?.record_kind === "stage" && value.stage === "build-code").at(-1) ?? null;
   const markers = gateMarkers(facts);
   const phaseId = buildCodeRow?.phase_progress?.phase_id ?? null;
   const selection = selectDeclaredGate({ taskPath: root, markers, phases: material.phases, phaseId });

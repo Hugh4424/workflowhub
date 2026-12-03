@@ -481,8 +481,13 @@ function taskSourceFacts(args, result) {
  try {
   const rows=readTaskFacts(taskPath).filter(r=>r.record_kind==='stage'&&r.stage===args.stage);
   if(!rows.length){facts.reviewProviderUsage.metric=missing('no_stage_fact');return facts;}
-  if(rows.length!==1)throw new Error('review_source_ambiguity: multiple stage rows');
-  const wrapped=rows[0].review_result_ref;
+  // P24: build-code can carry one row per Phase. A row with a recorded review ref
+  // is the review source; several *different* refs stay a named ambiguity.
+  const reviewRefOf=row=>{const wrapped=row.review_result_ref;const value=wrapped&&typeof wrapped==='object'&&!Array.isArray(wrapped)?wrapped.value:wrapped;return typeof value==='string'&&value.trim()?value:null;};
+  const distinctRefs=[...new Set(rows.map(reviewRefOf).filter(Boolean))];
+  if(distinctRefs.length>1)throw new Error('review_source_ambiguity: multiple stage rows carry different review refs');
+  const row=rows.length===1?rows[0]:(rows.find(value=>reviewRefOf(value))??rows.at(-1));
+  const wrapped=row.review_result_ref;
   if(wrapped===null||wrapped===undefined){facts.reviewProviderUsage.metric=missing('review_not_reported');return facts;}
   const wrapper=typeof wrapped==='object'&&!Array.isArray(wrapped),ref=wrapper?wrapped.value:wrapped;
   if(wrapper&&ref===null&&typeof wrapped.reason==='string'&&wrapped.reason.trim()){facts.reviewProviderUsage.metric=missing('review_not_reported');return facts;}

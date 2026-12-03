@@ -199,7 +199,12 @@ export function verifyCasesBinding(taskPath, casesFile) {
   catch (error) { return { status: "unreadable", reason: `task manifest is not readable: ${error.code ?? error.message}`, task_id: null }; }
   if (!text(manifest?.task_id)) return { status: "unreadable", reason: "task manifest identity is missing", task_id: null };
   let row;
-  try { row = readTaskFacts(taskDir).find((value) => value?.record_kind === "stage" && value.stage === "build-code"); }
+  // P24: the binding is read from the row that carries it, so a later Phase row
+  // cannot turn a bound replay into "unbound".
+  try {
+    const rows = readTaskFacts(taskDir).filter((value) => value?.record_kind === "stage" && value.stage === "build-code");
+    row = rows.find((value) => String(value.source ?? "").includes("; replay-cases: ")) ?? rows.at(-1);
+  }
   catch (error) { return { status: "unreadable", reason: `task facts are not readable: ${error.code ?? error.message}`, task_id: manifest.task_id }; }
   const matches = [...String(row?.source ?? "").matchAll(/; replay-cases: ([^\n;]+)/g)];
   if (!matches.length) return { status: "unbound", reason: "no replay-cases binding exists in the build-code facts row; a replaceable case set is not a claimable replay", task_id: manifest.task_id };

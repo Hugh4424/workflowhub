@@ -340,7 +340,12 @@ export function readPhaseBase(taskPath, phase) {
   try { facts = readTaskFacts(taskPath); } catch (error) {
     throw inputError(`cannot read task facts at ${taskPath}: ${error.message}`);
   }
-  const row = facts.find((value) => value && value.record_kind === "stage" && value.stage === "build-code");
+  // P24: one build-code row per Phase. A named Phase reads its own row; a read
+  // without a Phase binds to the current (most recently written) row.
+  const rows = facts.filter((value) => value && value.record_kind === "stage" && value.stage === "build-code");
+  // A named Phase without its own row falls back to the current row so the
+  // refusal can still name which Phase/Task the cursor actually carries.
+  const row = (phase ? rows.find((value) => value.phase_progress?.phase_id === phase) : rows.at(-1)) ?? rows.at(-1);
   const cursor = row?.phase_progress;
   if (!cursor || !/^P[1-9][0-9]*$/.test(cursor.phase_id ?? "") || !/^T[0-9]{3,}$/.test(cursor.task_id ?? "")
     || typeof cursor.base_head !== "string" || !GIT_OID.test(cursor.base_head)) {

@@ -56,9 +56,12 @@ describe('ORACLE-EVIDENCE-PHASE', () => {
       for (const phase of [6, 7]) await writeStageRow(task.taskPath, { ...row, phase_progress: { phase_id: 'P' + phase, task_id: 'T00' + phase, phases_head: head, base_head: head, recorded_at: '2026-10-26T00:00:00Z' } });
       await writeStageRow(task.taskPath, { ...row, source: 'ordinary-evidence-refresh' });
       const facts = readTaskFacts(task.taskPath);
-      expect(facts).toHaveLength(1); expect(facts[0].phase_progress.phase_id).toBe('P7'); expect(Object.keys(facts[0].phase_progress)).toHaveLength(5); expect(facts[0].evidence.value[0].exit_code).toBe(0);
+      // P24：build-code 按 Phase 分键后每个 Phase 各留一条；无 Phase 的
+      // 「普通证据刷新」续写当前（最近写入）那条，于是这里正好两条。
+      expect(facts).toHaveLength(2); const current = facts.at(-1);
+      expect(current.phase_progress.phase_id).toBe('P7'); expect(Object.keys(current.phase_progress)).toHaveLength(5); expect(current.evidence.value[0].exit_code).toBe(0);
       const before = task.readRecord('facts.jsonl');
-      await expect(writeStageRow(task.taskPath, { ...row, phase_progress: { ...facts[0].phase_progress, history: [] } })).rejects.toThrow(/phase_progress/);
+      await expect(writeStageRow(task.taskPath, { ...row, phase_progress: { ...current.phase_progress, history: [] } })).rejects.toThrow(/phase_progress/);
       expect(task.readRecord('facts.jsonl')).toBe(before);
       // Isolated task ledger only. The real build-code stage is still running.
       const entry = fileURLToPath(new URL('../../tools/cli/measure-main-agent-cost.mjs', import.meta.url));

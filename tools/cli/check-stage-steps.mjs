@@ -1929,7 +1929,9 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       validateSkipIdentity({ materialRoot, phase, commit, runId }, task);
     } catch (error) { currentIdentityAvailable = false; errors.push(error.message); }
   }
-  const currentPhase = phase ?? factRows.find(row => row.task_id === manifest.task_id && row.stage === 'build-code')?.phase_progress?.phase_id;
+  // P24: the build-code stage can carry one row per Phase; a read with no
+  // explicit Phase binds to the current row, which is the most recently written.
+  const currentPhase = phase ?? factRows.filter(row => row.task_id === manifest.task_id && row.stage === 'build-code').at(-1)?.phase_progress?.phase_id;
   let phaseRef;
   if (currentPhase && materialRoot) {
     try {
@@ -3055,7 +3057,9 @@ function validateSkipIdentity(options, task) {
   }
   if (options.phase) {
     const rows = task.readRecord('facts.jsonl').split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
-    const cursor = rows.find(row => row.task_id === task.identity.taskId && row.record_kind === 'stage' && row.stage === 'build-code')?.phase_progress;
+    // P24: bind to this Phase's own row, never to whichever build-code row is first.
+    const cursor = rows.find(row => row.task_id === task.identity.taskId && row.record_kind === 'stage' && row.stage === 'build-code'
+      && row.phase_progress?.phase_id === options.phase)?.phase_progress;
     if (!cursor || cursor.phase_id !== options.phase) throw Error('Phase 身份 unavailable：未读到相同的既有当前 phase_progress');
     const index = readFileSync(resolve(cwd, 'phases/index.md'), 'utf8');
     const ref = phaseFilesFromIndex(index).find(ref => ref.match(/^phases\/(P[1-9][0-9]*)(?:-|\.md$)/)?.[1] === options.phase);
@@ -3685,7 +3689,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (!phaseId) {
         try {
           const facts = readTaskFacts(options.taskPath);
-          const row = facts.find((value) => value?.record_kind === 'stage' && value.stage === 'build-code');
+          const row = facts.filter((value) => value?.record_kind === 'stage' && value.stage === 'build-code').at(-1);
           phaseId = row?.phase_progress?.phase_id ?? null;
         } catch { phaseId = null; }
       }

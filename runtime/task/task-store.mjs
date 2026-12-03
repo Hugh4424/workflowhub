@@ -103,10 +103,37 @@ function currentRow(input,identity,now) {
 // also own a stage lock (the stage row writers) call this unlocked core while
 // already holding that stage lock, so a facts row is never rewritten by two
 // writers that both believe they read the current bytes.
+// P24: one build-code stage row per Phase. A read with no explicit Phase binds
+// to the current row: the one whose own cursor was recorded last, not simply the
+// last line (replacing a row keeps its position).
+function buildCodePositions(rows) {
+  return rows.map(({ value }, position) => value.record_kind === "stage" && value.stage === "build-code" ? position : -1).filter(position => position >= 0);
+}
+function currentBuildCodePosition(rows) {
+  const positions = buildCodePositions(rows);
+  if (!positions.length) return -1;
+  const recorded = (position) => Date.parse(rows[position].value.phase_progress?.recorded_at ?? "");
+  const timed = positions.filter(position => Number.isFinite(recorded(position)));
+  if (!timed.length) return positions.at(-1);
+  return timed.reduce((best, position) => recorded(position) >= recorded(best) ? position : best);
+}
 async function writeStageRowLocked(identity,input,options={}) {
   const prior=factLines(readFile(join(identity.root,"facts.jsonl")),identity);
-  const same=value=>value.record_kind===(input?.record_kind??"stage")&&(input?.record_kind==="close_action"?value.close_action?.action===input.close_action?.action:value.stage===input?.stage);
-  const index=prior.findIndex(({value})=>same(value));
+  // P24: a build-code row is keyed by the Phase it carries, so two Phases in
+  // the same stage keep two rows instead of replacing each other. A write that
+  // carries no Phase identity (evidence, review record, terminal assessment)
+  // continues the most recently written build-code row, the one it read from.
+  const inputPhase=input?.stage==="build-code"?(input?.phase_progress?.phase_id??null):null;
+  const same=value=>{
+    if(value.record_kind!==(input?.record_kind??"stage"))return false;
+    if(input?.record_kind==="close_action")return value.close_action?.action===input.close_action?.action;
+    if(value.stage!==input?.stage)return false;
+    return inputPhase===null||value.phase_progress?.phase_id===inputPhase;
+  };
+  const matches=prior.map(({value},position)=>same(value)?position:-1).filter(position=>position>=0);
+  const index=input?.stage==="build-code"&&inputPhase===null
+    ? (matches.includes(currentBuildCodePosition(prior))?currentBuildCodePosition(prior):(matches.at(-1)??-1))
+    : (matches[0]??-1);
   const oldCursor=index>=0?prior[index].value.phase_progress:null;
   const nextInput=!Object.hasOwn(input??{},"phase_progress")&&oldCursor?.phases_head&&input?.stage==="build-code"?{...input,phase_progress:oldCursor}:input;
   const row=currentRow(nextInput,identity,options.now??new Date().toISOString());
@@ -395,7 +422,10 @@ export async function appendStepEvidence(taskRoot,input,options={}) {
     ...(input.replaces!==undefined?{replaces:input.replaces}:{})};
   return withLock(identity.root,`workflowhub-${input.stage}-row`,()=>withStoreLock(identity.root,async()=>{
     const prior=factLines(readFile(join(identity.root,"facts.jsonl")),identity);
-    const stageIndex=prior.findIndex(({value})=>value.record_kind==="stage"&&value.stage===input.stage);
+    // P24: build-code step evidence belongs to the current Phase row (the one
+    // whose cursor was recorded last); other stages keep the single stage row.
+    const stageIndexes=prior.map(({value},position)=>value.record_kind==="stage"&&value.stage===input.stage?position:-1).filter(position=>position>=0);
+    const stageIndex=input.stage==="build-code"?currentBuildCodePosition(prior):(stageIndexes[0]??-1);
     if(stageIndex<0)throw stepEvidenceError("STEP_EVIDENCE_STAGE_ROW_MISSING",`facts.jsonl has no ${input.stage} stage row; run the stage entry first`);
     const stageRow=prior[stageIndex].value;
     const slot=prior.flatMap(({value},lineIndex)=>Array.isArray(value.evidence?.value)?value.evidence.value.map((existing,index)=>({existing,lineIndex,index})).filter(item=>item.existing&&item.existing.source===input.source&&item.existing.step_slug===input.stepSlug):[]);
@@ -482,7 +512,7 @@ export function listCanonicalConfirmationRefs(taskRoot,taskId) {
 /** Passive finding facts for the existing human handoff reader; no completion
  * validator, verdict counters or new persisted object are created. */
 export function readCurrentStageFindingDispositionSummary(taskRoot,{taskId,stage}={}) {
-  assertRoot(taskRoot,taskId);const row=readTaskFacts(taskRoot).find(value=>value.record_kind==="stage"&&value.stage===stage);
+  assertRoot(taskRoot,taskId);const rows=readTaskFacts(taskRoot).filter(value=>value.record_kind==="stage"&&value.stage===stage),row=stage==="build-code"?rows[currentBuildCodePosition(rows.map(value=>({value})))]:rows[0];
   return row?{items:row.finding_dispositions??[]}:null;
 }
 
@@ -604,7 +634,18 @@ export async function readUnitReflection(taskRoot, { taskId, dispatchStartedAt, 
 }
 function stageRowEntry(identity, stage) {
   const prior = factLines(readFile(join(identity.root, "facts.jsonl")), identity);
-  const index = prior.findIndex(({ value }) => value.record_kind === "stage" && value.stage === stage);
+  const positions = prior.map(({ value }, position) => value.record_kind === "stage" && value.stage === stage ? position : -1).filter(position => position >= 0);
+  if (stage === "build-code") {
+    // P24: the stage aggregate may sit on an earlier Phase row while the new
+    // Phase has not written one yet; the gate reads the newest real aggregate.
+    const recorded = (position) => Date.parse(prior[position].value.phase_progress?.recorded_at ?? "");
+    const withValue = positions.filter(position => prior[position].value.spec_analyze?.value);
+    if (withValue.length) {
+      const index = withValue.reduce((best, position) => recorded(position) >= recorded(best) ? position : best);
+      return { index, value: prior[index].value };
+    }
+  }
+  const index = stage === "build-code" ? currentBuildCodePosition(prior) : (positions[0] ?? -1);
   return index < 0 ? null : { index, value: prior[index].value };
 }
 // One strict reading of "which line is a cost row": a 27-column escaped row whose

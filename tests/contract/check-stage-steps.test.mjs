@@ -2771,3 +2771,37 @@ describe('P8 PRD task layout compatibility', () => {
     expect(fact.reason).toContain('为什么做');
   });
 });
+
+// P24 — 进度按 Phase 分键的读侧：同一 build-code stage 内两条记录时，
+// 身份校验必须按 --phase 取自己那条，而不是按 stage 取第一条。
+describe('P24 分键读侧：同一 stage 内两条 build-code 记录', () => {
+  it('P24 分键读侧：按 --phase 取到自己那条记录，而不是第一条', () => {
+    const f = p1CurrentCardFixture({ singleStep: true });
+    try {
+      f.put(f.materials, 'phases/index.md', [
+        '# Pure pointer index',
+        '## Execution Index',
+        '| 阶段 | 权威引用 |',
+        '| --- | --- |',
+        '| `P1` | `phases/P1-controlled.md` |',
+        '| `P2` | `phases/P2-controlled.md` |',
+        '',
+      ].join('\n'));
+      f.put(f.materials, 'phases/P2-controlled.md', '# Phase P2\n## L1\n### T002\nControlled second task.\n');
+      const added = spawnSync('git', ['add', 'specs/card-case'], { cwd: f.repo, encoding: 'utf8' });
+      expect(added.status, added.stderr).toBe(0);
+      const committed = spawnSync('git', ['-c', 'user.name=Controlled fixture', '-c', 'user.email=fixture@example.invalid',
+        'commit', '-qm', 'controlled P2 phase'], { cwd: f.repo, encoding: 'utf8' });
+      expect(committed.status, committed.stderr).toBe(0);
+      const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).stdout.trim();
+      const row = phase => ({ record_kind: 'stage', task_id: 'card-case', stage: 'build-code',
+        phase_progress: { phase_id: phase, task_id: phase === 'P1' ? 'T001' : 'T002', phases_head: head, base_head: head,
+          recorded_at: phase === 'P1' ? '2026-12-04T00:00:00.000Z' : '2026-12-04T00:00:01.000Z' } });
+      f.put(f.task, 'facts.jsonl', [row('P1'), row('P2')].map(value => JSON.stringify(value)).join('\n') + '\n');
+      const errorsFor = phase => f.invoke(['--stage=make-decision', '--step=1', `--phase=${phase}`]).report.errors.join('\n');
+      expect(errorsFor('P2'), '第二条记录必须能按自己的 Phase 读到').not.toMatch(/Phase 身份 unavailable/);
+      expect(errorsFor('P1'), '第一条记录同样可读').not.toMatch(/Phase 身份 unavailable/);
+      expect(errorsFor('P3'), '不存在的 Phase 仍必须具名拒绝').toMatch(/Phase 身份 unavailable/);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+});
