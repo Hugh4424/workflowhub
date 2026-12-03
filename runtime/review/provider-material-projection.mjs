@@ -223,6 +223,13 @@ export function providerMaterialEntries(input) {
   if (refs.length === 0) {
     throw new Error("MATERIAL_INCOMPLETE: post phase index has no Execution Index rows");
   }
+  // Hard ceiling (2026-12-03 user ruling): over the ceiling this face blocks rather
+  // than sharding. Sharding would break "review the whole package once", the only
+  // basis for judging this round's increment. Keep the number in one place.
+  const PHASE_ROW_CEILING = 24;
+  if (refs.length > PHASE_ROW_CEILING) {
+    throw new Error(`MATERIAL_FORBIDDEN: phase index carries ${refs.length} rows, over the ${PHASE_ROW_CEILING}-row ceiling for one package-level review; block and record unavailable instead of sharding`);
+  }
   // A package-level author (spec-maker) reviews only the Phases this round adds or
   // changes, so authorities may be a subset of the index rows. A whole-plan author
   // still declares every row. Several rows legitimately review together, so the

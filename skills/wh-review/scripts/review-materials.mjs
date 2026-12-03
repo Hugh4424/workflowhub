@@ -249,6 +249,11 @@ const BULK_CARRIER_KEYS = new Set(["implementation_assessment", "phase_authoriti
 // Paired with the material-scope fix (a package-level author sends only the
 // Phases this round touches), so the 4x is headroom, not the primary remedy.
 export const BULK_CARRIER_LIMIT_BYTES = 4 * 1024 * 1024;
+// Hard ceiling on how many Phase rows one package-level review may carry. Over the
+// ceiling the face blocks (records unavailable) instead of sharding: sharding would
+// break "review the whole package once", which is the only basis for judging whether
+// this round's increment is right. 2026-12-03 user ruling.
+export const PHASE_ROW_LIMIT = 24;
 export function assertInlineBudget(rule, materials, surface = rule.surface ?? rule.stage ?? "review") {
   const parts = [];
   let total = 0;
