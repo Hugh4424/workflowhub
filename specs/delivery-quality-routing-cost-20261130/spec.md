@@ -1616,9 +1616,9 @@ FR-ROUTE-023、FR-ROUTE-024。
 ### 验收 30：进度按阶段分开存，同 stage 内两个 Phase 同时写互不覆盖（宪法级，单独验证）
 
 - [ ] **AC-ROUTE-030**：进度按 Phase 分开存，同一 build-code stage 内两个 Phase 同时写互不覆盖（宪法级，单独验证，不并批）。
-验证：`p24-two-stage-writer` 走真实读写入口（不手改 `facts.jsonl`）让同一 build-code stage 内两个 Phase 在同一 task 上各写一次进度，完后读 `facts.jsonl`：两条记录是否都在、能否各按自己的 `phase_id` 读到；`p24-const-reader` 读改后 `CONSTITUTION.md:174` 那一句与 `constitution-checklist.md` 对应条，核「只定位位置、不证明完成、不形成历史序列」是否仍在、清单其余条是否被牵动。
-通过：同一 stage 内两条记录都在、各自可读、后写者读到的是自己那条、先写者记录未被覆盖；宪法一句与清单一条同批、语义未放宽、无新增条款编号。
-失败：只剩一条记录；只改宪法不改清单；把「进度不证明完成」改掉；只造出两条不同 stage（如 `build-code` 与 `build-plan`）的记录冒充分键，任一项出现即不通过。
+验证：`p24-two-stage-writer` **先写新用例再实现**（用例先在基线跑红，再改写入侧与读取侧让它转绿），走真实读写入口（不手改 `facts.jsonl`）让同一 build-code stage 内两个 Phase 在同一 task 上各写一次进度，完后读 `facts.jsonl`：两条记录是否都在、能否各按自己的 `phase_id` 读到；`p24-const-reader` 读改后 `CONSTITUTION.md:174` 那一句，核「只定位位置、不证明完成、不形成历史序列」是否仍在。
+通过：同一 stage 内两条记录都在、各自可读、后写者读到的是自己那条、先写者记录未被覆盖；宪法一句已分键、语义未放宽、无新增条款编号、`constitution-checklist.md` **零改动**（2026-12-03 裁定：本卡只改一句既有条款的正文、不动条款编号，F8「不新增第二套进度平台」继续管，故清单不加无独立判法的新行）。
+失败：只剩一条记录；**`constitution-checklist.md` 被改动**（含自行新增无判法的行）；把「进度不证明完成」改掉；只造出两条不同 stage（如 `build-code` 与 `build-plan`）的记录冒充分键；先实现后补用例（改前红无法观察到），任一项出现即不通过。
 反例：把 `tools/cli/stage-runtime.mjs` 的写入保持为写同一 stage row 的同一个 `phase_progress` 键、`phase_id` 不参与取键；两 Phase 各写一次后 `facts.jsonl` 只剩一条，`p24-judge` 必须判不合格（读法：`grep -c phase_progress facts.jsonl` 与逐行读 `stage`／`phase_id` 两个键）。再造一份写 `stage: "build-plan"` 的「假分键」记录同样判不合格——那不是本条缺陷面。
 证据：预期保留两次写入／两次读取的真实痕迹、改后宪法与清单字节、用户裁决原件；证据根 `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/`；尚非执行事实。
 来源：用户 2026-12-03 裁决「统一，按阶段分键」＋已落地的那句（`CONSTITUTION.md:174`，用 `git diff CONSTITUTION.md` 核工作区字节）；意图 N-055（作 N-042 的宪法分支登记，见 `decision-log.md` 第 3 段末「更正 2」与「不入包的需求：N-055」）；source_status=current。

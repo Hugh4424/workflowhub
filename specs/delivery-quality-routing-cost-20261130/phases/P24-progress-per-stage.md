@@ -82,7 +82,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 
 一句话：同一 build-code stage 内两个 Phase 同时写进度，各自的记录都在，读的人按自己的 `phase_id` 读到自己的那一条。
 
-- **本 Phase 结果**：宪法一句、清单一条、两处读取与 `facts.jsonl` 记录方式同批改成按阶段分键。
+- **本 Phase 结果**：宪法一句改成按阶段分键（清单零改动，裁定见「已决事实」）；读写两侧与 `facts.jsonl` 记录方式改成同一 stage 内按 `phase_id` 各存一条。
   对应原问题：N-055 的「并行不丢数据」。
 - **非目标**：不改进度语义、不改七类公共入口、不动历史记录、不做 P23 的三句。
 - **与相邻 Phase 的边界**：P23 交回「游标只记最近一次、收口读回执、不得当基线」三句；
@@ -110,7 +110,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | quality/tests/readiness-p24-head.output | 机器 | 计划负责人 |
 | `npx vitest run tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p24-steps.output | 机器 | 唯一实施者；独立测试者复读 |
-| 人工核：宪法一句与清单一条同批可读；用户已点头 | 两处同批 | quality/evidence/build-code/P24/user-approval.md | 人 | 计划负责人；用户 |
+| 人工核：宪法一句已分键、清单零改动、用户已点头 | 一句＋零改动 | quality/evidence/build-code/P24/user-approval.md | 人 | 计划负责人；用户 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -121,26 +121,28 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 | 材料或锚点 | 本 Phase 用它做什么 | 读取时机 |
 | --- | --- | --- |
 | `CONSTITUTION.md:165-180` | 改那一句，并保持「进度不证明完成」不动 | 写卡前 |
-| `constitution-checklist.md` | 同批加一条对照判法 | 写卡前 |
+| `constitution-checklist.md` | 只读核对「零改动」（裁定：不加新行） | 写卡前 |
 | `tools/cli/stage-runtime.mjs:700-760` | 按阶段读进度 | 写卡前 |
 | `tools/cli/check-stage-steps.mjs:3040-3070` | 按阶段读进度并做身份校验 | 写卡前 |
 | `2026-12-03-270-intents-five-blank-plus-cursor.md` 的 N-055 一节 | 意图逐字原文 | 写卡前 |
 
 ## 每个文件由谁改，先做什么？
 
-- **新增**：N/A — 只改既有宪法、清单、两处读取与测试，不建新文件。
-- **修改**：五个路径，见下表。
+- **新增**：N/A — 只改既有宪法一句、读写两侧与两份测试，不建新文件；`constitution-checklist.md` 零改动。
+- **修改**：**七个路径**（含写入侧 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），见下表。
 - **禁止改动**：进度「不证明完成」的语义；七类公共入口；其它 20 张卡；其它三张新卡的字节。
 
 | 文件 | 改什么 | 任务 | 需求 |
 | --- | --- | --- | --- |
 | `CONSTITUTION.md` | `:174` 那一句改成分键；其余不动 | T001 | N-055 |
-| `constitution-checklist.md` | 同批加一条对照判法 | T001 | N-055 |
+| `constitution-checklist.md` | **不改**（只读核对：`git diff --stat` 须为空；裁定见「已决事实」） | T001 | N-055 |
 | `tools/cli/stage-runtime.mjs` | 读取按当前阶段取 | T002 | N-055 |
 | `tools/cli/check-stage-steps.mjs` | 同上，并保住身份校验 | T002 | N-055 |
-| `tests/contract/check-stage-steps.test.mjs` | 同一 stage 内两个 Phase 同时写的用例 | T002 | N-055 |
+| `tests/contract/check-stage-steps.test.mjs` | 同一 stage 内两个 Phase 同时写的用例（**先写用例跑红，再实现**） | T002 | N-055 |
+| `runtime/task/task-store.mjs` | `validateCursor`（`:66`）与 `phase_progress` 落行（`:93`）按 `phase_id` 分键 | T002 | N-055 |
+| `tests/contract/stage-progress-contract.test.mjs` | `:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，`:80` 的 `action` 断言同步 | T002 | N-055 |
 
-- **读集**：上表五个路径当前字节，加 `runtime/interface/runtime-facade.mjs`（只读，确认没新增公共入口）。
+- **读集**：上表六个路径当前字节（含 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），加 `runtime/interface/runtime-facade.mjs`（只读，确认没新增公共入口）。
 - **定序写主**：同一路径一个写者；**T001 只交宪法那一句（2026-12-03 已由本轮作者落地），
   清单不改**（裁定见「已决事实」）；**T002 独占代码与测试**（读取侧两处＋写入侧三处＋两份契约测试）。
   **与 P22 的共享路径**：`tools/cli/check-stage-steps.mjs` 与 `tests/contract/check-stage-steps.test.mjs` 由 P22（T006）先写、
@@ -205,8 +207,8 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 
 - **任务编号**：T001
 - **来源 / FR / AC**：CARD-P24；PRD-P7；N-055；FR-ROUTE-020；AC-ROUTE-019；AC-ROUTE-030
-- **输入**：`CONSTITUTION.md:165-180`；`constitution-checklist.md`；用户点头原件
-- **文件 / 符号**：`CONSTITUTION.md`、`constitution-checklist.md`；符号 `phase_progress`（本任务 1）
+- **输入**：`CONSTITUTION.md:165-180`；`constitution-checklist.md`（只读）；用户点头原件
+- **文件 / 符号**：**只改 `CONSTITUTION.md` 的 `:174` 一句**；`constitution-checklist.md` 只读不改；符号 `phase_progress`（本任务 1）
 - **动作**：改 `:174` 那一句为分键 → 逐条核其余条未被牵动 → **清单不改**（裁定）
 - **使用场景**：`p24-reader`｜读宪法这一句时｜`CONSTITUTION.md:174`｜看到分键且仍写不证明完成｜不改其它条
 - **输出 / 失败**：一句改（清单零改动）；失败信号是改掉「不证明完成」语义、或自行给清单加无判法的行
@@ -224,7 +226,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 - **证据**：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1/`
 - **覆盖上限**：只证宪法一句的字节，不证分键已实现（那归 T002）
 - **停止 / 恢复**：点头已取得（2026-12-03）；清单落点已裁定为**不加新行**（2026-12-03 lead），不自行加无判法的行
-- **完成**：前置：用户点头原件可读（已有）。**完成条件：`:174` 一句含分键、含「后写者不覆盖先写者」、仍含「不证明完成」、清单零改动、反例 `grep` 变红。**
+- **完成**：**本任务已于 2026-12-03 完成**（`:174` 含分键 1／含「后写者不覆盖先写者」1／仍含「不证明完成」2／清单零改动 0，四条实跑通过）。**所以它不再挂在实施链上**：T002 直接以已落地的宪法句为依据开工，不把本条当待办。
   face-2（清单面）按裁定**不收**，AC-ROUTE-030 的 face-2 记 `incomplete` 并注明「清单无对应行，属有意不加」。
 
 ### 任务 2：两处读取按 phase_id 取，同一 stage 内两个 Phase 各留一条记录
@@ -240,13 +242,39 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 只改一处读取；分键后身份校验读错阶段；动历史记录。
 谁在什么时候用：`p24-two-stage-writer`｜同一 stage 内两个 Phase 同时写进度｜`facts.jsonl`｜两条记录都在、各自可读｜不改进度语义。
 不做什么：不新增账本、不加 schema、**不动历史记录**（历史行保持原样，只对新写入生效）。
-前置：T001 的宪法句。
+前置：T001 的宪法句**已落地**（2026-12-03 实测 `grep -c '进度位置按阶段分键' CONSTITUTION.md` = 1），所以本任务不再等它。
 **为什么写入侧必须进写集**：`tests/contract/stage-progress-contract.test.mjs:78` 现把
 `rows.length===1` 与五键集合钉死、`:80` 钉 `action==='replaced'`；
 只改读取侧时，写入侧永远只留一条记录，「两条互不覆盖」这个验收**交不出来**。
-做法顺序：先改写入侧（分键落行）→ 再改读取侧（按 `phase_id` 取）→
-同批改 `stage-progress-contract.test.mjs` 的 `rows.length===1` 断言为「按 phase_id 各一条」
-→ 最后写新用例（同一 stage 内两个 Phase 各写一次，走真实读写入口）→ 核身份校验仍能定位。
+**做法顺序（先红后绿，不许倒）**：
+
+1. **先写用例**：在 `tests/contract/check-stage-steps.test.mjs` 加一条用例，断言
+   「同一 build-code stage 内两个 Phase 各写一次后，`facts.jsonl` 有**两条**记录、各自按 `phase_id` 可读、
+   先写者未被覆盖」。**这一步只加用例，不改实现。**
+2. **跑红**：`npx vitest run tests/contract/check-stage-steps.test.mjs -t '<用例名>'`，
+   必须因 `rows.length===1` 与单键覆盖而失败。**红不到就停，回看用例写得对不对。**
+3. **改写入侧**：`task-store.mjs` 的 `validateCursor` 与 `phase_progress` 落行按 `phase_id` 分键；
+   `stage-runtime.mjs:1598` 的 `writeBuildCodePhaseProgressCursor` 按 `phase_id` 取自己的那条。
+4. **改读取侧**：`stage-runtime.mjs` 的 `phaseReviewDiffBase` 与 `check-stage-steps.mjs` 的游标读法按 `phase_id` 取。
+5. **改契约测试**：`stage-progress-contract.test.mjs:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，
+   `:80` 的 `action==='replaced'` 同步。
+6. **跑绿**：同一条 `-t` 命令转绿；再跑整文件确认没碰坏其它用例。
+
+**断言体（照这个写，第 2 步才真会红）**：
+
+```js
+it('P24 同一 stage 内两个 Phase 各写一次，两条记录都在且互不覆盖', async () => {
+  const first = await writeProgress({ phase_id: 'P24', task_id: 'T001', phases_head: 'a', base_head: 'a' });
+  const second = await writeProgress({ phase_id: 'P25', task_id: 'T001', phases_head: 'b', base_head: 'b' });
+  const rows = readTaskFacts(taskPath).filter(r => r.record_kind === 'stage' && r.stage === 'build-code');
+  assert.equal(rows.length, 2, '两个 Phase 必须各留一条，当前实现只留一条');
+  assert.equal(rows.find(r => r.phase_progress?.phase_id === 'P24').phase_progress.base_head, 'a', '先写者被覆盖');
+  assert.equal(rows.find(r => r.phase_progress?.phase_id === 'P25').phase_progress.base_head, 'b');
+});
+```
+
+**改前必红的依据**：`task-store.mjs:93` 现在把 `row.phase_progress` 整个赋值（同一条 build-code 行被整行替换），
+`stage-progress-contract.test.mjs:78` 又把 `rows.length===1` 钉死——所以 `rows.length` 必为 1，第一条 `assert.equal` 就失败。
 怎么验收：`npx vitest run tests/contract/check-stage-steps.test.mjs` 退出 0（基线 237 绿），新用例改前红改后绿。
 证据：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-2/`；不证并行更快。
 下游：build-code 并行执行者按分键记录读进度。
@@ -262,7 +290,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 - **使用场景**：`p24-two-stage-writer`｜同一 stage 内两个 Phase 同时写进度｜`facts.jsonl`｜两条记录都在、各自可读｜不改进度语义
 - **输出 / 失败**：两条记录、身份校验可定位；失败信号是只剩一条或读错阶段
 - **边界 / 禁止改动**：不新增账本或 schema、不动历史记录、不改公共入口
-- **依赖**：T001
+- **依赖**：无（T001 已完成，不再是开工前置；本任务的依据是已落地的宪法句）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是同一 stage 内两个 Phase 各写一次；反例是同一 stage 内两个 Phase 共用一个位置，必须仍红
 - **RED/GREEN 门禁命令**：`npx vitest run tests/contract/check-stage-steps.test.mjs`
@@ -404,14 +432,15 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 - **什么条件停手**：只剩一条时停该改动，回 T002；写乱历史记录时立即停并保留原失败。
 - **证明哪几条需求**：N-055；AC-ROUTE-030。
 
-### 验收 2：AC-ROUTE-030 宪法与清单同批，进度语义没被放宽
+### 验收 2：AC-ROUTE-030 宪法一句已分键、清单零改动，进度语义没被放宽
 
-- **怎么验**：`p24-const-reader` 没写过本卡。他读改后宪法那一句与清单那一条，
-  再核「进度不证明完成、不形成历史序列」这句是否仍在；随后逐条对照清单其余条未被牵动。
+- **怎么验**：`p24-const-reader` 没写过本卡。他读改后宪法那一句，
+  再核「进度不证明完成、不形成历史序列」这句是否仍在；随后用 `git diff --stat constitution-checklist.md`
+  确认清单**零改动**（2026-12-03 裁定：清单不加新行，理由见卡内「已决事实」）。
   同样不是陌生人首步回放：这条判语义有没有被放宽，回放判卡能不能开工。
-- **测试数据从哪来**：`CONSTITUTION.md:165-180`、`constitution-checklist.md`、用户点头原件
+- **测试数据从哪来**：`CONSTITUTION.md:165-180`、`constitution-checklist.md`（只读，核零改动）、用户点头原件
   `quality/evidence/build-code/P24/user-approval.md`。
-- **怎样算通过**：一句一条同批；「不证明完成」仍在；清单其余条无改动；没有新增条款编号。
+- **怎样算通过**：宪法一句含「按阶段分键」与「后写者不覆盖先写者」；「不证明完成」仍在；`constitution-checklist.md` 零改动；没有新增条款编号。
   下游接受记录：`p24-judge` 据这次读回写「宪法语义未放宽」，产物在 `consumer-run/`，完整路径
   `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-2/consumer-run/`。
 - **证据是哪一份**：目录 `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-2/`；`trace.jsonl`、`result.json`、`use.json`。
@@ -434,7 +463,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 - [ ] **AC-ROUTE-030**：进度按 Phase 分开存，同一 build-code stage 内两个 Phase 同时写互不覆盖（宪法级，单独验证，不并批）。
   - **需求**：N-055。
   - **通过条件**：同一 stage 内两个 Phase 同时写后 `facts.jsonl` 有两条按 `phase_id` 可读的记录、先写者未被覆盖；宪法与清单同批且语义未放宽。
-  - **失败条件**：只剩一条记录；只改宪法不改清单；把「进度不证明完成」改掉。
+  - **失败条件**：只剩一条记录；**`constitution-checklist.md` 被改动**（含自行新增无判法的行）；把「进度不证明完成」改掉；先实现后补用例。
   - **反例**：同一 stage 内两个 Phase 共用一个位置的实现，必须判不合格；只造出两条不同 stage 的记录也判不合格（那不是本卡的缺陷面）。
   - **证据路径**：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/`。
 ```
