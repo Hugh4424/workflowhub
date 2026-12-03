@@ -265,23 +265,112 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
 
 ### 四个动作落在哪一句（与 decision-maker 同构）
 
-本卡交付时四个动作各真做一次，不是只写完成信号：
+本卡交付时四个动作各真做一次，不是只写完成信号；另加两件同一密度的收口动作：**陌生人首步回放**（N-038）与**对账过期**（N-044）。
+四个动作名逐字固定为：**机械自检／贴卡要点／同源＋异源两路审／落正本**。
+五件逐件写「输入 → 动作 → 产物（仓内路径） → 完成信号 → **不过长什么样**」；没有可打开产物的那件，算没做。
+路径按两个根读：材料根 `specs/delivery-quality-routing-cost-20261130/`；任务根
+`/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/`（下文写「任务根」）。
+下面的读数是 2026-12-03 在基线 `d563c0f1` 实跑得来，不是引用上一轮。
 
-1. **机械自检**：`npx vitest run tests/contract/check-stage-steps.test.mjs`（基线 237 绿）退出 0；
-   再跑 `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——
-   落卡期本卡上有 4 条追踪行红（见「已知预期红」），那 4 条不算自检通过。
-   跑不了写 `unavailable — 原因＋owner`，不写通过；**用户未点头宪法一句时，自检只跑本卡不跑落地**。
-2. **贴卡要点**：要点直接写进聊天（判定器、两张卡各改哪一处、四个动作落在哪一句、宪法那一句改成什么、两条验收各判什么），
-   不写文件、不给链接、不给摘要；动作与时间记 `quality/evidence/build-code/P24/display.md`（任务根）。贴出即交付，不等确认。
-3. **同源＋异源两路审**：同源一人、异源一个 bundle 同批发 `skills/wh-review/SKILL.md#author-review-dispatch`；
-   原件落 `quality/reviews/`（任务根）。任一路真不可用记「未执行」＋owner＋恢复条件。
-4. **落正本**：`specs/delivery-quality-routing-cost-20261130/phases/P24-progress-per-stage.md`、
-   `phases/index.md` 的本卡行、`CONSTITUTION.md` 那一句与 `constitution-checklist.md` 一条、
-   `tools/cli/stage-runtime.mjs` 与 `tools/cli/check-stage-steps.mjs` 两处读取；证据目录只放原件，不放卡的副本。
+1. **机械自检**（作者自己做，不许跳）
+   - **输入**：本卡、`phases/index.md` 的本卡行、`spec.md:840` 的追踪行、`CONSTITUTION.md:174`。
+   - **动作**：逐条真跑，每条留命令原文、exit 与输出首行：
+     ① `npx vitest run tests/contract/check-stage-steps.test.mjs`——期望 `Tests 237 passed (237)`（基线实测）；
+     ② `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——期望
+     `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 42 条「缺件结论」
+     （readiness.evidence 22／readiness.stale 14／readiness.missing-original 6），那 42 条**只记录、不改 exit**，不算通过也不成本卡覆盖；
+     ③ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` = 24、
+     `grep -c '^### 任务 ' <本卡>` = 2、`grep -c '^### 验收 ' <本卡>` = 2。
+   - **产物**：任务根 `quality/evidence/build-code/P24/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
+     真跑后 `test -e` 该路径必须退 0，没有这个文件 = 本步没做。
+   - **完成信号**：三条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 42 条分开记。
+   - **不过长什么样**：只写「检查通过」不给命令；把「42 条只记录」说成「errors 里有 42 条」；
+     拿宪法那一句在场当分键已实现；抄上一轮输出当这次跑的。
+   - **判据可执行**：门禁文件 `tests/contract/check-stage-steps.test.mjs` 基线 **0 红**（237 条），整文件 exit 0 可用。
+     但 T002 要动的 `tests/contract/stage-progress-contract.test.mjs` 基线 **3 红**（`ORACLE-CURSOR-GIT` 两条、`ORACLE-CURSOR-HISTORY` 一条，
+     22 条／19 过），且要改的 `rows.length===1`（`:78`）就在已红的那条用例里——**不许拿整文件红绿当证据**：
+     一律 `npx vitest run -t '<用例名>' tests/contract/stage-progress-contract.test.mjs` 逐用例记改前改后；
+     改前已红的用例不得记成「本任务新增红」，T002 的新用例按「改前红、改后绿」单列。
+2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
+   - **输入**：本卡五件事——判定器一句话、两张任务卡各改哪一处、四个动作落在哪一句、宪法那一句改成什么、两条验收各判什么。
+   - **动作**：在聊天里贴 5–8 条要点正文；贴出即交付，**不等确认**（N-043）；有用户独占的决定才另问一次（本卡的用户点头已于 2026-12-03 取得，
+     原件任务根 `quality/evidence/build-code/P24/user-approval.md`，不得再拿「等点头」当停手理由）。
+   - **产物**：聊天正文 ＋ 任务根 `quality/evidence/build-code/P24/display.md`（贴出时间、正文首句、执行者名）。
+   - **完成信号**：每条能独立读懂；有一行专门写「没做／未验／不可用」；读数带命令。
+   - **不过长什么样**：只给路径不给件；把「宪法那一句已落地」说成整卡已完成（清单面与两处读取都还没动）；
+     贴完等确认才继续；`display.md` 里只有文件名、没有贴出的原文首句。
+3. **同源＋异源两路审**（自己派、自己不可代答）
+   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——完整当前 spec、索引所列全部 Phase 全文 map、index 正文；
+     不是聊天卡、摘要或裸指针。
+   - **动作**：① 同批发两路：同源独立一份（冷读＋对抗并排原件）、异源一份；两路读同一版产物，提交前互不可见，都不继承本实例上下文
+     （两路的身份、提交要求与回件形状只在 `skills/wh-review/SKILL.md#author-review-dispatch` 一处，本卡不复写）；
+     ② 异源走唯一入口 `node tools/cli/stage-runtime.mjs review --action=record`，input 外壳
+     `{request: {stage: "make-decision", review_track: "detail", surface: "unit/spec-maker", materials: {unit: "spec-maker", unit_material, …}}}`；
+     `unit_material` 里嵌完整三件，顶层不放 `spec`／`phase_authorities`（放了报 `MATERIAL_FORBIDDEN`）；
+     ③ 逐路收回真实原件；任一路真不可用记 `unavailable` ＋ owner ＋ 恢复条件，**不写「跳过」、不写「已审」**，也不拿一路冒两路；
+     ④ 逐条 finding 四态处置：改／不改加理由／交 owner／只复验受影响面；改完不重开整卡首审（N-043）。
+   - **产物**：任务根 `quality/reviews/<日期>-<序号>-make-decision-detail.json`（两路各一份真原件）
+     ＋ 处置表 任务根 `quality/reviews/P24-disposition.md`（逐条 finding 四态与窄复验的原 ref）。
+   - **完成信号**：两路各有真实结果或真实不可用；每条 finding 有四态处置；旧原件不被覆盖。
+   - **不过长什么样**：拿同源冒两路；只给结论不给原件；异源写「跳过」；把空 findings 或「发送成功」当质量通过。
+   - **基线实况（不是假设）**：2026-12-03 异源三次被入口拒收（`MATERIAL_INCOMPLETE` 两次、`MATERIAL_FORBIDDEN` 一次；
+     载体上限当时 1,048,576 字节，现为 `skills/wh-review/scripts/review-materials.mjs:251` 的 `4 * 1024 * 1024`），
+     三次都 `blocked_before_dispatch`、0 provider 调用，原件 `quality/reviews/2026-12-03-019…021-make-decision-detail.json`（E-041）。
+     **恢复条件**：上限已提到 4,194,304 字节，按同一入口重试一次，仍拒才记 `unavailable`；owner=wh-review 合同 owner（P20）＋lead。
+4. **陌生人首步回放**（派没读过卡的人，只给卡与真实输入，记它停在哪一句）
+   - **输入**：本卡一张 ＋ 卡内指针给的真实输入（点名到路径：`CONSTITUTION.md:174`、
+     `tools/cli/stage-runtime.mjs:700-760`、`tools/cli/check-stage-steps.mjs:3040-3070`、
+     任务根 `quality/evidence/build-code/P24/user-approval.md`）；不给摘要、不给结论、不给证据目录。
+   - **动作**：派一个**没读过这四张卡、没参与写、没看过本包证据**的新上下文；明确禁止它读证据目录与其它卡，
+     允许它按卡内指针读外部文件；要它答五件：先改哪个文件与其中哪个符号、先跑哪条命令与期望结果、
+     卡在哪一句（抄原文）、够不够开工、实际读了哪些卡外文件。**不追问、不补充、不提示**——它猜的正是卡没写清的。
+   - **产物**：任务根 `quality/evidence/build-code/P24/stranger-replay/`：原答逐字（不改写）、卡住原句与本实例的判定、卡外文件清单。
+   - **完成信号**：原答能指到具体文件与可复制命令；卡住处有原文；「读了哪些卡外文件」有清单。
+   - **不过长什么样**：自己扮演陌生人；给陌生人看卡外说明或本包结论；只问「能不能开工」而它答不出具体文件与命令；
+     把「它说能」当通过。
+   - **判者与现存原件**：判者是 `p24-judge`（验收 1 的同一人），只读本次原件；回放路径登记进
+     `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1/use.json`，**不新增 AC 面**、不改「两次回放」的派发预算。
+     2026-12-03 的 P24 回放停在任务 1（清单落点卡里自己写「未决」；T002 只授权改两处读取、写入侧仍覆盖），原答
+     `quality/evidence/build-code/P7/spec-maker-3-stranger-replay/p24-answer.md`（E-040）——**改卡后重开一次，旧答保留不覆盖**。
+5. **落正本＋对账过期**（交付进仓，不落证据目录；只追加不改旧正文）
+   - **动作 1（落正本）**：把「哪几张卡对应哪些需求、新 AC 号是否已登记」追加到材料根 `decision-log.md` 的
+     `## 6. 证据索引` 表末（现末行 `E-043`，`grep -c '^| E-' decision-log.md` = 43）——**只追加**，`git diff` 只有新增行。
+     四卡与需求的对应已由 `E-037` 承载、用户点头由 `E-042` 承载；本卡追加本轮步骤补齐那一行，不重写 E-037／E-042。
+     定稿是 `specs/delivery-quality-routing-cost-20261130/phases/P24-progress-per-stage.md`、`phases/index.md` 的本卡行、
+     `CONSTITUTION.md` 那一句与 `constitution-checklist.md` 一条、两处读取代码；证据目录只放原件，**不放卡的副本**。
+   - **动作 2（对账过期）**：把本卡引用的每个共享字面用 `grep`／`wc` 当场重算，逐条写「卡里写的 → 实测 → 命令」：
+
+     | 本卡引用的字面 | 卡里写的 | 实测（基线 `d563c0f1`，2026-12-03） | 命令 |
+     | --- | --- | --- | --- |
+     | 追踪行红数（「已知预期红」段） | 4 条、owner=lead、时点=本卡执行前 | **0 条**：追踪行已在 `spec.md:840`；该段口径过期，只作历史保留 | `grep -c 'P24卡来源' spec.md` = 1；`run-checks` 实测 `errors=0` |
+     | 宪法那一句 | 已按用户裁决落地为分键 | **已落地**：`CONSTITUTION.md:174` 实读「进度位置按阶段分键……后写者不覆盖先写者」 | `sed -n '174p' CONSTITUTION.md` |
+     | 清单那一条 | 「待 lead 定点后同批补」 | **未补**：`grep -c '分键' constitution-checklist.md` = 0 → T001 清单面记 `incomplete`，不写通过 | `grep -c '分键' constitution-checklist.md` |
+     | 两处读取仍是单游标 | `stage-runtime.mjs:730`、`check-stage-steps.mjs:3055` | 两处仍按 `row.stage === "build-code"` 取一条 | `sed -n '730p' tools/cli/stage-runtime.mjs`；`sed -n '3055p' tools/cli/check-stage-steps.mjs` |
+     | `stage-progress-contract` 的 `rows.length===1` | 在 `:78` | 仍在 `:78`，且该断言落在**已红**的 `ORACLE-CURSOR-GIT` 用例内 | `sed -n '78p' tests/contract/stage-progress-contract.test.mjs` |
+     | 本卡规模 | 2 张任务卡、2 条验收、3 个 oracle | 2／2／3 | `grep -c '^### 任务 '`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P24-[A-Z-]*' \| sort -u \| wc -l` |
+
+     差异写 owner 与落点，已能改的同批改，改不了的登记；发现过期只在聊天里说、不落文件的不算。
+   - **产物**：`decision-log.md` 的追加段（材料根）＋ 任务根 `quality/evidence/build-code/P24/reconcile.md`
+     （逐条「引用值→实测值→命令→差异结论」）。
+   - **完成信号**：每条共享字面有命令、读数与差异结论；过期项有 owner；追加段没动旧正文。
+   - **不过长什么样**：只写「已同步」不给命令与读数；拿「宪法已落地」覆盖清单面与代码面；
+     改了旧正文（那就不是追加）。
+
+五件的产物都能 `test -e`；下表是判在不在场的清单（基线读数取自 `d563c0f1`）：
+
+| 件 | 产物（仓内路径） | 根 | 基线在场 |
+| --- | --- | --- | --- |
+| 机械自检 | `quality/evidence/build-code/P24/selfcheck.txt` | 任务 | 未生成，真跑后必须 0 |
+| 贴卡要点 | `quality/evidence/build-code/P24/display.md` | 任务 | 未生成 |
+| 双路审 | `quality/reviews/<日期>-<序号>-make-decision-detail.json`（两路）＋`quality/reviews/P24-disposition.md` | 任务 | 异源拒绝原件 3 份在场；同源路未生成 |
+| 陌生人首步回放 | `quality/evidence/build-code/P24/stranger-replay/` | 任务 | 未开；P7 的旧答在 `quality/evidence/build-code/P7/spec-maker-3-stranger-replay/p24-answer.md` |
+| 落正本＋对账 | `decision-log.md` 的 `## 6. 证据索引` 追加行＋`quality/evidence/build-code/P24/reconcile.md` | 材料／任务 | `E-037`、`E-042` 在场；本卡追加行与 reconcile 未生成 |
 
 ## 这一 Phase 怎么验收？
 
 本节是附节，主体是：**同一 build-code stage 内两个 Phase 同时写进度，看谁的记录还在。**
+**陌生人首步回放另出一份原件**（「四个动作」第 4 件，`quality/evidence/build-code/P24/stranger-replay/`），
+由 `p24-judge` 在验收 1 读回时一并判，不并进这两条验收、也不新增 AC 面。
 证据落一个目录、按类型分子目录、共用 AC-ROUTE-030。本卡单独验证：不引用包 13／14／15 的验收结论，也不被它们引用。
 「根本没做」长什么样：只改宪法一句就报分键实现；只跑一条用例就报并行不丢数据。
 
@@ -292,6 +381,7 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
 - **怎么验**：`p24-two-stage-writer` 没写过本卡、没参与任务 2。在本卡最后变更落盘后，
   他让同一 build-code stage 内两个 Phase 在同一 task 上各写一次进度（走真实读写入口，不手改 `facts.jsonl`），
   完后读 `facts.jsonl`：两条记录是否都在、各自能否按 `phase_id` 读到。
+  这次读回**不是**陌生人首步回放（回放只记卡在哪一句，这条要真写出两条记录）；两份原件不互相代替。
 - **测试数据从哪来**：真实输入是任务根 `facts.jsonl` 的 stage row 副本（受控 scratch）；
   宪法句与代码取本卡改后字节。
 - **怎样算通过**：两条记录都在、各自可读、后写者读到的是自己的那一条；先写者的记录未被覆盖。
@@ -307,6 +397,7 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
 
 - **怎么验**：`p24-const-reader` 没写过本卡。他读改后宪法那一句与清单那一条，
   再核「进度不证明完成、不形成历史序列」这句是否仍在；随后逐条对照清单其余条未被牵动。
+  同样不是陌生人首步回放：这条判语义有没有被放宽，回放判卡能不能开工。
 - **测试数据从哪来**：`CONSTITUTION.md:165-180`、`constitution-checklist.md`、用户点头原件
   `quality/evidence/build-code/P24/user-approval.md`。
 - **怎样算通过**：一句一条同批；「不证明完成」仍在；清单其余条无改动；没有新增条款编号。
@@ -351,6 +442,8 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
 
 判法：贴完重跑同一命令，本卡的 4 条红消失；其它卡的红不因此变化。
 在这行补上之前，本卡不宣称 `run-checks` 通过，也不把既有红算成本卡覆盖。
+
+**2026-12-03 对账：本段口径已过期，只作历史保留。** 追踪行已在基线 `d563c0f1` 落进 `spec.md:840`（`grep -c 'P24卡来源' spec.md` = 1）；`node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"` 实测 `PASS … phase_count=24 task_count=93 errors=0`、末行 `ALL CHECKS PASSED`、exit 0。原来那 4 条是 E-037 记的「追踪行未补」那一轮的口径（当时 `#Appendix A` 未追加）；现在不按 4 条豁免、按实测判，重跑若再出现这 4 条，说明追踪行被删，回 lead 补同一行。
 
 ## 机器字段（校验器用，人可跳过）
 

@@ -236,8 +236,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：无
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是 P7 卡 7 张任务卡；反例是删空正文后返回 `[]`，必须红
-- **RED/GREEN 门禁命令**：`node --test tests/contract/phase-author-first-card.test.mjs`
-- **预期退出码**：RED nonzero; GREEN 0
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='空壳' tests/contract/phase-author-first-card.test.mjs`
+- **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「空壳」；整文件基线 2 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-SHELL-RED；断言「删空正文后 `phaseTaskProseGaps` 返回 7 条」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-SHELL-RED；删光、只留标题、每格占位词三档都红；反例是只加字数下限，必须仍红
 - **证据**：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/`
@@ -272,8 +272,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：T001（缺件口径先定）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是证据全缺的材料；反例是只把「通过」换成「OK」，必须仍红
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/phase-acceptance-readback.test.mjs`
-- **预期退出码**：RED nonzero; GREEN 0
+- **RED/GREEN 门禁命令**：`npx vitest run -t '形状合规' tests/contract/phase-acceptance-readback.test.mjs`
+- **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「形状合规」；整文件基线 8 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-READER-STRENGTH；断言「证据全缺时输出不含可被当功能结论的『通过』」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-READER-STRENGTH；措辞与汇总行同时表达形状合规、exit 不单独作功能结论；反例是换同义词，必须仍红
 - **证据**：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-2/`
@@ -344,8 +344,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：T003（判据时点先有落点）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是 P21 卡真走一次；反例是回件只写「通过」，断言必须失败
-- **RED/GREEN 门禁命令**：`node --test tests/contract/phase-author-first-card.test.mjs`
-- **预期退出码**：RED nonzero; GREEN 0
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='真走一步' tests/contract/phase-author-first-card.test.mjs`
+- **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「真走一步」；整文件基线 2 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-STEP-THROUGH；断言「验收节含真走一步、回放对象 sha、下游角色三句」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-STEP-THROUGH；三句在场、回件停点段在场；反例是回件只写通过，必须仍红
 - **证据**：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-3/`
@@ -452,8 +452,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：T002
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是 P8 那 5 条目录式；反例是文件式路径，必须判缺件
-- **RED/GREEN 门禁命令**：`node --test tests/contract/phase-author-first-card.test.mjs`
-- **预期退出码**：RED nonzero; GREEN 0
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='一种形状' tests/contract/phase-author-first-card.test.mjs`
+- **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「一种形状」；整文件基线 2 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-EVIDENCE-ONE-SHAPE；断言「证据节只写一种形状且两类分目录」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-EVIDENCE-ONE-SHAPE；一种形状、两类分目录、文件式判缺件；反例是只加注释说明，必须仍红
 - **证据**：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-2/evidence.md`
@@ -463,21 +463,106 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 
 ### 四个动作落在哪一句（与 decision-maker 同构）
 
-本卡交付时四个动作各真做一次，不是只写完成信号：
+本卡交付时四个动作各真做一次，不是只写完成信号；另加两件同一密度的收口动作：**陌生人首步回放**（N-038）与**对账过期**（N-044）。
+四个动作名逐字固定为：**机械自检／贴卡要点／同源＋异源两路审／落正本**。
+五件逐件写「输入 → 动作 → 产物（仓内路径） → 完成信号 → **不过长什么样**」；没有可打开产物的那件，算没做。
+路径按两个根读：材料根 `specs/delivery-quality-routing-cost-20261130/`；任务根
+`/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/`（下文写「任务根」）。
+下面的读数是 2026-12-03 在基线 `d563c0f1` 实跑得来，不是引用上一轮。
 
-1. **机械自检**：`npx vitest run tests/contract/review-materials-contract.test.mjs`（基线 57 绿）与
-   `npx vitest run tests/contract/check-stage-steps.test.mjs`（基线 237 绿）各自退出 0；
-   `node --test tests/contract/phase-author-first-card.test.mjs`；再跑
-   `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——
-   落卡期本卡上有 14 条追踪行红（见「已知预期红」），那 14 条不算自检通过，其它红也不许算成本卡覆盖。
-   跑不了写 `unavailable — 原因＋owner`，不写通过。
-2. **贴卡要点**：要点直接写进聊天（判定器、七张卡各改哪一处、四个动作落在哪一句、九份坏材料是哪九份、三条验收各判什么），
-   不写文件、不给链接、不给摘要；动作与时间记 `quality/evidence/build-code/P22/display.md`（任务根）。贴出即交付，不等确认。
-3. **同源＋异源两路审**：同源一人、异源一个 bundle，同批发 `skills/wh-review/SKILL.md#author-review-dispatch`，
-   两路读同一版完整产物、互不看发现；原件落 `quality/reviews/`（任务根）。任一路真不可用记「未执行」＋owner＋恢复条件，
-   不记 `unavailable` 了事，也不拿一路冒两路。
-4. **落正本**：`specs/delivery-quality-routing-cost-20261130/phases/P22-gates-red-on-bad-material.md`、
-   `phases/index.md` 的本卡行、以及七张任务卡改的三个机制文件与四份标准；证据目录只放原件，不放卡的副本。
+1. **机械自检**（作者自己做，不许跳）
+   - **输入**：本卡、`phases/index.md` 的本卡行、`spec.md:838` 的追踪行、九份坏材料的现有八份。
+   - **动作**：逐条真跑，每条留命令原文、exit 与输出首行：
+     ① `npx vitest run tests/contract/review-materials-contract.test.mjs`——期望 `Tests 57 passed (57)`（基线实测）；
+     ② `npx vitest run tests/contract/check-stage-steps.test.mjs`——期望 `Tests 237 passed (237)`（基线实测）；
+     ③ `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——期望
+     `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 42 条「缺件结论」
+     （readiness.evidence 22／readiness.stale 14／readiness.missing-original 6），那 42 条**只记录、不改 exit**，不算通过也不成本卡覆盖；
+     ④ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` = 24、
+     `grep -c '^### 任务 ' <本卡>` = 7、`grep -c '^### 验收 ' <本卡>` = 3。
+   - **产物**：任务根 `quality/evidence/build-code/P22/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
+     真跑后 `test -e` 该路径必须退 0，没有这个文件 = 本步没做。
+   - **完成信号**：四条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 42 条分开记。
+   - **不过长什么样**：只写「检查通过」不给命令；把「42 条只记录」说成「errors 里有 42 条」；
+     拿读器印「通过」当功能通过；抄上一轮输出当这次跑的。
+   - **判据可执行**：**不许写整文件 exit 0** 的两处——
+     ① `tests/contract/phase-author-first-card.test.mjs` 基线 10 条用例／8 过／**2 红**（`ORACLE-PLAN-FIRST 公开首卡：真实 CLI 输出首个读取指针与真实步骤名称`、`ORACLE-PLAN-FIRST 改坏必红：删 phases/index.md 后公开首卡读回不完整并点名缺件`），整文件退 0 在本卡内不可达；
+     ② `tests/contract/phase-acceptance-readback.test.mjs` 基线 22 条／14 过／**8 红**（`ORACLE-P7-GATE-EXIT` 六件判据 6 条＋`Appendix A registration` 2 条）。
+     四处门禁（T001／T002／T004／T007）一律用用例级判据：`node --test --test-name-pattern='空壳' tests/contract/phase-author-first-card.test.mjs`、
+     `npx vitest run -t 'ORACLE-P22-READER-STRENGTH' tests/contract/phase-acceptance-readback.test.mjs`；改前该用例必须失败、改后同一命令通过，
+     另核两条既有红（2 条／8 条）改前改后条数不变；不属本卡的红写 owner 与恢复条件，不删断言求绿。
+2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
+   - **输入**：本卡五件事——判定器一句话、七张任务卡各改哪一处、四个动作落在哪一句、九份坏材料是哪九份、三条验收各判什么。
+   - **动作**：在聊天里贴 5–8 条要点正文；贴出即交付，**不等确认**（N-043）；有用户独占的决定才另问一次（本卡无）。
+   - **产物**：聊天正文 ＋ 任务根 `quality/evidence/build-code/P22/display.md`（贴出时间、正文首句、执行者名）。
+   - **完成信号**：每条能独立读懂；有一行专门写「没做／未验／不可用」；读数带命令。
+   - **不过长什么样**：只给路径不给件；把「九份坏材料」写成「一组坏材料」而不列九条；
+     贴完等确认才继续；把「已全部完成」写在有未验项时；`display.md` 里只有文件名、没有贴出的原文首句。
+3. **同源＋异源两路审**（自己派、自己不可代答）
+   - **输入**：完整审查材料 `{spec, phase_authorities, phase_index}`——完整当前 spec、索引所列全部 Phase 全文 map、index 正文；
+     不是聊天卡、摘要或裸指针。
+   - **动作**：① 同批发两路：同源独立一份（冷读＋对抗并排原件）、异源一份；两路读同一版产物，提交前互不可见，都不继承本实例上下文
+     （两路的身份、提交要求与回件形状只在 `skills/wh-review/SKILL.md#author-review-dispatch` 一处，本卡不复写）；
+     ② 异源走唯一入口 `node tools/cli/stage-runtime.mjs review --action=record`，input 外壳
+     `{request: {stage: "make-decision", review_track: "detail", surface: "unit/spec-maker", materials: {unit: "spec-maker", unit_material, …}}}`；
+     `unit_material` 里嵌完整三件，顶层不放 `spec`／`phase_authorities`（放了报 `MATERIAL_FORBIDDEN`）；
+     ③ 逐路收回真实原件；任一路真不可用记 `unavailable` ＋ owner ＋ 恢复条件，**不写「跳过」、不写「已审」**，也不拿一路冒两路；
+     ④ 逐条 finding 四态处置：改／不改加理由／交 owner／只复验受影响面；改完不重开整卡首审（N-043）。
+   - **产物**：任务根 `quality/reviews/<日期>-<序号>-make-decision-detail.json`（两路各一份真原件）
+     ＋ 处置表 任务根 `quality/reviews/P22-disposition.md`（逐条 finding 四态与窄复验的原 ref）。
+   - **完成信号**：两路各有真实结果或真实不可用；每条 finding 有四态处置；旧原件不被覆盖。
+   - **不过长什么样**：拿同源冒两路；只给结论不给原件；异源写「跳过」；把空 findings 或「发送成功」当质量通过。
+   - **基线实况（不是假设）**：2026-12-03 异源三次被入口拒收——`MATERIAL_INCOMPLETE: post phase index and physical files differ`、
+     `MATERIAL_INCOMPLETE: phases/P1-route-choice.md is missing or invalid`、`MATERIAL_FORBIDDEN`（载体上限，当时 1,048,576 字节；
+     现为 `skills/wh-review/scripts/review-materials.mjs:251` 的 `4 * 1024 * 1024`）。三次都 `blocked_before_dispatch`、0 provider 调用，
+     原件 `quality/reviews/2026-12-03-019…021-make-decision-detail.json`（E-041）。**恢复条件**：上限已提到 4,194,304 字节，
+     按同一入口重试一次，仍拒才记 `unavailable`；owner=wh-review 合同 owner（P20）＋lead。
+4. **陌生人首步回放**（派没读过卡的人，只给卡与真实输入，记它停在哪一句）
+   - **输入**：一张真实卡 `specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md`
+     ＋ 卡内「开始前读什么？」表列出的前三个锚点；不给摘要、不给结论、不给证据目录。
+   - **动作**：派一个**没读过被审那张卡、没参与任务 4、也不知道卡是谁写的**新上下文；禁止它读证据目录与其它卡，
+     要它按卡走一次并答五件：第一处要读的符号、第一处要改的路径、要跑的那条命令与期望结果、
+     卡在哪一句（抄原文）、实际读了哪些卡外文件；**不追问、不补充、不提示**。它还要核两件：回放记录里的 sha 与交付 sha 是否同一值；
+     下游那一行写的是哪类角色、独立性怎么保证。
+   - **产物**：任务根 `quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-3/`（`trace.jsonl` 记首读／首改／命令／停点，
+     `result.json` 记 sha 比对与下游角色，`use.json` 同目录）＋ 原答逐字 `face-3/stranger-answer.md`。
+   - **完成信号**：能说出首读符号、首改路径与判错动作并交出一小步真实产物；sha 同一值（或卡里写出差异与理由）；
+     下游角色在三类允许范围内且写了独立性怎么保证。
+   - **不过长什么样**：只问「能不能看懂」；给陌生人看卡外说明或本卡结论；它答不出具体路径与命令却记通过；
+     sha 对不上时改判据凑过。
+   - **判者**：`p22-judge`（与验收 1、2 同一判者），判这次只读 face-3 原件；本卡三条验收的原件互不代替。
+5. **落正本＋对账过期**（交付进仓，不落证据目录；只追加不改旧正文）
+   - **动作 1（落正本）**：把「哪几张卡对应哪些需求、新 AC 号是否已登记」追加到材料根 `decision-log.md` 的
+     `## 6. 证据索引` 表末（现末行 `E-043`，`grep -c '^| E-' decision-log.md` = 43）——**只追加**，`git diff` 只有新增行。
+     四卡与需求的对应已由 `E-037` 一行承载，本卡追加本轮步骤补齐那一行，不重写 E-037。
+     三处定稿是 `specs/delivery-quality-routing-cost-20261130/phases/P22-gates-red-on-bad-material.md`、
+     `phases/index.md` 的本卡行、以及七张任务卡改的三个机制文件与四份标准；证据目录只放原件，**不放卡的副本**。
+   - **动作 2（对账过期）**：把本卡引用的每个共享字面用 `grep`／`wc` 当场重算，逐条写「卡里写的 → 实测 → 命令」：
+
+     | 本卡引用的字面 | 卡里写的 | 实测（基线 `d563c0f1`，2026-12-03） | 命令 |
+     | --- | --- | --- | --- |
+     | 追踪行红数（「已知预期红」段） | 14 条、owner=lead、时点=本卡执行前 | **0 条**：追踪行已在 `spec.md:838`；该段口径过期，只作历史保留 | `grep -c 'P22卡来源' spec.md` = 1；`run-checks` 实测 `errors=0` |
+     | 九份坏材料 | 9 份（现成 8＋第⑤份由 `p22-writer` 造） | 现成 8 份可造；第⑤份**未造**（`quality/evidence/build-code/P22/bad-materials.md` 未生成） | `test -e …/P22/bad-materials.md` |
+     | `phase-author-first-card` 整文件 | 「各自退出 0」 | **不可达**：10 条／8 过／2 红 | `node --test tests/contract/phase-author-first-card.test.mjs` |
+     | `phase-acceptance-readback` 8 红 | 8 条 | 8 条（22 条／14 过） | `npx vitest run tests/contract/phase-acceptance-readback.test.mjs` |
+     | 本卡规模 | 7 张任务卡、3 条验收、8 个 oracle | 7／3／8 | `grep -c '^### 任务 '`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P22-[A-Z-]*' \| sort -u \| wc -l` |
+
+     差异写 owner 与落点，已能改的同批改，改不了的登记；发现过期只在聊天里说、不落文件的不算。
+   - **产物**：`decision-log.md` 的追加段（材料根）＋ 任务根 `quality/evidence/build-code/P22/reconcile.md`
+     （逐条「引用值→实测值→命令→差异结论」）。
+   - **完成信号**：每条共享字面有命令、读数与差异结论；过期项有 owner；追加段没动旧正文。
+   - **不过长什么样**：只写「已同步」不给命令与读数；「8 红」「14 条」这类数字不算就写；
+     改了旧正文（那就不是追加）；`reconcile.md` 里列了五条命令、只跑了两条。
+
+五件的产物都能 `test -e`；下表是判在不在场的清单（基线读数取自 `d563c0f1`）：
+
+| 件 | 产物（仓内路径） | 根 | 基线在场 |
+| --- | --- | --- | --- |
+| 机械自检 | `quality/evidence/build-code/P22/selfcheck.txt` | 任务 | 未生成，真跑后必须 0 |
+| 贴卡要点 | `quality/evidence/build-code/P22/display.md` | 任务 | 未生成 |
+| 双路审 | `quality/reviews/<日期>-<序号>-make-decision-detail.json`（两路）＋`quality/reviews/P22-disposition.md` | 任务 | 异源拒绝原件 3 份在场；同源路未生成 |
+| 陌生人首步回放 | `quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-3/` | 任务 | 未生成 |
+| 落正本＋对账 | `decision-log.md` 的 `## 6. 证据索引` 追加行＋`quality/evidence/build-code/P22/reconcile.md` | 材料／任务 | `E-037` 在场；本卡追加行与 reconcile 未生成 |
 
 ## 这一 Phase 怎么验收？
 
@@ -583,6 +668,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 判法：贴完重跑同一命令，本卡的 14 条红消失；其它卡的红不因此变化。
 在这行补上之前，本卡不宣称 `run-checks` 通过，也不把既有红算成本卡覆盖。
 
+**2026-12-03 对账：本段口径已过期，只作历史保留。** 追踪行已在基线 `d563c0f1` 落进 `spec.md:838`（`grep -c 'P22卡来源' spec.md` = 1）；`node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"` 实测 `PASS … phase_count=24 task_count=93 errors=0`、末行 `ALL CHECKS PASSED`、exit 0。原来那 14 条是 E-037 记的「追踪行未补」那一轮的口径（当时 `#Appendix A` 未追加）；现在不按 14 条豁免、按实测判，重跑若再出现这 14 条，说明追踪行被删，回 lead 补同一行。
+
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**：`spec.md#Appendix A`
@@ -595,7 +682,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **STOP**：`phaseTaskProseGaps` 变宽后历史卡新增非空壳红时回退该条判据；第 ⑤ 份造不出记 `incomplete` 与 owner；
   异源不可用记未执行＋owner＋恢复条件；原失败保留。
 - **覆盖 AC**：AC-ROUTE-028
-- **Done**：前置（不作完成条件）：`gate_cmd` 退出 0、七张任务卡的门禁命令可读、`run-checks --material-root` 在本卡上 0 条非追踪行红（落卡期仍有 14 条追踪行红，见「已知预期红」，owner=lead）。
+- **Done**：前置（不作完成条件）：`gate_cmd` 退出 0、七张任务卡的门禁命令可读、`run-checks --material-root` 在本卡上 0 条非追踪行红（落卡期 14 条已在基线对账归零：行在 `spec.md:838`，`run-checks` 实测 `errors=0`；见「已知预期红」的对账注）。
   完成条件（只写效果）：三次回放由同一独立判者逐次只读本次原件判过——九份坏材料全红、两人同档位、陌生人真走一步，
   各有原件与下游接受；`spec.md#Appendix A` 的 AC-ROUTE-028 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
   已知基线红（不记成本卡新增覆盖）：`phase-acceptance-readback.test.mjs` 8 红（`575c9f61` 实跑）。
