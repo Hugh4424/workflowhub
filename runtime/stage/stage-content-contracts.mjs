@@ -821,6 +821,11 @@ export function phaseTaskCards(body) {
   }
   return markdownSections(region, 3)
     .filter(({ heading }) => newShape ? /^(?:T\d+\b|任务\s*\d+\s*[:：])/.test(heading) : /^T\d+\b/.test(heading))
+    // A task card ends at the next heading of level <= its own. `markdownSections(region, 3)`
+    // only splits on level-3, so a following `## 这一 Phase 怎么验收？` used to be swallowed
+    // into the LAST task card's body — which made that card look like it had reader prose
+    // even after its own prose was deleted (P22 的 ①② 两份坏材料因此一直绿，2026-12-04 判者判红）。
+    .map(card => ({ ...card, body: String(card.body ?? '').split(/^##\s/m)[0] }))
     .map(card => ({ ...card, taskId: taskCardId(card, newShape), prose: taskCardProse(card.body) }));
 }
 
