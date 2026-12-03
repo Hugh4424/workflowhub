@@ -277,39 +277,53 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 
 ```js
 // tests/contract/stage-progress-contract.test.mjs，沿用本文件 fixture() 与 assert
+// 前提（见下方「必须补的两点」）：POST_PHASE_MATERIALS 里要先有 P23 与 P24 两行
 test('P24 分键：同一 build-code stage 内两个 Phase 各写一次，两条记录都在且互不覆盖', () => {
   const f = fixture();
   try {
-    // fixture 的 cursor-input.json 默认 { phase_progress: { phase_id: 'P1', task_id: 'T001' } }
     const write = phase => {
       writeFileSync(join(f.repo, 'cursor-input.json'),
         JSON.stringify({ phase_progress: { phase_id: phase, task_id: 'T001' } }));
       return success(f.run());           // success() 断言 exit 0 并返回 json
     };
-    const first = write('P1');           // 索引里已有 P1；若要用 P23/P24，先把它们加进 POST_PHASE_MATERIALS
-    const second = write('P1');          // 第二次写：当前实现整行替换，仍只剩一条
+    // 必须写**两个不同 Phase**：同一 Phase 写两次，按分键只该留一条，
+    // 写 P1/P1 会让 rows.length===2 永远不绿，且只 append 不按 phase 分的错实现反而会绿
+    const first = write('P23');
+    const second = write('P24');
     const rows = store.readTaskFacts(f.taskPath)
       .filter(r => r.record_kind === 'stage' && r.stage === 'build-code');
     // 改前：rows.length === 1 → 这条先红，红因是「后写覆盖先写」而不是「根本没写」
-    assert.equal(rows.length, 2, '两个 Phase 必须各留一条；当前整行替换只会剩一条');
-    assert.equal(rows.find(r => r.phase_progress?.phase_id === 'P1')?.phase_progress.base_head, first.phase_progress.base_head, '先写者被覆盖');
+    assert.equal(rows.length, 2, '两个不同 Phase 必须各留一条；当前整行替换只会剩一条');
+    const byPhase = new Map(rows.map(r => [r.phase_progress?.phase_id, r.phase_progress]));
+    assert.ok(byPhase.has('P23') && byPhase.has('P24'), '两 Phase 各自可读');
+    // 比 recorded_at 区分「谁被覆盖」：两 Phase 的 base_head 可能相同（同一 HEAD）
+    assert.notEqual(byPhase.get('P23').recorded_at, byPhase.get('P24').recorded_at, '两条记录时间各自独立');
   } finally { f.cleanup(); }
 });
 ```
 
-**两个必须由实施者补的点（卡里已标明，不是现成可跑）**：
-① 上面两次都写 `P1` 是为了让第一次就能红；**要真验「两个不同 Phase」**，需先把 `P23`／`P24`
-两行加进本文件的 `POST_PHASE_MATERIALS`（`phases/index.md` 与 `phases/P23.md`／`P24.md`），
-再分别写 `P23`／`P24`——否则 `run` 会因「phase 不在索引」被拒。
-② 第二条 `assert` 取的是 `base_head`，两 Phase 的 `base_head` 可能相同（同一 HEAD）；
-要区分「谁被覆盖」应改比 `recorded_at` 或先比 `phase_id` 集合。
+**必须补的两点（不做这两点，snippet 跑不出正确的红与绿）**：
+
+① **`POST_PHASE_MATERIALS` 里要先有 P23 与 P24**。该文件 `:4` 现在只有 P1 一行
+（`phases/index.md` 一行 + `phases/P1.md`），必须先加 P23／P24 两行索引与
+`phases/P23.md`／`P24.md` 两份正文，否则 `f.run()` 会因「phase 不在索引」被拒。
+
+② **两次写必须是两个不同 Phase**（snippet 已改成 `write('P23')`／`write('P24')`）。
+**不能写 P1/P1**：按正确的按 `phase_id` 分键，同一 Phase 写两次只该留**一条**，
+`assert.equal(rows.length, 2)` 就**永远不会绿**；反过来，一个「只 append、不按 phase 分键」的错实现
+反而会让 P1/P1 的 `rows.length===2` 通过——那样用例测的不是分键，是 append 次数。
+
+**第一条 `assert.equal(rows.length, 2)` 才是本条的红点**（不是「第二条」）；
+第二、三条比的是 `phase_id` 集合与 `recorded_at`——**不拿 `base_head` 比**，
+因为两个 Phase 可能在同一 HEAD 上写完，`base_head` 相同会被误判成「被覆盖」。
 
 **改前必红的依据**：`task-store.mjs:93` 现在把 `row.phase_progress` 整个赋值（同一条 build-code 行被整行替换），
 `stage-progress-contract.test.mjs:78` 又把 `rows.length===1` 钉死——所以第一次写完后 `rows.length` 必为 1，
-第二条 `assert.equal(rows.length, 2)` 失败。
+第一条 `assert.equal(rows.length, 2)` 失败（不是第二条）。
 
 **门禁命令**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`
 （**必须用例级**：该文件基线 22 条里 3 红 19 绿，整文件不会 exit 0。
+**注意**：`-t 'P24 分键'` 在**用例写进去之前**实测是 `22 skipped`、exit 0——**零匹配不是红也不是绿，是没跑**；必须先把用例建出来，这条命令才有意义。
 **跑法已实测**：`npx vitest run ... -t 'ORACLE-CURSOR-HISTORY'` → `1 failed | 21 skipped`，用例级过滤真生效；
 `node --test` 对该文件不可用，实测无输出且 exit 1，所以门禁一律写 `npx vitest run`）。
 
