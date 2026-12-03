@@ -8,6 +8,7 @@ import { reviewIdentityFromInput, reviewUnitFromInput, TERMINAL_REVIEW_SCOPE } f
 import { parseReviewerOutput, reviewLensRequirement } from "./review-output.mjs";
 import { deriveTerminalConclusion } from "./canonical-review-result.mjs";
 import { redactProviderHostPaths } from "./provider-material-projection.mjs";
+import { findingAnchorGaps } from "../../skills/wh-review/scripts/review-materials.mjs";
 import { runSimpleReview } from "../../skills/wh-review/scripts/simple-review-runner.mjs";
 import Ajv2020 from "ajv/dist/2020.js";
 
@@ -290,6 +291,19 @@ export async function recordSimpleReviewRequest({taskDir,request,runRound=runSim
       const illegal=droppedIllegalLens.length;
       if(missing+illegal>0) result={...result,status:"incomplete",...(result.outcome!==undefined?{outcome:"incomplete"} : {}),
         error:{code:"REVIEW_LENS_INVALID",message:`new ${tuple.stage}/${tuple.review_track} finding has a contract-invalid lens: missing=${missing}, illegal=${illegal}; allowed: ${lensRequirement.join(", ")}`}};
+    }
+    // P22/T005（N-049）回件侧：请求声明了原则来源，回件就必须给得出锚。
+    // 只在「请求确实带了 principle_source」时启用——没声明的请求不受影响，
+    // 这样不强拒既有的真实派发用例（它们不带该键）。判据本体只在一处：
+    // skills/wh-review/scripts/review-materials.mjs#findingAnchorGaps。
+    if (request.materials && Object.hasOwn(request.materials, "principle_source")
+        && ["available", "available-with-failures"].includes(result.status)) {
+      const anchorGaps = findingAnchorGaps(findings);
+      if (anchorGaps.length > 0) {
+        result = { ...result, status: "incomplete", ...(result.outcome !== undefined ? { outcome: "incomplete" } : {}),
+          error: { code: "REVIEW_ANCHOR_MISSING",
+            message: `request declared principle_source, so every finding must carry a P-0xx anchor or unavailable+reason; ${anchorGaps.join("; ")}` } };
+      }
     }
     const providers=[];
     const uniqueProviders=new Map();
