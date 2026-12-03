@@ -160,6 +160,70 @@ function verifyRequirementOrigin(row, repoRoot) {
   return { ...row, ref: row.source };
 }
 
+// P21/T005（N-030／N-031／N-032）：意图门。派发前必须能读到真正的意图，
+// 不是一句换说法的复述。判据正文只在 skills/task-breakdown/SKILL.md#intent-translation。
+// 机器只核形状：四件在不在、是不是空的、是不是只有占位词；内容是别人读的。
+const INTENT_PIECES = ['根本问题', '什么才算真被解决', '理解错的样子', '预期方案'];
+const INTENT_PLACEHOLDERS = new Set(['无', '待定', 'tbd', 'todo', 'na', 'n/a', '同上', '见上', '暂无', '待补', '略', '']);
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function intentPieceBody(text, piece) {
+  const lines = text.split(/\r?\n/);
+  const label = new RegExp(`^(?:#{1,6}\\s*|[-*]\\s+|\\*\\*)?${escapeRegExp(piece)}(?:\\*\\*)?\\s*[：:]?\\s*(.*)$`);
+  for (let index = 0; index < lines.length; index += 1) {
+    const raw = lines[index].replace(/^\s*>\s?/, '').trim();
+    const hit = label.exec(raw);
+    if (!hit) continue;
+    const parts = [hit[1]];
+    for (let next = index + 1; next < lines.length; next += 1) {
+      const line = lines[next].replace(/^\s*>\s?/, '').trim();
+      if (!line || /^#{1,6}\s/.test(line) || INTENT_PIECES.some((name) => line.startsWith(name) || line.startsWith(`**${name}**`))) break;
+      parts.push(line);
+    }
+    return parts.join(' ').trim();
+  }
+  return null;
+}
+
+function verifyIntentPieces(row) {
+  const taskRoot = process.env.WORKFLOWHUB_TASK_ROOT;
+  const cut = row.source.indexOf('#');
+  const rel = row.source.slice(0, cut);
+  // 本门判的是「意图原件」。指到 skills/ 或 workflows/ 的是一条方法节，不是意图原件：
+  // 那类指针本身要不要改是派发 brief 的另一个问题，本门不替它判合格，也不当成合格。
+  if (rel.startsWith('skills/') || rel.startsWith('workflows/')) return null;
+  const base = rel.startsWith('quality/') && taskRoot ? taskRoot : repoRootOf();
+  let text;
+  try { text = fs.readFileSync(path.resolve(base, rel), 'utf8'); } catch { return null; }
+  const gaps = [];
+  for (const piece of INTENT_PIECES) {
+    const body = intentPieceBody(text, piece);
+    if (body === null) gaps.push(`${piece}（缺件）`);
+    else if (!body) gaps.push(`${piece}（空件）`);
+    else if (INTENT_PLACEHOLDERS.has(body.replace(/[\s`*_>#\-—:：。，,、]/g, '').toLowerCase())) gaps.push(`${piece}（只有占位词）`);
+  }
+  return gaps;
+}
+
+function repoRootOf() {
+  return process.env.WORKFLOWHUB_REPO_ROOT ? path.resolve(process.env.WORKFLOWHUB_REPO_ROOT) : process.cwd();
+}
+
+function enforceIntentGate(rows, repoRoot) {
+  for (const row of rows) {
+    const gaps = verifyIntentPieces(row, repoRoot);
+    if (gaps === null) continue;
+    if (gaps.length) {
+      console.error(`INTENT_GATE_UNQUALIFIED: ${row.source} 的意图不合格，缺 ${gaps.join('、')}；`
+        + '按 skills/task-breakdown/SKILL.md#intent-translation 的四件补齐后重派，不拿不合格意图开工');
+      process.exit(1);
+    }
+  }
+}
+
 function renderRequirement(row) {
   // 只印编号、指针与意图。旧包的 raw 是另一种摘要，保留字段但不渲染。
   const out = [`### ${row.requirement_id ?? '需求'}`, ''];
@@ -587,6 +651,7 @@ function main() {
   // 校验先于建目录：坏指针与坏上游证据不得留下空目录。
   const upstream = verifyUpstreamEvidence(ctx.upstream_evidence, repoRoot);
   const requirementRows = normaliseRequirements(ctx.requirements).map((row) => verifyRequirementOrigin(row, repoRoot));
+  enforceIntentGate(requirementRows, repoRoot);
   if (check) {
     console.log(JSON.stringify({
       ok: true,

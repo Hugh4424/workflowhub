@@ -60,6 +60,8 @@ description: 普通任务在定方向内完成方案审、一次确认、实施�
 
 ### 5. `write-light-materials` — 写方案与Phase
 
+**本路线派谁**：本路线派 spec-maker 单元（`skills/spec-maker/SKILL.md`）；它在写任何 spec 增量之前派**专职 spec 写者**（只读 `skills/spec-specify/SKILL.md`）：它只交 spec 增量、不兼写 Phase；写 Phase 的是本步同一 spec-maker 实例，两件事不是一个人做。
+
 **产物**：由第四步同一 spec-maker 实例续写，不另派规格作者重读整包调研；spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；1–2 个 Phase 与纯指针 phases/index.md。这三处落盘后，由同一 spec-maker 实例按 `skills/spec-maker/SKILL.md` 的「本包产物谁审、审完谁接？」与根节 `business-document-review` 第一小节实派本包文件审，结论交下一依赖包作者；同一实例接回原发现。
 
 **读取**：方案作者先实际读取 skills/spec-clarify/SKILL.md 原方法，提供当前 spec、已确认上游决策材料与受控 named-artifact callbacks，沿原输入合同核对，不自行发现项目路径，也不启动 build-plan。

@@ -140,3 +140,211 @@ test("method and budget readback: a card missing one of the six pieces fails the
   assert.notEqual(run.code, 0, "六件不齐仍通过即失败");
   assert.match(run.out, /谁判|six|验收/u);
 });
+
+// P21/T002 — ORACLE-P21-PRODUCT-PATH：每步产物行带一个能打开的仓内路径，自核正文只在一处。
+const P21_STEP_PRODUCTS = {
+  "skills/spec-maker/SKILL.md": 12,
+  "skills/task-maker/SKILL.md": 7,
+  "skills/phase-maker/SKILL.md": 8,
+  "skills/decision-maker/SKILL.md": 10,
+  "skills/run-phase/SKILL.md": 8,
+};
+const P21_PATH = /(?:specs\/|quality\/|<证据根>|<任务根>|tasks\/|prd\.md)/;
+
+test("P21 可复算：就绪表写清真跑与纯文档写法，数字带前提，每条 AC 有现场来源", () => {
+  // N-040：命令不能只是看着能跑；N-050：数字要能复算；N-053：验收现场要有来源。
+  const template = skill("skills/spec-plan/templates/phase-template.md");
+  const specPlan = skill("skills/spec-plan/SKILL.md");
+  for (const [name, text] of [["phase-template", template], ["spec-plan", specPlan]]) {
+    assert.match(text, /写进来之前真跑|之前真跑一次/, `${name} 没写「命令写进来之前真跑一次」`);
+    assert.match(text, /N\/A — <理由>/, `${name} 没写纯文档用「N/A — <理由>」`);
+    assert.match(text, /前提/, `${name} 没写数字要带成立前提`);
+    assert.match(text, /现场来源/, `${name} 没写每条 AC 要写「现场来源」`);
+  }
+  for (const [kind, needle] of [
+    ["含 shell 元字符", /shell 元字符|元字符/],
+    ["本身就是红的", /本身就是红|本身是红|原样跑下来是红的/],
+    ["没有任何输出", /没有(任何)?输出|无输出/],
+    ["不在白名单", /白名单/],
+  ]) {
+    assert.match(template, needle, `phase-template 没写要按类拒绝「${kind}」的命令`);
+  }
+});
+
+test("P21 不追签与节锚：审查入口写清不追签与 target_commit，入口不出现编号引用", () => {
+  // N-043：有效审后改解释字不追签；N-044：引用要能当场重算，不靠易漂的编号。
+  const whReview = skill("skills/wh-review/SKILL.md");
+  const kernel = skill("skills/unit-kernel/SKILL.md");
+  for (const [name, text] of [["wh-review", whReview], ["unit-kernel", kernel]]) {
+    assert.match(text, /不追签/, `${name} 没写「不追签」`);
+    assert.match(text, /target_commit/, `${name} 没写 target_commit 口径`);
+  }
+  const start = whReview.indexOf('<a id="author-review-dispatch"></a>');
+  const end = whReview.indexOf('<a id="unit-artifact-routing"></a>');
+  assert.ok(start >= 0 && end > start, "wh-review 的审查入口节读不到");
+  const entry = whReview.slice(start, end);
+  assert.doesNotMatch(entry, /第 ?[0-9]+ ?[问条]/, "审查入口里又出现了「第 N 问／第 N 条」这类编号引用");
+  assert.match(entry, /不追签/, "审查入口本身没写「不追签」，只写在别处的句子不算接进入口");
+  assert.match(entry, /target_commit/, "审查入口本身没写 target_commit 口径");
+});
+
+test("P21 专职写者：写者身份与交付件都在第 5 步，澄清步不担写者交付义务，两条路线写清何时派", () => {
+  // N-035：spec 与 prd 换一个人专做，不是同一个人多做一步。
+  const spec = skill("skills/spec-maker/SKILL.md");
+  const specStep5 = spec.slice(spec.indexOf("### 5. 派 spec 写者并核交付"), spec.indexOf("### 6. 独立 Phase"));
+  assert.match(specStep5, /写者身份/, "spec-maker 第 5 步产物没写「写者身份」");
+  assert.match(specStep5, /专职 spec 写者|只写规格/, "spec-maker 第 5 步没写专职写者身份");
+  assert.match(specStep5, /spec-writer\/spec-delta\.md/, "spec-maker 第 5 步没写交付件路径");
+  const specStep4 = spec.slice(spec.indexOf("### 4. 澄清"), spec.indexOf("### 5. 派 spec 写者"));
+  assert.doesNotMatch(specStep4, /写者身份|写者交付件/, "spec-maker 第 4 步（澄清）不该担写者交付义务");
+
+  const task = skill("skills/task-maker/SKILL.md");
+  const taskStep5 = task.slice(task.indexOf("### 第 5 步"), task.indexOf("### 第 6 步"));
+  assert.match(taskStep5, /写者身份/, "task-maker 第 5 步产物没写「写者身份」");
+  assert.match(taskStep5, /专职[^\n]{0,12}(任务分节|prd) ?写者/, "task-maker 第 5 步没写专职写者身份");
+  assert.match(taskStep5, /prd\.md#任务卡|tasks\/T/, "task-maker 第 5 步没写交付件路径");
+  const taskStep4 = task.slice(task.indexOf("### 第 4 步"), task.indexOf("### 第 5 步"));
+  assert.doesNotMatch(taskStep4, /写者身份|写者交付件/, "task-maker 第 4 步（澄清）不该担写者交付义务");
+
+  const normal = skill("workflows/make-decision/flows/normal/SKILL.md");
+  assert.match(normal, /专职 spec 写者/, "normal 路线没写本路线派专职 spec 写者");
+  assert.match(normal, /之前派|派[^\n]{0,20}之前/, "normal 路线没写清何时派 spec 写者");
+  const planning = skill("workflows/make-decision/flows/planning/SKILL.md");
+  assert.match(planning, /专职 prd 写者/, "planning 路线没写本路线派专职 prd 写者");
+  assert.match(planning, /之前派|派[^\n]{0,20}之前/, "planning 路线没写清何时派 prd 写者");
+});
+
+test("P21 一份步骤清单：phase-maker 只剩一份带编号的步骤清单，两处消费点仍可打开", () => {
+  // N-017：读者不该被迫在两套带编号的步骤之间自己裁决。
+  const text = skill("skills/phase-maker/SKILL.md");
+  const stepSections = text.split(/\n(?=## )/).filter((section) =>
+    /^## .*(步|流程)/.test(section.split("\n")[0])
+    && (section.match(/^[0-9]+\. \*\*/gm) ?? []).length >= 3);
+  assert.equal(stepSections.length, 1,
+    `phase-maker 有 ${stepSections.length} 份带编号的步骤清单：${stepSections.map((s) => s.split("\n")[0]).join(" / ")}`);
+  assert.ok(stepSections[0].startsWith("## 八步"), "唯一那份带编号的步骤清单不是「## 八步」");
+  assert.ok(text.includes('<a id="八步"></a>'), "phase-maker 丢了 #八步 锚");
+  const buildPlan = skill("workflows/build-plan/SKILL.md");
+  assert.equal((buildPlan.match(/skills\/phase-maker\/SKILL\.md#八步/g) ?? []).length, 2,
+    "build-plan 的两处 #八步 消费点不是两处");
+});
+
+const INTENT_ANCHOR = "skills/task-breakdown/SKILL.md#intent-translation";
+const P21_FIRST_STEPS = [
+  ["skills/spec-maker/SKILL.md", "\n### 1. ", "\n### 2. "],
+  ["skills/task-maker/SKILL.md", "\n### 第 1 步", "\n### 第 2 步"],
+  ["skills/decision-maker/SKILL.md", "\n1. **接包", "\n2. **定向查未知"],
+  ["skills/phase-maker/SKILL.md", "\n1. **读输入**", "\n2. **定全局设计**"],
+];
+
+test("P21 意图门：四个技能第一步都写「不合格即停」并指同一锚，dispatch 会退非零", () => {
+  // N-030：门必须能拒绝。四处入口各一句，判据正文只在 task-breakdown#intent-translation。
+  const judgement = skill("skills/task-breakdown/SKILL.md");
+  const start = judgement.indexOf('<a id="intent-translation"></a>');
+  assert.ok(start >= 0, "task-breakdown 没有 #intent-translation 锚");
+  const body = judgement.slice(start);
+  for (const piece of ["根本问题", "什么才算真被解决", "理解错的样子", "预期方案"]) {
+    assert.ok(body.includes(piece), `意图判据缺固定件「${piece}」`);
+  }
+  assert.ok(body.includes("信息不对称"), "意图判据没写第 3 条判据改义为「信息不对称」");
+  assert.match(body, /不合格[^\n]{0,10}停|停[^\n]{0,10}不合格/, "意图判据没写「不合格即停」");
+  for (const [file, from, to] of P21_FIRST_STEPS) {
+    const text = skill(file);
+    const i = text.indexOf(from);
+    assert.ok(i >= 0, `${file} 找不到第一步起点 ${JSON.stringify(from)}`);
+    const j = text.indexOf(to, i);
+    assert.ok(j > i, `${file} 找不到第二步起点 ${JSON.stringify(to)}`);
+    const first = text.slice(i, j);
+    assert.ok(first.includes("不合格即停"), `${file} 的第一步没写「不合格即停」`);
+    assert.ok(first.includes(INTENT_ANCHOR), `${file} 的第一步没指到 ${INTENT_ANCHOR}`);
+  }
+  assert.ok(skill("skills/decision-maker/scripts/dispatch.mjs").includes("INTENT_GATE_UNQUALIFIED"),
+    "dispatch.mjs 没有意图门的拒绝码");
+});
+
+function intentContext(root, source) {
+  write(root, "quality/intent.md", source);
+  return context(root, { requirements: [{ source: "quality/intent.md#N-018", intent: "写文档的人交件前缺一道躲不掉的核对" }] });
+}
+
+const GOOD_INTENT = [
+  "## N-018",
+  "",
+  "**根本问题**：写文档的人在交件前没有一道他躲不掉的核对。",
+  "**什么才算真被解决**：作者交件时被挡住，没核过就交不出去。",
+  "**理解错的样子**：以为这是提醒作者要自核，或给三条路线各加一节核对。",
+  "**预期方案**：复用已有的材料发布路由，在覆盖发布时拒绝，不新增检查器。",
+  "",
+].join("\n");
+
+test("P21 意图门：缺第 3 件或只换说法的假意图喂给 dispatch 必须退非零", () => {
+  const good = fixture();
+  const okRun = dispatch(good, intentContext(good, GOOD_INTENT));
+  assert.equal(okRun.code, 0, `四件齐的意图必须放行：${okRun.out}`);
+
+  const missingThird = fixture();
+  const missingRun = dispatch(missingThird, intentContext(missingThird,
+    GOOD_INTENT.replace("**理解错的样子**：以为这是提醒作者要自核，或给三条路线各加一节核对。\n", "")));
+  assert.notEqual(missingRun.code, 0, "缺第 3 件的意图仍派发即失败");
+  assert.match(missingRun.out, /INTENT_GATE_UNQUALIFIED/);
+  assert.match(missingRun.out, /理解错的样子/);
+
+  const fake = fixture();
+  const fakeRun = dispatch(fake, intentContext(fake,
+    "## N-018\n\n三条写卡路线交件前有同一套自核。\n"));
+  assert.notEqual(fakeRun.code, 0, "一句换说法的假意图仍派发即失败");
+  assert.match(fakeRun.out, /INTENT_GATE_UNQUALIFIED/);
+});
+
+test("P21 承接表由哪一步产生：模板有该列与两条判法，spec-plan 写同一判法", () => {
+  // N-028：承接是承诺、产生是事实。承接表必须有「由哪一步产生」列，
+  // 并且空指不能过关：列在但填「见实施阶段」按不通过。
+  const template = skill("skills/spec-plan/templates/phase-template.md");
+  const header = template.split("\n").find((line) => line.startsWith("| 需求编号 |"));
+  assert.ok(header, "phase-template 找不到需求承接表表头");
+  assert.ok(header.includes("由哪一步产生"), `承接表表头缺「由哪一步产生」列：${header}`);
+  assert.match(template, /效果型需求[^\n]{0,60}(一组步骤|那几步)[^\n]{0,30}读数/,
+    "phase-template 没写「效果型需求指到一组步骤加读数」这条判法");
+  assert.match(template, /空指|见实施阶段[^\n]{0,20}不通过/,
+    "phase-template 没写「空指判不通过」这条判法");
+  const specPlan = skill("skills/spec-plan/SKILL.md");
+  assert.ok(specPlan.includes("由哪一步产生"), "spec-plan 没写「由哪一步产生」的同一判法");
+  assert.ok(specPlan.includes("skills/spec-plan/templates/phase-template.md"),
+    "spec-plan 没把承接表判法指回模板一处");
+});
+
+test("P21 字段名唯一家：前置／依赖只剩一个名字，prd 样例带证据落点", () => {
+  // N-021：同一个字段只能有一个名字。唯一家在 skills/spec-task/SKILL.md；
+  // 不带斜杠的旧名在技能与两份模板里都必须归零，样例才抄得出同一套判据。
+  for (const file of ["skills/spec-task/SKILL.md", "skills/spec-task/templates/task-template.md",
+    "skills/spec-plan/SKILL.md", "skills/spec-prd/templates/prd-template.md"]) {
+    assert.equal((skill(file).match(/前置依赖/g) ?? []).length, 0, `${file} 仍有旧名「前置依赖」`);
+  }
+  assert.ok(skill("skills/spec-task/SKILL.md").includes("前置／依赖"), "spec-task 没写唯一名「前置／依赖」");
+  assert.ok(skill("skills/spec-task/templates/task-template.md").includes("前置／依赖"),
+    "task-template 没跟唯一名「前置／依赖」");
+  const prd = skill("skills/spec-prd/templates/prd-template.md");
+  const landing = (prd.match(/证据落点/g) ?? []).length;
+  assert.ok(landing >= 5, `prd-template 只有 ${landing} 处证据落点，照抄出来的样例过不了 spec-task 判据`);
+});
+const skill = (path) => readFileSync(resolve(ROOT, path), "utf8");
+
+test("P21 产物行带路径：五支每步都有产物行且写清仓内路径，自核正文只在 material-writing", () => {
+  for (const [file, steps] of Object.entries(P21_STEP_PRODUCTS)) {
+    const rows = skill(file).split("\n").filter((line) => line.startsWith("- **产物**："));
+    assert.equal(rows.length, steps, `${file} 的产物行 ${rows.length} 条 ≠ 步数 ${steps}`);
+    for (const row of rows) {
+      assert.match(row, P21_PATH, `${file} 有产物行没写仓内路径：${row}`);
+    }
+  }
+  const materialWriting = skill("skills/material-writing/SKILL.md");
+  assert.match(materialWriting, /^## 产物行与落点/m, "material-writing 没有「产物行与落点」节");
+  assert.match(materialWriting, /^## 交付前自核/m, "material-writing 没有「交付前自核」正文");
+  for (const file of Object.keys(P21_STEP_PRODUCTS)) {
+    const mentions = skill(file).split("\n").filter((line) => line.includes("交付前自核") && !line.startsWith("#"));
+    for (const line of mentions) {
+      assert.ok(line.includes("skills/material-writing/SKILL.md#交付前自核"),
+        `${file} 出现了第二份自核正文而不是指针：${line}`);
+    }
+  }
+});

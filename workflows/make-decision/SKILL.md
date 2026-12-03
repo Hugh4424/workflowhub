@@ -17,6 +17,8 @@ version: 3.3.0
 - 升版顺序：先改内核正文并升版本，再同批改四处接线指针，最后逐处核四处同版与条号
 - 阶段口径四项：派谁（本阶段派执行者与独立审查/测试角色）、按什么走（引用哪份单元技能）、什么情况停（停止条件）、阶段末怎么收（收口产物与门）；收窄按内核 R11，删「每个 Phase 怎么干」的步骤叙述，四类口径字面原样留
 
+**本路线派谁**：本路线派 decision-maker 单元（`skills/decision-maker/SKILL.md`）逐包收敛；谁写谁判只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
+
 方法条款：本阶段第 9 步消费 `skills/decision-maker/SKILL.md#package-convergence` 的方法与产物判据；本阶段正文只留步骤编号与产物，不另立第二套方法。任务拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 做：按一手来源定覆盖分母、逐条需求过拆包五问再切包，切完交每包人话卡；轻档同样。前置编排的到达条件与按类型派发只在 `skills/task-breakdown/SKILL.md#frontmatter-consumption` 一节，本阶段只按它调用并把四段原件返回当前材料，不在这里另写一份。
 
 当前真实作者的产物就绪动作分别在各 SKILL 内，统一调用

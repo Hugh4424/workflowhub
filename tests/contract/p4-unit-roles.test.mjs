@@ -211,6 +211,61 @@ test("四个阶段技能写清上下文与派发：给什么、先读什么、�
   }
 });
 
+const P21_FIVE = [
+  "skills/decision-maker/SKILL.md",
+  "skills/phase-maker/SKILL.md",
+  "skills/task-maker/SKILL.md",
+  "skills/spec-maker/SKILL.md",
+  "skills/run-phase/SKILL.md",
+];
+const P21_ACTIONS = ["机械自检", "贴卡要点", "同源＋异源两路审", "落正本"];
+const P21_R13 = "skills/unit-kernel/SKILL.md#四个必做动作";
+
+test("B13 五支写卡技能各命中四个必做动作名并指向内核 R13", () => {
+  const kernel = read("skills/unit-kernel/SKILL.md");
+  assert.match(kernel, /^\| R13 \|/m, "unit-kernel 的条款表没有 R13 行");
+  assert.match(kernel, /## 单元四个必做动作/, "unit-kernel 没有「单元四个必做动作」正文节");
+  assert.ok(kernel.includes('<a id="四个必做动作"></a>'), "unit-kernel 的四个必做动作节缺 id 锚");
+  for (const name of P21_ACTIONS) {
+    assert.ok(kernel.includes(name), `unit-kernel 的四个动作正文缺动作名「${name}」`);
+  }
+  for (const file of P21_FIVE) {
+    const text = read(file);
+    for (const name of P21_ACTIONS) {
+      assert.ok(text.includes(name), `${file} 缺单元必做动作名「${name}」：不是同一套动作名`);
+    }
+    assert.ok(text.includes(P21_R13), `${file} 没把四个必做动作指向 ${P21_R13}`);
+  }
+});
+
+const P21_ROUTES = [
+  ["workflows/make-decision/SKILL.md", "decision-maker"],
+  ["workflows/make-decision/flows/normal/SKILL.md", "spec-maker"],
+  ["workflows/make-decision/flows/planning/SKILL.md", "task-maker"],
+  ["workflows/make-decision/flows/small/SKILL.md", "decision-maker"],
+];
+
+test("规则按读者归位：四条路线同一位置各一句本路线派谁，谁写谁判口径只在内核一处", () => {
+  // N-033a：一处就能看到本路线派谁；N-045：谁写谁判只说一套。
+  const kernel = read("skills/unit-kernel/SKILL.md");
+  assert.match(kernel, /^## 谁写、谁判、谁签/m, "unit-kernel 没有「谁写、谁判、谁签」口径节");
+  assert.ok(kernel.includes('<a id="谁写谁判谁签"></a>'), "unit-kernel 的口径节缺 id 锚");
+  assert.match(kernel, /verdict/, "内核口径没写 verdict 由谁写");
+  for (const [file, unit] of P21_ROUTES) {
+    const text = read(file);
+    const start = text.indexOf("**本路线派谁**：");
+    assert.ok(start >= 0, `${file} 没有统一位置的「**本路线派谁**：」`);
+    const line = text.slice(start, text.indexOf("\n", start));
+    assert.ok(line.includes(unit), `${file} 的「本路线派谁」没点名本路线派 ${unit}：${line}`);
+  }
+  for (const file of ["skills/decision-maker/SKILL.md", "skills/phase-maker/SKILL.md",
+    "skills/task-maker/SKILL.md", "skills/spec-maker/SKILL.md", "skills/run-phase/SKILL.md",
+    "workflows/make-decision/SKILL.md", "workflows/build-plan/SKILL.md"]) {
+    assert.ok(read(file).includes("skills/unit-kernel/SKILL.md#谁写谁判谁签"),
+      `${file} 没把谁写谁判口径指到内核一处`);
+  }
+});
+
 test("执行子代理自述：负责什么、必须派谁、不许什么", () => {
   for (const [file] of UNITS) {
     const text = read(file);

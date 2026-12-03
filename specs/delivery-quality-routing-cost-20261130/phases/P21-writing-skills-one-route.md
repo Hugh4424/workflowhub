@@ -198,6 +198,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | `tests/contract/stage-runtime-draft-selfcheck.test.mjs` | **新增行为用例两条**（不做自核发布必须拒／自核后改正文发布必须拒），先写用例跑红 | T002 | N-018 |
 | `skills/decision-maker/scripts/dispatch.mjs` | **加意图门校验**：意图缺件/空件/占位时 `process.exit(1)` 报 `INTENT_GATE_UNQUALIFIED` | T005 | N-030 |
 | `tests/contract/p8-method-readback.test.mjs` | **加意图门行为用例**：缺件假意图喂给 dispatch 必须退非零（同文件既有的「P21 字段名唯一家」等用例并列） | T005 | N-030 |
+| `tests/contract/light-material-set.test.mjs` | **放下游兼容**：自核门改成默认生效后，该文件的 `draft()` 辅助在覆盖发布前补一份自核原件（它测的是草稿读者 prose，不测自核门本身） | T002 | N-018 |
+| `tests/integration/interrupted-same-task-recovery.test.mjs` | **放下游兼容**：同上，覆盖发布前补自核原件 | T002 | N-018 |
 | `skills/decision-maker/SKILL.md:210-330` | 四个动作的现行正文与措辞（本卡的唯一参照） | 写卡前 |
 | `skills/spec-task/SKILL.md:44-115` | 字段名唯一家与两种写法的实测位置 | 写卡前 |
 | `skills/spec-plan/templates/phase-template.md` | 承接表、就绪表、AC 六件三处 | 写卡前 |

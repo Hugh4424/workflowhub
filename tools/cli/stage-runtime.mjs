@@ -92,6 +92,39 @@ export function stageRuntimeProcessExitCode(result) {
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
 
+// P21/T002（N-018）：覆盖已发布草稿之前，必须有一份「对同一份字节做过自核」的原件。
+// 首发布不触发：那时还没有可被绕过的核对，也没有已发布正文可对照。
+// 两处拒绝各有码：MISSING＝没有自核原件；STALE＝自核记的摘要与本次待发布字节不一致。
+const DRAFT_SELFCHECK_OWNER = "写卡作者（自核门 owner）";
+
+function draftSelfcheckRef(taskPath, stage, relativeName) {
+  const slug = String(relativeName).replace(/[^A-Za-z0-9._-]+/g, "-");
+  return join(taskPath, "quality", "evidence", stage, "selfcheck", `${slug}.selfcheck.json`);
+}
+
+function verifyDraftSelfcheck({ taskPath, stage, relativeName, targetPath, bytes }) {
+  if (!existsSync(targetPath)) return null;
+  let previous;
+  try { previous = readFileSync(targetPath); } catch { return null; }
+  if (previous.equals(bytes)) return null;
+  const ref = draftSelfcheckRef(taskPath, stage, relativeName);
+  // 自核门的开关是「这份材料是否已经发布过」，不是「自核目录是否存在」。
+  // 走到这里说明 targetPath 已存在且字节不同，即这是一次**覆盖发布**——覆盖必须带自核原件。
+  // （原先用 `existsSync(dirname(ref))` 当开关，导致「删掉 selfcheck 目录」可让门失效；
+  //  2026-12-04 P21 同源审查 F1 实测三条绕过路径，已按此改。）
+  // 首发布仍豁免：上一段 `readFileSync` 抛错时已 `return null`，那时材料还不存在，写卡技能的
+  // 顺序是先发布（第 6 步）后自核（第 7 步），首发布不该被门挡住。
+  if (!existsSync(ref)) {
+    throw new TypeError(`SELFCHECK_MISSING: ${relativeName} 已经发布过，覆盖前先留下自核原件 ${ref}（owner：${DRAFT_SELFCHECK_OWNER}）`);
+  }
+  let record = null;
+  try { record = JSON.parse(readFileSync(ref, "utf8")); } catch { record = null; }
+  if (!record || record.material_sha256 !== sha256(bytes)) {
+    throw new TypeError(`SELFCHECK_STALE: ${ref} 记的字节摘要与本次待发布字节不一致；按当前字节重跑自核再覆盖（owner：${DRAFT_SELFCHECK_OWNER}）`);
+  }
+  return ref;
+}
+
 const GIT_OID = /^[a-f0-9]{40,64}$/;
 
 const PORTABLE_WORKFLOW_STAGE = "build-prd";
@@ -2521,6 +2554,10 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       const gaps = phaseTaskProseGaps(bytes.toString("utf8"));
       if (gaps.length) throw new TypeError(`${relativeName} ${gaps.join(", ")} task card requires reader prose`);
     }
+    verifyDraftSelfcheck({
+      taskPath: context.task.taskPath, stage: values.stage,
+      relativeName, targetPath: context.artifacts.path(relativeName), bytes,
+    });
     await context.artifacts.writeAtomic(relativeName, bytes);
     return { artifact_ref: context.artifacts.reference(relativeName) };
   }
