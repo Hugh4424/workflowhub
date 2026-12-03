@@ -290,7 +290,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 ### 任务 3：多行验收合成规则与判据时点各写一处
 
 为什么做：两人各自发明的合并规则都合理，结论不同却都算对；环只在并排时才看得见。
-交付什么：`skills/spec-plan/SKILL.md`（写死「按面取最新、多面取 worst、冲突记 inconsistent」）；`skills/spec-plan/templates/phase-template.md`（每条 AC 带判据时点、时点不得晚于它喂养的门）。
+交付什么：`skills/spec-plan/SKILL.md`（写死「按面取最新、多面取 worst、冲突记 inconsistent」，**并写死「最新」怎么定**：按 `recorded_at` 升序取最后一行；缺 `recorded_at` 时按文件内出现顺序取最后一行；两行 `recorded_at` 完全相同（并列）时，若档位不同记 `inconsistent` 并具名两行，档位相同则取该档——**不许「随便挑一条」**）；`skills/spec-plan/templates/phase-template.md`（每条 AC 带判据时点、时点不得晚于它喂养的门）。
 失败信号：只加字段仍环着；规则只写在代码里标准仍 0。
 谁在什么时候用：`p22-two-calculators`｜同一份多行材料各算一次｜`skills/spec-plan/SKILL.md`｜两次算出同一档位｜不判规则对不对。
 不做什么：不改 `ACCEPTANCE_STATUS_RANK`；不加检查器。

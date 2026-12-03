@@ -403,7 +403,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **风险**：把「补了路径字符串」当「产物产得出」；把「四名都命中」当「四个动作真做」。
 - **影响**：五支技能与三份模板的读者会同时换写法，任何一处漏改都会让陌生人回放卡在某一句。
 - **缓解**：每张任务卡各自带一条可跑断言；`spec-analyze` 的「无源增量」块对本卡逐产出物核一次。
-- **回滚**：逐文件回退到 `575c9f61` 的字节（`git checkout -- <path>` 逐个点名），顺序与施工相反；
+- **回滚（2026-12-04 异源审查 finding 7 修正）**：**禁止 `git checkout <旧 commit> -- <path>`**——那会把同一批共享路径上 P10／P14 等前写者的交付一起覆盖掉，也与「只回退自己的 hunk」冲突。
+  改为：①本卡每个文件在施工前存一份自己的 diff（`git diff -- <path>` 存档）；②回滚按该 diff 反向撤回**本卡的 hunk**，不碰他人 hunk；③撤回冲突时停写，交该路径前写者处理；④回滚后**重读完整文件**并重放受影响判据（不假设撤回后就是旧字节）。
   最小可撤单元是单张任务卡的 hunk；不可逆步骤：无。
 - **补救与交接**：某文件被后写者抢先时，回该路径前写者（P1／P7／P8／P9／P10／P14）补同一件再重读当前字节；
   承接人=`p21-writer`；截止=本卡收口前。
@@ -525,7 +526,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 不做什么：不改 `spec-task` 的六字段判据内容；不合并两个概念。
 前置：`spec-task/SKILL.md:44-115` 与 `task-template.md:40` 当前字节。
 怎么做：定唯一家 → 改两处指针 → 按 `spec-task` 的 5 处要求补 `prd-template` → 用照抄件跑一次判据。
-怎么验收：`npx vitest run tests/contract/review-materials-contract.test.mjs` 退出 0，加一条断言「两名字只一处定义」。
+怎么验收：`node --test --test-name-pattern='P21 字段名唯一家' tests/contract/p8-method-readback.test.mjs`——改前红（当前两处定义）、改后绿；断言「`前置依赖` 只在一处定义为正文」。
 证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/`；不证两个概念该不该合并。
 
 <!-- markdownlint-disable-next-line MD036 -->
@@ -542,7 +543,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **依赖**：无（可与 T002 并行，写集不重叠）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是照 `prd-template` 抄出的样例；反例是保留两个名字的定义，断言必须失败
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/review-materials-contract.test.mjs`
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='P21 字段名唯一家' tests/contract/p8-method-readback.test.mjs`
+  （**原写 `review-materials-contract.test.mjs`，不在本卡写集**，照它执行要么跳过断言、要么越权改文件；本卡把该断言迁到已拥有的 `p8-method-readback.test.mjs`——它本来就读技能与字段，是这个断言的正确落点）
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P21-ONE-FIELD-NAME；断言「`前置依赖` 只在一处定义为正文」在改前必须失败（当前两处）
 - **GREEN 判定器**：ORACLE-P21-ONE-FIELD-NAME；两名字只一处定义、`prd-template` 有 5 处证据落点、照抄件能过判据；反例是把指针改回同名定义，必须仍红
@@ -630,7 +632,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 不做什么：不删八步正文；不改 `#八步` 锚名（冻结测试点名它）。
 前置：`phase-maker:50`、`:93-94`；`build-plan/SKILL.md:20`、`:152`。
 怎么做：读两处消费点 → 把导读改成不带编号的目录或删 → 同批改消费点 → 跑冻结测试。
-怎么验收：`npx vitest run tests/contract/check-stage-steps.test.mjs` 退出 0（基线 237 绿），加断言「一份带编号清单」。
+怎么验收：`node --test --test-name-pattern='P21 一份步骤清单' tests/contract/p8-method-readback.test.mjs`——改前红（当前两套）、改后绿；断言「`phase-maker` 只有一份带编号清单」。
 证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不证导读的信息有没有丢。
 
 <!-- markdownlint-disable-next-line MD036 -->
@@ -647,7 +649,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **依赖**：T001（四动作指针先落，避免同段两次改）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是改后 `phase-maker` 全文；反例是把导读改成「不带编号的七条」，断言必须仍红
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/check-stage-steps.test.mjs`
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='P21 一份步骤清单' tests/contract/p8-method-readback.test.mjs`
+  （**原写 `check-stage-steps.test.mjs`，不在本卡写集**；且该文件同时被 P22／P24 写，加进来会造出三方写序。断言迁到本卡已拥有的 `p8-method-readback.test.mjs`）
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P21-ONE-STEP-LIST；断言「`phase-maker` 只有一份编号清单」在改前必须失败（当前两套）
 - **GREEN 判定器**：ORACLE-P21-ONE-STEP-LIST；一份编号清单、两处消费点可打开；反例是无编号七条，必须仍红
@@ -736,7 +739,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 不做什么：不加轮次上限字段；不删审查原件。
 前置：`575c9f61` 实测「第 N 问」类引用 16 处（旧读数 24 已过期，以本卡实测为分母）。
 怎么做：改两句口径 → 逐处把编号引用换成节锚 → 留一条可重算的对账命令。
-怎么验收：`npx vitest run tests/contract/check-stage-steps.test.mjs` 退出 0，加断言不出现新增编号引用。
+怎么验收：`node --test --test-name-pattern='P21 不追签与节锚' tests/contract/p8-method-readback.test.mjs`——改前红（当前 16 处）、改后绿；断言「审查入口不出现新增『第 N 问』编号引用」。
 证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-2/`；不证审查质量。
 
 <!-- markdownlint-disable-next-line MD036 -->
@@ -753,7 +756,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **依赖**：T001
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是改后节锚可打开；反例是保留「第 N 问」编号引用，断言必须失败
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/check-stage-steps.test.mjs`
+- **RED/GREEN 门禁命令**：`node --test --test-name-pattern='P21 不追签与节锚' tests/contract/p8-method-readback.test.mjs`
+  （**原写 `check-stage-steps.test.mjs`，不在本卡写集**；断言迁到本卡已拥有的 `p8-method-readback.test.mjs`）
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P21-NO-RESIGN；断言「审查入口不出现新增『第 N 问』编号引用」在改前必须失败（当前 16 处）
 - **GREEN 判定器**：ORACLE-P21-NO-RESIGN；编号引用清零或改节锚、两句口径同节相邻；反例是改回一处编号引用，必须仍红

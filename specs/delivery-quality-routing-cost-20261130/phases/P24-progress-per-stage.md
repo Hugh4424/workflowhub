@@ -401,7 +401,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
      `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 42 条「缺件结论」
      （readiness.evidence 22／readiness.stale 14／readiness.missing-original 6），那 42 条**只记录、不改 exit**，不算通过也不成本卡覆盖；
      ③ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` = 24、
-     `grep -c '^### 任务 ' <本卡>` = 2、`grep -c '^### 验收 ' <本卡>` = 2。
+     `grep -c '^### 任务 ' <本卡>` = 2、`grep -c '^### 验收 ' <本卡>` = **3**（验收 1／1b／2；1b 是 2026-12-04 异源审查 finding 9 新增的并发面，自检期望值同批改，原写 2 会自检失败）。
    - **产物**：任务根 `quality/evidence/build-code/P24/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
      真跑后 `test -e` 该路径必须退 0，没有这个文件 = 本步没做。
    - **完成信号**：三条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 42 条分开记。
@@ -413,7 +413,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
      一律 `npx vitest run -t '<用例名>' tests/contract/stage-progress-contract.test.mjs` 逐用例记改前改后；
      改前已红的用例不得记成「本任务新增红」，T002 的新用例按「改前红、改后绿」单列。
 2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
-   - **输入**：本卡五件事——判定器一句话、两张任务卡各改哪一处、四个动作落在哪一句、宪法那一句改成什么、两条验收各判什么。
+   - **输入**：本卡五件事——判定器一句话、两张任务卡各改哪一处、四个动作落在哪一句、宪法那一句改成什么、**三条验收各判什么（1／1b／2）**。
    - **动作**：在聊天里贴 5–8 条要点正文；贴出即交付，**不等确认**（N-043）；有用户独占的决定才另问一次（本卡的用户点头已于 2026-12-03 取得，
      原件任务根 `quality/evidence/build-code/P24/user-approval.md`，不得再拿「等点头」当停手理由）。
    - **产物**：聊天正文 ＋ 任务根 `quality/evidence/build-code/P24/display.md`（贴出时间、正文首句、执行者名）。
@@ -470,7 +470,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
      | 清单那一条 | 「待 lead 定点后同批补」 | **未补**：`grep -c '分键' constitution-checklist.md` = 0 → T001 清单面记 `incomplete`，不写通过 | `grep -c '分键' constitution-checklist.md` |
      | 两处读取仍是单游标 | `stage-runtime.mjs:730`、`check-stage-steps.mjs:3055` | 两处仍按 `row.stage === "build-code"` 取一条 | `sed -n '730p' tools/cli/stage-runtime.mjs`；`sed -n '3055p' tools/cli/check-stage-steps.mjs` |
      | `stage-progress-contract` 的 `rows.length===1` | 在 `:78` | 仍在 `:78`，且该断言落在**已红**的 `ORACLE-CURSOR-GIT` 用例内 | `sed -n '78p' tests/contract/stage-progress-contract.test.mjs` |
-     | 本卡规模 | 2 张任务卡、2 条验收、3 个 oracle | 2／2／3 | `grep -c '^### 任务 '`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P24-[A-Z-]*' \| sort -u \| wc -l` |
+     | 本卡规模 | 2 张任务卡、**3 条验收**、3 个 oracle | 2／3／3 | `grep -c '^### 任务 '`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P24-[A-Z-]*' \| sort -u \| wc -l` |
 
      差异写 owner 与落点，已能改的同批改，改不了的登记；发现过期只在聊天里说、不落文件的不算。
    - **产物**：`decision-log.md` 的追加段（材料根）＋ 任务根 `quality/evidence/build-code/P24/reconcile.md`
@@ -493,7 +493,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 
 本节是附节，主体是：**同一 build-code stage 内两个 Phase 同时写进度，看谁的记录还在。**
 **陌生人首步回放另出一份原件**（「四个动作」第 4 件，`quality/evidence/build-code/P24/stranger-replay/`），
-由 `p24-judge` 在验收 1 读回时一并判，不并进这两条验收、也不新增 AC 面。
+由 `p24-judge` 在验收 1 读回时一并判，不并进这三条验收、也不新增 AC 面。
 证据落一个目录、按类型分子目录、共用 AC-ROUTE-030。本卡单独验证：不引用包 13／14／15 的验收结论，也不被它们引用。
 「根本没做」长什么样：只改宪法一句就报分键实现；只跑一条用例就报并行不丢数据。
 
@@ -501,14 +501,17 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 
 ### 验收 1：AC-ROUTE-030 同一 stage 内两个 Phase 同时写，各自的记录都在
 
-- **怎么验**：`p24-two-stage-writer` 没写过本卡、没参与任务 2。在本卡最后变更落盘后，
-  他让同一 build-code stage 内两个 Phase 在同一 task 上各写一次进度（走真实读写入口，不手改 `facts.jsonl`），
-  完后读 `facts.jsonl`：两条记录是否都在、各自能否按 `phase_id` 读到。
+- **怎么验（三步，缺一步即判不合格——2026-12-04 异源审查 finding 10 修正）**：
+  1. **先写 P23，再写 P24**（两个不同 Phase，走真实读写入口，不手改 `facts.jsonl`）→ 原始 `facts.jsonl` 里 build-code 记录**恰好两条**；
+  2. **再用新值重写 P23**（同一 Phase 第二次写）→ 记录数**仍为两条**；P23 那条返回**新值**、P24 那条的值**没被改动**；
+     这一步是抓 **append-only**（追加历史的实现会变成三条）；
+  3. 三条都用**原始 `facts.jsonl`** 校验，不用 `store.readTaskFacts`（那是被测系统自己的读函数）。
+  **原写只「各写一次」，追加历史的实现能通过该面**——finding 10 指的就是这个缺口，已按它补第 2 步。
   这次读回**不是**陌生人首步回放（回放只记卡在哪一句，这条要真写出两条记录）；两份原件不互相代替。
 - **测试数据从哪来**：真实输入是任务根 `facts.jsonl` 的 stage row 副本（受控 scratch）；
   宪法句与代码取本卡改后字节。
-- **怎样算通过**：两条记录都在、各自可读、后写者读到的是自己的那一条；先写者的记录未被覆盖。
-  只剩一条即判没解决。下游接受记录：`p24-judge` 据两条记录写「并行不丢数据」，产物在 `consumer-run/`，
+- **怎样算通过**：①②③三步都成立——**重写后仍恰好两条**、P23 返回新值、P24 值不变、两 Phase 各自可读。
+  只剩一条、或重写后变成三条、或另一 Phase 的值被改写，任一即判没解决。下游接受记录：`p24-judge` 据两条记录写「并行不丢数据」，产物在 `consumer-run/`，
   完整路径 `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1/consumer-run/`。
 - **证据是哪一份**：目录 `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1/`；
   `trace.jsonl` 记两次写入与两次读取，`result.json` 记比对，`use.json` 同目录。
@@ -528,6 +531,16 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
   ① 读**原始 `facts.jsonl`**（不经 `store.readTaskFacts`）核 build-code 记录**恰好两条**；
   ② 两条各自 `phase_id` 正确、`base_head`／`phases_head` 与各自写入时给的值一致（**值没被对方改写**）；
   ③ 再用生产读路径各读一次，两 Phase 都读到自己那条。
+
+  **「真正重叠」的可判条件（2026-12-04 异源审查 finding 9 修正）**：
+  **只「同时启动两个调用 + 记外层起止时间」不够**——错误实现可能因调度顺序恰好通过。
+  必须在受控测试里**协调两个写入者**：让**两个都先读到同一旧状态**（`facts.jsonl` 里当前只有一条 build-code 记录），
+  再让它们继续各自写入。做法二选一：
+  （a）在 `stage-progress-contract.test.mjs` 里注入卡点——两个写入各读一次现状后停在闸门，两个都到位再放行；
+  （b）用真实 `run` 入口并发两次，并**在两次写入之间插入一次可控延迟**（如 `atomically` 前的 barrier），
+       使两个读-改-写窗口重叠。
+  **判据看结果不看时间**：并发后原始 `facts.jsonl` 若只剩一条、或某 Phase 的值被对方改写，即判丢更新。
+  时序证据（起止时间戳、闸门放行记录）只作辅助，**不作为通过依据**。
 - **怎样算通过**：三条全中。**任一条丢失或值被对方覆盖即判不合格。**
   反例：把写入保持为「读整行→改→写回同一 build-code 行」，并发两次后必然丢一条——
   这一条现在会红，正是它要抓的。
@@ -558,7 +571,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 - **各次派发做什么**：设计由同一作者完成；用户点头后自派同源一份冷读与对抗、一份异源。
 - **哪一段与谁并行**：T001 先、T002 后；**本卡不与 P21／P22／P23 并批**。
 - **超过预算写理由**：宪法改动若需重开，由用户与 lead 共同判并写理由。
-- **审查轮次**：两次回放各一周期；审查按 Phase 派一次。
+- **审查轮次**：验收 1／1b／2 三面各一周期（1b 与 1 由同一判者连判，但**不互相代替**）；审查按 Phase 派一次。
 - **回读不属于派发预算**：按 `skills/phase-maker/SKILL.md` 的回读契约单列。
 - **12 步流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`（该技能 2026-12-03 由 7 步改成 12 步，锚不变）。
 
@@ -601,7 +614,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 - **evidence_path**：planned: `quality/evidence/build-code/P24/acceptance/index.json`
 - **STOP**：用户未点头时记 `blocked-by-user` 并停；只剩一条记录时停该改动；语义被放宽时回滚该句；原失败保留。
 - **覆盖 AC**：AC-ROUTE-030
-- **Done**：前置（不作完成条件）：`gate_cmd`（`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`）改后绿、改前红、两张任务卡的門禁命令可读、用户点头原件可读。
+- **Done**：前置（不作完成条件）：`gate_cmd`（`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`）改后绿、改前红、两张任务卡的門禁命令可读、用户点头原件可读。**完成条件＝验收 1／1b／2 三面各有原件**（缺 1b 即视为未完成——它抓 lost update，验收 1 抓 append-only，两者不能互代）。
   完成条件（只写效果）：两次回放由同一独立判者逐次只读本次原件判过——两条记录互不覆盖、宪法语义未放宽；
   `spec.md#Appendix A` 的 AC-ROUTE-030 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
   本卡单独验证：不并批、不引用亦不被引用其它三卡的验收结论。
