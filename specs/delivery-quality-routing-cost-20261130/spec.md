@@ -761,7 +761,7 @@ spec-task不可读时保旧模板，相关作者等原owner补源，不用记忆
 各卡局部来源、功能与验收均取原作者真实交回；后续修复仍由原作者给出。
 本表只列各 Phase 的真实承接（2026-12-02 起为二十个），不凭覆盖空缺补号或改首判对象。
 P20 按用户同日「新建 P20 专管审查流程」决定新增：它承接 AC-ROUTE-012、AC-ROUTE-013，
-但不首判——两条首判仍归 P11、P12，26 条 AC 分母不变。
+但不首判——两条首判仍归 P11、P12；P21–P24 另立 AC-ROUTE-027…030，**分母 26→30**。
 意图正本仍归每包原条目，本表不是另一意图总表。
 Decision用当前日志工作包锚内“5.最终决定/D-n”，不把局部重复D号当全局ID。
 N013是模型seq2397提案与用户2404确认，N014是用户2621、模型2633题面与用户2640选择。
@@ -833,13 +833,17 @@ Phase 内的具体 Task 由该阶段卡自己的「来源 / FR / AC」承接，�
 | [P17卡真实来源](phases/P17-handoff-and-readback.md#phase-P17)：CARD-P11；N-010/N-013；恢复004原user753/1808、001 model2397/user2404；当前包11最终D-1至D-4/D-6及前八行保护修订 | FR-ROUTE-020、FR-ROUTE-023 | AC-ROUTE-021 | P17 | ORACLE-P9-COST-READING | 逐卡决定与首判见本 Phase 卡；current |
 | [P18卡真实来源](phases/P18-decision-log-truth-and-writing.md#phase-P18)：CARD-P11；N-010/N-013；恢复004原user753/1808、001 model2397/user2404；真实原包11卡及当前完整包11最终D-1至D-4/D-6 | FR-ROUTE-020、FR-ROUTE-023 | AC-ROUTE-022 | P18 | ORACLE-LOG-V2-TERMINAL | 逐卡决定与首判见本 Phase 卡；current |
 | [P19卡真实来源](phases/P19-final-byte-and-business-union.md#phase-P19)：R-008；N-001/N-002/N-008；父PRD任务七与当前包4/5/6/12最终决定；R-008；父PRD任务七1082—1084；全26原需/26AC仅消费各原Task首判 | FR-ROUTE-008、FR-ROUTE-011（汇合消费）、FR-ROUTE-012（汇合消费）、FR-ROUTE-018（汇合消费） | AC-ROUTE-023、AC-ROUTE-026 | P19 | ORACLE-FINAL-COVERAGE-SCAN | 逐卡决定与首判见本 Phase 卡；current |
-| [P20卡真实来源](phases/P20-review-process-upgrade.md#phase-P20)：R-025、R-024；N-015、N-014；用户 2026-12-02 四个决定（问句改造不合并／不重审另加方案层单轮／新建 P20 专管／单元审查是重中之重）；lead 同日追加的八类病逐类归因；本卡只消费 P11、P12 原首判，不重审、不首判 | FR-ROUTE-024、FR-ROUTE-025 | AC-ROUTE-012、AC-ROUTE-013 | P20 | ORACLE-P3-REVIEW-CONTRACT、ORACLE-REVIEW-LENS、ORACLE-P3-REVIEW-MATERIAL-FACES、ORACLE-REVIEW-TIER、ORACLE-REVIEW-UI | 逐卡决定与首判见本 Phase 卡；承接不首判，26 条 AC 分母不变；current |
+| [P20卡真实来源](phases/P20-review-process-upgrade.md#phase-P20)：R-025、R-024；N-015、N-014；用户 2026-12-02 四个决定（问句改造不合并／不重审另加方案层单轮／新建 P20 专管／单元审查是重中之重）；lead 同日追加的八类病逐类归因；本卡只消费 P11、P12 原首判，不重审、不首判 | FR-ROUTE-024、FR-ROUTE-025 | AC-ROUTE-012、AC-ROUTE-013 | P20 | ORACLE-P3-REVIEW-CONTRACT、ORACLE-REVIEW-LENS、ORACLE-P3-REVIEW-MATERIAL-FACES、ORACLE-REVIEW-TIER、ORACLE-REVIEW-UI | 逐卡决定与首判见本 Phase 卡；承接不首判，分母现为 30 条（P21–P24 各立一条）；current |
+| [P21卡来源](phases/P21-writing-skills-one-route.md#phase-P21)：CARD-P21；PRD-P7；N-017、N-018、N-019、N-021、N-028、N-030、N-031、N-032、N-033、N-033a、N-035、N-036、N-037、N-040、N-043、N-044、N-045、N-050、N-053；包 13 D-1…D-13 | FR-ROUTE-020 | AC-ROUTE-020、AC-ROUTE-027 | P21 | ORACLE-P21-WRITING-SKILLS、ORACLE-P21-FOUR-ACTIONS、ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-FIELD-NAME、ORACLE-P21-SOURCE-STEP、ORACLE-P21-INTENT-GATE、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER、ORACLE-P21-READER-SPLIT、ORACLE-P21-NO-RESIGN、ORACLE-P21-RECOMPUTE | 逐卡决定与首判见本 Phase 卡；AC-ROUTE-027 已登记为验收 27；current |
+| [P22卡来源](phases/P22-gates-red-on-bad-material.md#phase-P22)：CARD-P22；PRD-P7；N-022、N-023、N-024、N-026、N-027、N-038、N-039、N-041、N-046、N-048、N-049、N-051、N-052、N-054；包 14 D-1…D-10 | FR-ROUTE-017、FR-ROUTE-025 | AC-ROUTE-007、AC-ROUTE-012、AC-ROUTE-028 | P22 | ORACLE-P22-BAD-MATERIALS、ORACLE-P22-SHELL-RED、ORACLE-P22-READER-STRENGTH、ORACLE-P22-MERGE-RULE、ORACLE-P22-STEP-THROUGH、ORACLE-P22-REQUEST-REFUSE、ORACLE-P22-FIVE-GATES、ORACLE-P22-EVIDENCE-ONE-SHAPE | 逐卡决定与首判见本 Phase 卡；AC-ROUTE-028 已登记为验收 28；current |
+| [P23卡来源](phases/P23-index-topology-and-cursor.md#phase-P23)：CARD-P23；PRD-P7；N-042、N-047；包 15 D-1…D-4 | FR-ROUTE-020 | AC-ROUTE-019、AC-ROUTE-023、AC-ROUTE-029 | P23 | ORACLE-P23-SCHEDULE、ORACLE-P23-TOPOLOGY、ORACLE-P23-CURSOR-NOT-BASE | 逐卡决定与首判见本 Phase 卡；AC-ROUTE-029 已登记为验收 29；current |
+| [P24卡来源](phases/P24-progress-per-stage.md#phase-P24)：CARD-P24；PRD-P7；N-055；`CONSTITUTION.md:174` | FR-ROUTE-020 | AC-ROUTE-019、AC-ROUTE-030 | P24 | ORACLE-P24-PROGRESS-SPLIT、ORACLE-P24-CONSTITUTION、ORACLE-P24-SPLIT-CURSOR | 逐卡决定与首判见本 Phase 卡；AC-ROUTE-030 已登记为验收 30；current |
 
 两张表的 Phase 列同义：逐 FR 表记该 FR 被哪些 Phase 承接，逐 Phase 表记该 Phase 承接哪些 FR；
 只被汇合消费、不被该 Phase 首判的标「汇合消费」，它只读原首判、不改结论；
 同一 Phase 既首判又汇合消费的只记首判。
 逐 FR 表的 AC 列只记该 FR 首判的 AC；汇合消费的 AC-ROUTE-023 只在 AC 承接行与逐 Phase 表标出，
-不重复计入 FR 首判清单，26 条 AC 分母不变。
+不重复计入 FR 首判清单；P21–P24 的 AC-ROUTE-027…030 为首判新条目，**分母 26→30**。
 
 ### 全局验证策略
 
@@ -1549,6 +1553,86 @@ FR-ROUTE-023、FR-ROUTE-024。
 何时=本Phase交回；成本类=命令级/独立人读；缺件=保真实尝试/缺面/原owner/恢复条件，
 语义未判保incomplete，外部不可用保unavailable，不写未来已跑。
 
+### 验收 27：五支写卡技能只剩一套写法，陌生人照技能写出一张能开工的卡
+
+- [ ] **AC-ROUTE-027**：五支写卡技能只剩一套写法，陌生人拿一份已认意图能写出一张能开工的卡。
+验证：`p21-stranger-writer` 只拿改后五支技能、一份已认意图与一个包目标，从第 1 步走到第 7 步；再由 `p21-gate-reader` 拿「一句换说法的假意图」与「每步产物只写名字、承接列空指的卡」各撞一次；再由 `p21-action-reader` 把四个动作各真做一次（跑一次机械自检记 exit、贴卡记时间、同源异源各派一路、交付落 `phases/` 且证据目录无副本）。
+通过：卡、产物路径清单、承接表「由哪一步产生」、停点原话四样齐；每步 `产物` 行路径逐个能打开；承接列无空指；四个动作在五支各一处且指同一内核节；两份坏材料都停在被点名的那一句并报出缺哪一件。
+失败：任一产物行只写名字、承接列写「见实施阶段」、四个动作只在三支里出现、坏材料放行、改卡后重发整卡首审，任一出现即不通过。
+反例：把 `skills/phase-maker/SKILL.md` 第 4 步的「自检」改成「自查」，同时删掉 `skills/task-maker/SKILL.md` 里同名动作；`grep -c 自检` 仍命中、字符串判据全绿，但 `p21-action-reader` 按四个动作真做第二件（贴卡）时找不到对应动作，必须判红。
+证据：预期保留三次回放原件与下游接受记录；证据根 `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/`（`face-1/`…`face-3/`、各含 `consumer-run/`）；尚非执行事实。
+来源：包 13 D-1…D-13（`decision-log.md` 第 3 段包 13 行起）；意图 N-017、N-018、N-019、N-021、N-028、N-030、N-031、N-032、N-033、N-033a、N-035、N-036、N-037、N-040、N-043、N-044、N-045、N-050、N-053；source_status=current。
+承接：P21首次独立判定；FR=FR-ROUTE-020。
+判定方式：只能人读；命令采集辅助，不以结构通过代效果。
+判者与时点：本Phase非作者的独立测试者（卡里点名 `p21-judge`），最后变更后至本Phase交回前；不成环——本条不设「等别的 AC 判过再判」，裁判只读本 Phase 三次回放原件。
+数据与资源：改后五支技能与一份已认意图（任务根 `2026-12-03-141`／`-210`）；包目标取 `decision-log.md` 包 13 行；坏例只在同进程 scratch 造，原件只读。
+成本：独立测试者约 40 分钟（三次回放各约 12 分钟），人读估算；失败按新事实定向复验，不成时长停止门。
+最小充分理由：同真输入的正反结果量本条对象，已验前置只读复用。
+证据计划：判什么=本条交付；怎么判=ORACLE-P21-WRITING-SKILLS按本条正反例看实质结果；
+从哪来=本Phase唯一capture/业务原件；谁提供=本Phase作者与独立测试者；
+何时=本Phase交回；成本类=命令级/独立人读；缺件=保真实尝试/缺面/原owner/恢复条件，
+语义未判保incomplete，外部不可用保unavailable，不写未来已跑。
+
+### 验收 28：一组坏材料喂进去，门或审查必须变红并说清缺什么
+
+- [ ] **AC-ROUTE-028**：一组坏材料喂进去，门或审查必须变红并说清缺什么。
+验证：`p22-bad-material-feeder` 在同进程 scratch 造九份坏材料（删光正文的卡、只留标题的骨架卡、每格占位词、证据全缺、多行互相矛盾、缺范围清单或缺基线 commit 的审查请求、缺第 N 件交付、只有「清步骤」说明没有 `trace.jsonl`、不含原则字节的审查请求）逐份喂进对应入口；`p22-calc-a` 与 `p22-calc-b` 互不通信，各算同一份多行材料的档位并各抄一遍 `check-phase-acceptance` 措辞与 exit；`p22-stranger-stepper` 只拿一张真卡与卡内指针给的输入真走第一步。
+通过：九份全红且每份报出「缺哪件／哪一句／停在哪一步」；两人算出同一档位且措辞里不出现可被当功能结论的「通过」；陌生人说出首读符号、首改路径、判错动作并交出一小步真实产物。
+失败：任一份绿；只报「缺件」不报缺哪件；换人算出不同档位；证据目录里只有「写清步骤」没有真跑痕迹，任一项出现即不通过。
+反例：在 `tools/cli/check-phase-acceptance.mjs` 只把输出里的「通过」替换成「OK」，`evidenceIsReadable` 与 exit 一字不改；第 ④ 份（证据全缺）仍印 `OK`、`4 rows; 0 failed`、exit 0，`p22-judge` 必须判该份未解决。读数取 `node tools/cli/check-phase-acceptance.mjs --phase=<P7 卡>` 的汇总行与 exit，前提是该卡执行时的当前字节。
+证据：预期保留九份坏材料与逐份判定、两人独立算稿、陌生人首步产物与下游接受记录；证据根 `quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/`；尚非执行事实。
+来源：包 14 D-1…D-13（D-11…D-13 见 `decision-log.md:2013-2022`）；意图 N-022、N-023、N-024、N-026、N-027、N-038、N-039、N-041、N-046、N-048、N-049、N-051、N-052、N-054；source_status=current。
+承接：P22首次独立判定；FR=FR-ROUTE-017、FR-ROUTE-025。
+判定方式：只能人读；命令采集辅助，不以结构通过代效果。
+判者与时点：本Phase非作者的独立测试者（卡里点名 `p22-judge`），最后变更后至本Phase交回前；不成环——本条只读本 Phase 三次回放原件，不引用包 13／15 的验收结论。
+数据与资源：现成八份由 `check-phase-acceptance.mjs` 与 `runtime/stage/stage-content-contracts.mjs` 的现有材料改造，第 ⑤ 份由本卡作者造；真实卡取 `phases/P21-writing-skills-one-route.md`。
+成本：独立测试者约 45 分钟，人读估算；第 ⑤ 份造不出时该份记 `incomplete`，其余八份照跑，不成时长停止门。
+最小充分理由：同真输入的正反结果量本条对象，已验前置只读复用。
+证据计划：判什么=本条交付；怎么判=ORACLE-P22-BAD-MATERIALS按本条正反例看实质结果；
+从哪来=本Phase唯一capture/业务原件；谁提供=本Phase作者与独立测试者；
+何时=本Phase交回；成本类=命令级/独立人读；缺件=保真实尝试/缺面/原owner/恢复条件，
+语义未判保incomplete，外部不可用保unavailable，不写未来已跑。
+
+### 验收 29：索引能排出无环序与真实并行组，游标不被当基线
+
+- [ ] **AC-ROUTE-029**：索引能排出无环序与真实并行组，并行时游标不被当基线。
+验证：`p23-topology-reader` 只拿 `phases/index.md` 的依赖列排一次拓扑序，并抽两对「互相要对方产出」的卡核对；`p23-parallel-runner` 让三个 Phase 并行开工（或按真实并行历史回放），完后读三份回执与基线 commit，再读一次收口时的游标；`p23-boundary-reader` 只拿索引两列算出可并行组，再核 `skills/task-breakdown/SKILL.md#breakdown-package` 的用法。
+通过：全行进拓扑序且无环，互等的两对被合并；三份回执各自可读、基线各不相同、收口件里不出现「游标作为基线」的用法；可并行组算得出，文档里没有把冲突图当包界判据的句子。
+失败：排不出却写「已定序」；拿冲突图定包界；用「先写哪个文件」当顺序，任一项出现即不通过。**「两个 Phase 的记录互不覆盖」不在本条判**（归 AC-ROUTE-030），本条不冒领。
+反例：把 P2 被 P4／P5／P6 依次覆盖那次实测（B-5 原件）当输入重放：只留最后一条覆盖后的游标、前两条回执缺失，收口件却写「三路并行完成」；`p23-judge` 必须判不合格。
+证据：预期保留拓扑序算稿、三份并行回执与基线、可并行组算稿与包界用法判读；证据根 `quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/`；尚非执行事实。
+来源：包 15 D-1…D-4；意图 N-042、N-047；source_status=current（包 15 记这两条「未由用户逐条认过，`unresolved`，确认人=用户」；登记 AC 不改该状态）。
+承接：P23首次独立判定；FR=FR-ROUTE-020。
+判定方式：只能人读；命令采集辅助，不以结构通过代效果。
+判者与时点：本Phase非作者的独立测试者（卡里点名 `p23-judge`），最后变更后至本Phase交回前；不成环——本条不要求 AC-ROUTE-030 先判，分键那一面明确划出。
+数据与资源：`phases/index.md` 执行时的真实行；三份回执取 `quality/reviews/` 与 `quality/evidence/build-code/P23/` 下的原件；负例只读。
+成本：独立测试者约 35 分钟，人读估算；真不可并行时记 `incomplete` 与 owner，不把「允许并行」写成已并行。
+最小充分理由：同真输入的正反结果量本条对象，已验前置只读复用。
+证据计划：判什么=本条交付；怎么判=ORACLE-P23-SCHEDULE按本条正反例看实质结果；
+从哪来=本Phase唯一capture/业务原件；谁提供=本Phase作者与独立测试者；
+何时=本Phase交回；成本类=命令级/独立人读；缺件=保真实尝试/缺面/原owner/恢复条件，
+语义未判保incomplete，外部不可用保unavailable，不写未来已跑。
+
+### 验收 30：进度按阶段分开存，同 stage 内两个 Phase 同时写互不覆盖（宪法级，单独验证）
+
+- [ ] **AC-ROUTE-030**：进度按 Phase 分开存，同一 build-code stage 内两个 Phase 同时写互不覆盖（宪法级，单独验证，不并批）。
+验证：`p24-two-stage-writer` 走真实读写入口（不手改 `facts.jsonl`）让同一 build-code stage 内两个 Phase 在同一 task 上各写一次进度，完后读 `facts.jsonl`：两条记录是否都在、能否各按自己的 `phase_id` 读到；`p24-const-reader` 读改后 `CONSTITUTION.md:174` 那一句与 `constitution-checklist.md` 对应条，核「只定位位置、不证明完成、不形成历史序列」是否仍在、清单其余条是否被牵动。
+通过：同一 stage 内两条记录都在、各自可读、后写者读到的是自己那条、先写者记录未被覆盖；宪法一句与清单一条同批、语义未放宽、无新增条款编号。
+失败：只剩一条记录；只改宪法不改清单；把「进度不证明完成」改掉；只造出两条不同 stage（如 `build-code` 与 `build-plan`）的记录冒充分键，任一项出现即不通过。
+反例：把 `tools/cli/stage-runtime.mjs` 的写入保持为写同一 stage row 的同一个 `phase_progress` 键、`phase_id` 不参与取键；两 Phase 各写一次后 `facts.jsonl` 只剩一条，`p24-judge` 必须判不合格（读法：`grep -c phase_progress facts.jsonl` 与逐行读 `stage`／`phase_id` 两个键）。再造一份写 `stage: "build-plan"` 的「假分键」记录同样判不合格——那不是本条缺陷面。
+证据：预期保留两次写入／两次读取的真实痕迹、改后宪法与清单字节、用户裁决原件；证据根 `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/`；尚非执行事实。
+来源：用户 2026-12-03 裁决「统一，按阶段分键」＋已落地的那句（`CONSTITUTION.md:174`，用 `git diff CONSTITUTION.md` 核工作区字节）；意图 N-055（作 N-042 的宪法分支登记，见 `decision-log.md` 第 3 段末「更正 2」与「不入包的需求：N-055」）；source_status=current。
+承接：P24首次独立判定；FR=FR-ROUTE-020。
+判定方式：只能人读；命令采集辅助，不以结构通过代效果。
+判者与时点：本Phase非作者的独立测试者（卡里点名 `p24-judge`），最后变更后至本Phase交回前；不成环——两次回放各自独立成立，不引用包 13／14／15 的验收结论。
+数据与资源：任务根 `facts.jsonl` 的 stage row 副本（受控 scratch）；宪法与清单取改后字节；用户裁决取 `quality/evidence/build-code/P24/user-approval.md`（未取得时该面记 `blocked-by-user`）。
+成本：独立测试者约 30 分钟，人读估算；写乱历史记录时立即停并保留原失败。
+最小充分理由：同真输入的正反结果量本条对象，已验前置只读复用。
+证据计划：判什么=本条交付；怎么判=ORACLE-P24-PROGRESS-SPLIT按本条正反例看实质结果；
+从哪来=本Phase唯一capture/业务原件；谁提供=本Phase作者与独立测试者；
+何时=本Phase交回；成本类=命令级/独立人读；缺件=保真实尝试/缺面/原owner/恢复条件，
+语义未判保incomplete，外部不可用保unavailable，不写未来已跑。
+
 ## Appendix C：每个 ORACLE 名落到哪、跑成什么、能不能代表本条（2026-12-02 按代码反向修正）
 
 **起因**：本规格原登记 44 个以 ROUTE 段与 REVIEW 段命名的 ORACLE 标签（用户口径 43，本树实数为 44），在 `tests/`、`tools/`、`runtime/`
@@ -1590,7 +1674,7 @@ FR-ROUTE-023、FR-ROUTE-024。
 
 1. **标签存在 ≠ 本条语义被机器验过。** 上表「能代表本条多少」一列里标「弱」的，
    机器只覆盖一个相关子面，AC 本身的效果仍只能人读。
-2. **26 条 AC 全部仍是「只能人读」判**，本附录不改任一条的 `判定方式`。
+2. **30 条 AC 全部仍是「只能人读」判**，本附录不改任一条的 `判定方式`。
    判者是各 Phase 卡的「非作者的独立测试者」，时点是该 Phase 交回前。
    机器命令只作定位与反证工具：红必须逐条说清是谁的红，绿一律不能替代判读。
 3. **不许用 `grep` 计数或 `-t <标签>` 过滤式当门禁「证明通过」。**

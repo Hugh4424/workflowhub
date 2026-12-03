@@ -171,7 +171,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 **校验器用，人可跳过**
 
 - **任务编号**：T001
-- **来源 / FR / AC**：CARD-P23；PRD-P7；N-047；包 15 D-1；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023
+- **来源 / FR / AC**：CARD-P23；PRD-P7；N-047；包 15 D-1；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023；AC-ROUTE-029
 - **输入**：`phases/index.md:10-31`；`skills/spec-plan/SKILL.md` 拆卡节
 - **文件 / 符号**：`phases/index.md`、`skills/spec-plan/SKILL.md`；符号 `拓扑序`
 - **动作**：只拿依赖列排一次 → 抽查两对互相等 → 排不出即合并并写理由
@@ -341,3 +341,5 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **Done**：前置（不作完成条件）：`gate_cmd` 退出 0、两张任务卡的门禁命令可读。
   完成条件（只写效果）：三次回放由同一独立判者逐次只读本次原件判过——无环序、三份并行回执、可并行组不判包界；
   `spec.md#Appendix A` 的 AC-ROUTE-029 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
+
+- **AC-ROUTE-029**：incomplete `quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/index.json`（验收 29（索引排出无环序与并行组）；本卡首判，设计态完成、实现未发生，三次回放与下游接受均未执行；owner=P23 实施者与独立判者；恢复条件＝本卡任务全部落地后按卡内三次回放面各真跑一次，再由没写本卡的人判）

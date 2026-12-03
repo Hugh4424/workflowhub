@@ -332,7 +332,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 前置：`decision-maker/SKILL.md:210-330` 的四动作现行正文；`p4-unit-roles.test.mjs:1-40` 的既有形状。
 怎么做：先在 `unit-kernel` 加 R13（四个动作名、各自一句话、机器只判形状），
 再在五支的「交付」或「角色」节各加一句同措辞指针，最后在 `p4-unit-roles` 加一条用例断言五支各命中四名。
-怎么验收：`node --test tests/contract/p4-unit-roles.test.mjs`；改前该用例必须失败（四名缺三支），改后退出 0。
+怎么验收：`node --test tests/contract/p4-unit-roles.test.mjs`；**判据是用例级，不是整文件 exit 0**——该文件在基线 `bc42d684` 上已有 3 条与本次无关的既有红（B5／B12／四阶段），整文件退出 0 在本卡范围内不可达，故不采用。本任务只看**新增用例 B13**：改前跑 `node --test --test-name-pattern=B13 tests/contract/p4-unit-roles.test.mjs` 必须失败（四名缺三支），改后同一命令该用例必须通过；另核「另外 3 条既有红在改前改后条数不变」，变了即说明本任务碰了不该碰的断言。
 证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不能证明动作真做到。
 下游（含何时停）：T002 与本卡其余任务读 R13 的节名；R13 节名未定时停 T002。
 
@@ -340,7 +340,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T001
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-036；包 13 D-10；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-036；包 13 D-10；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/decision-maker/SKILL.md:210-330` 的四动作正文；`skills/phase-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/spec-maker/SKILL.md`、`skills/run-phase/SKILL.md` 当前字节；`tests/contract/p4-unit-roles.test.mjs` 当前用例
 - **文件 / 符号**：`skills/unit-kernel/SKILL.md`（新增 R13）、五支 `SKILL.md`（各一句指针）、`tests/contract/p4-unit-roles.test.mjs`（新用例 `B13`）；符号 `R13 单元四个必做动作`
 - **动作**：开发范围只这七个文件的三类改动：内核一条正文、五支各一句、一条测试断言。先写 R13，
@@ -808,3 +808,5 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
   各有原件与下游接受；`spec.md#Appendix A` 的 AC-ROUTE-027 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
   已知基线红（不记成本卡新增覆盖）：`p4-unit-roles.test.mjs` 3 红（B5、B12、四阶段）、
   `phase-acceptance-readback.test.mjs` 8 红，均在 `575c9f61` 上已红。
+
+- **AC-ROUTE-027**：incomplete `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/index.json`（验收 27（五支写卡技能只剩一套写法）；本卡首判，设计态完成、实现未发生，三次回放与下游接受均未执行；owner=P21 实施者与独立判者；恢复条件＝本卡任务全部落地后按卡内三次回放面各真跑一次，再由没写本卡的人判）

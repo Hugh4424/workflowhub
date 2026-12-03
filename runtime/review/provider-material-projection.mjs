@@ -220,18 +220,37 @@ export function providerMaterialEntries(input) {
     .map(line => line.trim().split("|").slice(1, -1).map(plain))
     .filter(cells => !/^(?:phase|阶段)$/i.test(cells[0] ?? "") && !cells.every(cell => /^:?-+:?$/.test(cell)));
   const refs = rows.map(cells => ({ id: cells[0], path: cells[1] }));
-  if (refs.length === 0 || Object.keys(authorities).length !== refs.length) {
-    throw new Error("MATERIAL_INCOMPLETE: post phase index and physical files differ");
+  if (refs.length === 0) {
+    throw new Error("MATERIAL_INCOMPLETE: post phase index has no Execution Index rows");
+  }
+  // A package-level author (spec-maker) reviews only the Phases this round adds or
+  // changes, so authorities may be a subset of the index rows. A whole-plan author
+  // still declares every row. Several rows legitimately review together, so the
+  // earlier exact-count rule is gone; what must hold is: every supplied authority is
+  // a real index row, and every supplied authority is present with valid content.
+  const indexPaths = new Set(refs.map(({ path }) => path));
+  for (const suppliedPath of Object.keys(authorities)) {
+    if (!indexPaths.has(suppliedPath)) {
+      throw new Error(`MATERIAL_INCOMPLETE: ${suppliedPath} is not a row of the current phase index`);
+    }
+  }
+  if (Object.keys(authorities).length === 0) {
+    throw new Error("MATERIAL_INCOMPLETE: post phase_authorities is empty");
   }
   const paths = new Set();
   for (const [position, { id, path }] of refs.entries()) {
     const match = typeof path === "string" && path.match(/^phases\/P([1-9]\d*)(?:-[^/\\.\s|`:\x00-\x1f]+)?\.md$/);
-    if (id !== `P${position + 1}` || !match || `P${match[1]}` !== id || paths.has(path)
-        || !Object.hasOwn(authorities, path) || typeof authorities[path] !== "string" || authorities[path].trim() === ""
-        || !new RegExp(`^#\\s+(?:Phase|阶段)\\s+${id}\\b`, "m").test(authorities[path])) {
+    if (id !== `P${position + 1}` || !match || `P${match[1]}` !== id || paths.has(path)) {
       throw new Error(`MATERIAL_INCOMPLETE: ${path} is missing or invalid`);
     }
     paths.add(path);
+    // Rows this round does not review are carried by the index only; their bodies
+    // are legitimately absent, so only supplied authorities are content-checked.
+    if (!Object.hasOwn(authorities, path)) continue;
+    if (typeof authorities[path] !== "string" || authorities[path].trim() === ""
+        || !new RegExp(`^#\\s+(?:Phase|阶段)\\s+${id}\\b`, "m").test(authorities[path])) {
+      throw new Error(`MATERIAL_INCOMPLETE: ${path} is missing or invalid`);
+    }
   }
   return Object.entries(materials).flatMap(([key, value]) => key === "phase_authorities"
     ? refs.map(({ path }) => [`phase_authority:${path}`, authorities[path]])

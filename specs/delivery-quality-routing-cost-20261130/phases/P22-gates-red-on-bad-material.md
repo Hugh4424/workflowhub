@@ -226,7 +226,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 **校验器用，人可跳过**
 
 - **任务编号**：T001
-- **来源 / FR / AC**：CARD-P22；PRD-P7；N-022、N-023；包 14 D-1；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012
+- **来源 / FR / AC**：CARD-P22；PRD-P7；N-022、N-023；包 14 D-1；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
 - **输入**：`runtime/stage/stage-content-contracts.mjs:744-766`；三个调用点（`tools/cli/stage-runtime.mjs` 两处、`tools/cli/run-checks.mjs` 一处）
 - **文件 / 符号**：上述机制文件与 `tests/contract/phase-author-first-card.test.mjs`；符号 `phaseTaskProseGaps`
 - **动作**：改过滤条件（`taskId` 为空但标题符合任务卡形状时也记缺）→ 缺件名用标题 → 三调用点同批核 → 加负控
@@ -599,3 +599,5 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
   完成条件（只写效果）：三次回放由同一独立判者逐次只读本次原件判过——九份坏材料全红、两人同档位、陌生人真走一步，
   各有原件与下游接受；`spec.md#Appendix A` 的 AC-ROUTE-028 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
   已知基线红（不记成本卡新增覆盖）：`phase-acceptance-readback.test.mjs` 8 红（`575c9f61` 实跑）。
+
+- **AC-ROUTE-028**：incomplete `quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/index.json`（验收 28（一组坏材料喂进去必红）；本卡首判，设计态完成、实现未发生，三次回放与下游接受均未执行；owner=P22 实施者与独立判者；恢复条件＝本卡任务全部落地后按卡内三次回放面各真跑一次，再由没写本卡的人判）

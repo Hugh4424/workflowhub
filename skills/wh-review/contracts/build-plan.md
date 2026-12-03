@@ -17,9 +17,14 @@ spec-specify、spec-plan 与普通路线 spec-maker 的作者单元也复用本�
   phase_index 为纯指针 index 正文。全文与索引须对应，不能只送摘要或一张卡冒整计划。
   本面核全局设计、依赖、共享写主、验法与跨卡连接，不补签 phase-maker 的单卡审查。
 - `unit=spec-maker`：复用上述整体计划输入和判断，真实发生地是 make-decision/detail，
-  以该地配置选源；完整当前 spec、当前 index 所列全部 Phase 全文和 index 一次组包，不拆为多个
-  helper 审查。本体由原 P10 后续创建，现有身份接入不证明本体或真人业务已实现。
-  不产规划 PRD，不用聊天方案卡替代三物实质。
+  以该地配置选源。**材料范围按「本次审的那个包」取，不取整份计划的全部 Phase**：
+  `phase_authorities` 只需含**本包新增或改动的 Phase 全文**，`phase_index` 给索引正文（用作路径与依赖核对），
+  已完包只按只读「相关上游」交出，不塞进本层必审对象。这条与
+  `workflows/make-decision/SKILL.md#business-document-review` 第一小节同一条
+  （「载体是整包，本层只看本包增量、本次 Phase 与 index 本包行」），两处不一致以本节为准。
+  理由：整份计划的全部 Phase 随包数增长，到 24 卡时已达 2,128,232 字节，必然撞 carrier 上限；
+  而本层要判的只是「本包增量对不对」，把已完包 20 张卡一起塞进来既不必要也会把上限撑爆。
+  本体由原 P10 后续创建，现有身份接入不证明本体或真人业务已实现。不产规划 PRD，不用聊天方案卡替代三物实质。
 - 上述单元都给 intent_translation、source_refs、context_packet；来源中提供已确认决定、
   原需求与真实答复，context 给本次必要的真实代码／供件事实，不含作者自评或前序发现。
   指针必须有包内可读原文字节，缺原文只能报告对应覆盖限制，不能由文件名推已读。

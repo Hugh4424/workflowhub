@@ -242,7 +242,13 @@ const BULK_CARRIER_KEYS = new Set(["implementation_assessment", "phase_authoriti
 // (the frozen contract test requires 600KB), so that carrier is exempt from the
 // packet total but still bounded: the cap admits a large implementation body and
 // refuses a multi-document dump.
-export const BULK_CARRIER_LIMIT_BYTES = 1024 * 1024;
+// Raised 4x on 2026-12-03: a real 24-Phase plan's spec + reviewed Phase bodies
+// reached 2,128,232 bytes and could not be delivered at the old 1MB cap, which
+// made the spec-maker unit face structurally unreachable. The cap stays a cap —
+// it refuses a multi-document dump — but it must clear one honest material set.
+// Paired with the material-scope fix (a package-level author sends only the
+// Phases this round touches), so the 4x is headroom, not the primary remedy.
+export const BULK_CARRIER_LIMIT_BYTES = 4 * 1024 * 1024;
 export function assertInlineBudget(rule, materials, surface = rule.surface ?? rule.stage ?? "review") {
   const parts = [];
   let total = 0;

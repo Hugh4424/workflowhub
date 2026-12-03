@@ -580,13 +580,13 @@ describe('STAGE-TRANSPORT bounded complete post design documents', () => {
   const rule = () => reviewRuleFor('build-plan', null, null).profiles.post;
   const materials = () => ({ decision_baseline: 'Confirmed source', draft_spec: 'Whole design', acceptance_criteria: 'Whole AC', phase_authorities: { 'phases/P1.md': '# Phase P1\ncomplete body\n' }, phase_index: '## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n' });
   const bulkBytes = value => Buffer.byteLength(JSON.stringify(value.phase_authorities, null, 2) + '\n');
-  it('accepts exactly the existing one MiB shared phase and spec envelope', () => {
+  it('accepts exactly the shared phase and spec envelope', () => {
     const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value));
     expect(() => assertInlineBudget(rule(), value, 'build-plan')).not.toThrow();
   });
   it('refuses one extra byte in that shared envelope without raising either constant', () => {
     const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value) + 1);
-    expect(UNIT_INLINE_LIMIT_BYTES).toBe(163840); expect(BULK_CARRIER_LIMIT_BYTES).toBe(1048576);
+    expect(UNIT_INLINE_LIMIT_BYTES).toBe(163840); expect(BULK_CARRIER_LIMIT_BYTES).toBe(4 * 1024 * 1024);
     expect(() => assertInlineBudget(rule(), value, 'build-plan')).toThrow(/MATERIAL_FORBIDDEN/);
   });
   it('retains the original nonbulk aggregate limit for ordinary metadata', () => {
@@ -637,8 +637,8 @@ describe("packet byte budget and unit identities", () => {
       } catch (caught) { error = caught; }
       return error;
     };
-    expect(sized(1024 * 1024 + 1), "over the carrier cap").not.toBeNull();
-    expect(sized(1024 * 1024 + 1).code).toBe("MATERIAL_FORBIDDEN");
+    expect(sized(BULK_CARRIER_LIMIT_BYTES + 1), "over the carrier cap").not.toBeNull();
+    expect(sized(BULK_CARRIER_LIMIT_BYTES + 1).code).toBe("MATERIAL_FORBIDDEN");
     expect(sized(198272), "a real decision log stays reviewable").toBeNull();
   });
 
@@ -648,7 +648,7 @@ describe("packet byte budget and unit identities", () => {
       buildReviewMaterials({ attachmentRoot: root(), stage: "build-code", reviewScope: "terminal", source: {
         diffPath: (() => { const dir = root(); const p = join(dir, "d.diff"); writeFileSync(p, "diff --git a/a b/a\n@@ -1 +1 @@\n+x\n"); return p; })(),
         capturedHead: "a".repeat(40), baseCommit: "b".repeat(40),
-      }, materials: { ...verify(), implementation_assessment: "i".repeat(1024 * 1024 + 1) } });
+      }, materials: { ...verify(), implementation_assessment: "i".repeat(BULK_CARRIER_LIMIT_BYTES + 1) } });
     } catch (caught) { error = caught; }
     expect(error, "a multi-document dump must not pass as the implementation carrier").not.toBeNull();
     expect(error.code).toBe("MATERIAL_FORBIDDEN");

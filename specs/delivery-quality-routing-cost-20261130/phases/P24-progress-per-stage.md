@@ -197,9 +197,9 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
 **校验器用，人可跳过**
 
 - **任务编号**：T001
-- **来源 / FR / AC**：CARD-P24；PRD-P7；N-055；FR-ROUTE-020；AC-ROUTE-019
+- **来源 / FR / AC**：CARD-P24；PRD-P7；N-055；FR-ROUTE-020；AC-ROUTE-019；AC-ROUTE-030
 - **输入**：`CONSTITUTION.md:165-180`；`constitution-checklist.md`；用户点头原件
-- **文件 / 符号**：`CONSTITUTION.md`、`constitution-checklist.md`；符号 `phase_progress`
+- **文件 / 符号**：`CONSTITUTION.md`、`constitution-checklist.md`；符号 `phase_progress`（本任务 1）
 - **动作**：改 `:174` 那一句为分键 → 清单加一条 → 逐条核其余条未被牵动
 - **使用场景**：`p24-reader`｜读宪法这一句时｜`CONSTITUTION.md:174`｜看到分键且仍写不证明完成｜不改其它条
 - **输出 / 失败**：一句改、一条加；失败信号是只改一处或改掉语义
@@ -219,12 +219,23 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
 ### 任务 2：两处读取按 phase_id 取，同一 stage 内两个 Phase 各留一条记录
 
 为什么做：两处按 `stage === 'build-code'` 只取一条；同一 stage 内两个 Phase 同时写，后写覆盖前写。
-交付什么：`tools/cli/stage-runtime.mjs` 与 `tools/cli/check-stage-steps.mjs`（按当前 `phase_id` 取）；`tests/contract/check-stage-steps.test.mjs`（一条用例造出两条互不覆盖的记录）。
-失败信号：只改一处；分键后身份校验读错阶段。
+交付什么：**读取侧三处**（`tools/cli/stage-runtime.mjs` 的 `phaseReviewDiffBase` 与
+`tools/cli/check-stage-steps.mjs` 的游标读法）＋**写入侧三处**
+（`tools/cli/stage-runtime.mjs:1598` 的 `writeBuildCodePhaseProgressCursor`、
+`runtime/task/task-store.mjs:66` 的 `validateCursor`、`:93` 的 `phase_progress` 落行）
+全部按 `phase_id` 分键；`tests/contract/check-stage-steps.test.mjs`
+（一条用例造出两条互不覆盖的记录）。
+失败信号：只改读取不改写入（写入侧仍是一行一游标，读侧分键没有意义）；
+只改一处读取；分键后身份校验读错阶段；动历史记录。
 谁在什么时候用：`p24-two-stage-writer`｜同一 stage 内两个 Phase 同时写进度｜`facts.jsonl`｜两条记录都在、各自可读｜不改进度语义。
-不做什么：不新增账本、不加 schema、不动历史记录。
+不做什么：不新增账本、不加 schema、**不动历史记录**（历史行保持原样，只对新写入生效）。
 前置：T001 的宪法句。
-怎么做：改两处读取（键改 `phase_id`）→ 写用例（同一 stage 内两个 Phase 各写一次，走真实读写入口）→ 核身份校验仍能定位。
+**为什么写入侧必须进写集**：`tests/contract/stage-progress-contract.test.mjs:78` 现把
+`rows.length===1` 与五键集合钉死、`:80` 钉 `action==='replaced'`；
+只改读取侧时，写入侧永远只留一条记录，「两条互不覆盖」这个验收**交不出来**。
+做法顺序：先改写入侧（分键落行）→ 再改读取侧（按 `phase_id` 取）→
+同批改 `stage-progress-contract.test.mjs` 的 `rows.length===1` 断言为「按 phase_id 各一条」
+→ 最后写新用例（同一 stage 内两个 Phase 各写一次，走真实读写入口）→ 核身份校验仍能定位。
 怎么验收：`npx vitest run tests/contract/check-stage-steps.test.mjs` 退出 0（基线 237 绿），新用例改前红改后绿。
 证据：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-2/`；不证并行更快。
 下游：build-code 并行执行者按分键记录读进度。
@@ -356,3 +367,5 @@ T002 的 RED 是「同一 stage 内两个 Phase 同时写之后只剩一条记�
   完成条件（只写效果）：两次回放由同一独立判者逐次只读本次原件判过——两条记录互不覆盖、宪法语义未放宽；
   `spec.md#Appendix A` 的 AC-ROUTE-030 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
   本卡单独验证：不并批、不引用亦不被引用其它三卡的验收结论。
+
+- **AC-ROUTE-030**：incomplete `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/index.json`（验收 30（进度按阶段分开存）；本卡首判，设计态完成、实现未发生，三次回放与下游接受均未执行；owner=P24 实施者与独立判者；恢复条件＝本卡任务全部落地后按卡内三次回放面各真跑一次，再由没写本卡的人判）
