@@ -179,7 +179,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | `git rev-parse HEAD` | 0 | quality/tests/readiness-p21-head.output | 机器 | 计划负责人 |
 | `node --version` | 0 | quality/tests/readiness-p21-node.output | 机器 | 计划负责人 |
 | `node --test tests/contract/p8-method-readback.test.mjs` | 0 | quality/tests/readiness-p21-method.output | 机器 | 唯一实施者；独立测试者复读 |
-| `npx vitest run tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p21-review.input | 机器 | 唯一实施者；独立测试者复读 |
+| `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p21-review.input | 机器 | 唯一实施者；独立测试者复读 |
 | 人工核：五支技能与三份模板在 `575c9f61` 上的当前字节可读，前写者 P10／P14 已交回 | 原件可读 | quality/evidence/build-code/P21/before-bytes.md | 人 | 计划负责人；P10／P14 原写主确认 |
 
 ## 这一 Phase 给谁用，什么时候用？
@@ -301,7 +301,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 42 条「缺件结论」
      （readiness.evidence 22／readiness.stale 14／readiness.missing-original 6），那 42 条**只记录、不改 exit**，既不算通过、也不算本卡覆盖；
      ② `node --test tests/contract/p8-method-readback.test.mjs`——期望 `pass 6 / fail 0`、exit 0（基线实测）；
-     ③ `npx vitest run tests/contract/review-materials-contract.test.mjs`——期望 `Tests 57 passed (57)`（基线实测）；
+     ③ `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`——期望 `Tests 57 passed (57)`（基线实测）；
      ④ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` = 24、
      `grep -c '^### 任务 ' <本卡>` = 10、`grep -c '^### 验收 ' <本卡>` = 3。
    - **产物**：任务根 `quality/evidence/build-code/P21/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
@@ -412,7 +412,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **预演失败**：①`p21-writer` 在 T002 落盘前发现 `spec-maker` 已被 P10 之后的会话改过——信号是
   `git diff --stat skills/spec-maker/SKILL.md` 多出非本卡 hunk，动作是停下 T002、回 P10 原写主补交界句；
   ②`p21-judge` 在验收 2 打开 `phases/P9-T5.md` 时发现路径打不开——信号是产物行的路径指向不存在的卡，
-  动作是判该步未交付、回 T002 补真实路径；③T006 删导读后 `npx vitest run tests/contract/check-stage-steps.test.mjs`
+  动作是判该步未交付、回 T002 补真实路径；③T006 删导读后 `pnpm exec vitest run tests/contract/check-stage-steps.test.mjs`
   从 237 绿变红——信号是 `build-plan` 两处消费点读不到 `#八步`，动作是回滚该 hunk、改指针与删导读同批做。
 
 ## 下一消费者拿什么继续？

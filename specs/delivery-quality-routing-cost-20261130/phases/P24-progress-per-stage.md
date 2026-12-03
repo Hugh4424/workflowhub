@@ -109,7 +109,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | quality/tests/readiness-p24-head.output | 机器 | 计划负责人 |
-| `npx vitest run tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p24-steps.output | 机器 | 唯一实施者；独立测试者复读 |
+| `pnpm exec vitest run tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p24-steps.output | 机器 | 唯一实施者；独立测试者复读 |
 | 人工核：宪法一句已分键、清单零改动、用户已点头 | 一句＋零改动 | quality/evidence/build-code/P24/user-approval.md | 人 | 计划负责人；用户 |
 
 ## 这一 Phase 给谁用，什么时候用？
@@ -140,7 +140,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 | `tools/cli/check-stage-steps.mjs` | 同上，并保住身份校验 | T002 | N-055 |
 | `tests/contract/check-stage-steps.test.mjs` | **只加读侧用例**（按 `phase_id` 读得到自己那条）；写入侧用例不在这里（该 CLI 零写入） | T002 | N-055 |
 | `runtime/task/task-store.mjs` | `validateCursor`（`:66`）与 `phase_progress` 落行（`:93`）按 `phase_id` 分键 | T002 | N-055 |
-| `tests/contract/stage-progress-contract.test.mjs` | **新增「P24 分键」用例（走 fixture 的真 `run` 入口，先写用例跑红）**；`:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，`:80` 的 `action` 断言同步 | T002 | N-055 |
+| `tests/contract/stage-progress-contract.test.mjs` | **新增两条用例：「P24 分键」（顺序重写，抓 append-only）与「P24 并发」（受控重叠，抓 lost update），都走 fixture 的真 `run` 入口、都先写用例跑红**；`:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，`:80` 的 `action` 断言同步 | T002 | N-055 |
 
 - **读集**：上表**七个**路径当前字节（其中 `constitution-checklist.md` 只读、零改动；含 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），加 `runtime/interface/runtime-facade.mjs`（只读，确认没新增公共入口）。
 - **定序写主**：同一路径一个写者；**T001 只交宪法那一句（2026-12-03 已由本轮作者落地），
@@ -217,7 +217,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 - **依赖**：无
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是改后 `:174` 一句；反例是把「不证明完成」删掉，`grep` 断言必须失败
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`（用例级；该文件基线 3 红）
+- **RED/GREEN 门禁命令**：`pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`（用例级；该文件基线 3 红）
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：**本任务已完成，RED 已消费**——原写「清单含分键那一条在改前必须失败」，
   但清单按裁定不加行，这条 RED **永远不会为真**（且 `ORACLE-P24-CONSTITUTION` 在
@@ -249,17 +249,20 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 只改读取侧时，写入侧永远只留一条记录，「两条互不覆盖」这个验收**交不出来**。
 **做法顺序（先红后绿，不许倒）**：
 
-1. **先写用例**：在 `tests/contract/stage-progress-contract.test.mjs` 加一条用例（用该文件现成的 `fixture()`，走真 `run` 入口），断言
+1. **先写两条用例**（第三轮 finding 8：并发用例必须与顺序用例**同批先写**，不许等验收时补）：
+   **1a 顺序重写用例**（抓 append-only）＋ **1b 受控重叠用例**（抓 lost update，barrier 放在**取锁之前**）。
+   两条都先红、再改实现，都在 `tests/contract/stage-progress-contract.test.mjs`（用现成 `fixture()`，走真 `run` 入口）。1a 断言
    「同一 build-code stage 内两个 Phase 各写一次后，`facts.jsonl` 有**两条**记录、各自按 `phase_id` 可读、
    先写者未被覆盖」。**这一步只加用例，不改实现。**
-2. **跑红**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`，
+2. **跑红**：`pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`，
    必须红在 `assert.equal(rows.length, 2)`（当前整行替换只剩一条）。**红不到就停，回看用例写得对不对。**
 3. **改写入侧**：`task-store.mjs` 的 `validateCursor` 与 `phase_progress` 落行按 `phase_id` 分键；
    `stage-runtime.mjs:1598` 的 `writeBuildCodePhaseProgressCursor` 按 `phase_id` 取自己的那条。
 4. **改读取侧**：`stage-runtime.mjs` 的 `phaseReviewDiffBase` 与 `check-stage-steps.mjs` 的游标读法按 `phase_id` 取。
 5. **改契约测试**：`stage-progress-contract.test.mjs:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，
    `:80` 的 `action==='replaced'` 同步。
-6. **跑绿**：同一条 `-t` 命令转绿；再跑整文件确认没碰坏其它用例。
+6. **跑绿**：两条 `-t` 命令（`P24 分键` 与 `P24 并发`）都转绿；再跑整文件确认没碰坏其它用例。
+7. **补无锁负例**：临时去掉锁验证 `P24 并发` 会红（证明它真抓丢更新），然后还原。
 
 **新用例放哪、怎么写（这是唯一能真跑的路）**：
 
@@ -349,15 +352,15 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 **比的不是 `base_head`**：两个 Phase 可能在同一 HEAD 写完，`base_head` 相同会被误判成「被覆盖」；
 所以改用「总数 + 每 Phase 条数 + 存活记录的 `recorded_at` 是否等于最后一次写入」三组断言。
 
-**门禁命令**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`
+**门禁命令**：`pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`
 （**必须用例级**：该文件基线 22 条里 3 红 19 绿，整文件不会 exit 0。
 **注意**：`-t 'P24 分键'` 在**用例写进去之前**实测是 `22 skipped`、exit 0——**零匹配不是红也不是绿，是没跑**；必须先把用例建出来，这条命令才有意义。
-**跑法已实测**：`npx vitest run ... -t 'ORACLE-CURSOR-HISTORY'` → `1 failed | 21 skipped`，用例级过滤真生效；
-`node --test` 对该文件不可用，实测无输出且 exit 1，所以门禁一律写 `npx vitest run`）。
+**跑法已实测**：`pnpm exec vitest run ... -t 'ORACLE-CURSOR-HISTORY'` → `1 failed | 21 skipped`，用例级过滤真生效；
+`node --test` 对该文件不可用，实测无输出且 exit 1，所以门禁一律写 `pnpm exec vitest run`）。
 
 **改前必红的依据**：`task-store.mjs:93` 现在把 `row.phase_progress` 整个赋值（同一条 build-code 行被整行替换），
 `stage-progress-contract.test.mjs:78` 又把 `rows.length===1` 钉死——所以 `rows.length` 必为 1，第一条 `assert.equal` 就失败。
-怎么验收：**用例级** `npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`——新用例改前红、改后绿；再跑整文件确认没碰坏其它用例（该文件基线 22 条里 3 红，整文件不要求 exit 0）。
+怎么验收：**用例级** `pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`——新用例改前红、改后绿；再跑整文件确认没碰坏其它用例（该文件基线 22 条里 3 红，整文件不要求 exit 0）。
 证据：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-2/`；不证并行更快。
 下游：build-code 并行执行者按分键记录读进度。
 
@@ -375,7 +378,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 - **依赖**：无（T001 已完成，不再是开工前置；本任务的依据是已落地的宪法句）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是同一 stage 内两个 Phase 各写一次；反例是同一 stage 内两个 Phase 共用一个位置，必须仍红
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`（用例级；该文件基线 3 红）
+- **RED/GREEN 门禁命令**：`pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`（用例级；该文件基线 3 红）
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P24-SPLIT-CURSOR；断言「同一 stage 内两个 Phase 同时写后 `facts.jsonl` 有两条互不覆盖的进度记录」在改前必须失败
 - **GREEN 判定器**：ORACLE-P24-SPLIT-CURSOR；两条记录、各自可读、身份校验可定位；反例是共用位置，必须仍红
@@ -396,7 +399,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 1. **机械自检**（作者自己做，不许跳）
    - **输入**：本卡、`phases/index.md` 的本卡行、`spec.md:840` 的追踪行、`CONSTITUTION.md:174`。
    - **动作**：逐条真跑，每条留命令原文、exit 与输出首行：
-     ① `npx vitest run tests/contract/check-stage-steps.test.mjs`——期望 `Tests 237 passed (237)`（基线实测）；
+     ① `pnpm exec vitest run tests/contract/check-stage-steps.test.mjs`——期望 `Tests 237 passed (237)`（基线实测）；
      ② `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——期望
      `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 42 条「缺件结论」
      （readiness.evidence 22／readiness.stale 14／readiness.missing-original 6），那 42 条**只记录、不改 exit**，不算通过也不成本卡覆盖；
@@ -410,7 +413,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
    - **判据可执行**：门禁文件 `tests/contract/check-stage-steps.test.mjs` 基线 **0 红**（237 条），整文件 exit 0 可用。
      但 T002 要动的 `tests/contract/stage-progress-contract.test.mjs` 基线 **3 红**（`ORACLE-CURSOR-GIT` 两条、`ORACLE-CURSOR-HISTORY` 一条，
      22 条／19 过），且要改的 `rows.length===1`（`:78`）就在已红的那条用例里——**不许拿整文件红绿当证据**：
-     一律 `npx vitest run -t '<用例名>' tests/contract/stage-progress-contract.test.mjs` 逐用例记改前改后；
+     一律 `pnpm exec vitest run -t '<用例名>' tests/contract/stage-progress-contract.test.mjs` 逐用例记改前改后；
      改前已红的用例不得记成「本任务新增红」，T002 的新用例按「改前红、改后绿」单列。
 2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
    - **输入**：本卡五件事——判定器一句话、两张任务卡各改哪一处、四个动作落在哪一句、宪法那一句改成什么、**三条验收各判什么（1／1b／2）**。
@@ -532,15 +535,23 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
   ② 两条各自 `phase_id` 正确、`base_head`／`phases_head` 与各自写入时给的值一致（**值没被对方改写**）；
   ③ 再用生产读路径各读一次，两 Phase 都读到自己那条。
 
-  **「真正重叠」的可判条件（2026-12-04 异源审查 finding 9 修正）**：
-  **只「同时启动两个调用 + 记外层起止时间」不够**——错误实现可能因调度顺序恰好通过。
-  必须在受控测试里**协调两个写入者**：让**两个都先读到同一旧状态**（`facts.jsonl` 里当前只有一条 build-code 记录），
-  再让它们继续各自写入。做法二选一：
-  （a）在 `stage-progress-contract.test.mjs` 里注入卡点——两个写入各读一次现状后停在闸门，两个都到位再放行；
-  （b）用真实 `run` 入口并发两次，并**在两次写入之间插入一次可控延迟**（如 `atomically` 前的 barrier），
-       使两个读-改-写窗口重叠。
-  **判据看结果不看时间**：并发后原始 `facts.jsonl` 若只剩一条、或某 Phase 的值被对方改写，即判丢更新。
-  时序证据（起止时间戳、闸门放行记录）只作辅助，**不作为通过依据**。
+  **「真正重叠」的可判条件（2026-12-04 第三轮 finding 10 修正，改法关键）**：
+  **卡点必须放在「取得锁之前」，不能放在「读到同一个旧状态之后」。**
+  我上一版写「两个写入者都先读到同一旧状态再放行」是错的：**正确的加锁实现会因为第一个写者持锁等
+  第二个读、第二个又在等锁而互相卡死**——那不是丢更新，是死锁，会误拒正确实现。
+
+  正确做法（二选一）：
+  （a）**在进入写入入口之前**用 barrier 对齐两次调用的起跑线（两个 `run` 都到齐后同时放行），
+      让两个读-改-写窗口自然重叠；
+  （b）在 `stage-progress-contract.test.mjs` 里把卡点注入到**取锁之前**的钩子，
+      两个调用都过钩子后再各自取锁、读、写。
+
+  **判据看结果不看时间**：并发后原始 `facts.jsonl` 若只剩一条、或某 Phase 的值被对方改写，即判丢更新；
+  **两次调用都必须正常结束（不得出现等待/超时/死锁）**——卡死即判实现不合格（而不是判测试跑法错）。
+  时序证据（起止时间戳、barrier 放行记录）只作辅助，**不作为通过依据**。
+
+  **另须一条无锁负例证明本用例真能抓丢更新**：把实现临时改成「读整行→改→写回同一行」且**去掉锁**，
+  同一用例必须变红（丢一条）。**只证明绿、不证明「错实现会红」，等于没验这条**（P-004）。
 - **怎样算通过**：三条全中。**任一条丢失或值被对方覆盖即判不合格。**
   反例：把写入保持为「读整行→改→写回同一 build-code 行」，并发两次后必然丢一条——
   这一条现在会红，正是它要抓的。
@@ -609,12 +620,12 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 - **写入集**（推荐，不校验）：`phases/index.md#execution-index`；完整路径集合见索引行。
 - **依赖**：`P22、P23、P16`
 - **消费者**：阶段收口者、并行 build-code 执行者与后续读 phase_progress 的检查器
-- **gate_cmd**：npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'
+- **gate_cmd**：pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'
 - **oracle**：ORACLE-P24-PROGRESS-SPLIT；**断言位置=`tests/contract/stage-progress-contract.test.mjs` 的「P24 分键」用例**（2026-12-04 异源审查 finding 6 修正：原写 `check-stage-steps.test.mjs`，但本卡自己已证明该 CLI **零写入**，按原机器字段执行会在核心分键未实现时得到绿灯）；`check-stage-steps.test.mjs` 只保留**读侧**辅助覆盖，不作两条写入记录的门禁。
 - **evidence_path**：planned: `quality/evidence/build-code/P24/acceptance/index.json`
 - **STOP**：用户未点头时记 `blocked-by-user` 并停；只剩一条记录时停该改动；语义被放宽时回滚该句；原失败保留。
 - **覆盖 AC**：AC-ROUTE-030
-- **Done**：前置（不作完成条件）：`gate_cmd`（`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`）改后绿、改前红、两张任务卡的門禁命令可读、用户点头原件可读。**完成条件＝验收 1／1b／2 三面各有原件**（缺 1b 即视为未完成——它抓 lost update，验收 1 抓 append-only，两者不能互代）。
+- **Done**：前置（不作完成条件）：`gate_cmd`（`pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`）改后绿、改前红、两张任务卡的門禁命令可读、用户点头原件可读。**完成条件＝验收 1／1b／2 三面各有原件**（缺 1b 即视为未完成——它抓 lost update，验收 1 抓 append-only，两者不能互代）。
   完成条件（只写效果）：两次回放由同一独立判者逐次只读本次原件判过——两条记录互不覆盖、宪法语义未放宽；
   `spec.md#Appendix A` 的 AC-ROUTE-030 已由 lead 追加（未追加记 `incomplete`，owner=lead）。
   本卡单独验证：不并批、不引用亦不被引用其它三卡的验收结论。

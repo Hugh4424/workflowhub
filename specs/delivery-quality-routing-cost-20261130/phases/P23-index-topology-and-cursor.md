@@ -169,7 +169,12 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 谁在什么时候用：`p23-scheduler`｜切完卡那一刻｜`phases/index.md` 依赖列｜排出无环序｜只画图不排不算。
 不做什么：不改历史 20 行；不新增字段。
 前置：索引现有依赖列；本卡执行时 24 行现状（`wc -l` 62）。
-怎么做：排一次 → 抽查两对互相等的卡 → 排不出则合并。
+怎么做（**两种「排不出」必须分开处理**——2026-12-04 第三轮 finding 11 修正）：
+① **依赖环**（A 的依赖列含 B、B 的依赖列含 A，即**真实的双向产出依赖**）→ 判切错，合并那两张并写理由；
+② **写集冲突**（两张卡依赖方向明确，只是**写同一个文件**）→ **这不是环**，不许合并；按依赖顺序**串行写**，后写者开工前重读前写者当前字节（与 `task-breakdown#breakdown-package`「包边界不按文件清单判」同一条）。
+**原写「排不出则合并」会把 ② 误判成 ①**，导致本可独立交付的 Phase 被强行合并、合法先后写被误拒。
+判据：只拿**依赖列**排拓扑序——排得出即无环；**写集列只用于算并行组（T002），不参与拓扑序判定**。
+操作：排一次依赖列 → 抽查两对互相等的卡（确认真的是双向依赖而非共写）→ 只有 ① 才合并。
 怎么验收：`node --test tests/contract/phase-index-write-authority.test.mjs` 退出 0，加断言拓扑序可排。
 证据：`quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-1/`；不证排期执行。
 下游：T002 在无环序上算并行组。
@@ -216,12 +221,25 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 ### 任务 2：并行时各带基线与回执，游标不当基线；可并行组由写集算
 
 为什么做：单游标后写覆盖前写；按文件耦合切让并行度掉到 1–2 路。
-交付什么：`skills/run-phase/SKILL.md`（游标三句）；`phases/index.md`（导航段「可并行组」一行）；`skills/spec-plan/templates/phase-template.md`（一句「可并行组由写集算」）；`skills/task-breakdown/SKILL.md`（一句「只排期不判包界」）。
+交付什么（**四份方法正文 ＋ 一份模板 ＋ 索引一行**，第三轮 finding 7 补齐第五份）：
+`skills/run-phase/SKILL.md`（游标三句）；`phases/index.md`（导航段「可并行组」一行）；
+`skills/spec-plan/templates/phase-template.md`（一句「可并行组由写集算」）；
+`skills/task-breakdown/SKILL.md`（一句「只排期不判包界」）；
+**`skills/spec-plan/templates/index-template.md`（导航段加「可并行组」必填行 ＋ 四条确定性算法正文）**——**这一份原来只在风险段提过、不在交付清单里，重渲染就会把它洗掉**。
 失败信号：后写覆盖前写且无人指出；只写「允许并行」而没有可读回执。
 谁在什么时候用：`p23-parallel-runner`｜三个 Phase 并行开工后｜`phases/index.md` 与各自回执｜回执各自可读、**各自记真实 base commit 且能对上所属 phase_id**｜不拿游标当基线，也不要求基线互不相同。
 不做什么：不改宪法、不加分键字段、不新增第二账本。
 前置：T001 的无环序；`stage-runtime.mjs:730`、`check-stage-steps.mjs:3055` 的现状。
 怎么做：写三句 → 加索引一行 → 算可并行组 → 用 P2 被 P4／P5／P6 覆盖的实测当反例。
+**「可并行组」必须写成确定性算法，否则两个人排出不同结果（第三轮 finding 6）**。四条规则写死在 `spec-plan` 正文：
+① **候选集**＝依赖列已全部满足（入度 0）的 Phase；
+② **冲突判定**＝两 Phase 的**写入集列有交集**即冲突（同一路径、或同一路径的不同字段也算冲突）；
+③ **分组**＝在候选集上按「冲突」连边求**连通分量**，一个连通分量＝一组；组内**串行**、组间**可并行**；
+④ **排序**＝组按「组内最小 Phase 号」升序；组内 Phase 按 Phase 号升序。
+**给一个小例子与唯一期望输出**（写进 `spec-plan` 正文，供 AC-ROUTE-029 逐字核）：
+依赖列 `P1: none`、`P2: P1`、`P3: none`；写集 `P1: {a.mjs}`、`P2: {a.mjs}`、`P3: {b.mjs}`。
+期望：候选集＝{P2, P3}（P1 已满足但按「已完」排除，若未完成则入候选）；冲突`P2–P3`无交集；故 P2 与 P3 是**两个组、可并行**，P1 与 P2 因共享 `a.mjs` 必须串行。
+**这条例子的期望输出是本卡的判据**：任何实现算出的分组与它不同，即判算法没写死。
 怎么验收：`node --test tests/contract/phase-index-write-authority.test.mjs` 退出 0，加断言三句与索引行在场。
 证据：`quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-2/`；不证游标该不该分键。
 下游：P24 读这三句作分键前提。
@@ -233,7 +251,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **来源 / FR / AC**：CARD-P23；PRD-P7；N-042；包 15 D-2、D-3；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023
 - **输入**：`tools/cli/stage-runtime.mjs:730`、`tools/cli/check-stage-steps.mjs:3055` 的单游标现状；`phases/index.md` 写入集列
 - **文件 / 符号**：`skills/run-phase/SKILL.md`、`phases/index.md`、`skills/spec-plan/templates/phase-template.md`、`skills/task-breakdown/SKILL.md`、`tests/contract/phase-index-write-authority.test.mjs`（本任务只在该文件加一条「可并行组由写集算」的形状断言，不加内容判据）；符号 `可并行组`、`phase_progress`
-- **动作**：写游标三句 → 索引加一行 → 按写集算可并行组 → 用 P2 被覆盖的实测当反例
+- **动作**：四份方法正文＋`index-template` 必填行 → 索引一行 → 按四条算法算可并行组 → P2 反例
 - **使用场景**：`p23-parallel-runner`｜三个 Phase 并行开工后｜`phases/index.md` 与各自回执｜回执各自可读、**各自记真实 base commit 且能对上所属 phase_id**｜不拿游标当基线，也不要求基线互不相同
 - **输出 / 失败**：三句、索引一行、可并行组；失败信号是仍有人拿游标当基线
 - **边界 / 禁止改动**：不改宪法、不加分键字段、不新增第二账本、不改历史行
@@ -262,7 +280,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
    - **输入**：本卡、`phases/index.md` 的本卡行、`spec.md:839` 的追踪行。
    - **动作**：逐条真跑，每条留命令原文、exit 与输出首行：
      ① `node --test tests/contract/phase-index-write-authority.test.mjs`——期望 `tests 13 / pass 7 / fail 0 / skipped 6`、exit 0（基线实测）；
-     **必须用 `node --test`**：该文件在 `vitest.config.mjs` 的 `exclude` 列里，`npx vitest run` 对它报
+     **必须用 `node --test`**：该文件在 `vitest.config.mjs` 的 `exclude` 列里，`pnpm exec vitest run` 对它报
      `No test files found`、exit 1——那不是红也不是绿，写进自检就是判据失效；
      ② `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——期望
      `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 42 条「缺件结论」
@@ -272,7 +290,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
    - **产物**：任务根 `quality/evidence/build-code/P23/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
      真跑后 `test -e` 该路径必须退 0，没有这个文件 = 本步没做。
    - **完成信号**：三条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 42 条分开记。
-   - **不过长什么样**：只写「检查通过」不给命令；拿 `npx vitest run` 的 `No test files found` 当通过；
+   - **不过长什么样**：只写「检查通过」不给命令；拿 `pnpm exec vitest run` 的 `No test files found` 当通过；
      拿 `grep -c 可并行组` 命中当「并行组已落正文」；抄上一轮输出当这次跑的。
    - **判据可执行**：门禁文件 `tests/contract/phase-index-write-authority.test.mjs` 基线 **0 红**
      （13 条／7 过／6 跳过），所以 **T001 的 RED 只能来自它自己新增的断言**——
@@ -332,7 +350,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
      | 追踪行红数（「已知预期红」段） | 4 条、owner=lead、时点=本卡执行前 | **0 条**：追踪行已在 `spec.md:839`；该段口径过期，只作历史保留 | `grep -c 'P23卡来源' spec.md` = 1；`run-checks` 实测 `errors=0` |
      | 索引表体 | 24 行 | 24 | `grep -cE '^\| .P[0-9]+' phases/index.md` |
      | 「可并行组」 | 改动前索引里没有该字样 | **0 处**（仍未落正文，是 T002 的交付物） | `grep -c '可并行组' phases/index.md` |
-     | 门禁文件的跑法 | `node --test …phase-index-write-authority…` | 对：13 条／7 过／6 跳过／0 红；换 `npx vitest run` 报 `No test files found` | 两条命令各跑一次，对比 exit |
+     | 门禁文件的跑法 | `node --test …phase-index-write-authority…` | 对：13 条／7 过／6 跳过／0 红；换 `pnpm exec vitest run` 报 `No test files found` | 两条命令各跑一次，对比 exit |
      | 本卡规模 | 2 张任务卡、3 条验收、3 个 oracle | 2／3／3 | `grep -c '^### 任务 '`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P23-[A-Z-]*' \| sort -u \| wc -l` |
 
      差异写 owner 与落点，已能改的同批改，改不了的登记；发现过期只在聊天里说、不落文件的不算。
@@ -368,6 +386,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **测试数据从哪来**：真实输入是 `phases/index.md`（执行时 24 行，含本卡与 P21／P22／P24 四行）；反例是 C-2 的实测形态，
   由 `p23-writer` 放在 `quality/evidence/build-code/P23/topology-negative.md`。
 - **怎样算通过**：24 行全进拓扑序、无环；抽查的两对若互相等，被合并而不是硬排。
+  **另加一条重渲染负控（第三轮 finding 7）**：用 `skills/spec-plan/templates/index-template.md` 重渲染一次索引，`grep -c '可并行组' phases/index.md` 必须 **≥1**、且四条算法正文仍在模板里；**缺失即红**，原件进 `face-3`。只写「已把该行写进模板」不算通过——必须真重渲染一次看它还在不在。
   下游接受记录：`p23-judge` 据这份排序写「哪几路可并行」，产物在 `consumer-run/`，完整路径
   `quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-1/consumer-run/`。
 - **证据是哪一份**：目录 `quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-1/`；

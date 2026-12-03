@@ -19,7 +19,7 @@
   2026-12-03 本卡实测 `node tools/cli/check-phase-acceptance.mjs --phase=<P7 卡>`：四行全印「通过」、
   `4 rows; 0 failed`、exit 0（原件 `quality/evidence/build-code/P7/spec-maker-3/07-delivery/probe-reader-wording.txt`）；
   它的 `STRING_GATE_PATTERNS`（`:30-33`）已经拒绝 `grep -c` 一类字符串门（这是 N-026 的一半已实现）。
-- `tests/contract/phase-acceptance-readback.test.mjs` 在 `575c9f61` 上 **8 红**（`npx vitest run` 实跑），
+- `tests/contract/phase-acceptance-readback.test.mjs` 在 `575c9f61` 上 **8 红**（`pnpm exec vitest run` 实跑），
   红在「六件齐却判过」与「判者只有确认词」两类——正是 N-026／N-038 的现场。
 - `ACCEPTANCE_STATUS_RANK` 与 worst 合成已存在于 `stage-content-contracts.mjs:999-1018`，
   但 `worst` 在三份标准里 0 次、`判据时点` 全仓 11 处且不在 `spec-plan` 与模板——N-024／N-027 的缺口在标准不在代码。
@@ -125,8 +125,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | quality/tests/readiness-p22-head.output | 机器 | 计划负责人 |
 | `node --version` | 0 | quality/tests/readiness-p22-node.output | 机器 | 计划负责人 |
-| `npx vitest run tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p22-review.output | 机器 | 唯一实施者；独立测试者复读 |
-| `npx vitest run tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p22-steps.output | 机器 | 唯一实施者；独立测试者复读 |
+| `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs` | 0 | quality/tests/readiness-p22-review.output | 机器 | 唯一实施者；独立测试者复读 |
+| `pnpm exec vitest run tests/contract/check-stage-steps.test.mjs` | 0 | quality/tests/readiness-p22-steps.output | 机器 | 唯一实施者；独立测试者复读 |
 | 人工核：九份坏材料的现成八份可造，原件只读 | 八份可复现 | quality/evidence/build-code/P22/bad-materials.md | 人 | `p22-writer`；独立判者复读 |
 
 ## 这一 Phase 给谁用，什么时候用？
@@ -193,7 +193,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **回滚**：三个机制文件各自独立可回退；四份标准整段替换即可回退；不可逆步骤：无。
 - **补救与交接**：`phase-acceptance-readback` 8 红逐条归因——属本卡的转绿，不属本卡的写 owner 与恢复条件；
   承接人=`p22-writer`；截止=本卡收口前。
-- **触发条件**：`npx vitest run tests/contract/phase-acceptance-readback.test.mjs` 红数增加，或 `run-checks --material-root` 的 `errors` 从 0 变大。
+- **触发条件**：`pnpm exec vitest run tests/contract/phase-acceptance-readback.test.mjs` 红数增加，或 `run-checks --material-root` 的 `errors` 从 0 变大。
 - **预演失败**：①`p22-writer` 改完 `phaseTaskProseGaps` 后 20 张卡新增 40 条缺——信号是新增红里出现非空壳卡，
   动作是回退该条判据并逐条核；②`p22-judge` 喂第 ⑥ 份（缺范围清单）时入口仍派发——信号是返回成功，
   动作是判该份绿、回 T005；③读器改成「形状合规」后 exit 仍 0 且无免责句——信号是 `grep` 到汇总行无「不代表功能通过」，
@@ -260,7 +260,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 不做什么：不改六件判据、不改 `0 rows` 退 2 的既有行为。
 前置：`check-phase-acceptance.mjs:540-680`；`phase-acceptance-readback.test.mjs` 的 8 红。
 怎么做：改措辞与汇总行 → 核 exit 语义 → 把 8 红逐条归因（本卡修好的转绿、其余写 owner）。
-怎么验收：`npx vitest run tests/contract/phase-acceptance-readback.test.mjs`，8 红逐条有归因，改后本卡面的红转绿。
+怎么验收：`pnpm exec vitest run tests/contract/phase-acceptance-readback.test.mjs`，8 红逐条有归因，改后本卡面的红转绿。
 证据：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-2/`；不证人会不会误会。
 下游：T004 与 P24 读同一措辞，不另写。
 
@@ -278,7 +278,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：T001（缺件口径先定）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是证据全缺的材料；反例是只把「通过」换成「OK」，必须仍红
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/phase-acceptance-readback.test.mjs -t 'P22 形状合规只称形状'`（**用例名尚未存在，本任务先建**：实测该文件 22 条用例名无一含「形状合规」，`-t '形状合规'` 实测 `22 skipped`——**零匹配等于什么都没跑**。第一步是新增这条用例。）
+- **RED/GREEN 门禁命令**：`pnpm exec vitest run tests/contract/phase-acceptance-readback.test.mjs -t 'P22 形状合规只称形状'`（**用例名尚未存在，本任务先建**：实测该文件 22 条用例名无一含「形状合规」，`-t '形状合规'` 实测 `22 skipped`——**零匹配等于什么都没跑**。第一步是新增这条用例。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「形状合规」；整文件基线 8 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-READER-STRENGTH；断言「证据全缺时输出不含可被当功能结论的『通过』」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-READER-STRENGTH；措辞与汇总行同时表达形状合规、exit 不单独作功能结论；反例是换同义词，必须仍红
@@ -371,7 +371,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 不做什么：不改合同结构；不改既有审查原件；不新造 schema 字段。
 前置：`validateBuildPlanRequest`（`:325`）；`stage-materials.json` 的 `card`／`section` 两面。
 怎么做：加两个必填并拒 → 两面加 `principle_source` → 用缺件请求跑一次拒绝。
-怎么验收：`npx vitest run tests/contract/review-materials-contract.test.mjs` 退出 0，加两条拒绝断言。
+怎么验收：`pnpm exec vitest run tests/contract/review-materials-contract.test.mjs` 退出 0，加两条拒绝断言。
 证据：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/`；不证审查者会用。
 下游：P23 读同一请求形状；P24 不改它。
 
@@ -389,7 +389,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：无（可与 T004 并行）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是完整请求；反例是缺范围清单或基线 commit，入口必须拒
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/review-materials-contract.test.mjs`
+- **RED/GREEN 门禁命令**：`pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P22-REQUEST-REFUSE；断言「缺范围清单或基线 commit 时拒绝派发」在改前必须失败
 - **GREEN 判定器**：ORACLE-P22-REQUEST-REFUSE；两种缺件各被拒且报文点名缺哪件；反例是只加文档不加入口，必须仍红
@@ -407,7 +407,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 不做什么：不改五件的定义；不新造缺件词表。
 前置：`FIVE_MATERIAL_CLASSES`（`:1075`）与现有 gap 名。
 怎么做：逐类核现有 gap → 补缺的类 → 给一份缺第 N 件的材料跑一次。
-怎么验收：`npx vitest run tests/contract/check-stage-steps.test.mjs` 退出 0（基线 237 绿），加一条缺件断言。
+怎么验收：`pnpm exec vitest run tests/contract/check-stage-steps.test.mjs` 退出 0（基线 237 绿），加一条缺件断言。
 证据：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/`；不证门的误报率。
 下游：P23 读同一 gap 口径。
 
@@ -425,7 +425,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：T001（缺件名口径）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是五件齐的材料；反例是缺第 3 件，必须报出缺哪件
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/check-stage-steps.test.mjs`
+- **RED/GREEN 门禁命令**：`pnpm exec vitest run tests/contract/check-stage-steps.test.mjs`
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P22-FIVE-GATES；断言「五类各有一个具名 gap」在改前必须失败（当前只部分类有）
 - **GREEN 判定器**：ORACLE-P22-FIVE-GATES；五类各有 gap、缺件报出缺哪件；反例是只报「缺件」，必须仍红
@@ -482,8 +482,8 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 1. **机械自检**（作者自己做，不许跳）
    - **输入**：本卡、`phases/index.md` 的本卡行、`spec.md:838` 的追踪行、九份坏材料的现有八份。
    - **动作**：逐条真跑，每条留命令原文、exit 与输出首行：
-     ① `npx vitest run tests/contract/review-materials-contract.test.mjs`——期望 `Tests 57 passed (57)`（基线实测）；
-     ② `npx vitest run tests/contract/check-stage-steps.test.mjs`——期望 `Tests 237 passed (237)`（基线实测）；
+     ① `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`——期望 `Tests 57 passed (57)`（基线实测）；
+     ② `pnpm exec vitest run tests/contract/check-stage-steps.test.mjs`——期望 `Tests 237 passed (237)`（基线实测）；
      ③ `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——期望
      `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 42 条「缺件结论」
      （readiness.evidence 22／readiness.stale 14／readiness.missing-original 6），那 42 条**只记录、不改 exit**，不算通过也不成本卡覆盖；
@@ -499,7 +499,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
      ② `tests/contract/phase-acceptance-readback.test.mjs` 基线 22 条／14 过／**8 红**（`ORACLE-P7-GATE-EXIT` 六件判据 6 条＋`Appendix A registration` 2 条）。
      四处门禁（T001／T002／T004／T007）一律用用例级判据，**且用例由本任务先建**：
      `node --test --test-name-pattern='P22 空壳必红' tests/contract/phase-author-first-card.test.mjs`、
-     `npx vitest run tests/contract/phase-acceptance-readback.test.mjs -t 'P22 形状合规只称形状'`；改前该用例必须失败、改后同一命令通过，
+     `pnpm exec vitest run tests/contract/phase-acceptance-readback.test.mjs -t 'P22 形状合规只称形状'`；改前该用例必须失败、改后同一命令通过，
      **实测依据**：这四个模式原写的串（`空壳`／`形状合规`／`真走一步`／`一种形状`／`ORACLE-P22-READER-STRENGTH`）
      在对应文件里 `grep -c` 全为 **0**——不先建用例，命令永远零匹配：`node --test` 会印 `pass 1 / fail 0`（假绿），
      `vitest -t` 会印 `22 skipped`（什么都没跑）。
@@ -559,7 +559,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
      | 追踪行红数（「已知预期红」段） | 14 条、owner=lead、时点=本卡执行前 | **0 条**：追踪行已在 `spec.md:838`；该段口径过期，只作历史保留 | `grep -c 'P22卡来源' spec.md` = 1；`run-checks` 实测 `errors=0` |
      | 九份坏材料 | 9 份（现成 8＋第⑤份由 `p22-writer` 造） | 现成 8 份可造；第⑤份**未造**（`quality/evidence/build-code/P22/bad-materials.md` 未生成） | `test -e …/P22/bad-materials.md` |
      | `phase-author-first-card` 整文件 | 「各自退出 0」 | **不可达**：10 条／8 过／2 红 | `node --test tests/contract/phase-author-first-card.test.mjs` |
-     | `phase-acceptance-readback` 8 红 | 8 条 | 8 条（22 条／14 过） | `npx vitest run tests/contract/phase-acceptance-readback.test.mjs` |
+     | `phase-acceptance-readback` 8 红 | 8 条 | 8 条（22 条／14 过） | `pnpm exec vitest run tests/contract/phase-acceptance-readback.test.mjs` |
      | 本卡规模 | 7 张任务卡、3 条验收、8 个 oracle | 7／3／8 | `grep -c '^### 任务 '`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P22-[A-Z-]*' \| sort -u \| wc -l` |
 
      差异写 owner 与落点，已能改的同批改，改不了的登记；发现过期只在聊天里说、不落文件的不算。
@@ -691,7 +691,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **写入集**（推荐，不校验）：`phases/index.md#execution-index`；完整路径集合见索引行。
 - **依赖**：`P21`
 - **消费者**：P23 排期作者与 build-code 执行者、P24 作者（读同一措辞）
-- **gate_cmd**：npx vitest run tests/contract/review-materials-contract.test.mjs
+- **gate_cmd**：pnpm exec vitest run tests/contract/review-materials-contract.test.mjs
 - **oracle**：ORACLE-P22-BAD-MATERIALS；断言位置=`tests/contract/phase-author-first-card.test.mjs` 的空壳负控与 `tests/contract/review-materials-contract.test.mjs` 的缺件拒绝
 - **evidence_path**：planned: `quality/evidence/build-code/P22/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：`phaseTaskProseGaps` 变宽后历史卡新增非空壳红时回退该条判据；第 ⑤ 份造不出记 `incomplete` 与 owner；
