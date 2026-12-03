@@ -174,7 +174,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **任务编号**：T001
 - **来源 / FR / AC**：CARD-P23；PRD-P7；N-047；包 15 D-1；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023；AC-ROUTE-029
 - **输入**：`phases/index.md:10-31`；`skills/spec-plan/SKILL.md` 拆卡节
-- **文件 / 符号**：`phases/index.md`、`skills/spec-plan/SKILL.md`、`tests/contract/phase-index-write-authority.test.mjs`；符号 `拓扑序`
+- **文件 / 符号**：`phases/index.md`、`skills/spec-plan/SKILL.md`、`tests/contract/phase-index-write-authority.test.mjs`；符号 `拓扑序`、`ORACLE-P23-TOPOLOGY`
   （测试文件进写集是必须的：本任务的 RED 靠**新增断言**，而该文件现 `grep -c ORACLE-P23-TOPOLOGY` = 0，不把断言加进去就永远没有可失败的 RED）
 - **动作**：只拿依赖列排一次 → 抽查两对互相等 → 排不出即合并并写理由
 - **使用场景**：`p23-scheduler`｜切完卡那一刻｜`phases/index.md` 依赖列｜排出无环序｜只画图不排不算
@@ -226,7 +226,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **任务编号**：T002
 - **来源 / FR / AC**：CARD-P23；PRD-P7；N-042；包 15 D-2、D-3；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023
 - **输入**：`tools/cli/stage-runtime.mjs:730`、`tools/cli/check-stage-steps.mjs:3055` 的单游标现状；`phases/index.md` 写入集列
-- **文件 / 符号**：`skills/run-phase/SKILL.md`、`phases/index.md`、`skills/spec-plan/templates/phase-template.md`、`skills/task-breakdown/SKILL.md`；符号 `可并行组`、`phase_progress`
+- **文件 / 符号**：`skills/run-phase/SKILL.md`、`phases/index.md`、`skills/spec-plan/templates/phase-template.md`、`skills/task-breakdown/SKILL.md`、`tests/contract/phase-index-write-authority.test.mjs`（本任务只在该文件加一条「可并行组由写集算」的形状断言，不加内容判据）；符号 `可并行组`、`phase_progress`
 - **动作**：写游标三句 → 索引加一行 → 按写集算可并行组 → 用 P2 被覆盖的实测当反例
 - **使用场景**：`p23-parallel-runner`｜三个 Phase 并行开工后｜`phases/index.md` 与各自回执｜回执各自可读、基线各不相同｜不拿游标当基线
 - **输出 / 失败**：三句、索引一行、可并行组；失败信号是仍有人拿游标当基线

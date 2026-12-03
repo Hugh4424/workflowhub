@@ -102,7 +102,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
   按新增条款要配一条可判清单行，而本卡**不改宪法条款编号、只改一句既有条款的正文**，
   所以正确的判法是「F8 那条继续管第二套平台，本句不另立清单行」；
   硬加一行「进度游标按阶段分键」而没有独立判法，会造出 N-034 明禁的「无判法的行」。
-  **因此 T001 交宪法正文与代码两件，清单不改，AC-ROUTE-030 的 face-2 记 `incomplete` 并写明「清单无对应行，属有意不加」。**
+  **因此 T001 只交宪法正文一件（代码归 T002），清单不改，AC-ROUTE-030 的 face-2 记 `incomplete` 并写明「清单无对应行，属有意不加」。**
 
 ### 开工就绪表
 
@@ -142,7 +142,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 | `runtime/task/task-store.mjs` | `validateCursor`（`:66`）与 `phase_progress` 落行（`:93`）按 `phase_id` 分键 | T002 | N-055 |
 | `tests/contract/stage-progress-contract.test.mjs` | `:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，`:80` 的 `action` 断言同步 | T002 | N-055 |
 
-- **读集**：上表六个路径当前字节（含 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），加 `runtime/interface/runtime-facade.mjs`（只读，确认没新增公共入口）。
+- **读集**：上表**七个**路径当前字节（其中 `constitution-checklist.md` 只读、零改动；含 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），加 `runtime/interface/runtime-facade.mjs`（只读，确认没新增公共入口）。
 - **定序写主**：同一路径一个写者；**T001 只交宪法那一句（2026-12-03 已由本轮作者落地），
   清单不改**（裁定见「已决事实」）；**T002 独占代码与测试**（读取侧两处＋写入侧三处＋两份契约测试）。
   **与 P22 的共享路径**：`tools/cli/check-stage-steps.mjs` 与 `tests/contract/check-stage-steps.test.mjs` 由 P22（T006）先写、
@@ -163,7 +163,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 
 - **风险**：宪法改动被读成放宽进度语义；实现者自行改宪法。
 - **影响**：所有阶段的进度读写；所有读 `phase_progress` 的检查器。
-- **缓解**：宪法与清单同批；两处读取同批核；点头已于 2026-12-03 取得，宪法句由作者落地、代码仍只由唯一实施者改。
+- **缓解**：宪法一句与代码同批判；清单按裁定零改动（`git diff --stat` 为空即为合规）；点头已于 2026-12-03 取得，宪法句由作者落地、代码只由唯一实施者改。
 - **回滚**：宪法与清单整句替换即可回退；两处代码各自独立可回退；不可逆步骤：无。
 - **补救与交接**：点头已取得，不再记 `blocked-by-user`；宪法句若被读成放宽进度语义，按「回滚」整句替换即可回退；整卡承接人=`p24-writer`、剩余实现面待 lead 指派唯一实施者；截止=本卡收口前。
 - **触发条件**：`facts.jsonl` 里同一 stage 内两个 Phase 同时写后仍只有一条进度记录；或宪法句被改出「进度证明完成」。
@@ -179,7 +179,8 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 ## 下一消费者拿什么继续？
 
 - **下游**：阶段收口者按分键后的记录读进度；后续并行执行的 build-code 执行者。
-  残余/未闭环：宪法一句的点头已取得且句子已落地（2026-12-03）；`spec.md#Appendix A` 尚未追加 AC-ROUTE-030（owner=lead）；
+  残余/未闭环：宪法一句的点头已取得且句子已落地（2026-12-03）；**`spec.md#Appendix A` 的 AC-ROUTE-030 已于 2026-12-03 追加**
+  （`grep -n 'AC-ROUTE-030' spec.md` 命中 `:840` 与 `:1618`，不再是缺口）；
   两处读取仍是单游标（`stage-runtime.mjs:730`、`check-stage-steps.mjs:3055`；owner=本卡 T002 实施者）。
 - **没有可交接的已核实事实时**：不适用。
 
@@ -260,18 +261,37 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
    `:80` 的 `action==='replaced'` 同步。
 6. **跑绿**：同一条 `-t` 命令转绿；再跑整文件确认没碰坏其它用例。
 
-**断言体（照这个写，第 2 步才真会红）**：
+**断言体（照这个写，第 2 步才真会红）**——**用该文件现有的 `expect`，不用 `assert`；head 用真 40 位十六进制，`'a'` 会被 `validateCursor` 拒；phase 用索引里已有的 P23／P24，不造 P25**：
 
 ```js
-it('P24 同一 stage 内两个 Phase 各写一次，两条记录都在且互不覆盖', async () => {
-  const first = await writeProgress({ phase_id: 'P24', task_id: 'T001', phases_head: 'a', base_head: 'a' });
-  const second = await writeProgress({ phase_id: 'P25', task_id: 'T001', phases_head: 'b', base_head: 'b' });
-  const rows = readTaskFacts(taskPath).filter(r => r.record_kind === 'stage' && r.stage === 'build-code');
-  assert.equal(rows.length, 2, '两个 Phase 必须各留一条，当前实现只留一条');
-  assert.equal(rows.find(r => r.phase_progress?.phase_id === 'P24').phase_progress.base_head, 'a', '先写者被覆盖');
-  assert.equal(rows.find(r => r.phase_progress?.phase_id === 'P25').phase_progress.base_head, 'b');
+// 放在 tests/contract/check-stage-steps.test.mjs 里，沿用本文件已有的
+// `describe/it/expect`（该文件只 import { describe, it, expect }，没有 assert）
+it('P24 同一 build-code stage 内两个 Phase 各写一次，两条记录都在且互不覆盖', () => {
+  const HEAD_A = 'a'.repeat(40);            // validateCursor 要求 /^[a-f0-9]{40,64}$/
+  const HEAD_B = 'b'.repeat(40);
+  const task = 'T001';                       // 要求 /^T[0-9]{3,}$/
+  const cursor = (phase, head) => ({
+    phase_id: phase,                         // 要求 /^P[1-9][0-9]*$/，且必须已在 index 里
+    task_id: task,
+    phases_head: head,
+    base_head: head,
+    recorded_at: '2026-12-03T00:00:00.000Z', // validateCursor 要求可解析时间
+  });
+  // 走真实写入入口两次：P23 与 P24 都在当前索引的 24 行内
+  writeBuildCodePhaseProgressCursorForTest(cursor('P23', HEAD_A));
+  writeBuildCodePhaseProgressCursorForTest(cursor('P24', HEAD_B));
+  const rows = readTaskFactsForTest()
+    .filter(r => r.record_kind === 'stage' && r.stage === 'build-code');
+  expect(rows.length, '两个 Phase 必须各留一条；当前实现整行替换，只会剩一条').toBe(2);
+  expect(rows.find(r => r.phase_progress?.phase_id === 'P23')?.phase_progress.base_head, '先写者被覆盖').toBe(HEAD_A);
+  expect(rows.find(r => r.phase_progress?.phase_id === 'P24')?.phase_progress.base_head).toBe(HEAD_B);
 });
 ```
+
+**这段是骨架，不是可直接粘贴的成品**：`writeBuildCodePhaseProgressCursorForTest` 与 `readTaskFactsForTest`
+**当前不存在**，实施者二选一——① 按本文件已有的 `convergenceFixture` 形状（`put` 写 `task.json`／`facts.jsonl`、
+`invoke` 跑 `entry` 拿 `--json` 输出）改成端到端夹具；② 若走函数直调，先在测试里 `import` 真实导出名。
+**不许把这两个占位名当成已存在的 API。**
 
 **改前必红的依据**：`task-store.mjs:93` 现在把 `row.phase_progress` 整个赋值（同一条 build-code 行被整行替换），
 `stage-progress-contract.test.mjs:78` 又把 `rows.length===1` 钉死——所以 `rows.length` 必为 1，第一条 `assert.equal` 就失败。
@@ -462,7 +482,7 @@ it('P24 同一 stage 内两个 Phase 各写一次，两条记录都在且互不�
 ```markdown
 - [ ] **AC-ROUTE-030**：进度按 Phase 分开存，同一 build-code stage 内两个 Phase 同时写互不覆盖（宪法级，单独验证，不并批）。
   - **需求**：N-055。
-  - **通过条件**：同一 stage 内两个 Phase 同时写后 `facts.jsonl` 有两条按 `phase_id` 可读的记录、先写者未被覆盖；宪法与清单同批且语义未放宽。
+  - **通过条件**：同一 stage 内两个 Phase 同时写后 `facts.jsonl` 有两条按 `phase_id` 可读的记录、先写者未被覆盖；宪法一句含「按阶段分键」与「后写者不覆盖先写者」、语义未放宽、`constitution-checklist.md` **零改动**。
   - **失败条件**：只剩一条记录；**`constitution-checklist.md` 被改动**（含自行新增无判法的行）；把「进度不证明完成」改掉；先实现后补用例。
   - **反例**：同一 stage 内两个 Phase 共用一个位置的实现，必须判不合格；只造出两条不同 stage 的记录也判不合格（那不是本卡的缺陷面）。
   - **证据路径**：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/`。
