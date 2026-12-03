@@ -633,7 +633,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **来源 / FR / AC**：CARD-P21；PRD-P7；N-030、N-031、N-032；包 13 D-7、D-8、D-9；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/task-breakdown/SKILL.md#intent-translation`；四技能第一步现句
 - **文件 / 符号**：`skills/task-breakdown/SKILL.md`、`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/phase-maker/SKILL.md`；**另加真实接线两处：`skills/decision-maker/scripts/dispatch.mjs`（现有校验点，见 :26/:32/:36/:42/:51/:55 的 `process.exit(1)` 形状）与 `tests/contract/p8-method-readback.test.mjs`（行为用例）**；符号 `#intent-translation`、`不合格即停`、`INTENT_GATE_UNQUALIFIED`
-- **动作（第六轮 finding 1：只写四句文字不构成门，必须接到能退出非零的校验上）**：
+- **动作**：改一处判据正文 → 四技能第一步各加一句 → **接进 dispatch.mjs 能退非零的校验**（第六轮 finding 1：只写四句文字不构成门）。
   ① 改一处判据正文（四件固定、每节一到三句、第 3 件为信息不对称并给正例）；
   ② 四技能第一步各加一句指针；
   ③ **在 `dispatch.mjs` 现有校验链里加一条**：派发请求带的意图若不满足四件（缺件／某件为空／某件只有占位词），**`process.exit(1)` 并报 `INTENT_GATE_UNQUALIFIED`**，指出缺哪一件——**复用现有退出形状，不新建检查器**；

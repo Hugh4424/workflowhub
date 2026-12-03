@@ -390,7 +390,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **来源 / FR / AC**：CARD-P22；PRD-P7；N-041、N-049；包 14 D-7、D-10；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
 - **输入**：`skills/wh-review/scripts/review-materials.mjs:325-360` 与 `:1180-1230`；`runtime/review/stage-materials.json`
 - **文件 / 符号**：上述两份与 `tests/contract/review-materials-contract.test.mjs`；符号 `validateBuildPlanRequest`、`principle_source`
-- **动作（第六轮 finding 3：只保证请求侧带原理，回件无锚照样能收，需求只兑现一半）**：
+- **动作**：加两个必填与拒绝 → 两面加 `principle_source` → **回件侧校验 finding 必须带原则锚**（第六轮 finding 3：只做请求侧，回件无锚照样能收）。
   ① 加两个必填与拒绝 → 两面加 `principle_source` → 缺件请求跑一次拒绝；
   ② **回件侧加一条校验**：审查回件里每条 finding **必须带原则锚**（`P-0xx` 编号，或 `unavailable` + 具名原因）；
      **缺锚的回件判不合格并退回**，不许静默收下；
