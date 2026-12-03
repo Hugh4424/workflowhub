@@ -1265,3 +1265,5 @@ P19 只收事实，不自己补签。
   （本卡两条按先落盘后读回），缺任一条即本 Phase 不完成；
   复杂兼容为风险观察项（不计 AC 分母、不作通过条件）；
   非 pass 给原因、owner 与恢复；当前无产品执行原件，不宣称任何通过。
+- **AC-ROUTE-023**：incomplete `quality/evidence/build-code/P19/acceptance/AC-ROUTE-023/flow-1/use.json`（装载子面真跑通过：交付 release 在隔离空根装配、交付自己的 loader 读出 22 件载荷含 spec-maker 与 spec-task、移走被声明 payload 后同命令 exit 1 并具名该件、恢复后 exit 0，原件同目录 `loader.json`；两类新链真实多包业务、提前放行与未齐先发起两条负控、19 段完整流程回放本次均未发生，见同目录 `use.json` 与 `flow-2/use.json`。owner=lead：派 p19-final-union-runner 与 p19-end-to-end-runner 并取真实 normal／planning／complex 样本与授权；恢复条件逐条写在这两份 use.json 的 recovery_condition）
+- **AC-ROUTE-026**：incomplete `quality/evidence/build-code/P19/acceptance/AC-ROUTE-026/doc-1/platform-boundary.json`（七类 public 行为与基线逐字相同、六条已定路线的 required／optional 键集合 after 与 before 逐条相等、每对象派发次数 before=after=1；审查点数这一列 units 由基线 6 增至 10，四个既有 unit 另有 principle_check／principle_source／principle_text 由 optional 改 required，两处如实列出交独立判者判。`result=incomplete` 的理由：本文件是读数，独立判词归 p19-platform-boundary-judge，本次未出。owner=lead：派该判者按完整 diff 与实际 caller 出判词）
