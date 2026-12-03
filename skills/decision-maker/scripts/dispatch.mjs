@@ -85,7 +85,11 @@ function verifyUpstreamEvidence(ref, repoRoot) {
     console.error(`upstream_evidence 是空文件：${ref}；空文件不等于执行过`);
     process.exit(1);
   }
-  const idMatch = /dispatch_id\s*[:：]\s*(\S+)/.exec(body);
+  // 回执可能是纯文本，也可能是 JSON。JSON 里是 "dispatch_id": "x" ——
+  // 原来只写 `dispatch_id\s*[:：]` 会卡在 id 与冒号之间的那个引号上，
+  // 于是合法 JSON 回执被判成「没有派发标识」并退非零（P21 陌生人回放实测到）。
+  // 这里允许两侧各有一个可选引号，并让捕获止于引号/逗号/空白。
+  const idMatch = /"?dispatch_id"?\s*[:：]\s*"?([^"\s,}]+)/.exec(body);
   // A real review run is the other dispatch channel: it records a runtime_id and
   // started_at in its own original (wh-review-result.v1). Accept that identifier
   // as an equivalent upstream source instead of pretending only dispatch.mjs
