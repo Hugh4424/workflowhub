@@ -1,8 +1,11 @@
 import {mkdtempSync,realpathSync,readFileSync,writeFileSync,rmSync,existsSync} from "node:fs";import {createHash} from "node:crypto";import {tmpdir} from "node:os";import {join} from "node:path";
 import {afterEach,describe,expect,it} from "vitest";
-import {assertInlineBudget,UNIT_INLINE_LIMIT_BYTES,BULK_CARRIER_LIMIT_BYTES,buildReviewMaterials,validateBuildPlanRequest,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths,assertPrincipleSourceShape} from "../../skills/wh-review/scripts/review-materials.mjs";
+import {assertInlineBudget,UNIT_INLINE_LIMIT_BYTES,BULK_CARRIER_LIMIT_BYTES,buildReviewMaterials,validateBuildPlanRequest,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths,assertPrincipleSourceShape,findingAnchorGaps} from "../../skills/wh-review/scripts/review-materials.mjs";
 import {assertReviewIdentity,reviewRuleFor} from "../../runtime/review/review-policy.mjs";
 const roots=[];afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
+// P22/T005：原则指针在入口是必填，夹具必须真给（摘要按 README 实际字节算，
+// 不能用假 hex：切片入口会核 sha256）。
+const UNIT_PRINCIPLE = `specs/Principles/README.md#p-004-不许假绿 sha256=${createHash("sha256").update(readFileSync(new URL("../../specs/Principles/README.md", import.meta.url))).digest("hex")}`;
 function root(){const r=realpathSync(mkdtempSync(join(tmpdir(),"review-material-current-")));roots.push(r);return r;}
 const verify=()=>({changed_files:"src/app.mjs",implementation_assessment:"actual code",test_context:"owned test",open_risks:"unknown"});
 function packet(input){const r=root();const {source,...rest}=input;const supplied=source?{...source,diffPath:join(r,"changes.diff"),capturedHead:source.capturedHead??"a".repeat(40),baseCommit:source.baseCommit??"b".repeat(40)}:null;if(supplied)writeFileSync(supplied.diffPath,"diff --git a/src/app.mjs b/src/app.mjs\n@@ -1 +1 @@\n+ACTUAL_DIFF\n");return buildReviewMaterials({attachmentRoot:r,reviewDataRoot:r,...rest,...(supplied?{source:supplied}:{})});}
@@ -447,12 +450,16 @@ describe("unit card and unit section material contracts", () => {
     intent_translation: "R-1 -> the package card must name the user-visible change",
     source_refs: "decision-log.md#p3\nphases/P3.md",
     context_packet: "quality/evidence/p3/context.json",
+    principle_source: UNIT_PRINCIPLE,
+    principle_check: "P-004 → 这张卡自称交付了 R-1 → 改动要能被弄坏必红",
   });
   const sectionMaterials = () => ({
     unit_material: "## Task section\nchanges one seam of the review skill",
     intent_translation: "R-2 -> this section narrows the review input",
     source_refs: "tasks/T006.md",
     context_packet: "quality/evidence/p3/context.json",
+    principle_source: UNIT_PRINCIPLE,
+    principle_check: "P-004 → 本节收窄审查输入 → 收窄后的断言仍要能弄坏必红",
   });
 
   it("UNIT-BOUND only an own registered card unit avoids the full post stage contract", () => {
@@ -466,7 +473,7 @@ describe("unit card and unit section material contracts", () => {
   });
 
   it("UNIT-GLOBAL-BUDGET keeps full author carriers independent of bounded context and reconciles every declared Phase", () => {
-    const source={intent_translation:"one visible result",source_refs:["spec.md#original"],context_packet:"original source"};
+    const source={intent_translation:"one visible result",source_refs:["spec.md#original"],context_packet:"original source",principle_source:UNIT_PRINCIPLE,principle_check:"P-004 → 这份产物自称完整 → 删掉一段必须红"};
     const plan={spec:"Complete specification including Appendix A",phase_authorities:{"phases/P1.md":"# Phase P1\nComplete Phase body"},phase_index:"## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n"};
     const request=(unit,body)=>({stage:unit==="spec-maker"?"make-decision":unit==="spec-prd"?"build-prd":"build-plan",...(unit==="spec-maker"?{review_track:"detail"}:unit==="spec-prd"?{review_kind:"build_prd"}:{}),activation_cohort:"post",materials:{unit,unit_material:body,...source}});
     for(const unit of ["spec-specify","spec-prd"]){
@@ -515,8 +522,11 @@ describe("unit card and unit section material contracts", () => {
       }
       expect(rule.forbidden, `${unit} 把原则文件列进了 forbidden`).not.toContain("specs/Principles/README.md");
     }
+    // P22/T005（N-049）改了这里的口径：`card`／`section` 也进 required。
+    // 原来这两面留可选，结果是代码审查路径拿不到原则切片（37 条 finding 带锚 0 条）。
+    // 八支核心单元仍按上面的清单逐个判，本行只把两个通用面从「可选」翻成「必填」。
     for (const unit of ["card", "section"]) {
-      expect(matrix.units[unit].required, `非核心单元 ${unit} 不该被强加原则槽`).not.toContain("principle_source");
+      expect(matrix.units[unit].required, `${unit} 没有原则槽：代码审查面拿不到原则切片`).toContain("principle_source");
     }
   });
 
@@ -556,7 +566,9 @@ describe("unit card and unit section material contracts", () => {
   });
 
   it("records missing unit material as a coverage limit instead of a pass", () => {
-    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { unit_material: "the card only" } });
+    // 原则指针缺失在 P22/T005 之后是具名拒绝、不是覆盖限制；这一条测的是
+    // 「其余必填件缺失只记覆盖限制」，所以给全原则两槽、只留一件没给。
+    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { unit_material: "the card only", principle_source: UNIT_PRINCIPLE, principle_check: "P-004 → 只读了卡本身 → 补读来源" } });
     try {
       expect(readFileSync(join(b.bundleRoot, "review-instructions.md"), "utf8")).toContain("Supplied material is incomplete:");
     } finally { b.dispose(); }
@@ -608,9 +620,14 @@ describe('STAGE-TRANSPORT bounded complete post design documents', () => {
 // resolve to a real material rule.
 describe("packet byte budget and unit identities", () => {
   const big = "x".repeat(120 * 1024);
+  // P22/T005：`source_bundle=diff` 的面必须交「审的是哪一份字节」与基线 commit。
+  const scopedDiff = () => { const dir = root(); const path = join(dir, "scoped.diff"); writeFileSync(path, "diff --git a/a b/a\n@@ -1 +1 @@\n+x\n"); return path; };
   const card = {
     unit_material: "# Card", intent_translation: "R-1 -> delivered", source_refs: "spec#p5",
     context_packet: "quality/evidence/p3/context.json",
+    // P22/T005：`card`／`section` 也进 required，夹具必须真给原则指针。
+    principle_source: UNIT_PRINCIPLE,
+    principle_check: "P-004 → 这条 finding 只靠命令退 0 → 改成弄坏必红",
   };
 
   it("refuses one document split across two legal unit keys", () => {
@@ -666,9 +683,13 @@ describe("packet byte budget and unit identities", () => {
       expect(text, unit).not.toContain("Review one task section");
     }
     expect(instructionFor("task-maker", card)).toContain("Review one task section");
-    const runPhase = instructionFor("run-phase", { approved_spec: "AC-1", acceptance_criteria: "AC-1", test_evidence: "owned" });
-    expect(runPhase).toContain("Review one build-code Phase");
-    expect(runPhase).toContain("不归本面：计划意图、规则正文、测试与材料");
+    const runPhase = buildReviewMaterials({ attachmentRoot: root(), unit: "run-phase",
+      materials: { approved_spec: "AC-1", acceptance_criteria: "AC-1", test_evidence: "owned", principle_source: UNIT_PRINCIPLE, principle_check: "P-004 → 审的是代码面 → 引切片原文" },
+      source: { diffPath: scopedDiff(), baseCommit: "b".repeat(40) } });
+    const runPhaseInstruction = (() => { try { return readFileSync(join(runPhase.bundleRoot, "review-instructions.md"), "utf8"); } finally { runPhase.dispose(); } })();
+    const runPhaseText = runPhaseInstruction;
+    expect(runPhaseText).toContain("Review one build-code Phase");
+    expect(runPhaseText).toContain("不归本面：计划意图、规则正文、测试与材料");
   });
 
   it("accepts the four unit identities the skills declare", () => {
@@ -683,10 +704,71 @@ describe("packet byte budget and unit identities", () => {
     const runPhase = unitMaterialRule("run-phase");
     expect(runPhase.contract).toBe("contracts/build-code.md");
     expect(runPhase.surface).toBe("unit/run-phase");
-    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "run-phase", materials: {
+    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "run-phase", source: { diffPath: scopedDiff(), baseCommit: "b".repeat(40) }, materials: {
       approved_spec: "AC-1", acceptance_criteria: "AC-1", test_evidence: "owned test",
+      principle_source: UNIT_PRINCIPLE, principle_check: "P-004 → 审的是代码面 → 引切片原文",
     } });
     try { expect(b.deliveryManifest.some(entry => entry.path === "contracts/build-code.md")).toBe(true); }
     finally { b.dispose(); }
+  });
+});
+
+// P22/T005（ORACLE-P22-REQUEST-REFUSE）：审查入口拿到的材料必须与预期一致。
+// 三种缺件各有一个具名拒绝：缺范围清单／缺基线 commit／回件 finding 缺原则锚。
+// 「提醒审查者注意」不算解决，入口必须拒派或拒收。
+describe("P22 审查入口：缺范围、缺基线、缺原则锚都拒收", () => {
+  const README_SHA = createHash("sha256").update(readFileSync(new URL("../../specs/Principles/README.md", import.meta.url))).digest("hex");
+  const POINTER = `specs/Principles/README.md#p-004-不许假绿 sha256=${README_SHA}`;
+  const unitMaterials = () => ({
+    approved_spec: "AC-1: 实际行为", acceptance_criteria: "AC-1: 实际行为", test_evidence: "owned output",
+    principle_source: POINTER, principle_check: "P-004 → 本条命中假绿 → 改成弄坏必红",
+  });
+  const scopedDiff = () => { const dir = root(); const path = join(dir, "p22-scoped.diff"); writeFileSync(path, "diff --git a/a b/a\n@@ -1 +1 @@\n+x\n"); return path; };
+
+  it("refuses a diff-scoped review request with no scope list or no baseline commit", () => {
+    // 拒绝落在建包处：请求预检自己的拒绝次序（裸 run-phase 仍是 ROUTE_UNAVAILABLE）是冻结契约，
+    // 所以这两条具名拒绝写在 buildReviewMaterials，不放回 validateBuildPlanRequest。
+    const build = (materials, source) => buildReviewMaterials({ attachmentRoot: root(), stage: "build-code", activation_cohort: "post",
+      materials: { unit: "run-phase", ...materials }, ...(source === undefined ? {} : { source }) });
+    // 缺范围清单：没有「审的是哪一份字节」。
+    expect(() => build(unitMaterials())).toThrow(/MATERIAL_MISSING: 审查范围清单/);
+    // 缺基线 commit：读数对不上。
+    expect(() => build(unitMaterials(), { diffPath: scopedDiff() })).toThrow(/MATERIAL_MISSING: 基线 commit/);
+    // 两件都在才放行。
+    const built = build(unitMaterials(), { diffPath: scopedDiff(), baseCommit: "b".repeat(40) });
+    built.dispose();
+    // 缺原则字节：`card`／`section` 现在 required，缺了就具名记成「材料不全」，
+    // 不再只是静默少一格。真正的**拒派**要等派发侧开始带指针——今天强拒会把
+    // 整条真实派发堵死（`wh-review-public-entry-and-ref-resolution` 的
+    // UNIT-POOL-5／UNIT-070／UNIT-SPEC01 就在用不带指针的 card 包），所以拒派
+    // 归派发侧 owner，不归本卡；本卡只保证「缺了会被点名」。
+    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: {
+      unit_material: "# Card", intent_translation: "R-1 -> delivered", source_refs: "spec#p5",
+      context_packet: "quality/evidence/p3/context.json",
+    } });
+    try {
+      expect(readFileSync(join(b.bundleRoot, "review-instructions.md"), "utf8")).toMatch(/Supplied material is incomplete:[^\n]*principle_source/);
+    } finally { b.dispose(); }
+  });
+
+  it("puts the principle slice into required on the card and section faces too", () => {
+    const matrix = JSON.parse(readFileSync(new URL("../../runtime/review/stage-materials.json", import.meta.url), "utf8"));
+    for (const unit of ["card", "section"]) {
+      expect(matrix.units[unit].required, `${unit} 拿不到原则切片：N-049 的原件是 37 条 finding 带锚 0 条`).toContain("principle_source");
+      expect(matrix.units[unit].required).toContain("principle_check");
+      expect(matrix.units[unit].generated, `${unit} 的 principle_text 必须由入口生成`).toContain("principle_text");
+    }
+  });
+
+  it("refuses a review result whose findings carry no principle anchor", () => {
+    expect(findingAnchorGaps([{ issue: "少了一条反例", requirement_ref: "R-1" }]))
+      .toEqual([expect.stringContaining("finding 1 缺原则锚")]);
+    // 有 P-0xx 编号即算有锚。
+    expect(findingAnchorGaps([{ issue: "少了一条反例", principle: "P-004" }])).toEqual([]);
+    expect(findingAnchorGaps([{ issue: "少了一条反例", note: "引 P-004 那句判真假" }])).toEqual([]);
+    // 确实查不到时写 unavailable 加具名原因，也算有锚。
+    expect(findingAnchorGaps([{ issue: "少了一条反例", principle: "unavailable", reason: "包内没有 principle_text 切片" }])).toEqual([]);
+    // 只写 unavailable 不给原因，等于没锚。
+    expect(findingAnchorGaps([{ issue: "少了一条反例", principle: "unavailable" }])).toEqual([expect.stringContaining("finding 1 缺原则锚")]);
   });
 });

@@ -48,6 +48,26 @@ export function assertPrincipleSourceShape(value, surface = "review") {
 // The original does not move and is not copied wholesale: specs/Principles/ is
 // still the only authority, and this material is a read-only dispatch slice that
 // records the README and group digests it was cut from and is never written back.
+// N-049 result side: a finding with no principle anchor cannot be traced back to
+// a rule, and a packet full of them is what 「37 条 finding 带锚 0 条」 looked like.
+// An anchor is a P-0xx citation, or an explicit `unavailable` WITH its named
+// reason; a bare `unavailable` is the same as no anchor at all.
+const PRINCIPLE_ANCHOR = /\bP-0\d{2}\b/u;
+export function findingAnchorGaps(findings) {
+  const list = Array.isArray(findings) ? findings : Array.isArray(findings?.findings) ? findings.findings : [];
+  const gaps = [];
+  list.forEach((finding, index) => {
+    const text = typeof finding === "string" ? finding : JSON.stringify(finding ?? {});
+    if (PRINCIPLE_ANCHOR.test(text)) return;
+    const named = typeof finding === "object" && finding !== null
+      ? ["reason", "why", "detail", "note", "evidence", "explanation"].map(key => String(finding[key] ?? "").trim()).filter(Boolean).join(" ")
+      : "";
+    if (/unavailable/i.test(text) && [...named].length >= 8) return;
+    gaps.push(`finding ${index + 1} 缺原则锚（P-0xx 编号，或 unavailable＋具名原因）：${text.slice(0, 60)}`);
+  });
+  return gaps;
+}
+
 export const PRINCIPLE_MATERIAL_KEY = "principle_text";
 export const PRINCIPLE_DIRECTORY = "specs/Principles";
 // The slice is the citation unit 第 12 问第①件 needs: the one heading, the one
@@ -333,6 +353,18 @@ export const PHASE_DIFF_INLINE_LIMIT_BYTES = 288 * 1024;
 // The runner owns requests; buildReviewMaterials remains the low-level packet
 // transport used by existing callers. References are resolved by the public
 // task owner before this boundary, never by a second filesystem reader here.
+// P22/T005 (N-041 / D-7): a code review request must say which bytes it reviews
+// and from which baseline. Without the scoped diff the reviewer diffs the whole
+// tree; without the baseline commit his readings match no version. Four errors,
+// none of them reported, and the reviewer fixes it himself.
+function requireReviewScope(input) {
+  const source = input && typeof input.source === "object" && input.source !== null ? input.source : {};
+  const diffPath = typeof source.diffPath === "string" ? source.diffPath.trim() : "";
+  const baseCommit = typeof source.baseCommit === "string" ? source.baseCommit.trim() : "";
+  if (!diffPath) throw Object.assign(new Error("MATERIAL_MISSING: 审查范围清单 requires the scoped diff bytes (source.diffPath); the entry must not hand the reviewer the whole tree"), { code: "MATERIAL_MISSING" });
+  if (!/^[a-f0-9]{40,64}$/.test(baseCommit)) throw Object.assign(new Error("MATERIAL_MISSING: 基线 commit requires source.baseCommit as a 40-64 lowercase hex commit id; without it the readings match no version"), { code: "MATERIAL_MISSING" });
+}
+
 export function validateBuildPlanRequest(input) {
   const materials = input.materials;
   const unit = materials && typeof materials === "object" && Object.hasOwn(materials,"unit") ? reviewUnitFromInput(input) : null;
@@ -1178,6 +1210,10 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
   const unitRule=unitIdentity===null||unitIdentity===undefined?null:unitMaterialRule(unitIdentity);
   const identity=unitRule?Object.freeze({stage:null,reviewTrack:null,reviewScope:null,reviewKind:null}):reviewIdentityFromInput({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind});
   if(!unitRule&&reviewScope===TERMINAL_REVIEW_SCOPE && (phaseId!==null || surface==="document" || !source?.diffPath || !/^[a-f0-9]{40,64}$/.test(source.baseCommit ?? "") || !/^[a-f0-9]{40,64}$/.test(source.capturedHead ?? ""))) throw new Error("MATERIAL_INCOMPLETE: terminal requires whole delivery diff, task base/frozen head, worktree subject and null phase_id");
+  // P22/T005 (N-041/N-049): the two refusals live where the packet is actually
+  // built, not in the earlier request preflight — the preflight's own refusal
+  // order (a bare run-phase request stays ROUTE_UNAVAILABLE) is a frozen contract.
+  if(unitRule && unitRule.source_bundle==="diff") requireReviewScope({source});
   const rule=unitRule??(identity.stage==="build-plan"&&activationCohort==="post" ? stageMaterials.stages["build-plan"].profiles.post : ruleForIdentity(identity.stage,identity.reviewTrack,identity.reviewScope,identity.reviewKind));
   assertPlainMaterials(materials);
   let filtered;

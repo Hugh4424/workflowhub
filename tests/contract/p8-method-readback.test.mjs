@@ -86,7 +86,7 @@ function phaseCard({ omit = null } = {}) {
     "",
     "### 验收 1：样例",
     "",
-    ...SIX.map((piece, index) => `- **${piece}**：${piece === omit ? "" : piece === "怎么验" ? "跑 `quality/tests/run.output`，读真实退出码。" : piece === "怎样算通过" ? "读 `quality/tests/run.output` 的退出码为 0 且点名。" : piece === "谁判" ? "`p8-method-reader` 未参与实现，读 `quality/tests/run.output`。" : piece === "证据是哪一份" ? "`quality/tests/run.output`。" : "真实内容，能打开原件。"}`),
+    ...SIX.map((piece, index) => `- **${piece}**：${piece === omit ? "" : piece === "怎么验" ? "跑 `quality/tests/run.output`，读真实退出码。" : piece === "怎样算通过" ? "读 `quality/tests/run.output` 的退出码为 0 且点名。" : piece === "谁判" ? "`p8-method-reader` 未参与实现，读 `quality/tests/run.output`。" : piece === "证据是哪一份" ? "`quality/evidence/build-code/P8/method/run/`。" : "真实内容，能打开原件。"}`),
   ].join("\n");
   write(root, "phase.md", body);
   return join(root, "phase.md");
@@ -347,4 +347,28 @@ test("P21 产物行带路径：五支每步都有产物行且写清仓内路径�
         `${file} 出现了第二份自核正文而不是指针：${line}`);
     }
   }
+});
+
+// P22/T003（ORACLE-P22-MERGE-RULE）：多行验收的合成规则与判据时点各写一处。
+// 缺口在标准不在代码：`ACCEPTANCE_STATUS_RANK` 与 worst 合成代码里已有，但
+// `skills/spec-plan/SKILL.md` 与模板里 0 次，所以两个人各自发明的合并规则都算对。
+test("P22 多行合成：按面取最新／多面 worst／冲突记 inconsistent 写死在标准里", () => {
+  const skill = readFileSync(join(ROOT, "skills/spec-plan/SKILL.md"), "utf8");
+  const template = readFileSync(join(ROOT, "skills/spec-plan/templates/phase-template.md"), "utf8");
+  for (const required of ["按面取最新", "多面取 worst", "冲突记 inconsistent", "recorded_at", "升序取最后一行"]) {
+    assert.ok(skill.includes(required), `spec-plan 缺合成规则的一句「${required}」：规则只在代码里，标准 0 次`);
+  }
+  // 「最新」怎么定必须写死，否则两人各自挑一条都算对。
+  for (const required of ["并列", "不许「随便挑一条」", "顺序能改变结论"]) {
+    assert.ok(skill.includes(required), `spec-plan 缺「最新」的定义句「${required}」`);
+  }
+  // 判据时点：每条 AC 写一行，且不得晚于它喂养的门；环负例要具名两端。
+  assert.ok(skill.includes("判据时点"), "spec-plan 缺「判据时点」正文：N-027 的缺口在标准");
+  assert.ok(skill.includes("不得晚于它喂养的那个门"), "spec-plan 没写「判据时点不得晚于它喂养的门」");
+  for (const required of ["验收 3", "G1", "环的两端", "只发现卡内环"]) {
+    assert.ok(skill.includes(required), `spec-plan 缺成环负例的一句「${required}」：点名不了两端就等于没检出`);
+  }
+  // 模板侧只要落点，不复写第二份规则。
+  assert.ok(template.includes("判据时点"), "phase-template 缺「判据时点」字段：写卡人没有落点");
+  assert.ok(!template.includes("多面取 worst"), "phase-template 复写了合成规则：同一事实两处正本");
 });

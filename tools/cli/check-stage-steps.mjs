@@ -1392,7 +1392,10 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
   const heading = fiveMaterialHeadingPattern(id);
   const headings = String(body ?? '').split(/\r?\n/).filter(line => heading.test(line)).length;
   if (!headings) {
-    pushGap('方案卡', '缺五件声明');
+    // When the whole declaration block is absent, every one of the five pieces is
+    // missing. Naming only 方案卡 made 「交三件」 and 「一件都没交」 read the same;
+    // each class gets its own named gap so the report says which piece is absent.
+    for (const cls of FIVE_MATERIAL_CLASSES) pushGap(cls, '缺五件声明');
     return { present: false, gaps, errors };
   }
   if (headings > 1) {

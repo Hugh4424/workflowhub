@@ -18,6 +18,16 @@
 //
 // `includes()` hits, heading counts and file existence are never a pass
 // condition. A string-only gate is refused with `string-gate` (exit 2).
+//
+// P22/T002: the reader judges SHAPE, and only shape. What it can read is that
+// the six pieces are present and their pointers resolve; it cannot read whether
+// the work was done, so its verdict word is 形状合规, never 通过, and every
+// summary line carries 「不代表功能通过」. Exit 0 carries the same narrow
+// meaning: shape compliant. It is not a functional pass and must not be quoted
+// as one (N-026).
+const SHAPE_VERDICT = "形状合规";
+const SHAPE_VIOLATION = "形状不合规";
+const SHAPE_ONLY_CAVEAT = "只判形状合规，不代表功能通过";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -230,13 +240,30 @@ function isDocumentPointer(token) {
   return /\.[A-Za-z0-9]{1,8}$/.test(token);
 }
 
-export function evidenceIsReadable(value) {
+// P22/T007 (N-054): evidence has ONE written shape — a directory. The token is
+// accepted when it is a command, a named document, or a directory-shaped path.
+// A file-shaped path is accepted only when the file really exists; a file-shaped
+// path that cannot be found is judged missing, not "a planned artifact". A bare
+// name (`facts.jsonl`) still names a piece rather than a path.
+function evidenceTokenReadable(token, repoRoot) {
+  if (READBACK_COMMAND.test(token)) return true;
+  if (/^《[^》]+》$/.test(token)) return true;
+  const path = pointerPathOf(token);
+  const tail = path.split(/[\\/]/).pop() ?? "";
+  const fileShaped = /\.[A-Za-z0-9]{1,8}$/.test(tail);
+  if (!/[\\/]/.test(path)) return fileShaped;
+  if (!fileShaped) return true;
+  return existsSync(isAbsolute(path) ? path : resolve(repoRoot, path));
+}
+
+export function evidenceIsReadable(value, { repoRoot = process.cwd() } = {}) {
   const text = String(value ?? "").trim();
   if (!text) return false;
   const bare = text.replace(/[`"'“”‘’\s，。、；：,.;:!?！？—_-]/g, "");
   if (EVIDENCE_GENERIC.test(bare)) return false;
-  if (backtickedTokens(text).some(isDocumentPointer)) return true;
-  return EVIDENCE_FILE.test(text);
+  if (backtickedTokens(text).some((token) => evidenceTokenReadable(token, repoRoot))) return true;
+  const unquoted = EVIDENCE_FILE.exec(text);
+  return unquoted ? evidenceTokenReadable(unquoted[1], repoRoot) : false;
 }
 
 function fail(code, detail) {
@@ -523,7 +550,7 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
             : `${section.name} 的「谁判」没有可读回的原件指针或具名判者：${value.slice(0, 60)}`;
           break;
         }
-        if (piece.needsEvidence && !evidenceIsReadable(value)) {
+        if (piece.needsEvidence && !evidenceIsReadable(value, { repoRoot })) {
           item.reason = "evidence-unreadable";
           const bare = value.replace(/[`\s，。、；：,.;:]/g, "");
           item.detail = EVIDENCE_GENERIC.test(bare)
@@ -549,9 +576,9 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
   }
   const failures = rows.filter((row) => row.reason);
   if (rows.length === 0) {
-    return { exit_code: 2, mode: acPath ? "final" : "phase", rows, errors: [...errors, "没有任何可读行：空输出不是通过"], summary: "0 rows" };
+    return { exit_code: 2, mode: acPath ? "final" : "phase", rows, errors: [...errors, "没有任何可读行：空输出不是形状合规"], summary: `0 rows（${SHAPE_ONLY_CAVEAT}）` };
   }
-  return { exit_code: failures.length ? 1 : 0, mode: acPath ? "final" : "phase", rows, errors, summary: `${rows.length} rows; ${failures.length} failed` };
+  return { exit_code: failures.length ? 1 : 0, mode: acPath ? "final" : "phase", rows, errors, summary: `${rows.length} rows; ${failures.length} failed（${SHAPE_ONLY_CAVEAT}）` };
 }
 
 // P20/T007 A2: a gate can name an oracle that nothing in the repository asserts.
@@ -657,7 +684,7 @@ export async function checkPhaseAcceptanceMain(argv = process.argv.slice(2)) {
   } else {
     for (const row of result.rows) {
       const label = row.id ?? row.section ?? "?";
-      process.stdout.write(`${label}：${row.reason ? `未通过 ${row.reason}（${row.detail ?? ""}）` : "通过"}${row.mode ? ` [${row.mode}]` : ""}\n`);
+      process.stdout.write(`${label}：${row.reason ? `${SHAPE_VIOLATION} ${row.reason}（${row.detail ?? ""}）` : SHAPE_VERDICT}${row.mode ? ` [${row.mode}]` : ""}\n`);
     }
     process.stdout.write(`汇总：${result.summary}\n`);
   }

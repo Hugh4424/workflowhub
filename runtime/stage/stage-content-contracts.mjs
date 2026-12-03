@@ -760,9 +760,68 @@ export function phaseTaskCards(body) {
     .map(card => ({ ...card, taskId: taskCardId(card, newShape), prose: taskCardProse(card.body) }));
 }
 
+// A card keeps its identity in three places, in this order: the `任务编号`
+// field, the `### 任务 N：…` heading, and finally its position. Returning only
+// the field id is what let a card with its numbering deleted drop out of the
+// gap list entirely — deleting more content made the card easier to pass.
+function taskCardLabel(card, index) {
+  if (card.taskId) return card.taskId;
+  const heading = String(card.heading ?? "").trim();
+  return heading || `第 ${index + 1} 张`;
+}
+
 // Drafts may lack a complete material set; declared L1 Task cards still need prose.
 export function phaseTaskProseGaps(body) {
-  return phaseTaskCards(body).filter(card => card.taskId && !card.prose).map(card => card.taskId);
+  const cards = phaseTaskCards(body);
+  if (!cards.length) {
+    // A skeleton with no machine-field block parses to zero cards. Its
+    // `### 任务 N：…` headings are still the whole card list, so they are the
+    // identity this gate reports; returning [] here was the original defect.
+    return [...String(body ?? "").matchAll(/^###\s+(任务\s*\d+\s*[：:][^\n]*)$/gmu)].map(match => match[1].trim());
+  }
+  return cards.map((card, index) => ({ card, index }))
+    .filter(({ card }) => !card.prose)
+    .map(({ card, index }) => taskCardLabel(card, index));
+}
+
+// The template is the only authority for these field names, so its own default
+// text is the placeholder: a card that copied it verbatim has not been filled in.
+const PHASE_TEMPLATE_URL = new URL("../../skills/spec-plan/templates/phase-template.md", import.meta.url);
+let phaseTemplateFieldDefaults = null;
+function templateFieldDefaults() {
+  if (phaseTemplateFieldDefaults) return phaseTemplateFieldDefaults;
+  phaseTemplateFieldDefaults = new Map();
+  let text = "";
+  try { text = readFileSync(PHASE_TEMPLATE_URL, "utf8"); } catch { return phaseTemplateFieldDefaults; }
+  for (const match of text.matchAll(/^- \*\*([^*]+)\*\*[：:]\s*(.*)$/gmu)) {
+    phaseTemplateFieldDefaults.set(match[1].trim(), match[2].trim());
+  }
+  return phaseTemplateFieldDefaults;
+}
+const TASK_FIELD_PLACEHOLDER = /^(?:待定|待补|待填|待办|todo|tbd|tbc|…+|\.{3,}|<[^<>]*>|\[[^\]]*\]|（?待[^）]*）?)$/iu;
+
+function taskFieldUnfilled(name, value, defaults) {
+  const text = String(value ?? "").trim();
+  if (!text) return true;
+  if (TASK_FIELD_PLACEHOLDER.test(text)) return true;
+  const templateValue = defaults.get(name);
+  // A template default is a placeholder only when it is itself placeholder
+  // shaped: the identity field's sample value (a real task number) is not one,
+  // and comparing against it would call a real card empty.
+  return typeof templateValue === "string" && TASK_FIELD_PLACEHOLDER.test(templateValue) && text === templateValue;
+}
+
+// A card whose cells still hold the template's placeholder is an empty card
+// wearing filled-looking fields. Judged per field VALUE; dropping the field
+// line first would both lose real content and call a legitimate reuse empty.
+export function phaseTaskPlaceholderGaps(body) {
+  const defaults = templateFieldDefaults();
+  return phaseTaskCards(body).map((card, index) => ({ card, index }))
+    .filter(({ card }) => {
+      const fields = [...String(card.body ?? "").matchAll(/^- \*\*([^*]+)\*\*[：:]\s*(.*)$/gmu)];
+      return fields.length > 0 && fields.some(([, name, value]) => taskFieldUnfilled(name, value, defaults));
+    })
+    .map(({ card, index }) => taskCardLabel(card, index));
 }
 
 // Pre-dispatch readiness: one five-column table per Phase (command, expected,

@@ -188,8 +188,14 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
       // Opening the slice does not open spec/research/design.
       for (const key of ["spec", "research", "design"]) expect(matrix.units[unit].forbidden).toContain(key);
     }
+    // P22/T005（N-049）翻面：`card`／`section` 原来留可选，结果是代码审查面拿不到
+    // 原则切片（37 条 finding 带锚 0 条）。两个面现在与八支核心单元同口径必填。
+    // 本文件不在 P22 卡声明的写集里；这一处是为同一事实的第二处正本同步改动，
+    // 见 P22 的 `reconcile.md`「写集外的一行」。
     for (const unit of ["card", "section"]) {
-      expect(matrix.units[unit].required, `${unit} is not a core unit`).not.toContain(PRINCIPLE_MATERIAL_KEY);
+      expect(matrix.units[unit].required, `${unit} 现在与核心单元同口径必填`).toContain(PRINCIPLE_MATERIAL_KEY);
+      expect(matrix.units[unit].generated, `${unit} must generate the slice`).toContain(PRINCIPLE_MATERIAL_KEY);
+      expect(matrix.units[unit].required, `${unit} must still require the pointer`).toContain("principle_source");
     }
   });
 

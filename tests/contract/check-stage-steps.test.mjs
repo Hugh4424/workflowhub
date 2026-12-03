@@ -2315,6 +2315,17 @@ describe('P1 same-package five originals through the real CLI', () => {
     expect(report.convergence.complete, `${variant} must not leave a complete package`).toBe(false);
     expect(report.convergence.gaps.join('\n')).toMatch(pattern);
   });
+  // P22/T006（ORACLE-P22-FIVE-GATES）：五件各有一个具名 gap，缺哪件报哪件。
+  // 四个「缺X当前原件」原有用例已逐类覆盖；这一档补的是「整块一件都没交」——
+  // 旧实现只报「方案卡：缺五件声明」，另外四件一件都不报，等于交零件与交三件同名。
+  it('names every one of the five pieces when the same-package block is absent', () => {
+    const { status, report } = fixture('缺五件块');
+    expect(status).toBe(1);
+    const gaps = report.convergence.gaps.join('\n');
+    for (const cls of ['方案卡', '质询', '冷读', '对抗', '真实答复']) {
+      expect(gaps, `整块缺失时没有点名 ${cls}：只报一件等于其余四件没门`).toMatch(new RegExp(`${cls}：缺`));
+    }
+  });
   // P3/T004 窄 TCR：真实入口上，异版引用（卡节 sha256 不同）不再判失效。
   it('accepts a stale card-section digest through the real CLI（R12：改卡不追签）', () => {
     const { report } = fixture('异版');
