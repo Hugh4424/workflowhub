@@ -50,3 +50,16 @@ test('五节的依赖清单不是空表（防止「建了节但不填」骗过�
     assert.ok(section && refs(section[0]).length >= 5, `${slug} 的依赖清单少于 5 条，可疑`);
   }
 });
+
+// 产物行数不得低于该支步数（2026-12-04 事故后补）
+// 起因：改命名规则时误删了 spec-maker 的整张 12 步表，产物行从 12 变 0，
+// p8 三条同时红才被发现。这条门直接盯「产物行数 ≥ 步数」，让同类事故当场红。
+const STEP_COUNT = { 'spec-maker': 12, 'task-maker': 7, 'phase-maker': 8, 'decision-maker': 8, 'run-phase': 8 };
+for (const slug of SKILLS) {
+  test(`${slug}：产物行数不少于该支声明的步数（防一次编辑删掉整张表）`, () => {
+    const body = readFileSync(new URL(`../../skills/${slug}/SKILL.md`, import.meta.url), 'utf8');
+    const lines = body.split('\n').filter((l) => /^- \*\*产物\*\*[：:]/.test(l.trim()));
+    assert.ok(lines.length >= STEP_COUNT[slug],
+      `${slug} 产物行只有 ${lines.length} 条，少于步数 ${STEP_COUNT[slug]}——整张步骤表可能被删过`);
+  });
+}
