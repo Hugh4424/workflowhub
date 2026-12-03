@@ -44,6 +44,8 @@ version: 2.3.0
 
 证据落该任务质量根 `quality/evidence/build-code/preflight/`：`receipt.json`、`stdout.txt`、`stderr.txt`、目标前后字节与 inode、接收者读回、坏例拒绝原件；形状与 `use.json`／`verdict.md` 按 `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」。这条规则对整个阶段只发生一次；每个任务内的第 2–9 步另由 run-phase 承担。
 
+<a id="task-graph-与-context-pointers"></a>
+
 ## Task graph 与 context pointers
 
 Phase 内的 Task 是 task graph，不是可任意跳过依赖的步骤表。选任务只从阻塞边已满足的 frontier 取：同一交付的连续步骤仍在一张 Task 卡内完成。生产者先于消费者，独立输入与写集才可并行，共享文件由原持笔者串行处理。
