@@ -286,7 +286,11 @@ test('P24 分键：不同 Phase 各一条、同一 Phase 重写只留一条', ()
         JSON.stringify({ phase_progress: { phase_id: phase, task_id: 'T001' } }));
       return success(f.run());           // success() 断言 exit 0 并返回 json
     };
-    const readRows = () => store.readTaskFacts(f.taskPath)
+    // 必须读原始 facts.jsonl，不能用 store.readTaskFacts：那是被测系统自己的读函数，
+    // 一个「写侧 append、读侧在 readTaskFacts 里按 phase_id 去重」的实现会让它只返回最新一条，
+    // 于是本用例全绿，而 facts.jsonl 实际有 3 行 —— 那样测的是读侧去重，不是写入分键。
+    const readRows = () => readFileSync(join(f.taskPath, 'facts.jsonl'), 'utf8')
+      .split('\n').filter(Boolean).map(line => JSON.parse(line))
       .filter(r => r.record_kind === 'stage' && r.stage === 'build-code');
     const rowsFor = phase => readRows().filter(r => r.phase_progress?.phase_id === phase);
 
@@ -333,13 +337,17 @@ test('P24 分键：不同 Phase 各一条、同一 Phase 重写只留一条', ()
 | 整行替换（当前实现，所有 Phase 共用一条） | 1 | **红**在 `assert.equal(readRows().length, 2)` ✅ |
 | 只 append、不按 phase 分键 | 3 | **红**在同一条 + `rowsFor('P23').length` 为 2 ✅ |
 | append 但按 phase 分组保留多条 | 3 | **红**同上 ✅ |
+| **append 写 + `readTaskFacts` 读侧按 phase 去重** | **原始 3 行** | **红**在原始行数 ✅（**这条只有读原始 `facts.jsonl` 才抓得到**；用 `readTaskFacts` 会全绿） |
+
+**为什么必须读原始 `facts.jsonl` 而不是 `store.readTaskFacts`**：后者在**本卡的写集文件**
+`runtime/task/task-store.mjs` 里，是**被测系统自己的读函数**。
+一个「写侧 append、读侧在 `readTaskFacts` 里按 `phase_id` 只返回最新那条」的实现，
+会让 `readRows()` 只看到 2 行、P23/P24 各 1、`recorded_at` 也对——**全绿，但原始文件有 3 行**。
+AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必须落在**原始文件行数**上。
+这条不是假想：`readTaskFacts` 就在本卡要改的文件里。
 
 **比的不是 `base_head`**：两个 Phase 可能在同一 HEAD 写完，`base_head` 相同会被误判成「被覆盖」；
 所以改用「总数 + 每 Phase 条数 + 存活记录的 `recorded_at` 是否等于最后一次写入」三组断言。
-
-**改前必红的依据**：`task-store.mjs:93` 现在把 `row.phase_progress` 整个赋值（同一条 build-code 行被整行替换），
-`stage-progress-contract.test.mjs:78` 又把 `rows.length===1` 钉死——所以第一次写完后 `rows.length` 必为 1，
-第一条 `assert.equal(rows.length, 2)` 失败（不是第二条）。
 
 **门禁命令**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`
 （**必须用例级**：该文件基线 22 条里 3 红 19 绿，整文件不会 exit 0。
