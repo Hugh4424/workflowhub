@@ -268,7 +268,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 **校验器用，人可跳过**
 
 - **任务编号**：T002
-- **来源 / FR / AC**：CARD-P22；PRD-P7；N-026；包 14 D-2；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012
+- **来源 / FR / AC**：CARD-P22；PRD-P7；N-026；包 14 D-2；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
 - **输入**：`tools/cli/check-phase-acceptance.mjs:1-100` 与 `:540-680`；`tests/contract/phase-acceptance-readback.test.mjs` 的 8 红
 - **文件 / 符号**：`tools/cli/check-phase-acceptance.mjs`、`tests/contract/phase-acceptance-readback.test.mjs`；符号 `概形合规`（判词）、`不代表功能通过`
 - **动作**：改判词与汇总行 → 核 exit → 8 红逐条归因并记 owner
@@ -308,7 +308,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 **校验器用，人可跳过**
 
 - **任务编号**：T003
-- **来源 / FR / AC**：CARD-P22；PRD-P7；N-024、N-027；包 14 D-4、D-5；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012
+- **来源 / FR / AC**：CARD-P22；PRD-P7；N-024、N-027；包 14 D-4、D-5；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
 - **输入**：`runtime/stage/stage-content-contracts.mjs:999-1018`；`skills/spec-plan/SKILL.md` 同节；`phase-template.md` 验收节
 - **文件 / 符号**：`skills/spec-plan/SKILL.md`、`skills/spec-plan/templates/phase-template.md`；符号 `判据时点`、`worst`
 - **动作**：写合成规则与判据时点两条正文 → 给环的负例 → 两人各算一次并记原件
@@ -344,7 +344,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 **校验器用，人可跳过**
 
 - **任务编号**：T004
-- **来源 / FR / AC**：CARD-P22；PRD-P7；N-038、N-039、N-051、N-052；包 14 D-6、D-11、D-12；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012
+- **来源 / FR / AC**：CARD-P22；PRD-P7；N-038、N-039、N-051、N-052；包 14 D-6、D-11、D-12；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
 - **输入**：`skills/spec-plan/templates/phase-template.md` 验收节；`skills/wh-review/SKILL.md#business-document-review` 第一小节
 - **文件 / 符号**：`skills/spec-plan/templates/phase-template.md`、`skills/wh-review/SKILL.md`；符号 `走到哪一步`、`回放对象`、`下游角色`
 - **动作**：三句写进验收节 → 回件段写死「走到哪一步、停在哪一句」→ 用 P21 卡真走一次
@@ -380,7 +380,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 **校验器用，人可跳过**
 
 - **任务编号**：T005
-- **来源 / FR / AC**：CARD-P22；PRD-P7；N-041、N-049；包 14 D-7、D-10；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012
+- **来源 / FR / AC**：CARD-P22；PRD-P7；N-041、N-049；包 14 D-7、D-10；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
 - **输入**：`skills/wh-review/scripts/review-materials.mjs:325-360` 与 `:1180-1230`；`runtime/review/stage-materials.json`
 - **文件 / 符号**：上述两份与 `tests/contract/review-materials-contract.test.mjs`；符号 `validateBuildPlanRequest`、`principle_source`
 - **动作**：加两个必填与拒绝 → 两面加 `principle_source` → 缺件请求跑一次拒绝
@@ -416,7 +416,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 **校验器用，人可跳过**
 
 - **任务编号**：T006
-- **来源 / FR / AC**：CARD-P22；PRD-P7；N-046；包 14 D-8；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012
+- **来源 / FR / AC**：CARD-P22；PRD-P7；N-046；包 14 D-8；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
 - **输入**：`tools/cli/check-stage-steps.mjs:850-1100`；`FIVE_MATERIAL_CLASSES`；现有 gap 名清单
 - **文件 / 符号**：`tools/cli/check-stage-steps.mjs`、`tests/contract/check-stage-steps.test.mjs`；符号 `FIVE_MATERIAL_CLASSES`
 - **动作**：逐类核 gap → 补缺类 → 缺第 N 件跑一次并报出缺哪件
@@ -452,7 +452,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 **校验器用，人可跳过**
 
 - **任务编号**：T007
-- **来源 / FR / AC**：CARD-P22；PRD-P7；N-048、N-054；包 14 D-9、D-13；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012
+- **来源 / FR / AC**：CARD-P22；PRD-P7；N-048、N-054；包 14 D-9、D-13；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
 - **输入**：`skills/run-phase/SKILL.md` 证据节；`tools/cli/check-phase-acceptance.mjs` 找证据的现行为
 - **文件 / 符号**：`skills/run-phase/SKILL.md`、`tools/cli/check-phase-acceptance.mjs`；符号 `acceptance/<AC-id>/<类型>/`
 - **动作**：写死目录式一种 → 两类证据分目录 → 用一条文件式证据验证判缺件
@@ -597,7 +597,18 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 
 - **怎么验**：`p22-bad-material-feeder` 没写过本卡、没参与任何任务实施。
   在本卡最后变更落盘后，他在同进程 scratch 里造九份坏材料，逐份喂进对应入口，逐份记「红还是绿、红在哪一句、缺哪一件」：
-  ①删光正文的卡；②只留标题的骨架卡（只在派发／收口入口喂，草稿保存不算）；③每格留占位词；
+  ①删光正文的卡；②只留标题的骨架卡（只在派发／收口入口喂，草稿保存不算）；
+  ③**每格留占位词**——**判空规则必须可执行，不能只说「占位词」（第四轮 finding 4）**：
+     做法：先按卡结构抽出每张卡的**正文段**（`### 任务 N：` 到下一个 `### ` 之间，含 prose 行）；
+     再对每段做三步剥离：**(a)** 去掉所有字段标签行（`- **X**：` 开头的机器字段行）、
+     **(b)** 去掉 HTML 注释与代码围栏内的示例内容、**(c)** 去掉模板固定句（从
+     `skills/spec-plan/templates/phase-template.md` 原样取出的句子集合）；
+     剥离后若**剩余正文为空、或剩余字符全部来自模板固定句集合**，即判该卡「占位词」并
+     **返回该卡的字段名清单**（如 `['交付什么','怎么做','怎么验收']`）。
+     **两个对照必须都跑**：**(i) 误报对照**——一张含与模板相同合法文字的**正常卡**必须**不**被判占位词；
+     **(ii) 真负例**——`taskId` 保留、机器字段齐全、但每格值都是模板占位词的真卡，必须被判占位词。
+     **只用字数下限或宽泛关键词判的，判本任务未解决。**
+
   ④证据全缺的卡；⑤多行验收互相矛盾的材料；⑥缺范围清单或缺基线 commit 的审查请求；
   ⑦缺第 N 件交付的任务材料；⑧只有「清步骤」说明、没有 `trace.jsonl` 的证据；⑨不含原则字节的审查请求。
 - **测试数据从哪来**：现成八份由 `tools/cli/check-phase-acceptance.mjs` 与
@@ -663,7 +674,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **超过预算写理由**：九份坏材料若需重造，由 lead 按内核 R1 判并写理由。
 - **审查轮次**：三次回放各按内核 R1 一个周期；审查按 Phase 派一次。
 - **回读不属于派发预算**：按 `skills/phase-maker/SKILL.md` 的回读契约单列。
-- **七步流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`。
+- **流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`（**12 步，不是 7 步**；意图门在第 1 步、派 spec 写者在第 5 步）。
 
 ## 新增验收要贴进 `spec.md`（owner=lead，本卡不改该文件）
 

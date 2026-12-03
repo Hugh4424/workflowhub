@@ -246,6 +246,11 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 ### spec-maker 12 步的产物行改造对照（唯一步数表）
 
+> **顺序按 `skills/spec-maker/SKILL.md` 的真实编号，不许把新增五步追加到末尾。**
+> 实测该文件：`1 意图门 → 2 接包 → 3 调研收敛 → 4 澄清 → 5 派 spec 写者 → 6 独立 Phase → 7 机械自检 → 8 陌生人首步回放 → 9 索引行 → 10 贴卡要点 → 11 双路审 → 12 落正本`。
+> **意图门必须在任何调研、设计、写入之前（第 1 步，不是第 8 步）**；**派 spec 写者必须在写 spec 增量之前（第 5 步，不是第 9 步）**——
+> 我曾把新增五步按「8–12」追加到表尾，那会让实施者先用未确认意图开工、由非专职写者先写 spec，直接背离 N-030 与 N-035（第四轮 finding 1）。
+
 **这张表必须按 `spec-maker` 当前的 12 步写，不是 7 步。**
 实测 `grep -cE '^### [0-9]+\.' skills/spec-maker/SKILL.md` = **12**（`bc42d684` 由 7 步改成 12 步）；
 所以只改前 7 行会漏掉后 5 步——那 5 步的产物不受 N-019／N-037 约束，
@@ -256,30 +261,18 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 | 技能·步 | 改前产物（`575c9f61` 实读） | 改后产物行 | 根 |
 | --- | --- | --- | --- |
-| spec-maker 1 接包 | 「本次接包记录」（`:58`） | `specs/<task-id>/phases/P<n>-<slug>.md` 的「开始前读什么？」表 | 材料 |
-| spec-maker 2 调研收敛 | 「已定判断与未定轴清单」（`:67`） | 同一文件的「为什么现在做，依据是什么？」与「设计必须逐条有源」两节 | 材料 |
-| spec-maker 3 澄清 | 「真问题批次，或 trigger=false…」（`:76`） | `specs/<task-id>/spec.md` 对应 FR/AC 行（有答复时）；无答复写进本卡「依据」行的具名原因 | 材料 |
-| spec-maker 4 规格增量 | 「spec 增量…」（`:86`） | `specs/<task-id>/spec.md`（FR、AC 与追踪增量；写者身份见 T007） | 材料 |
-| spec-maker 5 独立 Phase | 「一份独立 Phase 文件」（`:96`） | `specs/<task-id>/phases/P<n>-<slug>.md`（全文与任务卡） | 材料 |
-| spec-maker 6 索引行 | 「可解析的本包索引行」（`:105`） | `specs/<task-id>/phases/index.md`（只本包行） | 材料 |
-| spec-maker 7 交付 | 「三件与原答」（`:124`） | 上三处定稿；审查原件 `quality/reviews/<日期>-spec-maker-review.md` | 材料＋任务 |
-| **spec-maker 8 意图门** | 无此步（12 步改造后新增，`bc42d684`） | `quality/evidence/<阶段>/<P#>/<inst>-intent-gate.md` | 任务 |
-| **spec-maker 9 派 spec 写者** | 无此步（同上） | `quality/evidence/<阶段>/<P#>/<inst>-spec-writer/spec-delta.md` ＋ 写者身份与边界核验记录 | 任务 |
-| **spec-maker 10 机械自检** | 无此步（同上） | `quality/evidence/<阶段>/<P#>/<inst>-selfcheck.txt`（命令＋退出码＋输出摘录＋归因） | 任务 |
-| **spec-maker 11 陌生人首步回放** | 无此步（同上） | `quality/evidence/<阶段>/<P#>/<inst>-stranger-replay/`（原答逐字、读了哪些卡外文件） | 任务 |
-| **spec-maker 12 落正本＋对账** | 无此步（同上） | `specs/<task-id>/decision-log.md` 的追加段 ＋ `quality/evidence/<阶段>/<P#>/<inst>-reconcile.md` | 材料＋任务 |
-| task-maker 1–7 | 步骤有动作、无产物行 | 同上七行，路径换 `tasks/T<nnn>-<名>.md` 与 `prd.md` | 材料 |
-| **（对照口径）** | — | **spec-maker 按 12 行改，task-maker 按 7 行改，phase-maker 按 8 步改**——三支步数不同，别拿 spec-maker 的 12 行去套 task-maker | — |
-| phase-maker 1 读输入 | 无产物行（`:96`） | `specs/<task-id>/spec.md` 的「实现设计」依据行 | 材料 |
-| phase-maker 2 定全局设计 | 无产物行（`:99`） | `specs/<task-id>/spec.md`（实现设计：代码锚、方案、接口、写集） | 材料 |
-| phase-maker 3 切 Phase | 无产物行（`:100`） | `specs/<task-id>/phases/index.md`（Phase 行与依赖列） | 材料 |
-| phase-maker 4 写契约头 | 无产物行（`:101`） | `specs/<task-id>/phases/P<n>-<slug>.md`（契约头与「交出什么」） | 材料 |
-| phase-maker 5 写写集 | 无产物行（`:102`） | 同一文件的「每个文件由谁改」节 | 材料 |
-| phase-maker 6 写任务卡 | 无产物行（`:103`） | 同一文件的任务卡与验收节 | 材料 |
-| phase-maker 7 渲染索引 | 无产物行（`:104`） | `specs/<task-id>/phases/index.md`（全文重渲染，保前包行） | 材料 |
-| phase-maker 8 回读 | 无产物行（`:105`） | `quality/reviews/<日期>-phase-maker-readback.md`；异源 `…-heterologous.md` | 任务 |
-| decision-maker 4／4.5／5／6／7／8 | 已有四动作正文，无统一产物行 | 沿用现行原件落点；只加四动作指针，不改正文 | 任务 |
-| run-phase 各步 | 已有产物 | 加四动作指针；测试原件落任务根 | 任务 |
+| **spec-maker 1 意图门** | 无此步（7→12 步改造新增，`bc42d684`） | `quality/evidence/<阶段>/<P#>/<inst>-intent-gate.md` | 任务 |
+| **spec-maker 2 接包** | 「本次接包记录」 | `<证据根><P#>/<inst>-intake.md`（逐条写输入、提供者、到达点与缺项） | 任务 |
+| **spec-maker 3 调研收敛** | 「已定判断与未定轴清单」 | `<证据根><P#>/<inst>-converge.md`（已定判断与未定轴，各带来源与推翻条件） | 任务 |
+| **spec-maker 4 澄清** | 「真问题批次，或 trigger=false…」 | `<证据根><P#>/<inst>-clarify.md`（待问清单；或 trigger=false 加具名原因） | 任务 |
+| **spec-maker 5 派 spec 写者并核交付** | 无此步（7→12 步改造新增） | `<证据根><P#>/<inst>-spec-writer/spec-delta.md` ＋ 写者身份与边界核验 | 任务 |
+| **spec-maker 6 独立 Phase** | 「一份独立 Phase 文件」 | `specs/<task>/phases/<P#>-<slug>.md`（卡在 `phases/`，不放证据目录） | 材料 |
+| **spec-maker 7 机械自检** | 无此步（7→12 步改造新增） | `<证据根><P#>/<inst>-selfcheck.txt`（命令＋退出码＋输出摘录＋归因） | 任务 |
+| **spec-maker 8 陌生人首步回放** | 无此步（7→12 步改造新增） | `<证据根><P#>/<inst>-stranger-replay/`（原答逐字、读了哪些卡外文件） | 任务 |
+| **spec-maker 9 索引行** | 「可解析的本包索引行」 | `specs/<task>/phases/index.md`（只本包行） | 材料 |
+| **spec-maker 10 贴卡要点** | 无此步（7→12 步改造新增） | 聊天正文 ＋ `<证据根><P#>/<inst>-chat-card.md` | 任务 |
+| **spec-maker 11 同源＋异源双路审** | 「三件与原答」（原第 7 步交付的一部分） | `<证据根><P#>/<inst>/review/`（两路原件、逐条处置表、窄复验原 ref） | 任务 |
+| **spec-maker 12 落正本＋对账过期** | 无此步（7→12 步改造新增） | `specs/<task>/decision-log.md` 的追加段 ＋ `<证据根><P#>/<inst>-reconcile.md` | 材料＋任务 |
 
 删步只在某步连「写进哪一节」都指不出时发生，并同批改 `skills/decision-maker/scripts/dispatch.mjs:474-478`
 的 `seven_steps_ref` 条数门槛（该门要求所指数节 ≥7 条）；本卡默认不删步，只给路径。
@@ -487,8 +480,14 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 失败信号：出现「本次接包记录」这类没有落点的产物名，或自核正文出现在第二处。
 谁在什么时候用：`p21-stranger-writer`｜写第一张卡的第 1 步时｜`skills/spec-maker/SKILL.md`｜每步产物能打开｜不判产物内容。
 不做什么：不删步（删步会触发 `dispatch.mjs:474-478` 的 ≥7 门槛，见本卡 12 步表末段；现为 12 步，删到 7 以下才会撞门，正常改造不会）。
-前置：T001 的 R13 节名；本卡「七步的产物行改造对照」表。
+前置：T001 的 R13 节名；本卡「spec-maker 12 步的产物行改造对照」表（12 行，不是 7 行）。
 怎么做：按对照表逐行改五支的产物行；把自核正文搬进 `material-writing` 并给可观察形状；三支改指针。
+**N-018 必须有真正的拒绝入口，不能只「把自核正文集中到一处」（第四轮 finding 2）**：
+现在只证明「有人主动做了一次自检」，证明不了「绕过自检就交不出去」。
+**拦截点＝已有的公共材料发布路由 `run --action=draft`**（不是新造检查器）：
+发布草稿时，若**对应的自核原件不存在、或自核之后正文又被改过**（自核原件记录的字节摘要 ≠ 当前待发布字节），**拒绝发布并报 `SELFCHECK_MISSING` / `SELFCHECK_STALE`**，给出自核原件的期望路径与 owner。
+**两个负例必须各跑一次**：①**不做自核直接发布** → 必须被拒（`SELFCHECK_MISSING`）；②**自核后改正文再发布** → 必须被拒（`SELFCHECK_STALE`）。两个都不被拒即判本任务未解决。
+**写集说明**：拦截点挂在 `run --action=draft` 的既有校验里，涉及文件已在 `workflows/make-decision/SKILL.md` 与 `runtime/` 的既有权重内；**若实施时发现需要改 `runtime/`，停该步回 lead 扩写集**，不许越权改。
 怎么验收：`node --test tests/contract/p8-method-readback.test.mjs` 退出 0，且新断言逐条打开产物行的路径。
 证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不证产物内容对。
 下游：T007 在第 4 步产物行上加写者身份；P22 用同一路径形状编门。
@@ -497,7 +496,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T002
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-018、N-019、N-037；包 13 D-2、D-3、D-11；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-018、N-019、N-037；包 13 D-2、D-3、D-11；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：本卡「七步的产物行改造对照」表；`skills/material-writing/SKILL.md` 的现行自核段；五支技能当前字节
 - **文件 / 符号**：`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/phase-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/run-phase/SKILL.md`、`skills/material-writing/SKILL.md`；符号 `交付前自核`、`## 产物行与落点`
 - **动作**：开发范围是六份 `.md` 的产物行与自核两处。**先按对照表改 spec-maker 的 12 行**（不是 7 行；`bc42d684` 已把该技能改成 12 步，只改前 7 行会漏掉后 5 步的产物约束），再改另四支，
@@ -533,7 +532,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T003
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-021；包 13 D-4；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-021；包 13 D-4；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/spec-task/SKILL.md:44-115`；`skills/spec-task/templates/task-template.md:40`；`skills/spec-plan/SKILL.md` 引用处；`skills/spec-prd/templates/prd-template.md`
 - **文件 / 符号**：`skills/spec-task/SKILL.md`、`skills/spec-task/templates/task-template.md`、`skills/spec-plan/SKILL.md`、`skills/spec-prd/templates/prd-template.md`；符号 `前置／依赖`、`证据落点`
 - **动作**：定 `spec-task` 为唯一家 → 改 `task-template:40` 与 `spec-plan` 为指针 → 补 `prd-template` 5 处 → 抄一份样例跑判据
@@ -569,7 +568,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T004
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-028；包 13 D-5；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-028；包 13 D-5；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/spec-plan/templates/phase-template.md` 承接表；`skills/spec-plan/SKILL.md` 同节
 - **文件 / 符号**：`skills/spec-plan/templates/phase-template.md`、`skills/spec-plan/SKILL.md`；符号 `由哪一步产生`
 - **动作**：加列 → 写两条判法（效果型需求指到几步共同产生加读数；空指判不通过）→ 用本卡 19 条需求试填
@@ -604,7 +603,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T005
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-030、N-031、N-032；包 13 D-7、D-8、D-9；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-030、N-031、N-032；包 13 D-7、D-8、D-9；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/task-breakdown/SKILL.md#intent-translation`；四技能第一步现句
 - **文件 / 符号**：`skills/task-breakdown/SKILL.md`、`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/phase-maker/SKILL.md`；符号 `#intent-translation`、`不合格即停`
 - **动作**：改一处判据正文（四件固定、每节一到三句、第 3 件为信息不对称并给正例）→ 四技能第一步各加一句 → 试停一次
@@ -639,7 +638,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T006
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-017；包 13 D-1；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-017；包 13 D-1；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/phase-maker/SKILL.md:38-100`；`workflows/build-plan/SKILL.md:20`、`:152`；`workflows/make-decision/steps.json` 与三个 `flows/*/steps.json`
 - **文件 / 符号**：`skills/phase-maker/SKILL.md`、`workflows/build-plan/SKILL.md`、四份 `steps.json`；符号 `#八步`
 - **动作**：判导读去留 → 删或去编号 → 同批改两处消费点 → 跑 `check-stage-steps` 与 `p8-method-readback` → 核步骤号字面引用
@@ -675,7 +674,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T007
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-035；包 13 D-12；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-035；包 13 D-12；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/spec-maker/SKILL.md:81-99`、`skills/task-maker/SKILL.md` 第 5 步；`workflows/make-decision/flows/normal/SKILL.md`、`flows/planning/SKILL.md`
 - **文件 / 符号**：`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`workflows/make-decision/flows/normal/SKILL.md`、`workflows/make-decision/flows/planning/SKILL.md`；符号 `写者身份`
 - **动作**：改两处产物行 → 两条路线各加一句派发时机 → 核 `steps.json` 首句
@@ -710,7 +709,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T008
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-033、N-033a、N-045；包 13 D-10、D-13；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-033、N-033a、N-045；包 13 D-10、D-13；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`575c9f61` 实测「主会话」分布（五支 21／9／9／3／9，四阶段 21／14／11／31）；四条路线方法正文；`skills/unit-kernel/SKILL.md`
 - **文件 / 符号**：`skills/unit-kernel/SKILL.md`、五支技能、`workflows/make-decision/SKILL.md` 与三个 `flows/*/SKILL.md`；符号 `本路线派`
 - **动作**：逐条判「主会话」句 → 能搬则搬并留原位指针 → 四条路线同一节名各一句 → 口径落内核一处
@@ -746,7 +745,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T009
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-043、N-044；包 13 D-13；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-043、N-044；包 13 D-13；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/wh-review/SKILL.md#author-review-dispatch`；`575c9f61` 的 16 处编号引用清单
 - **文件 / 符号**：`skills/unit-kernel/SKILL.md`、`skills/wh-review/SKILL.md`、`skills/decision-maker/SKILL.md`、被引用的 16 处；符号 `target_commit`、`不追签`
 - **动作**：改两句口径 → 16 处改节锚 → 留对账命令（改动前后命中数对比）
@@ -782,7 +781,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **校验器用，人可跳过**
 
 - **任务编号**：T010
-- **来源 / FR / AC**：CARD-P21；PRD-P7；N-040、N-050、N-053；包 13 D-13、D-14、D-15；FR-ROUTE-020；AC-ROUTE-020
+- **来源 / FR / AC**：CARD-P21；PRD-P7；N-040、N-050、N-053；包 13 D-13、D-14、D-15；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/spec-plan/templates/phase-template.md#开工就绪表` 与「这一 Phase 怎么验收？」；`skills/spec-plan/SKILL.md` 同节
 - **文件 / 符号**：`skills/spec-plan/templates/phase-template.md`、`skills/spec-plan/SKILL.md`；符号 `现场来源`、`N/A — <理由>`
 - **动作**：加就绪表两句要求与四类反例 → 数字写法一处 → AC 六件加「现场来源」→ 本卡自身试填
@@ -838,6 +837,18 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
   **② N-045 谁写谁判一套口径**：`grep` 到同一句话**不能证明口径统一**。
   必须核**五支技能 ＋ 四个阶段技能**（`make-decision`／`build-plan`／`build-prd`／`build-code`）里
   「谁派测试、谁派判者、谁写 `verdict`」的说法是否**只有一套**；**用现存冲突原句作负例**
+
+  **四阶段的实际字节（2026-12-04 实测，决定谁要改、谁不改）**：
+  `grep -c '谁派测试\|谁派判者'` 四份均为 **0**——**目前没有任何一份阶段技能写过「谁派测试／谁派判者」**；
+  `grep -c verdict` 分别为 `make-decision` 0、`build-plan` 1、`build-prd` 0、`build-code` 6，
+  但**这 7 处 `verdict` 全是机器字段名**（`verdict.md`、机器块里的 `verdict`、typed verdict 读取），
+  **不是角色分工口径**，与 N-045 无关。
+  **所以**：①统一口径的**正本落 `unit-kernel` R13**（已在 T001／T008 的写集里）；
+  ②四个阶段技能**只需各自的指针**，且 `build-prd` 与 `build-code` **当前零冲突、无需改动**——
+  理由就是上面这组实测读数，**不是静默省略**；
+  ③若实施时发现某份阶段技能其实有第二套口径，**停该步回 T008 补写集**，不许越权改。
+  **写集结论**：P21 的写集里**只加 `workflows/build-plan/SKILL.md` 与 `workflows/make-decision/SKILL.md`**
+  （已在），**不加 `build-prd`／`build-code`**——它们零冲突，加进来只会造出与 P15／P16 的三方写序。
   （卡上说「lead 指定」、`run-phase` 说「开发者自派」——这两句现在都在仓里，取出来当负例，
   核完必须只剩一套说法）。**产物**：九处逐处引文 ＋ 冲突原句两条 ＋ 改后只剩一套的证据。
 - **怎样算通过**：四样都交得出；卡里每步产物行的路径逐个能打开（材料根或任务根，行内写清）；
@@ -846,7 +857,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
   同目录的下游接受记录写清 `p21-judge` 拿这张卡做了什么、产物落在 `consumer-run/` 子目录，完整路径是
   `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/consumer-run/`。
 - **证据是哪一份**：本条类型是流程／方法，目录 `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`。
-  `trace.jsonl` 记七个步骤的输入、完成与失败信号；`result.json` 记四样交付；`consumer-run/` 是下游产物；
+  `trace.jsonl` 记 **12 个步骤**的输入、完成与失败信号（按 `skills/spec-maker/SKILL.md` 的真实编号 1–12）；`result.json` 记四样交付；`consumer-run/` 是下游产物；
   `use.json` 同目录，路径是 `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/use.json`。
 - **谁判**：`p21-judge`，未参与写卡与实施的独立判者；只读上述原件与改后技能正文，判这份证据能否证明「照技能写得出卡」。
 - **什么条件停手**：走不完或某步产物打不开时停该步改动，回该任务改写；缺已认意图回任务库原提供者；
@@ -911,7 +922,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **超过预算写理由**：若陌生人回放因真实变更需要重开一轮，由 lead 按内核 R1 判并写理由；本卡不设全仓轮次上限。
 - **审查轮次**：三次回放各按内核 R1 一个周期；审查按 Phase 派一次，不按任务各派；修复回原实施会话。
 - **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md` 的回读契约单列。
-- **七步流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`。
+- **流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`（**12 步，不是 7 步**；意图门在第 1 步、派 spec 写者在第 5 步）。
 
 ## 新增验收曾要贴进 `spec.md`（**已于 2026-12-03 由 lead 落地**，此节保留作增量原件）
 

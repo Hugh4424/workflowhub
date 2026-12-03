@@ -183,6 +183,15 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 **校验器用，人可跳过**
 
 - **任务编号**：T001
+- **需求确认来源（第四轮 finding 5 要求补可回读原话位置）**：N-042／N-047 来自 2026-12-03 lead 提交的
+  「61 条全景表」（`quality/evidence/build-code/2026-12-03-250-all-requirements-61.md`，
+  其中 C-1→N-042、C-2→N-047），用户同日回「**确认，先做意图翻译，更新到decision-log中，在重做包划分。
+  划分完成后先发给我看一下**」——该句确认了这 61 条进包；包 15 即由该批切出，见
+  `decision-log.md` 第 3 段包 15 行。**因此 N-042／N-047 的 source_status 是 current，不是未决草稿。**
+  **仍 open 的是另一件**：包 15 未决 1「游标要不要按 Phase 分键」（宪法级，owner 用户）——
+  它不是 N-042/N-047 的确认问题，而是**实施路径的二选一**（①改宪法／②按 D-2 三句替代）。
+  用户 2026-12-04 已裁「统一」＝走 ①（改宪法那句），见 `CONSTITUTION.md:174` 当前字节与 P24 卡。
+  两件事已在卡里分开，避免把「需求未确认」与「路径未定」混成一条。
 - **来源 / FR / AC**：CARD-P23；PRD-P7；N-047；包 15 D-1；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023；AC-ROUTE-029
 - **输入**：`phases/index.md:10-31`；`skills/spec-plan/SKILL.md` 拆卡节
 - **文件 / 符号**：`phases/index.md`、`skills/spec-plan/SKILL.md`、`tests/contract/phase-index-write-authority.test.mjs`；符号 `拓扑序`、`ORACLE-P23-TOPOLOGY`
@@ -193,7 +202,12 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **边界 / 禁止改动**：不改历史 20 行、不新增字段、不改包界判据
 - **依赖**：无
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
-- **场景 / 夹具或服务**：正例是当前 24 行；反例是 A 等 B 且 B 写 A 的文件的表，必须判切错并合并
+- **场景 / 夹具或服务（2026-12-04 第四轮 finding 7 修正：原负例与本文规则自相矛盾）**：
+  **正例**：当前 24 行（依赖列可排出无环序）。
+  **负例①真依赖环**：`P1` 的依赖列写 `P2`、`P2` 的依赖列写 `P1`（**双向产出依赖**）→ 必须判切错并合并。
+  **对照②共写不合并**：`P1` 依赖 `P2`、且两者写集都含 `a.mjs`（**单向依赖 + 共写**）→ **必须保留两张卡、按依赖串行写，不许合并**。
+  **原负例写的是后者（「A 等 B 且 B 写 A 的文件」）却要求「判切错并合并」**——那与本卡正文「写集冲突不是环，只串行」直接矛盾，会让人合并合法 Phase。已按上两条拆开。
+  **测试要分别断言两种结果**：负例①断言「判切错并给出合并结论」，对照②断言「不合并、给出串行顺序」；**不许只用两个 `assert.match` 检查正文里出现「切完即排」「合并」两词**——那验的是文字不是行为。
 - **RED/GREEN 门禁命令**：`node --test tests/contract/phase-index-write-authority.test.mjs`
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P23-TOPOLOGY；**本任务先把这条断言加进上述测试文件**，再在正文改动前跑一次——它必须因「缺『切完即排』正文／依赖列排不出无环序」而失败。
@@ -232,13 +246,17 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 前置：T001 的无环序；`stage-runtime.mjs:730`、`check-stage-steps.mjs:3055` 的现状。
 怎么做：写三句 → 加索引一行 → 算可并行组 → 用 P2 被 P4／P5／P6 覆盖的实测当反例。
 **「可并行组」必须写成确定性算法，否则两个人排出不同结果（第三轮 finding 6）**。四条规则写死在 `spec-plan` 正文：
-① **候选集**＝依赖列已全部满足（入度 0）的 Phase；
+① **候选集**＝**只按依赖列算的静态拓扑层**，不引入完成状态（第四轮 finding 6：索引没有完成状态，原写「依赖已全部满足」在只读索引的前提下算不出来）。
+   **明确：本卡的「可并行组」是静态排期结构，不是运行时决策**——它回答「这批卡按依赖与写集能分成几路」，不回答「现在哪几路能开工」。运行时是否已满足依赖由执行者的回执决定，不归本卡；
 ② **冲突判定**＝两 Phase 的**写入集列有交集**即冲突（同一路径、或同一路径的不同字段也算冲突）；
 ③ **分组**＝在候选集上按「冲突」连边求**连通分量**，一个连通分量＝一组；组内**串行**、组间**可并行**；
 ④ **排序**＝组按「组内最小 Phase 号」升序；组内 Phase 按 Phase 号升序。
 **给一个小例子与唯一期望输出**（写进 `spec-plan` 正文，供 AC-ROUTE-029 逐字核）：
 依赖列 `P1: none`、`P2: P1`、`P3: none`；写集 `P1: {a.mjs}`、`P2: {a.mjs}`、`P3: {b.mjs}`。
-期望：候选集＝{P2, P3}（P1 已满足但按「已完」排除，若未完成则入候选）；冲突`P2–P3`无交集；故 P2 与 P3 是**两个组、可并行**，P1 与 P2 因共享 `a.mjs` 必须串行。
+期望（**只由声明输入决定，不假设任何完成状态**）：拓扑层 1＝{P1, P3}（入度 0）；拓扑层 2＝{P2}（依赖 P1）。
+按层内写集冲突分组：层 1 的 P1 与 P3 写集无交集（`a.mjs` vs `b.mjs`）→ **两个组、可并行**；
+层 2 只有 P2，但 P2 与 P1 共享 `a.mjs` → **P2 必须等 P1 写完再写（串行），不与 P1 并行**。
+**这个输出不依赖「P1 是否已完成」**——这是第四轮 finding 6 指出的原示例病灶（原写「假设 P1 已完」）。
 **这条例子的期望输出是本卡的判据**：任何实现算出的分组与它不同，即判算法没写死。
 怎么验收：`node --test tests/contract/phase-index-write-authority.test.mjs` 退出 0，加断言三句与索引行在场。
 证据：`quality/evidence/build-code/P23/acceptance/AC-ROUTE-029/face-2/`；不证游标该不该分键。
@@ -248,7 +266,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 **校验器用，人可跳过**
 
 - **任务编号**：T002
-- **来源 / FR / AC**：CARD-P23；PRD-P7；N-042；包 15 D-2、D-3；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023
+- **来源 / FR / AC**：CARD-P23；PRD-P7；N-042；包 15 D-2、D-3；FR-ROUTE-020；AC-ROUTE-019、AC-ROUTE-023；AC-ROUTE-029
 - **输入**：`tools/cli/stage-runtime.mjs:730`、`tools/cli/check-stage-steps.mjs:3055` 的单游标现状；`phases/index.md` 写入集列
 - **文件 / 符号**：`skills/run-phase/SKILL.md`、`phases/index.md`、`skills/spec-plan/templates/phase-template.md`、`skills/task-breakdown/SKILL.md`、`tests/contract/phase-index-write-authority.test.mjs`（本任务只在该文件加一条「可并行组由写集算」的形状断言，不加内容判据）；符号 `可并行组`、`phase_progress`
 - **动作**：四份方法正文＋`index-template` 必填行 → 索引一行 → 按四条算法算可并行组 → P2 反例
@@ -434,7 +452,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **超过预算写理由**：并行回放若要重跑，由 lead 按内核 R1 判。
 - **审查轮次**：三次回放各一周期；审查按 Phase 派一次。
 - **回读不属于派发预算**：按 `skills/phase-maker/SKILL.md` 的回读契约单列。
-- **七步流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`。
+- **流程指针**：`skills/spec-maker/SKILL.md#ordinary-package-work`（**12 步，不是 7 步**；意图门在第 1 步、派 spec 写者在第 5 步）。
 
 ## 新增验收要贴进 `spec.md`（owner=lead）
 
