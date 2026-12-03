@@ -1,16 +1,18 @@
 // ORACLE-PLAN-ORACLES — P5 冻结契约测试（独立测试作者，改实现前预写）。
 // 观察对象：同仓索引列是否为写集唯一来源、只报告对账、可辨坏例、期限/双装配缺口。
-// 只从生产入口 validatePostPhaseContract / runFinalChainCheck / 公开词表与真实文档字节观察；
+// 只从生产入口 validatePostPhaseContract / runFinalChainCheck / checkSkillConsistency
+// 与公开词表与真实文档字节观察；
 // 不 import 私有辅助函数冒充外部入口，不为变绿放宽断言。
 import { after, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validatePostPhaseContract } from '../../runtime/stage/stage-content-contracts.mjs';
 import { runFinalChainCheck } from '../../runtime/task/final-chain-runner.mjs';
+import { checkSkillConsistency } from '../../tools/cli/check-skill-consistency.mjs';
 import { RUNTIME_BEHAVIORS } from '../../runtime/interface/runtime-facade.mjs';
 import {
   FORMAL_DEVELOPMENT_STAGES,
@@ -420,6 +422,291 @@ describe('ORACLE-PLAN-ORACLES 公共行为不变', () => {
       assert.ok(!/^(?:prepare|start-run|publish-|record-|recover-|rebind-|phase-)/.test(behavior),
         `公共词表出现私有实现词：${behavior}`);
     }
+  });
+});
+
+// ORACLE-P23-TOPOLOGY（P23/T001）：两种「排不出」必须分开。
+// 依赖环（A 的依赖列含 B、B 含 A）是真双向产出依赖 → 判切错、点名「必须合并」；
+// 写集冲突（依赖方向明确，只是写同一个文件）不是环 → 不许合并，按依赖串行写。
+// 只读生产入口 validatePostPhaseContract 的 ok／errors 与 runFinalChainCheck 的环 6 事实，
+// 不 import 私有拓扑函数，也不拿文档正文当判据（P-004：文字不是行为）。
+const PHASE_P2 = 'phases/P2-受控结果.md';
+
+function twoPhaseMaterial({ p1Dependency = 'none', p2Dependency = 'P1', p1Paths, p2Paths } = {}) {
+  const p1 = phaseCard({
+    paths: p1Paths,
+    writeSetLine: pointerField(writeSetDigest(p1Paths)),
+    frs: ['FR-001'],
+    acs: ['AC-001'],
+    sources: ['R-001'],
+    oracle: 'ORACLE-P1',
+    dependency: p1Dependency,
+  });
+  const p2 = phaseCard({
+    id: 'P2',
+    paths: p2Paths,
+    writeSetLine: pointerField(writeSetDigest(p2Paths)),
+    frs: ['FR-002'],
+    acs: ['AC-002'],
+    sources: ['R-002'],
+    oracle: 'ORACLE-P2',
+    dependency: p2Dependency,
+  });
+  return {
+    spec: SPEC_HEAD,
+    index: indexPath([
+      indexRow({ cell: p1Paths.map((path) => `\`${path}\``).join(' '), dependency: p1Dependency }),
+      indexRow({ id: 'P2', cell: p2Paths.map((path) => `\`${path}\``).join(' '), dependency: p2Dependency }),
+    ]),
+    phases: { [PHASE_FILE]: p1, [PHASE_P2]: p2 },
+  };
+}
+
+describe('ORACLE-P23-TOPOLOGY 切完即排：真环必合并、单向共写只串行', () => {
+  it('真依赖环 P1↔P2 判切错并点名必须合并那两张，不把环当「改先后」了事', () => {
+    const result = validatePostPhaseContract({
+      ...twoPhaseMaterial({ p1Dependency: 'P2', p2Dependency: 'P1', p1Paths: ['src/alpha.mjs'], p2Paths: ['src/beta.mjs'] }),
+      phase_id: 'P1',
+    });
+    assert.equal(result.ok, false,
+      `两张互相依赖的 Phase 卡必须判切错；当前 ok=${result.ok}，错误：\n${errorsText(result)}`);
+    const text = errorsText(result);
+    assert.match(text, /PHASE_DEPENDENCY_CYCLE/,
+      `真依赖环必须由具名判定报出（PHASE_DEPENDENCY_CYCLE），不能只报「依赖要不早于」；当前错误：\n${text}`);
+    assert.match(text, /P1[\s\S]{0,80}P2|P2[\s\S]{0,80}P1/,
+      `环的判定必须点名环的两端 P1 与 P2；当前错误：\n${text}`);
+    assert.match(text, /合并/,
+      `环的判定必须给出处置「合并那两张卡」，只判失败不给处置等于没说怎么修；当前错误：\n${text}`);
+  });
+
+  it('单向依赖 + 共写同一文件不是环：不许合并、不许判冲突，只按依赖串行写', () => {
+    const result = validatePostPhaseContract({
+      ...twoPhaseMaterial({ p1Dependency: 'none', p2Dependency: 'P1', p1Paths: ['src/alpha.mjs'], p2Paths: ['src/alpha.mjs'] }),
+      phase_id: 'P1',
+    });
+    assert.equal(result.ok, true,
+      `单向依赖 + 共写 src/alpha.mjs 是合法串行，不能判成环或冲突；当前错误：\n${errorsText(result)}`);
+    assert.deepEqual(result.facts.dependency_validation, { valid: true },
+      '合法串行不得把依赖事实判成无效');
+    assert.doesNotMatch(errorsText(result), /PHASE_DEPENDENCY_CYCLE/,
+      `共写被误判成依赖环；当前错误：\n${errorsText(result)}`);
+    assert.deepEqual(result.facts.phase_rows.map((row) => row.id), ['P1', 'P2'],
+      '共写不许把两张卡合并成一张或丢掉一张：两张都必须留在解析结果里');
+    sameSet(result.facts.phase_rows[0].write_set, ['src/alpha.mjs']);
+    sameSet(result.facts.phase_rows[1].write_set, ['src/alpha.mjs']);
+    assert.equal(result.facts.phase_rows[1].dependency, 'P1',
+      '共写的先后只由依赖列给：P2 依赖 P1 即串行，不靠合并');
+  });
+
+  it('终链环 6 读同一写集：共写按一条写集报出，不报写集冲突', () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'p23-topology-')));
+    scratchRoots.push(root);
+    const taskId = 'p23-topology';
+    const taskPath = join(root, 'task');
+    const materialRoot = join(root, 'specs', taskId);
+    mkdirSync(taskPath, { recursive: true });
+    mkdirSync(join(materialRoot, 'phases'), { recursive: true });
+    writeFileSync(join(taskPath, 'task.json'), JSON.stringify({
+      schema_version: '1.0.0', project_name: 'workflowhub', task_id: taskId,
+      target_repo_root: root, workspace_root: root,
+    }));
+    const material = twoPhaseMaterial({ p1Dependency: 'none', p2Dependency: 'P1', p1Paths: ['src/alpha.mjs'], p2Paths: ['src/alpha.mjs'] });
+    writeFileSync(join(materialRoot, 'spec.md'), material.spec);
+    writeFileSync(join(materialRoot, 'decision-log.md'), '# 决策\n\n## 任务身份\n\n- **任务类型**：普通任务\n');
+    writeFileSync(join(materialRoot, 'phases/index.md'), material.index);
+    writeFileSync(join(materialRoot, PHASE_FILE), material.phases[PHASE_FILE]);
+    writeFileSync(join(materialRoot, PHASE_P2), material.phases[PHASE_P2]);
+
+    const chain = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: ROOT });
+    const ring = chain.rings.find((entry) => entry.ring === 6);
+    assert.ok(ring, '终链结果缺少环 6 写集事实');
+    sameSet(ring.write_set, ['src/alpha.mjs'],
+      `共写路径在环 6 只应是一条写集条目；当前：${JSON.stringify(ring.write_set)}`);
+    assert.equal(ring.write_set_conflict ?? null, null,
+      `单向依赖 + 共写不得报写集冲突；当前：${ring.write_set_conflict}`);
+  });
+});
+
+// ORACLE-P23-CURSOR-NOT-BASE（P23/T002）：可并行组只由索引「写集」列算，同一输入两次输出逐字节相同；
+// 游标只记最近一次、收口读回执、不当基线。
+// 可并行组是写进索引与模板的**人读产物**（P23 卡 finding 11 已拒绝「派生值每次现算」），
+// 所以它的守卫走真实生产入口 tools/cli/check-skill-consistency.mjs 的必留项报告（重渲染负控），
+// 分组结果由生产事实 phase_rows 算出；不用 assert.match 判文档正文（P-004：文字不是行为）。
+const SPEC_THREE = `# Specification
+
+- **FR-001**：读者能看见受控结果。
+- **FR-002**：错误保持可见。
+- **FR-003**：排期能读出可并行组。
+
+## 验收标准
+
+- [ ] **AC-001 — 受控结果可读**
+  - **需求**：FR-001
+  - **通过条件**：正确输入返回结果。
+  - **失败条件**：结果被隐藏。
+- [ ] **AC-002 — 错误可定位**
+  - **需求**：FR-002
+  - **通过条件**：坏输入报告错误位置。
+  - **失败条件**：错误被吞掉。
+- [ ] **AC-003 — 排期可读**
+  - **需求**：FR-003
+  - **通过条件**：只拿依赖列与写集列能读出可并行组。
+  - **失败条件**：两张卡抢写同一文件却被写成可同跑。
+
+## 实现设计（全局权威）
+
+### Code Anchors
+
+\`src/a.mjs\` owns the visible result; \`src/b.mjs\` owns error reporting.
+
+### Interfaces and Failure Semantics
+
+renderResult returns visible output; reportError preserves the first failing action.
+
+### Requirement-to-Task Trace
+
+| source | FR | AC | Phase/Task | oracle | evidence |
+| --- | --- | --- | --- | --- | --- |
+| R-001 | FR-001 | AC-001 | P1/T001 | ORACLE-P1 | \`quality/tests/p1.json\` |
+| R-002 | FR-002 | AC-002 | P2/T002 | ORACLE-P2 | \`quality/tests/p2.json\` |
+| R-003 | FR-003 | AC-003 | P3/T003 | ORACLE-P3 | \`quality/tests/p3.json\` |
+
+### Global Verification Strategy
+
+\`node --test tests/alpha.test.mjs\`
+`;
+
+const TRIANGLE = [
+  { id: 'P1', paths: ['src/a.mjs'], dependency: 'none' },
+  { id: 'P2', paths: ['src/a.mjs', 'src/b.mjs'], dependency: 'none' },
+  { id: 'P3', paths: ['src/b.mjs'], dependency: 'none' },
+];
+
+function triangleMaterial() {
+  const phases = {};
+  for (const { id, paths, dependency } of TRIANGLE) {
+    phases[`phases/${id}-受控结果.md`] = phaseCard({
+      id,
+      paths,
+      writeSetLine: pointerField(writeSetDigest(paths)),
+      frs: [`FR-00${id.slice(1)}`],
+      acs: [`AC-00${id.slice(1)}`],
+      sources: [`R-00${id.slice(1)}`],
+      oracle: `ORACLE-${id}`,
+      dependency,
+    });
+  }
+  return {
+    spec: SPEC_THREE,
+    index: indexPath(TRIANGLE.map(({ id, paths, dependency }) =>
+      indexRow({ id, cell: paths.map((path) => `\`${path}\``).join(' '), dependency }))),
+    phases,
+  };
+}
+
+const phaseNumber = (id) => Number(String(id).slice(1));
+const byPhaseNumber = (left, right) => phaseNumber(left) - phaseNumber(right);
+
+function topoLayers(ids, dependencies) {
+  const layer = new Map();
+  const depth = (id, seen = new Set()) => {
+    if (layer.has(id)) return layer.get(id);
+    if (seen.has(id)) throw new Error(`topology cycle at ${id}`);
+    const next = new Set([...seen, id]);
+    const value = (dependencies.get(id) ?? [])
+      .filter((dependency) => ids.includes(dependency))
+      .reduce((max, dependency) => Math.max(max, depth(dependency, next) + 1), 0);
+    layer.set(id, value);
+    return value;
+  };
+  for (const id of ids) depth(id);
+  const layers = [];
+  for (const id of [...ids].sort(byPhaseNumber)) {
+    const index = layer.get(id);
+    layers[index] = [...(layers[index] ?? []), id];
+  }
+  return layers.filter(Boolean);
+}
+
+// Largest pairwise-compatible group inside one topological layer; ties go to the
+// lexicographically smallest Phase-number sequence (the documented rule).
+function maxCompatibleGroup(ids, compatible) {
+  const sorted = [...ids].sort(byPhaseNumber);
+  if (sorted.length > 20) throw new Error('layer too large for the exhaustive reader');
+  let best = null;
+  for (let mask = 1; mask < (1 << sorted.length); mask += 1) {
+    const member = sorted.filter((_, position) => mask & (1 << position));
+    if (member.some((left, position) => member.slice(position + 1).some((right) => !compatible(left, right)))) continue;
+    if (best === null || member.length > best.length
+        || (member.length === best.length && member.map(phaseNumber).join(',') < best.map(phaseNumber).join(','))) {
+      best = member;
+    }
+  }
+  return best ?? [];
+}
+
+// The documented four rules, applied to production facts: static layers from the
+// dependency column only; a shared write set splits a layer; no connected
+// components; groups ordered by their smallest Phase number.
+function parallelGroups(rows) {
+  const ids = rows.map((row) => row.id);
+  const writes = new Map(rows.map((row) => [row.id, new Set(row.write_set ?? [])]));
+  const compatible = (left, right) => [...(writes.get(left) ?? [])].every((path) => !(writes.get(right) ?? new Set()).has(path));
+  const dependencies = new Map(rows.map((row) => [row.id, /^(?:none|无|无前序|无依赖)$/i.test(String(row.dependency ?? ''))
+    ? []
+    : [...String(row.dependency ?? '').matchAll(/\bP\d+\b/g)].map((match) => match[0])]));
+  const groups = [];
+  for (const layer of topoLayers(ids, dependencies)) {
+    let rest = [...layer].sort(byPhaseNumber);
+    while (rest.length) {
+      const group = maxCompatibleGroup(rest, compatible);
+      groups.push(group);
+      rest = rest.filter((id) => !group.includes(id));
+    }
+  }
+  groups.sort((left, right) => Math.min(...left.map(phaseNumber)) - Math.min(...right.map(phaseNumber)));
+  return { 可同跑: groups[0] ?? [], 之后: groups.slice(1).flat() };
+}
+
+describe('ORACLE-P23-CURSOR-NOT-BASE 可并行组由写集算，游标不当基线', () => {
+  it('三角反例唯一期望 {可同跑:[P1,P3], 之后:[P2]}，同一输入两次逐字节相同', () => {
+    const material = triangleMaterial();
+    const first = validatePostPhaseContract({ ...material, phase_id: 'P1' });
+    assert.equal(first.ok, true, `三角样例材料必须合法；当前错误：\n${errorsText(first)}`);
+    const groups = parallelGroups(first.facts.phase_rows);
+    assert.deepEqual(groups, { 可同跑: ['P1', 'P3'], 之后: ['P2'] },
+      `三角反例只认这一个输出：P1 写 a、P2 写 a,b、P3 写 b，P1 与 P3 可同跑、P2 排后；当前：${JSON.stringify(groups)}`);
+    const second = validatePostPhaseContract({ ...material, phase_id: 'P1' });
+    const again = parallelGroups(second.facts.phase_rows);
+    assert.equal(JSON.stringify(again), JSON.stringify(groups),
+      `同一份索引跑两次必须逐字节相同；第一次 ${JSON.stringify(groups)}，第二次 ${JSON.stringify(again)}`);
+    assert.deepEqual(first.facts.phase_rows[1].write_set, ['src/a.mjs', 'src/b.mjs'],
+      'P2 的写集必须是声明值，不能被算法改写');
+  });
+
+  it('真实索引 24 行仍过生产入口：导航段新增行没有破坏纯指针边界', () => {
+    const materialRoot = 'specs/delivery-quality-routing-cost-20261130';
+    const phases = Object.fromEntries(readdirSync(join(ROOT, materialRoot, 'phases'))
+      .filter((name) => /^P[0-9]+-.*\.md$/.test(name))
+      .map((name) => [`phases/${name}`, read(`${materialRoot}/phases/${name}`)]));
+    const result = validatePostPhaseContract({
+      spec: read(`${materialRoot}/spec.md`),
+      index: read(`${materialRoot}/phases/index.md`),
+      phases,
+      phase_id: 'P23',
+    });
+    assert.equal(result.ok, true, `真实材料必须仍过生产入口（导航新增行不许变成纯指针违规）；当前错误：\n${errorsText(result)}`);
+    assert.equal(result.facts.phase_count, 24, `真实索引应解析出 24 行；当前 ${result.facts.phase_count}`);
+  });
+
+  it('索引模板必留「可并行组」导航行与四条算法：重渲染后不会被洗掉', () => {
+    const report = checkSkillConsistency(ROOT).reports
+      .find((row) => row.startsWith(`material-authoring ${INDEX_TEMPLATE}: 必留项`));
+    assert.ok(report, `缺少 ${INDEX_TEMPLATE} 的必留项报告`);
+    assert.doesNotMatch(report, /缺失[^;]*可并行组/,
+      `${INDEX_TEMPLATE} 丢了「可并行组」导航行或四条算法；下次重渲染会把该行洗掉。当前报告：${report}`);
+    assert.match(report, /机器结构在场/,
+      `${INDEX_TEMPLATE} 的机器必留项不齐；当前报告：${report}`);
   });
 });
 

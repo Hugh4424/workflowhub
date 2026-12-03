@@ -1339,6 +1339,8 @@ true 或非布尔值的受控错误输入触发结果断言失败。
 | --- | --- | --- | --- | --- | --- |
 | `P1` | `phases/P1-行为结果.md` | `这一 Phase 交出什么？` | `src/owned.mjs` | none | Node模块调用者与P2文档作者 |
 | `P2` | `phases/P2-文档核对.md` | `这一 Phase 交出什么？` | `docs/owned.md` | P1 | 独立执行单元与整任务验收者 |
+
+可并行组由写集算：同层内写集不相交才可同跑，相交的按依赖顺序与 Phase 号串行；冲突图只排期，不判包界。
 ```
 
 <!-- card05-author-example:phase-behavior -->

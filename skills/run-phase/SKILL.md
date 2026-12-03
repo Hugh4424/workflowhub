@@ -321,6 +321,16 @@ quality/evidence/<phase>/acceptance/<AC-id>/
 
 本 Phase 的 dev、review、test 三次派发每次带 `--role` 与 `--target-commit`，brief 与 `dispatch-receipt.json` 落在 `quality/evidence/phase-dispatch/<P>/<role>/`；阶段收口读三份回执，缺一份就不收口。
 
+## 游标：只记最近一次，收口读回执，不当基线
+
+`phase_progress` 游标（`CONSTITUTION.md:174`；`tools/cli/stage-runtime.mjs` 与 `tools/cli/check-stage-steps.mjs` 按「一条 stage row 的一个游标」读，没有分键字段）只有三句口径：
+
+1. **只记最近一次**：它定位最近一次执行落点，不证明完成、不形成历史序列；后写覆盖前写是它的正常行为，不构成事实。
+2. **收口读回执**：阶段收口读本次的派发回执与证据原件——每份回执带自己的 `phase_id` 与实际 base commit（同一次写入的 `phase_progress.base_head` 字段，不是游标的位置值），游标值不当结论。
+3. **不得当基线**：并行时每张卡用自己的 base commit 与回执；游标的位置值不进任何回执的「基线」一栏，也不用来证明谁先谁后。**不要求各卡基线互不相同**——合法的并行 Phase 完全可以从同一 HEAD 开工。
+
+按 Phase 分键是宪法级改动，归 P24，不在本技能私自改宪法或加字段。
+
 ## 与阶段职责的关系
 
 - 本技能第 2–9 步的正文是唯一执行方法；`workflows/build-code/SKILL.md` 只保阶段职责、长任务控制、三角色派发、OCR 与同源轴、人为门与终末收口，并在步骤表处留一跳导航。

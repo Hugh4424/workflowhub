@@ -409,6 +409,68 @@ function parseWriteSetPointer(declaration) {
   return Object.freeze({ digests, extraTokens });
 }
 
+// A dependency cycle is not a write-set conflict, and the two must not share a
+// verdict. Two Phase cards that name each other in the dependency column have a
+// real two-way output dependency: the split is wrong, so those cards are merged.
+// A one-way dependency with a shared write set stays legal — it only orders the
+// writes. The strongly connected components keep the two cases apart; the write
+// set column is never read here, because a shared path cannot create a cycle.
+function dependencyCycles(rows) {
+  const known = new Set(rows.map((row) => row.phase));
+  const dependenciesOf = (row) => (WITHOUT_PREDECESSOR.test(row.dependency ?? "")
+    ? []
+    : identifiers(row.dependency ?? "", /\bP\d+\b/g).filter((id) => known.has(id)));
+  const edges = new Map(rows.map((row) => [row.phase, dependenciesOf(row)]));
+  const indices = new Map();
+  const low = new Map();
+  const onStack = new Set();
+  const stack = [];
+  const components = [];
+  let next = 0;
+  const visit = (node) => {
+    indices.set(node, next);
+    low.set(node, next);
+    next += 1;
+    stack.push(node);
+    onStack.add(node);
+    for (const successor of edges.get(node) ?? []) {
+      if (!indices.has(successor)) {
+        visit(successor);
+        low.set(node, Math.min(low.get(node), low.get(successor)));
+      } else if (onStack.has(successor)) {
+        low.set(node, Math.min(low.get(node), indices.get(successor)));
+      }
+    }
+    if (low.get(node) !== indices.get(node)) return;
+    const component = [];
+    for (;;) {
+      const popped = stack.pop();
+      onStack.delete(popped);
+      component.push(popped);
+      if (popped === node) break;
+    }
+    if (component.length > 1 || (edges.get(node) ?? []).includes(node)) components.push(component);
+  };
+  for (const node of edges.keys()) if (!indices.has(node)) visit(node);
+  const byPhaseNumber = (left, right) => Number(left.slice(1)) - Number(right.slice(1));
+  return components
+    .map((component) => [...component].sort(byPhaseNumber))
+    .sort((left, right) => byPhaseNumber(left[0], right[0]));
+}
+
+function dependencyCycleMessage(cycle, rows) {
+  const members = new Set(cycle);
+  const dependenciesOf = (phase) => {
+    const row = rows.find((candidate) => candidate.phase === phase);
+    if (!row || WITHOUT_PREDECESSOR.test(row.dependency ?? "")) return [];
+    return identifiers(row.dependency ?? "", /\bP\d+\b/g).filter((id) => members.has(id));
+  };
+  const edges = cycle.flatMap((phase) => dependenciesOf(phase).map((target) => `${phase} 依赖 ${target}`));
+  const cards = cycle.length === 2 ? "这两张" : "这几张";
+  return `PHASE_DEPENDENCY_CYCLE phases/index.md（${cycle.join("、")}）依赖列成环：${edges.join("、")}；`
+    + `这是真双向产出依赖，判切错，必须合并${cards} Phase 卡（写集冲突不是环，不许合并）`;
+}
+
 function executionIndexRows(document, errors, reviewReadScope, invalidDependency = () => {}) {
   const lines = document.split(/\r?\n/);
   const start = lines.findIndex((line) => /^##\s+(?:Execution Index|执行索引)\s*$/i.test(line));
@@ -1443,6 +1505,10 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
   const commandError = (message) => { commandOracleValid = false; errors.push(message); };
   const rows = executionIndexRows(index, errors, reviewReadScope, () => { dependencyValid = false; });
   if (!rows || rows.length === 0) errors.push("phases/index.md requires an Execution Index with Phase pointers");
+  // A cycle in the dependency column is a wrong split, never a shared write:
+  // emit the merge verdict before any single-row dependency complaint so the
+  // two remain separately readable.
+  for (const cycle of dependencyCycles(rows ?? [])) dependencyError(dependencyCycleMessage(cycle, rows ?? []));
   const pointerLabels = ["gate_cmd", "expected_exit", "oracle", "evidence_path"]
     .map((name) => `(?:${name}\\b|(?:${labelAlternation(name)})(?=\\*\\*|[:：\\s]|$))`).join("|");
   if (new RegExp(`^\\s*[-*]\\s*(?:\\*\\*)?(?:${pointerLabels})`, "mi").test(index)) {

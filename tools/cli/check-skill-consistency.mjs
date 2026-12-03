@@ -389,6 +389,18 @@ export function checkSkillConsistency(root) {
         const impure = projection.errors.some(error => /Phase index must remain pointer-only/.test(error));
         if (!section || !hasData || impure) missing.push("纯指针边界");
         else indexUnknown = projection.errors.some(error => /requires an Execution Index with Phase pointers/.test(error));
+        // P23: the 「可并行组」row and its four-rule algorithm are the one
+        // mitigation for the re-render risk (a hand-written index line is washed
+        // out by the next render). A template that keeps a human navigation
+        // section must carry the row so a re-render still emits it; a minimal
+        // fixture with no such section keeps its existing verdict. This is a
+        // shape guard, NOT a verdict on the prose or on any schedule it names.
+        const navigation = visible.split(/^##\s+并行与合并导航[^\n]*$/m)[1]?.split(/^##\s/m)[0];
+        if (navigation !== undefined) {
+          const parallelRow = navigation.includes("可并行组");
+          const fourRules = ["静态拓扑层", "最大可同跑", "字典序最小"].every(rule => navigation.includes(rule));
+          if (!parallelRow || !fourRules) missing.push("可并行组导航行与四条算法");
+        }
       }
       const mechanical = locator.endsWith("/phase-template.md") || locator.endsWith("/index-template.md");
       reports.push(`${prefix} 必留项 ${missing.length ? `缺失 ${missing.join("、")}` : indexUnknown ? "unknown — Execution Index 有表行但占位未判定" : mechanical ? "机器结构在场" : "unknown — 无机器可判声明"}; 散文必留声明 unknown／未覆盖，交独立人读; report-only`);
