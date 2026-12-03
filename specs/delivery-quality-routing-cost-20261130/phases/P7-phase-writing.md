@@ -817,6 +817,8 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 ### 验收 1：AC-ROUTE-007 新标准写出的卡能被陌生人做完第一步并交出产物
 
+- **判据时点**：本 Phase 三面全部落盘后由独立判者判；**不晚于 P10 开工**。**判早了判不了，判晚了改不动**（N-027／G-04）；本卡内不存在「要等下游才能判」的验收。
+
 - **怎么验**：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 记录的那次回放——取一张真实待做 phase，按新标准重写，再派没参与写卡与重写的子代理只拿这张卡与 run-phase，实际做完第一步并交出产物。
 - **测试数据从哪来**：卡取自 `phases/index.md` 的未开工行，原字节与 SHA 记在 `use.json`；输入是真实仓内材料，不用合成件。
 - **怎样算通过**：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/consumer-run/downstream-acceptance.md` 里写明下游用它做了哪一步；`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-1/use.json` 的 `blocked_at` 为空；`doc-1/receipt.json` 记着真跑过验法命令（argv／exit／cwd 齐）；`doc-1/recovery.md` 记着坏例下的恢复动作与回到的具名下一步；能做完但产物被退回、或验法没真跑、或恢复路径答不出，都算不通过。
@@ -828,6 +830,8 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 - **本条的覆盖上限（不许拿来顶 N-010 的完整对照）**：验收 1 只证「新卡能被陌生人做完第一步并交产物」——它观察首动作与产物被接受，不观察两份**完整业务产物**的首动作／顺序／输出／恢复逐项对比。N-010 要求的「同一真实输入、改前改后隔离消费、两份完整业务产物可比」由 **`AC-ROUTE-007/doc-3`** 承接：两个互不可见的作者上下文各只读 `c8cefb48` 版与当前版 phase-maker＋spec-plan，用同一份已验规格与真实增量走完完整 authoring route、各交完整 `phases/P<n>*.md` 与 `index.md` 行，再逐项比首动作／顺序／输出／恢复／跳步数／靠猜数；`doc-3/compare.md` 记六列对照，`doc-3/verdict.md` 由未参与两侧的判者写。缺 `doc-3` 时 N-010 只算部分证明，不得在 `index.json` 里标 N-010 已完整兑现。
 
 ### 验收 2：AC-ROUTE-007 旧卡同输入回放与具名断点复现（可假判）
+
+- **判据时点**：本 Phase 三面全部落盘后由独立判者判；**不晚于 P10 开工**。**判早了判不了，判晚了改不动**（N-027／G-04）；本卡内不存在「要等下游才能判」的验收。
 
 - **怎么验**：`quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/doc-2/use.json` 记录同一任务、同一输入下另一个同条件子代理照旧卡做第一步的全过程；能做完就记做完，缺件就记 `blocked_at`，不要求失败。
 - **测试数据从哪来**：同一张真实卡的原始字节；执行者不与上一组共享上下文。
@@ -841,6 +845,8 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 - **什么条件停手**：两组都由同一人完成则作废重派；旧卡做得顺时先查是不是缺陷样本取错（换一张真卡重取），换两次仍顺则本条记 `not_reproducible` 并回 writer 重定 N-010 的对照对象，不写成通过、也不为了凑红去制造旧卡失败。**反假绿**：两组证据的 `run_at` 必须晚于本轮提交，拿旧一轮对照顶这一轮即停。
 
 ### 验收 3：AC-ROUTE-007 证据链能反查原始需求且无断链
+
+- **判据时点**：本 Phase 三面全部落盘后由独立判者判；**不晚于 P10 开工**。**判早了判不了，判晚了改不动**（N-027／G-04）；本卡内不存在「要等下游才能判」的验收。
 
 - **怎么验**：`quality/evidence/build-code/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的每一行都声明 requirements 与 intent_refs；用一次性只读查询沿行点回需求承接表与 decision-log 原句。
 - **测试数据从哪来**：本卡需求承接表与 decision-log 对应包条目的真实字节。
@@ -870,6 +876,8 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 - **什么条件停手**：需求承接表本身缺行时停该条，回本卡 writer 补表，不用编号代替原句。**反假绿**：查询输出为空或只回退出码即停，不许拿「查过了」当结论。
 
 ### 验收 4：AC-ROUTE-007 "意图对齐"这一节真的被审出来（否则标准写了等于没写）
+
+- **判据时点**：本 Phase 三面全部落盘后由独立判者判；**不晚于 P10 开工**。**判早了判不了，判晚了改不动**（N-027／G-04）；本卡内不存在「要等下游才能判」的验收。
 
 - **怎么验**：`quality/evidence/build-code/P7/acceptance/index.json` 里 `AC-ROUTE-007` 的 `flow` 行记录的那次复核——取一批**真实的审查结果原件**（本轮已有的 `quality/reviews/` 原件，含新 P7 那组的 34 条意见作为已知反例），按改造点 5–7 的新形状逐份核：第 1 问的逐条意图对齐表在不在、`intent_translation` 的 read/unread 有没有逐份写、每条 finding 有没有需求或意图锚；**载体要说准**：provider 的唯一语义输出是 `findings`（`skills/wh-review/contracts/provider-protocol.md#reviewer-唯一语义输出`），三列表与逐份覆盖**不写进 provider 回件**，而是由审查记录作者按合同写进 `quality/reviews/<phase>-review.md` 首段与结果卡第六项；本条核的是那份人读原件的三件齐不齐，不是要求 provider 多吐字段。缺三列表又标「已审」的是审查记录作者的责任，不是 provider 的协议违约。同一回放另加**受控语义变体**：取一份新形状审查原件或重写卡的受控副本，只改一处会改变用户结果的决定，保持三列表、逐份 read/unread 与需求锚格式完整，要求独立判者指出哪条用户结果落空、谁受影响、下游后果是什么。
 - **测试数据从哪来**：`quality/reviews/` 下已有的真实原件，不改动、不回溯重开；本轮 34 条意见那组作为"改前"对照组（0 条锚在意图、0 条带需求编号）。
@@ -918,12 +926,12 @@ P8 消费模板供件做读兼容；P9 接方法主文件的指针；P10 普通�
 
 ## 本 Phase 服务哪些需求与意图？
 
-| 需求编号 | 需求原句 | 来源 | 意图翻译 | 使用场景 |
-| --- | --- | --- | --- | --- |
-| N-007 | phase 设计能力统一到 spec-plan | [原翻译件意图表同号行](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md)；当前日志工作包三 | phase 设计只有一个家。 | `p7-next-phase-author`｜build-plan 第 6 步动笔前｜`skills/spec-plan/SKILL.md` 与 `skills/phase-maker/SKILL.md` 当前字节｜只见一份写法正文、能照着排出下一张卡｜不重写其它 18 张卡，改写走 G1–G6 门槛 |
-| N-010 | 核心技能按 writing-for-agents 重写 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 14 份核心技能按「读者读完能照着走完」重写，每步有完成状态和失败信号，用两个子代理跑旧版与新版对比后直接替换，不并存。 | `p7-task-runner`｜build-code 开工前拿到卡与 run-phase 那一刻｜`skills/run-phase/SKILL.md` 与 `phases/P7-phase-writing.md` 当前字节｜照卡走得完、产物被下游接受而不是字段填满｜本卡只做阶段写法与执行入口的本地改写，其余方法仍归各原作者 |
-| N-013 | 五支单元技能统一提速：不重复已知、审查并行、设计只写差异 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 五支单元技能按三条提速，各去掉一处重复阅读，不砍判断质量。 | 阶段作者`p7-next-phase-author`｜同一包里第二、三次用到已答结论时｜`phases/P7-phase-writing.md` 与本包已知决定原件｜直接引用已答、只写差异，读取次数少而判断项没少｜**用时与跳步读数不在本卡承接**，归 P3 的 `decision-log.md#工作包-10` 包十读数与 P14 成本段；审查两路并行的派发面归 P3/P10 的 `author-review-dispatch` |
-| N-014 | 单元交付统一三件：聊天方案卡、审查原件、业务产物 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 输出统一三件，各技能只改第三件，不让专用格式绑住所有技能。 | 下一位接手者｜收到 phase-maker 单元交付那一刻｜`quality/reviews/<日期>-<单元>-review.md` 与 `phases/P<n>*.md` 当前字节｜聊天方案卡、真实审查原件、业务产物三件齐、贴卡不等确认｜十一格与十项只归 decision-maker，不给 phase-maker 加 |
+| 需求编号 | 需求原句 | 来源 | 意图翻译 | 使用场景 | 由哪一步产生 |
+| --- | --- | --- | --- | --- | --- |
+| N-007 | phase 设计能力统一到 spec-plan | [原翻译件意图表同号行](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md)；当前日志工作包三 | phase 设计只有一个家。 | `p7-next-phase-author`｜build-plan 第 6 步动笔前｜`skills/spec-plan/SKILL.md` 与 `skills/phase-maker/SKILL.md` 当前字节｜只见一份写法正文、能照着排出下一张卡｜不重写其它 18 张卡，改写走 G1–G6 门槛 | T001/T002/T006 |
+| N-010 | 核心技能按 writing-for-agents 重写 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 14 份核心技能按「读者读完能照着走完」重写，每步有完成状态和失败信号，用两个子代理跑旧版与新版对比后直接替换，不并存。 | `p7-task-runner`｜build-code 开工前拿到卡与 run-phase 那一刻｜`skills/run-phase/SKILL.md` 与 `phases/P7-phase-writing.md` 当前字节｜照卡走得完、产物被下游接受而不是字段填满｜本卡只做阶段写法与执行入口的本地改写，其余方法仍归各原作者 | T001/T002/T003/T007 |
+| N-013 | 五支单元技能统一提速：不重复已知、审查并行、设计只写差异 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 五支单元技能按三条提速，各去掉一处重复阅读，不砍判断质量。 | 阶段作者`p7-next-phase-author`｜同一包里第二、三次用到已答结论时｜`phases/P7-phase-writing.md` 与本包已知决定原件｜直接引用已答、只写差异，读取次数少而判断项没少｜**用时与跳步读数不在本卡承接**，归 P3 的 `decision-log.md#工作包-10` 包十读数与 P14 成本段；审查两路并行的派发面归 P3/P10 的 `author-review-dispatch` | T004/T005/T007 |
+| N-014 | 单元交付统一三件：聊天方案卡、审查原件、业务产物 | 当前日志工作包十；[原翻译件同号节](/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/delivery-quality-routing-cost-20261130/quality/evidence/decision-log-refs/2026-11-30-requirement-translation-merged.md) | 输出统一三件，各技能只改第三件，不让专用格式绑住所有技能。 | 下一位接手者｜收到 phase-maker 单元交付那一刻｜`quality/reviews/<日期>-<单元>-review.md` 与 `phases/P<n>*.md` 当前字节｜聊天方案卡、真实审查原件、业务产物三件齐、贴卡不等确认｜十一格与十项只归 decision-maker，不给 phase-maker 加 | T004/T005 |
 
 本卡承接范围逐条限定，原意图全文与 FR/AC 映射不变。**N-013 只承接「不重复已知」与「设计只写差异」两条在本卡正文的落地**；第三条「审查并行」与「同包用时明显下降、跳步数」两个读数**不在本卡承接**：用时/跳步读数归 P3「工作包十」的 `decision-log.md#工作包-10` 读数节（`phases/P3-kernel-consumers.md:477-480` 已写同包新旧各记一次用时与等待点）与 P14 成本段，审查两路并行的派发面归 `skills/wh-review/SKILL.md#author-review-dispatch` 与 P10。本条写清是为了不让下游把 N-013 读成「本卡已证提速」。
 N-007 由本卡收完整阶段写法与它的八个改造点；**「spec-maker 调用 spec-plan 而非复制规则」这一半不在本卡写集**：`skills/spec-maker/SKILL.md` 当前尚不存在（`skills/` 下无该文件），调用方接线归 P10（`skills/spec-maker/` 全目录在 `phases/index.md` 的 P10 行），本卡只保证被调用的那份正文（`skills/spec-plan/SKILL.md#阶段卡八块骨架与分工线（唯一写法）`）存在且唯一；P10 交付后由 P10 的验收判调用方是否真引这一处。N-010 只承接阶段写法与执行入口的本地改写及各自前后消费，其余方法归规格阶段地图原作者；N-013 落本地重复读取的删除与同输入活动原件，不重做共用规则；N-014 落阶段作者的三件实物，不承接规划独立 task 文件链（归阶段九）与普通文件链（归阶段十、十一）。
