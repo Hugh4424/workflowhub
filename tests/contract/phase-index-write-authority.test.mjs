@@ -477,6 +477,8 @@ describe('ORACLE-P23-TOPOLOGY 切完即排：真环必合并、单向共写只�
       `环的判定必须点名环的两端 P1 与 P2；当前错误：\n${text}`);
     assert.match(text, /合并/,
       `环的判定必须给出处置「合并那两张卡」，只判失败不给处置等于没说怎么修；当前错误：\n${text}`);
+    assert.doesNotMatch(text, /must match the index and reference only earlier Phase IDs/,
+      `环内不许再给「改成更早 Phase」这条相反处置：环排不出先后，只能合并；当前错误：\n${text}`);
   });
 
   it('单向依赖 + 共写同一文件不是环：不许合并、不许判冲突，只按依赖串行写', () => {
@@ -669,6 +671,9 @@ function parallelGroups(rows) {
 }
 
 describe('ORACLE-P23-CURSOR-NOT-BASE 可并行组由写集算，游标不当基线', () => {
+  // 本用例只证「生产事实 + 文档四条算法 = 这条唯一期望，且两次逐字节相同」；
+  // 它读不到 spec-plan 正文（P-004 不许拿文字当判据），所以不证明文档算法本身被实现——
+  // 文档算法由模板必留项与 face-3 的消费回放守。
   it('三角反例唯一期望 {可同跑:[P1,P3], 之后:[P2]}，同一输入两次逐字节相同', () => {
     const material = triangleMaterial();
     const first = validatePostPhaseContract({ ...material, phase_id: 'P1' });
@@ -684,7 +689,7 @@ describe('ORACLE-P23-CURSOR-NOT-BASE 可并行组由写集算，游标不当基�
       'P2 的写集必须是声明值，不能被算法改写');
   });
 
-  it('真实索引 24 行仍过生产入口：导航段新增行没有破坏纯指针边界', () => {
+  it('真实索引仍过生产入口：导航段新增行没有破坏纯指针边界，行数与物理 Phase 文件一致', () => {
     const materialRoot = 'specs/delivery-quality-routing-cost-20261130';
     const phases = Object.fromEntries(readdirSync(join(ROOT, materialRoot, 'phases'))
       .filter((name) => /^P[0-9]+-.*\.md$/.test(name))
@@ -696,7 +701,11 @@ describe('ORACLE-P23-CURSOR-NOT-BASE 可并行组由写集算，游标不当基�
       phase_id: 'P23',
     });
     assert.equal(result.ok, true, `真实材料必须仍过生产入口（导航新增行不许变成纯指针违规）；当前错误：\n${errorsText(result)}`);
-    assert.equal(result.facts.phase_count, 24, `真实索引应解析出 24 行；当前 ${result.facts.phase_count}`);
+    // 行数断言对着当前索引比，不写死快照：新增一行 Phase 时这里跟着变，红的只会是「索引与物理 Phase 文件数不一致」。
+    const phaseFileCount = Object.keys(phases).length;
+    assert.ok(phaseFileCount > 0, '真实材料至少要有一张 Phase 卡');
+    assert.equal(result.facts.phase_count, phaseFileCount,
+      `索引行数必须等于物理 Phase 文件数（${phaseFileCount}）；当前 ${result.facts.phase_count}`);
   });
 
   it('索引模板必留「可并行组」导航行与四条算法：重渲染后不会被洗掉', () => {

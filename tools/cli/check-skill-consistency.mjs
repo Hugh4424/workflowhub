@@ -395,10 +395,14 @@ export function checkSkillConsistency(root) {
         // section must carry the row so a re-render still emits it; a minimal
         // fixture with no such section keeps its existing verdict. This is a
         // shape guard, NOT a verdict on the prose or on any schedule it names.
+        // The heading's own presence is guarded by tests/contract/c05-phase-navigation.test.mjs
+        // (ORACLE-PLAN-AUTHORING), so this report only has to keep the row and the
+        // four rules inside it; a template with no such section keeps its verdict.
         const navigation = visible.split(/^##\s+并行与合并导航[^\n]*$/m)[1]?.split(/^##\s/m)[0];
         if (navigation !== undefined) {
           const parallelRow = navigation.includes("可并行组");
-          const fourRules = ["静态拓扑层", "最大可同跑", "字典序最小"].every(rule => navigation.includes(rule));
+          const fourRules = ["静态拓扑层", "最大可同跑", "字典序最小", "写入集有交集即冲突", "组按组内最小 Phase 号升序"]
+            .every(rule => navigation.includes(rule));
           if (!parallelRow || !fourRules) missing.push("可并行组导航行与四条算法");
         }
       }

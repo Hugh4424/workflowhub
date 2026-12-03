@@ -449,7 +449,9 @@ function dependencyCycles(rows) {
       component.push(popped);
       if (popped === node) break;
     }
-    if (component.length > 1 || (edges.get(node) ?? []).includes(node)) components.push(component);
+    // A self dependency is a malformed row, not a two-way split: it is left to
+    // the per-row "earlier Phase" verdict instead of asking for a merge.
+    if (component.length > 1) components.push(component);
   };
   for (const node of edges.keys()) if (!indices.has(node)) visit(node);
   const byPhaseNumber = (left, right) => Number(left.slice(1)) - Number(right.slice(1));
@@ -1507,8 +1509,12 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
   if (!rows || rows.length === 0) errors.push("phases/index.md requires an Execution Index with Phase pointers");
   // A cycle in the dependency column is a wrong split, never a shared write:
   // emit the merge verdict before any single-row dependency complaint so the
-  // two remain separately readable.
-  for (const cycle of dependencyCycles(rows ?? [])) dependencyError(dependencyCycleMessage(cycle, rows ?? []));
+  // two remain separately readable. Rows inside a cycle keep only the merge
+  // verdict: telling the same author to "reorder to an earlier Phase" would be
+  // an impossible remedy and would contradict the merge instruction.
+  const cycles = dependencyCycles(rows ?? []);
+  const cycleMembers = new Set(cycles.flat());
+  for (const cycle of cycles) dependencyError(dependencyCycleMessage(cycle, rows ?? []));
   const pointerLabels = ["gate_cmd", "expected_exit", "oracle", "evidence_path"]
     .map((name) => `(?:${name}\\b|(?:${labelAlternation(name)})(?=\\*\\*|[:：\\s]|$))`).join("|");
   if (new RegExp(`^\\s*[-*]\\s*(?:\\*\\*)?(?:${pointerLabels})`, "mi").test(index)) {
@@ -1646,10 +1652,12 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
     const dependency = dependencyText?.match(/`([^`]+)`/)?.[1] ?? dependencyText ?? null;
     const phaseDependencies = WITHOUT_PREDECESSOR.test(dependency ?? "") ? [] : identifiers(dependency ?? "", /\bP\d+\b/g);
     const indexDependencies = WITHOUT_PREDECESSOR.test(row.dependency ?? "") ? [] : identifiers(row.dependency ?? "", /\bP\d+\b/g);
+    const earlierPhase = (id) => (rows ?? []).some((candidate) => candidate.phase === id && candidate.position < row.position)
+      || (cycleMembers.has(row.phase) && cycleMembers.has(id));
     if (!sameIds(phaseDependencies, indexDependencies)
         || (!WITHOUT_PREDECESSOR.test(dependency ?? "") && phaseDependencies.length === 0)
         || (!WITHOUT_PREDECESSOR.test(row.dependency ?? "") && indexDependencies.length === 0)
-        || phaseDependencies.some((id) => !(rows ?? []).some((candidate) => candidate.phase === id && candidate.position < row.position))) {
+        || phaseDependencies.some((id) => !earlierPhase(id))) {
       dependencyError(`${expectedPath} dependency must match the index and reference only earlier Phase IDs`);
     }
     if (!phaseField("Global spec")?.includes("spec.md")) errors.push(`${expectedPath} requires a stable spec.md pointer`);
@@ -1965,7 +1973,8 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
       }
     }
     for (const ref of qualified) {
-      if (ref.startsWith("P") && !(rows ?? []).some((row) => row.phase === ref && Number(ref.slice(1)) < Number(card.phase.slice(1)))) {
+      const inSameCycle = cycleMembers.has(card.phase) && cycleMembers.has(ref);
+      if (ref.startsWith("P") && !inSameCycle && !(rows ?? []).some((row) => row.phase === ref && Number(ref.slice(1)) < Number(card.phase.slice(1)))) {
         dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an earlier Phase`);
       }
       if (ref.startsWith("T")) {
