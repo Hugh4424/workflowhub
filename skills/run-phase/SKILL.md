@@ -9,6 +9,34 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 拿它做什么：按当前 Phase 的步骤直接开工，并知道每一步交出什么、什么不能算完成。
 读完第一件事：先读本 Phase 卡与第 1 步，再按任务编号从第 2 步起逐任务跑完第 2–6 步。
 
+
+## 开工前备齐哪些件（N-037）
+
+本技能**不是自足的**：正文会把该写的格式推到别的文件里（这是 P-001 要求的，写法只留一处）。
+所以开工前先把下面这些**一次备齐**，不要写到一半才发现少文件——那正是 2026-12-04 陌生人回放卡住 6 步的原因。
+
+| 件 | 什么时候用 | 不读会怎样 |
+| --- | --- | --- |
+| `skills/unit-kernel/SKILL.md` | 每一步：R1／R2／R5／R9 与四个必做动作、十一格卡 | 那一步会停在「不知道格式」上 |
+| `skills/spec-specify/SKILL.md` | 第 5 步派 spec 专职写者时（唯一写法在那里） | 那一步会停在「不知道格式」上 |
+| `skills/decision-maker/SKILL.md` | 包级收敛与十一格卡的写主 | 那一步会停在「不知道格式」上 |
+| `skills/phase-maker/SKILL.md` | 见正文指针 | 那一步会停在「不知道格式」上 |
+| `skills/material-writing/SKILL.md` | 每步的自核正文与产物形状 | 那一步会停在「不知道格式」上 |
+| `skills/backend-testing/SKILL.md` | 测试层级与自动作业口径 | 那一步会停在「不知道格式」上 |
+| `skills/wh-review/SKILL.md` | 第 11 步双路审的请求形状 | 那一步会停在「不知道格式」上 |
+| `skills/stage-reflection/SKILL.md` | 交回前的单元复盘五问 | 那一步会停在「不知道格式」上 |
+| `skills/design-source-extraction/SKILL.md` | 碰到外部来源时：怎么取、怎么登记 | 遇到时临时找，容易找错版本 |
+| `skills/diagnosing-bugs/SKILL.md` | 实现卡住时：复现→最小化→假设→定位 | 遇到时临时找，容易找错版本 |
+| `skills/isolated-browser-qa/SKILL.md` | 有页面改动时：浏览器验收的入口 | 遇到时临时找，容易找错版本 |
+| `skills/knowledge-graph/SKILL.md` | 跨模块影响面判断时：图查询 | 遇到时临时找，容易找错版本 |
+| `skills/plan-design-review/SKILL.md` | 设计侧要复审时：谁读、读什么 | 遇到时临时找，容易找错版本 |
+| `skills/project-norm-init/SKILL.md` | 新项目接入时：规范初始化 | 遇到时临时找，容易找错版本 |
+| `skills/simplicity-guard/SKILL.md` | 写共享文件或加机制前：简单性检查 | 遇到时临时找，容易找错版本 |
+| `skills/test-routing-advisor/SKILL.md` | 选测试层级时：走哪一层 | 遇到时临时找，容易找错版本 |
+
+**只备齐还不够**：每份都要能打开、能读到该节；打不开就停在该步并回该件的写主，
+不要凭印象补格式——补出来的第二份写法正是本技能要消灭的东西。
+
 ## 分支：什么情况读哪一节
 
 | 你现在的处境 | 读哪一节 |
