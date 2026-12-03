@@ -254,6 +254,26 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **RED/GREEN 门禁命令**：`node --test --test-name-pattern='P22 空壳必红' tests/contract/phase-author-first-card.test.mjs`（**用例名尚未存在，本任务先建**：实测该文件 10 条用例名无一含此串，`node --test --test-name-pattern='<该串>'` 零匹配时会印 `pass 1 / fail 0`——**那是假绿，不是红**。所以本任务第一步是**新增这条用例**，再让它红。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「空壳」；整文件基线 2 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-SHELL-RED；断言「删空正文后 `phaseTaskProseGaps` 返回 7 条」在改前必须失败
+- **九份材料 2026-12-04 由独立喂料者从零重跑（`p22-refeeder`，没写过本卡）：8 红 / 0 绿 / 1 判不了**
+  （原件 `face-1/`；旧一轮 22 份留在 `face-1/round-0336-old/` 作对照，不删）。
+  逐份：①删光正文→`T001…T007 requires reader prose`（**7 条，不是旧记的 6 条**）；②只留标题→7 条标题原文；
+  ③每格占位词→`still carries the template placeholder`；④证据全缺→`evidence-unreadable`；
+  ⑤多行验收矛盾→`ac-duplicate`；⑥缺范围/基线→`MATERIAL_MISSING: 审查范围清单`／`基线 commit`；
+  ⑦五件缺第 N 件→`包 1 冷读：缺冷读当前原件`；⑨缺原则字节→**不拒派但具名截住**
+  （`Supplied material is incomplete: principle_check, principle_source`，且不发切片）。
+  **⑧「有清步骤说明、无 `trace.jsonl`」判 `cannot_judge`**：该入口只核指针形状，带尾斜杠的目录式指针
+  直接通过，不读目录内容、不查存在性——喂料者另加对照探针（同形状指向**不存在**的目录），
+  输出字节完全相同（exit 0、形状合规），**证明它看不见「说明 vs 真跑痕迹」**，所以判红判绿都会造假。
+  该条的判定点在验收期（`runtime/evidence/acceptance-evidence-validator.mjs` 目前只校验 `refs`／`sha256` 结构，
+  不查目录在不在），owner＝验收域 owner，恢复条件＝该 validator 增加「目录存在且非空」这一面。
+  **不删这条验收、不改判据。**
+- **喂料者另报两处与卡文不符**（他没为贴合卡文改任何代码）：①卡的负例 (ii)「空正文卡首发布放行」**不成立**
+  ——prose 门先于自核门触发，骨架卡首发布也 exit 1；「草稿不能无声变交付」那半是真的
+  （合法卡首发布 0，同文件覆盖发布无自核原件 → `SELFCHECK_MISSING` exit 1）。②⑤ 没有现成材料
+  （卡指定的 `P22/bad-materials/` 不存在），他按「同一 AC 两行相反档位」在 scratch 自造读回表；
+  若「多行验收」指卡内验收节而非读回表，这份要换入口重跑。
+- **另**：喂料者一开始把证据写进了**仓库**的 `quality/evidence/...`（正确位置是任务根），我已搬回任务根。
+  搬运时我误删了仓库里 265 个已跟踪文件，用 `git checkout -- quality/evidence` 全部恢复，工作树已干净。
 - **GREEN 判定器**：ORACLE-P22-SHELL-RED；删光、只留标题、每格占位词三档都红；反例是只加字数下限，必须仍红
 - **证据**：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/`
 - **覆盖上限**：只证空不空，不证内容好不好
