@@ -964,3 +964,4 @@ N-007 由本卡收完整阶段写法与它的八个改造点；**「spec-maker �
 - **STOP**：缺源只停相关试写面；坏正文、坏指针或断链回原 writer 补同对象；判据或范围变化回原 owner；保他人字节与原失败，不靠 P8／P19 补本 Phase 功能。
 - **覆盖 AC**：AC-ROUTE-007
 - **Done**：前置（不作完成条件）：读器可消费、冻结测试与材料契约命令可读；完成条件（只写效果）：四条 AC 各有真实执行者、真实输入、结构化证据与独立判者结论，试写产物被下游实际接受，旧卡同输入对照有如实记录，finding 已处置，下一消费者取得实际 refs；本卡当前是设计稿，实施尚未开始，不预填未来已实施或已通过。
+- **AC-ROUTE-007**：missing `quality/evidence/build-code/P7/acceptance/AC-ROUTE-007/judge-summary.md`
