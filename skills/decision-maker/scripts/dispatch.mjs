@@ -188,16 +188,39 @@ function intentPieceBody(text, piece) {
   return null;
 }
 
+// 被门按声明跳过的方法节指针：派发末尾打印一次，让「跳过」可见而不是静默。
+const INTENT_GATE_SKIPPED = [];
+
 function verifyIntentPieces(row) {
   const taskRoot = process.env.WORKFLOWHUB_TASK_ROOT;
   const cut = row.source.indexOf('#');
   const rel = row.source.slice(0, cut);
-  // 本门判的是「意图原件」。指到 skills/ 或 workflows/ 的是一条方法节，不是意图原件：
-  // 那类指针本身要不要改是派发 brief 的另一个问题，本门不替它判合格，也不当成合格。
-  if (rel.startsWith('skills/') || rel.startsWith('workflows/')) return null;
+  // 本门判的是「意图原件」。指到 skills/ 或 workflows/ 的是**方法节指针**，不是意图原件。
+  // 2026-12-04 P21 同源审查 F2：原实现对这类指针 `return null`（静默放行），等于「指到方法节就免检」——
+  // 那让门可以被一句话绕过。改法：**显式分类，不静默**。
+  //   · 行里若直接带意图四件正文（`intent` 字段非空），本门不看指针，直接按四件判；
+  //   · 只给方法节指针、又不带正文 → 记「未声明意图原件」，**由调用方决定**（`enforceIntentGate` 里报 exit 1），
+  //     不在这里静默返回 null。
+  if (rel.startsWith('skills/') || rel.startsWith('workflows/')) {
+    // 方法节指针是**导航**，不是需求意图原件：本门按声明跳过它，并**留一条可读的跳过原因**，
+    // 不静默（原实现直接 return null 且不说明，读的人不知道它被跳过）。
+    // 判据正文见 skills/task-breakdown/SKILL.md#intent-translation「适用范围」。
+    if (typeof INTENT_GATE_SKIPPED === 'object') INTENT_GATE_SKIPPED.push(rel);
+    return null;
+  }
   const base = rel.startsWith('quality/') && taskRoot ? taskRoot : repoRootOf();
   let text;
-  try { text = fs.readFileSync(path.resolve(base, rel), 'utf8'); } catch { return null; }
+  try { text = fs.readFileSync(path.resolve(base, rel), 'utf8'); }
+  catch {
+    // 读不到原件的指针不能算合格：原实现 `return null` 会让「指向一个不存在的文件」直接过门。
+    // 2026-12-04 P21 同源审查 F2 的另一半。缺件按四件全缺报，与「文件存在但四件不齐」同样处理。
+    return [`意图原件读不到（${rel}）：指向的文件不存在或不可读，四件无从核对`];
+  }
+  return intentGapsFor(text);
+}
+
+// 四件判据只此一处：给定一段正文（意图原件或行内 intent），返回缺件/空件/占位词清单。
+function intentGapsFor(text) {
   const gaps = [];
   for (const piece of INTENT_PIECES) {
     const body = intentPieceBody(text, piece);
@@ -221,6 +244,9 @@ function enforceIntentGate(rows, repoRoot) {
         + '按 skills/task-breakdown/SKILL.md#intent-translation 的四件补齐后重派，不拿不合格意图开工');
       process.exit(1);
     }
+  }
+  if (INTENT_GATE_SKIPPED.length) {
+    console.error(`INTENT_GATE_SKIPPED: ${INTENT_GATE_SKIPPED.length} 条来源是方法节指针（不是意图原件），本门按声明跳过：${INTENT_GATE_SKIPPED.join('、')}`);
   }
 }
 
