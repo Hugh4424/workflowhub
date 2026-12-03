@@ -29,6 +29,18 @@ description: 逐包做调研、方案与审查，产出能直接写进 decision-
 **只备齐还不够**：每份都要能打开、能读到该节；打不开就停在该步并回该件的写主，
 不要凭印象补格式——补出来的第二份写法正是本技能要消灭的东西。
 
+**除了技能正文，还有这些模板／合同／参考（2026-12-04 补：回放者指出只列技能不够，只按上面收件仍会在中途找件）**：
+
+| 件 | 什么时候用 | 不读会怎样 |
+| --- | --- | --- |
+| `skills/wh-review/contracts/unit-card.md` | 单元卡合同（六件卡面） | 写到那一步才发现没有模板，得回头找 |
+| `skills/decision-maker/templates/adversarial.md` | 对抗审模板 | 写到那一步才发现没有模板，得回头找 |
+| `skills/decision-maker/templates/card-human.md` | 人话卡模板 | 写到那一步才发现没有模板，得回头找 |
+| `skills/decision-maker/templates/card.md` | 十一格卡模板 | 写到那一步才发现没有模板，得回头找 |
+| `skills/decision-maker/templates/cold-read.md` | 冷读卡模板 | 写到那一步才发现没有模板，得回头找 |
+| `skills/decision-log/templates/decision-log-template-v2.md` | 决策日志模板 | 写到那一步才发现没有模板，得回头找 |
+| `skills/decision-maker/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
+
 ## 目的与边界
 
 目的是让每个包真的收敛：有事实、有方案、有被否的替代、有验收、有风险，

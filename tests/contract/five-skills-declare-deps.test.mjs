@@ -9,6 +9,9 @@ import { readFileSync } from 'node:fs';
 const SKILLS = ['spec-maker', 'task-maker', 'phase-maker', 'decision-maker', 'run-phase'];
 const HEADING = /## 开工前备齐哪些件（N-037）[\s\S]*?(?=\n## )/;
 const refs = (text) => [...text.matchAll(/skills\/([a-z-]+)\/SKILL\.md/g)].map((m) => m[1]);
+// 2026-12-04 扩：回放者指出只声明「技能」不够，正文还指模板／合同／参考，
+// 只按开头清单收件仍会中途找件。所以把这三类也纳入「声明集合必须覆盖正文」。
+const assetRefs = (text) => [...text.matchAll(/`(skills\/[a-z-]+\/(?:templates|contracts|references)\/[a-z0-9./-]+\.md)`/g)].map((m) => m[1]);
 
 for (const slug of SKILLS) {
   test(`${slug}：开头声明的依赖与该支正文实际指到的集合相等`, () => {
@@ -22,6 +25,21 @@ for (const slug of SKILLS) {
     const onlyUsed = [...used].filter((x) => !declared.has(x));
     assert.deepEqual(onlyDeclared, [], `${slug} 清单多列了正文用不到的件：${onlyDeclared.join('、')}`);
     assert.deepEqual(onlyUsed, [], `${slug} 清单漏了正文要用到的件：${onlyUsed.join('、')}`);
+  });
+}
+
+for (const slug of SKILLS) {
+  test(`${slug}：开头清单覆盖正文指向的模板／合同／参考，且每份真实存在`, async () => {
+    const { existsSync } = await import('node:fs');
+    const body = readFileSync(new URL(`../../skills/${slug}/SKILL.md`, import.meta.url), 'utf8');
+    const section = body.match(HEADING)[0];
+    const declared = new Set(assetRefs(section));
+    const used = new Set(assetRefs(body));
+    const missing = [...used].filter((x) => !declared.has(x));
+    assert.deepEqual(missing, [], `${slug} 开头清单漏了正文要用的模板／合同／参考：${missing.join('、')}`);
+    for (const path of declared) {
+      assert.ok(existsSync(new URL(`../../${path}`, import.meta.url)), `${slug} 清单里列的 ${path} 在仓库里不存在`);
+    }
   });
 }
 

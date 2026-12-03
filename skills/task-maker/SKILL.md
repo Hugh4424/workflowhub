@@ -31,6 +31,17 @@ description: 一个任务怎么切与怎么写：接手前核三件、六字段�
 **只备齐还不够**：每份都要能打开、能读到该节；打不开就停在该步并回该件的写主，
 不要凭印象补格式——补出来的第二份写法正是本技能要消灭的东西。
 
+**除了技能正文，还有这些模板／合同／参考（2026-12-04 补：回放者指出只列技能不够，只按上面收件仍会在中途找件）**：
+
+| 件 | 什么时候用 | 不读会怎样 |
+| --- | --- | --- |
+| `skills/wh-review/contracts/unit-section.md` | 任务分节合同（六列与判据） | 写到那一步才发现没有模板，得回头找 |
+| `skills/unit-kernel/references/review-protocol.md` | 审查协议（第 5 步与双路审） | 写到那一步才发现没有模板，得回头找 |
+| `skills/decision-maker/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
+| `skills/spec-prd/templates/planning-prd-template.md` | 规划 prd 模板 | 写到那一步才发现没有模板，得回头找 |
+| `skills/spec-prd/templates/prd-template.md` | prd 模板（规划任务） | 写到那一步才发现没有模板，得回头找 |
+| `skills/spec-task/templates/task-template.md` | 任务卡模板（照它抄六字段） | 写到那一步才发现没有模板，得回头找 |
+
 ## 一条顺序，七步
 
 按顺序做，不跳步。每步写三件：**做什么、做完长什么样、做错会看到什么**；

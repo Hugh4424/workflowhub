@@ -27,6 +27,14 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 **只备齐还不够**：每份都要能打开、能读到该节；打不开就停在该步并回该件的写主，
 不要凭印象补格式——补出来的第二份写法正是本技能要消灭的东西。
 
+**除了技能正文，还有这些模板／合同／参考（2026-12-04 补：回放者指出只列技能不够，只按上面收件仍会在中途找件）**：
+
+| 件 | 什么时候用 | 不读会怎样 |
+| --- | --- | --- |
+| `skills/wh-review/contracts/unit-card.md` | 单元卡合同（六件卡面） | 写到那一步才发现没有模板，得回头找 |
+| `skills/decision-maker/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
+| `skills/spec-plan/templates/phase-template.md` | Phase 卡模板（八块节序） | 写到那一步才发现没有模板，得回头找 |
+
 ## 与 spec-plan 的分工
 
 - 完整写作方法、模板、Task 编号与纯指针索引只读 `skills/spec-plan/SKILL.md`；本技能不复制全文。
