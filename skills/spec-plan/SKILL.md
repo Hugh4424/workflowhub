@@ -175,8 +175,31 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 2. **多面取 worst**：一条 AC 跨多个面时，取各面最新档位里最差的那个。档位高低只读
    `runtime/stage/stage-content-contracts.mjs` 的 `ACCEPTANCE_STATUS_RANK`，本节不复写
    档位表，也不改它的语义。
-3. **冲突记 inconsistent**：两个面的最新档位互相矛盾、且没有更新的一行能压住时，记
-   `inconsistent` 并具名这两面。把冲突写成 `fail` 或 `pass` 都算改了档位语义。
+   **同秩怎么取（2026-12-04 补，堵一个换序就变结论的洞）**：`ACCEPTANCE_STATUS_RANK` 里
+   **`fail` 与 `missing` 同为 7**。若用「遇到更大才替换」的写法，`worst([fail, missing])` 得 `fail`、
+   `worst([missing, fail])` 得 `missing`——**同一组行倒序就换出两个不同档位**，直接违反本节最后一句
+   「顺序能改变结论就判未解决」。所以：**同秩一律按固定优先序取，优先序写死为
+   `missing` > `fail` > `unavailable` > `inconsistent` > `partial` > `inconclusive` > `incomplete`
+   > `deferred` > `pass`**（即同秩时取更靠前那个）；实现用「先按秩、秩相同按此序」比较，
+   **不得依赖输入顺序**。行为判据：把同一组行正序与倒序各算一次，结果**必须逐字相同**。
+3. **冲突记 inconsistent——但只在一处生效：同一面内部并列且档位不同**（这是第 1 句那个并列子句的同一件事，
+   本句只把它单列出来，不再另立来源）。
+   **跨面一律走第 2 句取 worst，不许用 `inconsistent` 替代**：一条 AC 跨两个面、一面 `fail` 一面 `pass` 时，
+   结果是 `fail`，不是 `inconsistent`。
+
+   **2026-12-04 修正（原第 3 句写「两个面…记 `inconsistent` 并具名这两面」，与第 2 句直接矛盾，且是降档）**：
+   `ACCEPTANCE_STATUS_RANK` 里 `fail` 的秩是 7、`inconsistent` 是 5——把「一面 fail 一面 pass」记成
+   `inconsistent`，等于**把已经发生的失败记轻了**。两个独立计算者各自算出这一点并指出原文量词不一致
+   （第 1 句写「这两**行**」、原第 3 句写「这两**面**」），不是笔误，是两套语义。
+   所以收窄为：`inconsistent` 作为**计算结果**只有一个来源＝同面并列；
+   跨面时它只是 worst 比较里的一个档位（秩 5），**不得顶替更差的档位**。
+   **行为判据**：AC 有 ≥2 面且每面最新都是单一档位时，结果**必须等于这些档位的 worst**——
+   任何把 `fail` 记成 `inconsistent` 的实现，判错。
+
+   **一句话堵歧义（2026-12-04 第二个计算者指出）**：跨面结果**可以**是 `inconsistent`——
+   但只能因为**某个面自身的最新档位就是 `inconsistent`**（例如那个面内部并列），
+   **不得因为「两个面档位不同」就把结果改写成 `inconsistent`**。
+   这两种情形结果同词不同源，判者要能指出是哪一种。
 
 同一组行正序、倒序各算一次，结论必须相同：`顺序能改变结论` 就说明「最新」没写死，
 判未解决。
