@@ -196,6 +196,8 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | `skills/material-writing/SKILL.md` | 收「交付前自核」正文与「产物行带路径」规则 | 写卡前 |
 | `tools/cli/stage-runtime.mjs` | **draft 分支加自核校验**（`SELFCHECK_MISSING`／`SELFCHECK_STALE`，按自核原件字节摘要比对） | T002 | N-018 |
 | `tests/contract/stage-runtime-draft-selfcheck.test.mjs` | **新增行为用例两条**（不做自核发布必须拒／自核后改正文发布必须拒），先写用例跑红 | T002 | N-018 |
+| `skills/decision-maker/scripts/dispatch.mjs` | **加意图门校验**：意图缺件/空件/占位时 `process.exit(1)` 报 `INTENT_GATE_UNQUALIFIED` | T005 | N-030 |
+| `tests/contract/p8-method-readback.test.mjs` | **加意图门行为用例**：缺件假意图喂给 dispatch 必须退非零（同文件既有的「P21 字段名唯一家」等用例并列） | T005 | N-030 |
 | `skills/decision-maker/SKILL.md:210-330` | 四个动作的现行正文与措辞（本卡的唯一参照） | 写卡前 |
 | `skills/spec-task/SKILL.md:44-115` | 字段名唯一家与两种写法的实测位置 | 写卡前 |
 | `skills/spec-plan/templates/phase-template.md` | 承接表、就绪表、AC 六件三处 | 写卡前 |
@@ -630,22 +632,27 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **任务编号**：T005
 - **来源 / FR / AC**：CARD-P21；PRD-P7；N-030、N-031、N-032；包 13 D-7、D-8、D-9；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/task-breakdown/SKILL.md#intent-translation`；四技能第一步现句
-- **文件 / 符号**：`skills/task-breakdown/SKILL.md`、`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/phase-maker/SKILL.md`；符号 `#intent-translation`、`不合格即停`
-- **动作**：改一处判据正文（四件固定、每节一到三句、第 3 件为信息不对称并给正例）→ 四技能第一步各加一句 → 试停一次
+- **文件 / 符号**：`skills/task-breakdown/SKILL.md`、`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/phase-maker/SKILL.md`；**另加真实接线两处：`skills/decision-maker/scripts/dispatch.mjs`（现有校验点，见 :26/:32/:36/:42/:51/:55 的 `process.exit(1)` 形状）与 `tests/contract/p8-method-readback.test.mjs`（行为用例）**；符号 `#intent-translation`、`不合格即停`、`INTENT_GATE_UNQUALIFIED`
+- **动作（第六轮 finding 1：只写四句文字不构成门，必须接到能退出非零的校验上）**：
+  ① 改一处判据正文（四件固定、每节一到三句、第 3 件为信息不对称并给正例）；
+  ② 四技能第一步各加一句指针；
+  ③ **在 `dispatch.mjs` 现有校验链里加一条**：派发请求带的意图若不满足四件（缺件／某件为空／某件只有占位词），**`process.exit(1)` 并报 `INTENT_GATE_UNQUALIFIED`**，指出缺哪一件——**复用现有退出形状，不新建检查器**；
+  ④ 在 `p8-method-readback.test.mjs` 加一条行为用例：**喂一份缺件的假意图给 dispatch，必须退出非零并报该码**；
+  ⑤ **不做 ③④ 就等于没做本条**：只加句子的话，作者照旧能拿不合格意图继续设计。
 - **使用场景**：`p21-gate-reader`｜开工第一步｜`skills/task-breakdown/SKILL.md#intent-translation`｜不合格停在本步并退回写需求的人｜不判意图写得好不好
-- **输出 / 失败**：一处判据、四处入口；失败信号是四处只有提醒没有停
+- **输出 / 失败**：一处判据、四处入口、**一条能退出非零的真实校验**；失败信号是四处只有提醒没有停、或 dispatch 收到缺件意图仍退 0
 - **边界 / 禁止改动**：不新建检查器、不改四技能其余步骤、不把「写得好不好」纳入
 - **依赖**：T002（第一步的产物行先有路径）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
-- **场景 / 夹具或服务**：正例是一份四件齐的意图；反例是一句换说法的「假意图」，门必须拒
+- **场景 / 夹具或服务**：正例是一份四件齐的意图（dispatch 退 0）；反例是一句换说法的「假意图」与一份缺第 3 件的意图，**两者喂给 dispatch 都必须退非零并报 `INTENT_GATE_UNQUALIFIED`**
 - **RED/GREEN 门禁命令**：`node --test tests/contract/p8-method-readback.test.mjs`
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P21-INTENT-GATE；断言「四个技能第一步各有一句不合格即停」在改前必须失败（当前一处也没有）
 - **GREEN 判定器**：ORACLE-P21-INTENT-GATE；四处入口各一句且都指同一锚；反例是只加「请先看意图」，必须仍红
 - **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-3/intent-gate.md`
-- **覆盖上限**：只证入口句与判据正文在场，不证门真拦住
+- **覆盖上限**：证到「dispatch 收到不合格意图会退非零」为止；**不证作者不会绕过 dispatch 手写文件**（那不在本卡范围）
 - **停止 / 恢复**：判者已点名 `p21-intent-gate-judge`（要求：没写过这四条意图、没参与本卡设计）；该判者未到前记 `incomplete` 并写 owner=lead
-- **完成**：前置：命令可跑。完成条件：一处判据、四处入口、负例由验收 3 判
+- **完成**：前置：命令可跑。完成条件：一处判据、四处入口、**dispatch 对两种假意图各退非零一次**（原件留 `face-3/intent-gate/`）、负例由验收 3 判
 
 ### 任务 6：一份文件里不许有两套带编号的步骤
 
