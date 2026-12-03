@@ -138,9 +138,9 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 | `constitution-checklist.md` | **不改**（只读核对：`git diff --stat` 须为空；裁定见「已决事实」） | T001 | N-055 |
 | `tools/cli/stage-runtime.mjs` | 读取按当前阶段取 | T002 | N-055 |
 | `tools/cli/check-stage-steps.mjs` | 同上，并保住身份校验 | T002 | N-055 |
-| `tests/contract/check-stage-steps.test.mjs` | 同一 stage 内两个 Phase 同时写的用例（**先写用例跑红，再实现**） | T002 | N-055 |
+| `tests/contract/check-stage-steps.test.mjs` | **只加读侧用例**（按 `phase_id` 读得到自己那条）；写入侧用例不在这里（该 CLI 零写入） | T002 | N-055 |
 | `runtime/task/task-store.mjs` | `validateCursor`（`:66`）与 `phase_progress` 落行（`:93`）按 `phase_id` 分键 | T002 | N-055 |
-| `tests/contract/stage-progress-contract.test.mjs` | `:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，`:80` 的 `action` 断言同步 | T002 | N-055 |
+| `tests/contract/stage-progress-contract.test.mjs` | **新增「P24 分键」用例（走 fixture 的真 `run` 入口，先写用例跑红）**；`:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，`:80` 的 `action` 断言同步 | T002 | N-055 |
 
 - **读集**：上表**七个**路径当前字节（其中 `constitution-checklist.md` 只读、零改动；含 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），加 `runtime/interface/runtime-facade.mjs`（只读，确认没新增公共入口）。
 - **定序写主**：同一路径一个写者；**T001 只交宪法那一句（2026-12-03 已由本轮作者落地），
@@ -217,7 +217,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 - **依赖**：无
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；无运行行为
 - **场景 / 夹具或服务**：正例是改后 `:174` 一句；反例是把「不证明完成」删掉，`grep` 断言必须失败
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/check-stage-steps.test.mjs`
+- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`（用例级；该文件基线 3 红）
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：**本任务已完成，RED 已消费**——原写「清单含分键那一条在改前必须失败」，
   但清单按裁定不加行，这条 RED **永远不会为真**（且 `ORACLE-P24-CONSTITUTION` 在
@@ -249,11 +249,11 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 只改读取侧时，写入侧永远只留一条记录，「两条互不覆盖」这个验收**交不出来**。
 **做法顺序（先红后绿，不许倒）**：
 
-1. **先写用例**：在 `tests/contract/check-stage-steps.test.mjs` 加一条用例，断言
+1. **先写用例**：在 `tests/contract/stage-progress-contract.test.mjs` 加一条用例（用该文件现成的 `fixture()`，走真 `run` 入口），断言
    「同一 build-code stage 内两个 Phase 各写一次后，`facts.jsonl` 有**两条**记录、各自按 `phase_id` 可读、
    先写者未被覆盖」。**这一步只加用例，不改实现。**
-2. **跑红**：`npx vitest run tests/contract/check-stage-steps.test.mjs -t '<用例名>'`，
-   必须因 `rows.length===1` 与单键覆盖而失败。**红不到就停，回看用例写得对不对。**
+2. **跑红**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`，
+   必须红在 `assert.equal(rows.length, 2)`（当前整行替换只剩一条）。**红不到就停，回看用例写得对不对。**
 3. **改写入侧**：`task-store.mjs` 的 `validateCursor` 与 `phase_progress` 落行按 `phase_id` 分键；
    `stage-runtime.mjs:1598` 的 `writeBuildCodePhaseProgressCursor` 按 `phase_id` 取自己的那条。
 4. **改读取侧**：`stage-runtime.mjs` 的 `phaseReviewDiffBase` 与 `check-stage-steps.mjs` 的游标读法按 `phase_id` 取。
@@ -261,41 +261,61 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
    `:80` 的 `action==='replaced'` 同步。
 6. **跑绿**：同一条 `-t` 命令转绿；再跑整文件确认没碰坏其它用例。
 
-**断言体（照这个写，第 2 步才真会红）**——**用该文件现有的 `expect`，不用 `assert`；head 用真 40 位十六进制，`'a'` 会被 `validateCursor` 拒；phase 用索引里已有的 P23／P24，不造 P25**：
+**新用例放哪、怎么写（这是唯一能真跑的路）**：
+
+**放 `tests/contract/stage-progress-contract.test.mjs`**，用它现成的 `fixture()`——
+该夹具的 `f.run()` 就是 `stage-runtime.mjs run --action=execute`（真写入入口），
+`cursor-input.json` 走 `--input`、head 由夹具从真实 git 取 40 位；文件里已有
+`import assert from 'node:assert/strict'`（`expect` 也在，但本文件主体用 `assert`）。
+
+**为什么不能放 `check-stage-steps.test.mjs`**：那个文件的 `invoke` 跑的是
+`tools/cli/check-stage-steps.mjs`，实测该 CLI **零写入**（`grep -c 'writeStageRow\|writeBuildCodePhaseProgressCursor'` = 0），
+`facts.jsonl` 不会多出记录，照它写 `rows.length` 只会是 0（「根本没写」），不是「后写覆盖前写」。
+**为什么不能直接调函数**：`writeBuildCodePhaseProgressCursor`（`stage-runtime.mjs:1598`）是
+`async function` 且**没有 export**，卡内 `:152` 也写着「无新增导出符号」；只有 `readTaskFacts`
+（`task-store.mjs:47`）可 import。所以「函数直调」这条路不成立，不要再写进卡里。
 
 ```js
-// 放在 tests/contract/check-stage-steps.test.mjs 里，沿用本文件已有的
-// `describe/it/expect`（该文件只 import { describe, it, expect }，没有 assert）
-it('P24 同一 build-code stage 内两个 Phase 各写一次，两条记录都在且互不覆盖', () => {
-  const HEAD_A = 'a'.repeat(40);            // validateCursor 要求 /^[a-f0-9]{40,64}$/
-  const HEAD_B = 'b'.repeat(40);
-  const task = 'T001';                       // 要求 /^T[0-9]{3,}$/
-  const cursor = (phase, head) => ({
-    phase_id: phase,                         // 要求 /^P[1-9][0-9]*$/，且必须已在 index 里
-    task_id: task,
-    phases_head: head,
-    base_head: head,
-    recorded_at: '2026-12-03T00:00:00.000Z', // validateCursor 要求可解析时间
-  });
-  // 走真实写入入口两次：P23 与 P24 都在当前索引的 24 行内
-  writeBuildCodePhaseProgressCursorForTest(cursor('P23', HEAD_A));
-  writeBuildCodePhaseProgressCursorForTest(cursor('P24', HEAD_B));
-  const rows = readTaskFactsForTest()
-    .filter(r => r.record_kind === 'stage' && r.stage === 'build-code');
-  expect(rows.length, '两个 Phase 必须各留一条；当前实现整行替换，只会剩一条').toBe(2);
-  expect(rows.find(r => r.phase_progress?.phase_id === 'P23')?.phase_progress.base_head, '先写者被覆盖').toBe(HEAD_A);
-  expect(rows.find(r => r.phase_progress?.phase_id === 'P24')?.phase_progress.base_head).toBe(HEAD_B);
+// tests/contract/stage-progress-contract.test.mjs，沿用本文件 fixture() 与 assert
+test('P24 分键：同一 build-code stage 内两个 Phase 各写一次，两条记录都在且互不覆盖', () => {
+  const f = fixture();
+  try {
+    // fixture 的 cursor-input.json 默认 { phase_progress: { phase_id: 'P1', task_id: 'T001' } }
+    const write = phase => {
+      writeFileSync(join(f.repo, 'cursor-input.json'),
+        JSON.stringify({ phase_progress: { phase_id: phase, task_id: 'T001' } }));
+      return success(f.run());           // success() 断言 exit 0 并返回 json
+    };
+    const first = write('P1');           // 索引里已有 P1；若要用 P23/P24，先把它们加进 POST_PHASE_MATERIALS
+    const second = write('P1');          // 第二次写：当前实现整行替换，仍只剩一条
+    const rows = store.readTaskFacts(f.taskPath)
+      .filter(r => r.record_kind === 'stage' && r.stage === 'build-code');
+    // 改前：rows.length === 1 → 这条先红，红因是「后写覆盖先写」而不是「根本没写」
+    assert.equal(rows.length, 2, '两个 Phase 必须各留一条；当前整行替换只会剩一条');
+    assert.equal(rows.find(r => r.phase_progress?.phase_id === 'P1')?.phase_progress.base_head, first.phase_progress.base_head, '先写者被覆盖');
+  } finally { f.cleanup(); }
 });
 ```
 
-**这段是骨架，不是可直接粘贴的成品**：`writeBuildCodePhaseProgressCursorForTest` 与 `readTaskFactsForTest`
-**当前不存在**，实施者二选一——① 按本文件已有的 `convergenceFixture` 形状（`put` 写 `task.json`／`facts.jsonl`、
-`invoke` 跑 `entry` 拿 `--json` 输出）改成端到端夹具；② 若走函数直调，先在测试里 `import` 真实导出名。
-**不许把这两个占位名当成已存在的 API。**
+**两个必须由实施者补的点（卡里已标明，不是现成可跑）**：
+① 上面两次都写 `P1` 是为了让第一次就能红；**要真验「两个不同 Phase」**，需先把 `P23`／`P24`
+两行加进本文件的 `POST_PHASE_MATERIALS`（`phases/index.md` 与 `phases/P23.md`／`P24.md`），
+再分别写 `P23`／`P24`——否则 `run` 会因「phase 不在索引」被拒。
+② 第二条 `assert` 取的是 `base_head`，两 Phase 的 `base_head` 可能相同（同一 HEAD）；
+要区分「谁被覆盖」应改比 `recorded_at` 或先比 `phase_id` 集合。
+
+**改前必红的依据**：`task-store.mjs:93` 现在把 `row.phase_progress` 整个赋值（同一条 build-code 行被整行替换），
+`stage-progress-contract.test.mjs:78` 又把 `rows.length===1` 钉死——所以第一次写完后 `rows.length` 必为 1，
+第二条 `assert.equal(rows.length, 2)` 失败。
+
+**门禁命令**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`
+（**必须用例级**：该文件基线 22 条里 3 红 19 绿，整文件不会 exit 0。
+**跑法已实测**：`npx vitest run ... -t 'ORACLE-CURSOR-HISTORY'` → `1 failed | 21 skipped`，用例级过滤真生效；
+`node --test` 对该文件不可用，实测无输出且 exit 1，所以门禁一律写 `npx vitest run`）。
 
 **改前必红的依据**：`task-store.mjs:93` 现在把 `row.phase_progress` 整个赋值（同一条 build-code 行被整行替换），
 `stage-progress-contract.test.mjs:78` 又把 `rows.length===1` 钉死——所以 `rows.length` 必为 1，第一条 `assert.equal` 就失败。
-怎么验收：`npx vitest run tests/contract/check-stage-steps.test.mjs` 退出 0（基线 237 绿），新用例改前红改后绿。
+怎么验收：**用例级** `npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`——新用例改前红、改后绿；再跑整文件确认没碰坏其它用例（该文件基线 22 条里 3 红，整文件不要求 exit 0）。
 证据：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-2/`；不证并行更快。
 下游：build-code 并行执行者按分键记录读进度。
 
@@ -313,7 +333,7 @@ it('P24 同一 build-code stage 内两个 Phase 各写一次，两条记录都�
 - **依赖**：无（T001 已完成，不再是开工前置；本任务的依据是已落地的宪法句）
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
 - **场景 / 夹具或服务**：正例是同一 stage 内两个 Phase 各写一次；反例是同一 stage 内两个 Phase 共用一个位置，必须仍红
-- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/check-stage-steps.test.mjs`
+- **RED/GREEN 门禁命令**：`npx vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`（用例级；该文件基线 3 红）
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：ORACLE-P24-SPLIT-CURSOR；断言「同一 stage 内两个 Phase 同时写后 `facts.jsonl` 有两条互不覆盖的进度记录」在改前必须失败
 - **GREEN 判定器**：ORACLE-P24-SPLIT-CURSOR；两条记录、各自可读、身份校验可定位；反例是共用位置，必须仍红
