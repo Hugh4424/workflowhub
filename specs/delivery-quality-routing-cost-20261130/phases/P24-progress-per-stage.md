@@ -129,7 +129,7 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 ## 每个文件由谁改，先做什么？
 
 - **新增**：N/A — 只改既有宪法一句、读写两侧与两份测试，不建新文件；`constitution-checklist.md` 零改动。
-- **修改**：**七个路径**（含写入侧 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），见下表。
+- **修改**：**十二个路径**（2026-12-04 实测：原表 7 条，P24 子代理实改 10 个代码/测试文件，加上 `CONSTITUTION.md` 与只读核对的 `constitution-checklist.md` 共 12 行；**下面 5 个是「取当前 build-code 行」这同一读法的必要波及点**，缺它们分键后真实调用会抛错或读错）（含写入侧 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），见下表。
 - **禁止改动**：进度「不证明完成」的语义；七类公共入口；其它 20 张卡；其它三张新卡的字节。
 
 | 文件 | 改什么 | 任务 | 需求 |
@@ -140,6 +140,11 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 | `tools/cli/check-stage-steps.mjs` | 同上，并保住身份校验 | T002 | N-055 |
 | `tests/contract/check-stage-steps.test.mjs` | **只加读侧用例**（按 `phase_id` 读得到自己那条）；写入侧用例不在这里（该 CLI 零写入） | T002 | N-055 |
 | `runtime/task/task-store.mjs` | `validateCursor`（`:66`）与 `phase_progress` 落行（`:93`）按 `phase_id` 分键 | T002 | N-055 |
+| `runtime/task/delivery-claims.mjs` | 跨行合并 gate marker：分键后同一 build-code 有多行，按「携带该事实的那一行」取，不再假定最后一行 | T002 | N-055 |
+| `tools/cli/check-added-failure-masks.mjs` | 按 `--phase` 过滤后再判，不再假定单行 | T002 | N-055 |
+| `tools/cli/check-replay.mjs` | 跨行找 replay 绑定 | T002 | N-055 |
+| `tools/cli/measure-main-agent-cost.mjs` | 不再要求 build-code 只有一行（两行时会抛 `review_source_ambiguity`） | T002 | N-055 |
+| `tests/contract/evidence-manifest.test.mjs` | 断言改为「每 Phase 一条」 | T002 | N-055 |
 | `tests/contract/stage-progress-contract.test.mjs` | **新增两条用例：「P24 分键」（顺序重写，抓 append-only）与「P24 并发」（受控重叠，抓 lost update），都走 fixture 的真 `run` 入口、都先写用例跑红**；`:78` 的 `rows.length===1` 改为「按 `phase_id` 各一条」，`:80` 的 `action` 断言同步 | T002 | N-055 |
 
 - **读集**：上表**七个**路径当前字节（其中 `constitution-checklist.md` 只读、零改动；含 `runtime/task/task-store.mjs` 与 `tests/contract/stage-progress-contract.test.mjs`），加 `runtime/interface/runtime-facade.mjs`（只读，确认没新增公共入口）。
