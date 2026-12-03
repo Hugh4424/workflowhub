@@ -143,12 +143,18 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
   不改 `spec.md`（追踪行由设计步骤另写，本卡给出要贴的 AC 原文）。
 - **与相邻 Phase 的边界**：P10 与 P14 交回 `phase-maker`、`phase-template` 当前字节；
   本卡交回五支技能与三份模板的当前字节与「四个动作」正文位置，P22 据此编码门、P23 据此算写集。
-- **改动前**（`575c9f61` 实读，可当场复跑）：
-  `grep -c '^- \*\*产物\*\*：' skills/spec-maker/SKILL.md` = 7，其中含仓内路径的 0 条；
-  `grep -n '^## 八步\|^## 七步' skills/phase-maker/SKILL.md` 命中 1 处（`:93-94`），
-  另有 `:50` 把两套步骤的取舍留给读者；
-  `grep -c '交付前自核' skills/phase-maker/SKILL.md skills/spec-maker/SKILL.md skills/task-maker/SKILL.md` = 2/0/0；
-  `grep -c '证据落点' skills/spec-prd/templates/prd-template.md` = 0，`skills/spec-task/SKILL.md` = 5。
+- **改动前读数（必须写明时点：这些数在 `575c9f61` 成立，在 `f8450de9` 已部分不成立）**：
+  - `575c9f61` 实读：`grep -c '^- \*\*产物\*\*：' skills/spec-maker/SKILL.md` = **7**，含仓内路径 **0** 条；
+  - **`f8450de9` 复跑（当前 HEAD，2026-12-04）**：同命令 = **12**，含仓内路径 **10** 条——
+    **因为 `spec-maker` 已在 `bc42d684` 改成 12 步**，本卡原写的「7 行 0 条」是那次改动之前的读数。
+    所以 T001 的 RED 断言「当前 7 行 0 条含路径」**在本卡开工时会直接是绿的**，不能当 RED；
+    必须改成「12 步每步都有产物行且含路径」这个**当前不成立的子集**（实测 12 行里 2 行不含路径）。
+  - `grep -n '^## 八步\|^## 七步' skills/phase-maker/SKILL.md` → 命中 **`:94`**（原写 `:93-94`，
+    `:93` 是 `<a id="八步">` 锚，`:94` 是 `## 八步：…` 标题；引用时按 `:94` 写）；
+  - `grep -c '交付前自核' skills/{phase-maker,spec-maker,task-maker}/SKILL.md` = 2/0/0（**仍成立**）；
+  - `grep -c '证据落点' skills/spec-prd/templates/prd-template.md` = 0、`skills/spec-task/SKILL.md` = 5（**仍成立**）。
+  **这条写法本身就是 N-050 的活例子**：不写时点的读数会随前写者改动而失效
+  （陌生人实测抓到本卡三处：产物行 12 不是 7、`## 八步` 在 `:94` 不在 `:93`、spec-maker 已命中 3 个动作名不是 2 个）。
 - **改动后**：五支每步 `产物` 行都带一个能打开的仓内相对路径（交付件按材料根读，审查与测试原件按任务根读，根写在行内）；
   自核正文只在 `material-writing` 一处；字段名只有一处定义；承接表能指到产生它的步骤；
   四个动作名在五支各出现一次并指向同一条内核正文。
@@ -425,11 +431,24 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **来源 / FR / AC**：CARD-P21；PRD-P7；N-036；包 13 D-10；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`skills/decision-maker/SKILL.md:210-330` 的四动作正文；`skills/phase-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/spec-maker/SKILL.md`、`skills/run-phase/SKILL.md` 当前字节；`tests/contract/p4-unit-roles.test.mjs` 当前用例
 - **文件 / 符号**：`skills/unit-kernel/SKILL.md`（新增 R13）、五支 `SKILL.md`（各一句指针）、`tests/contract/p4-unit-roles.test.mjs`（新用例 `B13`）；符号 `R13 单元四个必做动作`
-- **动作**：开发范围只这七个文件的三类改动：内核一条正文、五支各一句、一条测试断言。先写 R13，
-  再写五句指针，最后写断言；不改四支方法正文，不加脚本。
+- **动作（顺序固定，先红后绿，不许倒）**：
+  ① **先建断言**：在 `tests/contract/p4-unit-roles.test.mjs` 新增用例 `B13`（断言五支各命中四个动作名并指到 R13），
+  这一步**不改任何技能正文**；
+  ② **跑红**：`node --test --test-name-pattern=B13 tests/contract/p4-unit-roles.test.mjs`——
+  改前 **`grep -c 'B13'` = 0，零匹配会印 `pass 1 / fail 0`，那是「没跑」不是红**
+  （陌生人实测复现）；建出用例后才真有红；
+  ③ 写 `unit-kernel` 的 R13 正文；
+  ④ 五支各加一句同措辞指针；
+  ⑤ **跑绿**：同一 `-t` 命令转绿；再核另外 3 条既有红（B5／B12／四阶段）条数未变。
+  **原写「先写 R13，再写五句指针，最后写断言」与「先建再跑红」自相矛盾，已按先红后绿改正。**
+  不改四支方法正文，不加脚本。
 - **使用场景**：`p21-writer`｜本卡最后变更落盘后｜`skills/unit-kernel/SKILL.md`｜五个技能各命中四个动作名并指到 R13｜不判动作真做到
 - **输出 / 失败**：R13 可读、五句指针同措辞；失败信号是某支只换措辞、或第三处出现第二份正文
-- **边界 / 禁止改动**：不改四支技能的方法正文与判据、不改 `spec.md`、不改另外 20 张卡
+- **边界 / 禁止改动**：不改四支技能的方法正文与判据、不改 `spec.md`、不改另外 20 张卡。
+  **但 `skills/unit-kernel/SKILL.md` 里所有「只有 R1–R12」的表述必须同批改**——
+  实测该文件 `:450` 的十列风险表写着「本内核只有 R1–R12」；新增 R13 后这句立刻变成假话，
+  且它正是「条号指错」这一类缺陷的判据本身。**漏改它 = 本卡自己造出一条新缺陷。**
+  同批要改的位置：`:450` 那一行，以及全文 `grep -n 'R1–R12\|R1-R12'` 命中的其余处（改后重跑该 grep 应为 0 命中）。
 - **依赖**：无
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；不测行为面（本任务无运行行为）
 - **场景 / 夹具或服务**：正例是改后五支真实字节；反例是把 `spec-maker` 的四个动作名改成一个同义词，断言必须失败

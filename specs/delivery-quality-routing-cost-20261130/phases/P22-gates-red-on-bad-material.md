@@ -173,10 +173,9 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
   `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」节。
 - **定序写主**：同一路径同一时间一个写者；T001→T002→T003→T004→T005→T006→T007 串行，
   T005 与 T006 写集不重叠可并行；`phase-template.md` 接 P21 交回的当前字节后再改。
-- **接口符号清单**：`phaseTaskProseGaps`（返回值语义变宽，三个调用点同批核）、`ACCEPTANCE_STATUS_RANK`（不改）、
+- **接口符号清单**：`phaseTaskProseGaps`（返回值语义变宽；**实测只有 1 个生产调用点**——`tools/cli/stage-runtime.mjs:2521`；`tools/cli/run-checks.mjs` 里是 **0** 处，原写「两处＋一处」是错的。另有 1 个**测试**消费者 `tests/contract/authoring-shape.test.mjs`（`grep -c` = 3），它才是这个函数真正的形状判据所在，原卡从头到尾没提它，必须同批核）、`ACCEPTANCE_STATUS_RANK`（不改）、
   `validateBuildPlanRequest`（加两个必填）、`FIVE_MATERIAL_CLASSES`（不改类名）。
-- **合并责任**：唯一实施者按任务号合入；`phaseTaskProseGaps` 三个调用点（`stage-runtime.mjs` 两处、`run-checks.mjs` 一处）
-  同批核，冲突回原写主。
+- **合并责任**：唯一实施者按任务号合入；`phaseTaskProseGaps` 的**全部真实消费者**——生产侧 `tools/cli/stage-runtime.mjs:2521`（1 处）、测试侧 `tests/contract/authoring-shape.test.mjs`（3 处引用，含「空正文／隐藏注释／代码块示例」三种负控）——同批核，冲突回原写主。
 - **progress_cursor**：只指向 `facts.jsonl` 的 `phase_progress`，本文件不保存进度值。
 
 ## 怎么验证？
@@ -213,11 +212,15 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 
 为什么做：所有检测器只问「这一格填了没有」；`taskId` 为空即整张卡跳过，删得越干净越通过。
 交付什么：`runtime/stage/stage-content-contracts.mjs`（`phaseTaskProseGaps` 收无编号但有标题的卡，缺件名用标题）；`tests/contract/phase-author-first-card.test.mjs` 负控。
+**返回形状（写死，断言照它写）**：函数返回 `string[]`，每个元素是「能指到那一张卡的稳定标识」——
+有 `任务编号` 时用编号（如 `'T001'`），没有编号但有标题时用**标题原文**（如 `'任务 3：两处读取按 phase_id 取'`），
+两者都没有时用**序号**（如 `'第 2 张'`）。顺序按卡内出现顺序；空数组表示每张卡都有正文。
+**断言写法**：删空正文后 `expect(gaps).toEqual(['任务 3：…'])` 逐字相等，不用 `toContain`（`toContain` 分不出「缺件名对不对」）。
 失败信号：删空后仍返回 `[]`；只加字数下限。
 谁在什么时候用：`p22-bad-material-feeder`｜喂一张空壳卡｜`runtime/stage/stage-content-contracts.mjs`｜返回 7 条缺｜不判内容好不好。
 不做什么：不改 `phaseTaskCards` 的分卡规则；不改十一格。
 前置：`phaseTaskProseGaps` 现实现（`:764`）；`phase-author-first-card.test.mjs` 现负控。
-怎么做：改过滤条件并给缺件名 → 跑三个调用点 → 加负控断言。
+怎么做：改过滤条件并给缺件名 → 跑两个真实消费者（`stage-runtime.mjs:2521`、`authoring-shape.test.mjs`）→ 加负控断言。
 怎么验收：`node --test tests/contract/phase-author-first-card.test.mjs`；改前该断言必须失败，改后退出 0。
 证据：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/`；不证内容质量。
 下游：T006 复用同一缺件名口径。
@@ -227,15 +230,16 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 
 - **任务编号**：T001
 - **来源 / FR / AC**：CARD-P22；PRD-P7；N-022、N-023；包 14 D-1；FR-ROUTE-017、FR-ROUTE-025；AC-ROUTE-007、AC-ROUTE-012；AC-ROUTE-028
-- **输入**：`runtime/stage/stage-content-contracts.mjs:744-766`；三个调用点（`tools/cli/stage-runtime.mjs` 两处、`tools/cli/run-checks.mjs` 一处）
+- **输入**：`runtime/stage/stage-content-contracts.mjs:744-766`；**实测的真实消费者**：`tools/cli/stage-runtime.mjs:2521`（1 处生产调用）、`tests/contract/authoring-shape.test.mjs`（3 处测试引用）；`tools/cli/run-checks.mjs` **0 处**
 - **文件 / 符号**：上述机制文件与 `tests/contract/phase-author-first-card.test.mjs`；符号 `phaseTaskProseGaps`
-- **动作**：改过滤条件（`taskId` 为空但标题符合任务卡形状时也记缺）→ 缺件名用标题 → 三调用点同批核 → 加负控
+- **动作**：改过滤条件（`taskId` 为空但标题符合任务卡形状时也记缺）→ 缺件名用标题 → **同批核两个真实消费者**（`stage-runtime.mjs:2521` 与 `authoring-shape.test.mjs`）→ 加负控
 - **使用场景**：`p22-bad-material-feeder`｜喂一张空壳卡｜`runtime/stage/stage-content-contracts.mjs`｜返回 7 条缺｜不判内容好不好
 - **输出 / 失败**：删空返回 7 条、只留标题也返回 7 条；失败信号是仍返回 `[]`
 - **边界 / 禁止改动**：不改 `phaseTaskCards` 分卡规则、不改十一格、不改档位词表
 - **依赖**：无
 - **测试层级 / 技能**：契约测试一层；主技能 `skills/backend-testing/SKILL.md`；行为面有真实断言
-- **场景 / 夹具或服务**：正例是 P7 卡 7 张任务卡；反例是删空正文后返回 `[]`，必须红
+- **场景 / 夹具或服务**：正例是 **`specs/delivery-quality-routing-cost-20261130/phases/P7-phase-writing.md`**（实测含 7 张 `### 任务 N：` 卡；陌生人只读探针实测「删光正文后 `gaps=[]`、连任务编号字段一起删也仍是 `gaps=[]`」——缺陷是真的）；反例是同一份卡删空正文后必须返回非空（当前返回 `[]`，所以会红）。
+  **读法**：`readFileSync('specs/delivery-quality-routing-cost-20261130/phases/P7-phase-writing.md','utf8')` 直接喂给函数；不另造夹具（P7 卡在仓里、路径稳定、7 张是真实规模）。
 - **RED/GREEN 门禁命令**：`node --test --test-name-pattern='P22 空壳必红' tests/contract/phase-author-first-card.test.mjs`（**用例名尚未存在，本任务先建**：实测该文件 10 条用例名无一含此串，`node --test --test-name-pattern='<该串>'` 零匹配时会印 `pass 1 / fail 0`——**那是假绿，不是红**。所以本任务第一步是**新增这条用例**，再让它红。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「空壳」；整文件基线 2 红，不写整文件 exit 0）
 - **RED 目标失败**：ORACLE-P22-SHELL-RED；断言「删空正文后 `phaseTaskProseGaps` 返回 7 条」在改前必须失败
@@ -243,7 +247,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **证据**：`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/`
 - **覆盖上限**：只证空不空，不证内容好不好
 - **停止 / 恢复**：历史卡集体变红时逐条核「新增红必须是空壳卡」，不是则回退该条判据
-- **完成**：前置：命令可跑。完成条件：三档全红、三调用点同批核、反例红
+- **完成**：前置：命令可跑。完成条件：三档全红、两个真实消费者（`stage-runtime.mjs:2521` 与 `authoring-shape.test.mjs`）同批核、反例红
 
 ### 任务 2：读器只说它核过的那部分，exit 不再被当功能通过
 
