@@ -324,7 +324,12 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
    - **输入**：本卡、`phases/index.md` 的本卡行、`spec.md` 的四条追踪行（`:837-840`）。
    - **动作**：逐条真跑，每条留命令原文、exit 与输出首行：
      ① `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——期望
-     `PASS … phase_count=24 task_count=93 errors=0` 与末行 `ALL CHECKS PASSED`，exit 0（基线实测）；同一次输出另有 **32** 条「缺件结论」（2026-12-04 实测；原写 42 是 P21 落盘前的读数）
+     **不写死任何计数**——`phase_count`／`task_count`／「缺件结论」条数都会随别处改动变化，
+     本卡原写 `task_count=93`／32 条缺件、此前还写过 42，**2026-12-04 考时实测已是 92／28（16/2/10）**，
+     每改一次就过期一次（`action-reader` 抓出）。核验时**只核两件**：
+     末行必须是 `ALL CHECKS PASSED`、exit 必须是 0（用 `echo $?` 现取）。
+     **另注意**：输出的**第一行不是 `PASS …`**，而是 `[run-checks] running check-anti-host ...`——
+     原写「输出首行是那行 PASS」是错的，要找 `PASS` 行请 `grep -m1 'phase_count='`。
      （readiness.stale 16／readiness.missing-original 6／readiness.evidence 10，合计 **32**），那 32 条**只记录、不改 exit**，既不算通过、也不算本卡覆盖；
      ② `node --test tests/contract/p8-method-readback.test.mjs`——期望 `pass 6 / fail 0`、exit 0（基线实测）；
      ③ `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`——期望 `Tests 57 passed (57)`（基线实测）；
@@ -342,7 +347,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      另核那 3 条既有红的条数改前改后不变（变了即说明碰了不该碰的断言）。
      `tests/contract/phase-acceptance-readback.test.mjs` 基线 8 红（22 条用例／14 过／8 红），本卡只引用它的归因，**不拿它当门禁**。
 2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
-   - **输入**：本卡五件事——判定器一句话、十张任务卡各改哪一处、四个动作落在哪一句、七步产物行改成什么、三条验收各判什么。
+   - **输入**：本卡五件事——判定器一句话、十张任务卡各改哪一处、四个动作落在哪一句、**12 步**产物行改成什么、三条验收各判什么。
    - **动作**：在聊天里贴 5–8 条要点正文；贴出即交付，**不等确认**（N-043）；有用户独占的决定才另问一次（本卡无）。
    - **产物**：聊天正文 ＋ 任务根 `quality/evidence/build-code/P21/display.md`（贴出时间、正文首句、执行者名）。
    - **完成信号**：每条能独立读懂；有一行专门写「没做／未验／不可用」；读数带命令。
@@ -553,7 +558,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 - **任务编号**：T002
 - **来源 / FR / AC**：CARD-P21；PRD-P7；N-018、N-019、N-037；包 13 D-2、D-3、D-11；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
-- **输入**：本卡「七步的产物行改造对照」表；`skills/material-writing/SKILL.md` 的现行自核段；五支技能当前字节
+- **输入**：本卡「**12 步**的产物行改造对照」表；`skills/material-writing/SKILL.md` 的现行自核段；五支技能当前字节
 - **文件 / 符号**：`skills/spec-maker/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/phase-maker/SKILL.md`、`skills/decision-maker/SKILL.md`、`skills/run-phase/SKILL.md`、`skills/material-writing/SKILL.md`；符号 `交付前自核`、`## 产物行与落点`
 - **动作**：开发范围是六份 `.md` 的产物行与自核两处。**先按对照表改 spec-maker 的 12 行**（不是 7 行；`bc42d684` 已把该技能改成 12 步，只改前 7 行会漏掉后 5 步的产物约束），再改另四支，
   再搬自核正文，最后核 `steps.json` 里对步骤号的字面引用是否需要同批改。
