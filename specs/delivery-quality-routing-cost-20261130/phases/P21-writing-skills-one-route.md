@@ -39,12 +39,13 @@
   三支的「写完自检」指向三种不同落点（N-018）。
 - 同一字段两个名字：`skills/spec-task/SKILL.md:44/:55/:63/:72` 用「前置／依赖」，
   `:115` 与 `skills/spec-task/templates/task-template.md:40` 用「前置依赖」（N-021）。
-- 证据落点：`skills/spec-prd/templates/prd-template.md` **0 处**，`skills/spec-task/SKILL.md` 5 处；
+- 证据落点：`skills/spec-prd/templates/prd-template.md` —— **写卡时 0 处，现已 5 处**（那是本卡 `:247` 那一步补的）；`skills/spec-task/SKILL.md` 5 处。**判现状请现跑** `grep -c 证据落点`，别抄本句（**F-15**：原写「0 处」已过期，而 `:247` 仍写成「补 5 处」的待做语，两处并存读者会以为没做）；
   照样例抄 `prd-template` 抄不出 `spec-task` 要的判据（N-021 的「抄出来不合规」实测）。
 - 意图锚 `task-breakdown#intent-translation` 全仓 0 处被下游消费；四个技能里三个已有一句「读意图表」，
   仍没有任何一处判它合不合格（N-030）。
 - 四个必做动作的实测计数（自检／贴卡／双路）：`decision-maker` 5／4／41、`phase-maker` 3／3／12、
-  `task-maker` 0／1／11、`spec-maker` 2／3／3、`run-phase` 0／1／10（N-036 原件读数）。
+  `task-maker` 0／1／11、`spec-maker` **按现跑取**（本卡写过 2／3／3 与 2／2／2 两个数，见下一条更正）、`run-phase` 0／1／10（N-036 原件读数）。
+  （**F-06**：本卡两处同数量读数并存，已把上面那条作为现值、本条改成「按现跑取」并指向它。）
 
 - **结果**：一个人按五支技能走完一包，交出的卡每步都有能打开的仓内路径、四个动作各做一次、
   字段名与自核说法各只有一处；他不知道有第二套写法，因为文件里没有第二套。
@@ -197,23 +198,30 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 ## 开始前读什么？
 
+**F-25（2026-12-04）**：本表原把「要读的材料」（3 列）与「要改的写集」（5 列）混在一张表里，
+渲染必错列。已拆成两张。
+
+### 一、要读的材料
+
 | 材料或锚点 | 本 Phase 用它做什么 | 读取时机 |
 | --- | --- | --- |
 | `skills/spec-maker/SKILL.md#ordinary-package-work` | **改 12 个步骤的产物行**（不是 7——`bc42d684` 已由 7 步改成 12 步）；对照四个动作缺哪几处 | 写卡前 |
 | `skills/phase-maker/SKILL.md:38-100` | 删七步导读、去两套编号；保留 `#八步` 锚（**写卡前的位置；2026-12-04 实测已删净，`七步导读` 0 处**） | 写卡前 |
 | `skills/unit-kernel/SKILL.md` | 加 R13 四个必做动作；口径节留一处 | 写卡前 |
 | `skills/material-writing/SKILL.md` | 收「交付前自核」正文与「产物行带路径」规则 | 写卡前 |
+| `skills/decision-maker/SKILL.md:210-330` | 四个动作的现行正文与措辞（本卡的唯一参照） | 写卡前 |
+
+### 二、写集（要改哪些文件）
+
+| 文件 | 改什么 | 任务 | 需求 |
+| --- | --- | --- | --- |
 | `tools/cli/stage-runtime.mjs` | **draft 分支加自核校验**（`SELFCHECK_MISSING`／`SELFCHECK_STALE`，按自核原件字节摘要比对） | T002 | N-018 |
 | `tests/contract/stage-runtime-draft-selfcheck.test.mjs` | **新增行为用例两条**（不做自核发布必须拒／自核后改正文发布必须拒），先写用例跑红 | T002 | N-018 |
 | `skills/decision-maker/scripts/dispatch.mjs` | **加意图门校验**：意图缺件/空件/占位时 `process.exit(1)` 报 `INTENT_GATE_UNQUALIFIED` | T005 | N-030 |
 | `tests/contract/p8-method-readback.test.mjs` | **加意图门行为用例**：缺件假意图喂给 dispatch 必须退非零（同文件既有的「P21 字段名唯一家」等用例并列） | T005 | N-030 |
 | `tests/contract/light-material-set.test.mjs` | **放下游兼容**：自核门改成默认生效后，该文件的 `draft()` 辅助在覆盖发布前补一份自核原件（它测的是草稿读者 prose，不测自核门本身） | T002 | N-018 |
 | `tests/integration/interrupted-same-task-recovery.test.mjs` | **放下游兼容**：同上，覆盖发布前补自核原件 | T002 | N-018 |
-| `skills/decision-maker/SKILL.md:210-330` | 四个动作的现行正文与措辞（本卡的唯一参照） | 写卡前 |
-| `skills/spec-task/SKILL.md:44-115` | 字段名唯一家与两种写法的实测位置 | 写卡前 |
-| `skills/spec-plan/templates/phase-template.md` | 承接表、就绪表、AC 六件三处 | 写卡前 |
-| `decision-log.md#工作包-13写卡技能与模板只剩一套写法` | 本卡 19 条需求的正本与 D-1…D-15 | 写卡前 |
-| `2026-12-03-141-intent-translations-v3.md` 等五份意图原件（任务根） | 逐条意图的逐字原文 | 写卡前 |
+
 
 ## 每个文件由谁改，先做什么？
 
@@ -236,7 +244,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | `skills/spec-task/templates/task-template.md` | `## 前置依赖` 改指针到唯一家 | T003 | N-021 |
 | `skills/spec-plan/SKILL.md` | 承接列判法；就绪表与读数口径；写集写法 | T003、T004、T010 | N-021、N-028、N-040、N-050、N-053 |
 | `skills/spec-plan/templates/phase-template.md` | 承接表加列；就绪表真跑；AC 加现场来源 | T004、T010 | N-028、N-040、N-050、N-053 |
-| `skills/spec-prd/templates/prd-template.md` | 补「证据落点」5 处，与 `spec-task` 同源 | T003 | N-021 |
+| `skills/spec-prd/templates/prd-template.md` | 补「证据落点」5 处，与 `spec-task` 同源（**已完成**：2026-12-04 实测 5 处） | T003 | N-021 |
 | `skills/task-breakdown/SKILL.md` | `#intent-translation` 判据正文与形态（唯一一处） | T005 | N-030、N-031、N-032 |
 | `skills/wh-review/SKILL.md` | 不追签一句；编号引用改节锚 | T009 | N-043、N-044 |
 | `workflows/make-decision/SKILL.md` | 四条路线「派谁」同位置；口径指针 | T008 | N-033a、N-045 |
@@ -268,7 +276,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 | 技能 | 步骤数 | 步骤标题形状 | 产物行现状 |
 | --- | --- | --- | --- |
-| `spec-maker` | **12** | `### N. 标题` | 12 行产物，10 行含路径 |
+| `spec-maker` | **12** | `### N. 标题` | 12 行产物，**12 行全部含路径**（**F-08**：原写「10 行含路径」是同卡 `:24-29` 已判为误读的旧说法——那两行是「路径不在行首」，不是「不含路径」） |
 | `task-maker` | **7** | `### 第 N 步：标题` | 有动作、无产物行 |
 | `phase-maker` | **8** | 八步（`1. **读输入**` … `8. **回读**`），另有导读与自核节 | 无产物行 |
 | `decision-maker` | **8 ＋ 2 插入步（3.5／4.5）** | `N. **标题**` | 十一格卡与日志十项在卡模板里，步骤本身无产物行 |
@@ -307,7 +315,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | **spec-maker 11 同源＋异源双路审** | 「三件与原答」（原第 7 步交付的一部分） | `<证据根><P#>/<inst>/review/`（两路原件、逐条处置表、窄复验原 ref） | 任务 |
 | **spec-maker 12 落正本＋对账过期** | 无此步（7→12 步改造新增） | `specs/<task>/decision-log.md` 的追加段 ＋ `<证据根><P#>/<inst>-reconcile.md` | 材料＋任务 |
 
-删步只在某步连「写进哪一节」都指不出时发生，并同批改 `skills/decision-maker/scripts/dispatch.mjs:474-478`
+删步只在某步连「写进哪一节」都指不出时发生，并同批改 `skills/decision-maker/scripts/dispatch.mjs` 的**步数门槛所在函数**（**行号不写死**：原写 `:474-478`，2026-12-04 实测该区间已是 `sectionBody`；用 `grep -n '>= *7\|length *< *7' 该文件` 现查）
 的 `seven_steps_ref` 条数门槛（该门要求所指数节 ≥7 条）；本卡默认不删步，只给路径。
 
 ### 四个动作落在哪一句（与 decision-maker 同构）
@@ -325,7 +333,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
    - **动作**：逐条真跑，每条留命令原文、exit 与输出首行：
      ① `node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"`——期望
      **不写死任何计数**——`phase_count`／`task_count`／「缺件结论」条数都会随别处改动变化，
-     本卡原写 `task_count=93`／32 条缺件、此前还写过 42，**2026-12-04 考时实测已是 92／28（16/2/10）**，
+     本卡原写 `task_count=93`／32 条缺件、此前还写过 42，**2026-12-04 实测已是 92／28（16/2/10）**；**`93` 已不再作为现值出现**（`action-reader3` 的 F-27 指出同一条命令出现过 93 与 92 两个数并存）：要判现状现跑 `node tools/cli/run-checks.mjs --material-root ...` 取 `task_count`，不抄本句，
      每改一次就过期一次（`action-reader` 抓出）。核验时**只核两件**：
      末行必须是 `ALL CHECKS PASSED`、exit 必须是 0（用 `echo $?` 现取）。
      **另注意**：输出的**第一行不是 `PASS …`**，而是 `[run-checks] running check-anti-host ...`——
@@ -363,6 +371,10 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      `{request: {stage: "make-decision", review_track: "detail", surface: "unit/spec-maker", materials: {unit: "spec-maker", unit_material, …}}}`；
      `unit_material` 里嵌完整三件，顶层不放 `spec`／`phase_authorities`（放了报 `MATERIAL_FORBIDDEN`）；
      ③ 逐路收回真实原件；任一路真不可用记 `unavailable` ＋ owner ＋ 恢复条件，**不写「跳过」、不写「已审」**，也不拿一路冒两路；
+     **另补一句操作说明（2026-12-04 判者 r14 裁：不是加档，是把已有档位说清）**：
+     入口**派发成功但判 `incomplete`**（如 `REVIEW_ANCHOR_MISSING`、`authoritative: false`）时，
+     **记 `incomplete` ＋ owner ＋ 恢复条件，不写成「已审」**——这是已有的 `incomplete` 档，
+     不需要新造第三档；`unavailable`（派不出去）与 `incomplete`（派出去了但判不了）两档够用。
      同族来源只记 `same_source_degraded`，不当异族；
      ④ 逐条 finding 四态处置：改／不改加理由／交 owner／只复验受影响面；改完不重开整卡首审（N-043）。
    - **产物**：任务根 `quality/reviews/<日期>-<序号>-make-decision-detail.json`（两路各一份真原件，不许互相顶替）
@@ -551,7 +563,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 交付什么：`skills/material-writing/SKILL.md`（`## 产物行与落点` 与自核正文）；五支每步 `产物` 行带仓内相对路径，三支只留指针。
 失败信号：出现「本次接包记录」这类没有落点的产物名，或自核正文出现在第二处。
 谁在什么时候用：`p21-stranger-writer`｜写第一张卡的第 1 步时｜`skills/spec-maker/SKILL.md`｜每步产物能打开｜不判产物内容。
-不做什么：不删步（删步会触发 `dispatch.mjs:474-478` 的 ≥7 门槛，见本卡 12 步表末段；现为 12 步，删到 7 以下才会撞门，正常改造不会）。
+不做什么：不删步（删步会触发 `dispatch.mjs` 的 ≥7 门槛（**行号现查不写死**），见本卡 12 步表末段；现为 12 步，删到 7 以下才会撞门，正常改造不会）。
 前置：T001 的 R13 节名；本卡「spec-maker 12 步的产物行改造对照」表（12 行，不是 7 行）。
 怎么做：按对照表逐行改五支的产物行；把自核正文搬进 `material-writing` 并给可观察形状；三支改指针。
 **N-018 必须有真正的拒绝入口，不能只「把自核正文集中到一处」（第四轮 finding 2）**：
@@ -559,7 +571,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 **拦截点＝已有的公共材料发布路由 `run --action=draft`**（不是新造检查器）：
 发布草稿时，若**对应的自核原件不存在、或自核之后正文又被改过**（自核原件记录的字节摘要 ≠ 当前待发布字节），**拒绝发布并报 `SELFCHECK_MISSING` / `SELFCHECK_STALE`**，给出自核原件的期望路径与 owner。
 **两个负例必须各跑一次**：①**不做自核直接发布** → 必须被拒（`SELFCHECK_MISSING`）；②**自核后改正文再发布** → 必须被拒（`SELFCHECK_STALE`）。两个都不被拒即判本任务未解决。
-**写集说明（第四轮我写得太含混，第五轮 finding 3 要求落到实处）**：`run --action=draft` 的实现存在——`tools/cli/stage-runtime.mjs:2693` 的 `run: ["draft", "execute"]` 与 `:2713` 的 `draft` 参数集。**所以「要拒绝」必须改三处，不能只在文档里声明**：
+**写集说明（第四轮我写得太含混，第五轮 finding 3 要求落到实处）**：`run --action=draft` 的实现存在——`tools/cli/stage-runtime.mjs` 里 `run: ["draft", "execute"]` 与 `:2713` 的 `draft` 参数集。**所以「要拒绝」必须改三处，不能只在文档里声明**：
 ① `tools/cli/stage-runtime.mjs` 的 draft 分支加自核校验（`SELFCHECK_MISSING`／`SELFCHECK_STALE`）；
 ② 对应行为测试（在 `tests/contract/stage-runtime-*.test.mjs` 里新增用例，先写用例跑红）；
 ③ `skills/material-writing/SKILL.md` 写清自核原件的**期望路径**与**字节摘要格式**。
@@ -925,7 +937,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
   **四阶段的实际字节（2026-12-04 实测，决定谁要改、谁不改）**：
   `grep -c '谁派测试\|谁派判者'` 四份均为 **0**——**目前没有任何一份阶段技能写过「谁派测试／谁派判者」**；
   **2026-12-04 三处读数更正**（`n045-reader` 逐处核出，本卡此处原有三处错）：
-  ①`grep -c verdict` 实测 `make-decision` 0、**`build-plan` 2**（非 1）、`build-prd` 0、`build-code` 6
+  ①`grep -c verdict` **四份现值现跑，不写死**（2026-12-04 实测：`make-decision` 0、`build-plan` **1**、`build-prd` 0、`build-code` 6；本卡此前写过 `build-plan` 1、后又写 2，**两次都过期**——`action-reader3` 的 F-22 指出写 2 时实测是 1，并据此推翻了原结论）。**结论不依赖这个数**：无论 1 还是 2，`build-prd`／`build-code` 的 `谁写谁判` 命中 0 这件事才决定 N-045 收没收干净
   ——**原写「这 7 处全是机器字段名」因此不成立**：`build-plan` 那 2 处里一处是口径句、一处是机器块；
   ②统一口径的**正本不是「`unit-kernel` R13」**——R13 是「单元四个必做动作」；
   真正的权威节是 `skills/unit-kernel/SKILL.md` 的 `## 谁写、谁判、谁签`（锚 `#谁写谁判谁签`），
@@ -1049,7 +1061,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 判法：贴完重跑同一命令，本卡的 20 条红消失；其它卡的红不因此变化。
 在这行补上之前，本卡不宣称 `run-checks` 通过，也不把既有红算成本卡覆盖。
 
-**2026-12-03 对账：本段口径已过期，只作历史保留。** 追踪行已在基线 `d563c0f1` 落进 `spec.md:837`（`grep -c 'P21卡来源' spec.md` = 1）；`node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"` 实测 `PASS … phase_count=24 task_count=93 errors=0`、末行 `ALL CHECKS PASSED`、exit 0。原来那 20 条是 E-037 记的「追踪行未补」那一轮的口径（当时 `#Appendix A` 未追加）；现在不按 20 条豁免、按实测判，重跑若再出现这 20 条，说明追踪行被删，回 lead 补同一行。
+**2026-12-03 对账：本段口径已过期，只作历史保留。** 追踪行已在基线 `d563c0f1` 落进 `spec.md`（**行号现查不写死**：原写 `:837`，实测已到 `:844`；`grep -n 'P21卡来源' spec.md` 取真值）（`grep -c 'P21卡来源' spec.md` = 1）；`node tools/cli/run-checks.mjs --material-root "$(pwd)/specs/delivery-quality-routing-cost-20261130"` 实测 `PASS … phase_count=24 task_count=<现跑取>` errors=0、末行 `ALL CHECKS PASSED`、exit 0。原来那 20 条是 E-037 记的「追踪行未补」那一轮的口径（当时 `#Appendix A` 未追加）；现在不按 20 条豁免、按实测判，重跑若再出现这 20 条，说明追踪行被删，回 lead 补同一行。
 
 ## 机器字段（校验器用，人可跳过）
 
