@@ -8,7 +8,7 @@
 写不出、或写得出但每步产物只写名字不写路径，即本卡未解决。
 全局唯一判据见规格 `spec.md#Appendix A`；本卡把新增验收编号写成 AC-ROUTE-027，并给出要贴进 Appendix A 的原文（见「机器字段」前的末节），
 追加动作**已于 2026-12-03 完成**（lead 落 `Appendix A` 验收 27，`grep -c '^### 验收 ' spec.md` = 30）；本卡不改 `spec.md`。
-本卡是设计卡：读数都有真实取法与真实 commit，真实回放尚未发生，没发生的面按 `incomplete` 记。
+本卡是设计卡：读数都有真实取法与真实 commit。**「真实回放尚未发生」是写卡时（`4a21f888` 之前）的状态**；本卡已实施，回放与四动作已在 `AC-ROUTE-027/` 下逐轮留证。**判现状请看那些轮次，不看这句。**（`action-reader3` 指出本句与后文互斥，已标时点。）
 
 ## 为什么现在做，依据是什么？
 
@@ -229,7 +229,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | `skills/material-writing/SKILL.md` | 收「交付前自核」正文与「每步产物带路径」两条规则 | T002 | N-018、N-019、N-037 |
 | `skills/spec-maker/SKILL.md` | **12 步产物行带路径；第 5 步（派 spec 写者）写者身份**；四动作指针 | T001、T002、T007 | N-036、N-037、N-035 |
 | `skills/task-maker/SKILL.md` | 同上（其**自己的**写者身份所在步，按该文件真实编号，不套 spec-maker 的 5） | T001、T002、T007 | N-036、N-037、N-035 |
-| `skills/phase-maker/SKILL.md` | 删七步导读或去编号；产物行；四动作指针 | T001、T002、T006 | N-017、N-036、N-037 |
+| `skills/phase-maker/SKILL.md` | 删七步导读或去编号；产物行；四动作指针（**已完成**：2026-12-04 实测 `七步导读` 命中 0 处；要复现旧态读 `4a21f888^`） | T001、T002、T006 | N-017、N-036、N-037 |
 | `skills/decision-maker/SKILL.md` | 四动作指针；读者声明收窄 | T001、T008 | N-036、N-033 |
 | `skills/run-phase/SKILL.md` | 四动作指针；谁派测试口径指针 | T001、T008 | N-036、N-045 |
 | `skills/spec-task/SKILL.md` | 字段名唯一家；「前置／依赖」二名合一 | T003 | N-021 |
@@ -333,18 +333,18 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      （实测 2026-12-04：`readiness.stale`／`readiness.missing-original`／`readiness.evidence` 三桶合计 **28**；**本卡不写死这个数**——它会随别处改动变化，本卡原写 42、后写 32，两次都过期），那批缺件**只记录、不改 exit**，既不算通过、也不算本卡覆盖；
      ② `node --test tests/contract/p8-method-readback.test.mjs`——**期望 `fail 0`、exit 0**；**不写死 pass 条数**（2026-12-04 实测已 **16**，本卡原写 6 是旧读数——本卡自己又加了用例，条数必然增长）；
      ③ `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`——**期望 exit 0 且全 passed**；**不写死条数**（2026-12-04 实测已 **60**，本卡原写 57 是旧读数）；
-     ④ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` = 24、
+     ④ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` —— **期望 24（不含本命令自身的模式串）**；注意 `grep` 会把**命令自己那一行也数进去**，`action-reader3` 实测给 12 而不是 11 就是这原因——**别把命令自身算进目标值**、
      **任务卡共 10 张，但 `grep -c '^### 任务 ' <本卡>` 只数得出 9**——任务 1 没有 `### 任务 1：` 小节标题（它并在「T001」那段里写）。2026-12-04 第三轮回放者实测指出这个不一致，如实记：**要以 10 为准时不能用这条 grep**，改用 `grep -cE '^- \*\*任务编号\*\*：'`（每张卡都有该字段）；`grep -c '^### 验收 '` = 3 仍准确。
    - **产物**：任务根 `quality/evidence/build-code/P21/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
      真跑后 `test -e` 该路径必须退 0，没有这个文件 = 本步没做。
-   - **完成信号**：四条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那 32 条分开记。
-   - **不过长什么样**：只写「检查通过」不给命令；把「32 条只记录」说成「errors 里有 32 条」；
+   - **完成信号**：四条都有命令、期望与实际并列；红项有 owner 与恢复条件；`errors=0` 与那批缺件结论分开记（**条数现跑现抄，不写死**——本卡写过 42、32，实测已是 28）。
+   - **不过长什么样**：只写「检查通过」不给命令；把「缺件结论只记录」说成「errors 里有那些条」；
      拿 `grep -c` 命中当功能通过（A-13）；抄上一轮输出当这次跑的；把 warning 说成 error 或反过来。
-   - **判据可执行**：本卡两张任务卡（T001、T008）的门禁落在 `tests/contract/p4-unit-roles.test.mjs`，该文件基线已有 3 条既有红
+   - **判据可执行**：本卡两张任务卡（T001、T008）的门禁落在 `tests/contract/p4-unit-roles.test.mjs`，该文件基线已有**既有红若干条**（**不写死条数**：写卡时 3 条，现为 2 条 B5／B12——现跑 `node --test tests/contract/p4-unit-roles.test.mjs` 取值）
      （写卡时的红：B5／B12／「四个阶段技能写清上下文与派发」。**本处是全卡唯一写用例名的地方，别处一律指回这里、不重写条数**——p4 的红会随修改变动：`b9e35e43` 补回「它自派二级」后「四个阶段」已转绿，现为 2 红（B5／B12，既有基线红）。**要判现状请现跑** `node --test tests/contract/p4-unit-roles.test.mjs`，**不写死条数**），**整文件 exit 0 在本卡内不可达，不许写**；一律用用例级判据——
      改前 `node --test --test-name-pattern=B13 tests/contract/p4-unit-roles.test.mjs` 必须失败，改后同一命令该用例通过
      （**B13 是本任务新建的用例**：**在 P21 落盘前（`4a21f888^` 时点）** 实测 `grep -c 'B13' tests/contract/p4-unit-roles.test.mjs` = 0——**现在再跑是 1**（用例已由本卡建出），所以这个 0 必须带时点读，不能当现值；零匹配会印 `pass 1 / fail 0` 假绿，所以先建再跑红），
-     另核那 3 条既有红的条数改前改后不变（变了即说明碰了不该碰的断言）。
+     另核**既有红的条数改前改后不变**（变了即说明碰了不该碰的断言）——**先现跑取基线值再比，不抄本文的数字**。
      `tests/contract/phase-acceptance-readback.test.mjs` 基线 8 红（22 条用例／14 过／8 红），本卡只引用它的归因，**不拿它当门禁**。
 2. **贴卡要点**（作者直接把要点写进聊天，不写文件、不给链接、不给摘要）
    - **输入**：本卡五件事——判定器一句话、十张任务卡各改哪一处、四个动作落在哪一句、**12 步**产物行改成什么、三条验收各判什么。
@@ -408,7 +408,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
      | 本卡引用的字面 | 卡里写的 | 实测（基线 `d563c0f1`，2026-12-03） | 命令 |
      | --- | --- | --- | --- |
-     | 追踪行红数（「已知预期红」段） | 20 条、owner=lead、时点=本卡执行前 | **0 条**：四条追踪行已在 `spec.md:837`；该段口径过期，只作历史保留 | `grep -c 'P21卡来源' spec.md` = 1；`run-checks` 实测 `errors=0` |
+     | 追踪行红数（「已知预期红」段） | 20 条、owner=lead、时点=本卡执行前 | **0 条**：四条追踪行已在 `spec.md` 内——**行号现查不写死**（原写 `:837`，`action-reader3` 实测在 **`:844`**，`grep -n 'P21卡来源' spec.md` 即可；写行号必过期）；该段口径过期，只作历史保留 | `grep -c 'P21卡来源' spec.md` = 1；`run-checks` 实测 `errors=0` |
      | 索引表体 | 24 行 | 24 | `grep -cE '^\| .P[0-9]+' phases/index.md` |
      | `spec.md` 验收条数（E-037 记） | 26 | **30**（AC-ROUTE-027…030 已登记为验收 27…30） | `grep -c '^### 验收 ' spec.md` |
      | R13 锚 | 指向 `unit-kernel` 的 R13 | **0 处**（T001 未落盘，现在还不能当锚用） | `grep -c 'R13' skills/unit-kernel/SKILL.md` |
@@ -703,7 +703,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 ### 任务 6：一份文件里不许有两套带编号的步骤
 
-为什么做：`phase-maker` 同时有七步导读与八步正文，读者被迫当裁判。
+为什么做：**写卡时** `phase-maker` 同时有七步导读与八步正文，读者被迫当裁判。（**已完成**：2026-12-04 实测 `七步导读` 命中 0 处——`action-reader3` 指出此处写成现在时是坏读数，已改为带时点。）
 交付什么：`skills/phase-maker/SKILL.md` 只剩一份带编号步骤；`workflows/build-plan/SKILL.md` 两处消费点同批改；冻结断言复核。
 失败信号：导读改成「不含编号但仍是七条」，读者仍读成第二套。
 谁在什么时候用：`p21-stranger-reader`｜第一次打开 `phase-maker`｜`skills/phase-maker/SKILL.md`｜只看到一份带编号步骤｜不判导读有没有用。
@@ -781,7 +781,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 不做什么：不搬单元特有句子；不改步骤表首句作第二份正文。
 前置：`575c9f61` 实测「主会话」共 128 处：五支 51 处（decision-maker 21、phase-maker 9、task-maker 9、spec-maker 3、run-phase 9），四阶段 77 处（make-decision 21、build-plan 14、build-prd 11、build-code 31）；命令 `grep -c 主会话 skills/*/SKILL.md workflows/*/SKILL.md`。
 怎么做：逐条判全部 128 处（五支 51 处逐条判；四阶段 77 处只判与单元重复的那几条，其余留）→ 能搬则搬并留指针 → 四条路线各加一句 → 口径落内核一处。
-怎么验收：`node --test tests/contract/p4-unit-roles.test.mjs` 退出 0（只核本任务新增断言），加断言四条路线各有一句。
+怎么验收：`node --test tests/contract/p4-unit-roles.test.mjs` **只核本任务新增的那条断言绿**，**不要求整文件 exit 0**（与 `:344` 一致：该文件有既有基线红，整文件 exit 0 在本卡内不可达，不许当门）。（`action-reader3` 指出本行原写「退出 0」与 `:344` 冲突，已改。）
 证据：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/`；不证读者体验。
 
 <!-- markdownlint-disable-next-line MD036 -->
