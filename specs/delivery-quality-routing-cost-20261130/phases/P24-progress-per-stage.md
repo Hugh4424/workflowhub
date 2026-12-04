@@ -225,10 +225,16 @@ F5 改既有条；F8 最小改；F10 不造生成器；F11 不建控制面。
 - **RED/GREEN 门禁命令**：`pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'`（用例级；该文件基线 3 红）
 - **预期退出码**：RED nonzero; GREEN 0
 - **RED 目标失败**：**本任务已完成，RED 已消费**——原写「清单含分键那一条在改前必须失败」，
-  但清单按裁定不加行，这条 RED **永远不会为真**（且 `ORACLE-P24-CONSTITUTION` 在
-  `tests/contract/check-stage-steps.test.mjs` 里 `grep` = 0，没有承载体）。
-  改为可执行的字节断言（见「怎么验收」四条 `grep`），并于 2026-12-03 实测通过。
+  但清单按裁定不加行，这条 RED 不成立。
+  **2026-12-04 更正**：此处原写「`ORACLE-P24-CONSTITUTION` 全仓 `grep` = 0、没有承载体」，
+  那是补断言之前的状态，**现已不成立**——四条断言已建在
+  `tests/contract/p24-constitution-split.test.mjs`（4 条用例，2026-12-04 `pnpm exec vitest run` 实测全绿）。
+  判法改为这四条结构断言（计数精确值），不再是「没有承载体」。
 - **GREEN 判定器**：ORACLE-P24-CONSTITUTION；宪法句分键（`grep` 命中 `:174`）、`后写者不覆盖先写者` 在场、`不证明完成` 仍在、清单零改动；反例是删掉「不证明完成」，`grep -c` 断言必须变红
+- **断言位置**：`tests/contract/p24-constitution-split.test.mjs`（四条 `it` 标题均含 `ORACLE-P24-CONSTITUTION`；
+  行号不写死，先 `grep -n` 定位承载行再断该行含「分键」）。与 `tests/contract/stage-progress-contract.test.mjs`
+  不重复：那个文件判 `facts.jsonl` 的写入行数与并发覆盖行为，本文件判宪法正文与清单的字节形态。
+  负例形态：`不证明完成` 断言 `grep -c` 恰为 2，删一处即变 1 变红（2026-12-04 在临时副本上实测红，仓库原文未动）。
 - **证据**：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1/`
 - **覆盖上限**：只证宪法一句的字节，不证分键已实现（那归 T002）
 - **停止 / 恢复**：点头已取得（2026-12-03）；清单落点已裁定为**不加新行**（2026-12-03 lead），不自行加无判法的行
