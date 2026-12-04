@@ -3,6 +3,7 @@
   "skill": "spec-prd",
   "files": [
     "SKILL.md",
-    "templates/prd-template.md"
+    "templates/prd-template.md",
+    "templates/planning-prd-template.md"
   ]
 }

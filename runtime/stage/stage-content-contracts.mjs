@@ -409,6 +409,70 @@ function parseWriteSetPointer(declaration) {
   return Object.freeze({ digests, extraTokens });
 }
 
+// A dependency cycle is not a write-set conflict, and the two must not share a
+// verdict. Two Phase cards that name each other in the dependency column have a
+// real two-way output dependency: the split is wrong, so those cards are merged.
+// A one-way dependency with a shared write set stays legal — it only orders the
+// writes. The strongly connected components keep the two cases apart; the write
+// set column is never read here, because a shared path cannot create a cycle.
+function dependencyCycles(rows) {
+  const known = new Set(rows.map((row) => row.phase));
+  const dependenciesOf = (row) => (WITHOUT_PREDECESSOR.test(row.dependency ?? "")
+    ? []
+    : identifiers(row.dependency ?? "", /\bP\d+\b/g).filter((id) => known.has(id)));
+  const edges = new Map(rows.map((row) => [row.phase, dependenciesOf(row)]));
+  const indices = new Map();
+  const low = new Map();
+  const onStack = new Set();
+  const stack = [];
+  const components = [];
+  let next = 0;
+  const visit = (node) => {
+    indices.set(node, next);
+    low.set(node, next);
+    next += 1;
+    stack.push(node);
+    onStack.add(node);
+    for (const successor of edges.get(node) ?? []) {
+      if (!indices.has(successor)) {
+        visit(successor);
+        low.set(node, Math.min(low.get(node), low.get(successor)));
+      } else if (onStack.has(successor)) {
+        low.set(node, Math.min(low.get(node), indices.get(successor)));
+      }
+    }
+    if (low.get(node) !== indices.get(node)) return;
+    const component = [];
+    for (;;) {
+      const popped = stack.pop();
+      onStack.delete(popped);
+      component.push(popped);
+      if (popped === node) break;
+    }
+    // A self dependency is a malformed row, not a two-way split: it is left to
+    // the per-row "earlier Phase" verdict instead of asking for a merge.
+    if (component.length > 1) components.push(component);
+  };
+  for (const node of edges.keys()) if (!indices.has(node)) visit(node);
+  const byPhaseNumber = (left, right) => Number(left.slice(1)) - Number(right.slice(1));
+  return components
+    .map((component) => [...component].sort(byPhaseNumber))
+    .sort((left, right) => byPhaseNumber(left[0], right[0]));
+}
+
+function dependencyCycleMessage(cycle, rows) {
+  const members = new Set(cycle);
+  const dependenciesOf = (phase) => {
+    const row = rows.find((candidate) => candidate.phase === phase);
+    if (!row || WITHOUT_PREDECESSOR.test(row.dependency ?? "")) return [];
+    return identifiers(row.dependency ?? "", /\bP\d+\b/g).filter((id) => members.has(id));
+  };
+  const edges = cycle.flatMap((phase) => dependenciesOf(phase).map((target) => `${phase} 依赖 ${target}`));
+  const cards = cycle.length === 2 ? "这两张" : "这几张";
+  return `PHASE_DEPENDENCY_CYCLE phases/index.md（${cycle.join("、")}）依赖列成环：${edges.join("、")}；`
+    + `这是真双向产出依赖，判切错，必须合并${cards} Phase 卡（写集冲突不是环，不许合并）`;
+}
+
 function executionIndexRows(document, errors, reviewReadScope, invalidDependency = () => {}) {
   const lines = document.split(/\r?\n/);
   const start = lines.findIndex((line) => /^##\s+(?:Execution Index|执行索引)\s*$/i.test(line));
@@ -760,9 +824,84 @@ export function phaseTaskCards(body) {
     .map(card => ({ ...card, taskId: taskCardId(card, newShape), prose: taskCardProse(card.body) }));
 }
 
+// A card body runs to the next level-3 heading, but a real Phase card ends with
+// its own level-2 section (`## 这一 Phase 怎么验收？`). That section's prose
+// belongs to the card's neighbour, not to the last task card: counting it let
+// the final card keep "prose" after every task body was deleted, so a fully
+// emptied card reported 6 gaps instead of 7.
+function taskCardReaderProse(card) {
+  const body = String(card.body ?? "").split(/^##\s/mu)[0];
+  return taskCardProse(body);
+}
+
+// A card keeps its identity in three places, in this order: the `任务编号`
+// field, the `### 任务 N：…` heading, and finally its position. Returning only
+// the field id is what let a card with its numbering deleted drop out of the
+// gap list entirely — deleting more content made the card easier to pass.
+function taskCardLabel(card, index) {
+  if (card.taskId) return card.taskId;
+  const heading = String(card.heading ?? "").trim();
+  return heading || `第 ${index + 1} 张`;
+}
+
 // Drafts may lack a complete material set; declared L1 Task cards still need prose.
 export function phaseTaskProseGaps(body) {
-  return phaseTaskCards(body).filter(card => card.taskId && !card.prose).map(card => card.taskId);
+  const cards = phaseTaskCards(body);
+  if (!cards.length) {
+    // A skeleton with no machine-field block parses to zero cards. Its
+    // `### 任务 N：…` headings are still the whole card list, so they are the
+    // identity this gate reports; returning [] here was the original defect.
+    return [...String(body ?? "").matchAll(/^###\s+(任务\s*\d+\s*[：:][^\n]*)$/gmu)].map(match => match[1].trim());
+  }
+  return cards.map((card, index) => ({ card, index }))
+    .filter(({ card }) => !taskCardReaderProse(card))
+    .map(({ card, index }) => taskCardLabel(card, index));
+}
+
+// The template is the only authority for these field names, so its own default
+// text is the placeholder: a card that copied it verbatim has not been filled in.
+const PHASE_TEMPLATE_URL = new URL("../../skills/spec-plan/templates/phase-template.md", import.meta.url);
+let phaseTemplateFieldDefaults = null;
+function templateFieldDefaults() {
+  if (phaseTemplateFieldDefaults) return phaseTemplateFieldDefaults;
+  phaseTemplateFieldDefaults = new Map();
+  let text = "";
+  try { text = readFileSync(PHASE_TEMPLATE_URL, "utf8"); } catch { return phaseTemplateFieldDefaults; }
+  for (const match of text.matchAll(/^- \*\*([^*]+)\*\*[：:]\s*(.*)$/gmu)) {
+    phaseTemplateFieldDefaults.set(match[1].trim(), match[2].trim());
+  }
+  return phaseTemplateFieldDefaults;
+}
+const TASK_FIELD_PLACEHOLDER = /^(?:待定|待补|待填|待办|todo|tbd|tbc|…+|\.{3,}|<[^<>]*>|\[[^\]]*\]|（?待[^）]*）?)$/iu;
+
+function taskFieldUnfilled(name, value, defaults) {
+  const text = String(value ?? "").trim();
+  if (!text) return true;
+  if (TASK_FIELD_PLACEHOLDER.test(text)) return true;
+  const templateValue = defaults.get(name);
+  // A template default is a placeholder only when it is itself placeholder
+  // shaped: the identity field's sample value (a real task number) is not one,
+  // and comparing against it would call a real card empty.
+  return typeof templateValue === "string" && TASK_FIELD_PLACEHOLDER.test(templateValue) && text === templateValue;
+}
+
+// A card whose cells still hold the template's placeholder is an empty card
+// wearing filled-looking fields. Judged per field VALUE; dropping the field
+// line first would both lose real content and call a legitimate reuse empty.
+// A card with no `任务编号` is still the template/skeleton shape: its defaults
+// are the placeholder source, not a filled card, so the placeholder judgement
+// applies only once the card has a real identity.
+function taskCardPlaceholderFields(card) {
+  if (!card.taskId) return [];
+  const defaults = templateFieldDefaults();
+  const fields = [...String(card.body ?? "").matchAll(/^- \*\*([^*]+)\*\*[：:]\s*(.*)$/gmu)];
+  return fields.filter(([, name, value]) => taskFieldUnfilled(name, value, defaults)).map(([, name]) => name.trim());
+}
+
+export function phaseTaskPlaceholderGaps(body) {
+  return phaseTaskCards(body).map((card, index) => ({ card, index }))
+    .filter(({ card }) => taskCardPlaceholderFields(card).length > 0)
+    .map(({ card, index }) => taskCardLabel(card, index));
 }
 
 // Pre-dispatch readiness: one five-column table per Phase (command, expected,
@@ -1011,11 +1150,26 @@ function declaredAcceptanceCriterionIds(spec) {
   return [...new Set([...String(spec ?? "").matchAll(new RegExp(String.raw`^-\s+(?:\[[ xX]\]\s+)?\*\*(${ACCEPTANCE_CRITERION_SOURCE})\b`, "gm"))].map((match) => match[1]))];
 }
 
+// 同秩时的固定取词序（2026-12-04 补）：`ACCEPTANCE_STATUS_RANK` 里 `fail` 与 `missing` 同为 7。
+// 只用「遇到更大才替换」会让 `[fail, missing]` 得 `fail`、`[missing, fail]` 得 `missing`——
+// **同一组值倒序换出两个不同结论**，违反「顺序能改变结论就判未解决」。
+// 取词序把 `fail` 排在 `missing` 之前：`fail` 是**已发生的失败**（事实），`missing` 是**缺件**（没判到）。
+// 把 `fail` 记成 `missing` 等于把「确定不过」换成「材料没到」，下游会以为补材料还有机会。
+// 这是约定，不是从秩表推出的；行为判据见 tests/contract/stage-content-worst-tie.test.mjs。
+const ACCEPTANCE_STATUS_TIE_ORDER = Object.freeze([
+  "fail", "missing", "unavailable", "inconsistent", "partial", "inconclusive", "incomplete", "deferred", "pass",
+]);
+// 具名导出供行为门用（同秩取词是这条门唯一要钉的东西）。
+export function acceptanceWorstForTest(values) { return acceptanceWorst(values); }
 function acceptanceWorst(values) {
   let worst = null;
   for (const value of values) {
     if (!ACCEPTANCE_STATUS_SET.has(value)) continue;
-    if (worst === null || ACCEPTANCE_STATUS_RANK[value] > ACCEPTANCE_STATUS_RANK[worst]) worst = value;
+    if (worst === null) { worst = value; continue; }
+    const delta = ACCEPTANCE_STATUS_RANK[value] - ACCEPTANCE_STATUS_RANK[worst];
+    if (delta > 0) { worst = value; continue; }
+    // 同秩：按固定取词序，与输入顺序无关
+    if (delta === 0 && ACCEPTANCE_STATUS_TIE_ORDER.indexOf(value) < ACCEPTANCE_STATUS_TIE_ORDER.indexOf(worst)) worst = value;
   }
   return worst;
 }
@@ -1368,6 +1522,14 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
   const commandError = (message) => { commandOracleValid = false; errors.push(message); };
   const rows = executionIndexRows(index, errors, reviewReadScope, () => { dependencyValid = false; });
   if (!rows || rows.length === 0) errors.push("phases/index.md requires an Execution Index with Phase pointers");
+  // A cycle in the dependency column is a wrong split, never a shared write:
+  // emit the merge verdict before any single-row dependency complaint so the
+  // two remain separately readable. Rows inside a cycle keep only the merge
+  // verdict: telling the same author to "reorder to an earlier Phase" would be
+  // an impossible remedy and would contradict the merge instruction.
+  const cycles = dependencyCycles(rows ?? []);
+  const cycleMembers = new Set(cycles.flat());
+  for (const cycle of cycles) dependencyError(dependencyCycleMessage(cycle, rows ?? []));
   const pointerLabels = ["gate_cmd", "expected_exit", "oracle", "evidence_path"]
     .map((name) => `(?:${name}\\b|(?:${labelAlternation(name)})(?=\\*\\*|[:：\\s]|$))`).join("|");
   if (new RegExp(`^\\s*[-*]\\s*(?:\\*\\*)?(?:${pointerLabels})`, "mi").test(index)) {
@@ -1505,10 +1667,12 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
     const dependency = dependencyText?.match(/`([^`]+)`/)?.[1] ?? dependencyText ?? null;
     const phaseDependencies = WITHOUT_PREDECESSOR.test(dependency ?? "") ? [] : identifiers(dependency ?? "", /\bP\d+\b/g);
     const indexDependencies = WITHOUT_PREDECESSOR.test(row.dependency ?? "") ? [] : identifiers(row.dependency ?? "", /\bP\d+\b/g);
+    const earlierPhase = (id) => (rows ?? []).some((candidate) => candidate.phase === id && candidate.position < row.position)
+      || (cycleMembers.has(row.phase) && cycleMembers.has(id));
     if (!sameIds(phaseDependencies, indexDependencies)
         || (!WITHOUT_PREDECESSOR.test(dependency ?? "") && phaseDependencies.length === 0)
         || (!WITHOUT_PREDECESSOR.test(row.dependency ?? "") && indexDependencies.length === 0)
-        || phaseDependencies.some((id) => !(rows ?? []).some((candidate) => candidate.phase === id && candidate.position < row.position))) {
+        || phaseDependencies.some((id) => !earlierPhase(id))) {
       dependencyError(`${expectedPath} dependency must match the index and reference only earlier Phase IDs`);
     }
     if (!phaseField("Global spec")?.includes("spec.md")) errors.push(`${expectedPath} requires a stable spec.md pointer`);
@@ -1817,14 +1981,16 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
     }
     for (const ref of qualifiedTasks) {
       const [phase, taskId] = ref.split("/");
-      if (!(rows ?? []).some((row) => row.phase === phase && Number(phase.slice(1)) < Number(card.phase.slice(1)))) {
+      const inSameCycle = cycleMembers.has(card.phase) && cycleMembers.has(phase);
+      if (!inSameCycle && !(rows ?? []).some((row) => row.phase === phase && Number(phase.slice(1)) < Number(card.phase.slice(1)))) {
         dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an earlier Phase`);
       } else if (!taskOwners.has(`${phase}/${taskId}`)) {
         dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an existing earlier task`);
       }
     }
     for (const ref of qualified) {
-      if (ref.startsWith("P") && !(rows ?? []).some((row) => row.phase === ref && Number(ref.slice(1)) < Number(card.phase.slice(1)))) {
+      const inSameCycle = cycleMembers.has(card.phase) && cycleMembers.has(ref);
+      if (ref.startsWith("P") && !inSameCycle && !(rows ?? []).some((row) => row.phase === ref && Number(ref.slice(1)) < Number(card.phase.slice(1)))) {
         dependencyError(`${card.phase}/${card.id} dependency ${ref} must be an earlier Phase`);
       }
       if (ref.startsWith("T")) {

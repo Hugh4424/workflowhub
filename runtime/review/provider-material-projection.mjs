@@ -185,9 +185,25 @@ export function reviewActivationCohort(input) {
   return cohort;
 }
 
+/**
+ * A top-level material that is still an unresolved pointer at packet-build
+ * time. `resolveMaterialRefs` accepts exactly `{ref, sha256}` with a relative
+ * POSIX ref and a 64-char lowercase sha256; anything left in either shape here
+ * was never resolved by the public review entry, so it would be serialized as
+ * JSON text and read as delivered bytes. The refusal below is deliberately
+ * wider than the accepted shape (any `ref`/`sha256` key refuses by name), so a
+ * malformed descriptor cannot fall through as ordinary JSON material.
+ */
+export function isUnresolvedMaterialRef(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value)
+    && (Object.hasOwn(value, "ref") || Object.hasOwn(value, "sha256"));
+}
+
 export function providerMaterialEntries(input) {
   const materials = input?.materials;
   if (!materials || typeof materials !== "object" || Array.isArray(materials)) throw new Error("MATERIAL_INCOMPLETE: materials must be an object");
+  const unresolved = Object.entries(materials).filter(([, value]) => isUnresolvedMaterialRef(value)).map(([key]) => key);
+  if (unresolved.length) throw Object.assign(new Error(`MATERIAL_MISSING: ${unresolved.join(", ")} reference must be resolved by the public review owner before packet delivery`), { code: "MATERIAL_MISSING" });
   reviewUnitFromMaterials(materials);
   const entries = Object.entries(materials).filter(([key]) => key !== "unit");
   if (reviewActivationCohort(input) !== "post" || reviewUnitFromMaterials(materials)) return entries;
@@ -204,18 +220,44 @@ export function providerMaterialEntries(input) {
     .map(line => line.trim().split("|").slice(1, -1).map(plain))
     .filter(cells => !/^(?:phase|阶段)$/i.test(cells[0] ?? "") && !cells.every(cell => /^:?-+:?$/.test(cell)));
   const refs = rows.map(cells => ({ id: cells[0], path: cells[1] }));
-  if (refs.length === 0 || Object.keys(authorities).length !== refs.length) {
-    throw new Error("MATERIAL_INCOMPLETE: post phase index and physical files differ");
+  if (refs.length === 0) {
+    throw new Error("MATERIAL_INCOMPLETE: post phase index has no Execution Index rows");
+  }
+  // Hard ceiling (2026-12-03 user ruling): over the ceiling this face blocks rather
+  // than sharding. Sharding would break "review the whole package once", the only
+  // basis for judging this round's increment. Keep the number in one place.
+  const PHASE_ROW_CEILING = 24;
+  if (refs.length > PHASE_ROW_CEILING) {
+    throw new Error(`MATERIAL_FORBIDDEN: phase index carries ${refs.length} rows, over the ${PHASE_ROW_CEILING}-row ceiling for one package-level review; block and record unavailable instead of sharding`);
+  }
+  // A package-level author (spec-maker) reviews only the Phases this round adds or
+  // changes, so authorities may be a subset of the index rows. A whole-plan author
+  // still declares every row. Several rows legitimately review together, so the
+  // earlier exact-count rule is gone; what must hold is: every supplied authority is
+  // a real index row, and every supplied authority is present with valid content.
+  const indexPaths = new Set(refs.map(({ path }) => path));
+  for (const suppliedPath of Object.keys(authorities)) {
+    if (!indexPaths.has(suppliedPath)) {
+      throw new Error(`MATERIAL_INCOMPLETE: ${suppliedPath} is not a row of the current phase index`);
+    }
+  }
+  if (Object.keys(authorities).length === 0) {
+    throw new Error("MATERIAL_INCOMPLETE: post phase_authorities is empty");
   }
   const paths = new Set();
   for (const [position, { id, path }] of refs.entries()) {
     const match = typeof path === "string" && path.match(/^phases\/P([1-9]\d*)(?:-[^/\\.\s|`:\x00-\x1f]+)?\.md$/);
-    if (id !== `P${position + 1}` || !match || `P${match[1]}` !== id || paths.has(path)
-        || !Object.hasOwn(authorities, path) || typeof authorities[path] !== "string" || authorities[path].trim() === ""
-        || !new RegExp(`^#\\s+(?:Phase|阶段)\\s+${id}\\b`, "m").test(authorities[path])) {
+    if (id !== `P${position + 1}` || !match || `P${match[1]}` !== id || paths.has(path)) {
       throw new Error(`MATERIAL_INCOMPLETE: ${path} is missing or invalid`);
     }
     paths.add(path);
+    // Rows this round does not review are carried by the index only; their bodies
+    // are legitimately absent, so only supplied authorities are content-checked.
+    if (!Object.hasOwn(authorities, path)) continue;
+    if (typeof authorities[path] !== "string" || authorities[path].trim() === ""
+        || !new RegExp(`^#\\s+(?:Phase|阶段)\\s+${id}\\b`, "m").test(authorities[path])) {
+      throw new Error(`MATERIAL_INCOMPLETE: ${path} is missing or invalid`);
+    }
   }
   return Object.entries(materials).flatMap(([key, value]) => key === "phase_authorities"
     ? refs.map(({ path }) => [`phase_authority:${path}`, authorities[path]])

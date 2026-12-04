@@ -3,9 +3,10 @@
   "skill": "task-breakdown",
   "files": [
     "SKILL.md",
-    "references/问题陈述模板.md",
     "references/存在性判据.md",
+    "references/拆包第0至9条正反例.md",
     "references/根因影响验收清单.md",
-    "references/逐需求五问审查表.md"
+    "references/逐需求五问审查表.md",
+    "references/问题陈述模板.md"
   ]
 }

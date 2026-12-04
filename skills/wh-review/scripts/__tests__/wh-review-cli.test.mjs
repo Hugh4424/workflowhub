@@ -375,7 +375,7 @@ describe("wh-review production CLI", () => {
     expect(git(repo,["worktree","list","--porcelain"]).split("\n").filter(line=>line.startsWith("worktree "))).toHaveLength(2);
   });
 
-  it("returns unavailable when the run route is missing without writing task state", async () => {
+  it("retires the bare run entry so reviews have exactly one owner", async () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), "wh-review-cli-route-missing-"))); roots.push(root);
     const home = join(root, "home");
     mkdirSync(home, { recursive: true });
@@ -390,10 +390,14 @@ describe("wh-review production CLI", () => {
       encoding: "utf8",
       env: { ...process.env, HOME: home },
     });
-    expect(child.status).toBe(1);expect(child.stderr).toBe("");const result=JSON.parse(child.stdout);
-    expect(result).toMatchObject({ status: "unavailable", error: { code: "ROUTE_UNAVAILABLE" } });
-    expect(result.attempt_ref).toBeUndefined();
-    expect(result).not.toHaveProperty("error_code");
+    // The retired subcommand must not dispatch anything: it names the one
+    // review entry instead. `stage-runtime.mjs review --action=record` is the
+    // only owner that resolves top-level refs under the authenticated worktree.
+    expect(child.status).toBe(1);
+    expect(child.stdout).toBe("");
+    const result=JSON.parse(child.stderr);
+    expect(result.code).toBe("REVIEW_ENTRY_RETIRED");
+    expect(result.message).toContain("stage-runtime.mjs review --action=record");
   });
 
   it("uses the production run entry for the paired broker requests and preserves provider failure", async () => {
@@ -478,10 +482,10 @@ process.stdout.write(JSON.stringify({
       },
     }));
 
-    const child = spawnSync(process.execPath, [fileURLToPath(cli), "run", inputPath], {
-      encoding: "utf8", env: { ...process.env, HOME: home, FAKE_REVIEW_COUNTER: counter },
-    });
-    expect(child.status).toBe(1);expect(child.stderr).toBe("");const result=JSON.parse(child.stdout);
+    // The retired subcommand is gone; the same paired broker request goes
+    // through the module API with inline materials (no ref descriptors).
+    const { runReviewRecovery } = await import(cli.href);
+    const result = await runReviewRecovery(JSON.parse(readFileSync(inputPath, "utf8")));
     // make-decision direction is one logical paired review: red and blue
     // each issue one broker request and retain role provenance. The fixture
     // counter is intentionally a best-effort side effect because the two

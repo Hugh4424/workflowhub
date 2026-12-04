@@ -325,7 +325,9 @@ describe("ORACLE-P7-GATE-EXIT receipt pointers are real, not arbitrary tokens", 
       `- **怎么验**：${pieces.verify}`,
       "- **测试数据从哪来**：真实件。",
       `- **怎样算通过**：${pieces.pass}`,
-      `- **证据是哪一份**：${pieces.evidence ?? "`quality/evidence/planned.readback.md`"}`,
+      // P22/T007（N-054）之后证据只有一种写法：目录式。文件式指针找不到即判缺件，
+      // 所以这张夹具的默认证据改成目录形状，断言本身不动。
+      `- **证据是哪一份**：${pieces.evidence ?? "`quality/evidence/planned-readback/`"}`,
       "- **谁判**：`p7-independent-reader`",
       "- **什么条件停手**：任何一项读不出即停。",
       "",
@@ -390,9 +392,10 @@ describe("ORACLE-P7-GATE-EXIT receipt pointers are real, not arbitrary tokens", 
       const nonPathRun = spawnSync(process.execPath, [CLI, `--phase=${nonPath}`], { encoding: "utf8" });
       expect(nonPathRun.status).toBe(0);
 
+      // P22/T007（N-054）：尚未产出的证据也按目录形状写，文件式不再有第二种写法。
       const artifact = writeCard(root, "evidence-artifact", {
         verify: "`--unit` 由 `p7-reader` 读。",
-        pass: "`quality/evidence/not-produced-yet.readback.md`",
+        pass: "`quality/evidence/not-produced-yet/readback/`",
       });
       const artifactRun = spawnSync(process.execPath, [CLI, `--phase=${artifact}`], { encoding: "utf8" });
       expect(artifactRun.status).toBe(0);
@@ -458,6 +461,56 @@ describe("ORACLE-P7-GATE-EXIT Appendix A registration", () => {
       expect(result.status).toBe(1);
       const report = JSON.parse(result.stdout);
       expect(report.rows.find((row) => row.id === humanOnly).reason).toBe("judge-mode-mismatch");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+});
+
+// P22/T002（ORACLE-P22-READER-STRENGTH）：读器只说自己核过的那部分。
+// 六件齐的卡 `形状合规` 是全部结论；措辞与汇总行必须同时说清「不代表功能通过」，
+// 输出里不能再出现可以被当成功能结论的「通过」。
+// 证据全空的卡也用同一张卡观察：读器看不到证据内容，它能说的只有形状。
+describe("P22 形状合规只称形状", () => {
+  const cardBody = (evidence = "`quality/evidence/p22/acceptance/AC-ROUTE-028/face-2/`") => [
+    "# Phase fixture",
+    "",
+    "## 这一 Phase 怎么验收？",
+    "",
+    "### 验收 1：样例",
+    "",
+    "- **怎么验**：跑 `node tools/cli/check-phase-acceptance.mjs --phase=phases/fixture.md`，读真实退出码。",
+    "- **测试数据从哪来**：真实件。",
+    "- **怎样算通过**：读 `node tools/cli/check-phase-acceptance.mjs` 的退出码并点名。",
+    `- **证据是哪一份**：${evidence}`,
+    "- **谁判**：`p22-reader-user` 未参与实现，读 `quality/evidence/p22/reader/`。",
+    "- **什么条件停手**：任何一项读不出即停。",
+    "",
+  ].join("\n");
+
+  it("names shape compliance only, and the summary says it is not a functional pass", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p22-reader-")));
+    try {
+      const card = join(root, "fixture.md");
+      writeFileSync(card, cardBody());
+      const result = spawnSync(process.execPath, [CLI, `--phase=${card}`], { encoding: "utf8" });
+      // 形状齐的卡仍退 0：exit 只承载形状，别的强度靠措辞说清。
+      expect(result.status, result.stdout).toBe(0);
+      // 「不代表功能通过」是免责句，允许出现；要禁的是把「通过」当结论用。
+      expect(result.stdout).not.toMatch(/：(?:通过|未通过)(?:$|\s|\[)/u);
+      expect(result.stdout).toContain("形状合规");
+      expect(result.stdout).toContain("不代表功能通过");
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  });
+
+  it("keeps the failing rows named, so shape violation is still readable", () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "p22-reader-")));
+    try {
+      const card = join(root, "fixture.md");
+      writeFileSync(card, cardBody().replace("- **谁判**：`p22-reader-user` 未参与实现，读 `quality/evidence/p22/reader/`。", "- **谁判**：已确认。"));
+      const result = spawnSync(process.execPath, [CLI, `--phase=${card}`], { encoding: "utf8" });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain("human-judge-missing");
+      expect(result.stdout).toContain("形状不合规");
+      expect(result.stdout).not.toMatch(/：(?:通过|未通过)(?:$|\s|\[)/u);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 });

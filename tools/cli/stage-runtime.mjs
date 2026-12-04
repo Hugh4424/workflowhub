@@ -15,9 +15,11 @@ import { bootstrapStage } from "../../runtime/stage/stage-context.mjs";
 import { openTask } from "../../runtime/task/task-handle.mjs";
 import { invokeRuntimeCommand, RUNTIME_BEHAVIORS } from "../../runtime/interface/runtime-facade.mjs";
 import { LOCAL_RUNNER_CONTRACT, LOCAL_SKILL_BUNDLE_CONTRACT } from "../../runtime/interface/runner-contract.mjs";
-import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
+import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseTaskPlaceholderGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
 import { projectPortableWorkflowStatus, runPortableWorkflow } from "../../runtime/task/portable-workflow-run.mjs";
 import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, isPhaseMaterialFile } from "../../runtime/task/material-workspace.mjs";
+import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
+import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/record-step-evidence.mjs";
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
@@ -47,6 +49,29 @@ const DESIGN_ARTIFACTS = Object.freeze({
 });
 
 const PHASE_PROGRESS_ONLY_SOURCE = "phase-progress-cursor";
+const WORKFLOW_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const BOUND_STEP_WRITER = resolve(WORKFLOW_ROOT, "runtime/interface/record-step-evidence.mjs");
+
+// One reader for both narrow producer surfaces: P10/T002's declared-`normal`
+// first Phase (before the index exists) and P9/T004's planning save. The reader
+// is the existing chain check; we consume its `level` only and never let another
+// ring's state gate a save. An undeclared, unreadable or conflicting level is
+// null here, so the caller keeps its original rejection instead of a default.
+function declaredLevel({ taskPath, materialRoot }) {
+  const level = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: WORKFLOW_ROOT })?.level ?? null;
+  return level?.declared === true ? level.value : null;
+}
+
+
+// P9/T004: a planning task's own PRD and its named task files. This is the
+// narrow producer surface the decision log's planning type authorises; it is
+// deliberately not a route classifier and not a new entry field. Both the
+// declared task type and the resolved level must hold at once — either one
+// alone leaves the write rejected with the original unsupported message.
+const PLANNING_TASK_FILE = /^tasks\/T(?!0+[-.])[0-9]+-[^/\\.\s|`:\x00-\x1f]+\.md$/;
+function isPlanningSaveName(name) {
+  return typeof name === "string" && (name === "prd.md" || PLANNING_TASK_FILE.test(name));
+}
 
 function isDesignArtifact(stage, name, activationCohort = "pre", materials = {}) {
   if (stage === "make-decision" && activationCohort === "post") {
@@ -66,6 +91,39 @@ export function stageRuntimeProcessExitCode(result) {
 }
 
 const sha256 = (value) => createHash("sha256").update(value).digest("hex");
+
+// P21/T002（N-018）：覆盖已发布草稿之前，必须有一份「对同一份字节做过自核」的原件。
+// 首发布不触发：那时还没有可被绕过的核对，也没有已发布正文可对照。
+// 两处拒绝各有码：MISSING＝没有自核原件；STALE＝自核记的摘要与本次待发布字节不一致。
+const DRAFT_SELFCHECK_OWNER = "写卡作者（自核门 owner）";
+
+function draftSelfcheckRef(taskPath, stage, relativeName) {
+  const slug = String(relativeName).replace(/[^A-Za-z0-9._-]+/g, "-");
+  return join(taskPath, "quality", "evidence", stage, "selfcheck", `${slug}.selfcheck.json`);
+}
+
+function verifyDraftSelfcheck({ taskPath, stage, relativeName, targetPath, bytes }) {
+  if (!existsSync(targetPath)) return null;
+  let previous;
+  try { previous = readFileSync(targetPath); } catch { return null; }
+  if (previous.equals(bytes)) return null;
+  const ref = draftSelfcheckRef(taskPath, stage, relativeName);
+  // 自核门的开关是「这份材料是否已经发布过」，不是「自核目录是否存在」。
+  // 走到这里说明 targetPath 已存在且字节不同，即这是一次**覆盖发布**——覆盖必须带自核原件。
+  // （原先用 `existsSync(dirname(ref))` 当开关，导致「删掉 selfcheck 目录」可让门失效；
+  //  2026-12-04 P21 同源审查 F1 实测三条绕过路径，已按此改。）
+  // 首发布仍豁免：上一段 `readFileSync` 抛错时已 `return null`，那时材料还不存在，写卡技能的
+  // 顺序是先发布（第 6 步）后自核（第 7 步），首发布不该被门挡住。
+  if (!existsSync(ref)) {
+    throw new TypeError(`SELFCHECK_MISSING: ${relativeName} 已经发布过，覆盖前先留下自核原件 ${ref}（owner：${DRAFT_SELFCHECK_OWNER}）`);
+  }
+  let record = null;
+  try { record = JSON.parse(readFileSync(ref, "utf8")); } catch { record = null; }
+  if (!record || record.material_sha256 !== sha256(bytes)) {
+    throw new TypeError(`SELFCHECK_STALE: ${ref} 记的字节摘要与本次待发布字节不一致；按当前字节重跑自核再覆盖（owner：${DRAFT_SELFCHECK_OWNER}）`);
+  }
+  return ref;
+}
 
 const GIT_OID = /^[a-f0-9]{40,64}$/;
 
@@ -696,14 +754,34 @@ function phaseReviewSourceProjection(context, request, source, attachmentRoot, r
   return Object.freeze({ ...source, diffPath, diffBytes: Buffer.byteLength(selected, "utf8"), contract_facts: contractFacts });
 }
 
+// P24: one build-code stage row per Phase. A read that names a Phase binds to
+// that Phase's own row; a read with no Phase binds to the current row, which is
+// the most recently written one (the cursor writer keeps it last).
+function buildCodeStageRows(rows) {
+  return rows.filter(row => row?.record_kind === "stage" && row.stage === "build-code");
+}
+function buildCodeRowForPhase(rows, phaseId) {
+  return buildCodeStageRows(rows).find(row => row.phase_progress?.phase_id === phaseId) ?? null;
+}
+function currentBuildCodeRow(rows) {
+  // Replacing a row keeps its position, so "last line" is not "last recorded".
+  // The current row is the one whose own cursor was recorded most recently.
+  const candidates = buildCodeStageRows(rows);
+  if (!candidates.length) return null;
+  const recorded = (row) => Date.parse(row.phase_progress?.recorded_at ?? "");
+  const timed = candidates.filter(row => Number.isFinite(recorded(row)));
+  if (!timed.length) return candidates.at(-1);
+  return timed.reduce((best, row) => recorded(row) >= recorded(best) ? row : best);
+}
+
 function phaseReviewDiffBase(context, request) {
   if (request.stage !== "build-code" || (request.review_kind ?? request.reviewKind ?? null) !== null || (request.review_scope ?? request.reviewScope) !== "phase") return null;
   const taskPath = context?.task?.taskPath;
   if (typeof taskPath !== "string") return null;
   try { lstatSync(join(taskPath, "facts.jsonl")); }
   catch (error) { if (error.code === "ENOENT") return null; throw error; }
-  const cursor = readTaskFacts(taskPath).find(row => row?.record_kind === "stage" && row.stage === "build-code")?.phase_progress;
-  return cursor && cursor.phase_id === request.phase_id && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)
+  const cursor = buildCodeRowForPhase(readTaskFacts(taskPath), request.phase_id)?.phase_progress;
+  return cursor && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)
     ? cursor.base_head : null;
 }
 
@@ -1233,7 +1311,7 @@ export function buildGateResultArtifact({ taskId, taskPath, worktreeRoot, receip
 
 async function recordBuildCodeCommandEvidence(context, receipt) {
   return withLock(context.task.taskPath, "workflowhub-build-code-row", async () => {
-    const current = readTaskFacts(context.task.taskPath).find(row => row?.record_kind === "stage" && row.stage === "build-code");
+    const current = currentBuildCodeRow(readTaskFacts(context.task.taskPath));
     const prior = current ? Object.fromEntries([...STAGE_ROW_KEYS, "phase_progress"].filter(key => Object.hasOwn(current, key)).map(key => [key, current[key]])) : {};
     const evidence = [...(current?.evidence?.value ?? [])];
     if (Number.isInteger(receipt.exit_code)) {
@@ -1585,8 +1663,7 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     if (!phaseProgressTargetExists(inputCursor, materials)) {
       throw new TypeError(`phase_progress target ${inputCursor.phase_id}/${inputCursor.task_id} is not in the current indexed Phase files`);
     }
-    const currentRow = readTaskFacts(context.task.taskPath).find((row) =>
-      row?.record_kind === "stage" && row.stage === "build-code") ?? null;
+    const currentRow = buildCodeRowForPhase(readTaskFacts(context.task.taskPath), inputCursor.phase_id);
     const cursor = currentRow?.phase_progress;
     const samePhaseBase = cursor?.phase_id === inputCursor.phase_id && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)
       ? cursor.base_head : null;
@@ -1725,6 +1802,23 @@ function thinMaterials(context) {
 
 // This reader projects independently produced ordinary facts. It never changes
 // the canonical review, originals, cursor, or delivery authorization.
+// P8: the terminal acceptance denominator lives under Appendix A or the current
+// `## 验收判据` heading. The slice ends at the next same-level section, so an AC
+// named elsewhere in the spec cannot be borrowed as the declared denominator.
+function terminalAppendix(spec) {
+  const lines=String(spec??"").split(/\r?\n/);
+  let start=-1,fence=null;
+  for(let index=0;index<lines.length;index+=1){
+    const marker=/^\s*(`{3,}|~{3,})/.exec(lines[index]);
+    if(fence){if(marker&&marker[1][0]===fence[0]&&marker[1].length>=fence.length)fence=null;continue;}
+    if(marker){fence=marker[1];continue;}
+    const heading=/^(#{2,6})\s+(.+?)\s*$/.exec(lines[index]);
+    if(!heading)continue;
+    if(start<0){if(heading[1].length===2&&/^(?:Appendix A\b|验收判据)/.test(heading[2].trim()))start=index+1;continue;}
+    if(heading[1].length<=2)return lines.slice(start,index).join("\n");
+  }
+  return start<0?"":lines.slice(start).join("\n");
+}
 function terminalAssessmentQuality(context, row) {
   if (!row?.terminal_assessment_ref) return null;
   const gaps = [], coverage = [], refs = [];
@@ -1929,7 +2023,7 @@ function terminalAssessmentQuality(context, row) {
   const changed=new Set([...git(["diff","--name-only","-z",implementationBase,"--"]).split("\0"),...git(["ls-files","--others","--exclude-standard","-z"]).split("\0")].filter(Boolean));
   const implementationPaths=new Set([...changed].filter(p=>!materialPaths.includes(p)));
   checkPaths(a.implementation,"implementation",implementationPaths);
-  const spec=context.artifacts.read("spec.md"),appendix=spec.split(/^##\s+Appendix A.*$/m)[1]??"";
+  const spec=context.artifacts.read("spec.md"),appendix=terminalAppendix(spec);
   const acIds=[...new Set([...appendix.matchAll(/^\s*(?:-\s*(?:\[[ xX]\]\s*)?\*\*(AC-[A-Za-z0-9][A-Za-z0-9_-]*)\*\*|###\s+(AC-[A-Za-z0-9][A-Za-z0-9_-]*)\b|\|\s*`?(AC-[A-Za-z0-9][A-Za-z0-9_-]*)`?\s*\|)/gm)].map(m=>m[1]??m[2]??m[3]))];
   requireFact(acIds.length>0,"acceptance: current spec has no readable declared AC denominator");
   const results=new Set(["pass","fail","inconclusive","deferred","missing","inconsistent","incomplete","unavailable"]);
@@ -2220,13 +2314,19 @@ async function writeReplayCasesBinding(context, reference) {
     try { value = JSON.parse(bytes.toString("utf8")); }
     catch { throw new Error("replay_cases_ref must name a readable replay cases JSON original"); }
     if (!value || typeof value !== "object" || !Array.isArray(value.cases)) throw new Error("replay_cases_ref must name a replay cases JSON original with a cases array");
-    const current = readTaskFacts(context.task.taskPath).find(row => row?.record_kind === "stage" && row.stage === "build-code");
+    const rows = readTaskFacts(context.task.taskPath);
+    // P24: the binding is read from the row that already carries it, so a later
+    // Phase row cannot turn a bound replay into "unbound".
+    const current = rows.filter(row => row?.record_kind === "stage" && row.stage === "build-code")
+      .find(row => String(row.source ?? "").includes("; replay-cases: ")) ?? currentBuildCodeRow(rows);
     if (!current) throw new Error("replay case binding requires an existing build-code facts row");
     const prior = Object.fromEntries([...STAGE_ROW_KEYS, "phase_progress"].filter(key => Object.hasOwn(current, key)).map(key => [key, current[key]]));
     const marker = `; replay-cases: ${reference.ref}#sha256=${reference.sha256}`;
     const source = String(current.source ?? "replay cases binding").includes(marker) ? String(current.source) : `${current.source ?? "replay cases binding"}${marker}`;
     const saved = await writeStageRow(context.task.taskPath, { ...prior, source });
-    const row = readTaskFacts(context.task.taskPath).find(row => row?.record_kind === "stage" && row.stage === "build-code");
+    const readbackRows = readTaskFacts(context.task.taskPath);
+    const row = readbackRows.filter(value => value?.record_kind === "stage" && value.stage === "build-code")
+      .find(value => String(value.source ?? "").includes("; replay-cases: ")) ?? currentBuildCodeRow(readbackRows);
     if (!String(row?.source ?? "").includes(marker)) throw new Error("replay case binding readback differs");
     return { status: "recorded", task_id: context.identity.taskId, stage: "build-code", replay_cases_ref: { ref: reference.ref, sha256: reference.sha256 }, ref: saved.ref };
   });
@@ -2239,7 +2339,10 @@ async function writeTerminalAssessmentReference(context, reference) {
     if(sha256(raw)!==reference.sha256)throw new Error("terminal_assessment_ref sha256 mismatch");
     const original=JSON.parse(raw.toString("utf8"));
     if(original.task_id!==context.identity.taskId||original.stage!=="build-code")throw new Error("terminal assessment differs from current task/stage identity");
-    const old=readTaskFacts(context.task.taskPath).find(r=>r.record_kind==="stage"&&r.stage==="build-code");
+    const rows=readTaskFacts(context.task.taskPath);
+    // P24: the terminal reference stays on the row that already carries it; a
+    // later Phase row must not make the terminal fact unreadable.
+    const old=rows.filter(r=>r.record_kind==="stage"&&r.stage==="build-code").find(r=>r.terminal_assessment_ref)??currentBuildCodeRow(rows);
     const fields=old?Object.fromEntries([...STAGE_ROW_KEYS,"phase_progress"].filter(k=>Object.hasOwn(old,k)).map(k=>[k,old[k]])):{stage:"build-code",source:"terminal-assessment-reference"};
     const saved=await writeStageRow(context.task.taskPath,{...fields,terminal_assessment_ref:reference});
     return {status:"recorded",task_id:context.identity.taskId,stage:"build-code",terminal_assessment_ref:reference,ref:saved.ref,authoritative:false};
@@ -2397,10 +2500,13 @@ async function recordTaskReview(context, input, values, services = {}) {
     if(unitIdentity)return saved;
     await withLock(context.task.taskPath,`workflowhub-${values.stage}-row`,async()=>{
       if(sha256(context.task.readRecordBytes(saved.result_ref))!==digest)throw new Error("saved review artifact changed before publication");
-      const old=readTaskFacts(context.task.taskPath).find(row=>row.record_kind==="stage"&&row.stage===values.stage);
+      const wantedPhase=request.phase_id??request.phaseId??null;
+      const rows=readTaskFacts(context.task.taskPath);
+      const buildCodeRow=(source)=>wantedPhase===null?(currentBuildCodeRow(source)??null):(buildCodeRowForPhase(source,wantedPhase)??currentBuildCodeRow(source));
+      const old=values.stage==="build-code"?buildCodeRow(rows):rows.find(row=>row.record_kind==="stage"&&row.stage===values.stage);
       const fields=old?Object.fromEntries([...STAGE_ROW_KEYS,"phase_progress"].filter(key=>Object.hasOwn(old,key)).map(key=>[key,old[key]])):{stage:values.stage,source:"review-record"};
       await writeStageRow(context.task.taskPath,{...fields,review_origin:"conducted",review_result_ref:saved.result_ref});
-      const row=readTaskFacts(context.task.taskPath).find(row=>row.record_kind==="stage"&&row.stage===values.stage);
+      const readback=readTaskFacts(context.task.taskPath),row=values.stage==="build-code"?buildCodeRow(readback):readback.find(value=>value.record_kind==="stage"&&value.stage===values.stage);
       if(row?.review_result_ref!==saved.result_ref)throw new Error("saved review publication readback differs");
     });
     return saved;
@@ -2434,8 +2540,9 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     const needed = values.stage === "make-decision" ? [] : values.stage === "build-plan" ? ["decision-log.md"]
       : values.stage === "build-prd" ? ["decision-log.md"] : cohort === "post" ? materialFilesForCohort(cohort, materials) : ["decision-log.md", "spec.md", "plan.md", "tasks.md"];
     const missing = needed.filter((file) => materials[file] === null || !String(materials[file] ?? "").trim());
-    const row = rows.find((value) => value.record_kind === "stage" && value.stage === values.stage) ?? null;
-    const currentCursor = rows.find((value) => value.record_kind === "stage" && value.stage === "build-code")?.phase_progress ?? null;
+    const row = values.stage === "build-code" ? currentBuildCodeRow(rows)
+      : rows.find((value) => value.record_kind === "stage" && value.stage === values.stage) ?? null;
+    const currentCursor = currentBuildCodeRow(rows)?.phase_progress ?? null;
     const phasesHead = cohort === "post" ? currentPhaseMaterialsHead(context) : null;
     const assessment = values.stage === "build-code" ? terminalAssessmentQuality(context, row) : null;
     const qualityStatus = assessment?.status ?? thinQuality(context, row);
@@ -2450,10 +2557,25 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
   }
   if (command === "artifact") {
     const prd = values.stage === "build-prd" && values.name === "prd.md";
+    // P10/T002: a declared-normal post make-decision author drafts its first
+    // named Phase before the index exists. This is decided before the index is
+    // read; every other route keeps its original allow/reject judgement.
+    const normalFirstPhase = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
+      && typeof values.name === "string" && isPhaseMaterialFile(values.name)
+      && declaredLevel({ taskPath: context.task.taskPath, materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId) }) === "normal";
     const indexedMaterials = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
-      && typeof values.name === "string" && values.name.startsWith("phases/") && values.name !== "phases/index.md"
+      && typeof values.name === "string" && values.name.startsWith("phases/") && values.name !== "phases/index.md" && !normalFirstPhase
       ? { "phases/index.md": context.artifacts.read("phases/index.md") } : {};
-    if (!prd && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
+    // P9/T004: a post planning task may save its own `prd.md` and its named
+    // `tasks/T<n>-<name>.md`. Both necessary conditions are read from the real
+    // sources above; a missing choice, a `complex`/`normal`/`small` level, an
+    // unreadable ref or a conflicting level all keep the original rejection.
+    const planningName = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
+      && isPlanningSaveName(values.name);
+    const planningSave = planningName && readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) === "规划任务"
+      && declaredLevel({ taskPath: context.task.taskPath,
+        materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId) }) === "planning";
+    if (!prd && !normalFirstPhase && !planningSave && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
     if (prd && readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) !== "规划任务") {
       throw new TypeError("portable build-prd writes require an explicit planning task type in the current decision-log");
     }
@@ -2463,7 +2585,18 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       context.artifacts.path(relativeName);
       const gaps = phaseTaskProseGaps(bytes.toString("utf8"));
       if (gaps.length) throw new TypeError(`${relativeName} ${gaps.join(", ")} task card requires reader prose`);
+      // A card whose cells are still the template's placeholders reads as filled.
+      // This is the same write entry, so the gate belongs here beside the prose
+      // one; the two are separate functions only because a template sample and a
+      // placeholder-filled card are structurally identical — the file identity,
+      // which only this caller has, is what tells them apart.
+      const placeholders = phaseTaskPlaceholderGaps(bytes.toString("utf8"));
+      if (placeholders.length) throw new TypeError(`${relativeName} ${placeholders.join(", ")} task card still carries the template placeholder in its cells`);
     }
+    verifyDraftSelfcheck({
+      taskPath: context.task.taskPath, stage: values.stage,
+      relativeName, targetPath: context.artifacts.path(relativeName), bytes,
+    });
     await context.artifacts.writeAtomic(relativeName, bytes);
     return { artifact_ref: context.artifacts.reference(relativeName) };
   }
@@ -2473,6 +2606,18 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     if (Object.keys(input).some((key) => !allowed.has(key))) throw new TypeError("verify input has unknown fields");
     if (input.shell !== undefined && input.command !== undefined) throw new TypeError("verify accepts shell or command, not both");
     if (input.timeoutMs !== undefined && input.timeout_ms !== undefined) throw new TypeError("verify accepts one timeout field");
+    // P10/T003: a canonical invocation that targets this Runner's private
+    // declared-step writer is preflighted by the same parser and source checks
+    // the writer itself uses. Any other command keeps the original capture path.
+    if (values.stage === "make-decision" && Array.isArray(input.argv) && input.argv.length >= 2
+        && /^node(?:\.exe)?$/.test(basename(String(input.argv[0] ?? "")))
+        && resolve(String(input.argv[1] ?? "")) === BOUND_STEP_WRITER) {
+      validateBoundStepEvidenceInvocation(input.argv, {
+        taskPath: context.task.taskPath,
+        materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId),
+        stage: values.stage,
+      });
+    }
     // Only supplied current-task originals may be selected before receipt publication.
     const recordDir = join(context.task.taskPath, "quality", "tests");
     mkdirSync(recordDir, { recursive: true });

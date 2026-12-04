@@ -14,6 +14,7 @@ import { captureCommand } from '../../runtime/interface/run-command.mjs';
 import { stageRuntimeCliMain } from '../../tools/cli/stage-runtime.mjs';
 import { evaluateWorkflowSteps, summarizeWorkflow } from '../../runtime/task/final-chain.mjs';
 import { countDecisionLogDecisions } from '../../runtime/task/final-chain-runner.mjs';
+import { checkDecisionLogChain } from '../../tools/cli/check-decision-log-chain.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const roots = [];
 afterEach(() => { vi.restoreAllMocks(); for (const path of roots.splice(0)) rmSync(path, { recursive: true, force: true }); });
@@ -371,7 +372,7 @@ function cli(args,cwd=ROOT,script=join(ROOT,'tools/cli/run-checks.mjs'),env={}) 
 async function aggregateFixture() {
   const {copyFileSync,symlinkSync}=await import('node:fs');const root=temporary();
   // Exact import closure, not a saved tree. Stub only unrelated child checkers.
-  for(const name of ['tools/cli/run-checks.mjs','runtime/adapters/local-skill-resolver.mjs','runtime/evidence/skill-static-deps.mjs','runtime/evidence/validate-contract.mjs','metrics/record-schema.mjs','metrics/execution-record.mjs','metrics/knowledge-card.mjs','contracts/execution-record.contract.json','contracts/knowledge-card.contract.json']) {
+  for(const name of ['tools/cli/run-checks.mjs','runtime/adapters/local-skill-resolver.mjs','runtime/evidence/skill-static-deps.mjs','runtime/evidence/validate-contract.mjs','runtime/interface/safe-write.mjs','runtime/stage/stage-content-contracts.mjs','runtime/stage/stage-registry.mjs','runtime/task/material-workspace.mjs','runtime/task/step-coverage.mjs','metrics/record-schema.mjs','metrics/execution-record.mjs','metrics/knowledge-card.mjs','contracts/execution-record.contract.json','contracts/knowledge-card.contract.json']) {
     mkdirSync(dirname(join(root,name)),{recursive:true});copyFileSync(join(ROOT,name),join(root,name));
   }
   mkdirSync(join(root,'node_modules'),{recursive:true});
@@ -915,6 +916,39 @@ describe('final-chain count current 决定 N headings and legacy mappings',()=>{
     await writeStageRow(f.taskPath,{stage:'make-decision',source:`receipt: ${receipt.receipt_ref}; output: ${receipt.output_ref}`,evidence:{value:[{command:JSON.stringify(receipt.argv),exit_code:receipt.exit_code,receipt_ref:receipt.receipt_ref,output_ref:receipt.output_ref,failure_signature:'Actual archived decision-log scan'}],reason:'Real archived bytes under the old heading rule'}});
     expect(ringAt(await report({...f,materialRoot:archive}),2).state).toBe('completed');
   });
+});
+// P8 ORACLE-READER-COMPAT: the decision-log title groups accept the current
+// question-style titles (这是什么任务／每包设计／全局未决) without widening the
+// `includes()` semantics, and a deleted section still leaves ring 2 incomplete.
+describe('final-chain current question-title acceptance (P8)',()=>{
+  const log = present => ['# Controlled decision',
+    ...(present?['## 这是什么任务','任务：owned-task']:[]),
+    '## 原始需求','R-001：实际原件与失败不伪造。',
+    '## 每包设计','### 工作包 1 — owned result','#### 决定 1 — 只读真实原件',
+    '## 全局未决','无真实未知。',''].join('\n');
+  async function fixture(present=true){const f=await boundDecisionScanFixture();put(f.materialRoot,'decision-log.md',log(present));await f.scan(f.decision);return f;}
+  it('ORACLE-READER-COMPAT: accepted question titles complete ring 2',async()=>{
+    const f=await fixture();expect(ringAt(await report(f),2).state).toBe('completed');
+  });
+  it('ORACLE-READER-COMPAT: a deleted title section keeps ring 2 incomplete and names the missing group',async()=>{
+    const ring=ringAt(await report(await fixture(false)),2);
+    expect(ring.state).toBe('incomplete');
+    expect(JSON.stringify(ring.basis??[])).toMatch(/必要段缺失/);
+  });
+});
+// P8 F-06: the real hardening archive keeps its measured post-change readings
+// visible: group 1 is a genuine miss (its section is 「任务是什么」, neither
+// 任务身份 nor 这是什么任务), groups 3 and 4 are now recognised through 每包设计
+// and 全局未决, so the aggregate stays false and both readers see ten packages.
+it('ORACLE-READER-COMPAT: the real hardening archive keeps false/true/true/true and ten packages',()=>{
+  const raw=readFileSync(join(ROOT,'specs/archive/execution-quality-build-code-hardening-20261119/decision-log.md'),'utf8');
+  const groups=[['任务身份','这是什么任务'],['原始需求'],['工作包与决定','每个包定了哪些决定？','每包设计'],['未决项','还有什么没定，谁来定？','全局未决']];
+  const readings=groups.map(titles=>titles.some(title=>raw.includes(title)));
+  expect(readings).toEqual([false,true,true,true]);
+  expect(readings.every(Boolean)).toBe(false);
+  const parsed=checkDecisionLogChain({markdown:raw});
+  expect(parsed.design_packages).toHaveLength(10);
+  expect(parsed.design_packages.every(pkg=>pkg.missing_items.length===0)).toBe(true);
 });
 describe('final-chain current template title binding',()=>{
   it('binds the accepted current titles to the real template headings',()=>{

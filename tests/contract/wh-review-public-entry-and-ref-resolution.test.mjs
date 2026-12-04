@@ -73,16 +73,13 @@ test('GUARD ORACLE-C01-PUBLIC-REF nested phase refs are not recursively resolved
   await stageRuntimeCliMain(f.argv, { cwd: f.work, services: { runReviewRound: async req => { observed = req.materials.phase_authorities; return unavailable(req); } } });
   expect(observed).toEqual(nested);
 });
-test('GUARD ORACLE-C01-PUBLIC-REF bare owner preserves ref objects and packet serializes them rather than reading paths', async () => {
-  const f = fixture(); let observed;
-  await runReviewRecovery({ stage: 'make-decision', review_track: 'detail', materials: { raw_requirement: f.request.materials.raw_requirement, approved_direction: 'owned direction' } }, { runRound: async req => { observed = req; return unavailable(req); } });
-  expect(observed.materials.raw_requirement).toEqual(f.request.materials.raw_requirement);
-  const attachmentRoot = join(f.root, 'attachments'); mkdirSync(attachmentRoot);
-  const bundle = buildReviewMaterials({ attachmentRoot, stage: 'make-decision', reviewTrack: 'detail', materials: observed.materials });
-  try {
-    const entry = bundle.deliveryManifest.find(row => /raw_requirement\.json$/.test(row.path)); expect(entry).toBeDefined();
-    const bytes = readFileSync(join(bundle.bundleRoot, entry.path), 'utf8'); expect(JSON.parse(bytes)).toEqual(f.request.materials.raw_requirement); expect(bytes).not.toContain('CURRENT ACTUAL MATERIAL BYTES');
-  } finally { bundle.dispose(); }
+test('GUARD ORACLE-C01-PUBLIC-REF bare seam refuses a top-level ref instead of serializing it as delivered bytes', async () => {
+  const f = fixture(); let calls = 0;
+  await expect(runReviewRecovery({ stage: 'make-decision', review_track: 'detail', materials: { raw_requirement: f.request.materials.raw_requirement, approved_direction: 'owned direction' } }, { runRound: async req => { calls++; return unavailable(req); } }))
+    .rejects.toMatchObject({ code: 'MATERIAL_MISSING' });
+  expect(calls).toBe(0);
+  // The same descriptor through the public owner becomes real bytes; the
+  // public-owner resolution cases above already assert that seam directly.
 });
 // Regression oracle: original 070 public unit request failed with MATERIAL_MISSING
 // decision_baseline before dispatch (025). Fake host/transport below never runs a model.
@@ -405,9 +402,10 @@ test.skipIf(!process.env.STAGE_REVIEW_REPLAY_FILE).each(['bad hash', 'wrong work
   expect(seen).toEqual([]); expect(existsSync(join(f.task, 'quality/reviews'))).toBe(false);
 });
 
-test('TARGET ORACLE-C01-PUBLIC-REF wh-review method names public entry, request wrapper, top-level parsing and bare limitation', () => {
+test('TARGET ORACLE-C01-PUBLIC-REF wh-review method names the one review entry, the retired bare run, ref parsing and the refusal', () => {
   const method = readFileSync(new URL('../../skills/wh-review/SKILL.md', import.meta.url), 'utf8');
-  for (const literal of ['stage-runtime.mjs review --action=record', 'resolveMaterialRefs', '顶层', 'wh-review-cli.mjs run', 'CURRENT_WORKTREE_MISMATCH']) expect(method, `ORACLE-C01-PUBLIC-REF method missing ${literal}`).toContain(literal);
+  for (const literal of ['stage-runtime.mjs review --action=record', 'resolveMaterialRefs', '顶层', 'wh-review-cli.mjs run', 'CURRENT_WORKTREE_MISMATCH', '唯一']) expect(method, `ORACLE-C01-PUBLIC-REF method missing ${literal}`).toContain(literal);
   expect(method).toMatch(/request[\s\S]*materials/);
   expect(method).toMatch(/(?:裸|bare)[^\n]*(?:不解析|does not resolve|不.*ref)/i);
+  expect(method).toMatch(/MATERIAL_MISSING/);
 });

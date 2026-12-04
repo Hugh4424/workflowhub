@@ -827,15 +827,17 @@ function chatReceiptOk({ id, block, taskPath, batch }) {
   if (!receiptRef || !digests.length) return false;
   try {
     const text = readTaskOriginal(taskPath, receiptRef.split('#')[0]);
+    // 回执自身的内容摘要仍要核（破原件仍拒），这是原件完整性，不是被审对象的版本绑定。
     if (createHash('sha256').update(text).digest('hex') !== digests[0]) return false;
     if (!new RegExp(`工作包\\s*${Number(id)}`).test(text)) return false;
     if (batch && !text.includes(batch)) return false;
-    if (!cardRef || digests.length < 2) return false;
+    // R12：聊天展示里点名的那一节卡只要可回读即可；不再要求第二份卡节摘要、
+    // 也不再拿它与当前卡字节比对（改卡解释字不追签）。
+    if (!cardRef) return false;
     const cardBytes = readTaskOriginal(taskPath, cardRef.split('#')[0]);
     const anchor = cardRef.split('#')[1] ?? '';
     const cardText = anchor ? (anchoredSection(cardBytes, anchor) ?? '') : cardBytes.trim();
     if (!cardText) return false;
-    if (createHash('sha256').update(cardText).digest('hex') !== digests[1]) return false;
     return true;
   } catch { return false; }
 }
@@ -986,28 +988,29 @@ function coldReadGaps({ id, body, taskPath, taskName }) {
     errors.push(`${taskName}/冷读: 结论未写“${versionedCold ? '六问全答出' : '五问全答出'}”`);
   }
   const card = cardPointer(cardLine);
-  if (!card.ref || !card.ref.includes('#') || !card.digest) {
+  // R12：收敛格只要点名可回读的当前卡节；卡节 sha256 可写可不写，不再据它判失效。
+  if (!card.ref || !card.ref.includes('#')) {
     gaps.push('收敛格缺当前卡节');
-    errors.push(`${taskName}/冷读: 缺可回读的当前卡节与摘要`);
+    errors.push(`${taskName}/冷读: 缺可回读的当前卡节`);
   } else {
     try {
       const [ref, anchor] = card.ref.split('#');
       const sectionText = anchoredSection(readTaskOriginal(taskPath, ref), anchor);
-      if (!sectionText || coldDigest(sectionText) !== card.digest) {
-        gaps.push('卡片摘要不符');
-        errors.push(`${taskName}/冷读: 卡片摘要不符`);
+      if (!sectionText) {
+        gaps.push('收敛格缺当前卡节');
+        errors.push(`${taskName}/冷读: 当前卡节不可回读`);
       }
     } catch (error) {
-      gaps.push('卡片摘要不符');
+      gaps.push('收敛格缺当前卡节');
       errors.push(`${taskName}/冷读: 卡片不可回读（${error.message}）`);
     }
   }
   // 冷读原件绑定：原件的卡引用、节摘要与当前卡节逐项比较；缺绑定或不一致都算未复读。
   if (coldOriginal) {
     const bound = coldCardBinding(coldOriginal);
-    if (!bound || !bound.digest) {
-      gaps.push('冷读原件未绑定卡摘要');
-      errors.push(`${taskName}/冷读: 冷读原件未绑定当前卡节摘要`);
+    if (!bound || !bound.ref) {
+      gaps.push('冷读原件未绑定卡节');
+      errors.push(`${taskName}/冷读: 冷读原件未绑定当前卡节`);
     } else {
       const boundIdentity = cardIdentity(bound.ref, bound.title);
       if (card.ref) {
@@ -1021,35 +1024,32 @@ function coldReadGaps({ id, body, taskPath, taskName }) {
           gaps.push('冷读原件读的卡与当前卡节不一致');
           errors.push(`${taskName}/冷读: 冷读原件读的卡与当前卡节不一致`);
         }
-        if (card.digest && bound.digest !== card.digest) {
-          gaps.push('卡片摘要与冷读原件不一致');
-          errors.push(`${taskName}/冷读: 收敛格卡摘要与冷读原件不一致`);
-        }
+        // R12：不再比对两份卡节摘要。
       }
       const boundRef = bound.ref.split('#')[0];
       const boundAnchor = bound.ref.includes('#')
         ? boundIdentity.anchor
         : (bound.title || (boundIdentity.number ? `工作包 ${boundIdentity.number}` : null));
       if (!boundAnchor) {
-        gaps.push('冷读原件未绑定卡摘要');
+        gaps.push('冷读原件未绑定卡节');
         errors.push(`${taskName}/冷读: 冷读原件没有可回读的卡节锚点`);
       } else {
         try {
           const boundSection = anchoredSection(readTaskOriginal(taskPath, boundRef), boundAnchor);
-          if (!boundSection || coldDigest(boundSection) !== bound.digest) {
-            gaps.push('卡片摘要不符');
-            errors.push(`${taskName}/冷读: 冷读原件绑定的卡节摘要不符`);
+          if (!boundSection) {
+            gaps.push('冷读原件未绑定卡节');
+            errors.push(`${taskName}/冷读: 冷读原件绑定的卡节不可回读`);
           }
         } catch (error) {
-          gaps.push('卡片摘要不符');
+          gaps.push('冷读原件未绑定卡节');
           errors.push(`${taskName}/冷读: 冷读原件绑定的卡不可回读（${error.message}）`);
         }
       }
     }
   }
   const first = pointerFields(firstLine);
-  const revised = (revisionText && !/^(?:无|不适用)/.test(revisionText))
-    || Boolean(first.ref && /复读/.test(firstLine) && first.digest !== currentDigest);
+  // R12：修订与否只看收敛格里写明的「修订」与首轮对照指针，不再拿摘要变化去猜。
+  const revised = Boolean(revisionText && !/^(?:无|不适用)/.test(revisionText));
   if (revised) {
     const firstReader = first.reader || readerMatch(firstLine);
     if (!first.ref || !first.digest) {
@@ -1061,10 +1061,8 @@ function coldReadGaps({ id, body, taskPath, taskName }) {
     } else if (!versionedCold && firstReader && readerFinal && firstReader === readerFinal) {
       gaps.push('修订未复读');
       errors.push(`${taskName}/冷读: 修订后仍由原读者复读（历史版本规则）`);
-    } else if (first.digest === currentDigest) {
-      gaps.push('修订未复读');
-      errors.push(`${taskName}/冷读: 修订后冷读原件未变化`);
     }
+    // R12：不再用「首轮与复读摘要相同」判未复读；轮次与读者身份仍是判据。
   }
   return { gaps, errors };
 }
@@ -1245,7 +1243,7 @@ function cardTableCells(text) {
   }
   return cells.length ? cells : null;
 }
-function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDigest }) {
+function versionedReviewGaps({ id, block, taskPath, taskName, cardText }) {
   const packageId = String(Number(id));
   const name = taskName || `包 ${packageId}`;
   const gaps = [], errors = [];
@@ -1284,16 +1282,8 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDige
   if (reviewer && cold.designer && reviewer === cold.designer) push('审查者与设计者同一身份');
   if (cold.round !== null && cold.round !== coldRound) push(`冷读原件轮次与声明不一致（${cold.round}/${coldRound}）`);
   if (adversarial.round !== null && adversarial.round !== adversarialRound) push(`对抗原件轮次与声明不一致（${adversarial.round}/${adversarialRound}）`);
-  const declaredCardDigest = declarationField(coldLine, '卡节\\s*sha256') ?? declarationField(adversarialLine, '卡节\\s*sha256');
-  if (cardDigest && declaredCardDigest && declaredCardDigest.toLowerCase() !== cardDigest.toLowerCase()) {
-    push('修订后未经同一审查者复读（第二轮缺失）：冷读/对抗绑定的不是当前卡节');
-  }
-  if (cardDigest && cold.digest && cold.digest.toLowerCase() !== cardDigest.toLowerCase()) {
-    push('修订后未经同一审查者复读（第二轮缺失）：冷读原件读的不是当前卡');
-  }
-  if (cardDigest && adversarial.digest && adversarial.digest.toLowerCase() !== cardDigest.toLowerCase()) {
-    push('修订后未经同一审查者复读（第二轮缺失）：对抗原件读的不是当前卡');
-  }
+  // R12：审查原件不再绑定被审版本。这里不据卡节摘要比对判失效：
+  // 有效审查后只改卡的解释字，不追签、也不要求第二轮复读。
   if (currentRound >= 2) {
     const firstColdLine = lineNamed('首轮冷读'), firstAdversarialLine = lineNamed('首轮对抗');
     if (!firstColdLine || !firstAdversarialLine) {
@@ -1308,7 +1298,7 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDige
           const firstAdversarial = reviewIdentity(readTaskOriginal(taskPath, firstAdversarialRef));
           if (firstCold.reviewer && firstCold.reviewer !== reviewer) push(`修订后换读者（首轮 ${firstCold.reviewer}，复读 ${reviewer}）`);
           if (firstAdversarial.reviewer && firstAdversarial.reviewer !== reviewer) push(`修订后换读者（首轮对抗 ${firstAdversarial.reviewer}，复读 ${reviewer}）`);
-          if (firstCold.digest && cold.digest && firstCold.digest === cold.digest) push('修订后冷读原件未变化（首轮与复读同一卡摘要）');
+          // R12：首轮与复读不再按摘要比对判「未变化」；轮次与读者身份仍是判据。
         } catch (error) { push(`首轮对照原件不可回读（${error.message}）`); }
       }
     }
@@ -1402,7 +1392,10 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
   const heading = fiveMaterialHeadingPattern(id);
   const headings = String(body ?? '').split(/\r?\n/).filter(line => heading.test(line)).length;
   if (!headings) {
-    pushGap('方案卡', '缺五件声明');
+    // When the whole declaration block is absent, every one of the five pieces is
+    // missing. Naming only 方案卡 made 「交三件」 and 「一件都没交」 read the same;
+    // each class gets its own named gap so the report says which piece is absent.
+    for (const cls of FIVE_MATERIAL_CLASSES) pushGap(cls, '缺五件声明');
     return { present: false, gaps, errors };
   }
   if (headings > 1) {
@@ -1429,7 +1422,6 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
     || /^quality\/evidence\/convergence\/(?:[^/]+\/)*(?:[^/]*-)?cards(?:-\d+)?\.md$/.test(file)
     || /^quality\/evidence\/convergence\/(?:[^/]+\/)*card\.md$/.test(file);
 
-  let cardDigest = null;
   let cardBatch = null;
   let cardText = '';
   const historicalBlock = /历史只读|历史版本/.test(String(block ?? ''));
@@ -1441,13 +1433,12 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
     const ref = /`([^`]+)`/.exec(value)?.[1] ?? null;
     if (!ref) { pushGap(cls, `缺${cls}指针`); continue; }
     const declaredPackage = field(value, '包');
-    const digest = field(value, '卡节\\s*sha256');
+    // R12：卡节 sha256 只作人读参考，缺失或与当前卡不同都不再判失效。
     const batch = field(value, '批次');
     const declaredTaskExplicit = field(value, '任务');
     const declaredTask = declaredTaskExplicit;
     if (!declaredPackage) { pushGap(cls, '缺包号身份'); continue; }
     if (String(Number(declaredPackage)) !== packageId) { pushGap(cls, `包号不符（声明 ${declaredPackage}）`); continue; }
-    if (!digest || !/^[0-9a-f]{64}$/i.test(digest)) { pushGap(cls, '缺卡节 sha256'); continue; }
     if (!batch) { pushGap(cls, '缺批次身份'); continue; }
     if (cls === '方案卡') {
       if (!ref.includes('#')) { pushGap(cls, '缺本包卡节锚点；总确认或整份文件不能代替'); continue; }
@@ -1462,7 +1453,6 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
       }
       // Declared digest/batch are pure declaration facts: compare them before
       // any file read so material-only callers keep the same identity checks.
-      cardDigest = digest.toLowerCase();
       cardBatch = batch;
       if (!taskPath) continue;
       let sectionText = null;
@@ -1473,36 +1463,31 @@ function fiveMaterialDeclarationGaps({ id, body, taskPath, taskName, taskId, ver
       if (!headingMatch || Number(headingMatch[1]) !== Number(id)) {
         pushGap(cls, '卡节标题不是本包 ## 工作包 N'); continue;
       }
-      const actual = coldDigest(sectionText);
-      const declaredDigest = digest.toLowerCase();
-      const newlineActual = coldDigest(`${sectionText}\n`);
-      if (actual !== declaredDigest && newlineActual !== declaredDigest) { pushGap(cls, '卡节摘要不符'); continue; }
-      cardDigest = declaredDigest;
+      // R12：不再把卡节摘要当版本绑定。
       cardText = sectionText;
       continue;
     }
     if (!declaredTask) { pushGap(cls, '缺任务身份'); continue; }
     if (taskId && declaredTask !== taskId) { pushGap(cls, `任务不符（声明 ${declaredTask}）`); continue; }
-    if (cardDigest && digest.toLowerCase() !== cardDigest) { pushGap(cls, '卡节 sha256 与方案卡不一致（异版）'); continue; }
+    // R12：原件与方案卡的卡节摘要一致性不再判失效。
     if (cardBatch && batch !== cardBatch) { pushGap(cls, '批次与方案卡不一致'); continue; }
     if (!taskPath) continue;
     let text;
     try { text = readTaskOriginal(taskPath, ref.split('#')[0]); }
     catch (error) { pushGap(cls, `原件不可回读（${error.message}）`); continue; }
     const actualTask = field(text, '任务'), actualPackage = field(text, '包');
-    const actualBatch = field(text, '批次'), actualDigest = field(text, '卡节\\s*sha256');
+    const actualBatch = field(text, '批次');
     if (!actualTask) { pushGap(cls, '原件缺任务身份'); continue; }
     if (actualTask !== declaredTask) { pushGap(cls, `原件任务不符（声明 ${actualTask}）`); continue; }
     if (!actualPackage) { pushGap(cls, '原件缺包号身份'); continue; }
     if (String(Number(actualPackage)) !== packageId) { pushGap(cls, `原件包号不符（声明 ${actualPackage}）`); continue; }
     if (!actualBatch) { pushGap(cls, '原件缺批次身份'); continue; }
     if (actualBatch !== batch) { pushGap(cls, '原件批次不符'); continue; }
-    if (!actualDigest) { pushGap(cls, '原件缺卡节 sha256'); continue; }
-    if (actualDigest.toLowerCase() !== digest.toLowerCase()) { pushGap(cls, '原件卡节 sha256 不符（异版）'); continue; }
+    // R12：原件的卡节摘要不再与方案卡比对；身份用任务/包/批次三项核。
   }
   const declaresRound = ['冷读', '对抗'].some(cls => (declared.get(cls) ?? []).some(value => /轮次\s*[=:：]/.test(value)));
   if (!historicalBlock && (versioned || declaresRound)) {
-    const version = versionedReviewGaps({ id, block, taskPath, taskName, cardText, cardDigest });
+    const version = versionedReviewGaps({ id, block, taskPath, taskName, cardText });
     gaps.push(...version.gaps);
     errors.push(...version.errors);
   }
@@ -1598,6 +1583,16 @@ const DESIGNATED_STEP_SKILLS = new Map([
 // The P3 table applies to the canonical stage table only. A light-route flow
 // (workflows/<stage>/flows/<level>/steps.json) keeps its own step 9 and must not
 // inherit the canonical declaration by stage/step number alone.
+// P2/T003: the root, normal and planning tables each carry one translation step.
+// Its missing skill declaration and its missing current read are named separately
+// in both reading modes (whole stage and --card). The light flow, build-plan,
+// build-prd and every other step keep the previous report semantics; this map is
+// not a second P3 designated table and does not feed designatedSkillFor.
+const TRANSLATION_STEP_SOURCES = new Map([
+  ['workflows/make-decision/steps.json', { step_id: 2, step_slug: 'outline-hypothesis-talk' }],
+  ['workflows/make-decision/flows/normal/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
+  ['workflows/make-decision/flows/planning/steps.json', { step_id: 2, step_slug: 'direction-outline' }],
+]);
 function designatedSkillFor(name, stepId, source) {
   if (source !== `workflows/${name}/steps.json`) return null;
   return DESIGNATED_STEP_SKILLS.get(`${name}:${stepId}`) ?? null;
@@ -1706,6 +1701,18 @@ function cardSkillRef({ taskPath, materialRoot, repoRoot, name, stepId, commit }
   const skill = row?.skill;
   if (!skill?.file) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置`);
   const path = report.card?.paths?.find(value => typeof value === 'string' && value.startsWith(`${skill.file}#`));
+  // P2/T003: a card is withheld while an evidence gap exists (including the
+  // translation step's missing current read). Only for the three translation
+  // sources' own step does the read action take the declared location from the
+  // step row instead of deadlocking on the withheld card; every other stage and
+  // step keeps the original "the card must name the skill" guard.
+  const flow = /^workflows\/([^/]+)\/(?:flows\/([^/]+)\/)?steps\.json$/.exec(String(row?.source ?? ''));
+  const translationSource = flow && flow[1] === 'make-decision'
+    ? (flow[2] ? `workflows/make-decision/flows/${flow[2]}/steps.json` : 'workflows/make-decision/steps.json')
+    : null;
+  if (!path && translationSource && TRANSLATION_STEP_SOURCES.get(translationSource)?.step_id === stepId) {
+    return skillRefParts(`${skill.file}#${skill.anchor ?? ''}`);
+  }
   if (!path) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${skill.file}#${skill.anchor ?? ''}`);
   return skillRefParts(path);
 }
@@ -1922,7 +1929,9 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       validateSkipIdentity({ materialRoot, phase, commit, runId }, task);
     } catch (error) { currentIdentityAvailable = false; errors.push(error.message); }
   }
-  const currentPhase = phase ?? factRows.find(row => row.task_id === manifest.task_id && row.stage === 'build-code')?.phase_progress?.phase_id;
+  // P24: the build-code stage can carry one row per Phase; a read with no
+  // explicit Phase binds to the current row, which is the most recently written.
+  const currentPhase = phase ?? factRows.filter(row => row.task_id === manifest.task_id && row.stage === 'build-code').at(-1)?.phase_progress?.phase_id;
   let phaseRef;
   if (currentPhase && materialRoot) {
     try {
@@ -2043,6 +2052,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   };
   const reports = [];
   const skillBindingErrors = [];
+  let translationBindingActive = false;
   for (const name of stages.filter(name => !stage || name === stage)) {
     if (name === 'make-decision' && levelUnjudged) {
       errors.push(`读不到步骤定义：make-decision（${levelUnjudged}）；步骤是否完成未判定，不按「未留痕」报告`);
@@ -2078,6 +2088,50 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       ? skillDeclarationGaps({ definitions: scopedDefinitions, name, source, repoRoot })
       : { gaps: [] };
     for (const gap of skillBinding.gaps) { errors.push(gap); skillBindingErrors.push(gap); }
+    // P2/T003: right after the shared declaration face and before the step
+    // projection. Only the translation step of the three make-decision sources is
+    // in scope. A whole-stage run (no --step/--card) now names both gaps too, but
+    // the old enforceSkillBinding switch stays off for every other step.
+    const translationTarget = name === 'make-decision' ? TRANSLATION_STEP_SOURCES.get(source) : null;
+    // Only the two reading modes this card names: a whole-stage report and this
+    // step's own card. Any other --step/--card projection keeps the old report
+    // semantics, so an earlier translation step cannot fail a later step's card.
+    const translationReadingMode = Boolean(translationTarget)
+      && ((selectedStep === undefined && !card)
+        || (card && selectedStep === translationTarget.step_id));
+    const translationGapsBySlug = new Map();
+    if (translationReadingMode) {
+      const translationStep = definitions.find(step => step.step_id === translationTarget.step_id
+        && step.step_slug === translationTarget.step_slug);
+      if (translationStep) {
+        const gaps = [];
+        let declarationGap = null;
+        const declared = parseDeclaredSkill(translationStep.skill);
+        const declaredSkill = DESIGNATED_STEP_SKILLS.get('make-decision:2');
+        const declarationNamed = skillBinding.gaps.some(gap => gap.includes(`${name} 第 ${translationStep.step_id} 步`));
+        if (!declared?.file && !declarationNamed) {
+          declarationGap = `三来源翻译步缺声明：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的 steps.json 没有可读 skill 字段；期望 ${declaredSkill.file}#${declaredSkill.anchor}，删掉声明不得回退流程方法`;
+          gaps.push(declarationGap);
+        }
+        // With no declaration there is no declared read to judge: the fallback
+        // stage method would make every retained receipt look mismatched and
+        // report a second cause that the step does not actually have.
+        if (declared?.file) {
+          const load = skillLoadFor(name, translationStep, source);
+          if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的当前读取回执无效：${load.reason}`);
+        }
+        if (gaps.length) {
+          translationGapsBySlug.set(translationStep.step_slug, gaps);
+          translationBindingActive = true;
+          // Both gaps enter the existing skill_binding face; only the declaration
+          // gap joins the general errors list, exactly like the existing P3
+          // declaration face. The read gap is named by skill_binding and by the
+          // step projection instead of turning every clean whole-stage report red.
+          for (const gap of gaps) skillBindingErrors.push(gap);
+          if (declarationGap) errors.push(declarationGap);
+        }
+      }
+    }
     if (enforceSkillBinding && selectedStep !== undefined && !card) {
       const selected = definitions.find(step => step.step_id === selectedStep);
       if (selected && designatedSkillFor(name, selected.step_id, source)) {
@@ -2220,6 +2274,13 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       const missingDeclaredPhysical = declaredPhysical.filter(entry => !checks.some(check => check.present === true && check.ref === entry.uri_or_path));
       const declarationUnsupported = missingDeclaredPhysical.length > 0
         || (checks.length > 0 && !checks.some(check => check.present === true));
+      // P2/T003: a producer's completed original never exempts the translation
+      // step from its declaration and current-read obligations, and both gaps
+      // are named before any completion projection.
+      const translationGap = translationGapsBySlug.get(step.step_slug);
+      if (translationGap) return { ...identity,
+        judgment: '未判定', state: 'unavailable', basis: row?.basis ?? [],
+        gap: `${translationGap.join('；')}；三来源翻译步的缺声明与缺本次读取分别具名，二者任一存在都不投影 completed` };
       if (producerState === 'completed' && producerCurrent) {
         const skillLoad = skillLoadFor(name, step, source);
         if (!skillLoad.ok) return { ...identity, judgment: '未判定', state: 'unavailable', basis: row?.basis ?? [],
@@ -2307,7 +2368,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     !fencedLine[index] && new RegExp(`^##\\s*${number}\\.\\s*${title}\\s*$`).test(line));
   const anySectionHeadingIndex = title => decisionLines.findIndex((line, index) =>
     !fencedLine[index] && new RegExp(`^##\\s*\\d+\\.\\s*${title}\\s*$`).test(line));
-  const designIndex = anySectionHeadingIndex('每包设计');
+  const designIndex = ['每包设计', '工作包与决定'].map(title => anySectionHeadingIndex(title)).filter(index => index >= 0).sort((left, right) => left - right)[0] ?? -1;
   const designNumber = designIndex >= 0 ? /^##\s*(\d+)\./.exec(decisionLines[designIndex])[1] : null;
   const v2Heading = designNumber ? new RegExp(`^###\\s+${designNumber}\\.(\\d+)\\s`) : null;
   // The v2 section form counts only inside 「每包设计」; a `### <n>.<m>` heading in
@@ -2784,54 +2845,132 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
 // PRD step 4: locate the current PRD's actual task section and its provider
 // from the same doc. This is a narrow read of an existing material, not a new
 // checker; other stages/steps keep the old card output unchanged.
-function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root }) {
+const PRD_TASK_FIELDS = Object.freeze(['为什么做', '交付什么', '不做什么', '前置／依赖', '怎么验收', '风险与没定']);
+const PRD_RESULT_ROWS = Object.freeze(['目标', '怎么操作', '什么条件', '怎样算通过']);
+const PRD_TASK_SECTIONS = Object.freeze([...PRD_TASK_FIELDS, '具体改动点']);
+const prdPlaceholder = value => !String(value ?? '').trim() || /^(?:无|没有|待定|待补|待第\s*\d+\s*步|TBD|todo|—|-{1,2})[。；;！!]?$/i.test(String(value ?? '').trim());
+const prdCells = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim().replace(/\*\*|`/g, ''));
+const prdVisible = lines => { const out = []; let fence = null; lines.forEach((text, index) => { const marker = /^\s*(`{3,}|~{3,})/.exec(text); if (fence) { if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length) fence = null; return; } if (marker) { fence = marker[1]; return; } out.push({ text, index }); }); return out; };
+// The task-file face accepts the downstream `前置依赖` spelling beside the PRD
+// card's `前置／依赖`: P9/P13 already write the former in their own cards, and a
+// material task file must not be judged missing for that literal. The PRD card
+// face stays literal to skills/spec-prd/templates/prd-template.md.
+const prdFieldValue = (lines, name) => prdLabelValue(lines, name) ?? (name === '前置／依赖' ? prdLabelValue(lines, '前置依赖') : null);
+const prdLabelValue = (body, label) => { for (const line of body) { const index = line.indexOf(label); if (index < 0) continue; const value = line.slice(index + label.length).replace(/^[\s*:：|]+/, '').trim(); if (!prdPlaceholder(value)) return value; } return null; };
+const prdCoverageAt = (lines, taskId) => { if (!taskId) return -1; const visible = prdVisible(lines); const section = visible.find(item => /^##\s+.*(?:附录 B|决策覆盖表)/.test(item.text)); if (!section) return -1; let end = lines.length; for (let index = section.index + 1; index < lines.length; index += 1) if (/^##\s+/.test(lines[index])) { end = index; break; } for (let index = section.index + 1; index < end; index += 1) { if (!/^\s*\|/.test(lines[index])) continue; const cells = prdCells(lines[index]); if (cells.some(cell => cell.split(/[\s，,、;；:：/|（）()]+/).filter(Boolean).includes(taskId))) return index; } return -1; };
+// P8 T004: two already-decided PRD layouts. The old same-document section is
+// read from `## 任务卡`; the current map is the three-column `## 任务地图`
+// (任务名 / 一句话目的 / task 文件路径) whose third cell points at a material
+// task file. A titled but empty section or a titled but empty task file is a
+// named gap, never present=true. The map is only recognised when its header
+// carries the task-file column, so the older five-column map keeps the old path.
+function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, taskPath } = {}) {
   if (cardStage !== 'build-prd' || stepId !== 4 || !root) return null;
   const file = 'prd.md';
   let text;
   try { text = readFileSync(join(root, file), 'utf8'); }
   catch (error) { return { present: false, path: file, reason: `${file} 不可读：${error.code ?? error.message}` }; }
   const lines = text.split(/\r?\n/);
-  let fence = false;
-  let sectionAt = -1;
-  for (let index = 0; index < lines.length; index += 1) {
-    if (/^\s*```/.test(lines[index])) { fence = !fence; continue; }
-    if (!fence && /^##\s+任务卡\s*$/.test(lines[index])) { sectionAt = index; break; }
-  }
-  if (sectionAt < 0) return { present: false, path: file, reason: '缺「## 任务卡」节' };
-  let headingAt = -1, heading = null, taskId = null;
-  fence = false;
-  for (let index = sectionAt + 1; index < lines.length; index += 1) {
-    if (/^\s*```/.test(lines[index])) { fence = !fence; continue; }
-    if (fence) continue;
-    if (/^##\s+/.test(lines[index])) break;
-    const match = /^#{3,4}\s+(.+?)\s*$/.exec(lines[index]);
-    if (!match || /空卡模板|四行验收/.test(match[1])) continue;
-    const id = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(match[1])?.[0] ?? null;
-    if (id) { headingAt = index; heading = match[1]; taskId = id; break; }
-    if (headingAt < 0) { headingAt = index; heading = match[1]; }
-  }
-  if (headingAt < 0) return { present: false, path: file, reason: '「任务卡」节没有任务分节' };
-  if (!taskId) taskId = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(heading)?.[0] ?? null;
-  const coverageStart = lines.findIndex(line => /^##\s+.*(?:附录 B|决策覆盖表)/.test(line));
-  const findCoverage = start => {
-    if (!taskId) return -1;
-    for (let index = Math.max(start, 0); index < lines.length; index += 1) {
-      if (index === headingAt || !/^\s*\|/.test(lines[index])) continue;
-      if (lines[index].includes(taskId)) return index;
-    }
-    return -1;
-  };
-  let coverageAt = coverageStart >= 0 ? findCoverage(coverageStart) : -1;
-  if (coverageAt < 0) coverageAt = findCoverage(0);
-  const providerAt = lines.findIndex(line => /^>\s*写入者[：:]/.test(line));
+  const providerAt = prdVisible(lines).find(item => /^>\s*写入者[：:]/.test(item.text))?.index ?? -1;
   const provider = providerAt >= 0
     ? (/^>\s*写入者[：:]\s*([^|\n]+)/.exec(lines[providerAt])?.[1]?.trim().replace(/`/g, '') ?? null)
     : null;
+  const common = taskId => ({ provider, provider_ref: providerAt >= 0 ? `${file}:${providerAt + 1}` : null, coverage_ref: (at => at >= 0 ? `${file}:${at + 1}` : null)(prdCoverageAt(lines, taskId)) });
+  const visible = prdVisible(lines);
+  // New layout: six sections of a real material task file.
+  const mapAt = visible.find(item => /^##\s+任务地图\s*$/.test(item.text))?.index ?? -1;
+  if (mapAt >= 0) {
+    let end = lines.length;
+    for (let index = mapAt + 1; index < lines.length; index += 1) if (/^##\s+/.test(lines[index])) { end = index; break; }
+    const headerLine = (() => { for (let index = mapAt + 1; index < end - 1; index += 1) if (/^\s*\|/.test(lines[index]) && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1] ?? '')) return index; return -1; })();
+    const header = headerLine < 0 ? [] : prdCells(lines[headerLine]);
+    const rows = [];
+    for (let index = headerLine < 0 ? mapAt + 1 : headerLine + 2; index < end; index += 1) {
+      if (!/^\s*\|/.test(lines[index])) continue;
+      const cells = prdCells(lines[index]);
+      if (!cells.length || cells.every(cell => /^:?-{3,}:?$/.test(cell))) continue;
+      rows.push({ index, cells });
+    }
+    const currentMap = header.length === 3 && /task/i.test(header[2] ?? '') && /文件|路径/.test(header[2] ?? '');
+    if (currentMap && !rows.length) return { present: false, path: file, reason: '任务地图为空：没有数据行' };
+    if (rows.length) {
+      if (currentMap) {
+        const first = rows[0];
+        const [taskId, purpose, declared] = first.cells;
+        const defect = !taskId ? '空任务名'
+          : prdPlaceholder(purpose) ? '空目的'
+          : prdPlaceholder(declared) ? '无 task 文件路径'
+          : !/^tasks\/[^/\\]+\.md$/.test(declared) ? 'task 文件路径必须是材料根内 tasks/*.md'
+          : null;
+        if (defect) return { present: false, path: file, reason: `任务地图第 ${first.index + 1} 行：${defect}`, task_id: taskId || null };
+        const checked = readDeclaredEvidence({ kind: 'material', uri_or_path: declared }, { taskPath, materialRoot: root });
+        if (!checked.present) return { present: false, path: declared, reason: `任务地图第 ${first.index + 1} 行指向的 task 文件不可读：${checked.reason ?? '未取得'}` };
+        let body = '';
+        try { body = readFileSync(resolve(root, declared), 'utf8'); } catch (error) { return { present: false, path: declared, reason: `task 文件不可读：${error.code ?? error.message}` }; }
+        const bodyLines = body.split(/\r?\n/);
+        const headingAt = bodyLines.findIndex(line => /^#{1,3}\s+/.test(line));
+        const heading = headingAt < 0 ? null : bodyLines[headingAt].replace(/^#{1,3}\s+/, '').trim();
+        const tokens = value => String(value ?? '').split(/[^A-Za-z0-9\u4e00-\u9fff-]+/).filter(Boolean);
+        const idShaped = /^(?:CARD-\d+|T\d{3,})$/;
+        const headingId = tokens(heading).find(token => idShaped.test(token));
+        const declaredHasTask = tokens(declared).some(token => token === taskId || token.startsWith(`${taskId}-`));
+        if (heading && headingId ? headingId !== taskId : !declaredHasTask) return { present: false, path: declared, reason: `冲突身份：地图任务 ${taskId} 与 ${declared} 的标题「${heading ?? ''}」不一致`, task_id: taskId };
+        const bodyVisible = prdVisible(bodyLines).map(item => item.text);
+        const missing = PRD_TASK_SECTIONS.find(name => !prdFieldValue(bodyVisible, name));
+        if (missing) return { present: false, path: declared, reason: `task 正文缺实质：${missing}`, task_id: taskId, ...common(taskId) };
+        const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(bodyVisible, name));
+        if (missingRow) return { present: false, path: declared, reason: `task 正文缺结果四行：${missingRow}`, task_id: taskId, ...common(taskId) };
+        return {
+          present: true, path: declared, line: headingAt < 0 ? null : headingAt + 1, heading, task_id: taskId,
+          ...common(taskId), reason: '任务地图与 task 正文可读',
+        };
+      }
+    }
+  }
+  // Old same-document layout: `## 任务卡` with H3/H4 task sections.
+  const sectionAt = visible.find(item => /^##\s+任务卡\s*$/.test(item.text))?.index ?? -1;
+  if (sectionAt < 0) return { present: false, path: file, reason: '缺「## 任务卡」节' };
+  let headingAt = -1, heading = null, taskId = null;
+  for (const item of visible) {
+    if (item.index <= sectionAt) continue;
+    if (/^##\s+/.test(item.text)) break;
+    const match = /^#{3,4}\s+(.+?)\s*$/.exec(item.text);
+    if (!match || /空卡模板|四行验收/.test(match[1])) continue;
+    const id = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(match[1])?.[0] ?? null;
+    if (id) { headingAt = item.index; heading = match[1]; taskId = id; break; }
+    if (headingAt < 0) { headingAt = item.index; heading = match[1]; }
+  }
+  if (headingAt < 0) return { present: false, path: file, reason: '「任务卡」节没有任务分节' };
+  if (!taskId) taskId = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(heading)?.[0] ?? null;
+  const level = /^(#{1,6})/.exec(lines[headingAt])?.[1]?.length ?? 3;
+  const body = [];
+  for (const item of visible) {
+    if (item.index <= headingAt) continue;
+    const next = /^(#{1,6})\s+/.exec(item.text);
+    if (next && next[1].length <= level) break;
+    body.push(item.text);
+  }
+  const missingField = PRD_TASK_FIELDS.find(name => !prdLabelValue(body, name));
+  if (missingField) return { present: false, path: file, reason: `任务分节缺字段或正文：${missingField}`, task_id: taskId, ...common(taskId) };
+  const resultBlocks = [];
+  let block = null;
+  for (const line of body) {
+    const heading = /^#{3,6}\s+(.+)$/.exec(line);
+    if (heading && /结果|验收/.test(heading[1])) { block = []; resultBlocks.push(block); continue; }
+    if (block) block.push(line);
+  }
+  if (resultBlocks.length) {
+    for (const [index, lines] of resultBlocks.entries()) {
+      const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(lines, name));
+      if (missingRow) return { present: false, path: file, reason: `第 ${index + 1} 个结果缺四行：${missingRow}`, task_id: taskId, ...common(taskId) };
+    }
+  } else {
+    const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(body, name));
+    if (missingRow) return { present: false, path: file, reason: `任务分节缺结果四行：${missingRow}`, task_id: taskId, ...common(taskId) };
+  }
   return {
     present: true, path: file, line: headingAt + 1, heading, task_id: taskId,
-    provider, provider_ref: providerAt >= 0 ? `${file}:${providerAt + 1}` : null,
-    coverage_ref: coverageAt >= 0 ? `${file}:${coverageAt + 1}` : null,
-    reason: provider ? '同稿任务分节与提供者可读' : '同稿任务分节可读；PRD 头缺「> 写入者：」行，提供者未取得',
+    ...common(taskId), reason: provider ? '同稿任务分节与提供者可读' : '同稿任务分节可读；PRD 头缺「> 写入者：」行，提供者未取得',
   };
 }
 
@@ -2839,7 +2978,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root }) {
   const current = selectedStep !== undefined
     ? currentStage?.steps.find(row => row.step_id === selectedStep)
     : currentStage?.steps.find(row => !['completed', 'not_applicable'].includes(row.state));
-  const prdTask = card && current ? prdTaskSectionFact({ stage, stepId: current.step_id, materialRoot }) : null;
+  const prdTask = card && current ? prdTaskSectionFact({ stage, stepId: current.step_id, materialRoot, taskPath }) : null;
   const currentCard = card && current && !skillBindingErrors.length ? {
     stage, step_id: current.step_id, step_slug: current.step_slug,
     skill: current.skill,
@@ -2899,7 +3038,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root }) {
   }
   if (card && current && selectedStep === undefined) currentStage.steps = currentStage.steps.filter(row => row.step_id <= current.step_id);
   return { stages: reports, step_gate: stepGate, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
-    ...(card || selectedStep !== undefined ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
+    ...(card || selectedStep !== undefined || translationBindingActive ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
     closeout: { state: skipGaps.length || errors.some(error => error.startsWith('跳过缺口不可读')) ? 'incomplete' : 'unavailable', gaps: skipGaps,
       reason: '收口必须逐项消费未清缺口；无跳过缺口也不证明步骤或阶段完成。' },
     modules, convergence, level, supersede: { source: 'decision-log.md', invalidated: invalidatedList, records: invalidatedRecords, gaps: invalidationGaps }, errors,
@@ -2918,7 +3057,9 @@ function validateSkipIdentity(options, task) {
   }
   if (options.phase) {
     const rows = task.readRecord('facts.jsonl').split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
-    const cursor = rows.find(row => row.task_id === task.identity.taskId && row.record_kind === 'stage' && row.stage === 'build-code')?.phase_progress;
+    // P24: bind to this Phase's own row, never to whichever build-code row is first.
+    const cursor = rows.find(row => row.task_id === task.identity.taskId && row.record_kind === 'stage' && row.stage === 'build-code'
+      && row.phase_progress?.phase_id === options.phase)?.phase_progress;
     if (!cursor || cursor.phase_id !== options.phase) throw Error('Phase 身份 unavailable：未读到相同的既有当前 phase_progress');
     const index = readFileSync(resolve(cwd, 'phases/index.md'), 'utf8');
     const ref = phaseFilesFromIndex(index).find(ref => ref.match(/^phases\/(P[1-9][0-9]*)(?:-|\.md$)/)?.[1] === options.phase);
@@ -2993,7 +3134,14 @@ export function handoffInputGaps({ taskPath, packageId = null } = {}) {
     if (current && /^[-*]\s+/u.test(line)) current.rows.push(line.replace(/^[-*]\s+/, ''));
   }
   const wanted = packageId === null ? blocks : blocks.filter((block) => block.id === Number(packageId));
-  if (!wanted.length) return [`FIVE_PIECES_BLOCK_MISSING: 收敛清单里没有「### 包 ${packageId ?? '<N>'}」或「### 包 N 五件同包原件」声明块`];
+  if (!wanted.length) {
+    const gaps = [`FIVE_PIECES_BLOCK_MISSING: 收敛清单里没有「### 包 ${packageId ?? '<N>'}」或「### 包 N 五件同包原件」声明块`];
+    // P22/T006: with the whole block absent, all five pieces are missing. Naming
+    // only the block made「一件都没交」and「缺第 N 件」report the same thing; each
+    // class gets its named gap whenever a package was named.
+    if (packageId !== null) for (const label of P8_FIVE_PIECES) gaps.push(`FIVE_PIECES_INCOMPLETE: 包 ${Number(packageId)} 缺 ${label}`);
+    return gaps;
+  }
   for (const block of wanted) {
     const seen = {};
     for (const row of block.rows) {
@@ -3541,7 +3689,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (!phaseId) {
         try {
           const facts = readTaskFacts(options.taskPath);
-          const row = facts.find((value) => value?.record_kind === 'stage' && value.stage === 'build-code');
+          const row = facts.filter((value) => value?.record_kind === 'stage' && value.stage === 'build-code').at(-1);
           phaseId = row?.phase_progress?.phase_id ?? null;
         } catch { phaseId = null; }
       }

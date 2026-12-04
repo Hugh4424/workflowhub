@@ -539,7 +539,9 @@ function renderBaseline({ decisionLog, spec = '', decisionRef = 'decision-log.md
   // build-plan consumes the per-package design, so the baseline carries it as a
   // verbatim excerpt instead of a summary; the item list is the template's own
   // definition of a package record, not a new gate.
-  const designHeading = /^(?:每包设计)$/;
+  // P8: the current log entry may be titled `工作包与决定`; the excerpt must not
+  // silently disappear for the same shape the package reader already accepts.
+  const designHeading = /^(?:每包设计|工作包与决定)$/;
   let designed = 0;
   if (convergence && !convergence.inlineDesign) {
     lines.push('## 每包设计（外置方案卡原文）', '', `当前收敛清单：${convergence.checklistRef}。仅收录已核卡节 SHA-256 的正文；同包其他原件只核声明一致性，未复读，不证明用户批准本版卡。`, '');
@@ -603,8 +605,13 @@ function checkInlineDesign(packages, cards) {
   if (missing.length || extra.length || duplicates.length) throw fail([...missing, ...extra, ...duplicates].join('；'));
   for (const pkg of packages) {
     const empty = TEMPLATE_DESIGN_ITEMS.filter(name => {
-      const body = (pkg.items.get(name)?.lines ?? []).map(line => line.trim().replace(/^\*\*[^*]+\*\*\s*[：:]?\s*/, '')).join('\n').trim();
-      return !body || PLACEHOLDER.test(body) || /^待第\s*\d+\s*步/.test(body) || /^`?<[^<>\n]+>`?[。.]?$/.test(body);
+      // P8: a bullet placeholder (`- 无`) is the same "no substance" as a bare
+      // `无`. Strip the list marker before the placeholder check, and require at
+      // least one real line instead of testing the joined paragraph as a whole.
+      const body = (pkg.items.get(name)?.lines ?? []).map(line => line.trim()
+        .replace(/^[-*+]\s+/, '').replace(/^\*\*[^*]+\*\*\s*[：:]?\s*/, '')).filter(line => line.length > 0);
+      const substance = body.some(line => !PLACEHOLDER.test(line) && !/^待第\s*\d+\s*步/.test(line) && !/^`?<[^<>\n]+>`?[。.]?$/.test(line));
+      return !substance;
     });
     if (empty.length) throw fail(`包 ${pkg.id} 缺实质条目：${empty.join('、')}`);
   }
@@ -619,12 +626,16 @@ export function readDesignPackages(markdown) {
     const heading = /^(#{1,6})\s+(.+)$/.exec(line);
     if (heading) {
       const title = headingTitle(heading[2]);
-      if (title === '每包设计') { sectionDepth = heading[1].length; current = null; closeItem(); continue; }
+      // P8: the current log entry may be titled `工作包与决定`; both entries
+      // resolve to the same package list and item names.
+      if (title === '每包设计' || title === '工作包与决定') { sectionDepth = heading[1].length; current = null; closeItem(); continue; }
       if (sectionDepth === null) continue;
       if (heading[1].length <= sectionDepth) { sectionDepth = null; current = null; closeItem(); continue; }
       if (heading[1].length === sectionDepth + 1) {
         const numbered = /^(\d+)\.(\d+)\s+(.+)$/.exec(heading[2].trim());
-        const named = /^包\s*`?(\d+)`?\s*[：:]\s*(.+)$/.exec(title);
+        // 模板 v2 的 `包 <N>：<名字>` 与当前日志的 `工作包 <N>：<名字>` 只差一个前缀字，
+        // 两者同构；包号、名字与「每包设计」的层级判据不变。
+        const named = /^(?:工作包|包)\s*`?(\d+)`?\s*[：:]\s*(.+)$/.exec(title);
         const name = numbered ? numbered[3].trim() : named?.[2]?.trim();
         const id = numbered ? Number(numbered[2]) : named ? Number(named[1]) : null;
         if (name && Number.isSafeInteger(id)) {

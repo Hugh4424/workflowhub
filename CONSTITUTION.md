@@ -171,6 +171,6 @@ Version: 1.9.4
 
 当前主会话执行阶段，外部 Stage Agent、session、bridge 或 stage outcome 不作前置条件。公共入口只有 doctor/status/run/review/verify/confirm/authorize 七类；其它实现可以私有复用，不能变成公共流程节点。post 材料与 task facts 为当前依据；pre/history 四材料、旧记录和报告只读。三审查点是 build-plan 合并、build-code 每 Phase、build-code 终末；文档由 wh-review 执行，代码按同一具名风险事实选独立子代理或外部 OCR；OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。
 
-报告只留原始件，不保存整棵目录/工作树快照或镜像。当前 build-code stage row 可保存一个 phase_progress 游标，只定位位置、不证明完成、不形成历史序列；材料提交变化时 stale，纯代码提交不使它 stale。严重 finding 先修复或由人明确承担具体风险；风险选择不改写原 review 事实。stage-handoff 是新唯一的人读 Markdown，不是身份对象图或写入许可。
+报告只留原始件，不保存整棵目录/工作树快照或镜像。进度位置按阶段分键：每个阶段只在自己那条 stage row 上保存自己的进度游标（build-code 现为 phase_progress），只定位位置、不证明完成、不形成历史序列；同一阶段内多个 Phase 并行时各按自己的 Phase 分开存、读时按自己那一份读，后写者不覆盖先写者；材料提交变化时 stale，纯代码提交不使它 stale。严重 finding 先修复或由人明确承担具体风险；风险选择不改写原 review 事实。stage-handoff 是新唯一的人读 Markdown，不是身份对象图或写入许可。
 
 新增机制仅在当前消费者需要时登记唯一 consumer、owner、替代和删除条件；CLI 不提供 prepare/start-run/publish/record/recover/rebind/phase 等额外公共节点。方法可独立调用和搬运，不绑定单一宿主。

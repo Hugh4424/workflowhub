@@ -31,7 +31,7 @@ const complexBaseline = [
       {
         "kind": "phase_task_facts",
         "uri_or_path": "facts.jsonl"
-      }
+      },
     ]
   },
   {
@@ -44,7 +44,7 @@ const complexBaseline = [
       {
         "kind": "phase_task_facts",
         "uri_or_path": "facts.jsonl"
-      }
+      },
     ]
   },
   {
@@ -227,8 +227,11 @@ const complexBaseline = [
   });
   test('entry order uses only entry facts, shows recommendation with first question and explicit choice', () => {
     const s=section(text('complex'),'入口路由');
-    ordered(s,[/规划/,/超过一个任务|多于一个任务/,/风险/,/默认复杂/,/普通/,/小改动/,/事实缺失|缺事实/]);
-    for(const re of [/架构/,/迁移/,/权限/,/安全/,/第一次|首次/,/同批|同时/,/推荐/,/高亮|加粗/,/理由/,/用户.{0,16}(覆盖|选择)/,/入口.{0,24}事实/,/不得|不使用|不能/,/diff/,/Phase/,/未答/,/复杂/]) has(s,re,'entry choice contract');
+    // TCR: the seven-fact display now precedes a human four-level question; a
+    // recommended level may no longer stand in for the person's own answer.
+    ordered(s,[/boundary_clear/,/single_outcome/,/limited_impact/,/major_architecture/,/migration/,/permission/,/security/,/这次是普通、小改动、复杂，还是规划？/,/级别与路线/,/未答|未选/]);
+    for(const re of [/七项/,/同批|同时/,/四档/,/小改动/,/普通/,/复杂/,/规划/,/人工|人答|用户.{0,16}(选择|答)/,/理由/,/未答/,/不.{0,10}(推荐|默认|代答)/,/入口.{0,24}事实/,/diff/,/Phase/]) has(s,re,'entry choice contract');
+    expect(s,'old recommended-level writer retired').not.toMatch(/按以下顺序推荐|推荐级别（高亮）|推荐一档/);
     has(s,/级别与路线/,'single decision-log reader section'); has(s,/decision-log|决策记录/,'route authority');
     for(const re of [/流程步骤/,/实施.{0,8}审查/,/收口/,/验收/,/读不到|缺失/,/复杂/,/缺口/]) has(s,re,'four independent readers and missing-section behavior');
     const rootSteps=steps('complex');

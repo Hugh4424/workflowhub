@@ -348,14 +348,22 @@ export function gateIdentityFromCapture({ phases, command, phaseId = null } = {}
 }
 
 function gateMarkers(facts) {
-  const row = facts.find((value) => value?.record_kind === "stage" && value.stage === "build-code");
-  if (!row) return [];
-  const source = typeof row.source === "string" ? row.source : "";
-  return [...source.matchAll(GATE_MARKER)].map((match) => {
-    const raw = match[1].trim();
-    const bound = /^([A-Za-z0-9._/-]+)#sha256=([a-f0-9]{64})$/.exec(raw);
-    return bound ? Object.freeze({ ref: bound[1], sha256: bound[2] }) : Object.freeze({ invalid: raw });
-  });
+  // P24: one build-code row per Phase, so the stage's gate markers are spread
+  // across those rows. Read every row (not just the current one) and keep one
+  // entry per captured original, in first-seen order.
+  const rows = facts.filter((value) => value?.record_kind === "stage" && value.stage === "build-code");
+  const seen = new Set(), markers = [];
+  for (const row of rows) {
+    const source = typeof row.source === "string" ? row.source : "";
+    for (const match of source.matchAll(GATE_MARKER)) {
+      const raw = match[1].trim();
+      if (seen.has(raw)) continue;
+      seen.add(raw);
+      const bound = /^([A-Za-z0-9._/-]+)#sha256=([a-f0-9]{64})$/.exec(raw);
+      markers.push(bound ? Object.freeze({ ref: bound[1], sha256: bound[2] }) : Object.freeze({ invalid: raw }));
+    }
+  }
+  return markers;
 }
 
 // The delivery gate is the latest capture whose own `gate_identity` names the
@@ -967,6 +975,18 @@ function externalWriteGaps(root, dir, declaredRef) {
   return gaps;
 }
 
+
+// Same rule as `tools/cli/stage-runtime.mjs` 的 `currentBuildCodeRow`：替换一行保留位置，
+// 所以当前行是「自己的 cursor 记录得最晚」的那一行，不是最后一行。
+function currentBuildCodeStageRow(facts) {
+  const candidates = facts.filter((value) => value?.record_kind === "stage" && value.stage === "build-code");
+  if (!candidates.length) return null;
+  const recorded = (row) => Date.parse(row.phase_progress?.recorded_at ?? "");
+  const timed = candidates.filter((row) => Number.isFinite(recorded(row)));
+  if (!timed.length) return candidates.at(-1);
+  return timed.reduce((best, row) => (recorded(row) >= recorded(best) ? row : best));
+}
+
 export function readDeliveryClaims({ taskPath } = {}) {
   if (!text(taskPath) || !isAbsolute(taskPath)) throw new TypeError("readDeliveryClaims requires an absolute task path");
   const root = resolve(taskPath);
@@ -974,7 +994,15 @@ export function readDeliveryClaims({ taskPath } = {}) {
   const taskId = manifest.task_id;
   const facts = readTaskFacts(root);
   const material = materialSnapshot(root);
-  const buildCodeRow = facts.find((value) => value?.record_kind === "stage" && value.stage === "build-code") ?? null;
+  // 2026-12-04（stage-close 门禁实测）：**两处「当前行」口径必须一致**。
+  // 写入侧（`tools/cli/stage-runtime.mjs` 的 `currentBuildCodeRow`）按
+  // `phase_progress.recorded_at` 取**最近记录**的那一行，注释写明「替换一行会保留位置，
+  // 所以『最后一行』不等于『最后记录』」。这里原用 `.at(-1)`（按行位置），
+  // 于是**判据认的 Phase 与写入侧认的不是同一个**：本任务 facts 行序是
+  // P19/P24/P21/P22/P23，`.at(-1)` 得 P23，而写入侧按时间戳得 P24，
+  // 结果无论跑多少次 P24 的 gate 都匹配不上（`GATE_NOT_CAPTURED`）。
+  // 改成同一口径：按 `recorded_at` 取最近记录，与写入侧对齐。
+  const buildCodeRow = currentBuildCodeStageRow(facts);
   const markers = gateMarkers(facts);
   const phaseId = buildCodeRow?.phase_progress?.phase_id ?? null;
   const selection = selectDeclaredGate({ taskPath: root, markers, phases: material.phases, phaseId });

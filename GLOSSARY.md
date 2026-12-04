@@ -58,10 +58,10 @@ _Avoid_: 执行事实、旧交接、审查回执。
 _Avoid_: 第二份正文、规则权威、替代各方法。
 
 **post 与 pre/history**：post 表示采用当前材料形态的任务，pre/history 表示旧四材料及历史执行原件的只读范围；这是材料适用边界而非质量等级。
-_Avoid_: 新旧任务互相补写、把历史只读理解成已有历史重放能力；规则见[宪法 F3](<CONSTITUTION.md#L26-L31>)及[规格职责](<skills/spec-specify/SKILL.md#L58-L69>)。
+_Avoid_: 新旧任务互相补写、把历史只读理解成已有历史重放能力；规则见[宪法 F3](<CONSTITUTION.md#L26-L31>)及[规格职责](<skills/spec-specify/SKILL.md#这份规格方法负责什么>)。
 
 **产品规格与全局实现设计**：产品规格解释行为、场景和验收条件，全局实现设计解释共同方案、接口边界、依赖与验证策略；post 中二者由同一规格权威承载，产品目标仍来自 PRD 和方向决策。
-_Avoid_: 在每个 Phase 重复全局设计、把规格草稿称为已验证结果；职责见[spec-specify](<skills/spec-specify/SKILL.md#L15-L26>)。
+_Avoid_: 在每个 Phase 重复全局设计、把规格草稿称为已验证结果；职责见[spec-specify](<skills/spec-specify/SKILL.md#这份规格方法负责什么>)。
 
 **Phase**：围绕共同目标组织的一份实现工作包，定义自己的增量、输入、写面、验证、边界及完成依据。
 _Avoid_: 正式开发阶段、全局设计副本。
@@ -135,10 +135,10 @@ _Avoid_: 用行号当编号、改条款就换号、同一含义多号。
 ### 验收、事实与发现
 
 **AC（验收条件）**：对需求行为、通过判据、失败边界与期望证据的明确约定，是判断实际效果的依据。
-_Avoid_: 命令退出零、产物存在、审查无发现；条件唯一权威见[spec-specify](<skills/spec-specify/SKILL.md#L15-L18>)。
+_Avoid_: 命令退出零、产物存在、审查无发现；条件唯一权威见[spec-specify](<skills/spec-specify/SKILL.md#怎样写唯一验收>)。
 
 **PFACT（规格事实）**：支持需求和验收的项目事实或假设，区分已核、推断、未知与不适用，并带相应来源或限制。
-_Avoid_: 把推断写成已核、把未知写成不适用；状态含义见[spec-specify](<skills/spec-specify/SKILL.md#L81-L88>)。
+_Avoid_: 把推断写成已核、把未知写成不适用；状态含义见[spec-specify](<skills/spec-specify/SKILL.md#怎样绑定来源与规格事实>)。
 
 **oracle（验证真相源）**：独立于待实现逻辑、能够判别目标行为真假的预期结果与判定依据。
 _Avoid_: 从实施重新算期望、把环境或收集错误当目标失败；方法见[spec-plan](<skills/spec-plan/SKILL.md#L35-L59>)。
@@ -268,10 +268,10 @@ _Avoid_: 把阶段收口当新阶段、质量结论或删除动作；把已实�
 ### 接续、复盘与方法来源
 
 **人读交接**：供用户或新会话理解已决定、已完成且验证、未完成及证据位置的有源派生视图，原件不可变。
-_Avoid_: 正式材料替身、质量裁决、授权或新的机器进度；方法见[stage-handoff](<skills/stage-handoff/SKILL.md#L9-L34>)。
+_Avoid_: 正式材料替身、质量裁决、授权或新的机器进度；方法见[stage-handoff](<skills/stage-handoff/SKILL.md#p17-who-reads>)。
 
 **业务仓经验文件**：业务仓根下 `specs/Improvements.md` 这一份文件，记录仍需人决定的未解待办和尚未进入规范的观察；已验证且已由规范同步写入规范的经验不再新增在这里，历史条目保留待迁移。按该仓模块分节、每节一张小表。
-_Avoid_: 工具仓回落、仓根旧位置、第二账本、机器状态、未选候选当已采纳、无真实解决答复就清理、把已验证经验继续堆在这里；方法见[stage-reflection](<skills/stage-reflection/SKILL.md#L9-L30>)，位置见 [ADR-0049](<docs/adr/0049-experience-file-under-specs-and-merged-with-todos.md>)。
+_Avoid_: 工具仓回落、仓根旧位置、第二账本、机器状态、未选候选当已采纳、无真实解决答复就清理、把已验证经验继续堆在这里；方法见[stage-reflection](<skills/stage-reflection/SKILL.md#方法>)，位置见 [ADR-0049](<docs/adr/0049-experience-file-under-specs-and-merged-with-todos.md>)。
 
 **可搬运技能、工作流与窄工具**：技能承载可独立消费的方法，工作流组织责任和调用顺序，窄工具承接已有具体事实职责；它们的存在不证明某次执行已发生。
 搬运判定只约束技能：单个技能目录复制到仓外空目录后，正文引用须在副本内可解析，或写明同仓依赖且与登记一致；皆不满足即断链，工作流与窄工具不适用该判定。

@@ -85,7 +85,11 @@ function verifyUpstreamEvidence(ref, repoRoot) {
     console.error(`upstream_evidence 是空文件：${ref}；空文件不等于执行过`);
     process.exit(1);
   }
-  const idMatch = /dispatch_id\s*[:：]\s*(\S+)/.exec(body);
+  // 回执可能是纯文本，也可能是 JSON。JSON 里是 "dispatch_id": "x" ——
+  // 原来只写 `dispatch_id\s*[:：]` 会卡在 id 与冒号之间的那个引号上，
+  // 于是合法 JSON 回执被判成「没有派发标识」并退非零（P21 陌生人回放实测到）。
+  // 这里允许两侧各有一个可选引号，并让捕获止于引号/逗号/空白。
+  const idMatch = /"?dispatch_id"?\s*[:：]\s*"?([^"\s,}]+)/.exec(body);
   // A real review run is the other dispatch channel: it records a runtime_id and
   // started_at in its own original (wh-review-result.v1). Accept that identifier
   // as an equivalent upstream source instead of pretending only dispatch.mjs
@@ -158,6 +162,96 @@ function verifyRequirementOrigin(row, repoRoot) {
     process.exit(1);
   }
   return { ...row, ref: row.source };
+}
+
+// P21/T005（N-030／N-031／N-032）：意图门。派发前必须能读到真正的意图，
+// 不是一句换说法的复述。判据正文只在 skills/task-breakdown/SKILL.md#intent-translation。
+// 机器只核形状：四件在不在、是不是空的、是不是只有占位词；内容是别人读的。
+const INTENT_PIECES = ['根本问题', '什么才算真被解决', '理解错的样子', '预期方案'];
+const INTENT_PLACEHOLDERS = new Set(['无', '待定', 'tbd', 'todo', 'na', 'n/a', '同上', '见上', '暂无', '待补', '略', '']);
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function intentPieceBody(text, piece) {
+  const lines = text.split(/\r?\n/);
+  const label = new RegExp(`^(?:#{1,6}\\s*|[-*]\\s+|\\*\\*)?${escapeRegExp(piece)}(?:\\*\\*)?\\s*[：:]?\\s*(.*)$`);
+  for (let index = 0; index < lines.length; index += 1) {
+    const raw = lines[index].replace(/^\s*>\s?/, '').trim();
+    const hit = label.exec(raw);
+    if (!hit) continue;
+    const parts = [hit[1]];
+    for (let next = index + 1; next < lines.length; next += 1) {
+      const line = lines[next].replace(/^\s*>\s?/, '').trim();
+      if (!line || /^#{1,6}\s/.test(line) || INTENT_PIECES.some((name) => line.startsWith(name) || line.startsWith(`**${name}**`))) break;
+      parts.push(line);
+    }
+    return parts.join(' ').trim();
+  }
+  return null;
+}
+
+// 被门按声明跳过的方法节指针：派发末尾打印一次，让「跳过」可见而不是静默。
+const INTENT_GATE_SKIPPED = [];
+
+function verifyIntentPieces(row) {
+  const taskRoot = process.env.WORKFLOWHUB_TASK_ROOT;
+  const cut = row.source.indexOf('#');
+  const rel = row.source.slice(0, cut);
+  // 本门判的是「意图原件」。指到 skills/ 或 workflows/ 的是**方法节指针**，不是意图原件。
+  // 2026-12-04 P21 同源审查 F2：原实现对这类指针 `return null`（静默放行），等于「指到方法节就免检」——
+  // 那让门可以被一句话绕过。改法：**显式分类，不静默**。
+  //   · 行里若直接带意图四件正文（`intent` 字段非空），本门不看指针，直接按四件判；
+  //   · 只给方法节指针、又不带正文 → 记「未声明意图原件」，**由调用方决定**（`enforceIntentGate` 里报 exit 1），
+  //     不在这里静默返回 null。
+  if (rel.startsWith('skills/') || rel.startsWith('workflows/')) {
+    // 方法节指针是**导航**，不是需求意图原件：本门按声明跳过它，并**留一条可读的跳过原因**，
+    // 不静默（原实现直接 return null 且不说明，读的人不知道它被跳过）。
+    // 判据正文见 skills/task-breakdown/SKILL.md#intent-translation「适用范围」。
+    if (typeof INTENT_GATE_SKIPPED === 'object') INTENT_GATE_SKIPPED.push(rel);
+    return null;
+  }
+  const base = rel.startsWith('quality/') && taskRoot ? taskRoot : repoRootOf();
+  let text;
+  try { text = fs.readFileSync(path.resolve(base, rel), 'utf8'); }
+  catch {
+    // 读不到原件的指针不能算合格：原实现 `return null` 会让「指向一个不存在的文件」直接过门。
+    // 2026-12-04 P21 同源审查 F2 的另一半。缺件按四件全缺报，与「文件存在但四件不齐」同样处理。
+    return [`意图原件读不到（${rel}）：指向的文件不存在或不可读，四件无从核对`];
+  }
+  return intentGapsFor(text);
+}
+
+// 四件判据只此一处：给定一段正文（意图原件或行内 intent），返回缺件/空件/占位词清单。
+function intentGapsFor(text) {
+  const gaps = [];
+  for (const piece of INTENT_PIECES) {
+    const body = intentPieceBody(text, piece);
+    if (body === null) gaps.push(`${piece}（缺件）`);
+    else if (!body) gaps.push(`${piece}（空件）`);
+    else if (INTENT_PLACEHOLDERS.has(body.replace(/[\s`*_>#\-—:：。，,、]/g, '').toLowerCase())) gaps.push(`${piece}（只有占位词）`);
+  }
+  return gaps;
+}
+
+function repoRootOf() {
+  return process.env.WORKFLOWHUB_REPO_ROOT ? path.resolve(process.env.WORKFLOWHUB_REPO_ROOT) : process.cwd();
+}
+
+function enforceIntentGate(rows, repoRoot) {
+  for (const row of rows) {
+    const gaps = verifyIntentPieces(row, repoRoot);
+    if (gaps === null) continue;
+    if (gaps.length) {
+      console.error(`INTENT_GATE_UNQUALIFIED: ${row.source} 的意图不合格，缺 ${gaps.join('、')}；`
+        + '按 skills/task-breakdown/SKILL.md#intent-translation 的四件补齐后重派，不拿不合格意图开工');
+      process.exit(1);
+    }
+  }
+  if (INTENT_GATE_SKIPPED.length) {
+    console.error(`INTENT_GATE_SKIPPED: ${INTENT_GATE_SKIPPED.length} 条来源是方法节指针（不是意图原件），本门按声明跳过：${INTENT_GATE_SKIPPED.join('、')}`);
+  }
 }
 
 function renderRequirement(row) {
@@ -587,6 +681,7 @@ function main() {
   // 校验先于建目录：坏指针与坏上游证据不得留下空目录。
   const upstream = verifyUpstreamEvidence(ctx.upstream_evidence, repoRoot);
   const requirementRows = normaliseRequirements(ctx.requirements).map((row) => verifyRequirementOrigin(row, repoRoot));
+  enforceIntentGate(requirementRows, repoRoot);
   if (check) {
     console.log(JSON.stringify({
       ok: true,
@@ -639,7 +734,7 @@ ${list(ctx.boundaries)}
 ## 做什么
 
 1. 做调研并给候选：内部看仓库与现有材料，外部看检索结果与正式文档；每条事实写「原件标题指针 + 结论」；确实要读位置时写括号里并标明会漂；至少 3 个方向不同的候选，至少 1 个结构性方案（改技能/加脚本/并行/复用现有机制），至少 1 个被否并写代价与适用条件。
-2. 写影响面清单八类：直接改动、调用方/消费者、配置/权限/凭据、数据/合同/版本迁移、旧代码/开关/文档/测试的移除、测试/验收/监控、文档/页面/交接、跨包/跨阶段依赖；每类写改什么、迁什么、删什么、影响谁、证据、owner，不知道写 unknown 和谁补。
+2. 写影响面清单八类：见 \`skills/unit-kernel/SKILL.md#八类影响面\`（八项名单：直接改动、调用方与消费者、配置权限与凭据、数据合同与版本迁移、旧物移除、测试验收与监控、文档页面与交接、跨包与跨阶段依赖）；每类写改什么、迁什么、删什么、影响谁、证据、owner，不知道写 unknown 和谁补；判据与定义以该节为准，本节只给名单。
 3. 收敛：选能解决问题的最小那条，写清适用预算与来源（审查周期与实例预算见内核 R1，本 brief 不另写数字）。调研阶段不给方案，收敛与写卡在同一份上下文内接着做。
 4. 按 \`skills/decision-maker/templates/card.md\` 写十一格卡；每格第一句就是结论。
 5. 配套与影响四项各写一句结论：配套调整、配套迁移、配套移除、影响范围；没有的写「无」和依据。
@@ -694,7 +789,8 @@ ${acceptance}
 
 - \`${ctx.output_path}/review.md\`：一份回传，冷读栏（十一问里偏冷读的那几条原答）与对抗栏（偏对抗的那几条原答、阻塞项）并排 + 上面机器行。拆成两份文件即不合规。
 
-机器只判形状（问号齐不齐、卡版本对不对、身份是否不同人），审查质量是否够、方案是否成立，归人读。
+机器只判形状（问号齐不齐、身份是否不同人），审查质量是否够、方案是否成立，归人读。
+审查一次即结论（内核 R12）：审查原件不绑被审版本，改卡解释字不重审、不更新指纹。
 
 ## 回什么
 

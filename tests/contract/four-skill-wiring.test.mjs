@@ -13,7 +13,8 @@
 //
 // 五条断言（全部任务无关）：
 //  1. 声明齐：四个技能文件存在，各自至少在一个阶段步骤表被 skill 声明，锚是 <a id> 形式；
-//  2. 证据形态合法：声明 skill 的步骤有 facts.jsonl#逻辑槽；test/review 不用裸目录；
+//  2. 证据形态合法：声明 skill 的步骤有具名可取得的完成形态（task_original_ref 的
+//     facts.jsonl#逻辑槽，或已登记 kind 的文件路径 / path#anchor）；test/review 不用裸目录；
 //     任何条目都不绑具体任务 id、不落 specs/archive；
 //  3. 公开入口能读到同一份技能：--read-step-skill 退出 0，正文 >2000 字节，
 //     sha256 等于当前文件字节；
@@ -86,6 +87,12 @@ const DECLARATIONS = SKILL_STEPS
 
 // 裸目录只在 test / review 两种 kind 上判死（检查器原话：目录仅作导航，不满足
 // 完成声明）；talk_original 等目录型逻辑槽由任务库按任务解析，不是裸目录。
+// Same registered list as runtime/task/final-chain-runner.mjs#EVIDENCE_KINDS; a
+// kind outside it is rejected by the checker before any original is read.
+const REGISTERED_EVIDENCE_KINDS = new Set(["material", "quality_draft", "quality_evidence",
+  "research_report", "decision_log_section", "test", "command_receipt", "review", "talk_original",
+  "human_confirmation", "handoff", "cost_ledger", "git_authorization", "phase_task_facts",
+  "task_original_ref", "task_original"]);
 const BARE_DIR_ONLY_FOR = new Set(["test", "review"]);
 // 不绑具体任务、不绑归档：任何条目都不得出现这两类形态。
 const TASK_BOUND_OR_ARCHIVED = [
@@ -174,17 +181,38 @@ test("声明齐：四个技能文件存在，各自在阶段步骤表被 skill �
   }
 });
 
-test("证据形态合法：skill 步骤有 facts.jsonl#逻辑槽，test/review 不用裸目录，且不绑任务与归档", () => {
+test("证据形态合法：skill 步骤有具名可取得的完成形态（逻辑槽或具体原件），test/review 不用裸目录，且不绑任务与归档", () => {
   const violations = [];
   for (const row of SKILL_STEPS) {
     const label = labelOf(row);
     const evidence = Array.isArray(row.step.completion_evidence) ? row.step.completion_evidence : [];
     if (!evidence.length) violations.push(`${label} 声明了 skill 但 completion_evidence 为空`);
-    const slots = evidence.filter(entry => entry
-      && entry.kind === "task_original_ref"
-      && typeof entry.uri_or_path === "string"
-      && /^facts\.jsonl#.+/.test(entry.uri_or_path));
-    if (!slots.length) violations.push(`${label} 缺 kind=task_original_ref 且 uri_or_path 形如 facts.jsonl#… 的完成证据`);
+    // TCR-P2-001: the old expectation demanded one specific logical slot
+    // (`kind=task_original_ref` + `facts.jsonl#…`). That slot cannot be opened by
+    // its own path/anchor and, for a step whose producer never wrote the slug, it
+    // stays unfillable; the assertion was therefore requiring an object that need
+    // not exist. The intent is kept: every skill-declared step must name at least
+    // one obtainable completion form — either that logical slot (still a legal
+    // form for the steps that use it) or a named concrete original: a non-facts
+    // kind whose ref is a file path or `path#anchor`, never a bare directory.
+    const obtainable = evidence.filter(entry => {
+      const ref = entry?.uri_or_path;
+      if (typeof ref !== "string" || !ref.trim()) return false;
+      // An unregistered kind is never counted as evidence by the checker.
+      if (!REGISTERED_EVIDENCE_KINDS.has(entry.kind)) return false;
+      if (entry.kind === "task_original_ref") return /^facts\.jsonl#[^\s#]+$/.test(ref);
+      // A named original is a safe relative file path (or `path#anchor`). The same
+      // string-level rules the checker uses: no absolute path, no backslash, no
+      // empty/dot segments, no bare directory. The facts channel is an index, not
+      // a named original, with or without an anchor.
+      const path = ref.split("#")[0];
+      if (!path || path.endsWith("/")) return false;
+      if (path.startsWith("/") || path.startsWith("./") || path.includes("\\")) return false;
+      if (path.split("/").some(part => part === "" || part === "." || part === "..")) return false;
+      if (path === "facts.jsonl") return false;
+      return true;
+    });
+    if (!obtainable.length) violations.push(`${label} 缺可取得的具名完成形态：需要 task_original_ref＋facts.jsonl#… 逻辑槽，或已登记 kind 的具体原件（文件路径或 path#anchor；裸目录与只有 facts.jsonl 不算）`);
     for (const entry of evidence) {
       const ref = entry?.uri_or_path;
       if (typeof ref !== "string" || !ref) continue;

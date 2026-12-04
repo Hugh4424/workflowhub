@@ -59,28 +59,31 @@ const TWO_ROUTE_ANCHORS = [
   /(?:独立|只读)[^\n。]{0,24}(?:两|2)\s*(?:路|条|位|个)[^\n。]{0,20}(?:读者|审|上下文)/,
 ];
 
-const DIGEST_ANCHOR = /sha-?256/i;
+// P3/T002 窄 TCR（2026-12-03）：R12 取消卡版本指纹后，分节审两路只要求
+// 「同版卡节＋各自原件」；sha256 摘要不再是有效条件，也不再要求两路摘要一致。
+const ORIGINAL_ANCHOR = /(?:各自|两路各|各)[^\n。]{0,6}原件|原件[^\n。]{0,8}(?:各自|各一|各一份)/;
+const VERSION_ANCHOR = /同版|同一(?:版本|份|稿)/;
 
-// 定位“同一处定义”的区域：两路要求与 sha256 摘要算法最近的一对。
+// 定位“同一处定义”的区域：两路要求与「各自原件」最近的一对。
 function definitionRegion(text) {
-  const digests = matches(text, DIGEST_ANCHOR);
+  const originals = matches(text, ORIGINAL_ANCHOR);
   const routes = TWO_ROUTE_ANCHORS.flatMap((anchor) => matches(text, anchor));
-  if (!digests.length) return { error: '没有“同一卡节的 sha256 摘要”这一要求' };
+  if (!originals.length) return { error: '没有“两路各拿各自原件”这一要求' };
   if (!routes.length) return { error: '没有“两路（独立读者）看同一节”这一要求' };
   let best = null;
-  for (const digest of digests) {
+  for (const original of originals) {
     for (const route of routes) {
-      const distance = Math.abs(digest - route);
-      if (!best || distance < best.distance) best = { distance, digest, route };
+      const distance = Math.abs(original - route);
+      if (!best || distance < best.distance) best = { distance, original, route };
     }
   }
   if (best.distance > MAX_SPAN) {
     return {
-      error: `两路要求与 sha256 摘要算法不在同一处定义（最近相距 ${best.distance} 字符，上限 ${MAX_SPAN}）`,
+      error: `两路要求与「各自原件」不在同一处定义（最近相距 ${best.distance} 字符，上限 ${MAX_SPAN}）`,
     };
   }
-  const first = sectionOf(text, Math.min(best.digest, best.route));
-  const last = sectionOf(text, Math.max(best.digest, best.route));
+  const first = sectionOf(text, Math.min(best.original, best.route));
+  const last = sectionOf(text, Math.max(best.original, best.route));
   return { region: text.slice(first.start, last.end), distance: best.distance };
 }
 
@@ -93,10 +96,13 @@ function coLocationIssue(text) {
 const TWO_ROUTE_FIELDS = [
   ['两路读者彼此独立', /独立/],
   ['同一版本卡节', /同一(?:版本|份|稿|版)?[^\n。]{0,16}(?:卡节|任务节|分节|节|版本)|(?:卡节|任务节)[^\n。]{0,16}同一/],
-  ['原节摘要', /摘要/],
+  ['两路各自原件', /原件/],
   ['同任务/单元/批次的界', /任务|单元|批次/],
   ['两路只读', /只读/],
 ];
+
+// R12：摘要只作人读参考，不作有效条件。同一处定义里不得把摘要写成判有效的条件。
+const DIGEST_AS_GATE = /(?:sha-?256|摘要)[^\n。]{0,24}(?:一致|相同|相等|必须核对|才(?:算|能|可)|不符即|不匹配即)/;
 
 function sameSectionIssues() {
   const issues = [];
@@ -111,26 +117,29 @@ function sameSectionIssues() {
       issues.push(`${TASK_MAKER}：分节两路定义缺少「${label}」`);
     }
   }
+  if (DIGEST_AS_GATE.test(located.region)) {
+    issues.push(`${TASK_MAKER}：分节两路仍把卡节摘要写成有效条件（R12 已取消卡版本指纹，摘要只作人读参考）`);
+  }
   return issues;
 }
 
-// “不是各写一份”：sha256 摘要算法只在 task-maker 定义，其他方法文件引用而不再写一遍。
+// “不是各写一份”：同版卡与各自原件的要求只在 task-maker 定义，其他方法文件引用而不再写一遍。
 function duplicateDefinitionIssues() {
   const issues = [];
   for (const file of [SPEC_PRD, BUILD_PRD]) {
     for (const paragraph of read(file).split(/\n{2,}/)) {
-      const restatesAlgorithm =
-        DIGEST_ANCHOR.test(paragraph) && /摘要/.test(paragraph) && /(?:核对|比对|一致|相同|相等|核)/.test(paragraph);
-      if (!restatesAlgorithm) continue;
-      if (!/(?:分节|两路|卡节|任务节)/.test(paragraph)) continue;
+      const restatesRule =
+        VERSION_ANCHOR.test(paragraph) && /原件/.test(paragraph) && /(?:两路|分节|卡节|任务节)/.test(paragraph)
+        && /(?:各自|两路各|各一)/.test(paragraph);
+      if (!restatesRule) continue;
       if (!/task-maker\/SKILL\.md/.test(paragraph)) {
-        issues.push(`${file}：在分节相关段落自行写了 sha256 摘要算法，没有指向 ${TASK_MAKER} 的同节两路方法`);
+        issues.push(`${file}：在分节相关段落自行写了「同版卡＋各自原件」要求，没有指向 ${TASK_MAKER} 的同节两路方法`);
       }
     }
   }
   const steps = read(STEPS);
-  if (DIGEST_ANCHOR.test(steps) && /摘要/.test(steps) && !/task-maker\/SKILL\.md/.test(steps)) {
-    issues.push(`${STEPS}：出现 sha256 摘要说明却没有指向 task-maker 的同节两路方法`);
+  if (VERSION_ANCHOR.test(steps) && /(?:各自|两路各)[^\n。]{0,6}原件/.test(steps) && !/task-maker\/SKILL\.md/.test(steps)) {
+    issues.push(`${STEPS}：出现「同版卡＋各自原件」要求却没有指向 task-maker 的同节两路方法`);
   }
   for (const file of WRITE_SET) {
     const found = read(file).match(/md5|sha-?1\b/i);
@@ -341,10 +350,10 @@ function frozenGateIssues() {
 }
 
 describe(`${ORACLE} 任务分节审查契约`, () => {
-  it('同节两路在 task-maker 同一处定义两路要求与 sha256 摘要算法，且不各写一份', () => {
+  it('同节两路在 task-maker 同一处定义两路要求与同版卡、各自原件，且不各写一份', () => {
     fail(
       [...sameSectionIssues(), ...duplicateDefinitionIssues()],
-      '同节两路没有在同一处定义两路要求与摘要算法',
+      '同节两路没有在同一处定义两路要求与同版卡、各自原件',
     );
   });
 
@@ -364,10 +373,10 @@ describe(`${ORACLE} 任务分节审查契约`, () => {
     fail(frozenGateIssues(), '引入新的用户答复要求或改动了冻结审查/schema');
   });
 
-  it('坏例：摘要算法与两路要求被拆到两处时，判定器必须点名同一处缺失', () => {
+  it('坏例：各自原件与两路要求被拆到两处时，判定器必须点名同一处缺失', () => {
     const good = [
       '## 分节两路',
-      '两路独立读者只读同一版本卡节，核对原节摘要 sha256 一致；任务/单元/批次同界。',
+      '两路独立读者只读同一版本卡节并各交各自原件；任务/单元/批次同界。',
     ].join('\n');
     assert.equal(coLocationIssue(good), null, '夹具失败：同一处的正样本被判定为缺失');
     const bad = [
@@ -377,8 +386,8 @@ describe(`${ORACLE} 任务分节审查契约`, () => {
       '## 别处',
       '与分节无关的内容。'.repeat(400),
       '',
-      '## 摘要',
-      '对原节摘要用 sha256。',
+      '## 原件',
+      '两路各交各自原件。',
     ].join('\n');
     const issue = coLocationIssue(bad);
     assert.ok(

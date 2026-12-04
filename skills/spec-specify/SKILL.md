@@ -1,11 +1,293 @@
 ---
 name: spec-specify
-description: Draft the post-cohort product specification and global implementation-design scaffold in spec.md from confirmed decisions. Also the single authority for writing agent methods.
+description: 按一处标准交出完整 post-cohort spec：产品正文、四设计小节与唯一 Appendix A 的判据都在本文件；也是 agent 文档写作规范（WR001）的唯一规范层。
 ---
 
 # Spec Specify
 
-读者：build-plan 的产品规格作者；读完要能定位本文件的责任、写作动作、来源与失败边界。
+读者：build-plan 的规格作者、下游实施者与独立验收读者；读完要能定位责任、写作动作、来源与失败边界。
+产出：一份 `spec.md`，含产品正文、四个实质节与唯一 Appendix A。
+第一动作：读 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」，再从本节判路线。
+
+<a id="post-cohort-specification-contract"></a>
+<a id="artifact-responsibility"></a>
+## 这份规格方法负责什么？
+
+post-cohort 的 `spec.md` 同时承载产品行为与全局实现设计，由 build-plan 调用本方法产出。
+全局设计不再另交 spec-plan；`spec-plan` 只按本节与「怎样写全局实现设计？」核实补充，再写 Phase。
+产品目标仍归 PRD 与 `decision-log.md`；本方法只承接已确认的转译与设计约束，不改写目标。
+每个 Phase 文件只写自己的实现增量，`phases/index.md` 只作纯指针，执行事实留在 Phase 与 task owner。
+pre-cohort 的 `plan.md`、`tasks.md` 与旧材料只读；本方法不改任何旧 reader 的既有输入。
+
+`spec.md` 拥有的正文逐项列全，防漏也防第二份账本：
+问题与范围、场景与状态、PFACT、FR、AC、架构方案、已核代码锚点、接口、
+全局写面边界、依赖图、验证策略、影响、风险与未决问题。
+这些内容分节写：产品行为、全局工程决定与来源绑定各在各节，不混写。
+
+全文主顺序六步，一步做完再进下一步；每步的判据在哪一节，就地写在这一步后：
+1. 核输入与范围：读调用者给的决策、来源材料与允许写的 `spec.md` 目标（本节）。
+2. 写目标、场景与状态：先写读者问题节里的用户结果、场景与失败（本节产出形状，叙事见「读回与交回」）。
+3. 绑定来源与事实：每条 FR/AC 落来源、`source_status` 与 PFACT（「怎样绑定来源与规格事实？」）。
+4. 写唯一验收：AC 只进 Appendix A，四行标签逐条写实（「怎样写唯一验收？」）。
+5. 写全局实现设计：四个设计小节各给判据，逐项回源（「怎样写全局实现设计？」）。
+6. 读回交回：按来源→场景/状态→FR/PFACT→Appendix A 读回，缺口带 owner 交回（「读回与交回」）。
+
+### 步 1：判走哪条路线
+
+**新写**：本任务还没有 `spec.md`，按模板从读者问题节写到唯一 Appendix A。
+**增量修订**：方向变更已由 make-decision 授权时，只改受影响的 FR、AC 与来源绑定，并加一条修订说明。
+**缺源**：承载结论的来源读不到时，只留有源支撑的方向；缺源处写 `unknown` 与 owner。
+
+做完长什么样：三条路线已选定一条，并写进本次交回的说明。
+做错看到什么：新写与缺源混着走，缺源处被补了默认值，草稿被说成已验。
+下一步从哪进：进第 2 步核输入；写作标准读不到时记 `unavailable`，不拿模板骨架当读过。
+
+### 步 2：核输入、写入目标与产出形状
+
+调用者给材料内容与允许写的 `spec.md` 目标，不给隐式任务身份或工作区发现合同。
+材料包是方便读取的子集，不是快照或哈希授权；承载结论的来源缺失记 `unavailable` 与具体缺口。
+`content_profile` 未知按不支持输入显式报错，这是内容错误，不是新 schema 或运行时门。
+只写授权的 `spec.md`；缺输入或目标不安全是真实错误，要显式失败。
+新写 `spec.md` 带一份可再生的非权威材料导航：节、摘要与读取时点。
+产出形状照 `templates/spec-template.md` 的读者问题节，从「这是什么，给谁用？」写到「有什么风险和未决？」。
+读者问题节覆盖：一页结果、需求、验收、方案、Phase 顺序、未决、全局设计、验收判据、测试计划、
+风险与交接；另含用户结果、紧迫性、范围、场景、边界状态、假设、影响、回归路径与显式非目标。
+保 `## 实现设计（全局权威）`、四个字面 H3 节名与唯一 Appendix A 同在这份正文里。
+每节第一句回答本节标题；每条需求写清角色与场景、真实输入、可观察结果、失败、消费者与证据类型，
+不以 ID 清单代替这些内容。
+回滚、未决输入 owner、样本边界与最终验收交接在各自既有 owner 处补齐，不另建一份文档。
+模板是阶段末 `spec-analyze` 消费的同一内容合同；正文要让下游读者不必猜来源、判据或失败。
+漏项由原 owner 补；旧材料只作只读背景。
+
+做完长什么样：读者不打开别的材料，能指出目标、场景、失败、AC 与四个设计小节。
+做错看到什么：只有标题与 ID；需求写成清单；缺的段落另起文件；`content_profile` 未知被当默认值。
+下一步从哪进：进第 3 步认领职责。
+
+### 步 3：认领四处职责，一句只落一处
+
+| 原职责 | 现在在哪一节 | 管什么 |
+| --- | --- | --- |
+| 现合同 | 本节 | 输入、写入目标、归属与显式失败 |
+| Artifact responsibility | 本节 | 产品行为、全局设计、Phase 增量与执行事实各归谁 |
+| Decision-log mapping | 怎样绑定来源与规格事实？ | 来源绑定、`source_status` 与范围修订 |
+| 叙事读回 | 读回与交回 | 从已确认来源合成叙事，交回前读回 |
+
+写作规范不在这里成文：WR001 与 Q01–Q13 只读本文件后文唯一正文。
+材料写作形状只读 material-writing 唯一标准；同一句不得在两处各写一份完整版。
+
+做完长什么样：四行各指到一节，别处只留指针。
+做错看到什么：同一职责在两节各写一份，或只写「见某节」而没有落点。
+下一步从哪进：进「怎样绑定来源与规格事实？」；本节只负归口，不写设计判据。
+
+## 怎样绑定来源与规格事实？
+
+### 步 1：给对象发稳定编号
+
+场景、PFACT、FR、AC、风险与未决问题各有稳定 ID。
+新需求用 `FR-{DOMAIN}-{NNN}`，DOMAIN 是一段大写 `[A-Z][A-Z0-9]*`，NNN 恰三位；新 AC 同规则。
+新 PFACT 用 `PFACT-{NNN}`，NNN 恰三位。
+只在读旧材料时接受 `FR-{NNN}`。
+每条 FR 至少关联一个 PFACT、一个场景与一条 AC。
+重复计数与同号关系读 `skills/decision-log/SKILL.md` 的「编号写作规则」，并引原作者锚，
+不在每节重数同一事实。
+正文编号一律用中文，机器 ID 对照只在唯一 Appendix B。
+
+做完长什么样：对象都有唯一编号，且跨引用齐全。
+做错看到什么：同一编号指两个对象；新对象借旧式 `FR-{NNN}`；同一计数在每节各写一遍。
+下一步从哪进：进第 2 步绑定来源。
+
+### 步 2：每条新或改的 FR/AC 落来源绑定
+
+绑定只认当前 `decision-log.md` 与支撑选择的 `ADR-` 决定。
+源 ID 只用 R-、U-、PRD-、CARD- 身份，并写真实原件锚。
+新绑定用当前 decision-log 的 producer ID；pre/history 的 `D-` 只作只读来源，不改写成新 ADR。
+记录 `source_status`：`current`、`deferred`、`non-goal` 或 `unknown`。
+记录受影响的使用旅程、状态与验收 ID；用紧凑来源指针，不复制决定理由。
+没有来源绑定的 FR 是新需求，回 make-decision。
+当前日志只有包内 D-n 时，保包锚与原 D-n，不造 ADR 或无关 U。
+
+做完长什么样：每条 FR/AC 一行绑定，指得回真实原件。
+做错看到什么：写「见 decision-log」没有锚；拿摘要当来源；自造 ADR。
+下一步从哪进：进第 3 步写 PFACT。
+
+### 步 3：写 PFACT 与事实状态
+
+PFACT 只用一个状态：`verified`、`inferred`、`unknown`、`not_applicable`，四态互斥。
+已核写正式证据；推断写来源与限制，且是假设的唯一权威位置；未知写 owner 与影响；不适用写理由。
+每条 PFACT 写受影响的 FR 与 AC；新内容 profile 下只能留所选状态的字段。
+每个 unknown PFACT 绑到一张 RISK 或 OPEN 卡。
+场景卡、来源映射、FR/AC 失败条件与 OPEN 项都写受影响 ID、owner、影响与处理条件。
+这是可读规格合同，不是带类型的出版物，也不是 schema 许可；历史格式只读，缺的语义由原 owner 补。
+
+做完长什么样：每个 PFACT 状态唯一，unknown 都绑了 Risk 或 Open。
+做错看到什么：四态混写；unknown 没 owner；推断写进已核。
+下一步从哪进：进第 4 步写状态。
+
+### 步 4：补场景、状态、风险与未决
+
+十维完整度先按 `skills/spec-clarify/SKILL.md` 的「十个维度（Ten-dimension）
+completeness check」逐维核，缺维记 `unknown`、`deferred` 或真实问题，不静默补。
+状态逐项核：默认、空、错误、加载、取消、边界、权限与竞态八类；适用的接到场景，
+不适用写 `N/A — 理由`。
+风险写受影响 ID、触发、后果、缓解或 STOP、处理阶段与验证。
+未决问题写受影响 ID、owner、影响、处理阶段与关闭条件或 STOP。
+歧义标记出来，不猜。
+模块、实体、数据生命周期与兼容合同写产品边界处，再单独加已核实现接口。
+每个条件小节写适用合同，或写一行 `N/A — 理由`。
+
+做完长什么样：八类状态、风险与未决都能指到场景或具名理由。
+做错看到什么：状态表漏项；风险只写后果；歧义直接猜。
+下一步从哪进：进第 5 步处理范围修订。
+
+### 步 5：范围修订只改受影响项
+
+make-decision 授权改变产品行为的范围修订时，重读当前任务材料，
+只改受影响的 FR、AC、来源绑定与一条修订说明。
+旧事实保留为历史；不把 task finding 悄悄升成上游决定，也不用 `build-spec` 造缺失的选择。
+build-code 向本节 owner 报材料缺口，不自行改写 `spec.md`。
+
+做完长什么样：修订只落在受影响条目，并有一条修订说明。
+做错看到什么：整份重写；把缺口当新决定；build-code 直接改 spec。
+下一步从哪进：进「怎样写唯一验收？」。
+
+## 怎样写唯一验收？
+
+### 步 1：验收只留一份 Appendix A
+
+Appendix A 是 AC 条件、行为、可测量通过判据、失败条件与预期证据的独占权威。
+叙事只指向它，不在别处复述。
+源需求翻成四件可发现的东西：需求解释、验收流、测试标准、架构边界。
+每件都链到来源或决定 ID；架构边界落在四设计小节里，不另起一份。
+
+做完长什么样：每条 AC 只有一处正文，叙事里只有指针。
+做错看到什么：AC 在正文与 Appendix A 各写一份；四件缺一件。
+下一步从哪进：进第 2 步写四行标签。
+
+### 步 2：每条 AC 写四行标签
+
+顺序固定、无缩进：`验证：`、`通过：`、`失败：`、`证据：`。
+四行都要有内容；不用 `- **验证方法**` 这类旧式列表或加粗标签。
+整行只有 `TBD`、`TODO` 或 `待填写` 的无效。
+`证据：` 只写预期证据类型或产物，执行事实由 build-code 终末给。
+每条 AC 写清它的 FR、验证方法、通过条件、失败条件与证据类型。
+
+做完长什么样：读者能只按四行判过不过，且不许补默认值。
+做错看到什么：标签带缩进或加粗；四行有空行；把执行结果写进 `证据：`。
+下一步从哪进：进第 3 步写 AC 与 FR 互指。
+
+### 步 3：AC 与 FR 互指
+
+新 AC 用 `AC-{DOMAIN}-{NNN}`，与 FR 同一命名规则。
+每条 AC 指回它的 FR；每条 FR 至少有一条 AC；指不到就补或回原决定人。
+读完 AC 能说清验哪条需求、怎么验、什么算失败。
+
+做完长什么样：AC 与 FR 双向都能走通。
+做错看到什么：AC 无 FR；FR 无 AC；AC 编号借旧格式。
+下一步从哪进：进第 4 步写测试标准。
+
+### 步 4：写测试标准
+
+测试标准写项目自己的测试面，逐面写适用或具名排除理由、oracle、证据类型与覆盖上限。
+被测面与覆盖的 AC 指到所属 Phase 里可执行的一条命令。
+浏览器可见面没做端到端时写理由；路由档不定义测试面。
+具体 Phase 的门命令与 STOP 留所属 Phase；此处只写全局策略的形状。
+
+做完长什么样：每个测试面都有判据、命令归属与覆盖上限。
+做错看到什么：用路由档当测试面；命令不指 Phase；覆盖上限不写。
+下一步从哪进：进第 5 步写验收对象。
+
+### 步 5：写验收对象
+
+按模板「验收对象是什么？」的唯一合同，实际读原始要求、当前库存与已接受计划或实际前端改动。
+核角色、理由与范围冲突；复用三源适用性与已读材料构成本次 context。
+只有真实三源已核非 UI 才用模板的嵌套 CLI 对象，其余保原 Web 五项与具体缺口。
+owner 空缺或空白仍显式为「用户」；已有 owner 与原输入保留。
+S5 其余设计、代码与 URL、数据、权限沿任务合同；最小对象不当完整 S5。
+需要对象检查时，读模板内唯一 marker 后的完整可执行 `checkAcceptanceObject(input, context={})` JS 块。
+只移除该具名函数的 export 语法，在 Node VM 空上下文取得函数，传当前 spec 的真实对象与上述 context。
+保存对象输入、三源实际读取范围与引用与哈希、返回及执行原件；已读材料复用原 ref，不复制大材料。
+checker 只留模板，不复制到生成 spec、本 Skill、workflow 或 test，不新增运行时 validator、命令、schema 或门。
+marker 缺失或重复、无法导出或执行失败，明确记录 source/producer、影响与原 owner；未执行不冒缺项已验证。
+`ok=false` 逐项报告 missing_fields 与取得条件。
+`ok=true` 只证明最小输入存在；配置服务或规定 viewport 不证明环境健康、UI 或业务通过。
+写作完成以对象有实际来源或具名缺项、已有两个 workflow 能按原 producer 消费为准。
+实际方法与业务验证仍由其 owner 和最终验收者完成。
+
+做完长什么样：验收对象有真实三源或具名缺项，检查器结果与执行原件都在。
+做错看到什么：拿示例代来源；把 checker 复制进 spec；`ok=true` 当业务通过。
+下一步从哪进：进「怎样写全局实现设计？」。
+
+## 怎样写全局实现设计？
+
+本节是四设计小节的唯一实质标准；把本方法限于 scaffold、或把全局设计另交 spec-plan 的旧句已删，
+两者不并存。
+`spec-plan` 仍按本标准核实补充、再写独立 Phase；这不是取消它的后续写作，只是判据只有一处。
+`spec-plan` 在同一 spec 原地补已核的代码锚点、选择的方案、全局依赖、文件边界与验证策略，再写 Phase。
+四设计小节在模板 `## 实现设计（全局权威）` 下：代码锚点、接口与失败语义、需求到阶段追踪、全局验证策略。
+判「有实质」时按名各判各的，不互相顶替；只留标题即该节不通过。
+
+### 步 1：先定四小节与它们的回源对象
+
+每个小节先写清它回答谁的什么问题，再落内容；不适用项具名给理由。
+四项都要能指回原需；指不到的机制、字段、门记「无源增量」并删除。
+
+做完长什么样：四小节各有回答对象与回源行。
+做错看到什么：四小节写成同一段话的四种说法；不适用项用「失败重试」或默认空值遮住原失败。
+下一步从哪进：按小节写，进本节步 2。
+
+### 步 2：写代码锚点
+
+写当前路径与符号、现状到目标差异、caller 与 consumer 及实际运行条件。
+行位只辅助，标注为生成时刻快照、会漂移、不作契约。
+路径与符号未核实写 owner、影响与下一动作，不写「配置模块」这类通称代事实。
+
+做完长什么样：读者能按路径与符号打开真实源码，并说出现状与目标差在哪。
+做错看到什么：只有行号没有符号；拿模块名或目录名代事实；把未核实写成已核实。
+下一步从哪进：进第 3 步写接口与失败语义。
+
+### 步 3：写接口与失败语义
+
+写选择与被否方案、模块职责、输入输出与数据状态生命周期、权限、并发、取消与错误。
+写全局 NEW/MODIFY/DO NOT TOUCH 边界、依赖与共享写序、回滚。
+非适用项具名给理由，不用「失败重试」或默认空值遮住原失败。
+选方案或保方案前先按 `skills/simplicity-guard/SKILL.md` 的核心问题自查：
+
+Reference the PRD goal and decision rationale in their original owners. Before choosing or retaining a solution shape, self-check with `skills/simplicity-guard/SKILL.md`'s core questions (has this layer earned its place; can an existing capability carry it instead) and write the conclusion into the existing solution trade-off and 非目标 text, not into a new artifact.
+
+保留这一层前，先问它是否解决真实需要，能否直接用已有能力；取舍写回原方案与非目标。
+
+做完长什么样：读者能说清接口、失败、边界、依赖、回滚与不做什么。
+做错看到什么：只写成功路径；边界写成目录通配；未适用项留空。
+下一步从哪进：进第 4 步写追踪。
+
+### 步 4：写需求到阶段追踪
+
+按真实来源→FR→AC→Phase→oracle 核，一行一条；`spec.md` 只到 Phase。
+Phase 内未产生的 Task 明确写「待该作者」，不伪造任务号。
+不以 N 编号直接骗现 Source 解析；ADR 机械绑定未覆盖真实 producer 时，按读取兼容 owner 记明确差异。
+
+做完长什么样：每个 FR、AC 在追踪表里都有一行，且能指到 oracle。
+做错看到什么：只写 ID 出现就算覆盖；缺行；任务号编造。
+下一步从哪进：进第 5 步写全局验证策略。
+
+### 步 5：写全局验证策略
+
+写实际测试面、适用与排除理由、真实数据、环境、提供者、独立真相。
+写至少一条当前可跑的具名命令与它的证明上限；写目标失败与恢复，写最终汇合责任。
+具体局部门命令与 STOP 留所属 Phase，不把执行证据写成 spec 承诺。
+
+做完长什么样：读者能照命令跑一次，并知道它证到哪、证不到哪。
+做错看到什么：只写「跑测试」；拿未来 Task 的命令当现在可跑；把计划当已执行。
+下一步从哪进：进第 6 步回源。
+
+### 步 6：逐项回源，删无源增量
+
+四设计小节每项都指回原需；指不到的机制、字段、门记「无源增量」并删除。
+缺源事实保持 `unknown`；方向变化回原决定 owner；二者不能混成自动默认。
+
+做完长什么样：每条设计要么带需求编号，要么已被删除。
+做错看到什么：缺源写成 unknown 就留下，方向变化被当缺源挂起。
+下一步从哪进：进「读回与交回」。
 
 ## 完整规格就绪后作者做什么？
 
@@ -17,139 +299,24 @@ description: Draft the post-cohort product specification and global implementati
 本技能仅为所属单元提供写法／局部增量时，交原作者随同一对象审查，不递归新开周期。
 本次实际产物及调用身份须与共用映射相符，不能改名 phase-maker 审完整规格或整套计划。
 
-## Post-cohort specification contract
+## 读回与交回
 
-写 spec 前，先读取 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」。
-再读本文件 Q01–Q13 唯一正文，然后执行以下写作动作。
-消费者是产品规格作者与下游实施、独立验收读者；规范不可读时如实 `unavailable`，不以模板骨架代替读取。
-
-Post-cohort `spec.md` owns both product behavior and the global implementation design, and `build-plan` authors it.
-
-For post-cohort authoring, `build-plan` invokes this skill. The output has a
-readable narrative spine and one `Appendix A` contract appendix. Appendix A is
-the exclusive authority for AC condition, behavior, measurable pass criterion,
-failure condition, and expected evidence. The narrative follows the single-authority writing rules below. The four discoverable translations are
-requirement explanation, acceptance flow, test standard, and architecture
-boundary. The test standard names the project's own surfaces and, for each, applicability or a named exclusion reason, an oracle, evidence type and coverage limit; tested surfaces and covered ACs point to an executable command in the owning Phase. Browser-visible surfaces without browser end-to-end testing name the reason. Routing tiers do not define the surfaces. This changes no pre-cohort material reader. For post-cohort work,
-`spec.md` is also the single global implementation design authority. The
-`spec-specify` step records the accepted requirement translation and design
-constraints; the later `spec-plan` step adds verified code anchors, chosen
-solution, global dependencies, file boundaries, and verification strategy to
-that same file before writing the independent Phase deltas. Neither step
-replaces the PRD or `decision-log.md` as the product-goal authority.
-
-Input is the current decision/scope and named source material supplied by build-plan. The caller supplies material contents and the authorized write target, not an implicit task identity or workspace discovery contract. Report an unknown `content_profile` explicitly as unsupported input; this is a content error, not a new schema or runtime gate. Use only the authorized spec.md write target; historical pre-cohort records remain read-only. Missing input or an unsafe target is a real error.
-
-Read the caller-supplied current decision and necessary source material. Supplied packets are convenient reading subsets, not snapshot/hash authorization. Missing load-bearing source is unavailable with the specific gap; retain only source-supported direction. New spec.md includes a regenerable non-authoritative 材料导航 with section/summary/read timing pointers.
-
-Use `templates/spec-template.md`. Its reader-question sections run from 这是什么，给谁用？ through 有什么风险和未决？, covering the one-page outcome, requirements, acceptance, solution, Phase order, open items, global design, acceptance criteria, test plan, and risk/handoff. Keep `## 实现设计（全局权威）`, its four literal H3 names, and the sole Appendix A alongside that narrative. Each section opens with its reader question. Each requirement states the actor/scenario, real inputs, observable result, failure, consumer and evidence type; do not replace those with an ID list. Recover omitted rollback, unresolved-input owner, sample boundary and final-acceptance handoff at their existing owners rather than creating another document.
-
-Produce a testable, readable specification
-covering user outcomes, urgency, scope, scenarios, edge states, requirements,
-assumptions, risks, acceptance, business impact, regression paths, explicit
-exclusions, and the global implementation-design section. Keep the quick-read
-section short; put narrative before trace fields. Translate source requirements
-into four discoverable surfaces: requirement explanation, acceptance flow,
-test standard, and architecture boundary. Link each to source/decision IDs;
-Reference the PRD goal and decision rationale in their original owners. Before choosing or retaining a solution shape, self-check with `skills/simplicity-guard/SKILL.md`'s core questions (has this layer earned its place; can an existing capability carry it instead) and write the conclusion into the existing solution trade-off and 非目标 text, not into a new artifact.
-
-The template is the same content contract consumed by stage-end
-`spec-analyze`. Generate canonical `PFACT-{NNN}` and `AC-{DOMAIN}-{NNN}`
-records with explicit status, source/decision mapping, scenario, verification
-method, oracle, and failure condition. A generated spec must explain its sources, criteria and failures without a downstream reader guessing them. The owning author repairs omissions; legacy material remains read-only background.
-
-For every new AC, use four plain, unindented labels in this exact order:
-`验证：`, `通过：`, `失败：`, `证据：`. Each label's body must be non-empty;
-do not use bullet/bold legacy labels such as `- **验证方法**`. A line whose
-entire content is `TBD`, `TODO`, or `待填写` is invalid. `证据：` declares the
-expected evidence type or artifact only; build-code 终末 supplies execution facts.
-
-## 叙事写作与读回
-
-从已确认来源合成，不重新访谈或替用户选择方向。引用外部来源时写清版本与回原文的直达链接；版本/签名类事实须实读依赖文件并写出处，取不到写 `unverified` 与具体来源缺口。推断就地紧跟一句“这是推断”及依据，不分小节、不加新符号约定；不要求所有断言都外部引用。先说明真实角色面临的问题、目标与结果，再连起场景、机制、取舍、失败和显式非目标；追踪字段跟在叙事后，不以 ID 清单代替行为解释。User Stories 的详细格式由产品需求 owner 承接，本步骤保现 PRD/decision 的目标权威。
-
-**验收对象**：在当前 `spec.md` 的「验收对象是什么？」填写模板对象及真实来源，不新建独立材料。按模板「验收对象是什么？」唯一合同实际读原始要求、当前库存和已接受计划或实际前端改动，核角色、理由、范围冲突；复用三源适用性和已读材料构成本次调用 context。只有真实三源已核非 UI 才用模板的嵌套 CLI 对象，其余保原 Web 五项与具体缺口，不用示例或标签代来源。owner 空缺/空白仍显式为“用户”，已有 owner 和原输入保留；S5 其余设计、代码/URL、数据、权限沿任务合同，不把最小对象当完整 S5。
-
-需要对象检查时，读取 `skills/spec-specify/templates/spec-template.md` 内唯一 marker 后的完整可执行 `checkAcceptanceObject(input, context={})` JS 块，只移除该具名函数的 export 语法，在 Node VM 空上下文取得函数，传当前 spec 的真实对象与上述本次 context，保存对象输入、三源实际读取范围/引用/hash、返回及执行原件；已读材料复用原 ref，不复制大材料。checker 只留模板，不复制到生成 spec、本 Skill、workflow 或 test，不新增 runtime validator/command/schema/gate。marker 缺失/重复、无法导出或执行失败明确记录 source/producer、影响和原 owner；未执行不冒缺项已验证。`ok=false` 逐项报告 missing_fields 及取得条件；`ok=true` 只证明最小输入存在，配置服务/规定 viewport 不证明环境健康、UI或业务通过。写作完成以对象有实际来源或具名缺项、已有两个 workflow 能按原 producer 消费为准，实际方法/业务验证仍由其 owner 和最终验收者完成。
-
-写作完成时，按原来源→场景/状态→FR/PFACT→唯一 Appendix A 读回：每个适用用户结果与失败都有落点，四个翻译表面可发现，全局实现设计 scaffold 为后续 spec-plan 留在同一 spec；缺口带 owner、影响与下一动作，不把草稿或可读文件说成已验通过。所有正文整理使用下节唯一规范；条件、顺序、权限和失败强度先保全，再修表达。
-
-## Artifact responsibility
-
-`spec.md` owns product behavior and global design, each Phase file owns its own delta, and execution facts stay with their Phase/task owners.
-
-For post-cohort work, `spec.md` owns product behavior **and global
-implementation design**: problem, scope, scenarios, PFACT, FR, AC,
-architecture solution, verified code anchors, interfaces, global write
-boundary, dependency graph, verification strategy, impact, risks, and open
-questions. The PRD/decision remain stable pointers for product goals and
-accepted choices. `phases/P<n>.md` owns each Phase's implementation delta;
-`phases/index.md` is pure pointers. Pre-cohort `plan.md`/`tasks.md` remain
-historical read-only material, not post-cohort output.
-
-Give every scenario, PFACT, FR, AC, risk, and open question a stable ID. New
-requirements use `FR-{DOMAIN}-{NNN}`; DOMAIN is one uppercase segment `[A-Z][A-Z0-9]*` and NNN is exactly three digits (the same rule applies to new AC IDs); accept `FR-{NNN}` only when reading legacy
-material. Every FR links to at least one PFACT, scenario, and AC. For repeated counts and same-ID relationships, read `skills/decision-log/SKILL.md`'s 「编号写作规则」 and cite the original producer's anchor; do not recount the same fact in each section. Every AC names
-its FR, verification method, pass condition, failure condition, and evidence
-type. Consider default, empty, error, loading, cancellation, boundary,
-permission, and race states; link each applicable state to a scenario or record
-`N/A — reason`.
-
-Use scenario cards, source mappings, FR/AC failure conditions and OPEN items with affected IDs, owner, impact and handling condition. These are the readable specification contract, not a typed publication or schema license. Historical formats remain read-only; the owning author repairs the actual content instead of expecting downstream readers to invent missing semantics.
-
-PFACT uses exactly one status: `verified`, `inferred`, `unknown`, or
-`not_applicable`. A verified PFACT names formal evidence. An inferred PFACT
-names its source and limitations and is the only authoritative location for an
-assumption. An unknown PFACT names its owner and impact. A not-applicable PFACT
-names its reason. Every PFACT names affected FR and AC IDs.
-In the new content profile, the selected status field is exclusive: a PFACT
-must not retain evidence, inference, unknown, or not-applicable fields belonging
-to another status. Every unknown PFACT is bound to a RISK or OPEN card.
-
-Keep product behavior, global engineering decisions, and their source bindings
-in distinct sections of `spec.md`. The global design section records verified
-code paths/symbols, alternatives and chosen architecture, interfaces, state
-and failure behavior, global dependencies, exact NEW/MODIFY/DO NOT TOUCH
-boundary, and source → FR → AC → Phase/task → oracle trace. Apply the single-authority writing rules below. Phase files own exact gate commands and local STOP.
-
-## Decision-log mapping and scope revision
-
-Every new or changed FR/AC keeps a compact source binding to the current `decision-log.md` and its load-bearing `ADR-` decision.
-
-For every new or changed FR/AC, preserve a compact source binding to the
-current `decision-log.md`: only R-, U-, PRD-, or CARD- source IDs as the
-original source, and the load-bearing `ADR-` decision that explains the choice. New bindings use the current decision-log producer IDs; `D-` IDs in pre/history records remain read-only provenance and are not rewritten into new ADR decisions.
-The binding records `source_status` (`current`, `deferred`, `non-goal`, or
-`unknown`) and affected user journey/state/acceptance IDs. Use compact source pointers as described in the single-authority writing rules below; an FR without a source binding is a new
-requirement that must return to `make-decision`.
-
-When make-decision authorizes a scope revision that changes product behavior,
-the owning spec-authoring stage re-reads the current cohort materials and updates
-only affected FR/AC/source bindings plus the revision note. Preserve old facts
-as history; do not silently turn a task finding into an upstream decision or use
-`build-spec` to invent the missing choice. Build-code and build-code 终末 report a
-material gap to this owner; they do not rewrite `spec.md` themselves.
-
-Include module, entity, data-lifecycle, and compatibility contracts at the
-product boundary, then add verified implementation interfaces separately.
-For each conditional subsection, write either the applicable
-contract or one `N/A — reason` line. Risks name affected IDs, trigger,
-consequence, mitigation or STOP, handling stage, and verification. Open
-questions name affected IDs, owner, impact, handling stage, and close condition
-or STOP. Ambiguity is marked; it is not guessed.
-
-Before writing, remove authoring comments, placeholders, empty headings, empty
-tables, and filler. Choose table columns for the actual comparison and keep
-explanatory prose outside table cells; do not impose a column quota. Apply the
-single-authority rules, the material-writing standard in
-`skills/material-writing/SKILL.md`, and Q01–Q13 below.
-
-Write only the named artifact `spec.md`. Return requirement count, ambiguity
-count, and a short checklist as structured output. Do not run Git commands or
-discover files. Missing input/callback fails loud.
-
-写完材料，按 `skills/material-writing/SKILL.md` 的「写完自检」逐条核；核不过就改，不交出去。
-
+从已确认来源合成叙事，不重新访谈，也不替用户选方向。
+引用外部来源写清版本与回原文直达链接；版本或签名类事实实读依赖文件并写出处，
+取不到写 `unverified` 与具体缺口。
+推断就地在句后标「这是推断」与依据，不分小节、不加新符号约定，也不要求每条断言都外部引用。
+先写真实角色的问题、目标与结果，再连场景、机制、取舍、失败与显式非目标；追踪字段跟在叙事后。
+一页看懂节保持短，叙事放在追踪字段之前。
+User Stories 的详细格式由产品需求 owner 承接；本步保 PRD 与 decision 的目标权威。
+交回前删作者注、占位、空标题、空表与填充；表的列按真实比较选，
+解释性散文放表格外，不设列数配额。
+最后按原来源→场景/状态→FR/PFACT→唯一 Appendix A 读回：每个适用用户结果与失败都有落点。
+四个翻译表面可发现；全局设计四小节已留在同一 spec，后由 `spec-plan` 按同一标准补充。
+缺口带 owner、影响与下一动作；不把草稿或可读文件说成已验通过。
+条件、顺序、权限与失败强度先保全，再修表达。
+写完按 `skills/material-writing/SKILL.md` 的「写完自检」逐条核，核不过就改，不交出去。
+只写具名产物 `spec.md`；不跑 Git 命令，不做文件发现；缺输入或缺 callback 显式失败。
+交回带需求条数、歧义条数与一段自查清单；编号写法读 `skills/decision-log/SKILL.md`。
 ## Single-authority writing rules
 
 Write the conclusion before evidence and keep each meaning in its own authority, so a readable spec keeps its source meaning. 这是写作指引，不是质量门。
@@ -275,3 +442,4 @@ Source reasoning and examples come from the supplied current `decision-log.md`, 
 `skills/decision-log/SKILL.md` 与 `skills/simplicity-guard/SKILL.md` 按上文实际条件读取。
 `skills/spec-plan/SKILL.md` 按自带模板「测试计划是什么？」的实际条件读取。
 搬运时需同时提供或由调用者提供可读原件。
+

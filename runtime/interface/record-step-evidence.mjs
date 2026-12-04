@@ -33,9 +33,10 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { appendStepEvidence, argvMatchesCommand } from "../task/task-store.mjs";
+import { runFinalChainCheck } from "../task/final-chain-runner.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const text = value => typeof value === "string" && value.trim() !== "";
@@ -135,30 +136,95 @@ function ownerRefFor(stage, step) {
   if (selector) anchor = selector[1];
   return anchor ? `${target}#${anchor}` : target;
 }
-function definition(stepId, stage) {
+// P10/T003: only a real declared `normal` make-decision level may bind the
+// normal flow's step 4 (`module-convergence`). The existing chain reader decides
+// the level; the task type, directory or a caller-declared mode never does, and
+// a reader error is kept as the original error (no fallback to normal).
+function declaredNormalLevel({ taskPath, materialRoot }) {
+  const level = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: ROOT })?.level ?? null;
+  return level?.declared === true && level.value === "normal";
+}
+
+const FLOW_SOURCE = /^workflows\/([^/]+)\/flows\/([^/]+)\/steps\.json$/;
+
+// A flow source may only bind through its own stage. A mismatched stage is a
+// stage error, not a silent fallback to the root table.
+function flowOf(stage, source) {
+  const match = FLOW_SOURCE.exec(String(source ?? ""));
+  if (!match) return null;
+  if (match[1] !== stage) throw fail(`--ref 的 source 属于 ${match[1]}，与 --stage=${stage} 不一致`);
+  return match[2];
+}
+
+function readStepManifest(source, stage) {
+  const manifest = readJson(resolve(ROOT, source), `步骤定义 ${source}`);
+  if (manifest.stage_slug !== stage) throw fail(`${source} 的 stage_slug 不是 ${stage}`);
+  return manifest;
+}
+
+// P10/T003: a normal-flow claim binds only when the existing chain reader really
+// declares the normal level. The task type, the directory or a caller-declared
+// mode never authorises it; a reader error stays the original error.
+function flowStep(stepId, stage, { taskPath, materialRoot, manifest: taskManifest, claimStepSlug } = {}) {
+  const source = `workflows/${stage}/flows/normal/steps.json`;
+  if (stage !== "make-decision" || taskManifest?.activation_cohort !== "post") {
+    throw fail(`${stage} 不是 post 普通路线，不能绑定 ${source}`);
+  }
+  if (!text(taskPath) || !text(materialRoot)) throw fail(`绑定 ${source} 需要真实 task 与 materialRoot`);
+  if (!declaredNormalLevel({ taskPath, materialRoot })) throw fail(`级别未声明为 normal，不能绑定 ${source}`);
+  const manifest = readStepManifest(source, stage);
+  const steps = Array.isArray(manifest.steps) ? manifest.steps : [];
+  // Only the declared step-4 `module-convergence` slot may bind a flow source.
+  // A claim naming any other normal-flow step is refused rather than accepted
+  // just because its slot happens to exist in the flow table.
+  const claimedSlug = text(claimStepSlug) ? claimStepSlug : "module-convergence";
+  if (claimedSlug !== "module-convergence") {
+    throw fail(`${source} 只声明 module-convergence（第 4 步），不能绑定 ${claimedSlug}`);
+  }
+  const bySlug = steps.find(item => item?.step_slug === claimedSlug);
+  if (!bySlug) throw fail(`${source} 没有 ${claimedSlug}`);
+  if (bySlug.step_id !== stepId) throw fail(`${source} 第 ${stepId} 步不是 ${claimedSlug}（实际在第 ${bySlug.step_id} 步）`);
+  return { source, step: bySlug };
+}
+
+function definition(stepId, stage, context = {}) {
+  const flow = flowOf(stage, context.claimSource);
+  if (flow === "normal") return flowStep(stepId, stage, context);
+  if (!context.claimSource && stage === "make-decision" && stepId === 4
+      && context.manifest?.activation_cohort === "post" && text(context.taskPath)
+      && text(context.materialRoot) && declaredNormalLevel(context)) {
+    return flowStep(stepId, stage, context);
+  }
   const source = `workflows/${stage}/steps.json`;
-  const path = resolve(ROOT, source);
-  const manifest = readJson(path, `步骤定义 ${source}`);
-  const step = (Array.isArray(manifest?.steps) ? manifest.steps : []).find(item => item?.step_id === stepId);
+  const manifest = readStepManifest(source, stage);
+  const step = (Array.isArray(manifest.steps) ? manifest.steps : []).find(item => item?.step_id === stepId);
   if (!step) throw fail(`${source} 不存在第 ${stepId} 步`);
   // Decoupled (P9 follow-up): step evidence binds to the declared step slug, not
   // to whether that step happens to delegate to a named skill. A step with no
   // `skill` field is still a declared step and can carry real evidence; the
   // "current skill read" obligation stays a separate check in
   // check-stage-steps (`--read-step-skill`), never a write-entry gate here.
-  if (manifest.stage_slug !== stage) throw fail(`${source} 的 stage_slug 不是 ${stage}`);
   return { source, step };
 }
-async function checkStep({ taskPath, materialRoot, stage, stepId, stepSlug }) {
+async function checkStep({ taskPath, materialRoot, stage, stepId, stepSlug, source }) {
   // Runtime-only preflight: the full completion judgment belongs to the
   // stage-steps checker (a tools/cli consumer). `--check` reports the producer
   // state and its limits without importing tools/cli back into runtime.
-  const { runFinalChainCheck } = await import("../task/final-chain-runner.mjs");
   let report;
-  try { report = runFinalChainCheck({ taskPath, materialRoot }); }
+  try { report = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: ROOT }); }
   catch (error) { throw fail(`--check 读不到步骤报告：${error.message}`); }
-  const row = (report?.workflow_steps ?? []).find(item => item.stage === stage && item.step_slug === stepSlug);
-  if (!row) throw fail(`--check 没有读到 ${stage} 第 ${stepId} 步（${stepSlug}）`);
+  const rows = report?.workflow_steps ?? [];
+  // The normal-flow step 4 slot must be read by exact source so a same-named
+  // root row cannot stand in. Every other step keeps the original stage+slug
+  // reading (the chain report may project a flow row for it).
+  const strict = source === "workflows/make-decision/flows/normal/steps.json";
+  // Other routes project a flow row whose slug is not the root slug, so the
+  // fallback matches the declared step number the report row carries; it never
+  // steals the normal-flow step-4 slot, which stays source-exact.
+  const row = rows.find(item => item.source === source && item.stage === stage && item.step_slug === stepSlug)
+    ?? (strict ? null : rows.find(item => item.stage === stage && item.step_id === stepId)
+      ?? rows.find(item => item.stage === stage && item.step_slug === stepSlug));
+  if (!row) throw fail(`--check 没有读到 ${source}#${stepSlug}（${stage} 第 ${stepId} 步）`);
   return {
     stage, step: stepId, step_slug: stepSlug, state: row.state,
     judgment: row.state === "completed" ? "已完成" : "未判定（--check 只读预演；完成判定以 check-stage-steps 的当次回执为准）",
@@ -166,6 +232,45 @@ async function checkStep({ taskPath, materialRoot, stage, stepId, stepSlug }) {
     basis: row.basis ?? [],
   };
 }
+// P10/T003: read-only preflight for the stage executor's capture-tests branch.
+// It reuses this writer's own parser, step definition and claim checks so the
+// outer verify cannot disagree with the inner write about task, stage, step,
+// declared source or reader identity. It never writes and never runs main().
+export function validateBoundStepEvidenceInvocation(argv, { taskPath, materialRoot, stage } = {}) {
+  if (!Array.isArray(argv) || argv.length < 2) throw fail("预检 argv 不完整");
+  if (!/^node(?:\.exe)?$/.test(basename(argv[0] ?? ""))) throw fail(`预检 argv 不是 node 调用：${argv[0]}`);
+  if (resolve(argv[1] ?? "") !== resolve(ROOT, "runtime/interface/record-step-evidence.mjs")) {
+    throw fail(`预检 argv 未指向本 Runner 私有 writer：${argv[1]}`);
+  }
+  const { values, flags } = parseArguments(argv.slice(2));
+  if (flags.has("check")) throw fail("预检不接受 --check 形式");
+  if (!text(values["task-path"]) || !isAbsolute(values["task-path"])) throw fail("预检需要绝对 --task-path");
+  if (!text(materialRoot) || !isAbsolute(materialRoot)) throw fail("预检需要已认证材料根");
+  if (resolve(values["task-path"]) !== resolve(taskPath)) throw fail("预检 task-path 与已认证任务不一致");
+  if (!text(values["material-root"]) || resolve(values["material-root"]) !== resolve(materialRoot)) {
+    throw fail("预检 material-root 与已认证材料根不一致");
+  }
+  if (values.stage !== stage) throw fail(`预检 stage=${values.stage ?? "（缺）"} 与当前调用 ${stage} 不一致`);
+  if (!/^[1-9][0-9]*$/.test(values.step ?? "")) throw fail("预检 --step 必须是正整数");
+  const stepId = Number(values.step);
+  const manifest = readJson(join(resolve(values["task-path"]), "task.json"), "task.json");
+  if (!text(manifest?.task_id)) throw fail("task.json 缺 task_id");
+  const refRead = taskFile(resolve(values["task-path"]), values.ref, "quality/evidence/", "--ref");
+  let claim;
+  try { claim = JSON.parse(refRead.bytes.toString("utf8")); } catch (error) { throw fail(`--ref 不是可解析 JSON：${error.message}`); }
+  if (!claim || typeof claim !== "object" || Array.isArray(claim)) throw fail("--ref 不是 claim 对象");
+  if (text(values["reader-owner"]) && claim.reader !== values["reader-owner"]) {
+    throw fail(`--reader-owner=${values["reader-owner"]} 与实际原件 reader=${claim.reader ?? "（缺）"} 不一致`);
+  }
+  const { source, step } = definition(stepId, values.stage, {
+    taskPath: resolve(values["task-path"]), materialRoot, manifest,
+    claimSource: claim.source, claimStepSlug: claim.step_slug,
+  });
+  if (claim.source !== source) throw fail(`--ref 的 source=${claim.source ?? "（缺）"} 不是本步声明的 ${source}`);
+  if (claim.step_slug !== step.step_slug) throw fail(`--ref 的 step_slug=${claim.step_slug ?? "（缺）"} 不是本步的 ${step.step_slug}`);
+  return Object.freeze({ stage: values.stage, step: stepId, source, step_slug: step.step_slug });
+}
+
 async function main() {
   const argv = process.argv.slice(2);
   let parsed;
@@ -177,7 +282,6 @@ async function main() {
     if (!text(values.stage)) throw fail("必须给 --stage");
     if (!/^[1-9][0-9]*$/.test(values.step ?? "")) throw fail("--step 必须是正整数");
     const stepId = Number(values.step);
-    const { source, step } = definition(stepId, values.stage);
     if (!values.phase && !/^[a-f0-9]{40,64}$/.test(values.commit ?? "")) throw fail("必须给 --phase 或真实 --commit");
     const taskPath = resolve(values["task-path"]);
     const manifest = readJson(join(taskPath, "task.json"), "task.json");
@@ -185,7 +289,8 @@ async function main() {
     const materialRoot = text(values["material-root"]) ? resolve(values["material-root"]) : undefined;
     if (flags.has("check")) {
       if (!materialRoot || !isAbsolute(materialRoot)) throw fail("--check 需要显式 --material-root");
-      const result = await checkStep({ taskPath, materialRoot, stage: values.stage, stepId, stepSlug: step.step_slug });
+      const checked = definition(stepId, values.stage, { taskPath, materialRoot, manifest });
+      const result = await checkStep({ taskPath, materialRoot, stage: values.stage, stepId, stepSlug: checked.step.step_slug, source: checked.source });
       if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
       else process.stdout.write(`第 ${result.step} 步：state=${result.state} judgment=${result.judgment}${result.gap ? `\n原因：${result.gap}` : ""}\n`);
       return;
@@ -214,6 +319,9 @@ async function main() {
     let claim;
     try { claim = JSON.parse(refRead.bytes.toString("utf8")); } catch (error) { throw fail(`--ref 不是可解析 JSON：${error.message}`); }
     if (!claim || typeof claim !== "object" || Array.isArray(claim)) throw fail("--ref 不是 claim 对象");
+    const { source, step } = definition(stepId, values.stage, {
+      taskPath, materialRoot, manifest, claimSource: claim.source, claimStepSlug: claim.step_slug,
+    });
     if (claim.source !== source) throw fail(`--ref 的 source=${claim.source ?? "（缺）"} 不是本步声明的 ${source}`);
     if (claim.step_slug !== step.step_slug) throw fail(`--ref 的 step_slug=${claim.step_slug ?? "（缺）"} 不是本步的 ${step.step_slug}`);
     if (values.commit !== undefined && claim.commit !== undefined && claim.commit !== values.commit) throw fail("--ref 的 commit 与 --commit 不一致");
@@ -222,6 +330,11 @@ async function main() {
     // never become a permanent slot that the producer can only read as
     // "未留痕"; the slot has no silent second-write path.
     for (const field of ["reader", "criteria_ref"]) if (!text(claim[field])) throw fail(`--ref 缺必填字段 ${field}`);
+    // P10/T003: the declared readback channel must name the same reader the
+    // original claim carries; a mismatched declaration is refused, not repaired.
+    if (text(values["reader-owner"]) && claim.reader !== values["reader-owner"]) {
+      throw fail(`--reader-owner=${values["reader-owner"]} 与实际原件 reader=${claim.reader} 不一致`);
+    }
     if (!Array.isArray(claim.inputs) || claim.inputs.length === 0) throw fail("--ref 的 inputs 必须是非空数组");
     if (!(text(claim.observation) || (claim.observation && typeof claim.observation === "object"))) throw fail("--ref 缺 observation");
     if (!["completed", "incomplete", "unavailable", "skipped"].includes(claim.conclusion)) throw fail(`--ref 的 conclusion=${claim.conclusion ?? "（缺）"} 不是合法结论`);
@@ -252,4 +365,10 @@ async function main() {
     process.exitCode = error.code === "EVIDENCE_SLOT_CONFLICT" || error.code === "EVIDENCE_SLOT_AMBIGUOUS" ? 1 : 2;
   }
 }
-await main();
+function invokedDirectly() {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch { return false; }
+}
+if (invokedDirectly()) await main();

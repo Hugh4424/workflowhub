@@ -267,7 +267,15 @@ function handoffPathTarget(path) {
 }
 
 async function recordHandoffBypass(target, reason) {
-  const dir = join(target.taskRoot, "quality/evidence/closeout/external-writes");
+  // 2026-12-04（stage-close 实测）：**bypass 记录与 external-writes 是两类东西，不能同目录**。
+  // `quality/evidence/closeout/external-writes/` 由 closeout 判据按
+  // `path/original_writer/action/phase/source/authorization_ref` 六字段读；
+  // 而本函数只记 `kind/stage/why/recorded_at/recorder/task_root`——
+  // **连"哪个 path 被拒"都没记**，补不出那六字段。
+  // 混住的后果：任何发生过一次 handoff 直写的任务，收口时都会因这些记录被判
+  // `CLOSEOUT_EXTERNAL_WRITES_INVALID`，除非伪造 `original_writer`。
+  // 所以 bypass 记录改落自己的目录，范围仍可查、不污染 external-writes 的语义。
+  const dir = join(target.taskRoot, "quality/evidence/closeout/handoff-bypass");
   try {
     mkdirSyncQuiet(dir);
     const body = `${JSON.stringify({

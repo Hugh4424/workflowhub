@@ -555,24 +555,34 @@ describe('ten-column status table names unconverged packages', () => {
     expect(report.convergence.complete).toBe(false);
     expect(report.convergence.gaps.some(gap => gap.includes('冷读五问不全'))).toBe(true);
   }, tail => tail.replace('⑤ 还有什么没定：无。\n', '')));
-  it('reports a card section digest mismatch and exits 1', () => evidenceGap(tail => tail.replace(coldSha(cardSection('1')), '0'.repeat(64)), '卡片摘要不符'));
-  it('reports a card edited after the cold read even when only the block digest was bumped', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, ref, put, original }) => {
-    const edited = cardSection('1') + '\n补充：卡在冷读之后又改了一句。';
+  // P3/T004 窄 TCR（2026-12-03）：R12 取消卡版本指纹后，卡节摘要不符不再是失败——
+  // 有效审查后只改卡的解释字，不追签。原反例改成不追签的正常例。
+  it('accepts a card section digest mismatch as a reading note（R12：改卡不追签）', () => tenColumnFixture(
+    header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'),
+    ({ invoke, task, ref, put, original }) => {
+      put(task, ref, original.replace(coldSha(cardSection('1')), '0'.repeat(64)));
+      const result = invoke(true);
+      const report = JSON.parse(result.stdout);
+      expect(report.convergence.complete).toBe(true);
+      expect(report.convergence.gaps.some(gap => gap.includes('卡片摘要不符'))).toBe(false);
+    }));
+  // P3/T004 窄 TCR：改卡后摘要变化不判失效（原「改卡后摘要不一致」反例改成正常例）。
+  it('accepts a card edited after the cold read（R12：改卡不追签）', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, ref, put, original }) => {
+    const edited = cardSection('1') + '\n补充：卡在冷读之后又改了一句解释。';
     put(task, COLD_CARDS, edited + '\n' + cardSection('2'));
     put(task, ref, original.replace(coldSha(cardSection('1')), coldSha(edited)));
     const result = invoke(true);
-    expect(result.status).toBe(1);
     const report = JSON.parse(result.stdout);
-    expect(report.convergence.complete).toBe(false);
-    expect(report.convergence.gaps.some(gap => gap.includes('卡片摘要与冷读原件不一致'))).toBe(true);
+    expect(report.convergence.complete).toBe(true);
+    expect(report.convergence.gaps.some(gap => /摘要|复读/.test(gap))).toBe(false);
   }));
-  it('reports a cold-read original that does not bind the card digest', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, put }) => {
+  it('reports a cold-read original that binds no card section at all', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, put }) => {
     put(task, coldRef('1'), coldDoc('1', 'subagent:controlled-reader-1').replace(/^- 读的卡：.*\n/m, ''));
     const result = invoke(true);
     expect(result.status).toBe(1);
     const report = JSON.parse(result.stdout);
     expect(report.convergence.complete).toBe(false);
-    expect(report.convergence.gaps.some(gap => gap.includes('冷读原件未绑定卡摘要'))).toBe(true);
+    expect(report.convergence.gaps.some(gap => gap.includes('冷读原件未绑定卡节'))).toBe(true);
   }));
   it('reports a cold-read original digest mismatch and exits 1', () => evidenceGap(tail => tail.replace(coldSha(coldDoc('1', 'subagent:controlled-reader-1')), '0'.repeat(64)), '冷读原件摘要不符'));
   it('accepts a legacy revised card re-read by a new reader', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, put, task }) => {
@@ -587,14 +597,12 @@ describe('ten-column status table names unconverged packages', () => {
       .replace('| 修订 | 无 |', '| 修订 | 修订：受控改动；修后复读。 |');
   }));
   it('reports a revised card whose cold-read original did not change and exits 1', () => evidenceGap(tail => tail.replace('| 修订 | 无 |', '| 修订 | 修订：受控改动；修后复读。 |'), '修订未复读'));
-  it('restores the same check after the controlled break is reverted', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, ref, put, original }) => {
+  // P3/T004 窄 TCR：陈旧摘要不再让判定翻转；复原与原样都判 complete。
+  it('keeps the same verdict after a stale digest is reverted（R12）', () => tenColumnFixture(header + withStatus(validOne, '已收敛') + withStatus(validTwo, '已收敛'), ({ invoke, task, ref, put, original }) => {
     put(task, ref, original.replace(coldSha(cardSection('2')), '0'.repeat(64)));
-    expect(invoke(true).status).toBe(1);
-    expect(JSON.parse(invoke(true).stdout).convergence.complete).toBe(false);
+    expect(JSON.parse(invoke(true).stdout).convergence.complete).toBe(true);
     put(task, ref, original);
-    const restored = invoke(true);
-    expect(restored.status).not.toBe(0);
-    expect(JSON.parse(restored.stdout).convergence.complete).toBe(true);
+    expect(JSON.parse(invoke(true).stdout).convergence.complete).toBe(true);
   }));
 });
 
@@ -639,11 +647,16 @@ describe('method-shape cold read is accepted without inventing a third shape', (
 
 // P1-TEXT-GUARD-START
 function assertP1TextContract(methods, template) {
-  const required=['缺失即未完成','跨包不合批','确认与推进分开问','少打扰不等于跳过步骤','`steps.json`','不在决策日志新增步骤节','问答原件开头写明批次类型','不证明完成','- 推荐级别：复杂','既有日志不回改'];
+  const required=['缺失即未完成','跨包不合批','确认与推进分开问','少打扰不等于跳过步骤','`steps.json`','不在决策日志新增步骤节','问答原件开头写明批次类型','不证明完成','既有日志不回改'];
+  // P3/T004 窄 TCR（2026-12-03，按 lead 对 P8/P11 的裁定 ①）：P1 把 make-decision 的入口行
+  // 从「- 推荐级别：<档位>」改成「- 用户选择：<档位>」，这里是同仓第二个冻结断言，须接受两形之一，
+  // 不能只认旧字面；判据仍是「入口档位行可解析」，强度不变。
+  const LEVEL_LINE=/(?:^|[`\s])[-*]?\s*(?:推荐级别|用户选择)\s*[：:]/m;
   for(const [stage,body] of Object.entries(methods)) {
     const lines=body.split(/\r?\n/).filter(line=>line.startsWith('执行纪律：'));
     if(lines.length!==1)throw Error(`discipline:${stage}`);
     for(const text of required)if(!lines[0].includes(text))throw Error(`discipline:${stage}:${text}`);
+    if(!LEVEL_LINE.test(body))throw Error(`discipline:${stage}:level-line`);
     if(!lines[0].includes(`node tools/cli/check-stage-steps.mjs --stage=${stage} --task-path=<任务目录>`))throw Error(`command:${stage}`);
     if(stage==='make-decision'&&!['第9步逐包收敛','更新8项证据指针与包状态','第10步细节审查前','有未收敛包就停在细节审查前','5 列状态表点名未收敛包并以非 0 退出'].every(text=>lines[0].includes(text)))throw Error('make-decision:advance');
   }
@@ -2194,12 +2207,16 @@ describe('P1 five same-package original declaration', () => {
     ['缺冷读', /冷读：缺冷读当前原件/],
     ['缺真实答复', /真实答复：缺真实答复当前原件/],
     ['换包', /质询：包号不符/],
-    ['异版', /质询：卡节 sha256 与方案卡不一致（异版）/],
-    ['卡节不符', /方案卡：卡节摘要不符/],
   ])('rejects %s with a named package-class gap', (variant, pattern) => {
     const result = fixture(variant);
     expect(result.present).toBe(true);
     expect(result.gaps.join('\n')).toMatch(pattern);
+  });
+  // P3/T004 窄 TCR：卡节摘要不再判失效——异版引用与方案卡摘要不符都只作人读事实。
+  it.each(['异版', '卡节不符'])('accepts %s as a reading note, not a failure（R12：改卡不追签）', variant => {
+    const result = fixture(variant);
+    expect(result.present).toBe(true);
+    expect(result.gaps).toEqual([]);
   });
 });
 
@@ -2289,7 +2306,6 @@ describe('P1 same-package five originals through the real CLI', () => {
     ['缺对抗', /对抗：缺对抗当前原件/],
     ['缺真实答复', /真实答复：缺真实答复当前原件/],
     ['换包', /质询：包号不符/],
-    ['异版', /质询：卡节 sha256 与方案卡不一致（异版）/],
     ['总确认代卡', /方案卡：不是方案卡原件/],
     ['假卡原件', /方案卡：不是方案卡原件/],
     ['缺原件身份', /质询：原件缺任务身份/],
@@ -2298,6 +2314,23 @@ describe('P1 same-package five originals through the real CLI', () => {
     expect(status, `${variant} must fail the direction check`).toBe(1);
     expect(report.convergence.complete, `${variant} must not leave a complete package`).toBe(false);
     expect(report.convergence.gaps.join('\n')).toMatch(pattern);
+  });
+  // P22/T006（ORACLE-P22-FIVE-GATES）：五件各有一个具名 gap，缺哪件报哪件。
+  // 四个「缺X当前原件」原有用例已逐类覆盖；这一档补的是「整块一件都没交」——
+  // 旧实现只报「方案卡：缺五件声明」，另外四件一件都不报，等于交零件与交三件同名。
+  it('names every one of the five pieces when the same-package block is absent', () => {
+    const { status, report } = fixture('缺五件块');
+    expect(status).toBe(1);
+    const gaps = report.convergence.gaps.join('\n');
+    for (const cls of ['方案卡', '质询', '冷读', '对抗', '真实答复']) {
+      expect(gaps, `整块缺失时没有点名 ${cls}：只报一件等于其余四件没门`).toMatch(new RegExp(`${cls}：缺`));
+    }
+  });
+  // P3/T004 窄 TCR：真实入口上，异版引用（卡节 sha256 不同）不再判失效。
+  it('accepts a stale card-section digest through the real CLI（R12：改卡不追签）', () => {
+    const { report } = fixture('异版');
+    expect(report.convergence.complete).toBe(true);
+    expect(report.convergence.gaps.join('\n')).not.toMatch(/异版|卡节 sha256/);
   });
 });
 
@@ -2657,5 +2690,118 @@ describe('P3 AC-P3-009 gapFailureCode and convergenceExitCode', () => {
     expect(gapFailureCode('未收敛：1 controlled')).toBe('PACKAGE_UNCONVERGED');
     expect(convergenceExitCode({ stage: 'make-decision', gap_codes: ['未收敛：1 controlled'].map(gapFailureCode) })).toBe(1);
     expect(convergenceExitCode({ stage: 'make-decision', gap_codes: ['跨包合批：批次 b1 被包 1、2 共用'].map(gapFailureCode) })).toBe(0);
+  });
+});
+
+// P8 ORACLE-READER-COMPAT (task 4): the build-prd step-4 card projection reads a
+// real task body. The old same-document section must carry its six fields and
+// per-result four rows; the current three-column map must resolve a material
+// `tasks/*.md` file, its provider and its coverage row; a titled but empty body
+// is a named gap with the actual path, never present=true.
+describe('P8 PRD task layout compatibility', () => {
+  const six = ['为什么做', '交付什么', '不做什么', '前置／依赖', '怎么验收', '风险与没定'].map(name => `- **${name}**：受控内容 ${name}。`).join('\n');
+  const four = ['目标', '怎么操作', '什么条件', '怎样算通过'].map(name => `- ${name}：受控 ${name}。`).join('\n');
+  function prdCase({ prd, files = [] }) {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'p8-prd-')));
+    const put = (base, path, value) => { const file = join(base, path); mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, value); };
+    const task = join(root, 'task'), materials = join(root, 'materials');
+    try {
+      put(task, 'task.json', JSON.stringify({ schema_version: '1.0.0', task_id: 'p8-prd', baseline_commit: 'HEAD', target_repo_root: resolve('.'), activation_cohort: 'post' }));
+      put(task, 'facts.jsonl', '');
+      put(materials, 'decision-log.md', '# D\n## 原始需求\nR-001。\n');
+      put(materials, 'phases/index.md', '# Index\n');
+      put(materials, 'spec.md', '# Spec\n');
+      put(materials, 'prd.md', prd);
+      for (const [path, value] of files) put(materials, path, value);
+      return checker.runStageStepsCheck({ taskPath: task, materialRoot: materials, repoRoot: resolve('.'), stage: 'build-prd', step: 4, card: true }).card?.task_section ?? null;
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }
+  const oldPrd = `# PRD\n> 写入者：prd-author\n## 任务卡\n### CARD-001 — 配置位置\n${six}\n#### 结果 1\n${four}\n## 附录 B\n| 任务 | 落点 |\n| --- | --- |\n| CARD-001 | prd.md#CARD-001 |\n`;
+  const twoResults = oldPrd.replace(`#### 结果 1\n${four}\n`, `#### 结果 1\n${four}\n#### 结果 2\n${four}\n`).replace(`#### 结果 2\n${four}`, `#### 结果 2\n- 目标：受控 目标。\n`);
+  const mapPrd = `# PRD\n> 写入者：prd-author\n## 任务地图\n| 任务名 | 一句话目的 | task 文件路径 |\n| --- | --- | --- |\n| CARD-001 | 配置位置可读 | tasks/CARD-001-config-location.md |\n## 附录 B\n| 任务 | 落点 |\n| --- | --- |\n| CARD-001 | tasks/CARD-001-config-location.md |\n`;
+  const taskBody = `# CARD-001 配置位置\n${six}\n- **具体改动点**：改一处。\n${four}\n`;
+  it('ORACLE-READER-COMPAT: the old same-document section needs its six fields and four rows', () => {
+    expect(prdCase({ prd: oldPrd })).toMatchObject({ present: true, path: 'prd.md', task_id: 'CARD-001', provider: 'prd-author' });
+    const missing = prdCase({ prd: oldPrd.replace('- **交付什么**：受控内容 交付什么。\n', '') });
+    expect(missing.present).toBe(false);
+    expect(missing.reason).toContain('交付什么');
+  });
+  it('ORACLE-READER-COMPAT: each result segment must carry its own four rows', () => {
+    const fact = prdCase({ prd: twoResults });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('第 2 个结果缺四行');
+  });
+  it('ORACLE-READER-COMPAT: the three-column map reads the real task body, provider and coverage', () => {
+    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', taskBody]] });
+    expect(fact).toMatchObject({ present: true, path: 'tasks/CARD-001-config-location.md', task_id: 'CARD-001', heading: 'CARD-001 配置位置', line: 1, provider: 'prd-author', provider_ref: 'prd.md:2', coverage_ref: 'prd.md:10' });
+  });
+  it('ORACLE-READER-COMPAT: coverage only comes from the appendix row, never the map row', () => {
+    const noRow = mapPrd.replace('| CARD-001 | tasks/CARD-001-config-location.md |\n', '');
+    const fact = prdCase({ prd: noRow, files: [['tasks/CARD-001-config-location.md', taskBody]] });
+    expect(fact.present).toBe(true);
+    expect(fact.coverage_ref).toBe(null);
+  });
+  it('ORACLE-READER-COMPAT: the map task body also needs the four result rows', () => {
+    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', `# CARD-001 配置位置\n${six}\n- **具体改动点**：改一处。\n`]] });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('缺结果四行');
+  });
+  it('ORACLE-READER-COMPAT: a bad first map row is named and later rows are not used', () => {
+    const prd = mapPrd.replace('| CARD-001 | 配置位置可读 | tasks/CARD-001-config-location.md |', '| CARD-001 |  | tasks/CARD-001-config-location.md |\n| CARD-002 | 合法第二行 | tasks/CARD-002.md |');
+    const fact = prdCase({ prd, files: [['tasks/CARD-001-config-location.md', taskBody], ['tasks/CARD-002.md', taskBody.replaceAll('CARD-001', 'CARD-002')]] });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('第 6 行');
+    expect(fact.reason).toContain('空目的');
+    expect(fact.task_id).toBe('CARD-001');
+  });
+  it('ORACLE-READER-COMPAT: an empty map is a named gap, not a fallback to the old section', () => {
+    const empty = '# PRD\n> 写入者：prd-author\n## 任务地图\n| 任务名 | 一句话目的 | task 文件路径 |\n| --- | --- | --- |\n## 任务卡\n### CARD-001 — 配置位置\n' + six + '\n' + four + '\n';
+    const fact = prdCase({ prd: empty });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('任务地图为空');
+  });
+  it('ORACLE-READER-COMPAT: a conflicting identity (CARD-001 vs CARD-0010) is rejected', () => {
+    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', `# CARD-0010 配置位置\n${six}\n- **具体改动点**：改一处。\n${four}\n`]] });
+    expect(fact.present).toBe(false);
+    expect(fact.reason).toContain('冲突身份');
+  });
+  it('ORACLE-READER-COMPAT: a titled but empty task file stays present=false with the real path', () => {
+    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', '# CARD-001 配置位置\n']] });
+    expect(fact).toMatchObject({ present: false, path: 'tasks/CARD-001-config-location.md', task_id: 'CARD-001' });
+    expect(fact.reason).toContain('为什么做');
+  });
+});
+
+// P24 — 进度按 Phase 分键的读侧：同一 build-code stage 内两条记录时，
+// 身份校验必须按 --phase 取自己那条，而不是按 stage 取第一条。
+describe('P24 分键读侧：同一 stage 内两条 build-code 记录', () => {
+  it('P24 分键读侧：按 --phase 取到自己那条记录，而不是第一条', () => {
+    const f = p1CurrentCardFixture({ singleStep: true });
+    try {
+      f.put(f.materials, 'phases/index.md', [
+        '# Pure pointer index',
+        '## Execution Index',
+        '| 阶段 | 权威引用 |',
+        '| --- | --- |',
+        '| `P1` | `phases/P1-controlled.md` |',
+        '| `P2` | `phases/P2-controlled.md` |',
+        '',
+      ].join('\n'));
+      f.put(f.materials, 'phases/P2-controlled.md', '# Phase P2\n## L1\n### T002\nControlled second task.\n');
+      const added = spawnSync('git', ['add', 'specs/card-case'], { cwd: f.repo, encoding: 'utf8' });
+      expect(added.status, added.stderr).toBe(0);
+      const committed = spawnSync('git', ['-c', 'user.name=Controlled fixture', '-c', 'user.email=fixture@example.invalid',
+        'commit', '-qm', 'controlled P2 phase'], { cwd: f.repo, encoding: 'utf8' });
+      expect(committed.status, committed.stderr).toBe(0);
+      const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: f.repo, encoding: 'utf8' }).stdout.trim();
+      const row = phase => ({ record_kind: 'stage', task_id: 'card-case', stage: 'build-code',
+        phase_progress: { phase_id: phase, task_id: phase === 'P1' ? 'T001' : 'T002', phases_head: head, base_head: head,
+          recorded_at: phase === 'P1' ? '2026-12-04T00:00:00.000Z' : '2026-12-04T00:00:01.000Z' } });
+      f.put(f.task, 'facts.jsonl', [row('P1'), row('P2')].map(value => JSON.stringify(value)).join('\n') + '\n');
+      const errorsFor = phase => f.invoke(['--stage=make-decision', '--step=1', `--phase=${phase}`]).report.errors.join('\n');
+      expect(errorsFor('P2'), '第二条记录必须能按自己的 Phase 读到').not.toMatch(/Phase 身份 unavailable/);
+      expect(errorsFor('P1'), '第一条记录同样可读').not.toMatch(/Phase 身份 unavailable/);
+      expect(errorsFor('P3'), '不存在的 Phase 仍必须具名拒绝').toMatch(/Phase 身份 unavailable/);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
   });
 });

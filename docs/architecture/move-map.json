@@ -11033,18 +11033,162 @@
       "destination": "runtime/interface/record-step-evidence.mjs",
       "status": "add",
       "role": "production",
-      "responsibility": "声明步单步证据的唯一私有写入口：校验 receipt/claim 后经 runtime/task/task-store.mjs#appendStepEvidence 写 facts；不是公共 runtime behavior，不新增公共命令节点。",
+      "responsibility": "声明步单步证据的唯一私有写入口：校验 receipt/claim 后经 runtime/task/task-store.mjs#appendStepEvidence 写 facts；不是公共 runtime behavior，不新增公共命令节点。P10 增量：普通第四步（make-decision，post 且 declared=normal）在读实际 task 与 materialRoot 后复用 runFinalChainCheck 的 level，取 flows/normal/steps.json 该步定义；checkStep 以 source+stage+step_slug 精确匹配；导出同一 parser 与来源校验的私有 validateBoundStepEvidenceInvocation 供 stage-runtime capture-tests 预检；CLI main 加直接执行 guard，静态 import 不跑 main、不污染 stdout。",
       "owner": "runtime/task（task-store 写入口）",
-      "consumer": "build-code 阶段执行者以 `node runtime/interface/record-step-evidence.mjs` 显式调用；tests/contract/four-skill-wiring.test.mjs 以子进程 spawn 调用（模块 import 关系为无）；不进入 RUNTIME_BEHAVIORS、不是 stage 步骤。",
-      "module_consumers": [],
+      "consumer": "build-code 阶段执行者以 `node runtime/interface/record-step-evidence.mjs` 显式调用；make-decision 普通第四步的真实读回由阶段执行器经 stage-runtime verify→capture-tests 委托本 writer 登记（P10）；tests/contract/four-skill-wiring.test.mjs 以子进程 spawn 调用（模块 import 关系为无）；不进入 RUNTIME_BEHAVIORS、不是 stage 步骤。",
+      "module_consumers": [
+        "tools/cli/stage-runtime.mjs"
+      ],
       "named_data_readers": [
         "workflows/make-decision/steps.json",
+        "workflows/make-decision/flows/normal/steps.json",
         "workflows/build-prd/steps.json",
         "workflows/build-plan/steps.json",
         "workflows/build-code/steps.json"
       ],
       "delete_condition": "声明步证据生产者由经独立验证的同一职责替代实现承接且全部调用者迁移后删除；已写入 facts 条目保留为历史事实。",
       "retention_basis": "delivery-quality-code-20261124 P9/T057；A1 宪法修正（record-* 只作私有实现）；登记不证明已验收。"
+    },
+{
+      "source": "skills/task-breakdown/references/拆包第0至9条正反例.md",
+      "destination": "skills/task-breakdown/references/拆包第0至9条正反例.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "拆包第 0 至 9 条的逐条正例与反例：跳步、源覆盖双向差集与无确认三类各给可观察样本；不复制判据正文。",
+      "owner": "task-breakdown 方法维护者",
+      "consumer": "skills/task-breakdown/SKILL.md#breakdown-method 与 #intent-translation 的正文按需读取；skills/task-breakdown/skill-bundle.json 经 runtime/adapters/local-skill-resolver.mjs 解析，供三阶段拆包者与独立方法读者核对；tests/contract/task-breakdown-wiring.test.mjs 的 A6 核 bundle 集合与目录实际 .md 一致。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/task-breakdown/SKILL.md"
+      ],
+      "delete_condition": "拆包方法正文不再引用逐条正反例、且独立读者可用同一职责的替代原件判真假后，随该技能一并删除；删除前重生成 repo-skills.manifest.json。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P2/T001；N-009、N-011；登记不证明已验收。"
+    },
+    {
+      "source": "skills/spec-task/SKILL.md",
+      "destination": "skills/spec-task/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收与前置供件四件；供旧 build-prd 第 4 步同稿任务节与新规划 tasks/T<数字>-<任务名>.md 两处消费，不建第二份索引、不当第二作者。",
+      "owner": "spec-task 方法维护者（P9 唯一实施者）",
+      "consumer": "skills/task-maker/SKILL.md#expand-task-section 与 #task-section-checks 的读点、skills/spec-prd/templates/prd-template.md#task-section-fields 的四要素指针、skills/spec-prd/templates/planning-prd-template.md 的任务卡节导航、skills/spec-prd/SKILL.md#任务卡与子任务、skills/spec-plan/SKILL.md 的新家分工句、skills/decision-log/SKILL.md 的任务细节指针；下游是 build-prd 第 4 步作者与 make-decision 规划逐包执笔。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "skills/task-maker/SKILL.md",
+        "skills/spec-prd/SKILL.md",
+        "skills/spec-prd/templates/prd-template.md",
+        "skills/spec-prd/templates/planning-prd-template.md",
+        "skills/spec-plan/SKILL.md",
+        "skills/decision-log/SKILL.md"
+      ],
+      "delete_condition": "两处 consumer 都迁到经独立验证的等价承接、四要素与六字段判据已回到单一正文家后，由方法维护者同批退正文、bundle、模板与四处登记。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P9/T001；N-006、N-008、N-012；只证真实入口、锚与读取回执，不证任务正文质量。"
+    },
+    {
+      "source": "skills/spec-task/skill-bundle.json",
+      "destination": "skills/spec-task/skill-bundle.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "spec-task 的便携包清单，列全本技能目录下随包运行的文件。",
+      "owner": "spec-task 方法维护者（P9 唯一实施者）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与实际调用者；只列本技能文件。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/catalog.yaml"
+      ],
+      "delete_condition": "spec-task 退役或不再随包分发时，与 SKILL.md 同批删除。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P9/T001；便携包只证明文件闭包，不证方法质量。"
+    },
+    {
+      "source": "skills/spec-task/templates/task-template.md",
+      "destination": "skills/spec-task/templates/task-template.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "一个具名任务文件的七段形状与占位：为什么做、交付什么、不做什么、前置依赖、怎么验收、风险与没定、具体改动点。",
+      "owner": "spec-task 方法维护者（P9 唯一实施者）",
+      "consumer": "make-decision 规划路线逐包写 tasks/T<数字>-<任务名>.md 的执笔；build-prd 第 4 步同稿任务节按同一七段语义落。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "skills/spec-task/skill-bundle.json"
+      ],
+      "delete_condition": "规划路线不再交具名任务文件、且同稿任务节也不再用这套七段时，与 SKILL.md 同批删除。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P9/T001；N-002；只证形状与占位，不证写出的任务正文质量。"
+    },
+    {
+      "source": "skills/spec-maker/SKILL.md",
+      "destination": "skills/spec-maker/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "普通路线第四步的逐包作者时序：接包、调研收敛、澄清、规格增量、独立 Phase、索引行、当包交付；七步各写输入、动作、产物、完成与失败信号，写法仍归 spec-specify、spec-plan 与 spec-clarify。",
+      "owner": "spec-maker 方法维护者（P10 唯一实施者）",
+      "consumer": "workflows/make-decision/flows/normal/steps.json 第 4／5 步的 skill 声明与 tools/cli/check-stage-steps.mjs --read-step-skill 的锚读取；P11 普通文件审与下一依赖包作者按当包三物接手。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "workflows/make-decision/flows/normal/steps.json",
+        "workflows/make-decision/flows/normal/SKILL.md",
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "delete_condition": "普通路线不再由 spec-maker 当包交三物，且经独立验证的等价承接接管后，由方法维护者同批退正文、bundle 与登记。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T001；N-001；只证真实入口、锚与读取回执，不证完整业务质量。"
+    },
+    {
+      "source": "skills/spec-maker/skill-bundle.json",
+      "destination": "skills/spec-maker/skill-bundle.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "spec-maker 的便携包清单，列全本技能目录下随包运行的文件。",
+      "owner": "spec-maker 方法维护者（P10 唯一实施者）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与 workflows/make-decision/skill-deps.yaml 的实际调用者；只列本技能文件。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/catalog.yaml"
+      ],
+      "delete_condition": "spec-maker 退役或不再随包分发时，与 SKILL.md 同批删除。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T001；便携包只证明文件闭包，不证方法质量。"
+    },
+    {
+      "source": "tests/contract/normal-spec-maker-consumption.test.mjs",
+      "destination": "tests/contract/normal-spec-maker-consumption.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "普通 post 认证任务的首个 Phase 必须先存、后补 index 的冻结断言：合法 normal 声明、已注册 Git worktree、真实七事实；受控 choice 不冒真实用户授权。",
+      "owner": "独立测试 owner（P10 冻结源由 plan-test-preparation 提供，sha256 a28620cd…）",
+      "consumer": "P10 任务 2 的 gate_cmd `node --test tests/contract/normal-spec-maker-consumption.test.mjs` 与独立测试者；实现者只读，不改冻结断言。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "workflows/make-decision/flows/normal/steps.json",
+        "runtime/task/final-chain-runner.mjs"
+      ],
+      "delete_condition": "普通首个 Phase 保存接缝由经独立验证的等价门禁承接后，由测试 owner 与冻结源提供者同批删除。",
+      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T002；ORACLE-LIGHT-MATERIALS；只证保存顺序断言，不证业务质量。"
+    },
+    {
+      "source": "skills/unit-kernel/references/pointer-index.md",
+      "destination": "skills/unit-kernel/references/pointer-index.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "通用概念导航：只给四列（概念名、权威文件与节名、什么时候读、谁是 owner），读者按概念名直达现标准原节；不复制任何规则正文，不建第二个索引家。",
+      "owner": "unit-kernel 维护者（本文件作者）；被导航各节仍归各自技能 owner",
+      "consumer": "P6/T001 写规格前的标准读者、P7 计划方法作者、P17 交接作者与后续按概念名取标准的执行者；skills/unit-kernel/SKILL.md 与 skills/catalog.yaml 的登记读者。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/unit-kernel/SKILL.md",
+        "skills/catalog.yaml",
+        "repo-skills.manifest.json",
+        "tests/contract/unit-kernel-wiring.test.mjs"
+      ],
+      "replacement": "替代「按技能名猜标准在哪」的散读；同一批标准仍各有唯一正文，本文件只做导航。",
+      "delete_condition": "全部现标准引用已由另一份单一导航承接且真实读者迁完之后，由内核维护者同批退 skill-bundle、本表与 repo-skills.manifest.json 的登记后删除。",
+      "retention_basis": "spec.md#通用概念导航由谁供件谁维护（and 需求 20 的「按概念名直达」）；只证导航可读回与锚有效，不证被导航正文的质量。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

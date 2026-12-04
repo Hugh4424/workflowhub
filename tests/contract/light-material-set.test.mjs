@@ -2,8 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { createTask } from '../../runtime/task/task-handle.mjs';
 import { initializeTaskStore } from '../../runtime/task/task-store.mjs';
 import { materialFilesForCohort, inspectMaterialWorkspace } from '../../runtime/task/material-workspace.mjs';
@@ -34,6 +35,17 @@ function cli(f, command, stage, extra = []) {
 }
 function draft(f, name, body, stage = 'make-decision') {
   const source = join(f.root, 'draft.txt'); writeFileSync(source, body);
+  // P21/T002（N-018）：覆盖已发布草稿前必须留下自核原件。本文件测的是「草稿读者 prose」这条判据，
+  // 不测自核门本身（那由 tests/contract/stage-runtime-draft-selfcheck.test.mjs 覆盖）。
+  // 所以这里在**覆盖发布前**补一份自核原件，让被测判据不被无关的门挡住；
+  // 首发布（目标文件还不存在）不需要，也照旧不需要。
+  const target = join(f.materials, name);
+  if (existsSync(target)) {
+    const slug = name.replace(/[^A-Za-z0-9._-]+/g, '-');
+    const ref = join(f.task.taskPath, 'quality', 'evidence', stage, 'selfcheck', `${slug}.selfcheck.json`);
+    mkdirSync(dirname(ref), { recursive: true });
+    writeFileSync(ref, JSON.stringify({ material_sha256: createHash('sha256').update(body).digest('hex') }));
+  }
   return cli(f, 'run', stage, ['--action=draft', `--name=${name}`, `--input=${source}`]);
 }
 function success(result) { expect(result.error).toBeUndefined(); expect(result.status, result.stderr).toBe(0); return JSON.parse(result.stdout); }

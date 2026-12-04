@@ -1,6 +1,6 @@
 ---
 name: spec-plan
-description: Author implementation design in spec.md and independent Phase files for post-cohort build-plan.
+description: Supplement verified global implementation design in spec.md per the single spec standard, and author independent Phase files for post-cohort build-plan.
 ---
 
 # Spec Plan
@@ -11,6 +11,7 @@ description: Author implementation design in spec.md and independent Phase files
 
 本技能独立承担完整产物时，作者在交最终件前实际执行
 `skills/wh-review/SKILL.md#author-review-dispatch`，以 `materials.unit=spec-plan`、`stage=build-plan` 选择本作者的单元。
+外源 ≠ 起一个子代理：同族子代理只记 `same_source_degraded`，不算异源；外源必须走该节第 3 步登记的公共入口（判据只读该节，本技能不复述）。
 合同为 `skills/wh-review/contracts/build-plan.md 的整体计划单元分支`；输入是完整 `{spec, phase_authorities, phase_index}` 对象；spec 是当前完整正文，Phase map 每路径为本次完整卡正文，index 为纯指针正文，另给所属意图、确认决定、原始来源及真实代码上下文。
 作者先按共用步骤同批发出审查，再逐来源打开原件、修复并交六项摘要，
 主会话只收件；不可用与未覆盖照实披露，字段齐备、自查或阶段审查均不替单元审。
@@ -24,9 +25,13 @@ description: Author implementation design in spec.md and independent Phase files
 再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文，然后执行以下写作动作。
 消费者是计划作者与下游实施、独立验收读者；缺源如实 `unavailable`，不复制规范。
 
-Write one global implementation design in `spec.md`, then one independent Phase delta file per Phase, each pointing back to that global goal.
+按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」唯一标准，在同一 `spec.md` 原地补已核全局设计，
+再写一个独立 Phase 增量文件，各指回全局目标；本文件不自带第二套设计判据，不再独立承诺另写一份全局设计。
 
-Read the confirmed `decision-log.md`, current `spec.md`, and verified current code facts. `spec.md` owns the global product contract **and implementation design**: code anchors, chosen solution, interfaces, global file boundary, dependency graph, source → FR → AC → Phase → oracle trace, risks, rollback, and testing strategy. Extend its implementation design section in place; preserve its product narrative and acceptance criteria.
+Read the confirmed `decision-log.md`, current `spec.md`, and verified current code facts.
+全局实现设计的内容与判据只在 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」一处；
+本节不重列 code anchors、chosen solution、interfaces 等写法清单，也不另定义 spec 判据。
+Extend its implementation design section in place; preserve its product narrative and acceptance criteria.
 
 This skill is the sole Phase engineering author. Write one independent `phases/P<n>-<结果短名>.md` file per Phase using `templates/phase-template.md`. Choose an independently deliverable and verifiable outcome, not a module count; explain any split beyond the work packages in the global spec. Historical bare `P<n>.md` files remain read-only compatible input. A Phase contains only its implementation delta and a stable pointer to the global goal in `spec.md`, not a copy of the global design or another Phase.
 
@@ -39,6 +44,12 @@ Use the template's reader-question sections in their fixed order: 写完之前�
 Within the task-card section, write an executable card for **every** Task using `templates/phase-template.md`. One Task is one user-perceivable delivery increment: consecutive steps of the same deliverable belong in one card's step sequence, not in separate cards. A one-line task list or Phase-level command is not a substitute for task inputs, exact code anchors/actions, outputs, paired RED/GREEN, failure oracle, evidence, and recovery. Keep actual execution status in task facts; authored cards describe intent, not invented completion.
 
 Task IDs restart at `T001` inside every Phase: assign `T001`, `T002`, … in within-Phase execution order, and every Phase begins again at `T001`. A bare `Tnnn` dependency names a Task of the card's own Phase; a cross-Phase Task dependency must be written `Pn/Tnnn` and may name only an earlier Phase.
+
+**任务内容与阶段内容的分工一句**：阶段卡写这一 Phase 独有的工作上下文，
+一个任务里每一格写什么（独立结果、六字段、四行验收、前置供件）只在
+`skills/spec-task/SKILL.md` 写一份，本技能与阶段模板都只指过去、不复制判据正文。
+阶段卡里的 Task 卡仍按本文件的八块骨架与 `templates/phase-template.md` 写；
+两者不是同一种卡：Task 卡描述这一件事的实施上下文，spec-task 描述一个任务正文的格子内容。
 
 ## 阶段卡八块骨架与分工线（唯一写法）
 
@@ -80,6 +91,12 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 | 7 验收标准（`## 这一 Phase 怎么验收？`，**排在任务卡之后**） | 每条 = 一次真实使用回放（六件）+ 证据落点 + 证明哪几条需求 | 六件的操作说明、审查轮次、findings 处置 |
 | 8 开工就绪表（`### 开工就绪表`，在本 Phase 交出什么之后） | 五列：命令、期望、证据、机器或人判、负责人 | 只列背景说明、不写可跑命令；缺表时 `stage-runtime.mjs` 直接抛 `ORACLE-PHASE-READINESS`，build-code 无法开工 |
 
+开工就绪表两条判法，只在这里说一次并指回模板：
+命令要**写进来之前真跑一次**，把退出码与首行输出记进证据；没跑过的不许写进表，四类命令（含 shell 元字符、本身就是红的、没有任何输出、不在白名单）按类具名报出。
+纯文档类 Phase 没有可跑命令时写 `N/A — <理由>`，不留空也不编假命令。
+表里每个数字都要带一条能重算的命令与成立**前提**（哪个 commit、哪份字节）；只写读数不写前提按不可复算算。
+两条判法的正文与四类反例只写在 `skills/spec-plan/templates/phase-template.md` 的「开工就绪表」节，本节不复述第二份。
+
 这张表是**写作顺序**，不是文件里的物理顺序：模型按 1→8 想清楚，落盘时节序按模板现状（开工就绪表跟「这一 Phase 交出什么？」放，验收节排任务卡之后）。两处不一致时以模板实际节序为准，本节不另立第二套顺序。
 
 节名照 `skills/spec-plan/templates/phase-template.md` 的原文用，不另造同义标题。**两个读者读两个名字，两个都要保**：`spec-analyze` 的块 A 读二级节 `## 这一 Phase 怎么验收？`；`node tools/cli/check-phase-acceptance.mjs --phase=<卡>` 读三级节 `### 验收 <N>：…`（每条 AC 一个小节，标题必须逐字以 `### 验收 ` 开头）。只保二级节名而把每条 AC 写成普通段落，读器会读成 `0 rows` 并退非零。
@@ -99,6 +116,10 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 ```
 
 再补一格 `不做什么`（这条需求明确不覆盖的相邻事项，以及不做的交给谁），可以是第 5 列里第五个槽，也可以紧跟一行。
+
+第 6 列 `由哪一步产生` 是事实列：这条需求的用户结果由哪一步或哪几步真产生。
+效果型需求写一组步骤加一条读数；填「见实施阶段」、只写打不开的节名、或指到不产生该结果的步骤，按空指判不通过。
+两条判法与列名只写一份，在 `skills/spec-plan/templates/phase-template.md` 的「本 Phase 服务哪些需求与意图？」节；本节只留这句指针。
 
 **任务卡**里它也是字段：`- **使用场景**：<谁>｜<时点>｜<真实输入>｜<看到的变化>｜<不做什么>`，紧跟在 `- **动作**` 之后。字段值缺任一槽即判该卡缺使用场景，不按写了算。
 
@@ -120,6 +141,9 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 一条验收只有一种形状：**开发完成后，由一个没参与实现的子代理，拿着改完的真实代码或真实产物，按使用场景实际用一遍（真实输入、真实命令、真实页面），拿到真实结果，并且这个结果被真实下游接受。**
 验收通过 = 用起来了并被接受；不是判据写得齐，不是命令退 0，不是字段存在。
 
+每条验收另写一行「**现场来源**」：本阶段第几步产生这个现场。
+现场必须是本阶段真会产生的东西；指不到产生步骤的验收不算写完（N-053），降标准不解决现场不存在。
+
 六件全部保留，一件不砍，只把每一件的问题从「记录怎么写」换成「真实使用怎么发生」：
 
 | 件 | 优化后要回答 | 为什么不能砍 |
@@ -137,6 +161,117 @@ run-phase = 怎么做任何一件事的执行方法（跨 Phase 复用，与内�
 两条反假绿禁令，强度不降：① 命令退出 0 但没有任何输出、或输出是空文件，不算通过，记真实现象并停该条；② 拿旧一轮的证据顶这一轮，不算通过，每条证据要能对上本次运行的 commit 与时间。同源另两条一并保留：只判产物文件存在不判它是不是这次产生的、拿实现者自述当证据。
 
 **纯文档/纯方法类 Phase 的出口**：没有可运行产物时，验收 = 把产物交给一个没参与写的人，**照着这份产物真做一次**（按新标准写一张卡、按新方法跑一次流程、按新技能执行一个单元），交出的产物由下游接受。禁止退回成「检查条款齐不齐」。文档类证据必须含 `consumer-run/`（他做出来的东西）；没有它不算证据。
+
+### 四之二、多行验收怎么合成：两个人算出同一档位
+
+同一份多行验收材料会被不止一个人算。合并规则不写死，两个人各自发明的规则都合理、
+结论不同却都算对——所以合成只有这一种算法，写在标准里：
+
+1. **按面取最新**：同一个验收面（同一份材料或同一个 `<AC-id>/<件名>`）有多行时取最新一行。
+   **「同一面里部分行有 `recorded_at`、部分没有」的判法也归本句**（写在第 2 句下，但语义属本句；
+   2026-12-04 第四个计算者指出：只读到本句的读者会漏掉它）——判法见第 2 句末的「混合时间戳」段。
+   「最新」只按一种方式定：有 `recorded_at` 的按它 `升序取最后一行`；
+   **没有任何 `recorded_at` 的行按文件顺序取最后一行（这条已删，见下）**；
+   两行 `recorded_at` 完全相同（`并列`）时——档位相同就取该档，档位不同就记 `inconsistent`
+   并具名这两行（档位词只有 `ACCEPTANCE_STATUS_RANK` 里那几个，不新造 `conflict` 一类同义词）。
+   `不许「随便挑一条」`。
+   **无时间戳的行怎么办：一律取 worst，不论整面是否全无时间戳**（2026-12-04 第二个计算者指出
+   原文只把「部分有、部分没有」的混合面写进新条款，**整面都没有时间戳时两句给出不同答案**：
+   实测 `fail`、`pass` 两行都无时间戳，按 worst 得 `fail`（两序相同）；按原「文件顺序取最后一行」
+   升序得 `pass`、倒序得 `fail`——**换序照样翻结论**。所以射程改成「**凡有 `recorded_at` 缺失的面，`缺失的那些行之间取 worst**」，
+   并删掉原「按文件内出现顺序取最后一行」。
+   **注意不要读成「整面取 worst」**（2026-12-04 判者指出的措辞风险；**此处原本写死「会算错两组」，
+   已被计算者证伪**——在 `mixedtimestamp-shared.json` 那份材料上误读会让六组全变 `fail`、错 **4** 组。
+   所以这里**不写条数**：错几组取决于材料，写了就又是一个会过期的读数）：
+   `worst` 只在**无时间戳的那些行之间**求，求完得到一个候选 B；
+   然后仍是 **A（带时间的最后一行）与 B 之间取 B**，不是拿全面子集一起求 worst。
+   反例：一面 `pass@01:00` + `fail`（无时间），按本条应得 `fail`（B=fail）；
+   若误读成「整面取 worst」也是 `fail`，看不出差别；但一面 `pass@01:00` + `incomplete`（无时间）
+   应得 `incomplete`，误读成整面 worst 会得 `fail`——**差在这里**。）
+   **「缺失」的口径写死**（2026-12-04 第二个计算者指出原文没写）：**字段不存在、值为 `null`、
+   或空串，一律算无时间戳**；不许把 `null` 当时间戳参与排序（那会让同一份材料因一个 `null`
+   从 `fail` 变 `inconsistent`）。
+2. **多面取 worst**：一条 AC 跨多个面时，取各面最新档位里最差的那个。档位高低先读
+   `runtime/stage/stage-content-contracts.mjs` 的 `ACCEPTANCE_STATUS_RANK`，**同秩时再按本段末尾的固定取词序**
+   （2026-12-04 第四个计算者指出：只写「只读 RANK」已不足以复现 `worst()`，同秩 `fail`／`missing`
+   需要第二个依据）。本节不复写档位表，也不改它的语义。
+   **同一面里部分行有 `recorded_at`、部分没有时（2026-12-04 第三处补，第二个计算者指出原文没写）**：
+   **只要有任意一行带 `recorded_at`，就按时间排**；**完全没有时间戳的行不能与有时间的行比新旧**，
+   它的位置**写死为「本面所有带时间的行之后」**——这是位置规则，**不是**「再取文件内更靠后的那一行」：
+   先按时间取最后一行（记作 A）；无时间戳的行内部**不能按文件顺序定先后**——
+   **改为在无时间戳的行之间取 worst**（用本节第 2 句的秩＋同秩取词序），记作 B；
+   **A 与 B 都参与时，取 B**（因为位置定在「之后」）。
+   **原写「按文件内出现顺序取最后一条无时间行」是错的，已改**（2026-12-04 第一个计算者实测：
+   同一面两条无时间行档位不同时，正序得 `incomplete`、**物理倒序得 `fail`**——**结论随顺序翻转**，
+   直接违反本节最后一句「顺序能改变结论就判未解决」。文件顺序本身可被反转，不能拿它当先后依据；
+   取 worst 后两个顺序都得 `fail`，稳定）。
+   **并列与混合同时命中时，取 B，且不再对 A 判并列**（2026-12-04 第四个计算者指出原文漏了这一处：
+   同一面 `pass@01:00`、`fail@01:00`、`incomplete`（无时间）三行，按「取 B」得 `incomplete`，
+   按「先取最后一行、两行并列判 `inconsistent`」得 `inconsistent`——两种读法不同。
+   写死为：**存在无时间戳的行时取 B，此时不再对 A 判并列**，因为 B 才是最新的那一条）。
+   **原写「在 A 与 B 之间取文件内更靠后的」是第二套算法，已删**（2026-12-04 判者指出并核实：
+   两种读法实测会分叉——同一份材料 m2 按位置读法得 `fail`、按「文件更靠后」读法得 `pass`；
+   而且「取文件更靠后」恒等于「取文件最后一行」，使下面那条禁令失去对象）。
+   **不允许**「一行缺时间就整面退回文件顺序」——那会让该行的**排序位置**由「本面之后」变成「文件序里某处」。
+   **注意措辞（2026-12-04 第四个计算者指出）**：不能把理由写成「不得改变结论」——
+   实测给 `fail` 行补一个更早的时间戳（`00:30`），结果会从 `fail` 变 `pass`；
+   **位置规则自己也会在补时间戳时换结论**，任何用时间的算法都做不到「补时间戳不换结论」。
+   能要求的是：**补时间戳只改变排序位置，不允许改变「无时间戳行排在带时间戳行之后」这条规则本身**。
+   **行为判据**：给同一面加一行无时间戳的行、其余不动，结论要么不变、要么只能按时点规则解释；解释不出即判实现错。
+   **同秩怎么取（2026-12-04 补，堵一个换序就变结论的洞）**：`ACCEPTANCE_STATUS_RANK` 里
+   **`fail` 与 `missing` 同为 7**。若用「遇到更大才替换」的写法，`worst([fail, missing])` 得 `fail`、
+   `worst([missing, fail])` 得 `missing`——**同一组行倒序就换出两个不同档位**，直接违反本节最后一句
+   「顺序能改变结论就判未解决」。所以：**同秩一律按固定优先序取，优先序写死为
+   `fail` > `missing` > `unavailable` > `inconsistent` > `partial` > `inconclusive` > `incomplete`
+   > `deferred` > `pass`**（同秩时取更靠前那个）；实现用「先按秩、秩相同按此序」比较，
+   **不得依赖输入顺序**。
+   **为什么 `fail` 排在 `missing` 前（判者裁定，2026-12-04 我原写 `missing` 在前后改）**：
+   两者同秩 7，但 `fail` 是**已发生的失败**（事实），`missing` 是**缺件**（没判到）。
+   把 `fail` 记成 `missing` 等于把「确定不过」换成「材料没到」，**下游会以为补材料还有机会**——
+   这正是本节修规则 3 时说的「把已经发生的失败记轻」。
+   **这是约定，不是从秩表推出的**，所以必须有行为门钉住：
+   `tests/contract/stage-content-worst-tie.test.mjs`（**不在这里写条数**——条数会随补条款变化，本处原写「4 条」而 2026-12-04 后已 6 条，是被判者抓出来的过期读数。要核条数就现跑 `grep -c '^test(' 该文件`）。
+   **钉规则字节时不要拿 sha256 当 git 对象名**（2026-12-04 第二个计算者撞到的坑）：
+   `git cat-file -t <sha256>` 会报 `fatal: Not a valid object name`——git 的对象名是 40 位 sha1，
+   不是 sha256。要证明「我读的就是提交里的字节」，用这三条等价检查：
+   ① `git status --porcelain` 为空；② `git diff --quiet HEAD -- <该文件>` 退 0；
+   ③ `git hash-object <该文件>` 与 `git rev-parse HEAD:<该文件>` 同值。三条都过即可，
+   需要 sha256 时再对 `git show HEAD:<该文件>` 现算。
+   行为判据：同一组行正序倒序各算一次，结果**必须逐字相同**。
+3. **冲突记 inconsistent——但只在一处生效：同一面内部并列且档位不同**。
+   **本句不再复写判据，直接指回第 1 句的并列子句**（2026-12-04 第四处补：第三个计算者指出
+   「同一条规则存两份」——第 1 句已写同面并列记 `inconsistent`，本句又单列一遍，上次两份措辞走偏
+   正是这么来的）。所以本句只保留「不许跨面用它降档」这一条新约束，并列怎么判一律看第 1 句。
+   **跨面一律走第 2 句取 worst，不许用 `inconsistent` 替代**：一条 AC 跨两个面、一面 `fail` 一面 `pass` 时，
+   结果是 `fail`，不是 `inconsistent`。
+
+   **2026-12-04 修正（原第 3 句写「两个面…记 `inconsistent` 并具名这两面」，与第 2 句直接矛盾，且是降档）**：
+   `ACCEPTANCE_STATUS_RANK` 里 `fail` 的秩是 7、`inconsistent` 是 5——把「一面 fail 一面 pass」记成
+   `inconsistent`，等于**把已经发生的失败记轻了**。两个独立计算者各自算出这一点并指出原文量词不一致
+   （第 1 句写「这两**行**」、原第 3 句写「这两**面**」），不是笔误，是两套语义。
+   所以收窄为：`inconsistent` 作为**计算结果**只有一个来源＝同面并列；
+   跨面时它只是 worst 比较里的一个档位（秩 5），**不得顶替更差的档位**。
+   **行为判据**：AC 有 ≥2 面且每面最新都是单一档位时，结果**必须等于这些档位的 worst**——
+   任何把 `fail` 记成 `inconsistent` 的实现，判错。
+
+   **一句话堵歧义（2026-12-04 第二个计算者指出）**：跨面结果**可以**是 `inconsistent`——
+   但只能因为**某个面自身的最新档位就是 `inconsistent`**（例如那个面内部并列），
+   **不得因为「两个面档位不同」就把结果改写成 `inconsistent`**。
+   这两种情形结果同词不同源，判者要能指出是哪一种。
+
+同一组行正序、倒序各算一次，结论必须相同：`顺序能改变结论` 就说明「最新」没写死，
+判未解决。
+
+### 四之三、判据时点：一条 AC 什么时候判
+
+每条 AC 另写一行 `- **判据时点**：<在哪个步骤、哪个门之后判>`。一条硬约束：
+**这个时点不得晚于它喂养的那个门**——判得太晚，那个门就在空转。
+
+时点成环在写卡时就发现，不是执行到那里才卡住：A 等 B、B 又等 A，写卡时并排就能看见。
+**具名负例**：`验收 3` 的判据时点写「等 G1–G6 判过」，而 `G1` 的判据时点又写
+「等验收 3 判过」——这两条谁都等不到对方，`环的两端` 是「验收 3」与「G1」。
+写卡与审卡阶段就要点名这两条并记下拒绝位置；只说「顺序有点问题」不算发现。
+**只发现卡内环**：跨 Phase 的环不在本节的可判范围，遇到时写明这一句，不假装检出。
 
 ### 五、证据：卡的证据节只写三件
 
@@ -289,9 +424,10 @@ Task 卡描述 task graph：每张卡在现有依赖字段明确写 `blocked_by`
 
 ## Design and boundary
 
-Choose reuse before narrow extension before new mechanism, and declare verified interfaces plus exact NEW, MODIFY and DO NOT TOUCH paths.
+接口与 NEW/MODIFY/DO NOT TOUCH 的写法只按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」一处，
+本文件不另立判据。
 
-Choose reuse, then narrow extension, then new mechanism with stated consumer, owner, test, and removal condition. Record verified interfaces and failure behavior. Unknown facts stay `unknown` with owner and next action. Declare suggested NEW, MODIFY, and DO NOT TOUCH paths in `spec.md` as a recommendation; 2026-11-25 用户裁决取消写集校验，阶段可改范围以实际需要为准，不再强制落在该边界内。 Phase boundaries must follow independently deliverable and verifiable units, not physical file ownership or technical layers; the write set declares the result of that decomposition. Order producers before consumers. Parallel work within one batch still needs independent inputs; 可能冲突的阶段不要并行，由计划作者在卡里用文字点名，不靠写集判定。 Name the earlier writer, later writer and dependency basis at each shared-path Phase boundary; the earlier writer hands back the verified current state, or records unknown with the reason when it cannot be read, without blocking work. Declare individual paths, not directory-wide or glob write sets.
+Choose reuse, then narrow extension, then new mechanism with stated consumer, owner, test, and removal condition. 被保护接口与失败语义的已核实读结果按同一标准记录，本文件只核它存在、不重定写法。 Unknown facts stay `unknown` with owner and next action. 全局 NEW/MODIFY/DO NOT TOUCH 边界按同一标准写在 `spec.md` 的全局设计里，本文件不复述该写法；2026-11-25 用户裁决取消写集校验，阶段可改范围以实际需要为准，不再强制落在该边界内。 Phase boundaries must follow independently deliverable and verifiable units, not physical file ownership or technical layers; the write set declares the result of that decomposition. Order producers before consumers. Parallel work within one batch still needs independent inputs; 可能冲突的阶段不要并行，由计划作者在卡里用文字点名，不靠写集判定。 Name the earlier writer, later writer and dependency basis at each shared-path Phase boundary; the earlier writer hands back the verified current state, or records unknown with the reason when it cannot be read, without blocking work. Declare individual paths, not directory-wide or glob write sets.
 
 Apply both halves of the granularity rules in `templates/phase-template.md`: when to split and when to merge. The template owns those predicates; explain each candidate boundary with its delivery, verifier and real consumer, then declare the write set and ordered writers.
 
@@ -312,6 +448,8 @@ Every behavior Task records project-declared testing surfaces, a reason for test
 按原 AC 的每个适用条件安排验收：在既有验收正文与 Task 的 Inputs / Scenario 中写清结果对象、真实 producer/consumer、具体输入及其提供者、执行 owner 和取得结果的时点。技术接线可在当前任务通过真实入口或具名受控反例核；自然语言质量由独立读者消费完整实际材料；真实用户效果仍需要其实际旅程和输入。同一个 AC 的技术子条件与整体效果分别给证据，全部适用条件满足才判该 AC 通过；来源送达、工具读取或结构检查不额外要求证明 provider 理解，也不能代替真实效果。验收判据不写比例、计数或零值；只能靠数数或比例判的不是验收。不设通过阈值、不写读数为零。
 
 每条验收先算成本、资源与范围三笔账；写不出谁做、多久、靠什么、怎么观察的验收不进 Phase 文件，细则见 `workflows/build-plan/SKILL.md` 的「设计每个 Phase 的验收」。
+
+三笔账拆成三层，每层点名读者与用途，点不出才算未记录：逐 AC 的活动估算（串行相加、并行最大、共享准备、重试预留）由计划作者与独立测试组织者用来排测试顺序与并行组；`phase_budget` 的 `soft_min`／`hard_min` 是 `parsePhaseBudget` 与 `evaluateStageCost` 的运行时分支读数（under／between／over），由阶段收口人对照分支读，缺项落 `unrecorded`、收口判没留痕，到值不删验收、不按命令数硬杀合法工作；`execution_budget` 保持可选人读，由长任务执行者与独立测试组织者按 `window_minutes`、`command_cap`、`wait_cap` 写执行策略，不写成必填对象或硬停止线，合法留空不算缺层、也不等于没留痕。`variance_threshold` 只解析透传，不作新分支判据。数值本身是计划或观察，账本三列实测另取，不互相替代；缺 `acceptance_cost_total` 或合法 `phase_budget` 时的读回分支与点名写法只写在 `skills/spec-plan/templates/phase-template.md` 的「验收活动预算怎么算？」一处，本节不复制第二份。
 验收的形状、六件与证据落点只读本文「阶段卡八块骨架与分工线（唯一写法）」第四、五节；本节不复述第二份同义规则。
 
 计划确认前逐条展示本次无法闭环的具体条件、输入提供者与执行时点，同时保留当前能完成的技术和独立人读验收。未知落在缺输入的条件，不因部分真实效果要等后续任务而整批推迟。以下末 Phase 规则保原适用范围：可执行或混合交付除消费上游原件，还要执行必要未闭环 case；只读聚合只报告读回，不称端到端执行。纯文档/纯方法工作流沿下文 G-2 的具名豁免与风险、客观替代；不把此义务扩成所有任务一律实跑，不新增字段、状态或推进门。
@@ -322,7 +460,9 @@ G-2 for pure documentation or exploratory work permits N/A only with a concrete 
 
 Cross-check the original requirement, decision, `spec.md`, every `phases/P<n>.md`, and generated `phases/index.md` for omissions, contradictions, cycles, duplicated bodies, boundary widening, and two-way traceability. Perform an execution dry-run on each Task card: can an implementer using only current spec, index, and that Phase identify the first symbol to inspect, the first edit, target RED, GREEN, negative case, and recovery without inventing a product choice? Repair any no. Independent findings review and final `spec-analyze` are quality facts, not work permits. Preserve partial and unavailable facts honestly; repair valid findings in this task.
 
-核模板改造效果的完整作者消费时，由未参与实现的作者取得调用者提供的真实受控需求、来源与运行原件，直接使用 spec 模板的读者问题节（「这是什么，给谁用？」到「有什么风险和未决？」，含「实现设计（全局权威）」原词）、Phase 模板的读者问题节（「写完之前先回答：这是一个能独立验收的结果吗？」到「每张任务卡怎么写？」，含「机器字段（校验器用，人可跳过）」原词）和 index 模板创作完整产物；涉及的状态、验收对象、材料导航、逐文件责任、共享写主/并行、风险/回滚与未决均实际填写，确实不适用则给来源与理由。试写保留独立作者身份、每份唯一原件和逻辑材料引用映射，再交现 reader；读者按当前 AC 回答首改、输入、判定和失败恢复，工程师执行其中一条有实际断言且无生产副作用的命令。既有四块示例只测 reader 兼容，替换其路径/符号不能证明新版完整结构被消费。原输入已经满足目标时记本来通过，不回退原件造 RED；目标值错误、类型错误与导入失败分开记录。此处落实原 Task 的消费义务，不新增阶段、运行入口或审查轮。
+核模板改造效果的完整作者消费时，由未参与实现的作者取得调用者提供的真实受控需求、来源与运行原件，直接使用 spec 模板的读者问题节（「这是什么，给谁用？」到「有什么风险和未决？」，含「实现设计（全局权威）」原词）、Phase 模板的读者问题节（「写完之前先回答：这是一个能独立验收的结果吗？」到「每张任务卡怎么写？」，含「机器字段（校验器用，人可跳过）」原词）和 index 模板创作完整产物；涉及的状态、验收对象、材料导航、逐文件责任、共享写主/并行、风险/回滚与未决均实际填写，确实不适用则给来源与理由。试写保留独立作者身份、每份唯一原件和逻辑材料引用映射，再交现 reader；读者按当前 AC 回答首改、输入、判定和失败恢复，工程师执行其中一条有实际断言且无生产副作用的命令。既有四块示例只测 reader 兼容，替换其路径/符号不能证明新版完整结构被消费。
+四设计小节的内容与判据只按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」；
+本段只核模板对该标准的消费效果，不另铺内容合同。原输入已经满足目标时记本来通过，不回退原件造 RED；目标值错误、类型错误与导入失败分开记录。此处落实原 Task 的消费义务，不新增阶段、运行入口或审查轮。
 
 作者收口实际消费既有无状态 `validatePostPhaseContract({spec,index,phases})` 与 `checkSkillConsistency(root)`：前者按原 `{ok,errors,facts}` 返回机械合同缺项，后者只沿现 `reports` 报告可判缺例/占位、不可判散文保持 unknown；缺验收例先定位真实 Task 与原文，不用编号或模板在场冒完整。缺例用占位明示时应在现报告可见，整段语义缺失而工具不能判时由独立读者报告该缺口；不新增校验器、状态或持久报告对象，不改变任何原退出语义，也不把 reports 升为许可。开头仍让读者能定位交付结果与真实依赖。
 
@@ -354,6 +494,33 @@ SIGINT/SIGTERM keep the process signal and exit semantics; the existing owner de
 新同仓卡不再重复整份路径清单：Phase 契约的「写入集」字段只写 `phases/index.md#execution-index` 指针与同源 `sha256=<64 位小写十六进制>` 摘要，指向该任务/Phase 的有效索引行；解析时按原字段词位识别，摘要按第 185 行字节序规则重算。重生成导航时只更新导航字段并保留已有权威路径列（写入集列），不得覆盖写集列本身，也不得从卡头或局部 Task 列表反推整集；生成只发生一次，之后只回核指针可解析、摘要匹配与依赖无环。指针错、摘要不符或索引列破损时具名失败且不留可用写集，不拿旧卡、空集或整仓临时充当，交原索引作者修同一对象；合法 `none` 只读段仍解析为可区分的只读空集。
 
 完成时核 index 与独立 Phase 一一对应、连续顺序、依赖可解析无环、各写集与其头一致，并返回行数和缺权威清单。可执行产物的末行指向「Test design and quality」所定唯一全 AC 验收 Phase；缺失时如实说明，纯文档按该节具名豁免。索引只引用实际 Phase，不承载验收正文，不把此义务写入校验器。缺失或歧义报 unavailable 与原 Phase owner，保现历史 pre/tasks 只读；不生成 fallback 正文或双写 tasks.md。
+
+### 切完即排一次拓扑序：真环合并，写集冲突只串行
+
+索引渲染完**当场**只拿「依赖」列排一次拓扑序，排得出才算切对。**排不出即判切错**，并分清两种，不许合成一种处置：
+
+- **依赖环**：`A` 的依赖列含 `B`、`B` 的依赖列含 `A`，即两张卡互相要对方的产出。这是**真双向产出依赖**，判切错，**合并那两张 Phase 卡**并写合并理由；不硬排、不靠「看起来分了先后」。
+- **写集冲突**：两张卡依赖方向明确，只是**写同一个文件**（同路径或同路径不同字段）。**这不是环**，不许合并；按依赖顺序**串行写**，后写者开工前重读前写者当前字节——与 `skills/task-breakdown/SKILL.md#breakdown-package` 的「包边界不按文件清单判」同一条。
+
+判据只有一条：拓扑序**只读「依赖」列**。「写入集」列只用于算可并行组（见 `templates/index-template.md` 的「可并行组」必填行），不参与拓扑序判定——写集相交不制造环，只制造先后。把写集冲突判成环，会把本可独立交付的 Phase 强行合并；把真环当「先写哪个文件」了事，环会留到执行期才卡住。
+机器侧读法：`runtime/stage/stage-content-contracts.mjs` 的 `validatePostPhaseContract` 对依赖列成环的材料返回 `ok:false`，错误以 `PHASE_DEPENDENCY_CYCLE` 开头并点名那几张卡「必须合并」；单向依赖加共写同一路径仍返回 `ok:true`。
+
+### 可并行组：四条确定性算法
+
+切完卡要把「哪几路能一起做」写成索引导航段的一行（模板与本索引各一份），算法只读 `Execution Index` 的两列，**不新增字段、不建第二份排期账本**——它是静态排期结构，不是运行时决策：回答「按依赖与写集能分成几路」，不回答「现在哪几路能开工」。
+
+1. **候选集**＝只按「依赖」列算出的静态拓扑层，**不引入完成状态**（索引里没有完成状态，算不出来也不该算）。
+2. **冲突判定**＝两 Phase 的「写入集」列有交集即冲突：同一路径、或同一路径的不同字段都算冲突。
+3. **分组**＝同一拓扑层内两两判写入集是否相交，不相交即可同跑，求**最大可同跑集合**，**不取连通分量**（连通分量会把本可并行的卡强绑成串行）；并列最优时取「Phase 号序列字典序最小」的那一个；相交的按依赖顺序与 Phase 号给出明确先后。
+4. **排序**＝组按组内最小 Phase 号升序，组内按 Phase 号升序。
+
+**判据**：同一份索引用同一算法跑两次、或两人各跑一次，输出**逐字节相同**；不同即判算法没写死。
+
+**反例（证明不是连通分量）**：无依赖时 `P1` 写 `a`、`P2` 写 `a,b`、`P3` 写 `b`。
+连通分量做法（错）会把 `P1–P2–P3` 连成一片、三者同组串行；正确结果是 `P1` 与 `P3` 写集不相交、**可同跑**，`P2` 与两者都相交、**排在 P1、P3 之后**。
+唯一期望输出：`{可同跑:[P1,P3], 之后:[P2]}`——任何实现把它算成「三者同组串行」即判算法错。
+
+**一处越界**：冲突图只用于排期，**不判包界**。包的边界不按改哪些文件判，见 `skills/task-breakdown/SKILL.md#breakdown-package`；两包改同一批文件不构成拆开理由。
 
 写完材料，按 `skills/material-writing/SKILL.md` 的「写完自检」逐条核；核不过就改，不交出去。
 

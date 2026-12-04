@@ -20,7 +20,7 @@ const stepBody = id => {
 };
 const named = (body, name) => expect(body.split(name).length - 1, `one local ${name}`).toBe(1);
 const syncContracts = {
-  1: ['load-context', '开局四级选择', '按入口事实推荐一档并说明理由，用户可覆盖', 'decision级别节'],
+  1: ['load-context', '开局四级选择', '同批展示七项入口事实后问人四档', 'decision级别节'],
   3: ['research-and-diverge', '调研决策', '内部、内部加外部、跳过加理由三选一；跳过必须给理由', 'canonical研究原件'],
   5: ['outline-talk', '大纲确认', '只确认骨架，第14步确认最终方向、范围、验收与风险', '用户骨架确认'],
   7: ['direction-advice', '方向审查时点', '大纲确认后、逐模块收敛前回读独立方向建议或真实不可用', 'review原件'],
@@ -301,7 +301,15 @@ describe('entry', () => {
     const entry = section(skill, '入口路由');
     named(entry, '开局四级选择');
     expect(entry.indexOf('开局四级选择')).toBeLessThan(entry.indexOf('| 用户选择 |'));
-    expect(entry).toMatch(/开局四级选择[^\n]*推荐一档[^\n]*用户可覆盖/);
+    // TCR: the human four-level answer replaces the recommended level; no
+    // recommendation may stand in for the choice written back to the log.
+    // The question and the write-back sit on adjacent numbered lines, so order
+    // is checked across the section instead of inside one line.
+    const four = entry.indexOf('四档');
+    const answer = Math.min(...['真实原答','用户真实答复'].map(term => { const at = entry.indexOf(term); return at < 0 ? Number.POSITIVE_INFINITY : at; }));
+    expect(entry.indexOf('开局四级选择'), '开局四级选择 present').toBeGreaterThanOrEqual(0);
+    expect(four, 'four-level question after the name').toBeGreaterThan(entry.indexOf('开局四级选择'));
+    expect(answer, 'real answer write-back after the question').toBeGreaterThan(four);
     synced(1, '开局四级选择');
   });
   test('调研决策 offers three options and requires a skip reason', () => {

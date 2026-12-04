@@ -48,14 +48,24 @@ test("B5 根步骤表的结果首句写出执行者与技能", () => {
     const observed = String(step(file, slug).observable_result ?? "");
     assert.ok(observed.startsWith(opener), `${file} 的 ${slug} 结果首句缺「${opener}」，实为：${observed.slice(0, 40)}`);
   }
-  for (const [file, slug] of [
-    ["workflows/make-decision/flows/small/steps.json", "thin-convergence"],
-    ["workflows/make-decision/flows/normal/steps.json", "module-convergence"],
-    ["workflows/make-decision/flows/planning/steps.json", "task-convergence"],
+  for (const [file, slug, opener] of [
+    ["workflows/make-decision/flows/small/steps.json", "thin-convergence", "派遣子代理执行 decision-maker 技能"],
+    ["workflows/make-decision/flows/normal/steps.json", "module-convergence", "派遣子代理执行 spec-maker 技能"],
+    ["workflows/make-decision/flows/planning/steps.json", "task-convergence", "派遣子代理执行 decision-maker 技能"],
   ]) {
-    const observed = String(step(file, slug).observable_result ?? "");
-    assert.ok(observed.startsWith("派遣子代理执行 decision-maker 技能"), `${file} 的 ${slug} 结果首句没写出派遣 decision-maker 的执行者`);
+    const ownStep = step(file, slug);
+    const observed = String(ownStep.observable_result ?? "");
+    assert.ok(observed.startsWith(opener), `${file} 的 ${slug} 结果首句没写出派遣 ${opener} 的执行者`);
     assert.ok(!observed.includes("并行"), `${file} 的 ${slug} 首句误加了并行承诺：并行条件归 P6/T011`);
+    if (opener.includes("spec-maker")) {
+      assert.equal(String(ownStep.skill?.file ?? ""), "skills/spec-maker/SKILL.md",
+        `${file} 的 ${slug} 没有把 skill.file 指到新角色正文`);
+      assert.equal(String(ownStep.skill?.anchor ?? ""), "ordinary-package-work",
+        `${file} 的 ${slug} 的 skill.anchor 没指到 ordinary-package-work`);
+      const sameInstance = step(file, "write-light-materials");
+      assert.equal(String(sameInstance.skill?.file ?? ""), "skills/spec-maker/SKILL.md",
+        `${file} 的 write-light-materials 没有声明同一实例续写的技能位置`);
+    }
   }
 });
 
@@ -102,11 +112,18 @@ test("B2/B8 产物头写 origin，下游开工先核出处再收", () => {
   assert.match(buildCode, /按 origin 打开本轮 brief/u, "build-code 步骤表没写下游开工先按 origin 核本轮 brief");
 });
 
-test("B4 审查与测试回传直接回执行者，主会话不代派不转述", () => {
+test("B4 审查与测试回传直接回执行者；主会话口径只留指针不复述", () => {
+  // 2026-12-04 改：本用例原来要求四支**各自写出**「主会话不代派、不转述」。
+  // 但 N-045 判「同一句口径只在一处说了算」，内核 :390 明写「不在单元技能里再写一份」——
+  // 两条要求直接冲突：照 B4 写就违反 N-045，照 N-045 收成指针就过不了 B4。
+  // 现在改成：**回传直接回执行者**这条实质要求照旧断言；
+  // 「主会话口径」改为核**指向内核权威节的指针在**（这才是 N-045 要的形状）。
+  // 判者 r12 指出旧的 B4 会让四支被迫复述；action-reader2 实测：照 N-045 收干净后 B4 变红 4 条。
   for (const [file, unit] of UNITS) {
     const text = read(file);
     assert.match(text, /findings 回执行者/u, `${file} 没写 findings 回执行者`);
-    assert.match(text, /主会话[^。\n]{0,30}(不转述|不代派|只发路径)/u, `${file} 没写主会话不代派、不转述`);
+    assert.match(text, /skills\/unit-kernel\/SKILL\.md#谁写谁判谁签/u,
+      `${file} 没指向内核「谁写、谁判、谁签」权威节——按 N-045 同一句口径只在一处说了算，本支应留指针而不是复述`);
   }
 });
 
@@ -198,6 +215,61 @@ test("四个阶段技能写清上下文与派发：给什么、先读什么、�
     assert.match(text, /产物落/u, `${name} 没写产物落哪`);
     assert.match(text, /回传固定六项直接回执行者/u, `${name} 没写回传给谁`);
     assert.match(text, /开发不兼审/u, `${name} 没写独立性边界`);
+  }
+});
+
+const P21_FIVE = [
+  "skills/decision-maker/SKILL.md",
+  "skills/phase-maker/SKILL.md",
+  "skills/task-maker/SKILL.md",
+  "skills/spec-maker/SKILL.md",
+  "skills/run-phase/SKILL.md",
+];
+const P21_ACTIONS = ["机械自检", "贴卡要点", "同源＋异源两路审", "落正本"];
+const P21_R13 = "skills/unit-kernel/SKILL.md#四个必做动作";
+
+test("B13 五支写卡技能各命中四个必做动作名并指向内核 R13", () => {
+  const kernel = read("skills/unit-kernel/SKILL.md");
+  assert.match(kernel, /^\| R13 \|/m, "unit-kernel 的条款表没有 R13 行");
+  assert.match(kernel, /## 单元四个必做动作/, "unit-kernel 没有「单元四个必做动作」正文节");
+  assert.ok(kernel.includes('<a id="四个必做动作"></a>'), "unit-kernel 的四个必做动作节缺 id 锚");
+  for (const name of P21_ACTIONS) {
+    assert.ok(kernel.includes(name), `unit-kernel 的四个动作正文缺动作名「${name}」`);
+  }
+  for (const file of P21_FIVE) {
+    const text = read(file);
+    for (const name of P21_ACTIONS) {
+      assert.ok(text.includes(name), `${file} 缺单元必做动作名「${name}」：不是同一套动作名`);
+    }
+    assert.ok(text.includes(P21_R13), `${file} 没把四个必做动作指向 ${P21_R13}`);
+  }
+});
+
+const P21_ROUTES = [
+  ["workflows/make-decision/SKILL.md", "decision-maker"],
+  ["workflows/make-decision/flows/normal/SKILL.md", "spec-maker"],
+  ["workflows/make-decision/flows/planning/SKILL.md", "task-maker"],
+  ["workflows/make-decision/flows/small/SKILL.md", "decision-maker"],
+];
+
+test("规则按读者归位：四条路线同一位置各一句本路线派谁，谁写谁判口径只在内核一处", () => {
+  // N-033a：一处就能看到本路线派谁；N-045：谁写谁判只说一套。
+  const kernel = read("skills/unit-kernel/SKILL.md");
+  assert.match(kernel, /^## 谁写、谁判、谁签/m, "unit-kernel 没有「谁写、谁判、谁签」口径节");
+  assert.ok(kernel.includes('<a id="谁写谁判谁签"></a>'), "unit-kernel 的口径节缺 id 锚");
+  assert.match(kernel, /verdict/, "内核口径没写 verdict 由谁写");
+  for (const [file, unit] of P21_ROUTES) {
+    const text = read(file);
+    const start = text.indexOf("**本路线派谁**：");
+    assert.ok(start >= 0, `${file} 没有统一位置的「**本路线派谁**：」`);
+    const line = text.slice(start, text.indexOf("\n", start));
+    assert.ok(line.includes(unit), `${file} 的「本路线派谁」没点名本路线派 ${unit}：${line}`);
+  }
+  for (const file of ["skills/decision-maker/SKILL.md", "skills/phase-maker/SKILL.md",
+    "skills/task-maker/SKILL.md", "skills/spec-maker/SKILL.md", "skills/run-phase/SKILL.md",
+    "workflows/make-decision/SKILL.md", "workflows/build-plan/SKILL.md"]) {
+    assert.ok(read(file).includes("skills/unit-kernel/SKILL.md#谁写谁判谁签"),
+      `${file} 没把谁写谁判口径指到内核一处`);
   }
 });
 

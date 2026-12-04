@@ -18,7 +18,17 @@
 //
 // `includes()` hits, heading counts and file existence are never a pass
 // condition. A string-only gate is refused with `string-gate` (exit 2).
-import { existsSync, readFileSync } from "node:fs";
+//
+// P22/T002: the reader judges SHAPE, and only shape. What it can read is that
+// the six pieces are present and their pointers resolve; it cannot read whether
+// the work was done, so its verdict word is 形状合规, never 通过, and every
+// summary line carries 「不代表功能通过」. Exit 0 carries the same narrow
+// meaning: shape compliant. It is not a functional pass and must not be quoted
+// as one (N-026).
+const SHAPE_VERDICT = "形状合规";
+const SHAPE_VIOLATION = "形状不合规";
+const SHAPE_ONLY_CAVEAT = "只判形状合规，不代表功能通过";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -230,13 +240,37 @@ function isDocumentPointer(token) {
   return /\.[A-Za-z0-9]{1,8}$/.test(token);
 }
 
-export function evidenceIsReadable(value) {
+// P22/T007 (N-054): evidence has ONE written shape — a directory. The token is
+// accepted when it is a command, a named document, or a directory-shaped path.
+// A file-shaped path is accepted only when the file really exists; a file-shaped
+// path that cannot be found is judged missing, not "a planned artifact". A bare
+// name (`facts.jsonl`) still names a piece rather than a path.
+function evidenceTokenReadable(token, repoRoot) {
+  if (READBACK_COMMAND.test(token)) return true;
+  if (/^《[^》]+》$/.test(token)) return true;
+  const raw = String(token).trim().replace(/[#?].*$/, "");
+  // A trailing slash is a directory, whatever the last segment looks like:
+  // `` `doc-1/` `` and `` `face-1/` `` are the supported shape, not file names.
+  if (/[\\/]$/.test(raw)) return true;
+  const path = pointerPathOf(token);
+  if (!/[\\/]/.test(path)) return /\.[A-Za-z0-9]{1,8}$/.test(path);
+  if (!/\.[A-Za-z0-9]{1,8}$/.test(path.split(/[\\/]/).pop() ?? "")) return true;
+  // N-054: evidence has ONE written shape, a directory. A file-shaped PATH is
+  // refused whether or not the file exists — accepting an existing file is the
+  // second shape this rule exists to remove. `quality/…` (a task-kit pointer)
+  // and repository paths follow the same rule; only a bare named piece such as
+  // `facts.jsonl`, with no path separator, still names a document.
+  return false;
+}
+
+export function evidenceIsReadable(value, { repoRoot = process.cwd() } = {}) {
   const text = String(value ?? "").trim();
   if (!text) return false;
   const bare = text.replace(/[`"'“”‘’\s，。、；：,.;:!?！？—_-]/g, "");
   if (EVIDENCE_GENERIC.test(bare)) return false;
-  if (backtickedTokens(text).some(isDocumentPointer)) return true;
-  return EVIDENCE_FILE.test(text);
+  if (backtickedTokens(text).some((token) => evidenceTokenReadable(token, repoRoot))) return true;
+  const unquoted = EVIDENCE_FILE.exec(text);
+  return unquoted ? evidenceTokenReadable(unquoted[1], repoRoot) : false;
 }
 
 function fail(code, detail) {
@@ -451,6 +485,23 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
       const hit = /^-\s*\*\*(?:gate_cmd|RED\/GREEN 门禁命令)\*\*[：:]\s*(.+)$/.exec(line);
       if (hit) commands.push({ ref: `${phasePath}:${index + 1}`, text: hit[1] });
     }
+    // P20/T007 A2: the oracle field now has an assertion position, and a name
+    // that no test asserts is refused instead of counting as coverage.
+    const oracleLine = /^-\s*\*\*oracle\*\*[：:]\s*(.+)$/mu.exec(text);
+    const oracleGaps = oracleLine
+      ? oracleBackedGaps({
+        oracle: oracleLine[1],
+        position: ORACLE_ASSERTION_POSITION.exec(oracleLine[1])?.[1] ?? null,
+        repoRoot,
+      })
+      : [];
+    if (oracleGaps.length) {
+      return {
+        exit_code: 2, mode: "phase",
+        rows: oracleGaps.map((gap) => ({ id: gap.oracle, verdict: "fail", reason: gap.reason ?? "oracle-not-backed", detail: `${gap.oracle} 在 tests/、tools/、runtime/ 全仓零命中，且没有声明断言位置（测试文件:行 或 人读协议＋判者角色 id）` })),
+        errors, summary: `${oracleGaps.length} oracles without an assertion`,
+      };
+    }
     const gateGaps = stringGateGaps(commands);
     if (gateGaps.length) {
       return {
@@ -506,7 +557,7 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
             : `${section.name} 的「谁判」没有可读回的原件指针或具名判者：${value.slice(0, 60)}`;
           break;
         }
-        if (piece.needsEvidence && !evidenceIsReadable(value)) {
+        if (piece.needsEvidence && !evidenceIsReadable(value, { repoRoot })) {
           item.reason = "evidence-unreadable";
           const bare = value.replace(/[`\s，。、；：,.;:]/g, "");
           item.detail = EVIDENCE_GENERIC.test(bare)
@@ -532,9 +583,84 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
   }
   const failures = rows.filter((row) => row.reason);
   if (rows.length === 0) {
-    return { exit_code: 2, mode: acPath ? "final" : "phase", rows, errors: [...errors, "没有任何可读行：空输出不是通过"], summary: "0 rows" };
+    return { exit_code: 2, mode: acPath ? "final" : "phase", rows, errors: [...errors, "没有任何可读行：空输出不是形状合规"], summary: `0 rows（${SHAPE_ONLY_CAVEAT}）` };
   }
-  return { exit_code: failures.length ? 1 : 0, mode: acPath ? "final" : "phase", rows, errors, summary: `${rows.length} rows; ${failures.length} failed` };
+  return { exit_code: failures.length ? 1 : 0, mode: acPath ? "final" : "phase", rows, errors, summary: `${rows.length} rows; ${failures.length} failed（${SHAPE_ONLY_CAVEAT}）` };
+}
+
+// P20/T007 A2: a gate can name an oracle that nothing in the repository asserts.
+// Filling `- **oracle**: ORACLE-X` used to be pure format: the name matched the
+// shape, the checker never looked for it, and the target assertion had never
+// run. The minimum honest refusal is named: a name with zero hits in tests/,
+// tools/ and runtime/ AND no declared assertion position is `oracle-not-backed`.
+// A declared position of `测试文件:行` is trusted to the named file existing; a
+// declared `人读协议` is trusted to the named judge role, because that assertion
+// really is read by a person and no file can hold it.
+const ORACLE_NAME = /^ORACLE-[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
+const ORACLE_ASSERTION_POSITION = /断言位置\s*[=＝:：]\s*([^\n]+)/u;
+const ASSERTION_TEST_POINTER = /([A-Za-z0-9_./-]+\.(?:test|spec)\.mjs)(?::(\d+))?/u;
+const ASSERTION_HUMAN_PROTOCOL = /人读协议/u;
+const ASSERTION_JUDGE_ROLE = /\bp\d+-[a-z0-9][a-z0-9-]*\b/u;
+
+// The refusal is narrow on purpose: it fires only when the name is genuinely
+// absent from every assertion-bearing tree. A name that a real test mentions
+// already has an assertion somewhere; requiring a declared position on top
+// would turn an honest existing gate red for a formatting reason.
+function oracleMentionCount(name, repoRoot) {
+  let hits = 0;
+  for (const tree of ["tests", "tools", "runtime"]) {
+    const root = resolve(repoRoot, tree);
+    if (!existsSync(root)) continue;
+    hits += countNameInTree(root, name);
+  }
+  return hits;
+}
+function countNameInFile(file, name) {
+  let hits = 0;
+  try {
+    const body = readFileSync(file, "utf8");
+    if (body.includes(name)) hits += 1;
+  } catch {
+    return 0;
+  }
+  return hits;
+}
+
+function countNameInTree(dir, name, depth = 0) {
+  if (depth > 12) return 0;
+  let hits = 0;
+  let entries;
+  try { entries = readdirSync(dir, { withFileTypes: true }); } catch { return 0; }
+  for (const entry of entries) {
+    const path = resolve(dir, entry.name);
+    if (entry.isDirectory()) { if (entry.name !== "node_modules") hits += countNameInTree(path, name, depth + 1); }
+    else if (entry.isFile()) {
+      try { if (readFileSync(path, "utf8").includes(name)) hits += 1; } catch { /* unreadable is not a hit */ }
+    }
+  }
+  return hits;
+}
+export function oracleBackedGaps({ oracle, position, repoRoot }) {
+  // 2026-12-04（stage-close 的「仍适用判据必须打破一次」）：**第一段可能是「ORACLE-X（说明…）」**，
+  // 原截断只切 `；;，,。`，不切全角括号，于是 `name` 变成 `ORACLE-X（**真标签**`，
+  // `ORACLE_NAME` 匹配不上 → **提前 return []，整个 oracle 检查被跳过**。
+  // 四张卡（P21–P24）的 oracle 行都带说明，所以这条一直没生效。
+  const name = String(oracle ?? "").trim().split(/[`；;，,。（(、]/u)[0].trim();
+  if (!ORACLE_NAME.test(name)) return [];
+  if (oracleMentionCount(name, repoRoot) > 0) return [];
+  const declared = String(position ?? "").trim();
+  // Zero hits: only a declared human-read protocol with a named judge excuses it.
+  const testPointer = ASSERTION_TEST_POINTER.exec(declared);
+  // 2026-12-04（spec-analyze 根因分析）：**「声明的测试文件存在」不等于「断言真的在」**。
+  // 原逻辑只要那个文件在磁盘上就放行，于是卡可以写一个全仓零命中的标签 + 一个真实存在的测试文件，
+  // 两者毫不相干也判绿。这就要求「标签必须出现在所声明的那个文件里」。
+  if (testPointer && existsSync(resolve(repoRoot, testPointer[1]))) {
+    const declaredHits = countNameInFile(resolve(repoRoot, testPointer[1]), name);
+    if (declaredHits > 0) return [];
+    return [{ oracle: name, reason: "oracle-label-missing", detail: testPointer[1] }];
+  }
+  if (ASSERTION_HUMAN_PROTOCOL.test(declared) && ASSERTION_JUDGE_ROLE.test(declared)) return [];
+  return [{ oracle: name, reason: "oracle-not-backed" }];
 }
 
 // A gate whose only evidence is "the string is present" is refused. A string
@@ -587,7 +713,7 @@ export async function checkPhaseAcceptanceMain(argv = process.argv.slice(2)) {
   } else {
     for (const row of result.rows) {
       const label = row.id ?? row.section ?? "?";
-      process.stdout.write(`${label}：${row.reason ? `未通过 ${row.reason}（${row.detail ?? ""}）` : "通过"}${row.mode ? ` [${row.mode}]` : ""}\n`);
+      process.stdout.write(`${label}：${row.reason ? `${SHAPE_VIOLATION} ${row.reason}（${row.detail ?? ""}）` : SHAPE_VERDICT}${row.mode ? ` [${row.mode}]` : ""}\n`);
     }
     process.stdout.write(`汇总：${result.summary}\n`);
   }

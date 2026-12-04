@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { runStageStepsCheck } from "../../tools/cli/check-stage-steps.mjs";
 import { checkDecisionLogChain, stripLeadingMarker, fenceStep } from "../../tools/cli/check-decision-log-chain.mjs";
+import { readDesignPackages as baselineReadDesignPackages } from "../../skills/spec-plan/scripts/build-decision-baseline.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const CLI = join(ROOT, "tools/cli/check-decision-log-chain.mjs");
@@ -1166,13 +1167,16 @@ describe("ORACLE-P3-ROLE-SOURCES bound card, wrong source and wrong bytes", () =
     expect(p3Run(P3_STATUS, [pkg.dir, "--require-complete"]).status).toBe(1);
   });
 
-  it("rejects role originals that reviewed different card bytes", () => {
+  // P3/T004 窄 TCR（2026-12-03）：D-8/R12 取消审查者指纹后，有效审查只改卡解释字
+  // 不再判失效。原「换字节→退 1」反例改成「换字节→退 0」的正常例；判据改成
+  // ①退出 0 ②不再出现「卡版本不匹配」这个 gap ③读出的卡版本确实变了（证明改的是同一张卡的正文）。
+  it("accepts role originals that reviewed different card bytes (改卡不追签)", () => {
     const pkg = p3Package();
-    writeFileSync(pkg.card, readFileSync(pkg.card, "utf8").replace("| 边界 | 受控卡片输入", "| 边界 | 受控卡片输入（审查后改过的字节）"));
+    writeFileSync(pkg.card, readFileSync(pkg.card, "utf8").replace("第一句写真实写集", "第一句写真实写集（审查后改过的字节）"));
     const run = p3Run(P3_VALIDATOR, [pkg.card, "--bind", "--json"]);
     const finding = JSON.parse(run.stdout);
-    expect(run.status).toBe(1);
-    expect(finding.gaps.join("\n")).toContain("卡版本不匹配");
+    expect(run.status, run.stderr).toBe(0);
+    expect(finding.gaps.join("\n")).not.toContain("卡版本不匹配");
     expect(finding.cardVersion).not.toBe(pkg.version);
   });
 
@@ -1363,7 +1367,7 @@ describe("ORACLE-AC-NUMBER-NORMALIZATION normalized ids and spec reconciliation"
 // incomplete (missing title groups), ring 8 as completed and ring 9 as
 // unavailable. The task materials live outside the repo; WORKFLOWHUB_TASK_ROOT
 // overrides the default task-library location.
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs"; // realpathSync 已在文件头导入（P3/T004 窄去重，2026-12-03）
 const P10_TASK = "execution-quality-build-code-hardening-20261119";
 const P10_SPEC = `archive/${P10_TASK}`;
 const P10_ITEMS = ["原始需求", "最初方案", "发散与被否", "调研", "最终决定", "完整方案", "验收", "风险/回退", "未决/消费者/证据", "配套与影响"];
@@ -1429,6 +1433,51 @@ describe("P10 ORACLE-LOG-V2-TERMINAL template shape, real dispositions and ten r
     writeFileSync(join(copy, "facts.jsonl"), `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`);
     const without = api.runFinalChainCheck({ taskPath: copy, materialRoot });
     expect(without.rings.find((row) => row.ring === 2).state).toBe("unavailable");
+  });
+});
+
+// P8 ORACLE-READER-COMPAT (task 1): the design-package entry accepts the current
+// `工作包与决定` title beside `每包设计`; an empty or placeholder-only item body is
+// a real missing item, so a titled-but-blank package cannot pass as complete.
+describe("P8 design-package entry and substance compatibility", () => {
+  it("ORACLE-READER-COMPAT: 工作包与决定 reads the same packages and items as 每包设计", () => {
+    const v2 = p10TemplateShape();
+    const every = checkDecisionLogChain({ markdown: v2 });
+    const current = checkDecisionLogChain({ markdown: v2.replace("## 4. 每包设计", "## 4. 工作包与决定") });
+    expect(current.design_packages.map((pkg) => [pkg.id, pkg.name, pkg.missing_items]))
+      .toEqual(every.design_packages.map((pkg) => [pkg.id, pkg.name, pkg.missing_items]));
+    expect(current.design_packages[0].missing_items).toEqual([]);
+    expect(current.exit_code).toBe(0);
+  });
+  it("ORACLE-READER-COMPAT: an empty or 无-only item body counts as missing and keeps the advisory exit", () => {
+    const blank = p10TemplateShape().replace("#### 4. 调研\n- 受控内容：调研。\n", "#### 4. 调研\n");
+    const empty = checkDecisionLogChain({ markdown: blank });
+    expect(empty.design_packages[0].missing_items).toContain("调研");
+    const gap = empty.warnings.find((item) => item.code === "package_design_incomplete");
+    expect(gap.message).toContain("调研");
+    expect(empty.exit_code).toBe(0);
+    const placeholder = checkDecisionLogChain({ markdown: p10TemplateShape().replace("#### 4. 调研\n- 受控内容：调研。\n", "#### 4. 调研\n- 无\n") });
+    expect(placeholder.design_packages[0].missing_items).toContain("调研");
+    expect(placeholder.exit_code).toBe(0);
+  });
+});
+
+// P8 ORACLE-READER-COMPAT (task 2): the baseline package reader accepts the
+// current `工作包与决定` entry beside `每包设计`, and a titled item with no real
+// body is still reported as missing (a blank title is not substance).
+describe("P8 baseline design-package entry compatibility", () => {
+  const items = ['原始需求', '最初方案', '发散与被否', '调研', '最终决定', '完整方案', '验收', '风险/回退', '未决/消费者/证据', '配套与影响'];
+  const markdown = title =>
+    ['# Controlled', `## 4. ${title}`, '### 包 1：受控包', ...items.map((name, index) => `#### ${index + 1}. ${name}\n- 受控正文：${name}。`), ''].join('\n');
+  it("ORACLE-READER-COMPAT: 工作包与决定 reads the same package and all ten items as 每包设计", () => {
+    const every = baselineReadDesignPackages(markdown('每包设计'));
+    const current = baselineReadDesignPackages(markdown('工作包与决定'));
+    expect(current.map((pkg) => [pkg.id, pkg.name, pkg.missingItems]))
+      .toEqual(every.map((pkg) => [pkg.id, pkg.name, pkg.missingItems]));
+    expect(current[0].missingItems).toEqual([]);
+    const chainEvery = checkDecisionLogChain({ markdown: markdown('每包设计') }).design_packages;
+    const chainCurrent = checkDecisionLogChain({ markdown: markdown('工作包与决定') }).design_packages;
+    expect(chainCurrent.map((pkg) => pkg.missing_items)).toEqual(chainEvery.map((pkg) => pkg.missing_items));
   });
 });
 
@@ -2109,4 +2158,58 @@ describe("P3 AC-P3-009 gap_codes at the run-checks seam", () => {
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(1);
     expect(`${result.stdout}${result.stderr}`).toContain("未收敛：1 controlled");
   });
+});
+
+// P8 ORACLE-READER-COMPAT (task 2, F-09): the package-entry compatibility must
+// reach the real throw path, not only `readDesignPackages`'s return value. This
+// rebuilds the frozen convergence fixture (same construction as
+// review-decision-baseline.test.mjs, no cross-file import) and drives the real
+// baseline CLI: a legal inline package exits 0; a bullet placeholder, a bare
+// placeholder and an empty item exit 1 with `BASELINE_SOURCE_INVALID` naming 调研.
+describe("P8 baseline inline design throw path", () => {
+  const items = ['原始需求', '最初方案', '发散与被否', '调研', '最终决定', '完整方案', '验收', '风险/回退', '未决/消费者/证据', '配套与影响'];
+  it("ORACLE-READER-COMPAT: 工作包与决定 reaches checkInlineDesign and - 无 / 无 / empty all throw", () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'p8-throw-')));
+    const project = 'p8-fixture', task = 'p8-throw';
+    const repo = join(base, 'repo'), work = join(base, `repo-${task}`), taskRoot = join(base, 'Projects', project, 'tasks', task);
+    const put = (root, ref, bytes) => { const file = join(root, ref); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, bytes); };
+    try {
+      mkdirSync(repo);
+      const git = (...args) => spawnSync('git', ['-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf8' });
+      expect(git('init', '-q').status).toBe(0);
+      expect(git('-c', 'user.name=Baseline Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--allow-empty', '-qm', 'fixture').status).toBe(0);
+      expect(git('worktree', 'add', '-qb', `task/${project}/${task}`, work).status).toBe(0);
+      put(taskRoot, 'task.json', JSON.stringify({ schema_version: '1.0.0', activation_cohort: 'post', project_name: project, task_id: task, target_repo_root: repo }));
+      const card = '## 工作包 4\n\n独立卡正文原句。\n';
+      const digest = createHash('sha256').update(card).digest('hex');
+      const binding = `任务=${task}；包=4；批次=demo-01；卡节sha256=${digest}`;
+      const cardRef = 'quality/evidence/decision-maker/p04/card.md';
+      const checklistRef = 'quality/evidence/decision-log-refs/convergence-checklist.md';
+      const checklist = ['# 收敛清单', '', '## 工作包 4', '', '### 包 4 五件同包原件',
+        `- 当前方案卡：\`${cardRef}#工作包-4\`；${binding}`,
+        ...['质询', '冷读', '对抗', '真实答复'].map((kind, index) => `- 当前${kind}：\`quality/evidence/companion-${index}.md\`；${binding}`), ''].join('\n');
+      put(taskRoot, cardRef, `# 卡\n\n${card}`);
+      put(taskRoot, checklistRef, checklist);
+      const header = ['## 原来要求做成什么？', '| 需求 | 原来要求什么 | 来源 | 落在哪 |', '| --- | --- | --- | --- |', '| 需求 1 | 受控需求 | 原需求:1 | 决定 1 |',
+        '## 用户后来改了什么？', '| 答复 | 用户要什么（最小决定） | 落在哪 | 原件 |', '| --- | --- | --- | --- |', '| 答复 1 | 受控答复 | 决定 1 | Talk:A1 |',
+        '## 工作包', '#### 决定 1 — 受控决定', '**选择**：受控选择。', '**理由**：受控理由。', '**影响**：受控影响。', ''].join('\n');
+      const inline = ['### 包 4：同一个原包', '', ...items.map((label, index) => `#### ${index + 1}. ${label}\n\n当前决策正文记录${label}。`), ''].join('\n');
+      const logBody = entry => ['# 决策日志', '', header, '## 包目录', '', `- 收敛清单：\`${checklistRef}\``, '### 工作包 4：真实原包号', '', '## 4. 工作包与决定', '', entry, '## 证据索引', '', `基准目录：\`${taskRoot}/\``, ''].join('\n');
+      const decisionRef = `specs/${task}/decision-log.md`, specRef = `specs/${task}/spec.md`;
+      put(work, specRef, '# 规格\n\n受控规格文本。\n');
+      const run = () => spawnSync(process.execPath, [join(ROOT, 'skills/spec-plan/scripts/build-decision-baseline.mjs'), '--decision-log', decisionRef, '--spec', specRef], { cwd: work, env: { ...process.env, WORKFLOWHUB_TASK_DIR: base }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      put(work, decisionRef, logBody(inline));
+      const legal = run();
+      expect(legal.status, legal.stderr).toBe(0);
+      expect(legal.stdout).toContain('当前决策正文记录调研。');
+      for (const body of ['', '- 无', '无']) {
+        put(work, decisionRef, logBody(inline.replace('#### 4. 调研\n\n当前决策正文记录调研。\n', `#### 4. 调研\n\n${body}\n`)));
+        const bad = run();
+        expect(bad.status, body).toBe(1);
+        expect(bad.stdout).toBe('');
+        expect(bad.stderr).toContain('BASELINE_SOURCE_INVALID');
+        expect(bad.stderr).toContain('调研');
+      }
+    } finally { rmSync(base, { recursive: true, force: true }); }
+  }, 120000);
 });

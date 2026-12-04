@@ -38,19 +38,28 @@ const CONTRACT = 'skills/wh-review/contracts/make-decision.md';
 const PLAN = 'skills/wh-review/stage-skill-plan.json';
 const BASELINE = '998614bd'; // task baseline cited by the phase card
 
-// The standard now lives once, in wh-review: eleven questions, one first
+// The standard now lives once, in wh-review: N shared questions, one first
 // sentence, five common standards and eight face differences. The UI material
 // is one difference line instead of its own frozen section.
+// The question count is read from the section's own self-declaration, never
+// pinned to one number: P20 raised eleven to twelve and renamed the constant.
 // 这里曾有一份 ELEVEN 字面表与「至少 11 条编号」的条数锁：加问或改写任一条就撞锁，
 // 于是为了过测试去改设计。按 2026-12-01 用户指令删掉逐条字面锁与条数锁；
 // 现在只核本节还在、还能读到编号问句、第一问还在。加问与改写均不红。
 const SHARED_FIRST = '第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。';
-const SHARED_QUESTIONS_HEAD = '共用十一问';
+// P20/T002: 条数从十一扩到十二并整体改名。这里不再写死字面——写死就等于
+// 每次加问都要改测试，而 2026-12-01 已经删掉过一轮「逐条字面锁」。
+// 只认「共用 N 问」这个自称（中文十一到十九，或阿拉伯数字形态）。
+const SHARED_QUESTIONS_HEAD_PATTERN = /共用\s*十[一二三四五六七八九]问|共用\s*\d{1,2}问/u;
+function sharedQuestionsHead(text) {
+  return text.match(SHARED_QUESTIONS_HEAD_PATTERN)?.[0] ?? null;
+}
 
 function sharedQuestionsBlock(text) {
-  const at = text.indexOf(SHARED_QUESTIONS_HEAD);
-  if (at < 0) return '';
-  const tail = text.slice(at + SHARED_QUESTIONS_HEAD.length);
+  const head = sharedQuestionsHead(text);
+  if (head === null) return '';
+  const at = text.indexOf(head);
+  const tail = text.slice(at + head.length);
   const end = tail.search(/\n#{1,2} /u);
   return end < 0 ? tail.slice(0, 2000) : tail.slice(0, end);
 }
@@ -123,20 +132,20 @@ function directionSection(contract) {
 
 function checkMethod(method) {
   const gaps = [];
-  // 共用十一问：只核「节还在、还能读到编号问句、第一问还在」。条数与逐条字面不锁，
+  // 共用问句节：只核「节还在、还能读到编号问句、第一问还在」。条数与逐条字面不锁，
   // 所以加问、改写任一条都不会红；把整节清空或删掉第一问才会红。
   const questions = sharedQuestionsBlock(method);
-  if (!questions.trim()) gaps.push('共用十一问缺：本节读不到内容');
+  if (!questions.trim()) gaps.push('共用问句节缺：本节读不到内容');
   else if (!/(?:^|[\s：:])\d{1,2}\s*[.．、]?\s*[^\s\d。；]{2,}/u.test(questions)) {
-    gaps.push('共用十一问缺：本节只有标题、读不到编号问句');
+    gaps.push('共用问句节缺：本节只有标题、读不到编号问句');
   }
-  if (questions && !questions.includes('意图兑现了没有')) gaps.push('共用十一问缺：意图兑现了没有');
+  if (questions && !questions.includes('意图兑现了没有')) gaps.push('共用问句节缺：意图兑现了没有');
   // 第 1 问已从问句改成强制产出（P7 改造点 5）：三列表与两个 finding 锚是它的形状。
   // 只核「形状还在」；表头措辞改了不红，整张表删掉才红。
   // 形状的家是 unit-card.md（wh-review 只留一句指针），所以读那一份。
   const unitCard = readFileSync(resolve(root, 'skills/wh-review/contracts/unit-card.md'), 'utf8');
   if (!/^\|[^\n|]*意图[^\n|]*\|[^\n|]*兑现[^\n|]*\|[^\n|]*没兑现[^\n|]*\|/mu.test(unitCard)) {
-    gaps.push('共用十一问缺：第 1 问的意图对齐三列表（意图｜兑现｜没兑现）');
+    gaps.push('共用问句节缺：第 1 问的意图对齐三列表（意图｜兑现｜没兑现）');
   }
   for (const anchor of ['requirement_ref', 'intent_ref']) {
     if (!unitCard.includes(anchor)) gaps.push(`结果卡缺：finding 锚 ${anchor}`);
@@ -231,7 +240,7 @@ function fixture() {
 const missing = (gaps, needle) => gaps.some(gap => gap.includes(needle));
 
 describe('ui-stage-review', () => {
-  test('审查标准只在一处：共用十一问、第一句、五项标准与八面差异可读', () => {
+  test('审查标准只在一处：共用问句节、第一句、五项标准与八面差异可读', () => {
     const gaps = checkMethod(fixture().method);
     expect(gaps, `审查方法缺口：${gaps.join('；')}`).toEqual([]);
   });

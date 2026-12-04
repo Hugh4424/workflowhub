@@ -526,3 +526,135 @@ test("ORACLE-PLAN-FIRST 不回归：P3 冻结测试的锚与声明仍在", () =>
   assert.match(text, /p3-skill-read\.json/,
     `${ref} 缺合法回执正控：P3 的正向读取回执被删`);
 });
+
+// P22/T001（ORACLE-P22-SHELL-RED）：空壳负控。删光正文的任务卡必须返回逐字具名
+// 缺件，不是空数组——`filter(card => card.taskId && !card.prose)` 让「删掉编号」
+// 的卡整张跳过，删得越干净越通过。缺件名口径见 P22 卡任务 1：有任务编号用编号，
+// 只有标题用标题原文，两者都没有用序号。
+// 本用例直接读 `phaseTaskProseGaps`：这是 P22 卡指定的门禁用例，逐字缺件名只能
+// 从该函数观察（公开入口只报「缺正文」，报不出是哪一张卡）。
+const P22_CARD = join(ROOT, "specs/delivery-quality-routing-cost-20261130/phases/P7-phase-writing.md");
+const P22_TEMPLATE = join(ROOT, "skills/spec-plan/templates/phase-template.md");
+
+function p22Cards(body) {
+  return body.split(/\n(?=### )/).filter(chunk => /^### 任务 /.test(chunk));
+}
+
+// 三档坏材料都由真实 P7 卡改造，不另造夹具（卡里 7 张是真实规模）。
+// 切块按真实结构：`### 任务 N` 的卡体到下一个二/三级标题为止。按 `### ` 切会把
+// 卡后的 `## 这一 Phase 怎么验收？` 整节吞进最后一张卡的卡体，让「删空」变成「还剩
+// 一节正文」——那正是本用例要抓的漏报（独立测试子代理实测只报 6 条就是这么来的）。
+function p22ShellBody(keepMachineFields) {
+  return readFileSync(P22_CARD, "utf8").split(/\n(?=#{2,3} )/).map(chunk => {
+    if (!/^### 任务 /.test(chunk)) return chunk;
+    const lines = chunk.split("\n");
+    const kept = keepMachineFields ? lines.filter(line => /^- \*\*/.test(line)) : [];
+    return [lines[0], "", ...kept].join("\n");
+  }).join("\n");
+}
+
+// 每格占位词：把每个内容字段的值换回模板同名字段的默认值，正文照旧。
+// `任务编号` 是身份不是内容格，换掉它就成了另一种坏材料（删编号那档），不混用。
+function p22PlaceholderBody() {
+  const defaults = new Map();
+  for (const match of readFileSync(P22_TEMPLATE, "utf8").matchAll(/^- \*\*([^*]+)\*\*[：:]\s*(.*)$/gm)) {
+    defaults.set(match[1].trim(), match[2].trim());
+  }
+  return readFileSync(P22_CARD, "utf8").replace(/^- \*\*([^*]+)\*\*[：:]\s*(.*)$/gm,
+    (line, name) => (defaults.has(name.trim()) && name.trim() !== "任务编号")
+      ? `- **${name.trim()}**：${defaults.get(name.trim())}` : line);
+}
+
+test("P22 空壳必红：删空正文、只留标题、每格占位词三档都返回具名缺件", async () => {
+  const { phaseTaskProseGaps, phaseTaskPlaceholderGaps } = await import("../../runtime/stage/stage-content-contracts.mjs");
+  const headings = p22Cards(readFileSync(P22_CARD, "utf8")).map(chunk => chunk.split("\n")[0].slice(4).trim());
+  assert.equal(headings.length, 7, "P7 卡应有 7 张任务卡；夹具变了先改夹具预期");
+
+  // 正控：真实 P7 卡每张都有正文，不能新增红。
+  assert.deepEqual(phaseTaskProseGaps(readFileSync(P22_CARD, "utf8")), [],
+    "真实卡被判缺件：新增红必须是空壳卡，不是正常卡");
+
+  // 档 1：删空正文、保留机器字段 → 缺件用任务编号。
+  const stripped = p22ShellBody(true);
+  assert.deepEqual(phaseTaskProseGaps(stripped), headings.map((_, index) => `T00${index + 1}`),
+    "删空正文后必须逐张报出缺哪张卡（用任务编号），不是返回空数组");
+
+  // 档 2：只留标题 → 缺件用标题原文（编号随正文一起被删掉）。
+  const skeleton = p22ShellBody(false);
+  assert.deepEqual(phaseTaskProseGaps(skeleton), headings,
+    "只留标题的骨架卡必须逐张报出缺哪张卡（用标题原文）");
+
+  // 档 3：每格占位词 → 正文在、字段值还是模板默认值，同样判死。
+  assert.deepEqual(phaseTaskPlaceholderGaps(p22PlaceholderBody()),
+    headings.map((_, index) => `T00${index + 1}`),
+    "每格占位词的卡必须判死：判空只看字数字数是假绿");
+  assert.deepEqual(phaseTaskPlaceholderGaps(readFileSync(P22_CARD, "utf8")), [],
+    "真实卡被判占位词：模板合法文字不是判空依据");
+});
+
+// P22/T004（ORACLE-P22-STEP-THROUGH）：验收节三句与回件停点。
+// 字段齐但开不了工的卡能通过；回放与定稿脱钩；下游可以是誰没规定。
+test("P22 真走一步：验收节三句与审查回件停点都在场", () => {
+  const template = readFileSync(join(ROOT, "skills/spec-plan/templates/phase-template.md"), "utf8");
+  const review = readFileSync(join(ROOT, "skills/wh-review/SKILL.md"), "utf8");
+  const acceptance = template.split("## 这一 Phase 怎么验收？")[1] ?? "";
+  assert.ok(acceptance.length > 0, "模板缺验收节：三句没有落点");
+  // ① 真走一步：没写过卡的人只拿卡与真实输入走一次，并说出停在哪一句。
+  for (const required of ["真走一步", "陌生人", "首读", "首改", "停在哪一句"]) {
+    assert.ok(acceptance.includes(required), `模板验收节缺「${required}」：只加一条清单不算`);
+  }
+  // ② 回放钉 sha：逐文件 sha，不是 HEAD 相等。
+  for (const required of ["回放对象", "sha256", "shasum -a 256", "逐文件"]) {
+    assert.ok(acceptance.includes(required), `模板验收节缺「${required}」：回放与定稿脱钩`);
+  }
+  // ③ 下游由谁扮演：三类之一，并写独立性怎么保证。
+  for (const required of ["下游角色", "真实用户", "另一子代理", "同父兄弟", "独立性"]) {
+    assert.ok(acceptance.includes(required), `模板验收节缺「${required}」：下游留通称等于没规定`);
+  }
+  // 回件侧：审查结论必须说到「走到哪一步、停在哪一句」，两层审不重复。
+  for (const required of ["走到哪一步", "停在哪一句"]) {
+    assert.ok(review.includes(required), `wh-review 缺回件停点「${required}」：回件只有结论没有停点`);
+  }
+});
+
+// P22/T007（ORACLE-P22-EVIDENCE-ONE-SHAPE）：证据只留一种写法，两类证据分得开。
+// 64 条文件式与 5 条目录式并存；「写清步骤」与「真做一次」用同一种证据类型。
+test("P22 证据只留一种形状：目录式一处，文件式判缺件", () => {
+  const skill = readFileSync(join(ROOT, "skills/run-phase/SKILL.md"), "utf8");
+  const section = skill.split("## 证据：放哪、叫什么、证明什么")[1] ?? "";
+  assert.ok(section.length > 0, "run-phase 缺证据节：一种形状没有落点");
+  for (const required of ["只此一种写法：目录式", "按没落算", "文件式", "两类证据分目录", "真跑过的痕迹", "步骤说明", "迁移只在下次重跑"]) {
+    assert.ok(section.includes(required), `run-phase 证据节缺「${required}」：两种写法会并存`);
+  }
+
+  // 读器侧：目录式通过；文件式且找不到 → 判缺件（不是「计划产物」放行）。
+  const root = realpathSync(mkdtempSync(join(TEMP_BASE ?? tmpdir(), "p22-evidence-")));
+  try {
+    const card = (evidence) => [
+      "# Phase fixture", "", "## 这一 Phase 怎么验收？", "", "### 验收 1：样例", "",
+      "- **怎么验**：跑 `node tools/cli/check-phase-acceptance.mjs --phase=phases/fixture.md`，读真实退出码。",
+      "- **测试数据从哪来**：真实件。",
+      "- **怎样算通过**：读 `node tools/cli/check-phase-acceptance.mjs` 的退出码并点名。",
+      `- **证据是哪一份**：${evidence}`,
+      "- **谁判**：`p22-evidence-finder` 未参与实现，读 `quality/evidence/p22/reader/`。",
+      "- **什么条件停手**：任何一项读不出即停。", "",
+    ].join("\n");
+    const dirCard = join(root, "dir.md");
+    writeFileSync(dirCard, card("`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/`"));
+    const dirRun = spawnSync(process.execPath, [join(ROOT, "tools/cli/check-phase-acceptance.mjs"), `--phase=${dirCard}`], { encoding: "utf8" });
+    assert.equal(dirRun.status, 0, `目录式证据必须过：${dirRun.stdout}`);
+
+    const fileCard = join(root, "file.md");
+    writeFileSync(fileCard, card("`quality/evidence/build-code/P22/acceptance/AC-ROUTE-028/face-1/report.md`"));
+    const fileRun = spawnSync(process.execPath, [join(ROOT, "tools/cli/check-phase-acceptance.mjs"), `--phase=${fileCard}`], { encoding: "utf8" });
+    assert.equal(fileRun.status, 1, `文件式证据必须判缺件：${fileRun.stdout}`);
+    assert.match(fileRun.stdout, /evidence-unreadable/, "文件式证据没有报 evidence-unreadable");
+
+    // 存在也不行：单一写法是目录，文件式「存在即通过」就是第二种写法（同源/异源审都实测到过）。
+    const existingFileCard = join(root, "existing-file.md");
+    writeFileSync(existingFileCard, card("`skills/run-phase/SKILL.md`"));
+    const existingRun = spawnSync(process.execPath, [join(ROOT, "tools/cli/check-phase-acceptance.mjs"), `--phase=${existingFileCard}`], { encoding: "utf8" });
+    assert.equal(existingRun.status, 1, `仓内真实文件当证据也必须判缺件：${existingRun.stdout}`);
+    assert.match(existingRun.stdout, /evidence-unreadable/, "仓内真实文件当证据没有报 evidence-unreadable");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

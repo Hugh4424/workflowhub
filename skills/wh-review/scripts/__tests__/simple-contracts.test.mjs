@@ -106,7 +106,7 @@ describe("simple wh-review contracts", () => {
   });
 
   it("publishes registered entrypoints and genuine runtime contract assets",()=>{
- const manifest=readJson(join(root,"wh-review","manifest.json"));expect(manifest.commands).toEqual({run:"scripts/wh-review-cli.mjs run","verify-final":"scripts/wh-review-cli.mjs verify-final",doctor:"scripts/wh-review-cli.mjs doctor"});expect(manifest.runtime_review.schemas).toEqual({result:"runtime/review/schemas/result.schema.json",stage_materials:"runtime/review/schemas/stage-materials.schema.json"});
+ const manifest=readJson(join(root,"wh-review","manifest.json"));expect(manifest.commands).toEqual({"verify-final":"scripts/wh-review-cli.mjs verify-final",doctor:"scripts/wh-review-cli.mjs doctor"});expect(manifest.commands).not.toHaveProperty("run");expect(manifest.review_entry).toBe("node tools/cli/stage-runtime.mjs review --action=record");expect(manifest.runtime_review.schemas).toEqual({result:"runtime/review/schemas/result.schema.json",stage_materials:"runtime/review/schemas/stage-materials.schema.json"});
  const protocol=readFileSync(join(root,"wh-review/contracts/provider-protocol.md"),"utf8");expect(protocol).toContain('"findings": []');expect(protocol).toContain("除 findings 外不要 verdict、summary、pass/fail");expect(protocol).toContain("severity 只用 blocking、major、minor");expect(protocol).toContain("阶段合同、provider 协议、审查重点、声明的 lens 技能");expect(protocol).toContain("provider 不可用≠空 findings≠pass");
  const bundle=readJson(join(root,"wh-review/skill-bundle.json"));for(const path of ["scripts/review-materials.mjs","scripts/review-provider-client.mjs","scripts/simple-review-runner.mjs","contracts/provider-protocol.md","stage-skill-plan.json"])expect(bundle.files).toContain(path);
  });
