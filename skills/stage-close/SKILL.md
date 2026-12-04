@@ -9,7 +9,7 @@ description: 阶段已交付或用户要求独立收尾时，统一提交、PR�
 
 ## 1. 核输入与未完成范围
 
-复杂任务的 build-code caller 提供唯一实际 final-report 的 ref/sha256，不猜最新文件。关闭 reader 先逐项读任务/材料/HEAD 身份、各 AC 原档位、未完成项与真实尝试、独立终末原件和失败；缺 ref、错任务或有缺口却声称全部完成时，明确缺口并交原 owner 修正，不宣称通过。报告生成时的 BOUND002 pending 可由后置独立原件指同一报告精确字节闭合，原报告不覆写。status 的有限投影不替代此读取，也不是 Git 或清理授权。每条未完成项另核类别属四类之一、证据、owner 与关闭动作或恢复条件；只写「缺材料」不分四类按未分诊算，交原 owner 重写。
+复杂任务的 build-code caller 提供唯一实际 final-report 的 ref/sha256，不猜最新文件。**报告原件的路径是 `quality/evidence/build-code/final-report.md`**（P5 报告对账读的就是它，见 `tests/contract/p5-report-reconciliation.test.mjs`）。**不要把报告写到 `quality/evidence/close/final-report.md`**——那个同名路径不是报告位置，它是 `runtime/task/delivery-claims.mjs` 里「收口仪式已开始」的意图标记：一旦那里有文件，收口消费者就要求 envelope／四类事实／真实使用者动作／成本读数／风险接受等八项齐备，缺一项即拒绝收口。2026-12-04 有一次实战就踩在这里：报告放错了路径，等于自己宣告要办收口仪式，然后被那些字段卡住十几轮，而本技能从头到尾并不要求它们。关闭 reader 先逐项读任务/材料/HEAD 身份、各 AC 原档位、未完成项与真实尝试、独立终末原件和失败；缺 ref、错任务或有缺口却声称全部完成时，明确缺口并交原 owner 修正，不宣称通过。报告生成时的 BOUND002 pending 可由后置独立原件指同一报告精确字节闭合，原报告不覆写。status 的有限投影不替代此读取，也不是 Git 或清理授权。每条未完成项另核类别属四类之一、证据、owner 与关闭动作或恢复条件；只写「缺材料」不分四类按未分诊算，交原 owner 重写。
 
 写PR/交付说明前，先读取 `skills/spec-specify/SKILL.md` 的「技能写作规范（WR001）」唯一正文，再执行本方法的写作动作；消费者是PR 读者与交付验收者。缺源如实 `unavailable`，此处只落实到达条件，不复制规范或改变原授权、失败与收口步骤。
 

@@ -4,7 +4,7 @@
 // original. It never signs, writes, or re-runs a gate.
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolveCanonicalTaskPath } from "../../runtime/task/load-config.mjs";
 import { readDeliveryClaims, recordExternalWrite } from "../../runtime/task/delivery-claims.mjs";
 
@@ -77,6 +77,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const closeout = result.closeout ?? { status: "not_started", gaps: [] };
     if (closeout.status === "fail") {
       process.stderr.write(`closeout: 拒绝：${closeout.gaps.join("；")}\n`);
+      // 2026-12-04（实战教训）：报告写到 `close/final-report.md` 会让这里报「缺 envelope／缺成本」等八项，
+      // 而 stage-close 并不要求那些。多数人看到八项缺口只会去补字段，不会想到是报告放错位置。
+      // 所以这里直接点破：那个路径只是「收口仪式已开始」的标记，不是报告原件的家。
+      const taskPath = result.task_path ?? values["task-path"] ?? "";
+      const misplacedReport = taskPath !== "" && existsSync(resolve(taskPath, "quality/evidence/close/final-report.md"));
+      if (misplacedReport) {
+        process.stderr.write(
+          "提示：报告原件的正确路径是 quality/evidence/build-code/final-report.md；"
+          + "quality/evidence/close/final-report.md 只是「收口仪式已开始」的意图标记。"
+          + "把普通报告放在那里会触发上面这些字段要求，而 stage-close 并不要求它们。\n");
+      }
     } else {
       process.stdout.write(`closeout: ${closeout.status}（${closeout.envelope_ref ?? ""}）\n`);
     }
