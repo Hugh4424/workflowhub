@@ -641,7 +641,11 @@ function countNameInTree(dir, name, depth = 0) {
   return hits;
 }
 export function oracleBackedGaps({ oracle, position, repoRoot }) {
-  const name = String(oracle ?? "").trim().replace(/[`；;，,。].*$/su, "").trim();
+  // 2026-12-04（stage-close 的「仍适用判据必须打破一次」）：**第一段可能是「ORACLE-X（说明…）」**，
+  // 原截断只切 `；;，,。`，不切全角括号，于是 `name` 变成 `ORACLE-X（**真标签**`，
+  // `ORACLE_NAME` 匹配不上 → **提前 return []，整个 oracle 检查被跳过**。
+  // 四张卡（P21–P24）的 oracle 行都带说明，所以这条一直没生效。
+  const name = String(oracle ?? "").trim().split(/[`；;，,。（(、]/u)[0].trim();
   if (!ORACLE_NAME.test(name)) return [];
   if (oracleMentionCount(name, repoRoot) > 0) return [];
   const declared = String(position ?? "").trim();

@@ -298,6 +298,22 @@ const FINDING_ANCHORS = ["requirement_ref", "intent_ref"];
 const UNIT_FORBIDDEN = ["decision_log", "spec", "phase_authorities", "requirement_index", "research", "design", "self_assessment"];
 
 describe("one standard home with eight faces", () => {
+  // 2026-12-04（stage-close 的「仍适用判据必须打破一次」）：**原测试只解析数字，不查一致性**——
+  // 把生成指令里一处「共用十二问」改回「共用十一问」，`declaredQuestionCount` 只会读到 11，
+  // 而断言用的是 `toBeGreaterThanOrEqual`，所以**60 条全绿也发现不了**。
+  // 这条补上：生成指令里**不许出现旧称「共用十一问」**（同一次输出里两种称号并存，读的人不知道按几问答）。
+  it("never ships the retired 共用十一问 label in generated instructions", () => {
+    // 只取**真实可组合**的面（其它组合本身会抛 MATERIAL_INCOMPLETE，与本题无关）：
+    const combos = [
+      ["build-code", null], ["build-code", "phase"], ["build-code", "terminal"],
+      ["build-plan", null],
+    ];
+    for (const [stage, scope] of combos) {
+      const out = reviewInstructionsFor(stage, null, false, scope);
+      expect(out, `${stage}/${scope} 的生成指令里仍有旧称「共用十一问」`).not.toContain("共用十一问");
+      expect(out, `${stage}/${scope} 的生成指令里读不到「共用十二问」`).toContain("共用十二问");
+    }
+  });
   it("keeps the shared first sentence and the shared questions block in the review skill", () => {
     const text = standard();
     expect(text).toContain(SHARED_SENTENCE);
