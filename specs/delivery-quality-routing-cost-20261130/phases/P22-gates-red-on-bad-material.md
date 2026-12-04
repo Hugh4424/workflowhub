@@ -273,7 +273,18 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
   直接通过，不读目录内容、不查存在性——喂料者另加对照探针（同形状指向**不存在**的目录），
   输出字节完全相同（exit 0、形状合规），**证明它看不见「说明 vs 真跑痕迹」**，所以判红判绿都会造假。
   该条的判定点在验收期（`runtime/evidence/acceptance-evidence-validator.mjs` 目前只校验 `refs`／`sha256` 结构，
-  不查目录在不在），owner＝验收域 owner，恢复条件＝该 validator 增加「目录存在且非空」这一面。
+  不查目录在不在），owner＝验收域 owner。
+  **2026-12-04 更正恢复条件**（原写「该 validator 增加『目录存在且非空』这一面」——**那条路是错的，已实测**）：
+  - 该 validator 的注释明写「**Validate evidence shape only; it has no TaskKernel or TaskHandle dependency**」，
+    给它加文件系统依赖会破坏它「只校形状」的职责边界；
+  - 真正卡住的是**根不同**：验收期检查的 `repoRoot` 是**仓库根**，而证据 `quality/evidence/build-code/...` 在**任务根**
+    （仓库有 `quality/evidence/` 但无 `build-code/`）；且「目录形按形状放行」是设计——
+    **P7 卡里那三个目录仓库与任务根都没有，是「计划中的证据」**；
+  - **实测证据**：给通用证据分支加存在性检查后，`phase-acceptance-readback` 从 **8 failed 涨到 11**，
+    `passes the real P7 card's six pieces` 挂掉，已回退。
+  **所以恢复条件改为**：让验收期检查**能拿到任务根**（任务根靠 `task.json` 识别，`taskRoot` 已有真实消费者；
+  可行做法是加 `--task-root` 显式参数，**无该参数时行为一分不变**），**不是**给通用证据分支加存在性检查。
+  方案见 `quality/evidence/build-code/2026-12-04-530-gap8-fix-plan.md`。
   **不删这条验收、不改判据。**
 - **喂料者另报两处与卡文不符**（他没为贴合卡文改任何代码）：①卡的负例 (ii)「空正文卡首发布放行」**不成立**
   ——prose 门先于自核门触发，骨架卡首发布也 exit 1；「草稿不能无声变交付」那半是真的
@@ -286,9 +297,17 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
   ①**⑧ 认 `cannot_judge`**：判者自己在 HEAD `c41be9e3` 重跑了 `case8`（真目录、里面只有 64 字节 `steps.md`）
   与 `case8b`（指向不存在目录），**输出逐字相同**（`形状合规`／`1 rows; 0 failed`／exit 0）；
   机制在 `check-phase-acceptance.mjs:252-254`——尾斜杠目录直接 `return true`，不查存在性。
-  **要它变红只有两条路**：产品侧给 `runtime/evidence/acceptance-evidence-validator.mjs` 加「目录存在且非空」这一面，
-  或 AC 侧写明豁免＋owner（改 AC 是用户的事）。**该 validator 目前只校验 `refs`／`sha256` 结构、不知道文件系统根**，
-  加存在性检查要改函数签名，而本卡禁改它——**记 owner 缺口，不硬改**。
+  **要它变红只有两条路**（**2026-12-04 更正：原来写的第一条路是错的**）：
+  ①~~给 `acceptance-evidence-validator.mjs` 加「目录存在且非空」~~ ——**这条路已实测排除**：
+  该 validator 注释明写「shape only；no TaskKernel dependency」，加文件系统依赖破坏它的职责边界；
+  **真正的卡点是根不同**（验收期 `repoRoot`＝仓库根，证据在任务根），
+  且「目录形按形状放行」是设计——P7 卡那三个目录是「计划中的证据」，加检查会让
+  `phase-acceptance-readback` 从 8 failed 涨到 11、P7 卡挂（已实测并回退）。
+  ②**AC 侧写明豁免＋owner**（改 AC 是用户的事）。
+  **可行的第三条**（本卡禁改，记 owner）：让验收期检查**能拿到任务根**——
+  任务根靠 `task.json` 识别、`taskRoot` 已有真实消费者；做法是加 `--task-root` 显式参数，
+  **无该参数时行为一分不变**。方案见 `quality/evidence/build-code/2026-12-04-530-gap8-fix-plan.md`。
+  **本卡禁改它，记 owner 缺口，不硬改。**
   ②**⑨ 判红**，按「具名截住＋不判通过」：包具名 `principle_check, principle_source`、写
   「Missing quality is unknown, not a pass」、不发 `principle_text` 切片。若改按「拒派才算红」，⑨ 变绿、
   总数 7 红 1 判不了 1 绿，**总判不变**。
