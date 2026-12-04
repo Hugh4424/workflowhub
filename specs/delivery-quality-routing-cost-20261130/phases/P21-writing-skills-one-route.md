@@ -330,9 +330,9 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      末行必须是 `ALL CHECKS PASSED`、exit 必须是 0（用 `echo $?` 现取）。
      **另注意**：输出的**第一行不是 `PASS …`**，而是 `[run-checks] running check-anti-host ...`——
      原写「输出首行是那行 PASS」是错的，要找 `PASS` 行请 `grep -m1 'phase_count='`。
-     （readiness.stale 16／readiness.missing-original 6／readiness.evidence 10，合计 **32**），那 32 条**只记录、不改 exit**，既不算通过、也不算本卡覆盖；
-     ② `node --test tests/contract/p8-method-readback.test.mjs`——期望 `pass 6 / fail 0`、exit 0（基线实测）；
-     ③ `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`——期望 `Tests 57 passed (57)`（基线实测）；
+     （实测 2026-12-04：`readiness.stale`／`readiness.missing-original`／`readiness.evidence` 三桶合计 **28**；**本卡不写死这个数**——它会随别处改动变化，本卡原写 42、后写 32，两次都过期），那批缺件**只记录、不改 exit**，既不算通过、也不算本卡覆盖；
+     ② `node --test tests/contract/p8-method-readback.test.mjs`——**期望 `fail 0`、exit 0**；**不写死 pass 条数**（2026-12-04 实测已 **16**，本卡原写 6 是旧读数——本卡自己又加了用例，条数必然增长）；
+     ③ `pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`——**期望 exit 0 且全 passed**；**不写死条数**（2026-12-04 实测已 **60**，本卡原写 57 是旧读数）；
      ④ 三个字面读数：`grep -cE '^\| .P[0-9]+' specs/delivery-quality-routing-cost-20261130/phases/index.md` = 24、
      **任务卡共 10 张，但 `grep -c '^### 任务 ' <本卡>` 只数得出 9**——任务 1 没有 `### 任务 1：` 小节标题（它并在「T001」那段里写）。2026-12-04 第三轮回放者实测指出这个不一致，如实记：**要以 10 为准时不能用这条 grep**，改用 `grep -cE '^- \*\*任务编号\*\*：'`（每张卡都有该字段）；`grep -c '^### 验收 '` = 3 仍准确。
    - **产物**：任务根 `quality/evidence/build-code/P21/selfcheck.txt`（逐条命令＋exit＋输出摘录＋归因＋本步的不过长什么样）；
@@ -390,11 +390,20 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 5. **落正本＋对账过期**（交付进仓，不落证据目录；只追加不改旧正文）
    - **动作 1（落正本）**：把「哪几张卡对应哪些需求、新 AC 号是否已登记」追加到材料根 `decision-log.md` 的
   **`decision-log.md` 不在本卡写集**（该文件写主是 P18；索引里四张卡的写入集都不含它）。本卡只交「追加内容 + 原引用」这一件交付物，**落盘由 lead 或 P18 具名写者做**；执行者不得直接改它——否则只能在「跳过必需交付动作」与「越权改共享正本」之间二选一。
-     `## 6. 证据索引` 表末（现末行 `E-043`，`grep -c '^| E-' decision-log.md` = 43）——**只追加**，`git diff` 只有新增行。
+     `## 6. 证据索引` **表末**——**只追加**，`git diff` 只有新增行。
+     **不写死当前末行编号**（原写「现末行 `E-043`、`grep -c '^| E-'` = 43」，
+     2026-12-04 实测已到 `E-080`／80——这类读数每加一条就过期，属判者反复点过的一类错）。
      四卡与需求的对应已由 `E-037` 一行承载，本卡追加的是本轮步骤补齐那一行，不重写 E-037。
-     三处定稿是 `specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md`、
-     `specs/delivery-quality-routing-cost-20261130/phases/index.md` 的本卡行、以及本卡十张任务卡改动的技能与模板字节；
+     **定稿的准确说法（2026-12-04 改）**：原写「三处定稿」并把一个不在 `phases/` 的东西并列进去，
+     读者会以为三处都在 `phases/`。准确的是——
+     ①**卡本体**：`specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md`；
+     ②**索引行**：`specs/delivery-quality-routing-cost-20261130/phases/index.md` 的本卡行；
+     ③**落地字节**：本卡十张任务卡改动的技能与模板（在 `skills/`／`workflows/` 下，**不在 `phases/`**）。
+     三处里只有 ①② 在 `phases/`；③是产品字节，核对它用 sha 不核「在不在 phases」。
      证据目录只放原件与读数，**不放卡的副本**（N-037 的原件失败形态）。
+     **「副本」的口径写死**：**文件级副本**（同内容文件、同 sha 文件）算副本；
+     **别的材料里内嵌了卡全文**（如审查请求包把卡整张贴进去）**不算本卡产生的副本**，
+     但要在核对件里如实列出数量与来源，并注明是否本轮新增。
    - **动作 2（对账过期）**：把本卡引用的每个共享字面用 `grep`／`wc` 当场重算，逐条写「卡里写的 → 实测 → 命令」：
 
      | 本卡引用的字面 | 卡里写的 | 实测（基线 `d563c0f1`，2026-12-03） | 命令 |
@@ -406,8 +415,12 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      | 本卡规模 | 10 张任务卡、3 条验收、11 个 oracle | 10／3／11（**`grep -c '^### 任务 '` 只给 9，任务 1 无小节标题**；数任务卡改用 `grep -cE '^- \*\*任务编号\*\*：'`） | `grep -cE '^- \*\*任务编号\*\*：'`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P21-[A-Z-]*' \| sort -u \| wc -l` |
 
      差异写 owner 与落点，已能改的同批改，改不了的登记；**发现过期只在聊天里说、不落文件的不算**。
-   - **产物**：`decision-log.md` 的追加段（材料根）＋ 任务根 `quality/evidence/build-code/P21/reconcile.md`
-     （逐条「引用值→实测值→命令→差异结论」）。
+   - **产物**：**可粘的追加段**（交付形态是文本，不是「已改好的 decision-log」）
+     ＋ 任务根 `quality/evidence/build-code/P21/reconcile.md`（逐条「引用值→实测值→命令→差异结论」）。
+     **落盘归 lead 或 P18 具名写者**（见本步 :392 那条），**执行者不得直接改 `decision-log.md`**。
+     （2026-12-04 `action-reader2` 报「:392 说不在写集、:409 又列为产物 → 第 4 件动作在卡内无解」。
+     核实后是**同一处的两种说法没说透**：卡已经写明落盘归 lead／P18，只是产物行没把这个边界抄过来。
+     不是真矛盾，但读者会误解，已补清。）
    - **完成信号**：每条共享字面有命令、读数与差异结论；过期项有 owner；追加段没动旧正文。
    - **不过长什么样**：只写「已同步」不给命令与读数；引用数字不算；改了旧正文（那就不是追加）；
      `reconcile.md` 里列了五条命令、只跑了两条。
