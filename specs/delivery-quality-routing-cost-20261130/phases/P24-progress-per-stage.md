@@ -592,6 +592,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 - **怎样算通过**：三条全中，用 `pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'` 复算。**任一条丢失或值被对方覆盖即判不合格。**
   反例：把写入保持为「读整行→改→写回同一 build-code 行」，并发两次后必然丢一条——
   这一条现在会红，正是它要抓的。
+- **证据是哪一份**：目录 `quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1b/`；`trace.jsonl`、`result.json`、`use.json`，加两个子目录 `lock-path/`（生产锁路径的持锁记录与去锁负例）与 `no-lock-negative/`（变异 diff、去锁负例输出、还原前后 sha256）。
 - **证据**：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1b/`；
   两次并发写入的起止时间戳（证明重叠，不是顺序）、原始 `facts.jsonl` 副本、生产读路径回读记录。
 - **谁判**：`p24-judge`，与验收 1 同一判者；只读 face-1b 原件。
