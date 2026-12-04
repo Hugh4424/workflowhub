@@ -33,7 +33,7 @@
   `task-maker` 0／1／11、`spec-maker` **2／2／2**（已随 12 步改造变化，不再是原写的 2／3／3）、`run-phase` 0／1／10。
 
 **其余历史读数（未随本轮前序变更而变化，仍可复跑）**：
-- `skills/phase-maker/SKILL.md:50` 把「八步」与「七步」的取舍推给读者，`:93` 另有 `<a id="八步">` 与 `## 八步：…`；
+- `skills/phase-maker/SKILL.md:50` 把「八步」与「七步」的取舍推给读者，`:93` 另有 `<a id="八步">` 与 `## 八步：…`；**（以上是写卡前的读数。2026-12-04 实测：`:50` 已是「R1 审查周期」那行，`七步导读` 命中 0 处——本卡落盘后这两处已不复存在。要复现旧读数用 `git show 4a21f888^:skills/phase-maker/SKILL.md`。）**
   同一文件里两套带编号的步骤清单（N-017）。`workflows/build-plan/SKILL.md:20` 与 `:152` 两处消费 `#八步`。
 - `交付前自核` 这一说法：`phase-maker` 2 处、`spec-maker` 0 处、`task-maker` 0 处；
   三支的「写完自检」指向三种不同落点（N-018）。
@@ -200,7 +200,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | 材料或锚点 | 本 Phase 用它做什么 | 读取时机 |
 | --- | --- | --- |
 | `skills/spec-maker/SKILL.md#ordinary-package-work` | **改 12 个步骤的产物行**（不是 7——`bc42d684` 已由 7 步改成 12 步）；对照四个动作缺哪几处 | 写卡前 |
-| `skills/phase-maker/SKILL.md:38-100` | 删七步导读、去两套编号；保留 `#八步` 锚 | 写卡前 |
+| `skills/phase-maker/SKILL.md:38-100` | 删七步导读、去两套编号；保留 `#八步` 锚（**写卡前的位置；2026-12-04 实测已删净，`七步导读` 0 处**） | 写卡前 |
 | `skills/unit-kernel/SKILL.md` | 加 R13 四个必做动作；口径节留一处 | 写卡前 |
 | `skills/material-writing/SKILL.md` | 收「交付前自核」正文与「产物行带路径」规则 | 写卡前 |
 | `tools/cli/stage-runtime.mjs` | **draft 分支加自核校验**（`SELFCHECK_MISSING`／`SELFCHECK_STALE`，按自核原件字节摘要比对） | T002 | N-018 |
