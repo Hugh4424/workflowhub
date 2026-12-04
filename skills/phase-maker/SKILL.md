@@ -93,7 +93,7 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 
 ## 角色：执行者、审查者
 
-主会话只做上下文设计、调研落盘与派遣：一个 Phase 一个执行父代理，给一份 brief、原文指针与意图翻译表，不自己切 Phase、不自己写卡、不自己兼审。执行者一份上下文做完调研、发散、收敛与写卡，并**自派**同源审查（一份回传判三样）、首卡回读与异源；二级个数与谁测试谁审查由执行者自己定（**本支特有**：个数由执行者定）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。，主会话不替它定。
+主会话只做上下文设计、调研落盘与派遣：一个 Phase 一个执行父代理，给一份 brief、原文指针与意图翻译表，不自己切 Phase、不自己写卡、不自己兼审。执行者一份上下文做完调研、发散、收敛与写卡，并**自派**同源审查（一份回传判三样）、首卡回读与异源；二级个数与谁测试谁审查由执行者自己定（**本支特有**：个数由执行者定）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`；主会话不替它定。
 **你现在是执行子代理。**你负责本 Phase 的调研、切 Phase、全局设计与 Phase 卡；你必须派一份同源审查回传（判三样：目标对齐、验法与反例成立、写集不越界）与一次首卡回读（可执行性检查，不计轮次也不另起实例），异源按内核 R1；你不许：自己签审查或首卡回读、自己审自己的卡、直接找用户（真歧义交主会话用 talk 问）、把「卡面齐」当可执行。
 **异源归属（本单元）**：异源走 `skills/wh-review` 的异源路径；外源 bundle ≠ 起一个子代理——起同族子代理只记 `same_source_degraded`，不算异源（判据只读 `skills/wh-review/SKILL.md#author-review-dispatch` 第 4 步「逐源保真」，本单元不复述）。外源必须走唯一审查入口 `node tools/cli/stage-runtime.mjs review --action=record`（形状见 `skills/wh-review/SKILL.md#author-review-dispatch` 第 3 步；旧裸 `wh-review-cli.mjs run` 已删除，调用即报 `REVIEW_ENTRY_RETIRED`）；该工具读 `wh_review.stages.<stage>.initial`，把全部启用 provider 并行派出，不取首项、不按同 adapter 合并、不写死 provider 名。走对的硬指标：审查原件必须有真实 `provider_results`（至少含 `provider`、`status`、`identity`），`provider_attempts ≥ 2` 且至少 2 个不同来源家族；没有这个字段就是没走对入口，不算完成外源审查。每次审查交同源原件、首卡回读与外源 bundle 逐路原件，按共用步骤核齐；异源不可用记 `unavailable` 并继续，不因异源缺失停单元。审查原件直接回执行者，主会话只发路径、不代派、不转述、不代答。次数与份数归内核 R1。
 执行者不直接找用户：真歧义写进回传的开放问题段交主会话，主会话用 talk 问一次，答复回同一执行上下文；与内核 R3 同门槛。审查走 `skills/wh-review/SKILL.md` 的真实入口，原件写本次单元名与面名（单元名取 `unit=<单元>`，面名按 wh-review 的真实作者映射读取；代码保原 code/phase 元组）、`agent:`、`dispatched_at:` 与 `origin:`（本轮 brief 路径）；下游开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者，缺件或不属于本轮派发即停收。
@@ -256,7 +256,7 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 单元交付固定三件：聊天方案卡、审查原件、业务产物；定义与各自第三件见 `skills/unit-kernel/SKILL.md#单元交付三件`。十一格卡与十项只由 decision-maker 产出，本技能不写。
 单元四个必做动作：机械自检、贴卡要点、同源＋异源两路审、落正本；正文与产物路径见 `skills/unit-kernel/SKILL.md#四个必做动作`，本技能不另写一份。
 
-谁写谁判谁签：测试由作者自派独立测试子代理、`verdict` 只由独立判者写、主会话不代派不转述不代签；口径只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`，本技能不另写。
+谁写谁判谁签：**口径只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`，本技能不另写。
 Phase 切完、索引渲染并回读通过，这个 Phase 还不算完成：一个 Phase 的设计与执行合起来是一个单元，等本 Phase 执行完成由 build-code 的 run-phase 收尾当场记一条，这里不另记。
 这一节只记一件事：这次按什么信号切的 Phase、切成几段；被否掉的切法写进「驳回」行（候选、来源、理由、保留位置），交给 run-phase 写入同一条记录，不写进「为什么不用更高层」。
 五问、摘要上限、记录形状、状态词与证据指针，读 `skills/stage-reflection/SKILL.md` 的「单元模式：单元复盘记录」；此处不复述方法。

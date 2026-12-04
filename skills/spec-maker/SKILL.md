@@ -74,7 +74,7 @@ description: 普通路线第四步派出的逐包作者方法：同一实例串�
 
 单元四个必做动作：机械自检、贴卡要点、同源＋异源两路审、落正本；正文与产物路径见 `skills/unit-kernel/SKILL.md#四个必做动作`，本技能不另写一份。
 
-谁写谁判谁签：测试由作者自派独立测试子代理、`verdict` 只由独立判者写、主会话不代派不转述不代签；口径只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`，本技能不另写。
+谁写谁判谁签：**口径只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`，本技能不另写。
 
 <a id="ordinary-package-work"></a>
 

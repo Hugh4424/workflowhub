@@ -432,7 +432,7 @@ P10 的 Task 与 Phase 前置及索引由原作者与唯一全局写手同步补
 `readdirSync` 后的「恰一文件」断言。
 `skills/decision-log/templates/decision-log-template-v2.md` 395 行：
 「级别选择与用户答复」在**第 36 行**，占位原文是
-`- **级别选择与用户答复**：`<推荐级别、理由、用户实际选择、来源>`。；
+`- **级别选择与用户答复**：`<推荐级别、理由、用户实际选择、来源>`。
 `### 全局未决` 在第 326 行，四列表头在 327 行；六段标题 1—6 段齐全。
 同一目录的旧模板 `decision-log-template.md` 与本卡无关，本卡不碰。
 `phases/index.md` 的 sha256 是
