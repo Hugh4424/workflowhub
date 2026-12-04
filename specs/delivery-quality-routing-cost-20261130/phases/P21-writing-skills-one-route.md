@@ -223,6 +223,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 | 文件 | 改什么 | 任务 | 需求 |
 | --- | --- | --- | --- |
+<!-- F-05 对账：本表原 22 行，与索引 P21 行的 30 项差 8 项（全是本卡新建的测试与代码文件），已在本表末补齐 -->
 | `tools/cli/stage-runtime.mjs` | **draft 分支加自核校验**（`SELFCHECK_MISSING`／`SELFCHECK_STALE`，按自核原件字节摘要比对） | T002 | N-018 |
 | `tests/contract/stage-runtime-draft-selfcheck.test.mjs` | **新增行为用例两条**（不做自核发布必须拒／自核后改正文发布必须拒），先写用例跑红 | T002 | N-018 |
 | `skills/decision-maker/scripts/dispatch.mjs` | **加意图门校验**：意图缺件/空件/占位时 `process.exit(1)` 报 `INTENT_GATE_UNQUALIFIED` | T005 | N-030 |
@@ -263,6 +264,14 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 | `workflows/build-plan/SKILL.md` | `:20`、`:152` 两处 `#八步` 消费点随导读同批改 | T006 | N-017 |
 | `tests/contract/p4-unit-roles.test.mjs` | 加一条同型用例：五支各命中四名且指向同一内核节 | T001 | N-036 |
 | `tests/contract/p8-method-readback.test.mjs` | 复核 `#八步` 相关断言在改后仍可读 | T006 | N-017 |
+| `tools/cli/stage-runtime.mjs` | **本卡新建**（与索引 P21 行对齐补录，见 F-05 对账） | T002 | N-018 |
+| `tests/contract/stage-runtime-draft-selfcheck.test.mjs` | **本卡新建**（与索引 P21 行对齐补录，见 F-05 对账） | T002 | N-018 |
+| `skills/decision-maker/scripts/dispatch.mjs` | **本卡新建**（与索引 P21 行对齐补录，见 F-05 对账） | T005 | N-030 |
+| `workflows/make-decision/flows/normal/steps.json` | **本卡新建**（与索引 P21 行对齐补录，见 F-05 对账） | T005 | N-030 |
+| `workflows/make-decision/flows/planning/steps.json` | **本卡新建**（与索引 P21 行对齐补录，见 F-05 对账） | T005 | N-030 |
+| `workflows/make-decision/flows/small/steps.json` | **本卡新建**（与索引 P21 行对齐补录，见 F-05 对账） | T005 | N-030 |
+| `tests/contract/light-material-set.test.mjs` | **本卡新建**（与索引 P21 行对齐补录，见 F-05 对账） | T002 | N-018 |
+| `tests/integration/interrupted-same-task-recovery.test.mjs` | **本卡新建**（与索引 P21 行对齐补录，见 F-05 对账） | T002 | N-018 |
 
 - **读集**：上表二十五个路径的当前字节，加 `skills/wh-review/contracts/unit-card.md`（只读）、
   `skills/decision-log/templates/decision-log-template-v2.md`（只读）。
