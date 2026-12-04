@@ -1096,11 +1096,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   同目录 `consumer-run/downstream-note.md`
   由 `p18-log-drafter` 写清读回后先补哪条决定、要哪份原件，被下游接受才算通过；
   不写正式日志，命令退 0 只作前置。
-- **证据是哪一份**：
-  `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/use.json`
-  与同目录 `consumer-run/decision-log-draft.md`、
-  `consumer-run/decision-log-old-draft.md`、`consumer-run/downstream-note.md`；
-  索引行在 `quality/evidence/build-code/P18/acceptance/index.json`。
+- **证据是哪一份**：`quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/`（该目录下含 `use.json`、`consumer-run/decision-log-draft.md`、`consumer-run/decision-log-old-draft.md`、`consumer-run/downstream-note.md`；索引行在 `quality/evidence/build-code/P18/acceptance/`）。
 - **谁判**：`p18-source-reader`，没参与写卡与实施，也没写这份日志；
   只读上述原件与方法正文，判这份证据能否证明「日志来源能追到真实原题原答」。
 - **什么条件停手**：错题、漏义、来源不可读只停其决定与验收面，回具名原 producer
@@ -1123,7 +1119,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
   改前实读的 36 行超 80 字是旧版读数，只作对照不作目标。
 - **怎样算通过**：新版**至少一处**已知不再读原文（改走 P3 概念行直达），
   且**判断项一项没少**（逐项对照旧版清单）。这是「不重复已知」在日志这一支的**唯一**可判形态。
-  判者按 `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/repeat-reads.md`
+  判者按 `quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/`（该目录下含 `repeat-reads.md`）
   逐行回核，缺该文件或表内任一行无原文件路径即判不通过。
 - **明确不证**：不证整包用时下降、不证跳步数下降、不证五支全提速——
   这三项归 P3 `:474-480` 与 P14 成本段，本卡不供读数、也不因本卡绿了就当成 N-013 已兑现。
@@ -1131,7 +1127,7 @@ T005 只改第 4 段标题，两段不重叠，但仍是同一文件的先后写
 - **什么条件停手**：新版没有任何一处少读 → 判本条不通过、回 T002 写主补真实指针；
   判断项比旧版少 → 停该面并回 T002，不把「读得少」当成功；
   表内任一行无法给出原文件路径 → 判不通过，不补猜测行。两条反假绿线同验收 1。
-- **证据**：`quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/repeat-reads.md`。
+- **证据**：`quality/evidence/build-code/P18/acceptance/AC-ROUTE-022/doc-1/`（该目录下含 `repeat-reads.md`）。
 - **证明哪几条需求**：N-013（仅日志一支的「不重复已知」）、FR-ROUTE-023、AC-ROUTE-022。
 
 ### 验收 2：AC-ROUTE-022 读者按四个概念名各到原规则首动作，方法里没有第二份正文
