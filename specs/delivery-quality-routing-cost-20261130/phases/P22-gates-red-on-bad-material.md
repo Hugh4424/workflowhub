@@ -816,7 +816,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **写入集**（推荐，不校验）：`phases/index.md#execution-index`；完整路径集合见索引行。
 - **依赖**：`P21`
 - **消费者**：P23 排期作者与 build-code 执行者、P24 作者（读同一措辞）
-- **gate_cmd**：pnpm exec vitest run tests/contract/review-materials-contract.test.mjs
+- **gate_cmd**：`pnpm exec vitest run tests/contract/review-materials-contract.test.mjs`
 - **oracle**：ORACLE-P22-EVIDENCE-ONE-SHAPE、ORACLE-P22-SHELL-RED、ORACLE-P22-STEP-THROUGH（**这三个是真标签**，在 `phase-author-first-card.test.mjs` 里；原写 `ORACLE-P22-BAD-MATERIALS` 是**写卡时自造的**，全仓 0 命中）；断言位置=`tests/contract/phase-author-first-card.test.mjs` 的空壳负控与 `tests/contract/review-materials-contract.test.mjs` 的缺件拒绝
 - **evidence_path**：planned: `quality/evidence/build-code/P22/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：`phaseTaskProseGaps` 变宽后历史卡新增非空壳红时回退该条判据；第 ⑤ 份造不出记 `incomplete` 与 owner；

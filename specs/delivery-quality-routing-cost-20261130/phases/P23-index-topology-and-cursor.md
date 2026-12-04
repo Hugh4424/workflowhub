@@ -523,7 +523,7 @@ S4：单拆任一条，索引上的可观察变化都不完整（只有顺序没
 - **写入集**（推荐，不校验）：`phases/index.md#execution-index`；完整路径集合见索引行。
 - **依赖**：`P21、P22、P16`
 - **消费者**：build-code 并行执行者、未来切卡的计划作者与 P24 作者
-- **gate_cmd**：node --test tests/contract/phase-index-write-authority.test.mjs
+- **gate_cmd**：`node --test tests/contract/phase-index-write-authority.test.mjs`
 - **oracle**：ORACLE-P23-SCHEDULE；**2026-12-04 实测 `grep -rc ORACLE-P23-SCHEDULE tests/` = 0——全仓没有任何断言带这个标签**。所以它不是「已有落点」，而是**本卡要新建的标签**：
   T001 新增的拓扑序用例与 T002 的三角反例用例各在标题里带 `ORACLE-P23-SCHEDULE`，**改后 `grep -rc ORACLE-P23-SCHEDULE tests/` 必须 ≥2**；等于 0 或 1 即判本条 oracle 没落地。
   **原写「断言位置=…索引解析用例」是假设了一个不存在的落点**（那个文件里没有这个标签），已改。

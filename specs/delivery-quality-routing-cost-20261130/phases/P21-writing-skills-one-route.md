@@ -1126,7 +1126,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **写入集**（推荐，不校验）：`phases/index.md#execution-index`；完整路径集合见索引行。
 - **依赖**：`P10、P14`
 - **消费者**：P22 门与审查作者、P23 排期作者与未来五支写卡技能的使用者
-- **gate_cmd**：pnpm exec vitest run tests/contract/p21-writing-skills-oracles.test.mjs
+- **gate_cmd**：`pnpm exec vitest run tests/contract/p21-writing-skills-oracles.test.mjs`
 - **oracle**：ORACLE-P21-FOUR-ACTIONS、ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-FIELD-NAME、
   ORACLE-P21-SOURCE-STEP、ORACLE-P21-INTENT-GATE、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER、
   ORACLE-P21-READER-SPLIT、ORACLE-P21-NO-RESIGN、ORACLE-P21-RECOMPUTE（**10 个，全部有真断言**）——
