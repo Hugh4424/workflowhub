@@ -975,6 +975,18 @@ function externalWriteGaps(root, dir, declaredRef) {
   return gaps;
 }
 
+
+// Same rule as `tools/cli/stage-runtime.mjs` 的 `currentBuildCodeRow`：替换一行保留位置，
+// 所以当前行是「自己的 cursor 记录得最晚」的那一行，不是最后一行。
+function currentBuildCodeStageRow(facts) {
+  const candidates = facts.filter((value) => value?.record_kind === "stage" && value.stage === "build-code");
+  if (!candidates.length) return null;
+  const recorded = (row) => Date.parse(row.phase_progress?.recorded_at ?? "");
+  const timed = candidates.filter((row) => Number.isFinite(recorded(row)));
+  if (!timed.length) return candidates.at(-1);
+  return timed.reduce((best, row) => (recorded(row) >= recorded(best) ? row : best));
+}
+
 export function readDeliveryClaims({ taskPath } = {}) {
   if (!text(taskPath) || !isAbsolute(taskPath)) throw new TypeError("readDeliveryClaims requires an absolute task path");
   const root = resolve(taskPath);
@@ -982,7 +994,15 @@ export function readDeliveryClaims({ taskPath } = {}) {
   const taskId = manifest.task_id;
   const facts = readTaskFacts(root);
   const material = materialSnapshot(root);
-  const buildCodeRow = facts.filter((value) => value?.record_kind === "stage" && value.stage === "build-code").at(-1) ?? null;
+  // 2026-12-04（stage-close 门禁实测）：**两处「当前行」口径必须一致**。
+  // 写入侧（`tools/cli/stage-runtime.mjs` 的 `currentBuildCodeRow`）按
+  // `phase_progress.recorded_at` 取**最近记录**的那一行，注释写明「替换一行会保留位置，
+  // 所以『最后一行』不等于『最后记录』」。这里原用 `.at(-1)`（按行位置），
+  // 于是**判据认的 Phase 与写入侧认的不是同一个**：本任务 facts 行序是
+  // P19/P24/P21/P22/P23，`.at(-1)` 得 P23，而写入侧按时间戳得 P24，
+  // 结果无论跑多少次 P24 的 gate 都匹配不上（`GATE_NOT_CAPTURED`）。
+  // 改成同一口径：按 `recorded_at` 取最近记录，与写入侧对齐。
+  const buildCodeRow = currentBuildCodeStageRow(facts);
   const markers = gateMarkers(facts);
   const phaseId = buildCodeRow?.phase_progress?.phase_id ?? null;
   const selection = selectDeclaredGate({ taskPath: root, markers, phases: material.phases, phaseId });
