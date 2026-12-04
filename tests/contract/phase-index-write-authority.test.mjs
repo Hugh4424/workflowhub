@@ -523,7 +523,7 @@ describe('ORACLE-P23-TOPOLOGY 切完即排：真环必合并、单向共写只�
       '共写的先后只由依赖列给：P2 依赖 P1 即串行，不靠合并');
   });
 
-  it('终链环 6 读同一写集：共写按一条写集报出，不报写集冲突', () => {
+  it('ORACLE-P23-SCHEDULE 终链环 6 读同一写集：共写按一条写集报出，不报写集冲突', () => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'p23-topology-')));
     scratchRoots.push(root);
     const taskId = 'p23-topology';
@@ -697,7 +697,7 @@ describe('ORACLE-P23-CURSOR-NOT-BASE 可并行组由写集算，游标不当基�
   // 本用例只证「生产事实 + 文档四条算法 = 这条唯一期望，且两次逐字节相同」；
   // 它读不到 spec-plan 正文（P-004 不许拿文字当判据），所以不证明文档算法本身被实现——
   // 文档算法由模板必留项与 face-3 的消费回放守。
-  it('三角反例唯一期望 {可同跑:[P1,P3], 之后:[P2]}，同一输入两次逐字节相同', () => {
+  it('ORACLE-P23-SCHEDULE 三角反例唯一期望 {可同跑:[P1,P3], 之后:[P2]}，同一输入两次逐字节相同', () => {
     const material = triangleMaterial();
     const first = validatePostPhaseContract({ ...material, phase_id: 'P1' });
     assert.equal(first.ok, true, `三角样例材料必须合法；当前错误：\n${errorsText(first)}`);

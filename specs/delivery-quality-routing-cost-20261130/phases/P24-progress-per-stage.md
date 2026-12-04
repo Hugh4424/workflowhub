@@ -518,11 +518,12 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 > **AC-ROUTE-030 的完整 Task 承接表（第三轮 finding 2）**：本条由本卡全部任务卡合成承担——**T001–T002** 各自的「来源 / FR / AC」都已引用本 AC；AC 级效果（不是单任务效果）由本条三个回放面按卡末 AC-ROUTE-030 的 Done 一次判。读的人沿「AC → 本卡全部任务 → 各自证据」单向可追到底，不需要另建第二张表。
 
 
-- **怎么验（三步，缺一步即判不合格——2026-12-04 异源审查 finding 10 修正）**：
-  1. **先写 P23，再写 P24**（两个不同 Phase，走真实读写入口，不手改 `facts.jsonl`）→ 原始 `facts.jsonl` 里 build-code 记录**恰好两条**；
+- **怎么验**：三步都做，缺一步即判不合格（2026-12-04 异源审查 finding 10 修正）——
+  1. **先写 P23，再写 P24**（两个不同 Phase，走真实读写入口，不手改 `facts.jsonl`）
+     → 用 `pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'` 取原始 `facts.jsonl` 里 build-code 记录，**恰好两条**；
   2. **再用新值重写 P23**（同一 Phase 第二次写）→ 记录数**仍为两条**；P23 那条返回**新值**、P24 那条的值**没被改动**；
      这一步是抓 **append-only**（追加历史的实现会变成三条）；
-  3. 三条都用**原始 `facts.jsonl`** 校验，不用 `store.readTaskFacts`（那是被测系统自己的读函数）。
+  3. 三条都用**原始 `facts.jsonl`**（`pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'` 的读回断言）校验，不用 `store.readTaskFacts`（那是被测系统自己的读函数）。
   **原写只「各写一次」，追加历史的实现能通过该面**——finding 10 指的就是这个缺口，已按它补第 2 步。
   这次读回**不是**陌生人首步回放（回放只记卡在哪一句，这条要真写出两条记录）；两份原件不互相代替。
 - **测试数据从哪来**：真实输入是任务根 `facts.jsonl` 的 stage row 副本（受控 scratch）；
@@ -587,12 +588,14 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
   判据：A 停在临界区内时 `facts.jsonl` 是 A 写前的状态；B 完成后最终记录**恰好两条且值都正确**。
   证据：`face-1b/lock-path/`（A 的持锁标记、B 的等待或重试记录、最终原始 `facts.jsonl`）。
   **若发现生产路径没有锁**，那本身就是 finding：记 `unavailable` + owner 并停该面，**不许**用「无锁负例已经红过」顶替「生产锁存在」。
-- **怎样算通过**：三条全中。**任一条丢失或值被对方覆盖即判不合格。**
+- **测试数据从哪来**：`tests/contract/stage-progress-contract.test.mjs` 的「P24 分键」用例（`pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'` 取真值）；并发场景由 `p24-two-stage-writer` 在临时仓库内造两份 stage row，不手改真实 `facts.jsonl`。
+- **怎样算通过**：三条全中，用 `pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'` 复算。**任一条丢失或值被对方覆盖即判不合格。**
   反例：把写入保持为「读整行→改→写回同一 build-code 行」，并发两次后必然丢一条——
   这一条现在会红，正是它要抓的。
 - **证据**：`quality/evidence/build-code/P24/acceptance/AC-ROUTE-030/face-1b/`；
   两次并发写入的起止时间戳（证明重叠，不是顺序）、原始 `facts.jsonl` 副本、生产读路径回读记录。
 - **谁判**：`p24-judge`，与验收 1 同一判者；只读 face-1b 原件。
+- **什么条件停手**：两条记录只剩一条、或值被对方覆盖时**立即停**并保留原失败；并发窗口造不出来时停该面、记 `incomplete` 与 owner，**不拿顺次写冒充并发写**。
 - **与验收 1 的分工**：验收 1 抓 **append-only**（同 Phase 重写后总数仍 2）；
   本条抓 **lost update**（并发重叠后两条都在）。**两条都要，不能互相代替。**
 
