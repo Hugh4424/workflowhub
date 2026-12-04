@@ -1112,7 +1112,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 把下面这一行原样贴进 `spec.md` 的 Requirement-to-Task Trace 表，这 20 条红即归零，不新增字段：
 
 ```markdown
-| [P21卡来源](phases/P21-writing-skills-one-route.md#phase-P21)：CARD-P21；PRD-P7；N-017、N-018、N-019、N-021、N-028、N-030、N-031、N-032、N-033、N-033a、N-035、N-036、N-037、N-040、N-043、N-044、N-045、N-050、N-053；包 13 D-1…D-13 | FR-ROUTE-020 | AC-ROUTE-020、AC-ROUTE-027 | P21 | ORACLE-P21-WRITING-SKILLS、ORACLE-P21-FOUR-ACTIONS、ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-FIELD-NAME、ORACLE-P21-SOURCE-STEP、ORACLE-P21-INTENT-GATE、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER、ORACLE-P21-READER-SPLIT、ORACLE-P21-NO-RESIGN、ORACLE-P21-RECOMPUTE | 逐卡决定与首判见本 Phase 卡；AC 新号待登记；current |
+| [P21卡来源](phases/P21-writing-skills-one-route.md#phase-P21)：CARD-P21；PRD-P7；N-017、N-018、N-019、N-021、N-028、N-030、N-031、N-032、N-033、N-033a、N-035、N-036、N-037、N-040、N-043、N-044、N-045、N-050、N-053；包 13 D-1…D-13 | FR-ROUTE-020 | AC-ROUTE-020、AC-ROUTE-027 | P21 | ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER（**这三个是真标签**，分别在 `p8-method-readback.test.mjs` 与 `p4-unit-roles.test.mjs` 里；原写 `ORACLE-P21-WRITING-SKILLS` 是**写卡时自造的**，全仓 0 命中，2026-12-04 已被验收器 `oracle-label-missing` 抓住）、ORACLE-P21-FOUR-ACTIONS、ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-FIELD-NAME、ORACLE-P21-SOURCE-STEP、ORACLE-P21-INTENT-GATE、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER、ORACLE-P21-READER-SPLIT、ORACLE-P21-NO-RESIGN、ORACLE-P21-RECOMPUTE | 逐卡决定与首判见本 Phase 卡；AC 新号待登记；current |
 ```
 
 判法：贴完重跑同一命令，本卡的 20 条红消失；其它卡的红不因此变化。
@@ -1127,7 +1127,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **依赖**：`P10、P14`
 - **消费者**：P22 门与审查作者、P23 排期作者与未来五支写卡技能的使用者
 - **gate_cmd**：node --test tests/contract/p8-method-readback.test.mjs
-- **oracle**：ORACLE-P21-WRITING-SKILLS；断言位置=`tests/contract/p4-unit-roles.test.mjs:35` 的同型新用例与 `tests/contract/p8-method-readback.test.mjs` 的产物行断言
+- **oracle**：ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER（**这三个是真标签**，分别在 `p8-method-readback.test.mjs` 与 `p4-unit-roles.test.mjs` 里；原写 `ORACLE-P21-WRITING-SKILLS` 是**写卡时自造的**，全仓 0 命中，2026-12-04 已被验收器 `oracle-label-missing` 抓住）；断言位置=`tests/contract/p4-unit-roles.test.mjs:35` 的同型新用例与 `tests/contract/p8-method-readback.test.mjs` 的产物行断言
 - **evidence_path**：planned: `quality/evidence/build-code/P21/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：技能文件被前写者占用回 P1／P7／P8／P9／P10／P14 原写主；坏材料取不到写 `incomplete` 与 owner；
   异源不可用记未执行＋owner＋恢复条件；原失败保留，其它安全工作继续。

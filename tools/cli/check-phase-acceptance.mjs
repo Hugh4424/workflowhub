@@ -498,7 +498,7 @@ export function checkPhaseAcceptance({ acPath = null, phasePath = null, specPath
     if (oracleGaps.length) {
       return {
         exit_code: 2, mode: "phase",
-        rows: oracleGaps.map((gap) => ({ id: gap.oracle, verdict: "fail", reason: "oracle-not-backed", detail: `${gap.oracle} 在 tests/、tools/、runtime/ 全仓零命中，且没有声明断言位置（测试文件:行 或 人读协议＋判者角色 id）` })),
+        rows: oracleGaps.map((gap) => ({ id: gap.oracle, verdict: "fail", reason: gap.reason ?? "oracle-not-backed", detail: `${gap.oracle} 在 tests/、tools/、runtime/ 全仓零命中，且没有声明断言位置（测试文件:行 或 人读协议＋判者角色 id）` })),
         errors, summary: `${oracleGaps.length} oracles without an assertion`,
       };
     }
@@ -615,6 +615,17 @@ function oracleMentionCount(name, repoRoot) {
   }
   return hits;
 }
+function countNameInFile(file, name) {
+  let hits = 0;
+  try {
+    const body = readFileSync(file, "utf8");
+    if (body.includes(name)) hits += 1;
+  } catch {
+    return 0;
+  }
+  return hits;
+}
+
 function countNameInTree(dir, name, depth = 0) {
   if (depth > 12) return 0;
   let hits = 0;
@@ -636,7 +647,14 @@ export function oracleBackedGaps({ oracle, position, repoRoot }) {
   const declared = String(position ?? "").trim();
   // Zero hits: only a declared human-read protocol with a named judge excuses it.
   const testPointer = ASSERTION_TEST_POINTER.exec(declared);
-  if (testPointer && existsSync(resolve(repoRoot, testPointer[1]))) return [];
+  // 2026-12-04（spec-analyze 根因分析）：**「声明的测试文件存在」不等于「断言真的在」**。
+  // 原逻辑只要那个文件在磁盘上就放行，于是卡可以写一个全仓零命中的标签 + 一个真实存在的测试文件，
+  // 两者毫不相干也判绿。这就要求「标签必须出现在所声明的那个文件里」。
+  if (testPointer && existsSync(resolve(repoRoot, testPointer[1]))) {
+    const declaredHits = countNameInFile(resolve(repoRoot, testPointer[1]), name);
+    if (declaredHits > 0) return [];
+    return [{ oracle: name, reason: "oracle-label-missing", detail: testPointer[1] }];
+  }
   if (ASSERTION_HUMAN_PROTOCOL.test(declared) && ASSERTION_JUDGE_ROLE.test(declared)) return [];
   return [{ oracle: name, reason: "oracle-not-backed" }];
 }

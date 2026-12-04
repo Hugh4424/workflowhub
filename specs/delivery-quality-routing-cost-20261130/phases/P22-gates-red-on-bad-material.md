@@ -802,7 +802,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 把下面这一行原样贴进 `spec.md` 的 Requirement-to-Task Trace 表，这 14 条红即归零，不新增字段：
 
 ```markdown
-| [P22卡来源](phases/P22-gates-red-on-bad-material.md#phase-P22)：CARD-P22；PRD-P7；N-022、N-023、N-024、N-026、N-027、N-038、N-039、N-041、N-046、N-048、N-049、N-051、N-052、N-054；包 14 D-1…D-10 | FR-ROUTE-017、FR-ROUTE-025 | AC-ROUTE-007、AC-ROUTE-012、AC-ROUTE-028 | P22 | ORACLE-P22-BAD-MATERIALS、ORACLE-P22-SHELL-RED、ORACLE-P22-READER-STRENGTH、ORACLE-P22-MERGE-RULE、ORACLE-P22-STEP-THROUGH、ORACLE-P22-REQUEST-REFUSE、ORACLE-P22-FIVE-GATES、ORACLE-P22-EVIDENCE-ONE-SHAPE | 逐卡决定与首判见本 Phase 卡；AC 新号待登记；current |
+| [P22卡来源](phases/P22-gates-red-on-bad-material.md#phase-P22)：CARD-P22；PRD-P7；N-022、N-023、N-024、N-026、N-027、N-038、N-039、N-041、N-046、N-048、N-049、N-051、N-052、N-054；包 14 D-1…D-10 | FR-ROUTE-017、FR-ROUTE-025 | AC-ROUTE-007、AC-ROUTE-012、AC-ROUTE-028 | P22 | ORACLE-P22-EVIDENCE-ONE-SHAPE、ORACLE-P22-SHELL-RED、ORACLE-P22-STEP-THROUGH（**这三个是真标签**，在 `phase-author-first-card.test.mjs` 里；原写 `ORACLE-P22-BAD-MATERIALS` 是**写卡时自造的**，全仓 0 命中）、ORACLE-P22-SHELL-RED、ORACLE-P22-READER-STRENGTH、ORACLE-P22-MERGE-RULE、ORACLE-P22-STEP-THROUGH、ORACLE-P22-REQUEST-REFUSE、ORACLE-P22-FIVE-GATES、ORACLE-P22-EVIDENCE-ONE-SHAPE | 逐卡决定与首判见本 Phase 卡；AC 新号待登记；current |
 ```
 
 判法：贴完重跑同一命令，本卡的 14 条红消失；其它卡的红不因此变化。
@@ -817,7 +817,7 @@ F5 不加新门（只在既有门上加缺失件）；F8 就地改；F10 不造�
 - **依赖**：`P21`
 - **消费者**：P23 排期作者与 build-code 执行者、P24 作者（读同一措辞）
 - **gate_cmd**：pnpm exec vitest run tests/contract/review-materials-contract.test.mjs
-- **oracle**：ORACLE-P22-BAD-MATERIALS；断言位置=`tests/contract/phase-author-first-card.test.mjs` 的空壳负控与 `tests/contract/review-materials-contract.test.mjs` 的缺件拒绝
+- **oracle**：ORACLE-P22-EVIDENCE-ONE-SHAPE、ORACLE-P22-SHELL-RED、ORACLE-P22-STEP-THROUGH（**这三个是真标签**，在 `phase-author-first-card.test.mjs` 里；原写 `ORACLE-P22-BAD-MATERIALS` 是**写卡时自造的**，全仓 0 命中）；断言位置=`tests/contract/phase-author-first-card.test.mjs` 的空壳负控与 `tests/contract/review-materials-contract.test.mjs` 的缺件拒绝
 - **evidence_path**：planned: `quality/evidence/build-code/P22/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：`phaseTaskProseGaps` 变宽后历史卡新增非空壳红时回退该条判据；第 ⑤ 份造不出记 `incomplete` 与 owner；
   异源不可用记未执行＋owner＋恢复条件；原失败保留。

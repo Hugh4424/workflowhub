@@ -647,7 +647,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 把下面这一行原样贴进 `spec.md` 的 Requirement-to-Task Trace 表，这 4 条红即归零，不新增字段：
 
 ```markdown
-| [P24卡来源](phases/P24-progress-per-stage.md#phase-P24)：CARD-P24；PRD-P7；N-055；`CONSTITUTION.md:174` | FR-ROUTE-020 | AC-ROUTE-019、AC-ROUTE-030 | P24 | ORACLE-P24-PROGRESS-SPLIT、ORACLE-P24-CONSTITUTION、ORACLE-P24-SPLIT-CURSOR | 逐卡决定与首判见本 Phase 卡；AC 新号待登记；current |
+| [P24卡来源](phases/P24-progress-per-stage.md#phase-P24)：CARD-P24；PRD-P7；N-055；`CONSTITUTION.md:174` | FR-ROUTE-020 | AC-ROUTE-019、AC-ROUTE-030 | P24 | ORACLE-P24-SPLIT-CURSOR（**真标签**，在 `stage-progress-contract.test.mjs` 里；原写 `ORACLE-P24-PROGRESS-SPLIT` 是**写卡时自造的**，全仓 0 命中）、ORACLE-P24-CONSTITUTION、ORACLE-P24-SPLIT-CURSOR | 逐卡决定与首判见本 Phase 卡；AC 新号待登记；current |
 ```
 
 判法：贴完重跑同一命令，本卡的 4 条红消失；其它卡的红不因此变化。
@@ -662,7 +662,7 @@ AC-ROUTE-030 说的是「`facts.jsonl` 里能读出两条」，所以断言必�
 - **依赖**：`P22、P23、P16`
 - **消费者**：阶段收口者、并行 build-code 执行者与后续读 phase_progress 的检查器
 - **gate_cmd**：pnpm exec vitest run tests/contract/stage-progress-contract.test.mjs -t 'P24 分键'
-- **oracle**：ORACLE-P24-PROGRESS-SPLIT；**断言位置=`tests/contract/stage-progress-contract.test.mjs` 的「P24 分键」用例**（2026-12-04 异源审查 finding 6 修正：原写 `check-stage-steps.test.mjs`，但本卡自己已证明该 CLI **零写入**，按原机器字段执行会在核心分键未实现时得到绿灯）；`check-stage-steps.test.mjs` 只保留**读侧**辅助覆盖，不作两条写入记录的门禁。
+- **oracle**：ORACLE-P24-SPLIT-CURSOR（**真标签**，在 `stage-progress-contract.test.mjs` 里；原写 `ORACLE-P24-PROGRESS-SPLIT` 是**写卡时自造的**，全仓 0 命中）；**断言位置=`tests/contract/stage-progress-contract.test.mjs` 的「P24 分键」用例**（2026-12-04 异源审查 finding 6 修正：原写 `check-stage-steps.test.mjs`，但本卡自己已证明该 CLI **零写入**，按原机器字段执行会在核心分键未实现时得到绿灯）；`check-stage-steps.test.mjs` 只保留**读侧**辅助覆盖，不作两条写入记录的门禁。
 - **evidence_path**：planned: `quality/evidence/build-code/P24/acceptance/index.json`
 - **STOP**：用户未点头时记 `blocked-by-user` 并停；只剩一条记录时停该改动；语义被放宽时回滚该句；原失败保留。
 - **覆盖 AC**：AC-ROUTE-030
