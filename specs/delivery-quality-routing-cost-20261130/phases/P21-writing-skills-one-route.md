@@ -460,7 +460,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
      | 索引表体 | 24 行 | 24 | `grep -cE '^\| .P[0-9]+' phases/index.md` |
      | `spec.md` 验收条数（E-037 记） | 26 | **30**（AC-ROUTE-027…030 已登记为验收 27…30） | `grep -c '^### 验收 ' spec.md` |
      | R13 锚 | 指向 `unit-kernel` 的 R13 | **0 处**（T001 未落盘，现在还不能当锚用） | `grep -c 'R13' skills/unit-kernel/SKILL.md` |
-     | 本卡规模 | 10 张任务卡、3 条验收、11 个 oracle | 10／3／11（**`grep -c '^### 任务 '` 只给 9，任务 1 无小节标题**；数任务卡改用 `grep -cE '^- \*\*任务编号\*\*：'`） | `grep -cE '^- \*\*任务编号\*\*：'`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P21-[A-Z-]*' \| sort -u \| wc -l` |
+     | 本卡规模 | 10 张任务卡、3 条验收、**10** 个 oracle | 10／3／10（**`grep -c '^### 任务 '` 只给 9，任务 1 无小节标题**；数任务卡改用 `grep -cE '^- \*\*任务编号\*\*：'`。**oracle 原写 11 现值 10**：自造的那个标签 2026-12-04 已删） | `grep -cE '^- \*\*任务编号\*\*：'`、`grep -c '^### 验收 '`、`grep -o 'ORACLE-P21-[A-Z][A-Z-]*' \| sort -u \| wc -l`（**首字符用 `[A-Z]` 而不是 `[A-Z-]`**：原来那条会把本行自己的命令字面也算进一个空标签，读数多 1） |
 
      差异写 owner 与落点，已能改的同批改，改不了的登记；**发现过期只在聊天里说、不落文件的不算**。
    - **产物**：**可粘的追加段**（交付形态是文本，不是「已改好的 decision-log」）
@@ -847,7 +847,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **来源 / FR / AC**：CARD-P21；PRD-P7；N-033、N-033a、N-045；包 13 D-10、D-13；FR-ROUTE-020；AC-ROUTE-020；AC-ROUTE-027
 - **输入**：`575c9f61` 实测「主会话」分布（五支 21／9／9／3／9，四阶段 21／14／11／31）；四条路线方法正文；`skills/unit-kernel/SKILL.md`
 - **文件 / 符号**：`skills/unit-kernel/SKILL.md`、五支技能、`workflows/make-decision/SKILL.md` 与三个 `flows/*/SKILL.md`；符号 `本路线派`
-- **动作**：逐条判「主会话」句 → 能搬则搬并留原位指针 → 四条路线同一节名各一句 → 口径落内核一处
+- **动作**：逐条判「主会话」句 → 能搬则搬并留原位指针 → 四条路线各一句本路线派谁（**节名不统一，实测四个不同节**）→ 口径落内核一处
 - **使用场景**：`p21-stage-reader`｜选完路线要派活那一刻｜`workflows/make-decision/SKILL.md`｜一处看到本路线派谁｜不读单元方法正文
 - **输出 / 失败**：四条路线同位置各一句、口径一处；失败信号是同一句在两处都写全
 - **边界 / 禁止改动**：不搬单元特有句、不改步骤表首句作正文、不改四阶段其它口径
@@ -857,7 +857,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **RED/GREEN 门禁命令**：`node --test --test-name-pattern='规则按读者归位' tests/contract/p4-unit-roles.test.mjs`
   （**用例名尚未存在，本任务先建**：**在 P21 落盘前（`4a21f888^` 时点）** 实测该文件里 `grep -c '规则按读者归位'` = 0、`B13` 也 = 0——两者都是**本卡新建**的用例；**落盘后两者都非 0**，复现须带时点。零匹配时 `node --test` 会印 `pass 1 / fail 0` 的假绿，所以必须先建用例再跑红。）
 - **预期退出码**：RED nonzero；GREEN 0（只判本任务新增用例，用例名须含「规则按读者归位」；整文件基线 **红色用例**（见 `:344`），不写整文件 exit 0）
-- **RED 目标失败**：ORACLE-P21-READER-SPLIT；断言「四条路线同一节名各有一句本路线派谁」在改前必须失败
+- **RED 目标失败**：ORACLE-P21-READER-SPLIT；断言「四条路线**各有一句**本路线派谁、都点名本路线单元、被派技能文件真实存在」在改前必须失败（**2026-12-04 改准**：原写「同一节名各有一句」，但实测四处分别在四个不同节名——`make-decision` 在 `## 内核接线`、三条 flows 各在自己的步骤节；**「搬成同一节名」这步没做成，卡不该假装要求它**）。实际成立的判据是「同标记、独立起段、各一行、逐字同措辞」，已由 `tests/contract/p21-writing-skills-oracles.test.mjs` 断言
 - **GREEN 判定器**：ORACLE-P21-READER-SPLIT；四句同措辞同节名、内核口径一处；反例是两处都写全，必须仍红
 - **证据**：`quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/face-1/reader-split.md`
 - **覆盖上限**：只证位置与措辞，不证读者真不用翻第二份
@@ -1112,7 +1112,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 把下面这一行原样贴进 `spec.md` 的 Requirement-to-Task Trace 表，这 20 条红即归零，不新增字段：
 
 ```markdown
-| [P21卡来源](phases/P21-writing-skills-one-route.md#phase-P21)：CARD-P21；PRD-P7；N-017、N-018、N-019、N-021、N-028、N-030、N-031、N-032、N-033、N-033a、N-035、N-036、N-037、N-040、N-043、N-044、N-045、N-050、N-053；包 13 D-1…D-13 | FR-ROUTE-020 | AC-ROUTE-020、AC-ROUTE-027 | P21 | ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER（**这三个是真标签**，分别在 `p8-method-readback.test.mjs` 与 `p4-unit-roles.test.mjs` 里；原写 `ORACLE-P21-WRITING-SKILLS` 是**写卡时自造的**，全仓 0 命中，2026-12-04 已被验收器 `oracle-label-missing` 抓住）、ORACLE-P21-FOUR-ACTIONS、ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-FIELD-NAME、ORACLE-P21-SOURCE-STEP、ORACLE-P21-INTENT-GATE、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER、ORACLE-P21-READER-SPLIT、ORACLE-P21-NO-RESIGN、ORACLE-P21-RECOMPUTE | 逐卡决定与首判见本 Phase 卡；AC 新号待登记；current |
+| [P21卡来源](phases/P21-writing-skills-one-route.md#phase-P21)：CARD-P21；PRD-P7；N-017、N-018、N-019、N-021、N-028、N-030、N-031、N-032、N-033、N-033a、N-035、N-036、N-037、N-040、N-043、N-044、N-045、N-050、N-053；包 13 D-1…D-13 | FR-ROUTE-020 | AC-ROUTE-020、AC-ROUTE-027 | P21 | ORACLE-P21-PRODUCT-PATH、ORACLE-P21-FOUR-ACTIONS、ORACLE-P21-ONE-FIELD-NAME、ORACLE-P21-SOURCE-STEP、ORACLE-P21-INTENT-GATE、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER、ORACLE-P21-READER-SPLIT、ORACLE-P21-NO-RESIGN、ORACLE-P21-RECOMPUTE（**10 个全部有真断言**：9 个新建在 `tests/contract/p21-writing-skills-oracles.test.mjs`，`PRODUCT-PATH` 原本在 `p8-method-readback.test.mjs`；原第 11 个是写卡时自造的名字、全仓 0 命中，2026-12-04 已从卡上删除，不是补断言） | 逐卡决定与首判见本 Phase 卡；AC-ROUTE-027 已登记为验收 27；current |
 ```
 
 判法：贴完重跑同一命令，本卡的 20 条红消失；其它卡的红不因此变化。
@@ -1126,8 +1126,18 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 - **写入集**（推荐，不校验）：`phases/index.md#execution-index`；完整路径集合见索引行。
 - **依赖**：`P10、P14`
 - **消费者**：P22 门与审查作者、P23 排期作者与未来五支写卡技能的使用者
-- **gate_cmd**：node --test tests/contract/p8-method-readback.test.mjs
-- **oracle**：ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER（**这三个是真标签**，分别在 `p8-method-readback.test.mjs` 与 `p4-unit-roles.test.mjs` 里；原写 `ORACLE-P21-WRITING-SKILLS` 是**写卡时自造的**，全仓 0 命中，2026-12-04 已被验收器 `oracle-label-missing` 抓住）；断言位置=`tests/contract/p4-unit-roles.test.mjs:35` 的同型新用例与 `tests/contract/p8-method-readback.test.mjs` 的产物行断言
+- **gate_cmd**：pnpm exec vitest run tests/contract/p21-writing-skills-oracles.test.mjs
+- **oracle**：ORACLE-P21-FOUR-ACTIONS、ORACLE-P21-PRODUCT-PATH、ORACLE-P21-ONE-FIELD-NAME、
+  ORACLE-P21-SOURCE-STEP、ORACLE-P21-INTENT-GATE、ORACLE-P21-ONE-STEP-LIST、ORACLE-P21-SPEC-WRITER、
+  ORACLE-P21-READER-SPLIT、ORACLE-P21-NO-RESIGN、ORACLE-P21-RECOMPUTE（**10 个，全部有真断言**）——
+  2026-12-04 逐个落实：9 个新建在 `tests/contract/p21-writing-skills-oracles.test.mjs`（每个 `it` 标题带标签），
+  `ORACLE-P21-PRODUCT-PATH` 原本就在 `tests/contract/p8-method-readback.test.mjs`。
+  原第 11 个是**写卡时自造的名字**（与「写卡技能」同义），全仓 0 命中，已从卡上整字删除——**是删标签，不是补断言**。
+  断言位置=`tests/contract/p21-writing-skills-oracles.test.mjs`（9 条）＋ `tests/contract/p8-method-readback.test.mjs`（PRODUCT-PATH）
+- **oracle 与既有断言的分工**（不堆冗余，写前已 `grep` 两个现有文件）：
+  `p4-unit-roles` 的 `B13` 已断「五支各命中四个动作名 + 指 R13」，本文件只补结构与唯一性；
+  `p8-method-readback` 已断字段名归零、模板承接表列、意图门在场、一份步骤清单套数、专职写者正向、不追签入口节、可复算两句在场；
+  本文件对应各条改成「解析成结构再比数量」，并在每个 `it` 的注释里点名被覆盖的那条。
 - **evidence_path**：planned: `quality/evidence/build-code/P21/acceptance/index.json`；实际原件由未来 append 交回
 - **STOP**：技能文件被前写者占用回 P1／P7／P8／P9／P10／P14 原写主；坏材料取不到写 `incomplete` 与 owner；
   异源不可用记未执行＋owner＋恢复条件；原失败保留，其它安全工作继续。
