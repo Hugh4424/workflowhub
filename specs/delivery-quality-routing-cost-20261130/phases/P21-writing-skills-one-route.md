@@ -247,7 +247,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 ## 每个文件由谁改，先做什么？
 
 - **新增**：N/A — 本卡只改既有技能、模板与两处步骤表字面，不建新文件。
-- **修改**：二十五个路径（四个 `steps.json` 逐份计），逐文件责任见下表与十张任务卡；完整路径集合以文件末机器字段与索引行为准。
+- **修改**：**路径数不写死**（原写「二十五个路径」已过期——2026-12-04 实测：索引 P21 行写集 **30 项**、卡内所有路径行去重 **33 项**，`p21-final-reader` 的 3 条 blocker 之一就是这处口径不一）；逐文件责任见下表与十张任务卡；**完整路径集合以文件末机器字段与索引行为准**（判越界读 `phases/index.md` 的 P21 行，要现跑取真值，不抄本行数字）。
 - **禁止改动**：`spec.md`（追踪行与 Appendix A 由设计步骤另写，owner=lead）；
   `specs/Principles/` 全目录（原则 owner）；`CONSTITUTION.md`（P24 单独处理，本卡不碰）；
   `specs/delivery-quality-routing-cost-20261130/phases/P1-*.md` 至 `P20-*.md`（其它 20 张卡只读）。
@@ -420,7 +420,7 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
    - **基线实况（不是假设）**：2026-12-03 异源三次被入口拒收——①只给本包四卡 →
      `MATERIAL_INCOMPLETE: post phase index and physical files differ`；②键带 `specs/` 前缀 →
      `MATERIAL_INCOMPLETE: phases/P1-route-choice.md is missing or invalid`；③全 24 卡 → `MATERIAL_FORBIDDEN`，
-     当时载体上限 1,048,576 字节，现为 `skills/wh-review/scripts/review-materials.mjs:251` 的 `4 * 1024 * 1024`。
+     当时载体上限 1,048,576 字节，现为 `skills/wh-review/scripts/review-materials.mjs` 的 `BULK_CARRIER_LIMIT_BYTES = 4 * 1024 * 1024`（**行号不写死**：原写 `:251`，2026-12-04 实测 `:251` 已是 `reviewUnitFromMaterials(...)`，该常量在 **`:271`**；要判现状用 `grep -n 'BULK_CARRIER_LIMIT_BYTES' 该文件`）。
      三次都 `blocked_before_dispatch`、0 provider 调用，原件 `quality/reviews/2026-12-03-019…021-make-decision-detail.json`（E-041）。
      **恢复条件**：上限已提到 4,194,304 字节，按同一入口重试一次，仍拒才记 `unavailable`；owner=wh-review 合同 owner（P20）＋lead。
 4. **陌生人首步回放**（派没读过卡的人，只给卡与真实输入，记它停在哪一句）
@@ -1067,8 +1067,14 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
 
 - **各次派发做什么**：本轮设计由同一作者完成调研、落卡与 finding 处置；卡与索引可读后自派同源一份冷读与对抗，
   再派一份异源；实质 finding 回原作者修，原审者只复验受影响面。
-- **哪一段与谁并行**：T003、T004、T010 写集不与 T001／T002 重叠，可并行；T002 依赖 T001、T007 依赖 T002、T005 依赖 T002，
-  串行。与 P22、P23 的落卡可并行（写集不重叠），但它们要读本卡交回的字节。
+- **哪一段与谁并行**（2026-12-04 改准：原句把「T003 可与 T002 并行」与「T002 依赖 T001」混在一句里，
+  读者会以为 T002 要等 T001、而 T003 又不受限，矛盾。**按三张任务卡各自的「依赖」字段为准**）：
+  - **硬依赖只有一条**：**T002 依赖 T001**（`T001` 的依赖栏＝「无」，`T002` 的依赖栏＝「T001」）；
+  - **T003 无依赖**（其依赖栏＝「无（可与 T002 并行，写集不重叠）」），**T002 在跑时 T003 可同时跑**；
+  - **T004、T010 写集不与 T001／T002 重叠，可并行**；
+  - **T007、T005 依赖 T002**，要等 T002；
+  - 与 P22、P23 的落卡可并行（写集不重叠），但它们要读本卡交回的字节。
+  - **判据仍是那一条**：写集不重叠才可并行，重叠必须串行（见本卡「定序写主」）。
 - **超过预算写理由**：若陌生人回放因真实变更需要重开一轮，由 lead 按内核 R1 判并写理由；本卡不设全仓轮次上限。
 - **审查轮次**：三次回放各按内核 R1 一个周期；审查按 Phase 派一次，不按任务各派；修复回原实施会话。
 - **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md` 的回读契约单列。
@@ -1133,4 +1139,4 @@ F5 不加新门；F8 改既有正文；F10 不造生成器；F11 不建控制面
   已知基线红（不记成本卡新增覆盖）：`p4-unit-roles.test.mjs` **按现跑结果**（用例名见 `:344`）、
   `phase-acceptance-readback.test.mjs` 8 红，均在 `575c9f61` 上已红。
 
-- **AC-ROUTE-027**：incomplete `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/index.json`（验收 27（五支写卡技能只剩一套写法）；本卡首判，设计态完成、实现未发生，三次回放与下游接受均未执行；owner=P21 实施者与独立判者；恢复条件＝本卡任务全部落地后按卡内三次回放面各真跑一次，再由没写本卡的人判）
+- **AC-ROUTE-027**：incomplete `quality/evidence/build-code/P21/acceptance/AC-ROUTE-027/index.json`（验收 27（五支写卡技能只剩一套写法）；**本行是写卡时的完成态，现已过期**（`p21-final-reader` 与 `p21-judge` 指出它与 `:11` 互斥）：本卡已实施、三次回放面已各真跑（见 `AC-ROUTE-027/verdict-1-final/`、`verdict-2/`、`verdict-3-r2/`、`verdict-4/`），独立判者已判（`verdict.md` §15.4：验收 1／2／3 三面 pass）。**判现状请看 `verdict.md` 最后一节，不看本行。**）
