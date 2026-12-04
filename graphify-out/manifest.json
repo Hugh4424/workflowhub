@@ -708,9 +708,9 @@
     "semantic_hash": ""
   },
   "runtime/interface/safe-write.mjs": {
-    "mtime": 1795997242.794717,
-    "seen": 1796377318.307488,
-    "ast_hash": "6aedf339c2cc2d3b63fa7c71da481e24",
+    "mtime": 1796379468.335958,
+    "seen": 1796380167.600144,
+    "ast_hash": "7f67969e326373fbec75a75ed97f6d3c",
     "semantic_hash": ""
   },
   "runtime/interface/workspace-check.mjs": {
@@ -4356,8 +4356,8 @@
     "semantic_hash": "d847ce5e7cf9311dd2c9edcca3e722d1"
   },
   "tools/cli/stage-runtime.mjs": {
-    "mtime": 1796333807.3221588,
-    "seen": 1796377318.308411,
+    "mtime": 1796378696.0817015,
+    "seen": 1796380167.6008582,
     "ast_hash": "5b548c04715d4ad6cae2f1c5e246e8dd",
     "semantic_hash": ""
   },
@@ -11388,8 +11388,8 @@
     "semantic_hash": ""
   },
   "tools/cli/measure-main-agent-cost.mjs": {
-    "mtime": 1796333625.9890945,
-    "seen": 1796377318.308407,
+    "mtime": 1796379751.926441,
+    "seen": 1796380167.600854,
     "ast_hash": "7c97aa4e4647a3a15cadfb74d534d817",
     "semantic_hash": ""
   },
@@ -17724,9 +17724,9 @@
     "semantic_hash": ""
   },
   "runtime/task/delivery-claims.mjs": {
-    "mtime": 1796333625.9898012,
-    "seen": 1796377318.307508,
-    "ast_hash": "1d2397c1e1a4ef5dcfd913c866edf049",
+    "mtime": 1796378892.4048653,
+    "seen": 1796380167.60016,
+    "ast_hash": "8fbdb9d4b5667adb5faffc760b8bb86f",
     "semantic_hash": ""
   },
   "skills/decision-maker/scripts/dispatch.mjs": {
@@ -19878,27 +19878,27 @@
     "semantic_hash": ""
   },
   "specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md": {
-    "mtime": 1796369965.2169814,
-    "seen": 1796377318.310123,
-    "ast_hash": "ec55018309e4c68dc8365cd0f1271ef4",
+    "mtime": 1796378091.2292585,
+    "seen": 1796380167.602252,
+    "ast_hash": "a2466d383113d6b48b6145f0bd21b0fe",
     "semantic_hash": ""
   },
   "specs/delivery-quality-routing-cost-20261130/phases/P22-gates-red-on-bad-material.md": {
-    "mtime": 1796367878.5156395,
-    "seen": 1796377318.310124,
-    "ast_hash": "23904472312b798bd5813d38fae00e9b",
+    "mtime": 1796378091.2305696,
+    "seen": 1796380167.602253,
+    "ast_hash": "8c20d5af1a5be9a1c6b1c0e86873be8a",
     "semantic_hash": ""
   },
   "specs/delivery-quality-routing-cost-20261130/phases/P23-index-topology-and-cursor.md": {
-    "mtime": 1796346085.24991,
-    "seen": 1796377318.310124,
-    "ast_hash": "d1298a1e1d4a84df101b9d9d952c742e",
+    "mtime": 1796378091.2330754,
+    "seen": 1796380167.602253,
+    "ast_hash": "cfdd1d15c8de81c8075f9b8ae9372fa9",
     "semantic_hash": ""
   },
   "specs/delivery-quality-routing-cost-20261130/phases/P24-progress-per-stage.md": {
-    "mtime": 1796370427.2230077,
-    "seen": 1796377318.310125,
-    "ast_hash": "0a0d446e44a8284e854f6001c75fc845",
+    "mtime": 1796378091.2346582,
+    "seen": 1796380167.6022542,
+    "ast_hash": "cd933dfd17e99fa5b94ddf084b064afc",
     "semantic_hash": ""
   },
   "specs/delivery-quality-routing-cost-20261130/phases/P3-kernel-consumers.md": {
