@@ -1497,6 +1497,9 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
   if (previous && previousScheme && previousReadiness === readiness_sha256) {
     if (previous.record.status === "pass" && !previous.marker) {
       return Object.freeze({ ref: previous.ref, record: previous.record, reused: true,
+        // P2/T009: the readiness facts also carry the current Phase rows, so the
+        // write-set pair check reads the parsed contract once instead of re-parsing.
+        phase_rows: parsed.facts?.phase_rows ?? Object.freeze([]),
         write_set_reconciliation: parsed.facts?.write_set_reconciliation ?? null });
     }
     if (previous.marker) {
@@ -1645,7 +1648,98 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
     throw new Error(`ORACLE-PHASE-READINESS: readiness original read-back does not match the executed probes: ${written.ref}`);
   }
   return Object.freeze({ ref: written.ref, record, reused: false,
+    // P2/T009: same Current Phase rows for the write-set pair check.
+    phase_rows: parsed.facts?.phase_rows ?? Object.freeze([]),
     write_set_reconciliation: parsed.facts?.write_set_reconciliation ?? null });
+}
+
+// P2/T009 — the one pair check the start gate needs: two Phases whose declared
+// write sets share a path must declare an order (either direction of the
+// dependency chain). Declaration is read exactly like the material contract reads
+// it: the same bare path strings, no directory-prefix folding, so `a/x.mjs` and
+// `a/y.mjs` never intersect and `a/` never intersects `a/x.mjs`.
+//
+// This is the start gate only. It is NOT put into validatePostPhaseContract: the
+// 2026-11-25 ruling keeps the write-set column advisory there, and a shared path
+// with a one-way dependency must stay `ok:true` in material checks.
+const WITHOUT_WRITE_SET_PREDECESSOR = /^(?:none|无|无前序|无依赖)$/i;
+function declaredPhaseDependencies(row) {
+  const text = String(row?.dependency ?? "");
+  if (WITHOUT_WRITE_SET_PREDECESSOR.test(text.trim())) return [];
+  return [...new Set([...text.replace(/`/g, " ").matchAll(/\bP[1-9][0-9]*\b/g)].map((match) => match[0]))];
+}
+// Transitive reachability in either direction: a declared order may be at any
+// depth (`P1 → P2 → P3` with P1 and P3 sharing a file is still ordered), which is
+// exactly the ancestor case a direct-dependency-only check would wrongly refuse.
+function reachableFrom(rows, originPhase, targetPhase) {
+  const known = new Set(rows.map((row) => row.id));
+  const stack = [originPhase];
+  const seen = new Set();
+  while (stack.length) {
+    const phase = stack.pop();
+    if (seen.has(phase) || !known.has(phase)) continue;
+    seen.add(phase);
+    for (const dependency of declaredPhaseDependencies(rows.find((row) => row.id === phase))) {
+      if (dependency === targetPhase) return true;
+      stack.push(dependency);
+    }
+  }
+  return false;
+}
+// Shared paths by exact declared string. A Phase that declared no write set is
+// not compared: it cannot be seen to intersect, which is the named coverage limit
+// (RISK-005 / unresolved 1), never a silent pass for a Phase that did declare one.
+//
+// "The second Phase cannot start" is the rule, not "nobody can start": when both
+// sides of an unordered overlapping pair are still unstarted, the first one to ask
+// is the first writer and starts normally. The other is refused because the first
+// now has a row. Comparing by "who already started" instead of by Phase number is
+// what keeps this independent of Phase count and of any parallel bookkeeping.
+function sharedWriteSetPaths(rows, targetPhaseId, startedPhaseIds) {
+  const target = rows.find((row) => row.id === targetPhaseId);
+  if (!target || !Array.isArray(target.write_set) || target.write_set.length === 0) return [];
+  const targetPaths = new Set(target.write_set);
+  const conflicts = [];
+  for (const other of rows) {
+    if (other.id === targetPhaseId || !Array.isArray(other.write_set)) continue;
+    const shared = other.write_set.filter((path) => targetPaths.has(path));
+    if (!shared.length) continue;
+    // Either direction counts as declared: the pair is ordered if one can reach
+    // the other through its dependency chain, at any depth.
+    if (reachableFrom(rows, targetPhaseId, other.id) || reachableFrom(rows, other.id, targetPhaseId)) continue;
+    // Unordered overlap: only an already-started other Phase blocks this one.
+    if (!startedPhaseIds.has(other.id)) continue;
+    conflicts.push(Object.freeze({ phase: other.id, paths: Object.freeze(shared), dependency: other.dependency ?? null }));
+  }
+  return conflicts;
+}
+/**
+ * P2/T009 — refuse the start of a Phase whose declared write set overlaps an
+ * already-started Phase's, when neither side declares an order. Raised after the
+ * readiness original (an existing product, not a new write) and before the cursor
+ * row: a refused start leaves facts.jsonl byte-identical.
+ */
+function assertWriteSetDisjoint({ phaseRows, targetPhaseId, startedPhaseIds = new Set() } = {}) {
+  const rows = Array.isArray(phaseRows) ? phaseRows : [];
+  const target = rows.find((row) => row.id === targetPhaseId);
+  // F-E: the caller has already proved the target is a Phase indexed in the current
+  // materials (phaseProgressTargetExists). So "not in phase_rows" means the contract
+  // facts could not be read for a Phase that does exist — that is a named material
+  // gap, not a reason to let the start through unexamined.
+  if (!target) throw Object.assign(new Error(
+    `PHASE_WRITE_SET_UNCHECKED: 读不到 ${targetPhaseId} 在本次材料契约里的 phase_rows（目标已由索引确认存在），`
+    + '写集成对判定无法比较，因此不放行；先修当前材料的 Phase 索引／契约头，再重跑本 Phase 的开工'),
+  { code: "PHASE_WRITE_SET_UNCHECKED", phase_id: targetPhaseId });
+  const conflicts = sharedWriteSetPaths(rows, targetPhaseId, startedPhaseIds);
+  if (!conflicts.length) return Object.freeze({ checked: true, target: targetPhaseId, conflicts: Object.freeze([]) });
+  const detail = conflicts.map((conflict) => `${conflict.phase} 与 ${targetPhaseId} 共写 ${conflict.paths.join("、")}`).join("；");
+  throw Object.assign(new Error(
+    `PHASE_WRITE_SET_OVERLAP: ${targetPhaseId} 的写集与已开工的 ${conflicts.map((conflict) => conflict.phase).join("、")} 相交（${detail}），`
+    + `而两侧依赖链都没有先后；写集相交必须先声明先后。要改的两处：`
+    + `①\`phases/index.md\` Execution Index 的依赖列，把 ${targetPhaseId} 或对方那行写成指向另一方；`
+    + `②\`${target.path}\` 卡内的 \`Dependency\` 字段写同一个先后。改完重跑本 Phase 的开工`),
+  { code: "PHASE_WRITE_SET_OVERLAP", phase_id: targetPhaseId,
+    conflicts: Object.freeze(conflicts.map((conflict) => Object.freeze({ phase: conflict.phase, paths: conflict.paths }))) });
 }
 
 async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
@@ -1676,6 +1770,15 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     const changeScope = await capturePreExecutionTaskChangeScope({ workspace: context.workspace,
       baseline: baseHead, taskId: context.identity.taskId });
     const readiness = await evaluateBuildCodeReadiness(context, materials, inputCursor.phase_id, changeScope);
+    // P2/T009: the pair write-set decision sits at the start gate, between the
+    // readiness original (an existing product) and the cursor row. A refused start
+    // therefore leaves facts.jsonl byte-identical.
+    // Which Phases already ran their start entry is read from the same facts the
+    // cursor writer is about to rewrite; an unstarted pair lets the first one in.
+    const startedPhaseIds = new Set(readTaskFacts(context.task.taskPath)
+      .filter((row) => row?.record_kind === "stage" && row.stage === "build-code")
+      .map((row) => row.phase_progress?.phase_id).filter((id) => typeof id === "string" && id !== ""));
+    const writeSetCheck = assertWriteSetDisjoint({ phaseRows: readiness.phase_rows, targetPhaseId: inputCursor.phase_id, startedPhaseIds });
     const phaseProgress = Object.freeze({
       phase_id: inputCursor.phase_id,
       task_id: inputCursor.task_id,
@@ -1729,6 +1832,7 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
       record_ref: written.ref,
       action: written.action,
       // Report-only facts; never persisted to the readiness original or the stage row.
+      write_set_check: writeSetCheck,
       write_set_reconciliation: readiness.write_set_reconciliation ?? null,
       human_unverified: readiness.record.human_rows.filter((row) => row?.status === "unverified").length,
     });
@@ -2399,6 +2503,16 @@ async function recordTaskReview(context, input, values, services = {}) {
       request.phase_id=request.phase_id ?? request.phaseId ?? values["phase-id"] ?? null;
       request.subject_kind=request.subject_kind ?? "phase";
     }
+    // P2/T007 (F-A): a Phase with no build-code row is refused BEFORE the review
+    // runs, not after. Refusing only at publication time left an unreferenced
+    // review original on disk and burned a whole OCR dispatch for a review that
+    // could never be attached to a row. The same refusal is repeated under the
+    // lock below, so a row that disappears mid-run is still caught.
+    const earlyPhase=values.stage==="build-code"?((request.phase_id??request.phaseId??values["phase-id"])??null):null;
+    if(earlyPhase!==null&&!buildCodeRowForPhase(readTaskFacts(context.task.taskPath),earlyPhase))throw Object.assign(new Error(
+      `REVIEW_PHASE_ROW_MISSING: 没有 Phase ${earlyPhase} 的 build-code 行，审查原件不生成、不派发；`
+      + `先跑该 Phase 的开工（stage-runtime run --action=execute --input 带 phase_id=${earlyPhase} 的游标），再提交这次审查`),
+    {code:"REVIEW_PHASE_ROW_MISSING",phase_id:earlyPhase});
     const reviewReadScope=trustedReviewReadScope(context,request,typeof services.resolveReviewReadScope==='function' ? services.resolveReviewReadScope({task:context.task,workspace:context.workspace,stage:request.stage,phaseId:request.phase_id??null}) : undefined);
     request.materials = resolveMaterialRefs(context, request.materials,reviewReadScope);
     // A unit request names its identity in materials.unit; the result echoes that
@@ -2502,8 +2616,16 @@ async function recordTaskReview(context, input, values, services = {}) {
       if(sha256(context.task.readRecordBytes(saved.result_ref))!==digest)throw new Error("saved review artifact changed before publication");
       const wantedPhase=request.phase_id??request.phaseId??null;
       const rows=readTaskFacts(context.task.taskPath);
-      const buildCodeRow=(source)=>wantedPhase===null?(currentBuildCodeRow(source)??null):(buildCodeRowForPhase(source,wantedPhase)??currentBuildCodeRow(source));
+      // P2/T007: a review that names a Phase publishes to that Phase's own row and
+      // nowhere else. Falling back to the current row (the P24 shape this replaces)
+      // attached a Phase that had not run its entry yet to whichever Phase wrote
+      // last, so the conclusion landed on the wrong Phase with no signal at all.
+      const buildCodeRow=(source)=>wantedPhase===null?(currentBuildCodeRow(source)??null):buildCodeRowForPhase(source,wantedPhase);
       const old=values.stage==="build-code"?buildCodeRow(rows):rows.find(row=>row.record_kind==="stage"&&row.stage===values.stage);
+      if(values.stage==="build-code"&&wantedPhase!==null&&old===null)throw Object.assign(new Error(
+        `REVIEW_PHASE_ROW_MISSING: 没有 Phase ${wantedPhase} 的 build-code 行，审查记录不挂到任何别的 Phase 行；`
+        + `先跑该 Phase 的开工（stage-runtime run --action=execute --input 带 phase_id=${wantedPhase} 的游标），再提交这次审查`),
+      {code:"REVIEW_PHASE_ROW_MISSING",phase_id:wantedPhase});
       const fields=old?Object.fromEntries([...STAGE_ROW_KEYS,"phase_progress"].filter(key=>Object.hasOwn(old,key)).map(key=>[key,old[key]])):{stage:values.stage,source:"review-record"};
       await writeStageRow(context.task.taskPath,{...fields,review_origin:"conducted",review_result_ref:saved.result_ref});
       const readback=readTaskFacts(context.task.taskPath),row=values.stage==="build-code"?buildCodeRow(readback):readback.find(value=>value.record_kind==="stage"&&value.stage===values.stage);

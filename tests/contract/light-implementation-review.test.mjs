@@ -137,6 +137,31 @@ async function record(state,req,services={}) {
   const path=join(state.root,'request.json');writeFileSync(path,JSON.stringify({request:req}));
   return owned(state,()=>stageRuntimeCliMain(['review','--action=record','--stage=build-code','--project=workflowhub',`--task=${state.taskId}`,`--task-path=${state.taskDir}`,`--input=${path}`],{cwd:state.worktreeRoot,services}));
 }
+// P2/T007: 给还没跑过开工的 Phase 提交审查时，写入必须在落盘之前具名拒绝。
+// CLI 的错误出口把 message 放在 stderr 的 JSON 里，所以这里直接调入口拿 rejection。
+async function recordRejects(state,req,services={}) {
+  try { await record(state,req,services); }
+  catch (error) { return { code: error.code ?? null, message: String(error.message ?? "") }; }
+  return null;
+}
+// P2/T007: 需要审查落行的用例在**用例体内**补一条最小合法 build-code 行。
+// 共享 fixture() 不许动——:163-164 与 :174-176 的「facts 恰一行」断言依赖它的空 facts。
+function seedBuildCodeRow(state, phase='P1', task='T001') {
+  // 用夹具仓库的真实 HEAD 当游标基线：写死全零哈希会让 phaseReviewDiffBase
+  // 拿它去跑 git diff，审查还没落行就先退成 unavailable（那不是本用例要判的）。
+  const head=git(state.worktreeRoot,['rev-parse','HEAD']);
+  writeFileSync(join(state.taskDir,'facts.jsonl'),`${JSON.stringify({
+    record_kind:'stage',task_id:state.taskId,stage:'build-code',source:'p2 review row fixture',
+    created_at:'2026-12-05T00:00:00.000Z',review_origin:'not_run',
+    review_result_ref:{value:null,reason:'no review result recorded'},finding_dispositions:[],
+    spec_analyze:{value:null,reason:'no stage reflection yet'},
+    evidence:{value:null,reason:'no executed command evidence'},
+    serious_issue_disposition:{value:null,reason:'no serious issue disposition'},
+    close_action:{value:null,reason:'this row carries no close action'},
+    handoff:{value:null,reason:'no handoff recorded'},
+    phase_progress:{phase_id:phase,task_id:task,phases_head:head,base_head:head,recorded_at:'2026-12-05T00:00:00.000Z'},
+  })}\n`);
+}
 async function status(state,stage='make-decision') {
   return owned(state,()=>stageRuntimeCliMain(['status','--action=begin',`--stage=${stage}`,'--project=workflowhub',`--task=${state.taskId}`,`--task-path=${state.taskDir}`],{cwd:state.worktreeRoot}));
 }
@@ -198,13 +223,44 @@ describe('ORACLE-LIGHT-IMPL-REVIEW',()=>{
   // TCR-P2-LIGHT-QUALITY-TUPLE: protected enhancement reviewed in evidence/063.
   it('rejects a real single-Phase review when attached as whole-implementation quality',async()=>{
     const f=await fixture();writeFileSync(join(f.worktreeRoot,'outside.md'),'outside the P3 implementation review\n');let calls=0;
+    // P2/T007：这一条要落 build-code 行，先在用例体内补一条 P3 自己的游标行。
+    seedBuildCodeRow(f,'P3');
     const recorded=await record(f,request({phase_id:'P3'}),{runOcrDelegationRound:async(req,{bundle})=>{
       calls++;const diff=bundleText(bundle);expect(diff).toContain('README.md');expect(diff).not.toContain('outside.md');return reviewResult(req,bundle.materialId);
     }});
-    expect(recorded.status).toBe('available');expect(calls).toBe(1);
+    // P2/T007：这一条同时要落 build-code 行，所以先补 P3 的游标行。
+    // 审查仍未派发就退 unavailable 时要看清是哪一步：把记录原件原样贴出来。
+    expect(recorded.status,JSON.stringify(JSON.parse(f.task.readRecord(recorded.result_ref)))).toBe('available');expect(calls).toBe(1);
     const actual=JSON.parse(f.task.readRecord(recorded.result_ref));expect(actual).toMatchObject({stage:'build-code',review_scope:'phase',subject_kind:'phase',review_kind:null,phase_id:'P3'});
+    // P2/T007：审查必须落 P3 自己的行，不得落到别的 Phase 行。
+    const after=JSON.parse(f.task.readRecord('facts.jsonl').trim());
+    expect(after.phase_progress).toMatchObject({phase_id:'P3'});
+    expect(after.review_result_ref).toBe(recorded.result_ref);
     await writeStageRow(f.taskDir,{stage:'make-decision',source:'controlled-real-phase-cross-surface',review_origin:'conducted',review_result_ref:recorded.result_ref});
     await expect(status(f)).rejects.toThrow('review result differs from current row identity');
+  });
+  // ORACLE-PAR-REVIEW-ROW：要不到本 Phase 的行时具名拒绝，一行都不写。
+  it('ORACLE-PAR-REVIEW-ROW: 给没有 build-code 行的 P4 提交审查被具名拒绝，facts.jsonl 字节不变',async()=>{
+    const f=await fixture();light(f);
+    // 受控夹具里只有 P1 一条行（light() 只留 P1）；P4 是同一份夹具里另一个存在的
+    // Phase 号，但它还没跑过开工，没有自己的 build-code 行。
+    seedBuildCodeRow(f,'P1');
+    const before=f.task.readRecord('facts.jsonl');
+    const rejected=await recordRejects(f,request({phase_id:'P4'}),{runOcrDelegationRound:async()=>{throw new Error('must not dispatch');}});
+    expect(rejected,'要不到 P4 的行必须具名拒绝，而不是回落到当前行').not.toBeNull();
+    expect(rejected.code).toBe('REVIEW_PHASE_ROW_MISSING');
+    expect(rejected.message).toContain('P4');
+    expect(f.task.readRecord('facts.jsonl'),'被拒的提交不得改动 facts.jsonl 一个字节').toBe(before);
+    // 反向断言：审查结论没有挂到 P1 那行。
+    expect(JSON.parse(f.task.readRecord('facts.jsonl')).review_result_ref).toMatchObject({value:null});
+  });
+  // 同一份夹具里本 Phase 有行时仍能记录：拒绝不能把正常路径也堵上。
+  it('ORACLE-PAR-REVIEW-ROW: 本 Phase 有行时审查照旧可记录，不误拒',async()=>{
+    const f=await fixture();writeFileSync(join(f.worktreeRoot,'outside.md'),'outside the P3 implementation review\n');
+    seedBuildCodeRow(f,'P3');
+    const recorded=await record(f,request({phase_id:'P3'}),{runOcrDelegationRound:async(req,{bundle})=>reviewResult(req,bundle.materialId)});
+    expect(recorded.status).toBe('available');
+    expect(JSON.parse(f.task.readRecord('facts.jsonl')).review_result_ref).toBe(recorded.result_ref);
   });
   it.each([
     ['missing scope','review_scope',undefined],['nonphase scope','review_scope','document'],['null scope','review_scope',null],

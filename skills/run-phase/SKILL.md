@@ -365,13 +365,13 @@ quality/evidence/<phase>/acceptance/<AC-id>/
 
 ## 游标：只记最近一次，收口读回执，不当基线
 
-`phase_progress` 游标的现状按两处当前字节读：宪法 `CONSTITUTION.md:174` 已写「进度位置按阶段分键……同一阶段内多个 Phase 并行时各按自己的 Phase 分开存、读时按自己那一份读」；而代码侧（`tools/cli/stage-runtime.mjs` 与 `tools/cli/check-stage-steps.mjs`）仍只读写一个 `phase_progress` 对象，**字段级分键归 P24 落地**。在它落地前，按下面三句执行：
+`phase_progress` 游标已按 phase 分键、按 `phase_id` 读：宪法 `CONSTITUTION.md:174` 要求「进度位置按阶段分键……同一阶段内多个 Phase 并行时各按自己的 Phase 分开存、读时按自己那一份读」，代码侧（`tools/cli/stage-runtime.mjs` 与 `tools/cli/check-stage-steps.mjs`）现在就是按这一条落地的——同一 stage 内一个 Phase 一条行，写入只覆盖自己那条，读侧只取自己那条。多 Phase 并存时读侧不按行位置取：没给 `--phase` 就是具名缺口（检查器报「当前 Phase unavailable…」，收口步报 `DISPATCH_PHASE_UNBOUND`），补上 `--phase=<P#>` 才判。按下面三句执行：
 
-1. **只记最近一次**：它定位最近一次执行落点，不证明完成、不形成历史序列；当前单游标实现下后写会覆盖前写（宪法 `:174`「后写者不覆盖先写者」要求的分键尚未由代码实现，见 P24），既不许当成完成事实，也不表示覆盖被允许。
+1. **只记最近一次**：它定位**本 Phase** 最近一次执行落点，不证明完成、不形成历史序列；同一 Phase 重写只覆盖自己那条行，不覆盖别的 Phase。既不许当成完成事实，也不表示可以拿它判先后。
 2. **收口读回执**：阶段收口读本次的派发回执与证据原件——每份回执带自己的 `phase_id` 与实际 base commit（同一次写入的 `phase_progress.base_head` 字段，不是游标的位置值），游标值不当结论。
 3. **不得当基线**：并行时每张卡用自己的 base commit 与回执；游标的位置值不进任何回执的「基线」一栏，也不用来证明谁先谁后。**不要求各卡基线互不相同**——合法的并行 Phase 完全可以从同一 HEAD 开工。
 
-分键诉求不在本技能私自改宪法或加字段；代码侧分键归 P24，落地前按上面三句执行。
+分键已在代码侧落地，本技能不私自改宪法或加字段；多 Phase 并用时的读写口径就是上面三句。
 
 ## 与阶段职责的关系
 

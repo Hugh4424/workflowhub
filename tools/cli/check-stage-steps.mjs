@@ -1914,9 +1914,43 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8'));
     factRows = readFileSync(resolve(taskPath, 'facts.jsonl'), 'utf8').split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
   } catch (error) { errors.push(`当前任务事实不可读：${error.message}`); }
-  // Existing facts carry the original ref and its source/step binding. Read
-  // that original, rather than copying appendRecord bytes to a fixed name.
-  const originalsFor = (name, source, slug) => factRows
+  // P2/T008 — the read side answers "which row / which originals" by Phase, not by
+  // line position. The Phase sets are resolved once here and shared by originalsFor
+  // and currentPhase, so the two faces cannot disagree about which Phase is read.
+  const namedPhase = typeof phase === 'string' && phase.trim() !== '' ? phase : null;
+  const buildCodeRows = factRows.filter(row => row.task_id === manifest.task_id && row.stage === 'build-code');
+  const phasesOf = rows => [...new Set(rows.map(row => row.phase_progress?.phase_id).filter(pid => typeof pid === 'string' && pid.trim() !== ''))];
+  const declaredPhases = phasesOf(buildCodeRows);
+  // A facts file whose only build-code row carries no Phase at all is historical
+  // single-row data: that row stays readable, exactly as buildCodeRowPositionForPhase
+  // in runtime/task/task-store.mjs decides it.
+  const historicalSingleRow = buildCodeRows.length === 1 && !buildCodeRows[0].phase_progress?.phase_id ? buildCodeRows[0] : null;
+  const namedRows = namedPhase === null ? [] : buildCodeRows.filter(row => row.phase_progress?.phase_id === namedPhase);
+  // A named Phase that has no row of its own falls back only to the historical
+  // row that carries no Phase at all — never to another Phase's row.
+  // Once any build-code row carries a Phase, only Phase-keyed rows count: the
+  // historical clause is for a facts file that has no Phase identity anywhere, and
+  // letting an unidentified row into a keyed read would mix two writers' evidence.
+  const keyedRows = buildCodeRows.filter(row => typeof row.phase_progress?.phase_id === 'string' && row.phase_progress.phase_id.trim() !== '');
+  // F-B: once Phase-keyed rows exist, an unkeyed historical row's step evidence is
+  // no longer read. That is correct (it must not mix into a keyed read) but it must
+  // not be silent: name the rows whose evidence this read cannot see, so the
+  // operator can find out why a previously recorded step now reads as 未留痕.
+  const droppedUnkeyed = keyedRows.length > 0 ? buildCodeRows.filter(row => !(typeof row.phase_progress?.phase_id === 'string' && row.phase_progress.phase_id.trim() !== '')) : [];
+  if (droppedUnkeyed.length) errors.push(gapOf('dispatch_phase_unbound',
+    `build-code 有 ${droppedUnkeyed.length} 条无 phase_progress 的历史行未纳入本次读（已存在 ${declaredPhases.join('、')} 的分键行）：`
+    + '这些行上已记录的步证据本次读不到；按旧口径需要人工确认后补 phase_progress，或补 --phase 明确读哪一份'));
+  const rowsForReadPhase = namedPhase === null
+    ? (historicalSingleRow ? [historicalSingleRow] : (keyedRows.length ? keyedRows : buildCodeRows))
+    : (namedRows.length ? namedRows : (historicalSingleRow ? [historicalSingleRow] : []));
+  // P2/T008: only the rows of the Phase being read are scanned, so the second
+  // Phase's originals are never candidates for the first Phase's step. Phase
+  // scoping applies to build-code only — every other stage keeps its own single
+  // row, and that row's originals must stay readable exactly as before.
+  const rowsForStage = (stage) => stage === 'build-code'
+    ? rowsForReadPhase
+    : factRows.filter(row => row.task_id === manifest.task_id && row.stage === stage);
+  const originalsFor = (name, source, slug) => rowsForStage(name)
     .filter(row => row.task_id === manifest.task_id)
     .flatMap(row => Array.isArray(row.evidence?.value) ? row.evidence.value : [])
     .filter(entry => entry.source === source && entry.step_slug === slug && typeof entry.ref === 'string')
@@ -1929,9 +1963,25 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       validateSkipIdentity({ materialRoot, phase, commit, runId }, task);
     } catch (error) { currentIdentityAvailable = false; errors.push(error.message); }
   }
-  // P24: the build-code stage can carry one row per Phase; a read with no
-  // explicit Phase binds to the current row, which is the most recently written.
-  const currentPhase = phase ?? factRows.filter(row => row.task_id === manifest.task_id && row.stage === 'build-code').at(-1)?.phase_progress?.phase_id;
+  // P2/T008 — a read with no explicit --phase is decided by the de-duplicated Phase
+  // set, never by line position. Exactly one Phase is that Phase; more than one with
+  // no --phase is a named gap, because picking a row would make the Phase that gets
+  // read depend on write order. Historical single-row data has no Phase and keeps
+  // reading without --phase.
+  const currentPhase = namedPhase ?? (declaredPhases.length === 1 ? declaredPhases[0] : undefined);
+  if (namedPhase === null && declaredPhases.length > 1 && (card || selectedStep !== undefined || materialRoot)) {
+    errors.push(gapOf('dispatch_phase_unbound',
+      `当前 Phase unavailable：facts.jsonl 有 ${declaredPhases.length} 条 build-code 行（${declaredPhases.join('、')}），没有 --phase 就无法判定在读哪个 Phase；`
+      + '不按行位置取最后一条，也不取 recorded_at 最新。补 --phase=<P#> 后重跑'));
+  }
+  // F-C: --phase naming a Phase with no row of its own would otherwise read every
+  // evidence face as empty and report 未留痕, while the write side refuses the same
+  // situation by name. Refuse here too instead of implying "this step was never done".
+  if (namedPhase !== null && namedRows.length === 0 && !historicalSingleRow) {
+    errors.push(gapOf('dispatch_phase_unbound',
+      `当前 Phase unavailable：--phase=${namedPhase} 在 facts.jsonl 没有自己的 build-code 行，读侧不拿别的 Phase 的行顶替；`
+      + '先跑该 Phase 的开工'));
+  }
   let phaseRef;
   if (currentPhase && materialRoot) {
     try {
@@ -3689,11 +3739,16 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (!phaseId) {
         try {
           const facts = readTaskFacts(options.taskPath);
-          const row = facts.filter((value) => value?.record_kind === 'stage' && value.stage === 'build-code').at(-1);
-          phaseId = row?.phase_progress?.phase_id ?? null;
+          const rows = facts.filter((value) => value?.record_kind === 'stage' && value.stage === 'build-code');
+          // P2/T008: the closeout Phase is decided by the de-duplicated Phase set,
+          // not by the last line. Several Phases with no --phase is the existing
+          // DISPATCH_PHASE_UNBOUND gap — a named refusal, never a guess by row order.
+          const phases = [...new Set(rows.map((row) => row.phase_progress?.phase_id)
+            .filter((id) => typeof id === 'string' && id.trim() !== ''))];
+          phaseId = phases.length === 1 ? phases[0] : null;
         } catch { phaseId = null; }
       }
-      if (!phaseId) consumerGaps.push('DISPATCH_PHASE_UNBOUND: 收口步没有 --phase，facts 也没有 build-code 的 phase_progress；读不到三角色派发回执');
+      if (!phaseId) consumerGaps.push('DISPATCH_PHASE_UNBOUND: 收口步没有 --phase，facts 也没有唯一 build-code 的 phase_progress（零条或多条 Phase 都不猜）；读不到三角色派发回执');
       else {
         let declaredRef = 'quality/evidence/phase-dispatch/';
         try {

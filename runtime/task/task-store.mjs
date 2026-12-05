@@ -117,6 +117,56 @@ function currentBuildCodePosition(rows) {
   if (!timed.length) return positions.at(-1);
   return timed.reduce((best, position) => recorded(position) >= recorded(best) ? position : best);
 }
+/**
+ * P2/T006 — the one place that answers "which build-code row is which Phase".
+ * The write side (appendStepEvidence) and the read side (check-stage-steps)
+ * share it so the two can never drift. Returns the row position, or -1.
+ *
+ * A named Phase binds only to its own row. The single historical exception is a
+ * facts file that carries no Phase identity at all: when the only build-code row
+ * has no phase_progress, reads and writes keep using it. Once any row carries a
+ * Phase, a missing Phase is answered with -1 and the caller refuses by name — it
+ * never falls back to another row, which is how the two Phases overwrote each
+ * other before this task.
+ */
+export function buildCodeRowPositionForPhase(rows, phaseId) {
+  return buildCodeRowPositionForPhaseDetailed(rows, phaseId).position;
+}
+/**
+ * The three answers a Phase-keyed selection can give. `ambiguous` and `missing`
+ * are different refusals: several rows for one Phase would have to be picked by
+ * line order, while no row for that Phase must never fall back to another
+ * Phase's row — that fallback is how two Phases used to overwrite each other.
+ */
+function buildCodeRowPositionForPhaseDetailed(rows, phaseId) {
+  const positions = buildCodePositions(rows);
+  const named = positions.filter(position => rows[position].value.phase_progress?.phase_id === phaseId);
+  if (named.length === 1) return { position: named[0], reason: "phase" };
+  if (named.length > 1) return { position: -1, reason: "ambiguous", count: named.length };
+  // Historical single-row data: one build-code row that carries no Phase at all.
+  // Reads and writes keep using it until a really keyed row exists.
+  if (positions.length === 1 && !text(rows[positions[0]].value.phase_progress?.phase_id)) {
+    return { position: positions[0], reason: "historical-single-row" };
+  }
+  return { position: -1, reason: "missing" };
+}
+/**
+ * P2/T006 — the writing side's answer to "which row may this Phase's evidence
+ * land on". Both refusals are raised before anything is written, so a refused
+ * write leaves facts.jsonl byte-identical.
+ */
+export function buildCodeRowPositionForPhaseOrThrow(rows, phaseId) {
+  const found = buildCodeRowPositionForPhaseDetailed(rows, phaseId);
+  if (found.position >= 0) return found.position;
+  if (found.reason === "ambiguous") {
+    throw stepEvidenceError("STEP_EVIDENCE_PHASE_AMBIGUOUS",
+      `facts.jsonl has ${found.count} build-code rows for Phase ${phaseId}; one Phase must own one row before evidence can be attributed`,
+      { phase_id: phaseId, row_count: found.count });
+  }
+  throw stepEvidenceError("STEP_EVIDENCE_PHASE_ROW_MISSING",
+    `facts.jsonl has no build-code row for Phase ${phaseId}; run that Phase's entry first — this writer never attaches evidence to another Phase's row`,
+    { phase_id: phaseId });
+}
 async function writeStageRowLocked(identity,input,options={}) {
   const prior=factLines(readFile(join(identity.root,"facts.jsonl")),identity);
   // P24: a build-code row is keyed by the Phase it carries, so two Phases in
@@ -422,14 +472,29 @@ export async function appendStepEvidence(taskRoot,input,options={}) {
     ...(input.replaces!==undefined?{replaces:input.replaces}:{})};
   return withLock(identity.root,`workflowhub-${input.stage}-row`,()=>withStoreLock(identity.root,async()=>{
     const prior=factLines(readFile(join(identity.root,"facts.jsonl")),identity);
-    // P24: build-code step evidence belongs to the current Phase row (the one
-    // whose cursor was recorded last); other stages keep the single stage row.
+    // P2/T006: on build-code the target row is chosen by the writer's Phase
+    // identity, not by "whichever row is current". Two Phases writing at once
+    // therefore land on two rows. A write with no Phase identity keeps the
+    // historical behaviour: the stage's only row, or the current one.
     const stageIndexes=prior.map(({value},position)=>value.record_kind==="stage"&&value.stage===input.stage?position:-1).filter(position=>position>=0);
-    const stageIndex=input.stage==="build-code"?currentBuildCodePosition(prior):(stageIndexes[0]??-1);
+    let stageIndex;
+    // F-D: "no build-code row at all" keeps the pre-existing named error. A Phase
+    // keyed write used to skip straight to STEP_EVIDENCE_PHASE_ROW_MISSING, which
+    // replaced a public code for the same situation; the Phase-specific refusal
+    // stays for "the stage exists but this Phase has no row".
+    if(input.stage==="build-code"&&!stageIndexes.length)throw stepEvidenceError("STEP_EVIDENCE_STAGE_ROW_MISSING",`facts.jsonl has no ${input.stage} stage row; run the stage entry first`);
+    if(input.stage==="build-code"&&text(dispatch?.phase_id)){
+      stageIndex=buildCodeRowPositionForPhaseOrThrow(prior,dispatch.phase_id);
+    }else stageIndex=input.stage==="build-code"?currentBuildCodePosition(prior):(stageIndexes[0]??-1);
     if(stageIndex<0)throw stepEvidenceError("STEP_EVIDENCE_STAGE_ROW_MISSING",`facts.jsonl has no ${input.stage} stage row; run the stage entry first`);
     const stageRow=prior[stageIndex].value;
-    const slot=prior.flatMap(({value},lineIndex)=>Array.isArray(value.evidence?.value)?value.evidence.value.map((existing,index)=>({existing,lineIndex,index})).filter(item=>item.existing&&item.existing.source===input.source&&item.existing.step_slug===input.stepSlug):[]);
-    if(slot.length>1)throw stepEvidenceError("EVIDENCE_SLOT_AMBIGUOUS",`${input.source}#${input.stepSlug} has ${slot.length} quality evidence entries; fix the facts slot before writing`,{slot_count:slot.length});
+    // P2/T006: the slot is scanned inside the chosen row only. Before this, a
+    // second Phase's write found the first Phase's entry, called it a conflict,
+    // and wrote into that row — the two records overwrote each other.
+    const slot=(Array.isArray(stageRow.evidence?.value)?stageRow.evidence.value:[])
+      .map((existing,index)=>({existing,lineIndex:stageIndex,index}))
+      .filter(item=>item.existing&&item.existing.source===input.source&&item.existing.step_slug===input.stepSlug);
+    if(slot.length>1)throw stepEvidenceError("EVIDENCE_SLOT_AMBIGUOUS",`${input.source}#${input.stepSlug} has ${slot.length} quality evidence entries in facts.jsonl#${stageIndex+1}; fix the facts slot before writing`,{slot_count:slot.length});
     if(slot.length===1){
       const current=slot[0].existing;
       if(input.replace===undefined){
@@ -441,6 +506,9 @@ export async function appendStepEvidence(taskRoot,input,options={}) {
     const evidence=[...(stageRow.evidence?.value??[])];
     if(slot.length===1){
       const current=slot[0].existing;
+      // The stored index belongs to this row's own array now, so it can never
+      // address another row's slot.
+      if(!Number.isInteger(slot[0].index)||slot[0].index<0||slot[0].index>=evidence.length)throw stepEvidenceError("EVIDENCE_SLOT_AMBIGUOUS",`${input.source}#${input.stepSlug} slot index ${slot[0].index} is outside facts.jsonl#${stageIndex+1}'s evidence array`,{slot_index:slot[0].index,row_length:evidence.length});
       const replaces={ref:current.ref,sha256:current.sha256,command:current.command,exit_code:current.exit_code,failure_signature:current.failure_signature};
       evidence[slot[0].index]={...entry,replaces};
     }else evidence.push(entry);
