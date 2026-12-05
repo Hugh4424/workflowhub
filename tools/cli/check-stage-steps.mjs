@@ -1789,11 +1789,53 @@ function breakdownArtifactCheck({ taskPath, materialRoot }) {
         }
       }
       if (!found.length) { gaps.push(`拆包产物缺：覆盖缺${direction.key}（${BREAKDOWN_DIRECTORY}/ 的覆盖节没有「${direction.key}」；两个方向的差集都要重算）`); continue; }
-      // The conclusion must state an empty or a named non-empty difference; a
-      // placeholder such as `差集 = 待定` is not a recomputed difference.
-      const concluded = found.some(({ file, heading }) => file.lines.slice(heading.start + 1, heading.end)
-        .some(line => /差集/.test(line) && /[=＝]/.test(line) && /(∅|空集|为空|非空|未覆盖|具名)/.test(line)));
-      if (!concluded) gaps.push(`拆包产物缺：覆盖${direction.key}缺结论（${BREAKDOWN_DIRECTORY}/ 的「${direction.key}」没有一行写明差集空或具名非空）`);
+      // The conclusion must state an empty difference or name at least one
+      // uncovered item. 「差集 = 非空」（or 具名／未覆盖）only repeats that the
+      // difference is not empty, so it is a placeholder, not a recomputed
+      // difference: the reader cannot tell which item is missing. Empty is
+      // still accepted (∅/空集/为空/无); a non-empty difference must carry an
+      // identifier, either inline or as the list right under the conclusion.
+      const bare = (value) => value.replace(/[*_`"'“”‘’（）()\s。.；;，,、:：]/g, '');
+      const differenceState = (value) => {
+        // Keep the parenthetical emptiness evidence: `∅（…）` is still empty.
+        const head = value.trim().replace(/^[*_`\s"“”]+/, '');
+        const headText = head.replace(/[*_`\s]+$/g, '');
+        if (/^∅/.test(head)) return 'empty';
+        if (/^(?:空集|为空|空|无(?:差异)?)(?:$|[\s（(：:，,。.；;)）])/.test(headText)) return 'empty';
+        // 编号加缺什么：需求 12／包 3／R-012／FR-…／AC-…／P1 或反引号里的具名项。
+        if (/`[^`]+`|(?:需求|包|条目|编号)\s*[0-9]+|(?:R|FR|AC|P)[-_]?[0-9]+[A-Za-z0-9_-]*|#[0-9]+/i.test(value)) return 'named';
+        const tail = bare(headText);
+        if (!tail || /^(?:非空|未覆盖|具名|待定|待补|tbd|有|若干|见上|同上|略)$/i.test(tail)) return 'placeholder';
+        return 'unnamed';
+      };
+      const directionConclusion = ({ file, heading }) => {
+        const lines = file.lines;
+        let firstReason = null;
+        for (let index = heading.start + 1; index < heading.end; index += 1) {
+          const line = lines[index];
+          if (!/差集/.test(line) || !/[=＝]/.test(line)) continue;
+          const value = line.replace(/^.*?[=＝]/, '');
+          const state = differenceState(value);
+          if (state === 'empty' || state === 'named') return null;
+          // A non-empty conclusion may name its items as a list right below it.
+          for (let next = index + 1; next < heading.end; next += 1) {
+            const item = lines[next].trim();
+            if (!item) continue;
+            const listed = /^(?:[-*+]|\d+[.、])\s+(.+)$/.exec(item);
+            if (listed && differenceState(listed[1]) === 'named') return null;
+            break;
+          }
+          if (firstReason === null) {
+            const shown = value.trim().replace(/^[*_`\s]+|[*_`\s]+$/g, '');
+            firstReason = state === 'placeholder'
+              ? `只写了「${shown || '占位词'}」，没有列出任何未覆盖项`
+              : `没有列出具名差集（写成「${shown || '空'}」）`;
+          }
+        }
+        return firstReason ?? '没有一行写明差集空或具名非空';
+      };
+      const reasons = found.map(directionConclusion);
+      if (reasons.every(reason => reason !== null)) gaps.push(`拆包产物缺：覆盖${direction.key}缺结论（${BREAKDOWN_DIRECTORY}/ 的「${direction.key}」${reasons.find(reason => reason !== null)}）`);
     }
   }
   const cards = sections.find(section => section.rule.key === 'cards');

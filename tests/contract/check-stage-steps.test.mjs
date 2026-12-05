@@ -3051,6 +3051,54 @@ describe('ORACLE-BREAKDOWN-CONTENT 三节在但内容占位、单向覆盖、人
       expect(result.report.step_gate.exit_code).toBe(1);
     } finally { rmSync(f.root, { recursive: true, force: true }); }
   });
+  // F3（外源审查 2026-12-05-031，codex/flash）：`差集 = 非空` 曾单独通过，
+  // 因此一个没有列出任何未覆盖项的结论也能把第 2 步判成已完成。空差集仍接受；
+  // 非空差集必须逐项具名，占位词单独出现不算结论。
+  it.each(['非空', '具名', '未覆盖'])('rejects 覆盖方向一 when the difference line is only the word %s', async word => {
+    const f = p3BreakdownFixture({ coverage: P3_COVERAGE.replace('**差集 = ∅**\n\n## 方向二', `**差集 = ${word}**\n\n## 方向二`) });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('覆盖方向一缺结论');
+      expect(step.gap).toContain('没有列出');
+      expect(result.report.step_gate.exit_code).toBe(1);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('accepts a named non-empty difference stated on the conclusion line', async () => {
+    const f = p3BreakdownFixture({ coverage: P3_COVERAGE.replace('**差集 = ∅**\n\n## 方向二', '**差集 = 非空：需求 2 在覆盖表里没有对应包**\n\n## 方向二') });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).not.toBe('未判定');
+      expect(step.gap).not.toContain('覆盖方向一缺结论');
+      expect(result.status, JSON.stringify({ gate: result.report.step_gate })).toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('accepts a named non-empty difference listed under the conclusion line', async () => {
+    const f = p3BreakdownFixture({ coverage: P3_COVERAGE.replace('**差集 = ∅**\n\n## 方向二', '**差集 = 非空**\n\n- 需求 2：覆盖表里没有对应包\n\n## 方向二') });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).not.toBe('未判定');
+      expect(step.gap).not.toContain('覆盖方向一缺结论');
+      expect(result.status, JSON.stringify({ gate: result.report.step_gate })).toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it.each(['空集', '为空', '无差异'])('still accepts an empty difference written as %s', async word => {
+    const f = p3BreakdownFixture({ coverage: P3_COVERAGE.replace('**差集 = ∅**\n\n## 方向二', `**差集 = ${word}**\n\n## 方向二`) });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).not.toBe('未判定');
+      expect(step.gap).not.toContain('覆盖方向一缺结论');
+      expect(result.status, JSON.stringify({ gate: result.report.step_gate })).toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
   it('names the hollow intent section when a requirement keeps only its heading', async () => {
     const hollow = P3_INTENT.replace(
       ['- **根本问题**：受控需求一今天没有机器判据。', '- **什么才算真被解决**：跳过它时命令退非零。', '- **理解错的样子**：用户以为写了声明就算做过。', '- **预期方案**：产物落盘并由检查器读回。'].join('\n'),
