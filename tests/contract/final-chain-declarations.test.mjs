@@ -390,19 +390,29 @@ describe('ORACLE-P1-DECLARATION minimal log without entry facts',()=>{
   // exclusive with the four positive cases above. Readability is owned one layer
   // down: `levelInput` really reads the ref and sets `source.verified`, and
   // `resolveLevel` refuses any declaration whose selection original is not
-  // safely readable. This case therefore exercises that real branch.
+  // safely readable. Readability is produced one layer down (`levelInput` really
+  // reads the ref and sets `source.verified`); this pure function only enforces
+  // the declared verification flag. This is the branch that belongs here.
   test('unreadable original ref falls back to complex',()=>{
     const unreadable={ref:'quality/evidence/does-not-exist.md',safe:false,readable:false,verified:false};
     expect(chain.resolveLevel({
       decisionLog:'## 级别与路线\n用户选择：small\n原 ref：quality/evidence/does-not-exist.md\n',
       levelDeclaration:{selected:'small',confirmed:true,source:unreadable},
-    })).toMatchObject({value:'complex',declared:false});
-    // The log-only form cannot carry readability at this seam; it stays a
-    // documented limitation of the pure reader, not a silent pass.
-    expect(chain.resolveLevel({decisionLog:
-      '## 级别与路线\n用户选择：small\n原 ref：quality/evidence/does-not-exist.md\n'}))
-      .toMatchObject({declared:true,source:'level-declaration'});
+    })).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+    for(const broken of [{safe:false},{readable:false},{verified:false}]){
+      expect(chain.resolveLevel({
+        decisionLog:'## 级别与路线\n用户选择：small\n原 ref：quality/evidence/choice.md\n',
+        levelDeclaration:{selected:'small',confirmed:true,source:{...verifiedSource,...broken}},
+      }), JSON.stringify(broken)).toMatchObject({value:'complex',declared:false});
+    }
   });
+  // KNOWN GAP (recorded, not asserted as desired behaviour): at this seam the
+  // pure reader cannot tell a readable ref from an unreadable one, because it has
+  // no filesystem access and both refs are absent from the repo. Readability is
+  // enforced at `levelInput`, where `final-chain-negatives` covers
+  // 「source failure unreadable-ref」. Kept as a separate test with `todo` so the
+  // gap stays visible instead of being enshrined as a passing expectation.
+  test.todo('log-only ref readability is enforced at the levelInput seam, not in resolveLevel');
   // F12: an exported pure reader must not declare a level when the log carries no
   // user-choice line at all, even if a caller hands it a plausible declaration.
   test('declaration without any user choice line stays undeclared',()=>{
