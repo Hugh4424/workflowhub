@@ -610,7 +610,7 @@ const clarifyLegalStep={observable_result:'实际读取 skills/spec-clarify/SKIL
 // P1/T001–T002: the canonical writer records the user's choice and that choice's
 // own original ref only; the evaluation return and seven facts are retired.
 const routeLegalWriter='级别与路线唯一写入 用户选择 与 原 ref 两行，单份唯一，不另存副本。';
-const routeLegalFailures='未返回不补值；缺来源 unassessed 与 owner；不可用保持未评估/未决；paused 在第8步与第14步同批展示至少一条拆分建议；原 ref 缺失或不可回读时报原件可得缺口，不另存或复制 raw。';
+const routeLegalFailures='未返回不补值；缺来源 unassessed 与 owner；不可用保持未评估/未决；paused 在第8步与第14步同批展示至少一条拆分建议；原 ref 缺失或不可回读时报原件不可得缺口，不另存或复制 raw。';
 const routeLegalEntry=`**唯一写入**：${routeLegalWriter}\n\n${routeLegalFailures}`;
 const routeLegalLoad='四档列全问一次，原答只写「级别与路线」；工作包与决定只引用 canonical 稳定锚与必要决定含义，不复制取值。'+routeLegalFailures;
 const routeLegalCanonical='## 级别与路线\n'+routeLegalWriter+routeLegalFailures;
