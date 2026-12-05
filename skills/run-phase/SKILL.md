@@ -148,9 +148,10 @@ node tools/cli/stage-runtime.mjs review --action=record \
 - **`duration` 不是判据**：多家 provider 并行、单家通常几十秒到几分钟，
   kimi 一家实测可跑出数十万字节输出。**不要用几分钟的 timeout 判它失败**，
   被自己的超时打断只会得到 `REVIEW_CANCELLED`，那不是 provider 不可用。
-- 收件看 `provider_results[]`：`provider`、`status`、`identity`。`status` 只有
-  `completed`／`failed`／`cancelled`／`running`。`provider_attempts ≥ 2` 且至少 2 个不同来源家族，
-  才算走对了外源审查；没有这个数组就是没走对入口，不算完成。
+- 收件看本入口返回的 `provider_results[]`：每项有 `provider`、`status`、`identity`，
+  `status` 只有 `completed`／`failed`／`cancelled`／`running`。
+  **「算不算走对」的硬指标只读 `skills/phase-maker/SKILL.md#three-part`，本节不复述**；
+  本节只给可执行的请求形状与「看哪个字段」。
 - 真实不可用（provider 自己 failed／cancelled）记 `unavailable` 与原因、owner 与恢复条件；
   同族来源只记 `same_source_degraded`。**不许把「我没发」记成「不可用」。**
 
