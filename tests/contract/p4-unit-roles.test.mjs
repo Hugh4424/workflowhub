@@ -218,6 +218,38 @@ test("四个阶段技能写清上下文与派发：给什么、先读什么、�
   }
 });
 
+// P4/T012–T013：六类派发口径只在阶段入口有判据正文（ORACLE-DELEG-SIX-ENTRY、
+// ORACLE-DELEG-TWO-LAYER）。这条按「缺失即红」写：入口没补六类时它是红的，
+// 补完才转绿；负控保证判据不是空的。
+const ENTRY_SIX = [
+  "workflows/make-decision/SKILL.md",
+  "workflows/make-decision/flows/normal/SKILL.md",
+  "workflows/build-plan/SKILL.md",
+  "workflows/build-prd/SKILL.md",
+  "workflows/build-code/SKILL.md",
+];
+const SIX_CLASSES = ["派几个", "什么时候派", "能不能并行", "上下文谁准备", "审查谁触发", "谁向用户提问"];
+
+test("入口六类口径缺失即红：五处入口逐类答得出", () => {
+  const hasAll = (text) => SIX_CLASSES.every((word) => text.includes(word));
+  // 负控：同一判定在删掉一个被查词后必须报缺失，否则判据是空的。
+  assert.ok(!hasAll(read(ENTRY_SIX[0]).replaceAll("派几个", "")),
+    "负控失效：删掉「派几个」后判定仍为齐，说明这条判据不检查字面");
+  for (const file of ENTRY_SIX) {
+    const text = read(file);
+    for (const word of SIX_CLASSES) {
+      assert.ok(text.includes(word), `${file} 缺六类口径「${word}」——入口没补，主会话仍读不到`);
+    }
+  }
+  // T013：两处身份易读错的入口，第 1 类必须写清层数，不许被读成一层。
+  assert.ok(read("workflows/build-prd/SKILL.md").includes("同一 PRD 作者"),
+    "build-prd 第 1 类没写「执行者即本阶段同一 PRD 作者，不另加第二作者」");
+  assert.ok(read("workflows/make-decision/flows/normal/SKILL.md").includes("spec 写者"),
+    "普通路线第 1 类没写下一层的 spec 写者");
+  assert.ok(read("workflows/make-decision/flows/normal/SKILL.md").includes("两层不是一个人"),
+    "普通路线第 1 类没写「两层不是一个人」");
+});
+
 const P21_FIVE = [
   "skills/decision-maker/SKILL.md",
   "skills/phase-maker/SKILL.md",

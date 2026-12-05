@@ -157,6 +157,17 @@ version: 4.2.0
 本步写全局设计与独立 Phase 时，设计 Phase **必须走** `skills/phase-maker/SKILL.md#八步`（该技能「角色」节的执行者／审查者），**必须派**执行者与审查者：开工前派执行者（读输入、调研、定全局设计、切 Phase、写卡），Phase 卡与索引写完后由该执行作者调用共用派发动作（同源冷读／对抗同份回传，外源 bundle 同批启动；答不出退回作者，普通修订不重开整卡首审，阻塞定向复验只按内核 R1）。审查周期与实例预算见内核 R1。主会话只派发、落盘、核原件；**本阶段特有**：全局设计、拆 Phase、写 Phase 卡、答审查结论四项都由执行者与独立审查者做。**它自派二级**（同源审查、异源补盲、独立测试三个二级由执行者派，不由主会话代派）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。要省某个角色，就在本步正文写缺口四件（本应由谁做、为什么没做、谁补、补之前哪条验收不成立），并在该 Phase 契约头写「谁缺、谁补」。
 
 **主会话给什么、执行子代理怎么开工（本阶段可执行正文）**：主会话给执行子代理已确认方向、需求与意图翻译表、`spec.md` 草稿、写集边界与上下文指针，只发 brief 与原件路径（**本阶段特有**：brief 里装已确认方向、需求与意图翻译表、`spec.md` 草稿、写集边界）。执行子代理开工先读所属包需求与意图翻译表，再读决策日志、当前 spec 与仓内事实。它在 phase-maker 的产物就绪动作实际执行 `skills/wh-review/SKILL.md#author-review-dispatch`，同批自派同源与外源 bundle，首卡回读仍按原协议另件；预算只读内核 R1；第 6 步的独立首卡作者必须写任务根 `quality/evidence/build-plan/first-card.md` 五要素（改什么、不做什么、怎样验、依赖谁、失败怎么退），每要素能追到清单或原件；build-code 派发前 `node tools/cli/check-stage-steps.mjs --consumer=first-card --task-path=<任务根>` 缺首卡或五要素不齐即拒绝派发（`FIRST_CARD_MISSING`／`FIRST_CARD_ELEMENT_MISSING`），写卡三原件读取走 P9/T034 的 `readAuthoringOriginals`／`verifyProblemPair`（只读调用），未交付时该面记 incomplete、owner=phase9-dev，不用文本比对代判。首卡回读是可执行性检查，不计轮次也不另起实例；开发不兼审。产物落 `quality/evidence/build-plan/` 与 `specs/<task>/phases/`；每件写产物头 `origin`。回传固定六项直接回执行者。
+
+<a id="six-class-dispatch"></a>
+
+**六类派发口径（本阶段唯一一份；主会话只读这一节就照它派）**：本阶段设计 Phase 时，把全局设计与 Phase 卡派给 phase-maker 实例，六类同名同序逐条答；单元技能只留自己的义务，不重复这批标准。
+
+1. **派几个**：每个包派一个执行子代理（phase-maker 实例）写全局设计与 Phase 卡；一个 Phase 一个执行父代理，不派第二作者。
+2. **什么时候派**：已确认方向、需求与意图翻译表、`spec.md` 草稿与写集边界就绪后、开工前派；首卡回读按原协议同批，不计轮次也不另起实例。
+3. **能不能并行**：写集互斥、输入独立的 Phase 可同批并行；同路径须有真实依赖边定序，由唯一写主串行。在途上限只读 `skills/unit-kernel/SKILL.md` 的 R2，本处不复写数字。
+4. **上下文谁准备**：主会话备 brief 与上下文指针（已确认方向、需求与意图翻译表、`spec.md` 草稿、写集边界）；执行者开工先读。
+5. **审查谁触发**：执行者在卡与索引写完后自派同源审查（一份回传判三样）、首卡回读与外源 bundle 各一份；份数与批次读内核 R1；主会话只收原件路径与六项摘要。
+6. **谁向用户提问**：主会话问，一次真实答复；执行者不直接找用户，真歧义写进回传交主会话用 talk 问。提问门槛只读 `skills/unit-kernel/SKILL.md` 的 R3。
 7. <a id="step-testing-system-blueprint"></a>本步写 Phase／Task 验收时，仍按第 6 步同一技能、同一禁令走，不再复述；缺口四件的写法只读 `skills/decision-maker/SKILL.md`「角色」节里定义缺口四件的那句。每条承接 AC 按 spec 模板与 Phase 卡的证据计划落七字段，七项取真实对象与时点，缺一项不得开工；不另建验收计划。为每个任务写清目标、真实输入/消费者、允许路径/符号、禁止范围、步骤、完成条件、失败信号与恢复办法、成本假设。testing-system-blueprint 设计风险、场景、oracle、证据与覆盖限制；项目在任务「测试标准」及每张 Phase/Task 自行声明测试面、逐面测或不测的理由，每个要测的面与覆盖 AC 指向该 Phase 一条可执行命令；浏览器可见面未列浏览器端到端时给具名理由。test-routing-advisor 只作技术路线预判，选择主 concrete testing skill，不替项目定义测试面。验收对象、输入、执行 owner 与时点按 `skills/spec-plan/SKILL.md` 的「Test design and quality」落进现 AC/Task 正文；需要对象检查时，读取 `skills/spec-specify/templates/spec-template.md` 中唯一 `checkAcceptanceObject` 的完整可执行代码块，从当前 spec 的既有验收对象区块取得真实输入，沿模板「验收对象」唯一合同复用第5步三源事实并实际读取其引用材料，核角色、理由与范围冲突，将三源适用性和已读材料作为本次 context 传给同一函数；直接执行验收对象检查并保存对象输入、三源引用/读取范围/hash、返回与执行原件，不在本 workflow 定义或复制另一个 checker。模板 producer 未交付、无法提取或执行失败时，具体记 producer/source/执行失败、影响与原 owner，未运行不宣缺项行为通过；对象检查不证明环境健康或业务运行。可执行产物按同节规划唯一末 Phase 全 AC 验收，纯文档按该处具名豁免。独立 Phase 写完后第六步已一次性生成唯一纯指针索引；本步只回核索引与各独立 Phase 一致并只消费任务一现有对账，不重新生成索引；需要模板时按实际附件存在与 bundle 登记选择，不新建薄调用或在此复制索引规范。执行进度留在任务事实而非材料正文。 每条需求与验收在 spec 与 Task 卡整段按六件写（「动作＋命令＋期望」是其中第 2、4、5 件），六件与失败回修见下文「设计每个 Phase 的验收」，缺任一件不得进入 Task 卡、不得开工；命令写成可直接执行的整条命令，期望写退出码或可观察结果。开工前按 `skills/spec-plan/SKILL.md` 的红测归因要求写清每条红测属于目标行为失败、夹具或环境失败、本来就通过哪一种；只写命令与期望退出码不算写完。 临时命令片段与原件保留边界同样写入测试面；独立消费者实跑方法示例并各自留原件，不以方法文字或装配成功代消费。 开工前读 `skills/spec-plan/references/authoring-contract.md` 并写下五问答案；派发 brief 必须附该契约路径，缺附件回原派发者补齐。
    每条验收落 Phase 前先按「设计每个 Phase 的验收」算三笔账；算不清归属与本 Phase 交付的条款不进 Phase 文件。
    UI Phase（碰页面、路由、组件或样式的 Phase）另按六件验收补六项可判 UI 验收，非 UI Phase 不写：

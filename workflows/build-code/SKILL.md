@@ -185,6 +185,17 @@ Standards 与 Spec 是由开发者直接派发的专业补充面，分别有独�
 
 **主会话给什么、执行子代理怎么开工（本阶段可执行正文）**：主会话给执行子代理 Phase 卡（含写集、声明测试面、AC 与 `gate_cmd`）、上下文指针、开工就绪表与当前材料，只发执行者 brief 与原件路径，不自己写代码、不自己跑测试。执行子代理开工先读所属包需求与意图翻译表，再按第 1 步读当前 spec/Phase 与写集，之后按第 2–9 步走。它自派二级：独立审查者一个（只判差异与发现）、独立测试者一个（只读跑声明面并逐条做功能验收，发现问题回开发者修、改完同一人复测受影响验收）；开发不兼审、测试不判 findings。产物落 `quality/evidence/<phase>/`（验收观察落 `acceptance/`）、`quality/tests/` 与 `quality/reviews/`；每件写产物头 `origin`。回传固定六项直接回执行者。
 
+<a id="six-class-dispatch"></a>
+
+**六类派发口径（本阶段唯一一份；主会话只读这一节就照它派）**：本阶段每个 Phase 把执行派给一个开发者（执行父代理），六类同名同序逐条答；单元技能只留自己的义务，不重复这批标准。
+
+1. **派几个**：每个 Phase 派一个执行父代理（开发者，唯一写者）；独立审查者与独立测试者由开发者自派，各一个。
+2. **什么时候派**：Phase packet 备好、开工就绪表的机器项真跑过并读回原件之后、开工前派。
+3. **能不能并行**：写集互斥的 Phase 可同批并行，各按自己的 `phase_progress` 分键；同文件由唯一写主串行。在途上限只读 `skills/unit-kernel/SKILL.md` 的 R2，本处不复写数字。
+4. **上下文谁准备**：主会话备 Phase packet（Phase 卡、写集、声明测试面、AC 与 `gate_cmd`、上下文指针、基线）；开发者开工先读。
+5. **审查谁触发**：开发者在实现就绪并明确通知后自派独立审查者与独立测试者各一个（同批发出，不等一个角色结束）；份数与批次读内核 R1；主会话只收原件与摘要。
+6. **谁向用户提问**：主会话问，一次真实答复；开发者不直接找用户，真歧义写进回传交主会话用 talk 问。提问门槛只读 `skills/unit-kernel/SKILL.md` 的 R3。
+
 1. 主会话备 Phase packet，含 spec、Phase 卡、AC、写集、测试命令、上下文指针与基线，交开发子代理。派发前先跑一次现有开工入口——`node tools/cli/stage-runtime.mjs run --action=execute --stage=build-code --project=<项目> --task=<任务> --task-path=<任务库>` 的首步——实际执行 Phase 卡「开工就绪表」的机器项并读回原件：正常输入真跑只读探针，结果落任务 `quality/tests/` 的原始回执，阶段行只留一条事实引用。机器项只接受只读 allowlist（`git rev-parse`——仅此一个 git 子命令，`status/log/show/diff` 会刷新索引或调用外部 diff 驱动而被入口拒绝；`node --version`/`node -v`、`shasum`、`sha256sum`、`uname`、`sw_vers`、`pwd`、`whoami`、`id`、`date`、`test`），解释器 `-c/-e` 与 `rm` 等写删命令一律拒绝；精确白名单以实现 `runtime/stage/stage-content-contracts.mjs` 的 `READ_ONLY_PROBES` 为准，本文只列可用项。入口非零即停相关派发，按报出的具名失败（缺就绪表、缺探针、期望不符、权限探不到、旧材料指纹 stale）回原输入负责人修，修完重走同一入口；stale 需先看同名 stale 原件再显式重跑，材料侧只读回入口原件、不另跑探针。人判项只记未核实与提供者，不阻断。就绪调用只是派发前的一次检查，不改游标职责、不设第二进度权威、不新增门。材料侧 `run-checks --material-root` 只读回该入口原件：省略 `--stage` 时只诊断，任何就绪缺口只打印 warning、退出码不变；其中只有非 archive、根为 `.../specs/<task>`、有 `phases/P*.md` 且有 `decision-log.md` 的材料才按 build-code 面读取；显式 `--stage=build-code` 才把缺表/缺原件/stale/drift/证据列不合法当失败（exit 1）。五列表「证据」列是**计划路径**语义：写任务证据根相对的 `quality/...`，真正原件由入口落成并由上面 stored original 的 receipt/output 引用；材料侧校验它非空、非绝对路径、无反斜杠或 `..`，已存在则记 `resolved`，未生成则记 `planned`，形状不合法即具名失败。派发门仍是上面的入口，不是这个只读检查器。
 2. 开发实施、写测试、跑目标测试到通过，确认无待修项后通知主会话。
 3. 执行者在 `skills/run-phase/SKILL.md` 的实现就绪动作执行共用派发，适用同源／外源角色与独立测试同批发出，不得早于实现就绪并明确通知。实现就绪只表示开发子代理完成实施、目标测试与自查，可进入独立审测；它不等于开发完成。
