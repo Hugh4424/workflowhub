@@ -284,7 +284,12 @@ const complexBaseline = [
     has(b[4].body,/Phase 数按拆包结果定/,'Phase count is decided by the breakdown');
     // step 5 carries the former step-7 implementation contract verbatim in strength
     for(const re of [/越界/,/git diff --name-only|真实\s*diff|真实改动/,/写集/,/失败/,/暂停.{0,12}物理交付/,/修.{0,15}通过/]) has(b[4].body,re,'implementation/scope contract moved into step 5');
-    for(const re of [/无独立审查|不设独立审查|不做独立审查/]) has(doc,re,'small route keeps no independent review axis');
+    // P6/T024 (FR-QUAL-001, U-004/U-007): the small route no longer keeps an
+    // exemption. Assert the requirement positively AND assert no exemption
+    // wording survives — flipping only the positive side leaves a stray
+    // 「不另开独立审查」 green.
+    has(doc,/小改动按 run-phase 第 8 步自派独立审查与独立测试/,'small route self-dispatches independent review and test under run-phase step 8');
+    expect(doc).not.toMatch(/无独立审查|不设独立审查|不做独立审查|不另开独立审查|禁止以默认代码审/);
     expect(steps('small').steps.some(s=>/review/.test(s.step_slug))).toBe(false);
     has(b[5].body,/一致性/,'consistency before delivery'); has(b[5].body,/反思/,'reflection'); has(b[6].body,/物理交付/,'physical delivery last');
     // P1/T003 review finding F1: renaming the last two slugs must rename their

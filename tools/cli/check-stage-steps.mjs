@@ -1326,9 +1326,11 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText }) {
 }
 // Small-route (轻档) thin convergence: one eleven-cell card and one six-question
 // cold read, no full three-role set and no adversarial nine. This is the single
-// machine definition of the small exception; the full per-package checks do not
-// run on a light route, and a light route without a card or a cold read still
-// fails by name.
+// machine definition of the convergence-checklist exception only. The review
+// ring's applicability and completion state are never judged here: they come
+// only from runFinalChainCheck / LEVEL_APPLICABILITY (final-chain.mjs). The
+// full per-package checks do not run on a light route, and a light route
+// without a card or a cold read still fails by name.
 function lightPackageGaps({ id, body, taskPath, taskName }) {
   const packageId = String(Number(id));
   const name = taskName || `包 ${packageId}`;

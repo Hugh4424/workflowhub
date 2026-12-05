@@ -214,7 +214,7 @@ describe('final-chain report',()=>{
     for(const row of makeRows) expect(row.state).not.toBe('completed');
     expect(value.workflow_steps.filter(row=>row.source==='workflows/build-prd/steps.json')).toEqual([]);
     if(level==='planning') for(const n of [5,6,7,8,9]) expect(ringAt(value,n).state).toBe('not_applicable');
-    if(level==='small') expect(ringAt(value,9).state).toBe('not_applicable');
+    if(level==='small') expect(ringAt(value,9)).toMatchObject({applicability:'required',state:'unavailable',counted_in_denominator:true});
   });
   it('does not count a human DONE keyword or owner pointer as semantic completion',async()=>{
     const f=taskFixture();choice(f,'normal');controlledWorkflow(f);

@@ -12,7 +12,7 @@ const PLANNING = { value: 'planning', declared: true, source: 'level-declaration
 const STATES = ['completed', 'skipped', 'not_applicable', 'incomplete', 'unavailable'];
 const NAMES = ['原始需求','decision-log','调研方案','方案','spec','phase','代码实现','测试验证','最终审查','提交 PR'];
 const EXPECTED = {
-  small: ['required','required','on_demand','required','required','required','required','required','not_applicable','on_demand'],
+  small: ['required','required','on_demand','required','required','required','required','required','required','on_demand'],
   normal: ['required','required','required','required','required','required','required','required','required','on_demand'],
   complex: ['required','required','required','required','required','required','required','required','required','on_demand'],
   planning: ['required','required','required','required','not_applicable','not_applicable','not_applicable','not_applicable','not_applicable','on_demand'],
@@ -41,9 +41,9 @@ describe('ORACLE-P1-PREDICATE', () => {
   test('file or directory existence alone cannot complete a ring', () => {
     expect(chain.evaluateRing({rings:{1:{exists:true,path:'/controlled/requirements.md'}}},1,COMPLEX)).toMatchObject({ring:1,state:'incomplete',counted_in_denominator:true});
   });
-  test('planning implementation and small independent review are not applicable', () => {
+  test('planning implementation is not applicable; small review is required and unavailable without an original', () => {
     expect(chain.evaluateRing({},7,PLANNING)).toMatchObject({state:'not_applicable',counted_in_denominator:false});
-    expect(chain.evaluateRing({},9,SMALL)).toMatchObject({state:'not_applicable',counted_in_denominator:false});
+    expect(chain.evaluateRing({},9,SMALL)).toMatchObject({state:'unavailable',counted_in_denominator:true});
   });
   test('on-demand research distinguishes absent unknown from unknown input', () => {
     expect(chain.evaluateRing({directionChangingUnknown:false},3,SMALL)).toMatchObject({state:'not_applicable'});

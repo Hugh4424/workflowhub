@@ -63,8 +63,8 @@ describe('ORACLE-P3-NEGATIVES controlled seven cases',()=>{
  it('empty-input returns ten failed/unknown rings and never vacuous decision/spec success',()=>{const r=report(fixture('empty-input'));expect(r.rings).toHaveLength(10);for(const row of r.rings)expect(['incomplete','unavailable']).toContain(row.state);for(const n of [2,5])expect(ring(r,n).state).not.toBe('completed');});
 });
 describe('P3 sourced levels, route originals and independent failures',()=>{
- const matrix={small:['required','required','on_demand','required','required','required','required','required','not_applicable','on_demand'],normal:['required','required','required','required','required','required','required','required','required','on_demand'],complex:['required','required','required','required','required','required','required','required','required','on_demand'],planning:['required','required','required','required','not_applicable','not_applicable','not_applicable','not_applicable','not_applicable','on_demand']};
- it.each(['small','normal','complex','planning'])('%s: forty matrix cells and actual selected source/slug sets',level=>{const f=fixture(level==='planning'?'planning-no-code-pr':`level-${level}`);choice(f,level);const expected=routes(f,level),r=report(f);expect(r.level).toMatchObject({value:level,declared:true});expect(r.rings.map(x=>x.applicability)).toEqual(matrix[level]);for(let n=1;n<=10;n++){const excluded=(level==='planning'&&n>=5)||(level==='small'&&(n===3||n===9));expect(ring(r,n).counted_in_denominator).toBe(!excluded);if(excluded)expect(ring(r,n).state).toBe('not_applicable');}expect(r.workflow_steps.map(x=>[x.source,x.step_slug])).toEqual(expected);expect(r.workflow_steps.every(x=>x.state!=='completed')).toBe(true);expect(r.workflow_steps.every(x=>x.human.length===0)).toBe(true);});
+ const matrix={small:['required','required','on_demand','required','required','required','required','required','required','on_demand'],normal:['required','required','required','required','required','required','required','required','required','on_demand'],complex:['required','required','required','required','required','required','required','required','required','on_demand'],planning:['required','required','required','required','not_applicable','not_applicable','not_applicable','not_applicable','not_applicable','on_demand']};
+ it.each(['small','normal','complex','planning'])('%s: forty matrix cells and actual selected source/slug sets',level=>{const f=fixture(level==='planning'?'planning-no-code-pr':`level-${level}`);choice(f,level);const expected=routes(f,level),r=report(f);expect(r.level).toMatchObject({value:level,declared:true});expect(r.rings.map(x=>x.applicability)).toEqual(matrix[level]);for(let n=1;n<=10;n++){const excluded=(level==='planning'&&n>=5)||(level==='small'&&n===3);expect(ring(r,n).counted_in_denominator).toBe(!excluded);if(excluded)expect(ring(r,n).state).toBe('not_applicable');}if(level==='small')expect(ring(r,9)).toMatchObject({state:'unavailable',counted_in_denominator:true});expect(r.workflow_steps.map(x=>[x.source,x.step_slug])).toEqual(expected);expect(r.workflow_steps.every(x=>x.state!=='completed')).toBe(true);expect(r.workflow_steps.every(x=>x.human.length===0)).toBe(true);});
  it.each(['recommended','unanswered','missing-ref','unreadable-ref','outside-ref'])('source failure %s falls back, then restores the valid selection',kind=>{const f=fixture('level-small');choice(f,'small');const original=get(f.materialRoot,'decision-log.md');expect(report(f).level.declared).toBe(true);let bad=original;if(kind==='recommended')bad=bad.replace('用户选择：small','推荐：small');if(kind==='unanswered')bad=bad.replace('用户选择：small','用户未答：small');if(kind==='missing-ref')bad=bad.replace('原 ref：quality/evidence/choice.md','原 ref：');if(kind==='unreadable-ref')bad=bad.replace('原 ref：quality/evidence/choice.md','原 ref：quality/evidence/absent.md');if(kind==='outside-ref')bad=bad.replace('原 ref：quality/evidence/choice.md','原 ref：../outside.md');put(f.materialRoot,'decision-log.md',bad);expect(report(f).level).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});put(f.materialRoot,'decision-log.md',original);expect(report(f).level).toMatchObject({value:'small',declared:true});});
  // P1/T001: 判级事实不再是前置，缺一条事实不再让真实选择失效；它仍要它自己的原 ref。
  it('a missing level fact no longer undeclares a real sourced selection',()=>{const f=fixture('level-small');choice(f,'small');const original=get(f.materialRoot,'decision-log.md');put(f.materialRoot,'decision-log.md',original.replace(/^risk：.*\n/m,''));expect(report(f).level).toMatchObject({value:'small',declared:true});});
@@ -412,5 +412,31 @@ describe('ORACLE-CLOSE-CLAIMS-REPLAY gate counterexamples',()=>{
   const rejected=replay(negDir,[frozenCase(negDir,{id:'vocabulary-unmatched',original:{status:'available'},target:neg.path,environment:{hash:'0'.repeat(64)}})]);
   expect(rejected.body.cases.every(row=>REPLAY_VERDICTS.includes(row.verdict)),'every verdict comes from the frozen vocabulary').toBe(true);
   expect(rejected.body.cases.some(row=>row.verdict==='target_red'),'an unmatched environment never reaches the named red').toBe(false);
+ });
+});
+
+// P6/T028 (FR-QUAL-004/U-004): the producer is the only judge of the small
+// route's review ring. This nail runs one controlled small fixture through the
+// producer and once through the public checker, then asserts the checker has no
+// "not applicable" review row of its own. It does not compare the checker's
+// verdicts to the producer's, and it does not turn the checker into a judge.
+describe('P6 two reading faces share one producer',()=>{
+ it('small ring 9 is required and one producer owns its applicability',()=>{
+  const f=fixture('level-small');choice(f,'small');
+  const producer=report(f);
+  expect(ring(producer,9)).toMatchObject({applicability:'required',counted_in_denominator:true});
+  const cli=resolve(ROOT,'tools/cli/check-stage-steps.mjs');
+  const run=spawnSync(process.execPath,[cli,'--json','--stage=make-decision',`--task-path=${f.taskPath}`,`--material-root=${f.materialRoot}`,`--repo-root=${ROOT}`],{cwd:ROOT,encoding:'utf8',maxBuffer:64*1024*1024});
+  const parsed=JSON.parse(run.stdout);
+  expect(Array.isArray(parsed.stages)).toBe(true);
+  // The checker must not carry a second applicability/denominator projection at
+  // all: those fields exist only on the producer report. Asserting this keeps
+  // the nail non-vacuous even when no step slug happens to contain 审查.
+  expect(parsed.rings).toBeUndefined();
+  expect(Object.prototype.hasOwnProperty.call(parsed,'completion')).toBe(false);
+  const allRows=parsed.stages.flatMap(stage=>stage.steps);
+  expect(allRows.length).toBeGreaterThan(0);
+  const reviewRows=allRows.filter(step=>/审查|review/.test(`${step.step_slug} ${step.gap}`));
+  expect(reviewRows.filter(step=>step.judgment==='不适用')).toEqual([]);
  });
 });

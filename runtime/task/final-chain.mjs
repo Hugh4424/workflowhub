@@ -4,7 +4,7 @@ const RING_STATES = Object.freeze(["completed", "skipped", "not_applicable", "in
 const LEVELS = Object.freeze(["small", "normal", "complex", "planning"]);
 const EVIDENCE_TYPES = Object.freeze(["command_exit", "file_sha256", "record_ref"]);
 const LEVEL_APPLICABILITY = Object.freeze(Object.fromEntries(RINGS.map(({ ring }) => [ring, Object.freeze(Object.fromEntries(LEVELS.map((level) => [level, Object.freeze({
-  applicability: level === "planning" && ring >= 5 && ring <= 9 || level === "small" && ring === 9 ? "not_applicable" : ring === 10 || level === "small" && ring === 3 ? "on_demand" : "required",
+  applicability: level === "planning" && ring >= 5 && ring <= 9 ? "not_applicable" : ring === 10 || level === "small" && ring === 3 ? "on_demand" : "required",
   source: ring < 5 || ring === 10 ? "level-declaration" : "step-table"
 })])))])));
 const text = (value) => typeof value === "string" && value.trim().length > 0;

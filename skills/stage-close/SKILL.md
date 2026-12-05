@@ -5,7 +5,7 @@ description: 阶段已交付或用户要求独立收尾时，统一提交、PR�
 
 # Stage Closeout
 
-共享收尾方法供build-code 终末、build-prd、make-decision及独立宿主直接调用。make-decision 的轻档在实施与适用审查完成后触发物理交付；小改动按其已确认路线无独立审查轴。反思收口在前、物理交付在后。caller保留方向/稿件确认、质量裁决、正式task facts、reflection和stage-handoff；本方法消费当前真实来源并回实际交付结果，不生成第二套close plan、状态账本、public API或Git执行器。
+共享收尾方法供build-code 终末、build-prd、make-decision及独立宿主直接调用。make-decision 的轻档在实施与适用审查完成后触发物理交付；小改动按 run-phase 第 8 步自派独立审查与独立测试，不由改级取得。反思收口在前、物理交付在后。caller保留方向/稿件确认、质量裁决、正式task facts、reflection和stage-handoff；本方法消费当前真实来源并回实际交付结果，不生成第二套close plan、状态账本、public API或Git执行器。
 
 ## 1. 核输入与未完成范围
 
