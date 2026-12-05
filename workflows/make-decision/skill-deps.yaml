@@ -26,7 +26,7 @@ skills:
     trigger: step9_package_convergence_and_per_package_eleven_cell_card_cold_read_six_and_adversarial_nine_same_reviewer_two_rounds
   - name: spec-maker
     path: skills/spec-maker/SKILL.md
-    trigger: normal_flow_step4_dispatch_and_step5_same_instance_three_artifacts
+    trigger: normal_flow_step4_dispatch_and_step5_same_instance_three_artifacts; small_flow_step5_per_phase_pipeline_each_card_to_main_session（小改动路线第五步逐 Phase 流水：每写完一张 Phase 卡交主会话）
   - name: spec-task
     path: skills/spec-task/SKILL.md
     trigger: planning_flow_step7_per_package_named_task_file_field_criteria

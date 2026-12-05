@@ -351,9 +351,18 @@ describe('final-chain report real consumer boundaries',()=>{
     const original=join(f.taskPath,refs.choiceRef);rmSync(original);const outside=put(f.root,'outside-choice.md','用户已确认：small\n');symlinkSync(outside,original);
     expect((await report(f)).level).toMatchObject({value:'complex',declared:false});
   });
-  it('keeps missing seven-source facts undeclared instead of filling their values',async()=>{
+  // P1/T001: the seven entry facts and the entry original are no longer level
+  // preconditions. A real selection with its own readable original now declares
+  // its level even when those retired rows are absent; the reader must not fill
+  // them in, it just stops demanding them.
+  it('declares a real selection without seven-source facts instead of demanding them',async()=>{
     const f=taskFixture();const refs=choice(f,'small');
-    put(f.materialRoot,'decision-log.md',`## 级别与路线\n用户选择：small\n原 ref：${refs.choiceRef}\n入口返回原 ref：${refs.entryRef}\n`);
+    put(f.materialRoot,'decision-log.md',`## 级别与路线\n用户选择：small\n原 ref：${refs.choiceRef}\n`);
+    expect((await report(f)).level).toMatchObject({value:'small',declared:true,source:'level-declaration'});
+  });
+  it('still keeps a selection without its own original ref undeclared',async()=>{
+    const f=taskFixture();choice(f,'small');
+    put(f.materialRoot,'decision-log.md','## 级别与路线\n用户选择：small\n');
     expect((await report(f)).level).toMatchObject({value:'complex',declared:false});
   });
   it('requires explicit actual delivery timing instead of promoting field-only PR data',async()=>{

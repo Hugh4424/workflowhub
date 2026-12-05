@@ -7,7 +7,7 @@
       "step_slug": "entry-route",
       "method_anchor": "1. `entry-route` — 入口与级别",
       "requires_user_reply": false,
-      "observable_result": "入口与级别：入口七项事实、四档问法与真实原答只写在决策记录「级别与路线」同节；未答保持未选。 条件：接手者先读「级别与路线」的真实原答并按这一档执行；七项事实可读；缺事实或未答记缺口并停该路径，不把推荐当已选、不按推荐开流程。 判定消费：SKILL.md#步骤 第1步；原件：入口原ref、decision级别节/真实答复。",
+      "observable_result": "入口与级别：四档问法与真实原答（「- 用户选择：<档位>」紧跟「- 原 ref：<可回读 ref>」两行）只写在决策记录「级别与路线」同节；未答保持未选。 条件：接手者先读「级别与路线」的真实原答并按这一档执行；缺原 ref 或未答记缺口并停该路径，不把推荐当已选、不按推荐开流程。 判定消费：SKILL.md#步骤 第1步；原件：用户选择的原 ref、decision 级别节/真实答复。",
       "completion_evidence": [
         {
           "kind": "decision_log_section",

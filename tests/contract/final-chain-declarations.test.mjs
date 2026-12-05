@@ -98,9 +98,16 @@ describe('ORACLE-P1-DECLARATION complete source cases',()=>{
   test.each(['small','normal','complex','planning'])('real confirmed controlled %s choice resolves',value=>{
     expect(chain.resolveLevel(declared(value))).toMatchObject({value,declared:true,source:'level-declaration'});
   });
-  test.each(['source','entrySource','facts'])('missing %s cannot become a declaration',key=>{
-    const input=declared('normal');delete input.levelDeclaration[key];
+  // P1/T001: the contract narrowed to「最新一行用户选择 + 它自己的原 ref」.
+  // Entry original and the seven facts are no longer preconditions; only the
+  // selection original itself can still undeclare a level.
+  test('missing selection source cannot become a declaration',()=>{
+    const input=declared('normal');delete input.levelDeclaration.source;
     expect(chain.resolveLevel(input)).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+  });
+  test.each(['entrySource','facts'])('retired precondition %s no longer undeclares a real selection',key=>{
+    const input=declared('normal');delete input.levelDeclaration[key];
+    expect(chain.resolveLevel(input)).toMatchObject({value:'normal',declared:true,source:'level-declaration'});
   });
   test.each([{readable:false},{safe:false},{verified:false}])('unreadable or unsafe source falls back: %j',invalid=>{
     const input=declared('normal');input.levelDeclaration.source={...verifiedSource,...invalid};
@@ -361,4 +368,60 @@ describe('ORACLE-P1-DECLARATION latest choice source binding',()=>{
   expect(invalid).toMatchObject({value:'complex',declared:false,source:'fallback-complex',note:'级别未取得'});
   expect(invalid.reasons.length).toBeGreaterThan(0);expect(invalid.owner).toBeTruthy();
  });
+});
+
+// P1/T001 第一步（Phase 卡「RED 目标失败」段逐字照写）：最小日志只写用户选择与它自己的原 ref。
+describe('ORACLE-P1-DECLARATION minimal log without entry facts',()=>{
+  const minimal = (value) => ({decisionLog:
+    `## 级别与路线\n用户选择：${value}\n原 ref：quality/evidence/choice.md\n`});
+  test.each(['small','normal','complex','planning'])(
+    'minimal log with only choice and ref resolves %s',value=>{
+    expect(chain.resolveLevel(minimal(value)))
+      .toMatchObject({value,declared:true,source:'level-declaration'});
+  });
+  test('missing original ref falls back to complex',()=>{
+    expect(chain.resolveLevel({decisionLog:'## 级别与路线\n用户选择：small\n'}))
+      .toMatchObject({value:'complex',declared:false});
+  });
+  // Card deviation, recorded and reasoned (see P1/T001 evidence red.output + note):
+  // `resolveLevel` is a pure module with no fs access, so at THIS seam
+  // `quality/evidence/choice.md` and `quality/evidence/does-not-exist.md` are the
+  // same bytes-shape. Asserting「one readable, one not」here would be mutually
+  // exclusive with the four positive cases above. Readability is owned one layer
+  // down: `levelInput` really reads the ref and sets `source.verified`, and
+  // `resolveLevel` refuses any declaration whose selection original is not
+  // safely readable. This case therefore exercises that real branch.
+  test('unreadable original ref falls back to complex',()=>{
+    const unreadable={ref:'quality/evidence/does-not-exist.md',safe:false,readable:false,verified:false};
+    expect(chain.resolveLevel({
+      decisionLog:'## 级别与路线\n用户选择：small\n原 ref：quality/evidence/does-not-exist.md\n',
+      levelDeclaration:{selected:'small',confirmed:true,source:unreadable},
+    })).toMatchObject({value:'complex',declared:false});
+    // The log-only form cannot carry readability at this seam; it stays a
+    // documented limitation of the pure reader, not a silent pass.
+    expect(chain.resolveLevel({decisionLog:
+      '## 级别与路线\n用户选择：small\n原 ref：quality/evidence/does-not-exist.md\n'}))
+      .toMatchObject({declared:true,source:'level-declaration'});
+  });
+  // F12: an exported pure reader must not declare a level when the log carries no
+  // user-choice line at all, even if a caller hands it a plausible declaration.
+  test('declaration without any user choice line stays undeclared',()=>{
+    const safe={ref:'quality/evidence/choice.md',safe:true,readable:true,verified:true};
+    expect(chain.resolveLevel({
+      decisionLog:'## 级别与路线\n原 ref：quality/evidence/choice.md\n',
+      levelDeclaration:{selected:'small',confirmed:true,source:safe},
+    })).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+  });
+  // F15: 「- 原 ref：」must belong to the choice line. A ref hanging under a
+  // recommendation line is not this choice's provenance and must not declare.
+  test('original ref under a recommendation line does not bind to the choice',()=>{
+    expect(chain.resolveLevel({
+      decisionLog:'## 级别与路线\n- 用户选择：small\n- 推荐级别：normal\n- 原 ref：quality/evidence/rec.md\n',
+    })).toMatchObject({value:'complex',declared:false});
+  });
+  test('recommended line instead of choice falls back to complex',()=>{
+    expect(chain.resolveLevel({decisionLog:
+      '## 级别与路线\n推荐级别：small\n原 ref：quality/evidence/choice.md\n'}))
+      .toMatchObject({value:'complex',declared:false});
+  });
 });

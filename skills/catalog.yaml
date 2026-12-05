@@ -630,7 +630,7 @@ skills:
     last_reviewed_at: '2026-12-03'
     status: native
     metrics_enabled: false
-    purpose: 普通路线第四步的逐包作者时序：接包、收敛、澄清、规格增量、独立 Phase、索引行、当次交三物并自派审查
+    purpose: 普通路线第四步与小改动路线第五步的逐包作者时序：接包、收敛、澄清、规格增量、独立 Phase、索引行、当次交三物并自派审查；小改动下每写完一张 Phase 卡就交主会话
     design_idea: 同一实例当包串行写三物；写法仍复用 spec-specify、spec-plan 与 spec-clarify，不新增第二套顺序或阶段
     used_by_stages: [make-decision]
     upstream: []

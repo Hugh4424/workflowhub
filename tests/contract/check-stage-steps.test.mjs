@@ -696,17 +696,17 @@ describe('U-025 step-consumer declaration coverage', () => {
   it('covers every current stage step_slug in the canonical declaration', () => {
     expect(canonical).toContain('来源 N9');
     expect(canonical).toContain('按当前 steps.json 复核');
-    expect(canonical).toContain('覆盖全部 76 步');
+    expect(canonical).toContain('覆盖全部 74 步');
     expect(canonical).toContain('任务开工时复制到材料根');
     const declared=new Set(canonical.split(/\r?\n/).filter(line=>line.startsWith('| [')).map(line=>{
       const source=line.match(/((?:workflows)\/[^#>]+)#/)?.[1];
       const slug=line.match(/\]\([^)]*\)\s*`([^`]+)`/)?.[1];
       return source&&slug?`${source}\0${slug}`:null;
     }).filter(Boolean));
-    expect(declared.size).toBe(76);
+    expect(declared.size).toBe(74);
     const manifests=[
       ['workflows/make-decision/steps.json',15],
-      ['workflows/make-decision/flows/small/steps.json',9],
+      ['workflows/make-decision/flows/small/steps.json',7],
       ['workflows/make-decision/flows/normal/steps.json',11],
       ['workflows/make-decision/flows/planning/steps.json',11],
       ['workflows/build-plan/steps.json',12],
@@ -720,7 +720,7 @@ describe('U-025 step-consumer declaration coverage', () => {
       total+=manifest.length;
       for(const step of manifest) expect(declared.has(`${source}\0${step.step_slug}`),`${source} ${step.step_slug}`).toBe(true);
     }
-    expect(total).toBe(76);
+    expect(total).toBe(74);
     expect(steps).toHaveLength(15);
   });
 });
@@ -1016,7 +1016,8 @@ describe('declared originals are trace only', () => {
   it('uses the existing 小改动 level name for the light flow', () => {
     const report = levelCase('# C\n## 级别与路线\n- 推荐级别：小改动\n');
     expect(report.stages[0].source).toContain('/flows/small/');
-    expect(report.stages[0].steps).toHaveLength(9);
+    // P1/T003: the small route is seven steps now (九步改七步).
+    expect(report.stages[0].steps).toHaveLength(7);
   });
   it('keeps the complex fallback when no level is recorded', () => {
     const report = levelCase('# C\n');
@@ -1164,7 +1165,7 @@ describe('light route reads its declared step table', () => {
       put(materials, 'decision-log.md', '# C\n## 级别与路线\n- 推荐级别：轻档\n');
       const report = checker.runStageStepsCheck({ taskPath: task, materialRoot: materials, repoRoot: resolve('.'), stage: 'make-decision' });
       expect(report.stages[0].source).toBe('workflows/make-decision/flows/small/steps.json');
-      expect(report.stages[0].steps).toHaveLength(9);
+      expect(report.stages[0].steps).toHaveLength(7);
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 });

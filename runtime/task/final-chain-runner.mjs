@@ -228,26 +228,25 @@ function levelInput(decisionLog, read, limits) {
   const choices = [...body.matchAll(/(?:用户选择|真实用户选择|用户已确认级别|确认级别)\s*[:：]\s*(small|normal|complex|planning|小改动|普通|复杂|规划)/g)];
   const latest = choices.at(-1);
   if (!latest) return {};
-  const block = body.slice(latest.index);
-  const sourceRef = block.match(/原\s*ref\s*[:：]\s*([^\s\n；;]+)/i)?.[1];
-  const declaredHash = block.match(/sha256\s*[:：]\s*([a-f0-9]{64})/i)?.[1];
-  const source = read(sourceRef,declaredHash);
-  const entryRef = body.match(/入口(?:调用)?(?:返回)?(?:原\s*ref|原件|来源)\s*[:：]\s*([^\s\n；;]+)/i)?.[1];
-  const entrySource = read(entryRef);
-  let entry;
-  try { entry = JSON.parse(entrySource.raw); } catch { limits.push("入口调用原件不是可核返回；交当前 make-decision 来源 owner"); }
-  const flags = ["boundary_clear","single_outcome","limited_impact","major_architecture","migration","permission","security"];
-  const actual = entry?.flags ?? entry?.result?.flags ?? entry?.output?.flags;
-  if (!actual || !flags.every(key => typeof actual[key] === "boolean")) entrySource.verified = false;
-  const facts = {};
-  for (const key of ["scope","change_kind","independent_units","risk","credentials","dependencies","acceptance"]) {
-    const match = body.match(new RegExp(`^[-* ]*${key}\\s*[:：]\\s*([^\\n；;]+)[；;]\\s*来源\\s*[:：]\\s*([^\\s\\n]+)`, "m"));
-    if (match) {
-      const value = match[1].trim();
-      facts[key] = {value:value === "false" ? false : value === "true" ? true : /^\d+$/.test(value) ? Number(value) : value,source:read(match[2])};
+  // F16: bind the ref (and its hash) to this choice's own line, matching
+  // `resolveLevel`'s rule instead of scanning the whole remaining block.
+  const nextChoice = choices.find((match) => match.index > latest.index);
+  const block = body.slice(latest.index, nextChoice?.index ?? body.length);
+  // The choice line is followed by its own `原 ref` optionally followed by its
+  // `sha256`; stop at the first line that is neither.
+  const ownLines = (() => {
+    const out = [];
+    for (const [index, line] of block.split('\n').entries()) {
+      if (index === 0) { out.push(line); continue; }
+      if (/^[\s>*_-]*(?:原\s*ref|sha256)\s*[:：]/i.test(line)) { out.push(line); continue; }
+      break;
     }
-  }
-  return {selected:latest[1],confirmed:source.verified === true,source,entrySource,facts};
+    return out.join('\n');
+  })();
+  const sourceRef = ownLines.match(/原\s*ref\s*[:：]\s*([^\s\n；;]+)/i)?.[1];
+  const declaredHash = ownLines.match(/sha256\s*[:：]\s*([a-f0-9]{64})/i)?.[1];
+  const source = read(sourceRef,declaredHash);
+  return {selected:latest[1],confirmed:source.verified === true,source};
 }
 function taskFacts(taskPath, taskId, limits) {
   const raw = optional(taskPath,"facts.jsonl",limits);

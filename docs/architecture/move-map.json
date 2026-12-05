@@ -7023,16 +7023,16 @@
       "source": "workflows/make-decision/scripts/entry-evaluation.mjs",
       "destination": "workflows/make-decision/scripts/entry-evaluation.mjs",
       "status": "retain",
-      "role": "production",
+      "role": "historical_readonly",
       "responsibility": "N8/P4/T005 纯入口风险评估；迁移旧入口的输入与返回语义，仅 choices 首值更名。",
       "owner": "make-decision entry assessment owner",
-      "consumer": "workflows/make-decision/SKILL.md 第1步实际调用，第8/13步读回；tests/contract/entry-evaluation.test.mjs 验证公开结果。",
+      "consumer": "仅测试与历史：tests/contract/entry-evaluation.test.mjs 验证公开结果；入口路由自 P1/T001–T002 起不再要求调用本脚本，运行时不消费。",
       "module_consumers": [],
       "named_data_readers": [
-        "workflows/make-decision/SKILL.md"
+        "tests/contract/entry-evaluation.test.mjs"
       ],
-      "delete_condition": "入口评估职责经审查由替代实现承接且当前调用点全部迁走后删除。",
-      "retention_basis": "N8 D-016; P4/T005; FR-ENTRY-001 / AC-ENTRY-1；不新增状态或阶段。"
+      "delete_condition": "历史消费者（测试与历史材料）全部迁走或退役后删除；当前测试仍直接调用其公开函数。",
+      "retention_basis": "N8 D-016; P4/T005; P1/T001–T002 收窄入口为手动选档后，SKILL.md 不再要求实际调用；本登记只改正消费者与角色，不改路径与职责正文。"
     },
     {
       "source": "workflows/make-decision/flows/small/SKILL.md",
@@ -11049,7 +11049,7 @@
       "delete_condition": "声明步证据生产者由经独立验证的同一职责替代实现承接且全部调用者迁移后删除；已写入 facts 条目保留为历史事实。",
       "retention_basis": "delivery-quality-code-20261124 P9/T057；A1 宪法修正（record-* 只作私有实现）；登记不证明已验收。"
     },
-{
+    {
       "source": "skills/task-breakdown/references/拆包第0至9条正反例.md",
       "destination": "skills/task-breakdown/references/拆包第0至9条正反例.md",
       "status": "add",
