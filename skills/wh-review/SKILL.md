@@ -38,6 +38,13 @@ stage-skill-plan.json 仍在本技能原路径提供 required_skills/optional_sk
    沿这条唯一入口提交同一个 group 请求，内部各 provider 独立上下文并行，
    不等一个来源结束再派下一个，不给 provider 同源发现或其它 provider 的意见。
    用宿主子代理工具起一个「审查者」不等于外源审查；同族子代理只记 `same_source_degraded`。
+   **具体错法（2026-12-06 实测，六张 Phase 卡因此 0 次真外源）**：
+   拿 `list_subagent_models` 去查「有几家 provider」，看见只有一家就记 `unavailable`。
+   那个工具查的是**宿主给我派子代理的路由**，不是本入口的审查 provider；
+   审查 provider 由 3rd-review 配置决定，与本单元的子代理路由无关。
+   两者混用会得出「只有一家、只能同族」的假结论，而配置里可能十几家都 enabled。
+   **判「provider 不可用」只能看本入口返回的 `provider_results[]` 的真实终态**，
+   不看自己那一侧的工具能起几个子代理。
    文档 unit 的完整材料、顶层 ref 解析和单一原件 producer 沿本文件“现有接口”。
    代码按下方适配边界执行，不能为了共用编排改走文档 runner。
 4. **逐源保真**：沿工具返回的实际 adapter/source/model 和可信身份事实，分开标明异族、同族补充、
