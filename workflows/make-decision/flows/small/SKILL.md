@@ -13,7 +13,10 @@ description: 单点小改动在定方向内完成方案、逐 Phase 确认与交
 
 **2026-12-06 补（`activation_cohort=post` 的路径差异）**：`post` 任务的材料不在任务根，
 而在**认证 worktree 的 `specs/<task-id>/` 下**。判断方法只看一条：
-`task.json` 里 `activation_cohort` 是不是 `post`——
+**`task.json` 在任务根（外置任务根，不在仓库里），不在仓库根**——
+所以「在仓库根找 `task.json`」是找不到的，那不代表文件缺失；
+它和本文件说的「任务根」是同一个目录，第 12 行已写明「外置任务根，不在仓库里」。
+拿到它之后看 `activation_cohort` 是不是 `post`——
 `post` 就把下表的「任务根下」读成 `<worktree>/specs/<task-id>/`；否则读成任务根。
 **本仓其它任务（如 `m11-build-spec-v1`）确实是任务根，所以原文对它们没错，只是 `post` 任务不同。**
 
