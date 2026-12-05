@@ -274,6 +274,70 @@ function logMaterialGapConclusions(gaps) {
     + `只记录：不改退出码、不新增门；任务级未取得项仍在 --task-path 的 limits）`);
 }
 
+// P5/T023: a material-side named gap when the current unit has no readable
+// review original for one of the two required classes. It is a record only:
+// the helper returns gaps, the call site prints one line per gap and pushes it
+// into `gapConclusions`; it never touches `errors`, so both explicit-stage and
+// non-stage runs keep their exit code. The unit is the stage's real unit, so an
+// original from another unit or another Phase in the same reviews directory is
+// not counted as this unit's.
+const REVIEW_GAP_KIND = "review.missing-original";
+const REVIEW_GAP_CLASSES = [
+  { slot: "same_source", label: "同源", matches: (name) => !/\.verbatim\./i.test(name) && /same-source|同源/i.test(name) },
+  { slot: "cross_source", label: "异源", matches: (name) => !/\.verbatim\./i.test(name) && /heterologous|cross-source|异源|document-provider/i.test(name) },
+];
+function currentBuildPhase(materialRoot, recordRoot) {
+  let index = "";
+  try { index = readFileSync(resolve(materialRoot, "phases", "index.md"), "utf8"); } catch { return null; }
+  const listed = [...index.matchAll(/P(\d+)/g)].map((m) => Number(m[1]));
+  if (!listed.length) return null;
+  let withEvidence = [];
+  try {
+    withEvidence = readdirSync(resolve(recordRoot, "quality", "evidence", "build-code"))
+      .map((name) => /^P(\d+)$/.exec(name))
+      .filter(Boolean)
+      .map((m) => Number(m[1]));
+  } catch { withEvidence = []; }
+  const both = listed.filter((id) => withEvidence.includes(id));
+  return both.length ? Math.max(...both) : null;
+}
+function reviewUnitForStage(stage, { materialRoot, recordRoot } = {}) {
+  if (stage === "build-code") {
+    const phase = recordRoot ? currentBuildPhase(materialRoot, recordRoot) : null;
+    return phase ? ["run-phase", `p${phase}`] : ["run-phase"];
+  }
+  if (stage === "build-plan") return ["phase-maker", "spec-plan", "spec-specify"];
+  if (stage === "build-prd") return ["task-maker", "spec-prd"];
+  if (stage === "make-decision") return ["decision-maker", "spec-maker"];
+  return null;
+}
+function reviewOriginalGaps(reviewsDir, { stage, gapConclusions, root, materialRoot, recordRoot }) {
+  const units = reviewUnitForStage(stage, { materialRoot, recordRoot });
+  if (!units) return;
+  let names = [];
+  try {
+    names = readdirSync(reviewsDir).filter((name) => {
+      try {
+        const stat = statSync(resolve(reviewsDir, name));
+        return stat.isFile() && stat.size > 0;
+      } catch { return false; }
+    });
+  } catch { names = []; }
+  // Prefer the current Phase token when the material index and the evidence
+  // directory agree on one; that keeps another Phase's original (and another
+  // unit's) out. Fall back to the stage unit when no owned phase file exists,
+  // so a task that names originals by unit only is still recognised.
+  const phaseTokens = units.filter((unit) => /^p\d+$/.test(unit));
+  const phaseOwned = phaseTokens.length ? names.filter((name) => phaseTokens.some((token) => name.includes(token))) : [];
+  const unitOwned = names.filter((name) => units.some((unit) => name.includes(unit)));
+  const owned = phaseOwned.length ? phaseOwned : unitOwned;
+  for (const cls of REVIEW_GAP_CLASSES) {
+    if (owned.some(cls.matches)) continue;
+    console.log(`[run-checks][material] ${root} 缺件结论 ${REVIEW_GAP_KIND} class=${cls.slot} stage=${stage} unit=${units.join("|")} 期望目录=quality/reviews/（本任务根下 ${reviewsDir}，${cls.label}没有可读审查原件；只记录、不改退出码）`);
+    gapConclusions.push({ kind: REVIEW_GAP_KIND, phase: stage, class: cls.slot });
+  }
+}
+
 function logEvidencePathSummary(facts) {
   // The validator returns facts: null for structural input errors; those errors
   // are already printed, so there is no evidence breakdown to add.
@@ -976,6 +1040,12 @@ async function runMaterialChecks(root, { stage } = {}) {
     // The named-gap record for this run. It is a conclusion carrier only: the
     // `errors` array below, the exit code and the dispatch gate never read it.
     const gapConclusions = [];
+    const reviewRecordRoot = recordRoot ?? await materialTaskRecordRoot(root);
+    if (reviewRecordRoot) {
+      reviewOriginalGaps(resolve(reviewRecordRoot, "quality", "reviews"), {
+        stage: effectiveStage, gapConclusions, root, materialRoot: root, recordRoot: reviewRecordRoot,
+      });
+    }
     const readinessErrors = result.ok
       ? await runReadinessChecks(root, result.facts, recordRoot, effectiveStage, { explicit: stage !== undefined, gaps: gapConclusions })
       : [];

@@ -87,7 +87,7 @@ Phase 沿现有当前游标、索引、物理任务和材料提交核对；提�
 按 `skill-deps.yaml` 直接读 spec-prd、wh-review 及人读 handoff 方法；需要 UI 时读现有 UI 方法，而不是新建内容作者、dispatcher 或审查系统。审查素材清单固定四项：`decision_log`、旧件（替换旧件时）、`prd`（含附录 B 决策覆盖表）与 `task_map`；只给新件的审查不得称覆盖完整。问答和确认由主会话执行，内容与有边界的研究可按项目分工委派，独立文档建议不由实施者自判。
 
 confirm 用于 make-decision/build-plan/build-prd 收口，保存用户对实际展示内容的真实答复；此处的最终稿确认不是第三次内容调用。authorize 仅在不可逆 Git/交付动作前，通过 `runtime/interface/git-authorize.mjs` 核动作、分支和当前 HEAD；HEAD 不一致时拒绝消费旧记录，已有用户授权覆盖动作和范围时按当前 HEAD 重新记录并消费，未覆盖的新增动作或范围才需用户决定；阶段确认不授权 commit/push/merge/archive/cleanup。三必留审查点为 build-plan wh-review 合并、build-code 每 Phase OCR、build-code 终末 OCR；本工作流文档建议仍由 wh-review 按分工执行。
-本工作流的完整稿审查在第 5 步声明 `stage=build-prd` 与 `review_kind=build_prd`，指向 `skills/wh-review/contracts/build-prd.md`；共用十一问与结果卡只读 `skills/wh-review/SKILL.md`。五件事只留一行差异，不再列成五问。
+本工作流的完整稿审查在第 5 步声明 `stage=build-prd` 与 `review_kind=build_prd`，指向 `skills/wh-review/contracts/build-prd.md`；共用十二问与结果卡只读 `skills/wh-review/SKILL.md`。五件事只留一行差异，不再列成五问。
 不归本面：逐包／逐任务／逐 Phase 的单元审查与代码实现；本面只判完整的 PRD 与任务地图。
 
 ## 安全写入与收口

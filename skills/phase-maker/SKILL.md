@@ -80,7 +80,7 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 - 谁审：同源一份回传判三样（不改卡），另一次首卡回读答六项＋三句（只沿卡内指针）；两者不合并，回读是可执行性检查、不计轮次也不另起实例。冷读三问与对抗三问落在同源那份回传；外源 bundle 按上方共用动作同批启动。见「角色：执行者、审查者」节。
 - 怎么收敛：第 7 步首卡回读通过、索引可解析无环、未收敛缺口带 owner。
 
-**单元身份**：审查调用时声明 `unit=phase-maker`，指向 `skills/wh-review/contracts/unit-card.md`；判卡四件重点与首卡回读契约不变，共用十一问与第一句判意图兑现只读 `skills/wh-review/SKILL.md`，本单元不另写第二套问句。不归本面：代码风格或运行结果裁决、重写需求意图；卡中的路径、接口、方案细节与验法仍须审。
+**单元身份**：审查调用时声明 `unit=phase-maker`，指向 `skills/wh-review/contracts/unit-card.md`；判卡四件重点与首卡回读契约不变，共用十二问与第一句判意图兑现只读 `skills/wh-review/SKILL.md`，本单元不另写第二套问句。不归本面：代码风格或运行结果裁决、重写需求意图；卡中的路径、接口、方案细节与验法仍须审。
 
 ## 卡与索引就绪后作者做什么？
 
@@ -97,7 +97,7 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 
 主会话按阶段入口的六类派发节派执行者（`workflows/build-plan/SKILL.md#six-class-dispatch` 第 1 类）：一个 Phase 一个执行父代理，给一份 brief、原文指针与意图翻译表，不自己切 Phase、不自己写卡、不自己兼审。执行者一份上下文做完调研、发散、收敛与写卡，并**自派**同源审查（一份回传判三样）、首卡回读与异源；二级个数与谁测试谁审查由执行者自己定（**本支特有**：个数由执行者定）；份数读阶段入口六类节第 5 类。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
 **你现在是执行子代理。**你负责本 Phase 的调研、切 Phase、全局设计与 Phase 卡；你必须派一份同源审查回传（判三样：目标对齐、验法与反例成立、写集不越界）与一次首卡回读（可执行性检查，不计轮次也不另起实例），异源按内核 R1；你不许：自己签审查或首卡回读、自己审自己的卡、直接找用户（真歧义交主会话用 talk 问）、把「卡面齐」当可执行。
-**异源归属（本单元）**：异源走 `skills/wh-review` 的异源路径；外源 bundle ≠ 起一个子代理——起同族子代理只记 `same_source_degraded`，不算异源（判据只读 `skills/wh-review/SKILL.md#author-review-dispatch` 第 4 步「逐源保真」，本单元不复述）。外源必须走唯一审查入口 `node tools/cli/stage-runtime.mjs review --action=record`（形状见 `skills/wh-review/SKILL.md#author-review-dispatch` 第 3 步；旧裸 `wh-review-cli.mjs run` 已删除，调用即报 `REVIEW_ENTRY_RETIRED`）；该工具读 `wh_review.stages.<stage>.initial`，把全部启用 provider 并行派出，不取首项、不按同 adapter 合并、不写死 provider 名。走对的硬指标：审查原件必须有真实 `provider_results`（至少含 `provider`、`status`、`identity`），`provider_attempts ≥ 2` 且至少 2 个不同来源家族；没有这个字段就是没走对入口，不算完成外源审查。每次审查交同源原件、首卡回读与外源 bundle 逐路原件，按共用步骤核齐；异源不可用记 `unavailable` 并继续，不因异源缺失停单元。审查原件直接回执行者。次数与份数归内核 R1。
+**异源归属（本单元）**：异源走 `skills/wh-review` 的异源路径；外源 bundle ≠ 起一个子代理——起同族子代理只记 `same_source_degraded`，不算异源（判据只读 `skills/wh-review/SKILL.md#author-review-dispatch` 第 4 步「逐源保真」，本单元不复述）。外源必须走唯一审查入口 `node tools/cli/stage-runtime.mjs review --action=record`（形状见 `skills/wh-review/SKILL.md#author-review-dispatch` 第 3 步；旧裸 `wh-review-cli.mjs run` 已删除，调用即报 `REVIEW_ENTRY_RETIRED`）；该工具读 `wh_review.stages.<stage>.initial`，把全部启用 provider 并行派出，不取首项、不按同 adapter 合并、不写死 provider 名。走对的硬指标：审查原件必须有真实 `provider_results`（至少含 `provider`、`status`、`identity`），`provider_attempts ≥ 2` 且至少 2 个不同来源家族；没有这个字段就是没走对入口，不算完成外源审查。每次审查交同源原件、首卡回读与外源 bundle 逐路原件，按共用步骤核齐；异源不可用记 `unavailable` 并继续，不因异源缺失停单元。审查原件直接回执行者。三段式判据正文只读 `skills/unit-kernel/SKILL.md#三段式判据`，本技能不复述。没派齐同源与异源两路，即本单元未完成，不许记通过。次数与份数归内核 R1。
 执行者不直接找用户：真歧义写进回传的开放问题段交主会话，主会话用 talk 问一次，答复回同一执行上下文；与内核 R3 同门槛。审查走 `skills/wh-review/SKILL.md` 的真实入口，原件写本次单元名与面名（单元名取 `unit=<单元>`，面名按 wh-review 的真实作者映射读取；代码保原 code/phase 元组）、`agent:`、`dispatched_at:` 与 `origin:`（本轮 brief 路径）；下游开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者，缺件或不属于本轮派发即停收。
 上下文包由派发者在派发前按模板「原件指针与一句意图」节填指针与意图；表内旧名「原文三件与六列」指该节，照那里的命令核验，不 exit 0 不得派发。
 派发与收件按阶段入口六类节，不写卡、不兼审；角色答不出，按退回列找人补，不代答。
@@ -254,7 +254,7 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 
 ## 收尾：单元复盘记录
 
-单元交付时方案卡必须真的贴进聊天并让用户看到；只写文件、只给链接、只给摘要都不算交付。贴出来就完成交付，不需要用户确认；用户有意见会自己说。四支单元技能共用本句，见 `skills/unit-kernel/SKILL.md#单元交付三件`。
+执行单元把方案卡随回传交出，主会话在收到收口通知后原样贴到聊天；发布不是本单元的动作。只写文件、只给链接、只给摘要都不算交付；用户有意见会自己说。五支单元技能共用本句，见 `skills/unit-kernel/SKILL.md#单元交付三件`。
 单元交付固定三件：聊天方案卡、审查原件、业务产物；定义与各自第三件见 `skills/unit-kernel/SKILL.md#单元交付三件`。十一格卡与十项只由 decision-maker 产出，本技能不写。
 单元四个必做动作：机械自检、贴卡要点、同源＋异源两路审、落正本；正文与产物路径见 `skills/unit-kernel/SKILL.md#四个必做动作`，本技能不另写一份。
 

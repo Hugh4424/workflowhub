@@ -68,6 +68,10 @@
         {
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
+        },
+        {
+          "kind": "review",
+          "uri_or_path": "quality/reviews/"
         }
       ],
       "skill": {

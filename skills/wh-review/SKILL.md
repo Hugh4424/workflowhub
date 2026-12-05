@@ -81,6 +81,8 @@ card/section 旧别名只在其原作者的真实 stage 兼容，不作为跨 st
 | spec-maker：普通包 spec 与全部 Phase/index（本体计划由 P10 创建） | spec-maker；unit/spec-maker | make-decision，review_track=detail | contracts/build-plan.md 的整体计划分支；完整 {spec, phase_authorities, phase_index}，复用整体 carrier；真实普通路线一次审整包，内容 helper 不拆审 |
 | run-phase：当前实现 diff 与承接 AC | run-phase；代码原 surface/phase 元组 | build-code，review_scope=phase；最后 Phase 合并终末时为 terminal | contracts/build-code.md；approved_spec、acceptance_criteria、test_evidence、真实 diff/消费者与原执行件，保原代码适配，不用 unit 文档白名单替代 |
 
+**借用边界（一行）**：`unit=spec-maker` 复用 `contracts/build-plan.md` 的整体计划分支（输入形状同 `spec-plan`），不新建独立合同、不换 surface，也不把身份与 stage 互换；规格／计划写法是它的内部 helper，不拆第二个审查周期。
+
 同一作者只辅助所属单元写作时，把产物直接交该单元作者，随同一对象的周期消费；
 独立承担表中的整体交付时，才以自己的真实 unit 调用。
 spec-plan 的整体审查只核全局设计与跨卡连接，不补签各 phase-maker 的单卡审；

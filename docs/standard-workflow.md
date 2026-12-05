@@ -32,7 +32,7 @@ make-decision 最终确认＝阶段收口，具体动作沿其方法与决策日
 
 只运行受影响针对性测试，禁止无范围全量 vitest/npm test/test:safe；例外须用户或 CI 明确要求。源与测试应验证真实效果、失败和取消，假 transport 不能证明实际模型或硬隔离。成功范围只因新变化、失败或未解疑点重跑，不按文件机械增审。
 
-文档作者在产物就绪时实际执行 [wh-review 共用派发](../skills/wh-review/SKILL.md#author-review-dispatch)，真实产物与 unit/合同映射沿同处；主会话不代派。文档面用 wh-review；复杂任务代码面按下节选择一次独立审查执行者，终末整卡按同一具名风险事实分流；小改动与普通任务的审查方式不变。外部 OCR OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。三审查点保留，真实未执行或不足独立数量保持 unavailable/incomplete，有效单源发现原来源照留。原始失败、晚 raw、取消与来源不被摘要覆盖。
+文档作者在产物就绪时实际执行 [wh-review 共用派发](../skills/wh-review/SKILL.md#author-review-dispatch)，真实产物与 unit/合同映射沿同处；共用问句合计数现在是十二问，问句与各面落点只读同一入口；主会话不代派。文档面用 wh-review；复杂任务代码面按下节选择一次独立审查执行者，终末整卡按同一具名风险事实分流；小改动与普通任务的审查方式不变。外部 OCR OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。三审查点保留，真实未执行或不足独立数量保持 unavailable/incomplete，有效单源发现原来源照留。原始失败、晚 raw、取消与来源不被摘要覆盖。
 
 ### 长任务与证据边界
 
