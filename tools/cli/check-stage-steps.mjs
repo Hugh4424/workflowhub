@@ -1327,8 +1327,9 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText }) {
 // Small-route (轻档) thin convergence: one eleven-cell card and one six-question
 // cold read, no full three-role set and no adversarial nine. This is the single
 // machine definition of the convergence-checklist exception only. The review
-// ring's applicability and completion state are never judged here: they come
-// only from runFinalChainCheck / LEVEL_APPLICABILITY (final-chain.mjs). The
+// ring's applicability and completion state are never judged here: this file
+// only calls runFinalChainCheck (imported at :8), whose report carries them;
+// the ring matrix itself lives in final-chain.mjs. The
 // full per-package checks do not run on a light route, and a light route
 // without a card or a cold read still fails by name.
 function lightPackageGaps({ id, body, taskPath, taskName }) {
@@ -1501,7 +1502,10 @@ function declarationBlock(body, id) {
   return range ? range.lines.slice(range.start, range.end).join('\n') : '';
 }
 // A light package keeps only one card and one cold read in its own block; it
-// may sit in a normal task (the small exception is per package, not per task).
+// may sit in a normal task. The convergence-checklist exception above is per
+// package, not per task: this function only recognises that block's shape and
+// judges nothing about the review ring (that judgement only comes from the
+// runFinalChainCheck report this file calls at :2308).
 function isLightPackageBlock(block) {
   const text = String(block ?? '');
   const hasCard = /^-\s*(?:当前)?方案卡\s*[：:]/m.test(text);
@@ -1582,9 +1586,10 @@ const DESIGNATED_STEP_SKILLS = new Map([
   ['build-code:8', { file: 'skills/run-phase/SKILL.md', anchor: 'step-review-change' }],
   ['build-code:9', { file: 'skills/run-phase/SKILL.md', anchor: 'step-analyze-review-findings' }],
 ]);
-// The P3 table applies to the canonical stage table only. A light-route flow
-// (workflows/<stage>/flows/<level>/steps.json) keeps its own step 9 and must not
-// inherit the canonical declaration by stage/step number alone.
+// The P3 table applies to the canonical stage table only. Every flow table
+// (workflows/<stage>/flows/<level>/steps.json, any level) keeps its own step 9
+// and must not inherit the canonical declaration by stage/step number alone;
+// the guard below keys on the exact canonical source, not on the level name.
 // P2/T003: the root, normal and planning tables each carry one translation step.
 // Its missing skill declaration and its missing current read are named separately
 // in both reading modes (whole stage and --card). The light flow, build-plan,
