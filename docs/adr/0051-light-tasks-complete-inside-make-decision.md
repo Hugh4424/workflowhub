@@ -51,3 +51,51 @@ N6 已把 `make-decision` 改成三段式（立骨架→逐模块五段→收口
 - 单阶段收口需参数化确认 stage、接 stage-closeout、PR 正文读 spec。
 - 小改动不建驾驶舱页，是「每类都能用」的具名例外，必须在验收里写清。
 - N6 未交付前不得实施或最终验收；N6 合入后按 N6→N8 串行读回。
+
+---
+
+## 变更记录（2026-12-06）：本 ADR 的「小改动不做独立审」已被需求 5 覆盖
+
+### 事实
+
+本 ADR 的 Decision 段写着：
+
+> 小改动/普通流程在阶段内产 spec 与 1–2 个 Phase，确认后实施、跑目标测试；
+> 普通再做一次整次实施的代码审（材料与 provider 同 build-code）；
+> **小改动不做独立审**，用目标测试＋真实 diff 与声明写集比对。
+
+任务 `workflowhub-small-flow-phase-pipeline-20261204` 的需求 5 明确要求：
+
+> 保证开发质量和普通任务一样高。
+
+据此，该任务的 `AC-QUAL-004` 把**环 9（独立审查）改成 `required` 并计入分母**，
+九处免审逐字句全部清除。
+
+### 后果：两处冲突，一处已解，一处未解
+
+**已解**：需求 5 是用户明示的要求，本 ADR 的状态是 `proposed`（**从未最终确认**），
+所以它不是需要推翻的既成决定。按需求 5 执行、不再保留「小改动不做独立审」是对的。
+
+**未解（记作 F4）**：机制层面还有一条真矛盾——
+
+- `runtime/task/final-chain.mjs:7` 把 small 的环 9 读成 `required`，且
+  `:231` 对非 normal 档要求 `final === true && phase_reviews_verified === true`；
+- 而 `phase_reviews_verified` 只从 `-build-code-phase-pN.json` 数（`final-chain-runner.mjs:564-566`、`:627`），
+  每个 Phase 都要真；
+- 而审查记录器录 Phase 审查前要求**先有该 Phase 的 build-code 行**
+  （`stage-runtime.mjs:2507-2516` 与 `:2620-2630` 两次 `REVIEW_PHASE_ROW_MISSING`）；
+- 而轻档「只写 make-decision 一行阶段事实；不写 build-code 阶段行」
+  （`workflows/make-decision/flows/small/SKILL.md:38`）。
+
+→ **多 Phase 小改动的逐 Phase 审查永远发不出来 → 环 9 恒 `unavailable` → 收口恒不可用。**
+
+### 三条待选路（需 AC owner 定，本记录不预选）
+
+| 方案 | 做法 | 代价 |
+| --- | --- | --- |
+| A | 给环 9 加 make-decision 兼容读取路径 | 动四层机器；轻档无 Phase 游标导致 diff 范围只能记未知；新增第二套审查身份；要改 AC-QUAL-004 证据定义 |
+| B | 允许轻档每 Phase 写 build-code 行 | 与本 ADR 原 Decision 的「只在 make-decision 内完成」冲突（但本 ADR 已 `proposed`）；状态投影与升级读数要重算；**零新增读取路径，与普通档同源** |
+| C | small 环 9 只要求一份整实现终末审查，去掉 `phase_reviews_verified` | 最便宜最弱；逐 Phase 审查证据退出收口，与需求 5「质量一样高」相抵；仍要改 AC-QUAL-004 通过条件 |
+
+**本记录只固化事实与代价，不替 owner 选路。**
+未定档前，不得把「环 9 已收口」写进任何完成声明。
