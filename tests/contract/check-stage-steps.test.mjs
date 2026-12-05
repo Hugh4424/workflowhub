@@ -2806,3 +2806,285 @@ describe('P24 分键读侧：同一 stage 内两条 build-code 记录', () => {
     } finally { rmSync(f.root, { recursive: true, force: true }); }
   });
 });
+
+// P3/T010–T011 ORACLE-BREAKDOWN-GATE / ORACLE-BREAKDOWN-CONTENT。
+// 判定单位是 quality/evidence/breakdown/ 整个目录合并后的三节，不是某一份文件；
+// 三节 = 意图翻译（四件判据源是 decision-log.md 的需求意图表）、覆盖（两个方向各要结论）、
+// 每包人话卡（每包四样）。RED 先行：判据接上之前这七条全部失败——缺节不红、占位不红、
+// 只做一个方向也不红，正是「跳过拆包没人发现」的现场。
+const P3_DECISION = `# Controlled decision log
+## 级别与路线
+- 推荐级别：复杂
+
+#### 需求意图表（P-001 正本，逐字）
+
+##### 需求 1：受控需求一
+
+- **根本问题**：受控需求一今天没有机器判据，跳过它也没人发现。
+- **什么才算真被解决**：判据是「跳过它时命令退非零并点名缺哪一件」。
+- **理解错的样子**：用户以为写了声明就算做过；实际机器只读到声明、不读产物。
+- **预期方案**：把产物落盘并由检查器读回。
+
+##### 需求 2：受控需求二
+
+- **根本问题**：受控需求二没有双向覆盖判据。
+- **什么才算真被解决**：判据是「两个方向的差集都被重算并给出结论」。
+- **理解错的样子**：用户以为把表填满就是覆盖；实际只算了一个方向。
+- **预期方案**：两个方向各判一次，差集空或具名非空。
+`;
+const P3_INTENT = `# 逐条意图翻译（拆包第 0 条）
+
+## 需求 1：受控需求一
+
+- **根本问题**：受控需求一今天没有机器判据。
+- **什么才算真被解决**：跳过它时命令退非零。
+- **理解错的样子**：用户以为写了声明就算做过。
+- **预期方案**：产物落盘并由检查器读回。
+
+## 需求 2：受控需求二
+
+- **根本问题**：受控需求二没有双向覆盖判据。
+- **什么才算真被解决**：两个方向的差集都被重算。
+- **理解错的样子**：用户以为填满表就是覆盖。
+- **预期方案**：两个方向各判一次。
+`;
+const P3_COVERAGE = `# 第 8 条 覆盖（双向差集）
+
+## 源清单（分母）
+
+需求 1、需求 2。
+
+## 覆盖表
+
+| 包 | 覆盖的需求 |
+| --- | --- |
+| 包 1 | 需求 1、需求 2 |
+
+## 方向一：源 − 覆盖
+
+**差集 = ∅**
+
+## 方向二：覆盖 − 源
+
+**差集 = ∅**
+`;
+const P3_CARDS = `# 二、逐包人话卡
+
+## 包 1：受控包
+
+### ① 根本问题
+
+受控包解决一个能判真假的问题。
+
+### ② 为什么这么解决
+
+不这么解就没有机器判据。
+
+### ③ 包含哪些需求
+
+需求 1、需求 2。
+
+### ④ 为什么能放一个包
+
+两条需求共用同一条判据。
+`;
+function p3BreakdownFixture({ intent = P3_INTENT, coverage = P3_COVERAGE, cards = P3_CARDS, decision = P3_DECISION } = {}) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'p3-breakdown-')));
+  const task = join(root, 'Projects/controlled/tasks/breakdown-case');
+  const repo = join(root, 'repo'), materials = join(repo, 'specs/breakdown-case');
+  const put = (base, path, value) => { const file = join(base, path); mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value)); };
+  put(repo, 'skills/task-breakdown/SKILL.md', readFileSync(resolve('skills/task-breakdown/SKILL.md'), 'utf8'));
+  put(repo, 'workflows/make-decision/steps.json', {
+    schema_version: '2.0.0', stage_slug: 'make-decision', steps: [{
+      step_id: 1, step_slug: 'controlled-step', method_anchor: 'breakdown-method', requires_user_reply: false,
+      observable_result: '受控第 1 步。 判定消费：SKILL.md#方法 第1步；原件：quality/reviews/controlled.json。',
+      completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }],
+    }, {
+      step_id: 2, step_slug: 'outline-hypothesis-talk', method_anchor: 'breakdown-method', requires_user_reply: true,
+      observable_result: '受控大纲。 判定消费：SKILL.md#方法 第2步；原件：decision大纲与真实Talk回复。 拆包产物落 quality/evidence/breakdown/，三节：意图翻译、覆盖、每包人话卡；缺任一节即该步未判定。',
+      completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }],
+      skill: 'skills/task-breakdown/SKILL.md#breakdown-method',
+    }, {
+      step_id: 3, step_slug: 'controlled-after', method_anchor: 'breakdown-method', requires_user_reply: false,
+      observable_result: '受控第 3 步。 判定消费：SKILL.md#方法 第3步；原件：decision级别节。',
+      completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }],
+    }],
+  });
+  put(task, 'task.json', { schema_version: '1.0.0', project_name: 'controlled', task_id: 'breakdown-case',
+    baseline_commit: 'HEAD', target_repo_root: repo, activation_cohort: 'post' });
+  put(task, 'facts.jsonl', '');
+  if (intent !== null) put(task, 'quality/evidence/breakdown/2026-12-05-001-intent-translation.md', intent);
+  if (coverage !== null) put(task, 'quality/evidence/breakdown/2026-12-05-003-breakdown.md', coverage);
+  if (cards !== null) put(task, 'quality/evidence/breakdown/2026-12-05-004-rebreakdown.md', cards);
+  put(materials, 'decision-log.md', decision);
+  for (const args of [['init', '-q'], ['add', '.'], ['-c', 'user.name=Controlled fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Controlled P3 breakdown materials']]) {
+    const git = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+    if (git.status !== 0) throw Error(`fixture git setup failed: ${git.stderr}`);
+  }
+  const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout.trim();
+  const invoke = args => {
+    const result = spawnSync(process.execPath, [entry, `--task-path=${task}`, `--material-root=${materials}`,
+      `--repo-root=${repo}`, ...args, '--json'], { cwd: repo, encoding: 'utf8' });
+    return { ...result, report: result.stdout ? JSON.parse(result.stdout) : null };
+  };
+  const captureReceipt = async () => {
+    const { openTask } = await import('../../runtime/task/task-handle.mjs');
+    const handle = openTask(task, { projectName: 'controlled', taskId: 'breakdown-case' });
+    return handle.captureCommand({ cwd: repo, slug: 'p3-breakdown-skill-read', argv: [process.execPath, entry,
+      '--read-step-skill=skills/task-breakdown/SKILL.md#breakdown-method', '--stage=make-decision', '--step=2',
+      `--task-path=${task}`, `--material-root=${materials}`, `--commit=${head}`] });
+  };
+  return { root, task, repo, materials, put, invoke, head, captureReceipt };
+}
+const p3BreakdownStep = report => report.stages.find(row => row.stage === 'make-decision')?.steps.find(row => row.step_id === 2);
+
+describe('ORACLE-BREAKDOWN-GATE 第 2 步读拆包产物：缺目录或缺节即退非零并点名', () => {
+  it('names the whole directory and the three required sections when quality/evidence/breakdown/ is absent', async () => {
+    const f = p3BreakdownFixture({ intent: null, coverage: null, cards: null });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('拆包产物缺');
+      expect(step.gap).toContain('目录');
+      expect(step.gap).toContain('意图翻译');
+      expect(step.gap).toContain('每包人话卡');
+      expect(result.report.step_gate.exit_code).toBe(1);
+      expect(result.status).not.toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('names the missing 覆盖 section when the other two are formed', async () => {
+    const f = p3BreakdownFixture({ coverage: null });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('拆包产物缺');
+      expect(step.gap).toContain('覆盖');
+      expect(result.report.step_gate.exit_code).toBe(1);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('names the missing breakdown section from the next step card, so skipping step 2 cannot pass', async () => {
+    const f = p3BreakdownFixture({ coverage: null });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=3', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('拆包产物缺');
+      expect(step.gap).toContain('覆盖');
+      expect(result.report.step_gate.exit_code).toBe(1);
+      expect(result.status).not.toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('exits 0 and prints the three source file names when all three sections are formed', async () => {
+    const f = p3BreakdownFixture();
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(result.report.errors.filter(error => /拆包产物|意图翻译|覆盖|人话卡/.test(error)), JSON.stringify(result.report.errors)).toEqual([]);
+      expect(step.judgment, JSON.stringify(step)).not.toBe('未判定');
+      expect(step.gap).not.toContain('拆包产物');
+      expect(result.report.breakdown).toMatchObject({ ok: true });
+      expect(result.report.breakdown.sections.map(item => item.files)).toEqual([
+        ['2026-12-05-001-intent-translation.md'],
+        ['2026-12-05-003-breakdown.md'],
+        ['2026-12-05-004-rebreakdown.md'],
+      ]);
+      expect(result.report.breakdown.readout).toContain('2026-12-05-001-intent-translation.md');
+      expect(result.status, JSON.stringify({ gate: result.report.step_gate, convergence: result.report.convergence, errors: result.report.errors, skill: result.report.skill_binding })).toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+});
+
+describe('ORACLE-BREAKDOWN-CONTENT 三节在但内容占位、单向覆盖、人话卡缺样也红', () => {
+  it('names the requirement and its 理解错的样子 when that item is only 待定', async () => {
+    const f = p3BreakdownFixture({ decision: P3_DECISION.replace('用户以为写了声明就算做过；实际机器只读到声明、不读产物。', '待定') });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('需求 1');
+      expect(step.gap).toContain('理解错的样子');
+      expect(step.gap).toContain('待定');
+      expect(result.report.step_gate.exit_code).toBe(1);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('names 覆盖缺方向二 when the coverage keeps only one direction', async () => {
+    const f = p3BreakdownFixture({ coverage: P3_COVERAGE.replace('## 方向二：覆盖 − 源\n\n**差集 = ∅**\n', '') });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('覆盖缺方向二');
+      expect(result.report.step_gate.exit_code).toBe(1);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('names 覆盖方向一缺结论 when the conclusion is only 待定', async () => {
+    const f = p3BreakdownFixture({ coverage: P3_COVERAGE.replace('**差集 = ∅**\n\n## 方向二', '**差集 = 待定**\n\n## 方向二') });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('覆盖方向一缺结论');
+      expect(result.report.step_gate.exit_code).toBe(1);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('names the hollow intent section when a requirement keeps only its heading', async () => {
+    const hollow = P3_INTENT.replace(
+      ['- **根本问题**：受控需求一今天没有机器判据。', '- **什么才算真被解决**：跳过它时命令退非零。', '- **理解错的样子**：用户以为写了声明就算做过。', '- **预期方案**：产物落盘并由检查器读回。'].join('\n'),
+      '');
+    const f = p3BreakdownFixture({ intent: hollow });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('需求 1');
+      expect(step.gap).toContain('拆包产物缺：意图翻译');
+      expect(result.report.step_gate.exit_code).toBe(1);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('recognizes the Chinese-numbered 覆盖双向差集 heading form', async () => {
+    const f = p3BreakdownFixture({ coverage: P3_COVERAGE.replace('# 第 8 条 覆盖（双向差集）', '# 五、覆盖双向差集') });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).not.toBe('未判定');
+      expect(step.gap).not.toContain('拆包产物');
+      expect(result.report.breakdown).toMatchObject({ ok: true });
+      expect(result.status, JSON.stringify({ gate: result.report.step_gate })).toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('names 包 1 缺第四样 when a package card loses its fourth item', async () => {
+    const f = p3BreakdownFixture({ cards: P3_CARDS.replace('### ④ 为什么能放一个包\n\n两条需求共用同一条判据。\n', '') });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('包 1');
+      expect(step.gap).toContain('第四样');
+      expect(result.report.step_gate.exit_code).toBe(1);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('names the empty coverage conclusion when both direction headings keep only titles', async () => {
+    const f = p3BreakdownFixture({ coverage: '# 第 8 条 覆盖（双向差集）\n\n## 方向一：源 − 覆盖\n\n## 方向二：覆盖 − 源\n' });
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('覆盖');
+      expect(step.gap).toMatch(/缺结论|没有结论/);
+      expect(result.report.step_gate.exit_code).toBe(1);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+});

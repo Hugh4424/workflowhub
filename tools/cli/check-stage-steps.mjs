@@ -1592,7 +1592,248 @@ const TRANSLATION_STEP_SOURCES = new Map([
   ['workflows/make-decision/steps.json', { step_id: 2, step_slug: 'outline-hypothesis-talk' }],
   ['workflows/make-decision/flows/normal/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
   ['workflows/make-decision/flows/planning/steps.json', { step_id: 2, step_slug: 'direction-outline' }],
+  ['workflows/make-decision/flows/small/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
 ]);
+// P3/T010–T011 — the breakdown artifact is one directory, not one file. The
+// three sections are judged after merging every .md under
+// quality/evidence/breakdown/; a missing section, a placeholder item, a
+// one-direction coverage or a package card without its fourth item is a named
+// gap on the translation step. A skill read receipt only proves the method file
+// was opened, which is exactly the form-over-substance reading this replaces.
+const BREAKDOWN_DIRECTORY = 'quality/evidence/breakdown';
+export const BREAKDOWN_SECTION_LABELS = Object.freeze({ intent: '意图翻译', coverage: '覆盖', cards: '每包人话卡' });
+const BREAKDOWN_SECTION_RULES = Object.freeze([
+  { key: 'intent', label: BREAKDOWN_SECTION_LABELS.intent, heading: /^(?:[一二三四五六七八九十]+、)?(?:逐条)?意图翻译/ },
+  { key: 'coverage', label: BREAKDOWN_SECTION_LABELS.coverage, heading: /^(?:[一二三四五六七八九十]+、)?(?:第\s*8\s*条\s*)?覆盖(?:(?:（双向差集）)|双向差集)?$/ },
+  { key: 'cards', label: BREAKDOWN_SECTION_LABELS.cards, heading: /^(?:[一二三四五六七八九十]+、)?(?:每包|逐包)人话卡/ },
+]);
+const BREAKDOWN_PLACEHOLDERS = Object.freeze(['无', '待定', '同上', '见上', '略']);
+// The four items' authoritative text is the decision-log 需求意图表 (P-001
+// 正本). `## 需求 N` headings in the breakdown files are only the writing
+// shape: they prove the requirement was written down, not that it falls back
+// into the breakdown directory as a second judge source.
+const INTENT_TRANSLATION_ITEMS = Object.freeze(['根本问题', '什么才算真被解决', '理解错的样子', '预期方案']);
+const PACKAGE_CARD_MARKS = Object.freeze(['①', '②', '③', '④']);
+const PACKAGE_CARD_ITEM_LABELS = Object.freeze({ '①': '第一样', '②': '第二样', '③': '第三样', '④': '第四样' });
+function breakdownPlaceholder(value) {
+  const text = String(value ?? '').replace(/[\s*`#。！？；：，、（）()「」""'']/g, '');
+  return !text || BREAKDOWN_PLACEHOLDERS.includes(text);
+}
+// Headings are read outside fenced code only, and each heading carries its own
+// body (until the next heading of the same or higher level) so a section
+// includes its sub-headings. This is a reader, not a second markdown parser.
+function markdownHeadings(body) {
+  const lines = String(body ?? '').split(/\r?\n/);
+  const fenced = [];
+  let open = null;
+  for (const line of lines) {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (marker) {
+      if (!open) open = marker[1];
+      else if (marker[1][0] === open[0] && marker[1].length >= open.length) open = null;
+    }
+    fenced.push(open !== null);
+  }
+  const headings = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    if (fenced[index]) continue;
+    const match = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(lines[index]);
+    if (match) headings.push({ level: match[1].length, text: match[2].trim(), start: index });
+  }
+  for (let index = 0; index < headings.length; index += 1) {
+    let end = lines.length;
+    for (let next = index + 1; next < headings.length; next += 1) {
+      if (headings[next].level <= headings[index].level) { end = headings[next].start; break; }
+    }
+    headings[index].end = end;
+  }
+  return { lines, headings };
+}
+// `#### 需求意图表` blocks, one requirement per `##### 需求 N`; the four items
+// are the fixed labels from skills/task-breakdown/SKILL.md#intent-translation.
+function intentRequirementTable(decision) {
+  const { lines, headings } = markdownHeadings(decision);
+  const requirements = [];
+  for (const table of headings.filter(heading => /^需求意图表/.test(heading.text))) {
+    for (const heading of headings) {
+      if (heading.start <= table.start || heading.start >= table.end || heading.level <= table.level) continue;
+      const match = /^需求\s*(\d+)\s*[：:]?\s*(.*)$/.exec(heading.text);
+      if (!match) continue;
+      const items = new Map();
+      for (let index = heading.start + 1; index < heading.end; index += 1) {
+        const item = /^-\s*\*\*(根本问题|什么才算真被解决|理解错的样子|预期方案)\*\*\s*[：:]\s*(.*)$/.exec(lines[index]);
+        if (!item) continue;
+        let value = item[2];
+        for (let next = index + 1; next < heading.end; next += 1) {
+          const continuation = lines[next];
+          if (!continuation.trim() || /^(?:#{1,6}\s|-\s|\||>)/.test(continuation)) break;
+          value += `\n${continuation.trim()}`;
+        }
+        items.set(item[1], value.trim());
+      }
+      requirements.push({ id: match[1], title: match[2].trim(), items });
+    }
+  }
+  return requirements;
+}
+function breakdownIntentSections(files) {
+  // Per-requirement sections written in the breakdown directory. The merged
+  // directory view decides: an older incomplete copy and a newer complete copy
+  // are allowed to coexist, and a requirement counts only when at least one
+  // `## 需求 N` section carries all four items with real bodies.
+  const byId = new Map();
+  for (const file of files) {
+    if (!file) continue;
+    for (const heading of file.headings) {
+      const match = /^需求\s*(\d+)\s*[：:]?\s*(.*)$/.exec(heading.text);
+      if (!match) continue;
+      const items = new Map();
+      for (let index = heading.start + 1; index < heading.end; index += 1) {
+        const item = /^-\s*\*\*(根本问题|什么才算真被解决|理解错的样子|预期方案)\*\*\s*[：:]\s*(.*)$/.exec(file.lines[index]);
+        if (!item) continue;
+        let value = item[2];
+        for (let next = index + 1; next < heading.end; next += 1) {
+          const continuation = file.lines[next];
+          if (!continuation.trim() || /^(?:#{1,6}\s|-\s|\||>)/.test(continuation)) break;
+          value += `\n${continuation.trim()}`;
+        }
+        items.set(item[1], value.trim());
+      }
+      if (!byId.has(match[1])) byId.set(match[1], []);
+      byId.get(match[1]).push({ file: file.name, title: match[2].trim(), items });
+    }
+  }
+  return byId;
+}
+function breakdownArtifactCheck({ taskPath, materialRoot }) {
+  const three = BREAKDOWN_SECTION_RULES.map(rule => rule.label).join('、');
+  if (typeof taskPath !== 'string' || !taskPath) {
+    return { gaps: [`拆包产物缺：任务根未取得，读不到 ${BREAKDOWN_DIRECTORY}/；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  const directory = resolve(taskPath, BREAKDOWN_DIRECTORY);
+  let names;
+  try {
+    if (!statSync(directory).isDirectory()) throw Object.assign(Error('不是目录'), { code: 'ENOTDIR' });
+    names = readdirSync(directory).filter(name => name.endsWith('.md')).sort();
+  } catch (error) {
+    return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 目录不可读（${error.code ?? error.message}）；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  if (!names.length) {
+    return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 下没有 .md 产物；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  const gaps = [];
+  const sections = BREAKDOWN_SECTION_RULES.map(rule => ({ rule, hits: [] }));
+  const files = names.map(name => {
+    try { return { name, ...markdownHeadings(readFileSync(join(directory, name), 'utf8')) }; }
+    catch (error) {
+      gaps.push(`拆包产物缺：${BREAKDOWN_DIRECTORY}/${name} 不可读（${error.code ?? error.message}），不把读不到当不存在`);
+      return null;
+    }
+  });
+  for (const file of files) {
+    if (!file) continue;
+    for (const heading of file.headings) {
+      for (const section of sections) if (section.rule.heading.test(heading.text)) section.hits.push({ file, heading });
+    }
+  }
+  for (const section of sections) {
+    if (!section.hits.length) gaps.push(`拆包产物缺：${section.rule.label}（${BREAKDOWN_DIRECTORY}/ 内没有以「${section.rule.label}」为题的节）`);
+  }
+  const intent = sections.find(section => section.rule.key === 'intent');
+  if (intent.hits.length) {
+    let decision = null;
+    try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
+    catch { decision = null; }
+    if (decision === null) gaps.push('拆包产物缺：意图翻译（读不到 decision-log.md 的需求意图表，四件没有判据源）');
+    else {
+      const requirements = intentRequirementTable(decision);
+      if (!requirements.length) gaps.push('拆包产物缺：意图翻译（decision-log.md 里没有「需求意图表」正本，四件没有判据源）');
+      const written = breakdownIntentSections(files);
+      for (const requirement of requirements) {
+        // The authoritative four items are judged in the decision-log table.
+        for (const item of INTENT_TRANSLATION_ITEMS) {
+          const value = requirement.items.get(item);
+          if (value === undefined) gaps.push(`拆包产物缺：意图翻译（需求 ${requirement.id}「${requirement.title}」缺「${item}」）`);
+          else if (breakdownPlaceholder(value)) gaps.push(`拆包产物缺：意图翻译（需求 ${requirement.id}「${requirement.title}」的「${item}」只有占位词「${value.trim().replace(/\n/g, ' ')}」）`);
+        }
+        // The breakdown directory must also carry a formed section for it: a
+        // shell that keeps only the heading is exactly the "形式通过" failure.
+        const candidates = written.get(requirement.id) ?? [];
+        const formed = candidates.find(section => INTENT_TRANSLATION_ITEMS.every(item => section.items.has(item) && !breakdownPlaceholder(section.items.get(item))));
+        if (!formed) {
+          const label = candidates[0]?.file ?? '拆包目录';
+          const missing = INTENT_TRANSLATION_ITEMS.filter(item => !candidates.some(section => section.items.has(item) && !breakdownPlaceholder(section.items.get(item))));
+          gaps.push(candidates.length
+            ? `拆包产物缺：意图翻译（需求 ${requirement.id}「${requirement.title}」的${label}小节缺 ${missing.join('、') || '可判正文'} 或只有占位词）`
+            : `拆包产物缺：意图翻译（${BREAKDOWN_DIRECTORY}/ 内没有需求 ${requirement.id} 的小节）`);
+        }
+      }
+    }
+  }
+  const coverage = sections.find(section => section.rule.key === 'coverage');
+  if (coverage.hits.length) {
+    const table = coverage.hits.some(hit => hit.file.headings.some(heading =>
+      heading.start > hit.heading.start && heading.start < hit.heading.end && /覆盖表/.test(heading.text)));
+    if (!table) gaps.push(`拆包产物缺：覆盖缺覆盖表（${BREAKDOWN_DIRECTORY}/ 的覆盖节没有可回读的覆盖表；分母不能只靠正文）`);
+    for (const direction of [
+      { key: '方向一', heading: /方向一|源\s*[−-]\s*覆盖/ },
+      { key: '方向二', heading: /方向二|覆盖\s*[−-]\s*源/ },
+    ]) {
+      const found = [];
+      for (const hit of coverage.hits) {
+        for (const heading of hit.file.headings) {
+          if (heading.start <= hit.heading.start || heading.start >= hit.heading.end) continue;
+          if (direction.heading.test(heading.text)) found.push({ file: hit.file, heading });
+        }
+      }
+      if (!found.length) { gaps.push(`拆包产物缺：覆盖缺${direction.key}（${BREAKDOWN_DIRECTORY}/ 的覆盖节没有「${direction.key}」；两个方向的差集都要重算）`); continue; }
+      // The conclusion must state an empty or a named non-empty difference; a
+      // placeholder such as `差集 = 待定` is not a recomputed difference.
+      const concluded = found.some(({ file, heading }) => file.lines.slice(heading.start + 1, heading.end)
+        .some(line => /差集/.test(line) && /[=＝]/.test(line) && /(∅|空集|为空|非空|未覆盖|具名)/.test(line)));
+      if (!concluded) gaps.push(`拆包产物缺：覆盖${direction.key}缺结论（${BREAKDOWN_DIRECTORY}/ 的「${direction.key}」没有一行写明差集空或具名非空）`);
+    }
+  }
+  const cards = sections.find(section => section.rule.key === 'cards');
+  if (cards.hits.length) {
+    let packages = 0;
+    for (const hit of cards.hits) {
+      for (const pack of hit.file.headings) {
+        if (pack.start <= hit.heading.start || pack.start >= hit.heading.end) continue;
+        const match = /^包\s*(\d+)\s*[：:]/.exec(pack.text);
+        if (!match) continue;
+        packages += 1;
+        const marks = new Map();
+        for (let index = pack.start + 1; index < pack.end; index += 1) {
+          const stripped = hit.file.lines[index].replace(/^[#>\s*]+/, '').replace(/\*/g, '');
+          const mark = PACKAGE_CARD_MARKS.find(candidate => stripped.startsWith(candidate));
+          if (!mark || marks.has(mark)) continue;
+          const bodyLines = [];
+          for (let next = index + 1; next < pack.end; next += 1) {
+            const raw = hit.file.lines[next];
+            const line = raw.replace(/^[#>\s*]+/, '').replace(/\*/g, '');
+            if (PACKAGE_CARD_MARKS.some(candidate => line.startsWith(candidate))) break;
+            if (/^#{1,6}\s/.test(raw)) break;
+            bodyLines.push(raw.trim());
+          }
+          marks.set(mark, bodyLines.join('').trim());
+        }
+        for (const mark of PACKAGE_CARD_MARKS) {
+          if (!marks.has(mark)) gaps.push(`拆包产物缺：每包人话卡包 ${match[1]} 缺${PACKAGE_CARD_ITEM_LABELS[mark]}（${BREAKDOWN_DIRECTORY}/ 的包 ${match[1]} 只有 ${[...marks.keys()].join('') || '无样'}）`);
+          else if (breakdownPlaceholder(marks.get(mark))) gaps.push(`拆包产物缺：每包人话卡包 ${match[1]} 的${PACKAGE_CARD_ITEM_LABELS[mark]}是空壳（正文为空或只有占位词）`);
+        }
+      }
+    }
+    if (!packages) gaps.push(`拆包产物缺：每包人话卡没有包小节（${BREAKDOWN_DIRECTORY}/ 的人话卡节没有「包 N：」）`);
+  }
+  const formed = sections.filter(section => section.hits.length)
+    .map(section => ({ section: section.rule.label, files: [...new Set(section.hits.map(hit => hit.file.name))].sort() }));
+  return {
+    gaps,
+    sections: formed,
+    readout: gaps.length ? null : `拆包产物成形：${formed.map(item => `${item.section}（${item.files.join('、')}）`).join('；')}`,
+  };
+}
 function designatedSkillFor(name, stepId, source) {
   if (source !== `workflows/${name}/steps.json`) return null;
   return DESIGNATED_STEP_SKILLS.get(`${name}:${stepId}`) ?? null;
@@ -2103,6 +2344,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   const reports = [];
   const skillBindingErrors = [];
   let translationBindingActive = false;
+  let breakdownReport = null;
   for (const name of stages.filter(name => !stage || name === stage)) {
     if (name === 'make-decision' && levelUnjudged) {
       errors.push(`读不到步骤定义：make-decision（${levelUnjudged}）；步骤是否完成未判定，不按「未留痕」报告`);
@@ -2170,6 +2412,15 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           const load = skillLoadFor(name, translationStep, source);
           if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的当前读取回执无效：${load.reason}`);
         }
+        // P3/T010–T011: the breakdown judgment runs only on the step's own card,
+        // the reading mode the acceptance command uses. A receipt can prove the
+        // method was read; only the artifact directory can prove the breakdown
+        // was done, so the card is withheld when a section is missing or hollow.
+        if (card && selectedStep === translationTarget.step_id) {
+          const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
+          if (breakdown.gaps.length) { gaps.push(...breakdown.gaps); breakdownReport = { ok: false, gaps: breakdown.gaps }; }
+          else breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
+        }
         if (gaps.length) {
           translationGapsBySlug.set(translationStep.step_slug, gaps);
           translationBindingActive = true;
@@ -2181,6 +2432,21 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           if (declarationGap) errors.push(declarationGap);
         }
       }
+    }
+    // A skipped translation step is caught from the next step's card too:
+    // reading step 3+ does not prove the breakdown was done, so the same
+    // directory judgment is named on the earlier row. It stays out of
+    // skill_binding here so another step's artifact gap cannot withhold the card
+    // that is actually being read.
+    if (card && translationTarget && selectedStep !== undefined && selectedStep > translationTarget.step_id) {
+      const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
+      const earlier = definitions.find(step => step.step_id === translationTarget.step_id);
+      if (breakdown.gaps.length && earlier) {
+        translationGapsBySlug.set(earlier.step_slug, breakdown.gaps);
+        translationBindingActive = true;
+      }
+      if (breakdown.gaps.length) breakdownReport = { ok: false, gaps: breakdown.gaps };
+      else if (!breakdownReport) breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
     }
     if (enforceSkillBinding && selectedStep !== undefined && !card) {
       const selected = definitions.find(step => step.step_id === selectedStep);
@@ -3089,6 +3355,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
   if (card && current && selectedStep === undefined) currentStage.steps = currentStage.steps.filter(row => row.step_id <= current.step_id);
   return { stages: reports, step_gate: stepGate, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
     ...(card || selectedStep !== undefined || translationBindingActive ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
+    ...(breakdownReport ? { breakdown: breakdownReport } : {}),
     closeout: { state: skipGaps.length || errors.some(error => error.startsWith('跳过缺口不可读')) ? 'incomplete' : 'unavailable', gaps: skipGaps,
       reason: '收口必须逐项消费未清缺口；无跳过缺口也不证明步骤或阶段完成。' },
     modules, convergence, level, supersede: { source: 'decision-log.md', invalidated: invalidatedList, records: invalidatedRecords, gaps: invalidationGaps }, errors,
@@ -3791,6 +4058,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       ? `步门：未通过：${gate.blocking.length} 项（scope=${gate.scope.join('、') || '无'}；通过集=${STEP_GATE_PASS_SET.join('／')}）；${gate.blocking.map(item => `${item.stage ?? '—'}${item.step_id ? ` 第${item.step_id}步` : ''}${item.step_slug ? ` ${item.step_slug}` : ''}：${item.judgment}${item.reason ? `（${item.reason}）` : ''}`).join('；')}`
       : `步门：留痕齐全（scope=${gate.scope.join('、') || '无'}；${gate.counts?.total ?? 0} 步全在通过集内；退出 0 只表示范围内没有未留痕，不表示阶段完成${gate.stage_level_judged ? '' : '；本跑只判部分步骤，stage_level_judged=false'}）`);
     if (report.skip_next) console.log(`下一步卡：${report.skip_next.step_id} ${report.skip_next.step_slug}（仅同次回复提示；跳过后当前步仍为 ${options.step}，不写进度）`);
+    if (report.breakdown?.readout) console.log(report.breakdown.readout);
     console.log('判定：已完成＝既有 producer 判完成；已留痕＝声明原件可读但不判完成；待重做＝方向变更列出的失效步骤。');
     for (const row of report.stages) {
       if (row.definition === 'unavailable') console.log(`${row.stage} 读不到步骤定义（${row.source}）：${row.definition_error}；步骤是否完成未判定，不按「未留痕」报告`);
