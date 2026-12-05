@@ -21,7 +21,7 @@ description: 单点小改动在定方向内完成方案、逐 Phase 确认与交
 
 | 名字 | 实际是哪个文件 | 谁写 |
 | --- | --- | --- |
-| 决策记录 | 任务根下 `decision-log.md`，本文件说的「级别与路线」「收敛清单」都是它的节 | 主会话 |
+| 决策记录 | 任务根下 `decision-log.md`；本文件说的「级别与路线」是它的节；「收敛清单」**不是它的节，是独立文件**，落在 `quality/evidence/decision-log-refs/convergence-checklist.md`，`decision-log.md` 里只有一节「逐包收敛清单指针」指向它 | 主会话 |
 | spec | 任务根下 `spec.md` | spec-maker 实例 |
 | Phase 卡与索引 | 任务根下 `phases/P<n>-<名字>.md` 与纯指针 `phases/index.md` | spec-maker 实例 |
 | 任务事实 | 任务根下 `facts.jsonl`；`steps.json` 里每一步的证据都点它 | 记录接口写 |
@@ -43,7 +43,7 @@ description: 单点小改动在定方向内完成方案、逐 Phase 确认与交
 
 先只读根 SKILL「入口路由」及 decision-log.md「级别与路线」，选中本路线后执行以下步骤；不重跑复杂15步。流程步骤、实施/审查、收口、验收各在到达时重新读取同一节，缺失按复杂并记具体缺口与owner，不把推荐当用户授权。判级只认用户选择与它自己的原 ref，级别不写入新字段。
 
-本路线所有方案、确认、实施、测试、适用审查与收口都在 make-decision 内完成，只写 make-decision 一行阶段事实；不写 build-code 阶段行。spec、独立 Phase 与纯指针 phases/index.md 是材料，不是阶段执行。复用 spec-specify/spec-plan 原方法，按 AGENTS post 材料覆盖条款写入；不得新增运行时 Phase 数量 gate。
+本路线所有方案、确认、实施、测试、适用审查与收口都在 make-decision 内完成，只写 make-decision 一行阶段事实；不写 build-code 阶段行。spec、独立 Phase 与纯指针 phases/index.md 是材料，不是阶段执行。复用 spec-specify/spec-plan 原方法；写入范围按 `AGENTS.md`「post 的 make-decision 可写读 `decision-log.md`、`spec.md`、纯指针 `phases/index.md` 与索引内独立 Phase」那一句——**它规定的是「写到哪些文件」，不是覆盖优先级**；覆盖冲突按 `skills/unit-kernel/SKILL.md` 的唯一写主与先后重读处理。不得新增运行时 Phase 数量 gate。**2026-12-06 修**：原写「按 AGENTS post 材料覆盖条款写入」，但 `AGENTS.md` 里没有「覆盖条款」，只有「可写读」清单，读者按原文去找会找不到。
 
 不写死问题数或轮数，收敛以真实未决清零为准；零未决写来源与理由，跳过是不调用，不用空跑或复制技能充数。每项未知保实际缺口与下一owner。
 
