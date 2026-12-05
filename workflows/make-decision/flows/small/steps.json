@@ -23,7 +23,7 @@
       "step_id": 2,
       "step_slug": "outline-hypothesis",
       "method_anchor": "2. `outline-hypothesis` — 一句话大纲",
-      "requires_user_reply": false,
+      "requires_user_reply": true,
       "observable_result": "一句话大纲：目标、改动条目与可推翻依据组成一句话大纲，仍是假设。 条件：目标对应一个可观察交付结果，用户能据反例推翻。 判定消费：SKILL.md#步骤 第2步；原件：decision大纲及真实答复。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原始需求翻译契约」一节。（补：这一节的现名是「原件指针与一句意图」，旧名只作兼容括注，指同一节。） 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。 正文产物：目标、改动条目与可推翻依据组成一句话大纲，仍是假设；拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。 正文进入下一步条件：目标对应一个可观察交付结果，用户能据反例推翻。 缺件停在哪：缺决策记录同节里「目标、改动条目与可推翻依据」那句一句话大纲时停在本步，不拿下一个任务的假设顶这个任务的大纲。 谁补：流程执行者补写这一句；用户据反例推翻的那一次答复原样留在决策记录同节。",
       "completion_evidence": [
         {
