@@ -2414,11 +2414,14 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           const load = skillLoadFor(name, translationStep, source);
           if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的当前读取回执无效：${load.reason}`);
         }
-        // P3/T010–T011: the breakdown judgment runs only on the step's own card,
-        // the reading mode the acceptance command uses. A receipt can prove the
-        // method was read; only the artifact directory can prove the breakdown
-        // was done, so the card is withheld when a section is missing or hollow.
-        if (card && selectedStep === translationTarget.step_id) {
+        // P3/T010–T011: a receipt can prove the method was read; only the
+        // artifact directory can prove the breakdown was done, so the step is
+        // withheld when a section is missing or hollow. 2026-12-06: the judgment
+        // used to run only on this step's own card, which left the whole-stage
+        // gate (the reading closeout consumes) silent about a skipped breakdown.
+        // It now runs in both modes this card already names through
+        // `translationReadingMode`, so a skipped breakdown reaches `step_gate`.
+        if (translationReadingMode) {
           const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
           if (breakdown.gaps.length) { gaps.push(...breakdown.gaps); breakdownReport = { ok: false, gaps: breakdown.gaps }; }
           else breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };

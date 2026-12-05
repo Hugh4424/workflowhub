@@ -2966,6 +2966,21 @@ describe('ORACLE-BREAKDOWN-GATE 第 2 步读拆包产物：缺目录或缺节即
       expect(result.report.step_gate.exit_code).toBe(1);
     } finally { rmSync(f.root, { recursive: true, force: true }); }
   });
+  // 2026-12-06: the whole-stage run (no --step/--card) is the reading closeout
+  // consumes through --stage-gate-ref. Before this case, a skipped breakdown was
+  // named only on the step's own card, so the stage gate exited 0 and closeout
+  // passed while the breakdown was never done.
+  it('names the missing breakdown on the whole-stage run too, so a skipped breakdown reaches step_gate', async () => {
+    const f = p3BreakdownFixture({ intent: null, coverage: null, cards: null });
+    try {
+      const result = f.invoke(['--stage=make-decision', `--commit=${f.head}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('拆包产物缺');
+      expect(result.report.step_gate.exit_code).toBe(1);
+      expect(result.status).not.toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
   it('names the missing breakdown section from the next step card, so skipping step 2 cannot pass', async () => {
     const f = p3BreakdownFixture({ coverage: null });
     try {
