@@ -93,6 +93,28 @@ description: build-plan 第 6 步的拆卡与回读契约：把已确认方向�
 
 <a id="three-part"></a>
 
+## 三段式硬指标（本节是唯一判据块，供五支单元只读指针引用）
+
+这不是三个独立小节，是三件**内容**：①「你现在是执行子代理，你必须派」这类强制定位句；
+②「异源归属（本单元）」独立段；③写清交哪几件、走哪个入口、谁判的专门审查处。
+
+**外源审查走对的硬指标（四条，缺一条就是没走对入口）：**
+
+1. 走唯一入口 `node tools/cli/stage-runtime.mjs review --action=record`；
+   旧裸 `wh-review-cli.mjs run` 已删除，调用即报 `REVIEW_ENTRY_RETIRED`。
+2. 原件里有真实 `provider_results[]`，每项至少含 `provider`、`status`、`identity`。
+3. `provider_attempts ≥ 2`，且至少 2 个**不同来源家族**。
+4. 工具读 `wh_review.stages.<stage>.initial`，把**全部启用 provider 并行**派出：
+   不取首项、不按同 adapter 合并、不写死 provider 名。
+
+**没有第 2 条那个数组 = 没走对入口，不算完成外源审查。**
+**用宿主子代理工具起一个「审查者」不算**：`list_subagent_models` 查的是宿主子代理路由，
+不是外源审查 provider；同族子代理只记 `same_source_degraded`，不冒异源。
+
+**「我发不出去」与「provider 真不可用」必须分开记：**
+provider 自己 failed／cancelled 才是真不可用，记原原因、owner 与恢复条件；
+自己没发、传错参数、被自己超时打断，都不是 provider 不可用，不许混记。
+
 ## 角色：执行者、审查者
 
 主会话按阶段入口的六类派发节派执行者（`workflows/build-plan/SKILL.md#six-class-dispatch` 第 1 类）：一个 Phase 一个执行父代理，给一份 brief、原文指针与意图翻译表，不自己切 Phase、不自己写卡、不自己兼审。执行者一份上下文做完调研、发散、收敛与写卡，并**自派**同源审查（一份回传判三样）、首卡回读与异源；二级个数与谁测试谁审查由执行者自己定（**本支特有**：个数由执行者定）；份数读阶段入口六类节第 5 类。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。

@@ -105,6 +105,55 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 具体同包与身份边界只读共用代码适配分支。Standards/Spec 与独立测试保原合同，原件直回开发者。
 开发者逐来源处置，修后由原测试者复测受影响验收；周期预算只读内核 R1。
 
+<a id="run-phase-external-ocr"></a>
+
+### 外源 OCR 的具体请求形状（只读本节就能发，不必跳到别的技能）
+
+**这一步常被做错，错的形态固定是：拿宿主子代理工具起一个「审查者」，
+再看 `list_subagent_models` 只有一家就记 `unavailable`。**
+`list_subagent_models` 查的是**宿主给我派子代理的路由**，不是外源审查的 provider。
+外源审查的 provider 由 3rd-review 配置决定，与本单元的子代理路由无关。二者不是一回事。
+
+**唯一入口**（旧裸 `skills/wh-review/scripts/wh-review-cli.mjs run` 已删除，调用即 `REVIEW_ENTRY_RETIRED`）：
+
+```
+node tools/cli/stage-runtime.mjs review --action=record \
+  --stage=build-code --project=<项目> --task=<任务> --task-path=<任务根> \
+  --input=<任务根下的请求文件绝对路径>
+```
+
+`--input` 必须在**任务根内**（放 `/tmp` 报 `TASK_PATH_ALIAS`）。请求文件形状：
+
+```json
+{"request":{
+  "stage":"build-code",
+  "surface":"code",
+  "review_scope":"phase",
+  "unit":"run-phase",
+  "materials":{
+    "unit":"run-phase",
+    "acceptance_criteria":"<本 Phase 承接的 AC 及其通过/失败条件>",
+    "approved_spec":{"ref":"<仓内相对路径>","sha256":"<该文件实算 sha256>"},
+    "test_evidence":{"ref":"<测试或步骤表路径>","sha256":"<实算>"},
+    "review_instructions":"<只判什么、报什么、没有就说什么>"
+  }
+}}
+```
+
+- `materials` 必须是**对象**，不是数组（数组报 `MATERIAL_INCOMPLETE: caller materials must be an object`）。
+- `materials` 的键只能取这些：`acceptance_criteria`、`acceptance_map`、`approved_spec`、
+  `impact_map`、`intent_reconciliation`、`intent_translation`、`phase_map`、`principle_check`、
+  `raw_requirement`、`reuse_map`、`review_instructions`、`test_evidence`、`unit`。
+  自造键报 `MATERIAL_FORBIDDEN`。`unit_material` 只属 `surface=unit/<单元>`，代码面用了会报禁止。
+- **`duration` 不是判据**：多家 provider 并行、单家通常几十秒到几分钟，
+  kimi 一家实测可跑出数十万字节输出。**不要用几分钟的 timeout 判它失败**，
+  被自己的超时打断只会得到 `REVIEW_CANCELLED`，那不是 provider 不可用。
+- 收件看 `provider_results[]`：`provider`、`status`、`identity`。`status` 只有
+  `completed`／`failed`／`cancelled`／`running`。`provider_attempts ≥ 2` 且至少 2 个不同来源家族，
+  才算走对了外源审查；没有这个数组就是没走对入口，不算完成。
+- 真实不可用（provider 自己 failed／cancelled）记 `unavailable` 与原因、owner 与恢复条件；
+  同族来源只记 `same_source_degraded`。**不许把「我没发」记成「不可用」。**
+
 ## 角色：开发者、独立审查者、独立测试者
 
 主会话按阶段入口的六类派发节派执行者（`workflows/build-code/SKILL.md#six-class-dispatch` 第 1 类）：一个 Phase 一个执行父代理，给一份 brief、原文指针与意图翻译表，不自己写代码、不自己跑测试、不自己兼审。**你现在是执行子代理。**你负责本 Phase 的代码与测试：写目标测试拿真 RED、最小实现、逐面跑命令、按 Phase 卡逐条做功能验收、处置 findings。你必须派：独立审查者一个（只判差异与发现）与独立测试者一个（只读跑声明面并逐条验收，发现问题回你修、改完由同一人复测受影响验收）；二级个数与谁测试谁审查由你按内核 R1 的预算自己定。你不许：自己签测试通过、把命令退 0 当验收通过、直接找用户（真歧义交主会话用 talk 问）、在没拿到审查与测试回报前宣称 Phase 完成。
