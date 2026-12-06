@@ -1007,9 +1007,20 @@ export function readDeliveryClaims({ taskPath } = {}) {
   const phaseId = buildCodeRow?.phase_progress?.phase_id ?? null;
   const selection = selectDeclaredGate({ taskPath: root, markers, phases: material.phases, phaseId });
   const pointer = selection.pointer ?? null;
-  // A build-code facts row is itself a delivery declaration; without a bound
-  // gate original it cannot pass.
-  const required = Boolean(markers.length || buildCodeRow);
+  // A build-code facts row is a delivery declaration only when it actually
+  // carries delivery evidence. The review-record path (`review --action=record`)
+  // also writes a build-code stage row, and that row records
+  // `evidence: {value: null, reason: "no executed command evidence"}` — a review
+  // happened, the delivery was not gated. Treating the mere presence of such a
+  // row as a claim made every reviewed task unclosable: the gate original it
+  // then demanded is written only by `verify --action=execute`, which the review
+  // path never runs. Routes without a build-code stage (小改动/轻档 complete
+  // inside make-decision) already produce no row and stay closable; this keeps
+  // that same rule for a row that declares nothing.
+  // A row still counts when it carries executed-command evidence, and any bound
+  // gate marker counts on its own.
+  const carriesDeliveryEvidence = (row) => Array.isArray(row?.evidence?.value) && row.evidence.value.length > 0;
+  const required = Boolean(markers.length || (buildCodeRow && carriesDeliveryEvidence(buildCodeRow)));
   const repo = realpathSync(manifest.target_repo_root);
   const worktree = taskWorktreeRoot(manifest, repo);
   const currentEnvironment = environmentFingerprint();
