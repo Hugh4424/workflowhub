@@ -3015,6 +3015,72 @@ describe('ORACLE-BREAKDOWN-GATE 第 2 步读拆包产物：缺目录或缺节即
   });
 });
 
+// F3（外源审查 2026-12-06，kimi/flash + codex/flash 均 completed）：目录检查用
+// statSync，会跟随符号链接；后续 readdir/read 也跟随。于是指向任务根之外的
+// breakdown 目录能提供三节并让整阶段门禁放行。三条反向用例钉住：目录本身是
+// 外链要红、目录下某个 .md 是外链要红、无链接的正常目录仍绿（防误伤）。
+describe('ORACLE-BREAKDOWN-ESCAPE 拆包目录/文件指向任务根之外的符号链接即红', () => {
+  const outsideFiles = (root) => {
+    const out = join(root, 'outside-breakdown');
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, '2026-12-05-001-intent-translation.md'), P3_INTENT);
+    writeFileSync(join(out, '2026-12-05-003-breakdown.md'), P3_COVERAGE);
+    writeFileSync(join(out, '2026-12-05-004-rebreakdown.md'), P3_CARDS);
+    return out;
+  };
+  it('rejects a breakdown/ that is a symlink to a directory outside the task root and names 不在任务根内', async () => {
+    const f = p3BreakdownFixture({ intent: null, coverage: null, cards: null });
+    try {
+      const outside = outsideFiles(f.root);
+      mkdirSync(join(f.task, 'quality/evidence'), { recursive: true });
+      symlinkSync(outside, join(f.task, 'quality/evidence/breakdown'), 'dir');
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('拆包产物缺');
+      expect(step.gap).toContain('不在任务根内');
+      expect(result.report.breakdown).toMatchObject({ ok: false });
+      expect(result.report.step_gate.exit_code).toBe(1);
+      expect(result.status).not.toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('rejects one .md inside breakdown/ that is a symlink to a file outside the task root', async () => {
+    const f = p3BreakdownFixture({ intent: null, coverage: null, cards: null });
+    try {
+      const breakdown = join(f.task, 'quality/evidence/breakdown');
+      mkdirSync(breakdown, { recursive: true });
+      const outsideFile = join(f.root, 'outside-intent.md');
+      writeFileSync(outsideFile, P3_INTENT);
+      symlinkSync(outsideFile, join(breakdown, '2026-12-05-001-intent-translation.md'));
+      writeFileSync(join(breakdown, '2026-12-05-003-breakdown.md'), P3_COVERAGE);
+      writeFileSync(join(breakdown, '2026-12-05-004-rebreakdown.md'), P3_CARDS);
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(step.judgment, JSON.stringify(step)).toBe('未判定');
+      expect(step.gap).toContain('拆包产物缺');
+      expect(step.gap).toContain('2026-12-05-001-intent-translation.md');
+      expect(step.gap).toContain('不在任务根内');
+      expect(result.report.breakdown).toMatchObject({ ok: false });
+      expect(result.report.step_gate.exit_code).toBe(1);
+      expect(result.status).not.toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+  it('still passes a real breakdown/ directory with no links, so the guard does not turn the normal path red', async () => {
+    const f = p3BreakdownFixture();
+    try {
+      const read = await f.captureReceipt();
+      const result = f.invoke(['--stage=make-decision', '--step=2', '--card', `--commit=${f.head}`, `--current-read-receipt=${read.receipt_ref}`]);
+      const step = p3BreakdownStep(result.report);
+      expect(result.report.errors.filter(error => /拆包产物|任务根|符号链接/.test(error)), JSON.stringify(result.report.errors)).toEqual([]);
+      expect(step.judgment, JSON.stringify(step)).not.toBe('未判定');
+      expect(result.report.breakdown).toMatchObject({ ok: true });
+      expect(result.status, JSON.stringify({ gate: result.report.step_gate, errors: result.report.errors })).toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+});
+
 describe('ORACLE-BREAKDOWN-CONTENT 三节在但内容占位、单向覆盖、人话卡缺样也红', () => {
   it('names the requirement and its 理解错的样子 when that item is only 待定', async () => {
     const f = p3BreakdownFixture({ decision: P3_DECISION.replace('用户以为写了声明就算做过；实际机器只读到声明、不读产物。', '待定') });

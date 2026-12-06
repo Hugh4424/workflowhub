@@ -1718,15 +1718,50 @@ function breakdownArtifactCheck({ taskPath, materialRoot }) {
     return { gaps: [`拆包产物缺：任务根未取得，读不到 ${BREAKDOWN_DIRECTORY}/；第 2 步必须交三节：${three}`], sections: [], readout: null };
   }
   const directory = resolve(taskPath, BREAKDOWN_DIRECTORY);
+  // The breakdown must really live inside the task root: statSync/readFileSync
+  // follow symlinks, so a link to a directory outside the task would otherwise
+  // supply the three sections and pass the gate (F3, 2026-12-06 review).
+  let taskRoot;
+  try { taskRoot = realpathSync(taskPath); }
+  catch (error) {
+    return { gaps: [`拆包产物缺：任务根不可解析（${error.code ?? error.message}），无法证明 ${BREAKDOWN_DIRECTORY}/ 在任务根内；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  // `path.relative` answers '' for the root itself and never yields a leading
+  // '..' for a descendant; a sibling like `<root>-other` therefore cannot pass
+  // the way a bare startsWith() would allow.
+  const insideTaskRoot = target => {
+    const rest = relative(taskRoot, target);
+    return rest === '' || (!rest.startsWith('..') && !isAbsolute(rest));
+  };
   let names;
   try {
+    const link = lstatSync(directory);
+    if (link.isSymbolicLink()) {
+      return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 是符号链接，不是任务根内的真实目录（不在任务根内）；第 2 步必须交三节：${three}`], sections: [], readout: null };
+    }
     if (!statSync(directory).isDirectory()) throw Object.assign(Error('不是目录'), { code: 'ENOTDIR' });
+    const real = realpathSync(directory);
+    if (!insideTaskRoot(real)) {
+      return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 解析到任务根之外（${real}），不在任务根内；第 2 步必须交三节：${three}`], sections: [], readout: null };
+    }
     names = readdirSync(directory).filter(name => name.endsWith('.md')).sort();
   } catch (error) {
     return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 目录不可读（${error.code ?? error.message}）；第 2 步必须交三节：${three}`], sections: [], readout: null };
   }
   if (!names.length) {
     return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 下没有 .md 产物；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  // Same rule one level down: a .md that links outside the task root is a named
+  // gap, not a readable artifact. Bad links also block the stage readout, since
+  // the directory as a whole is then not a real in-task breakdown.
+  const outsideLinks = names.filter(name => {
+    try {
+      if (!lstatSync(join(directory, name)).isSymbolicLink()) return false;
+      return !insideTaskRoot(realpathSync(join(directory, name)));
+    } catch { return true; }
+  });
+  if (outsideLinks.length) {
+    return { gaps: outsideLinks.map(name => `拆包产物缺：${BREAKDOWN_DIRECTORY}/${name} 是指向任务根之外（不在任务根内）的符号链接，不算拆包产物`), sections: [], readout: null };
   }
   const gaps = [];
   const sections = BREAKDOWN_SECTION_RULES.map(rule => ({ rule, hits: [] }));
