@@ -1,7 +1,7 @@
 # 步骤消费者与完成判据声明（canonical）
 
 来源 N9：`specs/archive/n9-final-chain-verification-20261020/step-consumer-design.md`（归档只读）；按当前 steps.json 复核，source 路径见各表。
-覆盖全部 76 步：make-decision 根 15、small 9、normal 11、planning 11、build-plan 12、build-code 12、build-prd 6。
+覆盖全部 74 步：make-decision 根 15、small 7、normal 11、planning 11、build-plan 12、build-code 12、build-prd 6。
 任务开工时复制到材料根（`specs/<task-id>/step-consumer-design.md`）；缺它完成通道不可用，各步方法标志未知，`completed` 不可达。
 判据沿用 N9，不改完成/失败口径；行内指针按当前 `steps.json` 的 `step_slug` 行号校准。
 
@@ -9,7 +9,7 @@
 
 | source／方法锚与真实consumer | 本步可判完成；失败反例 | 事实原件／判定方式 | 回填路径与owner |
 | --- | --- | --- | --- |
-| [make-decision steps:7](<../../workflows/make-decision/steps.json#load-context>) `load-context`；入口主会话读 [make-decision 方法](<../../workflows/make-decision/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：原话/事实/假设分列；七输入各有来源且真实选择可回读。失败：把推荐当选择、未取得输入补false、无原话却声称完成。 | decision级别节、需求索引与入口返回原ref；human＋program | 同source只替泛句→原方法锚；make-decision内容owner；SKILL仅引用。 |
+| [make-decision steps:7](<../../workflows/make-decision/steps.json#load-context>) `load-context`；入口主会话读 [make-decision 方法](<../../workflows/make-decision/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：原话/事实/假设分列；用户选择与它自己的原 ref 两行可回读。失败：把推荐当选择、缺原 ref 仍声称完成、无原话却声称完成。 | decision级别节、需求索引与用户选择的原 ref；human＋program | 同source只替泛句→原方法锚；make-decision内容owner；SKILL仅引用。 |
 | [make-decision steps:24](<../../workflows/make-decision/steps.json#outline-hypothesis-talk>) `outline-hypothesis-talk`；入口主会话读 [make-decision 方法](<../../workflows/make-decision/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：每块问题/边界、方向假设及可推翻证据可读。失败：把粗大纲写成已确认范围或没有推翻条件。 | decision大纲与真实Talk回复；human | 同source只替泛句→原方法锚；make-decision内容owner；SKILL仅引用。 |
 | [make-decision steps:41](<../../workflows/make-decision/steps.json#research-and-diverge>) `research-and-diverge`；入口主会话读 [make-decision 方法](<../../workflows/make-decision/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：内部/外部分列真实来源；候选含摘要、ref、推荐/拒绝及理由。失败：只有报告路径、无候选或以未执行冒零结果。 | canonical研究原件、内部origin和有源跳过理由；human | 同source只替泛句→原方法锚；make-decision内容owner；SKILL仅引用。 |
 | [make-decision steps:58](<../../workflows/make-decision/steps.json#outline-revision-check>) `outline-revision-check`；入口主会话读 [make-decision 方法](<../../workflows/make-decision/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：需求单元各有归属/落点/验收，独立四查四行指出应拆和应并。失败：编号齐但单元无人接，四查没有真实依据。 | 需求索引、coverage唯一原件、独立四查返回；human | 同source只替泛句→原方法锚；make-decision内容owner；SKILL仅引用。 |
@@ -25,17 +25,15 @@
 | [make-decision steps:224](<../../workflows/make-decision/steps.json#approve-decision>) `approve-decision`；入口主会话读 [make-decision 方法](<../../workflows/make-decision/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：看 spec-analyze 结果后展示最终方向/范围/风险/验收与缺口处置，取得该稿真实答复。失败：审查意见/旧回复冒确认，未展示 spec 缺口，拒答仍称已批准。 | human-confirm原件、materialRefs、spec-analyze ref；human＋program | 同source只替泛句→原方法锚；make-decision内容owner；SKILL仅引用。 |
 | [make-decision steps:241](<../../workflows/make-decision/steps.json#closeout>) `closeout`；入口主会话读 [make-decision 方法](<../../workflows/make-decision/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：阶段末按反思原方法归纳→归口→成本→发布→报告，交接实际独立读回。失败：只有准备正文、成本缺字段填0、交接未发布却报路径。 | stage-reflection成本原件、spec-analyze结果、immutable handoff与读回；human＋program | 同source只替泛句→原方法锚；make-decision内容owner；SKILL仅引用。 |
 
-## make-decision / small（9 步）
+## make-decision / small（7 步）
 
 | source／方法锚与真实consumer | 本步可判完成；失败反例 | 事实原件／判定方式 | 回填路径与owner |
 | --- | --- | --- | --- |
-| [small steps:7](<../../workflows/make-decision/flows/small/steps.json#entry-route>) `entry-route`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，入口主会话＋根入口路由 | 七事实来源和真实小改动选择同节；未答/缺事实不可declared。 | 入口返回原ref与decision级别节；human＋program | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
+| [small steps:7](<../../workflows/make-decision/flows/small/steps.json#entry-route>) `entry-route`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，入口主会话＋根入口路由 | 四档问法与真实小改动选择同节，「- 用户选择：」紧跟「- 原 ref：」两行；未答/缺原 ref 不可 declared。 | 用户选择的原 ref 与 decision 级别节；human＋program | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
 | [small steps:22](<../../workflows/make-decision/flows/small/steps.json#outline-hypothesis>) `outline-hypothesis`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，Talk调用者 | 单点目标/改动/可推翻依据一条大纲；把假设当已定范围失败。 | decision大纲及真实答复；human | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
 | [small steps:37](<../../workflows/make-decision/flows/small/steps.json#bounded-research>) `bounded-research`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，研究执行者 | 未知有origin结论或无未知有源理由；空研究报告/未执行冒零结果失败。 | 研究原件或具名未触发事实；human | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
 | [small steps:52](<../../workflows/make-decision/flows/small/steps.json#thin-convergence>) `thin-convergence`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，Talk/decision作者 | 每OI方案/替代/验收/后果及五段ref；无理由静默收敛失败。 | OI逐项处置、Talk原ref；human | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
-| [small steps:67](<../../workflows/make-decision/flows/small/steps.json#write-light-materials>) `write-light-materials`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，spec-clarify/spec-specify/spec-plan作者 | 极简五类内容/1Phase/纯index及澄清分类可读；缺测试oracle/用阶段数作gate失败。 | spec/Phase/index、clarify真实回复或trigger=false；human＋program | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
-| [small steps:86](<../../workflows/make-decision/flows/small/steps.json#approve-solution>) `approve-solution`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，原确认owner | 展示本方案后的唯一真实确认；旧答或未答代许可失败。 | human-confirm原件与展示材料；human＋program | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
-| [small steps:101](<../../workflows/make-decision/flows/small/steps.json#implement-and-test>) `implement-and-test`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，实施/目标测试执行者 | 真实diff与写集对账、目标测试原回执；越界/失败未决仍物理交付失败；无独立审查。 | diff、target tests argv/cwd/exit/raw、失败/用户风险原件；human＋program | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
+| [small steps:67](<../../workflows/make-decision/flows/small/steps.json#per-phase-pipeline>) `per-phase-pipeline`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，spec-maker作者＋主会话派工 | 逐 Phase 流水：每写完一张卡交主会话、用户确认后派 run-phase、设计流继续下一张；Phase 数按拆包结果定不设数量门；澄清分类可读；实施与目标测试随本步，独立审查按 run-phase 第 8 步自派。 | spec/Phase/index、clarify真实回复或trigger=false、交卡与确认原件、run-phase派发回执、diff与target tests argv/cwd/exit/raw；human＋program | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
 | [small steps:116](<../../workflows/make-decision/flows/small/steps.json#reflect-and-handoff>) `reflect-and-handoff`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，spec-analyze/stage-reflection/handoff原owner | 逐AC读回、经验/有源无发现、同窗口一次成本、交接已发布独立读回；准备正文冒执行失败。 | AC读回、Improvements、成本与handoff原ref；human＋program | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
 | [small steps:135](<../../workflows/make-decision/flows/small/steps.json#closeout>) `closeout`；[small 方法](<../../workflows/make-decision/flows/small/SKILL.md#方法>)，stage-closeout/真实授权caller | 实施测试完成后按授权交付，末清理真实范围确认；未授权/失败项记未执行而非成功。 | PR/merge/Git授权consume、最终确认及清理回执；human＋program | 同source只替泛句→原方法锚；make-decision/small内容owner；P5页面段保持。 |
 
@@ -43,7 +41,7 @@
 
 | source／方法锚与真实consumer | 本步可判完成；失败反例 | 事实原件／判定方式 | 回填路径与owner |
 | --- | --- | --- | --- |
-| [normal steps:7](<../../workflows/make-decision/flows/normal/steps.json#entry-route>) `entry-route`；[normal 方法](<../../workflows/make-decision/flows/normal/SKILL.md#方法>)，入口主会话＋根入口路由 | 七事实完整/无风险硬覆盖及真实普通选择；推荐当许可或缺事实自动轻档失败。 | 入口原ref、decision级别节/真实答复；human＋program | 同source只替泛句→原方法锚；make-decision/normal内容owner；P5页面段保持。 |
+| [normal steps:7](<../../workflows/make-decision/flows/normal/steps.json#entry-route>) `entry-route`；[normal 方法](<../../workflows/make-decision/flows/normal/SKILL.md#方法>)，入口主会话＋根入口路由 | 真实普通选择与它自己的原 ref 可回读；推荐当许可或缺原 ref 一律回落失败。 | 用户选择的原 ref、decision 级别节/真实答复；human＋program | 同source只替泛句→原方法锚；make-decision/normal内容owner；P5页面段保持。 |
 | [normal steps:22](<../../workflows/make-decision/flows/normal/steps.json#outline-hypothesis>) `outline-hypothesis`；[normal 方法](<../../workflows/make-decision/flows/normal/SKILL.md#方法>)，Talk调用者 | 目标边界/模块假设/验收推翻依据对应独立结果；按文件层切空模块失败。 | decision完整大纲/真实Talk；human | 同source只替泛句→原方法锚；make-decision/normal内容owner；P5页面段保持。 |
 | [normal steps:37](<../../workflows/make-decision/flows/normal/steps.json#internal-research-talk>) `internal-research-talk`；[normal 方法](<../../workflows/make-decision/flows/normal/SKILL.md#方法>)，knowledge-graph/内部研究＋Talk | 真实内部研究先图后源并消费结论/候选/真实回复；外部仅按缺口；空skipped冒内部研究失败。 | origin研究原件、Talk回复、外部未触发理由；human | 同source只替泛句→原方法锚；make-decision/normal内容owner；P5页面段保持。 |
 | [normal steps:52](<../../workflows/make-decision/flows/normal/steps.json#module-convergence>) `module-convergence`；[normal 方法](<../../workflows/make-decision/flows/normal/SKILL.md#方法>)，decision/Talk作者 | 每模块五段与方案/替代/验收/后果有原ref，真实未决清零；泛摘要/固定问答数失败。 | 模块五段表、OI/真实答复；human | 同source只替泛句→原方法锚；make-decision/normal内容owner；P5页面段保持。 |

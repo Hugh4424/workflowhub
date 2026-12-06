@@ -80,7 +80,7 @@ reconstruct 之后、challenge 之前，逐包写三句：我会怎么做、你�
 - reveal 之后审查者只能回 findings。拒绝表为空或无物可质询时，写 finding（第几问、缺哪份证据、谁补）＋ evidence 覆盖限制，整轮记 unavailable/incomplete；不得在 reveal 后写 `MATERIAL_INCOMPLETE`，也不得记 available/checked_no_gap。空 findings 不证明无物可质询。
 - reveal 前由调用方或宿主把 `rejected-candidates.md` 条目写入包内 `alternatives`（或等价包内字段）；台账为空时在包内显式标注为空。审查者只按包内内容判断，包内没有条目也没有标注时按缺料记 finding＋覆盖限制。
 
-共用十一问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；本文件只写本面差异。
+共用十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；本文件只写本面差异。
 
 ## 输出与真实边界
 

@@ -65,11 +65,11 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 ## 边界
 
 - 阶段职责仍归 `workflows/build-code/SKILL.md`：派谁、按什么走、何时停、长任务与三角色、终末收口都在那里；本技能承接第 2–9 步的完整执行方法、步骤编号与失败语义。
-- 本技能不转移写权：开发仍是唯一写者，审查与测试只读，主会话只派发；修复回原实施会话。
+- 本技能不转移写权：开发仍是唯一写者，审查与测试只读，派发按阶段入口六类节；修复回原实施会话。
 - 第 7 步的实际 diff 扫描仍由原 diff 所有人执行；本技能只给交接动作，不把扫描或写权转到审查者。
 - 每一步都只按当前 Phase 的写集、冻结命令、真实原件和已确认 AC 工作；缺输入时停该路径，不用默认值或占位件补齐。
 - **同一处只有一个写主**与**等外部结果按事件**：只引 `AGENTS.md`「干活的规矩」与 build-code「长任务怎么控制」的规则正文，本技能不复述、不另立上限。
-- **单元身份**：代码 Phase 审查声明 `unit=run-phase`，指向 `skills/wh-review/contracts/build-code.md` 的 `build-code/phase` 面；共用十一问、第一句判意图兑现、OCR 与异源口径只读 `skills/wh-review/SKILL.md`，本技能不另写第二套问句。不归本面：重做计划方向或代写规范、代跑测试；仍核承接意图、适用规则和测试断言。
+- **单元身份**：代码 Phase 审查声明 `unit=run-phase`，指向 `skills/wh-review/contracts/build-code.md` 的 `build-code/phase` 面；共用十二问、第一句判意图兑现、OCR 与异源口径只读 `skills/wh-review/SKILL.md`，本技能不另写第二套问句。不归本面：重做计划方向或代写规范、代跑测试；仍核承接意图、适用规则和测试断言。
 - **交付与审查（R10/R12）**：交付按内核 R10 三件（定义见 `skills/unit-kernel/SKILL.md#单元交付三件`），第三件是代码 diff、测试原件与 findings 处置；审查按内核 R12 一次即结论——审查原件不绑被审版本，有效审查后只改解释字不追签、不重派。
 
 <a id="process-not-applicable"></a>
@@ -85,7 +85,7 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 ### 流程六项落点
 
 - 上下文来源：第 1 步读材料与 Phase 卡；本技能不重做上下文。
-- 谁派：主会话每 Phase 只派开发者（唯一写者）；开发者自派独立审查者与独立测试者（**本支特有**：每 Phase 各一个）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`；审查只判差异与发现，测试只跑声明测试面并在开发者每轮改完后重测。审查周期与实例预算见内核 R1。见「角色：开发者、独立审查者、独立测试者」节。
+- 谁派：按阶段入口的六类派发节，每 Phase 派一个开发者（唯一写者）；开发者自派独立审查者与独立测试者（**本支特有**：每 Phase 各一个）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`；审查只判差异与发现，测试只跑声明测试面并在开发者每轮改完后重测。审查周期与实例预算见内核 R1。见「角色：开发者、独立审查者、独立测试者」节。
 - 歧义先 talk：方案歧义回 `skills/phase-maker/SKILL.md#八步`，方向或验收歧义回 `skills/decision-maker/SKILL.md#package-convergence`（见上一节）。
 - 产出形状：第 2–9 步各自的「交付」行与原件。
 - 谁审：第 8 步的独立审查与同源补充轴；开发不兼审。
@@ -105,14 +105,64 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 具体同包与身份边界只读共用代码适配分支。Standards/Spec 与独立测试保原合同，原件直回开发者。
 开发者逐来源处置，修后由原测试者复测受影响验收；周期预算只读内核 R1。
 
+<a id="run-phase-external-ocr"></a>
+
+### 外源 OCR 的具体请求形状（只读本节就能发，不必跳到别的技能）
+
+**这一步常被做错，错的形态固定是：拿宿主子代理工具起一个「审查者」，
+再看 `list_subagent_models` 只有一家就记 `unavailable`。**
+`list_subagent_models` 查的是**宿主给我派子代理的路由**，不是外源审查的 provider。
+外源审查的 provider 由 3rd-review 配置决定，与本单元的子代理路由无关。二者不是一回事。
+
+**唯一入口**（旧裸 `skills/wh-review/scripts/wh-review-cli.mjs run` 已删除，调用即 `REVIEW_ENTRY_RETIRED`）：
+
+```
+node tools/cli/stage-runtime.mjs review --action=record \
+  --stage=build-code --project=<项目> --task=<任务> --task-path=<任务根> \
+  --input=<任务根下的请求文件绝对路径>
+```
+
+`--input` 必须在**任务根内**（放 `/tmp` 报 `TASK_PATH_ALIAS`）。请求文件形状：
+
+```json
+{"request":{
+  "stage":"build-code",
+  "surface":"code",
+  "review_scope":"phase",
+  "unit":"run-phase",
+  "materials":{
+    "unit":"run-phase",
+    "acceptance_criteria":"<本 Phase 承接的 AC 及其通过/失败条件>",
+    "approved_spec":{"ref":"<仓内相对路径>","sha256":"<该文件实算 sha256>"},
+    "test_evidence":{"ref":"<测试或步骤表路径>","sha256":"<实算>"},
+    "review_instructions":"<只判什么、报什么、没有就说什么>"
+  }
+}}
+```
+
+- `materials` 必须是**对象**，不是数组（数组报 `MATERIAL_INCOMPLETE: caller materials must be an object`）。
+- `materials` 的键只能取这些：`acceptance_criteria`、`acceptance_map`、`approved_spec`、
+  `impact_map`、`intent_reconciliation`、`intent_translation`、`phase_map`、`principle_check`、
+  `raw_requirement`、`reuse_map`、`review_instructions`、`test_evidence`、`unit`。
+  自造键报 `MATERIAL_FORBIDDEN`。`unit_material` 只属 `surface=unit/<单元>`，代码面用了会报禁止。
+- **`duration` 不是判据**：多家 provider 并行、单家通常几十秒到几分钟，
+  kimi 一家实测可跑出数十万字节输出。**不要用几分钟的 timeout 判它失败**，
+  被自己的超时打断只会得到 `REVIEW_CANCELLED`，那不是 provider 不可用。
+- 收件看本入口返回的 `provider_results[]`：每项有 `provider`、`status`、`identity`，
+  `status` 只有 `completed`／`failed`／`cancelled`／`running`。
+  **「算不算走对」的硬指标只读 `skills/phase-maker/SKILL.md#three-part`，本节不复述**；
+  本节只给可执行的请求形状与「看哪个字段」。
+- 真实不可用（provider 自己 failed／cancelled）记 `unavailable` 与原因、owner 与恢复条件；
+  同族来源只记 `same_source_degraded`。**不许把「我没发」记成「不可用」。**
+
 ## 角色：开发者、独立审查者、独立测试者
 
-主会话只做上下文设计、调研落盘与派遣：一个 Phase 一个执行父代理，给一份 brief、原文指针与意图翻译表，不自己写代码、不自己跑测试、不自己兼审。**你现在是执行子代理。**你负责本 Phase 的代码与测试：写目标测试拿真 RED、最小实现、逐面跑命令、按 Phase 卡逐条做功能验收、处置 findings。你必须派：独立审查者一个（只判差异与发现）与独立测试者一个（只读跑声明面并逐条验收，发现问题回你修、改完由同一人复测受影响验收）；二级个数与谁测试谁审查由你按内核 R1 的预算自己定。你不许：自己签测试通过、把命令退 0 当验收通过、直接找用户（真歧义交主会话用 talk 问）、在没拿到审查与测试回报前宣称 Phase 完成。
-**异源归属（本单元）**：本次每个实际单元均由作者同批启动**外部 OCR**补盲（`skills/wh-review/SKILL.md` 的代码路由，含不可用的检测与失败原件）；主审风险分级不免补盲。各轴按共用步骤保原件和真实来源，独立主审不冒异源；真实不可用记原原因与覆盖缺口并继续，不因异源缺失停安全工作，也不拿漏派冒不可用。
-开发者（执行者）是唯一写者，并**自派**独立审查者（只判差异与发现）与独立测试者（只跑声明的测试面）；谁测试谁审查、二级派几个由执行者按内核 R1 的预算自己定，主会话不替它定。审查与测试原件直接回执行者（开发者），findings 回执行者（开发者）自判自改；。开工先读所属包的需求与意图翻译表，再动手。
+主会话按阶段入口的六类派发节派执行者（`workflows/build-code/SKILL.md#six-class-dispatch` 第 1 类）：一个 Phase 一个执行父代理，给一份 brief、原文指针与意图翻译表，不自己写代码、不自己跑测试、不自己兼审。**你现在是执行子代理。**你负责本 Phase 的代码与测试：写目标测试拿真 RED、最小实现、逐面跑命令、按 Phase 卡逐条做功能验收、处置 findings。你必须派：独立审查者一个（只判差异与发现）与独立测试者一个（只读跑声明面并逐条验收，发现问题回你修、改完由同一人复测受影响验收）；二级个数与谁测试谁审查由你按内核 R1 的预算自己定。你不许：自己签测试通过、把命令退 0 当验收通过、直接找用户（真歧义交主会话用 talk 问）、在没拿到审查与测试回报前宣称 Phase 完成。
+**异源归属（本单元）**：本次每个实际单元均由作者同批启动**外部 OCR**补盲（`skills/wh-review/SKILL.md` 的代码路由，含不可用的检测与失败原件）；主审风险分级不免补盲。各轴按共用步骤保原件和真实来源，独立主审不冒异源；真实不可用记原原因与覆盖缺口并继续，不因异源缺失停安全工作，也不拿漏派冒不可用。异源必须是不同来源家族、各自独立上下文；同族子代理只记 `same_source_degraded`、不算异源；硬指标只读 `skills/phase-maker/SKILL.md#three-part`，本单元不复述。三段式判据正文只读 `skills/unit-kernel/SKILL.md#三段式判据`，本技能不复述。
+开发者（执行者）是唯一写者，并**自派**独立审查者（只判差异与发现）与独立测试者（只跑声明的测试面）；谁测试谁审查、二级个数由执行者按内核 R1 的预算自己定（份数读阶段入口六类节第 5 类）。审查与测试原件直接回执行者（开发者），findings 回执行者（开发者）自判自改；。开工先读所属包的需求与意图翻译表，再动手。
 执行者不直接找用户：真歧义写进回传的开放问题段交主会话，主会话用 talk 问一次，答复回同一执行上下文；与内核 R3 同门槛。审查走 `skills/wh-review/SKILL.md` 的真实入口，原件写本次单元名与面名（单元名取 `unit=<单元>`，面名按 wh-review 的真实作者映射读取；代码保原 code/phase 元组）、`agent:`、`dispatched_at:` 与 `origin:`（本轮 brief 路径）；下游开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者，缺件或不属于本轮派发即停收。
 上下文包由派发者在派发前按模板「原件指针与一句意图」节填指针与意图；表内旧名「原文三件与六列」指该节，照那里的命令核验，不 exit 0 不得派发。
-主会话只派发与收件，不写代码、不判审测；角色答不出，按退回列找人补，不代答。
+派发与收件按阶段入口六类节，不写代码、不判审测；角色答不出，按退回列找人补，不代答。
 
 | 角色 | 谁 | 何时派 | 读什么 | 交什么 | 独立性 | 答不出退回给谁 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -338,7 +388,7 @@ quality/evidence/<phase>/acceptance/<AC-id>/
 效率：审查一次定稿，findings 按内核 R5 四态（已修／无效／接受风险／需人）逐条处置；修复回原实施会话，不重复开第二轮审查。什么情况下不做：同一失败重复出现或一轮没有新事实时，先停重复动作做根因检查，不靠再开一轮审查换结论。违反时的表现：同一问题审两三轮、findings 只改状态不写处置，或把需人项自行记成接受风险。
 
 ## 收尾：单元复盘记录
-单元交付时方案卡必须真的贴进聊天并让用户看到；只写文件、只给链接、只给摘要都不算交付。贴出来就完成交付，不需要用户确认；用户有意见会自己说。四支单元技能共用本句，见 `skills/unit-kernel/SKILL.md#单元交付三件`。
+执行单元把方案卡随回传交出，主会话在收到收口通知后原样贴到聊天；发布不是本单元的动作。只写文件、只给链接、只给摘要都不算交付；用户有意见会自己说。五支单元技能共用本句，见 `skills/unit-kernel/SKILL.md#单元交付三件`。
 单元交付固定三件：聊天方案卡、审查原件、业务产物；定义与各自第三件见 `skills/unit-kernel/SKILL.md#单元交付三件`。十一格卡与十项只由 decision-maker 产出，本技能不写。
 单元四个必做动作：机械自检、贴卡要点、同源＋异源两路审、落正本；正文与产物路径见 `skills/unit-kernel/SKILL.md#四个必做动作`，本技能不另写一份。
 
@@ -365,13 +415,13 @@ quality/evidence/<phase>/acceptance/<AC-id>/
 
 ## 游标：只记最近一次，收口读回执，不当基线
 
-`phase_progress` 游标的现状按两处当前字节读：宪法 `CONSTITUTION.md:174` 已写「进度位置按阶段分键……同一阶段内多个 Phase 并行时各按自己的 Phase 分开存、读时按自己那一份读」；而代码侧（`tools/cli/stage-runtime.mjs` 与 `tools/cli/check-stage-steps.mjs`）仍只读写一个 `phase_progress` 对象，**字段级分键归 P24 落地**。在它落地前，按下面三句执行：
+`phase_progress` 游标已按 phase 分键、按 `phase_id` 读：宪法 `CONSTITUTION.md:174` 要求「进度位置按阶段分键……同一阶段内多个 Phase 并行时各按自己的 Phase 分开存、读时按自己那一份读」，代码侧（`tools/cli/stage-runtime.mjs` 与 `tools/cli/check-stage-steps.mjs`）现在就是按这一条落地的——同一 stage 内一个 Phase 一条行，写入只覆盖自己那条，读侧只取自己那条。多 Phase 并存时读侧不按行位置取：没给 `--phase` 就是具名缺口（检查器报「当前 Phase unavailable…」，收口步报 `DISPATCH_PHASE_UNBOUND`），补上 `--phase=<P#>` 才判。按下面三句执行：
 
-1. **只记最近一次**：它定位最近一次执行落点，不证明完成、不形成历史序列；当前单游标实现下后写会覆盖前写（宪法 `:174`「后写者不覆盖先写者」要求的分键尚未由代码实现，见 P24），既不许当成完成事实，也不表示覆盖被允许。
+1. **只记最近一次**：它定位**本 Phase** 最近一次执行落点，不证明完成、不形成历史序列；同一 Phase 重写只覆盖自己那条行，不覆盖别的 Phase。既不许当成完成事实，也不表示可以拿它判先后。
 2. **收口读回执**：阶段收口读本次的派发回执与证据原件——每份回执带自己的 `phase_id` 与实际 base commit（同一次写入的 `phase_progress.base_head` 字段，不是游标的位置值），游标值不当结论。
 3. **不得当基线**：并行时每张卡用自己的 base commit 与回执；游标的位置值不进任何回执的「基线」一栏，也不用来证明谁先谁后。**不要求各卡基线互不相同**——合法的并行 Phase 完全可以从同一 HEAD 开工。
 
-分键诉求不在本技能私自改宪法或加字段；代码侧分键归 P24，落地前按上面三句执行。
+分键已在代码侧落地，本技能不私自改宪法或加字段；多 Phase 并用时的读写口径就是上面三句。
 
 ## 与阶段职责的关系
 

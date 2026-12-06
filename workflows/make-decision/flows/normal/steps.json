@@ -7,7 +7,7 @@
       "step_slug": "entry-route",
       "method_anchor": "1. `entry-route` — 入口与级别",
       "requires_user_reply": false,
-      "observable_result": "入口与级别：入口七项事实、四档问法与真实原答只写在决策记录「级别与路线」同节；未答保持未选。 条件：接手者先读「级别与路线」的真实原答并按这一档执行；七项事实可读；缺事实或未答记缺口并停该路径，不把推荐当已选、不按推荐开流程。 判定消费：SKILL.md#步骤 第1步；原件：入口原ref、decision级别节/真实答复。",
+      "observable_result": "入口与级别：四档问法与真实原答（「- 用户选择：<档位>」紧跟「- 原 ref：<可回读 ref>」两行）只写在决策记录「级别与路线」同节；未答保持未选。 条件：接手者先读「级别与路线」的真实原答并按这一档执行；缺原 ref 或未答记缺口并停该路径，不把推荐当已选、不按推荐开流程。 判定消费：SKILL.md#步骤 第1步；原件：用户选择的原 ref、decision 级别节/真实答复。",
       "completion_evidence": [
         {
           "kind": "decision_log_section",
@@ -24,7 +24,7 @@
       "step_slug": "outline-hypothesis",
       "method_anchor": "2. `outline-hypothesis` — 完整大纲",
       "requires_user_reply": false,
-      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。",
+      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -68,6 +68,10 @@
         {
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
+        },
+        {
+          "kind": "review",
+          "uri_or_path": "quality/reviews/"
         }
       ],
       "skill": {

@@ -8,7 +8,7 @@
 ## 审查口径（只留记录壳，问句不在此复制）
 
 - 单元身份：`unit=decision-maker`；卡面差异与材料边界读 `skills/wh-review/contracts/unit-card.md`。
-- 共享十一问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；下面只记答复，不重抄问句。
+- 共享十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；下面只记答复，不重抄问句。
 
 ## 记录
 

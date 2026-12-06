@@ -14,19 +14,23 @@
           "outline-hypothesis",
           "bounded-research",
           "thin-convergence",
-          "write-light-materials",
-          "approve-solution",
-          "implement-and-test",
+          "per-phase-pipeline",
           "reflect-and-handoff",
           "closeout"
         ],
-        "confirmations": 1,
+        "confirmations": 2,
         "skills": [
           "workflows/make-decision/flows/small/SKILL.md#31共用技能逐项消费"
         ],
         "independent_review": false,
-        "confirmation_scope": "此数只为make-decision本路线真实选择/方向确认要求；complex后继计划确认及最终物理范围确认另按实际stage原方法执行并计入观测，不在资产预填总次数。",
-        "counts_are_execution_evidence": false
+        "confirmation_scope": "受控两 Phase 样本按逐卡确认登记 2；真实任务随拆包结果定，不预填固定次数。complex 后继计划确认及最终物理范围确认另按实际 stage 原方法执行并计入观测，不在资产预填总次数。",
+        "counts_are_execution_evidence": false,
+        "per_phase_handoff": {
+          "first_card_confirmed_then_dispatch": "先确认编号最小的那张 Phase 卡，确认后立刻派 run-phase 开工",
+          "design_flow_continues": true,
+          "unconfirmed_never_dispatched": true,
+          "concurrent_executors": 1
+        }
       },
       "failure_signals": [
         "真实用户未答却视为同意",

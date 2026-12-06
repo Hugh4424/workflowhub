@@ -284,3 +284,158 @@ test("execution-time-capture-only: 命中卡上多条命令中的一条即放行
   assert.match(entry.gate_command_ref, /P9-fixture\.md#L\d+$/u);
   assert.equal(result.slot.step_slug, "write-red-tests");
 });
+
+// ---------------------------------------------------------------------------
+// P2/T006 — ORACLE-PAR-STEP-EVIDENCE: 两个 Phase 同时改代码时，步证据各归各行。
+//
+// 这一组只判「evidence 落哪一行」。三条反向断言是卡里写死的：要不到本 Phase 的
+// 行、同 Phase 命中多条、以及历史单行无游标的兼容分支。既有 12 条用例不受影响：
+// 它们用的单行夹具没有 phase_progress，走的就是兼容分支。
+const PAR_ORACLE = "ORACLE-PAR-STEP-EVIDENCE";
+const PAR_SOURCE = "workflows/build-code/steps.json";
+const PAR_SLUG = "write-red-tests";
+const PAR_COMMAND = "node --test tests/contract/p9-step-evidence-provenance.test.mjs";
+// 两个 Phase 的两条派发回执各带自己的 phase_id：写入侧按派发身份选行。
+const PAR_PHASES = [
+  { phase: "P1", task: "T001", dispatch: "dispatch-p2-par-p1", recordedAt: "2026-11-29T01:00:00.000Z" },
+  { phase: "P2", task: "T002", dispatch: "dispatch-p2-par-p2", recordedAt: "2026-11-29T02:00:00.000Z" },
+];
+function parRow({ phase, task, recordedAt, evidence = null }) {
+  return {
+    record_kind: "stage", task_id: "p9-evidence-task", stage: "build-code", source: `p2 par fixture ${phase}`,
+    created_at: "2026-11-29T02:00:00.000Z", review_origin: "not_run",
+    review_result_ref: { value: null, reason: "no review result recorded" }, finding_dispositions: [],
+    spec_analyze: { value: null, reason: "no stage reflection yet" },
+    evidence: evidence ? { value: evidence } : { value: null, reason: "no executed command evidence" },
+    serious_issue_disposition: { value: null, reason: "no serious issue disposition" },
+    close_action: { value: null, reason: "this row carries no close action" },
+    handoff: { value: null, reason: "no handoff recorded" },
+    phase_progress: { phase_id: phase, task_id: task, phases_head: "a".repeat(40), base_head: "b".repeat(40), recorded_at: recordedAt },
+  };
+}
+// 两条 build-code 行各带自己的 phase_progress；两条派发回执各带自己的 phase_id。
+// 每条派发配一份自己的捕获收据，这样两次写入各自独立、不会共用同一份回执。
+function parFixture({ phases = PAR_PHASES, rows = null } = {}) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "p9-par-evidence-")));
+  roots.push(root);
+  writeFileSync(join(root, "task.json"), `${JSON.stringify({
+    schema_version: "1.0.0", project_name: "p9-project", task_id: "p9-evidence-task",
+    created_at: "2026-11-27T00:00:00.000Z", activation_cohort: "post", record_model: "vnext-single-write",
+    target_repo_root: ROOT, workspace_root: ROOT, execution_mode: "per_invocation", workspace_mode: "existing", issue_ids: [], inputs: {},
+  }, null, 2)}\n`);
+  writeFileSync(join(root, "facts.jsonl"), `${(rows ?? phases.map(parRow)).map((row) => JSON.stringify(row)).join("\n")}\n`);
+  const materialRoot = join(root, "materials");
+  for (const { phase, task, dispatch } of phases) {
+    write(root, `quality/evidence/phase-dispatch/${phase}/dev/dispatch-receipt.json`, `${JSON.stringify({
+      role: "dev", target_commit: "0".repeat(40), dispatch_id: dispatch,
+      observed_at: "2026-11-29T01:00:00.000Z", brief_ref: "executor-brief.md", phase_id: phase,
+    }, null, 2)}\n`);
+    const capture = `quality/tests/2026-11-29-${phase}-capture.json`;
+    write(root, capture, `${JSON.stringify({
+      task_id: "p9-evidence-task", argv: ["node", "--test", "tests/contract/p9-step-evidence-provenance.test.mjs"],
+      cwd: WORKSPACE, exit_code: 0, started_at: "2026-11-29T03:00:00.000Z", ended_at: "2026-11-29T03:01:00.000Z",
+      output_ref: `quality/tests/2026-11-29-${phase}-capture.output`,
+      signal: null, timed_out: false, cancelled: false, truncated: false,
+    }, null, 2)}\n`);
+    write(root, `quality/tests/2026-11-29-${phase}-capture.output`, `${phase} ok\n`);
+    write(root, "materials/phases/P9-fixture.md", [
+      "# Phase P9 fixture", "", "| 目标 | Task | 角色 | gate_cmd 与预期退出码 | 判据 |", "| --- | --- | --- | --- | --- |",
+      `| 证据 | T033 | RED | \`${PAR_COMMAND}\` 与 \`1\` | x |`,
+      `| 证据 | T033 | GREEN | \`${PAR_COMMAND}\` 与 \`0\` | x |`, "",
+    ].join("\n"));
+  }
+  return { root, materialRoot, phases };
+}
+function parBase(plan, phase) {
+  const { phases } = plan;
+  const found = phases.find((entry) => entry.phase === phase);
+  const ref = `quality/evidence/steps/build-code-2-${phase}.json`;
+  write(plan.root, ref, `${JSON.stringify({
+    task_id: "p9-evidence-task", source: PAR_SOURCE, step_slug: PAR_SLUG, reader: "p2 par fixture",
+    inputs: [`${phase} RED capture`], observation: "read back", criteria_ref: "workflows/build-code/SKILL.md#方法",
+    conclusion: "completed", limits: [],
+  }, null, 2)}\n`);
+  return {
+    materialRoot: plan.materialRoot, taskId: "p9-evidence-task", stage: "build-code",
+    source: PAR_SOURCE, stepSlug: PAR_SLUG, ref,
+    sha256: sha(readFileSync(join(plan.root, ref))), command: PAR_COMMAND, exitCode: 0, failureSignature: "none",
+    receiptRef: `quality/tests/2026-11-29-${phase}-capture.json`, receiptKind: "capture", dispatchId: found.dispatch,
+  };
+}
+const parRows = (root) => readFileSync(join(root, "facts.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
+const evidenceRefs = (row) => (row?.evidence?.value ?? []).map((entry) => entry.ref);
+
+test(`${PAR_ORACLE}: 两 Phase 各写一份步证据，各落自己行（并发同时发出）`, async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  const plan = parFixture();
+  // 卡里写死：用 Promise.all 同时发出，先后调用证不了并发时不丢写。
+  const [first, second] = await Promise.all([
+    appendStepEvidence(plan.root, parBase(plan, "P1")),
+    appendStepEvidence(plan.root, parBase(plan, "P2")),
+  ]);
+  assert.equal(first.action, "inserted");
+  assert.equal(second.action, "inserted");
+  const rows = parRows(plan.root);
+  assert.equal(rows.length, 2, "两 Phase 各写一次后，facts.jsonl 必须仍是两条 build-code 行");
+  const p1 = rows.find((row) => row.phase_progress?.phase_id === "P1");
+  const p2 = rows.find((row) => row.phase_progress?.phase_id === "P2");
+  assert.ok(p1 && p2, "两条行必须各带自己的 phase_id");
+  assert.equal(p1.phase_progress.task_id, "T001");
+  assert.equal(p2.phase_progress.task_id, "T002");
+  assert.deepEqual(evidenceRefs(p1), ["quality/evidence/steps/build-code-2-P1.json"], "P1 行只含 P1 那份");
+  assert.deepEqual(evidenceRefs(p2), ["quality/evidence/steps/build-code-2-P2.json"], "P2 行只含 P2 那份");
+});
+
+test(`${PAR_ORACLE}: 要不到本 Phase 的行时具名拒绝，facts.jsonl 字节不变`, async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  // 只有 P1 的行，却拿 P4 的派发去写：现状会回落当前行，写成无声错行。
+  const plan = parFixture({ phases: PAR_PHASES, rows: [parRow(PAR_PHASES[0])] });
+  write(plan.root, "quality/evidence/phase-dispatch/P4/dev/dispatch-receipt.json", `${JSON.stringify({
+    role: "dev", target_commit: "0".repeat(40), dispatch_id: "dispatch-p2-par-p4",
+    observed_at: "2026-11-29T01:00:00.000Z", brief_ref: "executor-brief.md", phase_id: "P4",
+  }, null, 2)}\n`);
+  const before = readFileSync(join(plan.root, "facts.jsonl"));
+  await assert.rejects(() => appendStepEvidence(plan.root, {
+    ...parBase(plan, "P1"), dispatchId: "dispatch-p2-par-p4",
+    ref: "quality/evidence/steps/build-code-2-P4.json",
+    receiptRef: "quality/tests/2026-11-29-P1-capture.json",
+  }), (error) => {
+    assert.equal(error.code, "STEP_EVIDENCE_PHASE_ROW_MISSING", "要不到本 Phase 的行必须具名拒绝");
+    assert.match(error.message, /P4/u, "拒词要点名是哪个 Phase 缺行");
+    return true;
+  });
+  assert.deepEqual(readFileSync(join(plan.root, "facts.jsonl")), before, "被拒的写入不得改动 facts.jsonl 一个字节");
+  assert.deepEqual(evidenceRefs(parRows(plan.root)[0]), [], "P1 行不得多出别人的证据");
+});
+
+test(`${PAR_ORACLE}: 同 Phase 命中多条行时具名拒绝，不按行序挑一条`, async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  const duplicated = { ...parRow(PAR_PHASES[0]), source: "p2 par duplicate" };
+  const plan = parFixture({ phases: PAR_PHASES, rows: [parRow(PAR_PHASES[0]), duplicated] });
+  const before = readFileSync(join(plan.root, "facts.jsonl"));
+  await assert.rejects(() => appendStepEvidence(plan.root, parBase(plan, "P1")), (error) => {
+    assert.equal(error.code, "STEP_EVIDENCE_PHASE_AMBIGUOUS", "同 Phase 多条行必须具名拒绝");
+    assert.match(error.message, /P1/u);
+    return true;
+  });
+  assert.deepEqual(readFileSync(join(plan.root, "facts.jsonl")), before, "被拒的写入不得改动 facts.jsonl");
+});
+
+test(`${PAR_ORACLE}: 历史单行无游标的数据仍照旧写（兼容分支不许丢）`, async () => {
+  const appendStepEvidence = await api("appendStepEvidence");
+  const legacy = { ...parRow(PAR_PHASES[0]) };
+  delete legacy.phase_progress;
+  const plan = parFixture({ phases: PAR_PHASES, rows: [legacy] });
+  const input = { ...parBase(plan, "P1") };
+  // 无 Phase 身份的写入沿用当前行：把派发换成不带 phase_id 的那条。
+  write(plan.root, "quality/evidence/phase-dispatch/P9/dev/dispatch-receipt.json", `${JSON.stringify({
+    role: "dev", target_commit: "0".repeat(40), dispatch_id: "dispatch-p2-par-legacy",
+    observed_at: "2026-11-29T01:00:00.000Z", brief_ref: "executor-brief.md",
+  }, null, 2)}\n`);
+  const result = await appendStepEvidence(plan.root, { ...input, dispatchId: "dispatch-p2-par-legacy" });
+  assert.equal(result.action, "inserted");
+  const rows = parRows(plan.root);
+  assert.equal(rows.length, 1, "历史单行数据不得因为分键多出一条行");
+  assert.deepEqual(evidenceRefs(rows[0]), [input.ref]);
+});
+

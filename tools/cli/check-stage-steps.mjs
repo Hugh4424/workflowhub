@@ -1326,9 +1326,12 @@ function versionedReviewGaps({ id, block, taskPath, taskName, cardText }) {
 }
 // Small-route (轻档) thin convergence: one eleven-cell card and one six-question
 // cold read, no full three-role set and no adversarial nine. This is the single
-// machine definition of the small exception; the full per-package checks do not
-// run on a light route, and a light route without a card or a cold read still
-// fails by name.
+// machine definition of the convergence-checklist exception only. The review
+// ring's applicability and completion state are never judged here: this file
+// only calls runFinalChainCheck (imported at :8), whose report carries them;
+// the ring matrix itself lives in final-chain.mjs. The
+// full per-package checks do not run on a light route, and a light route
+// without a card or a cold read still fails by name.
 function lightPackageGaps({ id, body, taskPath, taskName }) {
   const packageId = String(Number(id));
   const name = taskName || `包 ${packageId}`;
@@ -1499,7 +1502,10 @@ function declarationBlock(body, id) {
   return range ? range.lines.slice(range.start, range.end).join('\n') : '';
 }
 // A light package keeps only one card and one cold read in its own block; it
-// may sit in a normal task (the small exception is per package, not per task).
+// may sit in a normal task. The convergence-checklist exception above is per
+// package, not per task: this function only recognises that block's shape and
+// judges nothing about the review ring (that judgement only comes from the
+// runFinalChainCheck report this file calls at :2308).
 function isLightPackageBlock(block) {
   const text = String(block ?? '');
   const hasCard = /^-\s*(?:当前)?方案卡\s*[：:]/m.test(text);
@@ -1580,9 +1586,10 @@ const DESIGNATED_STEP_SKILLS = new Map([
   ['build-code:8', { file: 'skills/run-phase/SKILL.md', anchor: 'step-review-change' }],
   ['build-code:9', { file: 'skills/run-phase/SKILL.md', anchor: 'step-analyze-review-findings' }],
 ]);
-// The P3 table applies to the canonical stage table only. A light-route flow
-// (workflows/<stage>/flows/<level>/steps.json) keeps its own step 9 and must not
-// inherit the canonical declaration by stage/step number alone.
+// The P3 table applies to the canonical stage table only. Every flow table
+// (workflows/<stage>/flows/<level>/steps.json, any level) keeps its own step 9
+// and must not inherit the canonical declaration by stage/step number alone;
+// the guard below keys on the exact canonical source, not on the level name.
 // P2/T003: the root, normal and planning tables each carry one translation step.
 // Its missing skill declaration and its missing current read are named separately
 // in both reading modes (whole stage and --card). The light flow, build-plan,
@@ -1592,7 +1599,325 @@ const TRANSLATION_STEP_SOURCES = new Map([
   ['workflows/make-decision/steps.json', { step_id: 2, step_slug: 'outline-hypothesis-talk' }],
   ['workflows/make-decision/flows/normal/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
   ['workflows/make-decision/flows/planning/steps.json', { step_id: 2, step_slug: 'direction-outline' }],
+  ['workflows/make-decision/flows/small/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
 ]);
+// P3/T010–T011 — the breakdown artifact is one directory, not one file. The
+// three sections are judged after merging every .md under
+// quality/evidence/breakdown/; a missing section, a placeholder item, a
+// one-direction coverage or a package card without its fourth item is a named
+// gap on the translation step. A skill read receipt only proves the method file
+// was opened, which is exactly the form-over-substance reading this replaces.
+const BREAKDOWN_DIRECTORY = 'quality/evidence/breakdown';
+export const BREAKDOWN_SECTION_LABELS = Object.freeze({ intent: '意图翻译', coverage: '覆盖', cards: '每包人话卡' });
+const BREAKDOWN_SECTION_RULES = Object.freeze([
+  { key: 'intent', label: BREAKDOWN_SECTION_LABELS.intent, heading: /^(?:[一二三四五六七八九十]+、)?(?:逐条)?意图翻译/ },
+  { key: 'coverage', label: BREAKDOWN_SECTION_LABELS.coverage, heading: /^(?:[一二三四五六七八九十]+、)?(?:第\s*8\s*条\s*)?覆盖(?:(?:（双向差集）)|双向差集)?$/ },
+  { key: 'cards', label: BREAKDOWN_SECTION_LABELS.cards, heading: /^(?:[一二三四五六七八九十]+、)?(?:每包|逐包)人话卡/ },
+]);
+const BREAKDOWN_PLACEHOLDERS = Object.freeze(['无', '待定', '同上', '见上', '略']);
+// The four items' authoritative text is the decision-log 需求意图表 (P-001
+// 正本). `## 需求 N` headings in the breakdown files are only the writing
+// shape: they prove the requirement was written down, not that it falls back
+// into the breakdown directory as a second judge source.
+const INTENT_TRANSLATION_ITEMS = Object.freeze(['根本问题', '什么才算真被解决', '理解错的样子', '预期方案']);
+const PACKAGE_CARD_MARKS = Object.freeze(['①', '②', '③', '④']);
+const PACKAGE_CARD_ITEM_LABELS = Object.freeze({ '①': '第一样', '②': '第二样', '③': '第三样', '④': '第四样' });
+function breakdownPlaceholder(value) {
+  const text = String(value ?? '').replace(/[\s*`#。！？；：，、（）()「」""'']/g, '');
+  return !text || BREAKDOWN_PLACEHOLDERS.includes(text);
+}
+// Headings are read outside fenced code only, and each heading carries its own
+// body (until the next heading of the same or higher level) so a section
+// includes its sub-headings. This is a reader, not a second markdown parser.
+function markdownHeadings(body) {
+  const lines = String(body ?? '').split(/\r?\n/);
+  const fenced = [];
+  let open = null;
+  for (const line of lines) {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (marker) {
+      if (!open) open = marker[1];
+      else if (marker[1][0] === open[0] && marker[1].length >= open.length) open = null;
+    }
+    fenced.push(open !== null);
+  }
+  const headings = [];
+  for (let index = 0; index < lines.length; index += 1) {
+    if (fenced[index]) continue;
+    const match = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(lines[index]);
+    if (match) headings.push({ level: match[1].length, text: match[2].trim(), start: index });
+  }
+  for (let index = 0; index < headings.length; index += 1) {
+    let end = lines.length;
+    for (let next = index + 1; next < headings.length; next += 1) {
+      if (headings[next].level <= headings[index].level) { end = headings[next].start; break; }
+    }
+    headings[index].end = end;
+  }
+  return { lines, headings };
+}
+// `#### 需求意图表` blocks, one requirement per `##### 需求 N`; the four items
+// are the fixed labels from skills/task-breakdown/SKILL.md#intent-translation.
+function intentRequirementTable(decision) {
+  const { lines, headings } = markdownHeadings(decision);
+  const requirements = [];
+  for (const table of headings.filter(heading => /^需求意图表/.test(heading.text))) {
+    for (const heading of headings) {
+      if (heading.start <= table.start || heading.start >= table.end || heading.level <= table.level) continue;
+      const match = /^需求\s*(\d+)\s*[：:]?\s*(.*)$/.exec(heading.text);
+      if (!match) continue;
+      const items = new Map();
+      for (let index = heading.start + 1; index < heading.end; index += 1) {
+        const item = /^-\s*\*\*(根本问题|什么才算真被解决|理解错的样子|预期方案)\*\*\s*[：:]\s*(.*)$/.exec(lines[index]);
+        if (!item) continue;
+        let value = item[2];
+        for (let next = index + 1; next < heading.end; next += 1) {
+          const continuation = lines[next];
+          if (!continuation.trim() || /^(?:#{1,6}\s|-\s|\||>)/.test(continuation)) break;
+          value += `\n${continuation.trim()}`;
+        }
+        items.set(item[1], value.trim());
+      }
+      requirements.push({ id: match[1], title: match[2].trim(), items });
+    }
+  }
+  return requirements;
+}
+function breakdownIntentSections(files) {
+  // Per-requirement sections written in the breakdown directory. The merged
+  // directory view decides: an older incomplete copy and a newer complete copy
+  // are allowed to coexist, and a requirement counts only when at least one
+  // `## 需求 N` section carries all four items with real bodies.
+  const byId = new Map();
+  for (const file of files) {
+    if (!file) continue;
+    for (const heading of file.headings) {
+      const match = /^需求\s*(\d+)\s*[：:]?\s*(.*)$/.exec(heading.text);
+      if (!match) continue;
+      const items = new Map();
+      for (let index = heading.start + 1; index < heading.end; index += 1) {
+        const item = /^-\s*\*\*(根本问题|什么才算真被解决|理解错的样子|预期方案)\*\*\s*[：:]\s*(.*)$/.exec(file.lines[index]);
+        if (!item) continue;
+        let value = item[2];
+        for (let next = index + 1; next < heading.end; next += 1) {
+          const continuation = file.lines[next];
+          if (!continuation.trim() || /^(?:#{1,6}\s|-\s|\||>)/.test(continuation)) break;
+          value += `\n${continuation.trim()}`;
+        }
+        items.set(item[1], value.trim());
+      }
+      if (!byId.has(match[1])) byId.set(match[1], []);
+      byId.get(match[1]).push({ file: file.name, title: match[2].trim(), items });
+    }
+  }
+  return byId;
+}
+function breakdownArtifactCheck({ taskPath, materialRoot }) {
+  const three = BREAKDOWN_SECTION_RULES.map(rule => rule.label).join('、');
+  if (typeof taskPath !== 'string' || !taskPath) {
+    return { gaps: [`拆包产物缺：任务根未取得，读不到 ${BREAKDOWN_DIRECTORY}/；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  const directory = resolve(taskPath, BREAKDOWN_DIRECTORY);
+  // The breakdown must really live inside the task root: statSync/readFileSync
+  // follow symlinks, so a link to a directory outside the task would otherwise
+  // supply the three sections and pass the gate (F3, 2026-12-06 review).
+  let taskRoot;
+  try { taskRoot = realpathSync(taskPath); }
+  catch (error) {
+    return { gaps: [`拆包产物缺：任务根不可解析（${error.code ?? error.message}），无法证明 ${BREAKDOWN_DIRECTORY}/ 在任务根内；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  // `path.relative` answers '' for the root itself and never yields a leading
+  // '..' for a descendant; a sibling like `<root>-other` therefore cannot pass
+  // the way a bare startsWith() would allow.
+  const insideTaskRoot = target => {
+    const rest = relative(taskRoot, target);
+    return rest === '' || (!rest.startsWith('..') && !isAbsolute(rest));
+  };
+  let names;
+  try {
+    const link = lstatSync(directory);
+    if (link.isSymbolicLink()) {
+      return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 是符号链接，不是任务根内的真实目录（不在任务根内）；第 2 步必须交三节：${three}`], sections: [], readout: null };
+    }
+    if (!statSync(directory).isDirectory()) throw Object.assign(Error('不是目录'), { code: 'ENOTDIR' });
+    const real = realpathSync(directory);
+    if (!insideTaskRoot(real)) {
+      return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 解析到任务根之外（${real}），不在任务根内；第 2 步必须交三节：${three}`], sections: [], readout: null };
+    }
+    names = readdirSync(directory).filter(name => name.endsWith('.md')).sort();
+  } catch (error) {
+    return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 目录不可读（${error.code ?? error.message}）；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  if (!names.length) {
+    return { gaps: [`拆包产物缺：${BREAKDOWN_DIRECTORY}/ 下没有 .md 产物；第 2 步必须交三节：${three}`], sections: [], readout: null };
+  }
+  // Same rule one level down: a .md that links outside the task root is a named
+  // gap, not a readable artifact. Bad links also block the stage readout, since
+  // the directory as a whole is then not a real in-task breakdown.
+  const outsideLinks = names.filter(name => {
+    try {
+      if (!lstatSync(join(directory, name)).isSymbolicLink()) return false;
+      return !insideTaskRoot(realpathSync(join(directory, name)));
+    } catch { return true; }
+  });
+  if (outsideLinks.length) {
+    return { gaps: outsideLinks.map(name => `拆包产物缺：${BREAKDOWN_DIRECTORY}/${name} 是指向任务根之外（不在任务根内）的符号链接，不算拆包产物`), sections: [], readout: null };
+  }
+  const gaps = [];
+  const sections = BREAKDOWN_SECTION_RULES.map(rule => ({ rule, hits: [] }));
+  const files = names.map(name => {
+    try { return { name, ...markdownHeadings(readFileSync(join(directory, name), 'utf8')) }; }
+    catch (error) {
+      gaps.push(`拆包产物缺：${BREAKDOWN_DIRECTORY}/${name} 不可读（${error.code ?? error.message}），不把读不到当不存在`);
+      return null;
+    }
+  });
+  for (const file of files) {
+    if (!file) continue;
+    for (const heading of file.headings) {
+      for (const section of sections) if (section.rule.heading.test(heading.text)) section.hits.push({ file, heading });
+    }
+  }
+  for (const section of sections) {
+    if (!section.hits.length) gaps.push(`拆包产物缺：${section.rule.label}（${BREAKDOWN_DIRECTORY}/ 内没有以「${section.rule.label}」为题的节）`);
+  }
+  const intent = sections.find(section => section.rule.key === 'intent');
+  if (intent.hits.length) {
+    let decision = null;
+    try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
+    catch { decision = null; }
+    if (decision === null) gaps.push('拆包产物缺：意图翻译（读不到 decision-log.md 的需求意图表，四件没有判据源）');
+    else {
+      const requirements = intentRequirementTable(decision);
+      if (!requirements.length) gaps.push('拆包产物缺：意图翻译（decision-log.md 里没有「需求意图表」正本，四件没有判据源）');
+      const written = breakdownIntentSections(files);
+      for (const requirement of requirements) {
+        // The authoritative four items are judged in the decision-log table.
+        for (const item of INTENT_TRANSLATION_ITEMS) {
+          const value = requirement.items.get(item);
+          if (value === undefined) gaps.push(`拆包产物缺：意图翻译（需求 ${requirement.id}「${requirement.title}」缺「${item}」）`);
+          else if (breakdownPlaceholder(value)) gaps.push(`拆包产物缺：意图翻译（需求 ${requirement.id}「${requirement.title}」的「${item}」只有占位词「${value.trim().replace(/\n/g, ' ')}」）`);
+        }
+        // The breakdown directory must also carry a formed section for it: a
+        // shell that keeps only the heading is exactly the "形式通过" failure.
+        const candidates = written.get(requirement.id) ?? [];
+        const formed = candidates.find(section => INTENT_TRANSLATION_ITEMS.every(item => section.items.has(item) && !breakdownPlaceholder(section.items.get(item))));
+        if (!formed) {
+          const label = candidates[0]?.file ?? '拆包目录';
+          const missing = INTENT_TRANSLATION_ITEMS.filter(item => !candidates.some(section => section.items.has(item) && !breakdownPlaceholder(section.items.get(item))));
+          gaps.push(candidates.length
+            ? `拆包产物缺：意图翻译（需求 ${requirement.id}「${requirement.title}」的${label}小节缺 ${missing.join('、') || '可判正文'} 或只有占位词）`
+            : `拆包产物缺：意图翻译（${BREAKDOWN_DIRECTORY}/ 内没有需求 ${requirement.id} 的小节）`);
+        }
+      }
+    }
+  }
+  const coverage = sections.find(section => section.rule.key === 'coverage');
+  if (coverage.hits.length) {
+    const table = coverage.hits.some(hit => hit.file.headings.some(heading =>
+      heading.start > hit.heading.start && heading.start < hit.heading.end && /覆盖表/.test(heading.text)));
+    if (!table) gaps.push(`拆包产物缺：覆盖缺覆盖表（${BREAKDOWN_DIRECTORY}/ 的覆盖节没有可回读的覆盖表；分母不能只靠正文）`);
+    for (const direction of [
+      { key: '方向一', heading: /方向一|源\s*[−-]\s*覆盖/ },
+      { key: '方向二', heading: /方向二|覆盖\s*[−-]\s*源/ },
+    ]) {
+      const found = [];
+      for (const hit of coverage.hits) {
+        for (const heading of hit.file.headings) {
+          if (heading.start <= hit.heading.start || heading.start >= hit.heading.end) continue;
+          if (direction.heading.test(heading.text)) found.push({ file: hit.file, heading });
+        }
+      }
+      if (!found.length) { gaps.push(`拆包产物缺：覆盖缺${direction.key}（${BREAKDOWN_DIRECTORY}/ 的覆盖节没有「${direction.key}」；两个方向的差集都要重算）`); continue; }
+      // The conclusion must state an empty difference or name at least one
+      // uncovered item. 「差集 = 非空」（or 具名／未覆盖）only repeats that the
+      // difference is not empty, so it is a placeholder, not a recomputed
+      // difference: the reader cannot tell which item is missing. Empty is
+      // still accepted (∅/空集/为空/无); a non-empty difference must carry an
+      // identifier, either inline or as the list right under the conclusion.
+      const bare = (value) => value.replace(/[*_`"'“”‘’（）()\s。.；;，,、:：]/g, '');
+      const differenceState = (value) => {
+        // Keep the parenthetical emptiness evidence: `∅（…）` is still empty.
+        const head = value.trim().replace(/^[*_`\s"“”]+/, '');
+        const headText = head.replace(/[*_`\s]+$/g, '');
+        if (/^∅/.test(head)) return 'empty';
+        if (/^(?:空集|为空|空|无(?:差异)?)(?:$|[\s（(：:，,。.；;)）])/.test(headText)) return 'empty';
+        // 编号加缺什么：需求 12／包 3／R-012／FR-…／AC-…／P1 或反引号里的具名项。
+        if (/`[^`]+`|(?:需求|包|条目|编号)\s*[0-9]+|(?:R|FR|AC|P)[-_]?[0-9]+[A-Za-z0-9_-]*|#[0-9]+/i.test(value)) return 'named';
+        const tail = bare(headText);
+        if (!tail || /^(?:非空|未覆盖|具名|待定|待补|tbd|有|若干|见上|同上|略)$/i.test(tail)) return 'placeholder';
+        return 'unnamed';
+      };
+      const directionConclusion = ({ file, heading }) => {
+        const lines = file.lines;
+        let firstReason = null;
+        for (let index = heading.start + 1; index < heading.end; index += 1) {
+          const line = lines[index];
+          if (!/差集/.test(line) || !/[=＝]/.test(line)) continue;
+          const value = line.replace(/^.*?[=＝]/, '');
+          const state = differenceState(value);
+          if (state === 'empty' || state === 'named') return null;
+          // A non-empty conclusion may name its items as a list right below it.
+          for (let next = index + 1; next < heading.end; next += 1) {
+            const item = lines[next].trim();
+            if (!item) continue;
+            const listed = /^(?:[-*+]|\d+[.、])\s+(.+)$/.exec(item);
+            if (listed && differenceState(listed[1]) === 'named') return null;
+            break;
+          }
+          if (firstReason === null) {
+            const shown = value.trim().replace(/^[*_`\s]+|[*_`\s]+$/g, '');
+            firstReason = state === 'placeholder'
+              ? `只写了「${shown || '占位词'}」，没有列出任何未覆盖项`
+              : `没有列出具名差集（写成「${shown || '空'}」）`;
+          }
+        }
+        return firstReason ?? '没有一行写明差集空或具名非空';
+      };
+      const reasons = found.map(directionConclusion);
+      if (reasons.every(reason => reason !== null)) gaps.push(`拆包产物缺：覆盖${direction.key}缺结论（${BREAKDOWN_DIRECTORY}/ 的「${direction.key}」${reasons.find(reason => reason !== null)}）`);
+    }
+  }
+  const cards = sections.find(section => section.rule.key === 'cards');
+  if (cards.hits.length) {
+    let packages = 0;
+    for (const hit of cards.hits) {
+      for (const pack of hit.file.headings) {
+        if (pack.start <= hit.heading.start || pack.start >= hit.heading.end) continue;
+        const match = /^包\s*(\d+)\s*[：:]/.exec(pack.text);
+        if (!match) continue;
+        packages += 1;
+        const marks = new Map();
+        for (let index = pack.start + 1; index < pack.end; index += 1) {
+          const stripped = hit.file.lines[index].replace(/^[#>\s*]+/, '').replace(/\*/g, '');
+          const mark = PACKAGE_CARD_MARKS.find(candidate => stripped.startsWith(candidate));
+          if (!mark || marks.has(mark)) continue;
+          const bodyLines = [];
+          for (let next = index + 1; next < pack.end; next += 1) {
+            const raw = hit.file.lines[next];
+            const line = raw.replace(/^[#>\s*]+/, '').replace(/\*/g, '');
+            if (PACKAGE_CARD_MARKS.some(candidate => line.startsWith(candidate))) break;
+            if (/^#{1,6}\s/.test(raw)) break;
+            bodyLines.push(raw.trim());
+          }
+          marks.set(mark, bodyLines.join('').trim());
+        }
+        for (const mark of PACKAGE_CARD_MARKS) {
+          if (!marks.has(mark)) gaps.push(`拆包产物缺：每包人话卡包 ${match[1]} 缺${PACKAGE_CARD_ITEM_LABELS[mark]}（${BREAKDOWN_DIRECTORY}/ 的包 ${match[1]} 只有 ${[...marks.keys()].join('') || '无样'}）`);
+          else if (breakdownPlaceholder(marks.get(mark))) gaps.push(`拆包产物缺：每包人话卡包 ${match[1]} 的${PACKAGE_CARD_ITEM_LABELS[mark]}是空壳（正文为空或只有占位词）`);
+        }
+      }
+    }
+    if (!packages) gaps.push(`拆包产物缺：每包人话卡没有包小节（${BREAKDOWN_DIRECTORY}/ 的人话卡节没有「包 N：」）`);
+  }
+  const formed = sections.filter(section => section.hits.length)
+    .map(section => ({ section: section.rule.label, files: [...new Set(section.hits.map(hit => hit.file.name))].sort() }));
+  return {
+    gaps,
+    sections: formed,
+    readout: gaps.length ? null : `拆包产物成形：${formed.map(item => `${item.section}（${item.files.join('、')}）`).join('；')}`,
+  };
+}
 function designatedSkillFor(name, stepId, source) {
   if (source !== `workflows/${name}/steps.json`) return null;
   return DESIGNATED_STEP_SKILLS.get(`${name}:${stepId}`) ?? null;
@@ -1914,9 +2239,43 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8'));
     factRows = readFileSync(resolve(taskPath, 'facts.jsonl'), 'utf8').split(/\r?\n/).filter(line => line.trim()).map(line => JSON.parse(line));
   } catch (error) { errors.push(`当前任务事实不可读：${error.message}`); }
-  // Existing facts carry the original ref and its source/step binding. Read
-  // that original, rather than copying appendRecord bytes to a fixed name.
-  const originalsFor = (name, source, slug) => factRows
+  // P2/T008 — the read side answers "which row / which originals" by Phase, not by
+  // line position. The Phase sets are resolved once here and shared by originalsFor
+  // and currentPhase, so the two faces cannot disagree about which Phase is read.
+  const namedPhase = typeof phase === 'string' && phase.trim() !== '' ? phase : null;
+  const buildCodeRows = factRows.filter(row => row.task_id === manifest.task_id && row.stage === 'build-code');
+  const phasesOf = rows => [...new Set(rows.map(row => row.phase_progress?.phase_id).filter(pid => typeof pid === 'string' && pid.trim() !== ''))];
+  const declaredPhases = phasesOf(buildCodeRows);
+  // A facts file whose only build-code row carries no Phase at all is historical
+  // single-row data: that row stays readable, exactly as buildCodeRowPositionForPhase
+  // in runtime/task/task-store.mjs decides it.
+  const historicalSingleRow = buildCodeRows.length === 1 && !buildCodeRows[0].phase_progress?.phase_id ? buildCodeRows[0] : null;
+  const namedRows = namedPhase === null ? [] : buildCodeRows.filter(row => row.phase_progress?.phase_id === namedPhase);
+  // A named Phase that has no row of its own falls back only to the historical
+  // row that carries no Phase at all — never to another Phase's row.
+  // Once any build-code row carries a Phase, only Phase-keyed rows count: the
+  // historical clause is for a facts file that has no Phase identity anywhere, and
+  // letting an unidentified row into a keyed read would mix two writers' evidence.
+  const keyedRows = buildCodeRows.filter(row => typeof row.phase_progress?.phase_id === 'string' && row.phase_progress.phase_id.trim() !== '');
+  // F-B: once Phase-keyed rows exist, an unkeyed historical row's step evidence is
+  // no longer read. That is correct (it must not mix into a keyed read) but it must
+  // not be silent: name the rows whose evidence this read cannot see, so the
+  // operator can find out why a previously recorded step now reads as 未留痕.
+  const droppedUnkeyed = keyedRows.length > 0 ? buildCodeRows.filter(row => !(typeof row.phase_progress?.phase_id === 'string' && row.phase_progress.phase_id.trim() !== '')) : [];
+  if (droppedUnkeyed.length) errors.push(gapOf('dispatch_phase_unbound',
+    `build-code 有 ${droppedUnkeyed.length} 条无 phase_progress 的历史行未纳入本次读（已存在 ${declaredPhases.join('、')} 的分键行）：`
+    + '这些行上已记录的步证据本次读不到；按旧口径需要人工确认后补 phase_progress，或补 --phase 明确读哪一份'));
+  const rowsForReadPhase = namedPhase === null
+    ? (historicalSingleRow ? [historicalSingleRow] : (keyedRows.length ? keyedRows : buildCodeRows))
+    : (namedRows.length ? namedRows : (historicalSingleRow ? [historicalSingleRow] : []));
+  // P2/T008: only the rows of the Phase being read are scanned, so the second
+  // Phase's originals are never candidates for the first Phase's step. Phase
+  // scoping applies to build-code only — every other stage keeps its own single
+  // row, and that row's originals must stay readable exactly as before.
+  const rowsForStage = (stage) => stage === 'build-code'
+    ? rowsForReadPhase
+    : factRows.filter(row => row.task_id === manifest.task_id && row.stage === stage);
+  const originalsFor = (name, source, slug) => rowsForStage(name)
     .filter(row => row.task_id === manifest.task_id)
     .flatMap(row => Array.isArray(row.evidence?.value) ? row.evidence.value : [])
     .filter(entry => entry.source === source && entry.step_slug === slug && typeof entry.ref === 'string')
@@ -1929,9 +2288,25 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       validateSkipIdentity({ materialRoot, phase, commit, runId }, task);
     } catch (error) { currentIdentityAvailable = false; errors.push(error.message); }
   }
-  // P24: the build-code stage can carry one row per Phase; a read with no
-  // explicit Phase binds to the current row, which is the most recently written.
-  const currentPhase = phase ?? factRows.filter(row => row.task_id === manifest.task_id && row.stage === 'build-code').at(-1)?.phase_progress?.phase_id;
+  // P2/T008 — a read with no explicit --phase is decided by the de-duplicated Phase
+  // set, never by line position. Exactly one Phase is that Phase; more than one with
+  // no --phase is a named gap, because picking a row would make the Phase that gets
+  // read depend on write order. Historical single-row data has no Phase and keeps
+  // reading without --phase.
+  const currentPhase = namedPhase ?? (declaredPhases.length === 1 ? declaredPhases[0] : undefined);
+  if (namedPhase === null && declaredPhases.length > 1 && (card || selectedStep !== undefined || materialRoot)) {
+    errors.push(gapOf('dispatch_phase_unbound',
+      `当前 Phase unavailable：facts.jsonl 有 ${declaredPhases.length} 条 build-code 行（${declaredPhases.join('、')}），没有 --phase 就无法判定在读哪个 Phase；`
+      + '不按行位置取最后一条，也不取 recorded_at 最新。补 --phase=<P#> 后重跑'));
+  }
+  // F-C: --phase naming a Phase with no row of its own would otherwise read every
+  // evidence face as empty and report 未留痕, while the write side refuses the same
+  // situation by name. Refuse here too instead of implying "this step was never done".
+  if (namedPhase !== null && namedRows.length === 0 && !historicalSingleRow) {
+    errors.push(gapOf('dispatch_phase_unbound',
+      `当前 Phase unavailable：--phase=${namedPhase} 在 facts.jsonl 没有自己的 build-code 行，读侧不拿别的 Phase 的行顶替；`
+      + '先跑该 Phase 的开工'));
+  }
   let phaseRef;
   if (currentPhase && materialRoot) {
     try {
@@ -2053,6 +2428,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   const reports = [];
   const skillBindingErrors = [];
   let translationBindingActive = false;
+  let breakdownReport = null;
   for (const name of stages.filter(name => !stage || name === stage)) {
     if (name === 'make-decision' && levelUnjudged) {
       errors.push(`读不到步骤定义：make-decision（${levelUnjudged}）；步骤是否完成未判定，不按「未留痕」报告`);
@@ -2120,6 +2496,18 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           const load = skillLoadFor(name, translationStep, source);
           if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的当前读取回执无效：${load.reason}`);
         }
+        // P3/T010–T011: a receipt can prove the method was read; only the
+        // artifact directory can prove the breakdown was done, so the step is
+        // withheld when a section is missing or hollow. 2026-12-06: the judgment
+        // used to run only on this step's own card, which left the whole-stage
+        // gate (the reading closeout consumes) silent about a skipped breakdown.
+        // It now runs in both modes this card already names through
+        // `translationReadingMode`, so a skipped breakdown reaches `step_gate`.
+        if (translationReadingMode) {
+          const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
+          if (breakdown.gaps.length) { gaps.push(...breakdown.gaps); breakdownReport = { ok: false, gaps: breakdown.gaps }; }
+          else breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
+        }
         if (gaps.length) {
           translationGapsBySlug.set(translationStep.step_slug, gaps);
           translationBindingActive = true;
@@ -2131,6 +2519,21 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           if (declarationGap) errors.push(declarationGap);
         }
       }
+    }
+    // A skipped translation step is caught from the next step's card too:
+    // reading step 3+ does not prove the breakdown was done, so the same
+    // directory judgment is named on the earlier row. It stays out of
+    // skill_binding here so another step's artifact gap cannot withhold the card
+    // that is actually being read.
+    if (card && translationTarget && selectedStep !== undefined && selectedStep > translationTarget.step_id) {
+      const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
+      const earlier = definitions.find(step => step.step_id === translationTarget.step_id);
+      if (breakdown.gaps.length && earlier) {
+        translationGapsBySlug.set(earlier.step_slug, breakdown.gaps);
+        translationBindingActive = true;
+      }
+      if (breakdown.gaps.length) breakdownReport = { ok: false, gaps: breakdown.gaps };
+      else if (!breakdownReport) breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
     }
     if (enforceSkillBinding && selectedStep !== undefined && !card) {
       const selected = definitions.find(step => step.step_id === selectedStep);
@@ -3039,6 +3442,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
   if (card && current && selectedStep === undefined) currentStage.steps = currentStage.steps.filter(row => row.step_id <= current.step_id);
   return { stages: reports, step_gate: stepGate, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
     ...(card || selectedStep !== undefined || translationBindingActive ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
+    ...(breakdownReport ? { breakdown: breakdownReport } : {}),
     closeout: { state: skipGaps.length || errors.some(error => error.startsWith('跳过缺口不可读')) ? 'incomplete' : 'unavailable', gaps: skipGaps,
       reason: '收口必须逐项消费未清缺口；无跳过缺口也不证明步骤或阶段完成。' },
     modules, convergence, level, supersede: { source: 'decision-log.md', invalidated: invalidatedList, records: invalidatedRecords, gaps: invalidationGaps }, errors,
@@ -3689,11 +4093,16 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (!phaseId) {
         try {
           const facts = readTaskFacts(options.taskPath);
-          const row = facts.filter((value) => value?.record_kind === 'stage' && value.stage === 'build-code').at(-1);
-          phaseId = row?.phase_progress?.phase_id ?? null;
+          const rows = facts.filter((value) => value?.record_kind === 'stage' && value.stage === 'build-code');
+          // P2/T008: the closeout Phase is decided by the de-duplicated Phase set,
+          // not by the last line. Several Phases with no --phase is the existing
+          // DISPATCH_PHASE_UNBOUND gap — a named refusal, never a guess by row order.
+          const phases = [...new Set(rows.map((row) => row.phase_progress?.phase_id)
+            .filter((id) => typeof id === 'string' && id.trim() !== ''))];
+          phaseId = phases.length === 1 ? phases[0] : null;
         } catch { phaseId = null; }
       }
-      if (!phaseId) consumerGaps.push('DISPATCH_PHASE_UNBOUND: 收口步没有 --phase，facts 也没有 build-code 的 phase_progress；读不到三角色派发回执');
+      if (!phaseId) consumerGaps.push('DISPATCH_PHASE_UNBOUND: 收口步没有 --phase，facts 也没有唯一 build-code 的 phase_progress（零条或多条 Phase 都不猜）；读不到三角色派发回执');
       else {
         let declaredRef = 'quality/evidence/phase-dispatch/';
         try {
@@ -3736,6 +4145,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       ? `步门：未通过：${gate.blocking.length} 项（scope=${gate.scope.join('、') || '无'}；通过集=${STEP_GATE_PASS_SET.join('／')}）；${gate.blocking.map(item => `${item.stage ?? '—'}${item.step_id ? ` 第${item.step_id}步` : ''}${item.step_slug ? ` ${item.step_slug}` : ''}：${item.judgment}${item.reason ? `（${item.reason}）` : ''}`).join('；')}`
       : `步门：留痕齐全（scope=${gate.scope.join('、') || '无'}；${gate.counts?.total ?? 0} 步全在通过集内；退出 0 只表示范围内没有未留痕，不表示阶段完成${gate.stage_level_judged ? '' : '；本跑只判部分步骤，stage_level_judged=false'}）`);
     if (report.skip_next) console.log(`下一步卡：${report.skip_next.step_id} ${report.skip_next.step_slug}（仅同次回复提示；跳过后当前步仍为 ${options.step}，不写进度）`);
+    if (report.breakdown?.readout) console.log(report.breakdown.readout);
     console.log('判定：已完成＝既有 producer 判完成；已留痕＝声明原件可读但不判完成；待重做＝方向变更列出的失效步骤。');
     for (const row of report.stages) {
       if (row.definition === 'unavailable') console.log(`${row.stage} 读不到步骤定义（${row.source}）：${row.definition_error}；步骤是否完成未判定，不按「未留痕」报告`);

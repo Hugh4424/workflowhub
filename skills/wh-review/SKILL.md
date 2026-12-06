@@ -7,7 +7,7 @@ description: 作者产物就绪时自派同源独立审查和配置全源并行 
 
 ## 分工与真实消费者
 
-wh-review 执行 make-decision 方向/细节、build-plan 合并及 build-prd 文档审查。复杂任务 build-code 每 Phase 一次独立代码审查，按 `docs/standard-workflow.md`「三审查点与结论真实性」的 U-020 授权与 `runtime/review/review-policy.mjs` 的 `reviewTierFor` 选择执行者；低风险独立子代理，高风险或影响说不清外部 OCR，build-code 终末整卡按同一具名风险事实分流。小改动与普通任务审查方式不变；每次代码调用读取本文件 Long-review 等待方法，不因此改用 wh-review 执行。OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。具体 Phase/终末审查范围与补充派发读取当前 `workflows/build-code/SKILL.md` 或 `workflows/build-code/SKILL.md#最后-phase终末承接`。
+wh-review 执行 make-decision 方向/细节、build-plan 合并及 build-prd 文档审查。复杂任务 build-code 每 Phase 一次独立代码审查，按 `docs/standard-workflow.md`「三审查点与结论真实性」的 U-020 授权与 `runtime/review/review-policy.mjs` 的 `reviewTierFor` 选择执行者；低风险独立子代理，高风险或影响说不清外部 OCR，build-code 终末整卡按同一具名风险事实分流。小改动与普通任务共用同一套审查规范，细节读各自的 flow：普通读 `workflows/make-decision/flows/normal/SKILL.md`，小改动读 `workflows/make-decision/flows/small/SKILL.md`，规划读 `workflows/make-decision/flows/planning/SKILL.md`。每次代码调用读取本文件 Long-review 等待方法，不因此改用 wh-review 执行。OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。具体 Phase/终末审查范围与补充派发读取当前 `workflows/build-code/SKILL.md` 或 `workflows/build-code/SKILL.md#最后-phase终末承接`。
 
 镜头沿现 `stage-skill-plan.json`：build-plan 合并审查的三个 lens 为 review、simplicity-guard、plan-eng-review，UI 条件另取 plan-design-review；build-code 取其自身登记的 simplicity-guard/review，终末取 review，不把计划三镜头搬成新的代码审查点。每 Phase 同源 Standards/Spec 两面必派互不继承上下文的独立执行者；只消费 `workflows/build-code/SKILL.md`「同源补充轴」与「Phase 三角色与七步顺序」的唯一派发规则，不能用一人两栏或实施者自审替代。review_host 只做 OCR 长等待宿主；真实失败与覆盖仍按本文件原合同保存。任务用户明确的轮次限制只约束该任务，已返回意见后修复与定向复验不新派正常审查；不因修后未重审宣称通过。
 
@@ -38,6 +38,13 @@ stage-skill-plan.json 仍在本技能原路径提供 required_skills/optional_sk
    沿这条唯一入口提交同一个 group 请求，内部各 provider 独立上下文并行，
    不等一个来源结束再派下一个，不给 provider 同源发现或其它 provider 的意见。
    用宿主子代理工具起一个「审查者」不等于外源审查；同族子代理只记 `same_source_degraded`。
+   **具体错法（2026-12-06 实测，六张 Phase 卡因此 0 次真外源）**：
+   拿 `list_subagent_models` 去查「有几家 provider」，看见只有一家就记 `unavailable`。
+   那个工具查的是**宿主给我派子代理的路由**，不是本入口的审查 provider；
+   审查 provider 由 3rd-review 配置决定，与本单元的子代理路由无关。
+   两者混用会得出「只有一家、只能同族」的假结论，而配置里可能十几家都 enabled。
+   **判「provider 不可用」只能看本入口返回的 `provider_results[]` 的真实终态**，
+   不看自己那一侧的工具能起几个子代理。
    文档 unit 的完整材料、顶层 ref 解析和单一原件 producer 沿本文件“现有接口”。
    代码按下方适配边界执行，不能为了共用编排改走文档 runner。
 4. **逐源保真**：沿工具返回的实际 adapter/source/model 和可信身份事实，分开标明异族、同族补充、
@@ -80,6 +87,8 @@ card/section 旧别名只在其原作者的真实 stage 兼容，不作为跨 st
 | spec-prd：完整 PRD | spec-prd；unit/spec-prd | build-prd，review_kind=build_prd | contracts/build-prd.md 的作者单元分支；unit_material 为完整 PRD，含地图、卡节及覆盖表；source_refs/context_packet 含父决定、真实地图答复、适用设计事实和替换时旧件全文 |
 | spec-maker：普通包 spec 与全部 Phase/index（本体计划由 P10 创建） | spec-maker；unit/spec-maker | make-decision，review_track=detail | contracts/build-plan.md 的整体计划分支；完整 {spec, phase_authorities, phase_index}，复用整体 carrier；真实普通路线一次审整包，内容 helper 不拆审 |
 | run-phase：当前实现 diff 与承接 AC | run-phase；代码原 surface/phase 元组 | build-code，review_scope=phase；最后 Phase 合并终末时为 terminal | contracts/build-code.md；approved_spec、acceptance_criteria、test_evidence、真实 diff/消费者与原执行件，保原代码适配，不用 unit 文档白名单替代 |
+
+**借用边界（一行）**：`unit=spec-maker` 复用 `contracts/build-plan.md` 的整体计划分支（输入形状同 `spec-plan`），不新建独立合同、不换 surface，也不把身份与 stage 互换；规格／计划写法是它的内部 helper，不拆第二个审查周期。
 
 同一作者只辅助所属单元写作时，把产物直接交该单元作者，随同一对象的周期消费；
 独立承担表中的整体交付时，才以自己的真实 unit 调用。

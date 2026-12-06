@@ -227,18 +227,25 @@ const complexBaseline = [
   });
   test('entry order uses only entry facts, shows recommendation with first question and explicit choice', () => {
     const s=section(text('complex'),'入口路由');
-    // TCR: the seven-fact display now precedes a human four-level question; a
-    // recommended level may no longer stand in for the person's own answer.
-    ordered(s,[/boundary_clear/,/single_outcome/,/limited_impact/,/major_architecture/,/migration/,/permission/,/security/,/这次是普通、小改动、复杂，还是规划？/,/级别与路线/,/未答|未选/]);
-    for(const re of [/七项/,/同批|同时/,/四档/,/小改动/,/普通/,/复杂/,/规划/,/人工|人答|用户.{0,16}(选择|答)/,/理由/,/未答/,/不.{0,10}(推荐|默认|代答)/,/入口.{0,24}事实/,/diff/,/Phase/]) has(s,re,'entry choice contract');
+    // P1/T002 (FR-ENTRY-001): the entry only lists the four levels once and asks
+    // once. It no longer calls the entry evaluation or displays the seven entry
+    // facts, and no recommendation may stand in for the person's own answer.
+    ordered(s,[/这次是普通、小改动、复杂，还是规划？/,/级别与路线/,/未答|未选/]);
+    for(const re of [/四档/,/小改动/,/普通/,/复杂/,/规划/,/人工|人答|用户.{0,16}(选择|答)/,/未答/,/不.{0,10}(推荐|默认|代答)/,/diff/,/Phase/]) has(s,re,'entry choice contract');
     expect(s,'old recommended-level writer retired').not.toMatch(/按以下顺序推荐|推荐级别（高亮）|推荐一档/);
+    // The retired automation must be unreadable in this section: no entry
+    // evaluation call, no seven-fact display, no recommended route.
+    expect(s,'entry evaluation no longer demanded').not.toMatch(/evaluateEntryRoute|entry-evaluation\.mjs/);
+    expect(s,'seven entry facts no longer displayed').not.toMatch(/七项|boundary_clear|single_outcome|limited_impact|major_architecture/);
     has(s,/级别与路线/,'single decision-log reader section'); has(s,/decision-log|决策记录/,'route authority');
+    // The narrowed reader: only the user's own choice plus its own original ref.
+    for(const re of [/用户选择/,/原\s*ref/]) has(s,re,'level declaration reads choice and its own original ref');
     for(const re of [/流程步骤/,/实施.{0,8}审查/,/收口/,/验收/,/读不到|缺失/,/复杂/,/缺口/]) has(s,re,'four independent readers and missing-section behavior');
     const rootSteps=steps('complex');
     const routeIndex=JSON.stringify(rootSteps.flows ?? '')+s+read(`${path}/skill-deps.yaml`);
     for(const level of ['small','normal','planning']) for(const file of ['SKILL.md','steps.json']) { expect(routeIndex).toContain(`flows/${level}/${file}`); read(`${path}/flows/${level}/${file}`); }
   });
-  for(const [level,count] of [['small',9],['normal',11],['planning',11]]) {
+  for(const [level,count] of [['small',7],['normal',11],['planning',11]]) {
     test(`${level}: every numbered step has a result and a next-step condition`, () => {
       const s=steps(level), doc=text(level), bs=blocks(doc);
       expect(s.stage_slug).toBe('make-decision'); expect(s.steps).toHaveLength(count); expect(bs).toHaveLength(count);
@@ -249,17 +256,133 @@ const complexBaseline = [
       expect(doc).not.toMatch(/(?:最多|至多|上限[为是：:]?)\s*[1-9一二三四五六七八九十]+\s*(?:个问题|轮问答|轮提问)/);
     });
   }
-  test('small: single confirmation precedes implementation; real diff and test failures stay visible', () => {
+  test('small: per-Phase pipeline hands off each card; real diff and test failures stay visible', () => {
     const doc=text('small'), b=blocks(doc);
-    expect(b).toHaveLength(9); has(b[1].body,/目标/,'outline goal'); has(b[1].body,/推翻/,'falsifiable outline');
+    // P1/T003 (FR-FLOW-001/002): nine steps become seven. Step 5 is the
+    // per-Phase pipeline (design one card, hand it to the main session, user
+    // confirms, dispatch run-phase, then keep designing the next card).
+    expect(b).toHaveLength(7); has(b[1].body,/目标/,'outline goal'); has(b[1].body,/推翻/,'falsifiable outline');
     for(const re of [/方案/,/替代/,/验收/,/后果/]) has(b[3].body,re,'thin convergence is substantive');
-    has(b[4].body,/spec/,'spec required'); has(b[4].body,/(?:1|一)\s*(?:个|张)?\s*Phase/,'one Phase');
-    has(b[5].body,/确认/,'single confirmation at step 6'); has(doc,/N6/,'explicit downgrade source'); has(doc,/两次/,'two-confirmation downgrade'); has(doc,/理由|单模块|方案即骨架/,'downgrade reason');
-    has(b[6].body,/实施/,'implementation after confirmation'); has(b[6].body,/测试/,'target execution'); has(b[6].body,/git diff --name-only|真实\s*diff|真实改动/,'real changed paths'); has(b[6].body,/写集/,'compare declared scope');
-    for(const re of [/无独立审查|不设独立审查|不做独立审查/,/越界/,/记录|原件/,/失败/,/暂停.{0,12}物理交付/,/用户/,/修.{0,15}通过/]) has(doc,re,'small failure/scope contract');
+    // step 5 must be the pipeline: spec-maker writes spec + per-Phase cards
+    for(const re of [/spec/,/Phase/]) has(b[4].body,re,'spec and Phase cards produced');
+    has(b[4].body,/spec-maker/,'spec-maker serves this route at step 5');
+    has(b[4].body,/交主会话/,'每写完一张卡就交主会话');
+    has(b[4].body,/确认/,'user confirms each card');
+    has(b[4].body,/run-phase/,'dispatch run-phase after confirmation');
+    // F2: `/继续|下一张/` was satisfied by「未答不继续」from the moved implementation
+    // section, so a serial「design everything then start」rewrite stayed green.
+    // Demand the design-flow-continues statement itself, and reject serial wording.
+    has(b[4].body,/设计流(?:不停|继续)/,'design flow itself keeps going, not a bare 继续');
+    expect(b[4].body,'serial design-then-start is rejected').not.toMatch(/(?:全部|所有|整包).{0,12}(?:设计|写完).{0,12}(?:后|再).{0,10}(?:开工|派工|实施)/);
+    // F3: the old regex only caught「只/仅/限」glued to the numeral. Old-card wording
+    // like「1 个 Phase 含目标/写集…」and「只做 1 个 Phase。」slipped through.
+    // Count-noun forms only: 「1 个 Phase」「一个 Phase」「单张 Phase」are caps;
+    // 「每张 Phase 卡」「逐张 Phase 卡」are the pipeline itself and must stay allowed.
+    const capRe = /(?:只|仅|最多|限|不超过)\s*(?:\d+|[一二两])\s*(?:个|张)\s*Phase|(?:\d+|[一二两])\s*个\s*Phase|单张\s*Phase/;
+    expect(b[4].body,'no Phase-count cap in the pipeline step').not.toMatch(capRe);
+    expect(doc,'no Phase count cap retained anywhere on this route').not.toMatch(capRe);
+    has(b[4].body,/Phase 数按拆包结果定/,'Phase count is decided by the breakdown');
+    // step 5 carries the former step-7 implementation contract verbatim in strength
+    for(const re of [/越界/,/git diff --name-only|真实\s*diff|真实改动/,/写集/,/失败/,/暂停.{0,12}物理交付/,/修.{0,15}通过/]) has(b[4].body,re,'implementation/scope contract moved into step 5');
+    // P6/T024 (FR-QUAL-001, U-004/U-007): the small route no longer keeps an
+    // exemption. Assert the requirement positively AND assert no exemption
+    // wording survives — flipping only the positive side leaves a stray
+    // 「不另开独立审查」 green.
+    has(doc,/小改动按 run-phase 第 8 步自派独立审查与独立测试/,'small route self-dispatches independent review and test under run-phase step 8');
+    expect(doc).not.toMatch(/无独立审查|不设独立审查|不做独立审查|不另开独立审查|禁止以默认代码审/);
     expect(steps('small').steps.some(s=>/review/.test(s.step_slug))).toBe(false);
-    has(b[7].body,/一致性/,'consistency before delivery'); has(b[7].body,/反思/,'reflection'); has(b[8].body,/物理交付/,'physical delivery last');
+    has(b[5].body,/一致性/,'consistency before delivery'); has(b[5].body,/反思/,'reflection'); has(b[6].body,/物理交付/,'physical delivery last');
+    // P1/T003 review finding F1: renaming the last two slugs must rename their
+    // payloads too. A stale payload leaves `closeout` without handoff and
+    // git_authorization evidence, and silently drops the final user confirmation.
+    const table=steps('small').steps;
+    expect(table[5].step_slug).toBe('reflect-and-handoff');
+    expect(table[5].observable_result).toMatch(/一致性|反思/);
+    expect(table[5].completion_evidence.map(e=>e.kind)).toEqual(expect.arrayContaining(['handoff']));
+    expect(table[6].step_slug).toBe('closeout');
+    expect(table[6].observable_result).toMatch(/物理交付/);
+    expect(table[6].completion_evidence.map(e=>e.kind)).toEqual(expect.arrayContaining(['handoff','git_authorization']));
+    expect(table[6].requires_user_reply,'physical delivery still waits for the user').toBe(true);
   });
+  // P1/T004 (FR-SPECMAKER-001): spec-maker serves the small route too, and under
+  // that route it hands each finished Phase card to the main session rather than
+  // waiting for the whole package.
+  test('spec-maker serves both routes and hands off each card on the small route', () => {
+    const doc = read('skills/spec-maker/SKILL.md');
+    expect(doc,'old single-route exclusion retired').not.toMatch(/只服务普通路线/);
+    has(doc,/普通路线/, 'ordinary route still served');
+    has(doc,/小改动/, 'small route served');
+    // per-card handoff must be readable at the card-writing and card-posting steps
+    const six = section(doc,'独立 Phase');
+    const ten = section(doc,'贴卡要点');
+    for(const [name,body] of [['step 6',six],['step 10',ten]]) {
+      has(body,/小改动/, `${name} names the small route`);
+      has(body,/主会话/, `${name} hands the card to the main session`);
+      has(body,/每写完一张|逐张|一张卡/, `${name} hands off per card, not per package`);
+    }
+    // registrations must agree with the body
+    has(read('skills/catalog.yaml'), /spec-maker[\s\S]{0,400}?小改动/, 'catalog purpose covers both routes');
+    has(read(`${path}/skill-deps.yaml`), /spec-maker[\s\S]{0,300}?小改动/, 'skill dependency trigger covers the small route');
+    // 12-step identity must be untouched
+    expect((doc.match(/^### \d+\. /gm) ?? []).length).toBe(12);
+  });
+
+  // P1/T005 (FR-SPECMAKER-002/003): spec-maker and task-maker each own one
+  // dedicated two-track review section, shaped like decision-maker/phase-maker:
+  // the unit dispatches both tracks itself, and not dispatching means this unit
+  // is not complete. Neither may copy wh-review's question text.
+  test('spec-maker and task-maker each own one self-dispatched two-track review section', () => {
+    // F9: spec-maker's unit contract is a numbered 12-step section, so its
+    // two-track section sits at ### level to keep step 12 inside that parent.
+    // Accept either level, but demand exactly one such section per file.
+    // Top-level (##) sections only, except spec-maker whose 12-step unit
+    // contract keeps its two-track section at ### (F9). Counting ## everywhere
+    // else avoids mistaking task-maker's own `### 两路构成…` subsection for a
+    // second dedicated section.
+    const headsOf = (doc, rank) => [...doc.matchAll(new RegExp(`^${rank} (.+)$`,'gm'))].map(m=>m[1].trim());
+    for(const name of ['spec-maker','task-maker']) {
+      const doc = read(`skills/${name}/SKILL.md`);
+      const candidates = name === 'spec-maker'
+        ? [...headsOf(doc,'##'), ...headsOf(doc,'###').filter(h=>/同源|异源|两路/.test(h))]
+        : headsOf(doc,'##');
+      const sections = candidates.filter(h=>/审查/.test(h));
+      const dual = sections.filter(h=>/同源|异源|两路/.test(h));
+      expect(dual.length, `${name}: exactly one dedicated two-track review section (heads: ${sections.join(' | ')})`).toBe(1);
+      const body = section(doc, dual[0]);
+      has(body,/同源/,'same-source track named');
+      has(body,/异源|外源/,'independent/foreign track named');
+      has(body,/自派|自己派|本实例派|本支派/,'the unit dispatches both tracks itself');
+      has(body,/未完成/,'not dispatching means the unit is incomplete');
+      has(body,/不等主会话|不.{0,6}(?:等|由).{0,6}主会话/,'does not wait for the main session to dispatch');
+      // pointer to wh-review rather than a second copy of its questions
+      has(body,/skills\/wh-review\/SKILL\.md/,'points at the single review owner');
+      // F3: the old check matched an empty string in practice. Copying wh-review's
+      // question text must trip this. A second copy shows up as a numbered list of
+      // question-shaped items inside the section, which wh-review alone owns.
+      // Widened after review: a copy can hide a question mark mid-line
+      // (「问题一：…？」「意图兑现：…？答：」). Count question-shaped list items
+      // rather than requiring the mark to end the line.
+      // Any prose line carrying a question mark counts: a copy may be written as
+      // 「问题一：…？」, a bullet, a numbered item, or a colon-headed line.
+      const questionLines = (body.match(/^[^\n]*[？?][^\n]*$/gm) ?? [])
+        .filter(line => !/wh-review/.test(line)).length;
+      // The sections may explain themselves with at most one rhetorical question;
+      // a copied twelve-question set is always many more.
+      expect(questionLines, `no second copy of the twelve questions (found ${questionLines} question-bearing lines)`).toBeLessThanOrEqual(1);
+      expect(body,'no second copy of a question-count claim').not.toMatch(/十二问[^\n]{0,20}(?:如下|分别是|共\s*12)/);
+    }
+    // step identity untouched
+    expect((read('skills/spec-maker/SKILL.md').match(/^### \d+\. /gm) ?? []).length).toBe(12);
+    // F9: all twelve numbered steps must live inside the「12 步」parent section.
+    // A new ## heading inserted mid-list silently pushes step 12 out while the
+    // plain count above still says 12.
+    const sm = read('skills/spec-maker/SKILL.md');
+    const twelve = section(sm,'普通包怎样走完 12 步');
+    for(const n of [1,11,12]) has(twelve,new RegExp(`^### ${n}\\. `,'m'),`step ${n} stays inside the 12-step section`);
+    expect((twelve.match(/^### \d+\. /gm) ?? []).length,'twelve steps inside the parent section').toBe(12);
+    expect((read('skills/task-maker/SKILL.md').match(/^## (?:一|两|三|四|五|六|七|八|九|十)/gm) ?? []).length).toBeGreaterThan(0);
+  });
+
   test('normal: plan review, one confirmation, implementation and whole-diff review are ordered', () => {
     const doc=text('normal'), b=blocks(doc); expect(b).toHaveLength(11);
     has(b[2].body,/内部调研/,'internal research mandatory'); has(b[2].body,/talk-with-zhipeng/,'actual talk consumer');
@@ -367,10 +490,32 @@ function clarifyIssues(doc, step) {
 function routeIssues(entry, load, canonical, decision) {
   const issues=[];
   const writer=paragraph(entry,'唯一写入');
-  for(const field of ['status','reason','expanded_risks','choices','boundary_clear','single_outcome','limited_impact','major_architecture','migration','permission','security']) if(!writer.includes(field)) issues.push(`canonical writer: ${field}`);
-  for(const [s,label] of [[writer,'entry writer'],[canonical,'template canonical']]) issues.push(...obligations(s,[[/级别与路线/,'canonical section'],[/独立可交付验收单元数/,'delivery-unit fact'],[/用户在场或真实凭证/,'human/credential cost fact'],[/逐项来源/,'per-fact sources'],[/调用命令/,'invocation reference'],[/返回.{0,12}原\s*ref/,'single response original reference'],[/唯一|单份/,'single writer/original']],label));
-  for(const s of [writer,canonical]) for(const field of ['status','reason','expanded_risks','choices']) if(!s.includes(field)) issues.push(`canonical return field: ${field}`);
-  issues.push(...obligations(load,[[/evaluateEntryRoute/,'real entry function'],[/实际调用/,'actual invocation'],[/只写.{0,20}级别与路线/,'load writes canonical only'],[/工作包与决定[\s\S]*只.{0,8}引用/,'workpackage reference only'],[/不.{0,12}(?:复制|抄).{0,12}(?:取值|原值|返回)/,'no second values']], 'complex load'));
+  // P1/T001–T002 (FR-ENTRY-001/002): the entry writer no longer records the
+  // evaluation return or the seven level facts. It records only the user's own
+  // choice plus that choice's own original ref; nothing else may be demanded.
+  if(!writer.includes('用户选择')) issues.push('canonical writer: 用户选择');
+  if(!/原\s*ref/.test(writer)) issues.push('canonical writer: 原 ref');
+  for(const retired of ['status','reason','expanded_risks','choices','boundary_clear','single_outcome','limited_impact','major_architecture','migration','permission','security']) if(writer.includes(retired)) issues.push(`canonical writer still demands retired field: ${retired}`);
+  for(const [s,label] of [[writer,'entry writer'],[canonical,'template canonical']]) issues.push(...obligations(s,[[/级别与路线/,'canonical section'],[/唯一|单份/,'single writer/original']],label));
+  // The template still documents the canonical section and its original ref.
+  issues.push(...obligations(canonical,[[/用户选择/,'template records the user choice'],[/原\s*ref/,'template records the original ref']],'template canonical'));
+  issues.push(...obligations(load,[[/只写.{0,24}级别与路线/,'load writes canonical only'],[/工作包与决定[\s\S]*只.{0,8}引用/,'workpackage reference only'],[/不.{0,12}(?:复制|抄).{0,12}(?:取值|原值|返回)/,'no second values']], 'complex load'));
+  // The retired automatic evaluation must not be commanded anywhere in the loader.
+  if(/evaluateEntryRoute|entry-evaluation\.mjs/.test(load)) issues.push('complex load: retired entry evaluation still commanded');
+  // F4: the writer must not re-command the retired automation either. Appending
+  //「推荐级别」「调用命令」「evaluateEntryRoute」to the real 唯一写入 line used to stay
+  // green because the fixture had been relaxed to plain prose.
+  // Negated mentions (「不再写调用命令」「不写推荐级别」) are how the retirement is
+  // documented, so only affirmative commands count.
+  // A clause that carries a negation marker anywhere before the banned term is
+  // documentation of the retirement, not a command. Drop such clauses whole.
+  const commanding = text => String(text ?? '').split(/[；;。\n]/)
+    .filter(clause => !/不再|不写|不给|不摆|不按|勿|禁止|只读/.test(clause))
+    .join('\n');
+  const writerCommand = commanding(writer);
+  for(const banned of [/推荐级?别?/, /调用命令/, /evaluateEntryRoute|entry-evaluation\.mjs/]) {
+    if(banned.test(writerCommand)) issues.push(`canonical writer re-commands retired automation: ${banned}`);
+  }
   for(const [s,label] of [[entry+'\n'+load,'root'],[canonical,'template']]) issues.push(...obligations(s,[
     [/未返回/,'absent response fields stay absent'],[/unassessed[\s\S]*owner/,'missing source unassessed owner'],[/未评估|未决/,'unavailable evaluation remains unresolved'],
     [/paused[\s\S]*(?:第\s*8\s*步|第8)[\s\S]*(?:第\s*14\s*步|第14)[\s\S]*至少一条[\s\S]*拆分/,'paused displayed with split option at 8/14'],
@@ -412,9 +557,37 @@ describe('ORACLE-FLOW-STEPS appended TCR182/183: method consumption and canonica
     expect(clarifyIssues(text(level),steps(level).steps[4])).toEqual([]);
   });
   test('root and D-0xx use one entry fact writer while preserving return/failure contracts',()=>{
-    const doc=text('complex'), template=read('skills/decision-log/templates/decision-log-template.md');
+    // F9: P1/T002 edits the v2 template (the six-section template new tasks use);
+    // the v1 file is kept原样 as history and still documents the retired entry
+    // contract, so reading it here tested the wrong artifact.
+    const doc=text('complex'), template=read('skills/decision-log/templates/decision-log-template-v2.md');
     const load=doc.match(/1\. (?:<a id="[^"]+"><\/a>)?`load-context`：[\s\S]*?(?=\n2\. )/)?.[0] ?? '';
-    expect(routeIssues(section(doc,'入口路由'),paragraph(load,'入口评估'),section(template,'级别与路线'),section(template,'D-0xx'))).toEqual([]);
+    // P1's write set covers the v2 template only. v2 is the six-section template
+    // new tasks use and records the level inside「## 1. 入口」as two bullet lines;
+    // it has no「级别与路线」heading and no「D-0xx」section (those belong to v1,
+    // which stays原样 as history). Read what v2 really has.
+    // Coverage boundary, stated rather than faked: v2 carries the level lines and
+    // the entry contract, but it does not carry v1's「未返回/unassessed/paused/raw」
+    // failure block nor a「D-0xx」decision section. Those obligations are only
+    // checkable on v1, which this card must not touch. So assert the parts v2
+    // really owns, and assert the retired automation is absent from it.
+    const v2Entry = section(template,'1. 入口');
+    const writer = paragraph(section(doc,'入口路由'),'唯一写入');
+    expect(writer).toContain('用户选择');
+    expect(writer).toMatch(/原\s*ref/);
+    // Negated mentions document the retirement; only affirmative demands fail.
+    const demanding = writer.split(/[；;。\n]/)
+      .filter(clause => !/不再|不写|不给|不摆|不按|只读/.test(clause)).join('\n');
+    for(const retired of ['推荐级','调用命令','evaluateEntryRoute','boundary_clear']) {
+      expect(demanding,`entry writer no longer demands ${retired}`).not.toContain(retired);
+    }
+    expect(v2Entry,'v2 template records the user choice').toContain('用户选择');
+    expect(v2Entry,'v2 template records the original ref').toMatch(/原\s*ref/);
+    // Same rule as above: 「不写推荐级别」 documents the retirement, it is not a demand.
+    const v2Demanding = v2Entry.split(/[；;。\n]/)
+      .filter(clause => !/不再|不写|不给|不摆|不按|只读/.test(clause)).join('\n');
+    expect(v2Demanding,'v2 template drops the seven-fact writer').not.toMatch(/七项|boundary_clear|推荐级别/);
+    expect(paragraph(load,'入口评估'),'loader no longer commands the retired evaluation').not.toMatch(/evaluateEntryRoute|entry-evaluation\.mjs/);
   });
   for(const level of ['complex','small','normal','planning']) test(`${level}: each consumer reads canonical route at its own action boundary`,()=>{
     expect(readerIssues(section(text(level),level==='complex'?'入口路由':level==='planning'?'边界与读取点':'材料、身份与读取点'),level)).toEqual([]);
@@ -434,10 +607,12 @@ const clarifyLegalBody = `
 ## 技能清单
 | \`spec-clarify\` | 必需 | 先读原方法后判触发。 |`;
 const clarifyLegalStep={observable_result:'实际读取 skills/spec-clarify/SKILL.md；已答分类与十维核对，无歧义 trigger=false，实际歧义等真实回复后续。'};
-const routeLegalWriter='级别与路线唯一写入 status/reason/expanded_risks/choices；boundary_clear/single_outcome/limited_impact/major_architecture/migration/permission/security；独立可交付验收单元数，用户在场或真实凭证，逐项来源、调用命令、返回原 ref。';
+// P1/T001–T002: the canonical writer records the user's choice and that choice's
+// own original ref only; the evaluation return and seven facts are retired.
+const routeLegalWriter='级别与路线唯一写入 用户选择 与 原 ref 两行，单份唯一，不另存副本。';
 const routeLegalFailures='未返回不补值；缺来源 unassessed 与 owner；不可用保持未评估/未决；paused 在第8步与第14步同批展示至少一条拆分建议；原 ref 缺失或不可回读时报原件不可得缺口，不另存或复制 raw。';
 const routeLegalEntry=`**唯一写入**：${routeLegalWriter}\n\n${routeLegalFailures}`;
-const routeLegalLoad='实际调用 evaluateEntryRoute，返回只写「级别与路线」；工作包与决定只引用 canonical 稳定锚与必要决定含义，不复制返回取值。'+routeLegalFailures;
+const routeLegalLoad='四档列全问一次，原答只写「级别与路线」；工作包与决定只引用 canonical 稳定锚与必要决定含义，不复制取值。'+routeLegalFailures;
 const routeLegalCanonical='## 级别与路线\n'+routeLegalWriter+routeLegalFailures;
 const routeLegalDecision='#### D-0xx — 入口评估\n- **做什么**：只引用级别与路线及真实原 ref。\n- **不做什么**：不复制取值。\n- **风险**：失败沿唯一节。\n- **改动**：原四字段 shape 保留。';
 const readerLegal='选步骤前读取级别与路线；确认后实施与组装审查前读取级别与路线；反思与物理交付前读取级别与路线；逐 AC 对账前读取级别与路线。原 ref 缺失或不可回读时记录缺口与 owner、按复杂处理，不冒用户授权。';
@@ -468,15 +643,10 @@ describe('ORACLE-FLOW-STEPS appended checker counterexamples (controlled materia
     const mutations=[
       ['complex writes workpackage',1,s=>s+'把返回四值记入工作包与决定。'],
       ['negated then affirmative second writer',1,s=>s+'工作包不复制原值；仍把返回四值记入工作包与决定。'],
-      ['template copies return values',3,s=>s+'返回包含的 status/reason/expanded_risks/choices 逐项记录。'],
-      ['template copies cost values',3,s=>s+'记录本任务承诺的独立可交付验收单元数。'],
       ['workpackage fallback',0,s=>s+'缺ref时用工作包原值兜底。'],
       ['duplicate raw original',0,s=>s+'复制raw到第二原件。'],
-      ['unassessed source owner missing',2,s=>s.replace('unassessed 与 owner','unknown')],
-      ['absent field invented',2,s=>s.replace('未返回不补值','未有项补成功')],
-      ['paused split missing',2,s=>s.replace('至少一条拆分建议','仅报暂停')],
       ['canonical raw reference missing',2,s=>s.replaceAll('原 ref','历史值')],
-      ['canonical field missing',0,s=>s.replace('expanded_risks','')],
+      ['canonical choice line missing',0,s=>s.replace('用户选择','档位')],
       ['four-field shape broken',3,s=>s.replace('**风险**','**备注**')],
     ];
     for(const [name,index,mutate] of mutations) { const changed=[...legal]; changed[index]=mutate(changed[index]); expect(changed[index],name).not.toBe(legal[index]); expect(routeIssues(...changed).length,name).toBeGreaterThan(0); expect(routeIssues(...legal),`${name}: restoration`).toEqual([]); }

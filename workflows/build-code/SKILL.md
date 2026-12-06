@@ -163,7 +163,7 @@ UI 实施先消费当前真实答复所批准原型与设计基准：沿build-pl
 
 先检查 `ocr` 命令与 `ocr --version`。OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。依赖真实 OCR 的测试在未安装时显式 skip 并披露；不把不可用写成空 findings。 同一不可用事实不再重复采集，由执行者自行停机并报告；此处只停止重复采集路径，审查 provider 各轴继续按上述既有口径执行，保留各轴终态与原失败，其余安全工作继续。
 
-代码审查输入保留 build-code 合同、provider 协议、stageReviewFocus 与所需 lens 正文、当前 diff、本 Phase 承接 AC 及实际执行原件；只搬方法合同，不能重建旧执行流程。审查指令由 `renderReviewInstructionsFor` 生成，其首句与共用十一问只读 `skills/wh-review/SKILL.md`，本文件不复制第二份问句。材料外发前核范围、路径边界并脱敏私有路径/secret；没有真实只读边界的执行者记不可用。取消、单路失败、迟到 findings 与其它成功路的 provenance 分别保留，不能由首个结果取消其它路或把失败写成通过。
+代码审查输入保留 build-code 合同、provider 协议、stageReviewFocus 与所需 lens 正文、当前 diff、本 Phase 承接 AC 及实际执行原件；只搬方法合同，不能重建旧执行流程。审查指令由 `renderReviewInstructionsFor` 生成，其首句与共用十二问只读 `skills/wh-review/SKILL.md`，本文件不复制第二份问句。材料外发前核范围、路径边界并脱敏私有路径/secret；没有真实只读边界的执行者记不可用。取消、单路失败、迟到 findings 与其它成功路的 provenance 分别保留，不能由首个结果取消其它路或把失败写成通过。
 
 ## 同源补充轴
 
@@ -184,6 +184,17 @@ Standards 与 Spec 是由开发者直接派发的专业补充面，分别有独�
 **每一个** build-code Phase 都固定开发者、独立审查者、独立测试者三个角色；开发者是唯一 writer（唯一写主、未就绪只补就绪空位归内核 R2），独立审查者与独立测试者不改代码、测试或材料。执行 Phase **必须走** `skills/run-phase/SKILL.md` 的八个锚（`#step-write-red-tests` 到 `#step-analyze-review-findings`，该技能「角色」节）：主会话只做上下文设计、调研落盘与派遣，备好 Phase packet 后、开工前派一个执行父代理（开发者），**执行者自派**独立审查者（判 diff 与 findings）与独立测试者（只读跑声明的测试面；两份原件分开，可并行），finding 回原开发者修。审查与测试的 brief 由执行者发（**本阶段特有**：主会话只发执行者 brief 一层）。单元总结卡由主会话发送，卡形状指内核 R9（P5/T009 已落）；本 Phase 不冒充闭环。主会话只派发、落盘、核原件；**本阶段特有**：代码由开发者写、测试由独立测试者跑、审查结论由独立审查者写、Phase 完成由独立判者判。**它自派二级**（同源审查、异源补盲、独立测试三个二级由执行者派，不由主会话代派）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。审查周期与适用阻塞定向复验只读内核 R1，普通改稿不重开整轮；**测试与审查分开**：开发者改完必须重测受影响验收，独立测试者按声明测试面复跑**受影响的 file／case**（不是全量重跑），未重跑不得记该条验收成立；审查不复核测试，测试不替代审查。审查与测试原件直接回开发者，由开发者沿原 workflow 保存并消费；主会话只收摘要与原件引用，不中转结论、不替开发者判断改不改。低风险 Phase 要省其中一角，必须在 Phase 契约头写缺口四件（本应由谁做、为什么没做、谁补、补之前哪条验收不成立）。**三角色与审查分级、失败来源口径互不改变**（原句唯一承载，删了就没有第二处）。
 
 **主会话给什么、执行子代理怎么开工（本阶段可执行正文）**：主会话给执行子代理 Phase 卡（含写集、声明测试面、AC 与 `gate_cmd`）、上下文指针、开工就绪表与当前材料，只发执行者 brief 与原件路径，不自己写代码、不自己跑测试。执行子代理开工先读所属包需求与意图翻译表，再按第 1 步读当前 spec/Phase 与写集，之后按第 2–9 步走。它自派二级：独立审查者一个（只判差异与发现）、独立测试者一个（只读跑声明面并逐条做功能验收，发现问题回开发者修、改完同一人复测受影响验收）；开发不兼审、测试不判 findings。产物落 `quality/evidence/<phase>/`（验收观察落 `acceptance/`）、`quality/tests/` 与 `quality/reviews/`；每件写产物头 `origin`。回传固定六项直接回执行者。
+
+<a id="six-class-dispatch"></a>
+
+**六类派发口径（本阶段唯一一份；主会话只读这一节就照它派）**：本阶段每个 Phase 把执行派给一个开发者（执行父代理），六类同名同序逐条答；单元技能只留自己的义务，不重复这批标准。
+
+1. **派几个**：每个 Phase 派一个执行父代理（开发者，唯一写者）；独立审查者与独立测试者由开发者自派，各一个。
+2. **什么时候派**：Phase packet 备好、开工就绪表的机器项真跑过并读回原件之后、开工前派。
+3. **能不能并行**：写集互斥的 Phase 可同批并行，各按自己的 `phase_progress` 分键；同文件由唯一写主串行。在途上限只读 `skills/unit-kernel/SKILL.md` 的 R2，本处不复写数字。
+4. **上下文谁准备**：主会话备 Phase packet（Phase 卡、写集、声明测试面、AC 与 `gate_cmd`、上下文指针、基线）；开发者开工先读。
+5. **审查谁触发**：开发者在实现就绪并明确通知后自派独立审查者与独立测试者各一个（同批发出，不等一个角色结束）；份数与批次读内核 R1；主会话只收原件与摘要。
+6. **谁向用户提问**：主会话问，一次真实答复；开发者不直接找用户，真歧义写进回传交主会话用 talk 问。提问门槛只读 `skills/unit-kernel/SKILL.md` 的 R3。
 
 1. 主会话备 Phase packet，含 spec、Phase 卡、AC、写集、测试命令、上下文指针与基线，交开发子代理。派发前先跑一次现有开工入口——`node tools/cli/stage-runtime.mjs run --action=execute --stage=build-code --project=<项目> --task=<任务> --task-path=<任务库>` 的首步——实际执行 Phase 卡「开工就绪表」的机器项并读回原件：正常输入真跑只读探针，结果落任务 `quality/tests/` 的原始回执，阶段行只留一条事实引用。机器项只接受只读 allowlist（`git rev-parse`——仅此一个 git 子命令，`status/log/show/diff` 会刷新索引或调用外部 diff 驱动而被入口拒绝；`node --version`/`node -v`、`shasum`、`sha256sum`、`uname`、`sw_vers`、`pwd`、`whoami`、`id`、`date`、`test`），解释器 `-c/-e` 与 `rm` 等写删命令一律拒绝；精确白名单以实现 `runtime/stage/stage-content-contracts.mjs` 的 `READ_ONLY_PROBES` 为准，本文只列可用项。入口非零即停相关派发，按报出的具名失败（缺就绪表、缺探针、期望不符、权限探不到、旧材料指纹 stale）回原输入负责人修，修完重走同一入口；stale 需先看同名 stale 原件再显式重跑，材料侧只读回入口原件、不另跑探针。人判项只记未核实与提供者，不阻断。就绪调用只是派发前的一次检查，不改游标职责、不设第二进度权威、不新增门。材料侧 `run-checks --material-root` 只读回该入口原件：省略 `--stage` 时只诊断，任何就绪缺口只打印 warning、退出码不变；其中只有非 archive、根为 `.../specs/<task>`、有 `phases/P*.md` 且有 `decision-log.md` 的材料才按 build-code 面读取；显式 `--stage=build-code` 才把缺表/缺原件/stale/drift/证据列不合法当失败（exit 1）。五列表「证据」列是**计划路径**语义：写任务证据根相对的 `quality/...`，真正原件由入口落成并由上面 stored original 的 receipt/output 引用；材料侧校验它非空、非绝对路径、无反斜杠或 `..`，已存在则记 `resolved`，未生成则记 `planned`，形状不合法即具名失败。派发门仍是上面的入口，不是这个只读检查器。
 2. 开发实施、写测试、跑目标测试到通过，确认无待修项后通知主会话。
@@ -216,7 +227,7 @@ Standards 与 Spec 是由开发者直接派发的专业补充面，分别有独�
 authorize只记录/消费已有授权。每次Git前用 `runtime/interface/git-authorize.mjs` 按真实原话/来源、动作/范围、分支/HEAD record/consume；build-code commit两步显式同传 `phase: "build-code"`（CLI `--phase build-code`），绑当前task/分支/整阶段，同阶段共用grant，既有consumed保实际HEAD/次数，grant不改。其它阶段、旧无phase、push/merge/pr严格匹配HEAD，变化须重核记录、不消费旧HEAD。仅最终close（归档/分支与worktree删除/交付清理）前展示实际结果、质量限制和范围，取得一次确认后按范围执行；持续授权不含整树丢弃、强推、任务外改动。
 
 三审查点是 build-plan 的 wh-review 合并、每 Phase 按风险选择执行者的独立代码审查、build-code 终末按同一具名风险事实分流的独立审查；文档建议仍按 wh-review 分工。
-代码审查在第 8 步与终末节声明 `stage=build-code` 与真实 `review_scope=phase|terminal`，指向 `skills/wh-review/contracts/build-code.md`；共用十一问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`。OCR 的操作口径见本文件「OCR 能力与缺省记录」，判据与失败保留只读 wh-review。
+代码审查在第 8 步与终末节声明 `stage=build-code` 与真实 `review_scope=phase|terminal`，指向 `skills/wh-review/contracts/build-code.md`；共用十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`。OCR 的操作口径见本文件「OCR 能力与缺省记录」，判据与失败保留只读 wh-review。
 不归本面：逐包／逐任务／逐 Phase 的单元审查；本面只判当前 Phase 或整份交付的代码差异。review/test/history 是质量事实，缺失不能冒充完成，也不禁止同任务安全修复。实施者不自审自判质量。
 
 ## 使用技能与收口

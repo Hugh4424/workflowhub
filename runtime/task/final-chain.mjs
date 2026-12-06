@@ -4,7 +4,7 @@ const RING_STATES = Object.freeze(["completed", "skipped", "not_applicable", "in
 const LEVELS = Object.freeze(["small", "normal", "complex", "planning"]);
 const EVIDENCE_TYPES = Object.freeze(["command_exit", "file_sha256", "record_ref"]);
 const LEVEL_APPLICABILITY = Object.freeze(Object.fromEntries(RINGS.map(({ ring }) => [ring, Object.freeze(Object.fromEntries(LEVELS.map((level) => [level, Object.freeze({
-  applicability: level === "planning" && ring >= 5 && ring <= 9 || level === "small" && ring === 9 ? "not_applicable" : ring === 10 || level === "small" && ring === 3 ? "on_demand" : "required",
+  applicability: level === "planning" && ring >= 5 && ring <= 9 ? "not_applicable" : ring === 10 || level === "small" && ring === 3 ? "on_demand" : "required",
   source: ring < 5 || ring === 10 ? "level-declaration" : "step-table"
 })])))])));
 const text = (value) => typeof value === "string" && value.trim().length > 0;
@@ -18,25 +18,45 @@ const normalizeLevel = (value) => text(value) ? { small: "small", \u5C0F\u6539\u
 function resolveLevel(materials = {}) {
   const reasons = [];
   const section = typeof materials.decisionLog === "string" ? materials.decisionLog.match(/^## 级别与路线\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m)?.[1] : null;
-  const declaration = materials.levelDeclaration;
-  const selected = normalizeLevel(declaration?.selected);
+  const declaration = object(materials.levelDeclaration) ? materials.levelDeclaration : null;
   if (!text(section)) reasons.push("\u7EA7\u522B\u4E0E\u8DEF\u7EBF\u8282\u672A\u53D6\u5F97");
-  if (!selected || declaration?.confirmed !== true) reasons.push("\u771F\u5B9E\u7528\u6237\u9009\u62E9\u672A\u53D6\u5F97");
   const choices = section ? [...section.matchAll(/(?:用户选择|真实用户选择|用户已确认级别|确认级别)\s*[:：]\s*([^\n；;]+)/g)] : [];
   const effective = choices.filter((match) => normalizeLevel(match[1]));
   const latest = effective.at(-1);
-  if (!latest || normalizeLevel(latest[1]) !== selected) reasons.push("选择与最新有效级别不对应");
+  const selected = normalizeLevel(declaration?.selected ?? latest?.[1]);
+  if (!selected) reasons.push("\u771F\u5B9E\u7528\u6237\u9009\u62E9\u672A\u53D6\u5F97");
+  // A declaration without any user-choice line must not become a level: the
+  // contract is「最新一行用户选择 + 它自己的原 ref」, and the withheld path is
+  // reachable through the exported pure reader even though `levelInput` never
+  // builds such an input today.
+  if (!latest && !reasons.includes("\u771F\u5B9E\u7528\u6237\u9009\u62E9\u672A\u53D6\u5F97")) reasons.push("\u771F\u5B9E\u7528\u6237\u9009\u62E9\u672A\u53D6\u5F97");
+  if (declaration && latest && normalizeLevel(latest[1]) !== selected) reasons.push("选择与最新有效级别不对应");
+  let ownRef = null;
   if (latest) {
+    // F15: bind the original ref to the choice's own line, not「first 原 ref in the
+    // rest of the block」. The contract says the ref line follows the choice line.
     const next = choices.find((match) => match.index > latest.index);
-    const currentText = section.slice(latest.index, next?.index ?? section.length);
-    const original = currentText.match(/原\s*ref\s*[:：]\s*([^\s\n]+)/i)?.[1];
-    if (!original || original !== declaration?.source?.ref) reasons.push("最新选择自身的原件来源未取得或不对应");
+    const ownBlock = section.slice(latest.index, next?.index ?? section.length);
+    // Only the choice line itself and the lines immediately after it, up to the
+    // first non-ref content line: 「紧跟一行 - 原 ref：」is the literal contract.
+    // Walk from the choice line and accept only the choice line plus ref/sha256
+    // lines; the first other line closes the block. This keeps「紧跟一行 原 ref」
+    // literal without being fooled by a ref that hangs under a recommendation line.
+    const ownLines = [];
+    for (const [index, line] of ownBlock.split('\n').entries()) {
+      if (index === 0) { ownLines.push(line); continue; }
+      if (/^[\s>*_-]*(?:原\s*ref|sha256)\s*[:：]/i.test(line)) { ownLines.push(line); continue; }
+      break;
+    }
+    ownRef = ownLines.map(line => line.match(/^[\s>*_-]*原\s*ref\s*[:：]\s*([^\s\n]+)/i))
+      .find(Boolean)?.[1] ?? null;
   }
-  if (!sourceOK(declaration?.source)) reasons.push("\u9009\u62E9\u539F\u4EF6\u4E0D\u53EF\u5B89\u5168\u56DE\u8BFB");
-  if (!sourceOK(declaration?.entrySource)) reasons.push("\u5165\u53E3\u8C03\u7528\u539F\u4EF6\u672A\u53D6\u5F97");
-  for (const key of ["scope", "change_kind", "independent_units", "risk", "credentials", "dependencies", "acceptance"]) {
-    const fact = declaration?.facts?.[key];
-    if (!object(fact) || !present(fact.value) || !sourceOK(fact.source)) reasons.push(`\u5224\u7EA7\u4E8B\u5B9E ${key} \u6216\u6765\u6E90\u672A\u53D6\u5F97`);
+  if (!latest) reasons.push("\u7F3A\u7528\u6237\u9009\u62E9\u884C");
+  else if (!ownRef) reasons.push("\u6700\u65B0\u9009\u62E9\u7F3A\u5B83\u81EA\u5DF1\u7684\u539F ref");
+  if (declaration) {
+    if (declaration.confirmed !== true) reasons.push("\u771F\u5B9E\u7528\u6237\u9009\u62E9\u672A\u53D6\u5F97");
+    if (ownRef && ownRef !== declaration?.source?.ref) reasons.push("\u6700\u65B0\u9009\u62E9\u81EA\u8EAB\u7684\u539F\u4EF6\u6765\u6E90\u672A\u53D6\u5F97\u6216\u4E0D\u5BF9\u5E94");
+    if (!sourceOK(declaration?.source)) reasons.push("\u9009\u62E9\u539F\u4EF6\u4E0D\u53EF\u5B89\u5168\u56DE\u8BFB");
   }
   if (declaration?.conflict === true) reasons.push("\u591A\u4E2A\u9009\u62E9\u65E0\u6CD5\u6D88\u6B67");
   if (declaration?.invalidatedByRisk === true) reasons.push("\u65B0\u98CE\u9669\u4F7F\u65E7\u9009\u62E9\u5931\u6548");
