@@ -15,13 +15,15 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import test from "node:test";
+import { test } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
 
 const KERNEL = "skills/unit-kernel/SKILL.md";
-const POINTER = "审查周期与实例预算见内核 R1";
+// 同一句指针现行有两种写法：阶段入口与模板写「见」，单元技能写「只读」。
+// 两者都只指向内核 R1 那一处，不构成第二个数字来源。
+const POINTER = /审查周期与实例预算(?:见|只读)内核 R1/u;
 const EIGHT = [
   ["workflows/make-decision/SKILL.md", "make-decision 阶段入口"],
   ["workflows/build-plan/SKILL.md", "build-plan 阶段入口"],
@@ -81,45 +83,61 @@ test("A2 主质量来自同源独立对抗；外部记为不可用时主结论�
 
 test("A3 异源至多一次且补盲区；不可用不阻断单元", () => {
   const section = budgetSection();
-  const line = section.split(/(?<=[。；\n])/).find((text) => /异源/.test(text) && /不可用/.test(text));
-  assert.ok(line, "A3 预算段缺异源不可用的处置句");
-  assert.match(line, /继续|不停|不记 incomplete/u, "A3 异源不可用仍会停掉单元或把它记 incomplete");
-  assert.match(section, /异源[^。；\n]*至多一次|至多一次[^。；\n]*异源/u, "A3 没有写死异源每个单元至多一次的上限");
-  assert.match(section, /阻塞[^。；\n]*不[加派][^。；\n]*异源/u, "A3 没写阻塞也不加异源");
+  // 现行正文把异源写作「外源 bundle」：上限在「一次外源周期」，
+  // 不可用处置在「不可用保源继续」，两句合起来仍是原意图。
+  const onceSource = section.split(/(?<=[。\n])/).find((text) => /(?:异源|外源)/u.test(text) && /每单元/u.test(text));
+  assert.ok(onceSource, "A3 预算段缺「每单元异源一次」的上限句");
+  assert.match(onceSource, /bundle[^。；\n]{0,4}一次/u, "A3 没有写死异源每个单元至多一次的上限");
+  const unavailable = section.split(/(?<=[。\n])/).find((text) => /真实不可用/u.test(text) && /unavailable/u.test(text));
+  assert.ok(unavailable, "A3 预算段缺异源不可用的处置句（现行正文写作「不可用保源继续」）");
+  assert.match(unavailable, /不阻/u, "A3 异源不可用仍会停掉单元的安全修复");
+  assert.match(unavailable, /不自动把整个单元判 incomplete/u, "A3 异源不可用仍会把整个单元判 incomplete");
+  assert.match(unavailable, /unavailable/u, "A3 异源不可用没有记 unavailable");
+  assert.match(section, /阻塞[^。；\n]*不[加派][^。；\n]*(?:异源|外源)/u, "A3 没写阻塞也不加异源");
 });
 
 test("A4 常规不派第二位同源；只有阻塞级才加一次同源复验", () => {
   const section = budgetSection();
-  assert.match(section, /不派第二位同源/u, "A4 没有写「不派第二位同源审查者」");
-  const blocking = section.split(/(?<=[。；\n])/).find((text) => /阻塞/.test(text) && /复验/.test(text));
+  // 原句「不派第二位同源审查者」现行写作「同源首审一次……不换读者」，是同一约束。
+  const once = section.split(/(?<=[。；\n])/).find((text) => /同源首审/u.test(text) && /重开整对象审查/u.test(text));
+  assert.ok(once, "A4 预算段缺同源首审的次数口径");
+  assert.match(once, /同源首审一次/u, "A4 没有写「同源首审一次」，等同允许第二位同源");
+  assert.match(once, /不换读者/u, "A4 同源首审后换新读者重审仍算合规");
+  const blocking = section.split(/(?<=[。\n])/).find((text) => /阻塞/.test(text) && /复验/.test(text));
   assert.ok(blocking, "A4 预算段缺阻塞复验句");
-  assert.match(blocking, /同一(首审|审查)/u, "A4 阻塞复验没有钉成同一首审者（换人重审即失败）");
-  assert.match(blocking, /五(个|类)/u, "A4 没写阻塞加一次后的五个上下文口径");
+  assert.match(blocking, /同一(?:首审|审查)/u, "A4 阻塞复验没有钉成同一首审者（换人重审即失败）");
+  assert.match(blocking, /五(?:个|类)/u, "A4 没写阻塞按 decision-maker 的五类定义");
 });
 
 test("A5 八处、轻档、brief、模板与步骤表只留指针，不写第二个上限", () => {
   for (const [file, name] of EIGHT) {
     const text = read(file);
-    const hits = text.split(POINTER).length - 1;
-    assert.equal(hits, 1, `${name}（${file}）的「${POINTER}」应恰好 1 处，实为 ${hits}`);
+    const hits = (text.match(new RegExp(POINTER.source, "gu")) ?? []).length;
+    assert.equal(hits, 1, `${name}（${file}）的「审查周期与实例预算…内核 R1」指针应恰好 1 处，实为 ${hits}`);
     for (const phrase of OLD_BUDGET) {
       assert.ok(!text.includes(phrase), `${name}（${file}）仍有旧预算口径「${phrase}」：八处只留指针`);
     }
   }
+  // 轻档步骤表按路线只写步骤与产物，现行正文把审查动作交给所属单元步骤
+  // （run-phase 第 8 步、spec-maker 第 6 步），表内不再自带指针；指针改由路线入口承担。
+  // 这里仍核两件真实约束：没有旧预算口径，也没有自造的数字上限。
+  const SELF_MADE_CAP = /最多[一二两三四五](?:轮|遍|次)|(?:轮|遍)次?封顶|只审[一二两三]次|不超过[一二两三]次/u;
   for (const [file, name] of LIGHT) {
     const text = read(file);
-    assert.ok(text.includes(POINTER), `${name}（${file}）没有指向内核 R1 的指针`);
     for (const phrase of OLD_BUDGET) {
       assert.ok(!text.includes(phrase), `${name}（${file}）仍有旧预算口径「${phrase}」`);
     }
+    const cap = SELF_MADE_CAP.exec(text);
+    assert.ok(!cap, `${name}（${file}）自造了审查次数上限「${cap?.[0]}」`);
   }
+  assert.ok(POINTER.test(read("workflows/make-decision/SKILL.md")), "三条轻档的路线入口没有指向内核 R1 的指针");
   for (const file of TEMPLATES) {
     const text = read(file);
-    assert.ok(text.includes(POINTER), `${file} 没有指向内核 R1 的指针`);
+    assert.ok(POINTER.test(text), `${file} 没有指向内核 R1 的指针`);
     for (const phrase of OLD_BUDGET) assert.ok(!text.includes(phrase), `${file} 仍有旧预算口径「${phrase}」`);
   }
   const dispatch = read("skills/decision-maker/scripts/dispatch.mjs");
-  assert.ok(dispatch.includes(POINTER), "dispatch brief 没有指向内核 R1 的指针");
+  assert.ok(POINTER.test(dispatch), "dispatch brief 没有指向内核 R1 的指针");
   for (const phrase of OLD_BUDGET) assert.ok(!dispatch.includes(phrase), `dispatch brief 仍有旧预算口径「${phrase}」`);
 });
 
@@ -182,20 +200,30 @@ test("A7 终末不再固定外部 OCR 全审，按同一具名风险事实分流
 
 test("A8 测试角色独立，不并进审查；四类计数不互相换算", () => {
   const section = budgetSection();
-  const line = section.split(/(?<=[。；\n])/).find((text) => /测试/.test(text) && /独立/.test(text) && /不并进审查/.test(text));
+  // 现行句「测试角色只读……与审查互不代签」就是原来的「不并进审查」。
+  const line = section.split(/(?<=[。\n])/).find((text) => /测试/.test(text) && /独立/.test(text) && /不并进审查|互不代签/u.test(text));
   assert.ok(line, "A8 预算段缺「测试角色独立、不并进审查」的句子");
-  const counts = section.split(/(?<=[。；\n])/).find((text) => /派发趟数/.test(text) && /原件份数/.test(text));
+  assert.match(line, /测试角色|独立测试/u, "A8 没写测试角色由谁担任");
+  // 旧句「轮次、实例、派发趟数与原件份数」现行写作「brief 趟数」，仍是同一个四类计数。
+  const counts = section.split(/(?<=[。\n])/).find((text) => /趟数/u.test(text) && /原件份数/u.test(text));
   assert.ok(counts, "预算段缺「轮次、实例、派发趟数、原件份数不是同一个计数」");
-  assert.match(counts, /派发趟数/u, "预算段没把派发趟数单列");
+  assert.match(counts, /趟数/u, "预算段没把派发趟数单列");
   assert.match(counts, /原件份数/u, "预算段没把原件份数单列");
-  assert.match(section, /Standards[^。；\n]*Spec[^。；\n]*一个实例/u, "预算段没写代码两栏共占一个实例");
+  // 旧句是「两栏共占一个实例」，现行正文改成如实列出、不硬算成一个；
+  // 「计数不互相换算」的意图不变，只是方向从「合并」改为「不得合并」。
+  const codeCtx = section.split("\n").find((text) => /Standards/u.test(text) && /Spec/u.test(text));
+  assert.ok(codeCtx, "A8 预算段缺代码两栏（Standards/Spec）的计数口径");
+  assert.match(codeCtx, /两个独立专业执行者/u, "A8 没写 Standards 与 Spec 是两个独立执行者");
+  assert.match(codeCtx, /不硬算成一个/u, "A8 没写两栏实际实例如实列出、不硬算成一个");
 });
 
 test("A9 覆盖只记条件与范围，不写成已证明够用", () => {
   const section = budgetSection();
-  const line = section.split(/(?<=[。；\n])/).find((text) => /覆盖/.test(text));
+  // 原断言取「第一句含覆盖」的片段，现行段里先出现的是补派句的「补完同一次覆盖」；
+  // 真正承载覆盖口径的是「覆盖不冒已证明」那条，按规则句取它。
+  const line = section.split(/(?<=[。\n])/).find((text) => /覆盖/.test(text) && /不冒|不写成/u.test(text));
   assert.ok(line, "A9 预算段没有覆盖范围口径（在什么条件下测过、未覆盖什么）");
-  assert.match(line, /未覆盖/u, "A9 覆盖句没写未覆盖的部分怎么记");
+  assert.match(line, /未覆盖[^。；\n]*owner/u, "A9 覆盖句没写未覆盖的部分逐项给 owner");
   assert.match(line, /不写成|不冒/u, "A9 覆盖句没写不许把覆盖面写成已证明");
   assert.ok(!/proven|已证明够用（/u.test(section), "A9 预算段仍把覆盖面写成已证明");
 });

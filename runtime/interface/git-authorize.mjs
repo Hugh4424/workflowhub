@@ -667,9 +667,10 @@ export async function record({ operation, confirmationRef, phase, externalScope,
   });
 }
 
-export async function consume({ operation, stepId, authorizationRef, phase, cwd = process.cwd(), dir = join(cwd, "quality", "authorizations"), lockDir, performWrite } = {}) {
+export async function consume({ operation, stepId, authorizationRef, phase, actionStartedAt, cwd = process.cwd(), dir = join(cwd, "quality", "authorizations"), lockDir, performWrite } = {}) {
   requireOperation(operation);
   if (phase !== undefined && (operation !== "commit" || phase !== "build-code")) throw failure("AUTH_SCOPE", "reusable authorization requires explicit build-code commit scope");
+  if (actionStartedAt !== undefined && typeof actionStartedAt !== "string") throw failure("AUTHORIZATION_RECORD_INVALID", "actionStartedAt must be an ISO timestamp string");
   requiredText(stepId, "AUTHORIZATION_STEP_REQUIRED", "stepId");
   requiredText(dir, "INVALID_DIRECTORY", "authorization directory");
   requiredText(cwd, "INVALID_DIRECTORY", "authorization cwd");
@@ -753,11 +754,32 @@ export async function consume({ operation, stepId, authorizationRef, phase, cwd 
     if ((selected || grant.value.phase !== undefined) && current.branch !== grant.value.branch) throw failure("AUTH_SCOPE", "authorization branch differs from the current Git branch");
     if (grant.value.phase === undefined && current.head !== grant.value.head) throw failure("AUTHORIZATION_HEAD_MISMATCH", `HEAD changed since authorization: ${grant.path}`);
     verifySelected();
+    // This is the fresh-consumption branch only (retries returned above). It is
+    // the one place that compares the recorded grant time with this consumption;
+    // it runs before any receipt byte is published, so a rejected late grant
+    // leaves no consumption and no action start behind it.
+    const consumedAt = new Date().toISOString();
+    const consumedAtMs = Date.parse(consumedAt);
+    const createdAtMs = Date.parse(grant.value.created_at);
+    if (!Number.isFinite(createdAtMs)) throw failure("AUTHORIZATION_RECORD_INVALID", `invalid grant created_at: ${grant.path}`);
+    if (createdAtMs > consumedAtMs) throw failure("AUTHORIZATION_CREATED_AFTER_CONSUMPTION",
+      `authorization was created after this consumption: ${grant.path} created_at=${grant.value.created_at} consumed_at=${consumedAt}; action not started`);
+    // Optional action-start comparison: the caller passes the started_at of the
+    // capture that already began this action, so a grant signed after the
+    // action started is refused. It is a separate check from the consumption
+    // time above and is only reached when that one is not the reason.
+    if (actionStartedAt !== undefined) {
+      const actionStartedAtMs = Date.parse(actionStartedAt);
+      if (!Number.isFinite(actionStartedAtMs)) throw failure("AUTHORIZATION_RECORD_INVALID", `invalid actionStartedAt: ${actionStartedAt}`);
+      if (createdAtMs > actionStartedAtMs) throw failure("AUTHORIZATION_CREATED_AFTER_ACTION_START",
+        `authorization created after action start: ${grant.path} created_at=${grant.value.created_at} action_started_at=${actionStartedAt}; the action had already begun before this authorization`);
+    }
     const publishWrite = selected?.value.external_scope === undefined ? performWrite : (request, actual) => performWrite(request, () => {
       verifyExternal(); verifySelected(); return actual();
     });
     const path = await appendRecord(storage, `consumed-${operation}`, "json", `${JSON.stringify({
-      operation, step_id: stepId, authorization_ref: grant.path, consumed_at: new Date().toISOString(),
+      operation, step_id: stepId, authorization_ref: grant.path, consumed_at: consumedAt,
+      ...(actionStartedAt !== undefined ? { action_started_at: actionStartedAt } : {}),
       ...(grant.value.phase !== undefined ? { phase, branch: current.branch, head: current.head } : {}),
     }, null, 2)}\n`, publishWrite);
     const value = JSON.parse(readTarget(destination(storage, basename(path))).toString("utf8"));

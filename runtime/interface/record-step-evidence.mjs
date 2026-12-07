@@ -124,13 +124,16 @@ function parseArguments(argv) {
   }
   return { values, flags };
 }
-function ownerRefFor(stage, step) {
+function ownerRefFor(stage, step, source) {
   const declared = /判定消费[：:]\s*([^；;\n]+)/.exec(step.observable_result ?? "")?.[1]?.trim() ?? "";
   if (!declared) throw fail(`${stage} 第 ${step.step_id} 步缺「判定消费」声明，无法核 criteria_ref`);
   const match = /^([A-Za-z0-9_./-]+\.md)(?:#(.+))?$/.exec(declared);
   if (!match) throw fail(`${stage} 第 ${step.step_id} 步的判定消费不是可解析的 .md 锚：${declared}`);
   const file = match[1];
-  const target = file.includes("/") ? file : `workflows/${stage}/${file}`;
+  // A bare method filename resolves beside the step table that declared it:
+  // small's `SKILL.md` is `flows/small/SKILL.md`, never the complex root method.
+  const target = file.includes("/") ? file
+    : text(source) ? `${String(source).split("/").slice(0, -1).join("/")}/${file}` : `workflows/${stage}/${file}`;
   let anchor = match[2] ?? "";
   const selector = /^(.*?)\s+第[1-9]\d*(?:\/[1-9]\d*)*步$/.exec(anchor);
   if (selector) anchor = selector[1];
@@ -140,9 +143,13 @@ function ownerRefFor(stage, step) {
 // normal flow's step 4 (`module-convergence`). The existing chain reader decides
 // the level; the task type, directory or a caller-declared mode never does, and
 // a reader error is kept as the original error (no fallback to normal).
-function declaredNormalLevel({ taskPath, materialRoot }) {
+function declaredLevel({ taskPath, materialRoot }) {
   const level = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: ROOT })?.level ?? null;
-  return level?.declared === true && level.value === "normal";
+  return level?.declared === true ? level.value : null;
+}
+
+function declaredNormalLevel({ taskPath, materialRoot }) {
+  return declaredLevel({ taskPath, materialRoot }) === "normal";
 }
 
 const FLOW_SOURCE = /^workflows\/([^/]+)\/flows\/([^/]+)\/steps\.json$/;
@@ -187,13 +194,31 @@ function flowStep(stepId, stage, { taskPath, materialRoot, manifest: taskManifes
   return { source, step: bySlug };
 }
 
+function flowManifestStep(flow, stepId, stage) {
+  const source = `workflows/${stage}/flows/${flow}/steps.json`;
+  const manifest = readStepManifest(source, stage);
+  const step = (Array.isArray(manifest.steps) ? manifest.steps : []).find(item => item?.step_id === stepId);
+  if (!step) throw fail(`${source} 不存在第 ${stepId} 步`);
+  return { source, step };
+}
+
 function definition(stepId, stage, context = {}) {
   const flow = flowOf(stage, context.claimSource);
   if (flow === "normal") return flowStep(stepId, stage, context);
-  if (!context.claimSource && stage === "make-decision" && stepId === 4
-      && context.manifest?.activation_cohort === "post" && text(context.taskPath)
-      && text(context.materialRoot) && declaredNormalLevel(context)) {
-    return flowStep(stepId, stage, context);
+  if (flow === "small") return flowManifestStep("small", stepId, stage);
+  // Without an explicit claim source the writer still follows the declared
+  // level, so `--check` reads small's own table instead of falling back to the
+  // complex root table. normal keeps its existing step-4-only restriction.
+  if (stage === "make-decision" && context.manifest?.activation_cohort === "post"
+      && text(context.taskPath) && text(context.materialRoot)) {
+    const level = declaredLevel(context);
+    if (!context.claimSource && level === "normal" && stepId === 4) return flowStep(stepId, stage, context);
+    if (!context.claimSource && level === "small") return flowManifestStep("small", stepId, stage);
+    // A root-table claim under a declared small route is the same fallback in
+    // another shape: refuse it instead of letting the root row stand in.
+    if (context.claimSource === `workflows/${stage}/steps.json` && level === "small") {
+      throw fail(`级别声明为 small，--ref 不能绑定根表 ${context.claimSource}；应绑定 workflows/${stage}/flows/small/steps.json`);
+    }
   }
   const source = `workflows/${stage}/steps.json`;
   const manifest = readStepManifest(source, stage);
@@ -339,7 +364,7 @@ async function main() {
     if (!(text(claim.observation) || (claim.observation && typeof claim.observation === "object"))) throw fail("--ref 缺 observation");
     if (!["completed", "incomplete", "unavailable", "skipped"].includes(claim.conclusion)) throw fail(`--ref 的 conclusion=${claim.conclusion ?? "（缺）"} 不是合法结论`);
     if (!Array.isArray(claim.limits)) throw fail("--ref 的 limits 必须是数组");
-    const expectedOwner = ownerRefFor(values.stage, step);
+    const expectedOwner = ownerRefFor(values.stage, step, source);
     if (claim.criteria_ref !== expectedOwner) throw fail(`--ref 的 criteria_ref=${claim.criteria_ref} 不是本步 owner 判据 ${expectedOwner}`);
     let receipt;
     if (!degraded) receipt = validateReceipt({ taskPath, manifest, receiptRef: values.receipt, command: values.command, exitCode, materialRoot });

@@ -381,10 +381,25 @@ export function validateBuildPlanRequest(input) {
     if (rule.artifact_shape === "text" && (typeof content.unit_material !== "string" || !content.unit_material.trim())) throw new Error("MATERIAL_INCOMPLETE: unit_material requires the complete author artifact text");
     if (rule.artifact_shape === "plan") {
       const body=content.unit_material;
-      if (!body || typeof body!=="object" || Array.isArray(body) || Object.keys(body).sort().join(",")!=="phase_authorities,phase_index,spec" || typeof body.spec!=="string" || !body.spec.trim()) throw new Error("MATERIAL_INCOMPLETE: unit_material requires the complete spec, phase_authorities and phase_index author artifact");
-      // Reuse the existing physical Phase/index reconciliation; never accept a
-      // map of unresolved ref descriptors as full Phase bodies.
-      providerMaterialEntries({stage:"build-plan",activation_cohort:"post",materials:{phase_authorities:body.phase_authorities,phase_index:body.phase_index}});
+      const keys=body&&typeof body==="object"&&!Array.isArray(body)?Object.keys(body).sort().join(","):"";
+      // spec-maker has its own contract since P5: the reviewed object is the
+      // package increment (spec increment + convergence card + intent), not the
+      // whole plan. The historical full-plan shape stays accepted so old
+      // requests and old originals remain readable.
+      const specMakerShape=rule.surface==="unit/spec-maker"&&keys==="convergence_card,intent_translation,route,spec_increment";
+      if (specMakerShape) {
+        for (const key of ["spec_increment","convergence_card","intent_translation","route"]) {
+          const value=body[key];
+          const emptyObject=value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===0;
+          if (!materialPresent(value)||emptyObject) throw new Error(`MATERIAL_INCOMPLETE: unit_material.${key} requires the spec-maker review material`);
+        }
+      } else if (keys==="phase_authorities,phase_index,spec"&&typeof body.spec==="string"&&body.spec.trim()) {
+        // Reuse the existing physical Phase/index reconciliation; never accept a
+        // map of unresolved ref descriptors as full Phase bodies.
+        providerMaterialEntries({stage:"build-plan",activation_cohort:"post",materials:{phase_authorities:body.phase_authorities,phase_index:body.phase_index}});
+      } else {
+        throw new Error("MATERIAL_INCOMPLETE: unit_material requires either the spec-maker increment package {spec_increment, convergence_card, intent_translation, route} or the historical {spec, phase_authorities, phase_index} plan shape");
+      }
     }
     assertInlineBudget(rule, content);
     return;

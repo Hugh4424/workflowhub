@@ -34,8 +34,12 @@ export function phaseFilesFromIndex(index) {
   if (refs.length === 0) throw new TypeError("post Phase index has no Phase refs");
   if (refs.some((ref) => !PHASE_FILE.test(ref))) throw new TypeError("post Phase index has an unsafe Phase ref");
   if (new Set(refs).size !== refs.length) throw new TypeError("post Phase index has duplicate Phase refs");
-  for (let index = 0; index < refs.length; index += 1) {
-    if (Number(refs[index].match(PHASE_FILE)[1]) !== index + 1) throw new TypeError("post Phase index must list consecutive ordered Phases");
+  // The index lists the Phases that are actually designed, not a contiguous
+  // P1..Pn run. Rows must still be strictly ascending by Phase number.
+  for (let index = 1; index < refs.length; index += 1) {
+    if (Number(refs[index].match(PHASE_FILE)[1]) <= Number(refs[index - 1].match(PHASE_FILE)[1])) {
+      throw new TypeError("post Phase index must list strictly ascending Phase numbers");
+    }
   }
   return Object.freeze(refs);
 }

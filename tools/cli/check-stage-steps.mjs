@@ -1712,7 +1712,33 @@ function breakdownIntentSections(files) {
   }
   return byId;
 }
-function breakdownArtifactCheck({ taskPath, materialRoot }) {
+// Current draft per section: the file whose name carries the largest number.
+// The last standalone number wins so a dated `2026-12-06-004-...` sorts by 004.
+function breakdownDraftOrdinal(name) {
+  const matches = [...String(name).matchAll(/(?:^|[-_])(\d{2,})(?=[-_.]|$)/g)];
+  return matches.length ? Number(matches.at(-1)[1]) : null;
+}
+function breakdownPackageDirectory(decision) {
+  const { lines, headings } = markdownHeadings(decision);
+  const directory = headings.find((heading) => /包目录/.test(heading.text));
+  if (!directory) return null;
+  const packages = new Set();
+  for (const heading of headings) {
+    if (heading.start <= directory.start || heading.start >= directory.end || heading.level <= directory.level) continue;
+    const match = /^包\s*(\d+)\s*[：:]/.exec(heading.text);
+    if (match) packages.add(Number(match[1]));
+  }
+  // The canonical package directory is a table (`| 包 1 | ...`), not headings;
+  // read both shapes so the real decision-log is not judged as an empty set.
+  for (let index = directory.start + 1; index < directory.end; index += 1) {
+    const line = lines[index];
+    if (!/^\s*\|/.test(line)) continue;
+    const match = /^包\s*(\d+)$/.exec((line.split('|').slice(1, -1).map((cell) => cell.trim())[0] ?? '').replace(/`/g, ''));
+    if (match) packages.add(Number(match[1]));
+  }
+  return packages;
+}
+export function breakdownArtifactCheck({ taskPath, materialRoot }) {
   const three = BREAKDOWN_SECTION_RULES.map(rule => rule.label).join('、');
   if (typeof taskPath !== 'string' || !taskPath) {
     return { gaps: [`拆包产物缺：任务根未取得，读不到 ${BREAKDOWN_DIRECTORY}/；第 2 步必须交三节：${three}`], sections: [], readout: null };
@@ -1778,8 +1804,31 @@ function breakdownArtifactCheck({ taskPath, materialRoot }) {
       for (const section of sections) if (section.rule.heading.test(heading.text)) section.hits.push({ file, heading });
     }
   }
+  // Each section is judged from its own current draft only: three sections may
+  // come from different files, and an older draft never accumulates gaps into
+  // the current judgment. A tie at the top number is named, not silently picked.
   for (const section of sections) {
-    if (!section.hits.length) gaps.push(`拆包产物缺：${section.rule.label}（${BREAKDOWN_DIRECTORY}/ 内没有以「${section.rule.label}」为题的节）`);
+    if (!section.hits.length) {
+      gaps.push(`拆包产物缺：${section.rule.label}（${BREAKDOWN_DIRECTORY}/ 内没有以「${section.rule.label}」为题的节）`);
+      continue;
+    }
+    const candidates = [...new Map(section.hits.map(hit => [hit.file.name, hit.file])).values()]
+      .map(file => ({ file, ordinal: breakdownDraftOrdinal(file.name) }))
+      .filter(item => item.ordinal !== null);
+    if (!candidates.length) {
+      gaps.push(`拆包产物缺：${section.rule.label}（${BREAKDOWN_DIRECTORY}/ 内该节的候选文件都没有可解析编号，无法判定当前稿）`);
+      section.hits = [];
+      continue;
+    }
+    const max = Math.max(...candidates.map(item => item.ordinal));
+    const top = candidates.filter(item => item.ordinal === max);
+    if (top.length > 1) {
+      gaps.push(`拆包产物缺：${section.rule.label} 当前稿不唯一：AMBIGUOUS_CURRENT_DRAFT（${top.map(item => item.file.name).join('、')} 都是最大编号 ${max}）`);
+      section.hits = [];
+      continue;
+    }
+    section.current = top[0].file;
+    section.hits = section.hits.filter(hit => hit.file === section.current);
   }
   const intent = sections.find(section => section.rule.key === 'intent');
   if (intent.hits.length) {
@@ -1790,7 +1839,7 @@ function breakdownArtifactCheck({ taskPath, materialRoot }) {
     else {
       const requirements = intentRequirementTable(decision);
       if (!requirements.length) gaps.push('拆包产物缺：意图翻译（decision-log.md 里没有「需求意图表」正本，四件没有判据源）');
-      const written = breakdownIntentSections(files);
+      const written = breakdownIntentSections(intent.current ? [intent.current] : []);
       for (const requirement of requirements) {
         // The authoritative four items are judged in the decision-log table.
         for (const item of INTENT_TRANSLATION_ITEMS) {
@@ -1880,19 +1929,23 @@ function breakdownArtifactCheck({ taskPath, materialRoot }) {
   }
   const cards = sections.find(section => section.rule.key === 'cards');
   if (cards.hits.length) {
-    let packages = 0;
+    const cardPackages = new Set();
     for (const hit of cards.hits) {
       for (const pack of hit.file.headings) {
         if (pack.start <= hit.heading.start || pack.start >= hit.heading.end) continue;
         const match = /^包\s*(\d+)\s*[：:]/.exec(pack.text);
         if (!match) continue;
-        packages += 1;
+        cardPackages.add(Number(match[1]));
         const marks = new Map();
         for (let index = pack.start + 1; index < pack.end; index += 1) {
           const stripped = hit.file.lines[index].replace(/^[#>\s*]+/, '').replace(/\*/g, '');
           const mark = PACKAGE_CARD_MARKS.find(candidate => stripped.startsWith(candidate));
           if (!mark || marks.has(mark)) continue;
-          const bodyLines = [];
+          // The item body may sit on the mark's own line (`① 根本问题：正文`) or
+          // on the following line; both are read. Only the next mark or heading
+          // closes the body.
+          const inline = stripped.slice(mark.length).trim();
+          const bodyLines = inline ? [inline] : [];
           for (let next = index + 1; next < pack.end; next += 1) {
             const raw = hit.file.lines[next];
             const line = raw.replace(/^[#>\s*]+/, '').replace(/\*/g, '');
@@ -1908,7 +1961,23 @@ function breakdownArtifactCheck({ taskPath, materialRoot }) {
         }
       }
     }
-    if (!packages) gaps.push(`拆包产物缺：每包人话卡没有包小节（${BREAKDOWN_DIRECTORY}/ 的人话卡节没有「包 N：」）`);
+    if (!cardPackages.size) gaps.push(`拆包产物缺：每包人话卡没有包小节（${BREAKDOWN_DIRECTORY}/ 的人话卡节没有「包 N：」）`);
+    // The card package numbers and decision-log's package directory must match
+    // in both directions; a missing or extra package is named, never ignored.
+    let decision = null;
+    try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
+    catch { decision = null; }
+    const declared = decision === null ? null : breakdownPackageDirectory(decision);
+    if (declared === null) {
+      gaps.push('拆包产物缺：每包人话卡（读不到 decision-log.md 的包目录，无法双向核包号）');
+    } else {
+      for (const number of [...declared].sort((left, right) => left - right)) {
+        if (!cardPackages.has(number)) gaps.push(`拆包产物缺：每包人话卡缺包 ${number}（decision-log.md 包目录有、当前稿没有）`);
+      }
+      for (const number of [...cardPackages].sort((left, right) => left - right)) {
+        if (!declared.has(number)) gaps.push(`拆包产物缺：每包人话卡多出包 ${number}（当前稿有、decision-log.md 包目录没有）`);
+      }
+    }
   }
   const formed = sections.filter(section => section.hits.length)
     .map(section => ({ section: section.rule.label, files: [...new Set(section.hits.map(hit => hit.file.name))].sort() }));

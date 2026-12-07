@@ -131,18 +131,26 @@ function addCatalogSkillPayloads(root, locators) {
 
 function collectRunnerReleaseFiles(root) {
   const flows = JSON.parse(fs.readFileSync(path.join(root, "workflows/make-decision/steps.json"), "utf8")).flows ?? {};
-  const flowData = Object.entries(flows).map(([track, flow]) => {
-    const locator = typeof flow === "string" ? flow : flow?.steps;
+  const flowPaths = (track, locator) => {
     // Match the existing checker owner and contained relative release locators.
     // Reject before copying any file, including paths that normalize outside root.
     if (typeof locator !== "string" || path.isAbsolute(locator) || locator.includes("\\")
         || /^[A-Za-z]:/.test(locator) || locator.split("/").some(part => part === "." || part === "..")
         || !locator.startsWith(`workflows/make-decision/flows/${track}/`)) {
-      throw new Error(`runner flow data path is invalid: ${locator}`);
+      throw new Error(`runner flow data path is invalid: ${typeof locator === "string" ? locator : JSON.stringify(locator)}`);
     }
     const source = fs.realpathSync(path.join(root, locator));
     if (!source.startsWith(`${root}${path.sep}`)) throw new Error(`runner flow data path is invalid: ${locator}`);
     return locator;
+  };
+  const flowData = Object.entries(flows).flatMap(([track, flow]) => {
+    // Each flow owns both its method body and its step table; publish the pair
+    // through the same containment check instead of publishing steps only.
+    if (typeof flow === "string") return [flowPaths(track, flow)];
+    if (!flow || typeof flow !== "object" || Array.isArray(flow)) {
+      throw new Error(`runner flow declaration is invalid: ${track}`);
+    }
+    return [flowPaths(track, flow.skill), flowPaths(track, flow.steps)];
   });
   const locators = new Set([
     "AGENTS.md",
@@ -157,6 +165,9 @@ function collectRunnerReleaseFiles(root) {
     // by filename; these are execution inputs, not JavaScript imports.
     ...WORKFLOW_STAGES.map(stage => `workflows/${stage}/steps.json`),
     ...flowData,
+    // Small-flow step 1 copies this declaration into the task material root;
+    // the installed runner must carry the source bytes, not just the checkout.
+    "workflows/make-decision/step-consumer-design.md",
     ...filesUnder(root, "contracts", (locator) => locator.endsWith(".json")),
     ...filesUnder(root, "config", (locator) => /\.(?:ya?ml|json)$/.test(locator)),
   ]);

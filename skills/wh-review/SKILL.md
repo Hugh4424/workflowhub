@@ -85,10 +85,10 @@ card/section 旧别名只在其原作者的真实 stage 兼容，不作为跨 st
 | spec-specify：完整产品规格 | spec-specify；unit/spec-specify | build-plan | contracts/build-plan.md 的规格单元分支；unit_material 是完整 spec 字符串，含唯一 Appendix A；source_refs/context_packet 给确认决定、来源及真实供件 |
 | spec-plan：全局设计与 Phase/index 整体 | spec-plan；unit/spec-plan | build-plan | 同合同的整体计划单元分支；unit_material 为 {spec, phase_authorities, phase_index}，spec 为完整当前正文，Phase map 每个路径给全文，index 为纯指针正文；索引与全文对应，不截断被审对象 |
 | spec-prd：完整 PRD | spec-prd；unit/spec-prd | build-prd，review_kind=build_prd | contracts/build-prd.md 的作者单元分支；unit_material 为完整 PRD，含地图、卡节及覆盖表；source_refs/context_packet 含父决定、真实地图答复、适用设计事实和替换时旧件全文 |
-| spec-maker：普通包 spec 与全部 Phase/index（本体计划由 P10 创建） | spec-maker；unit/spec-maker | make-decision，review_track=detail | contracts/build-plan.md 的整体计划分支；完整 {spec, phase_authorities, phase_index}，复用整体 carrier；真实普通路线一次审整包，内容 helper 不拆审 |
+| spec-maker：普通包规格增量、十一格卡与意图翻译 | spec-maker；unit/spec-maker | make-decision，review_track=detail | contracts/spec-maker.md；材料是 {spec_increment, convergence_card, intent_translation, route}；审查在规格定稿后、Phase 前，一次审整包增量 |
 | run-phase：当前实现 diff 与承接 AC | run-phase；代码原 surface/phase 元组 | build-code，review_scope=phase；最后 Phase 合并终末时为 terminal | contracts/build-code.md；approved_spec、acceptance_criteria、test_evidence、真实 diff/消费者与原执行件，保原代码适配，不用 unit 文档白名单替代 |
 
-**借用边界（一行）**：`unit=spec-maker` 复用 `contracts/build-plan.md` 的整体计划分支（输入形状同 `spec-plan`），不新建独立合同、不换 surface，也不把身份与 stage 互换；规格／计划写法是它的内部 helper，不拆第二个审查周期。
+**归属边界（一行）**：`unit=spec-maker` 用自己的 `contracts/spec-maker.md`，材料形状是规格增量包；旧 `{spec, phase_authorities, phase_index}` 只作历史兼容，不换 surface、不把身份与 stage 互换；规格／计划写法是它的内部 helper，不拆第二个审查周期。
 
 同一作者只辅助所属单元写作时，把产物直接交该单元作者，随同一对象的周期消费；
 独立承担表中的整体交付时，才以自己的真实 unit 调用。
@@ -114,15 +114,16 @@ spec-prd 的整体审查只核整稿关系，不补签 task-maker 的任务节�
 | design-source-readiness、design-source-extraction、figma-make-prompt、frontend-component-quality、frontend-prototype-render及 external 设计参考 | 设计供件回实际原型／产品作者；原型保 plan-design-review 独立设计审、浏览器验收及真实展示确认，代码仍走 run-phase |
 | answer-as-page、stage-handoff、stage-reflection、stage-close、workflowhub-host-protocol、workflowhub-multica-sync、resolving-merge-conflicts、diagnosing-bugs | 派生件／事实／修复交所属真实作者，保各自读回、独立测试与授权边界；不建新进度权威 |
 | review、architect-code-review、plan-ceo-review、plan-eng-review、plan-design-review、intake-decision-review、spec-analyze、third-review | 审查镜头／分析／执行适配供本次审查角色，原件回作者；reviewer 不递归自派 reviewer |
-| 计划新增 spec-maker（本体未创建，接入身份已约定） | P10 ordinary-package-work 在真实 make-decision/detail 内交完整普通包 spec、全部索引内 Phase 全文和 index，以自身 spec-maker 身份一次审整包；规格／计划写法是其内部 helper，不拆多个审查周期，也不假标 phase-maker。合法接入参数见下段 |
+| spec-maker（ordinary-package-work） | 在真实 make-decision/detail 内交本包规格增量、完整十一格卡与意图翻译，以自身 spec-maker 身份一次审整包增量；规格／计划写法是其内部 helper，不拆多个审查周期，也不假标 phase-maker。合法接入参数见下段 |
 | 计划新增 spec-task（当前未创建） | P9 的唯一任务细节标准，由 task-maker/spec-prd/spec-plan 实际消费；它不是第二作者或派发器，任务节回节面、工程 Task 回所属计划／代码面 |
 
 spec-maker 的接入身份为 `materials.unit=spec-maker`、`surface=unit/spec-maker`，
 真实发生地为 `stage=make-decision`、`review_track=detail`，仍用该地配置选源。
-合同内容复用 `contracts/build-plan.md` 的整体计划分支，输入形状与 spec-plan 相同，
-但身份与 stage 不互换；任务细节已在完整 Phase 正文内；本普通作者不产 PRD，不能混入规划 PRD 或要求额外产物。
-本体由原 P10 实现，既有接入不证明本体、真人答复或真实普通业务已实现；
-代码登记未就绪时只停该调用回原接线 owner，保真实错误，不冒已派。
+合同内容读本单元自己的 `contracts/spec-maker.md`，`unit_material` 为
+`{spec_increment, convergence_card, intent_translation, route}`；审查在规格定稿后、Phase 前发生。
+身份与 stage 不互换；本普通作者不产 PRD，不能混入规划 PRD 或要求额外产物。
+旧 `{spec, phase_authorities, phase_index}` 只作历史兼容；代码登记未就绪时只停该调用回原接线 owner，
+保真实错误，不冒已派。
 
 未来 producer 开工先实际读本节并交依赖供件：真实 caller、完整产物形状、适用合同、
 路由、回件作者与受影响验收。未注册只停该调用，交原接线 owner；不造空壳、
@@ -151,6 +152,7 @@ OCR 检测失败、缺源或实际不可用按原规则保源继续，不改用�
 ## 共用十二问
 
 各审查类型每次派发都问同一套共用十二问，不另起第二套。单元不拆院派或红蓝；阶段 caller 已有的 pair 是同问的独立来源组织，不是另一套问句，本次不改其调度。
+
 1. 意图兑现了没有：这条需求或方案的意图兑现了没有，差在哪、谁吃亏？**必须指到产物里产生该用户结果的那一步**：「这条意图的用户结果」由卡或 diff 的哪一行、哪个函数、哪条命令产生；只说「已承接」「已对齐」而指不出产生步骤的，按未兑现记。填满三列表不等于兑现：表里每一行的「卡里哪一行兑现」必须落到真正产生结果的那一步，落到声明、标题或需求复述上按没兑现记。
 2. 这一处要改什么，改完谁看见什么变化？
 3. 为什么必须改，不改会怎样？
@@ -192,6 +194,7 @@ OCR 检测失败、缺源或实际不可用按原规则保源继续，不改用�
 ## 五项通用标准
 
 第 0 条是合格线（上一节）；下面五条是合格线之后的姿态与边界。
+
 1. **对抗**：各面同一姿态，找会让这一处返工的事实，不打分、不追空；阻塞与建议分开，阻塞写回给谁。
 2. **异源**：单元层也要有独立来源审查；它只补盲区，不可用记明并继续，不把同家族换 provider 键当异源。
 3. **OCR**：代码审查的执行者之一，不是第二套流程；不可用保留检测输出与原始失败，不换执行者。
@@ -326,7 +329,6 @@ OCR 不可用时四件齐：检测输出与原始失败各沿其唯一原件引�
 保留 provider 原身份与失败类别：ROUTE_UNAVAILABLE/REVIEW_BROKER_START_FAILED 只用于路线/启动失败；timeout、cancelled、invalid output、material missing、RATE_LIMITED 等保留真实类别。必要脱敏、realpath范围、输入/输出体量与解析限制、配置原子写、并集聚合和信号/资源清理义务仍由现有生产 owner 承接；方法改文不证明这些行为已实测。
 
 原始私有 provider 文本仅留在原有安全诊断位置，公开报告用原始记录引用、脱敏信息和真实错误，不外泄 cookie/token/password/Authorization/API key 或宿主私有路径。材料、独立质量、用户选择、Git/发布分别记录，不由 review 输出授予继续工作权限。
-
 
 ## 不审什么
 

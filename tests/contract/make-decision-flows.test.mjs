@@ -32,6 +32,10 @@ const complexBaseline = [
         "kind": "phase_task_facts",
         "uri_or_path": "facts.jsonl"
       },
+      {
+        "kind": "task_original_ref",
+        "uri_or_path": "ui_source_reply"
+      },
     ]
   },
   {
@@ -44,6 +48,10 @@ const complexBaseline = [
       {
         "kind": "phase_task_facts",
         "uri_or_path": "facts.jsonl"
+      },
+      {
+        "kind": "decision_log_section",
+        "uri_or_path": "decision-log.md#原始需求"
       },
     ]
   },
@@ -133,8 +141,8 @@ const complexBaseline = [
         "uri_or_path": "decision-log.md#每个包定了哪些决定"
       },
       {
-        "kind": "talk_original",
-        "uri_or_path": "quality/evidence/decision-log-refs/talk/"
+        "kind": "task_original_ref",
+        "uri_or_path": "facts.jsonl#package-convergence"
       }
     ]
   },
@@ -263,6 +271,16 @@ const complexBaseline = [
     // confirms, dispatch run-phase, then keep designing the next card).
     expect(b).toHaveLength(7); has(b[1].body,/目标/,'outline goal'); has(b[1].body,/推翻/,'falsifiable outline');
     for(const re of [/方案/,/替代/,/验收/,/后果/]) has(b[3].body,re,'thin convergence is substantive');
+    // P4/T001: step 3 and step 4 belong to the same spec-maker instance. Step 4
+    // is `convergence` and must produce the full eleven-cell card plus the
+    // 11-row cell→FR→AC mapping; the old thin-convergence shape is gone.
+    has(b[2].body,/spec-maker/,'step 3 author is spec-maker');
+    has(b[3].body,/spec-maker/,'step 4 author is spec-maker');
+    expect(b[3].title,'step 4 slug is convergence').toContain('convergence');
+    for(const re of [/十一格/,/11\s*行/,/映射/]) has(b[3].body,re,'step 4 produces full card and 11-row mapping');
+    has(b[4].body,/同一[^\n]{0,12}spec-maker[^\n]{0,12}实例|同一实例/,'step 5 continues the same spec-maker instance');
+    expect(doc,'small terminology points to the single sources').toContain('十一格卡、两路审与方案卡人话标准只读 `skills/unit-kernel/SKILL.md` R6、`skills/spec-maker/SKILL.md` 第 6 步与内核 `#方案卡人话标准`；本文件不复述');
+    expect(doc,'cold-read six-question pointer stays reachable after subtraction').toContain('冷读六问的六问原文只读 `skills/decision-maker/templates/cold-read.md`');
     // step 5 must be the pipeline: spec-maker writes spec + per-Phase cards
     for(const re of [/spec/,/Phase/]) has(b[4].body,re,'spec and Phase cards produced');
     has(b[4].body,/spec-maker/,'spec-maker serves this route at step 5');
@@ -309,13 +327,13 @@ const complexBaseline = [
   // waiting for the whole package.
   test('spec-maker serves both routes and hands off each card on the small route', () => {
     const doc = read('skills/spec-maker/SKILL.md');
-    expect(doc,'old single-route exclusion retired').not.toMatch(/只服务普通路线/);
+    expect(doc,'old single-route exclusion retired').not.toMatch(/只服务普通路线(?!与小改动路线)/);
     has(doc,/普通路线/, 'ordinary route still served');
     has(doc,/小改动/, 'small route served');
-    // per-card handoff must be readable at the card-writing and card-posting steps
-    const six = section(doc,'独立 Phase');
-    const ten = section(doc,'贴卡要点');
-    for(const [name,body] of [['step 6',six],['step 10',ten]]) {
+    // per-card handoff must be readable at the card-writing step; after P5 the
+    // index and chat card are merged into step 10, so the card-writing step owns it.
+    const seven = section(doc,'独立 Phase');
+    for(const [name,body] of [['step 7',seven]]) {
       has(body,/小改动/, `${name} names the small route`);
       has(body,/主会话/, `${name} hands the card to the main session`);
       has(body,/每写完一张|逐张|一张卡/, `${name} hands off per card, not per package`);
@@ -323,8 +341,8 @@ const complexBaseline = [
     // registrations must agree with the body
     has(read('skills/catalog.yaml'), /spec-maker[\s\S]{0,400}?小改动/, 'catalog purpose covers both routes');
     has(read(`${path}/skill-deps.yaml`), /spec-maker[\s\S]{0,300}?小改动/, 'skill dependency trigger covers the small route');
-    // 12-step identity must be untouched
-    expect((doc.match(/^### \d+\. /gm) ?? []).length).toBe(12);
+    // 11-step identity, merged from 12 by P5
+    expect((doc.match(/^### \d+\. /gm) ?? []).length).toBe(11);
   });
 
   // P1/T005 (FR-SPECMAKER-002/003): spec-maker and task-maker each own one
@@ -332,10 +350,10 @@ const complexBaseline = [
   // the unit dispatches both tracks itself, and not dispatching means this unit
   // is not complete. Neither may copy wh-review's question text.
   test('spec-maker and task-maker each own one self-dispatched two-track review section', () => {
-    // F9: spec-maker's unit contract is a numbered 12-step section, so its
+    // F9: spec-maker's unit contract is a numbered 11-step section, so its
     // two-track section sits at ### level to keep step 12 inside that parent.
     // Accept either level, but demand exactly one such section per file.
-    // Top-level (##) sections only, except spec-maker whose 12-step unit
+    // Top-level (##) sections only, except spec-maker whose 11-step unit
     // contract keeps its two-track section at ### (F9). Counting ## everywhere
     // else avoids mistaking task-maker's own `### 两路构成…` subsection for a
     // second dedicated section.
@@ -371,15 +389,15 @@ const complexBaseline = [
       expect(questionLines, `no second copy of the twelve questions (found ${questionLines} question-bearing lines)`).toBeLessThanOrEqual(1);
       expect(body,'no second copy of a question-count claim').not.toMatch(/十二问[^\n]{0,20}(?:如下|分别是|共\s*12)/);
     }
-    // step identity untouched
-    expect((read('skills/spec-maker/SKILL.md').match(/^### \d+\. /gm) ?? []).length).toBe(12);
-    // F9: all twelve numbered steps must live inside the「12 步」parent section.
-    // A new ## heading inserted mid-list silently pushes step 12 out while the
-    // plain count above still says 12.
+    // step identity after P5: 11 numbered steps, merged from 12
+    expect((read('skills/spec-maker/SKILL.md').match(/^### \d+\. /gm) ?? []).length).toBe(11);
+    // F9: all eleven numbered steps must live inside the「11 步」parent section.
+    // A new ## heading inserted mid-list silently pushes the last step out while
+    // the plain count above still says 11.
     const sm = read('skills/spec-maker/SKILL.md');
-    const twelve = section(sm,'普通包怎样走完 12 步');
-    for(const n of [1,11,12]) has(twelve,new RegExp(`^### ${n}\\. `,'m'),`step ${n} stays inside the 12-step section`);
-    expect((twelve.match(/^### \d+\. /gm) ?? []).length,'twelve steps inside the parent section').toBe(12);
+    const eleven = section(sm,'普通包怎样走完 11 步');
+    for(const n of [1,10,11]) has(eleven,new RegExp(`^### ${n}\\. `,'m'),`step ${n} stays inside the 11-step section`);
+    expect((eleven.match(/^### \d+\. /gm) ?? []).length,'eleven steps inside the parent section').toBe(11);
     expect((read('skills/task-maker/SKILL.md').match(/^## (?:一|两|三|四|五|六|七|八|九|十)/gm) ?? []).length).toBeGreaterThan(0);
   });
 

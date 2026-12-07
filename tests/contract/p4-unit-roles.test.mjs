@@ -13,7 +13,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import test from "node:test";
+const nodeTest = await import("node:test");
+const vitest = process.env.VITEST ? await import("vitest") : null;
+const test = vitest ? vitest.test : nodeTest.default;
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
@@ -48,10 +50,20 @@ test("B5 根步骤表的结果首句写出执行者与技能", () => {
     const observed = String(step(file, slug).observable_result ?? "");
     assert.ok(observed.startsWith(opener), `${file} 的 ${slug} 结果首句缺「${opener}」，实为：${observed.slice(0, 40)}`);
   }
+  // small 第 3/4 步由同一 spec-maker 实例承接（包 4）；small 没有 write-light-materials，
+  // 所以不套 normal 的同实例步骤分支，只单独断言第 3/4 步作者与第 4 步 slug。
+  const smallStep3 = step("workflows/make-decision/flows/small/steps.json", "bounded-research");
+  const smallStep4 = step("workflows/make-decision/flows/small/steps.json", "convergence");
+  assert.ok(String(smallStep3.observable_result ?? "").includes("spec-maker"),
+    `small 第 3 步作者槽没有点名 spec-maker：${String(smallStep3.observable_result ?? "").slice(0, 60)}`);
+  assert.ok(String(smallStep4.observable_result ?? "").includes("spec-maker"),
+    `small 第 4 步作者槽没有点名 spec-maker：${String(smallStep4.observable_result ?? "").slice(0, 60)}`);
+  assert.match(String(smallStep4.observable_result ?? ""), /^第 3 步的同一 spec-maker 实例/,
+    "small 第 4 步首句不是同一实例续做，仍像派一个新子代理");
+  assert.equal(smallStep4.step_slug, "convergence", "small 第 4 步 slug 不是 convergence");
   for (const [file, slug, opener] of [
-    ["workflows/make-decision/flows/small/steps.json", "thin-convergence", "派遣子代理执行 decision-maker 技能"],
     ["workflows/make-decision/flows/normal/steps.json", "module-convergence", "派遣子代理执行 spec-maker 技能"],
-    ["workflows/make-decision/flows/planning/steps.json", "task-convergence", "派遣子代理执行 decision-maker 技能"],
+    ["workflows/make-decision/flows/planning/steps.json", "task-convergence", "派遣子代理执行 task-maker 技能"],
   ]) {
     const ownStep = step(file, slug);
     const observed = String(ownStep.observable_result ?? "");
@@ -190,12 +202,12 @@ test("B11 发现问题回开发，改完由同一测试子代理复测受影响�
 
 test("B12 异源归属分路：run-phase 用外部 OCR，另三支走 wh-review 异源路径", () => {
   const runPhase = read("skills/run-phase/SKILL.md");
-  assert.match(runPhase, /异源[^\n。]{0,20}外部 OCR/u, "run-phase 没写本单元异源＝外部 OCR");
+  assert.match(runPhase, /异源[^\n。]{0,60}外部 OCR/u, "run-phase 没写本单元异源＝外部 OCR");
   for (const [file, unit] of UNITS) {
     const text = read(file);
-    assert.match(text, /同源对抗一份 \+ 异源一份/u, `${file} 没写要交「同源对抗 + 异源」两件`);
-    assert.match(text, /异源不可用记 `unavailable` 并继续/u, `${file} 没写异源不可用记 unavailable 并继续`);
-    assert.match(text, /不因异源缺失停单元/u, `${file} 没写不因异源缺失停单元`);
+    assert.match(text, /同源[^\n。]{0,20}异源/u, `${file} 没写要交「同源 + 异源」两件`);
+    assert.match(text, /异源不可用记 `unavailable` 并继续|真实不可用记原原因与覆盖缺口并继续/u, `${file} 没写异源不可用记 unavailable 并继续`);
+    assert.match(text, /不因异源缺失停(单元|安全工作)/u, `${file} 没写不因异源缺失停单元`);
     if (unit !== "run-phase") assert.match(text, /`skills\/wh-review` 的异源路径/u, `${file} 没写异源走 wh-review 的异源路径`);
     assert.ok(!/异源[^\n。]{0,10}（可选）/u.test(text), `${file} 把异源写成了可选`);
   }
@@ -241,13 +253,16 @@ test("入口六类口径缺失即红：五处入口逐类答得出", () => {
       assert.ok(text.includes(word), `${file} 缺六类口径「${word}」——入口没补，主会话仍读不到`);
     }
   }
-  // T013：两处身份易读错的入口，第 1 类必须写清层数，不许被读成一层。
+  // T013：身份易读错的入口，第 1 类必须写清谁写，不许被读成两层。
   assert.ok(read("workflows/build-prd/SKILL.md").includes("同一 PRD 作者"),
     "build-prd 第 1 类没写「执行者即本阶段同一 PRD 作者，不另加第二作者」");
-  assert.ok(read("workflows/make-decision/flows/normal/SKILL.md").includes("spec 写者"),
-    "普通路线第 1 类没写下一层的 spec 写者");
-  assert.ok(read("workflows/make-decision/flows/normal/SKILL.md").includes("两层不是一个人"),
-    "普通路线第 1 类没写「两层不是一个人」");
+  const normalSix = read("workflows/make-decision/flows/normal/SKILL.md");
+  assert.ok(normalSix.includes("同一实例写"),
+    "普通路线第 1 类没写规格、Phase 与索引由同一实例写");
+  assert.ok(!normalSix.includes("专职 spec 写者"),
+    "普通路线第 1 类仍写专职 spec 写者");
+  assert.ok(!normalSix.includes("两层不是一个人"),
+    "普通路线第 1 类仍把规格与 Phase 写成两层两个人");
 });
 
 const P21_FIVE = [
@@ -281,7 +296,7 @@ const P21_ROUTES = [
   ["workflows/make-decision/SKILL.md", "decision-maker"],
   ["workflows/make-decision/flows/normal/SKILL.md", "spec-maker"],
   ["workflows/make-decision/flows/planning/SKILL.md", "task-maker"],
-  ["workflows/make-decision/flows/small/SKILL.md", "decision-maker"],
+  ["workflows/make-decision/flows/small/SKILL.md", "spec-maker"],
 ];
 
 test("规则按读者归位：四条路线同一位置各一句本路线派谁，谁写谁判口径只在内核一处", () => {

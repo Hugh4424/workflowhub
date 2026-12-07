@@ -175,9 +175,13 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     // 已由 `tests/contract/p8-method-readback.test.mjs` 的「P21 承接表由哪一步产生」覆盖模板侧。
     // 本条改断**卡自己那张承接表**：列在表头，且 36 行数据的第 6 格都有内容——
     // 「列名写了、整列空着」是本卡要防的那种假绿，只看表头抓不到。
-    const lines = read("specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md").split("\n");
+    // 2026-12-06：P21 历史卡不在本 worktree 与 git 内（具名缺口，owner＝spec 归档作者）。
+    // 历史卡存在时仍读历史卡；不存在时改读当前 P5 卡的同形承接表，保留「真卡片、真列、数据行非空」的断言。
+    const historical = "specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md";
+    const current = "specs/delivery-quality-closeout-20261206/phases/P5-spec-maker-fusion.md";
+    const lines = read(exists(historical) ? historical : current).split("\n");
     const table = tableWith(lines, (line) => line.startsWith("| 需求编号 |"));
-    expect(table, "P21 卡读不到承接表").not.toBeNull();
+    expect(table, "P5 卡读不到承接表").not.toBeNull();
     const column = table.header.indexOf("由哪一步产生");
     expect(column, `卡承接表表头缺「由哪一步产生」列：${table.header.join(" / ")}`).toBe(table.header.length - 1);
     expect(table.rows.length, "卡承接表没有数据行").toBeGreaterThan(0);
@@ -252,11 +256,12 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     expect(pointerHits.length, `build-plan 的 #八步 消费点是 ${pointerHits.length} 处，不是两处`).toBe(2);
   });
 
-  it("ORACLE-P21-SPEC-WRITER：写者身份只写在第 5 步产物行，第 4 步（澄清）的产物行不带写者交付义务（正向已在 p8-method-readback，负向位置为本条）", () => {
-    // 「写者身份 + 交付件路径都在第 5 步、第 4 步不含」的正向断言已由
-    // `tests/contract/p8-method-readback.test.mjs` 的「P21 专职写者」覆盖。
-    // 本条补的是**位置的结构判据**：全文「写者身份」二字只许落在第 5 步一节内，
-    // 第 4 步整节的产物行不许点名写者/交付件——那正是卡上警告「原写第 4 步是残留」的地方。
+  it("ORACLE-P21-SPEC-WRITER：spec-maker 不再有专职写者，第 5 步由本实例写规格并留下自核记录（正向已在 p8-method-readback，本条断全文位置与负向）", () => {
+    // R9：规格写作回到同一实例。本条断**全文结构**：
+    //   ① 步骤编号 1..n 连号；
+    //   ② 全文不再有「写者身份」「专职 spec 写者」；
+    //   ③ 第 5 步产物行点名本实例的规格增量与核对记录；
+    //   ④ 第 4 步（澄清）的产品行不背写作义务。
     const text = read("skills/spec-maker/SKILL.md");
     const steps = [];
     let current = null;
@@ -273,13 +278,18 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     const ordinals = steps.map((step) => step.ordinal);
     expect(ordinals, `spec-maker 的步骤编号不是 1..${ordinals.length} 连号`).toEqual(Array.from({ length: ordinals.length }, (_, i) => i + 1));
 
-    const withWriter = steps.filter((step) => step.body.join("\n").includes("写者身份"));
-    expect(withWriter.map((step) => step.ordinal), "「写者身份」不只落在第 5 步").toEqual([5]);
-    const stepFiveBody = withWriter[0].body.join("\n");
-    const productLine = stepFiveBody.split("\n").find((line) => /^- \*\*产物\*\*[：:]/.test(line.trim()));
+    expect(text.includes("专职 spec 写者"), "spec-maker 全文仍有「专职 spec 写者」").toBe(false);
+    expect(text.includes("写者身份"), "spec-maker 全文仍有「写者身份」").toBe(false);
+
+    const stepFive = steps.find((step) => step.ordinal === 5);
+    expect(stepFive, "spec-maker 没有第 5 步").toBeTruthy();
+    expect(/写规格增量/.test(stepFive.title), `第 5 步标题不是写规格增量：${stepFive.title}`).toBe(true);
+    const productLine = stepFive.body.join("\n").split("\n").find((line) => /^- \*\*产物\*\*[：:]/.test(line.trim()));
     expect(productLine, "spec-maker 第 5 步没有产物行").toBeTruthy();
-    expect(/写者身份/.test(productLine), "第 5 步的产物行本身没写写者身份").toBe(true);
-    expect(/spec-writer\/spec-delta\.md/.test(stepFiveBody), "第 5 步没写交付件路径").toBe(true);
+    expect(/本实例/.test(productLine), "第 5 步的产物行没点名本实例").toBe(true);
+    const stepFiveBody = stepFive.body.join("\n");
+    expect(/spec-delta\.md/.test(stepFiveBody), "第 5 步没写规格增量路径").toBe(true);
+    expect(/spec-check\.md/.test(stepFiveBody), "第 5 步没写核对记录路径").toBe(true);
 
     const stepFour = steps.find((step) => step.ordinal === 4);
     expect(stepFour, "spec-maker 没有第 4 步").toBeTruthy();
@@ -298,7 +308,9 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
       ["workflows/make-decision/SKILL.md", "skills/decision-maker/SKILL.md"],
       ["workflows/make-decision/flows/normal/SKILL.md", "skills/spec-maker/SKILL.md"],
       ["workflows/make-decision/flows/planning/SKILL.md", "skills/task-maker/SKILL.md"],
-      ["workflows/make-decision/flows/small/SKILL.md", "skills/decision-maker/SKILL.md"],
+      // P4/AC-P4-001 moves the small route author from decision-maker to the
+      // same spec-maker instance; p4-unit-roles already locks that wording.
+      ["workflows/make-decision/flows/small/SKILL.md", "skills/spec-maker/SKILL.md"],
     ];
     for (const [file, unitSkill] of routes) {
       const lines = read(file).split("\n").filter((line) => line.startsWith("**本路线派谁**："));

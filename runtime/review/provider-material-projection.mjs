@@ -245,15 +245,20 @@ export function providerMaterialEntries(input) {
     throw new Error("MATERIAL_INCOMPLETE: post phase_authorities is empty");
   }
   const paths = new Set();
-  for (const [position, { id, path }] of refs.entries()) {
+  let previousPhase = 0;
+  for (const { id, path } of refs) {
     const match = typeof path === "string" && path.match(/^phases\/P([1-9]\d*)(?:-[^/\\.\s|`:\x00-\x1f]+)?\.md$/);
-    if (id !== `P${position + 1}` || !match || `P${match[1]}` !== id || paths.has(path)) {
+    const number = typeof id === "string" ? /^P([1-9]\d*)$/.exec(id)?.[1] : undefined;
+    if (!number || !match || `P${match[1]}` !== id || paths.has(path) || Number(number) <= previousPhase) {
       throw new Error(`MATERIAL_INCOMPLETE: ${path} is missing or invalid`);
     }
+    previousPhase = Number(number);
     paths.add(path);
-    // Rows this round does not review are carried by the index only; their bodies
-    // are legitimately absent, so only supplied authorities are content-checked.
-    if (!Object.hasOwn(authorities, path)) continue;
+    // A whole-plan review must supply every indexed Phase body; a package-level
+    // unit review returns earlier and may legitimately carry a subset.
+    if (!Object.hasOwn(authorities, path)) {
+      throw new Error(`MATERIAL_INCOMPLETE: ${path} is missing or invalid`);
+    }
     if (typeof authorities[path] !== "string" || authorities[path].trim() === ""
         || !new RegExp(`^#\\s+(?:Phase|阶段)\\s+${id}\\b`, "m").test(authorities[path])) {
       throw new Error(`MATERIAL_INCOMPLETE: ${path} is missing or invalid`);
