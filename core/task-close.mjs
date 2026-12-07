@@ -431,6 +431,116 @@ function probePrSupport(c, { remote, head, base, baseline, sourceHead, pendingCh
 // Conservative client policy below publicly reported GitHub character ceilings.
 // UTF-8 byte bounds are not a claim about the service's Unicode counting unit.
 const PR_BODY_BYTES = 65535, PR_TITLE_BYTES = 255;
+// The final report's four-fact table is a fixed contract (P1/T001): four rows,
+// in order, each naming the actual step and original, and a missing row must
+// say `未取得` with a named owner and recovery condition. The two delivery
+// questions reuse the same placeholder matcher.
+const REPORT_FACT_LABELS = ["产品行为", "代码质量", "实际物理交付", "实际运行启用"];
+const REPORT_HEADER_CELLS = ["事实", "做到哪一步", "当时原件", "未覆盖条件或未取得（owner）"];
+const REPORT_PLACEHOLDERS = new Set(["无", "N/A", "NA", "unknown", "TBD", "TODO", "待补", "待填", "待确认", "待定", "{…}", "<…待…>"]);
+const REPORT_ORIGIN_BLOB = /^commit:[0-9a-f]{7,64}:[^\s#]+#[0-9a-f]{40,64}$/u;
+const REPORT_ORIGIN_SHA = /^[^\s#]+#sha256=[a-f0-9]{64}$/u;
+function reportPlaceholder(value) {
+  const text = String(value ?? "").trim().replace(/[。；;，,.]+$/u, "").trim();
+  return !text || REPORT_PLACEHOLDERS.has(text) || /^<[^>]*>$/u.test(text);
+}
+function reportCells(line) {
+  return line.trim().replace(/^\|/u, "").replace(/\|$/u, "").split("|").map((cell) => cell.trim());
+}
+function validateReportRow(cells, index) {
+  const label = REPORT_FACT_LABELS[index];
+  if (cells.length < 4) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report row ${index + 1} (${label}) requires four columns`);
+  const [fact, step, origin, uncovered] = cells;
+  if (fact !== label) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report row ${index + 1} must name ${label}, not ${fact || "(empty)"}`);
+  if (!step || step === "已完成" || reportPlaceholder(step)) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report row ${label} requires the actual step or 未取得, not a bare completion or placeholder word`);
+  if (!origin) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report row ${label} requires the original or 未取得`);
+  if (origin !== "未取得" && !REPORT_ORIGIN_BLOB.test(origin) && !REPORT_ORIGIN_SHA.test(origin)) {
+    throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report row ${label} original must be <path>#sha256=<64 hex> or commit:<sha>:<path>#<blob>`);
+  }
+  const missing = step === "未取得" || origin === "未取得";
+  if (missing) {
+    const owner = /(?:owner|负责人)[ \t]*[：:][ \t]*([^\r\n；;]*)/iu.exec(uncovered)?.[1];
+    const recovery = /恢复条件[ \t]*[：:][ \t]*([^\r\n；;]*)/u.exec(uncovered)?.[1];
+    if (reportPlaceholder(owner) || reportPlaceholder(recovery)) {
+      throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report row ${label} writes 未取得 without a named owner and recovery condition`);
+    }
+  }
+  if (!missing && !uncovered) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report row ${label} requires the uncovered condition or 无`);
+  return { fact, step, origin, uncovered };
+}
+function reportLinesFacts(text) {
+  const lines = text.split(/\r?\n/u);
+  const headerAt = lines.findIndex((line) => {
+    if (!line.trim().startsWith("|")) return false;
+    const cells = reportCells(line);
+    return cells[0] === REPORT_HEADER_CELLS[0] && cells[1] === REPORT_HEADER_CELLS[1] && cells[2] === REPORT_HEADER_CELLS[2] && cells[3] === REPORT_HEADER_CELLS[3];
+  });
+  if (headerAt < 0) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", "final report does not contain the fixed four-fact table header");
+  const rows = [];
+  let separator = false;
+  for (let index = headerAt + 1; index < lines.length; index += 1) {
+    const line = lines[index];
+    if (!line.trim().startsWith("|")) break;
+    const cells = reportCells(line);
+    if (cells.every((cell) => /^:?-{3,}:?$/u.test(cell))) { separator = true; continue; }
+    rows.push(cells);
+  }
+  if (!separator) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", "final report four-fact table has no header separator");
+  if (rows.length !== REPORT_FACT_LABELS.length) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report requires exactly ${REPORT_FACT_LABELS.length} fact rows, found ${rows.length}`);
+  return rows.map((cells, index) => validateReportRow(cells, index));
+}
+function reportJsonFacts(text) {
+  let value;
+  try { value = JSON.parse(text); } catch { throw failure("FINAL_REPORT_FACTS_INCOMPLETE", "final report JSON is not parseable"); }
+  const rows = value?.delivery_facts;
+  if (!Array.isArray(rows) || rows.length !== REPORT_FACT_LABELS.length) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `final report requires delivery_facts with exactly ${REPORT_FACT_LABELS.length} objects`);
+  return rows.map((row, index) => {
+    const cells = [row?.fact, row?.step, row?.origin, row?.uncovered].map((part) => typeof part === "string" ? part.trim() : "");
+    return validateReportRow(cells, index);
+  });
+}
+function reportQuestion(text, label) {
+  const match = new RegExp(`^[ \\t]*${label}[ \\t]*:[ \\t]*(\\S[^\\r\\n]*)$`, "mu").exec(text);
+  return match?.[1]?.trim() ?? null;
+}
+export function checkFinalReportFacts(taskDir, ref) {
+  const directory = realDirectory(taskDir);
+  if (typeof ref !== "string" || !ref) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", "delivery.final_report_ref is required for a build-code final report");
+  if (!/\.(?:md|json)$/iu.test(ref)) throw failure("FINAL_REPORT_FACTS_INCOMPLETE", "delivery.final_report_ref must name a .md or .json report");
+  let bytes;
+  try { bytes = readFile(directory, ref); }
+  catch { throw failure("FINAL_REPORT_FACTS_INCOMPLETE", `declared final report ${ref} is not readable from the task directory`); }
+  const text = bytes.toString("utf8");
+  const isJson = /\.json$/iu.test(ref);
+  const facts = isJson ? reportJsonFacts(text) : reportLinesFacts(text);
+  const changePath = isJson ? (typeof JSON.parse(text).change_path === "string" ? JSON.parse(text).change_path.trim() : null) : reportQuestion(text, "Change Path");
+  const recovery = isJson ? (typeof JSON.parse(text).recovery === "string" ? JSON.parse(text).recovery.trim() : null) : reportQuestion(text, "Recovery");
+  return { status: "ok", ref, format: isJson ? "json" : "markdown", facts, sha256: digest(bytes), changePath, recovery };
+}
+function prSummarySection(body) {
+  const headings = [...body.matchAll(/^## (Summary|Evidence|Merge Danger)[ \t]*$/gm)];
+  if (headings.length < 2) throw failure("PR_DESCRIPTION_INCOMPLETE", "PR body requires the ordered Summary/Evidence/Merge Danger sections");
+  return body.slice(headings[0].index + headings[0][0].length, headings[1].index);
+}
+function prTwoQuestions(body) {
+  const summary = prSummarySection(body);
+  const values = {};
+  for (const label of ["Change Path", "Recovery"]) {
+    const matches = [...summary.matchAll(new RegExp(`^[ \\t]*${label}[ \\t]*:[ \\t]*([^\\r\\n]*)$`, "gmu"))];
+    if (matches.length !== 1) throw failure("PR_DESCRIPTION_INCOMPLETE", `PR Summary requires exactly one ${label}: line`);
+    if (reportPlaceholder(matches[0][1])) throw failure("PR_DESCRIPTION_INCOMPLETE", `PR Summary ${label}: must not be empty or a placeholder`);
+    values[label] = matches[0][1].trim();
+  }
+  return { changePath: values["Change Path"], recovery: values.Recovery };
+}
+function validatePrTwoQuestions(body, finalReport) {
+  const values = prTwoQuestions(body);
+  if (finalReport?.status !== "ok") return;
+  for (const [label, actual, expected] of [["Change Path", values.changePath, finalReport.changePath], ["Recovery", values.recovery, finalReport.recovery]]) {
+    if (!expected) throw failure("PR_DESCRIPTION_INCOMPLETE", `no change-path source: final-report is missing the ${label}: line`);
+    if (actual !== expected) throw failure("PR_DESCRIPTION_INCOMPLETE", `PR Summary ${label}: must reuse the final-report line verbatim`);
+  }
+}
 function utf8Prefix(text, limit) {
   let result = "", bytes = 0;
   for (const character of text) {
@@ -446,7 +556,13 @@ function prExcerpt(text, limit) {
   const marker = "\n[preview excerpt; omitted content — use the full source command below]";
   return utf8Prefix(text, Math.max(0, limit - Buffer.byteLength(marker, "utf8"))) + marker;
 }
-function buildDefaultPrDescription(c, { baseline, source, head, base }) {
+function buildDefaultPrDescription(c, { baseline, source, head, base, finalReport }) {
+  const questions = finalReport?.status === "ok"
+    ? (() => {
+      if (!finalReport.changePath || !finalReport.recovery) throw failure("PR_DESCRIPTION_INCOMPLETE", "no change-path source: final-report must carry non-empty Change Path: and Recovery: lines");
+      return `Change Path: ${finalReport.changePath}\nRecovery: ${finalReport.recovery}\n`;
+    })()
+    : "";
   const spec = readFile(c.worktree, `specs/${c.manifest.task_id}/spec.md`).toString("utf8");
   if (!spec.trim()) throw failure("PR_DESCRIPTION_INCOMPLETE", "task spec is empty; a source-defined PR description is unavailable");
   const titles = git(c.worktree, ["log", "--format=%s", `${baseline}..${source.head}`]).split("\n").filter(Boolean);
@@ -465,7 +581,7 @@ function buildDefaultPrDescription(c, { baseline, source, head, base }) {
   const fullSource = `\nFull source: task specs/${c.manifest.task_id}/spec.md; tests and failures in the existing task facts.jsonl evidence references.\nExact committed diff: git diff --no-ext-diff --no-textconv --binary ${baseline} ${source.head} --\n${source.changes.length ? `Pending source at preparation (not a committed snapshot): git diff --no-ext-diff --no-textconv --binary ${baseline} --\nPending paths are declared in this displayed plan; untracked bytes require those original paths.\n` : ""}Previews below are source excerpts, not complete functional acceptance.\n`;
   const parts = [summary, titles.map(value => `- ${value}`).join("\n"), before || "unavailable — no removed text in the actual diff",
     after || "unavailable — no added text in the actual diff", evidence, pending, changes || "unavailable — no tracked changes against the actual base"];
-  const render = values => `## Summary\n${values[0]}\nTask: ${c.manifest.task_id}.\n${values[1]}\n\n## Evidence\nBefore (${baseline}):\n${values[2]}\nAfter (${source.head} plus current worktree):\n${values[3]}\n${values[4]}${values[5]}\n${fullSource}\n## Merge Danger\nDoor: two-way for source commits by revert; one-way for remote publication and owned cleanup; publish ${head} and open a PR into ${base} before the displayed merge/archive/push/owned-cleanup actions; each irreversible action still requires native authorization.\nBlast Radius: actual changed paths below; runtime/remote effects outside this diff remain unverified.\n${values[6]}\n`;
+  const render = values => `## Summary\n${values[0]}\nTask: ${c.manifest.task_id}.\n${values[1]}\n${questions}\n## Evidence\nBefore (${baseline}):\n${values[2]}\nAfter (${source.head} plus current worktree):\n${values[3]}\n${values[4]}${values[5]}\n${fullSource}\n## Merge Danger\nDoor: two-way for source commits by revert; one-way for remote publication and owned cleanup; publish ${head} and open a PR into ${base} before the displayed merge/archive/push/owned-cleanup actions; each irreversible action still requires native authorization.\nBlast Radius: actual changed paths below; runtime/remote effects outside this diff remain unverified.\n${values[6]}\n`;
   let body = render(parts);
   if (Buffer.byteLength(body, "utf8") > PR_BODY_BYTES) {
     const fixed = Buffer.byteLength(render(parts.map(() => "")), "utf8");
@@ -500,7 +616,11 @@ function preparePr(c, input, fields) {
   if (input?.body !== undefined) validatePrDescription(input.body);
   if (input?.title !== undefined) validatePrTitle(input.title);
   const defaults = input?.title !== undefined && input?.body !== undefined ? null : buildDefaultPrDescription(c, fields);
-  return { ...probePrSupport(c, { ...fields, sourceHead: fields.source.head, pendingChanges: fields.source.changes }), head: fields.head, base: fields.base, title: input?.title ?? defaults.title, body: input?.body ?? defaults.body };
+  const body = input?.body ?? defaults.body;
+  // The two delivery questions are the final-report pair reused in Summary.
+  // They are enforced at plan preparation only, so old plans execute unchanged.
+  if (fields.finalReport?.status === "ok") validatePrTwoQuestions(body, fields.finalReport);
+  return { ...probePrSupport(c, { ...fields, sourceHead: fields.source.head, pendingChanges: fields.source.changes }), head: fields.head, base: fields.base, title: input?.title ?? defaults.title, body };
 }
 function validatePlan(plan, c) {
   // Unknown keys stay readable: a plan written before `gap_triage` existed has
@@ -618,6 +738,17 @@ export async function prepareDeliveryClosePlan({ taskDir, delivery = {}, closeMo
     return { plan, plan_ref: await writeEvidence(c, "close-plan", plan), quality_status: "unknown" };
   }
   const c = context(taskDir, { targetBranch: delivery.target_branch ?? "main" }); const source = sourceState(c.worktree, c.manifest.task_id);
+  // A build-code close must point at the actual immutable final report and the
+  // report must carry the fixed four-fact table. Non-build-code tasks without
+  // one stay readable and record the skip explicitly.
+  const buildCodeTask = c.facts.some((row) => row.record_kind === "stage" && row.stage === STAGE.BUILD_CODE);
+  let finalReport = { status: "not_applicable" };
+  if (delivery.final_report_ref !== undefined || buildCodeTask) {
+    if (delivery.final_report_ref === undefined || delivery.final_report_ref === null || delivery.final_report_ref === "") {
+      throw failure("FINAL_REPORT_FACTS_INCOMPLETE", "a build-code close requires delivery.final_report_ref pointing at the actual final report");
+    }
+    finalReport = checkFinalReportFacts(c.taskDir, delivery.final_report_ref);
+  }
   let taskType = "unknown";
   try { taskType = readTaskTypeFromDecisionLog(readFile(c.worktree, `specs/${c.manifest.task_id}/decision-log.md`).toString("utf8")); }
   catch (error) { if (error.code !== "ENOENT") throw error; }
@@ -631,7 +762,7 @@ export async function prepareDeliveryClosePlan({ taskDir, delivery = {}, closeMo
   if (remoteTarget.status !== "available") throw failure("REMOTE_TARGET_UNAVAILABLE", remoteTarget.reason);
   if (remoteTarget.oid !== baseline) throw failure("TARGET_REMOTE_HEAD_MISMATCH", "target branch differs from its remote before planning");
   await assertCleanTarget({ root: c.root, target: c.root, baseline, expectBranch: targetBranch });
-  const pr = mode === "ordinary" ? preparePr(c, delivery.pr, { baseline, source, head: taskBranch, base: targetBranch, remote }) : null;
+  const pr = mode === "ordinary" ? preparePr(c, delivery.pr, { baseline, source, head: taskBranch, base: targetBranch, remote, finalReport }) : null;
   // The ordinary non-PR route publishes the task branch as a named sub-step of
   // the single push authorization. The displayed plan declares it, so the
   // confirmation binds an action the user can actually read.
@@ -646,7 +777,9 @@ export async function prepareDeliveryClosePlan({ taskDir, delivery = {}, closeMo
     spec_source_path: delivery.spec_source_path ?? `specs/${c.manifest.task_id}`, spec_archive_path: delivery.spec_archive_path ?? `specs/archive/${c.manifest.task_id}`,
     preserve_existing_workspace: c.explicit, source, steps: mode === "planning" ? ["commit", "merge", "push", "cleanup"]
       : pr?.status === "available" ? ["commit", "push-task", "pr", "merge", "archive", "push", "cleanup"] : ["commit", "merge", "archive", "push", "cleanup"],
-    ...(taskBranchPush ? { task_branch_push: taskBranchPush } : {}), ...(gapTriage ? { gap_triage: gapTriage } : {}), ...(pr ? { pr } : {}), known_gaps: delivery.known_gaps ?? [], created_at: new Date().toISOString() };
+    ...(taskBranchPush ? { task_branch_push: taskBranchPush } : {}), ...(gapTriage ? { gap_triage: gapTriage } : {}), ...(pr ? { pr } : {}),
+    final_report: finalReport.status === "ok" ? { ref: finalReport.ref, status: "ok", format: finalReport.format, sha256: finalReport.sha256 } : "not_applicable",
+    known_gaps: delivery.known_gaps ?? [], created_at: new Date().toISOString() };
   validatePlan(plan, c);
   realDirectory(join(c.worktree, plan.spec_source_path));
   const planRef = await writeEvidence(c, "close-plan", plan);

@@ -1,0 +1,70 @@
+// P5 / AC-P5-007 —— ORACLE-P5-MERGE-STEPS。
+// 第 9、10 步合并为第 10 步「索引行与交卡」：同时交索引行与 -chat-card.md 卡草稿，
+// 卡按内核 R10 写四件 + 3–5 句白话复述；全文 11 步，旧「12 步」与「5–8 条要点」零残留。
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { expect, test } from "vitest";
+
+const ROOT = resolve(import.meta.dirname, "../..");
+const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
+
+function steps() {
+  return [...read("skills/spec-maker/SKILL.md").matchAll(/^### (\d+)\. (.+)$/gm)].map((hit) => ({
+    ordinal: Number(hit[1]),
+    title: hit[2],
+  }));
+}
+
+function stepBody(ordinal) {
+  const text = read("skills/spec-maker/SKILL.md");
+  const start = text.indexOf(`### ${ordinal}. `);
+  const next = text.indexOf(`### ${ordinal + 1}. `, start + 1);
+  return text.slice(start, next > start ? next : text.indexOf("## 一步做完往哪走", start));
+}
+
+test("AC-P5-007 恰 11 个编号步，节标题与步号一起改，旧 12 步引用零残留", () => {
+  const list = steps();
+  expect(list.map((step) => step.ordinal), "步骤编号不是 1..11 连号").toEqual(
+    Array.from({ length: 11 }, (_, index) => index + 1),
+  );
+  const text = read("skills/spec-maker/SKILL.md");
+  expect(text, "节标题仍是「12 步」").not.toContain("普通包怎样走完 12 步");
+  expect(text, "spec-maker 全文仍出现「12 步」").not.toContain("12 步");
+  expect(text, "仍出现旧第 11、12 步交叉引用").not.toMatch(/第 11、12 步|第 12 步/);
+});
+
+test("AC-P5-007 第 10 步同时交索引行与 -chat-card.md 卡草稿", () => {
+  const list = steps();
+  expect(list[9].title, "第 10 步标题不是「索引行与交卡」").toContain("索引行与交卡");
+  const body = stepBody(10);
+  expect(body, "第 10 步没有交索引行").toContain("index.md");
+  expect(body, "第 10 步没有交卡草稿").toContain("-chat-card.md");
+  expect(body, "第 10 步没有写卡由主会话收口后贴").toMatch(/主会话[^。]*贴/);
+});
+
+test("AC-P5-007 卡草稿按 R10 写四件 + 3–5 句白话复述，不再只写 5–8 条要点", () => {
+  const body = stepBody(10);
+  for (const piece of ["方案与取舍", "代价", "不做什么", "验收"]) {
+    expect(body, `卡面四件缺「${piece}」`).toContain(piece);
+  }
+  expect(body, "白话复述不是 3–5 句").toMatch(/3–5 句白话复述/);
+  expect(body, "白话复述缺「改什么／为什么／怎么算成／什么算失败／还有什么没定」").toMatch(
+    /改什么、为什么、怎么算成、什么算失败、还有什么没定/,
+  );
+  expect(body, "卡末两行审查原件没写").toContain("同源审查原件");
+  expect(body, "卡末两行审查原件缺异源").toContain("异源审查原件");
+  expect(body, "第 10 步仍把读数当方案").not.toMatch(/验证读数（命令与数字）[^。]*交了什么/);
+});
+
+test("AC-P5-007 派发入口不再出现 12 步；内核贴卡要点与 R10 人话卡同一形状", () => {
+  const normal = read("workflows/make-decision/flows/normal/SKILL.md");
+  expect(normal, "普通路线派发入口仍写 12 步").not.toContain("12 步");
+  expect(normal, "普通路线派发入口没有 11 步").toContain("11 步");
+  const kernel = read("skills/unit-kernel/SKILL.md");
+  const row = kernel.split("\n").find((line) => line.startsWith("| 贴卡要点 |"));
+  expect(row, "内核读不到「贴卡要点」行").toBeTruthy();
+  expect(row, "内核贴卡要点仍只写 5–8 条要点").not.toContain("5–8 条要点");
+  for (const piece of ["方案与取舍", "代价", "不做什么", "验收", "3–5 句白话复述"]) {
+    expect(row, `内核贴卡要点缺「${piece}」`).toContain(piece);
+  }
+});

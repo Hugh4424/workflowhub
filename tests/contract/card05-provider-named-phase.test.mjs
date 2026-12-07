@@ -34,7 +34,18 @@ test('N17 fourth consumer baseline: legacy naked P IDs and English index still e
     ['phase_authority:phases/P1.md', firstBody], ['phase_authority:phases/P2.md', secondBody], ['phase_index', m.phase_index],
   ]);
 });
-// These must still reject after named support; current failures are baseline controls, not target RED.
+// P6 / AC-P6-009: the index lists the Phases actually designed, so a gap in
+// Phase numbers is accepted; duplicate, mismatched, unindexed and descending
+// rows are still rejected.
+test('N17 fourth consumer target: accepts a nonconsecutive designed Phase set', () => {
+  const m = materials({
+    refs: [['P1', 'phases/P1.md'], ['P3', 'phases/P3.md']],
+    authorities: { 'phases/P1.md': firstBody, 'phases/P3.md': '# Phase P3\ncomplete\n' },
+  });
+  const entries = project(m);
+  expect(entries).toContainEqual(['phase_authority:phases/P1.md', firstBody]);
+  expect(entries).toContainEqual(['phase_authority:phases/P3.md', '# Phase P3\ncomplete\n']);
+});
 test.each([
   ['parent traversal', { refs: [['P1', '../P1.md']], authorities: { '../P1.md': firstBody } }],
   ['cross-root', { refs: [['P1', 'quality/evidence/P1.md']], authorities: { 'quality/evidence/P1.md': firstBody } }],
@@ -42,7 +53,7 @@ test.each([
   ['duplicate index', { refs: [['P1', 'phases/P1.md'], ['P1', 'phases/P1.md']], authorities: { 'phases/P1.md': firstBody } }],
   ['missing member', { refs: [['P1', 'phases/P1.md'], ['P2', 'phases/P2.md']], authorities: { 'phases/P1.md': firstBody } }],
   ['unindexed member', { refs: [['P1', 'phases/P1.md']], authorities: { 'phases/P1.md': firstBody, 'phases/P2.md': secondBody } }],
-  ['nonconsecutive IDs', { refs: [['P1', 'phases/P1.md'], ['P3', 'phases/P3.md']], authorities: { 'phases/P1.md': firstBody, 'phases/P3.md': '# Phase P3\ncomplete\n' } }],
+  ['descending IDs', { refs: [['P3', 'phases/P3.md'], ['P1', 'phases/P1.md']], authorities: { 'phases/P1.md': firstBody, 'phases/P3.md': '# Phase P3\ncomplete\n' } }],
   ['wrong Phase identity', { refs: [['P1', 'phases/P1.md']], authorities: { 'phases/P1.md': '# Phase P2\nwrong owner\n' } }],
 ])('N17 fourth consumer baseline: rejects %s before member projection', (_kind, options) => {
   expect(() => project(materials(options))).toThrow(/MATERIAL_INCOMPLETE/);

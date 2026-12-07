@@ -388,10 +388,14 @@ function collectDeclaredClosure(root, {
     }
     const loaded = localPayload ? resolveStageSkillPackages({ packageRoot: root, stage: workflow }) : null;
     const manifest = loaded?.manifest ?? yaml.load(fs.readFileSync(path.join(root, base, "skill-deps.yaml"), "utf8"));
-    // Public release policy keeps its existing enumeration. The local execution
-    // consumer uses the same owner and source declarations, not a second list.
+    // Public release policy keeps its existing enumeration, plus the two files
+    // make-decision small step 1 needs from the installed package: its flow
+    // method body and the step-consumer declaration copied into materials.
+    const makeDecisionPublicFiles = !localPayload && workflow === "make-decision"
+      ? ["flows/small/SKILL.md", "step-consumer-design.md"] : [];
     const declarationFiles = localPayload ? (manifest.files ?? PORTABLE_WORKFLOW_FILES)
-      : declaredPortableWorkflows.includes(workflow) ? PORTABLE_WORKFLOW_FILES : ["SKILL.md", "skill-deps.yaml"];
+      : declaredPortableWorkflows.includes(workflow) ? PORTABLE_WORKFLOW_FILES
+        : ["SKILL.md", "skill-deps.yaml", ...makeDecisionPublicFiles];
     if (localPayload && (!Array.isArray(declarationFiles) || new Set(declarationFiles).size !== declarationFiles.length
       || PORTABLE_WORKFLOW_FILES.some(file => !declarationFiles.includes(file)))) throw new Error(`workflow files declaration is invalid: ${workflow}`);
     for (const name of declarationFiles) {

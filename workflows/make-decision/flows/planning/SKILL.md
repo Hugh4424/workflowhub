@@ -82,7 +82,7 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 这一次持续到全部包详情交回。该作者自派各包收敛、研究与审查执行者；
 **包执行者只回本包草稿与两行增量，不写共享 `prd.md` 或 `tasks/`**。
 
-**本路线派谁**：本路线派 task-maker 单元（`skills/task-maker/SKILL.md`）；它在写任何 PRD 增量之前派**专职 prd 写者**（只读 `skills/spec-prd/SKILL.md`）：它只交 PRD 增量、不兼写 task；本节的任务分节仍是 task-maker 本实例的活。
+**本路线派谁**：本路线派 task-maker 单元（`skills/task-maker/SKILL.md`）；它在写任何 PRD 增量之前派内部的**专职 prd 写者**（只读 `skills/spec-prd/SKILL.md`）：它只交 PRD 增量、不兼写 task，是 task-maker 内部的写者，不是第五个单元；本节的任务分节仍是 task-maker 本实例的活。
 
 **逐包三处同批落**：每包完成后，由同一执笔重读当前 `prd.md`，同批写
 ①具名任务文件 `tasks/T<数字>-<任务名>.md`（七段形状读

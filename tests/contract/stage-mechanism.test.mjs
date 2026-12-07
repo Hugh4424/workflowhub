@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -78,9 +79,36 @@ async function cliFixture() {
   seedStepEvidence(bound.task_path,materialRoot,'p9-terminal');
   return {root,env,wt,taskDir:bound.task_path};
 }
+// P1's build-code close gate requires a real final report at the declared
+// `delivery.final_report_ref`: the fixed four-fact table plus the two delivery
+// questions. This fixture writes one controlled report from the task's own bytes
+// instead of weakening the production gate. The report is task-relative and is
+// never written into a real task library.
+function writeFinalReport(f) {
+  const ref = 'quality/evidence/final-report.md';
+  const sha = createHash('sha256').update(readFileSync(join(f.wt, 'README.md'))).digest('hex');
+  mkdirSync(join(f.taskDir, 'quality/evidence'), { recursive: true });
+  writeFileSync(join(f.taskDir, ref), [
+    '# Controlled final report',
+    '',
+    '| 事实 | 做到哪一步 | 当时原件 | 未覆盖条件或未取得（owner） |',
+    '| --- | --- | --- | --- |',
+    `| 产品行为 | build-code 实现完成并经当前合同测试 | README.md#sha256=${sha} | 无 |`,
+    `| 代码质量 | 受控终端审查记录 | README.md#sha256=${sha} | 无 |`,
+    `| 实际物理交付 | git 提交与工作树交付 | README.md#sha256=${sha} | 无 |`,
+    '| 实际运行启用 | 未取得 | 未取得 | owner：独立验收者；恢复条件：在真实宿主执行启用后补原件 |',
+    '',
+    'Change Path: core/task-close.mjs prepareDeliveryClosePlan',
+    'Recovery: revert the close plan commit and rerun the contract test',
+    '',
+  ].join('\n'));
+  return ref;
+}
 function publicTerminal(f,override={}) {
   const request={stage:'build-code',review_scope:'terminal',subject_kind:'worktree',phase_id:null,surface:'code',subject:{changed_files:['README.md']},
-    materials:{changed_files:'README.md',acceptance_criteria:'AC-001: first and final implementation are visible',implementation_assessment:'Review the complete implementation',test_context:'Owned transport only; real CLI, host and packet',open_risks:'External OCR quality unobserved'},...override};
+    materials:{changed_files:'README.md',acceptance_criteria:'AC-001: first and final implementation are visible',implementation_assessment:'Review the complete implementation',test_context:'Owned transport only; real CLI, host and packet',open_risks:'External OCR quality unobserved',
+      risk_acceptances:[{finding_id:'owned-risk',selected_option:'accept-risk',reply:'Owned controlled risk acceptance only',reply_ref:'quality/evidence/human-confirmations/owned-risk.json',accepted_at:'2026-12-06T00:00:00.000Z',authorized_risk_finding_ids:['owned-risk']}],
+      authorized_risk_finding_ids:['owned-risk']},...override};
   const input=join(f.root,'input.json');writeFileSync(input,JSON.stringify({request}));
   const cli=new URL('../../tools/cli/stage-runtime.mjs',import.meta.url).href;
   const script=`import {stageRuntimeCliMain} from ${JSON.stringify(cli)};import {readFileSync} from 'node:fs';let seen=null;try{const result=await stageRuntimeCliMain(['review','--action=record','--stage=build-code','--project=workflowhub','--task=p9-terminal','--task-path='+process.argv[1],'--input='+process.argv[2]],{services:{runOcrDelegationRound:async(req,{bundle,trustedContext,onProviderOutput})=>{seen={request:req,mode:trustedContext.route.mode,manifest:bundle.manifest.map(e=>e.path)};await onProviderOutput({provider:'codex/owned',role:null,output:'{"findings":[]}'});return {status:'available',findings:[],ocr:{manifest:bundle.manifest},provider_results:[{provider:'codex/owned',status:'completed',parse_outcome:'ok',raw_output:'{"findings":[]}',material_coverage:{provider:'codex/owned',read:Object.keys(req.materials),unread:[],undetermined:[]},identity:{provider:'codex/owned',adapter:'codex',source_id:'owned-source',config_id:'owned-config',model:'owned-model'}}]};}}});process.stdout.write(JSON.stringify({result,seen,canonical:JSON.parse(readFileSync(result.path,'utf8'))}));}catch(error){process.stdout.write(JSON.stringify({seen,error:{code:error.code,message:error.message}}));}`;
@@ -117,7 +145,10 @@ describe('ORACLE-STAGE-MECHANISM',()=>{
     git(bare,['init','--bare','-q']);git(f.wt,['remote','add','origin',bare]);git(f.wt,['push','-q','origin','main']);
     if(stageOwner==='build-plan')writeFileSync(join(f.wt,'specs/p9-terminal/decision-log.md'),'# Decision\n## 任务身份\n- **任务类型**：规划任务\n');
     await writeStageRow(f.taskDir,{stage:stageOwner,source:'Owned current close identity'});
-    const prepared=await prepareDeliveryClosePlan({taskDir:f.taskDir}),confirmed=await confirmClosePlan({taskDir:f.taskDir,planRef:prepared.plan_ref,replyText:'Owned temporary fixture approval only.'});
+    // P1/T001: a build-code close must name the actual final report; the other
+    // two stage owners have no build-code stage row and keep the skip branch.
+    const delivery=stageOwner==='build-code'?{final_report_ref:writeFinalReport(f)}:{};
+    const prepared=await prepareDeliveryClosePlan({taskDir:f.taskDir,delivery}),confirmed=await confirmClosePlan({taskDir:f.taskDir,planRef:prepared.plan_ref,replyText:'Owned temporary fixture approval only.'});
     const bytes=readFileSync(confirmed.confirmation_ref),record=JSON.parse(bytes),controller=new AbortController();controller.abort();
     const call=ref=>executeClosePlan({taskDir:f.taskDir,planRef:prepared.plan_ref,confirmationRef:ref,signal:controller.signal});
     expect((await call(confirmed.confirmation_ref)).status).toBe('cancelled');

@@ -20,7 +20,7 @@ version: 3.3.0
   （2026-12-04 判者 r13 指出：本行原写把「派谁」展开成「阶段派了哪些角色」——这是把内核那套**又写了一遍**，且写成「**阶段**派审查/测试」，与内核「**作者自派**」相反。
   改法与 `build-prd`／`build-code`（`2e565902`）一致：本路线只用「派谁」一词，要知派的是哪个单元读本路线下的方法条款，不展开角色类别与自派关系。）
 
-**本路线派谁**：本路线派 decision-maker 单元（`skills/decision-maker/SKILL.md`）逐包收敛；谁写谁判只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
+**本路线派谁**：复杂路线的包收敛派 decision-maker 单元（`skills/decision-maker/SKILL.md`）；规格与 Phase 在 build-plan 派 phase-maker；本路线不派 spec-maker。四单元如何按产物判定只读 `#six-class-dispatch`；谁写谁判只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
 
 方法条款：本阶段第 9 步消费 `skills/decision-maker/SKILL.md#package-convergence` 的方法与产物判据；本阶段正文只留步骤编号与产物，不另立第二套方法。任务拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 做：按一手来源定覆盖分母、逐条需求过拆包五问再切包，切完交每包人话卡；轻档同样。前置编排的到达条件与按类型派发只在 `skills/task-breakdown/SKILL.md#frontmatter-consumption` 一节，本阶段只按它调用并把四段原件返回当前材料，不在这里另写一份。
 
@@ -139,8 +139,18 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
 
 ### 本包文件怎样交给下一位？
 
-本包的规格增量、Phase 全文与 index 本包行落盘后，派一个没写本包、也没审过本包前置方案卡的人，在**落盘后的文件本身**上审一次；
-他的结论直接交下一依赖包作者，本包未收敛不得交下一包。他按四条判据逐条给结论，四条只在本节列全：
+**适用对象**：规划路线的任务节与本任务其余业务文件。普通路线的 spec-maker 包不走本节第二层审：
+它的两路审在作者第 6 步一次完成（合同 `skills/wh-review/contracts/spec-maker.md`），
+Phase 与 index 落盘后只做首卡六项回读，不在同一对象上再开整包审（内核 R1）。
+下面的四条判据是该步的核对清单，不是第二次审查：
+
+1. **意图与边界**：本包增量对得上原需与意图翻译，意图、边界与非目标都写明，本包验收落到规格正文；对不上就点名缺哪句、哪条验收没落正文。
+2. **下游能首改并验证**：下一依赖包作者只读本包文件，就能指出先改哪个文件、跑哪条验证、缺件停在哪一步。
+3. **与已完成包接口不冲突**：本包对外接口与已完成包的供收两端字段、共享事实同一值；冲突要点名供端、收端两处位置与谁改。
+4. **每条验收有失败与反例与原件**：本包每条 AC 都有通过、失败、至少一个反例和能打开的验收原件；缺件点名缺哪条。
+
+其余业务文件（非 spec-maker 包）仍按本节做一次文件审：身份是同源审者没写本包，
+结论直接交下一依赖包作者，本包未收敛不得交下一包。四条判据如下：
 
 1. **意图与边界**：本包增量对得上原需与意图翻译，意图、边界与非目标都写明，本包验收落到规格正文；对不上就点名缺哪句、哪条验收没落正文。
 2. **下游能首改并验证**：下一依赖包作者只读本包文件，就能指出先改哪个文件、跑哪条验证、缺件停在哪一步。
@@ -149,14 +159,11 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
 
 身份：同源审者没写本包；真有独立的前置聊天方案卡审，也不复用它的上下文；
 业务文件不因叫「卡」被误当成前置方案卡，本包文件审也不是聊天卡审。
-合法身份是 `unit=spec-maker`、`stage=make-decision`、`review_track=detail`（即 `make-decision/detail`）、`surface=unit/spec-maker`，
-沿 wh-review 现整体计划合同一次提交：载体是整包，本层只看本包增量、本次 Phase 与 index 本包行，
-已完包只按只读「相关上游」交出，不塞进本层必审对象。
-请求键是 `unit`、`unit_material`、`intent_translation`、`source_refs`、`context_packet`；
-`unit_material` 是对象 `{spec, phase_authorities, phase_index}`：`spec` 是当前完整规格字符串，
-`phase_authorities` 是 `{Phase 路径: 全文}`，`phase_index` 是索引正文。
-这三件只能嵌在 `unit_material` 里：顶层 `spec`、`phase_authorities` 在 spec-maker 块属 forbidden，
-实测报 `MATERIAL_FORBIDDEN`；嵌进去才过 `validateBuildPlanRequest`。
+普通路线 spec-maker 包的合法身份与材料只在 `skills/wh-review/contracts/spec-maker.md`：
+`unit=spec-maker`、`stage=make-decision`、`review_track=detail`、`surface=unit/spec-maker`，
+`unit_material` 是 `{spec_increment, convergence_card, intent_translation, route}`。
+本节不再以 `unit=spec-maker` 提交旧 `{spec, phase_authorities, phase_index}` 整体计划载体；
+旧形状只作历史兼容，不作为本层当前材料。
 
 外源：本层真派一个 bundle，按该 stage 实际 initial 的全部 provider 并行派发，逐路保真；
 未取得终态时按当次原件记未覆盖、原因与恢复条件，不写成已审。
@@ -198,6 +205,8 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
 ## 方法
 
 以下十五步仅属于复杂路线；轻档和规划按入口表读取对应子流程。复杂路线不因分级删去N6动作或改变slug/产物。
+
+**复杂路线派谁**：收敛由 decision-maker 实例做，规格与 Phase 在 build-plan 由 phase-maker 做，本路线不派 spec-maker；spec-maker 只服务普通与小改动两条路线。派发时不得把 spec-maker 列为收敛、规格或 Phase 的作者。 四单元如何按产物判定只读 `#six-class-dispatch`；本路线不派 spec-maker 的排除句也在那一节。
 
 写decision-log前，先读取 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」。
 再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文，然后调用本流程对应的材料作者。
@@ -382,20 +391,12 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
    本步每包除台账行与五类分析外，另写一张十一格方案卡；卡写在该包收敛原件行下，不另建文件。
    十一格是结果、对应需求、现状缺口、方案与取舍、边界、数据与状态、验收、风险与回退、未决、白话复述、配套与影响。
    五段与十一格的逐字定义见内核 v1.4.0 第 R6 条（`skills/unit-kernel/SKILL.md`），字段语义正文由内核 `references/unit-fields.json` 承接（P2 交付），`steps.json` 第9步只留机器可读的检查形状；本节只给动作与下面这一句格名名单，逐格定义不再重复。
-   逐包收敛**必须走** `skills/decision-maker/SKILL.md#package-convergence`（该技能「角色」节的执行者／审查者）：第 1 步接包后、开工前派执行者（调研、发散、收敛、设计，写十一格卡），卡按原步骤展示后，由该执行作者实际调用共用派发动作，同批自派同源与外源 bundle；冷读与对抗仍在同一份同源回传两栏并排。审查周期与实例预算见内核 R1。主会话只派发、落盘、核原件；**本阶段特有**：十一格卡由执行者写、冷读六问由独立读者答、对抗九问由对抗角色做、收敛由独立判者判。**它自派二级**（同源审查、异源补盲、独立测试三个二级由执行者派，不由主会话代派）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。主会话是决策日志该包段落的写入者，不是卡、冷读、对抗的作者；脚本只做机械检查，不代替角色判断。要省任何一份角色原件，就在该包正文写缺口四件（本应由谁做、为什么没做、谁补、补之前哪条验收不成立），缺口没写全的包不得记收敛；轻档走同一张卡加一次冷读，省掉的角色同样写缺口四件。审查周期、实际角色和适用定向复验只读内核 R1，不把各 provider 原件压成同一份回传。执行者读完审查原件自己判断、自己改，普通修订不重开整卡首审，阻塞定向复验只按内核 R1；仍不闭合写未决＋owner＋恢复条件，不写通过。审查原件直接回执行作者并由其逐源消费；主会话只收摘要和原件引用，不中转审查结论。
+   逐包收敛**必须走** `skills/decision-maker/SKILL.md#package-convergence`（该技能「角色」节的执行者／审查者）：第 1 步接包后、开工前派执行者（调研、发散、收敛、设计，写十一格卡），卡按原步骤展示后，由该执行作者实际调用共用派发动作，同批自派同源与外源 bundle；冷读与对抗仍在同一份同源回传两栏并排。审查周期与实例预算见内核 R1。主会话只派发、落盘、核原件；**本阶段特有**：十一格卡由执行者写、冷读六问由独立读者答、对抗九问由对抗角色做、收敛由独立判者判。**它自派二级**（同源审查、异源补盲、独立测试三个二级由执行者派，不由主会话代派）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。主会话是决策日志该包段落的写入者，不是卡、冷读、对抗的作者；脚本只做机械检查，不代替角色判断。要省任何一份角色原件，就在该包正文写缺口四件（本应由谁做、为什么没做、谁补、补之前哪条验收不成立），缺口没写全的包不得记收敛。审查周期、实际角色和适用定向复验只读内核 R1，不把各 provider 原件压成同一份回传。执行者读完审查原件自己判断、自己改，普通修订不重开整卡首审，阻塞定向复验只按内核 R1；仍不闭合写未决＋owner＋恢复条件，不写通过。审查原件直接回执行作者并由其逐源消费；主会话只收摘要和原件引用，不中转审查结论。
 
 **主会话给什么、执行子代理怎么开工（本阶段可执行正文）**：主会话给执行子代理本包的需求与意图翻译表、`spec.md` 当前材料、写集边界与上下文指针，只发 brief 与原件路径（**本阶段特有**：brief 里装本包需求与意图翻译表、`spec.md` 当前材料、写集边界）。执行子代理开工先读所属包需求与意图翻译表，再读上下文包、`decision-log.md` 与仓内实现，不重做调研。它在 decision-maker 的产物就绪动作实际执行 `skills/wh-review/SKILL.md#author-review-dispatch`，同批自派同源与外源 bundle；冷读／对抗同一份回传，预算只读内核 R1；开发不兼审，审查与测试只读。产物落 `quality/evidence/decision-maker/<p<包号>>/`；每件写产物头 `origin` 与 `agent:`／`dispatched_at:`。回传固定六项直接回执行者。
 
-<a id="six-class-dispatch"></a>
+   派发口径只读 `#six-class-dispatch`；本步只按它派，不在此复述六类。
 
-**六类派发口径（本阶段唯一一份；主会话只读这一节就照它派）**：本阶段把包收敛派给 decision-maker 实例时，六类同名同序逐条答；单元技能只留自己的义务，不重复这批标准。
-
-1. **派几个**：一个待收敛的包派一个执行子代理（decision-maker 实例），同一包不派第二人；轻档同样一个实例；二级个数与谁测试谁审查由执行者按内核 R1 定，主会话不替你定。
-2. **什么时候派**：包清单与上下文包就绪后、开工前派；执行者一份上下文从调研做到设计，中途不换人。
-3. **能不能并行**：包写集互斥、只读前包产出的包可同批并行；同路径由唯一写主串行；一包收敛后从就绪包补位。在途上限只读 `skills/unit-kernel/SKILL.md` 的 R2，本处不复写数字。
-4. **上下文谁准备**：主会话按 `skills/decision-maker/templates/package-context.md` 备上下文包（一页加引用、只给任务库路径）；执行者开工先读。
-5. **审查谁触发**：执行者在产物就绪后自派同源审查（冷读与对抗两栏并排）与外源 bundle 各一份；份数与批次读内核 R1；主会话只收原件与六项摘要。
-6. **谁向用户提问**：主会话问，一次真实答复；执行者不直接找用户，真歧义写进回传交主会话用 talk 问。提问门槛只读 `skills/unit-kernel/SKILL.md` 的 R3。
    完整台账（≥3 包）逐包核聊天/批次/先设计；1–2 包受控小样只核批次与括号。
    完整台账里缺质询标签行的报告级点名按 `steps.json` 第 9 步读，退出归属见本文件「安全写入与收口」，本节不复述；质询原件缺失、错包或错批仍走原非零出口。
    可推迟不阻断本步，但该包状态记未收敛，收敛前须补齐；「可推迟：无」与「无（…可推迟…）」同义，按无处理。
@@ -419,6 +420,7 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
    方案卡对 UI 包与非 UI 包同样适用；卡里不写只对某一类包生效的额外要求。
    以上是方案卡段的全部要求；后续阶段在其后追加各自内容，本步不为它预留格子。
 
+   <!-- markdownlint-disable-next-line MD036 -->
    **方案卡与冷读的追加要求（第 9 步）**
 
    每包收敛前先写一行调研判断：本包需不需要内部调研（现有文件、知识图）、需不需要外部调研（项目外做法）；需要就做并留原件，不需要时也要写理由；调研结论写进本包五行表的「调研」格。
@@ -445,6 +447,7 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
    共用十二问与结果卡只读 `skills/wh-review/SKILL.md`。
    不归本面：逐任务／逐 Phase 的单元审查与代码审查；本面只判包卡与整份细节。
 
+<!-- markdownlint-disable-next-line MD029 -->
 10. <a id="step-detail-advice"></a>`detail-advice`：
    细节审查前检查：先跑步骤检查器并读回台账；有包未收敛即停在细节审查前，记录缺项与owner，收敛后重跑并核全部包齐再做整体细节审查。
    **本步产物**：整体一次 wh-review 细节建议、全部真实 R/U 全文与条件原件的送达事实、OI 终态及 finding 原处置格；不拆逐模块再整体审。
@@ -525,6 +528,87 @@ build-code 无 phase_progress 游标或游标缺失/过期时，按当前工作�
 - 用户每次确认后、每次方向/细节审查处置后：更新受影响节，写清来源、日期、影响。
 - 收口前冻结；之后只允许勘误，勘误写日期、原因、影响。
 - 主会话唯一 writer；子代理只回传摘要和指针，不写共享文件。
+
+<a id="six-class-dispatch"></a>
+
+## 六类派发口径（四单元唯一一份）
+
+**本节是四条路线共用的唯一派发判据。** 主会话只读这一节就能派；单元技能只留自己的义务，不重复这批标准。
+
+**判定顺序**：先看这一步要交的产物，按「四单元判定表」定单元；再按当前路线收窄。同一产物在本路线只派一个单元；不按当前是谁派活，也不按技能名字顺眼派。
+
+### 四单元判定表
+
+| 单元 | 要交的产物 | 适用路线 | 方法与正文归属 | 完成信号 |
+| --- | --- | --- | --- | --- |
+| decision-maker | 十一格卡＋日志十项 | 复杂 | 复杂路线的十一格卡与日志十项由本技能产出；格名、逐格定义与卡模板只读内核 R6 与 `templates/card.md`；日志十项写主归本技能 | 十一格卡、日志十项、同源＋异源两路审、陌生人回放原答 |
+| phase-maker | Phase 卡＋索引行 | 复杂（build-plan 第 6 步） | 首卡纵切、回读六项、未知半径正文只在 `skills/phase-maker/SKILL.md`；其它单元只读指针 | Phase 卡、索引行、首卡回读六项、同源＋异源两路审 |
+| task-maker | 任务节＋地图行＋覆盖行 | 规划 | 任务节的顺序与分节审查归本技能；任务卡六字段与四行验收判据只读 `skills/spec-task/SKILL.md`；其它单元只读指针 | 三处同批落、分节审查两路、陌生人回放原答 |
+| spec-maker | 规格增量＋Phase＋索引行 | 普通、小改动 | 规格增量与 Phase 设计归本技能；Phase 方法只读 phase-maker 的两处指针 | 规格增量、11 格 FR/AC、Phase 与索引、第 6 步两路审、首卡回读 |
+
+**谁写谁判谁签**只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`；本节不另写。
+
+### 四路线表
+
+| 路线 | 步骤与派谁 | 方向审 | 异源审 | 四项质量项落点 |
+| --- | --- | --- | --- | --- |
+| 复杂 | 15 步；收敛派 decision-maker；规格与 Phase 在 build-plan 派 phase-maker；本路线不派 spec-maker | `skills/task-breakdown/SKILL.md` 第 9 条方向审段：拆包结果完整展示之后、交每包人话卡之前（即逐包收敛之前） | decision-maker 第 6 步（卡后）；phase-maker `skills/phase-maker/SKILL.md#phase-card-review`（Phase 卡设计后） | 派发＝本节；双路审＝decision-maker 第 5/6 步＋phase-maker 审查节；完成信号＝十一格卡与十项＋Phase 卡与索引；陌生人回放＝decision-maker 卡定稿后＋phase-maker 首卡回读后答内核五问 |
+| 普通 | 11 步；第 4、5 步同一 spec-maker 实例，从收敛做到 Phase | 同上，`skills/task-breakdown/SKILL.md` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步，合同 `skills/wh-review/contracts/spec-maker.md`；完成信号＝规格增量与 11 格 FR/AC＋Phase 与索引；陌生人回放＝首卡回读六项后答内核五问 |
+| 小改动 | 7 步；第 3 步起同一 spec-maker 从调研收敛做到 Phase（作者链与产物只读 `workflows/make-decision/flows/small/SKILL.md` 第 3/4/5 步）；不派 decision-maker | 同上，`skills/task-breakdown/SKILL.md` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步；完成信号＝同普通；陌生人回放＝首卡回读六项后答内核五问 |
+| 规划 | 11 步；派 task-maker，产 `prd.md`、`tasks/` 与附录 B 覆盖行，不产 spec/Phase | `workflows/make-decision/flows/planning/SKILL.md` 第 6 步（方向骨架确认后、逐任务卡收敛前） | task-maker 分节审查（任务节写成后） | 派发＝本节；双路审＝task-maker `#sectional-review`；完成信号＝任务节＋地图行＋覆盖行＋八字段；陌生人回放＝任务节写成后答内核五问 |
+
+#### 复杂路线
+
+- **收敛作者**：decision-maker，一个待收敛的包一个执行子代理。
+- **规格与 Phase 作者**：phase-maker，在 build-plan 第 6 步写规格与 Phase 卡。
+- **本路线不派 spec-maker**：spec-maker 只服务普通与小改动两条路线；不得把它列为收敛、规格或 Phase 的作者。
+- **质量项**：双路审＝decision-maker 第 5/6 步＋phase-maker 审查节；完成信号＝十一格卡与十项＋Phase 卡与索引；陌生人回放＝卡定稿后与首卡回读后各答内核五问。
+
+#### 普通路线
+
+- **作者槽**：第 4、5 步同一个 spec-maker 实例；第 4 步收敛出完整十一格卡，第 5 步续写规格增量与 Phase。
+- **不派 decision-maker**：decision-maker 只在复杂路线使用。
+- **质量项**：双路审＝spec-maker 第 6 步；完成信号＝规格增量与 11 格 FR/AC＋Phase 与索引；陌生人回放＝首卡回读六项后答内核五问。
+
+#### 小改动路线
+
+- **作者槽**：第 3 步起同一个 spec-maker 实例；第 3 步调研收敛，第 4 步收敛出完整十一格卡＋11 行映射，第 5 步续写规格增量与 Phase。
+- **不派 decision-maker**：decision-maker 只在复杂路线使用。
+- **质量项**：双路审＝spec-maker 第 6 步；完成信号＝同普通；陌生人回放＝首卡回读六项后答内核五问。
+
+#### 规划路线
+
+- **作者槽**：task-maker；PRD 增量由它内部的专职 prd 写者交，不是第五个单元；任务分节仍是 task-maker 本实例。
+- **不产 spec/Phase**：规划只规划，不实施；`prd.md`、`tasks/` 与附录 B 覆盖行三处产物说明不能删。
+- **质量项**：双路审＝task-maker `#sectional-review`；完成信号＝任务节＋地图行＋覆盖行＋八字段；陌生人回放＝任务节写成后答内核五问。
+
+在 spec-maker 服务的普通/小改动路线上，方向审与异源审的归属按 R14：方向审在 `skills/task-breakdown/SKILL.md` 第 9 条，异源审在 `skills/spec-maker/SKILL.md` 第 6 步；复杂/规划各按自己的审查节，不因小改动减件；路线只决定步骤多少，不决定质量项有无。
+
+### 四项质量项表
+
+| 质量项 | 最低线 | 复杂 | 普通 | 小改动 | 规划 |
+| --- | --- | --- | --- | --- | --- |
+| 派发 | 先产物、后路线；同一产物只派一个单元 | decision-maker＋phase-maker，不派 spec-maker | spec-maker 同一实例 | spec-maker 同一实例（第 3 步起） | task-maker；专职 prd 写者是内部写者 |
+| 双路审 | 同源一份＋异源一份，各交真实原件 | decision-maker 第 5/6 步；phase-maker 审查节 | spec-maker 第 6 步 | spec-maker 第 6 步 | task-maker 分节审查 |
+| 完成信号 | 八件落点齐；产物可回读 | 十一格卡与十项＋Phase 卡与索引 | 规格增量与 11 格 FR/AC＋Phase 与索引 | 同普通 | 任务节＋地图行＋覆盖行＋八字段 |
+| 陌生人回放 | 没参与写卡的读者答内核五问，原答落证据根 | decision-maker 卡定稿后＋phase-maker 首卡回读后 | 首卡回读六项后 | 首卡回读六项后 | 任务节写成后 |
+
+### 六类问答（每类对四单元各答一次）
+
+1. **派几个**：decision-maker 一个待收敛包一个执行子代理；phase-maker 一个 Phase 一个执行父代理；task-maker 一个内容执笔；spec-maker 一个包一个实例，第 4、5 步同一人。
+2. **什么时候派**：decision-maker 在包清单与上下文包就绪后、开工前；phase-maker 在 build-plan 第 6 步方向确认后；task-maker 在规划第 5 步首调用与第 7 步持续调用；spec-maker 在普通第 4 步；小改动第 2 步拆包与第 9 条方向审完成后，第 3 步派 spec-maker。
+3. **能不能并行**：decision-maker、phase-maker、task-maker、spec-maker 都只并行写集互斥的包；同路径由唯一写主串行；在途上限只读内核 R2。
+4. **上下文谁准备**：主会话给 decision-maker、phase-maker、task-maker、spec-maker 各自的 brief、原文指针与意图翻译表；decision-maker 另按 `skills/decision-maker/templates/package-context.md` 备上下文包；其余三支按各自输入节取件。
+5. **审查谁触发**：decision-maker、phase-maker、task-maker、spec-maker 都在产物就绪后自派同源与外源两路，主会话只收原件与六项摘要；份数与批次读内核 R1。
+6. **谁向用户提问**：decision-maker、phase-maker、task-maker、spec-maker 都不直接找用户；真歧义写进回传，由主会话用 talk 问一次。提问门槛只读内核 R3。
+
+### 多包并行、共享文件骨架与草案制
+
+多包可同批收敛或设计，判据只有写集：**不相交可并行，最多三包在途；相交才串行**，后写者开工前重读前写者当前字节；含测试与生成物依赖的共享文件，判据同读内核 R2。不按「一次只派一个」限流。
+
+**共享文件写主是主会话**（`skills/unit-kernel/SKILL.md#共享文件写主`）：派发第一个包子代理之前，主会话先写好 `spec.md` 的包节标题占位与 `phases/index.md` 的索引行占位；四支单元只交自己的 Phase 卡与增量草案（`spec-delta-<包>.md`、索引行草案），不改共享文件。
+
+所有包收敛后，主会话按包顺序串行合并增量；合并有顺序、可读回，失败保旧件。不用加锁让子代理继续写共享文件，也不由主会话替子代理写 Phase 卡内容。并行不砍同源/异源审查与陌生人回放；每包起止与总墙钟读数记证据区，只观察、不设机器硬门。
 
 ## 使用技能与执行分工
 

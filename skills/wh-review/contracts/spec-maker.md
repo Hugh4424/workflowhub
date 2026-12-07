@@ -1,0 +1,55 @@
+# Spec Maker 审查合同
+
+审查当前提交的材料。provider 只读取 bundle，不访问真实仓库、Git、一般 shell、网络或宿主路径；只有实际 host transport 已证明原生硬包根、工具及环境边界的执行器，可用只读文件查看命令读取该 packet 内声明的路径。这不构成一般 shell 许可：仍禁止写入、Git、网络、父目录、宿主材料与子代理。
+
+本文件是 `unit=spec-maker` 的**自有合同**，不借用 `contracts/build-plan.md` 的整体计划分支。
+作者产物就绪先执行 `skills/wh-review/SKILL.md#author-review-dispatch`，身份与 stage 配置按该处映射。
+
+## 审的是哪一件
+
+- **审查对象**：本包的规格增量、完整十一格卡与意图翻译。普通与小改动路线都在规格增量定稿后、Phase 设计前送审。
+- **不审**：Phase 全文与 index（它们在本步之后才写）、实现代码、运行结果、用户确认；Phase 卡另由没参与写卡的独立读者按首卡六项回读，不在这里开第二轮整卡审。
+- **一次审整包增量**：同源一份与外源一份读同一版材料，互不看对方发现；不把已完包的历史 Phase 再度塞进本面。
+
+## 材料形状
+
+`materials.unit = spec-maker`，`unit_material` 是下列对象（字段名逐字）：
+
+| 键 | 内容 | 为什么需要 |
+| --- | --- | --- |
+| `spec_increment` | 本包规格增量全文（FR、AC、Appendix A 增量） | 判需求解释与验收是否可判 |
+| `convergence_card` | 完整十一格卡全文 | 判方案、边界、风险与白话复述是否成形 |
+| `intent_translation` | R9/R10 等需求的意图翻译 | 判增量是否真的兑现原话 |
+| `route` | 本包走的路线（普通／小改动）与派发事实 | 判归属判据是否按路线执行 |
+
+顶层另交 `intent_translation`、`source_refs`、`context_packet`、`principle_source`、`principle_check` 与入口生成的 `review_instructions`；`principle_text` 由入口按 `principle_source` 切片生成，派发者填它按 `MATERIAL_FORBIDDEN` 拒。
+顶层 `spec`、`phase_authorities`、`phase_index`、`decision_log` 属 forbidden：本面不再用整份计划的载体。
+
+**旧形状兼容**：历史请求若仍用 `{spec, phase_authorities, phase_index}`（`contracts/build-plan.md` 的整体计划分支），入口继续放行并如实标为旧形状；新请求一律用上表四键。两种形状不混用，同一请求里出现两套键即按 `MATERIAL_INCOMPLETE` 拒。
+材料超 carrier 上限时阻塞并记 `unavailable` ＋ owner ＋ 恢复条件，不截正文、不分片、不换身份。
+
+## 判什么（复用共用十二问，不复制）
+
+逐条沿 `skills/wh-review/SKILL.md` 的共用十二问给结论；本面只在四问上给可判形态，不另立第二套问句：
+
+1. **意图兑现吗（第 1 问）**：指到规格增量里产生该用户结果的那条 FR/AC 与它的落地位置；只写「已覆盖」指不出产生步骤按未答记。
+2. **验收可判吗（第 5 问）**：每条 AC 有通过、失败、至少一个反例与证据路径；给一条「测试会绿、承诺却失败」的反例。
+3. **范围越界吗（第 4、10、12 问）**：写明不做什么与交给谁；对不上产品原则、规范或边界时给编号或路径；只写「符合规范」不给核对对象按未答记。
+4. **下游能首改吗（第 8、9、11 问）**：只读规格增量的人能指出先改哪个文件、先跑哪条命令、缺件停在哪；给出未定项、定它的人与最晚时点。
+
+映射表是硬判据：`convergence_card` 必须把 11 格逐格落到 FR/AC；少一行、某格无 FR/AC、或只写格名，各记一条 finding。
+
+## 结果与处置
+
+只输出 provider-protocol 的一个 findings JSON。每条 finding 给五项：锚点 `path`/`line`；问题 `issue`；依据 `root_cause`/`evidence`（引需求或规格原文）；替代方案 `recommendation`；覆盖范围也写 `evidence`，说明审到哪里、哪里未查及原因。空 findings 合法，不等于通过。
+
+结论必须有非空 `provider_results`（每条含 `provider`、`status`、身份或等价项）、逐路状态与覆盖字段（`material_coverage` 或同义覆盖）。至少一路返回语义结果；异源不可用记 `unavailable` 与 owner、恢复条件，不写「跳过」，**不记 pass**。同族来源只记 `same_source_degraded`，不冒异源。
+
+所有真实 finding 都要有 `fixed`、`rejected_invalid`、`accepted_risk` 或 `needs_human` 处置及理由；`accepted_risk` 只认绑定该条发现的真实用户答复。审查是质量事实，不替代用户确认，也不写 `verdict` 以外的通过结论。
+
+## 与相邻合同的分界
+
+- `contracts/build-plan.md`：build-plan 阶段的整阶段材料与整体计划；本面不再复用它的整体计划分支。
+- `contracts/unit-card.md`：单张单元卡；本面审的是「规格增量 + 十一格卡 + 意图」一组，不是一张卡。
+- `contracts/unit-section.md`：任务节；本面不收。
+- 共用十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；本文件只写本面差异。

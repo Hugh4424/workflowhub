@@ -116,7 +116,7 @@ export function openTask(taskPath, expected, expectedTaskId) {
     async captureCommand({cwd,slug,argv,shell,timeoutMs,signal,resolveOutputRef}={}) { writable();parents('quality/tests/.directory-probe');return captureNativeCommand({cwd,recordDir:recordPath(root,'quality/tests'),slug,argv,shell,timeoutMs,signal,resolveOutputRef,performWrite}); },
     async recordConfirmation(fields,{cwd}={}) { writable();return recordHumanConfirmation(fields,{cwd,dir:taskEvidenceDir('human-confirmations'),lockDir:root,performWrite}); },
     async recordGitAuthorization({cwd,operation,confirmationRef,phase,externalScope}={}) { writable();const path=await recordGitGrant({cwd,operation,confirmationRef,phase,externalScope,dir:taskEvidenceDir('git-authorizations'),lockDir:root,performWrite});return {path}; },
-    async consumeGitAuthorization({cwd,operation,stepId,authorizationRef,phase}={}) { writable();return consumeGitGrant({cwd,operation,stepId,authorizationRef,phase,dir:taskEvidenceDir('git-authorizations'),lockDir:root,performWrite}); },
+    async consumeGitAuthorization({cwd,operation,stepId,authorizationRef,phase,actionStartedAt}={}) { writable();return consumeGitGrant({cwd,operation,stepId,authorizationRef,phase,actionStartedAt,dir:taskEvidenceDir('git-authorizations'),lockDir:root,performWrite}); },
     async withRecordLock(name, fn, options = {}) { writable(); return withLock(root, name, fn, options); },
     listCanonicalReviewResultRefs() {
       verify(); const ref = "quality/reviews/results", path = recordPath(root, ref);

@@ -3,7 +3,10 @@
 // seven-step flow and the Phase card's dispatch budget; the review brief must be
 // able to answer "证到哪段 / 拒了什么 / 接收侧有没有收到". A Phase card whose
 // acceptance sections lack one of the six pieces fails its reader.
-import test from "node:test";
+const nodeTest = await import("node:test");
+const vitest = process.env.VITEST ? await import("vitest") : null;
+const test = vitest ? vitest.test : nodeTest.default;
+const after = vitest ? vitest.afterAll : nodeTest.after;
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +17,7 @@ const ROOT = resolve(import.meta.dirname, "../..");
 const DISPATCH = join(ROOT, "skills/decision-maker/scripts/dispatch.mjs");
 const ACCEPTANCE = join(ROOT, "tools/cli/check-phase-acceptance.mjs");
 const roots = [];
-test.after(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
+after(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
 function write(root, ref, body) {
   const abs = join(root, ref);
@@ -143,7 +146,7 @@ test("method and budget readback: a card missing one of the six pieces fails the
 
 // P21/T002 — ORACLE-P21-PRODUCT-PATH：每步产物行带一个能打开的仓内路径，自核正文只在一处。
 const P21_STEP_PRODUCTS = {
-  "skills/spec-maker/SKILL.md": 12,
+  "skills/spec-maker/SKILL.md": 11,
   "skills/task-maker/SKILL.md": 7,
   "skills/phase-maker/SKILL.md": 8,
   "skills/decision-maker/SKILL.md": 10,
@@ -188,15 +191,17 @@ test("P21 不追签与节锚：审查入口写清不追签与 target_commit，�
   assert.match(entry, /target_commit/, "审查入口本身没写 target_commit 口径");
 });
 
-test("P21 专职写者：写者身份与交付件都在第 5 步，澄清步不担写者交付义务，两条路线写清何时派", () => {
-  // N-035：spec 与 prd 换一个人专做，不是同一个人多做一步。
+test("P21 无专职写者：spec-maker 第 5 步由本实例写规格并自核，普通路线不再有下一层写者", () => {
+  // R9：规格写作回到同一实例；「写者身份」不再出现在 spec-maker，任务分节的专职写者不受影响。
   const spec = skill("skills/spec-maker/SKILL.md");
-  const specStep5 = spec.slice(spec.indexOf("### 5. 派 spec 写者并核交付"), spec.indexOf("### 6. 独立 Phase"));
-  assert.match(specStep5, /写者身份/, "spec-maker 第 5 步产物没写「写者身份」");
-  assert.match(specStep5, /专职 spec 写者|只写规格/, "spec-maker 第 5 步没写专职写者身份");
-  assert.match(specStep5, /spec-writer\/spec-delta\.md/, "spec-maker 第 5 步没写交付件路径");
-  const specStep4 = spec.slice(spec.indexOf("### 4. 澄清"), spec.indexOf("### 5. 派 spec 写者"));
+  const specStep5 = spec.slice(spec.indexOf("### 5. 写规格增量并核交付"), spec.indexOf("### 6. "));
+  assert.ok(specStep5.length > 0, "spec-maker 第 5 步读不到");
+  assert.match(specStep5, /本实例自己写/, "spec-maker 第 5 步没写本实例自己写规格");
+  assert.match(specStep5, /spec-delta\.md/, "spec-maker 第 5 步没写规格增量路径");
+  assert.match(specStep5, /spec-check\.md/, "spec-maker 第 5 步没写本实例核对记录路径");
+  const specStep4 = spec.slice(spec.indexOf("### 4. 澄清"), spec.indexOf("### 5. 写规格增量"));
   assert.doesNotMatch(specStep4, /写者身份|写者交付件/, "spec-maker 第 4 步（澄清）不该担写者交付义务");
+  assert.doesNotMatch(spec, /专职 spec 写者/, "spec-maker 全文仍有专职 spec 写者");
 
   const task = skill("skills/task-maker/SKILL.md");
   const taskStep5 = task.slice(task.indexOf("### 第 5 步"), task.indexOf("### 第 6 步"));
@@ -207,8 +212,9 @@ test("P21 专职写者：写者身份与交付件都在第 5 步，澄清步不�
   assert.doesNotMatch(taskStep4, /写者身份|写者交付件/, "task-maker 第 4 步（澄清）不该担写者交付义务");
 
   const normal = skill("workflows/make-decision/flows/normal/SKILL.md");
-  assert.match(normal, /专职 spec 写者/, "normal 路线没写本路线派专职 spec 写者");
-  assert.match(normal, /之前派|派[^\n]{0,20}之前/, "normal 路线没写清何时派 spec 写者");
+  assert.doesNotMatch(normal, /专职 spec 写者/, "normal 路线仍有专职 spec 写者");
+  assert.match(normal, /同一实例[^\n]{0,30}自己写规格增量|它自己读 `skills\/spec-specify\/SKILL\.md` 写规格增量/, "normal 路线没写同一实例自己写规格增量");
+  assert.doesNotMatch(normal, /两层不是一个人/, "normal 路线仍把规格与 Phase 写成两层两个人");
   const planning = skill("workflows/make-decision/flows/planning/SKILL.md");
   assert.match(planning, /专职 prd 写者/, "planning 路线没写本路线派专职 prd 写者");
   assert.match(planning, /之前派|派[^\n]{0,20}之前/, "planning 路线没写清何时派 prd 写者");
@@ -371,4 +377,17 @@ test("P22 多行合成：按面取最新／多面 worst／冲突记 inconsistent
   // 模板侧只要落点，不复写第二份规则。
   assert.ok(template.includes("判据时点"), "phase-template 缺「判据时点」字段：写卡人没有落点");
   assert.ok(!template.includes("多面取 worst"), "phase-template 复写了合成规则：同一事实两处正本");
+});
+
+test("P21 无专职写者之后：spec-maker 的 Phase 步骤只引 phase-maker 的两节，卡面六项逐字在场", () => {
+  const spec = skill("skills/spec-maker/SKILL.md");
+  const phase = spec.slice(spec.indexOf("### 7. 独立 Phase"), spec.indexOf("### 8. 机械自检"));
+  assert.ok(phase.length > 0, "spec-maker 第 7 步（独立 Phase）读不到");
+  assert.match(phase, /skills\/phase-maker\/SKILL\.md#首卡纵切/, "Phase 步骤没指 phase-maker 的首卡纵切");
+  assert.match(phase, /skills\/phase-maker\/SKILL\.md#首卡回读六项与三账/, "Phase 步骤没指 phase-maker 的首卡回读六项与三账");
+  for (const item of ["目标", "操作", "成立条件", "成败信号", "真跑或替代边界", "执行者与原件"]) {
+    assert.ok(phase.includes(item), `Phase 步骤的卡面缺六项之一「${item}」`);
+  }
+  assert.match(phase, /必须失败的坏例/, "Phase 步骤没写成败信号要含一条必须失败的坏例");
+  assert.doesNotMatch(phase, /写集账|测试面账|决策账|三账逐条落到同一张卡/, "spec-maker 复制了 phase-maker 的方法正文");
 });

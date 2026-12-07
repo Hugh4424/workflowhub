@@ -755,7 +755,7 @@
     },
     "spec-maker": {
       "surface": "unit/spec-maker",
-      "contract": "contracts/build-plan.md",
+      "contract": "contracts/spec-maker.md",
       "source_bundle": "none",
       "stages": [
         "make-decision"

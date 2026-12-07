@@ -1502,7 +1502,7 @@ function createSourceReader({ base, worktree, sourceRoots }) {
 // proves the declared commit really carries that blob, and `cat-file blob`
 // returns the bytes the quote is checked against. Nothing here reads the
 // working tree, so a later edit cannot make an old confirmation look current.
-function createGitBlobReader({ worktree }) {
+export function createGitBlobReader({ worktree }) {
   if (!worktree) return null;
   const git = (args, { binary = false } = {}) => execFileSync("git", args, {
     cwd: worktree, encoding: binary ? undefined : "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024,

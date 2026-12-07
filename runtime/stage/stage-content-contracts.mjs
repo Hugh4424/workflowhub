@@ -473,12 +473,13 @@ function dependencyCycleMessage(cycle, rows) {
     + `这是真双向产出依赖，判切错，必须合并${cards} Phase 卡（写集冲突不是环，不许合并）`;
 }
 
-function executionIndexRows(document, errors, reviewReadScope, invalidDependency = () => {}) {
+export function executionIndexRows(document, errors, reviewReadScope, invalidDependency = () => {}) {
   const lines = document.split(/\r?\n/);
   const start = lines.findIndex((line) => /^##\s+(?:Execution Index|执行索引)\s*$/i.test(line));
   if (start < 0) return null;
   const rows = [];
   let position = 0;
+  let lastPhaseNumber = 0;
   const plain = (value) => value.replace(/^`|`$/g, "").trim();
   for (let lineIndex = start + 1; lineIndex < lines.length; lineIndex += 1) {
     const line = lines[lineIndex];
@@ -495,9 +496,17 @@ function executionIndexRows(document, errors, reviewReadScope, invalidDependency
       continue;
     }
     const phase = plain(cells[0]);
-    if (phase !== `P${position}`) {
+    // The index lists the Phases actually designed; rows only need strictly
+    // ascending Phase numbers (position stays the ordinal for row lookup).
+    const phaseNumber = /^P([1-9][0-9]*)$/.exec(phase)?.[1];
+    if (!phaseNumber) {
       invalidDependency();
-      rowErrors.push(`Phase index must declare contiguous P1..Pn; expected P${position}`);
+      rowErrors.push("Phase index label must be a P<n> Phase id");
+    } else if (Number(phaseNumber) <= lastPhaseNumber) {
+      invalidDependency();
+      rowErrors.push(`Phase index must list strictly ascending Phase numbers; P${phaseNumber} follows P${lastPhaseNumber}`);
+    } else {
+      lastPhaseNumber = Number(phaseNumber);
     }
     const authority = plain(cells[1]).match(/^phases\/(P[1-9][0-9]*)(?:-[^/\\.\s|`:\x00-\x1f]+)?\.md$/);
     if (!authority || authority[1] !== phase) rowErrors.push(`authority ref must be a safe phases/${phase}.md or named Phase file`);

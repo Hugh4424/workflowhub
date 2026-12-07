@@ -169,7 +169,7 @@ UI 任务在六字段之外另补接线、视觉、组件三段，属于同一�
 贴出来就完成交付，不需要用户确认；用户有意见会自己说。四支单元技能共用本句，
 见 `skills/unit-kernel/SKILL.md#单元交付三件`。
 单元交付固定三件：聊天方案卡、审查原件、业务产物；定义与各自第三件见
-`skills/unit-kernel/SKILL.md#单元交付三件`。十一格卡与十项只由 decision-maker 产出，本技能不写。
+`skills/unit-kernel/SKILL.md#单元交付三件`。十一格卡按内核 R6 的路线判据归属，本技能不产，日志十项不写。
 五问、摘要上限、记录形状、状态词与证据指针，读 `skills/stage-reflection/SKILL.md` 的
 「单元模式：单元复盘记录」；此处不复述方法。
 
