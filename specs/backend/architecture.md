@@ -12,11 +12,74 @@
 
 模块之间经窄public接口通信；真实caller先于扩面。普通任务事实经认证task handle保存，历史只读；新机制须已有consumer/owner/替代及删除条件。`runtime/interface/record-lock.mjs`的withLock按共同dir/name互斥，task锁只覆盖单task；原子文件写不冒多文件事务。错误沿原owner明确暴露，不吞成默认成功。
 
+以下五条以捕获输出复用链为唯一已验样板：`runtime/interface/output-reuse.mjs` 是内层纯判断，`tools/cli/stage-runtime.mjs:1179` 的 `captureOutputSettlement` 是用例，`runtime/interface/run-command.mjs:240` 的 `settleOutputReference` 是写保护，入口在 `tools/cli/stage-runtime.mjs:2748`。其它模块照同形判，不照搬文件名与行号。
+
+### 规则一 领域只做判断
+
+- **核心句**：业务判断只处理普通数据，同一输入同一裁决；不读文件、不调模型、不在判断里拼技术文案。
+- **样板行**：`runtime/interface/output-reuse.mjs:18-25` 的 `isSameInvocation` 先按 `timed_out`／`cancelled`／`error` 早退，再逐字段比较；`:27-34` 的 `isSameBytes` 只比长度与字节。两函数零 import，参数是普通对象与 `Uint8Array`。
+- **什么算违反**：把字段比较或字节比较搬回 `captureOutputSettlement` 的内联代码（`.equals(`、`fields.some(`）；把「拒绝非法输入」搬进读文件的适配器而删掉纯判断；判断函数签名里出现路径、回执或 `readFileSync`。
+- **证据落点**：`tests/contract/clean-architecture-rules.test.mjs` 的 `ORACLE-RULES-D2①`（拒绝移入适配器）与 `ORACLE-RULES-D2②`（内层反向依赖）；正例是 `ORACLE-CAPTURE-LAYER predicates decide from data alone`。
+
+### 规则二 内侧声明接口
+
+- **核心句**：内侧只用普通值声明输入、返回与错误，不接句柄、路径或私有字段，不指定实现名。
+- **身份（模块边界）**：`runtime/interface/output-reuse.mjs` 是捕获输出域的内层，只拥有判断，不拥有读回执、取字节与拼 disposition；当前是两个比较谓词 `isSameInvocation`／`isSameBytes`，同层新增的分类器仍归这里。
+- **形状（输入／返回／可空／缺键）**：`isSameInvocation(previous, observed)` 收两个普通对象、返回布尔；`isSameBytes(left, right)` 收两个 `Uint8Array`（`Buffer` 是子类）、返回布尔。缺键与 `null` 都按 JSON 值比较，不当作「没有」；额外键忽略。
+- **语义（缺失／零信号／错误分开）**：候选缺失由调用方判 `unknown`，内层不抛；`timed_out`／`cancelled`／`error` 是零信号，直接返回 `false`；入参类型不对是错误，抛具名前缀的 `TypeError`（`OUTPUT_REUSE_INVOCATION_INVALID:`、`OUTPUT_REUSE_BYTES_INVALID:`）。
+- **异常**：只抛上述两个前缀的 `TypeError`；不返回错误对象，不把非法入参吞成 `false`。
+- **样板行**：`runtime/interface/output-reuse.mjs:19-20`、`:23`、`:24`、`:28-29` 与 `:30-34` 分别是拒绝、零信号、比较、拒绝与逐字节比较。
+- **什么算违反**：谓词收路径／回执／句柄；返回 `{ok,error}`；非法入参静默当不等；为省事 import 具体写作者（如 `run-command.mjs`）或读 `process.env` 选实现。
+- **证据落点**：`ORACLE-CAPTURE-LAYER predicates decide from data alone` 的 15 个断言；`ORACLE-RULES-D2②` 的「具体写作者」与「读环境选实现」两个变体。
+
+### 规则三 用例串真实动作
+
+- **核心句**：一个用例按「取数 → 判断 → 必要时写回」串起真实动作，并被至少一个真实入口调用；测试不是唯一调用方。
+- **身份（模块边界）**：`captureOutputSettlement` 是 `verify --action=execute` 的用例，拥有取数与编排，不拥有业务判断；写保护归 `settleOutputReference` 的 owner。
+- **形状（输入／返回／可空／缺键）**：入参是已验证输入与 `recordDir`，返回 `{ resolveOutputRef }`；`output_ref`／`receipt_ref` 都可缺，两者都缺时入口在 `:2748` 不构造结算，回执不出现 `output_disposition`；只缺 `receipt_ref` 且 `output_ref` 以 `.output` 结尾时，`:1199` 按同目录 `.json` 推导回执。
+- **语义（缺失／零信号／错误分开）**：两者都缺是「没有结算」（缺失，回执无 `output_disposition`）；读到候选但调用不同、字节不同或回执不一致是 `deduplication: unknown (<reason>)`（零信号，不抛）；候选不可读或解析失败也是 `deduplication: unknown (<message>)`（错误，不冒成功）；写保护失败抛 `OUTPUT_SETTLEMENT_FAILED`（异常）。
+- **异常**：`OUTPUT_SETTLEMENT_FAILED` 由其 owner 抛出并原样上抛；不得 catch 后返回成功。
+- **样板行**：`tools/cli/stage-runtime.mjs:1179-1210` 取回执、调 `:1203`／`:1205` 两谓词、返回选择；`:2748` 在入口构造结算并由 `:2755` 注入 `captureCommand`；`runtime/interface/run-command.mjs:317-320` 是 owner 的取数接缝。
+- **什么算违反**：模块只有测试在调；把 `read()` 或 `settleOutputReference` 并进内层；只铺内部层而不接真实入口；删掉 `isSameInvocation`／`isSameBytes` 的调用后行为不变（真实调用方消失）。
+- **证据落点**：`ORACLE-RULES-D2③`（真实公开入口两跑与输入门副本）、`ORACLE-RULES-D2③b`（隔离副本删谓词调用）、`ORACLE-RULES-D2④` 的纯转发负例。
+
+### 规则四 技术留外侧、入口唯一装配
+
+- **核心句**：入口、I/O、模型、配置与实现选择都在外侧，在真实入口附近一次装配；内侧不 `new`、不读环境挑实现。
+- **样板行**：I/O 在 `tools/cli/stage-runtime.mjs:1181-1193`（`lstat`／`open`／`read`／`realpath`）与 `:1200`（`JSON.parse`）；写保护在 `runtime/interface/run-command.mjs:240-270`；实现选择在入口 `tools/cli/stage-runtime.mjs:2748`（是否构造 settlement）与 `:2755`（注入 `resolveOutputRef`）。
+- **什么算违反**：内层 import `node:fs` 或具体写作者；内层读 `process.env` 选实现；内层直接 `new` 一个实现；内层从别的模块 import 具体实现，而不是公开接口或合同。
+- **证据落点**：`ORACLE-RULES-D2②` 的五个变体（`node:fs`、具体写作者、`process.env`、`new`、跨模块具体实现）；`ORACLE-RULES-D2③` 的输入门隔离副本。
+
+### 规则五 从内到外、依赖朝里、纯查询豁免
+
+- **核心句**：先规则与纯测，再用例与调用，最后外侧实现与入口；跨模块只依赖公开接口或合同；只读取原事实的纯查询可直接读，不硬拆领域／用例层。
+- **样板行**：内层 `runtime/interface/output-reuse.mjs` 零 import；`tools/cli/stage-runtime.mjs:26` 从它 import 两个谓词；`runtime/interface/run-command.mjs:10` 从它 import `isSameBytes`（公开接口）；`runtime/task/task-store.mjs:47-50` 的 `readTaskFacts` 直接 `readFile` 加 `factLines` 再 `map` 返回原事实，是纯查询豁免正例。
+- **什么算违反**：内层反向 import 外层（如 `export … from "../../tools/cli/stage-runtime.mjs"`）；跨模块引用对方具体实现而不是公开接口；给纯查询加两层只转发的领域／用例函数；先铺外层再回头抽内层。
+- **证据落点**：`ORACLE-RULES-D2②` 的跨模块具体实现变体；`ORACLE-RULES-D2④`（`readTaskFacts` 正例加两层纯转发负例）；`quality/tests/dependency-edges.json` 的三面结论（`ORACLE-RULES-EDGES`）。
+
+### 依赖复验方法（三面，判据 D1）
+
+按三面各给结论，结论落 `quality/tests/dependency-edges.json`，不建全仓依赖检查器：
+
+- **内侧面**：`runtime/interface/output-reuse.mjs` 零 import，结论「空」；空结论必须带负例——T001 的 `quality/evidence/build-code/P2/T001/node-fs-copy.stdout` 在隔离副本注入 `node:fs` 后 1 fail。
+- **外侧面**：`tools/cli/stage-runtime.mjs:5` 的 `node:fs` 与 `:26` 的 `output-reuse.mjs`，至少一条具名边，按 `源:行/符号 → 目标:行/符号 → 允许理由或失败` 写。
+- **跨模块面**：`runtime/interface/run-command.mjs:10` 从 `output-reuse.mjs` import `isSameBytes`，属公开接口边，写清为什么不是具体实现。
+- **动态装载**：三面内查 `await import(`；有则每项写 `unknown`、owner 与下一步，没有则 `unknown: []` 并记搜索命令、日期与结论。文本扫描只作负例，不冒充真实解析。
+
+### 五条规则怎么用
+
+- **只依赖公开接口**：跨模块只引用对方导出的函数或合同，不引用内部实现文件；判一条边先问「对方删掉这个导出，你会不会断」。
+- **每个模块有真实调用方**：入口或 owner 至少一处真实调用；只有测试调用时按规则三判违反，不拿测试当消费者。
+- **不以一图一样例代表全部**：本节点名的捕获输出链是已验样板，其它模块照规则判，不照搬行号，也不把本链结论推广成全仓结论。
+- **按行判的读法**：先按业务问题找到模块，再读该模块命中的规则与样板行，最后跑该规则「证据落点」的命令；答不出哪一行就停，不把「看起来分层」当通过。
+
 ## 真实consumer与接缝
 
 `runtime/interface/runtime-facade.mjs` → `createRuntimeFacade/invokeRuntimeCommand`；`runtime/task/task-handle.mjs` → `openTask`；真正调用路径是`tools/cli/stage-runtime.mjs`到既有stageRuntimeCliMain及其delegates，不在本文增加入口。
 
 用户配置路径的唯一owner是`runtime/evidence/storage-root.mjs`的`workflowHubConfigPath`；`tools/cli/stage-runtime.mjs`、`runtime/distribution/config-bootstrap.mjs`、`runtime/distribution/precheck.mjs`与`tools/cli/onboard-release.mjs`显式传入该路径，不各自复制XDG/HOME规则，可搬运的`skills/wh-review/scripts/third-review-host-config.mjs`保留自有HOME默认；职责、consumer与删除条件登记在[目录职责](../../docs/architecture/move-map.json)，本件不复制。
+
+模块选型与旧调用核对先读 [#专业规则与失败边界](#专业规则与失败边界)；规则正文、四反例判据与依赖三面只在那里写，本节点只列真实 consumer 与接缝。
 
 ## 反例与核对
 
