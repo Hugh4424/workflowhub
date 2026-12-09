@@ -408,9 +408,9 @@
     "semantic_hash": "8e362f803de87efa21e3d8935c842656"
   },
   "core/task-close.mjs": {
-    "mtime": 1796797889.4910383,
-    "seen": 1796811929.88994,
-    "ast_hash": "f4d49c17320ffdaaa3012b6034741b5c",
+    "mtime": 1796813236.9207523,
+    "seen": 1796813287.144497,
+    "ast_hash": "25c8f2cec67087c1171dca3bd22f554f",
     "semantic_hash": ""
   },
   "docs/architecture/control-plane-inventory.json": {
@@ -20328,15 +20328,15 @@
     "semantic_hash": ""
   },
   "specs/clean-architecture-sample-20261209/decision-log.md": {
-    "mtime": 1796805124.2921402,
-    "seen": 1796811929.8916538,
-    "ast_hash": "a207d6f877fb82b9819f81525b76f4b2",
+    "mtime": 1796812394.5019498,
+    "seen": 1796813287.146372,
+    "ast_hash": "f3890b775940fc8854bac95f88f56581",
     "semantic_hash": ""
   },
   "specs/clean-architecture-sample-20261209/phases/P1-\u57fa\u51c6\u4e0e\u57fa\u7ebf.md": {
-    "mtime": 1796811758.9324648,
-    "seen": 1796811929.891655,
-    "ast_hash": "2143d0f7e11f63f895dd53cb2f89aed0",
+    "mtime": 1796812889.9490469,
+    "seen": 1796813287.146373,
+    "ast_hash": "1bfbb81c511778ecfb5a4a8b6babc148",
     "semantic_hash": ""
   },
   "specs/clean-architecture-sample-20261209/phases/P2-\u5207\u7f1d\u4e0e\u4ea4\u63a5.md": {
