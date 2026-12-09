@@ -23,6 +23,7 @@ import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/rec
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
+import { isSameBytes, isSameInvocation } from "../../runtime/interface/output-reuse.mjs";
 import { withLock } from "../../runtime/interface/record-lock.mjs";
 import { recordConfirmation } from "../../runtime/interface/human-confirm.mjs";
 import { confirmClosePlan } from "../../core/task-close.mjs";
@@ -1173,7 +1174,9 @@ function currentPhaseMaterialsHead(context) {
 
 // Candidate ownership and invocation equality belong to the capture caller.
 // The capture owner still validates bytes/path and publishes its receipt once.
-function captureOutputSettlement(input, recordDir, slug) {
+// The equality predicates live in the zero-I/O inner module; this caller keeps
+// reading receipts/bytes and combines the two decisions.
+function captureOutputSettlement(input, recordDir) {
   let disposition = "deduplication: unknown (no eligible candidate)";
   const read = (path) => {
     if (typeof path !== "string" || resolve(path) !== path || dirname(path) !== recordDir) throw new Error("candidate outside current task tests");
@@ -1197,10 +1200,9 @@ function captureOutputSettlement(input, recordDir, slug) {
       const prior = JSON.parse(read(receiptPath).toString("utf8"));
       const candidate = explicitOutput ?? ref(prior.output_ref);
       if (ref(prior.output_ref) !== candidate) throw new Error("candidate receipt/ref mismatch");
-      const fields = ["argv", "cwd", "exit_code", "signal", "timed_out", "cancelled", "truncated", "error"];
-      if (fields.some(key => JSON.stringify(prior[key]) !== JSON.stringify(observed[key])) || observed.timed_out || observed.cancelled || observed.error) throw new Error("different invocation outcome");
+      if (!isSameInvocation(prior, observed)) throw new Error("different invocation outcome");
       const previousBytes = read(candidate), freshBytes = read(observed.output_ref);
-      if (!previousBytes.equals(freshBytes)) throw new Error("bytes differ");
+      if (!isSameBytes(previousBytes, freshBytes)) throw new Error("bytes differ");
       disposition = `reused: ${candidate} (same bytes)`;
       return { output_ref: candidate, output_disposition: disposition };
     } catch (error) { disposition = `deduplication: unknown (${error.message})`; return { output_disposition: disposition }; }
@@ -2743,7 +2745,7 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     // Only supplied current-task originals may be selected before receipt publication.
     const recordDir = join(context.task.taskPath, "quality", "tests");
     mkdirSync(recordDir, { recursive: true });
-    const settlement = input.output_ref !== undefined || input.receipt_ref !== undefined ? captureOutputSettlement(input, recordDir, input.slug ?? `${values.stage}-verify`) : null;
+    const settlement = input.output_ref !== undefined || input.receipt_ref !== undefined ? captureOutputSettlement(input, recordDir) : null;
     let captured;
     try { captured = await context.task.captureCommand({ cwd: context.workspace.worktreeRoot, slug: input.slug ?? `${values.stage}-verify`,
       ...(input.argv === undefined ? {} : { argv: input.argv }),

@@ -152,3 +152,28 @@ test('different capture slugs reuse identical invocation bytes while mismatched 
   expect(readFileSync(first.output_ref)).toEqual(original);
   expect(readFileSync(first.receipt_ref)).toEqual(receiptBytes);
 }, 15000);
+
+// AC-CAPTURE-002: the same public entry must not reuse an original when the
+// output bytes happen to match but the invocation fields do not. The candidate
+// comes from the previous receipt; only the observed invocation differs.
+test('ORACLE-CAPTURE-EQUIV byte-equal outputs with a different invocation stay unknown', () => {
+  const f=fixture();
+  const firstRun=invoke(f,'verify',{argv:[process.execPath,'-e','console.log("owned-equivalent-bytes")'],slug:'equiv-original'});
+  expect(firstRun.status,firstRun.stderr).toBe(0);
+  const first=JSON.parse(firstRun.stdout),originalBytes=readFileSync(first.output_ref),originalReceipt=readFileSync(first.receipt_ref);
+  const otherArgv=[process.execPath,'-e','console.log("owned-equivalent-bytes");'];
+  const otherRun=invoke(f,'verify',{argv:otherArgv,slug:'equiv-other-invocation'});
+  expect(otherRun.status,otherRun.stderr).toBe(0);
+  const other=JSON.parse(otherRun.stdout);
+  expect(other.argv).not.toEqual(first.argv);
+  expect(readFileSync(other.output_ref)).toEqual(originalBytes);
+  const requestRun=invoke(f,'verify',{argv:otherArgv,slug:'equiv-request',receipt_ref:first.receipt_ref});
+  expect(requestRun.status,requestRun.stderr).toBe(0);
+  const request=JSON.parse(requestRun.stdout);
+  expect(request.output_disposition).toContain('deduplication: unknown');
+  expect(request.output_disposition).toContain('different invocation outcome');
+  expect(request.output_ref).not.toBe(first.output_ref);
+  expect(request.output_ref).not.toBe(other.output_ref);
+  expect(readFileSync(first.output_ref)).toEqual(originalBytes);
+  expect(readFileSync(first.receipt_ref)).toEqual(originalReceipt);
+}, 15000);

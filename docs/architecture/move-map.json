@@ -11189,6 +11189,23 @@
       "replacement": "替代「按技能名猜标准在哪」的散读；同一批标准仍各有唯一正文，本文件只做导航。",
       "delete_condition": "全部现标准引用已由另一份单一导航承接且真实读者迁完之后，由内核维护者同批退 skill-bundle、本表与 repo-skills.manifest.json 的登记后删除。",
       "retention_basis": "spec.md#通用概念导航由谁供件谁维护（and 需求 20 的「按概念名直达」）；只证导航可读回与锚有效，不证被导航正文的质量。"
+    },
+    {
+      "source": "runtime/interface/output-reuse.mjs",
+      "destination": "runtime/interface/output-reuse.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "捕获输出复用判断的两个纯谓词（`isSameInvocation`、`isSameBytes`，零 import、零 `node:fs`）；连接收的字节都只作数据比较，不做任何文件读取。",
+      "owner": "runtime/interface owner",
+      "consumer": "`tools/cli/stage-runtime.mjs` 的 `captureOutputSettlement`（组合两谓词做复用判断）、`runtime/interface/run-command.mjs` 的 `settleOutputReference`（只用 `isSameBytes` 做写入前不变量）、`tests/contract/clean-architecture-sample.node-test.mjs`（直接单测与依赖方向断言）。",
+      "module_consumers": [
+        "tools/cli/stage-runtime.mjs",
+        "runtime/interface/run-command.mjs",
+        "tests/contract/clean-architecture-sample.node-test.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "两处调用点都不再 import 本模块、测试不再直接单测它、等价回归由原调用点内联判断承接并经独立验证后，由 runtime/interface owner 删除。",
+      "retention_basis": "替代两处内联比较（CLI 的 8 字段比较与 owner 的 `Buffer.equals`），无第二套实现后本模块才是唯一内层。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
