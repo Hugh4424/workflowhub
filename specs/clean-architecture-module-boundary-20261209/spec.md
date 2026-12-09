@@ -19,7 +19,7 @@
 
 - **功能名**：模块边界与共同规则
 - **来源**：`specs/clean-architecture-module-boundary-20261209/decision-log.md` 第 2 段（需求 12、21、报告 A/B/C）；归档 T002 卡；T001 交接节
-- **状态**：见 `decision-log.md` 文首「当前状态」一处权威；实施未开始
+- **状态**：两 Phase 已实施——P1 实现 `5a53f94a`、P2 实现 `15b59f49`、页锚与判词回写 `1fa46b2a`；AC-ARCH-001 pass（判者 `p1-judge`）；AC-CONTRACT-002 incomplete（判者 `p2-acceptance-reader`；机器面 pass，未闭环项是 t003-module-selector 下游读回未发生，owner＝t003 执行者）；判词见 `phases/P1-规则与反例.md`、`phases/P2-合同与同源.md`。`decision-log.md` 文首「当前状态」停在本任务入口时点、未随实施回写；状态以两 Phase 卡判词为准。
 
 ## 一页看懂：谁要什么结果，怎么算通过？
 
