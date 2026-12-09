@@ -1,6 +1,6 @@
 ---
 name: make-decision-normal
-description: 普通任务在定方向内完成方案审、一次确认、实施与整次代码审，然后收口交付。
+description: 普通任务在定方向内完成方案审、一次确认、一致性核对与交接；实施、测试、提交与收口交 build-code。
 ---
 
 # 普通流程
@@ -9,7 +9,7 @@ description: 普通任务在定方向内完成方案审、一次确认、实施�
 
 先只读根 SKILL「入口路由」及 decision-log.md「级别与路线」，选中本路线后执行以下步骤；不重跑复杂15步。流程步骤、实施/审查、收口、验收各在到达时重新读取同一节，缺失按复杂并记具体缺口与owner，不把未答当授权。判级只认用户选择与它自己的原 ref，级别不写入新字段。接手者做首动作前，先读原提供者在执行首行写下的任务性质与所选路线：性质与档位分开，性质只由原提供者按原需或原答 ref 写，性质不明时只保事实、影响范围与具名 owner，不凭标题或模型名补定值。新功能先追真实调用与数据形状；故障先在原入口稳定复现再一次缩一个输入；重构先固定旧行为再迁 caller。
 
-本路线所有方案、确认、实施、测试、适用审查与收口都在 make-decision 内完成，只写 make-decision 一行阶段事实；不写 build-code 阶段行。spec、独立 Phase 与纯指针 phases/index.md 是材料，不是阶段执行。复用 spec-specify/spec-plan 原方法，按 AGENTS post 材料覆盖条款写入；不得新增运行时 Phase 数量 gate。
+本路线在 make-decision 内完成方案、确认、逐包收敛、整体方案审、一致性核对、反思与交接；实施、测试、提交与收口交 build-code，本阶段不写 build-code 阶段行，也不做实施或 Git 交付。spec、独立 Phase 与纯指针 phases/index.md 是材料，不是阶段执行。复用 spec-specify/spec-plan 原方法，按 AGENTS post 材料覆盖条款写入；不得新增运行时 Phase 数量 gate。
 
 不写死问题数或轮数，收敛以真实未决清零为准；零未决写来源与理由，跳过是不调用，不用空跑或复制技能充数。每项未知保实际缺口与下一owner。
 
@@ -92,33 +92,19 @@ description: 普通任务在定方向内完成方案审、一次确认、实施�
 
 **进入下一步条件**：对 N6 两次确认的降级：跳过单独骨架确认，理由是方案审前已收敛，确认方案即确认骨架；未答停草稿，确认后才实施。展示对象与两层原件对不上时不取确认；原真答不由实施者代签。
 
-### 8. `implement-and-test` — 实施与目标测试
+### 8. `spec-analyze-consistency` — 一致性核对
 
-**产物**：确认后实施，逐项比较 git diff --name-only 的真实 diff 与声明写集；跑目标测试保存命令、cwd、退出、回执与AC结果。越界写及失败各记具体路径/测试名、原因和原件。
+**产物**：对最终方案、真实问答、审查处置与已产生证据做一次只读一致性核对；缺口逐条写谁补、补之前哪条不成立。材料与真实来源不一致的，先修材料再交确认；改变已确认方向、范围或验收的，回用户一次。
 
-**进入下一步条件**：越界暂停该路径回用户选择，测试失败暂停物理交付，按 diagnosing-bugs 修到通过；无法修保原件，仅用户真实接受具名剩余风险/责任人后继续，未答不继续。
+**进入下一步条件**：核对结论可回读，无未处置阻断；实施相关的事项只写进交接，不在本步动手。
 
-### 9. `implementation-review` — 整次实现审一次
+### 9. `reflect-and-handoff` — 反思与交接
 
-**产物**：主动调用现有 review --action=record --stage=build-code 入口发起代码审，直接复用 workflows/build-code/SKILL.md 的审查面、材料与 provider；整次实施一次，不按 Phase 分审或裁剪整工作区真实 diff。输入含当前spec、完整AC/验收、目标测试回执/原件、真实改动路径与diff、声明写集、阶段合同及所需镜头。
+**产物**：再读级别与路线；stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据；stage-handoff 发布并读回唯一绝对路径；交接写明交给 build-code 的输入（spec、Phase、写集、验收判据与证据落点、未决）与不做的部分。
 
-**进入下一步条件**：请求/结果绑定同一 task_id；stage=build-code、review_scope=phase、subject_kind=phase、review_kind=null、phase_id=null，保持P2窄fulltuple，不省略身份冒null。审查记录挂 build-code 名下且落 quality/reviews；任务阶段仍是 make-decision，不写 build-code 阶段行。报告写清差异：「审查面是 build-code，任务阶段没跑 build-code」。按原build-code同次OCR与Standards/Spec补充方法保存各轴原件/失败/覆盖，不新增mini规则或逐Phase审查点；有效finding修复回原实施者，仅复验受影响case。
+**进入下一步条件**：归纳→分类→阶段成本→发布→报告沿原 owner，同一窗口只测一次；本阶段无实施、无 Git 操作；交接可独立读回，失败与未执行分别写明，不催下一阶段。
 
-### 10. `reflect-and-handoff` — 一致性核对与反思收口
-
-**产物**：验收者再读级别与路线，按 spec-analyze 对照真实原件与缺口；stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据，越界不可用不回落工具仓；内部 stage-handoff 发布并读回唯一绝对路径。
-
-**进入下一步条件**：归纳→分类→真实阶段成本→发布→报告沿原owner，同一窗口只测一次；失败写本阶段无记录与原因，不填0。反思不做Git，审查身份差异与实际测试限制同报。
-
-在原出页条件已触发或已有当前驾驶舱时，逐AC结论形成后按 skills/answer-as-page/SKILL.md 共同接口首次核对并刷新页面与同名侧车；未触发具名说明，不强制出页。
-
-### 11. `closeout` — 物理交付
-
-**产物**：实现与适用审查结束、有效finding处置后调用 stage-close；PR正文读当前spec，按授权执行提交/PR/合并，最终归档清理前展示实际范围并沿原owner取得一次真实确认。
-
-**进入下一步条件**：收口执行者再读级别与路线与真实测试/审查原件，确认stage随实际make-decision；交接可独立读回，物理交付与反思分开，失败/未执行/清理分别说明。
-
-物理交付/PR完成后在同一出页条件下按 skills/answer-as-page/SKILL.md 同一共同接口用 `stage-closed` 与新报告第二次核对并刷新页面与同名侧车、保旧件；仍属make-decision，不新增阶段或审查。环10只取报告事实，无真实交付声明不伪填PR，声明待交付时记skipped。
+在原出页条件已触发或已有当前驾驶舱时，逐 AC 结论形成后按 skills/answer-as-page/SKILL.md 共同接口核对并刷新页面与同名侧车；未触发具名说明，不强制出页。
 
 ## 技能清单
 
@@ -137,11 +123,11 @@ description: 普通任务在定方向内完成方案审、一次确认、实施�
 | `spec-prd` | 跳过 | 当前路线不写PRD，已有真实需求材料直接消费。 |
 | `spec-analyze` | 必需 | 第 7 步确认前、确认后及收口前各按原方法核材料、真实答复与实际原件，一致性不冒验收。 |
 | `testing-system-blueprint` | 按需 | 需要确定新测试方案时消费；已有明确目标 oracle 则直接使用，不重建体系。 |
-| `test-routing-advisor` | 必需 | 实施前按真实 changed files 选择 simple/feature/fullstack 与针对性测试路线。 |
-| `backend-testing` | 按需 | 命中后端/合同面才实际读并执行目标正反例；无后端写集写不适用。 |
-| `frontend-testing` | 按需 | 真实前端写集才读与执行；无前端改动不调用。 |
-| `fullstack-slice-testing` | 按需 | 跨端真实调用链才读；超出本级风险先沿级别与路线回用户选择。 |
-| `isolated-browser-qa` | 按需 | 产生页面或真实浏览器可见变更并需要验收才读；无页面/浏览器面写不适用，不冒截图通过。 |
+| `test-routing-advisor` | 跳过 | 测试路线的选择与执行归 build-code；本阶段只写测试计划。 |
+| `backend-testing` | 跳过 | 目标正反例的执行归 build-code；本阶段只写测试计划。 |
+| `frontend-testing` | 跳过 | 前端测试的执行归 build-code。 |
+| `fullstack-slice-testing` | 跳过 | 跨端实测归 build-code；本阶段只在规格里写测试面。 |
+| `isolated-browser-qa` | 跳过 | 浏览器验收归 build-code；本阶段不冒截图通过。 |
 | `project-norm-init` | 按需 | 已授权目标确需新UI工程时读；无新工程不调用，风险扩大先重判。 |
 | `design-source-readiness` | 按需 | 存在需消费的真实设计来源时读取；无来源或无UI设计面写未触发。 |
 | `frontend-prototype-render` | 按需 | 需要真实原型帮助用户选择且在授权内才读；不靠原型替正式实现或验收。 |
@@ -149,11 +135,11 @@ description: 普通任务在定方向内完成方案审、一次确认、实施�
 | `wh-review` | 必需 | 方案审沿 detail 轨一次；整次实施一次代码审沿 build-code 面/provider。 |
 | `intake-decision-review` | 跳过 | 普通不另开方向审查点；不把 intake 方向 lens 塞进 detail 包。 |
 | `plan-ceo-review` | 按需 | 方案/方向审查真实选中产品镜头才读，不额外发起审查轮。 |
-| `review` | 必需 | 整次实现审引用 build-code 同源 Standards/Spec 方法与同scope材料，轴不增审查点。 |
+| `review` | 跳过 | 整次代码审归 build-code。 |
 | `simplicity-guard` | 必需 | 当前方案取舍或已有审查 packet 使用原 P0–P3/并发镜头；不单开审查。 |
 | `plan-design-review` | 按需 | 存在实际设计面且当前方案审选择该镜头时消费；否则记录未触发。 |
-| `architect-code-review` | 必需 | 代码审同次补充轴复用原方法与完整AC，不增加逐Phase审查。 |
-| `diagnosing-bugs` | 按需 | 真实测试RED/失败或性能回退时读原紧反馈方法；无失败不空跑诊断。 |
+| `architect-code-review` | 跳过 | 代码审的补充轴归 build-code。 |
+| `diagnosing-bugs` | 跳过 | 实施期失败诊断归 build-code。 |
 | `stage-reflection` | 必需 | 阶段末一次归纳、经验、交接、真实成本；局部Phase不另开成本窗口。 |
 | `stage-handoff` | 必需 | stage-reflection 内部发布并独立读回同一份交接，不重复发布。 |
 | `resolving-merge-conflicts` | 按需 | 已授权物理交付遇真实merge/rebase冲突时读；无冲突不调用。 |
@@ -166,7 +152,7 @@ description: 普通任务在定方向内完成方案审、一次确认、实施�
 
 到达出页条件时调用 skills/answer-as-page/SKILL.md 原方法：三个以上相关概念、分支、多维对比或层级关系适合出页；没有这些信息形状时记录未触发理由。符合条件才由本流程主会话作为生成 owner 调用，不以示例数据或产物存在冒真实生成。
 
-出页后骨架确认用 `skeleton-confirmed`，每包进入 decision-log 收敛后用 `package-converged`，用户确认的方向/范围/验收实变与 Phase 定稿实变用 `direction-scope-acceptance-changed`；Phase 审后提交与 norm-sync 后用 `phase-closed`。由本流程主会话在真实时点调用 answer-as-page 同一事件入口，不手拼 pageData；只改措辞或指针不生成。路径由调用者指定，默认任务库证据区 overview-<date>.html 与同名 .nodes.json；同一页面 owner 串行更新，先读旧页/侧车，安全原子写，中断保旧件与真实失败。
+出页后骨架确认用 `skeleton-confirmed`，每包进入 decision-log 收敛后用 `package-converged`，用户确认的方向/范围/验收实变与 Phase 定稿实变用 `direction-scope-acceptance-changed`；Phase 卡定稿后用 `package-converged`；Phase 审后提交与 `phase-closed` 归 build-code。由本流程主会话在真实时点调用 answer-as-page 同一事件入口，不手拼 pageData；只改措辞或指针不生成。路径由调用者指定，默认任务库证据区 overview-<date>.html 与同名 .nodes.json；同一页面 owner 串行更新，先读旧页/侧车，安全原子写，中断保旧件与真实失败。
 
 页面按skills/answer-as-page/SKILL.md 原 owner 的当前页面结构读取当前材料、task facts、测试、审查、真实改动；缺环标「缺」，未产生写「尚未产生＋到时会填什么」。顶部显示 decision-log 的 sha256/字节/行数指纹、时间与当前步骤。页面是只读派生，不新增进度账本，不反写任务事实；来源、比较基准或工具缺失如实记录。生成/QA 仍沿 answer-as-page 与 isolated-browser-qa 的真实场景；未生成不报页面通过。
 

@@ -253,12 +253,12 @@ const complexBaseline = [
     const routeIndex=JSON.stringify(rootSteps.flows ?? '')+s+read(`${path}/skill-deps.yaml`);
     for(const level of ['small','normal','planning']) for(const file of ['SKILL.md','steps.json']) { expect(routeIndex).toContain(`flows/${level}/${file}`); read(`${path}/flows/${level}/${file}`); }
   });
-  for(const [level,count] of [['small',7],['normal',11],['planning',11]]) {
+  for(const [level,count] of [['small',7],['normal',9],['planning',11]]) {
     test(`${level}: every numbered step has a result and a next-step condition`, () => {
       const s=steps(level), doc=text(level), bs=blocks(doc);
       expect(s.stage_slug).toBe('make-decision'); expect(s.steps).toHaveLength(count); expect(bs).toHaveLength(count);
       expect(s.steps.map(x=>x.step_id)).toEqual(Array.from({length:count},(_,i)=>i+1));
-      expect(new Set(s.steps.map(x=>x.step_slug)).size).toBe(count); expect(s.steps.at(-1).step_slug).toBe('closeout');
+      expect(new Set(s.steps.map(x=>x.step_slug)).size).toBe(count); expect(s.steps.at(-1).step_slug).toBe(level === 'normal' ? 'reflect-and-handoff' : 'closeout');
       s.steps.forEach((step,i)=>{ expect(step.step_slug).toMatch(/^[a-z][a-z0-9-]+$/); expect(step.observable_result.trim()).not.toBe(''); expect(step.completion_evidence.length).toBeGreaterThan(0); for(const e of step.completion_evidence) { expect(e.kind).toBeTruthy(); expect(e.uri_or_path).toBeTruthy(); } expect(step.completion_evidence.some(e => e.uri_or_path !== 'facts.jsonl'), `${level} ${step.step_slug} declares a non-facts trace`).toBe(true); expect(bs[i].id).toBe(i+1); expect(bs[i].title).toContain(step.step_slug); has(bs[i].body,/产物[^\n]*[：:][^\n]+/,'actual step output'); has(bs[i].body,/进入[^\n]*条件[^\n]*[：:][^\n]+/,'next step condition'); });
       for(const re of [/调研/,/大纲/,/决策|决定/,/收敛/,/不.{0,8}(写死|限制|固定).{0,15}(问题|提问|问答|轮数)/,/未决.{0,8}清零/,/跳过.{0,12}(不调用|不执行)/]) has(doc,re,'common actions and real skip');
       expect(doc).not.toMatch(/(?:最多|至多|上限[为是：:]?)\s*[1-9一二三四五六七八九十]+\s*(?:个问题|轮问答|轮提问)/);
@@ -401,17 +401,16 @@ const complexBaseline = [
     expect((read('skills/task-maker/SKILL.md').match(/^## (?:一|两|三|四|五|六|七|八|九|十)/gm) ?? []).length).toBeGreaterThan(0);
   });
 
-  test('normal: plan review, one confirmation, implementation and whole-diff review are ordered', () => {
-    const doc=text('normal'), b=blocks(doc); expect(b).toHaveLength(11);
+  test('normal: plan review, one confirmation, consistency and handoff to build-code', () => {
+    const doc=text('normal'), b=blocks(doc); expect(b).toHaveLength(9);
     has(b[2].body,/内部调研/,'internal research mandatory'); has(b[2].body,/talk-with-zhipeng/,'actual talk consumer');
     has(b[4].body,/1[–—~-]2|1\s*至\s*2|一至两/,'one to two Phase cards'); has(b[4].body,/默认.{0,8}1|默认.{0,8}一/,'one by default'); has(b[4].body,/独立交付/,'second Phase justification');
-    has(b[5].body,/方案审/,'plan review at 6'); has(b[5].body,/细节|detail/,'existing detail track'); has(b[6].body,/确认/,'confirmation at 7'); has(b[7].body,/实施/,'implementation at 8'); has(b[8].body,/实现审|代码审/,'review at 9');
-    expect(steps('normal').steps.filter(s=>s.step_slug==='implementation-review')).toHaveLength(1);
-    for(const re of [/N6/,/两次/,/降级|跳过/,/理由|方案即|确认方案/,/整次实施.{0,12}一次/,/build-code/,/provider/,/spec/,/AC/,/测试.{0,12}(原件|回执|证据)/,/真实\s*diff|真实改动/,/声明写集|声明.{0,6}写集/,/不写.{0,15}build-code.{0,12}阶段行/,/报告.{0,20}差异/,/主动.{0,16}(调用|执行|发起|审)/,/失败/,/暂停.{0,12}物理交付/]) has(doc,re,'normal review and honest stage identity');
-    for(const re of [/task_id/,/stage\s*[:=]\s*[`'"]?build-code/,/review_scope\s*[:=]\s*[`'"]?phase/,/subject_kind\s*[:=]\s*[`'"]?phase/,/review_kind\s*[:=]\s*[`'"]?null/,/phase_id\s*[:=]\s*[`'"]?null/,/review --action=record --stage=build-code/]) has(doc,re,'P2 whole-implementation full tuple and existing review entry');
+    has(b[5].body,/方案审/,'plan review at 6'); has(b[5].body,/细节|detail/,'existing detail track'); has(b[6].body,/确认/,'confirmation at 7');
+    has(b[7].body,/一致性核对/,'consistency check at 8'); has(b[8].body,/交接/,'handoff at 9'); has(b[8].body,/build-code/,'handoff names build-code');
+    expect(steps('normal').steps.map(s=>s.step_slug)).toEqual(['entry-route','outline-hypothesis','internal-research-talk','module-convergence','write-light-materials','detail-review','approve-solution','spec-analyze-consistency','reflect-and-handoff']);
+    for(const re of [/N6/,/两次/,/降级|跳过/,/理由|方案即|确认方案/,/build-code/,/spec/,/AC/,/验收.{0,20}证据/,/失败/,/不实施|不做实施/]) has(doc,re,'normal review and stage identity');
+    has(doc,/实施、测试、提交与收口交 build-code|实施.{0,20}build-code/,'implementation handed to build-code');
     expect(doc).not.toMatch(/\bverify-code\b/);
-    has(doc,/不裁|不按.{0,8}Phase|整.{0,8}diff/,'whole implementation must not be cropped to a Phase');
-    has(doc,/审查记录.{0,18}build-code/,'review record identity'); has(doc,/任务阶段.{0,15}(定方向|make-decision)/,'task stage remains decision');
   });
   test('planning: two confirmations surround direction and task-card detail reviews; no implementation artifacts', () => {
     const doc=text('planning'), b=blocks(doc); expect(b).toHaveLength(11);
