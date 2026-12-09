@@ -263,7 +263,15 @@ async function recordCloseGraph(c, plan, planRef, timeoutMs) {
   const value = { plan_ref: planRef, stage: "close", kind: "code", command: `graphify ${GRAPH_UPDATE_COMMAND.join(" ")}`, cwd: plan.worktree_root,
     status, reason, exit_code: result.status ?? null, signal: result.signal ?? null, timed_out: timedOut,
     stdout: String(result.stdout ?? "").slice(0, 65536), stderr: String(result.stderr ?? "").slice(0, 65536),
-    changed_paths: payload.map(row => row.path), sidecar_paths: sidecars, changed_objects: changedObjects, reverted_payload_paths: revertedPayload, changed_error: changedError, recorded_at: new Date().toISOString() };
+    // A non-updated run reverts the payload above, so it must not keep a
+    // "changed object" expectation: the commit seal compares staged blobs with
+    // these objects, and a reverted path can never match. Keeping the observed
+    // path list is enough for the record; the object list follows what is
+    // actually on disk after the revert. (2026-12-09 实测：graphify 在报告
+    // 「无内容变化」时仍重写 manifest 时间戳，旧写法让每次收口都报
+    // GRAPH_BYTES_UNSEALED。)
+    changed_paths: payload.map(row => row.path), sidecar_paths: sidecars,
+    changed_objects: status === "updated" ? changedObjects : [], reverted_payload_paths: revertedPayload, changed_error: changedError, recorded_at: new Date().toISOString() };
   const ref = await writeEvidence(c, "close-graph", value);
   return { ...value, ref };
 }

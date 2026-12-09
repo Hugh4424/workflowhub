@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { constants as osConstants } from "node:os";
 import { dirname, join, parse, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isSameBytes } from "./output-reuse.mjs";
 
 const LIMIT = 8 * 1024 * 1024;
 const TRUNCATION_MARKER = Buffer.from("\n[TRUNCATED: output exceeded 8 MiB]\n");
@@ -260,7 +261,7 @@ function settleOutputReference(storage, output, requested) {
   };
   const canonical = read(requested);
   const fresh = read(output.output, output.identity);
-  if (!canonical.bytes.equals(fresh.bytes)) throw failure("OUTPUT_REUSE_BYTES_DIFFER", "reuse output has different bytes");
+  if (!isSameBytes(canonical.bytes, fresh.bytes)) throw failure("OUTPUT_REUSE_BYTES_DIFFER", "reuse output has different bytes");
   storage.verify();
   if (!sameFile(lstatSync(requested), canonical.identity) || !sameFile(lstatSync(output.output), output.identity))
     throw failure("OUTPUT_REUSE_CHANGED", "reuse output replaced before cleanup");

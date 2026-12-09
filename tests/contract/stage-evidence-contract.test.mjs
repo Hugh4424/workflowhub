@@ -15,7 +15,7 @@ function materials(ref = target, { missingAc = false } = {}) {
   const phase = [
     '# Phase P1 — owned result', '- **Global spec**：`spec.md`', '- **Write set**：`README.md`', '- **Dependency**：none', '- **Consumer**：build-code',
     '## L0 — Outcome', '- **gate_cmd**：`' + command + '`', '- **expected_exit**：RED nonzero; GREEN 0', '- **oracle**：ORACLE-P1', '- **evidence_path**：quality/tests/owned.output', '- **STOP**：preserve actual failure', '- **Done**：real target result',
-    '## L1 — Contract', '### T001 — deliver owned result', '- **Source / FR / AC**：R-001 / FR-001 / AC-001', '- **Files / symbols**：`README.md` symbol: N/A — fixture source text', '- **Action**：return the owned result', '- **Inputs**：owned input and a negative case', '- **Outputs / failure**：visible output or explicit failure', '- **Boundary / DO NOT TOUCH**：no external repository changes', '- **Dependency**：none', '- **Test tier / skill**：feature / backend-testing', '- **Scenario / fixture or service**：owned local result', '- **RED/GREEN gate_cmd**：`' + command + '`', '- **expected_exit**：RED target nonzero; GREEN 0', '- **RED target failure**：ORACLE-P1 assertion fails when result lost', '- **GREEN oracle**：ORACLE-P1 visible output assertion', '- **Evidence**：quality/tests/owned.output', '- **STOP / recovery**：preserve failure and continue safe repair', '- **Coverage limit**：no external provider quality', '- **Done**：real result and evidence', '## L2 — Removable reference', 'Owned fixture, not a workflow permit.', '',
+    '## L1 — Contract', '### T001 — deliver owned result', 'The owned result is delivered by this fixture task.', 'Its gate command returns the visible result and keeps the failure original.', '- **Source / FR / AC**：R-001 / FR-001 / AC-001', '- **Files / symbols**：`README.md` symbol: N/A — fixture source text', '- **Action**：return the owned result', '- **Inputs**：owned input and a negative case', '- **Outputs / failure**：visible output or explicit failure', '- **Boundary / DO NOT TOUCH**：no external repository changes', '- **Dependency**：none', '- **Test tier / skill**：feature / backend-testing', '- **Scenario / fixture or service**：owned local result', '- **RED/GREEN gate_cmd**：`' + command + '`', '- **expected_exit**：RED target nonzero; GREEN 0', '- **RED target failure**：ORACLE-P1 assertion fails when result lost', '- **GREEN oracle**：ORACLE-P1 visible output assertion', '- **Evidence**：quality/tests/owned.output', '- **STOP / recovery**：preserve failure and continue safe repair', '- **Coverage limit**：no external provider quality', '- **Done**：real result and evidence', '## L2 — Removable reference', '### 开工就绪表', '| 命令 | 期望 | 证据 | 机器或人判 | 负责人 |', '| --- | --- | --- | --- | --- |', '| shasum -a 256 README.md | 0 | quality/tests/readiness-readme.output | 机器 | 计划负责人 |', 'Owned fixture, not a workflow permit.', '',
   ].join('\n');
   return { spec, index, phases: { [ref]: phase } };
 }
@@ -70,7 +70,7 @@ function inspectReceipt(f, receipt, expected, originals) {
 test('ORACLE-P11-EXACT-THREE-KEYS public verify preserves exit7/0/124/null/130, original refs and cursor/source', () => {
   const f=fixture(), originals=[];
   const started=invoke(f,'run',{phase_progress:{phase_id:'P1',task_id:'T001'}});
-  expect(started.error).toBeUndefined(); expect(started.status,started.stderr).toBe(0);
+  expect(started.error).toBeUndefined(); expect(started.status,`ORACLE-CAPTURE-BASELINE\n${started.stderr}`).toBe(0);
   const cursor=stage(f).phase_progress, initialSource=stage(f).source;
   for(const exit of [7,0]) {
     const captured=invoke(f,'verify',{argv:[process.execPath,'-e','console.log("owned-three-key-'+exit+'");process.exit('+exit+')'],slug:'evidence-exit-'+exit});
@@ -151,4 +151,29 @@ test('different capture slugs reuse identical invocation bytes while mismatched 
   expect(readFileSync(mismatch.output_ref)).toEqual(original);
   expect(readFileSync(first.output_ref)).toEqual(original);
   expect(readFileSync(first.receipt_ref)).toEqual(receiptBytes);
+}, 15000);
+
+// AC-CAPTURE-002: the same public entry must not reuse an original when the
+// output bytes happen to match but the invocation fields do not. The candidate
+// comes from the previous receipt; only the observed invocation differs.
+test('ORACLE-CAPTURE-EQUIV byte-equal outputs with a different invocation stay unknown', () => {
+  const f=fixture();
+  const firstRun=invoke(f,'verify',{argv:[process.execPath,'-e','console.log("owned-equivalent-bytes")'],slug:'equiv-original'});
+  expect(firstRun.status,firstRun.stderr).toBe(0);
+  const first=JSON.parse(firstRun.stdout),originalBytes=readFileSync(first.output_ref),originalReceipt=readFileSync(first.receipt_ref);
+  const otherArgv=[process.execPath,'-e','console.log("owned-equivalent-bytes");'];
+  const otherRun=invoke(f,'verify',{argv:otherArgv,slug:'equiv-other-invocation'});
+  expect(otherRun.status,otherRun.stderr).toBe(0);
+  const other=JSON.parse(otherRun.stdout);
+  expect(other.argv).not.toEqual(first.argv);
+  expect(readFileSync(other.output_ref)).toEqual(originalBytes);
+  const requestRun=invoke(f,'verify',{argv:otherArgv,slug:'equiv-request',receipt_ref:first.receipt_ref});
+  expect(requestRun.status,requestRun.stderr).toBe(0);
+  const request=JSON.parse(requestRun.stdout);
+  expect(request.output_disposition).toContain('deduplication: unknown');
+  expect(request.output_disposition).toContain('different invocation outcome');
+  expect(request.output_ref).not.toBe(first.output_ref);
+  expect(request.output_ref).not.toBe(other.output_ref);
+  expect(readFileSync(first.output_ref)).toEqual(originalBytes);
+  expect(readFileSync(first.receipt_ref)).toEqual(originalReceipt);
 }, 15000);
