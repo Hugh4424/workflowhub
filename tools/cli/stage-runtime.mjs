@@ -23,7 +23,7 @@ import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/rec
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
-import { isSameBytes, isSameInvocation } from "../../runtime/interface/output-reuse.mjs";
+import { classifyCaptureOutput } from "../../runtime/interface/output-reuse.mjs";
 import { withLock } from "../../runtime/interface/record-lock.mjs";
 import { recordConfirmation } from "../../runtime/interface/human-confirm.mjs";
 import { confirmClosePlan } from "../../core/task-close.mjs";
@@ -1172,10 +1172,10 @@ function currentPhaseMaterialsHead(context) {
   return GIT_OID.test(head) ? head : null;
 }
 
-// Candidate ownership and invocation equality belong to the capture caller.
-// The capture owner still validates bytes/path and publishes its receipt once.
-// The equality predicates live in the zero-I/O inner module; this caller keeps
-// reading receipts/bytes and combines the two decisions.
+// Candidate ownership, path/safety checks and disposition text belong to the
+// capture caller. The capture owner still validates bytes/path and publishes
+// its receipt once. This caller only reads receipts/bytes; the reuse decision
+// is delegated to classifyCaptureOutput in the zero-I/O inner module.
 function captureOutputSettlement(input, recordDir) {
   let disposition = "deduplication: unknown (no eligible candidate)";
   const read = (path) => {
@@ -1198,13 +1198,22 @@ function captureOutputSettlement(input, recordDir) {
       const explicitOutput = ref(input.output_ref);
       const receiptPath = ref(input.receipt_ref) ?? (explicitOutput?.endsWith(".output") ? explicitOutput.slice(0, -7) + ".json" : null);
       const prior = JSON.parse(read(receiptPath).toString("utf8"));
-      const candidate = explicitOutput ?? ref(prior.output_ref);
-      if (ref(prior.output_ref) !== candidate) throw new Error("candidate receipt/ref mismatch");
-      if (!isSameInvocation(prior, observed)) throw new Error("different invocation outcome");
+      const priorRef = ref(prior.output_ref);
+      const candidate = explicitOutput ?? priorRef;
       const previousBytes = read(candidate), freshBytes = read(observed.output_ref);
-      if (!isSameBytes(previousBytes, freshBytes)) throw new Error("bytes differ");
-      disposition = `reused: ${candidate} (same bytes)`;
-      return { output_ref: candidate, output_disposition: disposition };
+      const settlement = classifyCaptureOutput({
+        priorReceipt: { ...prior, output_ref: priorRef },
+        observedInvocation: observed,
+        candidateRef: candidate,
+        previousBytes,
+        freshBytes,
+      });
+      if (settlement.kind === "reused") {
+        disposition = `reused: ${settlement.outputRef} (same bytes)`;
+        return { output_ref: settlement.outputRef, output_disposition: disposition };
+      }
+      disposition = `deduplication: unknown (${settlement.reason})`;
+      return { output_disposition: disposition };
     } catch (error) { disposition = `deduplication: unknown (${error.message})`; return { output_disposition: disposition }; }
   };
   return { resolveOutputRef };

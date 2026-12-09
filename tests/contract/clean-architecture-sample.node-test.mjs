@@ -56,13 +56,14 @@ function functionBody(source, name) {
 // entry and the isolated-copy negatives recorded with T002.
 function wiringViolations(cli, owner) {
   const violations = [];
-  const cliImport = /import\s*\{[^}]*\bisSameBytes\b[^}]*\bisSameInvocation\b[^}]*\}\s*from\s*"\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs"/;
-  if (!cliImport.test(cli)) violations.push("cli does not import both predicates from the inner module");
+  const cliImport = /import\s*\{[^}]*\bclassifyCaptureOutput\b[^}]*\}\s*from\s*"\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs"/;
+  if (!cliImport.test(cli)) violations.push("cli does not import the classifier from the inner module");
   const ownerImport = /import\s*\{[^}]*\bisSameBytes\b[^}]*\}\s*from\s*"\.\/output-reuse\.mjs"/;
   if (!ownerImport.test(owner)) violations.push("owner does not import isSameBytes from the inner module");
   const settlement = functionBody(cli, "captureOutputSettlement");
-  if (!settlement.includes("isSameInvocation(")) violations.push("captureOutputSettlement does not call isSameInvocation");
-  if (!settlement.includes("isSameBytes(")) violations.push("captureOutputSettlement does not call isSameBytes");
+  if (!settlement.includes("classifyCaptureOutput(")) violations.push("captureOutputSettlement does not call classifyCaptureOutput");
+  if (settlement.includes("isSameInvocation(")) violations.push("captureOutputSettlement still calls isSameInvocation directly");
+  if (settlement.includes("isSameBytes(")) violations.push("captureOutputSettlement still calls isSameBytes directly");
   if (settlement.includes(".equals(") || settlement.includes("fields.some(")) violations.push("captureOutputSettlement still carries an inline comparison");
   const settle = functionBody(owner, "settleOutputReference");
   if (!settle.includes("isSameBytes(")) violations.push("settleOutputReference does not call isSameBytes");
@@ -93,8 +94,8 @@ test("ORACLE-CAPTURE-LAYER predicates decide from data alone", () => {
   assert.throws(() => isSameBytes(Uint8Array.from([1]), [1]), { name: "TypeError", message: /^OUTPUT_REUSE_BYTES_INVALID:/ });
 });
 
-test("ORACLE-CAPTURE-LAYER predicate module exports only the two predicates", () => {
-  assert.deepEqual(Object.keys(outputReuse).sort(), ["isSameBytes", "isSameInvocation"]);
+test("ORACLE-CAPTURE-LAYER inner module exports the contract, the classifier and the two predicates", () => {
+  assert.deepEqual(Object.keys(outputReuse).sort(), ["CAPTURE_SETTLEMENT_CONTRACT", "classifyCaptureOutput", "isSameBytes", "isSameInvocation"]);
 });
 
 test("ORACLE-CAPTURE-LAYER scanner recognizes every specifier form", () => {
@@ -152,8 +153,13 @@ test("ORACLE-CAPTURE-WIRING both real call sites import and call the predicates"
   // Negative in memory: the same check must reject a call site that drops the
   // predicate call or restores an inline comparison. Keeps the check honest
   // without mutating production sources.
-  const dropped = cli.replace("if (!isSameInvocation(prior, observed))", "if (false)");
+  const dropped = cli.replace("classifyCaptureOutput({", "notTheClassifier({");
   assert.notDeepEqual(wiringViolations(dropped, owner), []);
+  // Deleting the import must also be named; otherwise the import half of the
+  // wiring assertion could be weakened without any red.
+  const noImport = cli.replace(/^import \{ classifyCaptureOutput \} from "\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs";$/m, "");
+  assert.notEqual(noImport, cli);
+  assert.match(wiringViolations(noImport, owner).join("; "), /does not import the classifier/);
   const inlined = owner.replace("if (!isSameBytes(canonical.bytes, fresh.bytes))", "if (!canonical.bytes.equals(fresh.bytes))");
   assert.notDeepEqual(wiringViolations(cli, inlined), []);
 });

@@ -10,14 +10,15 @@
 //   D2③b the real caller is removed in an isolated copy of the CLI body
 //   D2④  `readTaskFacts` stays a direct pure query; two forwarding layers fail
 //
-// D2③b only asserts on the isolated copy's bytes. Production wiring shape is
-// owned by P2's wiring assertion; P2 rewrites that single assertion when it
-// lands `classifyCaptureOutput`, the other assertions stay untouched.
+// D2③b shares P2's wiring source: the production side is the CLI calling
+// `classifyCaptureOutput` and that function's body calling both predicates.
+// The isolated-copy negative reads only the copy's bytes; the other assertions
+// stay untouched.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-  copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -253,30 +254,31 @@ test("ORACLE-RULES-D2③ 旧调用断链：真实入口两跑与输入门副本"
   }
 });
 
-function wiringViolations(source) {
-  const body = functionBody(source, "captureOutputSettlement");
+function wiringViolations(cli, inner) {
   const violations = [];
-  if (!body.includes("isSameInvocation(")) violations.push("captureOutputSettlement does not call isSameInvocation");
-  if (!body.includes("isSameBytes(")) violations.push("captureOutputSettlement does not call isSameBytes");
+  const body = functionBody(cli, "captureOutputSettlement");
+  if (!body.includes("classifyCaptureOutput(")) violations.push("captureOutputSettlement does not call classifyCaptureOutput");
+  if (!/import\s*\{[^}]*\bclassifyCaptureOutput\b[^}]*\}\s*from\s*"\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs"/.test(cli)) {
+    violations.push("cli does not import classifyCaptureOutput from the inner module");
+  }
+  const classifier = functionBody(inner, "classifyCaptureOutput");
+  if (!classifier.includes("isSameInvocation(")) violations.push("classifyCaptureOutput does not call isSameInvocation");
+  if (!classifier.includes("isSameBytes(")) violations.push("classifyCaptureOutput does not call isSameBytes");
   return violations;
 }
 
-test("ORACLE-RULES-D2③b 真实调用方移除：隔离副本不再调用两谓词", async (t) => {
+test("ORACLE-RULES-D2③b 真实调用方移除：隔离副本不再调用分类器", async (t) => {
   await withTemp("p1-arch-d2-3b-", (root) => {
-    // The one production wiring assertion this phase writes. P2 rewrites it to
-    // the classifyCaptureOutput shape; the D2③b negative below reads only the
-    // isolated copy's bytes, never production wiring.
-    assert.deepEqual(wiringViolations(readFileSync(CLI, "utf8")), []);
-    const copyPath = join(root, "capture-output-settlement-without-predicates.mjs");
-    copyFileSync(CLI, copyPath);
-    const mutated = readFileSync(copyPath, "utf8")
-      .replace("if (!isSameInvocation(prior, observed))", "if (false)")
-      .replace("if (!isSameBytes(previousBytes, freshBytes))", "if (false)");
-    writeFileSync(copyPath, mutated);
-    const violations = wiringViolations(readFileSync(copyPath, "utf8"));
-    assert.equal(violations.length, 2, `expected two named violations in ${copyPath}`);
-    assert.match(violations.join("; "), /isSameInvocation/);
-    assert.match(violations.join("; "), /isSameBytes/);
+    const cli = readFileSync(CLI, "utf8"), inner = readFileSync(INNER, "utf8");
+    assert.deepEqual(wiringViolations(cli, inner), []);
+    const copyPath = join(root, "capture-output-settlement-without-classifier.mjs");
+    writeFileSync(copyPath, cli.replace("classifyCaptureOutput({", "notTheClassifier({"));
+    const violations = wiringViolations(readFileSync(copyPath, "utf8"), inner);
+    assert.equal(violations.length, 1, `expected one named violation in ${copyPath}`);
+    assert.match(violations[0], /classifyCaptureOutput/);
+    const noImport = cli.replace(/^import \{ classifyCaptureOutput \} from "\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs";$/m, "");
+    assert.notEqual(noImport, cli);
+    assert.match(wiringViolations(noImport, inner).join("; "), /does not import classifyCaptureOutput/);
     t.diagnostic(`RED ${copyPath} (ORACLE-RULES-D2③b real caller removed: ${violations.join("; ")})`);
   });
 });
