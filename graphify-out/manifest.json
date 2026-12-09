@@ -1968,9 +1968,9 @@
     "semantic_hash": "b2e9295748deb18cf26135f47c278c68"
   },
   "skills/wh-review/scripts/__tests__/simple-review-runner.test.mjs": {
-    "mtime": 1796548717.5901794,
-    "seen": 1796602581.8560681,
-    "ast_hash": "cbb55d4edd35c788e3f95c29d63f80ea",
+    "mtime": 1796746448.45227,
+    "seen": 1796795596.178678,
+    "ast_hash": "8cfe28c17eb81035c7e52901513711ab",
     "semantic_hash": ""
   },
   "skills/wh-review/scripts/__tests__/third-review-host-config.test.mjs": {
@@ -1992,9 +1992,9 @@
     "semantic_hash": ""
   },
   "skills/wh-review/scripts/review-materials.mjs": {
-    "mtime": 1796563955.5912302,
-    "seen": 1796602581.8560698,
-    "ast_hash": "b03a62aac8790149dbf57afad8bebf03",
+    "mtime": 1796746405.2902489,
+    "seen": 1796795596.178686,
+    "ast_hash": "797f6a26e506df4588a638e4c29f9c70",
     "semantic_hash": ""
   },
   "skills/wh-review/scripts/review-provider-client.mjs": {
@@ -2028,9 +2028,9 @@
     "semantic_hash": "e3816423140cf2dd2351011ce6f11538"
   },
   "skills/wh-review/scripts/simple-review-runner.mjs": {
-    "mtime": 1796548717.593648,
-    "seen": 1796602581.856073,
-    "ast_hash": "c4509c19d6c0d087942c14e0d30c1c91",
+    "mtime": 1796746121.3482733,
+    "seen": 1796795596.178688,
+    "ast_hash": "6f861d2334abd4efe38ed1c77b64b8ce",
     "semantic_hash": ""
   },
   "skills/wh-review/scripts/third-review-host-config.mjs": {
@@ -20177,66 +20177,6 @@
     "ast_hash": "fe3a689657923b651933311d73699869",
     "semantic_hash": ""
   },
-  "specs/delivery-quality-closeout-20261206/decision-log.md": {
-    "mtime": 1796578514.9324331,
-    "seen": 1796602581.857644,
-    "ast_hash": "d6c5d12e3d52f5433a88dfc2dee0c9ad",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/phases/P1-facts-and-handoff.md": {
-    "mtime": 1796600587.7801495,
-    "seen": 1796602581.857644,
-    "ast_hash": "43a83bc1281f0c265a30632ea3fb2473",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/phases/P2-authorization-recovery.md": {
-    "mtime": 1796598987.6821635,
-    "seen": 1796602581.857645,
-    "ast_hash": "4c97967a4f2f9a02a9d4d7025abf5d2f",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/phases/P3-verify-prerequisites.md": {
-    "mtime": 1796599829.723858,
-    "seen": 1796602581.857645,
-    "ast_hash": "66b62d41141de7fcee7860eacbf49624",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/phases/P4-smallflow-quality.md": {
-    "mtime": 1796600703.2905962,
-    "seen": 1796602581.857645,
-    "ast_hash": "9d376704770508cc61f6685c55274c48",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/phases/P5-spec-maker-fusion.md": {
-    "mtime": 1796601304.6870651,
-    "seen": 1796602581.857646,
-    "ast_hash": "19c51e31310a89af9af7e635bd4fb135",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/phases/P6-task-breakdown-unit-quality.md": {
-    "mtime": 1796601313.7226527,
-    "seen": 1796602581.857646,
-    "ast_hash": "d592d92e3e6950503fdffc0e53e2a71e",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/phases/P7-other-units-and-make-decision.md": {
-    "mtime": 1796600587.7812622,
-    "seen": 1796602581.8576472,
-    "ast_hash": "7192325c472f1e41186e498903865572",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/phases/index.md": {
-    "mtime": 1796572191.1231482,
-    "seen": 1796602581.8576472,
-    "ast_hash": "599b61f305a7a7cb468a4120de3cfe60",
-    "semantic_hash": ""
-  },
-  "specs/delivery-quality-closeout-20261206/spec.md": {
-    "mtime": 1796599868.408436,
-    "seen": 1796602581.8576481,
-    "ast_hash": "2f9907110a57ea114bfa876f7ff71064",
-    "semantic_hash": ""
-  },
   "package-lock.json": {
     "mtime": 1796548717.4949508,
     "seen": 1796602581.857675,
@@ -20254,5 +20194,83 @@
     "seen": 1796602581.857676,
     "ast_hash": "4446b2c059d736d605fc7a41674636eb",
     "semantic_hash": ""
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/decision-log.md": {
+    "mtime": 1796794950.8254642,
+    "seen": 1796795596.3164742,
+    "ast_hash": "",
+    "semantic_hash": "640621af31da815f20c632abfccddb2e"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/prd.md": {
+    "mtime": 1796772930.8265138,
+    "seen": 1796795596.3164759,
+    "ast_hash": "",
+    "semantic_hash": "b36b71d9e3953293d3640e70d50c2356"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T001-\u4ee3\u8868\u6837\u677f.md": {
+    "mtime": 1796794950.8561773,
+    "seen": 1796795596.316478,
+    "ast_hash": "",
+    "semantic_hash": "07cb290617a4d0bd176c7dc34540d605"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T002-\u6a21\u5757\u8fb9\u754c\u4e0e\u5171\u540c\u89c4\u5219.md": {
+    "mtime": 1796749206.9280891,
+    "seen": 1796795596.316479,
+    "ast_hash": "",
+    "semantic_hash": "74e87bb5453332aaf92b2479ea902840"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T003-\u6838\u5fc3\u6a21\u5757\u4e0e\u4f7f\u7528\u8def\u5f84.md": {
+    "mtime": 1796794950.906709,
+    "seen": 1796795596.31648,
+    "ast_hash": "",
+    "semantic_hash": "81b38a0c4f3788b3ba5bae9a99de238e"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T004-\u65b0\u529f\u80fd\u9ed8\u8ba4\u505a\u6cd5.md": {
+    "mtime": 1796772896.6741498,
+    "seen": 1796795596.31648,
+    "ast_hash": "",
+    "semantic_hash": "e34af3b8a364683fd6326ca472a2ce47"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T005-\u65e7\u529f\u80fd\u6539\u9020\u9009\u62e9.md": {
+    "mtime": 1796749800.8313065,
+    "seen": 1796795596.316481,
+    "ast_hash": "",
+    "semantic_hash": "7d7a94c87ab7d0d98d6b43f2171f984b"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T006-\u9879\u76ee\u89c4\u5219\u4e0e\u9886\u57df\u77e5\u8bc6.md": {
+    "mtime": 1796794950.9463303,
+    "seen": 1796795596.316482,
+    "ast_hash": "",
+    "semantic_hash": "7cd4aff0f81929202e0de7603c3739df"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T007-\u89c4\u5212\u6d41\u7a0b\u7684\u771f\u5b9e\u9a8c\u8bc1.md": {
+    "mtime": 1796772896.0907342,
+    "seen": 1796795596.316483,
+    "ast_hash": "",
+    "semantic_hash": "6a8f7e891e8ce4930df929825d360039"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T008-\u5b8c\u6210\u4e0e\u5ba1\u67e5\u8bc1\u636e.md": {
+    "mtime": 1796794950.9826992,
+    "seen": 1796795596.3164842,
+    "ast_hash": "",
+    "semantic_hash": "4f7619a850f0e3691c2c5e08df279a5c"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T009-\u6574\u6761\u4e1a\u52a1\u94fe\u9a8c\u6536.md": {
+    "mtime": 1796794951.0158155,
+    "seen": 1796795596.3164852,
+    "ast_hash": "",
+    "semantic_hash": "c0de5d00d39ea76fdde4d0b27e1a3899"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T010-\u957f\u671f\u6d4b\u8bd5\u4e0e\u6536\u5c3e.md": {
+    "mtime": 1796749675.7283857,
+    "seen": 1796795596.3164852,
+    "ast_hash": "",
+    "semantic_hash": "377f1752ea61a078f5e63b8ec9d98b61"
+  },
+  "specs/archive/clean-architecture-quality-plan-20261208/tasks/T011-\u76f8\u5173\u56de\u5f52\u548c\u590d\u7528.md": {
+    "mtime": 1796794951.0714116,
+    "seen": 1796795596.316486,
+    "ast_hash": "",
+    "semantic_hash": "d1dd20b71702cb67d1505b1a1c0faf55"
   }
 }

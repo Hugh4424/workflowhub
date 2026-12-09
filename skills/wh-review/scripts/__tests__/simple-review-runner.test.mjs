@@ -1067,15 +1067,69 @@ describe("simple material-only review", () => {
     expect(result).toMatchObject({ status: "unavailable", error: { code: publicCode, cause_code: sourceCode } });
   });
 
-  it("RESULT_PROMPT contains a parseable sample finding", async () => {
-    const source = readFileSync(new URL("../simple-review-runner.mjs", import.meta.url), "utf8");
-    const match = source.match(/Example of a complete finding:\\n(\{[\s\S]*\})\\nExample of an empty result/);
-    expect(match).toBeTruthy();
-    const sample = match[1].replace(/\\n/g, "\n").replace(/\\"/g, '"');
-    const parsed = JSON.parse(sample);
-    expect(parsed.findings).toHaveLength(1);
-    expect(parsed.findings[0]).toHaveProperty("severity");
-    expect(parsed.findings[0]).toHaveProperty("evidence_kind");
+  it("dispatches a parseable sample with the output rules for the current surface", async () => {
+    const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "simple-wh-review-sample-")));
+    roots.push(attachmentRoot);
+    const principleIndex = readFileSync(new URL("../../../../specs/Principles/README.md", import.meta.url));
+    const principleDigest = createHash("sha256").update(principleIndex).digest("hex");
+    const prompts = [];
+    const packetInstructions = [];
+    const deps = {
+      loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot, command: ["unused"] }),
+      resolveRoute: () => ({ initial: ["other/model"], mode: "single_round" }),
+      selectProviders: () => ({ providers: ["other/model"], provider_models: { "other/model": "other-model" } }),
+      client: { async runGroup(request) {
+        prompts.push(request.prompt);
+        packetInstructions.push(readFileSync(join(request.materials.bundleRoot, "review-instructions.md"), "utf8"));
+        const path = request.materials.deliveryManifest.find(item => /-(unit_material|raw_requirement)\.md$/.test(item.path)).path;
+        const unit = path.includes("unit_material");
+        const finding = {
+          severity: "minor", path, line: 1, issue: "The result has no observable check.",
+          recommendation: "Specify the observable result and a negative case.",
+          ...(unit ? { evidence: "Task draft. Principle unavailable: no excerpt on this outcome's meaning is supplied." } : { lens: "acceptance" }),
+        };
+        return { runtimeId: "runtime-sample", outcome: "completed", providers: [{
+          provider: "other/model", status: "completed", identity: { provider: "other/model", model: "other-model" }, error: null,
+          output: JSON.stringify({ findings: [finding] }), timing: null, usage: null,
+        }] };
+      } },
+    };
+    const detailInput = {
+      stage: "make-decision", review_track: "detail",
+      materials: { raw_requirement: "Original requirement", approved_direction: "Current direction" },
+    };
+    const detail = await runSimpleReview(detailInput, deps);
+    const unitInput = {
+      stage: "build-prd", review_kind: "build_prd", surface: "document",
+      materials: {
+        unit: "task-maker", unit_material: "Task draft", intent_translation: "Review the requirement",
+        source_refs: "Original source", context_packet: "Current scope",
+        principle_source: `specs/Principles/README.md#p-004 sha256=${principleDigest}`,
+        principle_check: "P-004 applies because evidence is required for completion.",
+      },
+    };
+    const unit = await runSimpleReview(unitInput, deps);
+    const legacyMaterials = { ...unitInput.materials };
+    delete legacyMaterials.principle_source;
+    await runSimpleReview({ ...unitInput, materials: legacyMaterials }, deps);
+    expect(detail.findings[0]?.lens).toBe("acceptance");
+    expect(unit.findings[0]?.evidence).toContain("Principle unavailable:");
+    expect(prompts).toHaveLength(3);
+    expect(prompts[2]).not.toContain("A principle citation is mandatory");
+    expect(packetInstructions[2]).not.toContain("For each finding, keep the concrete artifact evidence");
+    const packet = createSimpleReviewPacket(detailInput);
+    const envelopeInput = { packet, providers: ["other/model"], reviewMode: "single_round" };
+    expect(JSON.parse(serializeProviderInput(envelopeInput)).prompt).toBe(prompts[0]);
+    expect(JSON.parse(serializeProviderInput({ ...envelopeInput, prompt: "previous explicit prompt" })).prompt)
+      .toBe("previous explicit prompt");
+    const [detailSample, unitSample] = prompts.map(prompt => JSON.parse(
+      prompt.match(/Example of a complete finding:\n([\s\S]+?)\nExample of an empty result/)?.[1],
+    ).findings[0]);
+    expect(detailSample).toMatchObject({ severity: "major", evidence_kind: "direct", lens: "delivery" });
+    expect(prompts[0]).toContain("Every finding must include a lens");
+    expect(unitSample).not.toHaveProperty("lens");
+    expect(unitSample.evidence).toContain("Principle unavailable:");
+    expect(prompts[1]).toContain("A principle citation is mandatory for every finding");
   });
 
   it("RESULT_PROMPT matches packet layouts and keeps the read-only shell exception Codex-only", async () => {

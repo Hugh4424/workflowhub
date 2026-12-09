@@ -94,15 +94,57 @@ function waitForManagedPoll(delayMs, signal) {
 
 function redactHostPaths(value) { return redactProviderHostPaths(value); }
 
-const RESULT_SAMPLE = `Example of a complete finding:\n{\n  "findings": [{\n    "severity": "major",\n    "path": "diff-shards/S-0024.diff",\n    "line": 42,\n    "issue": "FR-REV-002 requires a constitution clause citation, but the evidence field only contains the decision id; acceptance cannot verify clause-level traceability.",\n    "recommendation": "Add the constitution clause (e.g., F9, F4) to the 'evidence' field of FR-REV-002.",\n    "root_cause": "New FR was copied without the existing template's evidence field.",\n    "evidence_kind": "direct",\n    "evidence": "FR-REV-002 evidence field reads 'D-007' but lacks any '宪法' clause reference, unlike other FRs which cite specific clauses."\n  }]\n}\nExample of an empty result (no findings):\n{\n  "findings": []\n}\nOutput rules:\n- Emit exactly one JSON object shaped like the example above.\n- severity must be one of: blocking, major, minor.\n- evidence_kind must be one of: direct, machine, inferred.\n- path must be the manifest-relative path recorded in manifest.json, for example diff-shards/S-0024.diff.\n- Never prefix path with bundle/; never use an absolute path or a private/source path.\n- line must be an integer line number in that file, or omitted.\n- Do not output a verdict, summary, pass/fail, checklist, or a second JSON object.\n- Do not wrap the JSON in markdown code fences.\n`;
+const RESULT_PROMPT_INTRO = "Locate review-instructions.md and manifest.json in the delivered packet: a broker may use a bundle/ delivery prefix, while native transport presents them directly at the packet root. Read those files first. Do not run shell commands, list directories, or read any other path. Codex only when the host transport has demonstrated native hard packet filesystem, tool and environment boundaries: read-only file-view commands such as cat, sed or rg may read manifest-listed paths in this packet. This is not general shell permission. Writes, Git, network, parent/host materials, Agent/subagent and wait/poll remain prohibited. Minimal runtime read exceptions exist only to run the tools, never as review materials. Read those files, then every submitted material listed in the manifest. Review only those bytes. Return exactly one JSON object shaped as shown in the sample below.";
 
-const RESULT_PROMPT = `Locate review-instructions.md and manifest.json in the delivered packet: a broker may use a bundle/ delivery prefix, while native transport presents them directly at the packet root. Read those files first. Do not run shell commands, list directories, or read any other path. Codex only when the host transport has demonstrated native hard packet filesystem, tool and environment boundaries: read-only file-view commands such as cat, sed or rg may read manifest-listed paths in this packet. This is not general shell permission. Writes, Git, network, parent/host materials, Agent/subagent and wait/poll remain prohibited. Minimal runtime read exceptions exist only to run the tools, never as review materials. Read those files, then every submitted material listed in the manifest. Review only those bytes. Return exactly one JSON object shaped as shown in the sample below.\n\n${RESULT_SAMPLE}`;
+function resultPrompt({ lenses = null, requiresPrincipleAnchor = false } = {}) {
+  const finding = {
+    severity: "major",
+    ...(lenses ? { lens: lenses[0] } : {}),
+    path: "REPLACE_WITH_MANIFEST_PATH",
+    line: 42,
+    issue: "FR-REV-002 requires a constitution clause citation, but the evidence field only contains the decision id; acceptance cannot verify clause-level traceability.",
+    recommendation: "Add the constitution clause (e.g., F9, F4) to the 'evidence' field of FR-REV-002.",
+    root_cause: "New FR was copied without the existing template's evidence field.",
+    evidence_kind: "direct",
+    evidence: "FR-REV-002 evidence field reads 'D-007' but lacks any '宪法' clause reference, unlike other FRs which cite specific clauses."
+      + (requiresPrincipleAnchor ? " Principle unavailable: the supplied principle excerpt does not cover clause-level traceability." : ""),
+  };
+  return `${RESULT_PROMPT_INTRO}
 
-function promptForPair(pair) {
-  if (!pair) return RESULT_PROMPT;
+Example of a complete finding:
+${JSON.stringify({ findings: [finding] }, null, 2)}
+Example of an empty result (no findings):
+{
+  "findings": []
+}
+Output rules:
+- Emit exactly one JSON object shaped like the example above.
+- severity must be one of: blocking, major, minor.
+- evidence_kind must be one of: direct, machine, inferred.
+- Replace the example path and line with a real manifest-relative file and a line in that file. Never emit the example placeholder.
+- Never prefix path with bundle/; never use an absolute path or a private/source path.
+- line must be an integer line number in that file, or omitted.
+- Do not output a verdict, summary, pass/fail, checklist, or a second JSON object.
+- Do not wrap the JSON in markdown code fences.
+${lenses ? `- Every finding must include a lens from this track: ${lenses.join(", ")}. Choose the lens that fits the finding itself.\n` : ""}${requiresPrincipleAnchor ? "- A principle citation is mandatory for every finding. In each finding's evidence, cite the applicable P-0xx number and quote the relevant text from the delivered principle_text material. If no relevant principle text was supplied for that finding, put 'Principle unavailable:' and name the specific missing basis in that same evidence. Keep the concrete card evidence as well. Do not invent a citation or leave the reason in a separate summary.\n" : ""}`;
+}
+
+const RESULT_PROMPT = resultPrompt();
+
+function promptForReview(input) {
+  const requiredLenses = reviewUnitFromInput(input) ? null : reviewLensRequirement(input.stage, input.review_track);
+  const requiresPrincipleAnchor = Object.hasOwn(input.materials ?? {}, "principle_source");
+  return requiredLenses || requiresPrincipleAnchor
+    ? resultPrompt({ lenses: requiredLenses, requiresPrincipleAnchor })
+    : RESULT_PROMPT;
+}
+
+function promptForPair(pair, input) {
+  const prompt = promptForReview(input);
+  if (!pair) return prompt;
   // Two independent packets answer the same questions; the transport keeps its
   // pair identity, but the reviewer is not told which attention lane it owns.
-  return `${RESULT_PROMPT}\nThis is one of two independent reviews of the same face. Keep this request independent and preserve pair_id=${pair.pair_id}; do not infer or merge the other review's advice.`;
+  return `${prompt}\nThis is one of two independent reviews of the same face. Keep this request independent and preserve pair_id=${pair.pair_id}; do not infer or merge the other review's advice.`;
 }
 
 const FOCUS = Object.freeze({
@@ -636,9 +678,10 @@ export function createSimpleReviewPacket(input) {
 
 export function serializeProviderInput(input) {
   const packet = rebuildSerializedPacket(input?.packet);
+  const prompt = input?.prompt ?? promptForReview({ ...packet, materials: decodeSerializedMaterials(packet) });
   const envelope = canonicalProviderEnvelopeFields({ host_provider: BROKER_HOST_PROVIDER, providers: input?.providers,
     provider_identities: input?.providerIdentities ?? input?.provider_identities ?? null,
-    review_mode: input?.reviewMode ?? input?.review_mode, prompt: input?.prompt ?? RESULT_PROMPT,
+    review_mode: input?.reviewMode ?? input?.review_mode, prompt,
     subject_binding: input?.subjectBinding ?? input?.subject_binding ?? null, review_policy: input?.reviewPolicy ?? input?.review_policy ?? null });
   return Buffer.from(`${JSON.stringify({ schema_version: "wh-review-provider-input.v1", packet, ...envelope })}\n`, "utf8");
 }
@@ -1564,7 +1607,7 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
       selectedProviders=subset;dispatchProviders=dispatchProviders.filter(p=>set.has(p));selectedIdentities=providerSelection.provider_identities??null;selectedModels=providerSelection.provider_models??null;selectedSet=set;eligibleSet=new Set(providerSelection.eligible_profiles??subset);
     }
     const client = nativeClient;
-    const prompt = promptForPair(pair);
+    const prompt = promptForPair(pair, canonicalInput);
     let group;
     let reviewCancellation = null;
     if (typeof client.startManaged === "function") {
