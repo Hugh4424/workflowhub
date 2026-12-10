@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 结构验收脚本：机器校验 M1 交付物是否满足验收（F9 可证伪——故意删一条宪法/漏一个 checklist 项会真报错）。
 // 纳入 npm run check，与 markdownlint 一起构成"克隆后最小检查命令"。
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { githubAnchorSlug } from "./rule-tables.mjs";
 
@@ -109,6 +109,8 @@ const headSlugs = (c) => [
 const checkLink = (fromDir, href) => {
   const [p, a] = href.split("#");
   const target = p === "" ? null : join(fromDir, p);
+  if (target && existsSync(target) && statSync(target).isDirectory())
+    return a ? `目录不能带锚点：${target}` : null;
   const c = target === null ? null : read(target);
   if (target && (c === null || c.trim().length === 0)) return `目标不存在或为空：${target}`;
   if (target && a && target.endsWith(".md") && !headSlugs(c).includes(collapse(a)))
@@ -201,6 +203,25 @@ else {
       hrefs.forEach((u) => { const e = checkLink(dirname(f), u); if (e) fail(`${f} ${e}`); });
       if (!["已强制", "待落", "已退"].includes(cells[3])) fail(`${f} 状态非三值：${cells[3]}`);
     });
+  }
+}
+
+// ── P2/AC-A-002: AGENTS/CLAUDE 全部本地链接与锚可达（断链点名文件与锚） ──
+// 覆盖上限：只收无空格内联链接（`](...)`）；标题式与引用式链接不在本检查范围，写进审查覆盖限制。
+for (const file of ["AGENTS.md", "CLAUDE.md"]) {
+  const body = read(file);
+  if (!body) continue; // 缺件已在上文报出，这里不重复报
+  const localSlugs = headSlugs(body);
+  for (const match of body.matchAll(/\]\(([^)\s]+)\)/g)) {
+    const href = match[1];
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) continue; // http/https/mailto 等外链
+    if (href.startsWith("#")) {
+      if (!localSlugs.includes(collapse(href.slice(1))))
+        fail(`ORACLE-AGENTS-LINK ${file} 锚点不可达：${href}`);
+      continue;
+    }
+    const linkError = checkLink(".", href);
+    if (linkError) fail(`ORACLE-AGENTS-LINK ${file} ${href}：${linkError}`);
   }
 }
 

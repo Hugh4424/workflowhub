@@ -17,7 +17,7 @@ describe('ORACLE-KG-P3 standalone closeout discovery and portable closure', () =
     expect(existsSync(resolve(root, entry.path)), 'ORACLE-KG-P3: registered method must be readable').toBe(true);
     const result = validateSkillBundle(root, 'skills/stage-close/skill-bundle.json', entry.path);
     expect(result.bundle.skill).toBe('stage-close');
-    expect(result.bundle.files, 'ORACLE-KG-P3: pure method does not package a second Git executor').toEqual(['SKILL.md']);
+    expect(result.bundle.files, 'ORACLE-KG-P3: pure method does not package a second Git executor').toEqual(['SKILL.md', 'templates/AGENTS.md']);
     expect(new Set(entry.used_by_stages)).toEqual(new Set(['build-prd', 'make-decision', 'build-code']));
   });
 

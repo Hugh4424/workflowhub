@@ -68,7 +68,7 @@ description: 普通任务在定方向内完成方案审、一次确认、一致�
 
 本路线差异一句话：**派几个**与**什么时候派**都是第 4、5 步同一 spec-maker 实例，同一实例写规格与 Phase、走完 11 步，接包即派、续写不另派；**能不能并行**按内核 R2；**上下文谁准备**由派发者给需求与意图翻译表、`spec.md` 当前材料与写集边界；**审查谁触发**由 spec-maker 第 6 步自派同源对抗与外源 bundle，主会话只收原件；**谁向用户提问**归主会话，spec-maker 不直接找用户，真歧义交派发者转 talk。
 
-**产物**：由第四步同一 spec-maker 实例续写，不另派规格作者重读整包调研；spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；1–2 个 Phase 与纯指针 phases/index.md。**共享文件是草案制**：每包只交自己的 spec 增量草案与索引行草案，主会话按包顺序串行并入 `spec.md` 与 `phases/index.md`（`skills/unit-kernel/SKILL.md#共享文件写主`）。规格增量已在 spec-maker 第 6 步两路审（合同 `skills/wh-review/contracts/spec-maker.md`）；Phase 与索引落盘后只做首卡六项回读，不再另开同对象整包审；审查原件、回读原答与三物一起交下一依赖包作者。
+**产物**：由第四步同一 spec-maker 实例续写，不另派规格作者重读整包调研；spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；Phase 文件与纯指针 phases/index.md（Phase 数量按拆包结果定）。**共享文件是草案制**：每包只交自己的 spec 增量草案与索引行草案，主会话按包顺序串行并入 `spec.md` 与 `phases/index.md`（`skills/unit-kernel/SKILL.md#共享文件写主`）。规格增量已在 spec-maker 第 6 步两路审（合同 `skills/wh-review/contracts/spec-maker.md`）；Phase 与索引落盘后只做首卡六项回读，不再另开同对象整包审；审查原件、回读原答与三物一起交下一依赖包作者。
 
 **读取**：方案作者先实际读取 skills/spec-clarify/SKILL.md 原方法，提供当前 spec、已确认上游决策材料与受控 named-artifact callbacks，沿原输入合同核对，不自行发现项目路径，也不启动 build-plan。
 
@@ -78,7 +78,7 @@ description: 普通任务在定方向内完成方案审、一次确认、一致�
 
 **分支与续步**：无实质歧义时显式记录 trigger=false、具名原因和零开放方向问题，这是已执行核对的结果，不是免读原方法。有实质歧义时仅当前 frontier 中已具前提的独立轴批问，不提前问依赖轴；发布卡即归还控制，结束当前调用。未获真实回复不修改 spec、不启动审查、不推断或代答；真实回复后按原方法续当前第5步，仅续已具前提轴，部分未答仍留未决，已答不复问。环境事实由 agent 核实，冲突 locked 决定的候选不伪装新选择；无法在原决定内成立就报告具体矛盾与修复条件，不能让用户补造选项。此处澄清不新增方案确认点；原一次确认顺序不变。
 
-**进入下一步条件**：本包已审且未被退回；默认 1 个 Phase，确有独立交付单元才 2；数量是作者义务，不新增runtime gate。spec-specify/spec-plan 与 spec-clarify 原方法实际消费完，有驾驶舱则按下节更新。本包未收敛不得启动下一包或先落其文件；最后一包也先审再进第六步。卡由 spec-maker 随回传交出；主会话收到包收口通知后原样贴卡，再取确认；单元自己贴的不算交付。
+**进入下一步条件**：本包已审且未被退回；Phase 数量按拆包结果定，按 `skills/task-breakdown/SKILL.md#breakdown-phase` 的拆并判据，不设数量上限，不新增 runtime gate。spec-specify/spec-plan 与 spec-clarify 原方法实际消费完，有驾驶舱则按下节更新。本包未收敛不得启动下一包或先落其文件；最后一包也先审再进第六步。卡由 spec-maker 随回传交出；主会话收到包收口通知后原样贴卡，再取确认；单元自己贴的不算交付。
 
 ### 6. `detail-review` — 一次方案审
 

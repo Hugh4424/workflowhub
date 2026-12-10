@@ -1,27 +1,104 @@
 # AGENTS.md
 
-给 agent 的项目约定。开工前读一遍；细节都在指针后面，不在本文件。
+十节：项目是什么→这是什么项目；架构规则→架构规则；目录与核心模块→目录怎么分；从业务问题查模块→从业务问题查模块；路由表→项目专业规范索引；新功能怎么做；旧功能怎么改；铁律→现在守什么边界；干活规矩与停机→干活的规矩；沟通与更细文档→用户看得见的话怎么说。
 
 ## 这是什么项目
 
 - workflowhub：供命令行 AI 助手复用的开发工作流编排工具。
-- 构建基准是宪法 [CONSTITUTION.md](CONSTITUTION.md)，
-  改动逐条对照 [constitution-checklist.md](constitution-checklist.md)。
+- 不做什么：不新增第二套流程控制面，不做全仓迁移；构建基准是[宪法](CONSTITUTION.md)，改动逐条对照[检查清单](constitution-checklist.md)。
 - 个人研究用途，2026-10-28 已定。
-  权利、版本与归档绑定沿
-  [KR-EVID-001](specs/acceptance/evidence.md#kr-evid-001--分开版本事实归档绑定与权利)。
 
-## 开工前必读这三份
+开工前三份必读：产品原则 [specs/Principles/README.md](specs/Principles/README.md)（十五条，从真实失败里长出来）；[标准工作方法](docs/standard-workflow.md)（当前路线、持续授权、测试与质量、收口边界）；[交付与收口总纲](docs/delivery-closeout-charter.md)（五件正文入口与读取时机）。
 
-1. **产品原则**：`specs/Principles/README.md` —— 十五条，从真实失败里长出来的。
-   README 是五列表，只导航；正文按类别分在组文件里（与 `specs/code-changes` 同形）。
-   调研和设计前必读。不读就会重复已犯过的错：2026-11-28 审计五个已完成任务，
-   81 个新增机制里只有 24 个真在跑，当时没人知道。
-   把一条需求翻成意图之前，逐条看这条意图会不会违反；命中哪条、为什么，就说在那句话里。
-   文件读不到时写「无原则可查」加 owner，不假装查过。
-2. **[标准工作方法](docs/standard-workflow.md)** —— 当前路线、持续授权、
-   测试与质量、证据只留原始件、收口边界。
-3. **[交付与收口总纲](docs/delivery-closeout-charter.md)** —— 五件正文入口与读取时机。
+## 架构规则
+
+业务在内，技术在外，依赖朝里。
+
+- 业务在内：规则与合同住 `specs/`，纯判断住 runtime 内层；样板是零 import 的 [output-reuse](runtime/interface/output-reuse.mjs)。
+- 技术在外：CLI、存储、命令采集、审查 provider 都是外层；内层不 import 它们，不读环境，不发 IO。
+- 依赖朝里：外层 → 内层，内层不知道外层存在；唯一装配点是 [stage-runtime](tools/cli/stage-runtime.mjs)。
+- 公共面恰七类（第 8 节）；违反信号＝内层出现路径、回执或框架 import，结构审查当场能看见。
+- 五条规则正文见 [specs/backend/architecture.md](specs/backend/architecture.md)；七类公共面与合同读法见 [specs/api/contract.md](specs/api/contract.md)。
+
+## 目录怎么分
+
+`runtime/` 生产运行时；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口；`skills/` 可搬运技能。
+`specs/` 七域规则与合同；`docs/` 方法、ADR 与架构登记；`tests/` 跨模块测试；`config/` 配置模板；`contracts/` 记录字段合同；`fixtures/` 检查器坏样例；`metrics/` 旧指标 schema。
+`core/`、`scripts/` 是历史兼容区，保持原位；`graphify-out/` 是生成物不手改；目录职责唯一事实是 [move-map](docs/architecture/move-map.json)，新增文件先登记。
+
+### 核心模块
+
+| 模块 | 业务用途 | 一条不能破的规则 | 真实调用方 | 细节去哪读 |
+| --- | --- | --- | --- | --- |
+| `runtime/interface/runtime-facade.mjs` | 七类公共行为的唯一公共面 | 非七类行为在委托前抛错，facade 只转交不写状态 | `tools/cli/stage-runtime.mjs` · `invokeRuntimeCommand` | `specs/api/contract.md` |
+| `tools/cli/stage-runtime.mjs` | 唯一 CLI：解析行为与动作、装配任务上下文 | 一个公共行为只能带一个 `--action=` | `README.md` 的「跑一条真实命令」 | 运行 `--help` 与模块头注释 |
+| `runtime/task/task-handle.mjs` | 认证打开任务、做受保护记录读写 | 历史任务只读，`task.json` 打开后不可变 | `runtime/stage/stage-context.mjs` · `bootstrapStage` | 模块头注释（无书面合同） |
+| `runtime/interface/run-command.mjs` | 真实命令采集：先写输出再写回执 | 失败保留真实退出码，不伪造 0 | `runtime/task/task-handle.mjs` · `captureCommand` | `tests/contract/narrow-tool-run-command.test.mjs` |
+| `runtime/interface/output-reuse.mjs` | 捕获输出能否复用的唯一判断 | 零 import、纯判断；失败/超时/取消永不判复用 | `tools/cli/stage-runtime.mjs` · `classifyCaptureOutput` | 模块合同 `CAPTURE_SETTLEMENT_CONTRACT` |
+| `runtime/evidence/storage-root.mjs` | 全局存储根与配置路径的唯一 owner | 配置路径只有一条解析链，拒绝旧「项目 tasks 根」语义 | `tools/cli/stage-runtime.mjs` · `resolveStorageRootDetails` | `README.md` 的「配置」 |
+| `runtime/task/task-store.mjs` | `facts.jsonl` 的唯一写入面 | 单写面、持锁，同一键替换而不是追加 | `tools/cli/stage-runtime.mjs` · `writeStageRow` | 模块头注释（无书面合同） |
+
+## 从业务问题查模块
+
+输入：一句业务问题，写清动作（做什么）、对象（对哪个业务对象）、失败信号（做错时看到什么）。
+输出：一张模块知识卡，字段与判据见[模块知识卡](skills/knowledge-graph/SKILL.md#模块知识卡)。
+
+| 找什么 | 只认这里 |
+| --- | --- |
+| 模块与入口 | 第 3 节的核心模块表；目录职责见同一节的 move-map |
+| 领域规则 | 第 5 节七域索引 → 该域 `README.md` 的五列表 |
+| 接口合同 | [specs/api/contract.md](specs/api/contract.md)（七类公共面与合同读法） |
+| 真实用例 | `git grep -n '<符号>' -- runtime tools workflows tests`，逐条标生产/测试/动态未知 |
+| 决策与理由 | `docs/adr/`，一条决策一个文件 |
+| 已标准化的模块 | `specs/clean-architecture-core-usage-20261210/modules/`（当前一张：状态读取 `task-draft-status-projection.md`）；新增或改动模块时由该模块卡补本行与 `GLOSSARY.md` 术语 |
+
+- `grep` 0 命中不等于不存在：换符号名、路径与测试再查，仍 0 才记 unknown。
+- 图只作提示，不作质量许可；与源码冲突时以当前源码为准。
+
+## 项目专业规范索引
+
+各域 owner 维护本域 README 的五列表（外部引用行只放实质源指针）。
+本表一域一行、只放指针，不写规则正文。
+
+| 域 | 实质源入口 | 何时读 / 谁读 |
+| --- | --- | --- |
+| 设计 | [设计域规则表](specs/design/README.md) | 出页、设计准备与独立设计审查前；规划/实现 agent、design-review caller |
+| 前端 | [前端域规则表](specs/frontend/README.md) → [前端工程正文](specs/frontend/frontend.md) | 前端交互准备、实现与验收前；实现/审查 agent；导航不改 HTML/renderer |
+| 后端 | [后端域规则表](specs/backend/README.md) | 模块/依赖/存储/并发选择前；实现与代码审查者 |
+| 接口 | [接口域规则表](specs/api/README.md) | public 调用、校验、错误与兼容选择前；CLI/task 调用者 |
+| 验收 | [验收域规则表](specs/acceptance/README.md) | oracle、用例、证据与完成判读前；独立测试/OCR/build-code 终末 |
+| 代码改动 | [代码改动域规则表](specs/code-changes/README.md) | 动代码、改接口、加技能或交记录前；实现/审查 agent |
+| 外部引用 | [整包记录样张](skills/external/README.md)（采用卡；逐项台账已随任务归档，只读） | 新增或变更外部内容前；采用卡与登记 owner、后续卡与独立 reader |
+
+## 新功能怎么做
+
+1. 定域：读第 5 节，逐条核适用域的规则表，写下命中的规则与因此改了什么。
+2. 出卡：按第 4 节出一张模块知识卡；缺段写「未证」与 owner，不进入实现。
+3. 定合同：写清调用方、输入、错误与兼容策略，落在 `specs/api/contract.md` 或该模块合同的同一处。
+4. 先写测试：先拿真实失败的目标测试（命令、退出码、原输出），再动实现。
+5. 实现内层：只改允许写集里的最小纵切，错误明确暴露，不吞异常。
+6. 接外层并自检：接公开入口与真实消费者，跑声明的测试面，贴原始输出。
+
+## 旧功能怎么改
+
+先查四件：
+
+1. 有没有测试？没有，先补一条能复现当前行为的测试。
+2. 有没有 ADR 或域规则约束？读 `docs/adr/` 与第 5 节的规则表，再动手。
+3. 谁在调用？`git grep -n '<符号>' -- runtime tools workflows tests`，逐条标生产/测试/动态未知。
+4. 会碰哪些边界？列出接口、状态、资源生命周期与兼容期。
+
+历史实现不是许可证；照抄旧模式前先确认它现在还成立。改动的规则与审查问句见 [specs/code-changes/README.md](specs/code-changes/README.md)。
+
+## 现在守什么边界
+
+- **事实不是许可证**：审查、测试、证据、历史都是事实；`unknown`／`unavailable`／`incomplete` 不挡同任务修复，但质量缺失不能声称为完成。
+- **public runtime 只有七类**：`doctor`、`status`、`run`、`review`、`verify`、`confirm`、`authorize`。其余只能是私有实现，不当公共流程节点。
+- **新增机制先登记**：职责、真实 consumer、owner、测试、删除条件。没有当前消费者的重复控制面不新增。
+- **报告不可变**：保留 provenance 与失败原件；摘要不覆盖来源，provider 失败不冒质量通过。
+- **post 的 make-decision 可写读** `decision-log.md`、`spec.md`、纯指针 `phases/index.md` 与索引内独立 Phase。
+- **task 目录只留** `task.json`、`facts.jsonl`、`quality/reviews/`、`quality/tests/`、`index.json` 与必要证据；不建第二套进度权威。
+- **版本、归档与权利**：引用版本、归档绑定、权利或失败证据前，先读 [KR-EVID-001](specs/acceptance/evidence.md#kr-evid-001--分开版本事实归档绑定与权利)；经验规则退役或完成声明前，先读 [KR-DONE-001](specs/acceptance/done.md#kr-done-001--只退出已承接的对应规则)。
 
 ## 干活的规矩
 
@@ -46,14 +123,10 @@
 - 跨 Phase 只核本 Phase 声明写集；独立审查按真实 `git diff --name-only` 比对。
 - 交给用户的交接只列用户独占的决定、授权、不可逆动作，或只有用户能给的凭证；
   逐项给推荐、理由和不答后果。其余授权内的活自己继续。
-
-## 用户看得见的话怎么说
-
-先给结论、短句、主动语态、一次一个动作、不用术语与内部编号；
-非用不可当场解释。默认读者是没读过本项目、注意力有限的人。
-完整写法见 [Talk 的用户可见说话方式](skills/talk-with-zhipeng/SKILL.md#用户可见的说话方式)。
-
-## 什么时候停、什么时候问人
+- 单元复盘：一个任务分节、一个包、一个 Phase 的设计与执行完成时，当场按
+  [stage-reflection](skills/stage-reflection/SKILL.md) 记一条；阶段末只汇总。
+  规范沉淀跑 [norm-sync](skills/norm-sync/SKILL.md)；引用版本、归档绑定、权利或失败证据前，
+  先读 [KR-EVID-001](specs/acceptance/evidence.md#kr-evid-001--分开版本事实归档绑定与权利)。
 
 ### 卡住与升级
 
@@ -72,119 +145,19 @@
 - 适用范围：本条只适用于外部依赖的不可重试失败与非受控反馈路径；不可重试类为许可或授权被拒绝、权限不足、密钥或登录失效、输入非法、真实资源或真环境不存在。不可重试失败第一次出现即零重试，立即记 `unavailable`／`incomplete`、原因与恢复条件并停该外部失败路径，其余安全工作继续；只有表中用户独占且阻塞整任务声明交付或 AC 判定时才问一次，其余在 Phase 记录里报告，不中途问人。用户给新答复即复位，时间不构成复位条件。
 - 排除与前置：审查 provider 不可用、失败、超时、取消、无效输出、零成功路或空 findings 不属于上述停机范围，继续按 wh-review 与 `docs/standard-workflow.md` 既有口径处理：如实记 unavailable／incomplete、不换执行者、保留检测输出与原始失败、其余安全工作继续；不因此限制审查并发或轮次，也不按任何时长停止审查；同一不可用事实记录一次即可。
 
-## 专业规范在哪
+## 用户看得见的话怎么说
 
-七个域，每个域一张五列规则表；**做该域的活之前读那张表**。
+先给结论、短句、主动语态、一次一个动作、不用术语与内部编号；
+非用不可当场解释。默认读者是没读过本项目、注意力有限的人。
+完整写法见 [Talk 的用户可见说话方式](skills/talk-with-zhipeng/SKILL.md#用户可见的说话方式)。
 
-| 域 | 入口 | 什么时候读 |
+### 更细的文档在哪
+
+| 要看的 | 入口 | 什么时候读 |
 | --- | --- | --- |
-| 设计 | [设计域](specs/design/README.md) | 出页、设计准备、独立设计审查前 |
-| 前端 | [前端域](specs/frontend/README.md) | 前端交互准备、实现、验收前 |
-| 后端 | [后端域](specs/backend/README.md) | 选模块、依赖、存储、并发前 |
-| 接口 | [接口域](specs/api/README.md) | public 调用、校验、错误、兼容前 |
-| 验收 | [验收域](specs/acceptance/README.md) | 定 oracle、用例、证据、完成判读前 |
-| 代码改动 | [代码改动域](specs/code-changes/README.md) | 动代码、改接口、加技能前 |
-| 外部引用 | [外部引用](skills/external/README.md) | 新增或变更外部内容前 |
+| 项目说明 | [README.md](README.md) | 安装、接入、发布边界前 |
+| 术语 | [GLOSSARY.md](GLOSSARY.md) | 命名与沟通前 |
+| 决策与理由 | `docs/adr/`（一条决策一个文件） | 改旧功能、动边界前 |
 
-索引页在 [项目专业规范索引](#项目专业规范索引)，一域一行，只放指针。
-
-## 目录怎么分
-
-`runtime/` 生产运行时；`tools/cli/` 命令行工具；`skills/` 可搬运技能；
-`workflows/` 阶段入口；`tests/` 跨模块测试；`config/` 配置。
-
-`core/`、`scripts/`、顶层 `schemas/` 是历史兼容区，保持原位。
-新增文件先在 `docs/architecture/move-map.json` 登记职责与消费者。
-
-## 现在守什么边界
-
-- **事实不是许可证**：审查、测试、证据、历史都是事实；`unknown`／`unavailable`／
-  `incomplete` 不挡同任务修复，但质量缺失不能声称为完成。
-- **public runtime 只有七类**：`doctor`、`status`、`run`、`review`、`verify`、
-  `confirm`、`authorize`。其余只能是私有实现，不当公共流程节点。
-- **新增机制先登记**：职责、真实 consumer、owner、测试、删除条件。
-  没有当前消费者的重复控制面不新增。
-- **报告不可变**：保留 provenance 与失败原件；摘要不覆盖来源，provider 失败不冒质量通过。
-- **post 的 make-decision 可写读** `decision-log.md`、`spec.md`、纯指针
-  `phases/index.md` 与索引内独立 Phase；
-  轻档理由见 [ADR-0051](docs/adr/0051-light-tasks-complete-inside-make-decision.md)。
-- **task 目录只留** `task.json`、`facts.jsonl`、`quality/reviews/`、`quality/tests/`、
-  `index.json` 与必要证据；不建第二套进度权威。
-
-## 项目专业规范索引
-
-各域 owner 维护本域 README 的五列表（外部引用行只放实质源指针）。
-本表一域一行、只放指针，不写规则正文。
-
-| 域 | 实质源入口 | 何时读 / 谁读 |
-| --- | --- | --- |
-| 设计 | [设计域规则表](specs/design/README.md) | 出页、设计准备与独立设计审查前；规划/实现 agent、design-review caller |
-| 前端 | [前端域规则表](specs/frontend/README.md) → [前端工程正文](specs/frontend/frontend.md) | 前端交互准备、实现与验收前；实现/审查 agent；导航不改 HTML/renderer |
-| 后端 | [后端域规则表](specs/backend/README.md) | 模块/依赖/存储/并发选择前；实现与代码审查者 |
-| 接口 | [接口域规则表](specs/api/README.md) | public 调用、校验、错误与兼容选择前；CLI/task 调用者 |
-| 验收 | [验收域规则表](specs/acceptance/README.md) | oracle、用例、证据与完成判读前；独立测试/OCR/build-code 终末 |
-| 代码改动 | [代码改动域规则表](specs/code-changes/README.md) | 动代码、改接口、加技能或交记录前；实现/审查 agent |
-| 外部引用 | [整包记录样张](skills/external/README.md)、[逐项台账](specs/archive/workflowhub-ui-frontend-release-20261020/prd.md#外部引用逐项台账) | 新增或变更外部内容前；采用卡与登记 owner、后续卡与独立 reader |
-
-## 入口文件
-
-- 项目说明：[README.md](README.md)
-- 设计宪法：[CONSTITUTION.md](CONSTITUTION.md) · [检查清单](constitution-checklist.md)
-- 术语表：[GLOSSARY.md](GLOSSARY.md)
-- 唯一进度来源：认证 worktree 的 `specs/<task-id>/` 当前材料与外置 task facts。
-  `docs/archive/retired-root-progress/` 只读保留旧过程文件，不当进度来源。
-
-## 复盘：每个单元、每个阶段都要做
-
-复盘不是可选项。**单元完成和阶段结束各有一个固定触发点**，
-都跑 [stage-reflection](skills/stage-reflection/SKILL.md)。
-
-### 单元完成时：当场记一条
-
-**触发点只有一个：单元完成那一刻。** 单元只有三类，各由自己的收尾写：
-
-| 单元 | 谁写 |
-| --- | --- |
-| 一个任务分节完成 | task-maker 收尾 |
-| 一个包完成 | 该包的收尾者 |
-| 一个 Phase 的设计与执行完成 | run-phase 收尾（设计侧不单独发记录，信号并进同一条） |
-
-**阶段不是单元**：阶段末只汇总，不另记一条。
-**Phase 执行完也是单元完成**，不因为它是“执行的”就跳过。
-
-作者当场写，不等到阶段末，顺序不跳步：
-
-1. **先发摘要**：聊天里发不超过五条，每条一句、结论先行，末尾给记录路径。
-2. **再写五问**：一条记录落在任务根 `quality/evidence/reflection/`，
-   五问一行写全（问题｜以前有没有｜实际改了什么｜为什么不用更高层｜怎么证明）。
-3. **按指针读回**：写完当场打开「怎么证明」里的路径读一次；
-   读不到就把该条判未完成，并保留真实失败。
-
-记录另答三句：哪条读数变了（原读数→现读数）、哪个候选被驳回、下次改什么。
-前两句至少一句给实，另一句确实没有写「无」加具名理由。
-
-**缺一条记录只让该单元判未完成，不拦后续工作。**
-
-### 阶段结束时：跑完整收口
-
-主会话按 [stage-reflection](skills/stage-reflection/SKILL.md) 的五步走：
-
-1. 归纳本次会话里真实发生的事（不可见或截断的写 `unknown`，不推断）。
-2. 分类归口：检查候选、经验、待办四类各自处理，不互相替代。
-3. 记录阶段成本：整个 stage 末一次，首笔带 `--start-ref`；每 Phase 不触发。
-4. 按 [stage-handoff](skills/stage-handoff/SKILL.md) 发布交接并读回真实路径。
-5. 报告：逐条列真实尝试、阻塞、提供者和恢复条件；不宣称完成。
-
-### 规范与经验怎么沉淀
-
-- build-code 每 Phase 收口、verify 终末、写经验前、任务收口前，
-  以及任一域 README 五列表的规则状态或锚点变更后，执行
-  [norm-sync](skills/norm-sync/SKILL.md)：已独立验证的变化进原专业源或索引；
-  未解判断保原待办，partial 缺口不冒完成。
-- 经验规则退役或完成声明前，先读
-  [KR-DONE-001](specs/acceptance/done.md#kr-done-001--只退出已承接的对应规则)。
-- 引用版本、归档绑定、权利或失败证据前，先读
-  [KR-EVID-001](specs/acceptance/evidence.md#kr-evid-001--分开版本事实归档绑定与权利)，
-  由验收域 owner 维护。
-- 检查器与交付事实的字段登记（`gap_codes`、`gate_unbound`、`claim_codes` 等）
-  不进本文件：定义在代码里，用 `grep` 查。
+唯一进度来源是认证 worktree 的 `specs/<task-id>/` 当前材料与外置 task facts；
+`docs/archive/retired-root-progress/` 只读保留旧过程文件，不当进度来源。

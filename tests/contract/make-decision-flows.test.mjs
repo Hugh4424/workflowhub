@@ -404,7 +404,7 @@ const complexBaseline = [
   test('normal: plan review, one confirmation, consistency and handoff to build-code', () => {
     const doc=text('normal'), b=blocks(doc); expect(b).toHaveLength(9);
     has(b[2].body,/内部调研/,'internal research mandatory'); has(b[2].body,/talk-with-zhipeng/,'actual talk consumer');
-    has(b[4].body,/1[–—~-]2|1\s*至\s*2|一至两/,'one to two Phase cards'); has(b[4].body,/默认.{0,8}1|默认.{0,8}一/,'one by default'); has(b[4].body,/独立交付/,'second Phase justification');
+    has(b[4].body,/Phase 数量按拆包结果定/,'Phase count is decided by the breakdown'); expect(b[4].body,'no Phase-count cap').not.toMatch(/(?:只|仅|最多|限|不超过)\s*(?:\d+|[一二两])\s*(?:个|张)\s*Phase|(?:\d+|[一二两])\s*个\s*Phase|单张\s*Phase/);
     has(b[5].body,/方案审/,'plan review at 6'); has(b[5].body,/细节|detail/,'existing detail track'); has(b[6].body,/确认/,'confirmation at 7');
     has(b[7].body,/一致性核对/,'consistency check at 8'); has(b[8].body,/交接/,'handoff at 9'); has(b[8].body,/build-code/,'handoff names build-code');
     expect(steps('normal').steps.map(s=>s.step_slug)).toEqual(['entry-route','outline-hypothesis','internal-research-talk','module-convergence','write-light-materials','detail-review','approve-solution','spec-analyze-consistency','reflect-and-handoff']);

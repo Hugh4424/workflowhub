@@ -233,3 +233,46 @@ test('ORACLE-CAPTURE-CONTRACT-PUBLIC normal/reuse/mismatch and two boundaries fo
   expect(unreadable.output_ref).not.toBe(normal.output_ref);
   expect(readFileSync(normal.output_ref)).toEqual(normalBytes);
 }, 20000);
+
+// AC-USE-004 / D: the named path-D test. `verify` writes the current command
+// evidence; a read-only `status --action=begin` (no --input) must read the same
+// facts row back, and the shell/command double field is refused before capture.
+// The scoring negative below proves the readback is not a string-presence check.
+test('public verify and status preserve current command evidence', () => {
+  const f = fixture();
+  const begun = invoke(f, 'run', { phase_progress: { phase_id: 'P1', task_id: 'T001' } });
+  expect(begun.error).toBeUndefined();
+  expect(begun.status, `ORACLE-USE-PATHS run begin\n${begun.stderr}`).toBe(0);
+  const cursor = stage(f).phase_progress;
+
+  const verified = invoke(f, 'verify', { argv: [process.execPath, '-e', 'console.log("owned-d-named-7");process.exit(7)'], slug: 'd-named-exit-7' });
+  expect(verified.status, verified.stderr).toBe(7);
+  const receipt = JSON.parse(verified.stdout);
+
+  const status = spawnSync(process.execPath, [cli, 'status', '--action=begin', '--stage=build-code', '--project=workflowhub', '--task=' + f.taskId, '--task-path=' + f.taskDir],
+    { cwd: f.wt, env: environment(f.storage, f.home), encoding: 'utf8', timeout: 15_000 });
+  expect(status.error).toBeUndefined();
+  expect(status.status, `ORACLE-USE-PATHS status begin\n${status.stderr}`).toBe(0);
+  const readback = JSON.parse(status.stdout);
+  const row = readback.facts.find(value => value.record_kind === 'stage' && value.stage === 'build-code');
+  const entry = row.evidence.value.at(-1);
+  expect(entry.exit_code, 'ORACLE-USE-PATHS status reads the current exit').toBe(7);
+  expect(entry.command).toBe(JSON.stringify(receipt.argv));
+  expect(row.source, 'ORACLE-USE-PATHS status keeps the receipt and output pointers').toContain(receipt.receipt_ref);
+  expect(row.source).toContain(receipt.output_ref);
+  expect(row.phase_progress).toEqual(cursor);
+  expect(readFileSync(receipt.output_ref, 'utf8')).toContain('owned-d-named-7');
+
+  // In-memory scoring control only: it shows the assertion can fail. The live
+  // RED is the isolated-worktree mutation that changes the expected exit from 7
+  // to 0, recorded in the Phase acceptance; this object is not that RED.
+  const forged = { ...entry, exit_code: 0 };
+  expect(() => expect(forged.exit_code, 'ORACLE-USE-PATHS status rejects a forged exit').toBe(7)).toThrow();
+
+  // Live-entry refusal: shell + command is rejected before any capture, and the
+  // previously written current evidence stays untouched.
+  const refused = invoke(f, 'verify', { shell: 'true', command: 'true', slug: 'd-named-double' });
+  expect(refused.status).not.toBe(0);
+  expect(refused.stderr).toContain('verify accepts shell or command, not both');
+  expect(stage(f).evidence.value.at(-1).exit_code).toBe(7);
+}, 30000);
