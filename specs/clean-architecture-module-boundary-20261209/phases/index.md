@@ -7,7 +7,7 @@
 
 | 阶段 | 权威引用 | 语义锚点 | 写入集 | 依赖 | 消费者 |
 | --- | --- | --- | --- | --- | --- |
-| `P1` | `phases/P1-规则与反例.md` | `这一 Phase 交出什么？` | `specs/backend/architecture.md`、`tests/contract/clean-architecture-rules.test.mjs` | `none` | t003-module-selector（选模块与旧调用）、T007（规划强制点）、T011（回归引用） |
+| `P1` | `phases/P1-规则与反例.md` | `这一 Phase 交出什么？` | `specs/backend/architecture.md`、`tests/contract/clean-architecture-rules.test.mjs`、`quality/tests/dependency-edges.json`、`quality/tests/d5-reader-readback.md` | `none` | t003-module-selector（选模块与旧调用）、T007（规划强制点）、T011（回归引用） |
 | `P2` | `phases/P2-合同与同源.md` | `这一 Phase 交出什么？` | `runtime/interface/output-reuse.mjs`、`tools/cli/stage-runtime.mjs`、`tests/contract/clean-architecture-sample.node-test.mjs`、`tests/contract/stage-evidence-contract.test.mjs`、`tests/contract/clean-architecture-contract.test.mjs`、`specs/api/contract.md`、`docs/architecture/move-map.json`、`quality/tests/d6-executable-example.md`、`quality/tests/old-copy-retirement.md` | `P1` | t003-module-selector（合同入口与例子）、T006（术语与指针）、T008/T009（语义与状态判据） |
 
 上一批（pre 批次，即本任务开工前的那一批）的旧任务卡只读保留，在本文件中没有有效行。
