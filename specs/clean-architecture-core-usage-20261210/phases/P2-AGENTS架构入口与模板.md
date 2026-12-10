@@ -478,3 +478,10 @@
 - **STOP**: 冷读新版答错、断链仍退 0、冻结面读数变化、或既有绿测变红时停对应任务，回本卡任务 1/2/3；承接人＝本 Phase 实施者；不绕过、不降验收。
 - **覆盖 AC**: AC-A-001、AC-A-002、AC-A-003、AC-A-004（含包A-5 的链接与登记面）
 - **Done**: 前置（不作完成条件）：`node tools/cli/verify-structure.mjs` 退 0、markdownlint 退 0、结构读数与冻结面一致。完成条件（只写效果）：AC-A-001 新版五问全对且 HEAD 反例成立；AC-A-002 四次断链/恢复读数与点名行齐；AC-A-003 试填件十节齐并被判者接受；AC-A-004 绿测不变、既有红原样保基线。任一未执行记 `incomplete` 并写判者、协议与证据落点；不得记 Done。
+
+## AC 状态
+
+- AC-A-001: pass — `quality/evidence/build-code/P2/acceptance/AC-A-001/verdict.md`
+- AC-A-002: pass — `quality/evidence/build-code/P2/acceptance/AC-A-002/verdict.md`
+- AC-A-003: pass — `quality/evidence/build-code/P2/acceptance/AC-A-003/verdict.md`
+- AC-A-004: pass — `quality/evidence/build-code/P2/acceptance/AC-A-004/verdict.md`
