@@ -140,6 +140,9 @@ _Avoid_: 命令退出零、产物存在、审查无发现；条件唯一权威�
 **PFACT（规格事实）**：支持需求和验收的项目事实或假设，区分已核、推断、未知与不适用，并带相应来源或限制。
 _Avoid_: 把推断写成已核、把未知写成不适用；状态含义见[spec-specify](<skills/spec-specify/SKILL.md#怎样绑定来源与规格事实>)。
 
+**状态读取（status begin）**：每个阶段开工时只读的材料与事实投影，产出 `work_status`、`missing_materials` 与 `quality_status`；投影是纯判断，不写 facts、不改质量语义。
+_Avoid_: 把状态读取当完成证明、把质量状态当阶段通过；合同与七段卡见[状态读取模块卡](<specs/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md>)，用例见 `tests/contract/status-derivation.test.mjs`。
+
 **oracle（验证真相源）**：独立于待实现逻辑、能够判别目标行为真假的预期结果与判定依据。
 _Avoid_: 从实施重新算期望、把环境或收集错误当目标失败；方法见[spec-plan](<skills/spec-plan/SKILL.md#L35-L59>)。
 
