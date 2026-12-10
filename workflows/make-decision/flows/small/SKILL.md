@@ -139,7 +139,7 @@ description: 单点小改动在定方向内完成方案、逐 Phase 确认与交
 
 **怎么流水**：第 3、4 步的同一 spec-maker 实例接着写 spec 增量与逐张 Phase 卡。**先定稿规格增量并完成两路审，再写第一张 Phase 卡。**两路审完成后在收敛清单该包块回填「- 当前冷读：`<ref>`」，`<ref>` 是整文件路径、不带节锚；文件内冷读栏按 `skills/decision-maker/templates/cold-read.md` 的整份记录出（含读的卡、审查者与轮次），按 1.–6. 答六问并写「六问全答出」，指向第 6 步同源审查原件；同源审查者须写未参与本包写作。六问原文只读 `skills/decision-maker/templates/cold-read.md` 的「六问原文」节；不另做一次独立冷读。每写完一张卡就交主会话，主会话把它展示给用户；用户确认后，主会话立刻派一个子代理用 `skills/run-phase/SKILL.md` 开工这个 Phase。设计流不停，继续写下一张卡。先确认编号最小的那张 Phase 卡，不是任意一张。未确认不开工。
 
-**交卡前的材料门（展示前）**：每张卡交主会话展示之前，主会话先把本包增量与索引行并入 `spec.md`、`phases/index.md`。以下命令的 `cwd` **一律为本次声明的材料根**（不按工作树根执行），依次跑前置三件 `test -f spec.md`、`test -f phases/index.md`、`test -f <本张 Phase 卡>`（三条都退出 0）、索引行可读（`grep -F '<本张 Phase 卡相对路径>' phases/index.md` 退出 0）与门 `node tools/cli/run-checks.mjs --material-root <材料根绝对路径> --stage=make-decision`；退出 0 且输出 `new-feature: applies=true gaps=0` 才交卡展示。非零落拒绝记录 `<任务根>/quality/tests/host-gate-<P#>-display-rejected.output`（含具名 gap 原文与 `exit=1`），不交卡、不展示、不派工；任一条前置 `test -f` 非零时命令的 0／`partial` 绿路径**该 0 不算通过**，记 `incomplete` 与 owner 并停在交卡前。通过落授权 receipt `<任务根>/quality/tests/host-gate-<P#>-display.output`（五件与前置三件输出，格式同普通路线第 6 步）。**确认前**：用户看卡后、取这次真实确认前，在材料根下按 `shasum -a 256 spec.md phases/index.md <本张 Phase 卡> decision-log.md` 重算四行，与 display receipt 逐字比对；不一致先重跑同一门再取确认；核对通过落 `<任务根>/quality/tests/host-gate-<P#>-confirm.output`（五件；未重跑首行注 `sha unchanged`）。没有 confirm receipt 不取确认。
+**交卡前的材料门（展示前）**：每张卡交主会话展示之前，主会话先把本包增量与索引行并入 `spec.md`、`phases/index.md`。以下命令的 `cwd` **一律为本次声明的材料根**（不按工作树根执行），依次跑前置三件 `test -f spec.md`、`test -f phases/index.md`、`test -f <本张 Phase 卡>`（三条都退出 0）、索引行可读（`grep -F '<本张 Phase 卡相对路径>' phases/index.md` 退出 0）与门 `node <工作树根>/tools/cli/run-checks.mjs --material-root <材料根绝对路径> --stage=make-decision`（`cwd` 仍是材料根；脚本路径用工作树根绝对路径，`cwd=材料根` 下写相对 `tools/cli/run-checks.mjs` 会 `MODULE_NOT_FOUND`）；退出 0 且输出 `new-feature: applies=true gaps=0` 才交卡展示。非零落拒绝记录 `<任务根>/quality/tests/host-gate-<P#>-display-rejected.output`（含具名 gap 原文与 `exit=1`），不交卡、不展示、不派工；任一条前置 `test -f` 非零时命令的 0／`partial` 绿路径**该 0 不算通过**，记 `incomplete` 与 owner 并停在交卡前。通过落授权 receipt `<任务根>/quality/tests/host-gate-<P#>-display.output`（五件与前置三件输出，格式同普通路线第 6 步）。**确认前**：用户看卡后、取这次真实确认前，在材料根下按 `shasum -a 256 spec.md phases/index.md <本张 Phase 卡> decision-log.md` 重算四行，与 display receipt 逐字比对；不一致先重跑同一门再取确认；核对通过落 `<任务根>/quality/tests/host-gate-<P#>-confirm.output`（五件；未重跑首行注 `sha unchanged`）。没有 confirm receipt 不取确认。
 
 **派工 brief 必交件**：派 run-phase 子代理的 brief 必带 `host_gate_ref`——display 与 confirm 两份授权 receipt 的路径、`exit=0` 与四行 `material_sha256`；缺任一份、`exit=1`、材料根或四行 sha 与当前输入不一致时都不派工。
 
@@ -156,7 +156,9 @@ description: 单点小改动在定方向内完成方案、逐 Phase 确认与交
 
 **实施与目标测试（随本步，原 `implement-and-test` 步整段搬入）**：确认后实施，跑目标测试留命令、cwd、退出与回执；用 git diff --name-only 对真实改动和声明写集逐条比对，越界路径、原因、影响与测试失败分别具名记录，不混进通过。小改动按 run-phase 第 8 步自派独立审查与独立测试，不由改级取得。发现越界暂停该路径并回用户，不能静默扩写集；目标测试失败暂停物理交付，按 diagnosing-bugs 修到通过，无法修复保原件回用户；仅真实用户明确接受具名剩余风险并记录责任人后可继续，未答不继续。证据形状只按 `skills/run-phase/SKILL.md` 的「证据：放哪、叫什么、证明什么」一节交，本路线不另写一份。
 
-**首写前后 diff（随本步实施）**：实施卡时在首次写入业务文件之前与之后各跑一次 `git status --porcelain=v1`（覆盖未跟踪、已暂存与未暂存改动），落 `<任务根>/quality/tests/host-gate-<P#>-diff-before.output` 与 `<任务根>/quality/tests/host-gate-<P#>-diff-after.output`：首写前该 Phase 的声明写集无新增路径，首写后新增路径 ⊆ 声明写集；写集外路径即停并回用户。小改动路线**没有** build-code readiness 这道程序首写门，这一面只有授权 receipt 重核与 run-phase 开工拒认两道流程停点；如实记 `incomplete` 与 owner（主会话），到 P4 收口仍无程序首写门就按 S-03 判 P4 不通过，不把流程停点写成程序强制。
+**小改动首写门（首写前，复用 build-code 既有入口）**：派工后、首次写入业务文件之前，由 run-phase 执行者跑 `node <工作树根>/tools/cli/stage-runtime.mjs run --action=execute --stage=build-code --project=<项目> --task=<任务> --task-path=<任务根> --input=<任务根>/quality/tests/<P#>-phase-progress.input.json`（输入文件只含 `{"phase_progress":{"phase_id":"<P#>","task_id":"<T###>"}}`）。这是既有 build-code 首写门，不是第二套 gate：它在写 `phase_progress` 游标前按本步契约路径读 `host-gate-<P#>-display.output` 与 `host-gate-<P#>-confirm.output`，校验两份都存在、各自有独立 `exit=0` 行、display 的 `argv --material-root` 与本任务声明的材料根逐字相等、四行 `material_sha256` 与当前 `spec.md`、`phases/index.md`、本张 Phase 卡、`decision-log.md` 逐字一致；任一不符非零退出，**不写业务文件、不写也不推进 `phase_progress` 游标**，停在首写前，记 `incomplete` 与 owner 回派发者。通过后该入口记录本 Phase 的 `phase_progress`（`0→1`），再实施卡。程序门之外的流程停点仍按流程停点记，不冒充程序强制。
+
+**首写前后 diff（随本步实施）**：实施卡时在首次写入业务文件之前与之后各跑一次 `git status --porcelain=v1 -uall`（`-uall` 把未跟踪目录展开到文件；覆盖未跟踪、已暂存与未暂存改动），落 `<任务根>/quality/tests/host-gate-<P#>-diff-before.output` 与 `<任务根>/quality/tests/host-gate-<P#>-diff-after.output`：首写前该 Phase 的声明写集无新增路径，首写后新增路径 ⊆ 声明写集；写集外路径即停并回用户。
 
 **读取**：方案作者先实际读取 skills/spec-clarify/SKILL.md 原方法，提供当前 spec、已确认上游决策材料与受控 named-artifact callbacks，沿原输入合同核对，不自行发现项目路径，也不启动 build-plan。（补：受控 named-artifact callbacks ＝由调用方逐个点名的成品件，如已确认的方向、已定的 spec 增量；没给清单就不猜，缺清单按本步「缺件停在哪」停。）
 
@@ -168,7 +170,7 @@ description: 单点小改动在定方向内完成方案、逐 Phase 确认与交
 
 **进入下一步条件**：spec-specify/spec-plan 与 spec-clarify 原方法已实际消费，材料可读；每张 Phase 卡已按「交卡—确认—派工」循环走完，未确认的卡不停设计流但不派工；小改动不建驾驶舱页，例外见下节。证据到达条件：该 Phase 每条 AC 的 `verdict.md` 已落盘（由 run-phase 第 5、6 步产出、判者未参与实现）、`quality/reviews/<P#>-disposition.md` 已落盘（第 9 步的四态处置）、且该 AC 的 `acceptance/index.json` 有行之后；缺了本 Phase 不算做完，停在证据未交齐那一步。
 
-**缺件停在哪**：缺 spec 增量、缺两路审原件、缺收敛清单的「当前冷读」回填，或缺任何一张 Phase 卡、交卡前门未过或缺授权 receipt／`host_gate_ref`、缺首写前后 `git status --porcelain=v1`，或缺某张卡的确认原件时停在本步，不写第一张 Phase 卡、不派工，也不把未确认的卡当已确认。
+**缺件停在哪**：缺 spec 增量、缺两路审原件、缺收敛清单的「当前冷读」回填，或缺任何一张 Phase 卡、交卡前门未过或缺授权 receipt／`host_gate_ref`、首写门未过或 `phase_progress` 未记录、缺首写前后 `git status --porcelain=v1 -uall`，或缺某张卡的确认原件时停在本步，不写第一张 Phase 卡、不派工，也不把未确认的卡当已确认。
 
 **谁补**：spec-maker 实例补 spec 与卡；卡的用户确认归主会话取，别人不能代确认。
 

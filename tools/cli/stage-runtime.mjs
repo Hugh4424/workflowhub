@@ -1448,6 +1448,101 @@ function newFeatureContextFor(context, decisionLog) {
   return { decision_log: typeof decisionLog === "string" ? decisionLog : null, ...readNewFeatureAnchorTable(context.workspace?.worktreeRoot) };
 }
 
+// T004 P4 gap: the small route has no dispatch-time readiness entry of its own.
+// It reuses this same build-code first-write entry (`run --action=execute`), which
+// already refuses bad materials before the phase_progress cursor is written. The
+// extra check below only reads the display/confirm host-gate receipts the small
+// route produced before confirmation, and refuses the cursor when they are absent
+// or no longer bind the current materials. No new command, flag or ledger.
+const HOST_GATE_RECEIPT_POINTS = Object.freeze(["display", "confirm"]);
+function hostGateReceiptPath(taskPath, phaseId, point) {
+  return join(taskPath, "quality", "tests", `host-gate-${phaseId}-${point}.output`);
+}
+function readHostGateReceipt(path) {
+  let stat;
+  try { stat = lstatSync(path); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`receipt 不是单一普通文件: ${path}`);
+  return readFileSync(path, "utf8");
+}
+function hostGateReceiptProblems({ taskPath, materialRoot, phaseId, phaseRef }) {
+  const inputs = ["spec.md", "phases/index.md", phaseRef, "decision-log.md"];
+  const current = Object.fromEntries(inputs.map((rel) => {
+    try { return [rel, sha256(readFileSync(join(materialRoot, rel)))]; }
+    catch { return [rel, null]; }
+  }));
+  const problems = [];
+  for (const point of HOST_GATE_RECEIPT_POINTS) {
+    const ref = hostGateReceiptPath(taskPath, phaseId, point);
+    let text;
+    try { text = readHostGateReceipt(ref); }
+    catch (error) { problems.push(`${point} receipt 不可读（${error.message}）: ${ref}`); continue; }
+    if (text === null) { problems.push(`${point} receipt 不存在: ${ref}`); continue; }
+    const lines = text.split("\n");
+    // An exact line only: the precondition lines also end in `: exit=0`, so an
+    // `includes("exit=0")` would accept a display that only proves a probe ran.
+    if (!lines.some((line) => line.trim() === "exit=0")) problems.push(`${point} receipt 缺独立 exit=0 行: ${ref}`);
+    const cwd = /^cwd:\s*(.+)$/m.exec(text)?.[1]?.trim();
+    if (cwd !== materialRoot) problems.push(`${point} receipt cwd 不是声明材料根 ${materialRoot}（实为 ${cwd ?? "无"}）: ${ref}`);
+    const argv = /^argv:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? "";
+    // The confirm receipt may record the shasum comparison instead of the gate
+    // command (the P4 receipt contract allows that); only the display receipt is
+    // the gate run, so only it must carry the declared material root in argv.
+    if (point === "display") {
+      const root = /--material-root\s+(\S+)/.exec(argv)?.[1];
+      if (root !== materialRoot) problems.push(`display receipt argv --material-root 与声明材料根逐字不等 ${materialRoot}（实为 ${root ?? "无"}）: ${ref}`);
+      // A 0 from the diagnostic reader (no `--stage`) is not a pass; require the
+      // receipt to be the gate command itself, not any command that happens to
+      // carry the same material root.
+      if (!/(?:^|[\s/])run-checks\.mjs(?:\s|$)/.test(argv)) problems.push(`display receipt argv 不是 run-checks.mjs 门命令: ${ref}`);
+      if (!/(?:^|\s)--stage=make-decision(?:\s|$)/.test(argv)) problems.push(`display receipt argv 缺 --stage=make-decision（诊断态的 0 不算通过）: ${ref}`);
+    }
+    const block = lines.findIndex((line) => line.trim() === "material_sha256:");
+    if (block < 0) { problems.push(`${point} receipt 缺 material_sha256 块: ${ref}`); continue; }
+    const rows = [];
+    for (let index = block + 1; index < lines.length; index += 1) {
+      if (!lines[index].trim()) continue;
+      if (/^started_at\s*:/i.test(lines[index])) break;
+      rows.push(lines[index].trim());
+    }
+    if (rows.length !== inputs.length) {
+      problems.push(`${point} receipt material_sha256 应为 ${inputs.length} 行、实为 ${rows.length} 行: ${ref}`);
+      continue;
+    }
+    inputs.forEach((rel, index) => {
+      if (current[rel] === null) problems.push(`${point} receipt 无法重算当前 ${rel}: ${ref}`);
+      else if (rows[index] !== `${current[rel]}  ${rel}`) problems.push(`${point} receipt 第 ${index + 1} 行与当前 ${rel} 的 material_sha256 不一致: ${ref}`);
+    });
+  }
+  return problems;
+}
+// The route is read from the existing level declaration (never a new flag). Only
+// the small route is newly gated here; the normal route already consumes the same
+// readiness entry before dispatch. If the level declaration was removed after a
+// receipt was produced, the receipt itself is the remaining evidence that this
+// task went through the small gate, so a receipt-bearing task is still gated.
+// Named limit: a task with no readable level and no receipt is not identifiable as
+// the small route here; the P4 card records that gap with its owner/recovery.
+function assertHostGateReceiptsForSmallChange(context, materials, phaseId) {
+  const materialRoot = context.artifacts?.root;
+  if (typeof materialRoot !== "string") throw new Error("HOST-GATE-RECEIPT-INVALID: 读不到本次材料根");
+  const phaseRef = phaseFilesFromIndex(materials["phases/index.md"])
+    .find((ref) => ref.match(/^phases\/(P[1-9][0-9]*)(?:-|\.md$)/)?.[1] === phaseId);
+  if (!phaseRef) throw new Error(`HOST-GATE-RECEIPT-INVALID: 索引里读不到 ${phaseId} 的 Phase 卡`);
+  const level = declaredLevel({ taskPath: context.task.taskPath, materialRoot });
+  if (level !== "small") {
+    const receiptPresent = ["display", "confirm"].some((point) => {
+      try { lstatSync(hostGateReceiptPath(context.task.taskPath, phaseId, point)); return true; }
+      catch { return false; }
+    });
+    if (!(level === null && receiptPresent)) return;
+  }
+  const problems = hostGateReceiptProblems({ taskPath: context.task.taskPath, materialRoot, phaseId, phaseRef });
+  if (problems.length) throw Object.assign(
+    new Error(`HOST-GATE-RECEIPT-INVALID: 小改动首写门拒绝：${problems.join("；")}`),
+    { code: "HOST_GATE_RECEIPT_INVALID" });
+}
+
 async function evaluateBuildCodeReadiness(context, materials, phaseId, changeScope) {
   const spec = materials["spec.md"], index = materials["phases/index.md"];
   const phases = Object.fromEntries(Object.entries(materials).filter(([file]) =>
@@ -1761,6 +1856,10 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     if (!phaseProgressTargetExists(inputCursor, materials)) {
       throw new TypeError(`phase_progress target ${inputCursor.phase_id}/${inputCursor.task_id} is not in the current indexed Phase files`);
     }
+    // The small route's first-write gate reuses this entry: the receipt check runs
+    // before the readiness original and before the cursor row, so a refusal leaves
+    // facts.jsonl byte-identical and writes no business file.
+    assertHostGateReceiptsForSmallChange(context, materials, inputCursor.phase_id);
     const currentRow = buildCodeRowForPhase(readTaskFacts(context.task.taskPath), inputCursor.phase_id);
     const cursor = currentRow?.phase_progress;
     const samePhaseBase = cursor?.phase_id === inputCursor.phase_id && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)

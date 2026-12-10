@@ -86,10 +86,10 @@ description: 普通任务在定方向内完成方案审、一次确认、一致�
 
 **产物**：沿 wh-review 现有 detail 细节轨做整体方案审一次，完整材料、真实provider终态、原始finding/失败及处置可回读。另由没写任何包、也没参加第一层本包审的人按根节 `business-document-review` 第二小节做一次全套文件审；两路同批可发，但对象、原件与结论各一份，两路的原结论与处置都读回。
 
-**展示前材料门（第 7 步展示之前，不新增步骤、不新增审批门）**：主会话先把本包增量与索引行并入共享材料。以下命令的 `cwd` **一律为本次声明的材料根**（不按工作树根执行），依次跑前置三件 `test -f spec.md`、`test -f phases/index.md`、`test -f <本包 Phase 卡>`（三条都退出 0）、索引行可读（`grep -F '<本包 Phase 卡相对路径>' phases/index.md` 退出 0）与门 `node tools/cli/run-checks.mjs --material-root <材料根绝对路径> --stage=make-decision`；退出 0 且输出 `new-feature: applies=true gaps=0`（本包 `facts.new_feature` 无 gap）才进第 7 步。非零落拒绝记录 `<任务根>/quality/tests/host-gate-<P#>-display-rejected.output`（含具名 gap 原文与 `exit=1`），不展示、不确认、不派工。任一条前置 `test -f` 非零时该命令可能返回 0／`partial`，**该 0 不算通过**：记 `incomplete` 与 owner 并停在展示前。通过落授权 receipt `<任务根>/quality/tests/host-gate-<P#>-display.output`，五件与前置输出固定为：
+**展示前材料门（第 7 步展示之前，不新增步骤、不新增审批门）**：主会话先把本包增量与索引行并入共享材料。以下命令的 `cwd` **一律为本次声明的材料根**（不按工作树根执行），依次跑前置三件 `test -f spec.md`、`test -f phases/index.md`、`test -f <本包 Phase 卡>`（三条都退出 0）、索引行可读（`grep -F '<本包 Phase 卡相对路径>' phases/index.md` 退出 0）与门 `node <工作树根>/tools/cli/run-checks.mjs --material-root <材料根绝对路径> --stage=make-decision`（`cwd` 仍是材料根；脚本路径用工作树根绝对路径，`cwd=材料根` 下写相对 `tools/cli/run-checks.mjs` 会 `MODULE_NOT_FOUND`）；退出 0 且输出 `new-feature: applies=true gaps=0`（本包 `facts.new_feature` 无 gap）才进第 7 步。非零落拒绝记录 `<任务根>/quality/tests/host-gate-<P#>-display-rejected.output`（含具名 gap 原文与 `exit=1`），不展示、不确认、不派工。任一条前置 `test -f` 非零时该命令可能返回 0／`partial`，**该 0 不算通过**：记 `incomplete` 与 owner 并停在展示前。通过落授权 receipt `<任务根>/quality/tests/host-gate-<P#>-display.output`，五件与前置输出固定为：
 
 ```text
-argv: node tools/cli/run-checks.mjs --material-root <材料根绝对路径> --stage=make-decision
+argv: node <工作树根>/tools/cli/run-checks.mjs --material-root <材料根绝对路径> --stage=make-decision
 cwd: <材料根绝对路径>
 exit=0
 test -f spec.md: exit=0

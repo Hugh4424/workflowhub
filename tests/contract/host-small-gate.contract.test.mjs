@@ -4,12 +4,15 @@
 //   A. `flows/small/SKILL.md` 第 5 步：交卡前门（cwd 绑定、前置三件＋索引行、
 //      facts.new_feature、拒绝记录）、确认前 sha、brief 的 display+confirm receipt、首写前后 diff；
 //   B. `skills/spec-maker/SKILL.md` 第 8 步「自检不是门」与第 10 步「卡与索引行同批交」；
-//   C. `skills/run-phase/SKILL.md` 开工重核四件与第 3 步首写前后 diff；
+//   C. `skills/run-phase/SKILL.md` 开工重核四件、第 3 步首写前后 diff 与首写前的程序门；
 //   D. 真实 CLI：合格夹具退出 0 且 gaps=0；缺「调用入口」行退出 1 并落拒绝记录；
 //      只有 decision-log 时 partial 的 0 不算通过；索引行不在时门不成立；
 //   E. 回执规则的单元测试：删 receipt、exit=1、材料根不符（含前缀相同）、派工后改输入都停；
 //      真实 run-phase 停点由 p4-host-tester 回放，本文件不自称停点原件。
-//   F. `git status --porcelain=v1` 首写前后对得上写集（含未跟踪与已暂存改动）。
+//   F. 真实 CLI 首写门：小改动复用的 `run --action=execute` 在写游标前校验
+//      display/confirm 两份 receipt（存在、exit=0、argv 材料根逐字、四行 sha 与当前材料一致）；
+//      任一不符非零、facts.jsonl 字节不变、无新游标；补齐后游标 0→1。
+//   G. `git status --porcelain=v1 -uall` 首写前后对得上写集（含未跟踪与已暂存改动）。
 //
 // 证据形状样例：设 `P4_SMALL_EVIDENCE_DIR` 时写形状样例（默认不写仓库）。
 import { afterEach, describe, expect, it } from "vitest";
@@ -55,8 +58,9 @@ const summarise = (run) => `exit=${run.exit} stdout=${JSON.stringify(run.stdout.
 
 const SMALL_DISPLAY = [
   "交卡前的材料门",
-  "node tools/cli/run-checks.mjs --material-root",
+  "<工作树根>/tools/cli/run-checks.mjs --material-root",
   "--stage=make-decision",
+  "MODULE_NOT_FOUND",
   "test -f spec.md",
   "test -f phases/index.md",
   "test -f <本张 Phase 卡>",
@@ -72,7 +76,18 @@ const SMALL_DISPLAY = [
   "shasum -a 256",
 ];
 const SMALL_BRIEF = ["host_gate_ref", "display", "confirm", "exit=0", "material_sha256", "不派工"];
-const SMALL_DIFF = ["git status --porcelain=v1", "首写前", "首写后", "声明写集", "incomplete", "程序首写门"];
+const SMALL_GATE = [
+  "run --action=execute",
+  "host-gate-<P#>-display.output",
+  "host-gate-<P#>-confirm.output",
+  "exit=0",
+  "material_sha256",
+  "phase_progress",
+  "不写业务文件",
+  "不推进",
+  "首写门",
+];
+const SMALL_DIFF = ["git status --porcelain=v1 -uall", "首写前", "首写后", "声明写集"];
 
 describe(`${ORACLE} 小改动流程停点与 brief`, () => {
   it("第 5 步「怎么流水」：交卡前门、确认前 sha、拒绝记录、display/confirm receipt", () => {
@@ -87,10 +102,12 @@ describe(`${ORACLE} 小改动流程停点与 brief`, () => {
     expect(step5, "brief 必须点名两份回执").toMatch(/display 与 confirm/);
   });
 
-  it("首写前后 `git status --porcelain=v1` 对得上声明写集；无程序首写门记 incomplete＋owner", () => {
+  it("首写门在首写前复用 `run --action=execute`，首写前后 `-uall` diff 对得上声明写集", () => {
     const step5 = section(read(SMALL), "5. `per-phase-pipeline`");
-    expect(missing(step5, SMALL_DIFF), "首写 diff 与无程序门记录缺件").toEqual([]);
+    expect(missing(step5, SMALL_GATE), "首写门缺件").toEqual([]);
+    expect(missing(step5, SMALL_DIFF), "首写 diff 缺件").toEqual([]);
     expect(step5, "不得把流程停点写成程序强制").toMatch(/流程停点|不把流程|程序强制/);
+    expect(step5, "首写门必须写明复用既有入口").toMatch(/复用|既有首写门|同一 gate/i);
   });
 
   it("spec-maker 第 8 步正名「自检不是门」、第 10 步「卡与索引行同批交」", () => {
@@ -127,9 +144,13 @@ describe(`${ORACLE} run-phase 开工重核四件与首写 diff`, () => {
     expect(row, "分支行没写先核 host_gate_ref").toContain("host_gate_ref");
   });
 
-  it("第 3 步有首写前后 `git status --porcelain=v1`：首写前无写集新增、首写后 ⊆ 写集", () => {
+  it("第 3 步首写门：先跑 `run --action=execute` 校验 receipt，再以 `-uall` 做首写前后 diff", () => {
     const step3 = section(read(RUN_PHASE), "第 3 步：最小实现");
-    expect(missing(step3, ["git status --porcelain=v1", "首写前", "首写后", "写集"]), "第 3 步首写 diff 缺件").toEqual([]);
+    expect(missing(step3, [
+      "run --action=execute", "host-gate-<P#>-display.output", "host-gate-<P#>-confirm.output",
+      "exit=0", "material_sha256", "不写业务文件", "不推进", "phase_progress",
+      "git status --porcelain=v1 -uall", "首写前", "首写后", "写集",
+    ]), "第 3 步首写门或首写 diff 缺件").toEqual([]);
   });
 });
 
@@ -361,4 +382,161 @@ describe(`${ORACLE} 首写前后 diff 对得上写集`, () => {
     writeFileSync(join(repo, "README.md"), "premature write\n");
     expect(statusPaths(repo).length, "首写前已有改动必须被看见").toBeGreaterThan(0);
   });
+
 });
+
+// ── F-S1：默认 porcelain 折叠未跟踪目录，`-uall` 展开到文件 ─────────────────
+describe(`${ORACLE} 未跟踪目录展开`, () => {
+  it("默认 `git status --porcelain=v1` 折叠新目录，`-uall` 才看到目录里的文件", () => {
+    const repo = initRepo();
+    mkdirSync(join(repo, "src"), { recursive: true });
+    writeFileSync(join(repo, "src", "feature.mjs"), "owned new file\n");
+    expect(git(repo, "status", "--porcelain=v1").trim(), "默认 porcelain 应折叠为 ?? src/").toBe("?? src/");
+    expect(git(repo, "status", "--porcelain=v1", "-uall").trim(), "-uall 必须展开到文件").toBe("?? src/feature.mjs");
+    dump("diff-after-uall.output", `${git(repo, "status", "--porcelain=v1", "-uall")}\n`);
+  });
+});
+
+// ── 小改动首写门：复用 build-code `run --action=execute`，写游标前校验 receipt ──
+const SMALL_MODULE_DOC = [
+  "# 捕获输出复用（capture-settlement）模块文档", "", "### 业务规则 → domain 符号", "",
+  "- `classifyCaptureOutput`：复用判定的唯一分类器。", "", "### 调用入口 → 真实入口", "",
+  "- 入口命令：`verify --action=execute`。", "", "### 执行步骤 → 用例", "",
+  "- 用例 `captureOutputSettlement`：取数 → 判断 → 写回（`settleOutputReference` 写回执）。", "",
+  "### 唯一合同 → CAPTURE_SETTLEMENT_CONTRACT", "", "- 正本符号 `CAPTURE_SETTLEMENT_CONTRACT`。", "",
+].join("\n");
+const SMALL_DECISION_LOG = [
+  "# 决策日志", "", "- **新功能适用性**：适用（复杂新功能材料准备）", "",
+  "## 级别与路线", "", "- 用户选择：小改动", "- 原 ref：quality/evidence/choice.md", "",
+].join("\n");
+
+function smallEntryFixture() {
+  const root = trackedDir("p4-small-entry-");
+  const repo = join(root, "repo"), worktree = join(root, "worktree"), storage = join(root, "storage"), home = join(root, "home");
+  const taskId = "p4-small-owned";
+  const taskDir = join(storage, "Projects", "workflowhub", "tasks", taskId), hooks = join(root, "hooks");
+  for (const dir of [repo, worktree, home, taskDir, hooks, join(taskDir, "quality", "tests"), join(taskDir, "quality", "evidence")]) {
+    mkdirSync(dir, { recursive: true });
+  }
+  git(repo, "init", "-q", "-b", "main");
+  for (const [key, value] of [["user.name", "P4 small oracle"], ["user.email", "oracle@example.invalid"], ["commit.gpgsign", "false"], ["core.hooksPath", hooks]]) git(repo, "config", key, value);
+  writeFileSync(join(repo, "README.md"), "owned baseline\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-qm", "owned baseline");
+  rmSync(worktree, { recursive: true, force: true });
+  git(repo, "worktree", "add", "-q", "-b", `task/workflowhub/${taskId}`, worktree, "main");
+  const materialRoot = join(worktree, "specs", taskId);
+  mkdirSync(join(materialRoot, "phases"), { recursive: true });
+  mkdirSync(join(worktree, "specs", "modules"), { recursive: true });
+  writeFileSync(join(worktree, "specs", "modules", "capture-settlement.md"), SMALL_MODULE_DOC);
+  writeFileSync(join(taskDir, "quality", "evidence", "choice.md"), "用户选择小改动\n");
+  writeFileSync(join(materialRoot, "decision-log.md"), SMALL_DECISION_LOG);
+  writeFileSync(join(materialRoot, "spec.md"), specText());
+  writeFileSync(join(materialRoot, "phases/index.md"), INDEX_TEXT);
+  writeFileSync(join(materialRoot, PHASE_REF), phaseDoc());
+  git(worktree, "add", "specs");
+  git(worktree, "commit", "-qm", "owned materials");
+  writeFileSync(join(taskDir, "task.json"), JSON.stringify({
+    schema_version: "1.0.0", project_name: "workflowhub", task_id: taskId, target_repo_root: repo,
+    record_model: "vnext-single-write", activation_cohort: "post", workspace_mode: "existing", workspace_root: worktree,
+  }));
+  writeFileSync(join(taskDir, "facts.jsonl"), "");
+  const factsPath = join(taskDir, "facts.jsonl");
+  const env = { ...cleanEnv(), WORKFLOWHUB_TASK_DIR: storage, HOME: home, XDG_CONFIG_HOME: join(home, ".config") };
+  const runEntry = () => {
+    const inputPath = join(root, `entry-input-${Date.now()}-${Math.random().toString(16).slice(2)}.json`);
+    writeFileSync(inputPath, JSON.stringify({ phase_progress: { phase_id: "P1", task_id: "T001" } }));
+    const argv = [join(ROOT, "tools/cli/stage-runtime.mjs"), "run", "--action=execute", "--stage=build-code",
+      "--project=workflowhub", `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${inputPath}`];
+    const result = spawnSync(process.execPath, argv, { cwd: worktree, env, encoding: "utf8", timeout: 60_000 });
+    return { command: [process.execPath, ...argv].join(" "), cwd: worktree, exit: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
+  };
+  const receiptPath = (point) => join(taskDir, "quality", "tests", `host-gate-P1-${point}.output`);
+  const inputs = ["spec.md", "phases/index.md", PHASE_REF, "decision-log.md"];
+  const receipt = ({ point, rootArg = materialRoot, exitLine = "exit=0", inputs: rows = inputs }) => {
+    const argv = point === "display"
+      ? `node ${join(ROOT, "tools/cli/run-checks.mjs")} --material-root ${rootArg} --stage=make-decision`
+      : `shasum -a 256 ${rows.join(" ")}`;
+    return [
+      `argv: ${argv}`,
+      `cwd: ${materialRoot}`,
+      exitLine,
+      "test -f spec.md: exit=0",
+      "test -f phases/index.md: exit=0",
+      `test -f ${PHASE_REF}: exit=0`,
+      "material_sha256:",
+      ...rows.map((rel) => `${shasum(join(materialRoot, rel)).split(/\s+/)[0]}  ${rel}`),
+      `started_at: ${new Date().toISOString()}`,
+    ].join("\n") + "\n";
+  };
+  return {
+    root, worktree, taskDir, materialRoot, inputs, runEntry, receipt, receiptPath,
+    factsBytes: () => readFileSync(factsPath),
+    cursorCount: () => readFileSync(factsPath, "utf8").split("\n").filter(Boolean)
+      .filter((line) => JSON.parse(line)?.phase_progress !== undefined).length,
+    writeReceipt: (point, text) => writeFileSync(receiptPath(point), text),
+    removeReceipt: (point) => rmSync(receiptPath(point), { force: true }),
+  };
+}
+
+describe(`${ORACLE} 小改动首写门（复用 build-code run --action=execute）`, () => {
+  it("receipt 任一不符非零、facts 字节不变、无游标、不写业务文件；补齐后游标 0→1", () => {
+    const fixture = smallEntryFixture();
+    const baseline = fixture.factsBytes();
+    const runFail = (label, pattern, { expectClean = true } = {}) => {
+      const run = fixture.runEntry();
+      expect(run.exit, `${label} 必须非零；实际 ${summarise(run)}`).not.toBe(0);
+      expect(`${run.stdout}${run.stderr}`, `${label} 必须具名`).toMatch(pattern);
+      expect(fixture.factsBytes().equals(baseline), `${label} 失败不得改写 facts.jsonl`).toBe(true);
+      expect(fixture.cursorCount(), `${label} 失败不得写游标`).toBe(0);
+      if (expectClean) expect(statusPaths(fixture.worktree), `${label} 失败不得写业务文件`).toEqual([]);
+    };
+
+    runFail("缺 display receipt", /HOST-GATE-RECEIPT[\s\S]*display/i);
+    fixture.writeReceipt("display", fixture.receipt({ point: "display" }).replace(/^exit=0$/m, "exit=1"));
+    fixture.writeReceipt("confirm", fixture.receipt({ point: "confirm" }));
+    runFail("display exit=1", /HOST-GATE-RECEIPT[\s\S]*exit=0/i);
+
+    fixture.writeReceipt("display", fixture.receipt({ point: "display" }).replace(" --stage=make-decision", ""));
+    runFail("display argv 缺 --stage=make-decision（诊断态 0 不算通过）", /HOST-GATE-RECEIPT[\s\S]*--stage=make-decision/i);
+
+    fixture.writeReceipt("display", fixture.receipt({ point: "display" }).replace(/^exit=0\n/m, ""));
+    runFail("display 缺独立 exit=0 行（只剩前置行）", /HOST-GATE-RECEIPT[\s\S]*独立 exit=0/i);
+
+    fixture.writeReceipt("display", fixture.receipt({ point: "display", rootArg: `${fixture.materialRoot}-other` }));
+    runFail("argv 材料根不符（前缀相同）", /HOST-GATE-RECEIPT[\s\S]*--material-root/i);
+
+    fixture.writeReceipt("display", fixture.receipt({ point: "display" }));
+    fixture.removeReceipt("confirm");
+    runFail("缺 confirm receipt", /HOST-GATE-RECEIPT[\s\S]*confirm/i);
+
+    fixture.writeReceipt("confirm", fixture.receipt({ point: "confirm" }));
+    const decisionLog = join(fixture.materialRoot, "decision-log.md");
+    const original = readFileSync(decisionLog, "utf8");
+    writeFileSync(decisionLog, `${original} `);
+    runFail("四行 sha 与当前 decision-log 不一致", /HOST-GATE-RECEIPT[\s\S]*material_sha256|HOST-GATE-RECEIPT[\s\S]*sha/i, { expectClean: false });
+    expect(statusPaths(fixture.worktree), "被改的输入应只在测试自己改的 decision-log 上").toEqual(["specs/p4-small-owned/decision-log.md"]);
+    writeFileSync(decisionLog, original);
+    expect(statusPaths(fixture.worktree), "恢复输入后工作树必须干净").toEqual([]);
+
+    const pass = fixture.runEntry();
+    expect(pass.exit, `补齐后必须放行；实际 ${summarise(pass)}`).toBe(0);
+    expect(fixture.cursorCount(), "通过后必须写 1 个 phase_progress").toBe(1);
+    dump("receipt-dispatch.ref.md", `# dev 形状样例：小改动首写门 receipt\n\n${fixture.receipt({ point: "display" })}`);
+  });
+
+  it("level 声明被删但 receipt 仍在：首写门仍拦截，不静默跳过", () => {
+    const fixture = smallEntryFixture();
+    const decisionLog = join(fixture.materialRoot, "decision-log.md");
+    const original = readFileSync(decisionLog, "utf8");
+    writeFileSync(decisionLog, `${original.replace(/## 级别与路线[\s\S]*?(?=\n## |$)/, "").trimEnd()}\n`);
+    fixture.writeReceipt("display", fixture.receipt({ point: "display" }));
+    const baseline = fixture.factsBytes();
+    const run = fixture.runEntry();
+    expect(run.exit, `level 缺失但 receipt 在场时必须继续拦截；实际 ${summarise(run)}`).not.toBe(0);
+    expect(`${run.stdout}${run.stderr}`, "必须点名缺 confirm").toMatch(/HOST-GATE-RECEIPT[\s\S]*confirm/i);
+    expect(fixture.factsBytes().equals(baseline), "拦截时 facts 不得改写").toBe(true);
+    expect(fixture.cursorCount(), "拦截时不得写游标").toBe(0);
+    writeFileSync(decisionLog, original);
+  });
+ });

@@ -99,8 +99,9 @@ function receiptProblems(text, { materialRoot, inputs = [], earlierThan = null }
 
 const DISPLAY_GATE = [
   "展示前材料门",
-  "node tools/cli/run-checks.mjs --material-root",
+  "<工作树根>/tools/cli/run-checks.mjs --material-root",
   "--stage=make-decision",
+  "MODULE_NOT_FOUND",
   "test -f spec.md",
   "test -f phases/index.md",
   "test -f <本包 Phase 卡>",

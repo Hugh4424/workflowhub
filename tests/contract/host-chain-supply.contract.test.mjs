@@ -104,7 +104,7 @@ describe(`${ORACLE} 四类正向信号`, () => {
   });
 
   it("反例：删普通路线首写前后 porcelain → 四类信号断言必须红", () => {
-    const stripped = routeText.normal().replace(/`git status --porcelain=v1`/g, "首写前后 diff");
+    const stripped = routeText.normal().replace(/`git status --porcelain=v1(?: -uall)?`/g, "首写前后 diff");
     expect(missingSignals(stripped, "normal").length, "删掉后仍然齐全").toBeGreaterThan(0);
   });
 });
