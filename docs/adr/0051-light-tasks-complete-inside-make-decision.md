@@ -4,6 +4,7 @@
 
 proposed（2026-10-19，任务 `n8-four-level-route-20261019`，make-decision 草稿；待用户最终确认）。
 本 ADR 记录方向取舍，不证明实现、验收或质量通过。
+2026-12-10 修订：1–2 个 Phase 的数量限制已删除；Phase 数量按 `skills/task-breakdown/SKILL.md#breakdown-phase` 的拆包结果定，不设上限。原文保留作历史记录。
 
 ## Context
 

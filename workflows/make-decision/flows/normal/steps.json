@@ -84,7 +84,7 @@
       "step_slug": "write-light-materials",
       "method_anchor": "5. `write-light-materials` — 写方案与Phase",
       "requires_user_reply": false,
-      "observable_result": "写方案与Phase：spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；1–2 个 Phase 与纯指针 phases/index.md。 同一实例续写：第四步同一 spec-maker 实例在本步写三物，不另派规格作者重读整包调研。 条件：默认 1 个 Phase，确有独立交付单元才 2；数量是作者义务，不新增runtime gate。spec-specify/spec-plan 原方法消费完，有驾驶舱则按下节更新。 规格作者先实际读取 skills/spec-clarify/SKILL.md：继承已答与范围，分类 Locked upstream decision / Upstream unresolved item / New ambiguity 并做十维核对；无实质歧义显式 trigger=false、具名原因、零开放方向问题；有实质歧义仅当前frontier批问，发卡归还控制，未获真实回复不改spec或审查，真实回复后只续已具前提轴，已答不复问。 判定消费：SKILL.md#步骤 第5步；原件：spec/Phase/index与clarify原件。 留痕边界：spec 与索引只证明材料存在，不证明方案可实施。",
+      "observable_result": "写方案与Phase：spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；Phase 文件与纯指针 phases/index.md（Phase 数量按拆包结果定）。 同一实例续写：第四步同一 spec-maker 实例在本步写三物，不另派规格作者重读整包调研。 条件：Phase 数量按拆包结果定，按 skills/task-breakdown/SKILL.md#breakdown-phase 的拆并判据，不设数量上限，不新增 runtime gate。spec-specify/spec-plan 原方法消费完，有驾驶舱则按下节更新。 规格作者先实际读取 skills/spec-clarify/SKILL.md：继承已答与范围，分类 Locked upstream decision / Upstream unresolved item / New ambiguity 并做十维核对；无实质歧义显式 trigger=false、具名原因、零开放方向问题；有实质歧义仅当前frontier批问，发卡归还控制，未获真实回复不改spec或审查，真实回复后只续已具前提轴，已答不复问。 判定消费：SKILL.md#步骤 第5步；原件：spec/Phase/index与clarify原件。 留痕边界：spec 与索引只证明材料存在，不证明方案可实施。",
       "completion_evidence": [
         {
           "kind": "material",
