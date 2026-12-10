@@ -23,7 +23,8 @@ import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/rec
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
-import { classifyCaptureOutput } from "../../runtime/interface/output-reuse.mjs";
+import { createReceiptFilePort } from "../../runtime/interface/capture-settlement-receipts.mjs";
+import { createSettleCaptureOutput } from "../../src/capture-settlement/usecases/settle-capture-output.mjs";
 import { withLock } from "../../runtime/interface/record-lock.mjs";
 import { recordConfirmation } from "../../runtime/interface/human-confirm.mjs";
 import { confirmClosePlan } from "../../core/task-close.mjs";
@@ -1172,51 +1173,18 @@ function currentPhaseMaterialsHead(context) {
   return GIT_OID.test(head) ? head : null;
 }
 
-// Candidate ownership, path/safety checks and disposition text belong to the
-// capture caller. The capture owner still validates bytes/path and publishes
-// its receipt once. This caller only reads receipts/bytes; the reuse decision
-// is delegated to classifyCaptureOutput in the zero-I/O inner module.
+// The one assembly point of the capture-settlement module: build the read
+// adapter and the usecase here, then hand the capture owner's write port to the
+// usecase on every run. No judgment, no path check and no receipt write lives
+// in this function; it only chooses the implementations.
 function captureOutputSettlement(input, recordDir) {
-  let disposition = "deduplication: unknown (no eligible candidate)";
-  const read = (path) => {
-    if (typeof path !== "string" || resolve(path) !== path || dirname(path) !== recordDir) throw new Error("candidate outside current task tests");
-    const named = lstatSync(path);
-    if (!named.isFile() || named.isSymbolicLink() || named.nlink !== 1 || realpathSync(path) !== path) throw new Error("candidate is not a canonical single-link original");
-    const fd = openSync(path, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
-    try {
-      const before = fstatSync(fd);
-      if (before.dev !== named.dev || before.ino !== named.ino) throw new Error("candidate replaced");
-      const bytes = readFileSync(fd), after = fstatSync(fd), current = lstatSync(path);
-      if (before.size !== after.size || before.mtimeMs !== after.mtimeMs || current.dev !== after.dev || current.ino !== after.ino) throw new Error("candidate changed");
-      return bytes;
-    } finally { closeSync(fd); }
+  const port = createReceiptFilePort({ recordDir });
+  const usecase = createSettleCaptureOutput({ port });
+  return {
+    resolveOutputRef: (observed, publisher) => usecase.settle({
+      observed, outputRef: input.output_ref, receiptRef: input.receipt_ref, publisher,
+    }),
   };
-  const resolveOutputRef = (observed) => {
-    try {
-      const taskRoot = dirname(dirname(recordDir));
-      const ref = value => typeof value === "string" ? (isAbsolute(value) ? value : resolve(taskRoot, value)) : null;
-      const explicitOutput = ref(input.output_ref);
-      const receiptPath = ref(input.receipt_ref) ?? (explicitOutput?.endsWith(".output") ? explicitOutput.slice(0, -7) + ".json" : null);
-      const prior = JSON.parse(read(receiptPath).toString("utf8"));
-      const priorRef = ref(prior.output_ref);
-      const candidate = explicitOutput ?? priorRef;
-      const previousBytes = read(candidate), freshBytes = read(observed.output_ref);
-      const settlement = classifyCaptureOutput({
-        priorReceipt: { ...prior, output_ref: priorRef },
-        observedInvocation: observed,
-        candidateRef: candidate,
-        previousBytes,
-        freshBytes,
-      });
-      if (settlement.kind === "reused") {
-        disposition = `reused: ${settlement.outputRef} (same bytes)`;
-        return { output_ref: settlement.outputRef, output_disposition: disposition };
-      }
-      disposition = `deduplication: unknown (${settlement.reason})`;
-      return { output_disposition: disposition };
-    } catch (error) { disposition = `deduplication: unknown (${error.message})`; return { output_disposition: disposition }; }
-  };
-  return { resolveOutputRef };
 }
 
 export { environmentFingerprint, workspaceIdentity, pendingSummary };

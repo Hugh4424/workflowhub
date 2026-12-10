@@ -11,10 +11,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as outputReuse from "../../runtime/interface/output-reuse.mjs";
-import { isSameBytes, isSameInvocation } from "../../runtime/interface/output-reuse.mjs";
+import { isSameBytes, isSameInvocation } from "../../src/capture-settlement/domain/reuse-rule.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const REAL_MODULE = join(ROOT, "runtime/interface/output-reuse.mjs");
+const REAL_MODULE = join(ROOT, "src/capture-settlement/domain/reuse-rule.mjs");
+const USE_CASE = join(ROOT, "src/capture-settlement/usecases/settle-capture-output.mjs");
 const SUBJECT = process.env.OUTPUT_REUSE_SUBJECT ? resolve(process.env.OUTPUT_REUSE_SUBJECT) : REAL_MODULE;
 const CLI = join(ROOT, "tools/cli/stage-runtime.mjs");
 const OWNER = join(ROOT, "runtime/interface/run-command.mjs");
@@ -24,8 +25,8 @@ const OWNER = join(ROOT, "runtime/interface/run-command.mjs");
 // `import()` / `require()` calls; `runtime/evidence/skill-static-deps.mjs`
 // only matches relative specifiers and silently misses every bare one.
 const EDGE_PATTERNS = Object.freeze([
-  { kind: "import", pattern: /\bimport(?!\s*\()\s*(?:[^"']*?\bfrom\s*)?["']([^"'\n]+)["']/g },
-  { kind: "export-from", pattern: /\bexport\s*(?:[^"']*?\bfrom\s*)["']([^"'\n]+)["']/g },
+  { kind: "import", pattern: /\bimport(?!\s*\()\s*(?:[^;"']*?\bfrom\s*)?["']([^"'\n]+)["']/g },
+  { kind: "export-from", pattern: /\bexport\s*(?:[^;"']*?\bfrom\s*)["']([^"'\n]+)["']/g },
   { kind: "import-call", pattern: /\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)/g },
   { kind: "require-call", pattern: /\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)/g },
 ]);
@@ -53,18 +54,27 @@ function functionBody(source, name) {
 }
 
 // Wiring is lexical evidence only; behavioral wiring is proven by the public
-// entry and the isolated-copy negatives recorded with T002.
-function wiringViolations(cli, owner) {
+// entry and the isolated-copy negatives recorded with T002. The CLI only names
+// the usecase and the read adapter; the classifier and the predicates are
+// reached through the usecase and the capture owner.
+function wiringViolations(cli, owner, usecase) {
   const violations = [];
-  const cliImport = /import\s*\{[^}]*\bclassifyCaptureOutput\b[^}]*\}\s*from\s*"\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs"/;
-  if (!cliImport.test(cli)) violations.push("cli does not import the classifier from the inner module");
-  const ownerImport = /import\s*\{[^}]*\bisSameBytes\b[^}]*\}\s*from\s*"\.\/output-reuse\.mjs"/;
-  if (!ownerImport.test(owner)) violations.push("owner does not import isSameBytes from the inner module");
+  const cliAdapterImport = /import\s*\{[^}]*\bcreateReceiptFilePort\b[^}]*\}\s*from\s*"\.\.\/\.\.\/runtime\/interface\/capture-settlement-receipts\.mjs"/;
+  if (!cliAdapterImport.test(cli)) violations.push("cli does not import the read adapter");
+  const cliUsecaseImport = /import\s*\{[^}]*\bcreateSettleCaptureOutput\b[^}]*\}\s*from\s*"\.\.\/\.\.\/src\/capture-settlement\/usecases\/settle-capture-output\.mjs"/;
+  if (!cliUsecaseImport.test(cli)) violations.push("cli does not import the settlement usecase");
+  if (/\bclassifyCaptureOutput\b/.test(cli)) violations.push("cli still names the classifier directly");
+  if (/\b(isSameInvocation|isSameBytes)\b/.test(cli)) violations.push("cli still names a domain predicate directly");
   const settlement = functionBody(cli, "captureOutputSettlement");
-  if (!settlement.includes("classifyCaptureOutput(")) violations.push("captureOutputSettlement does not call classifyCaptureOutput");
-  if (settlement.includes("isSameInvocation(")) violations.push("captureOutputSettlement still calls isSameInvocation directly");
-  if (settlement.includes("isSameBytes(")) violations.push("captureOutputSettlement still calls isSameBytes directly");
-  if (settlement.includes(".equals(") || settlement.includes("fields.some(")) violations.push("captureOutputSettlement still carries an inline comparison");
+  if (!settlement.includes("createReceiptFilePort(")) violations.push("captureOutputSettlement does not assemble the read adapter");
+  if (!settlement.includes("createSettleCaptureOutput(")) violations.push("captureOutputSettlement does not assemble the usecase");
+  if (!settlement.includes("publisher")) violations.push("captureOutputSettlement does not hand the write port to the usecase");
+  if (!/\bfrom\s*"\.\.\/domain\/reuse-rule\.mjs"/.test(usecase)) violations.push("usecase does not import the domain");
+  if (!usecase.includes("classifyCaptureOutput(")) violations.push("usecase does not call the classifier");
+  if (!usecase.includes("selectCandidateRef(")) violations.push("usecase does not use the domain candidate rule");
+  if (!usecase.includes("publishReceipt(")) violations.push("usecase does not publish through the write port");
+  const ownerImport = /import\s*\{[^}]*\bisSameBytes\b[^}]*\}\s*from\s*"\.\/output-reuse\.mjs"/;
+  if (!ownerImport.test(owner)) violations.push("owner does not import isSameBytes from the public path");
   const settle = functionBody(owner, "settleOutputReference");
   if (!settle.includes("isSameBytes(")) violations.push("settleOutputReference does not call isSameBytes");
   if (settle.includes(".bytes.equals(")) violations.push("settleOutputReference still carries an inline byte comparison");
@@ -146,20 +156,26 @@ test("ORACLE-CAPTURE-LAYER isolated copies with forbidden edges are reported", (
   }
 });
 
-test("ORACLE-CAPTURE-WIRING both real call sites import and call the predicates", () => {
+test("ORACLE-CAPTURE-WIRING the real CLI, usecase and capture owner are wired through the module", () => {
   const cli = readFileSync(CLI, "utf8");
   const owner = readFileSync(OWNER, "utf8");
-  assert.deepEqual(wiringViolations(cli, owner), []);
-  // Negative in memory: the same check must reject a call site that drops the
-  // predicate call or restores an inline comparison. Keeps the check honest
-  // without mutating production sources.
-  const dropped = cli.replace("classifyCaptureOutput({", "notTheClassifier({");
-  assert.notDeepEqual(wiringViolations(dropped, owner), []);
+  const usecase = readFileSync(USE_CASE, "utf8");
+  assert.deepEqual(wiringViolations(cli, owner, usecase), []);
+  // Negative in memory: the same check must reject a CLI that drops the
+  // usecase call, a usecase that stops calling the domain, or an owner that
+  // restores an inline byte comparison. Keeps the check honest without
+  // mutating production sources.
+  const noUsecaseCall = cli.replace("createSettleCaptureOutput({ port })", "notTheUsecase({ port })");
+  assert.notEqual(noUsecaseCall, cli);
+  assert.match(wiringViolations(noUsecaseCall, owner, usecase).join("; "), /does not assemble the usecase/);
   // Deleting the import must also be named; otherwise the import half of the
   // wiring assertion could be weakened without any red.
-  const noImport = cli.replace(/^import \{ classifyCaptureOutput \} from "\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs";$/m, "");
+  const noImport = cli.replace(/^import \{ createSettleCaptureOutput \} from "\.\.\/\.\.\/src\/capture-settlement\/usecases\/settle-capture-output\.mjs";$/m, "");
   assert.notEqual(noImport, cli);
-  assert.match(wiringViolations(noImport, owner).join("; "), /does not import the classifier/);
+  assert.match(wiringViolations(noImport, owner, usecase).join("; "), /does not import the settlement usecase/);
+  const noClassifier = usecase.replace("classifyCaptureOutput({", "notTheClassifier({");
+  assert.notEqual(noClassifier, usecase);
+  assert.match(wiringViolations(cli, owner, noClassifier).join("; "), /usecase does not call the classifier/);
   const inlined = owner.replace("if (!isSameBytes(canonical.bytes, fresh.bytes))", "if (!canonical.bytes.equals(fresh.bytes))");
-  assert.notDeepEqual(wiringViolations(cli, inlined), []);
+  assert.notDeepEqual(wiringViolations(cli, inlined, usecase), []);
 });
