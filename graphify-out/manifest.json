@@ -11376,9 +11376,9 @@
     "semantic_hash": ""
   },
   "tests/contract/stage-closeout-skill.test.mjs": {
-    "mtime": 1796862835.9221318,
-    "seen": 1796885700.130856,
-    "ast_hash": "1a014a92f1d5e4308c547e8e5f44200d",
+    "mtime": 1796886318.9933214,
+    "seen": 1796886480.355677,
+    "ast_hash": "11b8153e4a3081a1a1cb73e043596bda",
     "semantic_hash": ""
   },
   "tests/integration/main-agent-cost-closeout.node-test.mjs": {
