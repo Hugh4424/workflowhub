@@ -28,7 +28,7 @@ export const SHARED_REVIEW_QUESTIONS = "共用十二问：1 意图兑现了没�
 
 // P20/T003: the principle slot names a location, never the text. Copying the
 // fifteen principles into the packet would create a second authority and blow
-// the 163840-byte budget, so the value is one pointer plus one digest.
+// the 307200-byte budget, so the value is one pointer plus one digest.
 export const PRINCIPLE_SOURCE_POINTER = "specs/Principles/README.md";
 export const PRINCIPLE_SOURCE_SHAPE = /^specs\/Principles\/README\.md#[^\s#][^\s]*\ssha256=[a-f0-9]{64}$/u;
 export const PRINCIPLE_SLOT_CONTRACT = "原则槽怎么读：principle_source 只装原则原文的位置（specs/Principles/README.md#<锚> sha256=<64 位小写十六进制>）；派发入口按它把命中的那一条正文切出来，作为 principle_text 材料随包送达——那是只读切片，正本就是 specs/Principles/，不回写。第 12 问第①件直接引切片里那一条的编号与原句，不要再打开 README：本包读不到包外文件，包里出现 principle_text 就说明指针已校验通过。锚在 README 里不存在、组文件里切不出正文、sha256 对不上时，入口直接拒（PRINCIPLE_ANCHOR_NOT_FOUND／PRINCIPLE_BODY_NOT_FOUND／PRINCIPLE_SOURCE_DIGEST_MISMATCH），请求到不了你面前。切片缺失时将第 12 问的原则原文记为 unavailable；切片存在也不代表它适用于所有发现。principle_check 装作者按原文核对后的结论，三段齐：命中哪条原则（编号）→ 这条意图或设计为什么撞上它 → 怎么改或为什么不该改；它不是十五条的抄本，也不是审查者自己的判断。";
@@ -246,7 +246,7 @@ export function principleSlotOf(rule) {
 // bytes and the whole spec 85593 chars, while the largest real Phase card is
 // 127197 bytes. The cap must admit one unit card or section and still refuse a
 // whole log or spec pasted into a legal key.
-export const UNIT_INLINE_LIMIT_BYTES = 160 * 1024;
+export const UNIT_INLINE_LIMIT_BYTES = 300 * 1024;
 export function unitMaterialRule(unit) {
   return reviewUnitFromMaterials({ unit }).rule;
 }

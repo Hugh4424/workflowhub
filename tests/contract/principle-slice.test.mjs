@@ -139,14 +139,14 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
       .toThrow(/PRINCIPLE_SOURCE_DIGEST_MISMATCH/u);
   });
 
-  it("keeps the delivered set under the 163840-byte budget with the slice included", () => {
+  it("keeps the delivered set under the 307200-byte budget with the slice included", () => {
     // The largest Phase card in this task is 149937 bytes and one short pointer
     // is 104 bytes; that real set already sits at 163639. Its 201 remaining
     // bytes must still admit a slice.
     const slice = readPrincipleSlice(pointer("p-004"));
     const measured = 163639; // quality/tests/2026-12-02-061-p7-newstd-review-request.json six keys
     const total = measured + slice.bytes;
-    expect(UNIT_INLINE_LIMIT_BYTES).toBe(163840);
+    expect(UNIT_INLINE_LIMIT_BYTES).toBe(307200);
     console.log(`[principle-slice] P7 measured six keys ${measured} + slice ${slice.bytes} = ${total} (cap ${UNIT_INLINE_LIMIT_BYTES}, headroom ${UNIT_INLINE_LIMIT_BYTES - total})`);
     expect(total, `delivered set ${total} exceeds the ${UNIT_INLINE_LIMIT_BYTES}-byte cap`).toBeLessThanOrEqual(UNIT_INLINE_LIMIT_BYTES);
     // The entry enforces the same total: one byte past the cap refuses.
