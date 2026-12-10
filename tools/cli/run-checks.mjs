@@ -970,6 +970,23 @@ function readLevelLine(text) {
   return { level: levels[0], raw: preferred.raw, form: preferred.form, line: preferred.line, scope, lineRange: [1, lines.length] };
 }
 
+// 四样锚解析要看的东西：材料只写锚字符串，真身住仓库的 specs/modules 与 AGENTS.md。
+// 读不到模块目录时返回 null（判定记 anchor_resolution=unavailable），不凭空判红。
+function readNewFeatureAnchorTable() {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+  const moduleDir = resolve(repoRoot, "specs", "modules");
+  const moduleDocs = {};
+  try {
+    for (const name of readdirSync(moduleDir)) {
+      if (!name.endsWith(".md")) continue;
+      try { moduleDocs[`specs/modules/${name}`] = readFileSync(resolve(moduleDir, name), "utf8"); } catch { /* unreadable doc: its anchor stays unresolved */ }
+    }
+  } catch { return null; }
+  let agentsText = null;
+  try { agentsText = readFileSync(resolve(repoRoot, "AGENTS.md"), "utf8"); } catch { agentsText = null; }
+  return { module_docs: moduleDocs, agents_text: agentsText };
+}
+
 async function runMaterialChecks(root, { stage } = {}) {
   try {
     const rootStat = statSync(root);
@@ -1026,11 +1043,33 @@ async function runMaterialChecks(root, { stage } = {}) {
       try { for (const path of phaseFilesFromIndex(inspection.files["phases/index.md"])) phases[path] = inspection.files[path]; }
       catch { /* The reader and validator retain the named index error below. */ }
     }
-    const input = { spec: inspection.files["spec.md"], index: inspection.files["phases/index.md"], phases, material_path: root };
+    // 新功能材料准备与四样判定：两个入口（材料检查 / build-code 开工核对）共用同一份
+    // 输入。第二次 parse 只多带 task_record_root，新判定入参逐字相同——否则判定会被
+    // 静默丢掉，两次解析的错误集合也就不一致了。
+    const newFeatureContext = {
+      decision_log: inspection.files["decision-log.md"] ?? null,
+      ...(readNewFeatureAnchorTable() ?? {}),
+    };
+    const input = { spec: inspection.files["spec.md"], index: inspection.files["phases/index.md"], phases, material_path: root,
+      require_new_feature: true, new_feature_context: newFeatureContext };
     let result = validatePostPhaseContract(input);
     if (result.facts?.evidence_paths?.missing?.some(item => item.path.startsWith("quality/"))) {
       const taskRoot = await materialTaskRecordRoot(root);
       if (taskRoot) result = validatePostPhaseContract({ ...input, task_record_root: taskRoot });
+    }
+    const newFeatureReading = result.facts?.new_feature ?? null;
+    if (newFeatureReading) {
+      if (newFeatureReading.applies !== true) {
+        console.log(`[run-checks][material] new-feature: not applicable (${newFeatureReading.reason})`);
+      } else if (newFeatureReading.pure_query?.declared === true && (newFeatureReading.conflicts ?? []).length === 0
+        && (newFeatureReading.gaps ?? []).length === 0) {
+        console.log(`[run-checks][material] new-feature: 不适用（纯查询）：${newFeatureReading.pure_query.evidence_line ?? "（缺依据行）"}`);
+      } else {
+        console.log(`[run-checks][material] new-feature: applies=true gaps=${newFeatureReading.gaps.length} basis=${JSON.stringify(newFeatureReading.basis)}`);
+        if (newFeatureReading.anchor_resolution !== "available") {
+          console.log(`[run-checks][material] new-feature: 锚解析=${newFeatureReading.anchor_resolution}（仓库 specs/modules 不可读时只判锚形，不冒充已解析；owner=计划负责人）`);
+        }
+      }
     }
     for (const item of result.facts?.evidence_paths?.verified ?? []) {
       if (item.resolution_source === "task_root") console.log(`[run-checks][material] resolution_source=task_root phase=${item.phase_id} path=${item.path} resolved=${item.resolved}`);

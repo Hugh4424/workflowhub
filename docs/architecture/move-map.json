@@ -2675,6 +2675,25 @@
       "retention_basis": "MT-1-063 / NARROW"
     },
     {
+      "source": "runtime/stage/new-feature-material.mjs",
+      "destination": "runtime/stage/new-feature-material.mjs",
+      "status": "retain",
+      "role": "production",
+      "responsibility": "复杂新功能材料准备的唯一判定：适用性三源（决策日志声明／spec 需求到阶段追踪行／目标 Phase 的 Task 来源行）、启用范围内无声明或声明模糊或来源断链的拒绝、四样承载位（业务规则／调用入口／执行步骤／唯一合同）与「执行时点：<次序>；before(<副作用符号>)」的缺件点名、纯查询豁免与其依据行读回、archive 与旧材料的 applies=false。零 import、纯判断，不读环境、不发 IO。",
+      "owner": "T004/P3 实施者（续任＝复杂新功能材料准备 owner）",
+      "consumer": "当前直接模块消费者：runtime/stage/stage-content-contracts.mjs 的 validatePostPhaseContract（require_new_feature 时消费，结果进 facts.new_feature 与 errors）、tests/contract/new-feature-material-contract.node-test.mjs、tests/contract/new-feature-material-integration.test.mjs；下游经材料检查（tools/cli/run-checks.mjs）与 build-code 开工核对（tools/cli/stage-runtime.mjs 的 evaluateBuildCodeReadiness）被计划作者与审查者使用；包 4 的普通/小改动宿主取同一判定。",
+      "module_consumers": [
+        "runtime/stage/stage-content-contracts.mjs",
+        "tools/cli/run-checks.mjs",
+        "tools/cli/stage-runtime.mjs",
+        "tests/contract/new-feature-material-contract.node-test.mjs",
+        "tests/contract/new-feature-material-integration.test.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "判定的职责被另一处同一语义的纯判断承接、材料检查与 build-code 开工核对两个真实入口改接该处、且两个测试文件的 oracle 随之迁移后删除；撤销条件见 P3 卡「唯一删除票」：普通/小改动宿主接上同一判定后，若开工核对侧无独立价值可撤掉 require_new_feature 的那一处接线，判定本身保留在材料检查。",
+      "retention_basis": "T004/P3 FR-PREP-001/002/003、AC-PREP-001/002/003；来源 R-13、CARD-01/02/04/06/07/08/22/23。"
+    },
+    {
       "source": "runtime/stage/stage-context.mjs",
       "destination": "runtime/stage/stage-context.mjs",
       "status": "retain",

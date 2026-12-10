@@ -724,6 +724,7 @@ function phaseReviewSourceProjection(context, request, source, attachmentRoot, r
   const index = context.artifacts.read("phases/index.md");
   const phases = Object.fromEntries(phaseFilesFromIndex(index).map((ref) => [ref, context.artifacts.read(ref)]));
   const parsed = validatePostPhaseContract({ spec: context.artifacts.read("spec.md"), index, phases, reviewReadScope,
+    require_new_feature: true, new_feature_context: newFeatureContextFor(context, context.artifacts.read("decision-log.md")),
     phase_id: request.phase_id, changeScope });
   const phase = parsed.facts?.phase_rows?.find((row) => row.id === request.phase_id);
   const invalidEmptyScope = phase?.write_set?.length === 0 && parsed.errors.some(error =>
@@ -1427,6 +1428,26 @@ export function preDispatchFirstCard({ indexText = "", phaseId = "", taskPath = 
   return Object.freeze({ checked: true, first_open_phase: firstOpen, facts: Object.freeze([...input.facts]), gaps: Object.freeze([...input.gaps]) });
 }
 
+// 四样锚的解析表：材料里只有锚字符串，真身住仓库的 specs/modules 与 AGENTS.md。
+// 读不到时省略 module_docs（判定记 anchor_resolution=unavailable），不凭空判红。
+function readNewFeatureAnchorTable(root) {
+  if (typeof root !== "string" || root === "") return {};
+  const moduleDocs = {};
+  try {
+    for (const name of readdirSync(join(root, "specs", "modules"))) {
+      if (!name.endsWith(".md")) continue;
+      try { moduleDocs[`specs/modules/${name}`] = readFileSync(join(root, "specs", "modules", name), "utf8"); } catch { /* unreadable: anchor stays unresolved */ }
+    }
+  } catch { return {}; }
+  let agentsText = null;
+  try { agentsText = readFileSync(join(root, "AGENTS.md"), "utf8"); } catch { agentsText = null; }
+  return { module_docs: moduleDocs, agents_text: agentsText };
+}
+
+function newFeatureContextFor(context, decisionLog) {
+  return { decision_log: typeof decisionLog === "string" ? decisionLog : null, ...readNewFeatureAnchorTable(context.workspace?.worktreeRoot) };
+}
+
 async function evaluateBuildCodeReadiness(context, materials, phaseId, changeScope) {
   const spec = materials["spec.md"], index = materials["phases/index.md"];
   const phases = Object.fromEntries(Object.entries(materials).filter(([file]) =>
@@ -1438,7 +1459,11 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
     throw new Error(`ORACLE-PHASE-READINESS: missing readiness table in ${phaseFile} `
       + `(build-code dispatch requires the five columns 命令/期望/证据/机器或人判/负责人; owner=计划负责人)`);
   }
+  // 新功能材料准备与四样判定挂在这一处同一次解析里：!parsed.ok 在
+  // 「ORACLE-PHASE-READINESS」抛出，早于下面读最近 readiness 原件（同指纹旧 pass
+  // 复用）与写 phase_progress 游标，所以坏材料不可能被旧 pass 放行。
   const parsed = validatePostPhaseContract({ spec, index, phases, require_readiness: true,
+    require_new_feature: true, new_feature_context: newFeatureContextFor(context, materials["decision-log.md"]),
     phase_id: phaseId, changeScope });
   if (!parsed.ok) throw new Error(`ORACLE-PHASE-READINESS: ${parsed.errors.join("; ")}`);
   if (table.error) throw new Error(`ORACLE-PHASE-READINESS: ${phaseFile} readiness ${table.error}`);
