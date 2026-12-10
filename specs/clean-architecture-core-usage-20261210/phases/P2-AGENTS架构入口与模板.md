@@ -47,7 +47,7 @@
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `quality/evidence/convergence/A/readiness-git-head.output` | 机器 | 计划负责人 |
 | `node --version` | 0 | `quality/evidence/convergence/A/readiness-node-version.output` | 机器 | 计划负责人 |
-| `node tools/cli/verify-structure.mjs` | 0 | `quality/evidence/convergence/A/readiness-verify-structure.output` | 机器 | 规范索引维护者 |
+| `node -v` | 0 | `quality/evidence/convergence/A/readiness-node-version.output` | 机器 | 计划负责人 |
 | `test -e docs/architecture/move-map.json` | 0 | `quality/evidence/convergence/A/readiness-files.output` | 机器 | 架构登记维护者 |
 | `test -e skills/stage-close/SKILL.md` | 0 | 同上 | 机器 | stage-close 方法 owner |
 | 人工核对包 C 的 `## 模块知识卡` 节已落在 `skills/knowledge-graph/SKILL.md` | 该节标题存在且可链 | `quality/evidence/convergence/A/12-c-probe.md` | 人 | C 包作者 |

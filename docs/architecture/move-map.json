@@ -11207,6 +11207,20 @@
       "named_data_readers": [],
       "delete_condition": "真实调用点都不再 import 本模块、两个直接单测不再引用合同与分类器、等价回归由原调用点内联判断承接并经独立验证后，由 runtime/interface owner 删除。",
       "retention_basis": "替代两处内联比较（CLI 的 8 字段比较与 owner 的 `Buffer.equals`），无第二套实现后本模块才是唯一内层。"
+    },
+    {
+      "source": "skills/stage-close/templates/AGENTS.md",
+      "destination": "skills/stage-close/templates/AGENTS.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "AGENTS.md 十节模板，供新项目照填；不含本仓事实。",
+      "owner": "stage-close 方法 owner",
+      "consumer": "B1 的 stage-close 检查点按模板十节逐节判三态；后续项目作者只拿模板与项目简报填出自己的 AGENTS.md；当前数据读者 `skills/stage-close/SKILL.md`。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/stage-close/SKILL.md"
+      ],
+      "delete_condition": "十节结构退役且无项目再照填时，经独立验证后删除。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
