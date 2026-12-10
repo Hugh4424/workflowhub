@@ -11199,10 +11199,9 @@
       "owner": "runtime/interface owner",
       "consumer": "`runtime/interface/run-command.mjs`（只 import `isSameBytes` 作写入前不变量）、`tests/contract/clean-architecture-sample.node-test.mjs`（四符号键集兼容证据）、`tests/contract/clean-architecture-capture-compat.test.mjs`（与 domain 同一实体、桶内无第二份合同、删导出负例）。",
       "module_consumers": [
-        "tools/cli/stage-runtime.mjs",
         "runtime/interface/run-command.mjs",
         "tests/contract/clean-architecture-sample.node-test.mjs",
-        "tests/contract/clean-architecture-contract.test.mjs"
+        "tests/contract/clean-architecture-capture-compat.test.mjs"
       ],
       "named_data_readers": [],
       "delete_condition": "删除票：全仓对旧路径的 import 归零，且 `specs/api/contract.md`、`specs/backend/architecture.md` 与 P2 模块文档全部改指新锚后，由 P1 审查者与 P2 文档 owner 决定删除；删除提交须通过 `node --test tests/contract/clean-architecture-*.test.mjs` 与 `npm run check`。",
