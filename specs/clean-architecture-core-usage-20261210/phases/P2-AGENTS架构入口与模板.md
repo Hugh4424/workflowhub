@@ -48,8 +48,8 @@
 | `git rev-parse HEAD` | 0 | `quality/evidence/convergence/A/readiness-git-head.output` | 机器 | 计划负责人 |
 | `node --version` | 0 | `quality/evidence/convergence/A/readiness-node-version.output` | 机器 | 计划负责人 |
 | `node -v` | 0 | `quality/evidence/convergence/A/readiness-node-version.output` | 机器 | 计划负责人 |
-| `test -e docs/architecture/move-map.json` | 0 | `quality/evidence/convergence/A/readiness-files.output` | 机器 | 架构登记维护者 |
-| `test -e skills/stage-close/SKILL.md` | 0 | 同上 | 机器 | stage-close 方法 owner |
+| `shasum docs/architecture/move-map.json` | 0 | `quality/evidence/convergence/A/readiness-files.output` | 机器 | 架构登记维护者 |
+| `shasum skills/stage-close/SKILL.md` | 0 | `quality/evidence/build-code/P2/readiness/readiness.txt` | 机器 | stage-close 方法 owner |
 | 人工核对包 C 的 `## 模块知识卡` 节已落在 `skills/knowledge-graph/SKILL.md` | 该节标题存在且可链 | `quality/evidence/convergence/A/12-c-probe.md` | 人 | C 包作者 |
 
 - **数字带前提**：上面两个 0 与 `5d26676a` 都是 HEAD 5d26676a、2026-12-10 09:5x 的实读值；换提交要重跑同一命令。
@@ -437,7 +437,7 @@
 | 断链被检查器点名 | T001 | RED | `node tools/cli/verify-structure.mjs` 与 `1` | ORACLE-AGENTS-LINK 与 `AC-A-002/break-*.output` |
 | 三锚可达、全链绿 | T001 | GREEN | 同一命令与 `0` | ORACLE-AGENTS-LINK 与 `AC-A-002/restored.output` |
 | 只读新版答对五问 | T002 | GREEN | `npx markdownlint-cli2 AGENTS.md` 与 `0`；结构前置用 `node tools/cli/verify-structure.mjs` 与 `0` | ORACLE-AGENTS-COLD-READ 与 `AC-A-001/cold-read-*.md` |
-| HEAD 字节至少答错两问 | T002 | 反向 | 同上 | ORACLE-AGENTS-COLD-READ 与 `AC-A-001/cold-read-head.md` |
+| HEAD 字节至少答错两问 | T002 | 反向 | `quality/evidence/build-code/P2/readiness/readiness.txt` | ORACLE-AGENTS-COLD-READ 与 `AC-A-001/cold-read-head.md` |
 | 新项目照模板填出十节 | T003 | GREEN | `npx markdownlint-cli2 skills/stage-close/templates/AGENTS.md` 与 `0` | ORACLE-AGENTS-TEMPLATE 与 `AC-A-003/consumer-run/AGENTS.md` |
 
 - **覆盖上限**：本 Phase 证据最多证明「只读 AGENTS 能答对五问」「断链会被抓」「模板可试填」；不能证明真实项目长期不过期，也不能证明域文件 4 个文件的 7 行旧锚已修（不在写集）。

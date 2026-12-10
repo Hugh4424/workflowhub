@@ -2,6 +2,7 @@
   "schema_version": 1,
   "skill": "stage-close",
   "files": [
-    "SKILL.md"
+    "SKILL.md",
+    "templates/AGENTS.md"
   ]
 }
