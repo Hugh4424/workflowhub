@@ -6,11 +6,24 @@
 
 [runtime facade](../../runtime/interface/runtime-facade.mjs)和[task handle](../../runtime/task/task-handle.mjs)是实际合同；schema与校验仍在原实现。
 
-本件是专业规则读法与最小适用边界，不替代原字段、业务需求、判据或执行记录。
+本件是专业规则读法与最小适用边界，不替代原字段、业务需求、判据或执行记录。捕获输出复用的唯一合同与分类器在 [runtime/interface/output-reuse.mjs](../../runtime/interface/output-reuse.mjs)；本页只给正本锚、冲突判法与最小例子，不复制字段。
 
 ## 专业规则与失败边界
 
 公共行为仅doctor/status/run/review/verify/confirm/authorize；请求在委托边界核兼容，不透传storage/framework内部表示。task必须由openTask以真实project/task身份打开，普通记录/命令/Git沿handle既有方法；appendRecord保create-only原件，命令exit/signal/timeout/cancel原样留存。输入非法与来源不可读保错误，不以空结果冒成功；具体参数只读原符号，不强加HTTP或OpenAPI。
+
+**捕获输出复用合同的正本**：`runtime/interface/output-reuse.mjs` 的 `CAPTURE_SETTLEMENT_CONTRACT`（身份/形状/语义/异常/状态五要素）与纯分类器 `classifyCaptureOutput`；真实调用方 `tools/cli/stage-runtime.mjs` 的 `captureOutputSettlement` 与 `tests/contract/clean-architecture-contract.test.mjs` 引用同一符号。字段只读模块入口，本页不复制第二份。
+
+**冲突怎么判**（分两层，别把「行为变」都当成「加载期拒认」）：加载期拒认＝五要素与各层键集不符、`identity.subject`/`caller` 不是固定串、`shape.input` 的值不在 `plain-object`/`non-empty-string`/`Uint8Array` 三词内、`state.replay` 不是 `false`；这些副本在 import 时抛 `OUTPUT_SETTLEMENT_CONTRACT_INVALID`。改成词表内另一个允许的类型词、改 `exceptions.invalidInput` 的值或 `semantics.reasons` 文本**不拒认**：分类器的拒绝与返回跟着新值变（反例在合同测试）。其余 `state`/`exceptions` 文本只是声明，没有消费点，改了行为不变。合同自身缺 `exceptions.invalidInput`（缺失或空串）时以固定码 `OUTPUT_SETTLEMENT_CONTRACT_INVALID` 失败（owner=`runtime/interface owner`，反例为合同测试的 `empty-code.mjs` 副本）。分类器对非法入参抛合同里的码，调用方把它转成 `deduplication: unknown (<原因>)` 并保留新输出。读到一份自称合同的文件时，先看它能否被 import 并通过上述加载期校验，再看真实调用方与测试是否 import 同一路径。
+
+**最小可复制例子**：
+
+```text
+cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-module-boundary-20261209
+node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --project=workflowhub --task=<本次任务 id> --task-path=<任务根> --input=<input.json>
+```
+
+输入 JSON 至少 `{"argv":["node","-e","console.log(1)"],"slug":"p2-contract-example"}`；正常跑核 `exit_code` 0、`output_ref`/`receipt_ref` 为新文件、无 `output_disposition`；复用跑把正常跑的 `receipt_ref`/`output_ref` 填回，得 `reused: <output_ref> (same bytes)`；错配跑填另一个 `output_ref`，得 `deduplication: unknown (candidate receipt/ref mismatch)`。三情形完整输入与 stdout 对照见任务根 `quality/tests/d6-executable-example.md`；改后 `tools/cli/stage-runtime.mjs` sha256 `fb9c386f6db5be8f7ea80c01c98a474e4302424cf951da5dd2178c15a0c63bfd`（CWD 见上）。
 
 ## 真实consumer与接缝
 
@@ -18,7 +31,7 @@
 
 ## 反例与核对
 
-反例：复制接口/质量字段表并以本文存在宣称真实任务通过，或失败改成默认成功。独立reader从项目AGENTS到本入口、正文和具名原源，选一正常及无效输入核唯一owner/错误方向；执行结果只写任务原件，不写本文为pass。
+反例：复制接口/质量字段表并以本文存在宣称真实任务通过，或失败改成默认成功；合同冲突副本（改 `identity.subject`、删 `state`、把 `state.replay` 改 `true` 或删 `semantics.reasons.bytesMismatch`）若仍能加载或判出 `reused`，说明正本不是唯一，由 `tests/contract/clean-architecture-contract.test.mjs` 的 `ORACLE-CAPTURE-CONTRACT-CONFLICT` 复跑。独立reader从项目AGENTS到本入口、正文和具名原源，选一正常及无效输入核唯一owner/错误方向；执行结果只写任务原件，不写本文为pass。
 
 ## 缺口与维护
 

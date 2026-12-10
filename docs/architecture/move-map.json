@@ -11195,16 +11195,17 @@
       "destination": "runtime/interface/output-reuse.mjs",
       "status": "add",
       "role": "production",
-      "responsibility": "捕获输出复用判断的两个纯谓词（`isSameInvocation`、`isSameBytes`，零 import、零 `node:fs`）；连接收的字节都只作数据比较，不做任何文件读取。",
+      "responsibility": "捕获输出复用的唯一五要素合同 `CAPTURE_SETTLEMENT_CONTRACT`、纯分类器 `classifyCaptureOutput` 与两个纯谓词（`isSameInvocation`、`isSameBytes`；零 import、零 `node:fs`、零环境读取）；合同在模块加载期递归自校，分类器逐键读合同判输入、拒绝码与三个理由。",
       "owner": "runtime/interface owner",
-      "consumer": "`tools/cli/stage-runtime.mjs` 的 `captureOutputSettlement`（组合两谓词做复用判断）、`runtime/interface/run-command.mjs` 的 `settleOutputReference`（只用 `isSameBytes` 做写入前不变量）、`tests/contract/clean-architecture-sample.node-test.mjs`（直接单测与依赖方向断言）。",
+      "consumer": "`tools/cli/stage-runtime.mjs` 的 `captureOutputSettlement`（只读回执/字节并调用 `classifyCaptureOutput`）、`runtime/interface/run-command.mjs` 的 `settleOutputReference`（只用 `isSameBytes` 做写入前不变量）、`tests/contract/clean-architecture-sample.node-test.mjs`（谓词、导出、依赖方向与接线断言）、`tests/contract/clean-architecture-contract.test.mjs`（合同五正五负、冲突副本与同源断言）、`tests/contract/stage-evidence-contract.test.mjs` 的 `ORACLE-CAPTURE-CONTRACT-PUBLIC`（公开入口三情形）与任务根 `quality/tests/d6-executable-example.md`。",
       "module_consumers": [
         "tools/cli/stage-runtime.mjs",
         "runtime/interface/run-command.mjs",
-        "tests/contract/clean-architecture-sample.node-test.mjs"
+        "tests/contract/clean-architecture-sample.node-test.mjs",
+        "tests/contract/clean-architecture-contract.test.mjs"
       ],
       "named_data_readers": [],
-      "delete_condition": "两处调用点都不再 import 本模块、测试不再直接单测它、等价回归由原调用点内联判断承接并经独立验证后，由 runtime/interface owner 删除。",
+      "delete_condition": "真实调用点都不再 import 本模块、两个直接单测不再引用合同与分类器、等价回归由原调用点内联判断承接并经独立验证后，由 runtime/interface owner 删除。",
       "retention_basis": "替代两处内联比较（CLI 的 8 字段比较与 owner 的 `Buffer.equals`），无第二套实现后本模块才是唯一内层。"
     }
   ],

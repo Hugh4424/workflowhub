@@ -177,3 +177,59 @@ test('ORACLE-CAPTURE-EQUIV byte-equal outputs with a different invocation stay u
   expect(readFileSync(first.output_ref)).toEqual(originalBytes);
   expect(readFileSync(first.receipt_ref)).toEqual(originalReceipt);
 }, 15000);
+
+// AC-CONTRACT-002 / D6: the public entry is judged by the shared contract
+// classifier. Normal, exact reuse, candidate mismatch, different invocation and
+// an unreadable candidate are asserted with exact disposition strings. The
+// unreadable-candidate case is the single declared behavior exception: bytes are
+// read before classification, so the read error wins over the ref mismatch.
+test('ORACLE-CAPTURE-CONTRACT-PUBLIC normal/reuse/mismatch and two boundaries follow the contract dispositions', () => {
+  const f=fixture();
+  const argv=[process.execPath,'-e','console.log("owned-contract-public")'];
+  const normalRun=invoke(f,'verify',{argv,slug:'p2-contract-normal'});
+  expect(normalRun.status,normalRun.stderr).toBe(0);
+  const normal=JSON.parse(normalRun.stdout),normalBytes=readFileSync(normal.output_ref);
+  expect(normal).not.toHaveProperty('output_disposition');
+  expect(existsSync(normal.receipt_ref)).toBe(true);
+  expect(normalBytes.toString('utf8')).toContain('owned-contract-public');
+
+  const reuseRun=invoke(f,'verify',{argv,slug:'p2-contract-reuse',receipt_ref:normal.receipt_ref,output_ref:normal.output_ref});
+  expect(reuseRun.status,reuseRun.stderr).toBe(0);
+  const reuse=JSON.parse(reuseRun.stdout);
+  expect(reuse.output_ref).toBe(normal.output_ref);
+  expect(reuse.receipt_ref).not.toBe(normal.receipt_ref);
+  expect(reuse.output_disposition).toBe(`reused: ${normal.output_ref} (same bytes)`);
+
+  const otherArgv=[process.execPath,'-e','console.log("owned-contract-other")'];
+  const otherRun=invoke(f,'verify',{argv:otherArgv,slug:'p2-contract-other'});
+  expect(otherRun.status,otherRun.stderr).toBe(0);
+  const other=JSON.parse(otherRun.stdout),otherBytes=readFileSync(other.output_ref);
+  const mismatchRun=invoke(f,'verify',{argv,slug:'p2-contract-mismatch',receipt_ref:normal.receipt_ref,output_ref:other.output_ref});
+  expect(mismatchRun.status,mismatchRun.stderr).toBe(0);
+  const mismatch=JSON.parse(mismatchRun.stdout);
+  expect(mismatch.output_disposition).toBe('deduplication: unknown (candidate receipt/ref mismatch)');
+  expect(mismatch.output_ref).not.toBe(normal.output_ref);
+  expect(mismatch.output_ref).not.toBe(other.output_ref);
+  expect(existsSync(mismatch.receipt_ref)).toBe(true);
+  expect(mismatch.receipt_ref).not.toBe(normal.receipt_ref);
+  expect(JSON.parse(readFileSync(mismatch.receipt_ref,'utf8')).output_ref).toBe(mismatch.output_ref);
+  expect(readFileSync(mismatch.output_ref)).toEqual(normalBytes);
+  expect(readFileSync(normal.output_ref)).toEqual(normalBytes);
+  expect(readFileSync(other.output_ref)).toEqual(otherBytes);
+
+  const invocationRun=invoke(f,'verify',{argv:[process.execPath,'-e','console.log("owned-contract-public");'],slug:'p2-contract-invocation',receipt_ref:normal.receipt_ref,output_ref:normal.output_ref});
+  expect(invocationRun.status,invocationRun.stderr).toBe(0);
+  const invocation=JSON.parse(invocationRun.stdout);
+  expect(invocation.output_disposition).toBe('deduplication: unknown (different invocation outcome)');
+  expect(invocation.output_ref).not.toBe(normal.output_ref);
+
+  const absentCandidate=join(dirname(normal.output_ref),'p2-contract-absent.output');
+  const unreadableRun=invoke(f,'verify',{argv,slug:'p2-contract-unreadable',receipt_ref:normal.receipt_ref,output_ref:absentCandidate});
+  expect(unreadableRun.status,unreadableRun.stderr).toBe(0);
+  const unreadable=JSON.parse(unreadableRun.stdout);
+  expect(unreadable.output_disposition).toContain('deduplication: unknown (');
+  expect(unreadable.output_disposition).toContain('ENOENT');
+  expect(unreadable.output_disposition).toContain(absentCandidate);
+  expect(unreadable.output_ref).not.toBe(normal.output_ref);
+  expect(readFileSync(normal.output_ref)).toEqual(normalBytes);
+}, 20000);
