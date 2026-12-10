@@ -22,7 +22,7 @@
   - `missing_materials`：缺件文件名数组。
   - `quality_status`：`unknown`／`unavailable`／`incomplete`（有终末评估时沿用其 `status`）。
 - **不变量**：零 import（文件首行到末行没有 `import`）；无 I/O（不读文件、不读时钟、不写 facts）；不改质量语义（`classifyQuality` 只把已读结果映射成原有三个词，不新增第四种）；返回对象冻结；终末评估在场时不读审查结果（沿用改前 `assessment?.status ?? thinQuality` 的短路）。
-- **真实调用方只有一个**：`tools/cli/stage-runtime.mjs` 的 status 块（隔离工作树 `:2681`，import 在 `:24`）。CLI 保留材料读取（`thinMaterials`）与审查结果读取（`readReviewResult`，隔离工作树 `:2471`）；投影只做判断。
+- **真实调用方只有一个**：`tools/cli/stage-runtime.mjs` 的 status 块（隔离工作树 `:2683`，import 在 `:24`）。CLI 保留材料读取（`thinMaterials`）与审查结果读取（`readReviewResult`，隔离工作树 `:2471`）；投影只做判断。
 - **旧 DTO 键不变**：`work_status`／`missing_materials`／`quality_status` 名字与取值照旧，返回对象键顺序也照旧（改前/改后整份 JSON 逐字节相等即证，见第 3 段）。
 - **自核命令**：`grep -n 'projectStatusReadiness' tools/cli/stage-runtime.mjs`（隔离工作树）应命中 import 与调用两处；`test -e runtime/task/status-projection.mjs` 在隔离工作树退 `0`、在主工作树退 `1`。
 
@@ -99,7 +99,7 @@
 
 1. **领域只做判断**（`specs/backend/architecture.md:17` 规则一）：`runtime/task/status-projection.mjs:53` 的 `projectStatusReadiness` 只吃普通对象、返回普通对象；文件里没有 `readFileSync`、没有路径、没有时钟。
 2. **内侧声明接口**（`specs/backend/architecture.md:25` 规则二）：`:29` `deriveReadiness` 与 `:43` `classifyQuality` 的入参、返回、缺键都用普通值声明；非法 `materials` 抛具名 `TypeError`，不吞成默认值。
-3. **技术留外侧、入口唯一装配**（`specs/backend/architecture.md:49` 规则四）：`tools/cli/stage-runtime.mjs:2471` 的 `readReviewResult` 与 `thinMaterials` 保留全部文件读取与身份拒绝；`:2681` 一次装配投影。零 import 的可执行检查在 `quality/tests/e-demo-example.mjs`（`zero_import` 布尔）。
+3. **技术留外侧、入口唯一装配**（`specs/backend/architecture.md:49` 规则四）：`tools/cli/stage-runtime.mjs:2471` 的 `readReviewResult` 与 `thinMaterials` 保留全部文件读取与身份拒绝；`:2683` 一次装配投影。零 import 的可执行检查在 `quality/tests/e-demo-example.mjs`（`zero_import` 布尔）。
 
 - 业务在内、技术在外：状态判断住 `runtime/` 内层，CLI 只装配；依赖朝里，内层不反向 import 外层。
 - 不改质量语义：`:43` 的 `classifyQuality` 三词映射与改前 `thinQuality` 的尾部逐词一致；七场景 s3/s4/s5 的改前/改后输出相等就是反例检查。
@@ -123,7 +123,7 @@
 | 可执行例子 | `node quality/tests/e-demo-example.mjs`（cwd＝任务根） | 退出 `0`，`ok: true`，`zero_import: true`；三种输入（ready／not_ready／审查 incomplete）期望值全中 |
 | 单测（三条具名） | 见本表下方命令块（cwd＝隔离工作树；`-t` 的竖线不加反斜杠） | `3 passed`，退出 `0` |
 | 单测（整文件） | `npm exec --offline -- vitest run tests/contract/status-derivation.test.mjs`（cwd＝隔离工作树） | 本次未跑完：收口时限内停跑，**不记通过**；恢复条件＝下一消费者在隔离树重跑整文件并要求全绿退出 `0` |
-| 模块探针 | `node --input-type=module -e "const {projectStatusReadiness}=await import('/Users/Hugh/Hugh/Project/p6-isolated-32565c8f/runtime/task/status-projection.mjs');console.log(JSON.stringify(projectStatusReadiness({stage:'build-code',cohort:'pre',materials:{'spec.md':' '}})))"` | 输出 `not_ready` 与 `["spec.md"]`；换 `materials` 齐、`reviewOrigin:'conducted'`、`assessment:{status:'pass'}` 三输入各得 `ready`／`incomplete`／`pass` |
+| 模块探针 | `node --input-type=module -e "const {projectStatusReadiness}=await import('/Users/Hugh/Hugh/Project/p6-isolated-32565c8f/runtime/task/status-projection.mjs');console.log(JSON.stringify(projectStatusReadiness({stage:'build-code',cohort:'pre',materials:{'spec.md':' '}})))"` | 输出 `not_ready` 与四件缺件 `["decision-log.md","spec.md","plan.md","tasks.md"]`（该输入只给 `spec.md`，其余三件按缺件算）；另换输入实测：`materials` 齐 → `ready`；`reviewOrigin:'conducted'` 且无 `reviewResult` → `unknown`；`reviewOrigin:'conducted'` ＋ `reviewResult:{status:'available'}` → `incomplete`；`assessment:{status:'pass'}` → `pass` |
 | 端到端（本次改动边） | `npm exec --offline -- vitest run tests/contract/stage-evidence-contract.test.mjs -t 'public verify and status preserve current command evidence'`（cwd＝主工作树；隔离树基线 `32565c8f` 没有它，主工作树现在有） | 退出 `0`（组冒烟细节见 `AC-E-002`） |
 | 端到端（既有整链） | `npm exec --offline -- vitest run tests/e2e/stage-runtime-five-stage-e2e.test.mjs`（cwd＝主工作树） | 期望 `29 passed`、退出 `0` |
 | 基线（只列不判） | `npm exec --offline -- vitest run tests/e2e/card-04-real-entry-chain-e2e.test.mjs`、`… card-10-current-consumer-e2e.test.mjs` | 只记退出码与失败签名；不记本次引入、不记本次通过 |
