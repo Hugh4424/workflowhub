@@ -10,7 +10,7 @@
 - **状态**：已标准化（2026-12-10 回填；锚点取自 P1 提交 `8eaa6251`）。四样全部指向 `src/capture-settlement/**` 与入口装配的真实符号；旧路径只剩兼容 re-export，没有任何待回填的占位锚。
 - **owner**：capture-settlement 模块 owner（本档写主，持久角色，不随某个 Phase 实例退役）。
 - **删除条件**：本模块三层被 T005 迁走、退役或改由另一处正本承载时，同批删本档、`specs/modules/index.md` 的本行、`tests/contract/module-docs-contract.test.mjs` 与 `AGENTS.md`／`GLOSSARY.md` 的对应指针；删除前先确认没有下游仍按本档取四样。
-- **最近核对**：2026-12-10，P1 提交 `8eaa6251`。
+- **最近核对**：2026-12-12，本任务 P2/T001–T003（四样坐标按真实行角色核对，入口切片、合同字段、职责反查与命令事实关联已接入 `tests/contract/module-docs-contract.test.mjs`）。
 - **更新触发**（任一发生即同批改本档并重跑「测试」节的漂移检查）：
   1. `CAPTURE_SETTLEMENT_CONTRACT` 或 `classifyCaptureOutput` 的输入、返回、错误码变化；
   2. 真实入口或 `createSettleCaptureOutput` 的取数、判断、写回次序变化；
@@ -45,7 +45,7 @@
   node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --project=<项目> --task=<任务> --task-path=<任务根> --input=<输入 JSON>
   ```
 
-- 代码位置（行号随入口改动漂移，以符号为准）：`tools/cli/stage-runtime.mjs:2750` 仅在输入带 `output_ref`／`receipt_ref` 时构造结算、`:1181` 是唯一装配 `captureOutputSettlement`（建读适配器与用例）、`:26`／`:27` 引入读适配器与用例；公共路由是 `runtime/interface/runtime-facade.mjs:8` 的 `verify`。
+- 代码位置（行号随入口改动漂移，以符号为准）：`tools/cli/stage-runtime.mjs:2849` 仅在输入带 `output_ref`／`receipt_ref` 时构造结算、`:1181` 是唯一装配 `captureOutputSettlement`（建读适配器与用例）、`:26`／`:27` 引入读适配器与用例；公开行为名在 `runtime/interface/runtime-facade.mjs:8` 的七类清单里（`verify`）；公开分派是 `tools/cli/stage-runtime.mjs:3038` 的 `"verify:execute": "capture-tests"`。
 - 不是入口：`createSettleCaptureOutput`（它是用例）、任何测试文件、任何 Markdown。
 
 ### 执行步骤 → 用例
@@ -57,7 +57,9 @@
 ### 唯一合同 → CAPTURE_SETTLEMENT_CONTRACT
 
 - 正本符号：`CAPTURE_SETTLEMENT_CONTRACT`（`src/capture-settlement/domain/reuse-rule.mjs:31`）；五要素由该符号自己声明，本档只放指针，不复制字段、取值与原因词。
+- 复用字段角色：`semantics.reused` 只认 `priorReceipt.output_ref` 这一个字段；本档「管什么」按同一字段名写「上一次回执的 `output_ref`」，分类器按 `input.priorReceipt.output_ref` 读取。字段改名时同批改合同、分类器、本档与指纹；旧词只留在兼容说明或注释不算同步。
 - 旧路径 `runtime/interface/output-reuse.mjs:5` 保留四个符号的兼容 re-export，加载校验只拒自相矛盾的副本，不拒 re-export；第二份正本由漂移检查在 `runtime`、`src`、`tools`、`core`、`scripts` 的 `.mjs` 上的唯一性断言抓（`ORACLE-DOC-003`）；`workflows`、`contracts` 与 `.js` 不在该断言范围，属已知覆盖上限。
+- 反查口径：给 `runtime/interface/output-reuse.mjs` 这条精确路径时，职责登记没有单独 `module_doc`，读者要经它的 responsibility 回到 `src/capture-settlement/domain/reuse-rule.mjs` 条目再取本卡（已知三跳）；两条 domain 主文件是两跳，兼容桶不另立第二张卡。
 - 读法：`specs/api/contract.md` 的「捕获输出复用合同的正本」段；冲突判法同段。
 - 调用方与测试引用同一符号：`runtime/interface/run-command.mjs:10` 从旧路径 import `isSameBytes`（写保护复用同一份字节比较）；`tests/contract/clean-architecture-contract.test.mjs:91` 与 `tests/contract/clean-architecture-capture-compat.test.mjs:20` 读 `CAPTURE_SETTLEMENT_CONTRACT`；`tests/contract/stage-evidence-contract.test.mjs:186` 的 `ORACLE-CAPTURE-CONTRACT-PUBLIC` 断言公开入口的 disposition。
 - 合同变更时：先用 `specs/api/contract.md` 的冲突判法判断是「加载期拒认」还是「行为跟随」；两种都不许在文档或调用方各留一份副本。
@@ -71,7 +73,7 @@
 | 用例依赖 | `createSettleCaptureOutput` → `classifyCaptureOutput` | 合同入口边 | 用例只编排取数与写回，判断只走一处；依据规则三 |
 | 读适配器 | `runtime/interface/capture-settlement-receipts.mjs` → 端口 | 外侧实现 | 路径安全与错误文本留在适配器，不搬进用例；依据规则二、规则四 |
 | 写保护依赖 | `runtime/interface/run-command.mjs:10` → `isSameBytes` | 公开接口边 | 写保护要复用同一份字节比较，而不是复制一份比较代码；依据规则二、规则四 |
-| 入口装配 | `tools/cli/stage-runtime.mjs:1181`、`:2750` | 唯一装配点 | 是否构造结算、注入谁，只在入口决定一次；依据规则四 |
+| 入口装配 | `tools/cli/stage-runtime.mjs:1181`、`:2849` | 唯一装配点 | 是否构造结算、注入谁，只在入口决定一次；依据规则四 |
 | 被依赖 | CLI `verify` 入口、合同测试、规则测试 | 真实消费者 | 「测试不是唯一调用方」的反例基线；依据规则三、规则五 |
 
 - 为什么不是「入口里直接写判断」：判断一旦回到入口内联代码，就无法单测、无法被两个入口共享，违反规则一。
@@ -89,6 +91,7 @@
 | 本档漂移 | `node --test tests/contract/module-docs-contract.test.mjs` | `ORACLE-DOC-001`、`ORACLE-DOC-002`、`ORACLE-DOC-003` | 四样可打开、索引可走通、锚指纹未漂移 |
 
 - 测试文件不是入口；只用测试证明「模块被用到」不算数，真实调用方见上一节。
+- 检查覆盖：`ORACLE-DOC-001` 从本档四样小节取坐标并核真实行角色（含同文件简写与公开分派），另核场景六五个起点的角色；`ORACLE-DOC-002` 核索引四列与职责登记的两跳反查；`ORACLE-DOC-003` 核锚指纹、入口构造四种输入与合同字段角色。覆盖上限：注释、兼容桶同名、四样与场景六之外的散文引用不满足实际角色；行号从本档取，不在断言里冻结。
 - 证据写到任务原件，不写进本档；本档只给命令与判定器名。
 
 ## 六场景怎么用
@@ -151,14 +154,23 @@
 - **失败反例**：错配的 `receipt_ref` 仍被判 `reused`，说明合同被绕过——此时停，回合同 owner，不把绿当通过。
 - **观察者**：未参与实现的独立测试者 `p2-independent-tester`。
 
+<a id="verify-command-evidence"></a>
+**相邻用法：子命令失败后去哪读原输出**
+
+- **业务动作**：`capture-tests`（`verify --action=execute` 的子命令分支）失败时，沿同一认证任务读本次 `output_ref` 的原件；失败退出码、回执和阶段事实都来自同一次执行，不用测试或摘要替代。
+- **原规则**：后端域的失败边界与恢复责任人在 [专业规则与失败边界](<specs/backend/architecture.md#专业规则与失败边界>)；接口域的失败语义与原始退出留存见 [专业规则与失败边界](<specs/api/contract.md#专业规则与失败边界>)。
+- **限定入口**：`runtime/task/task-handle.mjs:116` 的 `openTask().captureCommand` 是唯一受认证的采集 handle；`tools/cli/stage-runtime.mjs:2828` 的 `capture-tests` 分支从输入校验走到 `tools/cli/stage-runtime.mjs:2876` 的 `return captured;`，中途经 `context.task.captureCommand(...)` 与 `recordBuildCodeCommandEvidence(...)`。私有采集器 `runtime/interface/run-command.mjs` 是可注入写实现的采集者，不是能直接接 `recordDir` 的公共 handle；本卡不为它宣称已有模块卡。
+- **目标断言**：`tests/contract/card05-runtime-target-behavior.test.mjs:113` 的完整用例名 `N1 target: public verify preserves real nonzero receipt and summarizes it in stage evidence`。
+- **原件读法**：按 `GLOSSARY.md#quality-facts-and-originals` 的「质量事实与原件」读本次回执的 `output_ref` 字节；同一失败 7 的 CLI、回执与阶段事实应能互相对上。
+- **不接受**：只给 N1 测试名而删掉上面的命令业务动作；把私有 `captureCommand` 当公共 handle；拿归档候选表或历史回执顶替本次原件。
+
 ## 锚指纹（更新触发用）
 
 每行是一个漂移锚：`起` 与 `止` 是行首正则（`止` 那一行不含在切片内），切片按 UTF-8 逐字节算 sha256。改到切片内任一行，漂移检查即红，必须同批改本档并重算指纹。
 
-锚集规则：四样指向的符号（业务规则、入口装配、执行步骤、唯一合同）＋合同校验助手＋读适配器＋写保护，当前十组；四样新增或改名时同批加/删本表行并改测试的锚名集合。入口装配与读适配器各一行，防止「执行步骤」只守判断不守取数。
+锚集规则：四样指向的符号（业务规则、入口装配、执行步骤、唯一合同）＋合同校验助手＋读适配器＋写保护＋入口构造，当前十一组；四样新增或改名时同批加/删本表行并改测试的锚名集合。入口装配、入口构造与读适配器各一行，防止「执行步骤」只守判断不守取数，或入口守卫被改成两个引用都要。
 
 | 锚 | 文件 | 起（行首正则） | 止（行首正则） | 当前切片 sha256 |
-| --- | --- | --- | --- | --- |
 | --- | --- | --- | --- | --- |
 | 顶层常量 | `src/capture-settlement/domain/reuse-rule.mjs` | `^const INVOCATION_FIELDS` | `^export const CAPTURE_SETTLEMENT_CONTRACT` | `a86fc7a51a7ff84e1fdcebbb3f8c430c630e2b43f1c38226674fdb9f2e6d1e27` |
 | 合同对象 | `src/capture-settlement/domain/reuse-rule.mjs` | `^export const CAPTURE_SETTLEMENT_CONTRACT` | `^function contractCode\(` | `1336a6959e2d0a9169abde0c553713e9ec733ab3ce53e2e99fab3191d34a54a6` |
@@ -170,6 +182,7 @@
 | 读适配器 | `runtime/interface/capture-settlement-receipts.mjs` | `^export function createReceiptFilePort` | `EOF` | `9b2ea4b3f630062e10befd6727a10b71171e5e57b99f24e17257870355412ee9` |
 | 用例 | `src/capture-settlement/usecases/settle-capture-output.mjs` | `^export function createSettleCaptureOutput` | `EOF` | `fb1ce86777350e58f49c5980117f25322932b24f484e9eb7c54898a9ab953680` |
 | 写保护 | `runtime/interface/run-command.mjs` | `^function settleOutputReference\(` | `^export async function captureCommand` | `2ef1a74bc3c907fa743d905f12e50350a6185a3a16d9c93e2135a138350f27b8` |
+| 入口构造 | `tools/cli/stage-runtime.mjs` | `^    const settlement = input` | `^    let captured;` | `32294b2d9b6e97a00705956004faad2c2822df95965a7758c99b8bf3e8d5e863` |
 
 - 切片按 UTF-8 字节算，行号不参与指纹；所以符号搬家而字节不变时指纹不变，本档里写死的 `:143` 这类行号会失效——搬家或回填时必须同批改行号，行号由独立回读核，不指望指纹。
 - **机器只判「切片字节变了」**：文档里的说明文字有没有跟着同步，机器判不了，由测试里两条整仓副本负控、审查项与独立回读判。只把指纹重算一遍、正文没改，不算同步，也不许当成「已同步」的证据。
