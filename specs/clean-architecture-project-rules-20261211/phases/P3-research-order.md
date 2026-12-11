@@ -87,7 +87,7 @@ node tools/cli/check-stage-steps.mjs --stage=make-decision --step=2 --read-step-
 - **Inputs**：当前工作树、四档路由、来源/独立分母、当题草图和实际答复；没有真实答复只测停点。
 - **Outputs / failure**：认可后可读方法与完成逐项核对；缺件、错稿、否决或过早均具名停，保留原草稿。
 - **Boundary / DO NOT TOUCH**：不得改历史原件、自动同意、替用户答复，或让其它阶段必须出同一草图。
-- **Dependency**：none
+- **Dependency**：P1（同一根方法先由 P1 写，再由 P3 接写）
 - **Test tier / skill**：feature / backend-testing，真实 CLI、输入边界、受保护发布与独立使用回放。
 - **Scenario / fixture or service**：隔离四档、相同源码与需求；错挂现存早期步、错稿、空草图、否决及早写/早派是负控，正例不预置正式意图。
 - **RED/GREEN gate_cmd**：`node --test --test-name-pattern=^ORACLE-P3-ORDER tests/contract/task-breakdown-wiring.test.mjs`
@@ -165,7 +165,7 @@ P3 实施者在 `quality/evidence/build-code/P3/acceptance/AC-RULES-009/route-re
 
 - **全局规格**：`spec.md#打算怎么做`
 - **写入集**：`skills/solution-research/SKILL.md`, `skills/solution-research/skill-bundle.json`, `skills/catalog.yaml`, `skills/reuse-registry.md`, `repo-skills.manifest.json`, `docs/architecture/move-map.json`, `workflows/make-decision/skill-deps.yaml`, `workflows/make-decision/steps.json`, `workflows/make-decision/SKILL.md`, `workflows/make-decision/flows/normal/steps.json`, `workflows/make-decision/flows/normal/SKILL.md`, `workflows/make-decision/flows/small/steps.json`, `workflows/make-decision/flows/small/SKILL.md`, `workflows/make-decision/flows/planning/steps.json`, `workflows/make-decision/flows/planning/SKILL.md`, `workflows/make-decision/step-consumer-design.md`, `skills/task-breakdown/SKILL.md`, `tools/cli/check-stage-steps.mjs`, `tools/cli/stage-runtime.mjs`, `skills/decision-maker/scripts/dispatch.mjs`, `tests/contract/task-breakdown-wiring.test.mjs`, `tests/contract/make-decision-common-steps.test.mjs`, `tests/contract/check-stage-steps.test.mjs`, `tests/contract/p2-handoff-fullset.test.mjs`, `tests/contract/p4-unit-roles.test.mjs`, `tests/contract/p7-dispatch-routes.test.mjs`
-- **依赖**：none
+- **依赖**：P1
 - **消费者**：四档决策主会话、P4 对照执行者与 P5 兼容复验者
 - **gate_cmd**：`node --test tests/contract/task-breakdown-wiring.test.mjs`
 - **oracle**：ORACLE-P3-ORDER；断言位置=本卡验收 1 人读协议＋判者 p3-order-reader。
