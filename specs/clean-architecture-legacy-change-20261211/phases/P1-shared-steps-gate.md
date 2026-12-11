@@ -280,7 +280,7 @@
 - **通过**：共用判断只在 `03-converge.md` 一份；包卡只写差异与引用；读相邻包卡能指出引用哪条判断与自己的差异。
 - **失败**：同一判断抄进两张以上包卡。
 - **反例**：把「根 `attach_to` 是唯一声明权威」整段抄进 P2 与 P3 卡；检查判失败。
-- **证据**：`03-converge.md` 与相邻包卡的 `grep` 读数；原答落 `quality/evidence/build-code/P1/p1-converge-1/review/13-cross-card-readback.md`。
+- **证据**：`03-converge.md` 与相邻包卡的 `grep` 读数；原答落 `quality/evidence/build-code/P1/acceptance/AC-SHARED-003/verdict.md`。
 - **判者**：独立子代理 `p1-cross-card-judge`（未参与写作；不是主会话、不是本卡作者）。
 - **观测协议**：只给该判者 `03-converge.md` 与两张相邻包卡，让它逐条指出「引用哪条共用判断、自己的差异是什么」；答不出即判失败。
 
