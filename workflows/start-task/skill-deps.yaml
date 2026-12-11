@@ -3,6 +3,13 @@ stage: make-decision
 files:
   - SKILL.md
   - skill-deps.yaml
+  - steps.json
+  - flows/small/SKILL.md
+  - flows/small/steps.json
+  - flows/normal/SKILL.md
+  - flows/normal/steps.json
+  - flows/planning/SKILL.md
+  - flows/planning/steps.json
 skills:
   - name: unit-kernel
     path: skills/unit-kernel/SKILL.md
@@ -19,6 +26,33 @@ skills:
   - name: spec-maker
     path: skills/spec-maker/SKILL.md
     trigger: normal_and_small_flow_specification_and_phase_cards
+  - name: phase-maker
+    path: skills/phase-maker/SKILL.md
+    trigger: complex_route_specification_and_phase_cards
+  - name: task-maker
+    path: skills/task-maker/SKILL.md
+    trigger: planning_flow_prd_and_task_files
+  - name: spec-clarify
+    path: skills/spec-clarify/SKILL.md
+    trigger: normal_and_small_flow_fifth_step_clarification
+  - name: spec-plan
+    path: skills/spec-plan/SKILL.md
+    trigger: normal_flow_independent_phase_and_pointer_index
+  - name: spec-prd
+    path: skills/spec-prd/SKILL.md
+    trigger: planning_flow_prd
+  - name: spec-task
+    path: skills/spec-task/SKILL.md
+    trigger: planning_flow_named_task_file
+  - name: stage-close
+    path: skills/stage-close/SKILL.md
+    trigger: small_flow_seventh_step_physical_delivery
+  - name: anysearch
+    path: skills/anysearch/SKILL.md
+    trigger: third_step_approved_external_discovery
+  - name: frontend-prototype-render
+    path: skills/frontend-prototype-render/SKILL.md
+    trigger: ui_no_draft_prototype_handoff
   - name: spec-specify
     path: skills/spec-specify/SKILL.md
     trigger: material_writing_standard_and_spec_increment
@@ -66,4 +100,46 @@ runtime_capabilities:
     kind: cli
     doctor: [git, '--version']
     required_when: implementation_selected
+    absence_semantics: diagnostic
+  - id: shell
+    kind: cli
+    doctor: ['sh', '-c', 'exit 0']
+    required_when: always
+    absence_semantics: diagnostic
+  - id: process
+    kind: cli
+    doctor: ['ps', '-p', '1']
+    required_when: research_or_review
+    absence_semantics: diagnostic
+external_capabilities:
+  - id: graphify
+    kind: cli
+    doctor: [graphify, '--help']
+    required_when: internal_knowledge_research
+    absence_semantics: diagnostic
+  - id: ocr-cli
+    kind: cli
+    version_policy: '>=1.12.9'
+    doctor: [ocr, '--version']
+    required_when: code_review
+    absence_semantics: diagnostic
+  - id: host-subagent
+    kind: host
+    doctor: [host-capability, host-subagent]
+    required_when: research_or_review
+    absence_semantics: diagnostic
+  - id: wh-review-provider
+    kind: review
+    doctor: [workflowhub-capability, wh-review-provider]
+    required_when: review
+    absence_semantics: diagnostic
+  - id: anysearch-api
+    kind: host
+    doctor: [workflowhub-capability, anysearch-api]
+    required_when: external_research_approved
+    absence_semantics: diagnostic
+  - id: web-fetch
+    kind: host
+    doctor: [workflowhub-capability, web-fetch]
+    required_when: external_research_approved
     absence_semantics: diagnostic

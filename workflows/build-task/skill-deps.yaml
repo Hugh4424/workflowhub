@@ -3,6 +3,7 @@ stage: build-code
 files:
   - SKILL.md
   - skill-deps.yaml
+  - steps.json
 skills:
   - name: unit-kernel
     path: skills/unit-kernel/SKILL.md
@@ -75,4 +76,36 @@ runtime_capabilities:
     kind: cli
     doctor: [git, '--version']
     required_when: always
+    absence_semantics: diagnostic
+  - id: shell
+    kind: cli
+    doctor: ['sh', '-c', 'exit 0']
+    required_when: always
+    absence_semantics: diagnostic
+  - id: process
+    kind: cli
+    doctor: ['ps', '-p', '1']
+    required_when: phase_execution
+    absence_semantics: diagnostic
+external_capabilities:
+  - id: graphify
+    kind: cli
+    doctor: [graphify, '--help']
+    required_when: knowledge_graph_research
+    absence_semantics: diagnostic
+  - id: host-subagent
+    kind: host
+    doctor: [host-capability, host-subagent]
+    required_when: phase_execution
+    absence_semantics: diagnostic
+  - id: ocr-cli
+    kind: cli
+    version_policy: '>=1.12.9'
+    doctor: [ocr, '--version']
+    required_when: code_review
+    absence_semantics: diagnostic
+  - id: wh-review-provider
+    kind: review
+    doctor: [workflowhub-capability, wh-review-provider]
+    required_when: document_review
     absence_semantics: diagnostic

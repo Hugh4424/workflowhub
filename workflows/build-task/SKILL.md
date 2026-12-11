@@ -67,7 +67,7 @@ description: build-code 的精简候选入口：按当前 Phase 合同实施最�
 9. <a id="step-analyze-review-findings"></a>**analyze-review-findings**：逐条保留原文并按内核 R5 四态处置（fixed/rejected_invalid/accepted_risk/needs_human）；有效问题回原实施会话，先列受影响 file/case，再只跑该集合；改完由原测试者复测受影响验收。
 10. <a id="step-run-final-aggregate-and-ac-trace"></a>**run-final-aggregate-and-ac-trace**：所有实施任务结束后做一次最终聚合，逐 AC 消费沿途原件；对账实现、真实效果、测试与未覆盖项；最后 Phase 跑一次 `node tools/cli/run-checks.mjs --task-path <认证任务根>` 并存 stdout 原件，逐项读 `missing_steps`；exit 0 不证明步骤齐全。
 11. <a id="step-stage-end-spec-analyze"></a>**stage-end-spec-analyze**：用 `skills/spec-analyze/SKILL.md` 对照原需、材料、实现、测试、发现处置与用户可见结果；缺项写未启动/未执行/失败/不适用/unknown/unavailable。
-12. <a id="step-closeout"></a>**closeout**：按 `skills/stage-reflection/SKILL.md` 收口，保存并读回最终报告；逐条列「类别｜真实尝试 ref｜阻塞｜提供者｜恢复条件」；incomplete 不写成通过。
+12. <a id="step-closeout"></a>**closeout**：按 `skills/stage-reflection/SKILL.md` 收口，保存并读回最终报告；逐条列「类别｜真实尝试 ref｜阻塞｜提供者｜恢复条件」；incomplete 不写成通过。Phase 收口按 `skills/norm-sync/SKILL.md` 读一次并记 changed/no-change；术语有变化按 `skills/grill-with-docs/SKILL.md` 写回并读回，未变写有来源的 no-change，含义未解交原 owner。
 
 ## 坐标与指针变更（首次盲评后补）
 
@@ -87,6 +87,7 @@ description: build-code 的精简候选入口：按当前 Phase 合同实施最�
 - 开发者不直接找用户：真歧义交主会话用 talk 问一次，答复回同一执行上下文。
 - 审查与测试同批发出，不等待一个结束再派另一个；两方回报在开发最后确认前汇合。
 
+<a id="phase-delivery-done"></a>
 ## Phase 交付完成（不是测试通过）
 
 交付面四项全齐才 `pass`：文档与图、final-report、stage facts、归档范围；任一缺、读不到或读不全即 `needs_revision`，逐项写缺项、owner 与回谁（stage 事实项回 make-decision 写主）。交付面与代码同批提交，不新增检查者、入口门或第二账本。
@@ -124,4 +125,4 @@ node tools/cli/check-stage-steps.mjs --stage=build-code --step=N --card --task-p
 - 审查：`skills/wh-review/SKILL.md` 与 `skills/wh-review/contracts/build-code.md`（`build-code/phase` 面）。
 - 阶段收尾：`skills/spec-analyze/SKILL.md`、`skills/stage-reflection/SKILL.md`、`skills/stage-handoff/SKILL.md`、`skills/stage-close/SKILL.md`。
 - 协作与写入权、共享文件串行：`skills/unit-kernel/SKILL.md#共享文件写主`；写作规范：`skills/spec-specify/SKILL.md` 的 WR001。
-- PR 描述、驾驶舱与固定来源：按 `workflows/build-code/SKILL.md` 原节读取；试用根里改读 `skills/answer-as-page/SKILL.md` 与 `skills/stage-close/SKILL.md`。
+- PR 描述按 `skills/stage-close/SKILL.md`；驾驶舱按 `skills/answer-as-page/SKILL.md`；固定来源与写作规范按 `skills/spec-specify/SKILL.md` 的 WR001；不指向被本候选替换掉的原节。

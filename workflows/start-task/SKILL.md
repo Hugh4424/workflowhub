@@ -48,6 +48,48 @@ description: make-decision 的精简候选入口：四档同一次调研出口�
 - 读四域规则表（`specs/backend/README.md`、`specs/api/README.md`、`specs/acceptance/README.md`、`specs/code-changes/README.md`），命中行写进 Phase 卡两行版本锚；写「已读规范」不算读。
 - 领域术语按 `skills/grill-with-docs/SKILL.md` 的 `Domain Awareness`：已解决的就地最小写回 `GLOSSARY.md` 并读回；未变写有来源的 no change；未解交原 owner。
 
+<a id="business-document-review"></a>
+### 业务文档两段审
+
+- 第一段：本包文件与外部来源，答复后才细化；第二段：全套文件与最终确认，答复后才收口。
+- 两段各有真实答复，未答不合并；拒稿、改稿、确认另一稿都保留草稿与原 ref，确认只对同一稿。
+
+<a id="requirements-discovery-gate"></a>
+### 需求发现与交接闸（第 1 步出口）
+
+没过本节，第 1 步不算完成，第 2 步不开工；四档都读，根 `common_steps` 的 `attach_to` 是唯一声明面。
+
+| # | 动作 | 输出/停点 |
+| --- | --- | --- |
+| 1 | 来源清单 | 交接包 §1：`SRC-<根>-<NNN>`、路径、类别、sha256、适用/不适用；缺类或读不到停在本动作 |
+| 2 | 内外部调研 | 研究原件：结论、来源 ID、适用条件、排除理由、不可用原因；不可用记 `unavailable`＋owner |
+| 3 | 歧义登记 | 能查先查；能查未查退回本动作；只有用户能答转动作 4 |
+| 4 | 只问用户能答的 | Talk 答复、原 ref、sha256；未答保持待答，不补假设 |
+| 5 | 用户确认范围 | 范围答复与 `S-` 条目；未确认，交接包保持 draft，不交拆包 |
+| 6 | 交接包草案 | `quality/evidence/requirements/<task>-requirements-handoff.md`，≤200 行，八类内容 |
+| 7 | 独立分母 | 独立枚举、不读包结论；不可用则拆包第 0 条不开工 |
+| 8 | 比对覆盖 | 双输入路径与 sha256、差集、S1–S8；命中任一停点，点名退回动作 1/4/5/6/7 的 owner |
+
+- 来源十类：全部用户原话、两份复盘报告、PRD、任务卡、旧决策与确认件、前置任务交付、代码与规范、知识图、外部调研、上一轮根因账/缺口交接件。
+- 枚举根：`quality/evidence/raw-requirements/`、`decision-log-refs/`、`breakdown/`、`research/`、`requirements/`、`specs/archive/<前序任务>/`、工作树 `specs/<task>/`、`specs/backend/architecture.md`、`specs/api/contract.md`、`AGENTS.md`、`GLOSSARY.md`、`graphify-out/graph.json`；每个根记 `find <根> -type f | sort | shasum -a 256` 摘要。
+- 交接包八类：①全部用户原话 ②调研结论 ③已确认决定/答复 ④需求全集与逐条意图 ⑤范围与影响 ⑥排除项与 owner/恢复 ⑦歧义与待答 ⑧覆盖双向差集。缺任一类不转 active。
+- S1–S8 停点：来源缺、调研不可用、歧义未决、用户未答、范围未确认、交接包缺类、独立分母不可用、双向差集非空；任一命中停并点名 owner，不静默通过。
+- 预算：复杂/规划 120 分钟、3 轮用户问答、12 次外部调用、3 次图查询；普通 90/3/8/2；小改动 30/1/0/1。超预算是停手报告点，不删内容换预算。
+
+<a id="legacy-choice-gate"></a>
+### 旧改识别与选择点（第 3 步出口）
+
+- 旧改对象先固定旧行为、真实调用方与影响清单；不凭文件名、旧记录或调用次数猜。
+- 给用户二选一：改旧行为，或保旧并加兼容；未答保持待答，不替用户选。
+- 影响清单至少列调用方、合同字段、测试、回退；缺一项停该路径并写 owner。
+
+<a id="solution-research-exit"></a>
+### 方案调研与确认出口（第 3 步出口）
+
+- 四档研究步：复杂 `research-and-diverge`、普通 `internal-research-talk`、小改动 `bounded-research`、规划 `research`；根 `common_steps` 的 `solution-research-gate` 按 `attach_to` 挂载。
+- 方法正文只读 `skills/solution-research/SKILL.md#solution-research-gate`；证据位 `decision-log.md#方案调研与确认`。
+- 四件：现状依据、候选取舍、具体草图、用户同版肯定答复；缺同版答复停在本步，不进第 4 步拆包。
+
 ## 方向地图、重判与交接
 
 - 方向信息只写回同一 `decision-log.md`：Destination、Notes、Decisions so far、Not yet specified、Out of scope；不另建 map 或第二决策权威。
@@ -85,16 +127,19 @@ description: make-decision 的精简候选入口：四档同一次调研出口�
 
 ## 派发与质量
 
+<a id="six-class-dispatch"></a>
+### 六类派发口径（四单元唯一一份）
+
 | 类 | 谁做 | 读什么 | 交什么 | 答不出退谁 |
 | --- | --- | --- | --- | --- |
 | 收敛 | decision-maker | 本包需求、研究、答复与决定 | 五行表、十一格卡、覆盖 | 原决定人 |
-| 规格 | phase-maker（复杂/规划）或 spec-maker（普通/小改动） | 已确认决定与本包卡 | spec 增量、验收、Phase 卡 | 原收敛作者 |
+| 规格 | 复杂/普通/小改动用 phase-maker 或 spec-maker；规划第 5/7 步的 `prd`/`tasks` 作者是 task-maker | 已确认决定与本包卡 | spec 增量、验收、Phase 卡 | 原收敛作者 |
 | 拆包 | task-breakdown 使用者 | 研究出口、原答与需求全集 | 意图翻译、覆盖、每包人话卡 | 原需求作者 |
 | 审查 | 独立审查者 | 方向、材料与真实原件 | 一次审查与发现 | 原写主 |
 | 领域 | grill-with-docs | 已解决术语或含义变化 | 写回读回或 no change | 领域 owner |
 | 收口 | stage-close / stage-reflection | 材料、facts、测试与审查 | 交接与复盘 | 原主会话 |
 
-- 复杂路线收敛由 `decision-maker` 做，规格与 Phase 由 `build-plan` 的 `phase-maker` 做；`spec-maker` 只服务普通与小改动路线。
+- 复杂路线收敛由 `decision-maker` 做；普通与小改动规格由 `spec-maker`；规划路线由 `task-maker` 出 `prd`/`tasks`（规划第 5/7 步），复杂 Phase 由 `build-plan` 的 `phase-maker` 做。
 - 技能清单与挂载点以 `workflows/make-decision/skill-deps.yaml` 为准，本文件不复制清单。
 - 四项质量项与六类问答各答一次；不拿「已问」代替真实答复，不拿「已读」代替动作。
 - 人为门：改方向、范围、验收或风险承担必须回真实用户；代理不替用户选、不代答、不把未答当同意。
