@@ -104,7 +104,7 @@ test("AC-P7-004 路线表四行、质量项表四行，每行有落点", () => {
   const smallRow = routeRows.find((row) => row[0] === "小改动");
   expect(smallRow, "路线表没有小改动行").toBeTruthy();
   const smallRowText = smallRow.join(" | ");
-  expect(smallRowText, "小改动行没写第 3 步起同一 spec-maker").toMatch(/spec-maker[^\n]{0,40}第 3 步|第 3 步[^\n]{0,40}spec-maker/);
+  expect(smallRowText, "小改动行没写第 4 步拆包后派 spec-maker").toMatch(/spec-maker[^\n]{0,40}第 4 步|第 4 步[^\n]{0,40}spec-maker/);
   expect(smallRowText, "小改动行没写不派 decision-maker").toContain("不派 decision-maker");
   // 六类时机的第 2 类：P3 起小改动在第 4 步拆包与第 9 条方向审完成后派 spec-maker，第 5 步同一实例续写。
   const when = section.slice(section.indexOf("2. **什么时候派**"), section.indexOf("3. **能不能并行**"));
