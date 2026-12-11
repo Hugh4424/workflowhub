@@ -307,4 +307,4 @@ FR-MODULE-001..005 在 spec，本卡任务只做实现分解。本卡不另立 A
 
 > 材料门读的是 AC 承接槽；本阶段只收敛材料，所有 AC 未实现，统一记 `incomplete`，不冒充 pass。实现后由各 AC 判者改本槽。
 
-- **AC-MODULE-001**: incomplete — 设计与 Phase 卡已交，实现与独立验收未做；owner=本 Phase 实施者。
+- **AC-MODULE-001**: pass — 独立判者 verdict `quality/evidence/build-code/P4/acceptance/AC-MODULE-001/verdict.md`；checker 正例 0、五坏各 1、样例 7/7、契约 15/15。
