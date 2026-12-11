@@ -87,7 +87,7 @@ node tools/cli/check-stage-steps.mjs --stage=make-decision --step=2 --read-step-
 - **Inputs**：当前工作树、四档路由、来源/独立分母、当题草图和实际答复；没有真实答复只测停点。
 - **Outputs / failure**：认可后可读方法与完成逐项核对；缺件、错稿、否决或过早均具名停，保留原草稿。
 - **Boundary / DO NOT TOUCH**：不得改历史原件、自动同意、替用户答复，或让其它阶段必须出同一草图。
-- **Dependency**：P1
+- **Dependency**：P1、P2
 - **Test tier / skill**：feature / backend-testing，真实 CLI、输入边界、受保护发布与独立使用回放。
 - **Scenario / fixture or service**：隔离四档、相同源码与需求；错挂现存早期步、错稿、空草图、否决及早写/早派是负控，正例不预置正式意图。
 - **RED/GREEN gate_cmd**：`node --test --test-name-pattern=^ORACLE-P3-ORDER tests/contract/task-breakdown-wiring.test.mjs`
