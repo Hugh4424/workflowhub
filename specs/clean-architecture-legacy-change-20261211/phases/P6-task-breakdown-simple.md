@@ -511,4 +511,4 @@ exit 0 通过；exit 1 不通过（逐条 `[table-check] FAIL …` 行）；exit
 
 > 材料门读的是 AC 承接槽；本阶段只收敛材料，所有 AC 未实现，统一记 `incomplete`，不冒充 pass。实现后由各 AC 判者改本槽。
 
-- **AC-BREAKDOWN-002**: incomplete — 设计与 Phase 卡已交，实现与独立验收未做；owner=本 Phase 实施者。
+- **AC-BREAKDOWN-002**: pass — 五面判者 verdict 齐：`quality/evidence/build-code/P6/acceptance/AC-BREAKDOWN-002/face-1..5/verdict.md`，独立测试者与独立审查者原件见 `quality/reviews/`。
