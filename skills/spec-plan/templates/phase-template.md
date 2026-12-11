@@ -350,6 +350,17 @@ Phase 卡不要求复制；卡里没有它不是缺陷。卡内若作者自选�
 读回只证入口能走，不证执行完成，缺件按本表具名退回负责人。
 五列顺序与含义不变；新增这条只读入口与读回，不倒换成第二套开工项。
 
+## 交付面（Phase 完成前必须齐）
+
+| 项 | 本 Phase 交什么 | 证据/命令 | owner |
+| --- | --- | --- | --- |
+| stage 事实与步骤证据 | 本阶段及上游 stage 行、声明步骤的 step evidence 已存在 | `facts.jsonl` / step evidence 回执 | 阶段写主 |
+| 文档与图 | AGENTS 核心模块表、GLOSSARY、模块索引、代码图同批更新 | 提交路径 / `graphify update` 回执 | 模块 owner |
+| final-report | 四类事实随 Phase 更新 | `quality/evidence/build-code/final-report.md` | Phase 写主 |
+| 归档前置 | 归档路径、分支、worktree、临时目录的真实范围已可读 | close plan 前置原件 | 派发者 |
+
+交付面缺一项即 Phase 未完成；不得留到 stage-close 补。
+
 ## 这一 Phase 给谁用，什么时候用？
 
 只写一个真实时刻，一句话，不写清单、不写表：
