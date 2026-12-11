@@ -1,6 +1,6 @@
 ---
 name: knowledge-graph
-description: 阶段开工调研、模块影响定位或收口更新图时，查询现有知识图谱并回原文；无图时建代码图，文档更新先核缓存与费用；工具或图不可用时明确降级。
+description: 阶段开工调研、模块影响定位或阶段内更新图时，查询现有知识图谱并回原文；无图时建代码图，文档更新先核缓存与费用；工具或图不可用时明确降级。
 ---
 
 # Knowledge Graph
@@ -11,7 +11,7 @@ description: 阶段开工调研、模块影响定位或收口更新图时，查�
 
 1. 在调用者给出的项目中取realpath作为`root`，图只在该worktree的`graphify-out/`。Git项目先读branch/HEAD与实际worktree，不向main或仓库外共享可变图写入；非Git项目使用显式root。新worktree继承已提交图与语义缓存；原worktree本机解释器/路径sidecar不可直接复用执行。
 2. 检查`graphify`命令与顶级`graphify --help`，从实际安装解析能`import graphify`的Python解释器。只读可解析图的nodes与links/edges、端点和必要元数据；可解析即消费，不加版本/HEAD相等门。版本较旧提示能力或新鲜度限制，检查本次所需函数/参数；缺所需能力仅该动作unavailable。`query --help`可能被当成查询，子命令语法从顶级help或安装源码读取。
-3. 现图可读且问知识，直接走查询，不先detect/更新。现图没有且需要知识，走建图；现图坏JSON/端点异常，保错误与原件走降级，不覆盖坏图。明确请求更新或caller进入收口，走更新；不得因普通查询顺手触发付费抽取。
+3. 现图可读且问知识，直接走查询，不先detect/更新。现图没有且需要知识，走建图；现图坏JSON/端点异常，保错误与原件走降级，不覆盖坏图。明确请求更新或本 Phase 确实需要更新，走更新；不得因普通查询顺手触发付费抽取。
 
 完成：root/当前分支/图真实状态和本次动作可定位；缺解释器或CLI如实unavailable，继续普通阅读，不自动安装、升级、注册API key、hook或driver。
 
@@ -201,9 +201,11 @@ candidate = build_merge(complete_chunks, graph_path=root/'graphify-out/graph.jso
 
 无现图的首次宿主文档流程使用库`build([ast_chunk, semantic_chunk], root=root)`，不是忽略语义dedup的手拼图。沿现图方向；不要为凑计数切directed/undirected。对raw ID缺失逐canonical和具名关系映射判断，不能凭节点数差/label不出现删或重抽。
 
-### 阶段收口图回执
+### 代码图在 Phase 内更新并提交
 
-阶段收口只消费代码图增量：关闭入口以 `graphify update . --no-cluster` 的实际退出、输出与图 payload 字节变化共同判定。exit 0 也可能是 unchanged（真实工具无变化打印 `no incremental changes`/`outputs left untouched` 或 `none of the … scanned files differ` 且 exit 0）；updated 必须以 graph.json/manifest/analysis/cache/semantic 的 payload blob 实际变化为证，stat-index 等 sidecar 只单列、不冒更新。结果连同命令、退出、诊断、payload 与 sidecar 路径记入 `close-graph` 回执；图失败、超时或缺工具、无 graphify-out 目录均落具名回执（failed/unavailable/not_applicable），不阻断合法收口，也不生成每工作树图副本。交接边界只读本阶段文档图回执，不重跑代码图。
+代码图与文档图的更新只在产生改动的 Phase 内执行，并随该 Phase 一并提交。close 不跑图：关闭入口不执行 `graphify update`、不写图回执、不生成每工作树图副本，只读核该 Phase 提交里已有的图字节。
+
+Phase 内以 `graphify update . --no-cluster` 的实际退出、输出与图 payload 字节变化共同判定：exit 0 也可能是 unchanged（真实工具无变化打印 `no incremental changes`/`outputs left untouched` 或 `none of the … scanned files differ` 且 exit 0）；updated 必须以 graph.json/manifest/analysis/cache/semantic 的 payload blob 实际变化为证，stat-index 等 sidecar 只单列、不冒更新。图失败、超时或缺工具、无 graphify-out 目录均按实际状态如实记录，不阻断该 Phase 的其它安全工作。交接边界的文档图回执走 `skills/stage-handoff/SKILL.md`，不重跑代码图。
 
 ### 写前核贡献，保存后读回
 
