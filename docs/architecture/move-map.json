@@ -11530,8 +11530,10 @@
       "role": "production",
       "responsibility": "decision-chain 模块的领域层：五要素合同 `DECISION_CHAIN_CONTRACT` 的唯一正本，纯判断 `judgeCommitmentSegments`（状态词、待定三段、唯一指针）、`judgeQuoteMatch`（原话必须整行）与 `judgeTone`（语气不升不降）；零 import、零 IO、零路径、零环境读取。",
       "owner": "decision-chain 模块 owner（P5 实施者）",
-      "consumer": "`tests/contract/decision-chain-module.test.mjs`（当前唯一 import 方）；正式切换后的 `tools/cli/check-decision-log-chain.mjs#commitmentWarnings`（未接）；生产读取边停，判断函数暂无生产消费者，偏离见 `quality/evidence/build-code/P5/acceptance/AC-DEMO-002/deviation-list.md`。",
-      "module_consumers": [],
+      "consumer": "生产 `tools/cli/check-decision-log-chain.mjs`（`commitmentWarnings` 用 `judgeQuoteMatch`）、`tests/contract/decision-chain-module.test.mjs`；`judgeCommitmentSegments`/`judgeTone` 仍只被测试消费（判断边下一批）。",
+      "module_consumers": [
+        "tools/cli/check-decision-log-chain.mjs"
+      ],
       "named_data_readers": [],
       "delete_condition": "合同换正本或判断换家时，先迁移所有调用方并把模块文档锚同步到新正本；无当前消费者且经独立审查的替代承接后由模块 owner 删除。",
       "retention_basis": "R-20.1／R-20.2 的 T004 三层样板与 P5 卡 T502；判断从 `tools/cli/check-decision-log-chain.mjs:546-689` 分出，合同符号与判定语义逐条保留。"
@@ -11543,8 +11545,9 @@
       "role": "production",
       "responsibility": "decision-chain 模块的接口层：只声明同步 `resolve(ref)`／`read(ref)` 两个能力与 `assertOriginalSourcePort` 校验；零 import，不含实现，读源适配器仍是检查器的 `createSourceReader`。",
       "owner": "decision-chain 模块 owner（P5 实施者）",
-      "consumer": "`src/decision-chain/usecases/resolve-original-line.mjs`（每次读取前校验）、`tests/contract/decision-chain-module.test.mjs`。",
+      "consumer": "`tools/cli/check-decision-log-chain.mjs`（`assertOriginalSourcePort` 在读取边校验端口）、`src/decision-chain/usecases/resolve-original-line.mjs`、`tests/contract/decision-chain-module.test.mjs`。",
       "module_consumers": [
+        "tools/cli/check-decision-log-chain.mjs",
         "src/decision-chain/usecases/resolve-original-line.mjs"
       ],
       "named_data_readers": [],
@@ -11558,8 +11561,10 @@
       "role": "production",
       "responsibility": "decision-chain 模块的用例层：一次读取动作——经端口 resolve、拒自引／派生、同步 read、thenable 判错、按行位切片，返回 observed／self_reference／derived／unreadable 四态；不含 fs、路径安全或授权根。",
       "owner": "decision-chain 模块 owner（P5 实施者）",
-      "consumer": "演练补丁里的 `tools/cli/check-decision-log-chain.mjs` 唯一调用（正式切换停，仓库字节未接）、`tests/contract/decision-chain-module.test.mjs`、P5 验收证据的六样本新旧对照。",
-      "module_consumers": [],
+      "consumer": "生产 `tools/cli/check-decision-log-chain.mjs` 的 `commitmentWarnings`（正式切换 2026-12-11）、`tests/contract/decision-chain-module.test.mjs`、P5 验收证据的六样本新旧对照。",
+      "module_consumers": [
+        "tools/cli/check-decision-log-chain.mjs"
+      ],
       "named_data_readers": [],
       "delete_condition": "读取动作迁到新的正式用例、装配点与测试迁移后由模块 owner 删除；不得在还有真实入口调用时删除。",
       "retention_basis": "R-20.1／R-20.2 与 P5 卡 T502；读序列从旧检查器 `:650-680` 分出，顺序与错误码逐条保留。"

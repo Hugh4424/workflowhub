@@ -26,6 +26,9 @@ import { execFileSync } from "node:child_process";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { judgeQuoteMatch } from "../../src/decision-chain/domain/commitment-rule.mjs";
+import { assertOriginalSourcePort } from "../../src/decision-chain/ports/original-source-port.mjs";
+import { resolveOriginalLine } from "../../src/decision-chain/usecases/resolve-original-line.mjs";
 const executionHash = bytes => createHash("sha256").update(bytes).digest("hex");
 const checkerExecutionHash = executionHash(readFileSync(fileURLToPath(import.meta.url)));
 
@@ -647,38 +650,46 @@ function commitmentWarnings({ sections = [], commitmentSections = [], looseCommi
         fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} has an invalid line range ${row.ref}`);
         continue;
       }
-      if (typeof read_source === "function" && typeof read_source.resolve === "function" && (identity.log_path || identity.index_path)) {
-        let real = null;
-        try { real = read_source.resolve(ref[1]); } catch { real = null; }
-        const self = real && identity.log_path && real === identity.log_path;
-        const derived = real && identity.index_path && real === identity.index_path;
-        if (self || derived) {
-          fail("ANSWER_SOURCE_SELF_REFERENCE", decision_id, "原件ref与行位",
-            `${where}: reply ${pointer} cites ${row.ref}, which resolves to ${self ? "the decision log itself" : "the requirement index"}; ${self ? "a log cannot be its own original" : "the index is derived from the original, not the original"}`);
-          continue;
-        }
-      }
-      if (typeof read_source !== "function") {
+      const port = typeof read_source === "function"
+        ? {
+            resolve: typeof read_source.resolve === "function" ? (value) => read_source.resolve(value) : () => null,
+            read: read_source,
+          }
+        : null;
+      if (!port) {
         fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} has no reader to verify the original line`);
         continue;
       }
-      let text;
       try {
-        text = read_source(ref[1]);
-        if (text && typeof text.then === "function") {
-          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} needs a synchronous original read`);
-          continue;
-        }
+        assertOriginalSourcePort(port);
+      } catch {
+        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} needs a synchronous original read`);
+        continue;
+      }
+      let line;
+      try {
+        line = resolveOriginalLine({ port, ref: String(row.ref ?? "").trim(), identity });
       } catch (error) {
         fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} cannot be read: ${error.code ?? "READ_FAILED"}: ${error.message}`);
         continue;
       }
-      if (typeof text !== "string") {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} reader returned no text`);
+      if (line.status === "self_reference" || line.status === "derived") {
+        fail("ANSWER_SOURCE_SELF_REFERENCE", decision_id, "原件ref与行位",
+          `${where}: reply ${pointer} cites ${row.ref}, which resolves to ${line.status === "self_reference" ? "the decision log itself" : "the requirement index"}; ${line.status === "self_reference" ? "a log cannot be its own original" : "the index is derived from the original, not the original"}`);
         continue;
       }
-      const observed = text.split("\n").slice(start - 1, end).join("\n");
-      if (!quoteMatches(observed, row.quote)) {
+      if (line.status === "unreadable") {
+        if (line.code === "ASYNC_SOURCE_READ") {
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} needs a synchronous original read`);
+        } else if (line.code === "NO_SOURCE_TEXT") {
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} reader returned no text`);
+        } else {
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} cannot be read: ${line.code}: ${line.message}`);
+        }
+        continue;
+      }
+      const observed = line.text;
+      if (!judgeQuoteMatch(observed, row.quote)) {
         fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "答复原文",
           `${where}: reply ${pointer}'s 答复原文 is not the complete original sentence on ${row.ref}`);
       }

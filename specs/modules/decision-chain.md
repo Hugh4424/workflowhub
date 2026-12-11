@@ -7,10 +7,10 @@
 
 ## 状态、owner 与更新触发
 
-- **状态**：迁移中（2026-12-11）。三层代码、合同与契约测试已落 `src/decision-chain/**` 与 `tests/contract/`；生产检查器 `tools/cli/check-decision-log-chain.mjs` 的读取边**尚未正式切换**——P3 的当次影响清单与用户原答、G4 的 T002 读回/T003 供件未齐，按 `P5-legacy-demo.md` 的停点表停正式迁移。旧→新→旧已在六样本上演练通过，见任务证据 `quality/evidence/build-code/P5/acceptance/AC-DEMO-001/identity.txt`，演练不等于已标准化。
+- **状态**：已标准化（2026-12-11 正式切换读取边）。三层代码、合同与契约测试落 `src/decision-chain/**` 与 `tests/contract/`；生产检查器 `tools/cli/check-decision-log-chain.mjs` 的 `commitmentWarnings` 已改为调用 `assertOriginalSourcePort` + `resolveOriginalLine`，原话比对改用 domain 的 `judgeQuoteMatch`。P3 用户原答已落 `quality/evidence/decision-log-refs/talk/08-p3-legacy-choice.json`（选「改架构并改功能」），P4 判据已交付。判断边（`judgeCommitmentSegments`、`judgeTone`）仍只有契约测试消费，计划下一批切换，见偏离清单；这不影响读取边已标准化。旧→新→旧六样本 48 项断言 0 失败，见任务证据 `quality/evidence/build-code/P5/acceptance/AC-DEMO-001/identity.txt`。
 - **owner**：decision-chain 模块 owner（P5 实施者，持久角色）。
 - **删除条件**：本模块被另一处正本取代，或正式迁移被决定放弃并回退到旧判断时，同批删本档、`specs/modules/index.md` 的本行与 `tests/contract/decision-chain-module.test.mjs`；删除前确认没有下游按本档取四样。
-- **最近核对**：2026-12-11，工作树 `aa8dd7eb` 之后的工作树字节（P5 实施；交付提交随后创建）。
+- **最近核对**：2026-12-11，P5 正式切换（提交 `feat(P5): switch commitment original read to decision-chain usecase`）。
 - **更新触发**（任一发生即同批改本档并重跑「测试」节）：
   1. `DECISION_CHAIN_CONTRACT`、三个判断符号或四个返回状态的输入、返回、错误码变化；
   2. 读取顺序（resolve → 自引／派生 → read → 同步检查 → 切片）或切片语义变化；
@@ -22,7 +22,7 @@
 ## 模块边界
 
 - **一句话**：判断一行「承诺」写得合不合法，并把被引用的原话按行位读出来；不拥有检查器的判定流程、不拥有索引解析、不拥有退出码。
-- **住哪**：判断与合同住 `src/decision-chain/domain/commitment-rule.mjs`；端口声明住 `src/decision-chain/ports/original-source-port.mjs`；读取用例住 `src/decision-chain/usecases/resolve-original-line.mjs`；端口实现在旧检查器的 `createSourceReader`（`tools/cli/check-decision-log-chain.mjs:1469`），唯一装配点仍是该 CLI 的 `main()`。
+- **住哪**：判断与合同住 `src/decision-chain/domain/commitment-rule.mjs`；端口声明住 `src/decision-chain/ports/original-source-port.mjs`；读取用例住 `src/decision-chain/usecases/resolve-original-line.mjs`；端口实现在旧检查器的 `createSourceReader`（`tools/cli/check-decision-log-chain.mjs:1480`），唯一装配点仍是该 CLI 的 `main()`。
 - **管什么**：状态词（必须／允许／本次不做／待定）、待定的三段、恰一个索引指针、原话与原件整行的比对、语气既不升也不降（只接受同级）；被引用原件的定位、自引／派生识别、同步读取与按行位切片。
 - **不管什么**：索引表解析、九列判定顺序、warning 码与退出码、路径安全与授权根——这些留在检查器与它的读源适配器里，本模块不读环境、不发 IO。
 - **拆并判定（按 P4 三边界）**：运行边界是 CLI `--file` 一条真实入口（`resolveOriginalLine` 是用例，不是入口）；验收边界是 `decision-chain-module.test.mjs` 一条独立 oracle；回退边界是删掉模块与一处调用即回到旧判断。三条各自成立，判「拆」，不判「并」；判据原件在 P5 验收证据 `quality/evidence/build-code/P5/acceptance/AC-DEMO-005/decision-chain-split.md`。
@@ -44,9 +44,9 @@
   node tools/cli/check-decision-log-chain.mjs --file <决策日志路径>
   ```
 
-- 代码位置（行号随入口改动漂移，以符号为准）：`tools/cli/check-decision-log-chain.mjs:546` 的 `commitmentWarnings` 是当前判定所在；`:1469` 的 `createSourceReader` 是端口实现；`main()` 在 `:1645` 造读源。
+- 代码位置（行号随入口改动漂移，以符号为准）：`tools/cli/check-decision-log-chain.mjs:549` 的 `commitmentWarnings` 是当前判定所在；`:1480` 的 `createSourceReader` 是端口实现；`main()` 在 `:1656` 造读源。
 - 不是入口：`resolveOriginalLine`（它是用例）、任何测试文件、任何 Markdown。
-- 当前接线状态：读取边只在演练分支里调过 `resolveOriginalLine`；生产字节仍是旧读取序列。切换到哪一步、凭什么停，见「状态、owner 与更新触发」。
+- 当前接线状态：读取边已正式切换到 `resolveOriginalLine`；判断边（`judgeCommitmentSegments`、`judgeTone`）仍留在旧内联判断，计划下一批切换。
 
 ### 执行步骤 → 用例
 
@@ -60,7 +60,7 @@
 
 - 正本符号：`DECISION_CHAIN_CONTRACT`（`src/decision-chain/domain/commitment-rule.mjs:22`）；identity、shape、semantics、exceptions 四块由该符号自己声明，本档只放指针，不复制字段与错误码取值。
 - 读法：合同在 domain 内导出，CLI 与本档都只引用它；合同变更走最小改动的同批更新，不在文档或调用方各留一份副本。
-- 调用方与测试引用同一符号：`tests/contract/decision-chain-module.test.mjs` 逐条断言合同字段、判断正负例、端口负例与四态；旧检查器在正式切换后从同一符号读，目前未接。
+- 调用方与测试引用同一符号：`tests/contract/decision-chain-module.test.mjs` 逐条断言合同字段、判断正负例、端口负例与四态；生产检查器已从同一合同读（`judgeQuoteMatch`）。
 
 ## 依赖与为什么
 
@@ -69,11 +69,11 @@
 | 向内依赖 | `src/decision-chain/domain/commitment-rule.mjs` | 零 import 内层 | 判断必须可单测、不读环境、不发 IO；依据 `specs/backend/architecture.md` 规则一 |
 | 端口依赖 | `src/decision-chain/usecases/resolve-original-line.mjs` → `src/decision-chain/ports/original-source-port.mjs` | 内侧声明接口 | 用例只认 `resolve`／`read` 两个能力，不认文件系统；依据规则二 |
 | 用例依赖 | `resolveOriginalLine` → 端口 | 取数边 | 读序列只在用例一处，判断不再自读；依据规则三 |
-| 外侧适配器 | `tools/cli/check-decision-log-chain.mjs:1469` `createSourceReader` → 端口 | 外侧实现 | 路径安全、授权根与错误文本留在适配器，不搬进用例；依据规则二、规则四 |
-| 入口装配 | 同件 `:546` `commitmentWarnings` | 唯一装配点 | 注入哪个端口只在入口决定一次；正式切换停，当前仍走旧读取序列 |
+| 外侧适配器 | `tools/cli/check-decision-log-chain.mjs:1480` `createSourceReader` → 端口 | 外侧实现 | 路径安全、授权根与错误文本留在适配器，不搬进用例；依据规则二、规则四 |
+| 入口装配 | 同件 `:549` `commitmentWarnings` | 唯一装配点 | 注入哪个端口只在入口决定一次；读取边已正式切换，判断边下一批 |
 | 被依赖 | 契约测试、P5 验收证据 | 测试与证据 | 测试不是唯一调用方；生产消费者在正式切换后才成立 |
 
-- 为什么不是「让判断函数自己读文件」：判断一旦拿 IO，就无法用假端口单测，也不能被未来的生产入口共享，违反规则一，正是这次要修的病。
+- 为什么不是「让判断函数自己读文件」：判断一旦拿 IO，就无法用假端口单测，也不能被生产入口共享，违反规则一，正是这次修掉的病（读取边已切换）。
 - 为什么不是「另写一份合同给文档」：合同只允许一处正本；副本在审查与漂移检查里过不去。
 
 ## 测试
@@ -83,7 +83,7 @@
 | 三层与合同 | `npx --no-install vitest run tests/contract/decision-chain-module.test.mjs` | `ORACLE-DEMO-002` | domain 零 import、端口四负例、用例六路、与真实 CLI 在受控样本上的新旧读取对照 |
 | 模块文档漂移（既有面） | `node --test tests/contract/module-docs-contract.test.mjs` | `ORACLE-DOC-001/002/003` | 索引行可走通、既有 capture-settlement 文档不漂移；本档只受影响于索引行 |
 
-- 测试文件不是入口；只跑测试不证明生产在用。生产接线的当前事实与停点见「状态、owner 与更新触发」。
+- 测试文件不是入口；只跑测试不证明生产在用。生产接线的当前事实见「状态、owner 与更新触发」。
 - 证据写到任务原件，不写进本档；本档只给命令与判定器名。
 
 ## 六场景怎么用
@@ -110,7 +110,7 @@
 
 - **真实输入**：「谁依赖 `resolveOriginalLine`？」
 - **操作**：`git grep -n 'resolveOriginalLine' -- src tools tests`。
-- **可观察结果**：命中分三类——domain 定义、用例定义、契约测试调用；正式切换前生产 CLI 命中 0，演练补丁不计入仓库字节。
+- **可观察结果**：命中分三类——domain 定义、用例定义、契约测试调用；正式切换后生产 CLI 命中 2（import 与调用），`answerSourceWarnings` 的第二段复制仍是下一批。
 - **失败反例**：把演练补丁里的调用当成生产调用，据此说「已经在用」。
 - **观察者**：独立审查者 `p5-reviewer`。
 
@@ -131,7 +131,7 @@
 
 - **真实输入**：旧检查器的读取边（`commitmentWarnings` 的 resolve→read→切片 一段）与六样本基线。
 - **操作**：先冻结六样本与五类调用点；在临时分支把这一段换成 `resolveOriginalLine`，跑旧→新→旧；回退用 `git checkout -- tools/cli/check-decision-log-chain.mjs`，用 `checker_sha256` 认身份。
-- **可观察结果**：48 项演练断言全过（6 样本 × 8 项：退出码、预期退出码、除 `scanned` 外逐字、`input_path`、`input_sha256`、两次旧跑回冻结哈希、新跑≠冻结值、当次签名绑定），回退后 `shasum` 回到 `1d78fe73…`；正式迁移停时，模块状态只能是「迁移中」。
+- **可观察结果**：48 项演练断言全过（6 样本 × 8 项：退出码、预期退出码、除 `scanned` 外逐字、`input_path`、`input_sha256`、两次旧跑回冻结哈希、新跑≠冻结值、当次签名绑定），回退后 `shasum` 回到切换前的冻结值；若正式迁移仍停，模块状态只能是「迁移中」，不能写成「已标准化」。
 - **失败反例**：缺基线、漏一类调用点、回退后哈希不回冻结值——任一命中即停该批，不切下一批。
 - **观察者**：独立判者 `p5-judge`。
 
