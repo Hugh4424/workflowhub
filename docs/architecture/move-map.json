@@ -11522,6 +11522,73 @@
       ],
       "delete_condition": "正文不再指向、或完整性检查被同一职责的已独立验证替代承接后删除；删除前保原失败读数与任务证据。",
       "retention_basis": "clean-architecture-legacy-change-20261211 P6/T602；R-22.2；登记不证明已验收。"
+    },
+    {
+      "source": "src/decision-chain/domain/commitment-rule.mjs",
+      "destination": "src/decision-chain/domain/commitment-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "decision-chain 模块的领域层：五要素合同 `DECISION_CHAIN_CONTRACT` 的唯一正本，纯判断 `judgeCommitmentSegments`（状态词、待定三段、唯一指针）、`judgeQuoteMatch`（原话必须整行）与 `judgeTone`（语气不升不降）；零 import、零 IO、零路径、零环境读取。",
+      "owner": "decision-chain 模块 owner（P5 实施者）",
+      "consumer": "`tests/contract/decision-chain-module.test.mjs`（当前唯一 import 方）；正式切换后的 `tools/cli/check-decision-log-chain.mjs#commitmentWarnings`（未接）；生产读取边停，判断函数暂无生产消费者，偏离见 `quality/evidence/build-code/P5/acceptance/AC-DEMO-002/deviation-list.md`。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "合同换正本或判断换家时，先迁移所有调用方并把模块文档锚同步到新正本；无当前消费者且经独立审查的替代承接后由模块 owner 删除。",
+      "retention_basis": "R-20.1／R-20.2 的 T004 三层样板与 P5 卡 T502；判断从 `tools/cli/check-decision-log-chain.mjs:546-689` 分出，合同符号与判定语义逐条保留。"
+    },
+    {
+      "source": "src/decision-chain/ports/original-source-port.mjs",
+      "destination": "src/decision-chain/ports/original-source-port.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "decision-chain 模块的接口层：只声明同步 `resolve(ref)`／`read(ref)` 两个能力与 `assertOriginalSourcePort` 校验；零 import，不含实现，读源适配器仍是检查器的 `createSourceReader`。",
+      "owner": "decision-chain 模块 owner（P5 实施者）",
+      "consumer": "`src/decision-chain/usecases/resolve-original-line.mjs`（每次读取前校验）、`tests/contract/decision-chain-module.test.mjs`。",
+      "module_consumers": [
+        "src/decision-chain/usecases/resolve-original-line.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "两能力被更窄或更宽的接口合同正式替代、所有调用方迁移并由模块 owner 决定后删除；不得因为暂时只有一个实现而删除接口。",
+      "retention_basis": "R-20.1「接口：里面要外面办的事」与 `specs/backend/architecture.md` 规则二；让用例可注入假端口、不读真实文件。"
+    },
+    {
+      "source": "src/decision-chain/usecases/resolve-original-line.mjs",
+      "destination": "src/decision-chain/usecases/resolve-original-line.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "decision-chain 模块的用例层：一次读取动作——经端口 resolve、拒自引／派生、同步 read、thenable 判错、按行位切片，返回 observed／self_reference／derived／unreadable 四态；不含 fs、路径安全或授权根。",
+      "owner": "decision-chain 模块 owner（P5 实施者）",
+      "consumer": "演练补丁里的 `tools/cli/check-decision-log-chain.mjs` 唯一调用（正式切换停，仓库字节未接）、`tests/contract/decision-chain-module.test.mjs`、P5 验收证据的六样本新旧对照。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "读取动作迁到新的正式用例、装配点与测试迁移后由模块 owner 删除；不得在还有真实入口调用时删除。",
+      "retention_basis": "R-20.1／R-20.2 与 P5 卡 T502；读序列从旧检查器 `:650-680` 分出，顺序与错误码逐条保留。"
+    },
+    {
+      "source": "specs/modules/decision-chain.md",
+      "destination": "specs/modules/decision-chain.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "decision-chain 模块文档：四样指针、依赖与测试面、六场景含「改造」、状态与停点；只放指针，不复制规则与合同字段。",
+      "owner": "decision-chain 模块 owner（P5 实施者）",
+      "consumer": "`specs/modules/index.md` 的模块行、模块作者、审查者与 T009 整链验收。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "模块被替代或正式迁移回退时，同批删本档与索引行；删除前确认没有下游按本档取四样。",
+      "retention_basis": "R-14.9／R-20.2 与 P5 卡 T504；按 `specs/modules/capture-settlement.md` 的四样结构写。"
+    },
+    {
+      "source": "tests/contract/decision-chain-module.test.mjs",
+      "destination": "tests/contract/decision-chain-module.test.mjs",
+      "status": "add",
+      "role": "test_only",
+      "responsibility": "ORACLE-DEMO-002 的唯一断言位置：domain 零 import、端口四负例、用例六路、与真实 CLI 在 S5／S6 受控样本上的新旧读取对照。",
+      "owner": "decision-chain 模块 owner（P5 实施者）",
+      "consumer": "P5 `gate_cmd`、独立测试者、T009 整链验收；不被生产模块 import。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "oracle 改名或模块退役时同批删除并更新模块文档与 P5 验收证据索引。",
+      "retention_basis": "R-20.2「测试位置按 specs 规范」与 P5 卡 T502；oracle 名与断言位置一名一处。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
