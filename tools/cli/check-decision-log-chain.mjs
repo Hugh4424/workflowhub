@@ -26,9 +26,7 @@ import { execFileSync } from "node:child_process";
 import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import { judgeQuoteMatch } from "../../src/decision-chain/domain/commitment-rule.mjs";
-import { assertOriginalSourcePort } from "../../src/decision-chain/ports/original-source-port.mjs";
-import { resolveOriginalLine } from "../../src/decision-chain/usecases/resolve-original-line.mjs";
+import { checkCommitment } from "../../src/decision-chain/usecases/check-commitment.mjs";
 const executionHash = bytes => createHash("sha256").update(bytes).digest("hex");
 const checkerExecutionHash = executionHash(readFileSync(fileURLToPath(import.meta.url)));
 
@@ -42,9 +40,15 @@ const DECISION_ID_MAPPING_HEADING = /旧编号对照/;
 // P1 source contract: the index answers "who wrote it" (four source classes)
 // and "allow/require/suggest/refuse" (four tone grades). They are separate.
 const SOURCE_FIELDS = ["source_id", "modality", "来源身份"];
-const SOURCE_GRADES = ["自由手写", "明确选项采纳", "保存转录", "作者推断"];
 const SOURCE_IDENTITIES = ["用户答复", "作者推断"];
+const SOURCE_GRADES = ["自由手写", "明确选项采纳", "保存转录", "作者推断"];
+const INFERENCE_GRADE = "作者推断";
 const TONE_GRADES = ["permit", "require", "recommend", "reject"];
+// The commitment branch's vocabulary is still the entry's message vocabulary;
+// the judgment lives in the usecase.
+const COMMITMENT_STATES = new Map([["必须", "require"], ["允许", "permit"], ["本次不做", "reject"]]);
+const COMMITMENT_STATE_NAMES = [...COMMITMENT_STATES.keys()];
+const COMMITMENT_PENDING = "待定";
 const INDEX_COLUMNS = ["编号", "来源分级", "答复原文", "语气", "原件ref与行位", "时点", "所属包"];
 // P2 commitment contract: a 承诺 line inside a mapped 决定 N block states how
 // strongly the user bound the delivery (必须/允许/本次不做) and cites exactly one
@@ -57,15 +61,9 @@ const INDEX_COLUMNS = ["编号", "来源分级", "答复原文", "语气", "原�
 // line at the block's parent level is read like a bullet, a quoted one is named
 // as unread (quoted evidence is not a declaration).
 const COMMITMENT_LINE = /^([\t ]*)(>([\t ]*))*([-*+][\t ]+|\d+[.)、][\t ]+)?(?:\*\*)?承诺(?:\*\*)?[\t ]*[:：][\t ]*(.*?)[\t ]*$/;
-const COMMITMENT_STATES = new Map([["必须", "require"], ["允许", "permit"], ["本次不做", "reject"]]);
-const COMMITMENT_STATE_NAMES = [...COMMITMENT_STATES.keys()];
-const COMMITMENT_PENDING = "待定";
-const COMMITMENT_PENDING_PARTS = ["未答", "负责人", "恢复条件"];
 // A commitment sits beside the decision's own parent fields; these labels are
 // legitimate siblings, not unexpected parents.
 const COMMITMENT_LINE_FIELDS = ["承诺", "派生建议", "被否方案"];
-// Exactly one index pointer, nothing else, after the full quote.
-const COMMITMENT_POINTER = /^[A-Z][A-Z0-9]*-\d+$/;
 const COMMITMENT_FLAGS = [
   "ANSWER_COMMITMENT_STATE_UNDECLARED",
   "ANSWER_COMMITMENT_UNSOURCED",
@@ -82,10 +80,6 @@ const ANSWER_FLAGS = [
   "ANSWER_SOURCE_SELF_REFERENCE",
   ...COMMITMENT_FLAGS,
 ];
-// The requirement index of this repository spells its 语气 column in Chinese.
-// Those four words name the same grades as the English ids, so the commitment
-// branch compares grades, not glyphs; it never widens what a grade means.
-const TONE_SPELLINGS = new Map([["要求", "require"], ["允许", "permit"], ["建议", "recommend"], ["拒绝", "reject"]]);
 // Accepted original-position spellings: path#L7-L7, path#L7, path:7, path:7-9.
 const SOURCE_REF = /^(.*?)(?:#L|:)(\d+)(?:-(?:L)?(\d+))?$/;
 // A confirmation may bind its original to a frozen Git object:
@@ -551,6 +545,14 @@ function commitmentWarnings({ sections = [], commitmentSections = [], looseCommi
   const fail = (code, decision_id, field, message) => warnings.push(warning(code, decision_id, field, message));
   const index = typeof requirement_index_markdown === "string" ? parseRequirementIndex(requirement_index_markdown) : null;
   const rows = index && !index.legacyShape ? index.rows : null;
+  // The outer adapter is built once here; the usecase only sees a synchronous
+  // { resolve, read } port or null. It never touches the reader directly.
+  const port = typeof read_source === "function"
+    ? {
+        resolve: typeof read_source.resolve === "function" ? (value) => read_source.resolve(value) : () => null,
+        read: read_source,
+      }
+    : null;
   for (const item of looseCommitments) {
     fail("ANSWER_COMMITMENT_UNSOURCED", "unknown", "承诺",
       `承诺 at line ${item.line} ${item.quoted ? "is inside a quote block" : "is not a parent line of a recognized 决定 N block"}; a commitment is only read as a declaration in a decision block`);
@@ -558,140 +560,105 @@ function commitmentWarnings({ sections = [], commitmentSections = [], looseCommi
   for (const { decision_id, commitments } of [...sections, ...commitmentSections]) {
     for (const item of commitments ?? []) {
       const segments = item.text.split("｜").map((part) => part.trim());
-      const [state = "", quote = "", pointer = "", ...rest] = segments;
       const where = `${decision_id} line ${item.line}`;
-      if (state === COMMITMENT_PENDING) {
-        const parts = segments.slice(2).join("｜");
-        const missing = COMMITMENT_PENDING_PARTS.filter((label) => !new RegExp(`${label}[\\t ]*[:：]`).test(parts));
-        const problems = [];
-        // 待定 names the question still open; an empty slot is not a question.
-        if (!segments[1]) problems.push("names no unanswered question");
-        if (segments.length < 3) problems.push("has no 未答/负责人/恢复条件 part");
-        else if (missing.length) problems.push(`is missing ${missing.join("、")}`);
-        if (problems.length) {
+      // The frozen order and its early stops live in the usecase; this entry
+      // only turns one semantic outcome into the existing warning shape.
+      const outcome = checkCommitment({ segments, rows, port, identity, sourceGrades: SOURCE_GRADES, inferenceGrade: INFERENCE_GRADE });
+      const judgment = outcome.judgment ?? {};
+      const row = outcome.row ?? {};
+      const tone = outcome.tone ?? {};
+      const line = outcome.line ?? {};
+      const state = judgment.state ?? segments[0] ?? "";
+      const quote = judgment.quote ?? "";
+      const pointer = judgment.pointer ?? "";
+      switch (outcome.status) {
+        case "ok":
+          break;
+        case "pending_complete":
+          // A complete 待定 declaration is legal and produces no warning.
+          break;
+        case "pending":
           fail("ANSWER_COMMITMENT_PENDING_INCOMPLETE", decision_id, "承诺",
-            `${where}: 待定 ${problems.join("; ")}; 待定 needs the unanswered question plus 未答、负责人 and 恢复条件`);
-        }
-        continue;
-      }
-      if (!COMMITMENT_STATES.has(state)) {
-        fail("ANSWER_COMMITMENT_STATE_UNDECLARED", decision_id, "承诺",
-          `${where}: state ${state || "(empty)"} is not one of ${[...COMMITMENT_STATE_NAMES, COMMITMENT_PENDING].join("/")}`);
-        continue;
-      }
-      if (!COMMITMENT_POINTER.test(pointer) || rest.length) {
-        fail("ANSWER_COMMITMENT_UNSOURCED", decision_id, "承诺",
-          `${where}: ${state} needs the full quote and exactly one index pointer (承诺：${state}｜<原话>｜<索引编号>)`);
-        continue;
-      }
-      if (!rows) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "source_id",
-          `${where}: ${pointer} cannot be resolved; no readable requirement index with the ${INDEX_COLUMNS.join("/")} columns was supplied`);
-        continue;
-      }
-      const row = rows.get(pointer);
-      if (!row) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "source_id", `${where}: ${pointer} is not a row of the requirement index`);
-        continue;
-      }
-      const rowQuote = normalizeQuote(row.quote);
-      const lineQuote = normalizeQuote(quote);
-      if (!rowQuote) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "答复原文", `${where}: reply ${pointer} has no 答复原文 in the index`);
-        continue;
-      }
-      if (!lineQuote) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "答复原文", `${where}: the ${state} line quotes nothing, but ${pointer} is ${JSON.stringify(row.quote)}`);
-        continue;
-      }
-      if (lineQuote !== rowQuote) {
-        if (rowQuote.includes(lineQuote)) {
+            `${where}: 待定 ${judgment.problems.join("; ")}; 待定 needs the unanswered question plus 未答、负责人 and 恢复条件`);
+          break;
+        case "state_undeclared":
+          fail("ANSWER_COMMITMENT_STATE_UNDECLARED", decision_id, "承诺",
+            `${where}: state ${state || "(empty)"} is not one of ${[...COMMITMENT_STATE_NAMES, COMMITMENT_PENDING].join("/")}`);
+          break;
+        case "unsourced":
+          fail("ANSWER_COMMITMENT_UNSOURCED", decision_id, "承诺",
+            `${where}: ${state} needs the full quote and exactly one index pointer (承诺：${state}｜<原话>｜<索引编号>)`);
+          break;
+        case "index_missing":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "source_id",
+            `${where}: ${pointer} cannot be resolved; no readable requirement index with the ${INDEX_COLUMNS.join("/")} columns was supplied`);
+          break;
+        case "row_missing":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "source_id", `${where}: ${pointer} is not a row of the requirement index`);
+          break;
+        case "reply_empty":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "答复原文", `${where}: reply ${pointer} has no 答复原文 in the index`);
+          break;
+        case "line_quote_empty":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "答复原文", `${where}: the ${state} line quotes nothing, but ${pointer} is ${JSON.stringify(row.quote)}`);
+          break;
+        case "partial_quote":
           fail("ANSWER_COMMITMENT_PARTIAL_QUOTE", decision_id, "答复原文",
             `${where}: ${JSON.stringify(quote)} is only part of ${pointer}'s reply ${JSON.stringify(row.quote)}; a commitment quotes the whole original line`);
-        } else {
+          break;
+        case "quote_mismatch":
           fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "答复原文",
             `${where}: cites ${pointer}, whose reply is ${JSON.stringify(row.quote)}, not ${JSON.stringify(quote)}`);
-        }
-        continue;
-      }
-      if (!SOURCE_GRADES.includes(row.grade)) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "来源分级",
-          `${where}: reply ${pointer} has unverifiable source class ${row.grade || "(empty)"}, so it cannot back a commitment`);
-        continue;
-      }
-      if (row.grade === "作者推断") {
-        fail("ANSWER_COMMITMENT_INFERENCE_AS_USER", decision_id, "来源分级",
-          `${where}: ${pointer} is 作者推断, so ${JSON.stringify(quote)} is a derived suggestion, not a user commitment`);
-        continue;
-      }
-      const rowTone = TONE_GRADES.includes(row.tone) ? row.tone : (TONE_SPELLINGS.get(row.tone) ?? null);
-      if (rowTone === null) {
-        fail("ANSWER_COMMITMENT_TONE_RAISED", decision_id, "语气",
-          `${where}: reply ${pointer} has undeclared tone ${row.tone || "(empty)"}, so ${state} cannot be compared`);
-        continue;
-      }
-      if (rowTone !== COMMITMENT_STATES.get(state)) {
-        // The code name is kept for existing callers; the message says what is
-        // actually wrong, because a weakened commitment is as wrong as a raised
-        // one. Both directions exit non-zero.
-        fail("ANSWER_COMMITMENT_TONE_RAISED", decision_id, "语气",
-          `${where}: the ${state} commitment does not match the original reply's strength (${COMMITMENT_STATES.get(state)} vs ${rowTone}); a commitment may neither raise nor weaken ${pointer}`);
-        continue;
-      }
-      const ref = SOURCE_REF.exec(String(row.ref ?? "").trim());
-      if (!ref) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位",
-          `${where}: reply ${pointer} has no readable original line reference ${row.ref || "(empty)"}`);
-        continue;
-      }
-      const start = Number(ref[2]);
-      const end = ref[3] === undefined ? start : Number(ref[3]);
-      if (!Number.isInteger(start) || start < 1 || !Number.isInteger(end) || end < start) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} has an invalid line range ${row.ref}`);
-        continue;
-      }
-      const port = typeof read_source === "function"
-        ? {
-            resolve: typeof read_source.resolve === "function" ? (value) => read_source.resolve(value) : () => null,
-            read: read_source,
-          }
-        : null;
-      if (!port) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} has no reader to verify the original line`);
-        continue;
-      }
-      try {
-        assertOriginalSourcePort(port);
-      } catch {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} needs a synchronous original read`);
-        continue;
-      }
-      let line;
-      try {
-        line = resolveOriginalLine({ port, ref: String(row.ref ?? "").trim(), identity });
-      } catch (error) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} cannot be read: ${error.code ?? "READ_FAILED"}: ${error.message}`);
-        continue;
-      }
-      if (line.status === "self_reference" || line.status === "derived") {
-        fail("ANSWER_SOURCE_SELF_REFERENCE", decision_id, "原件ref与行位",
-          `${where}: reply ${pointer} cites ${row.ref}, which resolves to ${line.status === "self_reference" ? "the decision log itself" : "the requirement index"}; ${line.status === "self_reference" ? "a log cannot be its own original" : "the index is derived from the original, not the original"}`);
-        continue;
-      }
-      if (line.status === "unreadable") {
-        if (line.code === "ASYNC_SOURCE_READ") {
+          break;
+        case "grade_undeclared":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "来源分级",
+            `${where}: reply ${pointer} has unverifiable source class ${row.grade || "(empty)"}, so it cannot back a commitment`);
+          break;
+        case "inference_as_user":
+          fail("ANSWER_COMMITMENT_INFERENCE_AS_USER", decision_id, "来源分级",
+            `${where}: ${pointer} is 作者推断, so ${JSON.stringify(quote)} is a derived suggestion, not a user commitment`);
+          break;
+        case "tone_undeclared":
+          fail("ANSWER_COMMITMENT_TONE_RAISED", decision_id, "语气",
+            `${where}: reply ${pointer} has undeclared tone ${row.tone || "(empty)"}, so ${state} cannot be compared`);
+          break;
+        case "tone_mismatch":
+          fail("ANSWER_COMMITMENT_TONE_RAISED", decision_id, "语气",
+            `${where}: the ${state} commitment does not match the original reply's strength (${tone.expected} vs ${tone.tone}); a commitment may neither raise nor weaken ${pointer}`);
+          break;
+        case "ref_missing":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位",
+            `${where}: reply ${pointer} has no readable original line reference ${row.ref || "(empty)"}`);
+          break;
+        case "ref_invalid":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} has an invalid line range ${row.ref}`);
+          break;
+        case "reader_missing":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} has no reader to verify the original line`);
+          break;
+        case "reader_async":
           fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} needs a synchronous original read`);
-        } else if (line.code === "NO_SOURCE_TEXT") {
+          break;
+        case "self_reference":
+        case "derived":
+          fail("ANSWER_SOURCE_SELF_REFERENCE", decision_id, "原件ref与行位",
+            `${where}: reply ${pointer} cites ${row.ref}, which resolves to ${outcome.status === "self_reference" ? "the decision log itself" : "the requirement index"}; ${outcome.status === "self_reference" ? "a log cannot be its own original" : "the index is derived from the original, not the original"}`);
+          break;
+        case "read_async":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "read_source", `${where}: reply ${pointer} needs a synchronous original read`);
+          break;
+        case "read_no_text":
           fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} reader returned no text`);
-        } else {
+          break;
+        case "read_failed":
           fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "原件ref与行位", `${where}: reply ${pointer} cannot be read: ${line.code}: ${line.message}`);
-        }
-        continue;
-      }
-      const observed = line.text;
-      if (!judgeQuoteMatch(observed, row.quote)) {
-        fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "答复原文",
-          `${where}: reply ${pointer}'s 答复原文 is not the complete original sentence on ${row.ref}`);
+          break;
+        case "quote_not_original":
+          fail("ANSWER_COMMITMENT_ANCHOR_MISMATCH", decision_id, "答复原文",
+            `${where}: reply ${pointer}'s 答复原文 is not the complete original sentence on ${row.ref}`);
+          break;
+        default:
+          throw new Error(`CHECK_COMMITMENT_OUTCOME_UNKNOWN: ${outcome.status}`);
       }
     }
   }

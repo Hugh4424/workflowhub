@@ -21,6 +21,7 @@ import {
   judgeTone,
 } from "../../src/decision-chain/domain/commitment-rule.mjs";
 import { assertOriginalSourcePort } from "../../src/decision-chain/ports/original-source-port.mjs";
+import { checkCommitment } from "../../src/decision-chain/usecases/check-commitment.mjs";
 import { resolveOriginalLine } from "../../src/decision-chain/usecases/resolve-original-line.mjs";
 import { checkDecisionLogChain } from "../../tools/cli/check-decision-log-chain.mjs";
 
@@ -31,7 +32,7 @@ const read = (relative) => readFileSync(join(ROOT, relative), "utf8");
 
 const IN_REPO_SAMPLES = [
   "specs/archive/n10-finite-check-wiring-20261020/decision-log.md",
-  "specs/clean-architecture-legacy-change-20261211/decision-log.md",
+  "specs/archive/clean-architecture-legacy-change-20261211/decision-log.md",
   "specs/archive/clean-architecture-new-feature-default-20261210/decision-log.md",
   "specs/archive/delivery-quality-code-20261124/decision-log.md",
 ];
@@ -246,6 +247,157 @@ describe("ORACLE-DEMO-002 usecase: nine routes with fake ports", () => {
     expect(resolveOriginalLine({ port: fakePort(), ref: "no-line", identity })).toMatchObject({ status: "unreadable", code: "INVALID_SOURCE_REFERENCE" });
     expect(resolveOriginalLine({ port: fakePort(), ref: "/orig.md#L0-L1", identity })).toMatchObject({ status: "unreadable", code: "INVALID_SOURCE_REFERENCE" });
     expect(resolveOriginalLine({ port: fakePort(), ref: "/orig.md#L3-L2", identity })).toMatchObject({ status: "unreadable", code: "INVALID_SOURCE_REFERENCE" });
+  });
+});
+
+describe("ORACLE-DEMO-002 usecase: checkCommitment owns the frozen order and early stops", () => {
+  const QUOTE = "先冻结基线再切批次";
+  const row = (over = {}) => ({ quote: QUOTE, grade: "保存转录", tone: "require", ref: "/orig.md#L7-L7", ...over });
+  const rowsOf = (over = {}) => new Map([["U-901", row(over)]]);
+  const segments = ["必须", QUOTE, "U-901"];
+  const identity = { log_path: "/log/decision-log.md", index_path: "/log/requirement-index.md" };
+  const text = Array(6).fill("line").concat(QUOTE).join("\n");
+  const traced = (over = {}) => {
+    const calls = [];
+    return {
+      calls,
+      port: {
+        resolve: (ref) => { calls.push("resolve"); return over.real ?? ref; },
+        read: () => { calls.push("read"); return over.text ?? text; },
+      },
+    };
+  };
+
+  it("stops before any lookup on 待定, an undeclared state and extra segments", () => {
+    const port = { resolve: () => { throw new Error("must not resolve"); }, read: () => { throw new Error("must not read"); } };
+    expect(checkCommitment({ segments: ["待定", "", "未答：没定"], rows: null, port, identity }).status).toBe("pending");
+    // A complete 待定 declaration is legal: it names the question and all three
+    // parts, so it is not the incomplete-pending failure the old branch rejected.
+    expect(checkCommitment({ segments: ["待定", "先冻结还是先切", "未答：没定；负责人：主会话；恢复条件：答复后"], rows: null, port, identity }).status).toBe("pending_complete");
+    expect(checkCommitment({ segments: ["随便", QUOTE, "U-901"], rows: null, port, identity }).status).toBe("state_undeclared");
+    expect(checkCommitment({ segments: [...segments, "多一段"], rows: null, port, identity }).status).toBe("unsourced");
+  });
+
+  it("names an unreadable index or missing row before tone or reads", () => {
+    expect(checkCommitment({ segments, rows: null, port: null, identity }).status).toBe("index_missing");
+    expect(checkCommitment({ segments, rows: new Map(), port: null, identity }).status).toBe("row_missing");
+  });
+
+  it("stops on the whole-quote and source-class judgments before tone and reads", () => {
+    const tracedPort = traced();
+    expect(checkCommitment({ segments: ["必须", "先冻结", "U-901"], rows: rowsOf(), port: tracedPort.port, identity }).status).toBe("partial_quote");
+    expect(checkCommitment({ segments: ["必须", "另一句", "U-901"], rows: rowsOf(), port: tracedPort.port, identity }).status).toBe("quote_mismatch");
+    expect(checkCommitment({ segments, rows: rowsOf({ quote: "" }), port: tracedPort.port, identity }).status).toBe("reply_empty");
+    expect(checkCommitment({ segments: ["必须", "", "U-901"], rows: rowsOf(), port: tracedPort.port, identity }).status).toBe("line_quote_empty");
+    expect(checkCommitment({ segments, rows: rowsOf({ grade: "随便" }), port: tracedPort.port, identity }).status).toBe("grade_undeclared");
+    expect(checkCommitment({ segments, rows: rowsOf({ grade: "作者推断" }), port: tracedPort.port, identity }).status).toBe("inference_as_user");
+    expect(tracedPort.calls).toEqual([]);
+  });
+
+  it("stops a bad tone before reading the original", () => {
+    const tracedPort = traced();
+    const result = checkCommitment({ segments, rows: rowsOf({ tone: "permit" }), port: tracedPort.port, identity });
+    expect(result.status).toBe("tone_mismatch");
+    expect(result.tone).toMatchObject({ expected: "require", tone: "permit" });
+    expect(tracedPort.calls).toEqual([]);
+    expect(checkCommitment({ segments, rows: rowsOf({ tone: "没写" }), port: tracedPort.port, identity }).status).toBe("tone_undeclared");
+  });
+
+  it("names an illegal 原件ref before reporting a missing reader", () => {
+    expect(checkCommitment({ segments, rows: rowsOf({ ref: "" }), port: null, identity }).status).toBe("ref_missing");
+    expect(checkCommitment({ segments, rows: rowsOf({ ref: "/orig.md#L0-L1" }), port: null, identity }).status).toBe("ref_invalid");
+  });
+
+  it("keeps reader absence, an async reader and the real four read states", () => {
+    expect(checkCommitment({ segments, rows: rowsOf(), port: null, identity }).status).toBe("reader_missing");
+    expect(checkCommitment({ segments, rows: rowsOf(), port: { resolve: () => "/orig.md", read: async () => "x" }, identity }).status).toBe("reader_async");
+    const observed = checkCommitment({ segments, rows: rowsOf(), port: traced().port, identity });
+    expect(observed.status).toBe("ok");
+    expect(observed.line).toEqual({ status: "observed", text: QUOTE });
+    const self = checkCommitment({ segments, rows: rowsOf(), port: traced({ real: identity.log_path }).port, identity });
+    expect(self.status).toBe("self_reference");
+    const derived = checkCommitment({ segments, rows: rowsOf(), port: traced({ real: identity.index_path }).port, identity });
+    expect(derived.status).toBe("derived");
+    const unreadable = checkCommitment({
+      segments,
+      rows: rowsOf(),
+      port: { resolve: () => "/orig.md", read: () => { throw Object.assign(new Error("gone"), { code: "ENOENT" }); } },
+      identity,
+    });
+    expect(unreadable.status).toBe("read_failed");
+    expect(unreadable.line).toMatchObject({ status: "unreadable", code: "ENOENT" });
+  });
+
+  it("reports a full-line quote that the observed original does not carry", () => {
+    const result = checkCommitment({ segments, rows: rowsOf(), port: traced({ text: Array(6).fill("different").concat("different").join("\n") }).port, identity });
+    expect(result.status).toBe("quote_not_original");
+    expect(result.line).toEqual({ status: "observed", text: "different" });
+  });
+
+  it("is the real CLI's one judgment: the entry no longer keeps a second copy", () => {
+    const source = read(CLI);
+    expect(source).toContain("checkCommitment({ segments, rows, port, identity");
+    expect(source).toContain("sourceGrades: SOURCE_GRADES");
+    expect(source).not.toContain("COMMITMENT_PENDING_PARTS");
+    expect(source).not.toContain("COMMITMENT_POINTER");
+    expect(source).not.toMatch(/judgeTone\(/);
+  });
+});
+
+describe("ORACLE-DEMO-002 entry: frozen warning order and read timing survive the usecase", () => {
+  it("names the tone defect before any resolve/read and keeps code/field/message order", () => {
+    const fixture = makeFixture();
+    try {
+      const markdown = readFileSync(fixture.log, "utf8").replace(/- source_id:.*\n/, "").replace(/- modality:.*\n/, "").replace(/- 来源身份:.*\n/, "");
+      const index = readFileSync(fixture.indexPath, "utf8");
+      const calls = [];
+      const reader = (ref) => { calls.push("read"); return readFileSync(realpathSync(ref), "utf8"); };
+      reader.resolve = (ref) => { calls.push("resolve"); return realpathSync(ref); };
+      const identity = { log_path: realpathSync(fixture.log), index_path: realpathSync(fixture.indexPath) };
+      const ok = checkDecisionLogChain({ markdown, requirement_index_markdown: index, read_source: reader, ...identity });
+      expect(ok.warnings.filter((item) => item.code.startsWith("ANSWER_COMMITMENT"))).toEqual([]);
+      expect(calls).toEqual(["resolve", "read"]);
+      calls.length = 0;
+      const badIndex = index.replace("| require |", "| permit |");
+      const bad = checkDecisionLogChain({ markdown, requirement_index_markdown: badIndex, read_source: reader, ...identity });
+      expect(bad.warnings.map((item) => [item.code, item.field])).toEqual([["ANSWER_COMMITMENT_TONE_RAISED", "语气"]]);
+      expect(bad.warnings[0].message).toContain("does not match the original reply's strength");
+      expect(calls).toEqual([]);
+    } finally {
+      rmSync(fixture.parent, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps a complete 待定 line warning-free at the real entry", () => {
+    const fixture = makeFixture();
+    try {
+      const valid = readFileSync(fixture.log, "utf8");
+      const markdown = valid.replace(/- 承诺：必须｜先冻结基线再切批次｜U-901/, "- 承诺：待定｜先冻结还是先切｜未答：没定；负责人：主会话；恢复条件：答复后");
+      const result = checkDecisionLogChain({ markdown, requirement_index_markdown: readFileSync(fixture.indexPath, "utf8"), log_path: realpathSync(fixture.log), index_path: realpathSync(fixture.indexPath) });
+      expect(result.warnings.filter((item) => item.code === "ANSWER_COMMITMENT_PENDING_INCOMPLETE")).toEqual([]);
+    } finally {
+      rmSync(fixture.parent, { recursive: true, force: true });
+    }
+  });
+
+  it("reports an illegal 原件ref before a missing reader, never the reverse", () => {
+    const fixture = makeFixture();
+    try {
+      const markdown = readFileSync(fixture.log, "utf8");
+      const index = readFileSync(fixture.indexPath, "utf8").replace("#L7-L7", "#L0-L1");
+      const result = checkDecisionLogChain({
+        markdown,
+        requirement_index_markdown: index,
+        log_path: realpathSync(fixture.log),
+        index_path: realpathSync(fixture.indexPath),
+      });
+      const commitment = result.warnings.filter((item) => item.code.startsWith("ANSWER_COMMITMENT"));
+      expect(commitment.map((item) => [item.code, item.field])).toEqual([["ANSWER_COMMITMENT_ANCHOR_MISMATCH", "原件ref与行位"]]);
+      expect(commitment[0].message).toContain("invalid line range");
+      expect(commitment[0].message).not.toContain("no reader");
+    } finally {
+      rmSync(fixture.parent, { recursive: true, force: true });
+    }
   });
 });
 

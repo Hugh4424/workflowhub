@@ -100,10 +100,21 @@ describe('terminal independent originals projected through real public run/statu
 });
 
 it('publishes exactly the newly saved actual review in the same invocation without replacing other current facts',async()=>{
- const f=await fixture();await named(f);const before=JSON.parse(readFileSync(join(f.task.taskPath,'facts.jsonl'),'utf8'));
+ const f=await fixture();await named(f);
+ // A Phase-named review publishes only to that Phase's own build-code row. The
+ // fixture must really open P1 first; keeping the historical no-Phase row also
+ // proves the new row binds the new review without rewriting the old row.
+ const head=git(f.worktree,['rev-parse','HEAD']);
+ await writeStageRow(f.task.taskPath,{stage:'build-code',source:'owned:named-p1-phase-row',review_origin:'not_run',evidence:{value:[{command:'node --version',exit_code:0,failure_signature:'none'}],reason:null},phase_progress:{phase_id:'P1',task_id:'T001',phases_head:head,base_head:head,recorded_at:new Date().toISOString()}});
+ const readRows=()=>readFileSync(join(f.task.taskPath,'facts.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+ const beforeP1=readRows().find(row=>row.phase_progress?.phase_id==='P1'),beforeLegacy=readRows().find(row=>!row.phase_progress);
+ expect(beforeP1).toBeTruthy();expect(beforeLegacy).toBeTruthy();
  const input=join(f.task.taskPath,'quality/evidence/review-input.json');mkdirSync(join(f.task.taskPath,'quality/evidence'),{recursive:true});writeFileSync(input,JSON.stringify({request:{stage:'build-code',review_scope:'phase',phase_id:'P1',subject_kind:'phase',surface:'document',materials:{}}}));
  const result=status(f,['review','--action=record','--stage=build-code','--project=workflowhub',`--task=${taskId}`,`--task-path=${f.task.taskPath}`,`--input=${input}`]);expect(result.ok,JSON.stringify(result)).toBe(true);expect(result.dispatches).toBe(1);
- const row=JSON.parse(readFileSync(join(f.task.taskPath,'facts.jsonl'),'utf8'));expect(row.review_result_ref).toBe(result.value.result_ref);expect(row.evidence).toEqual(before.evidence);expect(result.value.authoritative).toBe(false);const raw=readFileSync(join(f.task.taskPath,result.value.result_ref));expect(status(f).value.quality.review_result_ref).toBe(result.value.result_ref);expect(readFileSync(join(f.task.taskPath,result.value.result_ref))).toEqual(raw);
+ const rows=readRows(),row=rows.find(value=>value.phase_progress?.phase_id==='P1'),legacy=rows.find(value=>!value.phase_progress);
+ expect(row.review_result_ref).toBe(result.value.result_ref);expect(row.evidence).toEqual(beforeP1.evidence);
+ expect(legacy.review_result_ref).toEqual(beforeLegacy.review_result_ref);expect(legacy.evidence).toEqual(beforeLegacy.evidence);
+ expect(result.value.authoritative).toBe(false);const raw=readFileSync(join(f.task.taskPath,result.value.result_ref));expect(status(f).value.quality.review_result_ref).toBe(result.value.result_ref);expect(readFileSync(join(f.task.taskPath,result.value.result_ref))).toEqual(raw);
 });
 
 it('does not trust an edited envelope or rehashed raw when original public delivery bytes disagree',async()=>{const x=await terminalFixture(),ref=x.publish(),file=join(x.f.task.taskPath,ref.ref),env=JSON.parse(readFileSync(file,'utf8'));env.business_effect={result:'pass',refs:[x.actual]};const override=x.save('envelope-with-self-verdict.json',env);expect(x.run(override).ok).toBe(true);expect(status(x.f).value.quality_status).toBe('incomplete');delete env.business_effect;const original=JSON.parse(readFileSync(join(x.f.task.taskPath,env.raw_ref.ref),'utf8'));original.business_effect.result='fail';env.raw_ref=x.save('changed-raw-after-public-final.json',original);const changed=x.save('envelope-with-changed-raw.json',env);expect(x.run(changed).ok).toBe(true);expect(status(x.f).value.quality_status).toBe('incomplete');});

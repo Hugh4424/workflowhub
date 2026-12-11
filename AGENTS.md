@@ -35,7 +35,7 @@
 | `runtime/task/task-handle.mjs` | 认证打开任务、做受保护记录读写 | 历史任务只读，`task.json` 打开后不可变 | `runtime/stage/stage-context.mjs` · `bootstrapStage` | 模块头注释（无书面合同） |
 | `runtime/interface/run-command.mjs` | 真实命令采集：先写输出再写回执 | 失败保留真实退出码，不伪造 0 | `runtime/task/task-handle.mjs` · `captureCommand` | `tests/contract/narrow-tool-run-command.test.mjs` |
 | `src/capture-settlement/domain/reuse-rule.mjs` | 捕获输出能否复用的唯一判断 | 零 import、纯判断；失败/超时/取消永不判复用 | `tools/cli/stage-runtime.mjs` · `captureOutputSettlement` | 模块合同 `CAPTURE_SETTLEMENT_CONTRACT`；旧 `runtime/interface/output-reuse.mjs` 仅兼容桶 |
-| `src/decision-chain/domain/commitment-rule.mjs` | 旧链承诺来源的读取判断 | 零 import、纯判断；读取归端口/用例 | `tools/cli/check-decision-log-chain.mjs` · `resolveOriginalLine` | `specs/modules/decision-chain.md`；合同 `DECISION_CHAIN_CONTRACT` |
+| `src/decision-chain/domain/commitment-rule.mjs` | 旧链承诺来源的纯判断 | 零 import、纯判断；顺序编排归用例，读取归端口 | `src/decision-chain/usecases/check-commitment.mjs` · `checkCommitment`（生产入口 `tools/cli/check-decision-log-chain.mjs` 只做 warning 映射） | `specs/modules/decision-chain.md`；合同 `DECISION_CHAIN_CONTRACT` |
 | `runtime/evidence/storage-root.mjs` | 全局存储根与配置路径的唯一 owner | 配置路径只有一条解析链，拒绝旧「项目 tasks 根」语义 | `tools/cli/stage-runtime.mjs` · `resolveStorageRootDetails` | `README.md` 的「配置」 |
 | `runtime/task/task-store.mjs` | `facts.jsonl` 的唯一写入面 | 单写面、持锁，同一键替换而不是追加 | `tools/cli/stage-runtime.mjs` · `writeStageRow` | 模块头注释（无书面合同） |
 

@@ -11,7 +11,7 @@
 | 模块 | 业务词 | 文档指针 | 状态 |
 | --- | --- | --- | --- |
 | 捕获输出复用（capture-settlement） | 捕获输出复用、回执复用、回执去重、执行验证回执、输出 disposition、同调用同字节 | `specs/modules/capture-settlement.md` | 已标准化：四样指 `src/capture-settlement/**` 与入口装配，P1 提交 `8eaa6251` 回填；文档 owner 见模块文档「状态、owner 与更新触发」 |
-| 决策链承诺来源（decision-chain） | 决策链承诺来源、承诺原话、原件读取、自引与派生、旧改示范 | `specs/modules/decision-chain.md` | 已标准化：三层、合同与契约测试落 `src/decision-chain/**` 与 `tests/contract/`，生产检查器读取边已切换（2026-12-11）；判断边下一批 |
+| 决策链承诺来源（decision-chain） | 决策链承诺来源、承诺原话、原件读取、自引与派生、旧改示范 | `specs/modules/decision-chain.md` | 已标准化：三层、合同与契约测试落 `src/decision-chain/**` 与 `tests/contract/`，生产检查器读取边与判断边均已切换（2026-12-12）；判断顺序住 `checkCommitment` |
 | 状态读取（status begin） | 状态读取、开工材料投影、任务状态、缺件清单、质量词 | 只读历史提案 [示范卡](<../archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md>)（归档只读，`merged=false`，不是现行文档） | 未标准化：当前无现行卡；旧改入口归 T005 |
 | 七类公共行为（runtime-facade） | 公共行为、doctor/status/run/review/verify/confirm/authorize | 模块表在 `AGENTS.md#核心模块` 与 `specs/api/contract.md` | 未标准化：旧改入口归 T005 |
 | CLI 入口（stage-runtime） | 命令行入口、`--stage`/`--action`、任务上下文 | 模块表在 `AGENTS.md#核心模块` | 未标准化：旧改入口归 T005 |

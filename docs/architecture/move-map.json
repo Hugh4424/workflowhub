@@ -11544,8 +11544,9 @@
       "responsibility": "decision-chain 模块的领域层：五要素合同 `DECISION_CHAIN_CONTRACT` 的唯一正本，纯判断 `judgeCommitmentSegments`（状态词、待定三段、唯一指针）、`judgeQuoteMatch`（原话必须整行）与 `judgeTone`（语气不升不降）；零 import、零 IO、零路径、零环境读取。",
       "owner": "decision-chain 模块 owner（P5 实施者）",
       "module_doc": "specs/modules/decision-chain.md",
-      "consumer": "生产 `tools/cli/check-decision-log-chain.mjs`（`commitmentWarnings` 用 `judgeQuoteMatch`）、`tests/contract/decision-chain-module.test.mjs`；`judgeCommitmentSegments`/`judgeTone` 仍只被测试消费（判断边下一批）。",
+      "consumer": "生产 `src/decision-chain/usecases/check-commitment.mjs` 的 `checkCommitment` 依次调用 `judgeCommitmentSegments`、`judgeTone`、`judgeQuoteMatch`；入口 `tools/cli/check-decision-log-chain.mjs` 只 import `checkCommitment` 并把语义结果映射成 warning。`tests/contract/decision-chain-module.test.mjs` 直接测三个纯函数。",
       "module_consumers": [
+        "src/decision-chain/usecases/check-commitment.mjs",
         "tools/cli/check-decision-log-chain.mjs"
       ],
       "named_data_readers": [],
@@ -11575,13 +11576,30 @@
       "role": "production",
       "responsibility": "decision-chain 模块的用例层：一次读取动作——经端口 resolve、拒自引／派生、同步 read、thenable 判错、按行位切片，返回 observed／self_reference／derived／unreadable 四态；不含 fs、路径安全或授权根。",
       "owner": "decision-chain 模块 owner（P5 实施者）",
-      "consumer": "生产 `tools/cli/check-decision-log-chain.mjs` 的 `commitmentWarnings`（正式切换 2026-12-11）、`tests/contract/decision-chain-module.test.mjs`、P5 验收证据的六样本新旧对照。",
+      "consumer": "生产 `src/decision-chain/usecases/check-commitment.mjs` 的 `checkCommitment` 在语气与引用行位判断之后调用本用例读取原话；`tests/contract/decision-chain-module.test.mjs` 直接测四态与读取顺序。",
       "module_consumers": [
-        "tools/cli/check-decision-log-chain.mjs"
+        "src/decision-chain/usecases/check-commitment.mjs"
       ],
       "named_data_readers": [],
       "delete_condition": "读取动作迁到新的正式用例、装配点与测试迁移后由模块 owner 删除；不得在还有真实入口调用时删除。",
       "retention_basis": "R-20.1／R-20.2 与 P5 卡 T502；读序列从旧检查器 `:650-680` 分出，顺序与错误码逐条保留。"
+    },
+    {
+      "source": "src/decision-chain/usecases/check-commitment.mjs",
+      "destination": "src/decision-chain/usecases/check-commitment.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "decision-chain 模块的用例层：一行承诺的完整判断编排——分段→索引整段引语与来源等级→语气→原件ref→读取→原话比对；返回语义结果，固定提前结束（待定/未声明/多余段在查索引前，坏语气在读取前，坏引用先于缺读能力）。不格式化 warning、不解析索引表、不读环境。",
+      "owner": "decision-chain 模块 owner（P5 实施者）",
+      "module_doc": "specs/modules/decision-chain.md",
+      "consumer": "生产 `tools/cli/check-decision-log-chain.mjs#commitmentWarnings` 唯一调用；`tests/contract/decision-chain-module.test.mjs` 测顺序、提前结束与 observed/unreadable/self_reference/derived 四态。",
+      "module_consumers": [
+        "tools/cli/check-decision-log-chain.mjs",
+        "tests/contract/decision-chain-module.test.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "入口不再调用或判断迁到新的正式用例、所有调用方与测试迁移后由模块 owner 删除；不得在真实入口仍调用时删除。",
+      "retention_basis": "R-12.07/08/09 与 P5 卡 T003；判断顺序从 `tools/cli/check-decision-log-chain.mjs` 的旧内联分支分出，warning 码/字段/文字与退出码保留在入口。"
     },
     {
       "source": "specs/modules/decision-chain.md",
