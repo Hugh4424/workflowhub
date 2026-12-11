@@ -358,7 +358,28 @@ async function claimsFixture({gateExit=0,slug="owned-gate",phases=null,phaseId=n
   // not the declared gate records no identity and is never read back as a gate.
   expect(artifact.gate_identity,SETUP_GATE).toMatchObject({phase_id:"P1",phase_ref:"phases/P1-owned.md"});
   expect(artifact.gate_identity.gate_cmd_sha256,SETUP_GATE).toMatch(/^[a-f0-9]{64}$/);
-  return{...f,gate,materialSha:artifact.material_sha256,gateArtifact:artifact,captured};
+  // A build-code close requires delivery.final_report_ref pointing at the actual
+  // report, so seed a valid report (four-fact table plus Change Path/Recovery)
+  // instead of relaxing that gate. The physical/runtime facts stay honestly
+  // 未取得 with an owner and a recovery condition.
+  const finalReportRef="quality/evidence/build-code/final-report.md";
+  mkdirSync(dirname(join(f.taskDir,finalReportRef)),{recursive:true});
+  const specOrigin=`specs/${f.taskId}/spec.md#sha256=${createHash("sha256").update(readFileSync(join(f.wt,"specs",f.taskId,"spec.md"))).digest("hex")}`;
+  writeFileSync(join(f.taskDir,finalReportRef),[
+    "# Owned close fixture final report",
+    "",
+    "| 事实 | 做到哪一步 | 当时原件 | 未覆盖条件或未取得（owner） |",
+    "| --- | --- | --- | --- |",
+    `| 产品行为 | 目标行为已由本任务材料声明 | ${specOrigin} | 无 |`,
+    `| 代码质量 | 受控门已由真实 verify:execute 捕获 | ${specOrigin} | 无 |`,
+    "| 实际物理交付 | 未取得 | 未取得 | owner：交付执行者；恢复条件：本计划提交后读回物理状态 |",
+    "| 实际运行启用 | 未取得 | 未取得 | owner：交付验收者；恢复条件：交付后按运行启用证据读回 |",
+    "",
+    `Change Path: specs/${f.taskId}/spec.md → 受控门与交付提交`,
+    "Recovery: 重跑真实 verify:execute 门并重新生成 final report",
+    "",
+  ].join("\n"));
+  return{...f,gate,materialSha:artifact.material_sha256,gateArtifact:artifact,captured,finalReportRef};
 }
 // Replace the captured gate original with hand-written bytes and rebind the facts
 // pointer, so a test can prove the claim reader refuses a gate that did not come
@@ -375,7 +396,24 @@ function rewriteGate(f,mutate){
   return{...f,gate:{ref:f.gate.ref,sha256:sha}};
 }
 const runClaims=f=>spawnSync(process.execPath,[CLAIMS_CLI,`--task-path=${f.taskDir}`],{encoding:"utf8"});
-function claimBody(run){return JSON.parse(run.stdout);}
+// The CLI prints human-readable `gate_coverage:` and `closeout:` lines before
+// and after the machine body, so the whole stdout is not JSON. Read the last
+// complete JSON object; if none parses, the thrown error keeps the raw output.
+function claimBody(run){
+  const text=String(run.stdout??""),lines=text.split("\n");
+  for(let end=lines.length-1;end>=0;end--){
+    if(lines[end].trim()!=="}")continue;
+    for(let start=end;start>=0;start--){
+      if(lines[start].trim()!=="{")continue;
+      try{return JSON.parse(lines.slice(start,end+1).join("\n"));}
+      catch(error){if(start===0)throw new Error(`claim output did not contain a complete JSON body: ${JSON.stringify(text)}`);}
+    }
+  }
+  throw new Error(`claim output did not contain a complete JSON body: ${JSON.stringify(text)}`);
+}
+// A claims fixture is a build-code task, so its ordinary close must declare the
+// actual final report; every claims close goes through this one call shape.
+const prepareClaimsClosePlan=f=>prepareDeliveryClosePlan({taskDir:f.taskDir,delivery:{final_report_ref:f.finalReportRef}});
 
 it("bound delivery claims: a real close consumes the two sourced originals",async()=>{
   const f=await claimsFixture();
@@ -398,7 +436,7 @@ it("bound delivery claims: a real close consumes the two sourced originals",asyn
   expect(first.claims.implemented.reasons).toEqual([]);
   expect(first.claims.verified).toMatchObject({status:"pass",evidence:{ref:f.gate.ref,sha256:f.gate.sha256}});
   expect(first.claims.verified.reasons).toEqual([]);
-  const p=await prepareDeliveryClosePlan({taskDir:f.taskDir});
+  const p=await prepareClaimsClosePlan(f);
   const c=await confirmClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
   await authorizeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
   const final=await executeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
@@ -427,7 +465,7 @@ it("bound delivery claims: a genuine red gate is refused by the real close and s
   expect(body.claims.implemented.status).toBe("pass");
   expect(body.claims.verified.status).toBe("fail");
   expect(body.claims.verified.reasons.join(" ")).toMatch(/exit is 1, not 0/);
-  const p=await prepareDeliveryClosePlan({taskDir:f.taskDir});
+  const p=await prepareClaimsClosePlan(f);
   const c=await confirmClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
   await authorizeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
   const base=f.git(f.repo,["rev-parse","HEAD"]);
@@ -452,7 +490,7 @@ it("bound delivery claims: a hand-built gate original that never went through th
   expect(body.claims.implemented.reasons.join(" ")).toMatch(/verify --action=execute/);
   expect(body.claims.verified.status).toBe("fail");
   expect(body.claims.verified.reasons.join(" ")).toMatch(/verify --action=execute/);
-  const p=await prepareDeliveryClosePlan({taskDir:forged.taskDir});
+  const p=await prepareClaimsClosePlan(forged);
   const c=await confirmClosePlan({taskDir:forged.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
   await authorizeClosePlan({taskDir:forged.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
   const base=forged.git(forged.repo,["rev-parse","HEAD"]);
@@ -491,7 +529,7 @@ it("bound delivery claims: a later green capture that is not the declared Phase 
   expect(laterReason).toMatch(/later capture/);
   expect(laterReason).toContain(JSON.stringify(f.gateArtifact.command));
   expect(laterReason).toContain(JSON.stringify(shortcutArtifact.command));
-  const p=await prepareDeliveryClosePlan({taskDir:f.taskDir});
+  const p=await prepareClaimsClosePlan(f);
   const c=await confirmClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
   await authorizeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
   const base=f.git(f.repo,["rev-parse","HEAD"]);
@@ -724,7 +762,7 @@ it("P3-AC-001: deleting the latest declared gate's identity fails at that origin
   expect(body.claim_codes.verified).toBe("GATE_IDENTITY_MISSING");
   expect(body.claims.verified.evidence).toEqual(f2.gate);
   expect(body.claims.verified.evidence).not.toEqual(markers[0]);
-  const p=await prepareDeliveryClosePlan({taskDir:f2.taskDir});
+  const p=await prepareClaimsClosePlan(f2);
   const c=await confirmClosePlan({taskDir:f2.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
   await authorizeClosePlan({taskDir:f2.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
   const result=await executeClosePlan({taskDir:f2.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
@@ -745,7 +783,7 @@ it("P3-AC-002: a record with no gate_identity key is 未取得, the close refuse
   expect(body.claim_codes.verified).toBe("GATE_IDENTITY_MISSING");
   expect(body.claims.verified.evidence).toEqual(f2.gate);
   expect(shaOf(file),"读侧从不写回原件").toBe(shaBefore);
-  const p=await prepareDeliveryClosePlan({taskDir:f2.taskDir});
+  const p=await prepareClaimsClosePlan(f2);
   const c=await confirmClosePlan({taskDir:f2.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
   await authorizeClosePlan({taskDir:f2.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
   const result=await executeClosePlan({taskDir:f2.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
@@ -873,7 +911,7 @@ it("P11/T056: an unproven delivery claim still refuses the same close with DELIV
   // the claim original and the real Git bytes disagree. The step gate records
   // its gap and lets the close continue; this gate is the one that refuses.
   writeFileSync(join(f.wt,"src-owned-change.mjs"),"export const changedAfterCapture = true;\n");
-  const p=await prepareDeliveryClosePlan({taskDir:f.taskDir}),base=f.git(f.repo,["rev-parse","HEAD"]);
+  const p=await prepareClaimsClosePlan(f),base=f.git(f.repo,["rev-parse","HEAD"]);
   const c=await confirmClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
   await authorizeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
   const result=await executeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
