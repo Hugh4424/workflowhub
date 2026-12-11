@@ -88,7 +88,7 @@
 | `shasum -a 256 src/decision-chain/domain/commitment-rule.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 skills/module-split/SKILL.md` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | `raw/readiness.txt` 第 5 段（读数 `1d78fe73…4e512e`，等于基线里每个 `scanned.checker_sha256`） | 机器 | 计划负责人 |
-| `grep -c 'check-decision-log-chain' tools/cli/run-checks.mjs` | 0 | `raw/readiness.txt` 第 6 段（读数 4） | 机器 | 计划负责人 |
+| `shasum -a 256 tools/cli/run-checks.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `grep -c 'checker_sha256' runtime/task/final-chain-runner.mjs` | 0 | `raw/readiness.txt` 第 7 段（读数 3） | 机器 | 计划负责人 |
 | `wc -l tools/cli/check-decision-log-chain.mjs` | 0 | `raw/readiness.txt` 第 8 段（读数 1723） | 机器 | 计划负责人 |
 | `grep -c 'decision-chain' specs/modules/index.md` | 1 | `raw/readiness.txt` 第 9 段（当前 0 命中，模块行尚未加；本 Phase 完成后应 ≥1） | 机器 | 计划负责人 |

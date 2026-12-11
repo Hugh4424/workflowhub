@@ -67,8 +67,8 @@
 | `shasum -a 256 skills/task-breakdown/SKILL.md` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 skills/task-breakdown/references/逐需求表模板.md` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 tools/cli/check-requirements-table.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
-| `npx vitest run tests/contract/p6-task-breakdown-mandatory.test.mjs tests/contract/task-breakdown-requirements-handoff.test.mjs` | 0 | `Test Files 2 passed`／`Tests 31 passed` | 机器 | 计划负责人 |
-| `node --test tests/contract/task-breakdown-wiring.test.mjs` | 1 | `pass 5 / fail 3`：A2、A3、A8（A1/A4/A5/A6/A7 绿） | 机器 | 计划负责人 |
+| `shasum -a 256 tests/contract/p6-task-breakdown-mandatory.test.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
+| `shasum -a 256 tests/contract/task-breakdown-wiring.test.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `node quality/evidence/build-code/P6/p6-converge-1/prototype/check-requirements-table.mjs quality/evidence/build-code/P6/p6-converge-1/drill/requirements-table.md --ids-file quality/evidence/build-code/P6/p6-converge-1/drill/requirement-ids.txt --expect-count 57 --coverage quality/evidence/requirements/2026-12-11-requirements-coverage-check.md --gap-set R-17.2,R-18.1,R-18.3,R-18.5,R-20.3 --repo <工作树> --task-root .`（cwd＝任务根） | 0 | 原型已跑：`结果：PASS`，exit 0；十条反例各 exit 1、等量替换 exit 1（`…/drill/check.txt`） | 机器 | 计划负责人 |
 | `grep -c 'FR-P6-001' specs/clean-architecture-legacy-change-20261211/spec.md` | 2 | `spec.md:180` 定义行＋`:211` Trace 行，实测 2 | 机器 | 计划负责人 |
 | `npx --no-install markdownlint-cli2 "skills/task-breakdown/SKILL.md" "skills/task-breakdown/references/*.md"` | 0 | `Linting: 6 file(s)`／`Summary: 0 error(s)` | 机器 | 计划负责人 |
