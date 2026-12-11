@@ -340,7 +340,7 @@ UI 任务时，终末在四项之外另复核第 6 步的对照结论与第 7 �
 
 第8段报告与第9段 norm-sync/reflection/成本/页面完成后再进入物理收尾：反思收口在前、物理交付在后，交付前环10 仍记 skipped，页面 `stage-closed` 事件在关闭后由原调用方按实际结果补终态。第8段保存的 final-report 原始 ref/sha256 即终末物理收尾的唯一入口；不猜最新文件，不新建第二套关闭系统、关闭状态或脚本执行器。当前主会话在同一授权任务上下文实际加载并执行 `skills/stage-close/SKILL.md` 全部七节，逐动作消费其返回原件：先按其第1节核真实任务/材料/HEAD、各 AC 缺口与未完成项，再按其第2节在每个真实 Git 动作前于将执行的仓库 cwd 重读 branch/HEAD/remote，经 `runtime/interface/git-authorize.mjs` 同进程 record/consume 原授权。正式 task facts、reflection 与 stage-handoff 仍归 caller；push/merge/PR/归档/清理只经该共享方法执行，关闭自身产生的后置字节回本步骤核。
 
-普通路线由 task-close 在任务 worktree 内先移动整目录、再与交付字节同一提交；任务分支与目标分支各用自身 branch/HEAD 授权并各留推送回执。代码图与文档图已在各自 Phase 内随改动完成；关闭入口只读核图回执与当前交付字节，把真实读数（unchanged／failed／timeout／not_applicable）记入 `close-graph` 回执，不在 close 更新图或补文档，exit 0 也不能换出内容修改。读核失败或超时保留诊断且不阻断合法收口，晚到结果不改已留回执。交接边界只读文档图回执，不用每工作树图副本或旧图/缓存代读当前材料。
+普通路线由 task-close 在任务 worktree 内先移动整目录、再与交付字节同一提交；任务分支与目标分支各用自身 branch/HEAD 授权并各留推送回执。代码图与文档图已在各自 Phase 内随改动完成；关闭入口只读核 Phase 内的图回执与当前交付字节，逐项核 updated／unchanged／failed／timeout／not_applicable 的真实命令、退出、诊断与 payload/sidecar 路径，不在 close 更新图、补文档或新建图回执，exit 0 也不能换出内容修改。读核缺件、失败或超时保留诊断且不阻断合法收口，晚到结果不改已留回执。交接边界只读文档图回执，不用每工作树图副本或旧图/缓存代读当前材料。
 
 提交前只读核知识面：代码图与文档图分别读回真实状态、原件/退出与未覆盖，核是否与当前交付字节一致；AGENTS/GLOSSARY/模块索引与图的更新已在各自 Phase 内完成并经本 Phase 同源审查，close 不委派知识 owner、不新增付费语义抽取、不改文档。读核不一致、失败或不可用保原始失败并具名披露，不在 close 补写；图自身不是语义源，也不替质量裁决。
 
