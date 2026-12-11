@@ -55,7 +55,10 @@ describe('ORACLE-TERMINAL-CLOSE declared wiring reachability',()=>{
     const section=terminalSection();
     expect(section,'declared terminal section names the close method it loads').toContain('skills/stage-close/SKILL.md');
     expect(section,'declared terminal section consumes the real final-report ref').toContain('final-report');
-    for (const token of ['加载并执行','代码图','文档图','免费','付费','allowlist','git-authorize.mjs','最终范围确认','重入','不重复']) {
+    // Tokens read from workflows/build-code/SKILL.md §最后 Phase：终末承接 as it now stands:
+    // spec-analyze only aggregates, close only publishes, and the graph is verified read-only
+    // against the Phase commit (no graph run, no receipt, no allowlist/cache-billing split).
+    for (const token of ['加载并执行','代码图','文档图','只读核','图已在该 Phase 提交','不跑图','不写回执','付费','git-authorize.mjs','最终范围确认','重入','不重复','spec-analyze 只聚合','close 只发布']) {
       expect(section,`declared terminal section states "${token}" (declared wiring; effect judged independently)`).toContain(token);
     }
     expect(section,'declared terminal section does not grow a second close system').toMatch(/不(?:新建|生成)第二套/u);
