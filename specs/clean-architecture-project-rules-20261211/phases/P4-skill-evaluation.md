@@ -38,8 +38,8 @@ P3 表内哈希是设计旧值。冻结要读 P1、P3 实施后新提交、文�
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `quality/evidence/build-code/P4/baseline.json` | 机器取值，人核交接 | P4 执行者 |
 | `git grep -n captureOutputSettlement -- tools/cli/stage-runtime.mjs` | 0 | `quality/evidence/build-code/P4/baseline.json` | 人判角色 | P4 执行者 |
-| `node --test tests/contract/module-docs-contract.test.mjs` | 0 | `quality/evidence/build-code/P4/review/probe-check.md` | 机器＋独立人 | P4 独立测试者 |
-| `node tools/cli/build-skill-manifests.mjs --check` | 0 | `quality/evidence/build-code/P4/baseline.json` | 机器 | P4 执行者 |
+| `shasum -a 256 tests/contract/module-docs-contract.test.mjs` | 0 | `quality/evidence/build-code/P4/review/probe-check.md` | 机器＋独立人 | P4 独立测试者 |
+| `shasum -a 256 repo-skills.manifest.json` | 0 | `quality/evidence/build-code/P4/baseline.json` | 机器 | P4 执行者 |
 
 首个确认动作是运行 `git rev-parse HEAD` 并对照两包的已验字节；底板未到，方法可先写，正式对照暂停。
 首读 `tools/cli/stage-runtime.mjs` 的 `captureOutputSettlement`，沿公开 verify 追到调用再判断旧坐标。
