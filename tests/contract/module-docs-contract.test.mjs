@@ -772,6 +772,38 @@ test("ORACLE-DOC-002 the index resolves every pointer and stays a pointer-only i
     writeFileSync(mapPath, JSON.stringify(swapped, null, 2));
     assert.throws(() => assertModuleRegistration(scratch), /module_doc 必须是 specs\/modules\/capture-settlement\.md/, "swapping two real cards must name the mismatch");
 
+    // Two same-name definitions with different roles and different cards must be
+    // reported as ambiguous, not silently resolved to the first or the domain
+    // one. This is the AC-RULES-006 negative case the positive lookup cannot
+    // prove.
+    writeFileSync(mapPath, JSON.stringify(original, null, 2));
+    const duplicate = structuredClone(original);
+    const duplicateSource = "src/capture-settlement/domain/duplicate-classifier.mjs";
+    mkdirSync(dirname(join(scratch, duplicateSource)), { recursive: true });
+    writeFileSync(join(scratch, duplicateSource), 'export function classifyCaptureOutput(input) {\n  return { kind: "unknown", reason: "duplicate" };\n}\n');
+    duplicate.entries.push({
+      source: duplicateSource,
+      destination: duplicateSource,
+      status: "add",
+      role: "production",
+      responsibility: "第二个同名分类器定义 classifyCaptureOutput（decision-chain 角色，另一张卡）",
+      owner: "negative-control",
+      consumer: "negative-control",
+      module_doc: DECISION_CARD,
+      module_consumers: [],
+      named_data_readers: [],
+      delete_condition: "negative-control only",
+      retention_basis: "AC-RULES-006 ambiguous control",
+    });
+    writeFileSync(mapPath, JSON.stringify(duplicate, null, 2));
+    assert.throws(
+      () => assertModuleRegistration(scratch),
+      (error) => /ambiguous: classifyCaptureOutput/.test(error.message)
+        && error.message.includes(duplicateSource)
+        && error.message.includes(CAPTURE_DOMAIN),
+      "two same-name definitions must be reported as ambiguous, naming both sources; it must not pick one",
+    );
+
     writeFileSync(mapPath, JSON.stringify(original, null, 2));
     rmSync(mapPath);
     assert.throws(() => assertModuleRegistration(scratch), /unknown: 职责登记/, "an unreadable registration must stay unknown, not pass");
