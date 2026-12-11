@@ -11488,6 +11488,40 @@
       "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
       "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。",
       "content_change": "added"
+    },
+    {
+      "source": "skills/task-breakdown/references/逐需求表模板.md",
+      "destination": "skills/task-breakdown/references/逐需求表模板.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "逐需求表的唯一模板：11 列列名与列序、可复制骨架、一条示例、四条反例与最小自查命令；只给表形，不写判据正文。",
+      "owner": "task-breakdown 方法维护者",
+      "consumer": "skills/task-breakdown/SKILL.md 的「先读这张表」与第 7 条按需读取；skills/task-breakdown/skill-bundle.json 经 runtime/adapters/local-skill-resolver.mjs 解析，供三阶段拆包者按 11 列写表；tests/contract/p6-requirements-table.test.mjs 核其形状。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/task-breakdown/SKILL.md",
+        "tests/contract/p6-requirements-table.test.mjs"
+      ],
+      "delete_condition": "拆包方法正文不再指向本模板、且没有执行者按它写表后，随该技能一并删除；删除前重生成 repo-skills.manifest.json。",
+      "retention_basis": "clean-architecture-legacy-change-20261211 P6/T601；R-22.1；登记不证明已验收。"
+    },
+    {
+      "source": "tools/cli/check-requirements-table.mjs",
+      "destination": "tools/cli/check-requirements-table.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "逐需求表完整性检查命令：只读、只用 node 内置模块，判行数/集合、列齐、空列、反证不是失败条件、覆盖目标含本节、五问依据与证据行锚；exit 0/1/2。",
+      "owner": "拆包技能维护者与检查器维护者",
+      "consumer": "skills/task-breakdown/SKILL.md 第 7 条与第 9 条④的正文命令；拆包执行者与方向审者按需运行；tests/contract/p6-requirements-table.test.mjs 以子进程真跑并断言六组 FAIL 行与退出码。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/task-breakdown/SKILL.md",
+        "tests/contract/p6-requirements-table.test.mjs"
+      ],
+      "delete_condition": "正文不再指向、或完整性检查被同一职责的已独立验证替代承接后删除；删除前保原失败读数与任务证据。",
+      "retention_basis": "clean-architecture-legacy-change-20261211 P6/T602；R-22.2；登记不证明已验收。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
