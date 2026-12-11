@@ -42,7 +42,7 @@
       "step_slug": "research",
       "method_anchor": "3. `research` — 方向调研",
       "requires_user_reply": false,
-      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。",
+      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。",
       "completion_evidence": [
         {
           "kind": "research_report",

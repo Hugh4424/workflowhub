@@ -46,7 +46,7 @@
       "step_slug": "bounded-research",
       "method_anchor": "3. `bounded-research` — 有界调研",
       "requires_user_reply": false,
-      "observable_result": "有界调研：会改变方向的具体未知有原文来源与结论；没有未知写具名跳过理由。 条件：相关未知已查或明确缺口；跳过是不调用研究，不写空报告。 判定消费：SKILL.md#步骤 第3步；原件：研究原件或具名未触发事实。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 3 步正文，本表不复制正文。",
+      "observable_result": "有界调研：会改变方向的具体未知有原文来源与结论；没有未知写具名跳过理由。 条件：相关未知已查或明确缺口；跳过是不调用研究，不写空报告。 判定消费：SKILL.md#步骤 第3步；原件：研究原件或具名未触发事实。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 3 步正文，本表不复制正文。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。",
       "completion_evidence": [
         {
           "kind": "research_report",
