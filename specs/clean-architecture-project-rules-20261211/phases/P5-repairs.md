@@ -20,7 +20,7 @@
 | --- | --- | --- | --- | --- |
 | `git rev-parse --show-toplevel` | 0 | `quality/evidence/build-code/P5/baseline-0.txt` | 机器 | P5 实施者 |
 | `git rev-parse HEAD` | 0 | `quality/evidence/build-code/P5/baseline-1.txt` | 机器 | P5 实施者 |
-| `git grep -n '"vitest":' package-lock.json` | 0 | `quality/evidence/build-code/P5/preflight-1.txt` | 机器 | 环境 owner |
+| `shasum -a 256 package-lock.json` | 0 | `quality/evidence/build-code/P5/preflight-1.txt` | 机器 | 环境 owner |
 
 公开步骤 `node tools/cli/check-stage-steps.mjs --stage=build-code --step=3 --card` 的任务根、材料根、commit 参数和原输出见 `quality/evidence/build-code/P5/preflight-0.txt`。设计时真实返回 implement-change、run-phase 的 step-implement-change，exit 1，实施输入尚缺；投影能读不证明实施就绪。
 
