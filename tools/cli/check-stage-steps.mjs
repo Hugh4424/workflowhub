@@ -2293,6 +2293,169 @@ function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: ste
   if (currentDigest !== event.sha256) return skillLoadFailure(`当前实际技能哈希 ${currentDigest} 与事件 ${event.sha256} 不符；旧字节或改自洽的正文都不算本次读取`);
   return { ok: true, ref: recordRef, event, ended };
 }
+// ---------------------------------------------------------------------------
+// P1/T001–T003 共用步骤：根 steps.json 的 `common_steps` 是唯一声明权威。
+// 读取器先按 `flows.<档位>` 切到本档步骤表，再由 resolveCommonSteps 按
+// `attach_to` 把每一共用项的证据位去重合并进挂载步的 completion_evidence。
+// 缺口一律具名返回，由调用方 push 进 errors 令本次检查退出非 0：漏一档、
+// 挂载步解析不到、excludes 缺 reason/owner 都不静默回落单档。
+const COMMON_STEP_LEVELS = Object.freeze(['complex', 'small', 'normal', 'planning']);
+const REQUIREMENTS_GATE_COMMON_ID = 'requirements-discovery-gate';
+const REQUIREMENTS_GATE_EVIDENCE = 'decision-log.md#需求发现与交接';
+
+export function resolveCommonSteps({ rootManifest = null, level = null, definitions = null } = {}) {
+  const steps = Array.isArray(definitions) ? definitions : [];
+  const declared = Array.isArray(rootManifest?.common_steps) ? rootManifest.common_steps : null;
+  // 只增不改：没有声明面的阶段按原步骤表读，不合并、不报缺口。声明面存在但形状
+  // 不可读（非数组／空数组）不是「没有声明面」：那是手误，必须具名，不静默失效。
+  if (!declared) {
+    const declaredButUnreadable = rootManifest && typeof rootManifest === 'object'
+      && Object.prototype.hasOwnProperty.call(rootManifest, 'common_steps');
+    if (declaredButUnreadable) {
+      return { merged: steps, entries: [],
+        gaps: ['共用步骤声明面：common_steps 不是数组；声明面不可读，四档继承结果未判定，不静默回落单档'] };
+    }
+    return { merged: steps, entries: [], gaps: [] };
+  }
+  if (!declared.length) {
+    return { merged: steps, entries: [],
+      gaps: ['共用步骤声明面：common_steps 是空数组；声明面存在但没有条目，四档继承结果未判定'] };
+  }
+  const flowKeys = rootManifest?.flows && typeof rootManifest.flows === 'object' ? Object.keys(rootManifest.flows) : [];
+  const supported = COMMON_STEP_LEVELS.filter(name => name === 'complex' || flowKeys.includes(name));
+  const merged = steps.map(step => ({
+    ...step,
+    completion_evidence: Array.isArray(step.completion_evidence)
+      ? step.completion_evidence.map(entry => ({ ...entry })) : [],
+  }));
+  const entries = [];
+  const gaps = [];
+  if (typeof level !== 'string' || !level) {
+    gaps.push('共用步骤声明面：未取得当前档位（level）；继承结果未判定，不静默回落单档');
+  } else if (!supported.includes(level)) {
+    gaps.push(`共用步骤声明面：当前档位 ${level} 不在该阶段支持的档位里（${supported.join('、')}）；继承结果未判定`);
+  }
+  for (const entry of declared) {
+    const commonId = typeof entry?.common_id === 'string' && entry.common_id.trim() ? entry.common_id.trim() : null;
+    if (!commonId) { gaps.push('共用步骤声明面：common_steps 有一条缺 common_id；声明不可读，不按缺省继承'); continue; }
+    const attach = entry.attach_to && typeof entry.attach_to === 'object' ? entry.attach_to : {};
+    const excludes = Array.isArray(entry.excludes) ? entry.excludes : [];
+    const evidence = entry.evidence && typeof entry.evidence === 'object' ? entry.evidence : null;
+    if (!evidence || typeof evidence.uri_or_path !== 'string' || !evidence.uri_or_path.trim()) {
+      gaps.push(`共用步骤 ${commonId} 缺 evidence（步骤证据位）；没有证据位的共用项没有可判的留痕`);
+    } else if (typeof evidence.kind !== 'string' || !evidence.kind.trim()) {
+      gaps.push(`共用步骤 ${commonId} 的 evidence 缺 kind；证据条目形状必须与步骤表同形，不静默补默认 kind`);
+    }
+    // excludes 每项三项必填：例外必须可定位到理由与 owner，不静默豁免。
+    for (const exclusion of excludes) {
+      const missing = ['level', 'reason', 'owner'].filter(key => typeof exclusion?.[key] !== 'string' || !exclusion[key].trim());
+      if (missing.length) gaps.push(`共用步骤 ${commonId}：excludes 有一条缺 ${missing.join('、')}；例外必须写 reason 与 owner`);
+    }
+    const excludedLevels = new Set(excludes.map(item => item?.level).filter(name => typeof name === 'string'));
+    const uncovered = supported.filter(name => !(name in attach) && !excludedLevels.has(name));
+    if (uncovered.length) {
+      gaps.push(`共用步骤 ${commonId} 缺档继承声明：attach_to 未覆盖 ${uncovered.join('、')}（该阶段支持的档位：${supported.join('、')}）；漏一档不得静默通过`);
+    }
+    const record = {
+      common_id: commonId,
+      level,
+      section: entry.section ?? null,
+      required: entry.required !== false,
+      attached: typeof attach[level] === 'string' && attach[level].trim() ? attach[level] : null,
+      mounted: false,
+      excluded: false,
+    };
+    const exclusion = excludes.find(item => item?.level === level);
+    if (exclusion && typeof exclusion.reason === 'string' && exclusion.reason.trim()
+        && typeof exclusion.owner === 'string' && exclusion.owner.trim()) {
+      record.excluded = true;
+      record.exclusion = { reason: exclusion.reason, owner: exclusion.owner };
+      entries.push(record);
+      continue;
+    }
+    if (!record.attached) {
+      if (level) gaps.push(`共用步骤 ${commonId} 缺 ${level} 档继承声明（attach_to 无该项）；漏一档不得静默通过`);
+      entries.push(record);
+      continue;
+    }
+    const mounted = merged.find(step => step.step_slug === record.attached);
+    if (!mounted) {
+      gaps.push(`共用步骤 ${commonId}：${level} 档挂载步 ${record.attached} 在该档 steps.json 里不存在；继承落点必须可解析`);
+      entries.push(record);
+      continue;
+    }
+    if (evidence && typeof evidence.uri_or_path === 'string' && evidence.uri_or_path.trim()) {
+      const duplicate = mounted.completion_evidence.some(item => item.kind === (evidence.kind ?? null)
+        && item.uri_or_path === evidence.uri_or_path);
+      if (!duplicate) mounted.completion_evidence.push({ kind: evidence.kind, uri_or_path: evidence.uri_or_path });
+      record.mounted = true;
+      entries.push(record);
+      continue;
+    }
+    // 没有可合并的证据位时不许报 mounted:true：报告字段必须与合并事实一致。
+    entries.push(record);
+  }
+  return { merged, entries, gaps };
+}
+
+// 闸证据的读回：拆包三节齐也不能顶掉闸。decision-log.md 的节标题要逐字写
+// 「需求发现与交接」；交接包 status: voided 即作废，不能当证据。
+export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = null } = {}) {
+  const gaps = [];
+  let decision = null;
+  try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
+  catch { decision = null; }
+  if (decision === null) {
+    return [`拆包前的需求发现闸未留痕：读不到 decision-log.md（共用步骤 ${REQUIREMENTS_GATE_COMMON_ID} 的证据位 ${REQUIREMENTS_GATE_EVIDENCE}）；闸证据缺时拆包三节齐也不判第 2 步完成`];
+  }
+  if (!anchoredSection(decision, '需求发现与交接')) {
+    gaps.push(`拆包前的需求发现闸未留痕：decision-log.md 没有标题逐字写「需求发现与交接」的一节（证据位 ${REQUIREMENTS_GATE_EVIDENCE}）；闸证据缺时拆包三节齐也不判第 2 步完成`);
+  }
+  let names = [];
+  const requirementsDir = resolve(taskPath, 'quality/evidence/requirements');
+  try { names = readdirSync(requirementsDir); }
+  catch { names = []; }
+  const handoffNames = names.filter(name => /-requirements-handoff\.md$/.test(name));
+  const readHead = name => {
+    try { return readFileSync(resolve(requirementsDir, name), 'utf8').split(/\r?\n/).slice(0, 40).join('\n'); }
+    catch { return null; }
+  };
+  const statusOf = head => /^\s*[-*]?\s*status\s*:\s*([a-z]+)\b/m.exec(head ?? '')?.[1] ?? null;
+  const handoffs = handoffNames.map(name => ({ name, head: readHead(name) })).filter(item => item.head !== null);
+  // 闸节的失效规则是「旧包写 voided、保留旧字节、重跑新包」。因此只要目录里还有
+  // 一份 status: active 的交接包，旧 voided 件就是历史，不是当前闸；只有没有 active
+  // 且存在 voided 时才阻断，避免「合法重跑被判死锁」。
+  const activeHandoff = handoffs.find(item => statusOf(item.head) === 'active');
+  if (!activeHandoff) {
+    for (const item of handoffs) {
+      if (statusOf(item.head) === 'voided') {
+        gaps.push(`拆包前的需求发现闸已作废：quality/evidence/requirements/${item.name} 的 status: voided；作废的交接包不能当闸证据，拆包三节齐也不判第 2 步完成`);
+      }
+    }
+  }
+  // 闸的产物件也是闸证据：只有 decision-log 的一节标题、没有交接包/独立分母/覆盖核对，
+  // 说明闸没真跑（八动作里的动作 6/7/8 没交件），不能靠一节自述让第 2 步完成。
+  const activeHandoffName = activeHandoff?.name ?? null;
+  if (!activeHandoffName) {
+    gaps.push('拆包前的需求发现闸证据不全：quality/evidence/requirements/ 没有 status: active 的 *-requirements-handoff.md（交接包）；decision-log 的一节自述不能代替动作 6 的产物');
+  }
+  const denominators = names.filter(name => /-denominator\.md$/.test(name))
+    .map(name => ({ name, head: readHead(name) })).filter(item => item.head !== null);
+  if (!denominators.some(item => statusOf(item.head) === 'active')) {
+    gaps.push('拆包前的需求发现闸证据不全：quality/evidence/requirements/ 没有 status: active 的 *-denominator.md（独立分母）；分母缺失或非 active 按 S4 停，不是放行');
+  }
+  if (!names.some(name => /-coverage-check\.md$/.test(name))) {
+    gaps.push('拆包前的需求发现闸证据不全：quality/evidence/requirements/ 没有 *-coverage-check.md（覆盖核对）；S1–S8 的比对结果没有落点');
+  }
+  return gaps;
+}
+
+// runStageStepsCheck 的拆包读回用这个入口：只在该阶段真的声明了闸这一共用项
+// 时才要求闸证据，其余阶段行为不变（只增不改）。
+export function requirementsGateReadbackGaps({ taskPath = null, materialRoot = null, required = false } = {}) {
+  return required ? requirementsDiscoveryGateGaps({ taskPath, materialRoot }) : [];
+}
+
 export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = repository, stage, step: selectedStep, card = false, runId, phase, commit, currentReadReceipt, skipGap = null, stageGateRef = null, costDecisionRef = null, costReasonRef = null, inputErrors = [] } = {}) {
   const errors = [];
   // P3/AC-P3-009: each production point records the kind of the text it pushes.
@@ -2494,7 +2657,12 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     readReceiptCache.set(key, result);
     return result;
   };
+  const readRootCommonManifest = () => {
+    try { return JSON.parse(readFileSync(resolve(repoRoot, 'workflows/make-decision/steps.json'), 'utf8')); }
+    catch { return null; }
+  };
   const reports = [];
+  const commonStepGaps = [];
   const skillBindingErrors = [];
   let translationBindingActive = false;
   let breakdownReport = null;
@@ -2507,10 +2675,25 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     const source = flowSourceFor(name) ?? `workflows/${name}/steps.json`;
     const manifestPath = resolve(repoRoot, source);
     let definitions;
+    let stageCommonEntries = [];
     try {
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
       if (manifest.stage_slug !== name || !Array.isArray(manifest.steps) || !manifest.steps.length) throw Error('invalid steps manifest');
       definitions = manifest.steps;
+      // P1/T003：共用步骤只在 make-decision 由根 steps.json 声明，读取器在按
+      // `flows.<level>` 切源之后、按 --step 过滤之前合并，读回的就是本档证据位。
+      if (name === 'make-decision') {
+        const rootManifest = source === 'workflows/make-decision/steps.json' ? manifest : readRootCommonManifest();
+        if (!rootManifest) {
+          errors.push('读不到共用步骤声明面：workflows/make-decision/steps.json 不可读；四档继承结果未判定，不静默回落单档');
+          commonStepGaps.push('读不到共用步骤声明面：workflows/make-decision/steps.json 不可读；四档继承结果未判定，不静默回落单档');
+        } else {
+          const resolution = resolveCommonSteps({ rootManifest, level: levelValue, definitions });
+          for (const gap of resolution.gaps) { errors.push(gap); commonStepGaps.push(gap); }
+          definitions = resolution.merged;
+          stageCommonEntries = resolution.entries;
+        }
+      }
       if (selectedStep !== undefined && stage === name) {
         if (!definitions.some(item => item.step_id === selectedStep)) errors.push(`${name} 不存在步骤 ${selectedStep}`);
         definitions = definitions.filter(item => item.step_id <= selectedStep);
@@ -2521,6 +2704,10 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       reports.push({ stage: name, source, definition: 'unavailable', definition_error: detail, mapping: '未配置', steps: [] });
       continue;
     }
+    // P1/T003：拆包三节齐也不顶掉闸。只在本阶段把闸声明成共用步骤且挂载成功时
+    // 要求这份证据，其余阶段（没有 common_steps 的夹具与旧阶段）行为不变。
+    const requirementsGateRequired = stageCommonEntries.some(entry =>
+      entry.common_id === REQUIREMENTS_GATE_COMMON_ID && entry.mounted && !entry.excluded);
     // Card and per-step exits enforce the P3 declarations. With --step only
     // the selected step is judged: earlier designated steps stay outside this
     // projection, so a valid step 7 card is not failed by step 6. A whole-stage
@@ -2574,7 +2761,9 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         // `translationReadingMode`, so a skipped breakdown reaches `step_gate`.
         if (translationReadingMode) {
           const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
-          if (breakdown.gaps.length) { gaps.push(...breakdown.gaps); breakdownReport = { ok: false, gaps: breakdown.gaps }; }
+          const gateGaps = requirementsGateReadbackGaps({ taskPath, materialRoot, required: requirementsGateRequired });
+          const readbackGaps = [...gateGaps, ...breakdown.gaps];
+          if (readbackGaps.length) { gaps.push(...readbackGaps); breakdownReport = { ok: false, gaps: readbackGaps }; }
           else breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
         }
         if (gaps.length) {
@@ -2596,12 +2785,14 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     // that is actually being read.
     if (card && translationTarget && selectedStep !== undefined && selectedStep > translationTarget.step_id) {
       const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
+      const gateGaps = requirementsGateReadbackGaps({ taskPath, materialRoot, required: requirementsGateRequired });
+      const readbackGaps = [...gateGaps, ...breakdown.gaps];
       const earlier = definitions.find(step => step.step_id === translationTarget.step_id);
-      if (breakdown.gaps.length && earlier) {
-        translationGapsBySlug.set(earlier.step_slug, breakdown.gaps);
+      if (readbackGaps.length && earlier) {
+        translationGapsBySlug.set(earlier.step_slug, readbackGaps);
         translationBindingActive = true;
       }
-      if (breakdown.gaps.length) breakdownReport = { ok: false, gaps: breakdown.gaps };
+      if (readbackGaps.length) breakdownReport = { ok: false, gaps: readbackGaps };
       else if (!breakdownReport) breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
     }
     if (enforceSkillBinding && selectedStep !== undefined && !card) {
@@ -2784,7 +2975,8 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     if (producerFailure) errors.push(`读不到步骤定义：${source} 的证据生产者读取失败（${producerFailure}）；留痕状态未判定`);
     const definitionError = producerFailure ?? (definitionFieldGaps.size ? [...definitionFieldGaps.values()].join('；') : null);
     reports.push({ stage: name, source, definition: definitionError ? 'unavailable' : 'available',
-      definition_error: definitionError, mapping: steps.every(row => row.consumer && row.evidence_location) ? '已配置' : '未配置', steps });
+      definition_error: definitionError, mapping: steps.every(row => row.consumer && row.evidence_location) ? '已配置' : '未配置', steps,
+      ...(stageCommonEntries.length ? { common_steps: stageCommonEntries } : {}) });
   }
   if (stage && !stages.includes(stage)) errors.push(`未知阶段：${stage}`);
   // P7/T016: one machine projection of the same judgments; the process exit
@@ -3514,7 +3706,11 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
     ...(breakdownReport ? { breakdown: breakdownReport } : {}),
     closeout: { state: skipGaps.length || errors.some(error => error.startsWith('跳过缺口不可读')) ? 'incomplete' : 'unavailable', gaps: skipGaps,
       reason: '收口必须逐项消费未清缺口；无跳过缺口也不证明步骤或阶段完成。' },
-    modules, convergence, level, supersede: { source: 'decision-log.md', invalidated: invalidatedList, records: invalidatedRecords, gaps: invalidationGaps }, errors,
+    modules, convergence, level,
+    // P1/T003：声明面缺口的退出载体。report.errors 只被打印，不参与一般退出判定；
+    // 共用步骤漏接必须在退出码上具名生效，所以另立一个与 skill_binding 同形的面。
+    common_steps: { ok: commonStepGaps.length === 0, gaps: commonStepGaps },
+    supersede: { source: 'decision-log.md', invalidated: invalidatedList, records: invalidatedRecords, gaps: invalidationGaps }, errors,
     limits: [`收敛清单版本：${convergenceRef ? `当前声明的唯一指针是 ${convergenceRef}` : '当前没有取得唯一清单指针'}；${!convergenceRef ? '未取得唯一清单指针，未判版本' : checklistDerivation === null ? '清单不可读，未判版本' : checklistDerivation.declared ? `清单自述派生来源，已把其声明的 decision-log sha256 与本次读到的字节比对，不一致即「引用旧清单」具名 gap；自述里的日期与批次只记录、不当判据（清单没有机器可读的版本时间线）` : '清单未自述派生来源，本检查判不出旧版：AC 需收窄为「清单自述派生来源 sha256 与当前 decision-log 字节一致」。可选方案：A 清单头部写派生来源（工作树提交＋decision-log sha256），检查器机检（已实现）；B 清单头登记版本号并由日志指针命名该版本；C 接受不判旧版并把 AC 文字收窄。裁决前该边界保持公开，不静默保留。'}。`, '只报告映射、声明原件的可读性、既有 producer 判定与模块结构；不证明步骤完成或模块语义。未留痕只表示机检未读到声明原件，不证明步骤未执行；无持久原件的方法交既有 decision/GLOSSARY/ADR 原件由独立读者判断。失效步骤只按当前 decision-log 行读取，删行不重建历史。每步完成都要求本次 --current-read-receipt 绑定的命令捕获原件：缺当次回执、无任何加载记录、旧回执或内联输出均记未判定；校验重算原输出并与当前声明技能字节三方比对，改自洽的正文也不能通过。回执只绑技能字节 sha256 与任务/阶段/步骤身份；捕获里的 --commit 只记录，不与实时 HEAD 比较，代码快照变化本身不使回执 stale。同 task/stage/step/技能字节的多份回执，本检查在存在更晚同步骤捕获时拒绝传入的更早件，不按时间挑最新；没有更晚件也没有会话标识时，单份旧回执与本次读取物理不可区分，记该能力边界。每步必需子技能清单未在本卡声明，本检查只覆盖该步声明的技能文件。读取动作按当前卡投影定位声明技能，依赖同一次只读检查报告；该依赖不写状态，影响是读取成本与同一路由，不建新抽象。', ...(invalidationLimit ? [invalidationLimit] : []), ...producerLimits] };
 }
 
@@ -4193,6 +4389,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   // A named unconverged package is a real gap, not a format note: surface it
   // through the exit code so a skipped convergence cannot pass as clean.
   if (report.skill_binding && report.skill_binding.ok === false) process.exitCode = 1;
+  // P1/AC-SHARED-001：共用步骤漏接、挂载步解析不到、excludes 缺 reason/owner、
+  // 声明面形状不可读，都必须让本次检查退出非 0，不能被「打印了缺口但退 0」吞掉。
+  if (report.common_steps && report.common_steps.ok === false) process.exitCode = 1;
   // P3/AC-P3-009: the exit reads only the frozen code table. A named
   // PACKAGE_UNCONVERGED/EVIDENCE_MISSING fails at every stage, DIRECTION_MATERIAL
   // fails only at the direction stage, and an unrecognised legacy gap

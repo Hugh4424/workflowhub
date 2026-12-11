@@ -244,10 +244,18 @@ Phase 与 index 落盘后只做首卡六项回读，不在同一对象上再开�
    **UI 识别与五行卡（仅 UI 任务）**：三源 raw_requirement、project_inventory、planned_or_changed_frontend_fact 任一命中即按 UI 处理；三源都缺记“未知”加负责人，不默认非 UI，真实非 UI 写理由。判定为 UI 时把设计源问题并进第一次真实提问：设计稿从哪来、谁提供、何时可用；不另开一轮问答。同一决策记录「UI 范围与设计基准」节写五行卡：① 是不是 UI 与三源依据；② 页面、路由与组件；③ 设计源、提供者与何时可用；④ 验收基准；⑤ 缺什么与风险。非 UI 任务不写本节、不问设计源。
    UI 任务首问须先问有稿/无稿（内部稿、外部稿、沿用现页、无稿）并把问题/答复原件路径写进五行卡；问题原件写 axis: design_source 与 questionItemId=[tool,call,0]，答复原件写同 questionItemId、批次类型与“## 用户答复原文”；答复绑定原 call/task/批次，缺问题、缺答复或错绑定按 `ui_source_reply` 逻辑槽报三类具名缺口并保持未收敛（该名不是物理文件，通用读取记 present:false 属预期），无真实答复不得开工；有稿直接用稿、禁原创原型；非 UI 跳过。
 
+### <a id="common-steps"></a>共用步骤与差异声明
+
+本阶段只有一处声明面：根 `workflows/make-decision/steps.json` 顶层 `common_steps`。一条共用步骤写 `common_id`、`section`（方法正文锚点）、`evidence`（每条继承路线要留下的证据位）、`required`、`attach_to`（四档各自挂到哪个 `step_slug`）与 `excludes`（要免掉时必须写 `level`／`reason`／`owner` 三项）。
+四档默认继承同一条声明：复杂、普通、小改动、规划都按根 `attach_to` 合并，不在各自正文里再写一份；加一条共用规则只改根这一处。
+flow 只写差异：`flows/<档位>/SKILL.md` 与 `steps.json` 写「本档挂在哪一步、产物是什么、进入条件与本档特有约束」，不复制共用正文，也不新增第二处引用字段——根 `attach_to` 是唯一声明权威。
+读取顺序固定：`check-stage-steps.mjs` 先按 `flows.<档位>` 切到本档步骤表，再由 `resolveCommonSteps` 按 `attach_to` 把 `evidence` 去重合并进挂载步的 `completion_evidence`；读到的 `completion_evidence` 就是本档该步的证据位。
+漏接会在检查输出里具名：支持的档位没有出现在 `attach_to` 里、挂载步 `step_slug` 在该档步骤表里不存在、`excludes` 缺 `reason`／`owner`，都作为具名缺口让本次检查退出非 0，不静默回落到单档；根里没有 `common_steps` 的阶段按原步骤表读，行为不变。
+
 ### <a id="requirements-discovery-gate"></a>需求发现与交接闸（第 1 步出口）
 
 本节是第 1 步 `load-context` 的出口条件，不是新增步骤：15 步身份与编号不变，第 1 步只多一条完成证据 `decision-log.md#需求发现与交接`。
-没过本节，第 1 步不算完成，第 2 步不开工。四路线都读本节：复杂路线直接读；普通与小改动经拆包第 0 条读；规划路线同一份拆包方法，但其流程正文当前没有这条指针——具名缺口，owner 规划路线维护者，恢复条件：`flows/planning/SKILL.md` 补该指针，本轮不得声称规划已走闸。轻档按简写跑同一闸，不是免做。
+没过本节，第 1 步不算完成，第 2 步不开工。四路线都读本节，但只有一处声明权威：根 `#common-steps` 的 `common_steps` 按 `attach_to` 把本节挂到四档——复杂路线挂第 1 步 `load-context`；普通与小改动挂第 2 步 `outline-hypothesis` 出口，拆包前必须先读本节；规划路线挂第 2 步 `direction-outline`，`flows/planning/SKILL.md` 只留一句短指针，指针或声明缺失时按具名缺口报出，owner 规划路线维护者。轻档按简写跑同一闸，不是免做。
 三份原件的路径、头字段与停点只在这里写一份；拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method`，其第 0/1 条只引本节的八个动作、S1–S8 与预算，不另写第二份。
 
 #### 八个动作
@@ -641,7 +649,7 @@ Phase 与 index 落盘后只做首卡六项回读，不在同一对象上再开�
 | 路线 | 步骤与派谁 | 方向审 | 异源审 | 四项质量项落点 |
 | --- | --- | --- | --- | --- |
 | 复杂 | 15 步；收敛派 decision-maker；规格与 Phase 在 build-plan 派 phase-maker；本路线不派 spec-maker | `skills/task-breakdown/SKILL.md` 第 9 条方向审段：拆包结果完整展示之后、交每包人话卡之前（即逐包收敛之前） | decision-maker 第 6 步（卡后）；phase-maker `skills/phase-maker/SKILL.md#phase-card-review`（Phase 卡设计后） | 派发＝本节；双路审＝decision-maker 第 5/6 步＋phase-maker 审查节；完成信号＝十一格卡与十项＋Phase 卡与索引；陌生人回放＝decision-maker 卡定稿后＋phase-maker 首卡回读后答内核五问 |
-| 普通 | 11 步；第 4、5 步同一 spec-maker 实例，从收敛做到 Phase | 同上，`skills/task-breakdown/SKILL.md` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步，合同 `skills/wh-review/contracts/spec-maker.md`；完成信号＝规格增量与 11 格 FR/AC＋Phase 与索引；陌生人回放＝首卡回读六项后答内核五问 |
+| 普通 | 9 步；第 4、5 步同一 spec-maker 实例，从收敛做到 Phase | 同上，`skills/task-breakdown/SKILL.md` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步，合同 `skills/wh-review/contracts/spec-maker.md`；完成信号＝规格增量与 11 格 FR/AC＋Phase 与索引；陌生人回放＝首卡回读六项后答内核五问 |
 | 小改动 | 7 步；第 3 步起同一 spec-maker 从调研收敛做到 Phase（作者链与产物只读 `workflows/make-decision/flows/small/SKILL.md` 第 3/4/5 步）；不派 decision-maker | 同上，`skills/task-breakdown/SKILL.md` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步；完成信号＝同普通；陌生人回放＝首卡回读六项后答内核五问 |
 | 规划 | 11 步；派 task-maker，产 `prd.md`、`tasks/` 与附录 B 覆盖行，不产 spec/Phase | `workflows/make-decision/flows/planning/SKILL.md` 第 6 步（方向骨架确认后、逐任务卡收敛前） | task-maker 分节审查（任务节写成后） | 派发＝本节；双路审＝task-maker `#sectional-review`；完成信号＝任务节＋地图行＋覆盖行＋八字段；陌生人回放＝任务节写成后答内核五问 |
 

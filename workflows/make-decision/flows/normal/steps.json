@@ -6,7 +6,7 @@
       "step_id": 1,
       "step_slug": "entry-route",
       "method_anchor": "1. `entry-route` — 入口与级别",
-      "requires_user_reply": false,
+      "requires_user_reply": true,
       "observable_result": "入口与级别：四档问法与真实原答（「- 用户选择：<档位>」紧跟「- 原 ref：<可回读 ref>」两行）只写在决策记录「级别与路线」同节；未答保持未选。 条件：接手者先读「级别与路线」的真实原答并按这一档执行；缺原 ref 或未答记缺口并停该路径，不把推荐当已选、不按推荐开流程。 判定消费：SKILL.md#步骤 第1步；原件：用户选择的原 ref、decision 级别节/真实答复。",
       "completion_evidence": [
         {
@@ -24,7 +24,7 @@
       "step_slug": "outline-hypothesis",
       "method_anchor": "2. `outline-hypothesis` — 完整大纲",
       "requires_user_reply": false,
-      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
+      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：八动作与 S1–S8 停点只读该节，本档差异是产物为完整大纲、拆包前三节仍必需；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -41,7 +41,7 @@
       "step_id": 3,
       "step_slug": "internal-research-talk",
       "method_anchor": "3. `internal-research-talk` — 内部调研与真实问答",
-      "requires_user_reply": false,
+      "requires_user_reply": true,
       "observable_result": "内部调研与真实问答：实际执行内部调研，按 knowledge-graph 先图后源，再用 talk-with-zhipeng 消费结论、候选与真实答复；外部仅按会改变方向的缺口。 条件：真实内部原文/结论与未决可定位，不用空skipped代替；未答不当已选。 判定消费：SKILL.md#步骤 第3步；原件：origin研究原件、Talk回复、外部未触发理由。",
       "completion_evidence": [
         {
@@ -160,7 +160,7 @@
       "step_slug": "reflect-and-handoff",
       "method_anchor": "9. `reflect-and-handoff` — 反思与交接",
       "requires_user_reply": false,
-      "observable_result": "反思与交接：验收者再读级别与路线，按 spec-analyze 对照真实原件与缺口；stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据，越界不可用不回落工具仓；内部 stage-handoff 发布并读回唯一绝对路径。 条件：归纳→分类→真实阶段成本→发布→报告沿原owner，同一窗口只测一次；失败写本阶段无记录与原因，不填0。反思不做Git，审查身份差异与实际测试限制同报。 判定消费：SKILL.md#步骤 第10步；原件：AC读回、成本/handoff、条件页面/侧车与报告ref。 留痕边界：spec-analyze 与 handoff 目录只证明留痕，不证明一致性结论。 本阶段不实施、不提交；交接写明交给 build-code 的输入（spec、Phase、写集、验收、未决）与不做的部分。",
+      "observable_result": "反思与交接：验收者再读级别与路线，按 spec-analyze 对照真实原件与缺口；stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据，越界不可用不回落工具仓；内部 stage-handoff 发布并读回唯一绝对路径。 条件：归纳→分类→真实阶段成本→发布→报告沿原owner，同一窗口只测一次；失败写本阶段无记录与原因，不填0。反思不做Git，审查身份差异与实际测试限制同报。 判定消费：SKILL.md#步骤 第9步；原件：AC读回、成本/handoff、条件页面/侧车与报告ref。 留痕边界：spec-analyze 与 handoff 目录只证明留痕，不证明一致性结论。 本阶段不实施、不提交；交接写明交给 build-code 的输入（spec、Phase、写集、验收、未决）与不做的部分。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
