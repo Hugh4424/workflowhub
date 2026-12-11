@@ -1,19 +1,21 @@
 ---
 name: stage-close
-description: 阶段已交付或用户要求独立收尾时，统一提交、PR、合并、推送、归档和工作区清理；先委派图更新，逐动作核已有授权，最终删除前确认一次真实范围。
+description: 阶段已交付且交付面已由最后 Phase 同源审查签字后，只做提交、PR、合并、推送、归档、清理与授权核对；不写内容、不更新文档与图，最终删除前确认一次真实范围。
 ---
 
 # Stage Closeout
 
-共享收尾方法供build-code 终末、build-prd、make-decision及独立宿主直接调用。make-decision 的轻档在实施与适用审查完成后触发物理交付；小改动按 run-phase 第 8 步自派独立审查与独立测试，不由改级取得。反思收口在前、物理交付在后。caller保留方向/稿件确认、质量裁决、正式task facts、reflection和stage-handoff；本方法消费当前真实来源并回实际交付结果，不生成第二套close plan、状态账本、public API或Git执行器。
+共享收尾方法供build-code 终末、build-prd、make-decision及独立宿主直接调用。make-decision 的轻档在实施与适用审查完成后触发物理交付；小改动按 run-phase 第 8 步自派独立审查与独立测试，不由改级取得。反思收口在前、物理交付在后。caller保留方向/稿件确认、质量裁决、正式task facts、reflection和stage-handoff；本方法只发布已交付字节并回实际交付结果，不写内容、不更新文档与图，任何内容修改判前面 Phase 未完成，不生成第二套close plan、状态账本、public API或Git执行器。
 
 ## 1. 核输入与未完成范围
 
 复杂任务的 build-code caller 提供唯一实际 final-report 的 ref/sha256，不猜最新文件。**报告原件的路径是 `quality/evidence/build-code/final-report.md`**（P5 报告对账读的就是它，见 `tests/contract/p5-report-reconciliation.test.mjs`）。**不要把报告写到 `quality/evidence/close/final-report.md`**——那个同名路径不是报告位置，它是 `runtime/task/delivery-claims.mjs` 里「收口仪式已开始」的意图标记：一旦那里有文件，收口消费者就要求 envelope／四类事实／真实使用者动作／成本读数／风险接受等八项齐备，缺一项即拒绝收口。2026-12-04 有一次实战就踩在这里：报告放错了路径，等于自己宣告要办收口仪式，然后被那些字段卡住十几轮，而本技能从头到尾并不要求它们。关闭 reader 先逐项读任务/材料/HEAD 身份、各 AC 原档位、未完成项与真实尝试、独立终末原件和失败；缺 ref、错任务或有缺口却声称全部完成时，明确缺口并交原 owner 修正，不宣称通过。报告生成时的 BOUND002 pending 可由后置独立原件指同一报告精确字节闭合，原报告不覆写。status 的有限投影不替代此读取，也不是 Git 或清理授权。每条未完成项另核类别属四类之一、证据、owner 与关闭动作或恢复条件；只写「缺材料」不分四类按未分诊算，交原 owner 重写。关闭 reader 另逐行核 final-report 的**固定四类事实表**：表头 `事实｜做到哪一步｜当时原件｜未覆盖条件或未取得（owner）`，四行按序 `产品行为`、`代码质量`、`实际物理交付`、`实际运行启用`；缺行、乱序、空列或 `未取得` 无具名 owner/恢复条件时报 `FINAL_REPORT_FACTS_INCOMPLETE`，交报告作者补齐；安装成功不替产品行为或实际运行启用作证。
 
+**交付面输入**：关闭 reader 还要读最后一轮 Phase 的同一份 verdict，确认它已由该 Phase 同源审查者签字并覆盖交付面四项：① 本 Phase 改到的 `AGENTS.md`／`GLOSSARY.md`／`specs/modules/index.md`／代码图与改动同一提交；② final-report 四类事实随 Phase 更新；③ 本 Phase 所属 stage（含所依赖上游 stage，如 make-decision）的 stage 行与声明步骤的 step evidence 已在位，缺则 owner 是该 stage 写主，不是 close；④ 归档范围（源/归档路径/分支/worktree/临时目录）精确可读。缺任一项即停本次 close：回原 Phase 或上游 stage 写主补，不在 close 补，不以补说明、补检查或新检查器代替。
+
 写PR/交付说明前，先读取 `skills/spec-specify/SKILL.md` 的「技能写作规范（WR001）」唯一正文，再执行本方法的写作动作；消费者是PR 读者与交付验收者。缺源如实 `unavailable`，此处只落实到达条件，不复制规范或改变原授权、失败与收口步骤。
 
-收口前读当前决策记录的「级别与路线」，读不到按复杂路线处理并记缺口，不静默降档。四级任务收口前先实际读取并执行 `skills/norm-sync/SKILL.md`，已独立验证变化进唯一规范/索引并核对应经验清理；重复task＋条款ID不生第二条款，无变化给原ref。未解判断待办才写业务仓 `Improvements`，沿 stage-reflection 的同一规则：节名用项目/模块名，禁止用任务编号或任务流水；写后读回必须核对节名，历史任务节保条目标「待迁移」，下次写该模块时改模块节名，来源任务留条目括号、不删旧条目；无发现写具名依据，越界记不可用，不回落工具仓。反思与经验先由 caller 收口，物理交付随后消费其真实原件。
+收口前读当前决策记录的「级别与路线」，读不到按复杂路线处理并记缺口，不静默降档。四级任务收口前先实际读取并执行 `skills/norm-sync/SKILL.md`：已验证变化应在产生它的 Phase 内写入唯一规范/索引并核对应经验清理，close 只读回条目、索引与清理结果；未同步就停，回原 Phase/owner 补，不在 close 新写。未解判断待办才写业务仓 `Improvements`，沿 stage-reflection 的同一规则：节名用项目/模块名，禁止用任务编号或任务流水；写后读回必须核对节名，历史任务节保条目标「待迁移」，下次写该模块时改模块节名，来源任务留条目括号、不删旧条目；无发现写具名依据，越界记不可用，不回落工具仓。反思与经验先由 caller 收口，物理交付随后消费其真实原件。
 
 调用者提供当前task身份和外置task路径、认证worktree/目标repo、当前材料、质量与发现处置原件、真实授权原文/ref、当前分支/HEAD、目标分支/remote、允许写集、PR状态、需交付/归档/保留/清理的精确范围。按实际项目能力读取现有窄工具；缺工具只停相应动作，不能偷偷改用旧close控制面。
 
@@ -48,19 +50,17 @@ openTask从已定位包的runtime/task/task-handle.mjs导入，taskRoot/projectN
 
 动作命令用已有`runtime/interface/run-command.mjs`的`captureCommand({cwd, recordDir, slug, argv, timeoutMs})`或caller现有公共capture路径保存真实argv/cwd/exit/signal/超时取消/output_ref；优先argv，外置recordDir在worktree清理后仍可读。每次失败保原件，不填exit0，不复制raw镜像。完成：实际动作前授权范围、人读来源、当时branch/HEAD和consume原件能对应；拒绝时没有发生该动作。
 
-## 3. 提交前委派知识owner更新
+## 3. 只读核交付面（不写）
 
-在任务worktree、功能写入结束且提交前，读取并调用 `skills/knowledge-graph/SKILL.md` 的更新分支。只把本任务真实改动路径和已有图/缓存/授权交知识owner；不是另一个图writer，不把全部repo交去重抽。交接边界由交接方法读取本阶段文档图更新的实际原件；关闭只对代码图作增量更新。代码图与文档图分别读回真实状态、原件/退出和未覆盖；exit1只有工具输出与空差异确证无工作时才解释为无变化，exit0不能证明文档更新。
+第 1 节列的交付面四项由最后 Phase 同源审查者在同一份 verdict 签字；本节只读核，不在提交前更新文档、图或规范。`AGENTS.md`／`GLOSSARY.md`／模块索引／代码图必须在产生改动的 Phase 内完成并随该 Phase 提交；close 只读回该 Phase 的图与文档回执、真实 diff 与原件，不委派知识 owner、不跑代码图或文档图增量更新、不改任何内容。读到缺项或漂移就停本次提交，把缺口回原 Phase 或节 owner 补，不在 close 补。close 步骤只保留 commit、push-task、pr、merge、archive、push、cleanup；任何内容修改即判前面 Phase 未完成。
 
-关闭入口只调用一次代码图增量更新，把 updated、unchanged、failed、timeout、not_applicable 的实际命令、退出、诊断与 payload/sidecar 路径记入 `close-graph` 回执；updated 只以图 payload 字节实际变化为证，exit 0 但无 payload 变化记 unchanged。图失败、超时或缺工具不阻断合法收口，回执只是事实，不写每工作树图副本。
+代码图与文档图只读回 Phase 内回执：回执须给出 updated、unchanged、failed、timeout、not_applicable 的实际命令、退出、诊断与 payload/sidecar 路径；updated 只以图 payload 字节实际变化为证，exit 0 但无 payload 变化记 unchanged，exit0 不能证明文档更新。回执缺件、失败、超时或未覆盖本次真实改动路径时停，回原 Phase/知识 owner 补，不重跑图、不写每工作树图副本、不把旧图或缓存当覆盖。
 
-文档先核本次变化与当前prompt/mode缓存miss，优先免费正常重放。新增抽取先给精确文档/份数、当前缓存、成本依据/区间与不确定性，取得本次真实范围许可；拒绝/未答保文档未更新，不冒代码命令成功为全图完成。图不可用/保存保护拒绝时保原始失败与影响，不绕过、不手改graph/manifest/cache，其它授权内交付继续。P1这类当前质量报告限制随图消费，不能靠收尾清掉未定事实。
-
-图变化按knowledge-graph规则单列“非源码已知改动”的精确路径和文件数；图外越界仍按功能写集核。语义cache递归namespace按真实allowlist核，machine/未知ignored不盲目stage或删除。知识owner列本次创建且具名可再生的临时物与清理结果；不把整个graphify-out视为缓存。完成：代码/文档各自更新/未更新、费用事实、图payload写集及仍会生成的交付字节已读回；图事实不是质量pass。
+图回执的“非源码已知改动”只读回精确路径与文件数；图外越界仍按功能写集核。语义 cache 递归 namespace 按真实 allowlist 只读核，machine/未知 ignored 不盲目 stage 或删除。知识 owner 在 Phase 内列本次创建且具名可再生的临时物与清理结果；close 只读回，不在 close 新建临时物；不把整个 graphify-out 视为缓存。完成：代码/文档各自更新/未更新、费用事实、图 payload 写集及仍会生成的交付字节都已读回；图事实不是质量 pass。
 
 ### AGENTS.md 十节维护检查点
 
-提交前除清知识图，还要核 `AGENTS.md` 本身没变旧：本节对十节逐节给状态并留证据，缺记录不得进入第 4 节；不新增 steps.json 步骤、不另写检查器。
+提交前只读核 `AGENTS.md` 本身没变旧：本节对十节逐节给状态并留证据，缺记录不得进入第 4 节；不更新任何节内容、不新增 steps.json 步骤、不另写检查器。
 
 **输入**：第 1 节 `git merge-base <target> <task>` 算出的 `<merge-base>` 与提交前任务分支 HEAD；改动清单＝`git diff --name-only <merge-base>..HEAD` **加上**尚未提交、即将 stage 的改动（`git status --porcelain`，含未跟踪）——只看 HEAD 会把本轮要提交的改动漏掉。十节清单以 `skills/stage-close/templates/AGENTS.md` 的十个二级标题为唯一来源；`AGENTS.md` 用另一套标题时，按它开头那行「模板名 ↔ 实际标题」的对照找到对应节。模板打不开时分两种：目标 repo 装了 `skills/stage-close/` 却没有 `templates/AGENTS.md`，按缺件拒绝提交；技能由宿主从包外提供、目标项目未采用十节模板（可搬运副本不含模板），十行写 `不适用` 并写模板来源、谁决定采用与恢复条件，不拒提交，也不把缺模板当「十节都过」。模板与对照行对不上时，停本节并交模板 owner，不自行改清单；模板的二级标题与本表行名对不上时，同样停本节并交模板 owner，不自行改表——本表只是查法索引，节名以模板为准。
 
@@ -83,11 +83,11 @@ openTask从已定位包的runtime/task/task-handle.mjs导入，taskRoot/projectN
 | 干活规矩与停机 | 节标题在；分诊表形状由 `npx --no-install vitest run tests/contract/auto-recovery.test.mjs` 退 0 守住 | 三分类与四类分诊表一致；测试跑不了写未跑与原因，再人读 | 规范索引维护者 |
 | 沟通与更细文档 | 节标题在；节内链接可达 | 指针与 `GLOSSARY.md`、说话方式规范一致 | 沟通规范 owner |
 
-**记录写到哪、长什么样**：`quality/evidence/close/agents-md-check.md`（相对任务根；不要落到 `quality/evidence/close/final-report.md`，那是收口意图标记）。记录 owner 是本次写记录的执行者；主会话收口读者读 ②十行表（行数与状态词）、③失败与未决与 ④结论，据此判本次交付能不能进 §4。四段：①头——任务、分支、HEAD、`<merge-base>`、三条命令的 cwd／退出码／点名行、十节对账（记录行数＝模板二级标题数）；②十行表——列固定 `节｜状态｜证据｜owner`，状态只用 `未变`／`已更新`／`不适用` 三词：`未变` 写「已核未变」＋该节内容面的读数或原件指针（不是整文件退出码），`已更新` 写改了哪句、依据哪个原件（路径与行位），`不适用` 写为什么没有这一节、谁补，且**命中触发的节不许写 `不适用`**，**本仓采用十节模板却缺某节时也不许用 `不适用` 放行**（按失败信号①处理）；③失败与未决——下表命中的逐条写节、原句、owner、停在哪一步；④结论一行——可以提交，或拒绝提交＋缺口。
+**记录写到哪、长什么样**：`quality/evidence/close/agents-md-check.md`（相对任务根；不要落到 `quality/evidence/close/final-report.md`，那是收口意图标记）。记录 owner 是本次写记录的执行者；主会话收口读者读 ②十行表（行数与状态词）、③失败与未决与 ④结论，据此判本次交付能不能进 §4。四段：①头——任务、分支、HEAD、`<merge-base>`、三条命令的 cwd／退出码／点名行、十节对账（记录行数＝模板二级标题数）；②十行表——列固定 `节｜状态｜证据｜owner`，状态只用 `未变`／`已更新`／`不适用` 三词：`未变` 写「已核未变」＋该节内容面的读数或原件指针（不是整文件退出码），`已更新` 写该 Phase 改了哪句、依据哪个原件（路径与行位），close 只读回，`不适用` 写为什么没有这一节、谁补，且**命中触发的节不许写 `不适用`**，**本仓采用十节模板却缺某节时也不许用 `不适用` 放行**（按失败信号①处理）；③失败与未决——下表命中的逐条写节、原句、owner、停在哪一步；④结论一行——可以提交，或拒绝提交＋缺口。
 
 **失败信号五条**（命中即不合格）：① 该更新未更新——改动清单（含未提交改动）命中某节声明的原件而该节内容因此过期（或本仓采用模板却缺某节），该节仍写 `未变`；命中但核过该节仍准确的，`未变` 允许，证据里要写出「命中的是哪件、为什么该节不用改」的读数；② 只写「已检查」没有证据——证据列没有该节内容面的读数或原件指针；③ 链接或锚断——`verify-structure` 非 0 且点名「锚点不可达／目标不存在」，记录仍写 `未变`；④ 同一事实两处说法不一致——AGENTS 摘要与它指的原件冲突，两处都留着不改；⑤ 把「没变化」写成「已通过」——状态词出现三态以外的词，或拿整文件退出码 0 代替该节内容判断。
 
-**发现漂移就先改再记**：命中且该改的节，先按该节 owner 改完（或交 owner 改并记缺口）再写状态；发现了漂移却只写「该改未改」的，按失败信号①拒绝提交，不把「记了一笔」当「已经更新」。
+**发现漂移就停并回 owner**：命中且该改的节，停本次提交，把节、原句、owner 和停在哪一步写进记录的「失败与未决」段；回原 Phase 或该节 owner 改完并重核后，再写本次状态。close 不改内容；发现漂移却写成 `未变` 或只在记录里记一笔的，按失败信号①拒绝提交，不把「记了一笔」当「已经更新」。
 
 完成：十行齐、状态都在三态内、每行有该节内容面的证据，命中失败信号的有节、原句与 owner；记录只证明这次逐节查过并留了依据，不是质量通过。
 
@@ -95,12 +95,12 @@ openTask从已定位包的runtime/task/task-handle.mjs导入，taskRoot/projectN
 
 **AGENTS.md 记录是提交前置**：本节的第一动作是读 `quality/evidence/close/agents-md-check.md` 与第 3 节检查点，再谈 stage。文件不存在、十行不齐、状态词不在三态内、第 3 节三条前置命令任一非零而记录没把该失败写进「失败与未决」段并给 owner，或任一行命中第 3 节五条失败信号，就**停止本次提交**（不 stage、不 commit），把缺口写回该记录并交记录 owner。记录头段的任务、HEAD、`<merge-base>` 必须与本次收尾一致：路径上有旧记录或别的任务的记录，按「文件不存在」处理，不拿它顶这次。这是技能读者门，机器不会替你拒绝（同第 6 节恢复答案读回），所以判定要落到节名与原句，不写「已检查」。已发生的动作不改写，只停本次提交。
 
-**提交先行（用户 2026-11-26 要求，硬序）**：进入本节的推送、PR、合并之前，**所有**交付字节必须已在任务分支提交完毕——代码、材料、归档移动（`archive_before_commit` 时的归档提交）、知识图 payload 一并落盘，`git status --porcelain` 为空。
+**提交先行（用户 2026-11-26 要求，硬序）**：进入本节的推送、PR、合并之前，**所有**交付字节必须已在任务分支提交完毕——代码、材料、归档移动（`archive_before_commit` 时的归档提交）、Phase 内产出的知识图 payload 一并落盘（close 不更新图），`git status --porcelain` 为空。
 
 本方法**不允许**在计划建好之前手工 `git push`：远端相对计划记录的 `remote_task_head` 会漂移，`push-task` 步骤将以 `REMOTE_TASK_DRIFT` 拒绝，计划失效且归档提交已发生、无法干净重放。推送只经由本节及第 2 节授权的计划内 `push-task` 步骤执行，每次记录 consumed 原件。
-固定次序：**提交齐（含归档与图）→ push-task → PR → merge → 目标分支 push → cleanup**。任何在提交齐之前发生的推送都算流程偏差，须在原会话如实记录，不得以「先推一下试试」绕过。
+固定次序：**提交齐（含归档与 Phase 内图）→ push-task → PR → merge → 目标分支 push → cleanup**。任何在提交齐之前发生的推送都算流程偏差，须在原会话如实记录，不得以「先推一下试试」绕过。
 
-对照当前材料、真实diff和允许写集，按具名路径stage，再读回索引。提交授权record/consume后执行普通commit；若无改动保真实no-change原因，不造空提交冒实施。读回commit/tree、branch/HEAD和clean状态。提交后任何新字节回本步骤核，不漏掉当前材料或本次图变化。
+对照当前材料、真实diff和允许写集，按具名路径stage，再读回索引。提交授权record/consume后执行普通commit；若无改动保真实no-change原因，不造空提交冒实施。读回commit/tree、branch/HEAD和clean状态。提交后任何新字节回本步骤核，不漏掉当前材料；图变化必须已在 Phase 内提交，close 不再生成图。
 
 无 PR 的普通路线在提交后、合并前单独推送任务分支：任务分支与目标分支各用自身 branch/HEAD 经 `runtime/interface/git-authorize.mjs` record/consume，各留 consumed 回执；不把目标推送授权冒充任务分支发布，也不重复已成功的第一次推送。
 
@@ -170,7 +170,7 @@ PR能力不可用/环境不支持时保真实错误，继续可执行的普通�
 
 **归档、删除任务分支/worktree及交付清理前**，caller统一展示：实际交付/PR/图状态与质量限制；待归档的具名材料路径与目标；task-owned worktree路径；本地任务分支；实际存在的同名远端分支及PR合并是否会自动删除它；未知/私有/未交付/packet TTL等具名例外及保管位置；main/existing workspace明确保留。取得一次覆盖该实际范围的真实用户答复，不能把稿件确认、阶段事实、旧建议或当前默认策略当删除确认。
 
-先核具名当前消费者是否必须使用材料的现有路径：能在本次授权范围内安全迁接的reader、技能链接和测试依赖，随归档更新到目标路径并读回；确需原路径且不能同批安全迁接的，逐项写明消费者、用途和保留原因。只读历史引用、immutable证据与图中历史source_file保留原文，不单独构成材料必须原位保留的理由；图更新按第3节与knowledge-graph规则执行，未更新如实说明。父规划材料仍被后续子任务消费时，保留其具体路径和用途，不由子任务归档/移动/删除父/兄弟材料；已安全交付也不等于所有执行侧资料可弃。旧worktree备忘逐件核外置唯一原件保管位置或用户明确可弃范围，本次备忘从创建就经已认证task.appendRecord({dir:"quality/evidence",slug,ext:"md",bytes})外置（底层复用appendRecord），不因目录名当可丢缓存。确认拒绝/缺失时，若因PR合并可能自动删除源任务分支（包括宿主设置未知）而在merge前请求确认，则停该merge以及archive/删除/cleanup；其它场景只停archive/删除/cleanup。已完成commit/merge/push事实不改写，保留实际路径和下一步条件。确认只授权列出的物理范围，不接受质量风险或让incomplete变完成。
+先核具名当前消费者是否必须使用材料的现有路径：能在本次授权范围内安全迁接的reader、技能链接和测试依赖，随归档更新到目标路径并读回；确需原路径且不能同批安全迁接的，逐项写明消费者、用途和保留原因。只读历史引用、immutable证据与图中历史source_file保留原文，不单独构成材料必须原位保留的理由；图更新必须在 Phase 内完成，close 只按第 3 节读回回执；未更新如实说明并回原 Phase/知识 owner，不在归档时补图。父规划材料仍被后续子任务消费时，保留其具体路径和用途，不由子任务归档/移动/删除父/兄弟材料；已安全交付也不等于所有执行侧资料可弃。旧worktree备忘逐件核外置唯一原件保管位置或用户明确可弃范围，本次备忘从创建就经已认证task.appendRecord({dir:"quality/evidence",slug,ext:"md",bytes})外置（底层复用appendRecord），不因目录名当可丢缓存。确认拒绝/缺失时，若因PR合并可能自动删除源任务分支（包括宿主设置未知）而在merge前请求确认，则停该merge以及archive/删除/cleanup；其它场景只停archive/删除/cleanup。已完成commit/merge/push事实不改写，保留实际路径和下一步条件。确认只授权列出的物理范围，不接受质量风险或让incomplete变完成。
 
 归档使用既有 task-close 入口；仅保留前述确需原路径且不能安全迁接的具名例外。普通路线在 task-close 的任务 worktree 内先移动整目录，再把它与交付字节同一提交；`archive` 步骤只读回已交付目标树，不另作归档提交。参数统一 `--key=value`，从真实返回取 plan-ref 与 confirmation-ref，不手造：
 
@@ -214,7 +214,7 @@ if (!await removal.verify(after)) throw new Error('worktree removal not verified
 
 worktree确认已移除后，在目标repo按独立cleanup步骤授权，普通`git branch -d -- <实际任务分支>`删除已合入本地任务分支，禁止`-D`。删除同名远端任务分支前用`git ls-remote --heads`核真实存在/OID和已交付范围，再按本次远端删除授权record/consume后普通`git push <remote> --delete <实际任务分支>`；不存在记不存在，不造失败或删除成功。清理授权必须明确覆盖远端同名分支删除；范围不含则保留，不借push授权扩大。不得force/强推、整树丢弃或删除main/existing workspace。
 
-交回caller逐项清单：实施/质量/业务验收/发布的真实状态；代码图、文档图各自的更新/无变化/失败回执；commit/push-task/PR/merge/push；两路推送各自的 branch/HEAD 与 consumed 回执；归档/具名保留；worktree/本地分支/远端同名分支清理；交接「阶段复盘」行：只核该行存在、行内路径以当前 task 根可打开、每条晋升带旧错 path#L 与失败读数；不复述条目、不判晋升对错；每项实际命令/退出/原件及未完成项类别/owner/恢复条件。caller据此保存已有正式事实与stage-handoff，报告实际不可变handoff绝对路径，本方法不另写第二进度对象。动作失败、unknown或skipped保原样，不用总计绿填平。
+交回caller逐项清单：实施/质量/业务验收/发布的真实状态；代码图、文档图在 Phase 内的更新/无变化/失败回执（close 只读回，不更新）；commit/push-task/PR/merge/push；两路推送各自的 branch/HEAD 与 consumed 回执；归档/具名保留；worktree/本地分支/远端同名分支清理；交接「阶段复盘」行：只核该行存在、行内路径以当前 task 根可打开、每条晋升带旧错 path#L 与失败读数；不复述条目、不判晋升对错；每项实际命令/退出/原件及未完成项类别/owner/恢复条件。caller据此保存已有正式事实与stage-handoff，报告实际不可变handoff绝对路径，本方法不另写第二进度对象。动作失败、unknown或skipped保原样，不用总计绿填平。
 
 完成：每项声明都与实际效果及原件对应，本次自建临时物只清具名且确定可再生项；历史raw/review、未知/私有/未交付字节和父材料例外仍可读。真实PR服务、用户选择或外部平台未执行时明确未覆盖。
 
@@ -225,7 +225,7 @@ worktree确认已移除后，在目标repo按独立cleanup步骤授权，普通`
 
 本方法抽取原 verify-code（历史）的授权/安全收口与standard-workflow当前默认安全收口，保build-prd稿件确认不授Git权；主线差异预检按本地用户要求补入，冲突处理复用`skills/resolving-merge-conflicts/SKILL.md`已有方法。原文中的same plan/confirmation仅保其“真实PR先回URL、同流续跑”行为，由当前真实输入和窄工具消费承接，不恢复旧plan/confirmation执行对象。caller的审查点、质量、交接、真实最终选择及阶段正式事实保持原owner；两caller接线由各Phase实施。
 
-修改本方法时读取项目`skills/spec-specify/SKILL.md`的「技能写作规范（WR001）」唯一规范，逐项核任务身份、质量限制、授权/HEAD、目标分支独有改动与同步决策、冲突处理、图更新、PR、归档、push、worktree/本地远端分支清理和结果读回的保全。方法接收真实项目输入与已有工具能力，不绑定账号/任务绝对路径，不打包第二Git executor；工具不支持保unavailable，回原owner修，不新增控制面。
+修改本方法时读取项目`skills/spec-specify/SKILL.md`的「技能写作规范（WR001）」唯一规范，逐项核任务身份、质量限制、授权/HEAD、目标分支独有改动与同步决策、冲突处理、图只读核、PR、归档、push、worktree/本地远端分支清理和结果读回的保全。方法接收真实项目输入与已有工具能力，不绑定账号/任务绝对路径，不打包第二Git executor；工具不支持保unavailable，回原owner修，不新增控制面。
 
 ## 同仓方法依赖
 

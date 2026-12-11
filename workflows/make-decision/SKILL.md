@@ -661,6 +661,7 @@ OI 由主会话写，执行者不代写、不催答、不把建议当答复；�
 15. <a id="step-closeout"></a>`closeout` — 反思与交接（不提交）：
    最终确认＝阶段收口：回读确认原件、spec-analyze 结果与领域词表读回事实，再由原收口owner生成并独立读回handoff，把handoff 绝对路径交付用户；不催下一阶段。
    **本步不做提交、PR、合并或清理**：物理交付归 build-code；下一阶段是 build-plan，由用户决定；本步不写 spec 与 Phase，不实施。
+   **阶段完成时自担交付事实**：交接发布前，由 make-decision 当前写主经 `runtime/task/task-store.mjs` 的既有单写面写本阶段自己的 stage 行（`facts.jsonl`；只写本阶段，不写别人阶段，不另建进度账本），并按 `workflows/make-decision/steps.json` 每步 `completion_evidence` 逐条声明本步实际原件；缺 stage 行或 step evidence 由 make-decision 写主补，不留给 build-code 或 stage-close 补。stage-handoff 发布的交接正文在「关键事实与数据状态」带一行「交付事实已写」指针，写明 stage 行 ref 与各步 evidence ref；缺任一件时下游只回本阶段写主，不代补、不以补说明或补检查代替。
    **本步产物**：当前主会话按 `skills/stage-reflection/SKILL.md`「方法」「用户选择后的归口」「判断词表与完成检查」走完阶段收口，返回收口内部实际发布并读回的不可变交接路径、原件及未完事项。
    **进下一步前**：以本阶段真实确认、材料与执行原件为输入；缺产物、未执行、未达判据和 unavailable/unknown 如实披露，不以准备正文或旧件冒成功，不成为继续工作的门。
 
