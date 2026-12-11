@@ -2833,9 +2833,13 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       })();
       const formalChanges = formalIntentChanges(previousDecision, bytes.toString("utf8"));
       if (formalChanges.length) {
+        // Judge the proposed bytes, not the published file: a single draft may
+        // change the approval section and the formal intent together, so reading
+        // the old on-disk confirmation would let that draft pass.
         const researchGaps = solutionResearchGateGaps({
           taskPath: context.task.taskPath,
           materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId),
+          decisionText: bytes.toString("utf8"),
         });
         if (researchGaps.length) {
           throw new TypeError(`方案调研出口未过：${formalChanges.join("；")} 属正式意图变化，但 ${researchGaps.join("；")}；未取得当稿同版认可前不发布正式意图，已发布字节保持原样`);

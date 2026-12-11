@@ -158,7 +158,7 @@ test("AC-P7-004 规划正文与步骤表同指 task-maker，三处产物说明�
   expect(String(step?.observable_result ?? ""), "planning 步骤表首句不是 task-maker").toMatch(/^派遣子代理执行 task-maker 技能/);
 });
 
-test("AC-P7-004 小改动第 3/4/5 步同一 spec-maker，第 4 步 slug convergence", () => {
+test("AC-P7-004 小改动第 3 步调研不派包作者、第 4/5 步同一 spec-maker，第 4 步 slug convergence", () => {
   const small = read("workflows/make-decision/flows/small/steps.json");
   const step5 = steps("workflows/make-decision/flows/small/steps.json").find((s) => s.step_slug === "per-phase-pipeline");
   expect(String(step5?.skill ?? ""), "small 第 5 步没有指 spec-maker").toContain("skills/spec-maker/SKILL.md");
@@ -166,7 +166,8 @@ test("AC-P7-004 小改动第 3/4/5 步同一 spec-maker，第 4 步 slug converg
   expect(String(step5?.observable_result ?? ""), "small 第 5 步步骤表没写异源不可用不记 pass").toMatch(/unavailable[^。\n]{0,30}不记 pass/);
   expect(String(step5?.observable_result ?? ""), "small 第 5 步步骤表冷读指针缺失").toContain("cold-read.md");
   const step3 = steps("workflows/make-decision/flows/small/steps.json").find((s) => s.step_slug === "bounded-research");
-  expect(String(step3?.observable_result ?? ""), "small 第 3 步没有点名 spec-maker").toContain("spec-maker");
+  // P3/H2：第 3 步调研由主会话或授权调研角色做；包作者在第 4 步拆包后才派，不能在第 3 步点名包作者。
+  expect(String(step3?.observable_result ?? ""), "small 第 3 步不应把 spec-maker 包作者放进调研步").not.toContain("spec-maker 实例");
   const step4 = steps("workflows/make-decision/flows/small/steps.json").find((s) => s.step_slug === "convergence");
   expect(step4, "small 第 4 步 slug 不是 convergence").toBeTruthy();
   expect(String(step4?.observable_result ?? ""), "small 第 4 步没有点名 spec-maker").toContain("spec-maker");

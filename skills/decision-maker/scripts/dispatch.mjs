@@ -683,7 +683,12 @@ function enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn }) {
     console.error(`DISPATCH_PRECONDITION_UNMET: 读不到当前任务 task.json（${error.message}）；未生成任何 brief`);
     process.exit(1);
   }
-  const materialRoot = path.join(repoRoot, 'specs', manifest.task_id);
+  // The task's own workspace_root is authoritative; repoRoot is only a fallback
+  // for a task that declares no workspace. Using repoRoot unconditionally breaks
+  // when dispatch runs from the main repo while the task worktree is elsewhere.
+  const materialRoot = typeof manifest.workspace_root === 'string' && manifest.workspace_root
+    ? path.join(manifest.workspace_root, 'specs', manifest.task_id)
+    : path.join(repoRoot, 'specs', manifest.task_id);
   const gaps = [
     ...solutionResearchGateGaps({ taskPath: taskRootConn, materialRoot }),
     ...breakdownArtifactCheck({ taskPath: taskRootConn, materialRoot }).gaps,

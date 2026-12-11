@@ -2358,11 +2358,14 @@ const SOLUTION_RESEARCH_STEP_ID = 3;
 const BREAKDOWN_STEP_ID = 4;
 // 四档首次派逐包作者的步骤：复杂交 decision-maker（第 9 步），普通第 4 步、
 // 小改动与规划第 5 步。派发前读同一张「第 4 步完成卡」。
+// 首次派包作者的步骤可以是多个真实入口：规划路线第 5 步 approve-outline 是
+// task-maker 的第一次实际内容调用，第 7 步是首个逐包调用；两处都要读同一张
+// 「第 4 步完成卡」，只守第 7 步会漏掉第一次作者派发。
 const DISPATCH_AUTHOR_STEPS = new Map([
-  ['workflows/make-decision/steps.json', 9],
-  ['workflows/make-decision/flows/normal/steps.json', 4],
-  ['workflows/make-decision/flows/small/steps.json', 4],
-  ['workflows/make-decision/flows/planning/steps.json', 7],
+  ['workflows/make-decision/steps.json', [9]],
+  ['workflows/make-decision/flows/normal/steps.json', [4]],
+  ['workflows/make-decision/flows/small/steps.json', [4]],
+  ['workflows/make-decision/flows/planning/steps.json', [5, 7]],
 ]);
 
 export function resolveCommonSteps({ rootManifest = null, level = null, definitions = null } = {}) {
@@ -2455,11 +2458,25 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
       if (entry.required === false) {
         gaps.push(`共用步骤 ${commonId}：required=false；四档共用出口必须 required=true，不得免做`);
       }
-      if (typeof mounted.step_id === 'number' && mounted.step_id !== SOLUTION_RESEARCH_STEP_ID) {
-        gaps.push(`共用步骤 ${commonId}：${level} 档挂在第 ${mounted.step_id} 步（${record.attached}）；方案调研出口必须挂在第 ${SOLUTION_RESEARCH_STEP_ID} 步调研步，挂在存在但过早/过晚的步骤不算接通`);
+      // Compare numeric ids and real positions, not `typeof === 'number'` plus a
+      // membership lookup: a string `"3"`, a renamed/renumbered outline step or a
+      // step-4 entry placed before step 3 must not pass as the required order.
+      const stepNumber = value => (typeof value === 'number' ? value
+        : typeof value === 'string' && /^\s*\d+\s*$/.test(value) ? Number(value.trim()) : NaN);
+      const mountedNumber = stepNumber(mounted.step_id);
+      if (!Number.isInteger(mountedNumber)) {
+        gaps.push(`共用步骤 ${commonId}：${level} 档挂载步 ${record.attached} 的 step_id 不是可判整数（${String(mounted.step_id)}）；方案调研出口的位置未判定`);
+      } else if (mountedNumber !== SOLUTION_RESEARCH_STEP_ID) {
+        gaps.push(`共用步骤 ${commonId}：${level} 档挂在第 ${mountedNumber} 步（${record.attached}）；方案调研出口必须挂在第 ${SOLUTION_RESEARCH_STEP_ID} 步调研步，挂在存在但过早/过晚的步骤不算接通`);
       }
-      if (!merged.some(step => step.step_id === BREAKDOWN_STEP_ID)) {
+      const breakdownIndex = merged.findIndex(step => stepNumber(step.step_id) === BREAKDOWN_STEP_ID);
+      if (breakdownIndex < 0) {
         gaps.push(`共用步骤 ${commonId}：${level} 档没有第 ${BREAKDOWN_STEP_ID} 步拆包入口；研究出口早于首次拆包的前置无法成立`);
+      } else {
+        const mountedIndex = merged.indexOf(mounted);
+        if (mountedIndex < 0 || mountedIndex >= breakdownIndex) {
+          gaps.push(`共用步骤 ${commonId}：${level} 档研究出口在第 ${mountedNumber} 步，但第 ${BREAKDOWN_STEP_ID} 步拆包入口排在其前或同位置；研究必须先于首次拆包`);
+        }
       }
     }
     if (evidence && typeof evidence.uri_or_path === 'string' && evidence.uri_or_path.trim()) {
@@ -2586,33 +2603,65 @@ const solutionResearchEmpty = value => {
   return !text || SOLUTION_RESEARCH_EMPTY.includes(text.toLowerCase());
 };
 const solutionResearchVersion = value => String(value ?? '').replace(/[`*_\s]/g, '').trim();
-export function solutionResearchGateGaps({ taskPath = null, materialRoot = null } = {}) {
-  if (typeof materialRoot !== 'string' || !materialRoot) {
-    return ['方案调研出口：材料根未取得，读不到 decision-log.md 的「方案调研与确认」；当稿是否获认可未判定'];
+const gitCommonDir = (root) => {
+  const raw = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+  }).trim();
+  return realpathSync(isAbsolute(raw) ? raw : resolve(root, raw));
+};
+// The material root must belong to this authenticated task. A task with
+// workspace_root is pinned to <workspace_root>/specs/<task_id>. A legacy task
+// without workspace_root keeps working through a minimal proof: the root is a
+// `specs/<task_id>` directory inside a worktree of the task's target repository
+// (same Git common dir). Residual risk: another worktree of the same repository
+// could still carry a forged `specs/<task_id>`; owner = task-store/review-entry
+// owner, recorded in route-replay §7.
+function materialRootOwnerGap({ taskPath, materialRoot }) {
+  if (typeof taskPath !== 'string' || !taskPath) return null;
+  let manifest = null;
+  try { manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8')); }
+  catch { return '方案调研出口：任务身份不可读（task.json 读不到）；材料根是否属于当前任务未判定'; }
+  if (!manifest || typeof manifest.task_id !== 'string' || !manifest.task_id) {
+    return '方案调研出口：任务身份不可读（task.json 缺 task_id）；材料根是否属于当前任务未判定';
   }
-  // The authenticated task owns one material root: <workspace_root>/specs/<task_id>.
-  // Binding only the material root's git HEAD (not its task identity) let a same-HEAD
-  // worktree of another task supply the approval record. Refuse a material root that
-  // is not this task's own root, by realpath.
-  if (typeof taskPath === 'string' && taskPath) {
-    let manifest = null;
-    try { manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8')); }
-    catch { manifest = null; }
-    if (!manifest || typeof manifest.workspace_root !== 'string' || !manifest.workspace_root
-        || typeof manifest.task_id !== 'string' || !manifest.task_id) {
-      return ['方案调研出口：任务身份不可读（task.json 缺 workspace_root 或 task_id）；材料根是否属于当前任务未判定，不借同 HEAD 的其它材料根'];
-    }
+  if (typeof manifest.workspace_root === 'string' && manifest.workspace_root) {
     const expected = resolve(manifest.workspace_root, 'specs', manifest.task_id);
     let same = false;
     try { same = realpathSync(expected) === realpathSync(materialRoot); } catch { same = false; }
-    if (!same) {
-      return [`方案调研出口：材料根不属于当前任务（${materialRoot} 不是 ${expected}）；同 HEAD 的其它 worktree 不能提供本任务的当稿认可`];
-    }
+    return same ? null : `方案调研出口：材料根不属于当前任务（${materialRoot} 不是 ${expected}）；同 HEAD 的其它 worktree 不能提供本任务的当稿认可`;
   }
+  // Legacy task without workspace metadata: no exact worktree is declared, so
+  // accept only the task's own specs directory in a worktree of its repository.
+  if (basename(resolve(materialRoot)) !== manifest.task_id || basename(dirname(resolve(materialRoot))) !== 'specs') {
+    return `方案调研出口：材料根不是 specs/${manifest.task_id} 形状（${materialRoot}）；遗留任务只能用本任务材料根`;
+  }
+  if (typeof manifest.target_repo_root !== 'string' || !isAbsolute(manifest.target_repo_root)) {
+    return '方案调研出口：遗留任务缺可读 target_repo_root；材料根归属未判定，不借其它仓库';
+  }
+  try {
+    if (gitCommonDir(materialRoot) === gitCommonDir(manifest.target_repo_root)) return null;
+  } catch (error) {
+    return `方案调研出口：材料根与任务仓库的 Git common dir 不可比（${error.message}）；材料根归属未判定`;
+  }
+  return `方案调研出口：材料根属于另一仓库的 worktree（${materialRoot}）；不能提供本任务的当稿认可`;
+}
+
+export function solutionResearchGateGaps({ taskPath = null, materialRoot = null, decisionText = null } = {}) {
+  if (typeof materialRoot !== 'string' || !materialRoot) {
+    return ['方案调研出口：材料根未取得，读不到 decision-log.md 的「方案调研与确认」；当稿是否获认可未判定'];
+  }
+  // The authenticated task owns one material root. Binding only the material
+  // root's git HEAD (not its task identity) let a same-HEAD worktree of another
+  // task supply the approval record; the ownership gap is named here.
+  const ownerGap = materialRootOwnerGap({ taskPath, materialRoot });
+  if (ownerGap) return [ownerGap];
   let decision;
-  try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
-  catch (error) {
-    return [`方案调研出口未留痕：读不到 decision-log.md（${error.code ?? error.message}）；四档第 3 步出口的证据位是 decision-log.md#${SOLUTION_RESEARCH_HEADING}`];
+  if (typeof decisionText === 'string') decision = decisionText;
+  else {
+    try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
+    catch (error) {
+      return [`方案调研出口未留痕：读不到 decision-log.md（${error.code ?? error.message}）；四档第 3 步出口的证据位是 decision-log.md#${SOLUTION_RESEARCH_HEADING}`];
+    }
   }
   const block = anchoredSection(decision, SOLUTION_RESEARCH_HEADING);
   if (!block) {
@@ -3052,13 +3101,13 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     // P3 — 首次派包作者前的同一第 4 步完成卡。四档的首个包作者步在 card 模式下
     // 必须先看到本档研究出口的同版认可与成形的拆包产物；缺任一件就不给可派发卡，
     // 主会话据同一张卡决定是否派发。复杂路线另有 dispatch.mjs 在写 brief 前复读。
-    const authorStep = name === 'make-decision' ? DISPATCH_AUTHOR_STEPS.get(source) : null;
-    if (card && authorStep !== undefined && selectedStep === authorStep) {
+    const authorSteps = name === 'make-decision' ? DISPATCH_AUTHOR_STEPS.get(source) : null;
+    if (card && Array.isArray(authorSteps) && selectedStep !== undefined && authorSteps.includes(selectedStep)) {
       const approved = solutionResearchGateGaps({ taskPath, materialRoot });
       const dispatchBreakdown = breakdownArtifactCheck({ taskPath, materialRoot });
       const dispatchGaps = [...approved, ...dispatchBreakdown.gaps];
       if (dispatchGaps.length) {
-        const message = `派包前置未成立：${dispatchGaps.join('；')}；第 ${authorStep} 步是首次派包作者入口，研究出口未过或拆包未成形前不给可派发卡`;
+        const message = `派包前置未成立：${dispatchGaps.join('；')}；第 ${selectedStep} 步是首次派包作者入口，研究出口未过或拆包未成形前不给可派发卡`;
         errors.push(message);
         skillBindingErrors.push(message);
       }

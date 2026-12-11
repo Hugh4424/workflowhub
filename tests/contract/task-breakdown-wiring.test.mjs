@@ -21,7 +21,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -634,6 +635,44 @@ async function replayRoute(route) {
     const restored = push(p3Run(f, "step4-read-restored", readArgs(4)));
     if (restored.exit_code !== 0) problems.push(`${route}/读/恢复：恢复同版认可后第 4 步仍非零（exit=${restored.exit_code}）`);
 
+    // H1：每个真实的首派包作者步（规划 5 与 7、普通/小改动 4、复杂 9）都必须
+    // 在没有拆包完成卡时给出「派包前置未成立」并收回卡；只守其中一个步骤是漏洞。
+    const authorSteps = { complex: [9], normal: [4], small: [4], planning: [5, 7] }[route];
+    for (const step of authorSteps) {
+      const card = push(p3Run(f, `author-card-step${step}`, [P3_CHECKER, "--stage=make-decision", `--step=${step}`, "--card", "--json",
+        `--task-path=${f.task.taskPath}`, `--material-root=${f.materialRoot}`, `--commit=${f.head}`]));
+      const report = p3Json(card);
+      const errors = report?.skill_binding?.errors ?? [];
+      const named = errors.some(error => String(error).includes("派包前置"));
+      if (card.exit_code === 0 || report?.card || !named) {
+        problems.push(`${route}/派/H1：第 ${step} 步作者卡未在拆包未成形时给出派包前置并收卡（exit=${card.exit_code}, card=${report?.card ? "present" : "null"}, errors=${JSON.stringify(errors).slice(0, 220)}）`);
+      }
+    }
+
+    // H8：同一次 draft 改确认节并写正式意图时，门必须判拟发布字节，而不是磁盘旧确认。
+    const downgraded = `${readBytesOrEmpty(decisionPath).toString("utf8").replace("- **结论**：认可当稿", "- **结论**：待答")}\n#### 需求意图表（受控）\n\n##### 需求 1：受控需求\n\n- **根本问题**：同稿改确认再写正式意图。\n- **什么才算真被解决**：门必须看拟发布字节。\n- **理解错的样子**：拿磁盘旧确认放行新稿。\n- **预期方案**：拒绝并保留旧字节。\n`;
+    const downgradedPath = join(f.root, "formal-with-downgraded-approval.md");
+    writeFileSync(downgradedPath, downgraded);
+    writeFileSync(selfcheckRef, `${JSON.stringify({ material_sha256: sha256(Buffer.from(downgraded, "utf8")) })}\n`);
+    const beforeDowngrade = decisionSha();
+    const downgradeWrite = push(p3Run(f, "draft-formal-with-downgraded-approval", [P3_RUNTIME, "run", "--action=draft",
+      "--stage=make-decision", `--project=${P3_PROJECT}`, `--task=${f.taskId}`,
+      `--task-path=${f.task.taskPath}`, "--name=decision-log.md", `--input=${downgradedPath}`]));
+    downgradeWrite.decision_sha_before = beforeDowngrade;
+    downgradeWrite.decision_sha_after = decisionSha();
+    if (downgradeWrite.exit_code === 0 || downgradeWrite.decision_sha_after !== beforeDowngrade
+        || !/方案调研出口未过|待答|结论/.test(downgradeWrite.stderr)) {
+      problems.push(`${route}/写/H8：同稿把确认改为待答并写正式意图未被拒或旧字节被改（exit=${downgradeWrite.exit_code}, changed=${downgradeWrite.decision_sha_after !== beforeDowngrade}, stderr=${downgradeWrite.stderr.slice(0, 220)}）`);
+    }
+
+    // H4：派发从主仓根运行、任务工作区在另一 worktree 时，材料根必须优先取
+    // manifest.workspace_root；否则会先报「材料根不属于当前任务」而非真正的拆包前置。
+    const wrongRepoEnv = { ...f.env, WORKFLOWHUB_REPO_ROOT: f.repo, WORKFLOWHUB_TASK_ROOT: f.task.taskPath };
+    const wrongRepo = push(p3Run(f, "dispatch-wrong-repo-env", [P3_DISPATCH, ctxPath, "--out", outDir], { env: wrongRepoEnv }));
+    if (wrongRepo.exit_code === 0 || !/方案调研|当稿|拆包/.test(wrongRepo.stderr) || /材料根不属于当前任务/.test(wrongRepo.stderr)) {
+      problems.push(`${route}/派/H4：从主仓根派发时未用 manifest.workspace_root 定位材料根（exit=${wrongRepo.exit_code}, stderr=${wrongRepo.stderr.slice(0, 240)}）`);
+    }
+
     // 派：认可但拆包尚未成形时仍不派（同一第 4 步完成卡）。
     const dispatchApproved = push(p3Run(f, "dispatch-approved-no-breakdown", [P3_DISPATCH, ctxPath, "--out", outDir], { env: dispatchEnv }));
     dispatchApproved.out_dir_files = outFiles();
@@ -658,4 +697,82 @@ test("ORACLE-P3-ORDER 四档真实入口：认可当稿后才读拆包、写正�
   const problems = results.flatMap(result => result.problems);
   const summary = results.map(result => `${result.route}: ${result.problems.length ? result.problems.join("；") : "读/写/派/否定/恢复均按新序"}`).join("\n");
   assert.deepEqual(problems, [], `${problems.length} 个目标失败（每档读/写/派/否定/恢复）：\n${summary}`);
+});
+
+test("ORACLE-P3-FIX 位置核对按数值与次序，不靠 typeof 或成员存在", async () => {
+  const { resolveCommonSteps } = await import(pathToFileURL(join(ROOT, "tools/cli/check-stage-steps.mjs")).href);
+  const root = JSON.parse(readFileSync(join(ROOT, "workflows/make-decision/steps.json"), "utf8"));
+  const defs = JSON.parse(readFileSync(join(ROOT, "workflows/make-decision/flows/normal/steps.json"), "utf8")).steps;
+  const baseline = resolveCommonSteps({ rootManifest: root, level: "normal", definitions: defs });
+  assert.deepEqual(baseline.gaps, [], "基线挂载不应有缺口");
+  const gateOf = manifest => manifest.common_steps.find(entry => entry.common_id === "solution-research-gate");
+  const badMount = structuredClone(root);
+  gateOf(badMount).attach_to.normal = "outline-hypothesis";
+  assert.ok(resolveCommonSteps({ rootManifest: badMount, level: "normal", definitions: defs }).gaps.some(gap => /第 2 步/.test(gap)),
+    "挂到第 2 步必须具名");
+  const reordered = structuredClone(defs);
+  const step4 = reordered.findIndex(step => Number(step.step_id) === 4);
+  const step3 = reordered.findIndex(step => Number(step.step_id) === 3);
+  const [four] = reordered.splice(step4, 1);
+  reordered.splice(step3, 0, four);
+  assert.ok(resolveCommonSteps({ rootManifest: root, level: "normal", definitions: reordered }).gaps.some(gap => /研究必须先于|排在其前/.test(gap)),
+    "把第 4 步排到第 3 步之前必须具名");
+  const missingId = structuredClone(defs);
+  delete missingId.find(step => step.step_slug === "internal-research-talk").step_id;
+  assert.ok(resolveCommonSteps({ rootManifest: root, level: "normal", definitions: missingId }).gaps.some(gap => /不是可判整数/.test(gap)),
+    "挂载步缺 step_id 必须具名");
+  const stringId = structuredClone(defs);
+  stringId.find(step => step.step_slug === "internal-research-talk").step_id = "3";
+  stringId.find(step => step.step_slug === "module-convergence").step_id = "4";
+  assert.deepEqual(resolveCommonSteps({ rootManifest: root, level: "normal", definitions: stringId }).gaps, [],
+    "字符串数字 step_id 归一后应可判");
+});
+
+test("ORACLE-P3-FIX 遗留任务无 workspace_root 时用仓库归属作最小证明", async () => {
+  const { solutionResearchGateGaps } = await import(pathToFileURL(join(ROOT, "tools/cli/check-stage-steps.mjs")).href);
+  const dir = mkdtempSync(join(tmpdir(), "p3-legacy-owner-"));
+  try {
+    const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    const repo = join(dir, "repo");
+    mkdirSync(join(repo, "specs", "legacy-task"), { recursive: true });
+    git(repo, ["init", "-q"]);
+    writeFileSync(join(repo, "specs", "legacy-task", "placeholder.md"), "# placeholder\n");
+    git(repo, ["add", "."]);
+    git(repo, ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture"]);
+    const task = join(dir, "Projects", "fixture", "tasks", "legacy-task");
+    mkdirSync(task, { recursive: true });
+    writeFileSync(join(task, "task.json"), JSON.stringify({
+      schema_version: "1.0.0", project_name: "fixture", task_id: "legacy-task",
+      target_repo_root: repo, activation_cohort: "post",
+    }));
+    const material = join(repo, "specs", "legacy-task");
+    for (const [rel, body] of [
+      ["quality/evidence/controlled/research.md", "研究"],
+      ["quality/evidence/controlled/display.md", "草图 v1"],
+      ["quality/evidence/controlled/reply.md", "认可当稿（v1）"],
+    ]) {
+      mkdirSync(join(task, rel, ".."), { recursive: true });
+      writeFileSync(join(task, rel), body);
+    }
+    writeFileSync(join(material, "decision-log.md"), [
+      "## 方案调研与确认", "",
+      "- **题面**：受控遗留任务题面", "- **研究原件**：quality/evidence/controlled/research.md",
+      "- **候选与取舍**：两个方向不同的做法与代价", "- **草图展示**：quality/evidence/controlled/display.md",
+      "- **展示版本**：v1", "- **当稿版本**：v1", "- **用户原答**：quality/evidence/controlled/reply.md",
+      "- **结论**：认可当稿", "",
+    ].join("\n"));
+    const gaps = solutionResearchGateGaps({ taskPath: task, materialRoot: material });
+    assert.ok(!gaps.some(gap => /材料根不属于|任务身份不可读|另一仓库/.test(gap)),
+      `遗留任务本仓库材料根不应被归属检查拒绝：${gaps.join("；")}`);
+    const other = join(dir, "other");
+    mkdirSync(join(other, "specs", "legacy-task"), { recursive: true });
+    git(other, ["init", "-q"]);
+    writeFileSync(join(other, "specs", "legacy-task", "placeholder.md"), "# other\n");
+    git(other, ["add", "."]);
+    git(other, ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "other"]);
+    const foreign = solutionResearchGateGaps({ taskPath: task, materialRoot: join(other, "specs", "legacy-task") });
+    assert.ok(foreign.some(gap => /另一仓库|不属于/.test(gap)), "另一仓库的 specs/<task_id> 必须被拒");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

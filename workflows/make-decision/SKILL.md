@@ -716,7 +716,7 @@ OI 由主会话写，执行者不代写、不催答、不把建议当答复；�
 | --- | --- | --- | --- | --- |
 | 复杂 | 15 步；收敛派 decision-maker；规格与 Phase 在 build-plan 派 phase-maker；本路线不派 spec-maker | 必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 9 条方向审段：拆包结果完整展示之后、交每包人话卡之前（即逐包收敛之前） | decision-maker 第 6 步（卡后）；phase-maker `skills/phase-maker/SKILL.md#phase-card-review`（Phase 卡设计后） | 派发＝本节；双路审＝decision-maker 第 5/6 步＋phase-maker 审查节；完成信号＝十一格卡与十项＋Phase 卡与索引；陌生人回放＝decision-maker 卡定稿后＋phase-maker 首卡回读后答内核五问 |
 | 普通 | 9 步；第 4、5 步同一 spec-maker 实例，从收敛做到 Phase | 同上，必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步，合同 `skills/wh-review/contracts/spec-maker.md`；完成信号＝规格增量与 11 格 FR/AC＋Phase 与索引；陌生人回放＝首卡回读六项后答内核五问 |
-| 小改动 | 7 步；第 3 步起同一 spec-maker 从调研收敛做到 Phase（作者链与产物只读 `workflows/make-decision/flows/small/SKILL.md` 第 3/4/5 步）；不派 decision-maker | 同上，必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步；完成信号＝同普通；陌生人回放＝首卡回读六项后答内核五问 |
+| 小改动 | 7 步；第 3 步调研由主会话或授权调研角色做、不派包作者；第 4 步拆包与方向审后派 spec-maker，同一实例从第 4 步收敛做到 Phase（作者链与产物只读 `workflows/make-decision/flows/small/SKILL.md` 第 4/5 步）；不派 decision-maker | 同上，必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步；完成信号＝同普通；陌生人回放＝首卡回读六项后答内核五问 |
 | 规划 | 11 步；派 task-maker，产 `prd.md`、`tasks/` 与附录 B 覆盖行，不产 spec/Phase | `workflows/make-decision/flows/planning/SKILL.md` 第 6 步（方向骨架确认后、逐任务卡收敛前） | task-maker 分节审查（任务节写成后） | 派发＝本节；双路审＝task-maker `#sectional-review`；完成信号＝任务节＋地图行＋覆盖行＋八字段；陌生人回放＝任务节写成后答内核五问 |
 
 #### 复杂路线
