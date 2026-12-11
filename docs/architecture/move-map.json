@@ -11608,6 +11608,46 @@
       "named_data_readers": [],
       "delete_condition": "oracle 改名或模块退役时同批删除并更新模块文档与 P5 验收证据索引。",
       "retention_basis": "R-20.2「测试位置按 specs 规范」与 P5 卡 T502；oracle 名与断言位置一名一处。"
+    },
+    {
+      "source": "skills/solution-research/SKILL.md",
+      "destination": "skills/solution-research/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "make-decision 四档共用一次方案调研出口的唯一方法正文：首次读拆包、首次写正式需求意图四件、首次派包作者之前，交出并核对现状依据、候选取舍、具体草图与同版用户答复。",
+      "owner": "make-decision 方法维护者（P3 唯一实施者）",
+      "consumer": "workflows/make-decision/steps.json 的 common_steps.solution-research-gate（四档第 3 步挂载）；tools/cli/check-stage-steps.mjs 的 step-4 读取门；tools/cli/stage-runtime.mjs 的 decision-log 正式意图写入口；skills/decision-maker/scripts/dispatch.mjs 的 make-decision 派发门；四档决策主会话。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "workflows/make-decision/steps.json",
+        "tools/cli/check-stage-steps.mjs",
+        "tools/cli/stage-runtime.mjs",
+        "skills/decision-maker/scripts/dispatch.mjs"
+      ],
+      "delete_condition": "四档不再在任何首次正式动作前消费该出口，且有经独立验证的替代完整承接其读取与拒绝语义时，由方法维护者删本技能、根 common_steps 声明与四档短指针，并重生成 repo-skills.manifest.json；不因步骤正文仍在而提前删。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-009 / AC-RULES-009 / P3-T001；只证首次正式动作前的顺序与可读引用，不证草图质量或答复者身份。",
+      "tests": [
+        "tests/contract/task-breakdown-wiring.test.mjs",
+        "tests/contract/make-decision-common-steps.test.mjs"
+      ]
+    },
+    {
+      "source": "skills/solution-research/skill-bundle.json",
+      "destination": "skills/solution-research/skill-bundle.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "solution-research 的便携包清单，列全本技能目录下随包运行的文件。",
+      "owner": "make-decision 方法维护者（P3 唯一实施者）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与实际调用者；只列本技能文件。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/catalog.yaml"
+      ],
+      "delete_condition": "solution-research 退役或不再随包分发时，与 SKILL.md 同批删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / P3-T001；便携包只证明文件闭包，不证方法质量。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

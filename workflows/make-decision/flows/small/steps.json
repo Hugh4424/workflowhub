@@ -24,7 +24,7 @@
       "step_slug": "outline-hypothesis",
       "method_anchor": "2. `outline-hypothesis` — 一句话大纲",
       "requires_user_reply": true,
-      "observable_result": "一句话大纲：目标、改动条目与可推翻依据组成一句话大纲，仍是假设。 条件：目标对应一个可观察交付结果，用户能据反例推翻。 判定消费：SKILL.md#步骤 第2步；原件：decision大纲、拆包与方向审原件。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：拆包前先读交接包与独立分母两份原件，八动作与停点只读该节，本档不复制。 本档差异是简写不减件：八动作、交接包八类、独立分母与 S1–S8 停点照跑，拆包前必停 S1–S4；只减篇幅，不跳件。 方向审按第 9 条在拆包结果展示后、交每包人话卡前完成，原件绑本次拆包快照的 ref＋sha256。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
+      "observable_result": "一句话大纲：目标、改动条目与可推翻依据组成一句话大纲，仍是假设。 条件：目标对应一个可观察交付结果，用户能据反例推翻。 判定消费：SKILL.md#步骤 第2步；原件：decision大纲、拆包与方向审原件。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：拆包前先读交接包与独立分母两份原件，八动作与停点只读该节，本档不复制。 本档差异是简写不减件：八动作、交接包八类、独立分母与 S1–S8 停点照跑，拆包前必停 S1–S4；只减篇幅，不跳件。 方向审按第 9 条在拆包结果展示后、交每包人话卡前完成，原件绑本次拆包快照的 ref＋sha256。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -38,15 +38,14 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ],
-      "skill": "skills/task-breakdown/SKILL.md#breakdown-method"
+      ]
     },
     {
       "step_id": 3,
       "step_slug": "bounded-research",
       "method_anchor": "3. `bounded-research` — 有界调研",
       "requires_user_reply": true,
-      "observable_result": "有界调研：会改变方向的具体未知有原文来源与结论；没有未知写具名跳过理由。 条件：相关未知已查或明确缺口；跳过是不调用研究，不写空报告。 判定消费：SKILL.md#步骤 第3步；原件：研究原件或具名未触发事实。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 3 步正文，本表不复制正文。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。",
+      "observable_result": "有界调研：会改变方向的具体未知有原文来源与结论；没有未知写具名跳过理由。 条件：相关未知已查或明确缺口；跳过是不调用研究，不写空报告。 判定消费：SKILL.md#步骤 第3步；原件：研究原件或具名未触发事实。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 3 步正文，本表不复制正文。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。 本步出口另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，方法正文见 `skills/solution-research/SKILL.md#solution-research-gate`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得肯定答复即停在此处，不进入第 4 步拆包。",
       "completion_evidence": [
         {
           "kind": "research_report",
@@ -63,7 +62,7 @@
       "step_slug": "convergence",
       "method_anchor": "4. `convergence` — 收敛出完整十一格卡",
       "requires_user_reply": false,
-      "observable_result": "第 3 步的同一 spec-maker 实例接着收敛出本包完整十一格卡（含配套与影响）与 11 行「格→FR→AC」映射表，每格至少一行并写明落哪条 FR、哪条 AC；没有映射的格按未收敛算。 每个未决项的方案、替代、验收、后果各一句；沿 N6 调研/发散/收敛/就地讨论/定验收五段动作名与原件指针；未定轴交第 5 步澄清。 条件：真实未决清零；零未决写已知唯一合理方案与来源理由；十一格卡与 11 行映射可读回；收敛清单该包块写「### 包 N」与「- 当前方案卡：<ref>」，并把「- 当前冷读：<ref>」记为待第 5 步两路审后回填。该包在「当前冷读」回填前不记已收敛（状态留未收敛），第 5 步两路审并回填后记已收敛。 判定消费：SKILL.md#步骤 第4步；原件：完整十一格卡、11 行映射与各未决项处置。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 4 步正文，本表不复制正文。",
+      "observable_result": "第 3 步的同一 spec-maker 实例接着收敛出本包完整十一格卡（含配套与影响）与 11 行「格→FR→AC」映射表，每格至少一行并写明落哪条 FR、哪条 AC；没有映射的格按未收敛算。 每个未决项的方案、替代、验收、后果各一句；沿 N6 调研/发散/收敛/就地讨论/定验收五段动作名与原件指针；未定轴交第 5 步澄清。 条件：真实未决清零；零未决写已知唯一合理方案与来源理由；十一格卡与 11 行映射可读回；收敛清单该包块写「### 包 N」与「- 当前方案卡：<ref>」，并把「- 当前冷读：<ref>」记为待第 5 步两路审后回填。该包在「当前冷读」回填前不记已收敛（状态留未收敛），第 5 步两路审并回填后记已收敛。 判定消费：SKILL.md#步骤 第4步；原件：完整十一格卡、11 行映射与各未决项处置。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 4 步正文，本表不复制正文。 **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包、按原方法翻译并逐条确认；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
@@ -73,6 +72,9 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
+      ],
+      "method_refs": [
+        "skills/task-breakdown/SKILL.md#breakdown-method"
       ]
     },
     {

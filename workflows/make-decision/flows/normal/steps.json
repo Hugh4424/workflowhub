@@ -24,7 +24,7 @@
       "step_slug": "outline-hypothesis",
       "method_anchor": "2. `outline-hypothesis` — 完整大纲",
       "requires_user_reply": false,
-      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：八动作与 S1–S8 停点只读该节，本档差异是产物为完整大纲、拆包前三节仍必需；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
+      "observable_result": "完整大纲：目标、边界、模块方向假设、验收与推翻依据可读。 条件：模块与独立交付结果能对应，假设不冒已定方案。 判定消费：SKILL.md#步骤 第2步；原件：decision完整大纲/真实Talk。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：八动作与 S1–S8 停点只读该节，本档差异是产物为完整大纲、拆包前三节仍必需；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -34,15 +34,14 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ],
-      "skill": "skills/task-breakdown/SKILL.md#breakdown-method"
+      ]
     },
     {
       "step_id": 3,
       "step_slug": "internal-research-talk",
       "method_anchor": "3. `internal-research-talk` — 内部调研与真实问答",
       "requires_user_reply": true,
-      "observable_result": "内部调研与真实问答：实际执行内部调研，按 knowledge-graph 先图后源，再用 talk-with-zhipeng 消费结论、候选与真实答复；外部仅按会改变方向的缺口。 条件：真实内部原文/结论与未决可定位，不用空skipped代替；未答不当已选。 判定消费：SKILL.md#步骤 第3步；原件：origin研究原件、Talk回复、外部未触发理由。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。",
+      "observable_result": "内部调研与真实问答：实际执行内部调研，按 knowledge-graph 先图后源，再用 talk-with-zhipeng 消费结论、候选与真实答复；外部仅按会改变方向的缺口。 条件：真实内部原文/结论与未决可定位，不用空skipped代替；未答不当已选。 判定消费：SKILL.md#步骤 第3步；原件：origin研究原件、Talk回复、外部未触发理由。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。 本步出口另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，方法正文见 `skills/solution-research/SKILL.md#solution-research-gate`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得肯定答复即停在此处，不进入第 4 步拆包。",
       "completion_evidence": [
         {
           "kind": "research_report",
@@ -59,7 +58,7 @@
       "step_slug": "module-convergence",
       "method_anchor": "4. `module-convergence` — 逐模块收敛",
       "requires_user_reply": false,
-      "observable_result": "派遣子代理执行 spec-maker 技能逐包收敛并当次交出本包三处文件。 接包与收敛：读该包原需、已答与未答、当前 spec 与接口事实，只核真未知，收敛方向并写已定判断；已定方向不复比，未定轴留第五步澄清。 条件：本包未决清零，零未决写来源与理由；包边界、已答与未答能指到原件。 判定消费：skills/spec-maker/SKILL.md#ordinary-package-work；原件：接包记录、已定判断与未定轴。",
+      "observable_result": "派遣子代理执行 spec-maker 技能逐包收敛并当次交出本包三处文件。 接包与收敛：读该包原需、已答与未答、当前 spec 与接口事实，只核真未知，收敛方向并写已定判断；已定方向不复比，未定轴留第五步澄清。 条件：本包未决清零，零未决写来源与理由；包边界、已答与未答能指到原件。 判定消费：skills/spec-maker/SKILL.md#ordinary-package-work；原件：接包记录、已定判断与未定轴。 **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包、按原方法翻译并逐条确认；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。",
       "completion_evidence": [
         {
           "kind": "task_original_ref",
@@ -77,7 +76,10 @@
       "skill": {
         "file": "skills/spec-maker/SKILL.md",
         "anchor": "ordinary-package-work"
-      }
+      },
+      "method_refs": [
+        "skills/task-breakdown/SKILL.md#breakdown-method"
+      ]
     },
     {
       "step_id": 5,

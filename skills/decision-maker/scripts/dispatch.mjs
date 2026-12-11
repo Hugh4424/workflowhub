@@ -3,6 +3,7 @@
 // 真实派发、真实回传和真实用户答复都在主持人那边发生，脚本不代跑。
 import fs from 'node:fs';
 import path from 'node:path';
+import { breakdownArtifactCheck, solutionResearchGateGaps } from '../../../tools/cli/check-stage-steps.mjs';
 
 const REQUIRED = [
   'name',
@@ -653,6 +654,55 @@ function verifyNewShape(ctx, roots) {
   return { firstUnit, prior, triage, reflection, unitReflection, consumption, methods, dispatch };
 }
 
+// P3/FR-RULES-009 — 复杂路线新包派发前的同一前件核对。只对显式声明
+// stage: "make-decision" 的上下文生效：方案调研出口同版认可、第 4 步拆包三节成形、
+// 第 9 条展示与审查对象、本次派发授权。四件缺一即退出，不写 brief、不建目录。
+// 其余路线与未声明阶段的上下文保持原行为（宿主没有统一派发拦截 API，由主会话
+// 在自己的派发语句前读同一张卡）。
+// A context that omits `stage` is not automatically exempt: when its requirement
+// sources point at the task's decision-log (the make-decision package origin) or
+// it already carries the P3 dispatch fields, treat it as a make-decision package
+// and check the same preconditions. Explicit other stages stay untouched.
+function isMakeDecisionDispatchContext(ctx) {
+  if (ctx.stage === 'make-decision') return true;
+  if (typeof ctx.stage === 'string' && ctx.stage.trim()) return false;
+  const requirements = Array.isArray(ctx.requirements) ? ctx.requirements : [];
+  if (requirements.some(row => typeof row?.source === 'string' && row.source.startsWith('decision-log.md'))) return true;
+  return ctx.section9_review !== undefined || ctx.dispatch_authorization !== undefined;
+}
+
+function enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn }) {
+  if (!isMakeDecisionDispatchContext(ctx)) return;
+  if (!taskRootConn) {
+    console.error('DISPATCH_PRECONDITION_UNMET: make-decision 新包派发需要 WORKFLOWHUB_TASK_ROOT 指向当前任务根；未生成任何 brief');
+    process.exit(1);
+  }
+  let manifest;
+  try { manifest = JSON.parse(fs.readFileSync(path.join(taskRootConn, 'task.json'), 'utf8')); }
+  catch (error) {
+    console.error(`DISPATCH_PRECONDITION_UNMET: 读不到当前任务 task.json（${error.message}）；未生成任何 brief`);
+    process.exit(1);
+  }
+  const materialRoot = path.join(repoRoot, 'specs', manifest.task_id);
+  const gaps = [
+    ...solutionResearchGateGaps({ taskPath: taskRootConn, materialRoot }),
+    ...breakdownArtifactCheck({ taskPath: taskRootConn, materialRoot }).gaps,
+  ];
+  const labelled = [
+    ['section9_review', '第9条展示与审查对象原件'],
+    ['dispatch_authorization', '本次派发授权原件'],
+  ];
+  for (const [key, label] of labelled) {
+    if (typeof ctx[key] !== 'string' || !ctx[key].trim()) { gaps.push(`${label}未给（${key}）`); continue; }
+    const abs = path.isAbsolute(ctx[key]) ? ctx[key] : path.resolve(taskRootConn, ctx[key]);
+    if (!fs.existsSync(abs)) gaps.push(`${label}读不到：${ctx[key]}`);
+  }
+  if (gaps.length) {
+    console.error(`DISPATCH_PRECONDITION_UNMET: make-decision 新包派发前未过共用方案调研出口或第 4 步完成卡：${gaps.join('；')}；未生成任何 brief，也不建输出目录`);
+    process.exit(1);
+  }
+}
+
 function main() {
   const { ctxArg, outDirArg, check, role, targetCommit } = parseArgs(process.argv.slice(2));
   const contextRef = resolvePackagePath(ctxArg);
@@ -674,6 +724,11 @@ function main() {
     console.error(`missing context fields: ${missing.join(', ')}`);
     process.exit(1);
   }
+  // P3: the make-decision research exit and the step-4 completion card are the
+  // earliest preconditions of a new package dispatch. They are checked once the
+  // context shape is readable, before the textual intent gate, so a route that
+  // has not accepted its current draft cannot even reach brief generation.
+  enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn: taskRoot });
   const roots = [...new Set([repoRoot, taskRoot, process.cwd()].filter(Boolean))];
   const newShape = isNewShape(ctx);
   const inputs = newShape ? verifyNewShape(ctx, roots) : null;

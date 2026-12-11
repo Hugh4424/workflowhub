@@ -48,6 +48,9 @@ skills:
   - name: decision-log
     path: skills/decision-log/SKILL.md
     trigger: decision_record
+  - name: solution-research
+    path: skills/solution-research/SKILL.md
+    trigger: four_route_shared_research_exit_before_first_breakdown_method_read_formal_intent_write_and_package_author_dispatch
   - name: deep-research
     path: skills/deep-research/SKILL.md
     trigger: proportionate_research

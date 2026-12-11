@@ -106,10 +106,10 @@ test("AC-P7-004 路线表四行、质量项表四行，每行有落点", () => {
   const smallRowText = smallRow.join(" | ");
   expect(smallRowText, "小改动行没写第 3 步起同一 spec-maker").toMatch(/spec-maker[^\n]{0,40}第 3 步|第 3 步[^\n]{0,40}spec-maker/);
   expect(smallRowText, "小改动行没写不派 decision-maker").toContain("不派 decision-maker");
-  // 六类时机的第 2 类：小改动在第 2 步拆包与第 9 条方向审完成后、第 3 步派 spec-maker。
+  // 六类时机的第 2 类：P3 起小改动在第 4 步拆包与第 9 条方向审完成后派 spec-maker，第 5 步同一实例续写。
   const when = section.slice(section.indexOf("2. **什么时候派**"), section.indexOf("3. **能不能并行**"));
-  expect(when, "六类时机没写小改动第 2 步拆包与第 9 条方向审完成后").toMatch(/小改动[^\n]{0,40}第 2 步[^\n]{0,20}拆包[^\n]{0,40}第 9 条[^\n]{0,20}方向审/);
-  expect(when, "六类时机没写第 3 步派 spec-maker").toMatch(/第 3 步[^\n]{0,20}spec-maker/);
+  expect(when, "六类时机没写小改动第 4 步拆包与第 9 条方向审完成后").toMatch(/小改动[^\n]{0,40}第 4 步[^\n]{0,20}拆包[^\n]{0,40}第 9 条[^\n]{0,20}方向审/);
+  expect(when, "六类时机没写第 4 步派 spec-maker").toMatch(/第 4 步[^\n]{0,30}spec-maker/);
   // 内核小改动档与普通同形，旧轻档短语不再可召回。
   const kernel = read("skills/unit-kernel/SKILL.md");
   expect(kernel, "内核小改动档没写与普通档同形").toMatch(/小改动档[^\n]*与普通档同形/);
@@ -315,12 +315,13 @@ test("R22 共享文件写主是主会话，四支只交 Phase 卡与增量草案
 
 test("AC-P4-003 方向审归 task-breakdown 第 9 条、异源审归 spec-maker 第 6 步", () => {
   const small = read("workflows/make-decision/flows/small/SKILL.md");
-  const step2 = small.slice(small.indexOf("### 2. `outline-hypothesis`"), small.indexOf("### 3. `bounded-research`"));
-  expect(step2, "small 第 2 步没写 task-breakdown 第 0–9 条").toMatch(/第\s*0[–-]9\s*条/);
-  expect(step2, "small 第 2 步没写第 9 条方向审").toContain("第 9 条");
-  expect(step2, "small 第 2 步方向审没绑 ref").toContain("ref");
-  expect(step2, "small 第 2 步方向审没绑 sha256").toContain("sha256");
-  expect(step2, "small 第 2 步方向审没写在交每包人话卡前").toMatch(/人话卡[^\n]{0,10}前/);
+  // P3 起小改动先在第 3 步调研、第 4 步拆包，拆包方法与第 9 条方向审都在第 4 步入口。
+  const step4 = small.slice(small.indexOf("### 4. `convergence`"), small.indexOf("### 5. `per-phase-pipeline`"));
+  expect(step4, "small 第 4 步没写 task-breakdown 第 0–9 条").toMatch(/第\s*0[–-]9\s*条/);
+  expect(step4, "small 第 4 步没写第 9 条方向审").toContain("第 9 条");
+  expect(step4, "small 第 4 步方向审没绑 ref").toContain("ref");
+  expect(step4, "small 第 4 步方向审没绑 sha256").toContain("sha256");
+  expect(step4, "small 第 4 步方向审没写在交每包人话卡前").toMatch(/人话卡[^\n]{0,10}前/);
 
   const step5 = small.slice(small.indexOf("### 5. `per-phase-pipeline`"), small.indexOf("### 6. `reflect-and-handoff`"));
   expect(step5, "small 第 5 步没写先定稿规格与两路审再写第一张 Phase 卡").toMatch(/先定稿规格增量并完成两路审，再写第一张 Phase 卡/);

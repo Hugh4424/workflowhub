@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "34fc53cc8f4c2dbf9352406bee58e609fca58ac3bf113823be6577cb89c98353",
+    "catalog_sha256": "b6a859f6a35ef58fa63ba2db0e081885b42c4a91d382f9705dc5a63d3de00f68",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "a10e9c24069bff45d8184af4506d83be6d11042e85f2f4c9afc7320060bc1e72"
+    "reuse_registry_sha256": "4ee95bc92ed38396dd8f4140276bccf85239f83ff63fa3c241ae6f3de189bbe4"
   },
   "skills": [
     {
@@ -759,6 +759,24 @@
       "upstream": []
     },
     {
+      "name": "solution-research",
+      "path": "skills/solution-research/SKILL.md",
+      "local_version": "0.1.0",
+      "status": "native",
+      "used_by_stages": [
+        "make-decision"
+      ],
+      "dependency_closure": [
+        "skills/decision-log",
+        "skills/deep-research",
+        "skills/knowledge-graph",
+        "skills/talk-with-zhipeng",
+        "skills/task-breakdown"
+      ],
+      "local_changes": "workflowhub 原生（2026-12-12 clean-architecture-project-rules-20261211 P3 首建 0.1.0）：四档研究出口唯一正文；同一出口同时守首次拆包读取、正式需求意图四件写入与首次派包作者；早期来源/范围/假设/草图草稿按原入口保存；不新增公共运行命令或运行状态。",
+      "upstream": []
+    },
+    {
       "name": "spec-analyze",
       "path": "skills/spec-analyze/SKILL.md",
       "local_version": "1.0.0",
@@ -1438,6 +1456,10 @@
     {
       "name": "simplicity-guard",
       "entry": "skills/simplicity-guard/SKILL.md"
+    },
+    {
+      "name": "solution-research",
+      "entry": "skills/solution-research/SKILL.md"
     },
     {
       "name": "spec-analyze",

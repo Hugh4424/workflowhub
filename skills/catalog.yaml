@@ -298,6 +298,19 @@ skills:
     local_changes: workflowhub 原生；每包审查周期与实例预算见内核 R1（本技能与八处只留指针，不另写数字；超限即判失败）；主会话唯一 writer；配套与影响含配套调整/迁移/移除/影响范围；卡校验按真表格行判十一格，验收四件（通过条件、失败条件、反例、证据）每件要有实际内容、写「无」按缺项算、失败条件只写在反例句里也按缺项算，同一段并存通过与失败判词判失败；加 --bind 时核四份角色原件是四个不同文件、各写 agent+dispatched_at 且与卡末 调用= 一致、派发时间不晚于原件写盘时间也不是未来时间、sha256 对得上、冷读六问/对抗九问编号齐、审查者与设计者不同人（R12 已取消：reviewed_card_sha256 与当前卡版本的比对不再计入；该字段只作人读参考）、modality/来源身份取合法值、答复原文与调用来源按整令牌在包级原件里找到；status 在无卡或无可评估卡时按失败报并留具名缺口；脚本只做机械检查，形状对得上不等于审查质量够，语义归人读。P6/T009 核真：make-decision 的 skill-deps.yaml 已把本技能登记为阶段依赖（P3/5f192573 随新默认流程接线），故 used_by_stages 保持 [make-decision] 而非置空；本技能仍无 steps.json 步骤节点，只由该阶段依赖与散文条件入口消费。2026-11-25 升 0.3.0（minor）：本任务 P10/P11 增真实原答与跨包供件读法、一包同源冷读对抗与独立异源审和卡节摘要绑定；2026-11-28 P4/T007：冷读并入同一份同源回传两栏，审查次数与实例预算只归内核 R1（本技能删「两轮封顶」与实例数写法，只留指针），不新增机器第六件或第二审查路径。2026-11-28 P5/T009–T010 升 0.4.0（minor）：收尾节只留内核 R9 一句指针（随回传交出、主会话原样贴到聊天、没贴按未完成记），并按 P5/T010 加复盘另答一问；七节卡正文只在 R9。
     dependency_closure: ["skills/decision-log","skills/material-writing","skills/talk-with-zhipeng","skills/wh-review","skills/unit-kernel"]
     update_policy: 随 make-decision 合同变更审查
+  - name: solution-research
+    path: skills/solution-research/SKILL.md
+    local_version: 0.1.0
+    last_reviewed_at: "2026-12-12"
+    status: native
+    metrics_enabled: false
+    purpose: make-decision 四档共用一次方案调研出口：首次读拆包、首次写正式意图、首次派包作者前，先交现状依据、候选取舍、具体草图与用户同版肯定答复。
+    design_idea: 方法只写一份放可搬运技能；根 steps.json 的 common_steps 只声明四档第 3 步挂载与 decision-log.md#方案调研与确认 证据位，四档不复制判据；检查器只核可具名引用、同版版本与顺序，草图质量与答复语义归人读。
+    used_by_stages: [make-decision]
+    upstream: []
+    local_changes: workflowhub 原生（2026-12-12 clean-architecture-project-rules-20261211 P3 首建 0.1.0）：四档研究出口唯一正文；同一出口同时守首次拆包读取、正式需求意图四件写入与首次派包作者；早期来源/范围/假设/草图草稿按原入口保存；不新增公共运行命令或运行状态。
+    dependency_closure: ["skills/knowledge-graph","skills/deep-research","skills/talk-with-zhipeng","skills/decision-log","skills/task-breakdown"]
+    update_policy: 删除条件——当四档不再在任何首次正式动作前消费该出口、且有经独立验证的替代时，删技能、根 common_steps 声明与四档短指针，并重生成 repo-skills.manifest.json；随 make-decision 步骤与合同变更审查
   - name: task-breakdown
     path: skills/task-breakdown/SKILL.md
     local_version: 0.2.0

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
-import { firstCardInput } from "./check-stage-steps.mjs";
+import { firstCardInput, formalIntentChanges, solutionResearchGateGaps } from "./check-stage-steps.mjs";
 
 import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -2822,6 +2822,26 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       taskPath: context.task.taskPath, stage: values.stage,
       relativeName, targetPath: context.artifacts.path(relativeName), bytes,
     });
+    // P3/FR-RULES-009 — the one shared research exit also guards the first
+    // formal intent write. Only a formal change of the 需求意图表 four items
+    // (empty -> substantive or a substantive rewrite) needs the accepted
+    // current draft; early sources, scope, hypotheses, sketches, an empty
+    // template and changes to other sections keep their original save path.
+    if (values.stage === "make-decision" && relativeName === "decision-log.md") {
+      const previousDecision = (() => {
+        try { return context.artifacts.read("decision-log.md"); } catch { return ""; }
+      })();
+      const formalChanges = formalIntentChanges(previousDecision, bytes.toString("utf8"));
+      if (formalChanges.length) {
+        const researchGaps = solutionResearchGateGaps({
+          taskPath: context.task.taskPath,
+          materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId),
+        });
+        if (researchGaps.length) {
+          throw new TypeError(`方案调研出口未过：${formalChanges.join("；")} 属正式意图变化，但 ${researchGaps.join("；")}；未取得当稿同版认可前不发布正式意图，已发布字节保持原样`);
+        }
+      }
+    }
     await context.artifacts.writeAtomic(relativeName, bytes);
     return { artifact_ref: context.artifacts.reference(relativeName) };
   }

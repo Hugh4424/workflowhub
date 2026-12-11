@@ -1570,8 +1570,9 @@ function skillRefParts(value) {
 // with a jumpable anchor, not the stage's default method. The map is the one
 // machine-readable copy of the P3 card table; a missing declaration must fail
 // here by name instead of silently falling back to workflows/<stage>/SKILL.md.
+const BREAKDOWN_METHOD_REF = Object.freeze({ file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' });
 const DESIGNATED_STEP_SKILLS = new Map([
-  ['make-decision:2', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
+  ['make-decision:4', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
   ['build-plan:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
   ['build-prd:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
   ['make-decision:9', { file: 'skills/decision-maker/SKILL.md', anchor: 'package-convergence' }],
@@ -1596,10 +1597,10 @@ const DESIGNATED_STEP_SKILLS = new Map([
 // build-prd and every other step keep the previous report semantics; this map is
 // not a second P3 designated table and does not feed designatedSkillFor.
 const TRANSLATION_STEP_SOURCES = new Map([
-  ['workflows/make-decision/steps.json', { step_id: 2, step_slug: 'outline-hypothesis-talk' }],
-  ['workflows/make-decision/flows/normal/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
-  ['workflows/make-decision/flows/planning/steps.json', { step_id: 2, step_slug: 'direction-outline' }],
-  ['workflows/make-decision/flows/small/steps.json', { step_id: 2, step_slug: 'outline-hypothesis' }],
+  ['workflows/make-decision/steps.json', { step_id: 4, step_slug: 'outline-revision-check' }],
+  ['workflows/make-decision/flows/normal/steps.json', { step_id: 4, step_slug: 'module-convergence' }],
+  ['workflows/make-decision/flows/planning/steps.json', { step_id: 4, step_slug: 'outline-revision' }],
+  ['workflows/make-decision/flows/small/steps.json', { step_id: 4, step_slug: 'convergence' }],
 ]);
 // P3/T010–T011 — the breakdown artifact is one directory, not one file. The
 // three sections are judged after merging every .md under
@@ -2016,6 +2017,23 @@ function declaredSkillRef(source, name, step) {
   const explicit = parseDeclaredSkill(step?.skill);
   return { file: skillFileFor(source, name, step), anchor: explicit?.anchor ?? step?.method_anchor ?? null };
 }
+// A step may carry more than one method entry: `skill` stays the step's primary
+// method, `method_refs` adds a second real file#anchor. P3 uses this on the
+// make-decision step-4 entry so the breakdown method and the route's original
+// author method (for example spec-maker on the normal route) are both declared
+// by the same step without inventing a second step table.
+function declaredSkillRefs(source, name, step) {
+  const refs = [];
+  const explicit = parseDeclaredSkill(step?.skill);
+  if (explicit?.file) refs.push({ file: explicit.file, anchor: explicit.anchor ?? step?.method_anchor ?? null });
+  for (const item of Array.isArray(step?.method_refs) ? step.method_refs : []) {
+    const parsed = parseDeclaredSkill(item);
+    if (!parsed?.file) continue;
+    const ref = { file: parsed.file, anchor: parsed.anchor ?? null };
+    if (!refs.some(existing => existing.file === ref.file && existing.anchor === ref.anchor)) refs.push(ref);
+  }
+  return refs;
+}
 // Same anchor semantics as the frozen contract: an explicit <a id/name>, a
 // `{#id}` suffix, or a heading whose slug matches. Failure names the file and
 // anchor at the caller; this helper only answers whether it can jump.
@@ -2049,65 +2067,94 @@ function skillDeclarationGaps({ definitions, name, source, repoRoot }) {
   const gaps = [];
   for (const step of definitions) {
     const designated = designatedSkillFor(name, step.step_id, source);
-    const explicit = parseDeclaredSkill(step.skill);
+    const refs = declaredSkillRefs(source, name, step);
     const fail = message => gaps.push(message);
-    if (!explicit || !explicit.file) {
+    if (!refs.length) {
       if (!designated) continue;
       fail(`指定步骤缺少 skill 声明：${name} 第 ${step.step_id} 步（${step.step_slug}）的 steps.json 没有可读 skill 字段；期望 ${designated.file}#${designated.anchor}，不能回退阶段默认 ${skillFileFor(source, name)}#${step.method_anchor}`);
       continue;
     }
-    if (!explicit.anchor) {
-      fail(`指定步骤技能声明缺锚：${name} 第 ${step.step_id} 步（${step.step_slug}）声明了 ${explicit.file} 但没有 anchor；技能必须指向真实可跳转的章节`);
-      continue;
+    let brokenDesignation = false;
+    for (const ref of refs) {
+      if (!ref.anchor) {
+        fail(`指定步骤技能声明缺锚：${name} 第 ${step.step_id} 步（${step.step_slug}）声明了 ${ref.file} 但没有 anchor；技能必须指向真实可跳转的章节`);
+        if (designated && ref.file === designated.file) brokenDesignation = true;
+        continue;
+      }
+      if (isAbsolute(ref.file) || ref.file.split(/[\\/]/).includes('..')) {
+        fail(`技能文件路径越界：${ref.file}（${name} 第 ${step.step_id} 步 ${step.step_slug}）`);
+        if (designated && ref.file === designated.file) brokenDesignation = true;
+        continue;
+      }
+      let stat = null;
+      try { stat = lstatSync(resolve(repoRoot, ref.file)); } catch { stat = null; }
+      if (!stat || !stat.isFile() || stat.isSymbolicLink()) {
+        fail(`技能文件不存在：${ref.file}（${name} 第 ${step.step_id} 步 ${step.step_slug} 声明 ${ref.file}#${ref.anchor}）`);
+        if (designated && ref.file === designated.file) brokenDesignation = true;
+        continue;
+      }
+      let body;
+      try { body = readFileSync(resolve(repoRoot, ref.file), 'utf8'); }
+      catch (error) {
+        fail(`技能文件不可读：${ref.file}（${name} 第 ${step.step_id} 步 ${step.step_slug}：${error.code ?? error.message}）`);
+        continue;
+      }
+      const problem = anchorJumpProblem(body, ref.anchor);
+      if (problem) {
+        fail(`技能锚不可跳转：${ref.file}#${ref.anchor}（${problem}；${name} 第 ${step.step_id} 步 ${step.step_slug}）`);
+        if (designated && ref.file === designated.file && ref.anchor === designated.anchor) brokenDesignation = true;
+      }
     }
-    if (isAbsolute(explicit.file) || explicit.file.split(/[\\/]/).includes('..')) {
-      fail(`技能文件路径越界：${explicit.file}（${name} 第 ${step.step_id} 步 ${step.step_slug}）`);
-      continue;
-    }
-    let stat = null;
-    try { stat = lstatSync(resolve(repoRoot, explicit.file)); } catch { stat = null; }
-    if (!stat || !stat.isFile() || stat.isSymbolicLink()) {
-      fail(`技能文件不存在：${explicit.file}（${name} 第 ${step.step_id} 步 ${step.step_slug} 声明 ${explicit.file}#${explicit.anchor}）`);
-      if (designated) fail(`指定步骤技能声明与 P3 卡不符：${name} 第 ${step.step_id} 步期望 ${designated.file}#${designated.anchor}，实际 ${explicit.file}#${explicit.anchor}`);
-      continue;
-    }
-    let body;
-    try { body = readFileSync(resolve(repoRoot, explicit.file), 'utf8'); }
-    catch (error) {
-      fail(`技能文件不可读：${explicit.file}（${name} 第 ${step.step_id} 步 ${step.step_slug}：${error.code ?? error.message}）`);
-      continue;
-    }
-    const problem = anchorJumpProblem(body, explicit.anchor);
-    if (problem) {
-      fail(`技能锚不可跳转：${explicit.file}#${explicit.anchor}（${problem}；${name} 第 ${step.step_id} 步 ${step.step_slug}）`);
-      if (designated) fail(`指定步骤技能声明与 P3 卡不符：${name} 第 ${step.step_id} 步期望 ${designated.file}#${designated.anchor}，实际 ${explicit.file}#${explicit.anchor}`);
-      continue;
-    }
-    if (designated && (explicit.file !== designated.file || explicit.anchor !== designated.anchor)) {
-      fail(`指定步骤技能声明与 P3 卡不符：${name} 第 ${step.step_id} 步期望 ${designated.file}#${designated.anchor}，实际 ${explicit.file}#${explicit.anchor}`);
+    const declaredDesignation = designated && refs.some(ref => ref.file === designated.file && ref.anchor === designated.anchor);
+    if (designated && !declaredDesignation && !brokenDesignation) {
+      fail(`指定步骤技能声明与 P3 卡不符：${name} 第 ${step.step_id} 步期望 ${designated.file}#${designated.anchor}，实际 ${refs.map(ref => `${ref.file}#${ref.anchor ?? ''}`).join('、')}`);
     }
   }
   return { gaps };
 }
-function cardSkillRef({ taskPath, materialRoot, repoRoot, name, stepId, commit }) {
+const isBreakdownMethod = ref => ref?.file === BREAKDOWN_METHOD_REF.file && ref?.anchor === BREAKDOWN_METHOD_REF.anchor;
+function cardSkillRef({ taskPath, materialRoot, repoRoot, name, stepId, commit, requested = null }) {
   const report = runStageStepsCheck({ taskPath, materialRoot, repoRoot, stage: name, step: stepId, card: true, commit });
   const row = report.stages?.find(item => item.stage === name)?.steps?.find(item => item.step_id === stepId);
-  const skill = row?.skill;
-  if (!skill?.file) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置`);
-  const path = report.card?.paths?.find(value => typeof value === 'string' && value.startsWith(`${skill.file}#`));
-  // P2/T003: a card is withheld while an evidence gap exists (including the
-  // translation step's missing current read). Only for the three translation
-  // sources' own step does the read action take the declared location from the
-  // step row instead of deadlocking on the withheld card; every other stage and
-  // step keeps the original "the card must name the skill" guard.
+  const refs = Array.isArray(row?.skill_refs) && row.skill_refs.length ? row.skill_refs : (row?.skill?.file ? [row.skill] : []);
+  if (!refs.length) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置`);
+  const paths = Array.isArray(report.card?.paths) ? report.card.paths : [];
+  // P3: the step-4 entry answers two requests with different preconditions. The
+  // breakdown method (declared by this step, or inherited from the shared
+  // research exit) is the first read: it is allowed before any breakdown output
+  // exists, but only after the current draft was accepted. The route's original
+  // author method keeps the historical "the card must name it" guard, and its
+  // card is additionally withheld until the breakdown is formed (dispatch gate).
   const flow = /^workflows\/([^/]+)\/(?:flows\/([^/]+)\/)?steps\.json$/.exec(String(row?.source ?? ''));
   const translationSource = flow && flow[1] === 'make-decision'
     ? (flow[2] ? `workflows/make-decision/flows/${flow[2]}/steps.json` : 'workflows/make-decision/steps.json')
     : null;
-  if (!path && translationSource && TRANSLATION_STEP_SOURCES.get(translationSource)?.step_id === stepId) {
-    return skillRefParts(`${skill.file}#${skill.anchor ?? ''}`);
+  const isTranslationStep = Boolean(translationSource) && TRANSLATION_STEP_SOURCES.get(translationSource)?.step_id === stepId;
+  const requestedParts = requested ? skillRefParts(requested) : null;
+  if (requestedParts) {
+    const declared = refs.find(ref => ref.file === requestedParts.file
+      && (!requestedParts.anchor || requestedParts.anchor === ref.anchor));
+    if (!declared) {
+      throw Error(`技能位置不在当前卡声明内：${requestedParts.file || '（空）'}${requestedParts.anchor ? `#${requestedParts.anchor}` : ''}；${name} 第 ${stepId} 步声明为 ${refs.map(ref => `${ref.file}#${ref.anchor ?? ''}`).join('、')}`);
+    }
+    if (isTranslationStep && isBreakdownMethod(declared)) {
+      const approved = solutionResearchGateGaps({ taskPath, materialRoot });
+      if (approved.length) {
+        throw Error(`方案调研出口未过：${approved.join('；')}；当稿未获认可前不返回拆包正文（首次读拆包须在本出口之后）`);
+      }
+      return declared;
+    }
+    const path = paths.find(value => {
+      const parts = skillRefParts(value);
+      return parts.file === declared.file && (parts.anchor ?? null) === (declared.anchor ?? null);
+    });
+    if (!path) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${declared.file}#${declared.anchor ?? ''}`);
+    return declared;
   }
-  if (!path) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${skill.file}#${skill.anchor ?? ''}`);
+  const primary = refs[0];
+  const path = paths.find(value => value.startsWith(`${primary.file}#`));
+  if (!path && isTranslationStep) return primary;
+  if (!path) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${primary.file}#${primary.anchor ?? ''}`);
   return skillRefParts(path);
 }
 // A passed receipt is stale when a later capture for the same stage/step exists.
@@ -2205,9 +2252,11 @@ function readStepSkill({ skillPath, stage: name, step: stepId, taskPath, materia
   const workspace = worktreeIdentity(materialRoot);
   if (workspace.head !== commit) throw Error(`提交身份 unavailable：--commit 必须等于真实工作区 HEAD ${workspace.head}`);
   const requested = skillRefParts(skillPath);
-  const cardDeclared = cardSkillRef({ taskPath, materialRoot, repoRoot: repository, name, stepId, commit });
-  if (requested.file !== cardDeclared.file) throw Error(`技能位置不在当前卡声明内：${requested.file || '（空）'}，声明为 ${cardDeclared.file}`);
-  if (requested.anchor && requested.anchor !== cardDeclared.anchor) throw Error(`技能锚不在当前卡声明内：${requested.anchor}，当前卡声明为 ${cardDeclared.anchor}`);
+  if (!requested.file) throw Error('--read-step-skill 必须给出 file 或 file#anchor');
+  // The card/ref check is the same one the step's own card must pass: an
+  // undeclared file or anchor is refused here, and the P3 research exit is
+  // consumed before the step-4 breakdown body is returned.
+  const cardDeclared = cardSkillRef({ taskPath, materialRoot, repoRoot: repository, name, stepId, commit, requested: skillPath });
   const declared = { file: cardDeclared.file, anchor: cardDeclared.anchor };
   const path = resolve(repository, declared.file);
   const named = lstatSync(path);
@@ -2302,6 +2351,19 @@ function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: ste
 const COMMON_STEP_LEVELS = Object.freeze(['complex', 'small', 'normal', 'planning']);
 const REQUIREMENTS_GATE_COMMON_ID = 'requirements-discovery-gate';
 const REQUIREMENTS_GATE_EVIDENCE = 'decision-log.md#需求发现与交接';
+// P3：四档共用的方案调研出口。它只在 make-decision 根表声明；四档各挂第 3 步
+// 调研步，required=true 且无例外，且必须早于第 4 步拆包入口。
+const SOLUTION_RESEARCH_COMMON_ID = 'solution-research-gate';
+const SOLUTION_RESEARCH_STEP_ID = 3;
+const BREAKDOWN_STEP_ID = 4;
+// 四档首次派逐包作者的步骤：复杂交 decision-maker（第 9 步），普通第 4 步、
+// 小改动与规划第 5 步。派发前读同一张「第 4 步完成卡」。
+const DISPATCH_AUTHOR_STEPS = new Map([
+  ['workflows/make-decision/steps.json', 9],
+  ['workflows/make-decision/flows/normal/steps.json', 4],
+  ['workflows/make-decision/flows/small/steps.json', 4],
+  ['workflows/make-decision/flows/planning/steps.json', 7],
+]);
 
 export function resolveCommonSteps({ rootManifest = null, level = null, definitions = null } = {}) {
   const steps = Array.isArray(definitions) ? definitions : [];
@@ -2370,6 +2432,9 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
         && typeof exclusion.owner === 'string' && exclusion.owner.trim()) {
       record.excluded = true;
       record.exclusion = { reason: exclusion.reason, owner: exclusion.owner };
+      if (commonId === SOLUTION_RESEARCH_COMMON_ID) {
+        gaps.push(`共用步骤 ${commonId}：${level} 档用 excludes 免掉了四档共用出口；该出口 required=true 且无例外，不能以有理由的例外遮住当前需求`);
+      }
       entries.push(record);
       continue;
     }
@@ -2383,6 +2448,19 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
       gaps.push(`共用步骤 ${commonId}：${level} 档挂载步 ${record.attached} 在该档 steps.json 里不存在；继承落点必须可解析`);
       entries.push(record);
       continue;
+    }
+    // P3：方案调研出口四档各挂一处、required=true、位置在第 3 步调研步，并且
+    // 早于第 4 步拆包入口。挂到存在但过早的步骤（例如第 2 步大纲）不是接通。
+    if (commonId === SOLUTION_RESEARCH_COMMON_ID && rootManifest?.stage_slug === 'make-decision') {
+      if (entry.required === false) {
+        gaps.push(`共用步骤 ${commonId}：required=false；四档共用出口必须 required=true，不得免做`);
+      }
+      if (typeof mounted.step_id === 'number' && mounted.step_id !== SOLUTION_RESEARCH_STEP_ID) {
+        gaps.push(`共用步骤 ${commonId}：${level} 档挂在第 ${mounted.step_id} 步（${record.attached}）；方案调研出口必须挂在第 ${SOLUTION_RESEARCH_STEP_ID} 步调研步，挂在存在但过早/过晚的步骤不算接通`);
+      }
+      if (!merged.some(step => step.step_id === BREAKDOWN_STEP_ID)) {
+        gaps.push(`共用步骤 ${commonId}：${level} 档没有第 ${BREAKDOWN_STEP_ID} 步拆包入口；研究出口早于首次拆包的前置无法成立`);
+      }
     }
     if (evidence && typeof evidence.uri_or_path === 'string' && evidence.uri_or_path.trim()) {
       const duplicate = mounted.completion_evidence.some(item => item.kind === (evidence.kind ?? null)
@@ -2454,6 +2532,170 @@ export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = 
 // 时才要求闸证据，其余阶段行为不变（只增不改）。
 export function requirementsGateReadbackGaps({ taskPath = null, materialRoot = null, required = false } = {}) {
   return required ? requirementsDiscoveryGateGaps({ taskPath, materialRoot }) : [];
+}
+
+// P3/FR-RULES-009 — the one shared research exit for all four make-decision
+// routes. Its body lives in skills/solution-research/SKILL.md#solution-research-gate;
+// the formal trace is one decision-log section. The checker only reads named
+// references, the same displayed version and an affirmative conclusion: whether
+// the sketch is workable or the reply is really the user's stays human-judged
+// (see the skill's coverage limits).
+const SOLUTION_RESEARCH_HEADING = '方案调研与确认';
+const SOLUTION_RESEARCH_FIELDS = Object.freeze(['题面', '研究原件', '候选与取舍', '草图展示', '展示版本', '当稿版本', '用户原答', '结论']);
+const SOLUTION_RESEARCH_EMPTY = Object.freeze(['无', '待定', '同上', '见上', '略', 'tbd', 'todo', '暂无', '待补']);
+const SOLUTION_RESEARCH_REJECTION = /(?:否决|不(?:同意|接受|认可)|拒绝|不要(?:这|该)版|改用第)/;
+function solutionResearchFields(block) {
+  const fields = new Map();
+  for (const line of String(block ?? '').split(/\r?\n/)) {
+    const match = /^\s*[-*]\s*\*\*([^*]+)\*\*\s*[：:]\s*(.*)$/.exec(line);
+    if (!match) continue;
+    const key = match[1].trim();
+    if (!SOLUTION_RESEARCH_FIELDS.includes(key)) continue;
+    fields.set(key, match[2].trim());
+  }
+  return fields;
+}
+function solutionResearchRef(value) {
+  const raw = String(value ?? '').trim();
+  const fenced = /`([^`]+)`/.exec(raw);
+  return (fenced ? fenced[1] : raw).replace(/[；;。].*$/, '').trim();
+}
+function solutionResearchOriginal(ref, { taskPath, materialRoot }) {
+  if (!ref) return { ok: false, reason: '缺路径' };
+  if (isAbsolute(ref)) return { ok: false, reason: '必须是任务根或材料根内的相对路径' };
+  const roots = [taskPath, materialRoot].filter(root => typeof root === 'string' && root);
+  for (const root of roots) {
+    let named;
+    try { named = lstatSync(resolve(root, ref)); } catch { continue; }
+    if (!named.isFile() || named.isSymbolicLink()) continue;
+    let realRoot, realPath;
+    try {
+      realRoot = realpathSync(root);
+      realPath = realpathSync(resolve(root, ref));
+    } catch { continue; }
+    const rest = relative(realRoot, realPath);
+    if (rest.startsWith('..') || isAbsolute(rest)) continue;
+    let bytes;
+    try { bytes = readFileSync(realPath); } catch { continue; }
+    return { ok: true, bytes, real: realPath };
+  }
+  return { ok: false, reason: '文件不存在、不可读或越出任务根／材料根' };
+}
+const solutionResearchEmpty = value => {
+  const text = String(value ?? '').replace(/[\s*`#。！？；：，、（）()「」""'']/g, '');
+  return !text || SOLUTION_RESEARCH_EMPTY.includes(text.toLowerCase());
+};
+const solutionResearchVersion = value => String(value ?? '').replace(/[`*_\s]/g, '').trim();
+export function solutionResearchGateGaps({ taskPath = null, materialRoot = null } = {}) {
+  if (typeof materialRoot !== 'string' || !materialRoot) {
+    return ['方案调研出口：材料根未取得，读不到 decision-log.md 的「方案调研与确认」；当稿是否获认可未判定'];
+  }
+  // The authenticated task owns one material root: <workspace_root>/specs/<task_id>.
+  // Binding only the material root's git HEAD (not its task identity) let a same-HEAD
+  // worktree of another task supply the approval record. Refuse a material root that
+  // is not this task's own root, by realpath.
+  if (typeof taskPath === 'string' && taskPath) {
+    let manifest = null;
+    try { manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8')); }
+    catch { manifest = null; }
+    if (!manifest || typeof manifest.workspace_root !== 'string' || !manifest.workspace_root
+        || typeof manifest.task_id !== 'string' || !manifest.task_id) {
+      return ['方案调研出口：任务身份不可读（task.json 缺 workspace_root 或 task_id）；材料根是否属于当前任务未判定，不借同 HEAD 的其它材料根'];
+    }
+    const expected = resolve(manifest.workspace_root, 'specs', manifest.task_id);
+    let same = false;
+    try { same = realpathSync(expected) === realpathSync(materialRoot); } catch { same = false; }
+    if (!same) {
+      return [`方案调研出口：材料根不属于当前任务（${materialRoot} 不是 ${expected}）；同 HEAD 的其它 worktree 不能提供本任务的当稿认可`];
+    }
+  }
+  let decision;
+  try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
+  catch (error) {
+    return [`方案调研出口未留痕：读不到 decision-log.md（${error.code ?? error.message}）；四档第 3 步出口的证据位是 decision-log.md#${SOLUTION_RESEARCH_HEADING}`];
+  }
+  const block = anchoredSection(decision, SOLUTION_RESEARCH_HEADING);
+  if (!block) {
+    return [`方案调研出口未留痕：decision-log.md 没有标题逐字写「${SOLUTION_RESEARCH_HEADING}」的一节；首次读拆包、首次写正式意图、首次派包作者前必须先有本稿的同版认可`];
+  }
+  const fields = solutionResearchFields(block);
+  const value = key => fields.get(key) ?? '';
+  const gaps = [];
+  for (const key of SOLUTION_RESEARCH_FIELDS) {
+    if (!fields.has(key) || solutionResearchEmpty(value(key))) gaps.push(`「${key}」空缺`);
+  }
+  // 题面必须能指回本题；只写「见上」「同上」这类占位词不算。
+  if (!fields.has('题面')) gaps.push('「题面」空缺');
+  const research = solutionResearchRef(value('研究原件'));
+  if (fields.has('研究原件') && !solutionResearchEmpty(value('研究原件'))) {
+    const original = solutionResearchOriginal(research, { taskPath, materialRoot });
+    if (!original.ok) gaps.push(`「研究原件」不可读（${research || '空'}：${original.reason}）`);
+  }
+  const sketch = solutionResearchRef(value('草图展示'));
+  if (fields.has('草图展示') && !solutionResearchEmpty(value('草图展示'))) {
+    const original = solutionResearchOriginal(sketch, { taskPath, materialRoot });
+    if (!original.ok) gaps.push(`「草图展示」不可读（${sketch || '空'}：${original.reason}）`);
+  }
+  const displayed = solutionResearchVersion(value('展示版本'));
+  const current = solutionResearchVersion(value('当稿版本'));
+  if (displayed && current && displayed !== current) {
+    gaps.push(`「展示版本」${displayed} 与「当稿版本」${current} 不同：用户同意的是另一版，旧答不适用于当前稿，必须重新展示并取得新答`);
+  }
+  // The displayed sketch and the user's answer must be two different originals,
+  // and the research original must not double as either: one self-made file cannot
+  // stand in for both the shown draft and the reply.
+  const distinct = [
+    ['研究原件', research], ['草图展示', sketch],
+  ];
+  const replyRef = solutionResearchRef(value('用户原答'));
+  const replyPath = replyRef;
+  for (const [label, ref] of distinct) {
+    if (ref && replyPath && ref === replyPath) {
+      gaps.push(`「${label}」与「用户原答」指向同一个文件（${replyPath}）；一份自造文件不能同时充当依据与答复`);
+    }
+  }
+  if (research && sketch && research === sketch) {
+    gaps.push(`「研究原件」与「草图展示」指向同一个文件（${sketch}）；候选依据与展示草图必须分开`);
+  }
+  let reply = null;
+  if (fields.has('用户原答') && !solutionResearchEmpty(value('用户原答'))) {
+    reply = solutionResearchOriginal(replyRef, { taskPath, materialRoot });
+    if (!reply.ok) gaps.push(`「用户原答」不可读（${replyRef || '空'}：${reply.reason}）`);
+    else {
+      const text = reply.bytes.toString('utf8');
+      // Bind the whole version token, not a substring: a reply about v10 is not
+      // a reply about v1, and a stray digit must not look like the same draft.
+      const versionPattern = current ? new RegExp(`(?:^|[^A-Za-z0-9])${current.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`) : null;
+      if (versionPattern && !versionPattern.test(text)) gaps.push(`「用户原答」没有绑定当稿版本 ${current}：答复对不上这一版`);
+      if (SOLUTION_RESEARCH_REJECTION.test(text)) gaps.push(`「用户原答」原文是否决或要求改稿，不能当认可`);
+    }
+  }
+  const conclusion = solutionResearchVersion(value('结论'));
+  if (conclusion && conclusion !== '认可当稿') {
+    gaps.push(`「结论」是「${conclusion}」，不是「认可当稿」；否决、待答、范围答复或有条件未落实都停在本出口`);
+  }
+  return gaps;
+}
+
+// P3 — 正式需求意图四件的变化检测。只有从空到有实质内容、或已发布正式值被
+// 实质改写才需要先过方案调研出口；空模板、占位词、只有标题、以及早期来源/草图
+// 与别节修改都按原入口正常保存。
+export function formalIntentChanges(before, after) {
+  const formal = value => value !== undefined && !breakdownPlaceholder(value);
+  const previous = new Map(intentRequirementTable(before).map(requirement => [requirement.id, requirement]));
+  const changes = [];
+  for (const requirement of intentRequirementTable(after)) {
+    const earlier = previous.get(requirement.id);
+    for (const item of INTENT_TRANSLATION_ITEMS) {
+      const next = requirement.items.get(item);
+      if (!formal(next)) continue;
+      const last = earlier?.items.get(item);
+      if (!earlier) changes.push(`需求 ${requirement.id} 首次写入「${item}」`);
+      else if (!formal(last)) changes.push(`需求 ${requirement.id} 首次写入「${item}」`);
+      else if (last.trim() !== next.trim()) changes.push(`需求 ${requirement.id} 实质改写「${item}」`);
+    }
+  }
+  return changes;
 }
 
 export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = repository, stage, step: selectedStep, card = false, runId, phase, commit, currentReadReceipt, skipGap = null, stageGateRef = null, costDecisionRef = null, costReasonRef = null, inputErrors = [] } = {}) {
@@ -2635,23 +2877,34 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   // Every completed step needs this call's own read receipt. A task with no
   // loading record is unknown, not a legacy completion: the explicit binding is
   // the only identity, and history is never selected as the current read.
-  const skillLoadFor = (name, step, source) => {
+  const skillLoadFor = (name, step, source, preferred = null) => {
     const binding = typeof currentReadReceipt === 'string' && currentReadReceipt.trim() ? currentReadReceipt.trim() : null;
     if (!binding) return skillLoadFailure('本次调用缺 --current-read-receipt；缺当次技能读取不能支持本步完成');
-    const key = `${name}#${step.step_id}`;
+    // A step may declare more than one real method (P3 step-4 keeps the route's
+    // author method and adds the breakdown method). Each caller that needs one
+    // specific method passes `preferred`; a receipt for the author method never
+    // satisfies the breakdown-method read and vice versa.
+    const key = `${name}#${step.step_id}#${preferred ? `${preferred.file}#${preferred.anchor ?? ''}` : '*'}`;
     if (readReceiptCache.has(key)) return readReceiptCache.get(key);
-    let result;
+    const declaredRefs = declaredSkillRefs(source, name, step);
+    const attempts = preferred
+      ? [preferred]
+      : (declaredRefs.length ? declaredRefs : [declaredSkillRef(source, name, step)]);
+    let result = null;
     try {
       const workspace = worktreeIdentity(materialRoot);
-      // The live HEAD is only read to locate the worktree the capture ran in;
-      // it is no longer compared with the captured commit (see the limits).
-      result = validateSkillReadReceipt({ taskPath, receiptRef: binding, stage: name, step: step.step_id,
-        declared: declaredSkillRef(source, name, step), materialRoot, workspace });
-      if (result.ok) {
-        const declared = declaredSkillRef(source, name, step);
-        const later = laterSkillReadReceipt(taskPath, result.ref, name, step.step_id,
-          declared.file, declared.anchor, result.ended);
-        if (later) result = skillLoadFailure(later);
+      for (const declared of attempts) {
+        // The live HEAD is only read to locate the worktree the capture ran in;
+        // it is no longer compared with the captured commit (see the limits).
+        let attempt = validateSkillReadReceipt({ taskPath, receiptRef: binding, stage: name, step: step.step_id,
+          declared, materialRoot, workspace });
+        if (attempt.ok) {
+          const later = laterSkillReadReceipt(taskPath, attempt.ref, name, step.step_id,
+            declared.file, declared.anchor, attempt.ended);
+          if (later) attempt = skillLoadFailure(later);
+        }
+        if (attempt.ok) { result = attempt; break; }
+        if (!result) result = attempt;
       }
     } catch (error) { result = skillLoadFailure(`当前读取回执不可校验：${error.message}`); }
     readReceiptCache.set(key, result);
@@ -2738,19 +2991,20 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       if (translationStep) {
         const gaps = [];
         let declarationGap = null;
-        const declared = parseDeclaredSkill(translationStep.skill);
-        const declaredSkill = DESIGNATED_STEP_SKILLS.get('make-decision:2');
+        const translationRefs = declaredSkillRefs(source, name, translationStep);
+        const breakdownDeclared = translationRefs.some(isBreakdownMethod);
+        const declaredSkill = BREAKDOWN_METHOD_REF;
         const declarationNamed = skillBinding.gaps.some(gap => gap.includes(`${name} 第 ${translationStep.step_id} 步`));
-        if (!declared?.file && !declarationNamed) {
-          declarationGap = `三来源翻译步缺声明：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的 steps.json 没有可读 skill 字段；期望 ${declaredSkill.file}#${declaredSkill.anchor}，删掉声明不得回退流程方法`;
+        if (!breakdownDeclared && !declarationNamed) {
+          declarationGap = `三来源翻译步缺声明：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的 steps.json 没有拆包方法声明；期望 ${declaredSkill.file}#${declaredSkill.anchor}，删掉声明不得回退流程方法`;
           gaps.push(declarationGap);
         }
         // With no declaration there is no declared read to judge: the fallback
         // stage method would make every retained receipt look mismatched and
         // report a second cause that the step does not actually have.
-        if (declared?.file) {
-          const load = skillLoadFor(name, translationStep, source);
-          if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的当前读取回执无效：${load.reason}`);
+        if (breakdownDeclared) {
+          const load = skillLoadFor(name, translationStep, source, BREAKDOWN_METHOD_REF);
+          if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的拆包方法读取回执无效：${load.reason}`);
         }
         // P3/T010–T011: a receipt can prove the method was read; only the
         // artifact directory can prove the breakdown was done, so the step is
@@ -2794,6 +3048,20 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       }
       if (readbackGaps.length) breakdownReport = { ok: false, gaps: readbackGaps };
       else if (!breakdownReport) breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
+    }
+    // P3 — 首次派包作者前的同一第 4 步完成卡。四档的首个包作者步在 card 模式下
+    // 必须先看到本档研究出口的同版认可与成形的拆包产物；缺任一件就不给可派发卡，
+    // 主会话据同一张卡决定是否派发。复杂路线另有 dispatch.mjs 在写 brief 前复读。
+    const authorStep = name === 'make-decision' ? DISPATCH_AUTHOR_STEPS.get(source) : null;
+    if (card && authorStep !== undefined && selectedStep === authorStep) {
+      const approved = solutionResearchGateGaps({ taskPath, materialRoot });
+      const dispatchBreakdown = breakdownArtifactCheck({ taskPath, materialRoot });
+      const dispatchGaps = [...approved, ...dispatchBreakdown.gaps];
+      if (dispatchGaps.length) {
+        const message = `派包前置未成立：${dispatchGaps.join('；')}；第 ${authorStep} 步是首次派包作者入口，研究出口未过或拆包未成形前不给可派发卡`;
+        errors.push(message);
+        skillBindingErrors.push(message);
+      }
     }
     if (enforceSkillBinding && selectedStep !== undefined && !card) {
       const selected = definitions.find(step => step.step_id === selectedStep);
@@ -2900,6 +3168,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       const stepSkill = declaredSkillRef(source, name, step);
       const identity = { stage: name, step_id: step.step_id, step_slug: step.step_slug, source,
         skill: { file: stepSkill.file, anchor: stepSkill.anchor },
+        skill_refs: declaredSkillRefs(source, name, step),
         evidence_location: mapping?.[2] ?? null, consumer: mapping?.[1] ?? null,
         evidence: checks, result: step.observable_result, method_anchor: step.method_anchor, requires_user_reply: step.requires_user_reply };
       const definitionGap = definitionFieldGaps.get(step.step_slug);
