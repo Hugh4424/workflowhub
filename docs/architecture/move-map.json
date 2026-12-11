@@ -11302,6 +11302,192 @@
       "named_data_readers": [],
       "delete_condition": "读侧能力换实现且装配点与测试迁移后由 runtime/interface owner 删除；四条路径/单链校验不得随删除丢失。",
       "retention_basis": "R-12「外面实现、入口选实现」；从 `stage-runtime.mjs` 的内联 `read`/`ref` 闭包搬出，行为与错误文本逐字保留。"
+    },
+    {
+      "source": "skills/module-split/SKILL.md",
+      "destination": "skills/module-split/SKILL.md",
+      "status": "retain",
+      "role": "production",
+      "responsibility": "模块拆分六步法、12 字段拆并卡、八条反例与验收命令；模块作者与审查者按它判边界。",
+      "owner": "module-split 方法维护者",
+      "consumer": "specs/modules/index.md、skills/spec-maker/SKILL.md、skills/spec-specify/templates/spec-template.md、skills/wh-review/contracts/spec-maker.md、skills/wh-review/contracts/build-plan.md 的真实读者经这些入口读取；tests/contract/module-split-contract.test.mjs 核对结构。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。"
+    },
+    {
+      "source": "skills/module-split/skill-bundle.json",
+      "destination": "skills/module-split/skill-bundle.json",
+      "status": "retain",
+      "role": "production",
+      "responsibility": "module-split 技能包闭包声明；分发与契约测试按它核三个文件可读。",
+      "owner": "module-split 方法维护者",
+      "consumer": "tools/cli/check-skill-consistency.mjs 与 tests/contract/module-split-contract.test.mjs 读取。",
+      "module_consumers": [
+        "tools/cli/check-skill-consistency.mjs",
+        "tools/cli/build-skill-manifests.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。"
+    },
+    {
+      "source": "skills/module-split/references/sample-t004.md",
+      "destination": "skills/module-split/references/sample-t004.md",
+      "status": "retain",
+      "role": "production",
+      "responsibility": "用 T004 七个模块做的拆并样例判定；P5 与模块作者读依据，不当作迁移方案。",
+      "owner": "module-split 方法维护者",
+      "consumer": "skills/module-split/scripts/check-split-card.mjs 与 tests/contract/module-split-contract.test.mjs 读取；P5 旧改执行者读判定。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。"
+    },
+    {
+      "source": "skills/module-split/scripts/check-split-card.mjs",
+      "destination": "skills/module-split/scripts/check-split-card.mjs",
+      "status": "retain",
+      "role": "production",
+      "responsibility": "拆并卡形状检查器：只判字段齐、判定枚举、四件齐与禁用理由。",
+      "owner": "module-split 方法维护者",
+      "consumer": "tests/contract/module-split-contract.test.mjs 与模块作者 CLI 自检调用。",
+      "module_consumers": [
+        "tests/contract/module-split-contract.test.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。"
+    },
+    {
+      "source": "tests/contract/module-split-contract.test.mjs",
+      "destination": "tests/contract/module-split-contract.test.mjs",
+      "status": "retain",
+      "role": "test_only",
+      "responsibility": "模块拆分方法的契约测试：检查器、样例、五处读入口与登记。",
+      "owner": "module-split 方法维护者",
+      "consumer": "CI 的 vitest 契约面与独立测试者读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/module-split/SKILL.md",
+        "skills/module-split/references/sample-t004.md",
+        "tests/fixtures/module-split/good-split.md",
+        "specs/modules/index.md",
+        "skills/catalog.yaml",
+        "docs/architecture/move-map.json"
+      ],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。",
+      "content_change": "added"
+    },
+    {
+      "source": "tests/fixtures/module-split/good-split.md",
+      "destination": "tests/fixtures/module-split/good-split.md",
+      "status": "retain",
+      "role": "test_only",
+      "responsibility": "正例夹具：一张三条边界各自成立的拆卡；只读。",
+      "owner": "module-split 方法维护者",
+      "consumer": "skills/module-split/scripts/check-split-card.mjs 与契约测试读取。",
+      "module_consumers": [
+        "skills/module-split/scripts/check-split-card.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/module-split-contract.test.mjs"
+      ],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。",
+      "content_change": "added"
+    },
+    {
+      "source": "tests/fixtures/module-split/bad-file-count.md",
+      "destination": "tests/fixtures/module-split/bad-file-count.md",
+      "status": "retain",
+      "role": "test_only",
+      "responsibility": "坏例夹具：依据只写文件数；期望检查器报 FILE_COUNT_ONLY。",
+      "owner": "module-split 方法维护者",
+      "consumer": "skills/module-split/scripts/check-split-card.mjs 与契约测试读取。",
+      "module_consumers": [
+        "skills/module-split/scripts/check-split-card.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/module-split-contract.test.mjs"
+      ],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。",
+      "content_change": "added"
+    },
+    {
+      "source": "tests/fixtures/module-split/bad-mutual-merge.md",
+      "destination": "tests/fixtures/module-split/bad-mutual-merge.md",
+      "status": "retain",
+      "role": "test_only",
+      "responsibility": "坏例夹具：互相调用的功能判并却缺共享状态与拆开条件；期望 MERGE_REASON_MISSING。",
+      "owner": "module-split 方法维护者",
+      "consumer": "skills/module-split/scripts/check-split-card.mjs 与契约测试读取。",
+      "module_consumers": [
+        "skills/module-split/scripts/check-split-card.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/module-split-contract.test.mjs"
+      ],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。",
+      "content_change": "added"
+    },
+    {
+      "source": "tests/fixtures/module-split/bad-shared-oracle.md",
+      "destination": "tests/fixtures/module-split/bad-shared-oracle.md",
+      "status": "retain",
+      "role": "test_only",
+      "responsibility": "坏例夹具：判拆却与别的模块共用同一 oracle；期望 SHARED_ACCEPTANCE。",
+      "owner": "module-split 方法维护者",
+      "consumer": "skills/module-split/scripts/check-split-card.mjs 与契约测试读取。",
+      "module_consumers": [
+        "skills/module-split/scripts/check-split-card.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/module-split-contract.test.mjs"
+      ],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。",
+      "content_change": "added"
+    },
+    {
+      "source": "tests/fixtures/module-split/bad-exception-no-owner.md",
+      "destination": "tests/fixtures/module-split/bad-exception-no-owner.md",
+      "status": "retain",
+      "role": "test_only",
+      "responsibility": "坏例夹具：例外缺 owner；期望 EXCEPTION_REASON_MISSING。",
+      "owner": "module-split 方法维护者",
+      "consumer": "skills/module-split/scripts/check-split-card.mjs 与契约测试读取。",
+      "module_consumers": [
+        "skills/module-split/scripts/check-split-card.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/module-split-contract.test.mjs"
+      ],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。",
+      "content_change": "added"
+    },
+    {
+      "source": "tests/fixtures/module-split/bad-test-only-consumer.md",
+      "destination": "tests/fixtures/module-split/bad-test-only-consumer.md",
+      "status": "retain",
+      "role": "test_only",
+      "responsibility": "坏例夹具：拆的卡只有测试消费者；期望 NO_REAL_CONSUMER。",
+      "owner": "module-split 方法维护者",
+      "consumer": "skills/module-split/scripts/check-split-card.mjs 与契约测试读取。",
+      "module_consumers": [
+        "skills/module-split/scripts/check-split-card.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/module-split-contract.test.mjs"
+      ],
+      "delete_condition": "本 Phase 交付被独立验证的替代承接、所有引用迁移并由原 owner 决定后删除；删除前保原失败与来源。",
+      "retention_basis": "P4 模块拆分方法交付；写集与消费者见本行，登记于 2026-12-11。",
+      "content_change": "added"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "1cbfce6fc6f42c1cc735b5efda1cfc876f99321ba3558e8235a1d524ce38812f",
+    "catalog_sha256": "34fc53cc8f4c2dbf9352406bee58e609fca58ac3bf113823be6577cb89c98353",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "24796c79e0ee41df4fcb20f814ad2c67ca45dda299e921e9f6fd4650147c1772"
+    "reuse_registry_sha256": "a10e9c24069bff45d8184af4506d83be6d11042e85f2f4c9afc7320060bc1e72"
   },
   "skills": [
     {
@@ -543,6 +543,23 @@
         "skills/spec-specify"
       ],
       "local_changes": "workflowhub 原生；从 skills/spec-specify/SKILL.md「材料写作标准（唯一）」原字节迁出十一条与编号对照表规则，只补写完自检九条；不新增校验器、机器必填字段、stage 或 gate。",
+      "upstream": []
+    },
+    {
+      "name": "module-split",
+      "path": "skills/module-split/SKILL.md",
+      "local_version": "1.0.0",
+      "status": "native",
+      "used_by_stages": [
+        "build-code",
+        "build-plan"
+      ],
+      "dependency_closure": [
+        "skills/backend-testing",
+        "skills/knowledge-graph",
+        "skills/task-breakdown"
+      ],
+      "local_changes": "新增技能正文、T004 七模块样例与零依赖检查器；读入口落模块索引两处、spec-maker 第 5 步、spec 模板与两份审查合同；不新增运行时 gate、公共命令或第二套进度账",
       "upstream": []
     },
     {
@@ -1377,6 +1394,10 @@
     {
       "name": "material-writing",
       "entry": "skills/material-writing/SKILL.md"
+    },
+    {
+      "name": "module-split",
+      "entry": "skills/module-split/SKILL.md"
     },
     {
       "name": "norm-sync",

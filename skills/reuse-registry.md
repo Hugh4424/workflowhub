@@ -41,6 +41,7 @@
 | task-maker | build-prd 第 4 步的同作者任务分节与地图供件契约；完整 PRD 方法复用 spec-prd。 | [读取正文](task-maker/SKILL.md) |
 | spec-task | 一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收与前置供件四件；旧同稿任务节与规划 tasks/ 两处消费。 | [读取正文](spec-task/SKILL.md) |
 | run-phase | build-code 第 2–9 步的窄执行契约；完整方法与写权仍在 build-code 正文。 | [读取正文](run-phase/SKILL.md) |
+| module-split | 给模块定边界、判断两个功能该拆该并或写例外时；先出拆并卡，缺卡不写规格增量也不选落点。 | [读取正文](module-split/SKILL.md) |
 | spec-analyze | 阶段结束核需求、材料、实现与证据是否一致。 | [读取正文](spec-analyze/SKILL.md) |
 | architect-code-review | 审查实现的正确性、生命周期、接口消费者与测试强度。 | [读取正文](architect-code-review/SKILL.md) |
 | workflowhub-host-protocol | 查当前会话如何执行三阶段、记录事实及说明完成边界。 | [读取正文](workflowhub-host-protocol/SKILL.md) |
