@@ -2,7 +2,7 @@
 // 结构验收脚本：机器校验 M1 交付物是否满足验收（F9 可证伪——故意删一条宪法/漏一个 checklist 项会真报错）。
 // 纳入 npm run check，与 markdownlint 一起构成"克隆后最小检查命令"。
 import { readFileSync, existsSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { githubAnchorSlug } from "./rule-tables.mjs";
 
 const errors = [];
@@ -440,6 +440,47 @@ else {
       if (gap) fail(`ORACLE-RULES-TERM ${entry.term}：断链 ${href}（${gap}）`);
     }
   }
+}
+
+
+// ── P1/AC-001: 四种写处齐备；P1 归属文档的链接不得指回源项目或仓库外 ──
+const REPO_ROOT = resolve(process.cwd());
+const agentsDoc = read("AGENTS.md") ?? "";
+const lookupSection = agentsDoc.split("## 从业务问题查模块")[1]?.split("\n## ")[0] ?? "";
+for (const site of ["词义", "模块", "项目规范", "专业"]) {
+  if (!lookupSection.includes(`**${site}**`)) fail(`ORACLE-RULES-HOME 缺写处「${site}」`);
+}
+if (!lookupSection.includes("owner") || !lookupSection.includes("退出条件")) fail("ORACLE-RULES-HOME 四种写处缺 owner/退出条件");
+for (const file of ["AGENTS.md", "GLOSSARY.md", "skills/grill-with-docs/GLOSSARY-FORMAT.md"]) {
+  const body = read(file);
+  if (!body) continue;
+  for (const match of body.matchAll(/\]\((?:<([^>]+)>|([^)\s]+))\)/g)) {
+    const href = (match[1] ?? match[2]).trim();
+    if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("#")) continue;
+    const [linkPath] = href.split("#");
+    if (!linkPath) continue;
+    const target = resolve(dirname(resolve(REPO_ROOT, file)), linkPath);
+    const within = relative(REPO_ROOT, target);
+    if (isAbsolute(linkPath) || within.startsWith("..") || isAbsolute(within))
+      fail(`ORACLE-RULES-HOME 错指源项目/仓库外路径：${file} → ${href}`);
+  }
+}
+
+// ── P1/AC-002: 索引业务词与「无现行卡」裁决；删词即红，入口直链不能掩盖 ──
+const moduleIndexText = read("specs/modules/index.md");
+if (!moduleIndexText) fail("ORACLE-RULES-NAV 缺模块索引");
+else {
+  const indexRows = moduleIndexText.split(/\r?\n/).filter((line) => line.startsWith("| "));
+  const statusRow = indexRows.find((line) => line.includes("状态读取")) ?? "";
+  if (!statusRow.includes("任务状态")) fail("ORACLE-RULES-NAV 索引缺业务词「任务状态」");
+  if (!statusRow.includes("当前无现行卡")) fail("ORACLE-RULES-NAV 状态读取行缺「当前无现行卡」裁决");
+  if (!/merged=false/.test(statusRow)) fail("ORACLE-RULES-NAV 状态读取行缺 merged=false");
+  const commandRow = indexRows.find((line) => line.includes("run-command")) ?? "";
+  if (!commandRow.includes("命令回执")) fail("ORACLE-RULES-NAV 索引缺业务词「命令回执」");
+  if (!commandRow.includes("当前无现行卡，仅模块表")) fail("ORACLE-RULES-NAV 命令回执行缺「当前无现行卡，仅模块表」裁决");
+  if (!commandRow.includes("../../AGENTS.md#核心模块")) fail("ORACLE-RULES-NAV 命令回执行缺模块表链接");
+  const triState = (moduleIndexText.split("## 状态三态")[1] ?? "").split("\n## ")[0];
+  if (!triState.includes("归档不是现行")) fail("ORACLE-RULES-NAV 状态三态缺「归档不是现行」");
 }
 
 if (errors.length) {
