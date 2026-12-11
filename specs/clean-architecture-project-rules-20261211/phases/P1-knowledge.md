@@ -29,9 +29,9 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `wc -c GLOSSARY.md` | 0 | quality/evidence/build-code/P1/readiness-observed.txt | 机器 | phase-knowledge |
-| `wc -c specs/modules/index.md` | 0 | quality/evidence/build-code/P1/readiness-observed.txt | 机器 | phase-knowledge |
-| `wc -c skills/grill-with-docs/GLOSSARY-FORMAT.md` | 0 | quality/evidence/build-code/P1/readiness-observed.txt | 机器 | phase-knowledge |
+| `shasum -a 256 GLOSSARY.md` | 0 | quality/evidence/build-code/P1/readiness-observed.txt | 机器 | phase-knowledge |
+| `shasum -a 256 specs/modules/index.md` | 0 | quality/evidence/build-code/P1/readiness-observed.txt | 机器 | phase-knowledge |
+| `shasum -a 256 skills/grill-with-docs/GLOSSARY-FORMAT.md` | 0 | quality/evidence/build-code/P1/readiness-observed.txt | 机器 | phase-knowledge |
 | 人工核对目标项目根与两张现行卡，词义与精确合同各自能指到 owner | 可达或报具体缺口 | quality/evidence/build-code/P1/baseline-test.md | 人 | phase-knowledge/baseline |
 
 ## 这一 Phase 给谁用，什么时候用？
