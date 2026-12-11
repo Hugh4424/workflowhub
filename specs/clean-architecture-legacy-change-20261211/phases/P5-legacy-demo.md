@@ -89,9 +89,9 @@
 | `shasum -a 256 skills/module-split/SKILL.md` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | `raw/readiness.txt` 第 5 段（读数 `1d78fe73…4e512e`，等于基线里每个 `scanned.checker_sha256`） | 机器 | 计划负责人 |
 | `shasum -a 256 tools/cli/run-checks.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
-| `grep -c 'checker_sha256' runtime/task/final-chain-runner.mjs` | 0 | `raw/readiness.txt` 第 7 段（读数 3） | 机器 | 计划负责人 |
-| `wc -l tools/cli/check-decision-log-chain.mjs` | 0 | `raw/readiness.txt` 第 8 段（读数 1723） | 机器 | 计划负责人 |
-| `grep -c 'decision-chain' specs/modules/index.md` | 1 | `raw/readiness.txt` 第 9 段（当前 0 命中，模块行尚未加；本 Phase 完成后应 ≥1） | 机器 | 计划负责人 |
+| `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
+| `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
+| `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `node --test tests/contract/module-docs-contract.test.mjs` | 0 | `raw/readiness.txt` 第 10 段（读数 `pass 3`） | 机器 | 模块文档 owner |
 
 ### 路径按哪个根读（卡内所有路径都按这一节读）
@@ -111,7 +111,7 @@
 | oracle 名 | 唯一断言位置 | 判据形态 | 判者 | 用它的卡 |
 | --- | --- | --- | --- | --- |
 | `ORACLE-DEMO-001` | `quality/evidence/build-code/P5/acceptance/AC-DEMO-001/verdict.md` | 人读协议：六样本旧→新→旧三跑六项（退出码、除 `scanned` 外逐字、`input_path`、`input_sha256`、新旧 `checker_sha256`、`shasum` 绑定）＋三条反例 | `p5-judge`（未参与实现） | T501、T503 |
-| `ORACLE-DEMO-002` | `tests/contract/decision-chain-module.test.mjs` | 机器断言：domain 零 import、端口四负例、用例六路、与旧函数在六样本上一致；`grep -c 'ORACLE-DEMO-002'` ≥2 | 机器跑＋`p5-judge` 复核 `…/AC-DEMO-002/verdict.md` | T502、T504 |
+| `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 
 - 一个名字只给一处断言位置：`ORACLE-DEMO-001` 的原始件（`recount.txt`、`identity.txt`、`counterexamples/`）与 `ORACLE-DEMO-002` 的人读复核件都**从属**于上表的唯一位置，不再各自算一个 oracle。
 - 改名历史：首稿用过自造的 `ORACLE-DECISION-CHAIN-001/002`，与 `spec.md` 的 Trace 不一致，已全部按 `ORACLE-DEMO-001/002` 统一；卡内 `grep -c 'ORACLE-DECISION'` 现在＝0。

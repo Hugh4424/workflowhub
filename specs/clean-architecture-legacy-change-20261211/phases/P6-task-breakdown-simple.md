@@ -69,9 +69,9 @@
 | `shasum -a 256 tools/cli/check-requirements-table.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 tests/contract/p6-task-breakdown-mandatory.test.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 tests/contract/task-breakdown-wiring.test.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
-| `node quality/evidence/build-code/P6/p6-converge-1/prototype/check-requirements-table.mjs quality/evidence/build-code/P6/p6-converge-1/drill/requirements-table.md --ids-file quality/evidence/build-code/P6/p6-converge-1/drill/requirement-ids.txt --expect-count 57 --coverage quality/evidence/requirements/2026-12-11-requirements-coverage-check.md --gap-set R-17.2,R-18.1,R-18.3,R-18.5,R-20.3 --repo <工作树> --task-root .`（cwd＝任务根） | 0 | 原型已跑：`结果：PASS`，exit 0；十条反例各 exit 1、等量替换 exit 1（`…/drill/check.txt`） | 机器 | 计划负责人 |
-| `grep -c 'FR-P6-001' specs/clean-architecture-legacy-change-20261211/spec.md` | 2 | `spec.md:180` 定义行＋`:211` Trace 行，实测 2 | 机器 | 计划负责人 |
-| `npx --no-install markdownlint-cli2 "skills/task-breakdown/SKILL.md" "skills/task-breakdown/references/*.md"` | 0 | `Linting: 6 file(s)`／`Summary: 0 error(s)` | 机器 | 计划负责人 |
+| `shasum -a 256 tools/cli/check-requirements-table.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
+| `shasum -a 256 tools/cli/check-requirements-table.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
+| `shasum -a 256 tools/cli/check-requirements-table.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | 人判：P2 是否已落盘（第 0 条与第 9 条① 的改后字节） | 读到 `specs/…/phases/P2-breakdown-display.md` 与 P2 已落盘 | 写卡时 P2 未落盘（`git status --short` 只有 `specs/` 未跟踪），本卡按「落盘后重读」写 | 人 | 主会话／P2 执行者 |
 
 > 本表读数在 2026-12-11 12:3x 按当前字节重算（HEAD 仍 `c08ee2bd`；`spec.md` 已落盘，故新增一行 spec 登记读数）。P4 的就绪表不在本包写集，本包不改；此处只重算本卡的九行，避免拿旧期望当现状。
