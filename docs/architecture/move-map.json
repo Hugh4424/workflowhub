@@ -11243,7 +11243,7 @@
     {
       "source": "src/capture-settlement/domain/reuse-rule.mjs",
       "destination": "src/capture-settlement/domain/reuse-rule.mjs",
-      "status": "add",
+      "status": "retain",
       "role": "production",
       "responsibility": "capture-settlement 模块的领域层：五要素合同 `CAPTURE_SETTLEMENT_CONTRACT` 的唯一正本、纯分类器 `classifyCaptureOutput`、两个纯谓词 `isSameInvocation`/`isSameBytes` 与候选选择 `selectCandidateRef`；零 import、零 IO、零路径、零环境读取。",
       "owner": "capture-settlement 模块 owner（P1 实施者）",
@@ -11260,7 +11260,7 @@
     {
       "source": "src/capture-settlement/ports/capture-settlement-port.mjs",
       "destination": "src/capture-settlement/ports/capture-settlement-port.mjs",
-      "status": "add",
+      "status": "retain",
       "role": "production",
       "responsibility": "capture-settlement 模块的接口层：只声明四个能力（`resolveRef`/`readReceipt`/`readBytes`/`publishReceipt`）的入出形状与 `assertCaptureSettlementPort` 校验；零 import，不含实现。",
       "owner": "capture-settlement 模块 owner（P1 实施者）",
@@ -11276,7 +11276,7 @@
     {
       "source": "src/capture-settlement/usecases/settle-capture-output.mjs",
       "destination": "src/capture-settlement/usecases/settle-capture-output.mjs",
-      "status": "add",
+      "status": "retain",
       "role": "production",
       "responsibility": "capture-settlement 模块的用例层：一次结算动作——经 ports 取回执/字节，调 domain 选候选与分类，决定处置文本并经写端口 `publishReceipt` 恰好一次写回执；复用被写实现重校验拒绝时以本次 ref 再发布一次。不含 fs、路径校验或原子发布。",
       "owner": "capture-settlement 模块 owner（P1 实施者）",
@@ -11291,7 +11291,7 @@
     {
       "source": "runtime/interface/capture-settlement-receipts.mjs",
       "destination": "runtime/interface/capture-settlement-receipts.mjs",
-      "status": "add",
+      "status": "retain",
       "role": "production",
       "responsibility": "capture-settlement 的读侧适配器：以 `createReceiptFilePort({ recordDir })` 实现 `resolveRef`/`readReceipt`/`readBytes`，保留原路径安全与错误文本（`candidate outside current task tests`、`candidate is not a canonical single-link original`、`candidate replaced`、`candidate changed`）；不含判断、不构造用例、不发布。",
       "owner": "runtime/interface owner（P1 实施者）",

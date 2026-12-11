@@ -49,7 +49,9 @@ describe('ORACLE-TERMINAL-CLOSE declared wiring reachability',()=>{
     expect(entries[0].trigger).not.toBe(entries[0].path);
     const result=validateSkillBundle(root,'skills/stage-close/skill-bundle.json',entries[0].path);
     expect(result.bundle.skill).toBe('stage-close');
-    expect(result.bundle.files,'the close method stays one callable body, not a second executor').toEqual(['SKILL.md']);
+    const bundleFiles=result.bundle.files;
+    expect(bundleFiles.filter(file=>path.basename(file)==='SKILL.md'),'the close method stays one callable body, not a second executor').toEqual(['SKILL.md']);
+    expect(bundleFiles,'the close bundle carries one entry body plus the declared template').toEqual(['SKILL.md','templates/AGENTS.md']);
   });
   it('declares a terminal section that loads stage-close after the report instead of stopping at a handoff',()=>{
     const section=terminalSection();
