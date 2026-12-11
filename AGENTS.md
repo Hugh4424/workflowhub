@@ -22,7 +22,7 @@
 
 ## 目录怎么分
 
-`runtime/` 生产运行时；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口；`skills/` 可搬运技能。
+`src/` 业务模块三层（domain/ports/usecases）；`runtime/` 生产运行时与适配器；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口；`skills/` 可搬运技能。
 `specs/` 七域规则与合同；`docs/` 方法、ADR 与架构登记；`tests/` 跨模块测试；`config/` 配置模板；`contracts/` 记录字段合同；`fixtures/` 检查器坏样例；`metrics/` 旧指标 schema。
 `core/`、`scripts/` 是历史兼容区，保持原位；`graphify-out/` 是生成物不手改；目录职责唯一事实是 [move-map](docs/architecture/move-map.json)，新增文件先登记。
 
@@ -50,7 +50,7 @@
 | 接口合同 | [specs/api/contract.md](specs/api/contract.md)（七类公共面与合同读法） |
 | 真实用例 | `git grep -n '<符号>' -- runtime tools workflows tests`，逐条标生产/测试/动态未知 |
 | 决策与理由 | `docs/adr/`，一条决策一个文件 |
-| 模块文档 | [模块文档索引](specs/modules/index.md)（当前一张：捕获输出复用 `capture-settlement.md`；状态读取示范卡[归档在 `specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md`](<specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md>)，只读）；新增或改动模块时同批补索引行与 `GLOSSARY.md` 术语 |
+| 模块文档 | [模块文档索引](specs/modules/index.md)（当前一张：捕获输出复用 `capture-settlement.md`；状态读取示范卡[归档在 `specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md`](specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md)，只读）；新增或改动模块时同批补索引行与 `GLOSSARY.md` 术语 |
 
 - `grep` 0 命中不等于不存在：换符号名、路径与测试再查，仍 0 才记 unknown。
 - 图只作提示，不作质量许可；与源码冲突时以当前源码为准。
