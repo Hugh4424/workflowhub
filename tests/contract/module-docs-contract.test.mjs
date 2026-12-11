@@ -378,12 +378,16 @@ function assertScenarioSix(docText, root = ROOT) {
   }
 
   for (const target of [
-    "specs/backend/architecture.md#专业规则与失败边界",
-    "specs/api/contract.md#专业规则与失败边界",
-    "GLOSSARY.md#quality-facts-and-originals",
+    "../backend/architecture.md#专业规则与失败边界",
+    "../api/contract.md#专业规则与失败边界",
   ]) {
     assert.ok(block.includes(target), `场景六关联必须指向 ${target}`);
+    const [file, anchor] = target.split("#");
+    const resolved = resolve(root, dirname(MODULE_DOC), file);
+    assert.ok(existsSync(resolved), `场景六链接必须按模块卡目录解析，实得打不开：${target} → ${resolved}`);
+    assert.match(readFileSync(resolved, "utf8"), new RegExp(`^## ${anchor}`, "m"), `场景六链接锚点不存在：${target}`);
   }
+  assert.ok(block.includes("GLOSSARY.md#quality-facts-and-originals"), "场景六关联必须指向 GLOSSARY.md#quality-facts-and-originals");
   assert.ok(block.includes("verify-command-evidence"), "场景六关联必须保留稳定锚名 verify-command-evidence");
 
   const captureSlice = sliceByMarkers(

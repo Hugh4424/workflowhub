@@ -10,7 +10,7 @@
 - **状态**：已标准化（2026-12-10 回填；锚点取自 P1 提交 `8eaa6251`）。四样全部指向 `src/capture-settlement/**` 与入口装配的真实符号；旧路径只剩兼容 re-export，没有任何待回填的占位锚。
 - **owner**：capture-settlement 模块 owner（本档写主，持久角色，不随某个 Phase 实例退役）。
 - **删除条件**：本模块三层被 T005 迁走、退役或改由另一处正本承载时，同批删本档、`specs/modules/index.md` 的本行、`tests/contract/module-docs-contract.test.mjs` 与 `AGENTS.md`／`GLOSSARY.md` 的对应指针；删除前先确认没有下游仍按本档取四样。
-- **最近核对**：2026-12-12，本任务 P2/T001–T003（四样坐标按真实行角色核对，入口切片、合同字段、职责反查与命令事实关联已接入 `tests/contract/module-docs-contract.test.mjs`）。
+- **最近核对**：2026-12-12，本任务 P2/T001–T003；P3 提交 `dc766f6b` 后按当前 `stage-runtime` 字节重算入口行号，并把场景六两条规则链接改为相对模块卡可打开的 `../backend/`、`../api/`（同一文档契约测试复核）。
 - **更新触发**（任一发生即同批改本档并重跑「测试」节的漂移检查）：
   1. `CAPTURE_SETTLEMENT_CONTRACT` 或 `classifyCaptureOutput` 的输入、返回、错误码变化；
   2. 真实入口或 `createSettleCaptureOutput` 的取数、判断、写回次序变化；
@@ -45,7 +45,7 @@
   node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --project=<项目> --task=<任务> --task-path=<任务根> --input=<输入 JSON>
   ```
 
-- 代码位置（行号随入口改动漂移，以符号为准）：`tools/cli/stage-runtime.mjs:2849` 仅在输入带 `output_ref`／`receipt_ref` 时构造结算、`:1181` 是唯一装配 `captureOutputSettlement`（建读适配器与用例）、`:26`／`:27` 引入读适配器与用例；公开行为名在 `runtime/interface/runtime-facade.mjs:8` 的七类清单里（`verify`）；公开分派是 `tools/cli/stage-runtime.mjs:3038` 的 `"verify:execute": "capture-tests"`。
+- 代码位置（行号随入口改动漂移，以符号为准）：`tools/cli/stage-runtime.mjs:2869` 仅在输入带 `output_ref`／`receipt_ref` 时构造结算、`:1181` 是唯一装配 `captureOutputSettlement`（建读适配器与用例）、`:26`／`:27` 引入读适配器与用例；公开行为名在 `runtime/interface/runtime-facade.mjs:8` 的七类清单里（`verify`）；公开分派是 `tools/cli/stage-runtime.mjs:3058` 的 `"verify:execute": "capture-tests"`。
 - 不是入口：`createSettleCaptureOutput`（它是用例）、任何测试文件、任何 Markdown。
 
 ### 执行步骤 → 用例
@@ -73,7 +73,7 @@
 | 用例依赖 | `createSettleCaptureOutput` → `classifyCaptureOutput` | 合同入口边 | 用例只编排取数与写回，判断只走一处；依据规则三 |
 | 读适配器 | `runtime/interface/capture-settlement-receipts.mjs` → 端口 | 外侧实现 | 路径安全与错误文本留在适配器，不搬进用例；依据规则二、规则四 |
 | 写保护依赖 | `runtime/interface/run-command.mjs:10` → `isSameBytes` | 公开接口边 | 写保护要复用同一份字节比较，而不是复制一份比较代码；依据规则二、规则四 |
-| 入口装配 | `tools/cli/stage-runtime.mjs:1181`、`:2849` | 唯一装配点 | 是否构造结算、注入谁，只在入口决定一次；依据规则四 |
+| 入口装配 | `tools/cli/stage-runtime.mjs:1181`、`:2869` | 唯一装配点 | 是否构造结算、注入谁，只在入口决定一次；依据规则四 |
 | 被依赖 | CLI `verify` 入口、合同测试、规则测试 | 真实消费者 | 「测试不是唯一调用方」的反例基线；依据规则三、规则五 |
 
 - 为什么不是「入口里直接写判断」：判断一旦回到入口内联代码，就无法单测、无法被两个入口共享，违反规则一。
@@ -158,8 +158,8 @@
 **相邻用法：子命令失败后去哪读原输出**
 
 - **业务动作**：`capture-tests`（`verify --action=execute` 的子命令分支）失败时，沿同一认证任务读本次 `output_ref` 的原件；失败退出码、回执和阶段事实都来自同一次执行，不用测试或摘要替代。
-- **原规则**：后端域的失败边界与恢复责任人在 [专业规则与失败边界](<specs/backend/architecture.md#专业规则与失败边界>)；接口域的失败语义与原始退出留存见 [专业规则与失败边界](<specs/api/contract.md#专业规则与失败边界>)。
-- **限定入口**：`runtime/task/task-handle.mjs:116` 的 `openTask().captureCommand` 是唯一受认证的采集 handle；`tools/cli/stage-runtime.mjs:2828` 的 `capture-tests` 分支从输入校验走到 `tools/cli/stage-runtime.mjs:2876` 的 `return captured;`，中途经 `context.task.captureCommand(...)` 与 `recordBuildCodeCommandEvidence(...)`。私有采集器 `runtime/interface/run-command.mjs` 是可注入写实现的采集者，不是能直接接 `recordDir` 的公共 handle；本卡不为它宣称已有模块卡。
+- **原规则**：后端域的失败边界与恢复责任人在 [专业规则与失败边界](<../backend/architecture.md#专业规则与失败边界>)；接口域的失败语义与原始退出留存见 [专业规则与失败边界](<../api/contract.md#专业规则与失败边界>)。
+- **限定入口**：`runtime/task/task-handle.mjs:116` 的 `openTask().captureCommand` 是唯一受认证的采集 handle；`tools/cli/stage-runtime.mjs:2848` 的 `capture-tests` 分支从输入校验走到 `tools/cli/stage-runtime.mjs:2896` 的 `return captured;`，中途经 `context.task.captureCommand(...)` 与 `recordBuildCodeCommandEvidence(...)`。私有采集器 `runtime/interface/run-command.mjs` 是可注入写实现的采集者，不是能直接接 `recordDir` 的公共 handle；本卡不为它宣称已有模块卡。
 - **目标断言**：`tests/contract/card05-runtime-target-behavior.test.mjs:113` 的完整用例名 `N1 target: public verify preserves real nonzero receipt and summarizes it in stage evidence`。
 - **原件读法**：按 `GLOSSARY.md#quality-facts-and-originals` 的「质量事实与原件」读本次回执的 `output_ref` 字节；同一失败 7 的 CLI、回执与阶段事实应能互相对上。
 - **不接受**：只给 N1 测试名而删掉上面的命令业务动作；把私有 `captureCommand` 当公共 handle；拿归档候选表或历史回执顶替本次原件。
