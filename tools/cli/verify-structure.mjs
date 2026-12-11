@@ -225,9 +225,226 @@ for (const file of ["AGENTS.md", "CLAUDE.md"]) {
   }
 }
 
+// ── P1/T003: GLOSSARY 词条模板、同域重复与锚可达（ORACLE-RULES-TERM） ──
+// 必填字段只从 GLOSSARY-FORMAT 的可复制模板读，不在本文件另写一份字段表。
+// 旧词清单是模板生效前的词名冻结集：清单内的旧词允许保留旧格式；清单外的任何
+// 新词必须带模板锚与全部必填字段。TEMPLATE_TERMS 是本任务实际接入模板、回退到
+// 旧格式也必须继续被抓的词；词表 owner 在新词接入模板时同批追加。
+const LEGACY_GLOSSARY_TERMS = new Set([
+  "任务",
+  "普通任务",
+  "规划任务",
+  "工作区与任务分支",
+  "业务仓",
+  "开发阶段",
+  "build-prd 规划工作流",
+  "方向决策",
+  "承诺四态",
+  "方向假设",
+  "fog",
+  "决策轴与问题 frontier",
+  "非目标与退役",
+  "当前材料",
+  "交付与收口总纲",
+  "post 与 pre/history",
+  "产品规格与全局实现设计",
+  "Phase",
+  "实施 Task",
+  "Task 图与实施 frontier",
+  "纵切",
+  "写集与 owner",
+  "可独立交付验收单元",
+  "导航游标",
+  "决策链",
+  "拆并卡",
+  "并发",
+  "派发与回传合同",
+  "限定 pass",
+  "对象版本三件套",
+  "模块台账",
+  "开局调研决策",
+  "方向审查顺序偏差",
+  "提前细节审查",
+  "流程修复",
+  "知识图谱",
+  "代码图 / 文档图",
+  "规范同步",
+  "项目规范索引",
+  "规范条款 ID",
+  "模块文档",
+  "锚指纹",
+  "AC",
+  "PFACT",
+  "状态读取",
+  "oracle",
+  "质量事实与原件",
+  "逐 AC 业务效果",
+  "真实使用方",
+  "同包身份",
+  "已验证接上 / 已验证退出",
+  "具名未跑",
+  "安装态自检",
+  "带欠账完成",
+  "设计源",
+  "设计依据",
+  "项目设计规范",
+  "项目专业规范",
+  "任务功能规格",
+  "设计组件",
+  "前端组件",
+  "设计布局",
+  "前端布局",
+  "用户任务模式",
+  "设计审查",
+  "流程端到端验证",
+  "业务端到端验收",
+  "设计审计",
+  "页面审计",
+  "受控测试页",
+  "四态",
+  "证据绑定",
+  "回修闭环",
+  "规范消费",
+  "校准负例",
+  "引擎回退",
+  "页面层验收",
+  "独立审查与三审查点",
+  "finding",
+  "发现处置与风险承担",
+  "内容确认",
+  "任务行动授权",
+  "Git 授权记录",
+  "阶段收口与物理 close",
+  "人读交接",
+  "业务仓经验文件",
+  "可搬运技能、工作流与窄工具",
+  "来源权威与真实消费者",
+  "机器权威与人读投影",
+  "来源三层",
+  "vendored 字节"
+]);
+const TEMPLATE_TERMS = ["状态读取", "质量事实与原件", "捕获输出复用"];
+const formatDoc = read("skills/grill-with-docs/GLOSSARY-FORMAT.md");
+const glossaryDoc = read("GLOSSARY.md");
+if (!formatDoc) fail("GLOSSARY-FORMAT.md 不存在（词条模板缺件）");
+else if (!glossaryDoc) fail("GLOSSARY.md 不存在（词条模板与实例都不可读）");
+else {
+  const formatLines = formatDoc.split(/\r?\n/);
+  const templateHeading = formatLines.findIndex((line) => /^### 可复制词条模板/.test(line));
+  const templateBlock = [];
+  if (templateHeading >= 0) {
+    let fenced = false;
+    for (const line of formatLines.slice(templateHeading + 1)) {
+      if (line.startsWith("```")) {
+        if (fenced) break;
+        fenced = true;
+        continue;
+      }
+      if (fenced) templateBlock.push(line);
+      else if (/^#{2,3} /.test(line)) break;
+    }
+  }
+  const requiredFields = templateBlock
+    .map((line) => /^- \*\*(.+?)\*\*：/.exec(line))
+    .filter(Boolean)
+    .map((match) => match[1].trim());
+  if (requiredFields.length === 0) fail("GLOSSARY-FORMAT 的可复制模板没有可判必填字段");
+
+  const glossaryLines = glossaryDoc.split(/\r?\n/);
+  const entries = [];
+  const declaredAnchors = [];
+  let section = "";
+  for (let index = 0; index < glossaryLines.length; index += 1) {
+    const line = glossaryLines[index];
+    const heading = /^### (.+)$/.exec(line);
+    if (heading) section = heading[1].trim();
+    const anchorMatch = /^<a id="([^"]+)"><\/a>\s*$/.exec(line);
+    if (anchorMatch) {
+      const next = glossaryLines.slice(index + 1).find((candidate) => candidate.trim()) ?? "";
+      declaredAnchors.push({ id: anchorMatch[1], line: index + 1, next });
+    }
+    const defIndex = anchorMatch ? index + 1 : index;
+    const definition = /^\*\*(.+?)\*\*(?:（[^）]*）)?：(.+)$/.exec(glossaryLines[defIndex] ?? "");
+    if (!definition) continue;
+    const full = definition[1].trim();
+    const term = full.replace(/（[^）]*）$/, "").trim();
+    const fields = {};
+    let end = defIndex + 1;
+    for (; end < glossaryLines.length; end += 1) {
+      const current = glossaryLines[end];
+      if (/^<a id="/.test(current) || /^\*\*.+?\*\*(?:（[^）]*）)?：/.test(current) || /^#{2,3} /.test(current)) break;
+      const field = /^- \*\*(.+?)\*\*：(.+)$/.exec(current);
+      if (field) fields[field[1].trim()] = field[2].trim();
+    }
+    entries.push({
+      term,
+      anchor: anchorMatch ? anchorMatch[1] : null,
+      fields,
+      section,
+      scope: (fields["作用域"] ?? section).split("；")[0].trim(),
+      block: glossaryLines.slice(anchorMatch ? index : defIndex, end).join("\n"),
+      line: defIndex + 1,
+    });
+    index = end - 1;
+  }
+
+  if (entries.length === 0) fail("GLOSSARY.md 没有可读词条");
+
+  // 重复锚与无主锚按全文所有 <a id> 判，不只看已解析词条。
+  const anchorSeen = new Map();
+  for (const anchor of declaredAnchors) {
+    if (anchorSeen.has(anchor.id)) fail(`ORACLE-RULES-TERM 重复锚：${anchor.id}（${anchorSeen.get(anchor.id)} 与 ${anchor.line}）`);
+    else anchorSeen.set(anchor.id, anchor.line);
+    if (!/^\*\*(.+?)\*\*(?:（[^）]*）)?：/.test(anchor.next)) fail(`ORACLE-RULES-TERM 无主锚：${anchor.id}（行 ${anchor.line} 后没有词条定义）`);
+  }
+
+  // 同域重复：词名相同，且作用域、owner 或旧词所在节相同。改写作用域措辞但保留
+  // 同一 owner 的重复词条仍会被点名；跨域同名因 scope/owner/节不同而允许。
+  const normalize = (value) => String(value).replace(/[（(][^）)]*[）)]/g, "").replace(/[\s，,。；;：:、·]/g, "").toLowerCase();
+  const seen = new Map();
+  for (const entry of entries) {
+    const keys = [`${entry.term}@scope:${normalize(entry.scope)}`];
+    if (entry.fields.owner) keys.push(`${entry.term}@owner:${normalize(entry.fields.owner)}`);
+    if (!entry.fields["作用域"] && !entry.fields.owner) keys.push(`${entry.term}@section:${normalize(entry.section)}`);
+    for (const key of keys) {
+      if (seen.has(key)) fail(`ORACLE-RULES-TERM 同域重复：${entry.term}（${key.split("@")[1]}，行 ${seen.get(key)} 与 ${entry.line}）`);
+      else seen.set(key, entry.line);
+    }
+  }
+
+  // 同页锚按文件自身标题与显式 <a id> 解析。
+  const pageAnchors = new Set([
+    ...glossaryLines.map((line) => /^#{1,6} (.+)$/.exec(line)).filter(Boolean).map((match) => collapse(githubAnchorSlug(match[1]))),
+    ...declaredAnchors.map((anchor) => collapse(anchor.id)),
+  ]);
+  const inScope = (entry) =>
+    Boolean(entry.anchor) || Object.keys(entry.fields).length > 0
+    || TEMPLATE_TERMS.includes(entry.term) || !LEGACY_GLOSSARY_TERMS.has(entry.term);
+  for (const entry of entries.filter(inScope)) {
+    if (!entry.anchor) fail(`ORACLE-RULES-TERM ${entry.term}：缺模板锚（<a id>）`);
+    for (const field of requiredFields) {
+      if (!(field in entry.fields)) fail(`ORACLE-RULES-TERM ${entry.term}：缺字段「${field}」`);
+      else if (!entry.fields[field]) fail(`ORACLE-RULES-TERM ${entry.term}：字段「${field}」为空`);
+    }
+    for (const match of entry.block.matchAll(/\]\((?:<([^>]+)>|([^)\s]+))\)/g)) {
+      const href = (match[1] ?? match[2]).trim();
+      if (/^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
+      const [linkPath, anchor = ""] = href.split("#");
+      if (!linkPath) {
+        if (!/^L\d+(?:-L\d+)?$/.test(anchor) && !pageAnchors.has(collapse(anchor))) fail(`ORACLE-RULES-TERM ${entry.term}：断链 ${href}（同页锚不可达）`);
+        continue;
+      }
+      // 行号锚只跳过锚点比对，目标文件仍须存在且非空。
+      const lineAnchor = /^L\d+(?:-L\d+)?$/.test(anchor);
+      const gap = lineAnchor ? checkLink(".", linkPath) : checkLink(".", href);
+      if (gap) fail(`ORACLE-RULES-TERM ${entry.term}：断链 ${href}（${gap}）`);
+    }
+  }
+}
+
 if (errors.length) {
   console.error("结构验收 FAILED：");
   errors.forEach((e) => console.error("  - " + e));
   process.exit(1);
 }
-console.log(`结构验收 PASS：宪法 ${EXPECTED_ARTICLES} 条 + checklist 锚点全可达 + README 三段 + 文档三件 + GLOSSARY 术语/denylist 合规 + 专业规范索引 7 域可达`);
+console.log(`结构验收 PASS：宪法 ${EXPECTED_ARTICLES} 条 + checklist 锚点全可达 + README 三段 + 文档三件 + GLOSSARY 术语/denylist 合规 + 词条模板/同域重复/锚可达 + 专业规范索引 7 域可达`);

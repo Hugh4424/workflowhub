@@ -259,7 +259,7 @@ authorize只记录/消费已有授权。每次Git前用 `runtime/interface/git-a
 
 整个 stage 末按第 12 步执行阶段收口；交接内容与独立读取沿 `skills/stage-handoff/SKILL.md`「信息来源」「回读结果」「结束条件与边界」，报告实际不可变路径。缺失与未执行给原因及影响，披露不代完成。正式事实仍由既有公共流程发布，不增机器认证、第二账本或推进许可。最终 spec-analyze 只聚合跨 Phase 结论：消费各 Phase 已产生的 AC 结论、交付面 verdict 与原件，不重跑全量、不重新发现已由 Phase 审查覆盖的缺失；stage-close 只发布 commit/push/PR/merge/archive/cleanup，不改内容，也不把 close 当作补写交付面的地方；发现某 Phase 交付面缺失即回原 Phase/原审查者。
 
-在每个Phase收口、审后提交前，实际读取并执行 `skills/norm-sync/SKILL.md`，处理本Phase已独立验证变化，核目标/权利/before及项目共同锁、delta和逐件读回；不延迟至整stage末。无适用变化给具名原ref；重复触发核task＋条款ID，首次建设尚未就绪的早期Phase只记真实晚期回核，不倒称已执行。
+在每个Phase收口、审后提交前，实际读取并执行 `skills/norm-sync/SKILL.md`，处理本Phase已独立验证变化，核目标/权利/before及项目共同锁、delta和逐件读回；不延迟至整stage末。同时按实际 diff 与本次已解决用语核 changed/no-change：改了定义、作用域、关系、来源指针或其他词条内容的词须按模板齐字段并记 changed；只动同页其他条目或行号移动记 no-change 并给原依据；缺项留待处理，不写成已核。无适用变化给具名原ref；重复触发核task＋条款ID，首次建设尚未就绪的早期Phase只记真实晚期回核，不倒称已执行。
 
 ## 写作与固定来源
 
