@@ -4,6 +4,8 @@ files:
   - SKILL.md
   - skill-deps.yaml
   - steps.json
+  - scripts/entry-evaluation.mjs
+  - step-consumer-design.md
   - flows/small/SKILL.md
   - flows/small/steps.json
   - flows/normal/SKILL.md
@@ -14,6 +16,9 @@ skills:
   - name: unit-kernel
     path: skills/unit-kernel/SKILL.md
     trigger: shared_rules_kernel_version_and_clause_reference
+  - name: run-phase
+    path: skills/run-phase/SKILL.md
+    trigger: flow_step_execution_contract_reference
   - name: knowledge-graph
     path: skills/knowledge-graph/SKILL.md
     trigger: stage_opening_and_research_and_diverge_internal_knowledge

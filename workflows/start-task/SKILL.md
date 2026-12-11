@@ -49,10 +49,23 @@ description: make-decision 的精简候选入口：四档同一次调研出口�
 - 领域术语按 `skills/grill-with-docs/SKILL.md` 的 `Domain Awareness`：已解决的就地最小写回 `GLOSSARY.md` 并读回；未变写有来源的 no change；未解交原 owner。
 
 <a id="business-document-review"></a>
-### 业务文档两段审
+### 业务文档两段审（普通与规划）
 
-- 第一段：本包文件与外部来源，答复后才细化；第二段：全套文件与最终确认，答复后才收口。
-- 两段各有真实答复，未答不合并；拒稿、改稿、确认另一稿都保留草稿与原 ref，确认只对同一稿。
+本节只对普通与规划两条路线生效：每包业务文件落盘后先审本包，全部包收敛后再整体审一次；复杂路线只留第 10 步 detail 审，轻档不加这两段。两段都同批派同源一人与外源一个 bundle，两路读同版对象、互不看发现；派发、逐源保真与回件只读 `skills/wh-review/SKILL.md#author-review-dispatch`，轮次与实例预算只读 `skills/unit-kernel/SKILL.md` 的 R1。
+
+**第一段：本包文件**
+
+- 适用：规划路线任务节与其余业务文件；普通路线 `spec-maker` 包的两路审在作者第 6 步一次完成，Phase/index 落盘后只做首卡六项回读，不再开整包审。
+- 四条判据：①意图与边界对得上原需、意图翻译、非目标与本包验收；②下游只读本包文件就能指出先改哪、跑哪条验证、缺件停哪；③与已完成包接口的供端/收端字段与共享事实同值；④每条 AC 有通过、失败、至少一个反例与可打开的验收原件。
+- 身份：同源审者没写本包；不沿用前置方案卡审的上下文；普通路线 `spec-maker` 包的合法身份与材料只读 `skills/wh-review/contracts/spec-maker.md`。
+- 证据：同源报告走 `openTask.appendRecord` 到 `quality/reviews`；外源保同次 group 与逐路 raw；报告头写 `agent`、`dispatched_at`、`origin`，正文写已读/未读、逐条判据、finding 两端、处置与未闭环恢复。
+
+**第二段：全套文件**
+
+- 全部包收敛后，另起一个没写任何包、也没参加第一段的人，在同一份最终全量上整体审一次；结论交第七步最终确认主持者，未收敛不进第七步。
+- 五条判据：①原需每条能追到规格某节与某个 Phase 的承接位置；②跨包接口供端/收端字段与共享事实同值；③依赖无环、无孤儿、前置是真产物；④任取一张卡都能指出先改哪、跑哪条验证；⑤原需→规格→Phase→验收单向追到底。
+- 输入是实际 spec、index 全文、作者保存并交回的全部 Phase 全文、原需与真实决定及共享定义；缺一件只判已读范围，写明「只能核已声明冲突、不能发现未声明冲突」。
+- 处置：单包缺陷回该包原作者，跨包断点回两端写主，追溯断链回材料作者；修后原整体审者只定向复验影响面一次。
 
 <a id="requirements-discovery-gate"></a>
 ### 需求发现与交接闸（第 1 步出口）
@@ -119,6 +132,7 @@ description: make-decision 的精简候选入口：四档同一次调研出口�
 14. <a id="step-approve-decision"></a>**approve-decision**：取得真实用户批准；没有批准不进入 build-plan/build-code。
 15. <a id="step-closeout"></a>**closeout**：单元复盘与交接；本阶段不提交、不 push、不归档。
 
+<a id="common-steps"></a>
 ### 共用步骤与四档差异
 
 - 唯一声明面是根 `workflows/make-decision/steps.json` 的 `common_steps`：一条写 `common_id`、`section`、`evidence`、`required`、`attach_to`、`excludes`。
