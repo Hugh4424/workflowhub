@@ -215,7 +215,7 @@ Phase Done = **代码面 + 交付面**，两者同时成立才算完成。代码
 
 1. **文档与图同批**：本 Phase 改到的 AGENTS 核心模块表、GLOSSARY 术语、`specs/modules/index.md`、代码图与目录登记，在同一 Phase 的审后提交里更新；文档不是 close 的附件。
 2. **final-report 事实**：产品行为、代码质量、实际物理交付、实际运行启用四类事实随本 Phase 真实进展更新；close 只消费报告，不补写报告。
-3. **stage 事实在位或上游缺口归属**：本 Phase 所属 stage 的 stage 行与声明步骤的 step evidence 已在位。缺则只记**上游缺口**，owner=该 stage 写主（make-decision），由写主补；build-code 不替它补、不代写。**build-code 不设“上游 stage 事实入口门”**：缺 facts 不停派、不拒绝开工，只登记缺口与 owner，路由回 make-decision。
+3. **stage 事实在位**：本 Phase 所属 stage 的 stage 行与声明步骤的 step evidence 已在位，本项才 `pass`。缺则本项即 `needs_revision`、本 Phase **不 Done**，同时记**上游缺口**，owner=该 stage 写主（make-decision），由写主补；缺口已登记 owner 不等于本项到位，只有写主补齐后才可能转 `pass`。build-code 不替它补、不代写。**build-code 不设“上游 stage 事实入口门”**：缺 facts 不停派、不拒绝开工，照常开工并登记缺口与 owner，路由回 make-decision。
 4. **归档范围精确**：本 Phase 涉及的源路径、归档路径、分支、worktree 与临时目录，已在本 Phase 内精确可读，close 的归档/清理可直接按此范围执行，不留“到 close 再定”。
 
 **判定**：交付面任一缺项即 `needs_revision`，回本 Phase 开发者修（第 3 项回 make-decision 写主）；修完再走同一审查，不得进入下一 Phase，不得留到 close 发现或补。**禁止**把 stage-close 当成第一次发现交付缺口的地方；禁止用新增检查器、补一张说明或把缺口写成 `known_gaps` 来冒充交付完成。

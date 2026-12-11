@@ -60,7 +60,7 @@ review-instructions.md 中的当前审查重点，以及包内声明的 lens 技
 
 1. **文档与图同批**：本 Phase 改到的 AGENTS 核心模块表、GLOSSARY 术语、`specs/modules/index.md`、代码图与目录登记，出现在本次审查对象的同一批 diff 里；不在同一批即缺项，不认「close 再补」或「另开一次提交」。
 2. **final-report 事实**：final-report 里对应本 Phase 的真实进展（产品行为、代码质量、实际物理交付、实际运行启用）已随 Phase 更新，且与本次 diff 的行为一致；缺这一段、写旧值或与 diff 冲突即缺项。
-3. **stage 事实在位或上游缺口归属**：本 Phase 所属 stage 的 stage 行与声明步骤的 step evidence 已在位。缺时记**上游缺口**，owner=该 stage 写主（make-decision），由写主补；审查者与 build-code 都不替它补、不代写。此项不设入口门：缺 facts 不判 build-code 停派或拒绝开工，只把缺口登记到本槽并路由回 make-decision。
+3. **stage 事实在位**：本 Phase 所属 stage 的 stage 行与声明步骤的 step evidence 已在位，本项才到位。缺时本项即缺项，写 `needs_revision`、该 Phase **不 Done**：同时记**上游缺口**，owner=该 stage 写主（make-decision），由写主补；缺口已登记 owner 不等于本项到位，写主补齐前本项不转 `pass`。审查者与 build-code 都不替它补、不代写。此项不设入口门：缺 facts 不判 build-code 停派或拒绝开工，只把缺口登记到本槽并路由回 make-decision。
 4. **归档范围精确**：本 Phase 涉及的源路径、归档路径、分支、worktree 与临时目录已在本 Phase 内精确可读，close 可照此直接执行；写成「到 close 再定」或范围含糊即缺项。
 
 **只判不补**：审查者只读判，不写也不代改上述文档、图、final-report、stage facts 与归档范围，不代作者提交或补件；缺项回本 Phase 作者（第 3 项回 make-decision 写主），不回审查者。
