@@ -1378,6 +1378,20 @@ skills:
     dependency_closure: ["skills/knowledge-graph","skills/task-breakdown","skills/backend-testing"]
     update_policy: 随模块索引、T004 模块文档、检查器错误码与五处读入口一起审查；owner 模块拆分方法维护者；删除条件＝模块索引与两份审查合同都不再指向本技能后由 owner 决定
 
+  - name: skill-prune
+    path: skills/skill-prune/SKILL.md
+    local_version: 0.1.0
+    last_reviewed_at: "2026-12-12"
+    status: native
+    metrics_enabled: false
+    purpose: 盘点并精简面向代理的文本：逐声明分类，能机械执行的先转检查再删，只有不可替代的判断才用盲评证明值得上下文。
+    design_idea: X 原文四步（盘点、先转后删、盲评、记分卡）只写一份放可搬运技能；三层写作规则（上下文负载、信息层级、可读性）进正文与评审表；本任务用它对 make-decision/build-code 真跑一次并据结果回改。
+    used_by_stages: []
+    upstream: []
+    local_changes: workflowhub 原生（2026-12-12 clean-architecture-project-rules-20261211 P4 首建 0.1.0）：首次把 skill-prune 做成技能，来源为用户提供的 X 帖子原话、writing-for-agents 与 material-writing；不新增运行时或评分器。
+    dependency_closure: ["skills/material-writing"]
+    update_policy: 删除条件——当维护者不再按此方法精简面向代理文本、且有经独立验证的替代时，删技能、references、catalog 行、复用索引行与 move-map 条目并重生成 repo-skills.manifest.json；随方法来源变化审查。
+
 capability_decisions:
   - name: n1-observability-and-instrumentation
     status: absorbed

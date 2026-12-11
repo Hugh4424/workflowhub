@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "b6a859f6a35ef58fa63ba2db0e081885b42c4a91d382f9705dc5a63d3de00f68",
+    "catalog_sha256": "b8252b4b56c08dc1e9482edd02312b6c20b3093edea5d754879dc756004727dd",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "4ee95bc92ed38396dd8f4140276bccf85239f83ff63fa3c241ae6f3de189bbe4"
+    "reuse_registry_sha256": "2d2d24ff9c8d0add5374cc60925f81647b9bad53ab5a89d913987b3bc263dd01"
   },
   "skills": [
     {
@@ -759,6 +759,18 @@
       "upstream": []
     },
     {
+      "name": "skill-prune",
+      "path": "skills/skill-prune/SKILL.md",
+      "local_version": "0.1.0",
+      "status": "native",
+      "used_by_stages": [],
+      "dependency_closure": [
+        "skills/material-writing"
+      ],
+      "local_changes": "workflowhub 原生（2026-12-12 clean-architecture-project-rules-20261211 P4 首建 0.1.0）：首次把 skill-prune 做成技能，来源为用户提供的 X 帖子原话、writing-for-agents 与 material-writing；不新增运行时或评分器。",
+      "upstream": []
+    },
+    {
       "name": "solution-research",
       "path": "skills/solution-research/SKILL.md",
       "local_version": "0.1.0",
@@ -1350,6 +1362,10 @@
       "entry": "workflows/build-prd/SKILL.md"
     },
     {
+      "name": "build-task",
+      "entry": "workflows/build-task/SKILL.md"
+    },
+    {
       "name": "decision-log",
       "entry": "skills/decision-log/SKILL.md"
     },
@@ -1458,6 +1474,10 @@
       "entry": "skills/simplicity-guard/SKILL.md"
     },
     {
+      "name": "skill-prune",
+      "entry": "skills/skill-prune/SKILL.md"
+    },
+    {
       "name": "solution-research",
       "entry": "skills/solution-research/SKILL.md"
     },
@@ -1500,6 +1520,10 @@
     {
       "name": "stage-reflection",
       "entry": "skills/stage-reflection/SKILL.md"
+    },
+    {
+      "name": "start-task",
+      "entry": "workflows/start-task/SKILL.md"
     },
     {
       "name": "talk-with-zhipeng",

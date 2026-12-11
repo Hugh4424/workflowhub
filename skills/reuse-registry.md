@@ -10,6 +10,8 @@
 | build-plan | 把已确认方向写成规格与独立Phase计划。 | [读取正文](../workflows/build-plan/SKILL.md) |
 | build-code | 按当前Phase实施、验证和修复，最后Phase独立核实际效果与剩余缺口。 | [读取正文](../workflows/build-code/SKILL.md) |
 | build-prd | 整理已确认方向的产品表达与任务组PRD。 | [读取正文](../workflows/build-prd/SKILL.md) |
+| start-task | make-decision 的精简候选入口（明确试用时选择；承接 make-decision）：先调研与同版答复，再意图翻译与拆包。 | [读取正文](../workflows/start-task/SKILL.md) |
+| build-task | build-code 的精简候选入口（明确试用时选择；承接 build-code）：按 Phase 实施、验证、独立审查与收口。 | [读取正文](../workflows/build-task/SKILL.md) |
 
 ## 技能入口
 
@@ -26,6 +28,7 @@
 | decision-maker | make-decision 第 9 步逐包收敛：调研、设计、审查三角色，十一格卡，同源两路与独立异源审；主会话唯一写手。 | [读取正文](decision-maker/SKILL.md) |
 | task-breakdown | 三阶段开头把需求拆成可核单元：一手来源、分母＝源条目、逐需求五问、每包人话卡。 | [读取正文](task-breakdown/SKILL.md) |
 | solution-research | make-decision 四档共用调研出口：首次读拆包、首次写正式意图、首次派包作者前，先交现状依据、候选取舍、具体草图与用户同版肯定答复。 | [读取正文](solution-research/SKILL.md) |
+| skill-prune | 盘点并精简面向代理的文本：逐声明分类、先转可执行检查再删、预登记盲评淘汰，失败模式转测试或 lint。 | [读取正文](skill-prune/SKILL.md) |
 | unit-kernel | 四阶段共用的规则内核：审查周期、唯一写主、能定不问、升版核读者、发现四态、审查角色与终审分界，及设计与执行两条流水线；只按条号引用，不复制正文。 | [读取正文](unit-kernel/SKILL.md) |
 | deep-research | 方向仍有关键未知，需要深度调研与可回读来源。 | [读取正文](deep-research/SKILL.md) |
 | grill-with-docs | 通过追问检验方案，并维护术语与架构决定。 | [读取正文](grill-with-docs/SKILL.md) |

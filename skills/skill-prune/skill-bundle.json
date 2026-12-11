@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "skill": "skill-prune",
+  "files": [
+    "SKILL.md",
+    "references/inventory.md",
+    "references/scorecard.md"
+  ]
+}

@@ -1,0 +1,69 @@
+stage: make-decision
+# 精简候选 start-task；试用时投影到 workflows/make-decision/SKILL.md。
+files:
+  - SKILL.md
+  - skill-deps.yaml
+skills:
+  - name: unit-kernel
+    path: skills/unit-kernel/SKILL.md
+    trigger: shared_rules_kernel_version_and_clause_reference
+  - name: knowledge-graph
+    path: skills/knowledge-graph/SKILL.md
+    trigger: stage_opening_and_research_and_diverge_internal_knowledge
+  - name: talk-with-zhipeng
+    path: skills/talk-with-zhipeng/SKILL.md
+    trigger: real_user_questions_and_replies
+  - name: decision-maker
+    path: skills/decision-maker/SKILL.md
+    trigger: step9_package_convergence_eleven_cell_card_and_independent_review
+  - name: spec-maker
+    path: skills/spec-maker/SKILL.md
+    trigger: normal_and_small_flow_specification_and_phase_cards
+  - name: spec-specify
+    path: skills/spec-specify/SKILL.md
+    trigger: material_writing_standard_and_spec_increment
+  - name: task-breakdown
+    path: skills/task-breakdown/SKILL.md
+    trigger: breakdown_after_research_answer
+  - name: solution-research
+    path: skills/solution-research/SKILL.md
+    trigger: four_route_shared_research_exit
+  - name: grill-with-docs
+    path: skills/grill-with-docs/SKILL.md
+    trigger: domain_term_change_or_resolution
+  - name: decision-log
+    path: skills/decision-log/SKILL.md
+    trigger: decision_record_and_open_items
+  - name: deep-research
+    path: skills/deep-research/SKILL.md
+    trigger: approved_external_research
+  - name: wh-review
+    path: skills/wh-review/SKILL.md
+    trigger: independent_review_and_external_ocr
+  - name: spec-analyze
+    path: skills/spec-analyze/SKILL.md
+    trigger: stage_end_consistency
+  - name: stage-handoff
+    path: skills/stage-handoff/SKILL.md
+    trigger: stage_end_handoff
+  - name: stage-reflection
+    path: skills/stage-reflection/SKILL.md
+    trigger: stage_end_reflection
+  - name: answer-as-page
+    path: skills/answer-as-page/SKILL.md
+    trigger: page_generation_condition
+  - name: design-source-readiness
+    path: skills/design-source-readiness/SKILL.md
+    trigger: ui_design_source_readiness
+runtime_capabilities:
+  - id: node
+    kind: cli
+    version_policy: '>=24'
+    doctor: [node, '--version']
+    required_when: always
+    absence_semantics: diagnostic
+  - id: git
+    kind: cli
+    doctor: [git, '--version']
+    required_when: implementation_selected
+    absence_semantics: diagnostic

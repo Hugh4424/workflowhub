@@ -11648,6 +11648,130 @@
       ],
       "delete_condition": "solution-research 退役或不再随包分发时，与 SKILL.md 同批删除。",
       "retention_basis": "clean-architecture-project-rules-20261211 / P3-T001；便携包只证明文件闭包，不证方法质量。"
+    },
+    {
+      "source": "skills/skill-prune/SKILL.md",
+      "destination": "skills/skill-prune/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "盘点并精简面向代理文本的唯一方法正文：逐声明分类、先转可执行检查再删、预登记盲评与记分卡。",
+      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
+      "consumer": "技能维护者、工作流作者与独立审查者；本任务 P4 用它对 make-decision/build-code 实跑盘点与记分卡。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "skills/reuse-registry.md",
+        "repo-skills.manifest.json"
+      ],
+      "delete_condition": "维护者不再按此方法精简文本且有经独立验证的替代时，删技能、references、catalog 行、复用索引行与本条目并重生成 manifest。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-010 / AC-RULES-010 / P4-T001；只证方法可读与入口可达，不证全仓效果。"
+    },
+    {
+      "source": "skills/skill-prune/skill-bundle.json",
+      "destination": "skills/skill-prune/skill-bundle.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "skill-prune 的便携包清单，列全本技能目录随包文件。",
+      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与按名读取者。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml"
+      ],
+      "delete_condition": "skill-prune 退役或不再随包分发时与 SKILL.md 同批删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T001；只证文件闭包。"
+    },
+    {
+      "source": "skills/skill-prune/references/inventory.md",
+      "destination": "skills/skill-prune/references/inventory.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "盘点表模板：文件级台账、声明级分类、候选差异与失败形状。",
+      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
+      "consumer": "skill-prune 使用者的盘点证据；本任务 trial/inventory.md 按此表填写。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/skill-prune/SKILL.md"
+      ],
+      "delete_condition": "盘点表结构被下一版替代且旧例全部迁移后删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-010.01 / P4-T001。"
+    },
+    {
+      "source": "skills/skill-prune/references/scorecard.md",
+      "destination": "skills/skill-prune/references/scorecard.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "预登记与记分卡模板：十项评分、中位、必过项、采用/保旧线与失败模式出口。",
+      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
+      "consumer": "skill-prune 使用者的预登记与盲评记分；本任务 trial/preregister.md 与 trial/scorecard.md 按此表填写。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/skill-prune/SKILL.md"
+      ],
+      "delete_condition": "评分协议被下一版替代且旧分全部重测后删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-010.03/04 / P4-T002。"
+    },
+    {
+      "source": "workflows/start-task/SKILL.md",
+      "destination": "workflows/start-task/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "make-decision 的精简候选入口正文；试用时投影到 workflows/make-decision/SKILL.md，原阶段身份与步骤表不变。",
+      "owner": "make-decision 方法维护者（P4 唯一实施者）",
+      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取；repo-skills.manifest.json 的 reuse_entries 交叉核对；P4/T002 试用者与 P5 只读采用结论；不替代原入口。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/reuse-registry.md",
+        "repo-skills.manifest.json"
+      ],
+      "delete_condition": "撤回试用或候选未采用时，保旧入口与原指针，删本目录并重生成 manifest；仅在独立验证替代后由原 owner 决定。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-011 / AC-RULES-011 / P4-T002；只证候选可读与可试用，不证效果优于原版。"
+    },
+    {
+      "source": "workflows/start-task/skill-deps.yaml",
+      "destination": "workflows/start-task/skill-deps.yaml",
+      "status": "add",
+      "role": "production",
+      "responsibility": "start-task 候选的试用依赖声明：本目录文件、实读技能与运行能力。",
+      "owner": "make-decision 方法维护者（P4 唯一实施者）",
+      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取后，在试用根用该文件核对依赖闭包；真实装载面为 node tools/cli/check-skill-consistency.mjs --root <trial-root>；P4/T002 试用者与 P5 只读。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/reuse-registry.md"
+      ],
+      "delete_condition": "start-task 退役时与 SKILL.md 同批删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T002；只证声明闭包。"
+    },
+    {
+      "source": "workflows/build-task/SKILL.md",
+      "destination": "workflows/build-task/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "build-code 的精简候选入口正文；试用时投影到 workflows/build-code/SKILL.md，原阶段身份、步骤表与 run-phase 不变。",
+      "owner": "build-code 方法维护者（P4 唯一实施者）",
+      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取；repo-skills.manifest.json 的 reuse_entries 交叉核对；P4/T002 试用者与 P5 只读采用结论；不替代原入口。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/reuse-registry.md",
+        "repo-skills.manifest.json"
+      ],
+      "delete_condition": "撤回试用或候选未采用时，保旧入口与原指针，删本目录并重生成 manifest；仅在独立验证替代后由原 owner 决定。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-011 / AC-RULES-011 / P4-T002；只证候选可读与可试用，不证效果优于原版。"
+    },
+    {
+      "source": "workflows/build-task/skill-deps.yaml",
+      "destination": "workflows/build-task/skill-deps.yaml",
+      "status": "add",
+      "role": "production",
+      "responsibility": "build-task 候选的试用依赖声明：本目录文件、实读技能与运行能力。",
+      "owner": "build-code 方法维护者（P4 唯一实施者）",
+      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取后，在试用根用该文件核对依赖闭包；真实装载面为 node tools/cli/check-skill-consistency.mjs --root <trial-root>；P4/T002 试用者与 P5 只读。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/reuse-registry.md"
+      ],
+      "delete_condition": "build-task 退役时与 SKILL.md 同批删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T002；只证声明闭包。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
