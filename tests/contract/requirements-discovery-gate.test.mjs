@@ -163,13 +163,26 @@ describe('ORACLE-REQ-001 the eight discovery actions are written with owner, out
     expect(gate.body).toContain('不静默通过');
   });
 
-  test('the four routes are named with their real reachability, and the planning gap is owned', () => {
+  test('the four routes are named with their real reachability, and the planning pointer is owned', () => {
     expect(gate.body).toMatch(/四路线都读本节/);
-    // The planning flow body does not carry the pointer yet; the gate must not claim it does.
+    // P1/T005 (E12): after the shared-steps mechanism lands, all four routes inherit
+    // the gate through the root `common_steps` declaration, and the planning flow now
+    // carries a short pointer. The old assertion required the opposite ("planning has
+    // no pointer, so the gate must not claim it"); this is synced to the current real
+    // state without weakening it — the declaration face and the planning body pointer
+    // are now asserted too, and the owner sentence is still required.
+    expect(gate.body).toMatch(/common_steps/);
+    expect(gate.body).toMatch(/#common-steps/);
+    expect(gate.body).toMatch(/规划路线[^\n]*direction-outline/);
     expect(gate.body).toMatch(/规划路线[^\n]*具名缺口[^\n]*owner/);
     expect(gate.body).toMatch(/轻档/);
     expect(gate.body).toMatch(/不是免做/);
     expect(gate.body).toMatch(/简写/);
+    const rootManifest = JSON.parse(read('workflows/make-decision/steps.json'));
+    const declaration = (rootManifest.common_steps ?? []).find(entry => entry.common_id === 'requirements-discovery-gate');
+    expect(declaration, 'the gate is declared once at the root').toBeTruthy();
+    expect(Object.keys(declaration.attach_to).sort()).toEqual(['complex', 'normal', 'planning', 'small']);
+    expect(read('workflows/make-decision/flows/planning/SKILL.md')).toContain('requirements-discovery-gate');
   });
 });
 

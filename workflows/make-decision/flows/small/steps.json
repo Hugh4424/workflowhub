@@ -7,7 +7,7 @@
       "step_slug": "entry-route",
       "method_anchor": "1. `entry-route` — 入口与级别",
       "requires_user_reply": true,
-      "observable_result": "入口与级别：四档问法与真实原答（「- 用户选择：<档位>」紧跟「- 原 ref：<可回读 ref>」两行）在决策记录同节可读；小改动理由可读。 条件：入口把四档列全、问一次，用户实际选择小改动；未答保持未选，不按推荐补档。 判定消费：SKILL.md#步骤 第1步；原件：用户选择的原 ref 与 decision 级别节。 正文产物：四档问法与真实原答（「- 用户选择：<档位>」紧跟「- 原 ref：<可回读 ref>」两行）在决策记录同节可读；小改动理由可读。 正文进入下一步条件：入口把四档列全、问一次，用户实际选择小改动；未答保持未选，不按推荐补档；缺原 ref 按复杂并记缺口。 缺件停在哪：缺决策记录同节里「- 用户选择：<档位>」与「- 原 ref：<可回读 ref>」这两行时停在本步，不按推荐补档、不往下走。 谁补：主会话补问一次四档；档位只能由用户自己选，别人不能代答。 开工把 `workflows/make-decision/step-consumer-design.md` 原字节复制到当前任务材料根 `specs/<task-id>/step-consumer-design.md`（只复制、不改内容）；缺它各步方法标志未知，`completed` 不可达。",
+      "observable_result": "入口与级别：四档问法与真实原答（「- 用户选择：<档位>」紧跟「- 原 ref：<可回读 ref>」两行）在决策记录同节可读；小改动理由可读。 条件：入口把四档列全、问一次，用户实际选择小改动；未答保持未选，不按推荐补档。 判定消费：SKILL.md#步骤 第1步；原件：用户选择的原 ref 与 decision 级别节。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 1 步正文，本表不复制正文。 开工把 `workflows/make-decision/step-consumer-design.md` 原字节复制到当前任务材料根 `specs/<task-id>/step-consumer-design.md`（只复制、不改内容）；缺它各步方法标志未知，`completed` 不可达。",
       "completion_evidence": [
         {
           "kind": "decision_log_section",
@@ -24,7 +24,7 @@
       "step_slug": "outline-hypothesis",
       "method_anchor": "2. `outline-hypothesis` — 一句话大纲",
       "requires_user_reply": true,
-      "observable_result": "一句话大纲：目标、改动条目与可推翻依据组成一句话大纲，仍是假设。 条件：目标对应一个可观察交付结果，用户能据反例推翻。 判定消费：SKILL.md#步骤 第2步；原件：decision大纲、拆包与方向审原件。 开工按 skills/task-breakdown/SKILL.md 第 0–9 条做（第 0 条逐条翻译需求并与用户确认，1–9 条按拆包方法），未确认的不进入下一步研究；方向审按第 9 条在拆包结果展示后、交每包人话卡前完成，原件绑本次拆包快照的 ref＋sha256。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。 正文产物：目标、改动条目与可推翻依据组成一句话大纲，仍是假设；**开工按 `skills/task-breakdown/SKILL.md` 第 0–9 条做（第 0 条逐条翻译需求并与用户确认，1–9 条按拆包方法），未确认的不进入第 3 步；方向审按第 9 条在拆包结果展示后、交每包人话卡前完成，原件绑本次拆包快照的 `ref`＋`sha256`**；拆包产物落 `quality/evidence/breakdown/`：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。 正文进入下一步条件：目标对应一个可观察交付结果，用户能据反例推翻。 缺件停在哪：缺决策记录同节里「目标、改动条目与可推翻依据」那句一句话大纲时停在本步，不拿下一个任务的假设顶这个任务的大纲。 谁补：流程执行者补写这一句；用户据反例推翻的那一次答复原样留在决策记录同节。",
+      "observable_result": "一句话大纲：目标、改动条目与可推翻依据组成一句话大纲，仍是假设。 条件：目标对应一个可观察交付结果，用户能据反例推翻。 判定消费：SKILL.md#步骤 第2步；原件：decision大纲、拆包与方向审原件。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：拆包前先读交接包与独立分母两份原件，八动作与停点只读该节，本档不复制。 本档差异是简写不减件：八动作、交接包八类、独立分母与 S1–S8 停点照跑，拆包前必停 S1–S4；只减篇幅，不跳件。 方向审按第 9 条在拆包结果展示后、交每包人话卡前完成，原件绑本次拆包快照的 ref＋sha256。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -45,8 +45,8 @@
       "step_id": 3,
       "step_slug": "bounded-research",
       "method_anchor": "3. `bounded-research` — 有界调研",
-      "requires_user_reply": false,
-      "observable_result": "有界调研：会改变方向的具体未知有原文来源与结论；没有未知写具名跳过理由。 条件：相关未知已查或明确缺口；跳过是不调用研究，不写空报告。 判定消费：SKILL.md#步骤 第3步；原件：研究原件或具名未触发事实。 正文产物：会改变方向的具体未知有原文来源与结论；没有未知写具名跳过理由。 正文进入下一步条件：相关未知已查或明确缺口；跳过是不调用研究，不写空报告。 本路线派谁：spec-maker 实例（skills/spec-maker/SKILL.md 第 3 步调研收敛）；第 2 步拆包与方向审完成后才开工，同一实例续到第 4、5 步；谁写谁判只读 skills/unit-kernel/SKILL.md#谁写谁判谁签。 缺件停在哪：缺「会改变方向的具体未知」的来源与结论，或缺具名跳过理由时停在本步，不往下走、也不写空报告冒充已查。 谁补：第 3、4、5 步同一个 spec-maker 实例补（本步「本路线派谁」点名的那一个）；没有未知也要由它写下具名跳过理由。",
+      "requires_user_reply": true,
+      "observable_result": "有界调研：会改变方向的具体未知有原文来源与结论；没有未知写具名跳过理由。 条件：相关未知已查或明确缺口；跳过是不调用研究，不写空报告。 判定消费：SKILL.md#步骤 第3步；原件：研究原件或具名未触发事实。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 3 步正文，本表不复制正文。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。",
       "completion_evidence": [
         {
           "kind": "research_report",
@@ -63,7 +63,7 @@
       "step_slug": "convergence",
       "method_anchor": "4. `convergence` — 收敛出完整十一格卡",
       "requires_user_reply": false,
-      "observable_result": "第 3 步的同一 spec-maker 实例接着收敛出本包完整十一格卡（含配套与影响）与 11 行「格→FR→AC」映射表，每格至少一行并写明落哪条 FR、哪条 AC；没有映射的格按未收敛算。 每个未决项的方案、替代、验收、后果各一句；沿 N6 调研/发散/收敛/就地讨论/定验收五段动作名与原件指针；未定轴交第 5 步澄清。 条件：真实未决清零；零未决写已知唯一合理方案与来源理由；十一格卡与 11 行映射可读回；收敛清单该包块写「### 包 N」与「- 当前方案卡：<ref>」，并把「- 当前冷读：<ref>」记为待第 5 步两路审后回填。该包在「当前冷读」回填前不记已收敛（状态留未收敛），第 5 步两路审并回填后记已收敛。 判定消费：SKILL.md#步骤 第4步；原件：完整十一格卡、11 行映射与各未决项处置。 正文产物：本包完整十一格卡（含配套与影响）与 11 行「格→FR→AC」映射表，每格至少一行并写明落哪条 FR、哪条 AC；没有映射的格按未收敛算；每个未决项的方案、替代、验收、后果各一句；沿 N6 调研/发散/收敛/就地讨论/定验收五段动作名与原件指针；未定轴交第 5 步澄清。 正文进入下一步条件：真实未决清零；零未决写已知唯一合理方案与来源理由；十一格卡与 11 行映射可读回；收敛清单该包块写「### 包 N」与「- 当前方案卡：<ref>」，并把「- 当前冷读：<ref>」记为待第 5 步两路审后回填。 缺件停在哪：缺完整十一格卡，或映射不足 11 行、某格没有 FR/AC 时停在本步，不进入第 5 步。 谁补：第 3、4、5 步同一个 spec-maker 实例补十一格卡与映射；冷读随第 5 步同源审查原件交出，写卡的人不能自签。",
+      "observable_result": "第 3 步的同一 spec-maker 实例接着收敛出本包完整十一格卡（含配套与影响）与 11 行「格→FR→AC」映射表，每格至少一行并写明落哪条 FR、哪条 AC；没有映射的格按未收敛算。 每个未决项的方案、替代、验收、后果各一句；沿 N6 调研/发散/收敛/就地讨论/定验收五段动作名与原件指针；未定轴交第 5 步澄清。 条件：真实未决清零；零未决写已知唯一合理方案与来源理由；十一格卡与 11 行映射可读回；收敛清单该包块写「### 包 N」与「- 当前方案卡：<ref>」，并把「- 当前冷读：<ref>」记为待第 5 步两路审后回填。该包在「当前冷读」回填前不记已收敛（状态留未收敛），第 5 步两路审并回填后记已收敛。 判定消费：SKILL.md#步骤 第4步；原件：完整十一格卡、11 行映射与各未决项处置。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 4 步正文，本表不复制正文。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
@@ -80,7 +80,7 @@
       "step_slug": "per-phase-pipeline",
       "method_anchor": "5. `per-phase-pipeline` — 逐 Phase 流水（设计即派工）",
       "requires_user_reply": true,
-      "observable_result": "逐 Phase 流水（设计即派工）：第 3、4 步的同一 spec-maker 实例接着写 spec 增量与逐张 Phase 卡；先定稿规格增量并完成两路审，再写第一张 Phase 卡；两路审完成后回填收敛清单的「当前冷读」行（<ref> 是整文件路径、不带节锚；文件内冷读栏按 skills/decision-maker/templates/cold-read.md 的整份记录出，含读的卡、审查者与轮次，按 1.–6. 答六问并写「六问全答出」，指向第 6 步同源审查原件；同源审查者须写未参与本包写作），六问原文只读 skills/decision-maker/templates/cold-read.md 的「六问原文」节；方向审按 skills/task-breakdown/SKILL.md 第 9 条在拆包后执行，异源审按 skills/spec-maker/SKILL.md 第 6 步，两条都不因小改动或任务类型增减；异源不可用记 unavailable，不记 pass、不省成同源；异源 review --action=record 的 JSON 原件落 quality/reviews/，两路收齐的原件按 spec-maker 落点写进 <证据根><P#>/<inst>/review/，不覆盖旧报告；每写完一张卡就交主会话，用户确认后立刻派一个子代理用 skills/run-phase/SKILL.md 开工，设计流继续下一张。Phase 数按拆包结果定，不写死数量、不设数量门。 条件：先确认编号最小的那张卡；未确认不开工；写集不相交的 Phase 可同批开工，最多三包在途，写集相交才串行（内核 R2）。 实施与目标测试随本步：确认后实施，跑目标测试留命令、cwd、退出与回执；用 git diff --name-only 对真实改动和声明写集逐条比对，越界路径、原因、影响与测试失败分别具名记录，不混进通过；小改动按 run-phase 第 8 步自派独立审查与独立测试，不由改级取得；发现越界暂停该路径并回用户，目标测试失败暂停物理交付。 判定消费：SKILL.md#步骤 第5步；原件：spec/Phase/index、交卡与确认原件、run-phase 派发回执、diff 与 target tests argv/cwd/exit/raw。 规格作者先实际读取 skills/spec-clarify/SKILL.md：继承已答与范围，分类 Locked upstream decision / Upstream unresolved item / New ambiguity 并做十维核对（user journey、page/surface、data/state、success、failure、permissions/actors、integrations/external effects、non-goals、deferred handoff、acceptance/evidence）；无实质歧义显式 trigger=false、具名原因、零开放方向问题；有实质歧义仅当前 frontier 批问，发卡归还控制，未获真实回复不改 spec 或审查，真实回复后只续已具前提轴，已答不复问。 正文产物：第 3、4 步的同一 spec-maker 实例接着写 spec 增量与逐张 Phase 卡；先定稿规格增量并完成两路审，再写第一张 Phase 卡；两路审完成后回填收敛清单的「当前冷读」行；方向审按 skills/task-breakdown/SKILL.md 第 9 条在拆包后执行，异源审按 skills/spec-maker/SKILL.md 第 6 步，两条都不因小改动或任务类型增减；异源不可用记 unavailable，不记 pass、不省成同源；spec 含目标与范围、逐行POSIX写集、AC可观察结果、oracle/测试命令、风险与不做；每个 Phase 一张 Phase 卡，含目标/写集/oracle/命令/完成条件，phases/index.md 只列指针。Phase 数按拆包结果定，本文不写死数量，也不设数量门。 正文进入下一步条件：spec-specify/spec-plan 与 spec-clarify 原方法已实际消费，材料可读；每张 Phase 卡已按「交卡—确认—派工」循环走完，未确认的卡不停设计流但不派工；小改动不建驾驶舱页，例外见下节。证据到达条件：该 Phase 每条 AC 的 `verdict.md` 已落盘（由 run-phase 第 5、6 步产出、判者未参与实现）、`quality/reviews/<P#>-disposition.md` 已落盘（第 9 步的四态处置）、且该 AC 的 `acceptance/index.json` 有行之后；缺了本 Phase 不算做完，停在证据未交齐那一步。 缺件停在哪：缺 spec 增量、缺两路审原件、缺收敛清单的「当前冷读」回填，或缺任何一张 Phase 卡，或缺某张卡的确认原件时停在本步，不写第一张 Phase 卡、不派工，也不把未确认的卡当已确认。 谁补：spec-maker 实例补 spec 与卡；卡的用户确认归主会话取，别人不能代确认。",
+      "observable_result": "逐 Phase 流水（设计即派工）：第 3、4 步的同一 spec-maker 实例接着写 spec 增量与逐张 Phase 卡；先定稿规格增量并完成两路审，再写第一张 Phase 卡；两路审完成后回填收敛清单的「当前冷读」行（<ref> 是整文件路径、不带节锚；文件内冷读栏按 skills/decision-maker/templates/cold-read.md 的整份记录出，含读的卡、审查者与轮次，按 1.–6. 答六问并写「六问全答出」，指向第 6 步同源审查原件；同源审查者须写未参与本包写作），六问原文只读 skills/decision-maker/templates/cold-read.md 的「六问原文」节；方向审按 skills/task-breakdown/SKILL.md 第 9 条在拆包后执行，异源审按 skills/spec-maker/SKILL.md 第 6 步，两条都不因小改动或任务类型增减；异源不可用记 unavailable，不记 pass、不省成同源；异源 review --action=record 的 JSON 原件落 quality/reviews/，两路收齐的原件按 spec-maker 落点写进 <证据根><P#>/<inst>/review/，不覆盖旧报告；每写完一张卡就交主会话，用户确认后立刻派一个子代理用 skills/run-phase/SKILL.md 开工，设计流继续下一张。Phase 数按拆包结果定，不写死数量、不设数量门。 条件：先确认编号最小的那张卡；未确认不开工；写集不相交的 Phase 可同批开工，最多三包在途，写集相交才串行（内核 R2）。 实施与目标测试随本步：确认后实施，跑目标测试留命令、cwd、退出与回执；用 git diff --name-only 对真实改动和声明写集逐条比对，越界路径、原因、影响与测试失败分别具名记录，不混进通过；小改动按 run-phase 第 8 步自派独立审查与独立测试，不由改级取得；发现越界暂停该路径并回用户，目标测试失败暂停物理交付。 判定消费：SKILL.md#步骤 第5步；原件：spec/Phase/index、交卡与确认原件、run-phase 派发回执、diff 与 target tests argv/cwd/exit/raw。 规格作者先实际读取 skills/spec-clarify/SKILL.md：继承已答与范围，分类 Locked upstream decision / Upstream unresolved item / New ambiguity 并做十维核对（user journey、page/surface、data/state、success、failure、permissions/actors、integrations/external effects、non-goals、deferred handoff、acceptance/evidence）；无实质歧义显式 trigger=false、具名原因、零开放方向问题；有实质歧义仅当前 frontier 批问，发卡归还控制，未获真实回复不改 spec 或审查，真实回复后只续已具前提轴，已答不复问。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 5 步正文，本表不复制正文。",
       "completion_evidence": [
         {
           "kind": "material",
@@ -114,7 +114,7 @@
       "step_slug": "reflect-and-handoff",
       "method_anchor": "6. `reflect-and-handoff` — 一致性核对与反思收口",
       "requires_user_reply": false,
-      "observable_result": "一致性核对与反思收口：先读级别与路线逐AC核实际原件；按 spec-analyze 核一致性并做反思收口，stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据，越界记不可用不回落工具仓；内部 stage-handoff 发布并读回唯一绝对路径。 条件：归纳→分类→真实阶段成本→发布→报告沿原owner；同一真实窗口只测一次、缺数据写本阶段无记录与原因；无 Git 操作，**不拿局部材料冒真实验收**。 判定消费：SKILL.md#步骤 第6步；原件：AC读回、Improvements、成本与handoff原ref。 留痕边界：spec-analyze 与 handoff 目录只证明留痕，不证明一致性结论。 正文产物：先读级别与路线逐AC核实际原件；按 spec-analyze 核一致性并做反思收口，stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据，越界记不可用不回落工具仓；内部 stage-handoff 发布并读回唯一绝对路径。 正文进入下一步条件：归纳→分类→真实阶段成本→发布→报告沿原owner；同一真实窗口只测一次、缺数据写本阶段无记录与原因；无 Git 操作，**不拿局部材料冒真实验收**。 缺件停在哪：缺 AC 逐条读回、Improvements 经验或具名无发现依据、真实阶段成本、可读回的 handoff 原件任一件时停在本步，不做物理交付。 谁补：流程执行者补前两件；stage-reflection／stage-handoff 的原 owner 补后两件，交接由它发布并读回同一份。",
+      "observable_result": "一致性核对与反思收口：先读级别与路线逐AC核实际原件；按 spec-analyze 核一致性并做反思收口，stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据，越界记不可用不回落工具仓；内部 stage-handoff 发布并读回唯一绝对路径。 条件：归纳→分类→真实阶段成本→发布→报告沿原owner；同一真实窗口只测一次、缺数据写本阶段无记录与原因；无 Git 操作，**不拿局部材料冒真实验收**。 判定消费：SKILL.md#步骤 第6步；原件：AC读回、Improvements、成本与handoff原ref。 留痕边界：spec-analyze 与 handoff 目录只证明留痕，不证明一致性结论。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 6 步正文，本表不复制正文。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
@@ -135,7 +135,7 @@
       "step_slug": "closeout",
       "method_anchor": "7. `closeout` — 物理交付",
       "requires_user_reply": true,
-      "observable_result": "物理交付：实施和目标测试完成且无未决失败/越界后，调用 stage-close，读当前spec组PR正文，按授权执行提交、PR、合并；最终归档/清理前展示实际范围并取得原方法要求的一次真实确认。 条件：物理交付前再读级别与路线、spec和测试原件，确认stage随实际make-decision；反思交接已可独立读回，操作/失败/清理逐项保真，未授权或失败项保持未执行。 判定消费：SKILL.md#步骤 第7步；原件：PR/merge/Git授权consume、最终确认及清理回执。 留痕边界：handoff 与授权件只证明留痕，不证明物理交付完成。 正文产物：实施和目标测试完成且无未决失败/越界后，调用 stage-close，读当前spec组PR正文，按授权执行提交、PR、合并；最终归档/清理前展示实际范围并取得原方法要求的一次真实确认。 正文进入下一步条件：物理交付前再读级别与路线、spec和测试原件，确认stage随实际make-decision；反思交接已可独立读回，操作/失败/清理逐项保真，未授权或失败项保持未执行。 缺件停在哪：缺 Git 授权原件、最终一次真实确认，或还有未决失败／越界时停在本步，不提交、不合并、不清理。 谁补：主会话补授权与最终确认；越界与未决失败回原写主修完再来，未授权或失败项保持未执行。",
+      "observable_result": "物理交付：实施和目标测试完成且无未决失败/越界后，调用 stage-close，读当前spec组PR正文，按授权执行提交、PR、合并；最终归档/清理前展示实际范围并取得原方法要求的一次真实确认。 条件：物理交付前再读级别与路线、spec和测试原件，确认stage随实际make-decision；反思交接已可独立读回，操作/失败/清理逐项保真，未授权或失败项保持未执行。 判定消费：SKILL.md#步骤 第7步；原件：PR/merge/Git授权consume、最终确认及清理回执。 留痕边界：handoff 与授权件只证明留痕，不证明物理交付完成。 产物、进入条件、缺件停在哪与谁补见 `flows/small/SKILL.md` 第 7 步正文，本表不复制正文。",
       "completion_evidence": [
         {
           "kind": "handoff",

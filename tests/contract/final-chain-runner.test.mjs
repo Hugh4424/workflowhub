@@ -1651,6 +1651,9 @@ describe('final-chain report decision checker trusted source bytes',()=>{
  });
  it.each([false,true])('retains a byte-identical actual checker copy in the approved repo (Node delimiter=%s)',async(delimiter)=>{
   const f=await boundDecisionScanFixture(),copy=put(f.repo,'tools/cli/check-decision-log-chain.mjs',readFileSync(join(ROOT,'tools/cli/check-decision-log-chain.mjs'),'utf8'));
+  // The checker is now a multi-file module; a copied entry needs its static
+  // closure or the relative imports cannot resolve in the fixture repo.
+  for (const relative of ['src/decision-chain/domain/commitment-rule.mjs','src/decision-chain/ports/original-source-port.mjs','src/decision-chain/usecases/resolve-original-line.mjs']) put(f.repo,relative,readFileSync(join(ROOT,relative),'utf8'));
   const r=await captureCommand({cwd:f.repo,recordDir:join(f.taskPath,'quality/tests'),slug:'trusted-checker-copy',argv:[process.execPath,...(delimiter?['--']:[]),copy,'--file',f.decision]});expect(r.exit_code).toBe(0);
   await writeStageRow(f.taskPath,{stage:'make-decision',source:'receipt: '+r.receipt_ref+'; output: '+r.output_ref,evidence:{value:[{command:JSON.stringify(r.argv),exit_code:r.exit_code,receipt_ref:r.receipt_ref,output_ref:r.output_ref,failure_signature:'Actual genuine source copy'}]}});
   expect(ringAt(await report(f),2).state).toBe('completed');

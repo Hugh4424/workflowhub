@@ -4,7 +4,7 @@
 本次对象锚定本 Phase 的 diff ＋ 本 Phase 承接的 AC，按完整当前差异与承接判据追包内直接消费者和必要上下文；整个仓库状态、旧审查或上游 Phase 结论不能代替本次对象。一次审查返回有结论／无结论加原因的真实事实，不因未找到问题追加同 scope 轮次。
 只根据本次实际提供的代码和材料判断交付问题；旧审查结果只作历史线索。
 审查重点按顺序展开：实现与需求一致性 → 真实入口与消费者 → 接口、状态和生命周期 →
-测试断言与失败边界 → 实际结果 → 弱 oracle 与假绿。不得用只看局部文件的结论代表完整实现。
+测试断言与失败边界 → 实际结果 → 弱 oracle 与假绿 → 交付面四项。不得用只看局部文件的结论代表完整实现。
 
 ## 必需正文
 
@@ -21,9 +21,11 @@ review-instructions.md 中的当前审查重点，以及包内声明的 lens 技
 - 测试是否走到真实分支和失败路径；模拟是否绕过待验证行为。
 - 命令成功是否被错误地当成用户结果成功，未执行或不可用是否被误报为通过。
 
+**交付面**是本面的第六个审查项：判交付物有没有在生产它的 Phase 里完成，四项与 `delivery_surface` 槽见下节「交付面审查项」；它不新增入口门、检查器或独立步骤。
+
 ### 先看四条（十二问在本面的落点）
 
-本面原先没有落点机制，上面五条是检查项而不是问句落点；五条里只有「过度复杂度」一条擦到方案层。本条按本面的九节结构写，不套卡面的六节落点。
+本面原先没有落点机制，上面六条是检查项而不是问句落点；六条里只有「过度复杂度」一条擦到方案层。本条按本面的九节结构写，不套卡面的六节落点。
 
 1. **第 1 问（意图可实现性）**：可判形态——指到当前 diff 里产生该用户结果的那一行（哪个真实入口、哪个消费者拿到输入）；只写「已实现该 AC」而指不出入口与消费者，按未答记。
 2. **第 7 问（最简性）· 第 9 问（过度复杂）**：第 7 问的可判形态是**三个必答槽**——①被否的更简改法是什么（写具体：少改哪个文件、少加哪个机制、能否只改一行）；②为什么不用它（具体阻碍，不写「不适用」）；③不用它的代价是什么。任一槽写不出具体对象即按未答记。第 9 问的可判形态是写出「这段比必要的多做了哪一件」并说明删掉之后哪条测试仍绿。
@@ -51,6 +53,23 @@ review-instructions.md 中的当前审查重点，以及包内声明的 lens 技
 **锚在 README 里不存在（`PRINCIPLE_ANCHOR_NOT_FOUND`）、组文件子锚处切不出正文（`PRINCIPLE_BODY_NOT_FOUND`）、sha256 对不上（`PRINCIPLE_SOURCE_DIGEST_MISMATCH`），入口在派发前直接拒**；只有切片缺失时才记 `unavailable`，不许拿 `principle_check` 当依据。
 **阶段面（build-code/phase、build-code/terminal）不带这两槽也不带切片**，第 12 问第①件那一面记 `unavailable`。
 只放开这一条切片；README 与五份组文件都不随包送达。`spec`／`research`／`design` 三样继续禁，出现仍按 `MATERIAL_FORBIDDEN` 拒绝。
+
+## 交付面审查项（四项）与 `delivery_surface` 槽
+
+交付面判四件事，对象随 `review_scope`：phase 判本 Phase 的完整实现差异，terminal 判整份交付 diff 与完整适用 AC。四项判据与作者侧同源，作者侧正文与门只读 `workflows/build-code/SKILL.md#phase-delivery-done`，本文件只写审查者判什么、写在哪一槽，不复制第二份作者侧正文。
+
+1. **文档与图同批**：本 Phase 改到的 AGENTS 核心模块表、GLOSSARY 术语、`specs/modules/index.md`、代码图与目录登记，出现在本次审查对象的同一批 diff 里；不在同一批即缺项，不认「close 再补」或「另开一次提交」。
+2. **final-report 事实**：final-report 里对应本 Phase 的真实进展（产品行为、代码质量、实际物理交付、实际运行启用）已随 Phase 更新，且与本次 diff 的行为一致；缺这一段、写旧值或与 diff 冲突即缺项。
+3. **stage 事实在位**：本 Phase 所属 stage 的 stage 行与声明步骤的 step evidence 已在位，本项才到位。缺时本项即缺项，写 `needs_revision`、该 Phase **不 Done**：同时记**上游缺口**，owner=该 stage 写主（make-decision），由写主补；缺口已登记 owner 不等于本项到位，写主补齐前本项不转 `pass`。审查者与 build-code 都不替它补、不代写。此项不设入口门：缺 facts 不判 build-code 停派或拒绝开工，只把缺口登记到本槽并路由回 make-decision。
+4. **归档范围精确**：本 Phase 涉及的源路径、归档路径、分支、worktree 与临时目录已在本 Phase 内精确可读，close 可照此直接执行；写成「到 close 再定」或范围含糊即缺项。
+
+**只判不补**：审查者只读判，不写也不代改上述文档、图、final-report、stage facts 与归档范围，不代作者提交或补件；缺项回本 Phase 作者（第 3 项回 make-decision 写主），不回审查者。
+
+**写在哪**：结果卡（该次审查的 verdict）加一栏 `delivery_surface: pass|needs_revision`，**`review_scope=phase` 与 `terminal` 都写**。四项都有当前可读原件时写 `pass`（第 1、2 项还须与本次 diff 同批）；任一项缺、读不到或读不全写 `needs_revision`，并在栏里逐项写缺哪一项、owner 与回谁。结果卡仍是 `skills/wh-review/SKILL.md`「结果卡与修复卡」那同一张人读卡，六项照旧，本槽只是卡上多一行；不新增公共命令、schema 或第二套记录。
+
+**谁写**：主审记录作者写这一槽。provider 只交 findings，不写这一槽——`contracts/provider-protocol.md` 规定 provider 唯一语义输出是一个 findings JSON，不输出 verdict、pass/fail；provider 发现的交付面缺陷照常写成 finding。槽判四项到位没有，不并入 findings，finding 也不顶替本槽；第一段结论与方案结论同样不替本槽。
+
+**缺项即 `needs_revision`**：交付面任一缺项即 `delivery_surface: needs_revision`，该 Phase 不 Done、不得进入下一 Phase、不得留到 stage-close 发现或补，修完再走同一审查复验。终末读到某 Phase 交付面缺失，记该 Phase 与其写主，判该 Phase 审查失效，回原 Phase／原审查者，不在终末补；本项不新增检查器、入口门、动态评分或第二套记录，只用既有同源审查的同一份 verdict。
 
 ## 作者怎样调用？
 
@@ -119,5 +138,7 @@ OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 una
 只返回 provider-protocol 规定的一个 findings JSON，不输出 pass、阶段判决或完成结论。
 不可用≠空≠pass。每个实际代码 finding 由原开发者逐来源处置，主会话只收原件与摘要；接受具体风险必须有真实用户回复、
 明确影响和后果，不能用标签或空结果代替决定。修复不自动触发同主题的再次审查。
+
+**交付面槽同样写**：`review_scope=terminal` 的结果卡也写 `delivery_surface: pass|needs_revision`，对象为整份交付 diff 与完整适用 AC；四项判据、只判不补与缺项处置只读本文件「交付面审查项（四项）与 `delivery_surface` 槽」一节，本处不复述第二份。某 Phase 交付面缺失即记该 Phase 与其写主，回原 Phase／原审查者，不在终末补。
 
 **方案结论一节由主审记录作者写**：审查记录 `.md` 里紧跟既有首段结论之后要有 `## 方案结论` 一节，四槽固定（意图能否实现｜更简做法与代价｜隐藏假设｜规范偏离）。四槽正文与「谁写、写在哪、与 findings 互不替代」三句只读 `skills/wh-review/SKILL.md` 的「方案结论：四槽、谁写、写在哪」一节，本文件不复述第二份。provider 只交 findings，不写这一节。

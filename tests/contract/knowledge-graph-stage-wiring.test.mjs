@@ -46,16 +46,18 @@ function readCitedReceipt(body) {
   return { ref: cited[1], value: JSON.parse(bytes.toString('utf8')), bytes };
 }
 
-describe('bounded graph handoff and close declared readback', () => {
-  it('bounded graph handoff and close writes and reads a real document-graph receipt, not a keyword', async () => {
+describe('bounded graph handoff and close no-graph contract', () => {
+  it('bounded graph handoff keeps a real document-graph receipt while close runs and records no graph', async () => {
     const read = path => readFileSync(resolve(root, path), 'utf8');
     const close = read('skills/stage-close/SKILL.md');
     const graph = read('skills/knowledge-graph/SKILL.md');
     const handoff = read('skills/stage-handoff/SKILL.md');
-    expect(close, 'close names the bounded code-graph receipt').toContain('close-graph');
-    expect(close, 'close keeps the document graph at the handoff boundary').toContain('交接边界');
-    expect(graph, 'graph method separates close code updates from handoff document updates').toContain('阶段收口图回执');
-    expect(graph, 'graph method records one close receipt').toContain('close-graph');
+    expect(close, 'close no longer names or writes a close-side code-graph receipt').not.toContain('close-graph');
+    expect(handoff, 'handoff keeps the document graph at the handoff boundary').toContain('交接边界');
+    expect(close, 'close states it does not run the code graph').toContain('不跑代码图');
+    expect(graph, 'graph method keeps code-graph updates inside the phase').not.toContain('阶段收口图回执');
+    expect(graph, 'graph method states close runs no graph').toContain('close 不跑图');
+    expect(graph, 'graph method records no close-side receipt').not.toContain('close-graph');
     // The handoff method must name a producer, a concrete receipt object, its
     // write location, the cited-path readback and the missing-receipt failure.
     for (const token of ['knowledge-graph-handoff', 'appendRecord', 'quality/evidence/handoff', 'payload_paths', 'HANDOFF_GRAPH_RECEIPT_MISSING', '不重跑代码图']) {

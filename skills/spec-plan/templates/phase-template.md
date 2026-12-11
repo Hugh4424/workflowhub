@@ -350,6 +350,19 @@ Phase 卡不要求复制；卡里没有它不是缺陷。卡内若作者自选�
 读回只证入口能走，不证执行完成，缺件按本表具名退回负责人。
 五列顺序与含义不变；新增这条只读入口与读回，不倒换成第二套开工项。
 
+## 交付面（Phase 完成前必须齐）
+
+四项按 `workflows/build-code/SKILL.md#phase-delivery-done` 的交付面定义；同源审查者在同一份 Phase verdict 的 `delivery_surface` 栏逐项判，不另派检查者、不设入口门，也不留到 stage-close 补。
+
+| 项 | 本 Phase 交什么 | 证据/命令 | owner | 谁判 | 怎么判 |
+| --- | --- | --- | --- | --- | --- |
+| 文档与图同批 | 本 Phase 改到的 AGENTS 核心模块表、GLOSSARY 术语、`specs/modules/index.md`、代码图与目录登记，与本次审查对象的 diff 同批 | 该 Phase 的提交路径（图字节随批提交） | 模块 owner | 同源审查者 | 文档与图在同一批 diff；另开提交或 close 再补即缺项 |
+| final-report 事实 | 产品行为、代码质量、实际物理交付、实际运行启用四类事实随本 Phase 更新，并与 diff 行为一致 | `quality/evidence/build-code/final-report.md` | Phase 写主 | 同源审查者 | 四类事实有本 Phase 真实进展且与 diff 一致；写旧值或冲突即缺项 |
+| stage 事实在位 | 本 Phase 所属 stage 的 stage 行与声明步骤的 step evidence 已在位，本项才算交付完成 | `facts.jsonl` / step evidence 回执 | 阶段写主（make-decision） | 同源审查者 | 在位才 `pass`；缺即本项 `needs_revision`、本 Phase 不 Done，同时记上游缺口与 owner=make-decision，写主补齐前不转 `pass`；审查者不代补，也不拒开工 |
+| 归档范围精确 | 本 Phase 涉及的源路径、归档路径、分支、worktree 与临时目录已精确可读 | close plan 前置原件 | 派发者 | 同源审查者 | 范围精确可读，close 可直接执行；写「到 close 再定」即缺项 |
+
+同源审查者在同一份 Phase verdict 的 `delivery_surface` 栏写 `pass`／`needs_revision`：四项全齐才 `pass`，任一缺、读不到或读不全即 `needs_revision`。缺项回本 Phase 开发者修（stage 事实项缺即本 Phase 不 Done，回 make-decision 写主补齐），修完走同一审查复验；交付面与代码同批提交，不得留到 stage-close 补。
+
 ## 这一 Phase 给谁用，什么时候用？
 
 只写一个真实时刻，一句话，不写清单、不写表：

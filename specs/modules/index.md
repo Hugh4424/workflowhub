@@ -4,13 +4,14 @@
 
 - 规则、唯一合同、代码符号、测试的指针在各自模块文档里，本件不复制。
 - 从业务词出发的六种走法写在各模块文档的「六场景怎么用」，本件不另写一份。
-- 新增或改动模块时，同批补本表一行与 `GLOSSARY.md` 术语；改动模块文档不重渲染本表。
+- 新增或改动模块时，先按 `skills/module-split/SKILL.md#split-method` 出拆并卡，缺拆并卡不进入实现；再同批补本表一行与 `GLOSSARY.md` 术语；改动模块文档不重渲染本表。
 
 ## 索引
 
 | 模块 | 业务词 | 文档指针 | 状态 |
 | --- | --- | --- | --- |
 | 捕获输出复用（capture-settlement） | 捕获输出复用、回执复用、回执去重、执行验证回执、输出 disposition、同调用同字节 | `specs/modules/capture-settlement.md` | 已标准化：四样指 `src/capture-settlement/**` 与入口装配，P1 提交 `8eaa6251` 回填；文档 owner 见模块文档「状态、owner 与更新触发」 |
+| 决策链承诺来源（decision-chain） | 决策链承诺来源、承诺原话、原件读取、自引与派生、旧改示范 | `specs/modules/decision-chain.md` | 已标准化：三层、合同与契约测试落 `src/decision-chain/**` 与 `tests/contract/`，生产检查器读取边已切换（2026-12-11）；判断边下一批 |
 | 状态读取（status begin） | 状态读取、开工材料投影、缺件清单、质量词 | 示范卡归档在 `specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md`（归档只读，不是现行文档） | 未标准化：旧改入口归 T005 |
 | 七类公共行为（runtime-facade） | 公共行为、doctor/status/run/review/verify/confirm/authorize | 模块表在 `AGENTS.md#核心模块` 与 `specs/api/contract.md` | 未标准化：旧改入口归 T005 |
 | CLI 入口（stage-runtime） | 命令行入口、`--stage`/`--action`、任务上下文 | 模块表在 `AGENTS.md#核心模块` | 未标准化：旧改入口归 T005 |
@@ -26,4 +27,4 @@
 
 ## 旧改入口（T005）
 
-上表「未标准化」的模块本轮不迁、不重写；要改它们时先按 `AGENTS.md#旧功能怎么改` 查测试、ADR、调用方与边界，再由 T005 决定是否迁移。本索引不提供迁移方案，也不把「未标准化」当成可绕过模块文档的许可证。
+上表「未标准化」的模块本轮不迁、不重写；要改它们时先按 `AGENTS.md#旧功能怎么改` 查测试、ADR、调用方与边界，再由 T005 决定是否迁移。本索引不提供迁移方案，也不把「未标准化」当成可绕过模块文档的许可证。选落点前按 `skills/module-split/SKILL.md#split-method` 出拆并卡；缺卡不选落点。

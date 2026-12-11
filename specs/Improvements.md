@@ -76,3 +76,18 @@
 | 问题 | 下次改变的行动 | 状态 |
 | --- | --- | --- |
 | 调研空结果有真实执行，现有报告只接受三种状态，若混同工具失效会丢掉已执行事实（来源：n11-same-condition-eval-20261022/build-code/P4，runtime/evidence/research-report.mjs 与 079-p4-pre-implementation-facts.md）。 | 下次接薄入口先读唯一报告 producer 的状态与完成条件，零结果保查询、工具、空返回，以 no_results 区分工具不可用，不能为求 completed 伪造来源。 | 已落账；不代表真实调研完整验收。 |
+
+## 2026-12-11 clean-architecture-legacy-change-20261211
+
+- 需求发现闸如果只把 302 条意图压成 4 个顶层项，等于把「找全」又丢掉；交接包和展示必须保留组＋子项，并标依赖。
+- spec 的 `Requirement-to-Task Trace` 必须放在 `## 实现设计（全局权威）` 下、用 `- **FR-X**` / `- **AC-X**` 紧贴编号的条目；表放错层或加粗包住名称，检查器读不到。
+- Phase 卡的 AC 要有机器可读的 `- **AC-X**: incomplete|pass` 槽；材料门 0 只证明结构与格式，不证明 AC 有承接位或证据可打开。
+- 方案审只做一次；blocker 未清时不要用「材料门 0」冒充可交卡。
+
+## 2026-12-11 build-code（clean-architecture-legacy-change-20261211）
+
+- 先证 RED 再实现、独立测试/审查各一次，能挡住“实现完再补测”；但 Phase 卡的 AC 槽要由判者 verdict 回写，不能材料门 0 就写 pass。
+- 开工游标要早于首写；晚补游标会让外源审查落 `phase_id=null`，实现 diff 没变可不复审，但要在台账记缺口。
+- readiness 探针只允许只读、有输出、无 shell 元字符的命令；`ls`/`test -f`/`npx`/`&&` 都会被拒，最终统一用 `shasum`。
+- AC 的「实跑侧」必须绑定当次清单 ref+sha 和真实入口 argv；拿别的 Phase 的六样本顶替会被判 incomplete。
+- 回归「绿」和「不新增失败」是两个口径；卡里必须写清楚用哪一个，不能让判者猜。

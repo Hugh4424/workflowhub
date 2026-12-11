@@ -49,13 +49,18 @@ describe('ORACLE-TERMINAL-CLOSE declared wiring reachability',()=>{
     expect(entries[0].trigger).not.toBe(entries[0].path);
     const result=validateSkillBundle(root,'skills/stage-close/skill-bundle.json',entries[0].path);
     expect(result.bundle.skill).toBe('stage-close');
-    expect(result.bundle.files,'the close method stays one callable body, not a second executor').toEqual(['SKILL.md']);
+    const bundleFiles=result.bundle.files;
+    expect(bundleFiles.filter(file=>path.basename(file)==='SKILL.md'),'the close method stays one callable body, not a second executor').toEqual(['SKILL.md']);
+    expect(bundleFiles,'the close bundle carries one entry body plus the declared template').toEqual(['SKILL.md','templates/AGENTS.md']);
   });
   it('declares a terminal section that loads stage-close after the report instead of stopping at a handoff',()=>{
     const section=terminalSection();
     expect(section,'declared terminal section names the close method it loads').toContain('skills/stage-close/SKILL.md');
     expect(section,'declared terminal section consumes the real final-report ref').toContain('final-report');
-    for (const token of ['加载并执行','代码图','文档图','免费','付费','allowlist','git-authorize.mjs','最终范围确认','重入','不重复']) {
+    // Tokens read from workflows/build-code/SKILL.md §最后 Phase：终末承接 as it now stands:
+    // spec-analyze only aggregates, close only publishes, and the graph is verified read-only
+    // against the Phase commit (no graph run, no receipt, no allowlist/cache-billing split).
+    for (const token of ['加载并执行','代码图','文档图','只读核','图已在该 Phase 提交','不跑图','不写回执','付费','git-authorize.mjs','最终范围确认','重入','不重复','spec-analyze 只聚合','close 只发布']) {
       expect(section,`declared terminal section states "${token}" (declared wiring; effect judged independently)`).toContain(token);
     }
     expect(section,'declared terminal section does not grow a second close system').toMatch(/不(?:新建|生成)第二套/u);

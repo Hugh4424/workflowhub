@@ -24,7 +24,7 @@
       "step_slug": "direction-outline",
       "method_anchor": "2. `direction-outline` — 方向大纲",
       "requires_user_reply": false,
-      "observable_result": "方向大纲：任务组方向大纲、目标、边界、可推翻依据与原始需求来源。 条件：大纲仍为假设，不提前切实施票或承诺代码方案。 判定消费：SKILL.md#步骤 第2步；原件：decision方向大纲与原需。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认，未确认的不进入下一步研究；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
+      "observable_result": "方向大纲：任务组方向大纲、目标、边界、可推翻依据与原始需求来源。 条件：大纲仍为假设，不提前切实施票或承诺代码方案。 判定消费：SKILL.md#步骤 第2步；原件：decision方向大纲与原需。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：八动作与 S1–S8 停点只读该节，本档差异是产物为方向大纲、只澄清路线不切实施票；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -41,8 +41,8 @@
       "step_id": 3,
       "step_slug": "research",
       "method_anchor": "3. `research` — 方向调研",
-      "requires_user_reply": false,
-      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。",
+      "requires_user_reply": true,
+      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。",
       "completion_evidence": [
         {
           "kind": "research_report",

@@ -131,15 +131,6 @@ function stepEvidenceReceipt(c, planRef) {
     .map(name => ({ row: JSON.parse(readFile(base, name)), path: join(base, name) }))
     .filter(entry => entry.row.plan_ref === planRef).at(-1) ?? null;
 }
-const GRAPH_DIRECTORY = "graphify-out";
-const GRAPH_UPDATE_COMMAND = ["update", ".", "--no-cluster"];
-const GRAPH_RECEIPT = /^\d{4}-\d{2}-\d{2}-\d{3}-close-graph\.json$/;
-function graphReceipts(c, planRef) {
-  const base = closeEvidencePath(c.taskDir);
-  return readdirSync(base).filter(name => GRAPH_RECEIPT.test(name)).sort()
-    .map(name => ({ row: JSON.parse(readFile(base, name)), path: join(base, name) }))
-    .filter(entry => entry.row.plan_ref === planRef);
-}
 // The two pushes are separate native actions under one confirmed plan. Their
 // immutability lives in the consumed grants; read the original grant rather
 // than inventing a second receipt shape.
@@ -158,21 +149,13 @@ function pushReceipts(c, planRef) {
       return { step_id: row.step_id, branch: grant.branch, head: grant.head, confirmation_ref: grant.confirmation_ref };
     }).filter(Boolean);
 }
-function graphReadback(c, planRef) {
-  const rows = graphReceipts(c, planRef);
-  const latest = rows.at(-1);
-  if (!latest) return { status: "not_started", reason: "no close graph receipt exists for this plan", receipt_ref: null };
-  const row = latest.row;
-  return { status: row.status, reason: row.reason ?? null, receipt_ref: latest.path, command: row.command ?? null,
-    exit_code: row.exit_code ?? null, signal: row.signal ?? null, timed_out: row.timed_out === true, changed_paths: Array.isArray(row.changed_paths) ? row.changed_paths : [],
-    sidecar_paths: Array.isArray(row.sidecar_paths) ? row.sidecar_paths : [], changed_objects: Array.isArray(row.changed_objects) ? row.changed_objects : [] };
+// Close no longer runs or reads a code graph: the code graph is updated and
+// committed inside the phase, so the close projection only says so. Keeping
+// the field shape avoids widening or narrowing the existing readback contract.
+function graphReadback() {
+  return { status: "not_applicable", reason: "the code graph is updated and committed in the phase; close runs no graph and writes no graph receipt", receipt_ref: null };
 }
 function pathUnder(prefix, path) { return path === prefix || path.startsWith(`${prefix}/`); }
-function isGraphPayload(path) {
-  if (!path.startsWith(`${GRAPH_DIRECTORY}/`)) return false;
-  const rest = path.slice(GRAPH_DIRECTORY.length + 1);
-  return rest === "graph.json" || rest === "manifest.json" || rest === ".graphify_analysis.json" || rest.startsWith("cache/semantic/");
-}
 function stagedRows(root, rel) {
   return git(root, ["ls-files", "-s", "-z", "--", rel]).split("\0").filter(Boolean).map(row => {
     const tab = row.indexOf("\t"), meta = row.slice(0, tab).split(" ");
@@ -209,71 +192,6 @@ function verifyArchiveReadback(root, plan, commit, expectation) {
     result.reason = result.reason ?? [result.missing.length ? `missing ${result.missing.join(", ")}` : "", result.extra.length ? `unexpected ${result.extra.join(", ")}` : "", result.mismatched.length ? `changed ${result.mismatched.join(", ")}` : ""].filter(Boolean).join("; ");
   }
   return result;
-}
-async function recordCloseGraph(c, plan, planRef, timeoutMs) {
-  if (plan.archive_before_commit !== true) return null;
-  const existing = graphReceipts(c, planRef).at(-1);
-  if (existing) return existing.row;
-  const directory = join(plan.worktree_root, GRAPH_DIRECTORY);
-  if (!existsSync(directory) || !lstatSync(directory).isDirectory()) {
-    const value = { plan_ref: planRef, stage: "close", kind: "code", command: `graphify ${GRAPH_UPDATE_COMMAND.join(" ")}`, cwd: plan.worktree_root,
-      status: "not_applicable", reason: "the task worktree has no code graph directory", exit_code: null, signal: null, timed_out: false,
-      stdout: "", stderr: "", changed_paths: [], sidecar_paths: [], changed_objects: [], recorded_at: new Date().toISOString() };
-    const ref = await writeEvidence(c, "close-graph", value);
-    return { ...value, ref };
-  }
-  const env = { ...process.env };
-  delete env.GRAPHIFY_FORCE;
-  const timeout = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : 120000;
-  const result = spawnSync("graphify", GRAPH_UPDATE_COMMAND, { cwd: plan.worktree_root, env, encoding: "utf8", timeout, maxBuffer: 16 * 1024 * 1024 });
-  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
-  const timedOut = result.error?.code === "ETIMEDOUT" || result.signal === "SIGTERM";
-  let changedRows = null, changedError = null;
-  try {
-    changedRows = git(plan.worktree_root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", GRAPH_DIRECTORY]).split("\0").filter(Boolean)
-      .map(row => ({ path: safeRelative(row.slice(3), "graph changed path"), status: row.slice(0, 2) }));
-  } catch (error) { changedError = error.message; }
-  const payload = (changedRows ?? []).filter(row => isGraphPayload(row.path));
-  const sidecars = (changedRows ?? []).filter(row => !isGraphPayload(row.path)).map(row => row.path);
-  const changedObjects = payload.filter(row => row.status !== " D" && existsSync(join(plan.worktree_root, row.path))).map(row => {
-    const file = join(plan.worktree_root, row.path), stat = lstatSync(file);
-    if (!stat.isFile()) throw failure("UNSAFE_FILE", `graph payload is not a regular file: ${row.path}`);
-    const hashed = spawnSync("git", ["hash-object", "--path", row.path, file], { cwd: plan.worktree_root, env: gitEnv(), encoding: "utf8" });
-    if (hashed.error || hashed.status !== 0) throw failure("GIT_COMMAND_FAILED", `graph payload blob could not be read: ${row.path}`);
-    return { path: row.path, mode: stat.mode & 0o111 ? "100755" : "100644", blob: hashed.stdout.trim() };
-  });
-  const noWork = /no incremental changes|outputs left untouched|no changes detected|nothing to update|no tracked code files in change set|none of the .* scanned files differ|no (?:code[- ]graph )?work|没有(?:任何)?(?:变更|变化)/i.test(output);
-  let status, reason;
-  if (result.error?.code === "ENOENT") { status = "unavailable"; reason = "graphify is not installed in this environment"; }
-  else if (timedOut) { status = "failed"; reason = `graph command timed out after ${timeout}ms`; }
-  else if (changedError) { status = "failed"; reason = `graph byte changes could not be read: ${changedError}`; }
-  else if (result.status !== 0 && noWork && payload.length === 0) { status = "unchanged"; reason = "graph command reported no work"; }
-  else if (result.status !== 0) { status = "failed"; reason = `graph command exited ${result.status ?? result.signal ?? "unknown"}`; }
-  else if (noWork) { status = "unchanged"; reason = "graph command reported no work"; }
-  else if (payload.length > 0) { status = "updated"; reason = "graph payload bytes changed"; }
-  else { status = "unchanged"; reason = "graph command exited 0 without graph payload byte changes"; }
-  const trackedSidecars = (changedRows ?? []).filter(row => !isGraphPayload(row.path) && row.status[0] !== "?").map(row => row.path);
-  const trackedPayload = payload.filter(row => row.status[0] !== "?").map(row => row.path);
-  const revertedPayload = status === "updated" ? [] : trackedPayload;
-  const revert = [...new Set([...trackedSidecars, ...revertedPayload])];
-  if (revert.length) {
-    try { git(plan.worktree_root, ["checkout", "--", ...revert]); }
-    catch { /* the receipt keeps the observed paths even if the worktree cannot be restored */ }
-  }
-  const value = { plan_ref: planRef, stage: "close", kind: "code", command: `graphify ${GRAPH_UPDATE_COMMAND.join(" ")}`, cwd: plan.worktree_root,
-    status, reason, exit_code: result.status ?? null, signal: result.signal ?? null, timed_out: timedOut,
-    stdout: String(result.stdout ?? "").slice(0, 65536), stderr: String(result.stderr ?? "").slice(0, 65536),
-    // A non-updated run reverts the payload above, so it must not keep a
-    // "changed object" expectation: the commit seal compares staged blobs with
-    // these objects, and a reverted path can never match. Keeping the observed
-    // path list is enough for the record; the object list follows what is
-    // actually on disk after the revert. (2026-12-09 实测：graphify 在报告
-    // 「无内容变化」时仍重写 manifest 时间戳，旧写法让每次收口都报
-    // GRAPH_BYTES_UNSEALED。)
-    changed_paths: payload.map(row => row.path), sidecar_paths: sidecars,
-    changed_objects: status === "updated" ? changedObjects : [], reverted_payload_paths: revertedPayload, changed_error: changedError, recorded_at: new Date().toISOString() };
-  const ref = await writeEvidence(c, "close-graph", value);
-  return { ...value, ref };
 }
 // Move the whole task materials directory inside the task worktree and stage
 // it together with the delivery bytes. Every object is checked against the
@@ -313,17 +231,12 @@ function moveMaterials(c, plan) {
   if (stagedRows(root, sourceRel).length) throw failure("ARCHIVE_BLOB_MISMATCH", "the source path is still present in the index after the move");
   return { file_count: expected.length, objects: expected.map(row => ({ path: row.path, mode: row.mode, blob: row.blob })) };
 }
-function stagedDelivery(root, plan, graphExpectation = null) {
+function stagedDelivery(root, plan) {
   const staged = git(root, ["diff", "--cached", "--name-only", "-z"]).split("\0").filter(Boolean);
-  const graphObjects = new Map((graphExpectation?.changed_objects ?? []).map(row => [row.path, row]));
   const allowed = path => plan.source.changes.some(change => change.path === path || change.source_path === path)
-    || pathUnder(plan.spec_source_path, path) || pathUnder(plan.spec_archive_path, path) || graphObjects.has(path);
+    || pathUnder(plan.spec_source_path, path) || pathUnder(plan.spec_archive_path, path);
   const unexpected = staged.filter(path => !allowed(path));
   if (unexpected.length) throw failure("ARCHIVE_CONTENT_MISMATCH", `staged bytes outside the confirmed delivery: ${unexpected.join(", ")}`);
-  for (const [path, expected] of graphObjects) {
-    const rows = stagedRows(root, path);
-    if (!rows.some(row => row.path === path && row.mode === expected.mode && row.blob === expected.blob)) throw failure("GRAPH_BYTES_UNSEALED", `staged graph bytes differ from the close graph receipt: ${path}`);
-  }
   for (const change of plan.source.changes) {
     const archived = plan.archive_before_commit === true && pathUnder(plan.spec_source_path, change.path) ? `${plan.spec_archive_path}${change.path.slice(plan.spec_source_path.length)}` : change.path;
     if (change.sha256 === null) {
@@ -1093,8 +1006,10 @@ export async function inspectDeliveryCloseState({ taskDir, planRef } = {}) {
   // A step-evidence gap recorded by this plan's close is a known gap, not a
   // rejection: status reads the original so a reader can name what is missing.
   const stepGap = stepEvidenceReceipt(c, planRef);
-  return { task_id: plan.task_id, plan_ref: planRef, facts, remote, pushes, graph: graphReadback(c, planRef), archive_readback: archiveReadback, step_records: actions, quality_status: "unknown", delivery_claims: deliveryClaims, known_gaps: plan.known_gaps, ...(stepGap ? { step_evidence_gap: { ...stepGap.row, receipt_ref: stepGap.path } } : {}), ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}), ...(pr ? { pr } : {}), physical_delivery_status: physical.status };
+  return { task_id: plan.task_id, plan_ref: planRef, facts, remote, pushes, graph: graphReadback(), archive_readback: archiveReadback, step_records: actions, quality_status: "unknown", delivery_claims: deliveryClaims, known_gaps: plan.known_gaps, ...(stepGap ? { step_evidence_gap: { ...stepGap.row, receipt_ref: stepGap.path } } : {}), ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}), ...(pr ? { pr } : {}), physical_delivery_status: physical.status };
 }
+// `graphTimeoutMs` remains in the signature for existing callers; close no
+// longer runs a graph, so the value is intentionally unused.
 export async function executeClosePlan({ taskDir, planRef, confirmationRef, signal, until, graphTimeoutMs } = {}) {
   assertPostWriter(taskDir);
   const c = contextForPlan(taskDir, planRef); const plan = readPlan(c, planRef);
@@ -1265,20 +1180,14 @@ export async function executeClosePlan({ taskDir, planRef, confirmationRef, sign
         }
         if (git(c.root, ["branch", "--show-current"]) !== plan.target_branch || branchOid(c.root, plan.target_branch) !== targetHead) throw failure("TARGET_HEAD_DRIFT", "target branch or HEAD changed after close planning");
         if (operation === "commit") {
-          const priorGraph = graphReceipts(c, planRef).at(-1)?.row ?? null;
-          const graphPaths = new Set(priorGraph?.changed_paths ?? []);
           const actualSource = sourceState(c.worktree, plan.task_id);
-          if (graphPaths.size) actualSource.changes = actualSource.changes.filter(row => !graphPaths.has(row.path) && !(row.source_path && graphPaths.has(row.source_path)));
           if (plan.source.remote_identity !== undefined) actualSource.remote_identity = remoteIdentity(c, plan.remote);
           if (!same(actualSource, plan.source)) throw failure("SOURCE_BYTES_DRIFT", "task source bytes or remote destinations changed after close planning");
           consume("commit");
-          let graphReceipt = priorGraph;
           if (plan.archive_before_commit === true) {
-            // Best-effort code graph update at close: an explicit receipt is
-            // published for updated/unchanged/failed, and none of those states
-            // may block a lawful close.
-            graphReceipt = await recordCloseGraph(c, plan, planRef, graphTimeoutMs);
-            if (graphReceipt?.status === "updated" && graphReceipt.changed_paths.length) git(c.worktree, ["add", "-A", "--", ...graphReceipt.changed_paths]);
+            // The code graph is updated and committed inside the phase; close
+            // neither runs graphify nor stages graph bytes. It only moves the
+            // task materials and commits the confirmed source.
             const moved = moveMaterials(c, plan);
             archiveExpectation = { source_path: plan.spec_source_path, archive_path: plan.spec_archive_path, objects: moved.objects };
           }
@@ -1286,7 +1195,7 @@ export async function executeClosePlan({ taskDir, planRef, confirmationRef, sign
             .filter((path) => plan.archive_before_commit !== true || (!pathUnder(plan.spec_source_path, path) && !pathUnder(plan.spec_archive_path, path)));
           if (paths.length) git(c.worktree, ["add", "-A", "--", ...paths]);
           assertNoSidecars(c.worktree, plan.task_id);
-          if (stagedDelivery(c.worktree, plan, graphReceipt).length) {
+          if (stagedDelivery(c.worktree, plan).length) {
             git(c.worktree, ["commit", "-m", `close ${plan.task_id}: publish task source`]);
             sourceHead = git(c.worktree, ["rev-parse", "HEAD"]);
           }
@@ -1439,10 +1348,6 @@ export async function executeClosePlan({ taskDir, planRef, confirmationRef, sign
         if (operation === until) return { status: "partial", stopped_at: operation, records, physical: await inspectDeliveryCloseState({ taskDir, planRef }) };
       } catch (error) {
         if (currentAction === "commit") {
-          const receipt = graphReceipts(c, planRef).at(-1)?.row;
-          if (receipt?.changed_objects?.length) {
-            try { git(c.worktree, ["reset", "-q", "HEAD", "--", ...receipt.changed_objects.map(row => row.path)]); } catch { /* the failure original stays authoritative */ }
-          }
           // A failed delivery commit must not leave the archive move staged: the
           // whole directory goes back to its source path and both index entries
           // are reset, so the same confirmed plan stays retryable instead of

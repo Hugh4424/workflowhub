@@ -181,13 +181,13 @@ function flowStep(stepId, stage, { taskPath, materialRoot, manifest: taskManifes
   if (!declaredNormalLevel({ taskPath, materialRoot })) throw fail(`级别未声明为 normal，不能绑定 ${source}`);
   const manifest = readStepManifest(source, stage);
   const steps = Array.isArray(manifest.steps) ? manifest.steps : [];
-  // Only the declared step-4 `module-convergence` slot may bind a flow source.
-  // A claim naming any other normal-flow step is refused rather than accepted
-  // just because its slot happens to exist in the flow table.
-  const claimedSlug = text(claimStepSlug) ? claimStepSlug : "module-convergence";
-  if (claimedSlug !== "module-convergence") {
-    throw fail(`${source} 只声明 module-convergence（第 4 步），不能绑定 ${claimedSlug}`);
-  }
+  // Every declared normal-flow step may bind its own flow source. The earlier
+  // step-4-only restriction made stage-close impossible for ordinary tasks:
+  // close requires all declared steps, while the writer refused eight of them.
+  const claimedSlug = text(claimStepSlug)
+    ? claimStepSlug
+    : steps.find(item => item?.step_id === stepId)?.step_slug;
+  if (!text(claimedSlug)) throw fail(`${source} 第 ${stepId} 步没有可绑定的 step_slug`);
   const bySlug = steps.find(item => item?.step_slug === claimedSlug);
   if (!bySlug) throw fail(`${source} 没有 ${claimedSlug}`);
   if (bySlug.step_id !== stepId) throw fail(`${source} 第 ${stepId} 步不是 ${claimedSlug}（实际在第 ${bySlug.step_id} 步）`);
@@ -208,7 +208,7 @@ function definition(stepId, stage, context = {}) {
   if (flow === "small") return flowManifestStep("small", stepId, stage);
   // Without an explicit claim source the writer still follows the declared
   // level, so `--check` reads small's own table instead of falling back to the
-  // complex root table. normal keeps its existing step-4-only restriction.
+  // complex root table. normal follows its own declared step table.
   if (stage === "make-decision" && context.manifest?.activation_cohort === "post"
       && text(context.taskPath) && text(context.materialRoot)) {
     const level = declaredLevel(context);

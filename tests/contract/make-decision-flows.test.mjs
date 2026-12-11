@@ -36,6 +36,13 @@ const complexBaseline = [
         "kind": "task_original_ref",
         "uri_or_path": "ui_source_reply"
       },
+      // P1/T005 (FR-P1-002, AC-GATE-001): the frozen oracle was stale at 3 entries;
+      // the baseline bytes already carried the 4th (decision-log.md#需求发现与交接).
+      // This sync only adds that entry — no production change to step 1.
+      {
+        "kind": "decision_log_section",
+        "uri_or_path": "decision-log.md#需求发现与交接"
+      },
     ]
   },
   {
@@ -718,4 +725,22 @@ describe('N10 direction review order',()=>{
     ]);
   });
 
+});
+
+describe('ORACLE-P1-SHARED-STEPS: root common_steps is the single declaration for four routes', () => {
+  test('the gate is declared once and every route resolves the same evidence slot', async () => {
+    const { resolveCommonSteps } = await import('../../tools/cli/check-stage-steps.mjs');
+    const root = steps('complex');
+    const gate = (root.common_steps ?? []).find(entry => entry.common_id === 'requirements-discovery-gate');
+    expect(gate, 'root common_steps must declare the requirements-discovery gate').toBeTruthy();
+    expect(Object.keys(gate.attach_to).sort(), 'all four routes are declared explicitly').toEqual(['complex', 'normal', 'planning', 'small']);
+    for (const level of ['complex', 'normal', 'small', 'planning']) {
+      const { merged, gaps } = resolveCommonSteps({ rootManifest: root, level, definitions: steps(level).steps });
+      expect(gaps, `${level} inherits without gaps`).toEqual([]);
+      const mounted = merged.find(step => step.step_slug === gate.attach_to[level]);
+      expect(mounted, `${level} mount step ${gate.attach_to[level]} resolves`).toBeTruthy();
+      expect(mounted.completion_evidence.some(entry => entry.uri_or_path === gate.evidence.uri_or_path),
+        `${level} carries the gate evidence after merge`).toBe(true);
+    }
+  });
 });

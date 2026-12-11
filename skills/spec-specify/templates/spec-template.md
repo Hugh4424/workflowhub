@@ -165,6 +165,7 @@ Phase 1 交付加载与错误传播，Phase 2 是唯一末验收并读回 Phase 
 
 ### 新功能材料准备（模块四样）
 
+先出拆并卡（`skills/module-split/SKILL.md#split-method`）；缺卡不写本节的模块四样。
 只在新功能材料上写本节：不是新功能就不要写这一节（不写即不适用，旧材料退出码不变）。
 新功能开工前先查 `specs/modules/index.md` 找模块；没有就建 `src/<模块>/{domain,ports,usecases}` 三层和 `specs/modules/<模块>.md`；这个功能改变模块时同批改模块文档。
 

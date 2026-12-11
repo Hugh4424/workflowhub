@@ -208,6 +208,18 @@ Standards 与 Spec 是由开发者直接派发的专业补充面，分别有独�
 
 完成语义：实现就绪可启动独立审查与测试，不是开发完成；开发完成要等两方回报汇合、本 Phase 适用 AC 有当前结论或显式缺口、受影响复验完成。unknown/incomplete 或缺缺口记录不阻止同任务安全修复与审测，但不能写成完成；带缺口交付可在 `Done`/契约头列明缺口、条件、owner 与恢复条件，按 spec 记 unavailable/incomplete，不写 pass。审查 provider 取消、不可用或失败保原检测与失败事实，不是继续修复或审测的门。
 
+<a id="phase-delivery-done"></a>
+### Phase 交付完成（不是测试通过）
+
+Phase Done = **代码面 + 交付面**，两者同时成立才算完成。代码面按本 Phase 承接 AC、声明测试面与独立审查判；交付面由**本 Phase 同源审查者在同一份 verdict 判**（Phase 卡「交付面」表逐项对应 verdict 的 `delivery_surface` 栏），不另设角色、检查器或入口门，也不留到 stage-close 才补。交付面四项：
+
+1. **文档与图同批**：本 Phase 改到的 AGENTS 核心模块表、GLOSSARY 术语、`specs/modules/index.md`、代码图与目录登记，在同一 Phase 的审后提交里更新；文档不是 close 的附件。
+2. **final-report 事实**：产品行为、代码质量、实际物理交付、实际运行启用四类事实随本 Phase 真实进展更新；close 只消费报告，不补写报告。
+3. **stage 事实在位**：本 Phase 所属 stage 的 stage 行与声明步骤的 step evidence 已在位，本项才 `pass`。缺则本项即 `needs_revision`、本 Phase **不 Done**，同时记**上游缺口**，owner=该 stage 写主（make-decision），由写主补；缺口已登记 owner 不等于本项到位，只有写主补齐后才可能转 `pass`。build-code 不替它补、不代写。**build-code 不设“上游 stage 事实入口门”**：缺 facts 不停派、不拒绝开工，照常开工并登记缺口与 owner，路由回 make-decision。
+4. **归档范围精确**：本 Phase 涉及的源路径、归档路径、分支、worktree 与临时目录，已在本 Phase 内精确可读，close 的归档/清理可直接按此范围执行，不留“到 close 再定”。
+
+**判定**：交付面任一缺项即 `needs_revision`，回本 Phase 开发者修（第 3 项回 make-decision 写主）；修完再走同一审查，不得进入下一 Phase，不得留到 close 发现或补。**禁止**把 stage-close 当成第一次发现交付缺口的地方；禁止用新增检查器、补一张说明或把缺口写成 `known_gaps` 来冒充交付完成。
+
 每轮审后一次提交：开发子代理无待改项、审查与测试回报无进一步 finding、目标测试与证据齐后，由开发子代理在本 Phase 提交一次；最终 Phase 的最终提交在终末审查与修复之后；push/merge/PR/归档/清理归 stage-close。
 
 迟到 finding：重开同一 Phase，回同一开发子代理修，审查与测试只复验受影响面；不得丢弃，也不得只带到期终审。该轮同样先取得两方适用回报、开发最后确认及四项核对，再追加一次审后提交。同一 Phase 保持同一开发上下文；原会话不可用须披露，沿当前材料重核受影响范围并保留原失败，不静默换写主。
@@ -245,7 +257,7 @@ authorize只记录/消费已有授权。每次Git前用 `runtime/interface/git-a
 - 向已结束子代理发消息等于重启；发送前确认重启意图、原授权与当前唯一写权。
 冻结、稳定取数、中断隔离、清理清单与双进程取证细节见该 reference，本节不复述。
 
-整个 stage 末按第 12 步执行阶段收口；交接内容与独立读取沿 `skills/stage-handoff/SKILL.md`「信息来源」「回读结果」「结束条件与边界」，报告实际不可变路径。缺失与未执行给原因及影响，披露不代完成。正式事实仍由既有公共流程发布，不增机器认证、第二账本或推进许可。
+整个 stage 末按第 12 步执行阶段收口；交接内容与独立读取沿 `skills/stage-handoff/SKILL.md`「信息来源」「回读结果」「结束条件与边界」，报告实际不可变路径。缺失与未执行给原因及影响，披露不代完成。正式事实仍由既有公共流程发布，不增机器认证、第二账本或推进许可。最终 spec-analyze 只聚合跨 Phase 结论：消费各 Phase 已产生的 AC 结论、交付面 verdict 与原件，不重跑全量、不重新发现已由 Phase 审查覆盖的缺失；stage-close 只发布 commit/push/PR/merge/archive/cleanup，不改内容，也不把 close 当作补写交付面的地方；发现某 Phase 交付面缺失即回原 Phase/原审查者。
 
 在每个Phase收口、审后提交前，实际读取并执行 `skills/norm-sync/SKILL.md`，处理本Phase已独立验证变化，核目标/权利/before及项目共同锁、delta和逐件读回；不延迟至整stage末。无适用变化给具名原ref；重复触发核task＋条款ID，首次建设尚未就绪的早期Phase只记真实晚期回核，不倒称已执行。
 
@@ -287,6 +299,8 @@ UI 任务时，终末在四项之外另复核第 6 步的对照结论与第 7 �
 两尺寸对照项、用户接受的偏差、质量判据与写回路径逐项仍在，
 缺项记 finding 交原实施者；只复核已有原件，不重跑全量，非 UI 跳过。
 
+终末的 **spec-analyze 只聚合**：第 2 段消费各 Phase 已产生的 AC 结论、交付面 verdict 与原件，做跨 Phase 对账与未闭环 case 补查，不重跑全量、不重新发现已由 Phase 审查覆盖的缺失；某 Phase 交付面缺失即判该 Phase 审查失效，回原 Phase/原审查者，不在终末补。**close 只发布**：commit、push、PR、merge、archive、cleanup；AGENTS/GLOSSARY/模块索引/代码图/final-report 与归档范围在各自 Phase 内完成，stage facts 由对应 stage 写主（make-decision）自担；close 只读核，不改内容，任何内容修改即判前面 Phase 未完成，回原 owner 修。
+
 1. 冻结实现
 2. spec-analyze
 3. AC/证据对账表
@@ -326,9 +340,9 @@ UI 任务时，终末在四项之外另复核第 6 步的对照结论与第 7 �
 
 第8段报告与第9段 norm-sync/reflection/成本/页面完成后再进入物理收尾：反思收口在前、物理交付在后，交付前环10 仍记 skipped，页面 `stage-closed` 事件在关闭后由原调用方按实际结果补终态。第8段保存的 final-report 原始 ref/sha256 即终末物理收尾的唯一入口；不猜最新文件，不新建第二套关闭系统、关闭状态或脚本执行器。当前主会话在同一授权任务上下文实际加载并执行 `skills/stage-close/SKILL.md` 全部七节，逐动作消费其返回原件：先按其第1节核真实任务/材料/HEAD、各 AC 缺口与未完成项，再按其第2节在每个真实 Git 动作前于将执行的仓库 cwd 重读 branch/HEAD/remote，经 `runtime/interface/git-authorize.mjs` 同进程 record/consume 原授权。正式 task facts、reflection 与 stage-handoff 仍归 caller；push/merge/PR/归档/清理只经该共享方法执行，关闭自身产生的后置字节回本步骤核。
 
-普通路线由 task-close 在任务 worktree 内先移动整目录、再与交付字节同一提交；任务分支与目标分支各用自身 branch/HEAD 授权并各留推送回执。关闭入口只对代码图作一次增量更新，按真实输出与图 payload 字节变化把 updated／unchanged／failed／timeout／not_applicable 记入 `close-graph` 回执；exit 0 也可能是 unchanged，图失败或超时保留诊断且不阻断合法收口，晚到图结果不改已留回执。交接边界只读文档图回执，不用每工作树图副本或旧图/缓存代读当前材料。
+普通路线由 task-close 在任务 worktree 内先移动整目录、再与交付字节同一提交；任务分支与目标分支各用自身 branch/HEAD 授权并各留推送回执。代码图与文档图已在各自 Phase 内随改动完成并随该 Phase 提交；关闭入口只读核“图已在该 Phase 提交”——从该 Phase 的真实提交读回图路径字节，本次改动带来的图/文档增量已在该提交内，没有增量的不动图；不跑图、不写回执、不新设 phase-graph，也不在 close 更新图、补文档，exit 0 或旧图不能代替。图增量不在该 Phase 的提交里或与当前交付字节不一致时，保留原件并停本次提交，回原 Phase 补，不在 close 补写。交接边界只读该 Phase 提交里的文档图，不用每工作树图副本或旧图/缓存代读当前材料。
 
-提交前按第3节委派知识owner：代码图与文档图分别读回真实状态、原件/退出与未覆盖。先核本次内容变化集合与当前 prompt/mode 语义缓存，缓存命中优先免费重放；新增付费语义抽取须先有本次精确文档范围、成本依据与真实许可，未取得时保文档未更新并具名披露，不把代码图 exit0 冒成文档语义完成。图返回的精确 allowlist 与图外字节分开核，归档后新产生的交付字节回核精确变化再补图与提交；图自身不是语义源，同一无变化集合不重复 update-commit，也不替质量裁决。
+提交前只读核知识面：代码图与文档图分别从该 Phase 提交读回图字节、列未覆盖路径，核是否与当前交付字节一致；AGENTS/GLOSSARY/模块索引与图的更新已在各自 Phase 内完成并经本 Phase 同源审查，close 不委派知识 owner、不新增付费语义抽取、不改文档。读核不一致、失败或不可用保原始失败并具名披露，不在 close 补写；图自身不是语义源，也不替质量裁决。
 
 物理交付按已选路线逐动作读回：PR 路线先核任务远端同名分支 OID，再按精确 repo/head/base 查现有 PR——零匹配时按原 pr 授权新建并立即读回真实 URL 与状态；唯一匹配且状态/字段/OID 相符时复用，不重复新建；多个 open 匹配或仅有 closed 匹配时停该路径并报告具体 PR，不猜测、不新建；查询失败、状态变化或权限拒绝时保留原始失败并停该路径，不切写路由、不重试。无 PR 时走 commit → 归档 → merge → push → cleanup 普通退路。图、Git 与物理动作分别回实际结果，未执行的动作保持未执行。归档、工作区/本地分支/同名远端分支删除及 PR 合并隐含删除，由第6节统一展示精确实际范围并取得一次真实答复（最终范围确认）；不隐含源分支删除的 commit/push/merge 按各自真实授权执行，不被该确认前置；会因合并自动删除源分支的情形仍须先确认再合并。已有同范围答复直接用，未答只停破坏动作，其余安全工作继续。重入时先读回既有 commit/PR/merge/push/归档事实：已创建则复用，已合入或已不存在记事实，不重复 PR、merge 或删除。
 

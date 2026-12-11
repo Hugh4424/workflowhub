@@ -39,7 +39,7 @@
     {
       "step_id": 2,
       "step_slug": "outline-hypothesis-talk",
-      "observable_result": "先读包与分母、核版本、S1–S8 停：开工先读 `quality/evidence/requirements/<task>-requirements-handoff.md` 与 `<task>-denominator.md` 两份原件，核头字段与版本，任一 S 项命中或包/分母缺失、范围未确认就不开工本步。 主会话产出问题与边界、各模块方向假设组成的大纲，显式标为可修改假设并写明推翻证据；不作基线，不承诺范围或成本。 判定消费：SKILL.md#方法 第2步；原件：decision大纲与真实Talk回复。 大纲前真实提问并等待本题调研答复，未答不产大纲；级别答复不替调研答复，范围、为什么、跳过会缺什么、谁决定与答复原ref沿现日志单写。 留痕边界：Talk 原件目录含多批次，不区分本步大纲假设。 UI 任务时调研顺带查现有页面、路由、组件与规范；非 UI 跳过。 开工先按 skills/task-breakdown/SKILL.md#breakdown-method 第 0 条逐条翻译需求并与用户确认；没被用户认过的写「未确认」，不进入下一步调研，也不进入第 3 步调研。本步 completion_evidence 的 decision-log.md#原始需求 只作缺件报告，不作完成证据。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
+      "observable_result": "先读包与分母、核版本、S1–S8 停：开工先读 `quality/evidence/requirements/<task>-requirements-handoff.md` 与 `<task>-denominator.md` 两份原件，核头字段与版本，任一 S 项命中或包/分母缺失、范围未确认就不开工本步。 主会话产出问题与边界、各模块方向假设组成的大纲，显式标为可修改假设并写明推翻证据；不作基线，不承诺范围或成本。 判定消费：SKILL.md#方法 第2步；原件：decision大纲与真实Talk回复。 大纲前真实提问并等待本题调研答复，未答不产大纲；级别答复不替调研答复，范围、为什么、跳过会缺什么、谁决定与答复原ref沿现日志单写。 留痕边界：Talk 原件目录含多批次，不区分本步大纲假设。 UI 任务时调研顺带查现有页面、路由、组件与规范；非 UI 跳过。 本步开工前须已完成第 1 步出口的共用步骤 `requirements-discovery-gate`（声明面与证据位在根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：逐条翻译与用户确认只读该节的八动作与 S1–S8 停点；复杂档的闸节与证据位挂在第 1 步 `load-context`；本步按共用步骤读到的证据位与停点执行，不复制闸正文；没被用户认过的写「未确认」，不进入下一步调研，也不进入第 3 步调研。本步 completion_evidence 的 decision-log.md#原始需求 只作缺件报告，不作完成证据。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。 拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 0–9 条做。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -70,7 +70,7 @@
     {
       "step_id": 3,
       "step_slug": "research-and-diverge",
-      "observable_result": "会改变方向的未知问题有一手来源、候选和取舍；跳过或不可用有真实原因，失败假设推动重新整理。每份完成报告显式声明 candidates，逐候选写摘要、证据绑定来源 ref、推荐或拒绝、理由；无候选写真实原因，后续使用唯一 canonical report。 deep-research 对已批准的外部发现按 anysearch 方法执行，工具能力与技能同名职责分开；调用未执行或不可用保持原事实。 判定消费：SKILL.md#方法 第3步；原件：canonical研究原件、内部origin和有源跳过理由。 调研决策：内部、内部加外部、跳过加理由三选一；跳过必须给理由，回读第2步大纲前真实调研答复及原ref后按该答复执行，范围、为什么、跳过会缺什么、谁决定沿同一日志记录。 留痕边界：研究目录只证明有研究报告，不证明本步候选与取舍适用。 跳过不使下一步前移：本步原件未取得即保持当前步并记 incomplete；目录或其它步骤的研究件只作导航。 UI 任务时调研顺带查现有页面、路由、组件与规范，只有设计源或还原口径不清才加外部调研；设计源固定四路，无稿须用户选；非 UI 跳过。",
+      "observable_result": "会改变方向的未知问题有一手来源、候选和取舍；跳过或不可用有真实原因，失败假设推动重新整理。每份完成报告显式声明 candidates，逐候选写摘要、证据绑定来源 ref、推荐或拒绝、理由；无候选写真实原因，后续使用唯一 canonical report。 deep-research 对已批准的外部发现按 anysearch 方法执行，工具能力与技能同名职责分开；调用未执行或不可用保持原事实。 判定消费：SKILL.md#方法 第3步；原件：canonical研究原件、内部origin和有源跳过理由。 调研决策：内部、内部加外部、跳过加理由三选一；跳过必须给理由，回读第2步大纲前真实调研答复及原ref后按该答复执行，范围、为什么、跳过会缺什么、谁决定沿同一日志记录。 留痕边界：研究目录只证明有研究报告，不证明本步候选与取舍适用。 跳过不使下一步前移：本步原件未取得即保持当前步并记 incomplete；目录或其它步骤的研究件只作导航。 UI 任务时调研顺带查现有页面、路由、组件与规范，只有设计源或还原口径不清才加外部调研；设计源固定四路，无稿须用户选；非 UI 跳过。 旧改对象：调研出口按 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。",
       "completion_evidence": [
         {
           "kind": "research_report",
@@ -82,7 +82,7 @@
         }
       ],
       "method_anchor": "step-research-and-diverge",
-      "requires_user_reply": false,
+      "requires_user_reply": true,
       "required_evidence": [
         "receipt_ref",
         "receipt_kind",
@@ -415,6 +415,24 @@
         "kind": "handoff_pointer",
         "uri_or_path": "quality/evidence/p9/make-decision-handoff.json"
       }
+    }
+  ],
+  "common_steps": [
+    {
+      "common_id": "requirements-discovery-gate",
+      "section": "workflows/make-decision/SKILL.md#requirements-discovery-gate",
+      "evidence": {
+        "kind": "decision_log_section",
+        "uri_or_path": "decision-log.md#需求发现与交接"
+      },
+      "required": true,
+      "attach_to": {
+        "complex": "load-context",
+        "normal": "outline-hypothesis",
+        "small": "outline-hypothesis",
+        "planning": "direction-outline"
+      },
+      "excludes": []
     }
   ],
   "flows": {
