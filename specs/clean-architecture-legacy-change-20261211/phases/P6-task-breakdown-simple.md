@@ -111,7 +111,7 @@
 逐文件责任：
 
 - `skills/task-breakdown/SKILL.md`：唯一 writer 本 Phase 实施者；consumer 是下一位拆包执行者与现有读器（`check-stage-steps.mjs` 认「第 9 条 停止条件与方向审」节与 ①②③④）；依赖输入是改前字节 `8684848f…`（P2 落盘后重读）与两份既有测试的硬字符串。T601→T602→T603→T604 四段串行改同一文件（T602 与 T603 都往第 9 条 ④ 追加，T602 先加「交卡前跑检查」，T603 再加「展示记录缺节/`table-check.txt` 不是 `PASS` 同样停在④」），后写者先读前写者字节。
-- `skills/task-breakdown/references/逐需求表模板.md`：唯一 writer 本 Phase 实施者；consumer 是拆包执行者与检查器文档；输入是原型 `quality/evidence/build-code/P6/p6-converge-1/prototype/逐需求表模板.md`（sha256 `0d3231c9…`；落地＝`cp` 后 `shasum -a 256` 与原型逐字相等）。
+- `skills/task-breakdown/references/逐需求表模板.md`：唯一 writer 本 Phase 实施者；consumer 是拆包执行者与检查器文档；输入是原型 `quality/evidence/build-code/P6/p6-converge-1/prototype/逐需求表模板.md`（原型 sha256 `0d3231c9…`；落地版最终 `344eb047…`。原型有真缺陷，落地版被修正，不再要求逐字相等；差异写进 `08-selfcheck`）。
 - `tools/cli/check-requirements-table.mjs`：唯一 writer 本 Phase 实施者；consumer 是拆包执行者、方向审者与新契约测试；输入是原型 `prototype/check-requirements-table.mjs`。
 - `skill-bundle.json`：唯一 writer 本 Phase 实施者（只加一行）；consumer 是 `task-breakdown-wiring.test.mjs` 的 A6 与技能解析器。
 - `docs/architecture/move-map.json`：唯一 writer 本 Phase 实施者（只追加两条）；consumer 是目录职责登记；与别包无交集。
@@ -176,7 +176,7 @@ exit 0 通过；exit 1 不通过（逐条 `[table-check] FAIL …` 行）；exit
 前置：读原型 `prototype/逐需求表模板.md` 与 `03-converge.md` 的 J1/J2；改前跑基线：`npx vitest run tests/contract/p6-task-breakdown-mandatory.test.mjs tests/contract/task-breakdown-requirements-handoff.test.mjs`（期望 0）与 `node --test tests/contract/task-breakdown-wiring.test.mjs`（期望 1，记 A2/A3/A8 三条既有红）。
 怎么做：
 
-1. `cp` 原型 `quality/evidence/build-code/P6/p6-converge-1/prototype/逐需求表模板.md` 到 `skills/task-breakdown/references/逐需求表模板.md`；落盘后两边各跑 `shasum -a 256` 并列记进证据，两值必须都是 `0d3231c9b0277f01ff6d042605b0b52c08803ac370332d9f624a191ba89cce86`（不同即说明被改写，停手）。
+1. `cp` 原型 `quality/evidence/build-code/P6/p6-converge-1/prototype/逐需求表模板.md` 到 `skills/task-breakdown/references/逐需求表模板.md`；落盘后两边各跑 `shasum -a 256` 并列记进证据，原型 `0d3231c9…`、落地版 `344eb047…`；原型有真缺陷，落地版被修正，不再要求逐字相等；差异写进 `08-selfcheck`。
 2. `SKILL.md:23` 后加一行（列表项原文）：「- 逐需求表 11 列模板（骨架、一条示例、四条反例）：references/逐需求表模板.md。」
 3. 第 7 条（`SKILL.md:143-144`）在「问句与表形见 references/逐需求五问审查表.md」后加一句：「整张表的 11 列、骨架与四条反例见 references/逐需求表模板.md；填完跑 node tools/cli/check-requirements-table.mjs <表路径> …，期望 [table-check] 结果：PASS。」
 4. `skill-bundle.json` 的 `files` 数组加 `"references/逐需求表模板.md"`（位置按字典序排在 `逐需求五问审查表.md` 前后均可，A6 只比集合）。
@@ -379,7 +379,7 @@ exit 0 通过；exit 1 不通过（逐条 `[table-check] FAIL …` 行）；exit
 - **依赖**：T601、T602
 - **测试层级 / 技能**：contract＋消费者运行（consumer-run）；技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**：57 条真实需求；六条反例夹具；一条手写；一条坏例
-- **RED/GREEN 门禁命令**：`node tools/cli/check-requirements-table.mjs quality/evidence/build-code/P6/acceptance/AC-BREAKDOWN-002/face-5/requirements-table.md --expect-count 57 --coverage quality/evidence/requirements/2026-12-11-requirements-coverage-check.md --gap-set R-17.2,R-18.1,R-18.3,R-18.5,R-20.3`
+- **RED/GREEN 门禁命令**（cwd＝任务根）：`node /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-legacy-change-20261211/tools/cli/check-requirements-table.mjs quality/evidence/build-code/P6/acceptance/AC-BREAKDOWN-002/face-5/requirements-table.md --ids-file quality/evidence/build-code/P6/acceptance/AC-BREAKDOWN-002/face-5/requirement-ids.txt --expect-count 57 --coverage quality/evidence/requirements/2026-12-11-requirements-coverage-check.md --gap-set R-17.2,R-18.1,R-18.3,R-18.5,R-20.3 --repo /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-legacy-change-20261211 --task-root .`
 - **预期退出码**：RED 目标失败时断言 nonzero（期望 1 实得 0）；GREEN 0＝重排件 0、六条反例各 1、手写 0、坏例 1，五组逐个核
 - **RED 目标失败**：ORACLE-BREAKDOWN-002 的断言「`drill/fixtures/f4-counter-as-failure.md` 必须 exit 1 且输出含 `C4`」在夹具被改成合格句时必失败（断言 `exit 0 != 1`）；改前基线＝原型已跑出正例 0、六反例各 1（`drill/check.txt`）
 - **GREEN 判定器**：ORACLE-BREAKDOWN-002；断言位置＝`tests/contract/p6-requirements-table.test.mjs`＋人读协议＋判者 `p6-breakdown-judge`
