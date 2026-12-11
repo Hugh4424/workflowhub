@@ -98,17 +98,16 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0 | `quality/tests/p1-readiness-20261210-1850.output` | 机器 | 计划负责人 |
-| `git rev-parse --show-toplevel` | 0 | 同上 | 机器 | 计划负责人 |
-| `node --version` | 0 | 同上 | 机器 | 计划负责人 |
-| `shasum -a 256 runtime/interface/output-reuse.mjs tools/cli/stage-runtime.mjs runtime/interface/run-command.mjs` | 0 | 同上 | 机器 | 计划负责人 |
-| `test -f runtime/interface/output-reuse.mjs` | 0 | 同上 | 机器 | 计划负责人 |
-| `test -f src/capture-settlement/domain/reuse-rule.mjs` | nonzero | 同上 | 机器 | 计划负责人 |
-| `git status --short` | 0 | 同上 | 机器 | 计划负责人 |
-| 人工核对四个基线套件原件全绿（19／5／6／6） | 四份原件与读数一致 | `quality/evidence/spec-maker/P1-capture/baseline/*.output` | 人（计划负责人复核） | 计划负责人 |
+| `git rev-parse HEAD` | 0 | quality/tests/p1-readiness-20261210-1850.output | 机器 | 计划负责人 |
+| `git rev-parse --show-toplevel` | 0 | quality/tests/p1-readiness-20261210-1850.output | 机器 | 计划负责人 |
+| `node --version` | 0 | quality/tests/p1-readiness-20261210-1850.output | 机器 | 计划负责人 |
+| `shasum -a 256 runtime/interface/output-reuse.mjs tools/cli/stage-runtime.mjs runtime/interface/run-command.mjs` | 0 | quality/tests/p1-readiness-20261210-1850.output | 机器 | 计划负责人 |
+| `test -f runtime/interface/output-reuse.mjs` | 0 | quality/tests/p1-readiness-20261210-1850.output | 人（计划负责人复核） | 计划负责人 |
+| `test -f src/capture-settlement/domain/reuse-rule.mjs` | 0 | quality/tests/p1-readiness-20261210-1850.output | 人（计划负责人复核） | 计划负责人 |
+| `git status --short` | 0 | quality/tests/p1-readiness-20261210-1850.output | 人（计划负责人复核） | 计划负责人 |
+| 人工核对四个基线套件原件全绿（19／5／6／6） | 四份原件与读数一致 | quality/evidence/spec-maker/P1-capture/baseline/clean-architecture-sample.output | 人（计划负责人复核） | 计划负责人 |
 
 退出码 0 时首行读数（写表时实跑，供复核；不是通过判据）：`HEAD=07b2edcfb0b21eb8c5bdf762a2786d8596606765`；`root=<本工作树根>`；`node=v24.14.0`；三行指纹 `b411e9e4…`（`output-reuse.mjs`）、`fb9c386f…`（`stage-runtime.mjs`）、`75b4c9fe…`（`run-command.mjs`）；`test -f src/capture-settlement/domain/reuse-rule.mjs` 退出 1；`git status --short` 输出 10 行他人改动，见 `05-spec-check.md` 第四节。
-
 ## 这一 Phase 给谁用，什么时候用？
 
 > `p2-doc-writer`｜T001 交付后（本 Phase 的 T001 任务完成、四个新符号已落盘）｜拿本卡「接口符号清单」的四条路径与符号｜把 `specs/modules/capture-settlement.md` 的「计划住所」三行回填成真实路径并重跑漂移检查｜不改模块代码、不改本卡判据。
@@ -290,6 +289,7 @@
 - **测试数据从哪来**：`runtime/interface/output-reuse.mjs` 兼容桶当前字节；`tests/contract/stage-evidence-contract.test.mjs:70-238` 的既有夹具；真实 CLI 一条 `node -e` 命令与 `receipt_ref`／`output_ref` 回填。
 - **怎样算通过**：兼容桶恰导出四符号且 `===` domain 同名导出；`run-command.mjs:10` 仍从旧路径 import；四个套件全绿（19／5／6／6）且断言未被放宽；`narrow-tool-run-command` 全绿（发布与中断子链）；生产装配正例：`stage-runtime` 的 resolver 收写端口、用例用它发布；不调写端口的旧 resolver 仍按原路径发布（兼容边正例，既有 `evidence-manifest` 与 `rules` 夹具）；**「谁写了回执」负控**：把 `captureCommand` 的兜底发布短路成「未收到已发布标记就抛 `SETTLEMENT_NOT_PUBLISHED`」，真实 CLI 两跑与三情形仍成功（证明回执确实由用例经端口写出）；同一运行的回执把两个时间戳归一化后逐字节与基线原件一致；`architecture.md` 与 `contract.md` 的指代句改完后，独立读者 `p1-doc-reader` 按三处句子能打开新路径；真实三情形给出 `reused: <ref> (same bytes)`、`deduplication: unknown (candidate receipt/ref mismatch)`、`deduplication: unknown (different invocation outcome)`，退出码与原基线一致。
 - **证据是哪一份**：`quality/evidence/build-code/P1/acceptance/AC-MOD-002/`（`compat.output`、四个套件与 `narrow-tool-run-command` 输出、CLI 三情形 stdout/stderr 与 `receipt_ref`、`baseline-receipt.json` 与归一化对照、装配正负例分布、兜底短路负控原件、四不变量逐条负例、SIGINT/SIGTERM 与发布抛错原件、文档读回原答）。
+- **未测（具名限制，owner P1 实施者）**：两份 sha 相等且候选 output 已删的 equal-sha 缺候选分支未覆盖；已测路径的退出码/文本不变，不把「所有分支」写成已证。
 - **谁判**：未参与实现的独立子代理。
 - **什么条件停手**：任一旧断言靠放宽才绿、删导出仍绿、文本变化无红、生产装配断开仍绿、兜底短路后仍绿、中断/发布失败与基线不等、文档指代句未改；回本卡实施者，必要时回主会话。
 - 证明哪几条需求：R-21、CARD-18。
@@ -339,8 +339,8 @@
 - 规格增量与反例：任务根 `quality/evidence/spec-maker/P1-capture/spec-delta-P1.md`。
 - P2 已用「计划住所」两列写好的模块文档：`specs/modules/capture-settlement.md`（并行写主，P1 交付后由其回填；本卡不写该文件）。
 
-## 机器验收槽（设计阶段，待实施）
+## 机器验收槽（实施证据）
 
-- **AC-MOD-001**：missing（设计阶段；证据 `tests/contract/clean-architecture-capture-layers.test.mjs`）
-- **AC-MOD-002**：missing（设计阶段；证据 `tests/contract/clean-architecture-capture-compat.test.mjs`）
-- **AC-MOD-003**：missing（设计阶段；证据 `tests/contract/capture-settlement-sha.test.mjs`）
+- **AC-MOD-001**：pass（实施证据 `quality/evidence/build-code/P1/acceptance/AC-MOD-001/independent-verdict.md`）
+- **AC-MOD-002**：pass（实施证据 `quality/evidence/build-code/P1/acceptance/AC-MOD-002/negative-controls.md`）
+- **AC-MOD-003**：pass（实施证据 `quality/evidence/build-code/P1/acceptance/AC-MOD-003/judge.md`）

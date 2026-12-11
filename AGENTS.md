@@ -14,7 +14,7 @@
 
 业务在内，技术在外，依赖朝里。
 
-- 业务在内：规则与合同住 `specs/`，纯判断住 runtime 内层；样板是零 import 的 [output-reuse](runtime/interface/output-reuse.mjs)。
+- 业务在内：规则与合同住 `specs/`，纯判断住模块 domain 内层；样板是零 import 的 [reuse-rule](src/capture-settlement/domain/reuse-rule.mjs)，旧 [output-reuse](runtime/interface/output-reuse.mjs) 只是兼容桶。
 - 技术在外：CLI、存储、命令采集、审查 provider 都是外层；内层不 import 它们，不读环境，不发 IO。
 - 依赖朝里：外层 → 内层，内层不知道外层存在；唯一装配点是 [stage-runtime](tools/cli/stage-runtime.mjs)。
 - 公共面恰七类（第 8 节）；违反信号＝内层出现路径、回执或框架 import，结构审查当场能看见。
@@ -34,7 +34,7 @@
 | `tools/cli/stage-runtime.mjs` | 唯一 CLI：解析行为与动作、装配任务上下文 | 一个公共行为只能带一个 `--action=` | `README.md` 的「跑一条真实命令」 | 运行 `--help` 与模块头注释 |
 | `runtime/task/task-handle.mjs` | 认证打开任务、做受保护记录读写 | 历史任务只读，`task.json` 打开后不可变 | `runtime/stage/stage-context.mjs` · `bootstrapStage` | 模块头注释（无书面合同） |
 | `runtime/interface/run-command.mjs` | 真实命令采集：先写输出再写回执 | 失败保留真实退出码，不伪造 0 | `runtime/task/task-handle.mjs` · `captureCommand` | `tests/contract/narrow-tool-run-command.test.mjs` |
-| `runtime/interface/output-reuse.mjs` | 捕获输出能否复用的唯一判断 | 零 import、纯判断；失败/超时/取消永不判复用 | `tools/cli/stage-runtime.mjs` · `classifyCaptureOutput` | 模块合同 `CAPTURE_SETTLEMENT_CONTRACT` |
+| `src/capture-settlement/domain/reuse-rule.mjs` | 捕获输出能否复用的唯一判断 | 零 import、纯判断；失败/超时/取消永不判复用 | `tools/cli/stage-runtime.mjs` · `captureOutputSettlement` | 模块合同 `CAPTURE_SETTLEMENT_CONTRACT`；旧 `runtime/interface/output-reuse.mjs` 仅兼容桶 |
 | `runtime/evidence/storage-root.mjs` | 全局存储根与配置路径的唯一 owner | 配置路径只有一条解析链，拒绝旧「项目 tasks 根」语义 | `tools/cli/stage-runtime.mjs` · `resolveStorageRootDetails` | `README.md` 的「配置」 |
 | `runtime/task/task-store.mjs` | `facts.jsonl` 的唯一写入面 | 单写面、持锁，同一键替换而不是追加 | `tools/cli/stage-runtime.mjs` · `writeStageRow` | 模块头注释（无书面合同） |
 

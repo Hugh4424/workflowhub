@@ -10,7 +10,7 @@
 给新功能作者、模块作者、规格作者、独立审查者和普通/小改动/复杂三条入口的派发者一套可执行的默认路径：先按业务模块分文件夹（领域/接口/用例），每个模块有固定文档和索引；新功能开工前查/建模块、写清四样并更新文档；make-decision 在拆包前先找全原始需求、列全歧义、做内外调研、问清用户，再交需求交接包。
 
 - 功能名：新功能默认做法（模块底座 + 新功能材料准备 + 需求发现）
-- 状态：五个包设计完成；spec 已合并；实施未开始
+- 状态：实施完成（P1–P5 已提交，15 条 AC 有独立证据）；待最终收口
 - 非目标：旧功能改造（T005）；测试/回归/复用（T011）；全量文档/术语（T006）；不改公共命令/第二套合同/进度账；不全仓迁移
 
 ## 一页看懂：谁要什么结果，怎么算通过？
@@ -263,39 +263,40 @@ FR：FR-REQ-002。
 验证：报告 16 主题+L28 逐行；上一轮根因账逐项；用户页展示；S1–S8 停点。
 通过：17 行有承接/排除与证据；根因账有处置；用户页可读；S1–S8 各有停点。
 失败：只写“17 行都在”；根因账无处置；用户页读不出遗漏。
-证据：`quality/evidence/requirements/2026-12-10-report-to-requirement-coverage.md`、`P5-req` 的用户页与 `tests/contract/requirements-discovery-gate.test.mjs`。
+证据：`quality/evidence/requirements/2026-12-10-report-to-requirement-coverage.md`、`tests/contract/requirements-coverage-page.test.mjs`、`P5-req` 的用户页。
 FR：FR-REQ-003。
 
 ## 证据根、状态与过程约束
 
-- **AC 状态**：15 条 AC 当前均为 `missing`（实施未开始）。设计证据在任务库 `quality/evidence/spec-maker/<包>/`；实施回执在 `quality/evidence/build-code/<Phase>/acceptance/`。材料检查 PASS 只证明结构、分母、槽位可读，不代表验收通过。
+- **AC 状态**：15 条 AC 已按实施证据登记 `pass`（P1/P2/P3/P5 已提交；P4 gap-fix `3cc1aaa3` 后 AC-HOST-002/003 由独立 verdict 判 pass）。设计证据在任务库 `quality/evidence/spec-maker/<包>/`；实施回执在 `quality/evidence/build-code/<Phase>/acceptance/`。材料检查 PASS 只证明结构、分母、槽位可读，不代表验收通过；验收结论以各 AC 的独立 verdict/judge 为准。
 - **Task 编号**：Task ID 是 Phase 内编号；跨 Phase 引用必须写 `P#/T###`（例如 `P3/T001`）。
 - **过程约束承接**：
 
-| 约束 | 承接 |
-| --- | --- |
-| 需求 2 调研真能用 | P5 来源/调研记录；P1/P3/P4 真实入口回执 |
-| 需求 3 谁何时用 | P2 模块文档使用时刻；P3 计划 |
-| 需求 4 完成有运行证据 | 各包 AC 四件；planned/current 区分 |
-| 需求 5 整链优先 | P1/P3/P4 整链冒烟 |
-| 需求 6 阶段链路活/并发预算 | P1/P3/P4 入口回执；Phase 卡并发预算 |
-| 需求 7 时间/预算/错误/隔离 | P1 capture 用例、P3 开工错误路径 |
-| 需求 8 审查看运行证据 | P3 审查合同 + P1/P4 回执 |
-| 需求 9 程序强制点 | P3/P4 真实调用与停点；新增检查登记 |
-| 需求 10 长期测试资产 | P1 测试迁移；不绑任务材料 |
-| 需求 11 收口/缺口回流 | P5 根因账；各包收口 |
-| 需求 18 独立交付 | 五包主承接/消费者/回退 |
-| 需求 19 状态真实 | 各包 AC 当前/planned 区分 |
-| CARD-10/14 边界 | P3 主承接；其他包只消费 |
-| CARD-16 同工作树/规则锚 | P5 主承接 |
-| CARD-24 八类影响/十五原则/八字段 | P1 主承接；各包消费 |
+| 约束 | 承接 AC 或声明 | 不适用/理由 |
+| --- | --- | --- |
+| 需求 2 调研真能用 | AC-REQ-001；P1/P3/P4 真实入口回执 | 不适用：调研记录本身不是 AC |
+| 需求 3 谁何时用 | AC-DOC-001；AC-PREP-001 | 不适用：使用时刻是文档/计划内容 |
+| 需求 4 完成有运行证据 | AC-REQ-003；各包 AC 四件 | 不适用：— |
+| 需求 5 整链优先 | AC-HOST-003；P3 段整链 | 不适用：— |
+| 需求 6 阶段链路活/并发预算 | AC-HOST-003；P1/P3/P4 入口回执 | 不适用：— |
+| 需求 7 时间/预算/错误/隔离 | AC-PREP-001/003；AC-HOST-001/002 | 不适用：— |
+| 需求 8 审查看运行证据 | AC-PREP-003；wh-review 合同核对项 | 不适用：— |
+| 需求 9 程序强制点 | AC-PREP-003；AC-HOST-002/003 | 不适用：— |
+| 需求 10 长期测试资产 | AC-MOD-002；AC-DOC-001/003 | 不适用：— |
+| 需求 11 收口/缺口回流 | AC-REQ-003；P5 根因账 | 不适用：— |
+| 需求 18 独立交付 | AC-HOST-003；五包主承接/消费者/回退 | 不适用：— |
+| 需求 19 状态真实 | 15 条 AC 卡槽与独立 verdict | 不适用：— |
+| CARD-10/14 边界 | AC-PREP-001/002 | 不适用：边界由 P3 主承接 |
+| CARD-16 同工作树/规则锚 | AC-REQ-001/002 | 不适用：— |
+| CARD-20 任务/交付影响面 | AC-REQ-003（报告覆盖/用户页） | 不适用：— |
+| CARD-24 八类影响/十五原则/八字段 | AC-MOD-001/003；P1 自查 | 不适用：八类影响由 P1 Phase 卡与 AC 承接 |
 
 ## 验收分母与回退
 
 ### 验收分母
 
 - 四能力：`resolveRef`、`readReceipt`、`readBytes`、`publishReceipt`。
-- P3 八处调用点：`run-checks.mjs:1030`、`:1033`、`stage-runtime.mjs:659`、`:725`、`:1473`、`check-stage-quality.mjs:399`、`check-skill-consistency.mjs:385`、`build-page-data.mjs:474`（归档工具另 1 处单列）。
+- P3 八处调用点（以符号为准，行号随入口漂移）：`run-checks.mjs` 的 `runMaterialChecks` 两处解析、`stage-runtime.mjs` 的 `evaluateBuildCodeReadiness` 合同调用/readiness 委托/审查投影、`check-stage-quality.mjs`、`check-skill-consistency.mjs`、`build-page-data.mjs`（归档工具另 1 处单列）。
 - 四类真实信号：判定落盘拒绝原因、宿主工具调用、派发前检查退出记录、首写前后 diff。
 - 报告 16 主题 + 用户 L28：见 `quality/evidence/requirements/2026-12-10-report-to-requirement-coverage.md`，逐行可打开。
 

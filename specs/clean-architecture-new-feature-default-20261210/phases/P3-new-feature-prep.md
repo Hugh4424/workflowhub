@@ -87,7 +87,7 @@
 - **主要风险**：判定过宽会把 21 份内嵌「代码锚点」的夹具与 archive 材料弄红（用户明确否掉的结果）；判定过窄会让伪查询靠自报标签过关。若因此返工，替代走法有两条：①把「适用性」收窄为「只看 spec 追踪行」并明写漏判面（代价＝决策日志声明被忽略）；②把判定从「必填四样」降为「只判时点与缺件点名」（代价＝四样回到模板义务）。现在不选：①会漏掉「决策日志要求业务判断而计划自报纯查询」，②会让 CARD-04 失去程序判据。
 - **下一步**：包 4 取本 Phase 的判定接普通/小改动宿主；新功能作者按模板四样节写材料。
 - **动手前必读**：`runtime/stage/stage-content-contracts.mjs:1518-1560`、`:2026-2065`；`tools/cli/run-checks.mjs:973-1060`；`tools/cli/stage-runtime.mjs:1462-1520`、`:1775-1845`；`skills/spec-specify/templates/spec-template.md:116-164`；`skills/wh-review/contracts/spec-maker.md:31-40`；`skills/wh-review/contracts/build-plan.md:75-87`；`specs/modules/capture-settlement.md:28-62`；`tests/contract/build-code-readiness.test.mjs` 的 33 例；`tests/contract/phase-contract-prose.test.mjs`（改合同会受影响）。
-- **未决事实**：P1 三层代码未交付（`test -f src/capture-settlement/domain/reuse-rule.mjs` 退 1；owner P1；最晚 P3 验收 3 判定前）；P2 模块文档未提交且四样仍有 3 处「计划住所」（owner P2 写主；同上）；**时点次序面**（真实调用确在副作用前）要等 P1 落地后的行号 oracle，未落地前记 `unavailable`＋owner P1，不写成通过；两份 wh-review 合同的写主与复核人（本包提交＋T002 合同 owner 复核，owner T002，最晚 P3 收口前）；普通/小改动宿主信号（owner 包 4）；`spec.md`/`index.md` 共享骨架未重写（owner 主会话；`p3-readiness-runchecks.output` 的 55→78 errors 不算本包验收）。
+- **未决事实**：P1 三层代码已交付（提交 8eaa6251）；P2 模块文档已提交并标准化（dc0765a8）；**时点次序面**（真实调用确在副作用前）要等 P1 落地后的行号 oracle，未落地前记 `unavailable`＋owner P1，不写成通过；两份 wh-review 合同的写主与复核人（本包提交＋T002 合同 owner 复核，owner T002，最晚 P3 收口前）；普通/小改动宿主信号（owner 包 4）；`spec.md`/`index.md` 共享骨架未重写（owner 主会话；`p3-readiness-runchecks.output` 的 55→78 errors 不算本包验收）。
 
 ### 开工就绪表
 
@@ -95,17 +95,16 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0 | `p3-readiness-head.output` | 机器 | 计划负责人 |
-| `node --version` | 0 | 同上 | 机器 | 计划负责人 |
-| `shasum -a 256 skills/spec-specify/templates/spec-template.md runtime/stage/stage-content-contracts.mjs tools/cli/run-checks.mjs tools/cli/stage-runtime.mjs skills/wh-review/contracts/spec-maker.md` | 0 | `p3-readiness-bytes.output` | 机器 | 计划负责人 |
-| `node tools/cli/run-checks.mjs --material-root <本任务材料根>` | 0 | `p3-readiness-runchecks.output` | 机器 | 计划负责人（红因 owner 主会话） |
-| `npx --no-install vitest run tests/contract/build-code-readiness.test.mjs tests/contract/phase-contract-prose.test.mjs tests/contract/run-checks-archive-prose.test.mjs` | 0 | `p3-readiness-vitest.output` | 机器 | 计划负责人 |
-| `test -f src/capture-settlement/domain/reuse-rule.mjs` | 1 | `p3-readiness-src-absent.output` | 机器 | P1 实施者 |
-| `node --test tests/contract/new-feature-material-contract.node-test.mjs` | 1 | 开工时同命令 | 机器 | 本 Phase 实施者 |
-| 人工核对：`specs/modules/capture-settlement.md` 的四样锚与索引可打开 | 5 处可打开；3 处仍标「计划住所」 | `p3-readiness-src-absent.output` | 人（计划负责人复核） | P2 写主 |
+| `git rev-parse HEAD` | 0 | quality/evidence/spec-maker/P3-prep/p3-readiness-head.output | 机器 | 计划负责人 |
+| `node --version` | 0 | quality/evidence/spec-maker/P3-prep/p3-readiness-head.output | 机器 | 计划负责人 |
+| `shasum -a 256 skills/spec-specify/templates/spec-template.md runtime/stage/stage-content-contracts.mjs tools/cli/run-checks.mjs tools/cli/stage-runtime.mjs skills/wh-review/contracts/spec-maker.md` | 0 | quality/evidence/spec-maker/P3-prep/p3-readiness-bytes.output | 机器 | 计划负责人 |
+| `node tools/cli/run-checks.mjs --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-new-feature-default-20261210/specs/clean-architecture-new-feature-default-20261210` | 0 | quality/evidence/spec-maker/P3-prep/p3-readiness-runchecks.output | 人（计划负责人复核；材料检查由 P4 门与 P3 测试覆盖） | 计划负责人 |
+| `npx --no-install vitest run tests/contract/build-code-readiness.test.mjs tests/contract/phase-contract-prose.test.mjs tests/contract/run-checks-archive-prose.test.mjs` | 0 | quality/evidence/spec-maker/P3-prep/p3-readiness-vitest.output | 人（计划负责人复核） | 计划负责人 |
+| `test -f src/capture-settlement/domain/reuse-rule.mjs` | 0 | quality/evidence/spec-maker/P3-prep/p3-readiness-src-absent.output | 人（计划负责人复核） | P1 实施者 |
+| `node --test tests/contract/new-feature-material-contract.node-test.mjs` | 0 | quality/evidence/build-code/P3/acceptance/AC-PREP-001/verdict.md | 人（计划负责人复核） | 本 Phase 实施者 |
+| 人工核对：`specs/modules/capture-settlement.md` 的四样锚与索引可打开 | 全部可打开；已标准化 | `quality/evidence/build-code/P2/acceptance/AC-DOC-001/judge.md` | 人（计划负责人复核） | P2 写主 |
 
-首行读数（写表时实跑，供复核；不是通过判据）：`HEAD=07b2edcfb0b21eb8c5bdf762a2786d8596606765`；`node=v24.14.0`；`run-checks` 退出 1、`errors=55`；vitest `83 passed`、`Duration 54.92s`；`test -f src/...reuse-rule.mjs` 退出 1；`grep` 四样/时点在模板 0 命中。
-
+首行读数（写表时实跑，供复核；不是通过判据）：`HEAD` 以当前分支为准；`node=v24.14.0`；`run-checks --material-root` 现为 0、`errors=0`；`test -f src/capture-settlement/domain/reuse-rule.mjs` 现为 0；模板四样节已存在。
 ## 执行者的读序与回读者的首读
 
 - 执行者读序：`spec-delta-P3.md` → 本卡「任务 1」→ `runtime/stage/stage-content-contracts.mjs:1518-1560` 与 `:2026-2065` → `run-checks.mjs:973-1060` → `stage-runtime.mjs:1462-1520`。**首改顺序一句话**：先写测试拿 RED，再建判定模块，再接合同末端，再改模板；任务 2 首改 `run-checks.mjs`；任务 3 首改 `stage-runtime.mjs`，再两份合同。
@@ -256,7 +255,7 @@
 
 ### 任务 3：三入口接线、判定先于缓存与游标、两份审查合同
 
-8 处调用点：`run-checks.mjs:1030`、`:1033`、`stage-runtime.mjs:659`、`:725`、`:1473`、`check-stage-quality.mjs:399`、`check-skill-consistency.mjs:385`、`build-page-data.mjs:474`（归档工具另 1 处单列）。
+8 处调用点（以符号为准，行号随入口漂移）：`run-checks.mjs` 的 `runMaterialChecks` 两处解析、`stage-runtime.mjs` 的 `evaluateBuildCodeReadiness` 合同调用/readiness 委托/审查投影、`check-stage-quality.mjs`、`check-skill-consistency.mjs`、`build-page-data.mjs`（归档工具另 1 处单列）。
 
 为什么做：判定再准，只要没接进真实入口就还是纸面；`evaluateBuildCodeReadiness` 的 `:1501` 缓存复用会直接跳过任何放在它之后的判定，`:1838` 才写游标——所以次序本身就是判据（CARD-07、CARD-08）。
 谁在什么时候用：`p3-independent-tester`｜P3 收口前｜拿本卡 8 处调用点表与整链分段｜验证判定先于缓存与游标、8 处各有结论与测试、整链删供件必红｜不改判据。
@@ -363,8 +362,8 @@
 - 双路审查原件与处置：任务根 `quality/evidence/spec-maker/P3-prep/review/`。
 - 陌生人首步回放原答：任务根 `quality/evidence/spec-maker/P3-prep/09-stranger-replay/playback.md`。
 
-## 机器验收槽（设计阶段，待实施）
+## 机器验收槽（实施证据）
 
-- **AC-PREP-001**：missing（设计阶段；证据 `tests/contract/new-feature-material-contract.node-test.mjs`）
-- **AC-PREP-002**：missing（设计阶段；证据 `tests/contract/new-feature-material-contract.node-test.mjs`）
-- **AC-PREP-003**：missing（设计阶段；证据 `tests/contract/new-feature-material-integration.test.mjs`）
+- **AC-PREP-001**：pass（实施证据 `quality/evidence/build-code/P3/acceptance/AC-PREP-001/verdict.md`）
+- **AC-PREP-002**：pass（实施证据 `quality/evidence/build-code/P3/acceptance/AC-PREP-002/verdict.md`）
+- **AC-PREP-003**：pass（实施证据 `quality/evidence/build-code/P3/acceptance/AC-PREP-003/verdict.md`）

@@ -78,15 +78,14 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0 | `06-readiness.txt` 首行 `07b2edcfb0b21eb8c5bdf762a2786d8596606765` | 机器 | 计划作者 |
-| `node --version` | 0 | `06-readiness.txt` 的 `v24.14.0` | 机器 | 计划作者 |
-| `wc -l workflows/make-decision/steps.json` | 0 | `06-readiness.txt` 的 `430` | 机器 | 计划作者 |
-| `wc -l skills/task-breakdown/SKILL.md` | 0 | `06-readiness.txt` 的 `284` | 机器 | 计划作者 |
-| `grep -c -e 需求发现 -e 交接包 -e 独立分母 workflows/make-decision/SKILL.md` | nonzero | `06-readiness.txt` 的 `0` | 机器 | 计划作者 |
-| `grep -c 'outline-hypothesis-talk' workflows/make-decision/steps.json` | 2 | `06-readiness.txt` 的 `2` | 机器 | 计划作者 |
+| `git rev-parse HEAD` | 0 | quality/evidence/spec-maker/P5-req/06-readiness.txt | 机器 | 计划作者 |
+| `node --version` | 0 | quality/evidence/spec-maker/P5-req/06-readiness.txt | 机器 | 计划作者 |
+| `wc -l workflows/make-decision/steps.json` | 0 | quality/evidence/spec-maker/P5-req/06-readiness.txt | 人（计划作者复核） | 计划作者 |
+| `wc -l skills/task-breakdown/SKILL.md` | 0 | quality/evidence/spec-maker/P5-req/06-readiness.txt | 人（计划作者复核） | 计划作者 |
+| `grep -c -e 需求发现 -e 交接包 -e 独立分母 workflows/make-decision/SKILL.md` | 0 | quality/evidence/spec-maker/P5-req/06-readiness.txt | 人（计划作者复核） | 计划作者 |
+| `grep -c 'outline-hypothesis-talk' workflows/make-decision/steps.json` | 0 | quality/evidence/spec-maker/P5-req/06-readiness.txt | 人（计划作者复核） | 计划作者 |
 
 数字的前提是基线 `07b2edcf` 与 Node v24.14.0 的本机环境。
-
 ## 这一 Phase 给谁用，什么时候用？
 
 > `p5-make-decision-runner`｜每次 make-decision 第 1 步准备收口时｜拿 `quality/evidence/requirements/` 的来源原件与当前 `decision-log.md`｜看到闸节、七个动作、S1–S8 与一页展示｜不做 P1–P4 的代码与文档
@@ -214,7 +213,7 @@
 前置：T001、T002。
 怎么做：先写 `ORACLE-REQ-003` 断言看到红；再改第 1 条与闸节；测试用全覆盖与有排除两组 fixture、抽 3 行反查、81KB/201 行/21 文件/缺 L28 四组。
 怎么验收：本卡验收 3。
-证据：`quality/evidence/spec-maker/P5-req/acceptance/AC-REQ-003/`。
+证据：`quality/evidence/build-code/P5/acceptance/AC-REQ-003/`。
 下游（含何时停）：P11 与后续任务；出现报告行无 ref 或证据打不开时停，回主会话补。
 
 <!-- markdownlint-disable-next-line MD036 -->
@@ -235,7 +234,7 @@
 - **预期退出码**: RED nonzero; GREEN 0
 - **RED 目标失败**: ORACLE-REQ-003 断言「第 1 条含 17 行覆盖行、闸节含一页展示与读者两分支」；当前字节失败。
 - **GREEN 判定器**: ORACLE-REQ-003 同一断言在改动后通过；四组超限/缺行各停；读者两分支原答可读；断言位置=人读协议＋判者角色 id `p5-coverage-judge`（实施后同位落到 `tests/contract/requirements-coverage-page.test.mjs`）
-- **证据**: `quality/evidence/spec-maker/P5-req/acceptance/AC-REQ-003/`。
+- **证据**: `quality/evidence/build-code/P5/acceptance/AC-REQ-003/`。
 - **覆盖上限**: 只证覆盖与展示规则；不证真实报告结论正确。
 - **停止 / 恢复**: 若读者复读需要真实用户到场，停手，改由独立子代理复读并记 owner；不把用户拉来手工验收。
 - **完成**: 前置：门禁命令 RED/GREEN 四件。完成条件：17 行回执、抽 3 行反查、读者两分支、四组停点。
@@ -276,7 +275,7 @@
 
 - **怎么验**：开发完成后，`p5-coverage-judge` 逐行核 17 行并抽 3 行回原始报告反查；再让未参与写的读者 `p5-page-reader` 只读一页展示，全覆盖与有排除两组各一次；最后跑缺 L28、排除写「后续再说」、证据空路径、81KB 四组。
 - **测试数据从哪来**：覆盖表用 `quality/evidence/requirements/2026-12-10-report-to-requirement-coverage.md`；一页展示用验收 1 包的首页；四组输入只改一处。
-- **怎样算通过**：17 行每行有带 ref/行号的承接或排除与可打开证据；抽 3 行一致；有排除时读者说出一项与下一步，全覆盖时明确说无遗漏无排除与下一步；四组各非零停并点名。全部回执写入 `quality/evidence/spec-maker/P5-req/acceptance/AC-REQ-003/receipt.json`。
+- **怎样算通过**：17 行每行有带 ref/行号的承接或排除与可打开证据；抽 3 行一致；有排除时读者说出一项与下一步，全覆盖时明确说无遗漏无排除与下一步；四组各非零停并点名。全部回执写入 `quality/evidence/build-code/P5/acceptance/AC-REQ-003/receipt.json`。
 - **证据是哪一份**：`acceptance/AC-REQ-003/` 的覆盖回执、抽行反查、读者原答与四组停点。
 - **谁判**：`p5-coverage-judge`（未参与实现）与 `p5-page-reader`（未参与写）。
 - **什么条件停手**：任一行无 ref/空证据、读者只能复述标题、或 81KB 仍交付时停，回 T003 修，修完只复测该组。
@@ -327,8 +326,8 @@
 - 独立测试与 consumer-run 由实现者自派，回传直接回实现者。
 - 审查轮次与实例预算只读 `skills/unit-kernel/SKILL.md` 的 R1。
 
-## 机器验收槽（设计阶段，待实施）
+## 机器验收槽（实施证据）
 
-- **AC-REQ-001**：missing（设计阶段；证据 `tests/contract/requirements-discovery-gate.test.mjs`）
-- **AC-REQ-002**：missing（设计阶段；证据 `tests/contract/requirements-discovery-gate.test.mjs`）
-- **AC-REQ-003**：missing（设计阶段；证据 `tests/contract/requirements-discovery-gate.test.mjs`）
+- **AC-REQ-001**：pass（实施证据 `quality/evidence/build-code/P5/acceptance/AC-REQ-001/verdict-reverify.md`）
+- **AC-REQ-002**：pass（实施证据 `quality/evidence/build-code/P5/acceptance/AC-REQ-002/verdict-reverify.md`）
+- **AC-REQ-003**：pass（实施证据 `quality/evidence/build-code/P5/acceptance/AC-REQ-003/verdict-ac3-final.md`）

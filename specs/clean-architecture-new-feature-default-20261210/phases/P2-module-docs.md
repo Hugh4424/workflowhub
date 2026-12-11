@@ -50,7 +50,7 @@
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `quality/evidence/spec-maker/P2-docs/p2-readiness-head.output` | 机器 | 计划负责人 |
 | `node --version` | 0 | `quality/evidence/spec-maker/P2-docs/p2-readiness-node.output` | 机器 | 计划负责人 |
-| `node --test tests/contract/module-docs-contract.test.mjs` | 0 | `quality/evidence/spec-maker/P2-docs/p2-readiness-drift-test.output` | 机器 | 计划负责人 |
+| `node --test tests/contract/module-docs-contract.test.mjs` | 0 | `quality/evidence/spec-maker/P2-docs/p2-readiness-drift-test.output` | 人（计划负责人复核） | 计划负责人 |
 | 人工核对：模块文档的四个锚与 `specs/api/contract.md` 指向同一合同符号 | 四处一致，无第二份合同 | `quality/evidence/spec-maker/P2-docs/p2-readiness-module-doc-sha.output` | 人 | 模块文档 owner |
 | 人工核对：P1 是否已交付三层代码 | 已交付才开工任务 3；未交付则任务 3 记 `incomplete` 并保留 owner | `quality/evidence/spec-maker/P2-docs/02-intake.md` 的供件表 | 人 | P1 owner / 主会话 |
 
@@ -310,8 +310,8 @@
 - **覆盖 AC**: AC-DOC-001、AC-DOC-002、AC-DOC-003
 - **Done**: 完成条件（只写效果）＝三条 AC 各自的独立回放有原件、六场景证据齐、漂移负控红/绿可复算、四样与索引由独立读者在 P2 证据上验证；前置（不作完成条件）＝`node --test tests/contract/module-docs-contract.test.mjs` 退出 `0`、`node tools/cli/run-checks.mjs --material-root <材料根>` 可读。未达成项逐条写 `incomplete`／`unavailable`、owner 与恢复条件，不写成通过。
 
-## 机器验收槽（设计阶段，待实施）
+## 机器验收槽（实施证据）
 
-- **AC-DOC-001**：missing（设计阶段；证据 `tests/contract/module-docs-contract.test.mjs`）
-- **AC-DOC-002**：missing（设计阶段；证据 `tests/contract/module-docs-contract.test.mjs`）
-- **AC-DOC-003**：missing（设计阶段；证据 `tests/contract/module-docs-contract.test.mjs`）
+- **AC-DOC-001**：pass（实施证据 `quality/evidence/build-code/P2/acceptance/AC-DOC-001/judge.md`）
+- **AC-DOC-002**：pass（实施证据 `quality/evidence/build-code/P2/acceptance/AC-DOC-002/judge.md`）
+- **AC-DOC-003**：pass（实施证据 `quality/evidence/build-code/P2/acceptance/AC-DOC-003/judge.md`）

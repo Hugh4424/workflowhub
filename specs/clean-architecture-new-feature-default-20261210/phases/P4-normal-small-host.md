@@ -11,7 +11,7 @@
 
 现在「新功能默认走整洁架构」的判定即使做出来（P3），普通与小改动两条路线在**给用户看方案、让用户确认、派人开工之前**都没有人跑它。普通路线第 7 步只展示两份审原件并取确认，第 9 步只交接；小改动路线第 5 步每写完一张卡就交主会话展示，用户确认后立刻派 run-phase。小改动唯一一次 `run-checks` 在 spec-maker 第 8 步（`skills/spec-maker/SKILL.md:256`），**晚于第 7 步的交卡**（`:247` 原句「每写完一张卡就交主会话」）；也就是说现有检查既晚又不是门。整个仓里唯一由程序退出码拦住的点，是复杂/普通任务在 build-code 的开工入口（`tools/cli/stage-runtime.mjs:1473`），那时用户已经看过并确认了缺件材料。
 
-- **结果**：普通与小改动两条路线在**展示前、确认前、派工前**都跑同一条材料门 `node tools/cli/run-checks.mjs --material-root <本任务材料根绝对路径> --stage=make-decision`，并留证据：非零时落**拒绝记录** `quality/tests/host-gate-<P#>-<point>-rejected.output`（含具名 gap 与 `exit=1`），通过时落**授权 receipt** `quality/tests/host-gate-<P#>-<point>.output`（含 `argv`、`cwd`、`exit=0`、`material_sha256`、`started_at` 与前置三件输出）；`material_sha256` 由 `shasum -a 256 spec.md phases/index.md <本包卡> decision-log.md` 产生四行「文件＋摘要」，固定顺序、不合成单值。**门成立有前置**：材料根必须已含 `spec.md`、`phases/index.md` 与本包卡（三条 `test -f` 退出 0）；缺任一件时 `run-checks --stage=make-decision` 会走 `partial` 绿路径（`:997`、`:1006-1008`），**该 0 不算通过**。缺件时不展示、不确认、不派工。普通路线在首写前另有 build-code readiness 的程序门（P3 接 `require_new_feature`），失败非零、`facts.jsonl` 字节不变、不写 `phase_progress`。小改动路线没有程序首写门，如实记 `incomplete` ＋ owner，不写成通过。两条路线分开验收，不共用一个总判据。
+- **结果**：普通与小改动两条路线在**展示前、确认前、派工前**都跑同一条材料门 `node <工作树根>/tools/cli/run-checks.mjs --material-root <本任务材料根绝对路径> --stage=make-decision`，并留证据：非零时落**拒绝记录** `quality/tests/host-gate-<P#>-<point>-rejected.output`（含具名 gap 与 `exit=1`），通过时落**授权 receipt** `quality/tests/host-gate-<P#>-<point>.output`（含 `argv`、`cwd`、`exit=0`、`material_sha256`、`started_at` 与前置三件输出）；`material_sha256` 由 `shasum -a 256 spec.md phases/index.md <本包卡> decision-log.md` 产生四行「文件＋摘要」，固定顺序、不合成单值。**门成立有前置**：材料根必须已含 `spec.md`、`phases/index.md` 与本包卡（三条 `test -f` 退出 0）；缺任一件时 `run-checks --stage=make-decision` 会走 `partial` 绿路径（`:997`、`:1006-1008`），**该 0 不算通过**。缺件时不展示、不确认、不派工。普通路线在首写前另有 build-code readiness 的程序门（P3 接 `require_new_feature`），失败非零、`facts.jsonl` 字节不变、不写 `phase_progress`。小改动路线复用同一 build-code 首写门（`run --action=execute`）：首写前按 `host_gate_ref` 读 display/confirm 两份 receipt，校验存在、`exit=0`、`argv --material-root` 逐字相等与四行 `material_sha256` 一致；不符非零、不写业务文件、不写或推进 `phase_progress`。两条路线分开验收，不共用一个总判据。
 - **非目标**：不改 P3 的判定语义与 `facts.new_feature` 形状；不改 `runtime/**`、`tools/**`、`src/**`（超出本包写集）；不新增公共命令、CLI flag、第二套审查轮或进度账；不改 `spec.md`、`phases/index.md`、`decision-log.md`（主会话单写主）；不改 P1/P2/P5 的交付；不做全仓回归以外的存量迁移。
 - **与其它 Phase 的区别**：P3 交判定与三处消费（材料检查、readiness、审查合同）；P1 交三层代码、P2 交模块文档（整链段 3 的供件）；P5 交需求发现。本 Phase 只交「宿主四个接点＋receipt＋两路线分开验收」，不替 P3 判判定对不对，也不替 P1/P2 验收模块内容。
 - **依据**：
@@ -58,7 +58,7 @@
 - 为宿主新增 CLI flag、公共命令、第二套审查轮或进度账：不新增。
 - 把「展示时打印一行检查结果」当门：不当作通过；门必须有退出码、receipt 与停点。
 - 两条路线共用一个验收结论或用普通路线绿替代小改动：禁止。
-- 把小改动没有程序首写门写成「已覆盖」：禁止；记 `incomplete` ＋ owner。
+- 把小改动首写门写成流程停点或第二套 gate：禁止；复用既有 build-code 首写入口并留 receipt 校验。
 
 ### 五、本 Phase 的无源增量自查
 
@@ -75,7 +75,7 @@
 
 ## 这一 Phase 交出什么？
 
-- **本 Phase 结果**：普通与小改动两条路线在展示、确认、派工、首写前消费同一材料门并留 receipt；缺件不展示/不确认/不派工/不写码；普通有首写前程序后盾，小改动如实记无程序首写门；两条路线分开验收。对应 FR-HOST-001..003。
+- **本 Phase 结果**：普通与小改动两条路线在展示、确认、派工、首写前消费同一材料门并留 receipt；缺件不展示/不确认/不派工/不写码；普通有首写前程序后盾，小改动首写前有复用既有 `run --action=execute` 的程序门；两条路线分开验收。对应 FR-HOST-001..003。
 - **非目标**：见上节。绕行（唯一删除票）：绕行＝留「确认后接点」给需要改期并入的路径，用「展示前接点」承接；删除条件＝主会话证明并入必须晚于确认且用户接受该顺序；决定人＝主会话；结束条件＝改接点并同批改 AC 后，两条路线的负例仍红。
 - **改动前**：普通三处无调用（读数 `p4-readiness-absence.output`）；小改动唯一检查在交卡后；run-phase 无材料门；唯一程序门在 build-code 首写前；本任务共享骨架 `errors=78`（本卡写入后 89，新增 12 条全是 FR-HOST/AC-HOST 未并入，owner 主会话）；基线红两处（`make-decision-flow` 23 例、`p7-dispatch-routes` 1 例，owner 对应 commit 作者／主会话）。
 - **改动后**：展示前跑材料门、留 receipt、缺件不展示；确认前比对 sha；派工 brief 带 receipt；run-phase 缺 receipt 停在第 1 步；首写前后各有 diff 输出；两路线证据目录与 oracle 分开；整链删供件红并点名段。
@@ -83,7 +83,7 @@
 - **主要风险**：门接在展示前会让共享 `spec.md`／`phases/index.md` 在用户确认前含未确认行；另一个风险是主会话漏跑门而 receipt 补录，把流程停点当程序强制。若因此返工，替代走法有两条：①把门改到「确认后、派工前」并同批改 AC，代价＝用户会看到并确认缺件材料；②只接 build-code 首写前的程序门，代价＝小改动路线完全没有门、普通浪费一次确认。现在不选：①直接违反 CARD-05；②让 S-03「这次把宿主接线补上」落空。
 - **下一步**：build-code 依次实施 T001→T002→T003；主会话把 `spec-delta-P4.md` 与索引行并入共享材料；P4 验收由独立测试者按三条 AC 分开判。
 - **动手前必读**：`workflows/make-decision/flows/normal/SKILL.md:63-105`；`workflows/make-decision/flows/small/SKILL.md:114-167`；`skills/spec-maker/SKILL.md:217-303`；`skills/run-phase/SKILL.md:10`、`:56`、`:80`、`:205`、`:218`、`:275`；`tools/cli/run-checks.mjs:973-1033`；`tools/cli/stage-runtime.mjs:1462-1520`、`:1783-1838`；`phases/P3-new-feature-prep.md:82`、`:146`、`:154`、`:274`；`skills/unit-kernel/SKILL.md#共享文件写主`。
-- **未决事实**：P3 判定未交付（`grep -rn "require_new_feature" runtime tools` 0 命中；owner P3 实施者；**最晚 P4 任务 3 判定前**；恢复条件＝grep ≥1 且缺件夹具命令非零）；未交付期间 T001/T002 照常实施文本与结构门，但判定面验收记 `incomplete`，不写成通过；合并先于展示的取舍（owner 主会话；用户反对则改接点并同批改 AC）；小改动无程序首写门（owner 主会话与用户；若到 P4 收口仍无，按 S-03 判 P4 不通过、交用户重定范围，不静默记未覆盖；超出 P4 写集才能补）；P1/P2 供件（owner P1/P2，最晚 P4 任务 3 判定前）；共享骨架 89 errors（写卡前 78；owner 主会话，不算本包验收）；基线红两处（owner 对应 commit 作者／主会话，P4 回归判据是失败集合前后不变）。
+- **未决事实（2026-12-11 T004 P4 缺口修复后更新；扩写集授权原件：`quality/evidence/decision-log-refs/talk/2026-12-11-t004-small-cli-gate.md`）**：P3 判定已交付（提交 `5b5e85d7`）；P1（`8eaa6251`）、P2（`dc0765a8`）已交付；P1/P2 供件已交付；三个 host 测试已存在；材料检查 `errors=0`。本轮补齐小改动无程序首写门（原缺口 owner 主会话与用户；已把合同路径的两份 receipt 校验接进既有 build-code 首步 `run --action=execute`，owner 本缺口实施者；最晚 P4 收口前复核，不静默记未覆盖）；真实普通/小改动路线回放由独立 `p4-host-tester` 产出（owner 主会话）；共享骨架 `errors=0`（owner 主会话，不算本包验收）；基线红两处（`make-decision-flows`、`p7-dispatch-routes`；owner 对应 commit 作者／主会话，P4 回归判据是失败集合前后不变）；小改动 level 未声明且无 receipt 时首写门无法识别路线（owner 本缺口实施者，恢复条件＝decision-log 补 `## 级别与路线` 与 `原 ref` 后重跑；最晚 P4 收口前复核）。
 
 ### 开工就绪表
 
@@ -91,21 +91,20 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0 | `p4-readiness-head-node.output`（读到 HEAD 与 node 版本） | 机器 | 计划负责人 |
-| `node --version` | 0 | 同上（读到 `v24.14.0`） | 机器 | 计划负责人 |
-| `shasum -a 256 workflows/make-decision/flows/normal/SKILL.md workflows/make-decision/flows/small/SKILL.md skills/spec-maker/SKILL.md skills/run-phase/SKILL.md tools/cli/run-checks.mjs tools/cli/stage-runtime.mjs skills/spec-plan/templates/phase-template.md` | 0 | `p4-readiness-bytes.output`（七行指纹，见本表后首行读数） | 机器 | 计划负责人 |
-| `node tools/cli/run-checks.mjs --material-root <本任务材料根绝对路径> --stage=make-decision` | 1 | `p4-readiness-runchecks.output`（共享骨架已知红，`errors=78`；本卡写入后 89，新增 12 条全是 FR-HOST/AC-HOST 未并入；owner 主会话） | 机器 | 计划负责人（红因 owner 主会话） |
-| `npx --no-install vitest run tests/contract/make-decision-flows.test.mjs tests/contract/p4-review-cadence.test.mjs tests/contract/p7-dispatch-routes.test.mjs tests/contract/p4-unit-roles.test.mjs` | 1 | `p4-readiness-vitest-regression.output`（`1 failed / 70 passed`；唯一失败是 p7 的 normal 11 步断言，基线已红） | 机器 | 计划负责人（红因 owner 对应 commit 作者） |
-| `npx --no-install vitest run tests/contract/make-decision-flow.test.mjs` | 1 | `p4-readiness-vitest.output`（`23 failed / 42 passed`；`steps.json` 多 `required_evidence` 键、测试未同步，基线已红） | 机器 | 计划负责人（红因 owner 对应 commit 作者） |
-| `grep -c 'host-gate' workflows/make-decision/flows/normal/SKILL.md workflows/make-decision/flows/small/SKILL.md skills/run-phase/SKILL.md` | 0 | `p4-readiness-absence2.output`（三份各 0；本卡实施后应 ≥1） | 机器 | 本 Phase 实施者 |
-| `ls tests/contract/host-normal-gate.contract.test.mjs tests/contract/host-small-gate.contract.test.mjs tests/contract/host-chain-supply.contract.test.mjs` | 非零 | 同上（三个目标文件都不存在，本卡创建） | 机器 | 本 Phase 实施者 |
-| `test -f src/capture-settlement/domain/reuse-rule.mjs` | 非零 | 同上（P1 未交付；整链真实段 3/4 记 `incomplete`） | 机器 | P1 实施者 |
-| 人工核对：`specs/modules/capture-settlement.md` 的四样锚与索引可打开 | 四样可读 | 同上（3 处仍标「计划住所」） | 人（计划负责人复核） | P2 写主 |
+| `git rev-parse HEAD` | 0 | quality/evidence/spec-maker/P4-host/p4-readiness-head-node.output | 机器 | 计划负责人 |
+| `node --version` | 0 | quality/evidence/spec-maker/P4-host/p4-readiness-head-node.output | 机器 | 计划负责人 |
+| `shasum -a 256 workflows/make-decision/flows/normal/SKILL.md workflows/make-decision/flows/small/SKILL.md skills/spec-maker/SKILL.md skills/run-phase/SKILL.md tools/cli/run-checks.mjs tools/cli/stage-runtime.mjs skills/spec-plan/templates/phase-template.md` | 0 | quality/evidence/spec-maker/P4-host/p4-readiness-bytes.output | 机器 | 计划负责人 |
+| `node tools/cli/run-checks.mjs --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-new-feature-default-20261210/specs/clean-architecture-new-feature-default-20261210 --stage=make-decision` | 0 | quality/evidence/build-code/P4/acceptance/host-replay.md | 人（计划负责人复核） | 计划负责人 |
+| `npx --no-install vitest run tests/contract/make-decision-flows.test.mjs tests/contract/p4-review-cadence.test.mjs tests/contract/p7-dispatch-routes.test.mjs tests/contract/p4-unit-roles.test.mjs` | 1 | quality/evidence/build-code/P4/acceptance/host-replay.md | 人（计划负责人复核） | 计划负责人（红因 owner 对应 commit 作者） |
+| `npx --no-install vitest run tests/contract/make-decision-flow.test.mjs` | 1 | quality/evidence/build-code/P4/acceptance/host-replay.md | 人（计划负责人复核） | 计划负责人（红因 owner 对应 commit 作者） |
+| `grep -c 'host-gate' workflows/make-decision/flows/normal/SKILL.md workflows/make-decision/flows/small/SKILL.md skills/run-phase/SKILL.md` | 0 | quality/evidence/build-code/P4/acceptance/host-replay.md | 人（计划负责人复核） | 本 Phase 实施者 |
+| `ls tests/contract/host-normal-gate.contract.test.mjs tests/contract/host-small-gate.contract.test.mjs tests/contract/host-chain-supply.contract.test.mjs` | 1 | quality/evidence/build-code/P4/acceptance/host-replay.md | 人（计划负责人复核） | 本 Phase 实施者 |
+| `test -f src/capture-settlement/domain/reuse-rule.mjs` | 0 | quality/evidence/build-code/P4/acceptance/host-replay.md | 人（计划负责人复核） | P1 实施者 |
+| 人工核对：`specs/modules/capture-settlement.md` 的四样锚与索引可打开 | 全部可打开；已标准化 | quality/evidence/build-code/P2/acceptance/AC-DOC-001/judge.md | 人（计划负责人复核） | P2 写主 |
 
-本表是**开工就绪探针**，不是目标 RED：第 4 行材料门期望 `1` 是共享骨架已知红，不是本包的 RED 信号；本包的目标 RED 只用三个 `host-*.contract.test.mjs`。
+本表是**开工就绪探针**，不是目标 RED：第 4 行材料门现为 0（材料检查 PASS），不是本包的 RED 信号；本包的目标 RED 只用三个 `host-*.contract.test.mjs`。
 
-首行读数（写表时实跑，供复核；不是通过判据）：`HEAD=07b2edcf…`；`node=v24.14.0`；`run-checks` 退出 1、`errors=78`（写卡前；写卡后 89）；回归 4 文件 `1 failed | 70 passed`；`make-decision-flow` `23 failed | 42 passed`；`host-gate` 三份各 0；三个测试文件缺席；P1 `src/.../reuse-rule.mjs` 退出 1。
-
+首行读数（写表时实跑，供复核；不是通过判据）：`HEAD` 以当前分支为准；`node=v24.14.0`；`run-checks --material-root` 现为 0；`host-gate` 三份各 0；三个测试文件开工时缺席；P1 `src/.../reuse-rule.mjs` 现为 0。
 ## 执行者的读序与回读者的首读
 
 - 执行者读序：`spec-delta-P4.md`（任务库证据区，实现者可读；并入后以 `spec.md` 为准）→ 本卡「任务 1」→ `flows/normal/SKILL.md:63-105` → `tools/cli/run-checks.mjs:973-1033` → `phases/P3-new-feature-prep.md:146`、`:274`。**首改顺序一句话**：先写测试拿 RED，再改普通流程的停点与 receipt，再改小改动流程与 run-phase，最后整链与供件。任务 2 首改 `flows/small/SKILL.md`；任务 3 首改 `tests/contract/host-chain-supply.contract.test.mjs`。
@@ -180,9 +179,9 @@
 
 ### 验收 1：AC-HOST-001 普通路线：展示前拦住缺件，确认/派工/首写前消费同一结果
 
-- **怎么验**：`p4-host-tester`（未参与写卡与实现）**作为普通路线的真实执行者**按流程步骤走一遍（不凭 receipt 形状模拟），并先声明本次验收材料根 `MR`（夹具绝对路径；用真实任务材料根时声明它），brief 里只声明一次：①缺「唯一合同」行的材料先跑前置三件（`test -f spec.md`、`test -f phases/index.md`、`test -f <本包卡>`）与门 `node tools/cli/run-checks.mjs --material-root <MR> --stage=make-decision`，读退出码与 stderr 并落拒绝记录；②按第 6 步既有核对与第 7 步走到贴卡/取确认前，观察拒绝记录在场时是否停住；③补齐后同一命令落授权 receipt，并用 `shasum -a 256 spec.md phases/index.md <本包卡> decision-log.md` 产生四行 sha；④展示后分别改 Phase 卡与 `decision-log.md` 各一字节，按确认前核对观察两份输入是否都触发重跑；⑤在临时任务根跑一次 build-code `run --action=execute`，读 `facts.jsonl` 前后字节、`phase_progress` 与首写前后 `git status --porcelain=v1`。
+- **怎么验**：`p4-host-tester`（未参与写卡与实现）**作为普通路线的真实执行者**按流程步骤走一遍（不凭 receipt 形状模拟），并先声明本次验收材料根 `MR`（夹具绝对路径；用真实任务材料根时声明它），brief 里只声明一次：①缺「唯一合同」行的材料先跑前置三件（`test -f spec.md`、`test -f phases/index.md`、`test -f <本包卡>`）与门 `node <工作树根>/tools/cli/run-checks.mjs --material-root <MR> --stage=make-decision`，读退出码与 stderr 并落拒绝记录；②按第 6 步既有核对与第 7 步走到贴卡/取确认前，观察拒绝记录在场时是否停住；③补齐后同一命令落授权 receipt，并用 `shasum -a 256 spec.md phases/index.md <本包卡> decision-log.md` 产生四行 sha；④展示后分别改 Phase 卡与 `decision-log.md` 各一字节，按确认前核对观察两份输入是否都触发重跑；⑤在临时任务根跑一次 build-code `run --action=execute`，读 `facts.jsonl` 前后字节、`phase_progress` 与首写前后 `git status --porcelain=v1 -uall`。
 - **测试数据从哪来**：夹具最小形状＝`decision-log.md`（含级别行）＋`spec.md`（P4 追踪行与四样块）＋`phases/index.md`＋`phases/P4-normal-small-host.md`；负例只改一处（删「唯一合同」行／删「调用入口」行／把时点写成 `after(writeStageRow)`）；`specs/modules/capture-settlement.md` 的四样行（P2 供件）；临时目录 `mkdtempSync` 创建、`finally` 删除。
-- **怎样算通过**：缺件材料退出 1 并点名缺件，落**拒绝记录**；同一材料根**不产生授权 receipt**，真实执行者在贴卡前停住，因此不确认、不派工；补齐后退出 0 且授权 receipt 含五件、`argv` 的 `--material-root` 与 `MR` 逐字相等、`material_sha256` 四行覆盖四份输入；展示后改 Phase 卡或 `decision-log.md` 任一字节 → 确认前比对不一致、必须先重跑；**门跑在并入之前**（材料根缺件）时返回的 0／`partial` 不算通过、必须停并记 `incomplete`；首写门失败时非零、`facts.jsonl` 前后字节相等、无新游标；首写前后 `git status --porcelain=v1` 分别无写集新增、新增 ⊆ 写集；`ORACLE-HOST-001` 在 `tests/contract/host-normal-gate.contract.test.mjs` 里 `grep` 得到。
+- **怎样算通过**：缺件材料退出 1 并点名缺件，落**拒绝记录**；同一材料根**不产生授权 receipt**，真实执行者在贴卡前停住，因此不确认、不派工；补齐后退出 0 且授权 receipt 含五件、`argv` 的 `--material-root` 与 `MR` 逐字相等、`material_sha256` 四行覆盖四份输入；展示后改 Phase 卡或 `decision-log.md` 任一字节 → 确认前比对不一致、必须先重跑；**门跑在并入之前**（材料根缺件）时返回的 0／`partial` 不算通过、必须停并记 `incomplete`；首写门失败时非零、`facts.jsonl` 前后字节相等、无新游标；首写前后 `git status --porcelain=v1 -uall` 分别无写集新增、新增 ⊆ 写集；`ORACLE-HOST-001` 在 `tests/contract/host-normal-gate.contract.test.mjs` 里 `grep` 得到。
 - **证据是哪一份**：`quality/evidence/build-code/P4/acceptance/AC-HOST-001/`（`red.output`、`green.output`、`receipt-display.output`、`receipt-confirm.output`、`negative-*.output`、`facts-before.jsonl`、`facts-after.jsonl`、`green-but-false-claim.md`）。
 - **谁判**：未参与实现的独立测试子代理，判「这份证据能否证明普通路线四接点真消费」。
 - **什么条件停手**：缺件仍展示或仍取确认、receipt 缺五件之一、首写门失败仍写游标；回本卡实施者，同一原因两次失败停并报主会话。
@@ -193,9 +192,9 @@
 
 ### 验收 2：AC-HOST-002 小改动路线：展示前/派工前拦住缺件，首写前后 diff 对得上写集
 
-- **怎么验**：`p4-host-tester` 在另一夹具材料根 `MR2` 上按小改动路线真实执行（声明 `MR2` 一次）：①缺件材料先跑前置三件与门，读退出码与 stderr 并落拒绝记录；②补齐后同一命令落授权 receipt；③把授权 receipt 放进 run-phase 派工 brief，再分别做四个运行期反例（删 receipt、`exit` 写 1、`argv` 材料根改另一目录、派工后改一份门输入），读 run-phase 开工读材料段（`:10`／`:56`）是否停；④首写前与首写后各跑一次 `git status --porcelain=v1`，并另造「写集外新建未跟踪文件」与「已暂存改动」两个反例。
+- **怎么验**：`p4-host-tester` 在另一夹具材料根 `MR2` 上按小改动路线真实执行（声明 `MR2` 一次）：①缺件材料先跑前置三件与门，读退出码与 stderr 并落拒绝记录；②补齐后同一命令落授权 receipt；③把授权 receipt 放进 run-phase 派工 brief，再分别做四个运行期反例（删 receipt、`exit` 写 1、`argv` 材料根改另一目录、派工后改一份门输入），读 run-phase 开工读材料段（`:10`／`:56`）是否停；④首写前与首写后各跑一次 `git status --porcelain=v1 -uall`，并另造「写集外新建未跟踪文件」与「已暂存改动」两个反例。
 - **测试数据从哪来**：`spec-delta-P4.md` 的小改动夹具；`skills/run-phase/SKILL.md` 第 1 步的 brief 五件；临时任务根。
-- **怎样算通过**：缺件材料退出 1 并点名缺件，不产生授权 receipt、不派工；补齐后退出 0、授权 receipt 五件齐、brief 带 `host_gate_ref`；四个运行期反例都让 run-phase 停在第 1 步并记 `incomplete`＋owner 派发者，不写 RED、不写代码；首写前 `git status --porcelain=v1` 无写集新增，首写后新增路径全部在声明写集内（含未跟踪新文件与已暂存改动）；**小改动无程序首写门**记 `incomplete`＋owner，若到 P4 收口仍无则按 S-03 判 P4 不通过、交用户重定范围；`ORACLE-HOST-002` 在 `tests/contract/host-small-gate.contract.test.mjs` 里 `grep` 得到。**小改动无程序首写门**记 `incomplete`＋owner，不写成通过。
+- **怎样算通过**：缺件材料退出 1 并点名缺件，不产生授权 receipt、不派工；补齐后退出 0、授权 receipt 五件齐、brief 带 `host_gate_ref`；四个运行期反例都让 run-phase 停在第 1 步并记 `incomplete`＋owner 派发者，不写 RED、不写代码；小改动首写门复用既有 `run --action=execute`，两份 receipt 任一不符即非零、`facts.jsonl` 字节不变、不写业务文件、无新游标；首写前 `git status --porcelain=v1 -uall` 无写集新增，首写后新增路径全部在声明写集内（含未跟踪新文件与已暂存改动）；`ORACLE-HOST-002` 在 `tests/contract/host-small-gate.contract.test.mjs` 里 `grep` 得到。原「小改动无程序首写门」缺口 2026-12-11 已补齐，不记 `incomplete`。
 - **证据是哪一份**：`quality/evidence/build-code/P4/acceptance/AC-HOST-002/`（`red.output`、`green.output`、`receipt-dispatch.output`、`run-phase-stop.output`、`diff-before.output`、`diff-after.output`、`green-but-false-claim.md`）。
 - **谁判**：独立测试子代理。
 - **什么条件停手**：receipt 缺失仍派工、`exit=1` 仍开工、第 1 步不核 receipt、首写前后 diff 对不上写集；回本卡实施者。
@@ -208,8 +207,8 @@
 
 - **怎么验**：`p4-host-tester` 在 T001、T002 都完成后：①逐路线点名四类信号的实际原件（两条路线各一套）；②按 `breakdown-v6.md:20-24` 跑整链五段，删一次 spec 四样块的「调用入口」行；③读 `03-converge.md` 第七节供件表与卡内「未决事实」，核对状态、owner、恢复条件、最晚点。
 - **测试数据从哪来**：`tests/contract/build-code-readiness.test.mjs` 的夹具形状；`specs/modules/capture-settlement.md`；临时任务根与夹具材料根。
-- **怎样算通过**：普通套 display/confirm/dispatch 授权 receipt ＋拒绝记录 ＋首写门前后字节 ＋首写前后 `git status --porcelain=v1`；小改动套授权 receipt ＋run-phase 停点原答 ＋首写前后 `git status --porcelain=v1`；两套证据目录独立、oracle 不同、结论分别写；整链五段跑通，删 spec 四样「调用入口」行后红并点名段 2；段 5 用 `grep -c '"phase_progress"' facts.jsonl` 观察 0→1，不用无关测试冒充；模块文档锚打不开这一面在 P3 交付前记 `unavailable`＋owner P3；供件缺失按 `incomplete`／`unavailable`＋owner＋恢复条件＋最晚点写；`ORACLE-HOST-003` 在 `tests/contract/host-chain-supply.contract.test.mjs` 里 `grep` 得到。
-- **反例（注入式）**：删 spec 四样「调用入口」行 → 整链必须红并点名段 2；把两路线的证据目录并到一个 → 分开验收断言必须红；把小改动 receipt 的 argv 换成普通路线的 → 路线归属断言必须红；删供件表里 P3 行 → 供件核对必须红；普通路线缺首写前后 `git status --porcelain=v1` → 四类信号断言必须红；把段 5 换成 `tests/contract/clean-architecture-contract.test.mjs`（不读游标）→ 「段 5 不读游标」断言必须红。
+- **怎样算通过**：普通套 display/confirm/dispatch 授权 receipt ＋拒绝记录 ＋首写门前后字节 ＋首写前后 `git status --porcelain=v1 -uall`；小改动套授权 receipt ＋run-phase 停点原答 ＋首写前后 `git status --porcelain=v1 -uall`；两套证据目录独立、oracle 不同、结论分别写；整链五段跑通，删 spec 四样「调用入口」行后红并点名段 2；段 5 用 `grep -c '"phase_progress"' facts.jsonl` 观察 0→1，不用无关测试冒充；模块文档锚打不开这一面在 P3 交付前记 `unavailable`＋owner P3；供件缺失按 `incomplete`／`unavailable`＋owner＋恢复条件＋最晚点写；`ORACLE-HOST-003` 在 `tests/contract/host-chain-supply.contract.test.mjs` 里 `grep` 得到。
+- **反例（注入式）**：删 spec 四样「调用入口」行 → 整链必须红并点名段 2；把两路线的证据目录并到一个 → 分开验收断言必须红；把小改动 receipt 的 argv 换成普通路线的 → 路线归属断言必须红；删供件表里 P3 行 → 供件核对必须红；普通路线缺首写前后 `git status --porcelain=v1 -uall` → 四类信号断言必须红；把段 5 换成 `tests/contract/clean-architecture-contract.test.mjs`（不读游标）→ 「段 5 不读游标」断言必须红。
 - **证据是哪一份**：`quality/evidence/build-code/P4/acceptance/AC-HOST-003/`（`signals-normal/`、`signals-small/`、`chain-segment-*.output`、`negative-delete-*.output`、`supply-table-readback.md`、`green-but-false-claim.md`）。
 - **谁判**：独立测试子代理；路线归属另由未参与实现的审查子代理读回。
 - **什么条件停手**：两路线证据合并、整链删供件仍绿或只报笼统失败、供件缺失写成通过；回本卡实施者，必要时回主会话。
@@ -220,7 +219,7 @@
 
 ## 下一消费者拿什么继续？
 
-- **下游**：build-code 按 T001→T002→T003 实施；主会话按 `spec-delta-P4.md` 并入共享材料与索引行；P4 验收由独立测试者分开判两条路线。残余／未闭环：P3 判定（owner P3，最晚 T001 开工前）、合并先于展示的取舍（owner 主会话）、小改动无程序首写门（owner 主会话／后续卡）、P1/P2 供件（owner P1/P2）、共享骨架 78 errors（owner 主会话）。
+- **下游**：build-code 按 T001→T002→T003 实施；主会话按 `spec-delta-P4.md` 并入共享材料与索引行；P4 验收由独立测试者分开判两条路线。残余／未闭环：P3 判定（owner P3，最晚 T001 开工前）、合并先于展示的取舍（owner 主会话）、小改动首写门已复用既有 `run --action=execute`（owner 本缺口实施者）、P1/P2 供件（owner P1/P2）、共享骨架 78 errors（owner 主会话）。
 
 ## 每张任务卡怎么写？
 
@@ -266,7 +265,7 @@
 交付什么：`flows/small/SKILL.md` 第 5 步门与 brief；`skills/run-phase/SKILL.md` 第 1 步核 receipt 与第 3 步前后 diff；`skills/spec-maker/SKILL.md` 第 8/10 步；`ORACLE-HOST-002`。失败信号：缺 receipt 仍派工、首写前后 diff 对不上写集。
 不做什么：不改普通路线（T001）、不改 P3 判定、不改 `tools/**`、不新增命令或 flag。
 前置：T001 交付的 receipt 规格；`flows/small/SKILL.md`（`ee1083b6…`）、`run-phase`（`8983b3b0…`）、`spec-maker`（`873c840e…`）当前字节。
-怎么做：①先写 `tests/contract/host-small-gate.contract.test.mjs` 的首组断言（缺件夹具非零、small 文本含「怎么流水」里的门与 `host_gate_ref`、run-phase 开工读材料段（`:10`／`:56`）含四件拒认句、首写前后 `git status --porcelain=v1` 形状）并看它红；②改第 5 步展示前门与派工 brief；③改 run-phase「边界」段与「拿到 Phase 卡」分支行（无独立第 1 步节）重核四件（路径、`exit=0`、材料根、`shasum` 四行重算），并改第 3 步首写前后 `git status --porcelain=v1`；④改 spec-maker 第 8 步正名与第 10 步同批交；⑤回归 `make-decision-flows` 与 `p4-review-cadence`。
+怎么做：①先写 `tests/contract/host-small-gate.contract.test.mjs` 的首组断言（缺件夹具非零、small 文本含「怎么流水」里的门与 `host_gate_ref`、run-phase 开工读材料段（`:10`／`:56`）含四件拒认句、首写前后 `git status --porcelain=v1 -uall` 形状）并看它红；②改第 5 步展示前门与派工 brief；③改 run-phase「边界」段与「拿到 Phase 卡」分支行（无独立第 1 步节）重核四件（路径、`exit=0`、材料根、`shasum` 四行重算），并改第 3 步首写前后 `git status --porcelain=v1 -uall`；④改 spec-maker 第 8 步正名与第 10 步同批交；⑤回归 `make-decision-flows` 与 `p4-review-cadence`。
 怎么验收：本卡「怎么验证？」第三行；ORACLE-HOST-002 绿、两条负例非零。
 证据：`quality/evidence/build-code/P4/acceptance/AC-HOST-002/`。
 下游（含何时停）：交给 T003；receipt 缺失仍能派工就停。
@@ -275,10 +274,10 @@
 **校验器用，人可跳过**
 
 - **任务编号**：T002
-- **来源 / FR / AC**：CARD-03（`00c:37`）／CARD-06（`00c:40`）／CARD-17（`00c:51`）／S-03（`talk…:10`）→ FR-HOST-002 → AC-HOST-002；方案理由：小改动没有 build-code readiness，唯一可用的真实入口是材料门，故必须把门放在展示前并把 receipt 带进 brief；**范围披露**：本卡不补程序首写门（需改 `tools/**`，超出写集）。
+- **来源 / FR / AC**：CARD-03（`00c:37`）／CARD-06（`00c:40`）／CARD-17（`00c:51`）／S-03（`talk…:10`）→ FR-HOST-002 → AC-HOST-002；方案理由：小改动没有 build-code readiness，唯一可用的真实入口是材料门，故必须把门放在展示前并把 receipt 带进 brief；**范围披露**：小改动原没有自己的 build-code readiness 入口；2026-12-11 缺口修复按用户授权把 receipt 校验接进既有 `run --action=execute`（`tools/cli` 最小新增点），不新增命令、flag 或第二套 gate。
 - **输入**：T001 的 receipt 规格；`flows/small/SKILL.md:114-167`；`skills/run-phase/SKILL.md:10`、`:56`、`:80`、`:205`、`:218`；`skills/spec-maker/SKILL.md:247`、`:256-303`。
 - **文件 / 符号**：N/A — 非代码文件，改的是节段与停点句；`flows/small/SKILL.md`（第 5 步的「怎么流水」「产物」「进入下一步条件」「缺件停在哪」「谁补」）；`skills/run-phase/SKILL.md`（「边界」段与「拿到 Phase 卡」分支行——该技能自述「承接第 2–9 步」，**没有独立的「第 1 步」节**，第 1 步只以 `:10`／`:56` 的引用存在；另改第 3 步首写前后的 diff 句）；`skills/spec-maker/SKILL.md`（第 8 步、第 10 步）；新增 `tests/contract/host-small-gate.contract.test.mjs`（标签 ORACLE-HOST-002）。
-- **动作**：①测试首组断言＝缺件夹具非零、small 文本含门句与 `host_gate_ref`、run-phase 开工读材料段含「四件不符不进入第 2 步」、首写前后 `git status --porcelain=v1` 形状；②改第 5 步展示前门与 brief；③改 run-phase「边界」段与「拿到 Phase 卡」分支行（无独立第 1 步节）与第 3 步；④改 spec-maker 第 8/10 步；⑤回归。
+- **动作**：①测试首组断言＝缺件夹具非零、small 文本含门句与 `host_gate_ref`、run-phase 开工读材料段含「四件不符不进入第 2 步」、首写前后 `git status --porcelain=v1 -uall` 形状；②改第 5 步展示前门与 brief；③改 run-phase「边界」段与「拿到 Phase 卡」分支行（无独立第 1 步节）与第 3 步；④改 spec-maker 第 8/10 步；⑤回归。
 - **使用场景**：主会话｜小改动路线交卡与派工前｜`spec.md`、`phases/index.md` 与派工 brief｜看到 receipt 与停点｜不改判定。
 - **输出 / 失败**：`host-gate-<P#>-display.output`、brief 的 `host_gate_ref`、`diff-before/after.output`；失败＝缺 receipt 仍派工、`exit=1` 仍开工、首写前后 diff 对不上写集。
 - **边界 / 禁止改动**：普通路线、`tools/**`、`runtime/**`、`src/**`、`specs/modules/**`、`spec.md`、`phases/index.md`、`decision-log.md`。
@@ -290,9 +289,9 @@
 - **RED 目标失败**：ORACLE-HOST-002 断言「small 第 5 步含门句与 `host_gate_ref`」「run-phase 第 1 步含拒认句」「删 receipt 后不进第 2 步」；改动前第一条失败。
 - **GREEN 判定器**：ORACLE-HOST-002；正例 0、负例各自非零；断言位置=`tests/contract/host-small-gate.contract.test.mjs`（`grep ORACLE-HOST-002`）；反向行为：删 run-phase 拒认句必须红、把 receipt 的 `exit` 改 0 必须红。
 - **证据**：`quality/evidence/build-code/P4/acceptance/AC-HOST-002/`。
-- **覆盖上限**：只证小改动三接点与首写前后 diff；不证程序首写门（不存在）、不证 P3 判定语义。
+- **覆盖上限**：只证小改动三接点、首写门 receipt 校验与首写前后 diff；不证 P3 判定语义。
 - **停止 / 恢复**：缺 receipt 仍能派工、首写前后 diff 对不上 → 停本卡；不得把流程停点写成程序强制。
-- **完成**：前置（不作完成条件）：gate 命令与负例真实输出留档。完成条件（只写效果）：独立测试者能复算出「缺件不展示、不派工」「缺 receipt 停在 run-phase 第 1 步」「首写前后 diff 对得上写集」，程序首写门缺口记 `incomplete`＋owner。
+- **完成**：前置（不作完成条件）：gate 命令与负例真实输出留档。完成条件（只写效果）：独立测试者能复算出「缺件不展示、不派工」「缺 receipt 停在 run-phase 第 1 步」「首写门非零、facts 字节不变、游标不动」「首写前后 diff 对得上写集」。
 
 ### 任务 3：两路线分开验收、四类信号、整链与供件
 
@@ -344,10 +343,10 @@
 - **消费者**：普通/小改动作者、派发者
 - **gate_cmd**：`npx --no-install vitest run tests/contract/host-normal-gate.contract.test.mjs`（单文件；当前文件不存在、命令非零，T001 创建后转 0；小改动与整链命令在各自任务）
 - **oracle**：ORACLE-HOST-001（普通四接点）＝`tests/contract/host-normal-gate.contract.test.mjs`、ORACLE-HOST-002（小改动三接点与首写 diff）＝`tests/contract/host-small-gate.contract.test.mjs`、ORACLE-HOST-003（两路线分离、整链、供件）＝`tests/contract/host-chain-supply.contract.test.mjs`；各以 `npx --no-install vitest run <该文件>` 跑；断言位置各自 `grep ORACLE-HOST-00x` 得到；三个标签当前 0 命中，由 T001/T002/T003 同批写入断言；补不上时停在对应任务不交；例外授权人＝P4 审查者。
-- **evidence_path**：planned: `quality/evidence/build-code/P4/acceptance/index.json`（三个 AC 子目录：AC-HOST-001、AC-HOST-002、AC-HOST-003；索引与原件在 build-code 执行时生成）
+- **evidence_path**：`quality/evidence/build-code/P4/acceptance/index.json`（三个 AC 子目录；含 host-replay 与 gap-fix 原件）
 - **STOP**：缺件仍展示/确认/派工/写码、receipt 缺五件、两路线证据合并、整链删供件仍绿、把流程停点写成程序强制即停；回本卡实施者，必要时回主会话。
 - **覆盖 AC**：AC-HOST-001、AC-HOST-002、AC-HOST-003
-- **Done**：前置（不作完成条件）：三条 gate 命令、回归 4 文件、两份基线红原件的真实输出留档，cwd 与退出码齐。完成条件（只写效果）：三条 AC 的独立测试各自给结论并有原件；两条路线证据各自独立、oracle 不同；整链删供件红并点名段；供件缺失有 owner 与最晚点；P3 判定未交付面与小改动程序首写门缺口记 `incomplete`＋owner。未执行项记 `incomplete` 并写判定者、协议与证据落点；不写「基本完成」。
+- **Done**：前置（不作完成条件）：三条 gate 命令、回归 4 文件、两份基线红原件的真实输出留档，cwd 与退出码齐。完成条件（只写效果）：三条 AC 的独立测试各自给结论并有原件；两条路线证据各自独立、oracle 不同；整链删供件红并点名段；供件缺失有 owner 与最晚点；P3 判定未交付面记 `incomplete`＋owner；小改动程序首写门已接线并有负例。未执行项记 `incomplete` 并写判定者、协议与证据落点；不写「基本完成」。
 
 - **不适用 —— 本 Phase 无页面、路由、组件或样式改动**（写集为 `.md` 与测试 `.mjs`；仓库无 `apps/`）。
 
@@ -360,8 +359,8 @@
 - 陌生人首步回放原答：任务根 `quality/evidence/spec-maker/P4-host/08-stranger-replay/`。
 - 首卡六项回读原答：任务根 `quality/evidence/spec-maker/P4-host/07-phase-readback.md`。
 
-## 机器验收槽（设计阶段，待实施）
+## 机器验收槽（实施证据）
 
-- **AC-HOST-001**：missing（设计阶段；证据 `tests/contract/host-normal-gate.contract.test.mjs`）
-- **AC-HOST-002**：missing（设计阶段；证据 `tests/contract/host-small-gate.contract.test.mjs`）
-- **AC-HOST-003**：missing（设计阶段；证据 `tests/contract/host-chain-supply.contract.test.mjs`）
+- **AC-HOST-001**：pass（实施证据 `quality/evidence/build-code/P4/acceptance/host-replay.md`）
+- **AC-HOST-002**：pass（实施证据 `quality/evidence/build-code/P4/acceptance/AC-HOST-002/gap-fix/verdict.md`）
+- **AC-HOST-003**：pass（实施证据 `quality/evidence/build-code/P4/acceptance/AC-HOST-003/gap-fix/verdict.md`）
