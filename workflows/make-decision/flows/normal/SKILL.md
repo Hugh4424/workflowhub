@@ -68,7 +68,9 @@ description: 普通任务在定方向内完成方案审、一次确认、一致�
 
 本路线差异一句话：**派几个**与**什么时候派**都是第 4、5 步同一 spec-maker 实例，同一实例写规格与 Phase、走完 11 步，接包即派、续写不另派；**能不能并行**按内核 R2；**上下文谁准备**由派发者给需求与意图翻译表、`spec.md` 当前材料与写集边界；**审查谁触发**由 spec-maker 第 6 步自派同源对抗与外源 bundle，主会话只收原件；**谁向用户提问**归主会话，spec-maker 不直接找用户，真歧义交派发者转 talk。
 
-**产物**：由第四步同一 spec-maker 实例续写，不另派规格作者重读整包调研；spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；Phase 文件与纯指针 phases/index.md（Phase 数量按拆包结果定）。**共享文件是草案制**：每包只交自己的 spec 增量草案与索引行草案，主会话按包顺序串行并入 `spec.md` 与 `phases/index.md`（`skills/unit-kernel/SKILL.md#共享文件写主`）。规格增量已在 spec-maker 第 6 步两路审（合同 `skills/wh-review/contracts/spec-maker.md`）；Phase 与索引落盘后只做首卡六项回读，不再另开同对象整包审；审查原件、回读原答与三物一起交下一依赖包作者。
+**产物**：由第四步同一 spec-maker 实例续写，不另派规格作者重读整包调研；spec 在极简五类节基础上加现状、备选与依赖；逐行POSIX写集、AC、oracle/测试命令与风险齐备；Phase 文件与纯指针 phases/index.md（Phase 数量按拆包结果定）。**共享文件是草案制**：每包只交自己的 spec 增量草案与索引行草案，主会话按包顺序串行并入 `spec.md` 与 `phases/index.md`（`skills/unit-kernel/SKILL.md#共享文件写主`）。
+
+**并入先于展示**：本包的 spec 增量与索引行由主会话按包顺序串行并入共享材料之后才算材料就位；材料门只吃合并后的材料根（只有决定日志或草案根时命令走 `partial` 绿路径，那个 0 不是通过），所以并入必须早于第 7 步展示，不在展示后补并。规格增量已在 spec-maker 第 6 步两路审（合同 `skills/wh-review/contracts/spec-maker.md`）；Phase 与索引落盘后只做首卡六项回读，不再另开同对象整包审；审查原件、回读原答与三物一起交下一依赖包作者。
 
 **读取**：方案作者先实际读取 skills/spec-clarify/SKILL.md 原方法，提供当前 spec、已确认上游决策材料与受控 named-artifact callbacks，沿原输入合同核对，不自行发现项目路径，也不启动 build-plan。
 
@@ -84,11 +86,32 @@ description: 普通任务在定方向内完成方案审、一次确认、一致�
 
 **产物**：沿 wh-review 现有 detail 细节轨做整体方案审一次，完整材料、真实provider终态、原始finding/失败及处置可回读。另由没写任何包、也没参加第一层本包审的人按根节 `business-document-review` 第二小节做一次全套文件审；两路同批可发，但对象、原件与结论各一份，两路的原结论与处置都读回。
 
+**展示前材料门（第 7 步展示之前，不新增步骤、不新增审批门）**：主会话先把本包增量与索引行并入共享材料。以下命令的 `cwd` **一律为本次声明的材料根**（不按工作树根执行），依次跑前置三件 `test -f spec.md`、`test -f phases/index.md`、`test -f <本包 Phase 卡>`（三条都退出 0）、索引行可读（`grep -F '<本包 Phase 卡相对路径>' phases/index.md` 退出 0）与门 `node <工作树根>/tools/cli/run-checks.mjs --material-root <材料根绝对路径> --stage=make-decision`（`cwd` 仍是材料根；脚本路径用工作树根绝对路径，`cwd=材料根` 下写相对 `tools/cli/run-checks.mjs` 会 `MODULE_NOT_FOUND`）；退出 0 且输出 `new-feature: applies=true gaps=0`（本包 `facts.new_feature` 无 gap）才进第 7 步。非零落拒绝记录 `<任务根>/quality/tests/host-gate-<P#>-display-rejected.output`（含具名 gap 原文与 `exit=1`），不展示、不确认、不派工。任一条前置 `test -f` 非零时该命令可能返回 0／`partial`，**该 0 不算通过**：记 `incomplete` 与 owner 并停在展示前。通过落授权 receipt `<任务根>/quality/tests/host-gate-<P#>-display.output`，五件与前置输出固定为：
+
+```text
+argv: node <工作树根>/tools/cli/run-checks.mjs --material-root <材料根绝对路径> --stage=make-decision
+cwd: <材料根绝对路径>
+exit=0
+test -f spec.md: exit=0
+test -f phases/index.md: exit=0
+test -f phases/<本包 Phase 卡>: exit=0
+material_sha256:
+<sha>  spec.md
+<sha>  phases/index.md
+<sha>  phases/<本包 Phase 卡>
+<sha>  decision-log.md
+started_at: <ISO 时间>
+```
+
+`material_sha256` 四行固定顺序、不合成单值；回执由主会话在门通过后按原输出保存，不改写数字。
+
 **进入下一步条件**：已完成逐模块收敛；不新增逐模块的方案卡重审；spec-maker 包的两路审已在第 5 步（其第 6 步）完成，本步不重开每包文件审；审查失败/不可用保持真实，方向与验收分歧交用户，不伪造通过。detail 读完整 decision-log，不以业务文件冒日志对象；整体核读真实全套，不以 detail 结论冒整套；两路都无未处置阻塞才进第七步。第 7 步前按 `skills/spec-analyze/SKILL.md` 原方法对本次草稿与真实原件做一次只读一致性核对（这是第 10 步同一方法在确认前的确认准备，不新增步骤、不建审批门），其结论与两层原件一并交第七步确认主持者；实施后第 10 步的同一核对仍照原样执行。
 
 ### 7. `approve-solution` — 一次确认
 
 **产物**：用户对方向＋方案的真实一次确认。确认前同批展示本包审与整套审两份原件、各自结论与未闭环，再取这一次真实答复。
+
+**确认前 sha 比对**：在材料根下（`cwd` 同上）用 `shasum -a 256 spec.md phases/index.md <本包 Phase 卡> decision-log.md` 重算四行「文件＋摘要」（固定顺序、不合成单值），与展示前授权 receipt 的 `material_sha256` 四行**逐字**比对；任一字节不一致（包括只改 Phase 卡或只改 `decision-log.md`）先**重跑**同一门命令、落新的授权 receipt，再取确认。无论是否重跑，核对通过后都落 `<任务根>/quality/tests/host-gate-<P#>-confirm.output`：五件同 display receipt；未重跑时 `argv` 记本次 `shasum` 命令、首行注 `sha unchanged`、`started_at` 记核对时间，重跑时记重跑的门命令与新的四行（`started_at` 记门运行时间）。没有 confirm receipt 不取确认；取的是这一次过门材料对应的那次真实答复。
 
 **进入下一步条件**：对 N6 两次确认的降级：跳过单独骨架确认，理由是方案审前已收敛，确认方案即确认骨架；未答停草稿，确认后才实施。展示对象与两层原件对不上时不取确认；原真答不由实施者代签。
 
@@ -101,6 +124,8 @@ description: 普通任务在定方向内完成方案审、一次确认、一致�
 ### 9. `reflect-and-handoff` — 反思与交接
 
 **产物**：再读级别与路线；stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据；stage-handoff 发布并读回唯一绝对路径；交接写明交给 build-code 的输入（spec、Phase、写集、验收判据与证据落点、未决）与不做的部分。
+
+**交接附授权 receipt**：交接把 `<任务根>/quality/tests/host-gate-<P#>-display.output` 与 `host-gate-<P#>-confirm.output` 两次授权 receipt 的五件（`argv`、`cwd`、`exit=0`、`material_sha256` 四行、`started_at`）与拒绝记录（如有）一并交给 build-code；brief 用 `host_gate_ref` 指到同一组 receipt。缺失或 sha 与当前四份输入不一致不交下一阶段。首写前由 build-code 首步 `run --action=execute` 的 readiness 再消费同一判定（P3 的 `require_new_feature`），失败非零、`facts.jsonl` 字节不变、不写 `phase_progress`。
 
 **进入下一步条件**：归纳→分类→阶段成本→发布→报告沿原 owner，同一窗口只测一次；本阶段无实施、无 Git 操作；交接可独立读回，失败与未执行分别写明，不催下一阶段。
 

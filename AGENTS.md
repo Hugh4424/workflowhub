@@ -14,7 +14,7 @@
 
 业务在内，技术在外，依赖朝里。
 
-- 业务在内：规则与合同住 `specs/`，纯判断住 runtime 内层；样板是零 import 的 [output-reuse](runtime/interface/output-reuse.mjs)。
+- 业务在内：规则与合同住 `specs/`，纯判断住模块 domain 内层；样板是零 import 的 [reuse-rule](src/capture-settlement/domain/reuse-rule.mjs)，旧 [output-reuse](runtime/interface/output-reuse.mjs) 只是兼容桶。
 - 技术在外：CLI、存储、命令采集、审查 provider 都是外层；内层不 import 它们，不读环境，不发 IO。
 - 依赖朝里：外层 → 内层，内层不知道外层存在；唯一装配点是 [stage-runtime](tools/cli/stage-runtime.mjs)。
 - 公共面恰七类（第 8 节）；违反信号＝内层出现路径、回执或框架 import，结构审查当场能看见。
@@ -22,7 +22,7 @@
 
 ## 目录怎么分
 
-`runtime/` 生产运行时；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口；`skills/` 可搬运技能。
+`src/` 业务模块三层（domain/ports/usecases）；`runtime/` 生产运行时与适配器；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口；`skills/` 可搬运技能。
 `specs/` 七域规则与合同；`docs/` 方法、ADR 与架构登记；`tests/` 跨模块测试；`config/` 配置模板；`contracts/` 记录字段合同；`fixtures/` 检查器坏样例；`metrics/` 旧指标 schema。
 `core/`、`scripts/` 是历史兼容区，保持原位；`graphify-out/` 是生成物不手改；目录职责唯一事实是 [move-map](docs/architecture/move-map.json)，新增文件先登记。
 
@@ -34,7 +34,7 @@
 | `tools/cli/stage-runtime.mjs` | 唯一 CLI：解析行为与动作、装配任务上下文 | 一个公共行为只能带一个 `--action=` | `README.md` 的「跑一条真实命令」 | 运行 `--help` 与模块头注释 |
 | `runtime/task/task-handle.mjs` | 认证打开任务、做受保护记录读写 | 历史任务只读，`task.json` 打开后不可变 | `runtime/stage/stage-context.mjs` · `bootstrapStage` | 模块头注释（无书面合同） |
 | `runtime/interface/run-command.mjs` | 真实命令采集：先写输出再写回执 | 失败保留真实退出码，不伪造 0 | `runtime/task/task-handle.mjs` · `captureCommand` | `tests/contract/narrow-tool-run-command.test.mjs` |
-| `runtime/interface/output-reuse.mjs` | 捕获输出能否复用的唯一判断 | 零 import、纯判断；失败/超时/取消永不判复用 | `tools/cli/stage-runtime.mjs` · `classifyCaptureOutput` | 模块合同 `CAPTURE_SETTLEMENT_CONTRACT` |
+| `src/capture-settlement/domain/reuse-rule.mjs` | 捕获输出能否复用的唯一判断 | 零 import、纯判断；失败/超时/取消永不判复用 | `tools/cli/stage-runtime.mjs` · `captureOutputSettlement` | 模块合同 `CAPTURE_SETTLEMENT_CONTRACT`；旧 `runtime/interface/output-reuse.mjs` 仅兼容桶 |
 | `runtime/evidence/storage-root.mjs` | 全局存储根与配置路径的唯一 owner | 配置路径只有一条解析链，拒绝旧「项目 tasks 根」语义 | `tools/cli/stage-runtime.mjs` · `resolveStorageRootDetails` | `README.md` 的「配置」 |
 | `runtime/task/task-store.mjs` | `facts.jsonl` 的唯一写入面 | 单写面、持锁，同一键替换而不是追加 | `tools/cli/stage-runtime.mjs` · `writeStageRow` | 模块头注释（无书面合同） |
 
@@ -50,7 +50,7 @@
 | 接口合同 | [specs/api/contract.md](specs/api/contract.md)（七类公共面与合同读法） |
 | 真实用例 | `git grep -n '<符号>' -- runtime tools workflows tests`，逐条标生产/测试/动态未知 |
 | 决策与理由 | `docs/adr/`，一条决策一个文件 |
-| 已标准化的模块 | `specs/clean-architecture-core-usage-20261210/modules/`（当前一张：状态读取 `task-draft-status-projection.md`）；新增或改动模块时由该模块卡补本行与 `GLOSSARY.md` 术语 |
+| 模块文档 | [模块文档索引](specs/modules/index.md)（当前一张：捕获输出复用 `capture-settlement.md`；状态读取示范卡[归档在 `specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md`](specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md)，只读）；新增或改动模块时同批补索引行与 `GLOSSARY.md` 术语 |
 
 - `grep` 0 命中不等于不存在：换符号名、路径与测试再查，仍 0 才记 unknown。
 - 图只作提示，不作质量许可；与源码冲突时以当前源码为准。

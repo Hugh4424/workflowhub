@@ -3,6 +3,8 @@
 import { readFileSync, statSync, realpathSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { isAbsolute, relative, resolve, sep } from "node:path";
+// 新功能材料准备的唯一判定（零 import 纯判断）；本合同只消费，不另写一份判据。
+import { resolveNewFeatureApplicability, newFeatureMaterialGaps } from "./new-feature-material.mjs";
 
 const ACCEPTANCE_CRITERION_SOURCE = String.raw`AC(?:\d{1,3}|-\d{1,3}|(?:-[A-Z][A-Z0-9]*)+-\d{1,3})`;
 
@@ -1515,7 +1517,7 @@ export function readinessProbeArgv(command) {
   return Object.freeze(argv);
 }
 
-export function validatePostPhaseContract({ spec, index, phases, reviewReadScope, changeScope, phase_id, prose_contract, material_path, task_record_root, require_readiness = false } = {}) {
+export function validatePostPhaseContract({ spec, index, phases, reviewReadScope, changeScope, phase_id, prose_contract, material_path, task_record_root, require_readiness = false, require_new_feature = false, new_feature_context = null } = {}) {
   const errors = [];
   const proseMode = prose_contract ?? (/(?:^|[/\\])archive(?:[/\\]|$)/.test(material_path ?? '') ? 'diagnostic' : 'required');
   if (!['diagnostic', 'required'].includes(proseMode)) errors.push('prose_contract must be diagnostic or required');
@@ -2066,8 +2068,37 @@ export function validatePostPhaseContract({ spec, index, phases, reviewReadScope
   for (const id of acceptedFrs) if (!coveredFrs.includes(id)) errors.push(`FR has no executable Phase task coverage: ${id}`);
   for (const id of acceptedAcs) if (!coveredAcs.includes(id)) errors.push(`AC has no executable Phase task coverage: ${id}`);
   if (acceptedFrs.length === 0 || acceptedAcs.length === 0) errors.push("spec.md requires accepted FR and AC definitions");
+  // 新功能材料准备：四样与执行时点只对新功能材料生效（CARD-06/CARD-07）。
+  // 判定在这一次解析里完成，调用方（材料检查 / 开工核对）因此先于缓存复用与写游标
+  // 拿到具名错误；不新增缓存键字段，`new_feature_sha256` 只作追溯事实。
+  let newFeatureFact = null;
+  if (require_new_feature) {
+    const context = new_feature_context !== null && typeof new_feature_context === "object" && !Array.isArray(new_feature_context)
+      ? new_feature_context : {};
+    const applicability = resolveNewFeatureApplicability({
+      decision_log: context.decision_log, spec, phases, material_path,
+    });
+    const judgement = newFeatureMaterialGaps({
+      spec, module_docs: context.module_docs, agents_text: context.agents_text, applicability,
+    });
+    for (const gap of judgement.gaps) errors.push(gap.message);
+    newFeatureFact = Object.freeze({
+      applies: applicability.applies,
+      reason: applicability.reason,
+      basis: applicability.basis,
+      conflicts: applicability.conflicts,
+      pure_query: applicability.pure_query,
+      module_docs: context.module_docs === null || context.module_docs === undefined ? "unavailable" : "provided",
+      anchor_resolution: judgement.anchor_resolution,
+      blocks: judgement.blocks,
+      gaps: judgement.gaps,
+      // 追溯用：判定看到的四样节字节指纹。它不进复用条件——判定已是缓存的先决条件。
+      new_feature_sha256: createHash("sha256").update(applicability.section?.text ?? "").digest("hex"),
+    });
+  }
   const facts = Object.freeze({
     prose_mode: proseMode,
+    new_feature: newFeatureFact,
     field_gaps: Object.freeze(fieldGaps),
     card_prose_gaps: Object.freeze(cardProseGaps),
     write_set_reconciliation: reconcileWriteSetDiff({ phaseRows, phase_id, changeScope, reviewReadScope, selectedPhaseScopeValid }),

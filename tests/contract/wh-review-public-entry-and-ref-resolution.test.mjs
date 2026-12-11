@@ -385,7 +385,7 @@ test.skipIf(!process.env.STAGE_REVIEW_REPLAY_FILE)('STAGE-TRANSPORT original com
 });
 test.skipIf(!process.env.STAGE_REVIEW_REPLAY_FILE).each(['metadata overflow', 'unknown field', 'phase object', 'extra phase'])('STAGE-TRANSPORT %s is refused before the controlled receiver', async mode => {
   const f = fixture(); Object.assign(f.request, stageTransportReplay());
-  if (mode === 'metadata overflow') f.request.materials.context_map = { note: 'x'.repeat(160 * 1024) };
+  if (mode === 'metadata overflow') f.request.materials.context_map = { note: 'x'.repeat(320 * 1024) };
   if (mode === 'unknown field') f.request.materials.not_a_stage_material = 'forbidden';
   if (mode === 'phase object') f.request.materials.phase_authorities = [];
   if (mode === 'extra phase') f.request.materials.phase_authorities['phases/../../spec.md'] = '# Phase P20\nundeclared out-of-range member\n';

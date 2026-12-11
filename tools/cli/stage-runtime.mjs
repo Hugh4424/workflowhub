@@ -23,7 +23,8 @@ import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/rec
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
-import { classifyCaptureOutput } from "../../runtime/interface/output-reuse.mjs";
+import { createReceiptFilePort } from "../../runtime/interface/capture-settlement-receipts.mjs";
+import { createSettleCaptureOutput } from "../../src/capture-settlement/usecases/settle-capture-output.mjs";
 import { withLock } from "../../runtime/interface/record-lock.mjs";
 import { recordConfirmation } from "../../runtime/interface/human-confirm.mjs";
 import { confirmClosePlan } from "../../core/task-close.mjs";
@@ -723,6 +724,7 @@ function phaseReviewSourceProjection(context, request, source, attachmentRoot, r
   const index = context.artifacts.read("phases/index.md");
   const phases = Object.fromEntries(phaseFilesFromIndex(index).map((ref) => [ref, context.artifacts.read(ref)]));
   const parsed = validatePostPhaseContract({ spec: context.artifacts.read("spec.md"), index, phases, reviewReadScope,
+    require_new_feature: true, new_feature_context: newFeatureContextFor(context, context.artifacts.read("decision-log.md")),
     phase_id: request.phase_id, changeScope });
   const phase = parsed.facts?.phase_rows?.find((row) => row.id === request.phase_id);
   const invalidEmptyScope = phase?.write_set?.length === 0 && parsed.errors.some(error =>
@@ -1172,51 +1174,18 @@ function currentPhaseMaterialsHead(context) {
   return GIT_OID.test(head) ? head : null;
 }
 
-// Candidate ownership, path/safety checks and disposition text belong to the
-// capture caller. The capture owner still validates bytes/path and publishes
-// its receipt once. This caller only reads receipts/bytes; the reuse decision
-// is delegated to classifyCaptureOutput in the zero-I/O inner module.
+// The one assembly point of the capture-settlement module: build the read
+// adapter and the usecase here, then hand the capture owner's write port to the
+// usecase on every run. No judgment, no path check and no receipt write lives
+// in this function; it only chooses the implementations.
 function captureOutputSettlement(input, recordDir) {
-  let disposition = "deduplication: unknown (no eligible candidate)";
-  const read = (path) => {
-    if (typeof path !== "string" || resolve(path) !== path || dirname(path) !== recordDir) throw new Error("candidate outside current task tests");
-    const named = lstatSync(path);
-    if (!named.isFile() || named.isSymbolicLink() || named.nlink !== 1 || realpathSync(path) !== path) throw new Error("candidate is not a canonical single-link original");
-    const fd = openSync(path, fsConstants.O_RDONLY | fsConstants.O_NOFOLLOW);
-    try {
-      const before = fstatSync(fd);
-      if (before.dev !== named.dev || before.ino !== named.ino) throw new Error("candidate replaced");
-      const bytes = readFileSync(fd), after = fstatSync(fd), current = lstatSync(path);
-      if (before.size !== after.size || before.mtimeMs !== after.mtimeMs || current.dev !== after.dev || current.ino !== after.ino) throw new Error("candidate changed");
-      return bytes;
-    } finally { closeSync(fd); }
+  const port = createReceiptFilePort({ recordDir });
+  const usecase = createSettleCaptureOutput({ port });
+  return {
+    resolveOutputRef: (observed, publisher) => usecase.settle({
+      observed, outputRef: input.output_ref, receiptRef: input.receipt_ref, publisher,
+    }),
   };
-  const resolveOutputRef = (observed) => {
-    try {
-      const taskRoot = dirname(dirname(recordDir));
-      const ref = value => typeof value === "string" ? (isAbsolute(value) ? value : resolve(taskRoot, value)) : null;
-      const explicitOutput = ref(input.output_ref);
-      const receiptPath = ref(input.receipt_ref) ?? (explicitOutput?.endsWith(".output") ? explicitOutput.slice(0, -7) + ".json" : null);
-      const prior = JSON.parse(read(receiptPath).toString("utf8"));
-      const priorRef = ref(prior.output_ref);
-      const candidate = explicitOutput ?? priorRef;
-      const previousBytes = read(candidate), freshBytes = read(observed.output_ref);
-      const settlement = classifyCaptureOutput({
-        priorReceipt: { ...prior, output_ref: priorRef },
-        observedInvocation: observed,
-        candidateRef: candidate,
-        previousBytes,
-        freshBytes,
-      });
-      if (settlement.kind === "reused") {
-        disposition = `reused: ${settlement.outputRef} (same bytes)`;
-        return { output_ref: settlement.outputRef, output_disposition: disposition };
-      }
-      disposition = `deduplication: unknown (${settlement.reason})`;
-      return { output_disposition: disposition };
-    } catch (error) { disposition = `deduplication: unknown (${error.message})`; return { output_disposition: disposition }; }
-  };
-  return { resolveOutputRef };
 }
 
 export { environmentFingerprint, workspaceIdentity, pendingSummary };
@@ -1459,6 +1428,121 @@ export function preDispatchFirstCard({ indexText = "", phaseId = "", taskPath = 
   return Object.freeze({ checked: true, first_open_phase: firstOpen, facts: Object.freeze([...input.facts]), gaps: Object.freeze([...input.gaps]) });
 }
 
+// 四样锚的解析表：材料里只有锚字符串，真身住仓库的 specs/modules 与 AGENTS.md。
+// 读不到时省略 module_docs（判定记 anchor_resolution=unavailable），不凭空判红。
+function readNewFeatureAnchorTable(root) {
+  if (typeof root !== "string" || root === "") return {};
+  const moduleDocs = {};
+  try {
+    for (const name of readdirSync(join(root, "specs", "modules"))) {
+      if (!name.endsWith(".md")) continue;
+      try { moduleDocs[`specs/modules/${name}`] = readFileSync(join(root, "specs", "modules", name), "utf8"); } catch { /* unreadable: anchor stays unresolved */ }
+    }
+  } catch { return {}; }
+  let agentsText = null;
+  try { agentsText = readFileSync(join(root, "AGENTS.md"), "utf8"); } catch { agentsText = null; }
+  return { module_docs: moduleDocs, agents_text: agentsText };
+}
+
+function newFeatureContextFor(context, decisionLog) {
+  return { decision_log: typeof decisionLog === "string" ? decisionLog : null, ...readNewFeatureAnchorTable(context.workspace?.worktreeRoot) };
+}
+
+// T004 P4 gap: the small route has no dispatch-time readiness entry of its own.
+// It reuses this same build-code first-write entry (`run --action=execute`), which
+// already refuses bad materials before the phase_progress cursor is written. The
+// extra check below only reads the display/confirm host-gate receipts the small
+// route produced before confirmation, and refuses the cursor when they are absent
+// or no longer bind the current materials. No new command, flag or ledger.
+const HOST_GATE_RECEIPT_POINTS = Object.freeze(["display", "confirm"]);
+function hostGateReceiptPath(taskPath, phaseId, point) {
+  return join(taskPath, "quality", "tests", `host-gate-${phaseId}-${point}.output`);
+}
+function readHostGateReceipt(path) {
+  let stat;
+  try { stat = lstatSync(path); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`receipt 不是单一普通文件: ${path}`);
+  return readFileSync(path, "utf8");
+}
+function hostGateReceiptProblems({ taskPath, materialRoot, phaseId, phaseRef }) {
+  const inputs = ["spec.md", "phases/index.md", phaseRef, "decision-log.md"];
+  const current = Object.fromEntries(inputs.map((rel) => {
+    try { return [rel, sha256(readFileSync(join(materialRoot, rel)))]; }
+    catch { return [rel, null]; }
+  }));
+  const problems = [];
+  for (const point of HOST_GATE_RECEIPT_POINTS) {
+    const ref = hostGateReceiptPath(taskPath, phaseId, point);
+    let text;
+    try { text = readHostGateReceipt(ref); }
+    catch (error) { problems.push(`${point} receipt 不可读（${error.message}）: ${ref}`); continue; }
+    if (text === null) { problems.push(`${point} receipt 不存在: ${ref}`); continue; }
+    const lines = text.split("\n");
+    // An exact line only: the precondition lines also end in `: exit=0`, so an
+    // `includes("exit=0")` would accept a display that only proves a probe ran.
+    if (!lines.some((line) => line.trim() === "exit=0")) problems.push(`${point} receipt 缺独立 exit=0 行: ${ref}`);
+    const cwd = /^cwd:\s*(.+)$/m.exec(text)?.[1]?.trim();
+    if (cwd !== materialRoot) problems.push(`${point} receipt cwd 不是声明材料根 ${materialRoot}（实为 ${cwd ?? "无"}）: ${ref}`);
+    const argv = /^argv:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? "";
+    // The confirm receipt may record the shasum comparison instead of the gate
+    // command (the P4 receipt contract allows that); only the display receipt is
+    // the gate run, so only it must carry the declared material root in argv.
+    if (point === "display") {
+      const root = /--material-root\s+(\S+)/.exec(argv)?.[1];
+      if (root !== materialRoot) problems.push(`display receipt argv --material-root 与声明材料根逐字不等 ${materialRoot}（实为 ${root ?? "无"}）: ${ref}`);
+      // A 0 from the diagnostic reader (no `--stage`) is not a pass; require the
+      // receipt to be the gate command itself, not any command that happens to
+      // carry the same material root.
+      if (!/(?:^|[\s/])run-checks\.mjs(?:\s|$)/.test(argv)) problems.push(`display receipt argv 不是 run-checks.mjs 门命令: ${ref}`);
+      if (!/(?:^|\s)--stage=make-decision(?:\s|$)/.test(argv)) problems.push(`display receipt argv 缺 --stage=make-decision（诊断态的 0 不算通过）: ${ref}`);
+    }
+    const block = lines.findIndex((line) => line.trim() === "material_sha256:");
+    if (block < 0) { problems.push(`${point} receipt 缺 material_sha256 块: ${ref}`); continue; }
+    const rows = [];
+    for (let index = block + 1; index < lines.length; index += 1) {
+      if (!lines[index].trim()) continue;
+      if (/^started_at\s*:/i.test(lines[index])) break;
+      rows.push(lines[index].trim());
+    }
+    if (rows.length !== inputs.length) {
+      problems.push(`${point} receipt material_sha256 应为 ${inputs.length} 行、实为 ${rows.length} 行: ${ref}`);
+      continue;
+    }
+    inputs.forEach((rel, index) => {
+      if (current[rel] === null) problems.push(`${point} receipt 无法重算当前 ${rel}: ${ref}`);
+      else if (rows[index] !== `${current[rel]}  ${rel}`) problems.push(`${point} receipt 第 ${index + 1} 行与当前 ${rel} 的 material_sha256 不一致: ${ref}`);
+    });
+  }
+  return problems;
+}
+// The route is read from the existing level declaration (never a new flag). Only
+// the small route is newly gated here; the normal route already consumes the same
+// readiness entry before dispatch. If the level declaration was removed after a
+// receipt was produced, the receipt itself is the remaining evidence that this
+// task went through the small gate, so a receipt-bearing task is still gated.
+// Named limit: a task with no readable level and no receipt is not identifiable as
+// the small route here; the P4 card records that gap with its owner/recovery.
+function assertHostGateReceiptsForSmallChange(context, materials, phaseId) {
+  const materialRoot = context.artifacts?.root;
+  if (typeof materialRoot !== "string") throw new Error("HOST-GATE-RECEIPT-INVALID: 读不到本次材料根");
+  const phaseRef = phaseFilesFromIndex(materials["phases/index.md"])
+    .find((ref) => ref.match(/^phases\/(P[1-9][0-9]*)(?:-|\.md$)/)?.[1] === phaseId);
+  if (!phaseRef) throw new Error(`HOST-GATE-RECEIPT-INVALID: 索引里读不到 ${phaseId} 的 Phase 卡`);
+  const level = declaredLevel({ taskPath: context.task.taskPath, materialRoot });
+  if (level !== "small") {
+    const receiptPresent = ["display", "confirm"].some((point) => {
+      try { lstatSync(hostGateReceiptPath(context.task.taskPath, phaseId, point)); return true; }
+      catch { return false; }
+    });
+    if (!(level === null && receiptPresent)) return;
+  }
+  const problems = hostGateReceiptProblems({ taskPath: context.task.taskPath, materialRoot, phaseId, phaseRef });
+  if (problems.length) throw Object.assign(
+    new Error(`HOST-GATE-RECEIPT-INVALID: 小改动首写门拒绝：${problems.join("；")}`),
+    { code: "HOST_GATE_RECEIPT_INVALID" });
+}
+
 async function evaluateBuildCodeReadiness(context, materials, phaseId, changeScope) {
   const spec = materials["spec.md"], index = materials["phases/index.md"];
   const phases = Object.fromEntries(Object.entries(materials).filter(([file]) =>
@@ -1470,7 +1554,11 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
     throw new Error(`ORACLE-PHASE-READINESS: missing readiness table in ${phaseFile} `
       + `(build-code dispatch requires the five columns 命令/期望/证据/机器或人判/负责人; owner=计划负责人)`);
   }
+  // 新功能材料准备与四样判定挂在这一处同一次解析里：!parsed.ok 在
+  // 「ORACLE-PHASE-READINESS」抛出，早于下面读最近 readiness 原件（同指纹旧 pass
+  // 复用）与写 phase_progress 游标，所以坏材料不可能被旧 pass 放行。
   const parsed = validatePostPhaseContract({ spec, index, phases, require_readiness: true,
+    require_new_feature: true, new_feature_context: newFeatureContextFor(context, materials["decision-log.md"]),
     phase_id: phaseId, changeScope });
   if (!parsed.ok) throw new Error(`ORACLE-PHASE-READINESS: ${parsed.errors.join("; ")}`);
   if (table.error) throw new Error(`ORACLE-PHASE-READINESS: ${phaseFile} readiness ${table.error}`);
@@ -1768,6 +1856,10 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     if (!phaseProgressTargetExists(inputCursor, materials)) {
       throw new TypeError(`phase_progress target ${inputCursor.phase_id}/${inputCursor.task_id} is not in the current indexed Phase files`);
     }
+    // The small route's first-write gate reuses this entry: the receipt check runs
+    // before the readiness original and before the cursor row, so a refusal leaves
+    // facts.jsonl byte-identical and writes no business file.
+    assertHostGateReceiptsForSmallChange(context, materials, inputCursor.phase_id);
     const currentRow = buildCodeRowForPhase(readTaskFacts(context.task.taskPath), inputCursor.phase_id);
     const cursor = currentRow?.phase_progress;
     const samePhaseBase = cursor?.phase_id === inputCursor.phase_id && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)

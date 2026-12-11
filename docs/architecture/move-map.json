@@ -2165,9 +2165,9 @@
       "destination": "runtime/interface/run-command.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "② 命令采集：workflows/build-code终末/capture、workflows/build-code/capture、tools/cli/stage-runtime",
+      "responsibility": "② 命令采集：workflows/build-code终末/capture、workflows/build-code/capture、tools/cli/stage-runtime；并作为 capture-settlement 的写实现提供写端口 `createReceiptPublisher` 的 `publishReceipt({ output_ref, disposition }) → 回执 ref`：fd 身份、祖先校验、单链原件与原子 create-only 发布仍在本文件，复用收尾 `settleOutputReference` 在发布前完成并抑制本次新输出；已发布标记让 `captureCommand` 跳过自己的收尾与发布。",
       "owner": "B0/P1 / MT-1-004",
-      "consumer": "当前直接模块消费者：tests/contract/acceptance-execution-medium.test.mjs, tests/contract/narrow-tool-run-command.test.mjs, tests/contract/ocr-review-contract-bundle.test.mjs, tools/cli/stage-runtime.mjs, workflows/build-code/capture.mjs, workflows/build-code/targeted-capture.mjs, workflows/build-code终末/capture.mjs",
+      "consumer": "当前直接模块消费者：tests/contract/acceptance-execution-medium.test.mjs, tests/contract/narrow-tool-run-command.test.mjs, tests/contract/ocr-review-contract-bundle.test.mjs, tools/cli/stage-runtime.mjs, workflows/build-code/capture.mjs, workflows/build-code/targeted-capture.mjs, workflows/build-code终末/capture.mjs；`src/capture-settlement/usecases/settle-capture-output.mjs` 经注入的写端口调用（不 import 本文件）。",
       "module_consumers": [
         "tests/contract/acceptance-execution-medium.test.mjs",
         "tests/contract/narrow-tool-run-command.test.mjs",
@@ -2179,7 +2179,7 @@
       "named_data_readers": [],
       "delete_condition": "被经独立审查的替代实现取代且现有直接 API/CLI 消费者完成改接后删除；对应旧消费链按冻结迁移表的实际批次处置（含 P5 改接/删除与 P7 保留/MOVE），不泛称全部旧文件在 P5 删除。",
       "retention_basis": "MT-1-004 / NEW",
-      "registration_history": "用户命令执行、合并输出采集、真实 exit 与超时进程组清理；替代原 kernel/TaskHandle 中对应散落能力；对应旧消费链按冻结迁移表的实际批次处置，P5 改接前旧调用点保持原状、不双写。2026-10-02 补登：文件已先创建，未满足创建前登记时序；本条不回填为事前登记。"
+      "registration_history": "用户命令执行、合并输出采集、真实 exit 与超时进程组清理；替代原 kernel/TaskHandle 中对应散落能力；对应旧消费链按冻结迁移表的实际批次处置，P5 改接前旧调用点保持原状、不双写。2026-10-02 补登：文件已先创建，未满足创建前登记时序；本条不回填为事前登记。 2026-12-10 P1 补登：新增写端口 `createReceiptPublisher`/`publishReceipt` 与已发布标记，四条写保护不变量与导出签名不变。"
     },
     {
       "source": "runtime/interface/runner-contract.mjs",
@@ -2673,6 +2673,25 @@
       "named_data_readers": [],
       "delete_condition": "revert only when authenticated requirement messages carry their own class from the host；退役登记（ADR-016）：readUiApplicabilityFromDecisionLog、validateUiApplicability 及其 4 个测试已删，零生产调用方；退役登记（ADR-037）：analyzeDecisionConvergence、analyzeDecisionOutline、meaningfulSectionBody、structuredConvergenceFacts 已于 a74a9f2d 删除，残留引用只在只读历史区，不改写；P5 退出双写条件：当该解析经 CLI 合同结果被合同原件与逐段审查消费、环 6 只读同一索引列、且不再有第二份卡头/局部 Task 反推写集时，旧卡头回退与索引/正文双写路径退出；不标跨仓已迁，旧字面卡只读兼容保留。",
       "retention_basis": "MT-1-063 / NARROW"
+    },
+    {
+      "source": "runtime/stage/new-feature-material.mjs",
+      "destination": "runtime/stage/new-feature-material.mjs",
+      "status": "retain",
+      "role": "production",
+      "responsibility": "复杂新功能材料准备的唯一判定：适用性三源（决策日志声明／spec 需求到阶段追踪行／目标 Phase 的 Task 来源行）、启用范围内无声明或声明模糊或来源断链的拒绝、四样承载位（业务规则／调用入口／执行步骤／唯一合同）与「执行时点：<次序>；before(<副作用符号>)」的缺件点名、纯查询豁免与其依据行读回、archive 与旧材料的 applies=false。零 import、纯判断，不读环境、不发 IO。",
+      "owner": "T004/P3 实施者（续任＝复杂新功能材料准备 owner）",
+      "consumer": "当前直接模块消费者：runtime/stage/stage-content-contracts.mjs 的 validatePostPhaseContract（require_new_feature 时消费，结果进 facts.new_feature 与 errors）、tests/contract/new-feature-material-contract.node-test.mjs、tests/contract/new-feature-material-integration.test.mjs；下游经材料检查（tools/cli/run-checks.mjs）与 build-code 开工核对（tools/cli/stage-runtime.mjs 的 evaluateBuildCodeReadiness）被计划作者与审查者使用；包 4 的普通/小改动宿主取同一判定。",
+      "module_consumers": [
+        "runtime/stage/stage-content-contracts.mjs",
+        "tools/cli/run-checks.mjs",
+        "tools/cli/stage-runtime.mjs",
+        "tests/contract/new-feature-material-contract.node-test.mjs",
+        "tests/contract/new-feature-material-integration.test.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "判定的职责被另一处同一语义的纯判断承接、材料检查与 build-code 开工核对两个真实入口改接该处、且两个测试文件的 oracle 随之迁移后删除；撤销条件见 P3 卡「唯一删除票」：普通/小改动宿主接上同一判定后，若开工核对侧无独立价值可撤掉 require_new_feature 的那一处接线，判定本身保留在材料检查。",
+      "retention_basis": "T004/P3 FR-PREP-001/002/003、AC-PREP-001/002/003；来源 R-13、CARD-01/02/04/06/07/08/22/23。"
     },
     {
       "source": "runtime/stage/stage-context.mjs",
@@ -11193,20 +11212,19 @@
     {
       "source": "runtime/interface/output-reuse.mjs",
       "destination": "runtime/interface/output-reuse.mjs",
-      "status": "add",
+      "status": "retain",
       "role": "production",
-      "responsibility": "捕获输出复用的唯一五要素合同 `CAPTURE_SETTLEMENT_CONTRACT`、纯分类器 `classifyCaptureOutput` 与两个纯谓词（`isSameInvocation`、`isSameBytes`；零 import、零 `node:fs`、零环境读取）；合同在模块加载期递归自校，分类器逐键读合同判输入、拒绝码与三个理由。",
+      "responsibility": "旧 import 路径的兼容桶：只 `export { … } from \"../../src/capture-settlement/domain/reuse-rule.mjs\"` 四个原符号（`CAPTURE_SETTLEMENT_CONTRACT`、`classifyCaptureOutput`、`isSameInvocation`、`isSameBytes`）。本文件不含合同字面量、不定义判断、不读文件；判断与五要素合同的正本在 `src/capture-settlement/domain/reuse-rule.mjs`。",
       "owner": "runtime/interface owner",
-      "consumer": "`tools/cli/stage-runtime.mjs` 的 `captureOutputSettlement`（只读回执/字节并调用 `classifyCaptureOutput`）、`runtime/interface/run-command.mjs` 的 `settleOutputReference`（只用 `isSameBytes` 做写入前不变量）、`tests/contract/clean-architecture-sample.node-test.mjs`（谓词、导出、依赖方向与接线断言）、`tests/contract/clean-architecture-contract.test.mjs`（合同五正五负、冲突副本与同源断言）、`tests/contract/stage-evidence-contract.test.mjs` 的 `ORACLE-CAPTURE-CONTRACT-PUBLIC`（公开入口三情形）与任务根 `quality/tests/d6-executable-example.md`。",
+      "consumer": "`runtime/interface/run-command.mjs`（只 import `isSameBytes` 作写入前不变量）、`tests/contract/clean-architecture-sample.node-test.mjs`（四符号键集兼容证据）、`tests/contract/clean-architecture-capture-compat.test.mjs`（与 domain 同一实体、桶内无第二份合同、删导出负例）。",
       "module_consumers": [
-        "tools/cli/stage-runtime.mjs",
         "runtime/interface/run-command.mjs",
         "tests/contract/clean-architecture-sample.node-test.mjs",
-        "tests/contract/clean-architecture-contract.test.mjs"
+        "tests/contract/clean-architecture-capture-compat.test.mjs"
       ],
       "named_data_readers": [],
-      "delete_condition": "真实调用点都不再 import 本模块、两个直接单测不再引用合同与分类器、等价回归由原调用点内联判断承接并经独立验证后，由 runtime/interface owner 删除。",
-      "retention_basis": "替代两处内联比较（CLI 的 8 字段比较与 owner 的 `Buffer.equals`），无第二套实现后本模块才是唯一内层。"
+      "delete_condition": "删除票：全仓对旧路径的 import 归零，且 `specs/api/contract.md`、`specs/backend/architecture.md` 与 P2 模块文档全部改指新锚后，由 P1 审查者与 P2 文档 owner 决定删除；删除提交须通过 `node --test tests/contract/clean-architecture-*.test.mjs` 与 `npm run check`。",
+      "retention_basis": "P1 用户 2026-12-10 裁定的三层样板与 R-21/v6 §14 旧 import 兼容；删除票原文见 `specs/clean-architecture-new-feature-default-20261210/phases/P1-capture-settlement.md`。"
     },
     {
       "source": "skills/stage-close/templates/AGENTS.md",
@@ -11221,6 +11239,69 @@
         "skills/stage-close/SKILL.md"
       ],
       "delete_condition": "十节结构退役且无项目再照填时，经独立验证后删除。"
+    },
+    {
+      "source": "src/capture-settlement/domain/reuse-rule.mjs",
+      "destination": "src/capture-settlement/domain/reuse-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "capture-settlement 模块的领域层：五要素合同 `CAPTURE_SETTLEMENT_CONTRACT` 的唯一正本、纯分类器 `classifyCaptureOutput`、两个纯谓词 `isSameInvocation`/`isSameBytes` 与候选选择 `selectCandidateRef`；零 import、零 IO、零路径、零环境读取。",
+      "owner": "capture-settlement 模块 owner（P1 实施者）",
+      "consumer": "`src/capture-settlement/usecases/settle-capture-output.mjs`（经 ports 取数后调用分类器与候选选择）、`runtime/interface/output-reuse.mjs`（兼容桶 re-export 四个原符号）、`runtime/interface/run-command.mjs`（经兼容桶用 `isSameBytes` 作写不变量）、`tests/contract/clean-architecture-contract.test.mjs`、`clean-architecture-rules.test.mjs`、`clean-architecture-sample.node-test.mjs`、`clean-architecture-capture-compat.test.mjs` 与 `clean-architecture-capture-layers.test.mjs`；P2 模块文档锚。",
+      "module_consumers": [
+        "src/capture-settlement/usecases/settle-capture-output.mjs",
+        "runtime/interface/output-reuse.mjs",
+        "runtime/interface/run-command.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "判断换家或合同换正本时，必须先迁移所有调用方并把合同锚同步到新正本；无当前消费者且经独立审查的替代承接后由模块 owner 删除。",
+      "retention_basis": "R-12/R-15/R-21 的三层样板（P1 T001）；判断从 `runtime/interface/output-reuse.mjs` 整体迁入，逐字保留合同与谓词。"
+    },
+    {
+      "source": "src/capture-settlement/ports/capture-settlement-port.mjs",
+      "destination": "src/capture-settlement/ports/capture-settlement-port.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "capture-settlement 模块的接口层：只声明四个能力（`resolveRef`/`readReceipt`/`readBytes`/`publishReceipt`）的入出形状与 `assertCaptureSettlementPort` 校验；零 import，不含实现。",
+      "owner": "capture-settlement 模块 owner（P1 实施者）",
+      "consumer": "`src/capture-settlement/usecases/settle-capture-output.mjs`（构造与每次结算校验）、`runtime/interface/capture-settlement-receipts.mjs`（读侧实现自校）、`tests/contract/clean-architecture-capture-layers.test.mjs` 与 `clean-architecture-capture-usecase.test.mjs`；P2 模块文档锚。",
+      "module_consumers": [
+        "src/capture-settlement/usecases/settle-capture-output.mjs",
+        "runtime/interface/capture-settlement-receipts.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "四能力被更窄或更宽的接口合同正式替代、所有调用方迁移并由模块 owner 决定后删除；不得因为暂时只有一个实现而删除接口。",
+      "retention_basis": "R-12「接口：里面要外面办的事」；让用例可注入假实现、不读真实文件。"
+    },
+    {
+      "source": "src/capture-settlement/usecases/settle-capture-output.mjs",
+      "destination": "src/capture-settlement/usecases/settle-capture-output.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "capture-settlement 模块的用例层：一次结算动作——经 ports 取回执/字节，调 domain 选候选与分类，决定处置文本并经写端口 `publishReceipt` 恰好一次写回执；复用被写实现重校验拒绝时以本次 ref 再发布一次。不含 fs、路径校验或原子发布。",
+      "owner": "capture-settlement 模块 owner（P1 实施者）",
+      "consumer": "`tools/cli/stage-runtime.mjs#captureOutputSettlement`（唯一装配点构造）、`tests/contract/clean-architecture-capture-usecase.test.mjs`（假 ports 序列）、`clean-architecture-capture-layers.test.mjs`（层与装配）、`clean-architecture-sample.node-test.mjs` 与 `clean-architecture-rules.test.mjs`（接线）；P2 模块文档锚。",
+      "module_consumers": [
+        "tools/cli/stage-runtime.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "结算动作迁到新的正式用例、装配点与测试迁移后由模块 owner 删除；不得在还有真实入口调用时删除。",
+      "retention_basis": "R-12/R-15「用例：一个业务动作，经接口存回」与用户 2026-12-10 裁定（写回执搬进用例、经接口调用）。"
+    },
+    {
+      "source": "runtime/interface/capture-settlement-receipts.mjs",
+      "destination": "runtime/interface/capture-settlement-receipts.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "capture-settlement 的读侧适配器：以 `createReceiptFilePort({ recordDir })` 实现 `resolveRef`/`readReceipt`/`readBytes`，保留原路径安全与错误文本（`candidate outside current task tests`、`candidate is not a canonical single-link original`、`candidate replaced`、`candidate changed`）；不含判断、不构造用例、不发布。",
+      "owner": "runtime/interface owner（P1 实施者）",
+      "consumer": "`tools/cli/stage-runtime.mjs#captureOutputSettlement`（唯一装配点构造）、`tests/contract/clean-architecture-capture-layers.test.mjs`（适配器边界与副本反例）；P2 模块文档锚。",
+      "module_consumers": [
+        "tools/cli/stage-runtime.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "读侧能力换实现且装配点与测试迁移后由 runtime/interface owner 删除；四条路径/单链校验不得随删除丢失。",
+      "retention_basis": "R-12「外面实现、入口选实现」；从 `stage-runtime.mjs` 的内联 `read`/`ref` 闭包搬出，行为与错误文本逐字保留。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

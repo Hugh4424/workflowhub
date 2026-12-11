@@ -7,13 +7,13 @@
 //   D2②  five reverse-dependency variants inside the inner module
 //   D2③  real public entry: `receipt_ref` reuses, `receiptRef` is rejected;
 //        an isolated copy of the input gate silently accepts `receiptRef`
-//   D2③b the real caller is removed in an isolated copy of the CLI body
+//   D2③b the real caller chain CLI → usecase → domain is broken in copies
 //   D2④  `readTaskFacts` stays a direct pure query; two forwarding layers fail
 //
-// D2③b shares P2's wiring source: the production side is the CLI calling
-// `classifyCaptureOutput` and that function's body calling both predicates.
-// The isolated-copy negative reads only the copy's bytes; the other assertions
-// stay untouched.
+// D2③b shares P2's wiring source: the production side is the CLI assembling
+// the usecase, the usecase calling `classifyCaptureOutput`, and that function's
+// body calling both predicates. The isolated-copy negatives read only the
+// copy's bytes; the other assertions stay untouched.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -23,19 +23,20 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { isSameBytes, isSameInvocation } from "../../runtime/interface/output-reuse.mjs";
+import { isSameBytes, isSameInvocation } from "../../src/capture-settlement/domain/reuse-rule.mjs";
 import { readTaskFacts } from "../../runtime/task/task-store.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const CLI = join(ROOT, "tools/cli/stage-runtime.mjs");
-const INNER = join(ROOT, "runtime/interface/output-reuse.mjs");
+const INNER = join(ROOT, "src/capture-settlement/domain/reuse-rule.mjs");
+const USE_CASE = join(ROOT, "src/capture-settlement/usecases/settle-capture-output.mjs");
 const TASK_STORE = join(ROOT, "runtime/task/task-store.mjs");
 
 // Same lexical scanner as T001: bare, relative, export-from, literal import()
 // and require() are all recognized. It is a text negative, not a real parser.
 const EDGE_PATTERNS = Object.freeze([
-  { kind: "import", pattern: /\bimport(?!\s*\()\s*(?:[^"']*?\bfrom\s*)?["']([^"'\n]+)["']/g },
-  { kind: "export-from", pattern: /\bexport\s*(?:[^"']*?\bfrom\s*)["']([^"'\n]+)["']/g },
+  { kind: "import", pattern: /\bimport(?!\s*\()\s*(?:[^;"']*?\bfrom\s*)?["']([^"'\n]+)["']/g },
+  { kind: "export-from", pattern: /\bexport\s*(?:[^;"']*?\bfrom\s*)["']([^"'\n]+)["']/g },
   { kind: "import-call", pattern: /\bimport\s*\(\s*["']([^"'\n]+)["']\s*\)/g },
   { kind: "require-call", pattern: /\brequire\s*\(\s*["']([^"'\n]+)["']\s*\)/g },
 ]);
@@ -254,31 +255,41 @@ test("ORACLE-RULES-D2③ 旧调用断链：真实入口两跑与输入门副本"
   }
 });
 
-function wiringViolations(cli, inner) {
+function wiringViolations(cli, inner, usecase) {
   const violations = [];
   const body = functionBody(cli, "captureOutputSettlement");
-  if (!body.includes("classifyCaptureOutput(")) violations.push("captureOutputSettlement does not call classifyCaptureOutput");
-  if (!/import\s*\{[^}]*\bclassifyCaptureOutput\b[^}]*\}\s*from\s*"\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs"/.test(cli)) {
-    violations.push("cli does not import classifyCaptureOutput from the inner module");
+  if (!body.includes("createSettleCaptureOutput(")) violations.push("captureOutputSettlement does not assemble the settlement usecase");
+  if (!body.includes("createReceiptFilePort(")) violations.push("captureOutputSettlement does not assemble the read adapter");
+  if (!/import\s*\{[^}]*\bcreateSettleCaptureOutput\b[^}]*\}\s*from\s*"\.\.\/\.\.\/src\/capture-settlement\/usecases\/settle-capture-output\.mjs"/.test(cli)) {
+    violations.push("cli does not import the settlement usecase from the module");
   }
+  if (!/\bfrom\s*"\.\.\/domain\/reuse-rule\.mjs"/.test(usecase)) violations.push("usecase does not import the domain");
+  if (!usecase.includes("classifyCaptureOutput(")) violations.push("usecase does not call classifyCaptureOutput");
+  if (!usecase.includes("publishReceipt(")) violations.push("usecase does not publish through the write port");
   const classifier = functionBody(inner, "classifyCaptureOutput");
   if (!classifier.includes("isSameInvocation(")) violations.push("classifyCaptureOutput does not call isSameInvocation");
   if (!classifier.includes("isSameBytes(")) violations.push("classifyCaptureOutput does not call isSameBytes");
   return violations;
 }
 
-test("ORACLE-RULES-D2③b 真实调用方移除：隔离副本不再调用分类器", async (t) => {
+test("ORACLE-RULES-D2③b 真实调用方移除：CLI→usecase→domain 任一环断开都被点名", async (t) => {
   await withTemp("p1-arch-d2-3b-", (root) => {
-    const cli = readFileSync(CLI, "utf8"), inner = readFileSync(INNER, "utf8");
-    assert.deepEqual(wiringViolations(cli, inner), []);
-    const copyPath = join(root, "capture-output-settlement-without-classifier.mjs");
-    writeFileSync(copyPath, cli.replace("classifyCaptureOutput({", "notTheClassifier({"));
-    const violations = wiringViolations(readFileSync(copyPath, "utf8"), inner);
+    const cli = readFileSync(CLI, "utf8"), inner = readFileSync(INNER, "utf8"), usecase = readFileSync(USE_CASE, "utf8");
+    assert.deepEqual(wiringViolations(cli, inner, usecase), []);
+    const copyPath = join(root, "capture-output-settlement-without-usecase.mjs");
+    writeFileSync(copyPath, cli.replace("createSettleCaptureOutput({ port })", "notTheUsecase({ port })"));
+    const violations = wiringViolations(readFileSync(copyPath, "utf8"), inner, usecase);
     assert.equal(violations.length, 1, `expected one named violation in ${copyPath}`);
-    assert.match(violations[0], /classifyCaptureOutput/);
-    const noImport = cli.replace(/^import \{ classifyCaptureOutput \} from "\.\.\/\.\.\/runtime\/interface\/output-reuse\.mjs";$/m, "");
+    assert.match(violations[0], /createSettleCaptureOutput|usecase/);
+    const noImport = cli.replace(/^import \{ createSettleCaptureOutput \} from "\.\.\/\.\.\/src\/capture-settlement\/usecases\/settle-capture-output\.mjs";$/m, "");
     assert.notEqual(noImport, cli);
-    assert.match(wiringViolations(noImport, inner).join("; "), /does not import classifyCaptureOutput/);
+    assert.match(wiringViolations(noImport, inner, usecase).join("; "), /does not import the settlement usecase/);
+    const noClassifier = usecase.replace("classifyCaptureOutput({", "notTheClassifier({");
+    assert.notEqual(noClassifier, usecase);
+    assert.match(wiringViolations(cli, inner, noClassifier).join("; "), /usecase does not call classifyCaptureOutput/);
+    const noDomain = usecase.replace('from "../domain/reuse-rule.mjs"', 'from "../domain/other.mjs"');
+    assert.notEqual(noDomain, usecase);
+    assert.match(wiringViolations(cli, inner, noDomain).join("; "), /usecase does not import the domain/);
     t.diagnostic(`RED ${copyPath} (ORACLE-RULES-D2③b real caller removed: ${violations.join("; ")})`);
   });
 });

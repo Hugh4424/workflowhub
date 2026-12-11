@@ -614,7 +614,7 @@ describe('STAGE-TRANSPORT bounded complete post design documents', () => {
   });
   it('refuses one extra byte in that shared envelope without raising either constant', () => {
     const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value) + 1);
-    expect(UNIT_INLINE_LIMIT_BYTES).toBe(163840); expect(BULK_CARRIER_LIMIT_BYTES).toBe(4 * 1024 * 1024);
+    expect(UNIT_INLINE_LIMIT_BYTES).toBe(307200); expect(BULK_CARRIER_LIMIT_BYTES).toBe(4 * 1024 * 1024);
     expect(() => assertInlineBudget(rule(), value, 'build-plan')).toThrow(/MATERIAL_FORBIDDEN/);
   });
   it('retains the original nonbulk aggregate limit for ordinary metadata', () => {

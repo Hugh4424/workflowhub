@@ -132,6 +132,12 @@ _Avoid_: 索引与文件不一致、另建第二份索引、把索引当规范�
 **规范条款 ID**：规范文件中每条可复用约束的稳定编号，任务材料引用编号而不复制正文；条款被替代时保留旧编号、旧值与理由。
 _Avoid_: 用行号当编号、改条款就换号、同一含义多号。
 
+**模块文档（specs/modules）**：每个已标准化模块一份的文档，四样（业务规则、调用入口、执行步骤、唯一合同）只指到代码符号或合同锚，不复制规则正文与合同五要素；另有依赖与为什么、测试、owner、更新触发与状态三态。总索引只放模块名、业务词、文档指针与状态。
+_Avoid_: 把规则或合同正文抄进文档形成第二份真相、把总索引写成会变的细节表、把归档示范卡当现行文档；入口见[模块文档索引](<specs/modules/index.md>)。
+
+**锚指纹**：模块文档为每个代码锚记录的一段切片 sha256，切片由文档写明的起止行首正则界定；代码改到切片内而文档未同批更新时，漂移检查必须红。
+_Avoid_: 拿行号当锚、改文档只改措辞不重算指纹、把「链接能打开」当语义未漂移。
+
 ### 验收、事实与发现
 
 **AC（验收条件）**：对需求行为、通过判据、失败边界与期望证据的明确约定，是判断实际效果的依据。
@@ -141,7 +147,7 @@ _Avoid_: 命令退出零、产物存在、审查无发现；条件唯一权威�
 _Avoid_: 把推断写成已核、把未知写成不适用；状态含义见[spec-specify](<skills/spec-specify/SKILL.md#怎样绑定来源与规格事实>)。
 
 **状态读取（status begin）**：每个阶段开工时只读的材料与事实投影，产出 `work_status`、`missing_materials` 与 `quality_status`；投影是纯判断，不写 facts、不改质量语义。
-_Avoid_: 把状态读取当完成证明、把质量状态当阶段通过；合同与七段卡见[状态读取模块卡](<specs/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md>)，用例见 `tests/contract/status-derivation.test.mjs`。
+_Avoid_: 把状态读取当完成证明、把质量状态当阶段通过；合同与七段卡见[状态读取示范卡](<specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md>)（归档只读），用例见 `tests/contract/status-derivation.test.mjs`。
 
 **oracle（验证真相源）**：独立于待实现逻辑、能够判别目标行为真假的预期结果与判定依据。
 _Avoid_: 从实施重新算期望、把环境或收集错误当目标失败；方法见[spec-plan](<skills/spec-plan/SKILL.md#L35-L59>)。

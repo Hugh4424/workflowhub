@@ -87,7 +87,7 @@ async function reserveOutput(storage, slug, performWrite) {
   throw failure("RECORD_SEQUENCE_EXHAUSTED", `capture sequence exhausted for ${day}`);
 }
 
-function publishReceipt(storage, path, serialized, publication) {
+function publishReceiptFile(storage, path, serialized, publication) {
   const temporary = join(storage.root, `.${randomUUID()}.tmp`);
   let fd;
   let identity;
@@ -270,6 +270,56 @@ function settleOutputReference(storage, output, requested) {
   return requested;
 }
 
+// Write port handed to the settlement usecase. The usecase decides what the
+// receipt says and asks for the publication once; this owner keeps fd identity,
+// ancestor verification, the single-link original and the atomic create-only
+// publication. Applying a reuse candidate belongs here because it suppresses
+// the newly reserved output before the receipt names the prior ref.
+function createReceiptPublisher({ storage, output, observed, publication, performWrite }) {
+  let published = false;
+  let outputRef;
+  let serialized;
+  let publicationError;
+  return {
+    get published() { return published; },
+    get outputRef() { return outputRef ?? observed.output_ref; },
+    get serialized() { return serialized; },
+    get publicationError() { return publicationError; },
+    async publishReceipt({ output_ref, disposition, error } = {}) {
+      // `disposition` is CLI presentation only; the receipt schema must not grow.
+      void disposition;
+      if (published) throw failure("RECEIPT_ALREADY_PUBLISHED", `receipt already published: ${output.receipt}`);
+      let finalRef;
+      try {
+        finalRef = settleOutputReference(storage, output, output_ref);
+      } catch (cause) {
+        // Only a refused candidate is a reuse attempt; the usecase may retry
+        // with this run's own output. Everything else keeps its own meaning.
+        if (output_ref !== undefined && output_ref !== null && output_ref !== output.output) cause.reuseAttempt = true;
+        throw cause;
+      }
+      // The reuse finalization above already unlinked this run's output, so the
+      // final ref must be visible to error reporting before publication is tried.
+      outputRef = finalRef;
+      const receipt = {
+        ...observed,
+        output_ref: finalRef,
+        ...(error ? { error: { code: error.code, message: error.message } } : {}),
+      };
+      serialized = `${JSON.stringify(receipt, null, 2)}\n`;
+      try {
+        await performWrite({ kind: "receipt", path: output.receipt, bytes: Buffer.byteLength(serialized), incomingFiles: 2 },
+          () => publishReceiptFile(storage, output.receipt, serialized, publication));
+      } catch (cause) {
+        publicationError = cause;
+        throw cause;
+      }
+      published = true;
+      return output.receipt;
+    },
+  };
+}
+
 export async function captureCommand({ cwd, recordDir, slug, argv, shell, timeoutMs, signal, resolveOutputRef, performWrite } = {}) {
   if (performWrite !== undefined && typeof performWrite !== "function") throw failure("INVALID_WRITE_EXECUTOR", "performWrite must be a function");
   performWrite ??= async (_request, writeActual) => writeActual();
@@ -313,36 +363,65 @@ export async function captureCommand({ cwd, recordDir, slug, argv, shell, timeou
     started_at: startedAt, ended_at: new Date().toISOString(), output_ref: output.output,
     ...(result.error ? { error: { code: result.error.code ?? "CAPTURE_FAILED", message: result.error.message } } : {}),
   };
-  let settlementError, outputDisposition;
+  const observed = Object.freeze({ ...receipt, argv: Object.freeze([...receipt.argv]) });
+  const publication = {};
+  const publisher = createReceiptPublisher({ storage, output, observed, publication, performWrite });
+  const settlementFailure = (cause) => failure("OUTPUT_SETTLEMENT_FAILED",
+    `deduplication: unknown; capture output settlement failed; ${cause?.code ?? "OUTPUT_RESOLVER_ERROR"}: ${cause?.message ?? String(cause)}`,
+    { cause });
+  const publicationFailure = (cause) => {
+    receipt.output_ref = publisher.outputRef ?? receipt.output_ref;
+    const receiptSaved = receiptWasPublished(storage, output.receipt, publisher.serialized, publication.identity);
+    return Object.assign(cause, { execution: receipt, receipt_saved: receiptSaved, output_ref: receipt.output_ref,
+      ...(receiptSaved ? { receipt_ref: output.receipt } : {}),
+      ...(result.error ? { execution_error: result.error } : {}), exitCode: result.cancelled ? cancellationExit : 1 });
+  };
+  let settlementError, outputDisposition, requestedRef;
   if (resolveOutputRef && !result.error) {
     try {
-      const observed = Object.freeze({ ...receipt, argv: Object.freeze([...receipt.argv]) });
-      const selection = await resolveOutputRef(observed);
-      const selected = selection && typeof selection === "object" ? selection : { output_ref: selection };
-      if (Object.keys(selected).some(key => !["output_ref", "output_disposition"].includes(key))
-          || selected.output_disposition !== undefined && (typeof selected.output_disposition !== "string" || !selected.output_disposition))
-        throw failure("OUTPUT_SELECTION_INVALID", "output selection has unknown fields or an invalid disposition");
-      receipt.output_ref = settleOutputReference(storage, output, selected.output_ref);
-      // CLI-only presentation. Native receipt execution fields remain unchanged.
-      if (selected.output_disposition !== undefined) outputDisposition = selected.output_disposition;
+      const selection = await resolveOutputRef(observed, publisher);
+      if (publisher.published) {
+        // The usecase wrote the receipt through the port; only CLI presentation
+        // is left, and captureCommand must not finalize or publish again.
+        const disposition = selection && typeof selection === "object" ? selection.output_disposition : undefined;
+        if (disposition !== undefined && (typeof disposition !== "string" || !disposition))
+          throw failure("OUTPUT_SELECTION_INVALID", "output selection has an invalid disposition");
+        receipt.output_ref = publisher.outputRef;
+        if (disposition !== undefined) outputDisposition = disposition;
+      } else {
+        // A resolver that ignores the write port keeps the original path: its
+        // selected ref is applied and published by the single receipt writer.
+        const selected = selection && typeof selection === "object" ? selection : { output_ref: selection };
+        if (Object.keys(selected).some(key => !["output_ref", "output_disposition"].includes(key))
+            || selected.output_disposition !== undefined && (typeof selected.output_disposition !== "string" || !selected.output_disposition))
+          throw failure("OUTPUT_SELECTION_INVALID", "output selection has unknown fields or an invalid disposition");
+        requestedRef = selected.output_ref;
+        // CLI-only presentation. Native receipt execution fields remain unchanged.
+        if (selected.output_disposition !== undefined) outputDisposition = selected.output_disposition;
+      }
     } catch (cause) {
-      const detail = `${cause?.code ?? "OUTPUT_RESOLVER_ERROR"}: ${cause?.message ?? String(cause)}`;
-      settlementError = failure("OUTPUT_SETTLEMENT_FAILED", `deduplication: unknown; capture output settlement failed; ${detail}`, { cause });
+      if (cause === publisher.publicationError) throw publicationFailure(cause);
+      settlementError = settlementFailure(cause);
       if (cause?.stack) settlementError.stack += `\n[output-settlement-cause] ${cause.stack}`;
       // This is the actual capture finalization error, not a fabricated child exit.
       receipt.error = { code: settlementError.code, message: settlementError.message };
     }
   }
-  const serialized = `${JSON.stringify(receipt, null, 2)}\n`;
-  const publication = {};
-  try {
-    await performWrite({ kind: "receipt", path: output.receipt, bytes: Buffer.byteLength(serialized), incomingFiles: 2 },
-      () => publishReceipt(storage, output.receipt, serialized, publication));
-  } catch (cause) {
-    const receiptSaved = receiptWasPublished(storage, output.receipt, serialized, publication.identity);
-    throw Object.assign(cause, { execution: receipt, receipt_saved: receiptSaved, output_ref: receipt.output_ref,
-      ...(receiptSaved ? { receipt_ref: output.receipt } : {}),
-      ...(result.error ? { execution_error: result.error } : {}), exitCode: result.cancelled ? cancellationExit : 1 });
+  if (!publisher.published) {
+    try {
+      await publisher.publishReceipt({ output_ref: requestedRef, ...(settlementError ? { error: settlementError } : {}) });
+    } catch (cause) {
+      if (!cause?.reuseAttempt) throw publicationFailure(cause);
+      // The compatibility resolver named a ref the writer refuses: the baseline
+      // settlement failure wins and a fresh receipt is still saved.
+      settlementError = settlementFailure(cause);
+      if (cause?.stack) settlementError.stack += `\n[output-settlement-cause] ${cause.stack}`;
+      receipt.error = { code: settlementError.code, message: settlementError.message };
+      try {
+        await publisher.publishReceipt({ output_ref: output.output, error: settlementError });
+      } catch (next) { throw publicationFailure(next); }
+    }
+    receipt.output_ref = publisher.outputRef;
   }
   if (settlementError) throw Object.assign(settlementError, { output_ref: receipt.output_ref, receipt_ref: output.receipt, exitCode: 1 });
   if (result.error) throw Object.assign(result.error, { output_ref: output.output, receipt_ref: output.receipt, exitCode: result.error.code === "ABORT_ERR" ? cancellationExit : result.error.code === "ENOENT" ? 127 : 1 });

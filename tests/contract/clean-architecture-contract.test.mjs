@@ -1,8 +1,9 @@
 // ORACLE-CAPTURE-CONTRACT — P2 contract test for the captured-output reuse
 // declaration on the inner module.
 //
-// The subject is the real inner module `runtime/interface/output-reuse.mjs` by
-// default. `OUTPUT_REUSE_SUBJECT` points the same command at an isolated copy
+// The subject is the real inner module `src/capture-settlement/domain/reuse-rule.mjs`
+// by default (the old path is a re-export bucket). `OUTPUT_REUSE_SUBJECT` points
+// the same command at an isolated copy
 // (for example one whose `export` was deleted, or one that tampers with the
 // contract) so the named assertions report the copy path instead of passing on
 // the real module. The subject copy is loaded at test-module evaluation; the
@@ -16,9 +17,10 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const REAL_MODULE = join(ROOT, "runtime/interface/output-reuse.mjs");
+const REAL_MODULE = join(ROOT, "src/capture-settlement/domain/reuse-rule.mjs");
 const SUBJECT = process.env.OUTPUT_REUSE_SUBJECT ? realpathSync(resolve(process.env.OUTPUT_REUSE_SUBJECT)) : REAL_MODULE;
 const CLI = join(ROOT, "tools/cli/stage-runtime.mjs");
+const USECASE = join(ROOT, "src/capture-settlement/usecases/settle-capture-output.mjs");
 const SUBJECT_IS_COPY = SUBJECT !== REAL_MODULE;
 const subject = await import(pathToFileURL(SUBJECT).href);
 
@@ -196,17 +198,23 @@ test("ORACLE-CAPTURE-CONTRACT-EXPORT contract and classifier are exported from t
 // ---------------------------------------------------------------------------
 // Same source: CLI, this test and `identity.module_url` resolve one module.
 // ---------------------------------------------------------------------------
-test("ORACLE-CAPTURE-CONTRACT-SAME-SOURCE CLI, test and contract resolve the same inner module", (t) => {
+test("ORACLE-CAPTURE-CONTRACT-SAME-SOURCE CLI, usecase, test and contract resolve the same inner module", (t) => {
   if (SUBJECT_IS_COPY) {
     t.diagnostic(`SKIP same-source assertion: subject is the isolated copy ${SUBJECT}; only the target negative runs`);
     return;
   }
   const cli = readFileSync(CLI, "utf8");
-  const imported = /\bfrom\s*"([^"]*output-reuse\.mjs)"/.exec(cli);
-  assert.ok(imported, `ORACLE-CAPTURE-CONTRACT-SAME-SOURCE ${CLI} does not import the inner module`);
+  const imported = /\bfrom\s*"([^"]*settle-capture-output\.mjs)"/.exec(cli);
+  assert.ok(imported, `ORACLE-CAPTURE-CONTRACT-SAME-SOURCE ${CLI} does not import the settlement usecase`);
   const cliResolved = realpathSync(resolve(dirname(CLI), imported[1]));
-  const testResolved = realpathSync(fileURLToPath(new URL("../../runtime/interface/output-reuse.mjs", import.meta.url)));
-  assert.equal(cliResolved, testResolved, `CLI resolves ${cliResolved}; this test resolves ${testResolved}`);
+  const usecaseResolved = realpathSync(fileURLToPath(new URL("../../src/capture-settlement/usecases/settle-capture-output.mjs", import.meta.url)));
+  assert.equal(cliResolved, usecaseResolved, `CLI resolves ${cliResolved}; this test resolves ${usecaseResolved}`);
+  const usecase = readFileSync(usecaseResolved, "utf8");
+  const domainImport = /\bfrom\s*"([^"]*domain\/reuse-rule\.mjs)"/.exec(usecase);
+  assert.ok(domainImport, `ORACLE-CAPTURE-CONTRACT-SAME-SOURCE ${USECASE} does not import the domain`);
+  const domainResolved = realpathSync(resolve(dirname(usecaseResolved), domainImport[1]));
+  const testResolved = realpathSync(fileURLToPath(new URL("../../src/capture-settlement/domain/reuse-rule.mjs", import.meta.url)));
+  assert.equal(domainResolved, testResolved, `usecase resolves ${domainResolved}; this test resolves ${testResolved}`);
   assert.equal(subject.CAPTURE_SETTLEMENT_CONTRACT.identity.module_url, pathToFileURL(REAL_MODULE).href,
     "identity.module_url must name the real inner module");
 });

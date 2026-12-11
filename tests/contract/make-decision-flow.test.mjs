@@ -45,6 +45,14 @@ const syncEvidence = {
     {
       "kind": "task_original_ref",
       "uri_or_path": "ui_source_reply"
+    },
+    // TCR P5/T001 (2026-12-10): the step-1 exit gate declares one more completion
+    // original, decision-log.md#需求发现与交接. Only this entry is added; every old
+    // assertion, kind and path above stays byte-identical and no assertion is relaxed.
+    // Record: quality/evidence/build-code/P5/2026-12-10-t004-p5-t001-tcr-evidence-identity.md
+    {
+      "kind": "decision_log_section",
+      "uri_or_path": "decision-log.md#需求发现与交接"
     }
   ],
   "3": [
