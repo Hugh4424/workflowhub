@@ -435,5 +435,5 @@
 - **AC-DEMO-002**: pass — 生产调用点已接（`resolveOriginalLine`=2、`judgeQuoteMatch`=2、函数体 `read_source(`=0）、T004 四件、偏离六条、发布闭包 3、契约测试 22 passed、module-docs pass 3；回归按本卡操作口径「不新增失败」成立，字面「回归绿」仍是 18 条旧账红（owner 主会话），不冒充为绿。判者件 `…/AC-DEMO-002/verdict.md`。
 - **AC-DEMO-003**: pass — 六样本八项、五类分母九个读数按当前字节逐条复算一致。判者件 `…/AC-DEMO-003/verdict.md`。
 - **AC-DEMO-004**: pass — P3 由原答 `08-p3-legacy-choice.json`（`79e6a105…`）解除、P4 已解除；G4 仍缺，按主会话 16:07 指令重定为只停 AC-DEMO-005 第三供件，重定记录在 `stops.md`/`probe-output.txt`。残余：`decision-log.md` 的 G4 行待主会话回写。判者件 `…/AC-DEMO-004/verdict.md`。
-- **AC-DEMO-005**: incomplete — 三供件 2/3；T003 四件现在都成立，但面向 T005 的依赖查询回执仍缺（T002 读回 `incomplete：尚不存在`）；owner=T003 原作者/`t003-module-selector`。判者件 `…/AC-DEMO-005/verdict.md`。
+- **AC-DEMO-005**: pass — T003→T005 供件 3/3，判者 `verdict-r3.md`（sha `f0835323…`）；六场景含改造、兼容四件齐。
 - **AC-LEGACY-001 的实跑部分（归本包）**：pass — 用户选「改架构并改功能」，真实旧链入口 exit 0、清单 sha `aa5abc6…`、原答 sha `79e6a105…`；判者 `AC-LEGACY-001-runtime-verdict-r3.md`。
