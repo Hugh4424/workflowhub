@@ -49,6 +49,7 @@ description: make-decision 的精简候选入口：四档同一次调研出口�
 - 领域术语按 `skills/grill-with-docs/SKILL.md` 的 `Domain Awareness`：已解决的就地最小写回 `GLOSSARY.md` 并读回；未变写有来源的 no change；未解交原 owner。
 
 <a id="business-document-review"></a>
+<a id="业务文档两段审"></a>
 ### 业务文档两段审（普通与规划）
 
 本节只对普通与规划两条路线生效：每包业务文件落盘后先审本包，全部包收敛后再整体审一次；复杂路线只留第 10 步 detail 审，轻档不加这两段。两段都同批派同源一人与外源一个 bundle，两路读同版对象、互不看发现；派发、逐源保真与回件只读 `skills/wh-review/SKILL.md#author-review-dispatch`，轮次与实例预算只读 `skills/unit-kernel/SKILL.md` 的 R1。
@@ -112,6 +113,7 @@ description: make-decision 的精简候选入口：四档同一次调研出口�
 - 交下一位：本包文件按 `quality/evidence/<phase>/` 原件与当前材料根交，指针只指向可回读原件；全套交最终确认时列未闭环项、owner 与恢复条件。
 - 决策日志更新：每个已确认决定、真实答复与未决项写回同一 `decision-log.md` 对应节，不另存副本；历史只读。
 
+<a id="方法"></a>
 ## 方法（复杂路线 15 步；轻档按 flow）
 
 每步只认本步原件：`steps.json` 声明的 `decision-log.md` 节锚、`quality/` 原件、审查/确认/交接目录。目录与共用文件只作导航；检查器 exit 0、材料存在或显式跳过都不是完成。

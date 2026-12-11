@@ -36,6 +36,7 @@ description: build-code 的精简候选入口：按当前 Phase 合同实施最�
 
 安装事实、宿主调用事实、业务事实分列；任一段未执行，预检记 `incomplete`＋owner＋恢复条件。证据落任务根 `quality/evidence/build-code/preflight/`。
 
+<a id="task-graph-与-context-pointers"></a>
 ## Task graph 与 context pointers
 
 - Phase 内的 Task 是依赖图，不是可跳过的步骤表；只从阻塞边已满足的 frontier 取。
@@ -43,6 +44,7 @@ description: build-code 的精简候选入口：按当前 Phase 合同实施最�
 - 派发指向当前 spec、Phase/Task、研究原件与已有提交；摘要只补本次目标、写集、完成与停止条件，不复制全文。
 - 重活交独立上下文，主会话收实际结果与原件；修复回原实施会话。
 
+<a id="长任务怎么控制"></a>
 ## 长任务怎么控制
 
 - `execution_budget` 只作可选人读参考：window_minutes、command_cap、wait_cap、retry_reserve 按真实来源记；缺观察写未观察，不补默认。
@@ -55,6 +57,7 @@ description: build-code 的精简候选入口：按当前 Phase 合同实施最�
 - 不可重试失败首次即零重试，停该外部路径并记恢复条件；审查 provider 的不可用、失败、超时、取消、无效输出与空 findings 按 `skills/wh-review/SKILL.md`，不套用超时/轮数上限，不换执行者。
 - 判据与 `gate_cmd` 冻结；变更先给请求、成本影响、独立批准与用户重新确认；不改判据的合法修复不受阻。
 
+<a id="方法"></a>
 ## 方法（12 步；每步细节只读 run-phase）
 
 1. <a id="step-read-current-task-documents"></a>**read-current-task-documents**：核工作区、分支、状态、当前 Phase 与写集；接续时按 `skills/stage-handoff/SKILL.md` 回读材料与 facts；受保护类别先实读；授权外改动只停该处。按 Phase 卡「开工就绪表」跑一次，实际退出决定是否继续。
@@ -91,6 +94,7 @@ description: build-code 的精简候选入口：按当前 Phase 合同实施最�
 | 领域 | grill-with-docs | 写回读回或 no change |
 | 收口 | stage-close / stage-reflection | 交接与复盘 |
 
+<a id="phase-三角色与七步顺序"></a>
 ## 三角色与七步顺序
 
 - 开发者（唯一写手）：本 Phase 执行者；负责第 2–9 步、真 RED、最小 diff、测试面、AC 结果与 findings 自改；自审自签不在职责内。
@@ -112,6 +116,7 @@ description: build-code 的精简候选入口：按当前 Phase 合同实施最�
 - 审查 provider 不可用不换执行者、不写通过；其余安全修复继续。
 - 终末的 push、merge、归档与删除归 `stage-close`，本阶段不执行。
 
+<a id="最后-phase终末承接"></a>
 ## 最后 Phase：终末承接
 
 - 末 Phase 保留完整端到端串演，只作复核与必要未闭环 case 补充；业务、实现与效果 AC 的首次结论仍归承接 Phase。
@@ -130,6 +135,13 @@ node tools/cli/check-stage-steps.mjs --stage=build-code --step=N --card --task-p
 首次实际取技能正文前，按 `--card` 返回的 `skill.file#skill.anchor` 取本步技能，再把读取 argv 写成输入 JSON，交现有 `verify --action=execute` 捕获；同次 `receipt_ref` 是本次读取唯一身份。步骤检查追加 `--current-read-receipt=<receipt_ref>`；缺当次回执、路径或提交不符时本步记未判定。
 
 显式跳过用 `--skip-with-gap=N --reason=<原因> --owner=<负责人> --recovery=<恢复条件>`；跳过后仍是第 N 步并带具名缺口。收口读同一报告的 `closeout.gaps`。
+
+<a id="测试充分性与检查可信度"></a>
+## 测试充分性与检查可信度
+
+- 测试面覆盖实际 changed files、真实分支与失败路径；命令成功不等于业务通过。
+- 弱 oracle、恒绿/恒红、模拟绕过、未执行或不可用要单独报；未跑面记 `unavailable`＋owner＋恢复条件。
+- 详细判据只读 `skills/run-phase/SKILL.md` 第 5–6 步与 `skills/backend-testing/SKILL.md`；本节不另立第二套测试门。
 
 ## 引用
 
