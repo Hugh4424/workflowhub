@@ -102,8 +102,8 @@
 | `git rev-parse --show-toplevel` | 0 | `quality/tests/readiness-p3-git.output` | 机器 | 计划负责人 |
 | `node --version` | 0 | `quality/tests/readiness-p3-node.output` | 机器 | 计划负责人 |
 | `git rev-parse --verify HEAD` | 0 | `quality/tests/readiness-p3-head.output` | 机器 | 计划负责人 |
-| `test -f workflows/make-decision/SKILL.md` | 0 | `quality/tests/readiness-p3-root.output` | 机器 | 计划负责人 |
-| `test -f tests/contract/make-decision-flows.test.mjs` | 0 | `quality/tests/readiness-p3-frozen.output` | 机器 | 契约测试 owner |
+| `shasum -a 256 workflows/make-decision/SKILL.md` | 0 | `quality/tests/readiness-p3-root.output` | 机器 | 计划负责人 |
+| `shasum -a 256 tests/contract/make-decision-flows.test.mjs` | 0 | `quality/tests/readiness-p3-frozen.output` | 机器 | 契约测试 owner |
 | `shasum -a 256 workflows/make-decision/SKILL.md` | 0 | `quality/tests/readiness-p3-sha.output` | 机器 | 计划负责人 |
 | 人工核：P1 共用调研步骤是否已落盘 | 已落盘则按 P1 挂点；未落盘按本卡候选挂点 | `quality/evidence/build-code/P3/i1/02-intake.md#承重输入与缺项处置` | 人 | P1 实例 |
 
