@@ -82,7 +82,7 @@
         }
       ],
       "method_anchor": "step-research-and-diverge",
-      "requires_user_reply": false,
+      "requires_user_reply": true,
       "required_evidence": [
         "receipt_ref",
         "receipt_kind",
