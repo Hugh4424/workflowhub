@@ -165,7 +165,7 @@ P3 实施者在 `quality/evidence/build-code/P3/acceptance/AC-RULES-009/route-re
 
 - **全局规格**：`spec.md#打算怎么做`
 - **写入集**：`skills/solution-research/SKILL.md`, `skills/solution-research/skill-bundle.json`, `skills/catalog.yaml`, `skills/reuse-registry.md`, `repo-skills.manifest.json`, `docs/architecture/move-map.json`, `workflows/make-decision/skill-deps.yaml`, `workflows/make-decision/steps.json`, `workflows/make-decision/SKILL.md`, `workflows/make-decision/flows/normal/steps.json`, `workflows/make-decision/flows/normal/SKILL.md`, `workflows/make-decision/flows/small/steps.json`, `workflows/make-decision/flows/small/SKILL.md`, `workflows/make-decision/flows/planning/steps.json`, `workflows/make-decision/flows/planning/SKILL.md`, `workflows/make-decision/step-consumer-design.md`, `skills/task-breakdown/SKILL.md`, `tools/cli/check-stage-steps.mjs`, `tools/cli/stage-runtime.mjs`, `skills/decision-maker/scripts/dispatch.mjs`, `tests/contract/task-breakdown-wiring.test.mjs`, `tests/contract/make-decision-common-steps.test.mjs`, `tests/contract/check-stage-steps.test.mjs`, `tests/contract/p2-handoff-fullset.test.mjs`, `tests/contract/p4-unit-roles.test.mjs`, `tests/contract/p7-dispatch-routes.test.mjs`
-- **依赖**：P1
+- **依赖**：P1、P2
 - **消费者**：四档决策主会话、P4 对照执行者与 P5 兼容复验者
 - **gate_cmd**：`node --test tests/contract/task-breakdown-wiring.test.mjs`
 - **oracle**：ORACLE-P3-ORDER；断言位置=本卡验收 1 人读协议＋判者 p3-order-reader。
