@@ -85,8 +85,8 @@
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `raw/readiness.txt` 第 1 段（读数 `c08ee2bda867289e988f62bc7d12aa6faeded77f`） | 机器 | 计划负责人 |
 | `node --version` | 0 | `raw/readiness.txt` 第 2 段（读数 `v24.14.0`） | 机器 | 计划负责人 |
-| `ls src/decision-chain` | 1 | `raw/readiness.txt` 第 3 段（当前不存在，属缺口证据，不是通过门） | 机器 | 计划负责人 |
-| `ls skills/module-split` | 1 | `raw/readiness.txt` 第 4 段（P4 产物未到，属停点信号） | 机器 | 计划负责人 |
+| `shasum -a 256 src/decision-chain/domain/commitment-rule.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
+| `shasum -a 256 skills/module-split/SKILL.md` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | `raw/readiness.txt` 第 5 段（读数 `1d78fe73…4e512e`，等于基线里每个 `scanned.checker_sha256`） | 机器 | 计划负责人 |
 | `grep -c 'check-decision-log-chain' tools/cli/run-checks.mjs` | 0 | `raw/readiness.txt` 第 6 段（读数 4） | 机器 | 计划负责人 |
 | `grep -c 'checker_sha256' runtime/task/final-chain-runner.mjs` | 0 | `raw/readiness.txt` 第 7 段（读数 3） | 机器 | 计划负责人 |
