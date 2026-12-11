@@ -438,6 +438,7 @@ async function p3RouteFixture(route) {
     "", "## 级别与路线", "", `- 用户选择：${route}`, `- 原 ref：${choiceRel}`, "",
     "## 原始需求", "",
     "受控原话（不是本任务的真实问答）：捕获输出复用的代码变了，怎么发现说明过期？", "",
+    "## 需求发现与交接", "", "- 动作 1–8 完成（受控夹具）。", "",
   ].join("\n");
   put(materialRoot, "decision-log.md", decision);
   put(materialRoot, "spec.md", "# Controlled specification\n\nFR-001 / AC-001 preserve the controlled result.\n");
@@ -448,11 +449,46 @@ async function p3RouteFixture(route) {
   put(task.taskPath, "quality/evidence/controlled/upstream.json", p3Upstream());
   put(task.taskPath, "quality/evidence/controlled/section9.md", "# 第 9 条展示与审查对象（受控）\n\n- 对象：受控拆包结果与草图 v1\n");
   put(task.taskPath, "quality/evidence/controlled/authorization.md", "# 本次派发授权（受控）\n\n- 授权：受控回放，不是本任务用户授权\n");
+  put(task.taskPath, "quality/evidence/requirements/fixture-requirements-handoff.md", "# 需求交接包\n\n- producer_id: `fixture`\n- status: active\n");
+  put(task.taskPath, "quality/evidence/requirements/fixture-denominator.md", "# 独立分母\n\n- producer_id: `fixture-denominator`\n- status: active\n");
+  put(task.taskPath, "quality/evidence/requirements/fixture-coverage-check.md", "# 覆盖核对\n\n- 双向差集：∅\n");
   const head = git(worktree, ["rev-parse", "HEAD"], env);
   writeFileSync(join(root, "decision-log.before.md"), decision);
   return { lease, root, repo, worktree, storage, home, env, task, taskId, materialRoot, head, put, decision };
 }
 
+const formalTable = `
+#### 需求意图表（受控）
+
+##### 需求 1：受控需求
+
+- **根本问题**：旧说明在代码变化后仍可通过路径检查。
+- **什么才算真被解决**：重放实际调用能指出过期说明与接手人。
+- **理解错的样子**：只查文件存在就宣称说明未过期。
+- **预期方案**：先重放实际行为，再按结果更新说明。
+`;
+function p3WriteBreakdown(f) {
+  const files = {
+    "quality/evidence/breakdown/001-intent.md": `# 逐条意图翻译（拆包第 0 条）\n\n## 需求 1：受控需求\n\n- **根本问题**：旧说明在代码变化后仍可通过路径检查。\n- **什么才算真被解决**：重放实际调用能指出过期说明与接手人。\n- **理解错的样子**：只查文件存在就宣称说明未过期。\n- **预期方案**：先重放实际行为，再按结果更新说明。\n`,
+    "quality/evidence/breakdown/002-coverage.md": `# 第 8 条 覆盖（双向差集）\n\n## 覆盖表\n\n| 包 | 覆盖的需求 |\n| --- | --- |\n| 包 1 | 需求 1 |\n\n## 方向一：源 − 覆盖\n\n**差集 = ∅**\n\n## 方向二：覆盖 − 源\n\n**差集 = ∅**\n`,
+    "quality/evidence/breakdown/003-cards.md": `# 二、逐包人话卡\n\n## 包 1：受控包\n\n### ① 根本问题\n\n受控包解决一个能判真假的问题。\n\n### ② 为什么这么解决\n\n不这么解就没有机器判据。\n\n### ③ 包含哪些需求\n\n需求 1。\n\n### ④ 为什么能放一个包\n\n一条需求共用同一条判据。\n`,
+  };
+  for (const [rel, body] of Object.entries(files)) f.put(f.task.taskPath, rel, body);
+  return files;
+}
+function p3RunCapture(f, label, argv, { cwd = f.worktree, env = f.env } = {}) {
+  const result = spawnSync(process.execPath, argv, { cwd, env, encoding: "utf8", timeout: 120000 });
+  return {
+    action: label,
+    argv: [process.execPath, ...argv].map(value => String(value).startsWith(f.root) ? `<root>${relative(f.root, value)}` : value),
+    cwd: cwd.startsWith(f.root) ? `<root>${relative(f.root, cwd)}` : cwd,
+    exit_code: result.status,
+    signal: result.signal ?? null,
+    stdout: result.stdout ?? "",
+    stderr: result.stderr ?? "",
+    error: result.error?.message ?? null,
+  };
+}
 function p3Run(f, label, argv, { cwd = f.worktree, env = f.env } = {}) {
   const result = spawnSync(process.execPath, argv, { cwd, env, encoding: "utf8", timeout: 120000 });
   return {
@@ -496,6 +532,11 @@ function p3RecordEvidence(route, f, actions) {
     "decision-log.before.md": join(f.root, "decision-log.before.md"),
     "decision-log.formal-candidate.md": join(f.root, "formal-intent.md"),
     "decision-log.after-approval.md": join(f.root, "decision-log.after-approval.md"),
+    "decision-log.after-formal.md": join(f.root, "decision-log.after-formal.md"),
+    "formal-approved-candidate.md": join(f.root, "formal-approved.md"),
+    "breakdown-001-intent.md": join(f.task.taskPath, "quality/evidence/breakdown/001-intent.md"),
+    "breakdown-002-coverage.md": join(f.task.taskPath, "quality/evidence/breakdown/002-coverage.md"),
+    "breakdown-003-cards.md": join(f.task.taskPath, "quality/evidence/breakdown/003-cards.md"),
   };
   const originals = [];
   for (const [name, path] of Object.entries(originalFiles)) {
@@ -683,6 +724,73 @@ async function replayRoute(route) {
     }
     if (outFiles().length) {
       problems.push(`${route}/派/早派包：拆包未成形时仍生成 brief（${outFiles().join("、")}）`);
+    }
+    // G4：范围答复与“复述原话”不得当认可；带 v1 的复述是机检边界（H9），
+    // 单独记录其放行结果，交给语义判者，不把它当负例通过。
+    const replyPath = join(f.task.taskPath, "quality/evidence/controlled/reply.md");
+    const replyOriginal = readBytesOrEmpty(replyPath).toString("utf8");
+    writeFileSync(decisionPath, base.replace("- **结论**：认可当稿", "- **结论**：范围答复"));
+    const scopeRead = push(p3Run(f, "step4-read-scope-reply", readArgs(4)));
+    if (scopeRead.exit_code === 0 || !/范围答复|结论/.test(scopeRead.stderr)) {
+      problems.push(`${route}/读/G4：范围答复未被具名拒绝（exit=${scopeRead.exit_code}, stderr=${scopeRead.stderr.slice(0, 200)}）`);
+    }
+    writeFileSync(replyPath, "# 受控用户原答（复述原话）\n\n题面 v1：捕获输出复用的代码变了，怎么发现说明过期？\n");
+    writeFileSync(decisionPath, base.replace("- **结论**：认可当稿", "- **结论**：复述原话"));
+    const paraphraseNo = push(p3Run(f, "step4-read-paraphrase-not-approved", readArgs(4)));
+    if (paraphraseNo.exit_code === 0 || !/复述原话|结论/.test(paraphraseNo.stderr)) {
+      problems.push(`${route}/读/G4：复述原话写认可之外的结论未被具名拒绝（exit=${paraphraseNo.exit_code}, stderr=${paraphraseNo.stderr.slice(0, 200)}）`);
+    }
+    writeFileSync(decisionPath, base);
+    const paraphraseYes = push(p3Run(f, "step4-read-paraphrase-boundary", readArgs(4)));
+    paraphraseYes.machine_decision = paraphraseYes.exit_code === 0 ? "passes" : "rejected";
+    writeFileSync(replyPath, replyOriginal);
+
+    // G1：同版认可后写正式需求意图四件必须成功，并留下写前/写后字节。
+    const withPackageDir = `${base}\n## 包目录\n\n| 包 | 名称 |\n| --- | --- |\n| 包 1 | 受控包 |\n`;
+    writeFileSync(decisionPath, withPackageDir);
+    const formalApprovedCandidate = `${withPackageDir}${formalTable}`;
+    const formalApprovedPath = join(f.root, "formal-approved.md");
+    writeFileSync(formalApprovedPath, formalApprovedCandidate);
+    writeFileSync(selfcheckRef, `${JSON.stringify({ material_sha256: sha256(Buffer.from(formalApprovedCandidate, "utf8")) })}\n`);
+    const beforeApprovedWrite = decisionSha();
+    const formalApproved = push(p3Run(f, "draft-formal-approved", [P3_RUNTIME, "run", "--action=draft",
+      "--stage=make-decision", `--project=${P3_PROJECT}`, `--task=${f.taskId}`,
+      `--task-path=${f.task.taskPath}`, "--name=decision-log.md", `--input=${formalApprovedPath}`]));
+    formalApproved.decision_sha_before = beforeApprovedWrite;
+    formalApproved.decision_sha_after = decisionSha();
+    const approvedDecision = readBytesOrEmpty(decisionPath).toString("utf8");
+    if (formalApproved.exit_code !== 0 || formalApproved.decision_sha_after === beforeApprovedWrite
+        || !approvedDecision.includes("#### 需求意图表") || !approvedDecision.includes("根本问题")) {
+      problems.push(`${route}/写/G1：同版认可后正式意图未写入（exit=${formalApproved.exit_code}, changed=${formalApproved.decision_sha_after !== beforeApprovedWrite}, stderr=${formalApproved.stderr.slice(0, 220)}）`);
+    }
+    writeFileSync(join(f.root, "decision-log.after-formal.md"), approvedDecision);
+
+    // G2：认可 + 拆包三节成形后，复杂档派发成功；普通/小改动/规划的作者卡
+    // 从“派包前置”变为可派发卡（切包成功的机器面）。三档宿主启动仍归 G3。
+    p3WriteBreakdown(f);
+    if (route === "complex") {
+      const dispatchWithBreakdown = push(p3Run(f, "dispatch-approved-with-breakdown", [P3_DISPATCH, ctxPath, "--out", outDir], { env: dispatchEnv }));
+      dispatchWithBreakdown.out_dir_files = outFiles();
+      if (dispatchWithBreakdown.exit_code !== 0 || (dispatchWithBreakdown.out_dir_files || []).length !== 3) {
+        problems.push(`${route}/派/G2：认可+拆包成形后派发未成功或未生成三份 brief（exit=${dispatchWithBreakdown.exit_code}, files=${JSON.stringify(dispatchWithBreakdown.out_dir_files)}, stderr=${dispatchWithBreakdown.stderr.slice(0, 260)}）`);
+      }
+    }
+    const readReceipt = await f.task.captureCommand({
+      cwd: f.worktree, slug: "p3-step4-read",
+      argv: [process.execPath, P3_CHECKER, "--read-step-skill=skills/task-breakdown/SKILL.md#breakdown-method",
+        "--stage=make-decision", "--step=4", `--task-path=${f.task.taskPath}`,
+        `--material-root=${f.materialRoot}`, `--commit=${f.head}`],
+    });
+    for (const step of authorSteps) {
+      const cardArgs = [P3_CHECKER, "--stage=make-decision", `--step=${step}`, "--card", "--json",
+        `--task-path=${f.task.taskPath}`, `--material-root=${f.materialRoot}`, `--commit=${f.head}`];
+      if (step === 4) cardArgs.push(`--current-read-receipt=${readReceipt.receipt_ref}`);
+      const card = push(p3Run(f, `author-card-positive-step${step}`, cardArgs));
+      const report = p3Json(card);
+      const stillBlocked = (report?.skill_binding?.errors ?? []).some(error => String(error).includes("派包前置"));
+      if (!report?.card || stillBlocked) {
+        problems.push(`${route}/派/G2：认可+拆包成形后第 ${step} 步仍无可派发卡（errors=${JSON.stringify(report?.skill_binding?.errors ?? []).slice(0, 220)}）`);
+      }
     }
   } finally {
     p3RecordEvidence(route, f, actions);
