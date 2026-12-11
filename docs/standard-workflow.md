@@ -109,6 +109,12 @@ raw 测试输出、正式回执和审查原件各一份；同一事实＝字节�
 
 ### stage 结束
 
-主会话复用已有记录接口、安全写入普通 stage facts，不恢复 run:execute 完整官方门。分别读回实施、质量、Git交付、物理清理；局部 GREEN 不冒全任务完成。逐 AC 据实际交付与证据判断、保缺项；唯一新的人读 handoff MD 给绝对 ref 与实际下一阶段，旧原件 immutable。最终 close 依「工作区与任务」及关闭方法第6/7节回读各项实际结果；质量 incomplete 的声明与清理范围授权分别保真。
+主会话复用已有记录接口、安全写入普通 stage facts，不恢复 run:execute 完整官方门；stage 行与 step evidence 由该 stage 写主自担，post 阶段即 make-decision 在 closeout 前经 `runtime/task/task-store.mjs` 的既有单写面写本阶段 `facts.jsonl` 行，并按 `steps.json` 的 `completion_evidence` 逐条声明实际原件；缺件回原写主补，build-code、close 与下游都不代补，不以补说明或补检查代替（正文读 [make-decision closeout](../workflows/make-decision/SKILL.md#step-closeout)）。分别读回实施、质量、Git交付、物理清理；局部 GREEN 不冒全任务完成。
+
+Phase Done 含代码面与交付面，两者成立才算完成；交付面由本 Phase 同源审查者写在同一份 verdict 的 `delivery_surface` 栏，任一缺项即 `needs_revision`、回原 Phase 开发者修（stage 事实项回 make-decision 写主），不得留到 close 发现或补。四项判据、槽与修复回谁只读 owner 节：[build-code「Phase 交付完成」](../workflows/build-code/SKILL.md#phase-delivery-done)、[run-phase 第 8 步](../skills/run-phase/SKILL.md#step-review-change)、[wh-review 交付面审查项](../skills/wh-review/contracts/build-code.md#交付面审查项四项与-delivery_surface-槽)，此处不复制第二套正文。
+
+最终 spec-analyze 只聚合跨 Phase 结论：消费各 Phase 已产生的 AC 结论、交付面 verdict 与原件，做跨 Phase 对账与必要未闭环 case 补查，不重跑全量、不重新发现已由 Phase 审查覆盖的缺失；某 Phase 交付面缺失即判该 Phase 审查失效，回原 Phase／原审查者，不在终末补。同一口径读 [build-code 终末承接](../workflows/build-code/SKILL.md#最后-phase终末承接)。
+
+close 只发布 commit、push、PR、merge、archive、cleanup：按 [stage-close 第 1 节交付面输入](../skills/stage-close/SKILL.md#1-核输入与未完成范围) 只读核交付面四项与 Git 动作，不更新文档、图、final-report 或阶段事实，不改内容；任何内容修改即判前面 Phase 未完成，回原 owner 修。逐 AC 据实际交付与证据判断、保缺项；唯一新的人读 handoff MD 给绝对 ref 与实际下一阶段，旧原件 immutable。最终 close 依「工作区与任务」及关闭方法第6/7节回读各项实际结果；质量 incomplete 的声明与清理范围授权分别保真。
 
 同一失败再次出现或一轮没有新事实时，按 build-code 方法第 9 步的同一阈值处置，并按 `AGENTS.md`「卡住与升级」的四类分诊与三检查恢复；无新事实不是完成，不设次数或时长上限。该节是三类停与外部不可重试零重试的唯一处置来源；只有其中用户独占阻塞才问一次，其余缺资源记 `incomplete` 并继续安全工作。需用户决定时说清阻塞、原因、路线及代价，避免用内部编号作为唯一说明。新事实须改变继续条件，包括新答复/输入、新可取结果、不同失败信号或写集/依赖变化；同失败信号多写一份不算。未取得的答复、provider失败或许可不能靠时间流逝当同意。用户给新答复即复位，按当前材料续跑；时长本身永远不构成停止条件，时间不构成复位条件。审查 provider 各轴仍按该节排除行继续既有审查工作。
