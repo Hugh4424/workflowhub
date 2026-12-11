@@ -71,7 +71,7 @@
 
 ### 实施停点与已做（2026-12-11 回填，不改上表原字节）
 
-- **P3：已解除。** 用户在 P3 出口选「改架构并改功能」，原答落 `quality/evidence/decision-log-refs/talk/08-p3-legacy-choice.json`（字节自算 sha256 `0fb48628…`；文件内 `ref_sha256` 写 TBD、无旁置 `.sha256`，本卡按字节复算不冒充文件自带绑定）。当次影响清单由 T501 的 `AC-DEMO-003/{callsites.md,identity-contract.md}` 承担并与原答 `scope` 对齐；前置件整理见 `quality/evidence/build-code/P5/acceptance/preconditions.md`。卡面探针按字面恒 ≥1 的缺陷仍登记给本卡作者（下一批改卡）。
+- **P3：已解除。** 用户在 P3 出口选「改架构并改功能」，原答落 `quality/evidence/decision-log-refs/talk/08-p3-legacy-choice.json`（字节自算 sha256 `79e6a105…`；文件内 `ref_sha256` 已绑定当次清单 `aa5abc6…`；实跑判者 `AC-LEGACY-001-runtime-verdict-r3.md` 判 pass）。当次影响清单由 T501 的 `AC-DEMO-003/{callsites.md,identity-contract.md}` 承担并与原答 `scope` 对齐；前置件整理见 `quality/evidence/build-code/P5/acceptance/preconditions.md`。卡面探针按字面恒 ≥1 的缺陷仍登记给本卡作者（下一批改卡）。
 - **P4：已解除。** `ls skills/module-split` 退出 0，`node skills/module-split/scripts/check-split-card.mjs skills/module-split/references/sample-t004.md` 打印 `OK 7 card(s)`；本包按 P4 三边界出 decision-chain 拆并卡（验收证据 `AC-DEMO-005/decision-chain-split.md`，检查器 `OK 1 card(s)`）。
 - **G4：部分缺，只停依赖它的那一步。** T002 读回仍 `incomplete：尚不存在`（读数 1），T003 面向 T005 的依赖查询回执缺（原 `package-03/` 证据目录已空）。该缺件只挡 AC-DEMO-005 的「T003 已核兼容四件」与第三供件；正式切换的调用点影响面由 T501 五类分母与身份合同承担，不因它停整包。owner＝`t003-module-selector`/T003 原作者。
 - **已做（不停的部分）**：六样本基线重冻（`AC-DEMO-003/frozen-baseline.json`，S2 输入漂移已记）、五类调用点分母（`callsites.md`）、身份合同（`identity-contract.md`）、六样本旧→新→旧演练（`AC-DEMO-001/identity.txt`，42 项断言 0 失败、三条反例 RED、回退 sha 回 `1d78fe73…`）、三层与契约测试（RED 17 failed→GREEN 18 passed）、T004 模块文档与索引行、偏离清单、三停点探针与反例。
@@ -434,6 +434,6 @@
 - **AC-DEMO-001**: pass — 正式切换后六样本旧→新→旧 48 项断言 0 失败、三条反例 RED、回退 sha 回 `1d78fe73…`、收口读方真实 receipt 通过；残余：三条反例是脚本内联判据、未端到端喂 `decisionOriginal`。判者件 `quality/evidence/build-code/P5/acceptance/AC-DEMO-001/verdict.md`。
 - **AC-DEMO-002**: pass — 生产调用点已接（`resolveOriginalLine`=2、`judgeQuoteMatch`=2、函数体 `read_source(`=0）、T004 四件、偏离六条、发布闭包 3、契约测试 22 passed、module-docs pass 3；回归按本卡操作口径「不新增失败」成立，字面「回归绿」仍是 18 条旧账红（owner 主会话），不冒充为绿。判者件 `…/AC-DEMO-002/verdict.md`。
 - **AC-DEMO-003**: pass — 六样本八项、五类分母九个读数按当前字节逐条复算一致。判者件 `…/AC-DEMO-003/verdict.md`。
-- **AC-DEMO-004**: pass — P3 由原答 `08-p3-legacy-choice.json`（`0fb48628…`）解除、P4 已解除；G4 仍缺，按主会话 16:07 指令重定为只停 AC-DEMO-005 第三供件，重定记录在 `stops.md`/`probe-output.txt`。残余：`decision-log.md` 的 G4 行待主会话回写。判者件 `…/AC-DEMO-004/verdict.md`。
+- **AC-DEMO-004**: pass — P3 由原答 `08-p3-legacy-choice.json`（`79e6a105…`）解除、P4 已解除；G4 仍缺，按主会话 16:07 指令重定为只停 AC-DEMO-005 第三供件，重定记录在 `stops.md`/`probe-output.txt`。残余：`decision-log.md` 的 G4 行待主会话回写。判者件 `…/AC-DEMO-004/verdict.md`。
 - **AC-DEMO-005**: incomplete — 三供件 2/3；T003 四件现在都成立，但面向 T005 的依赖查询回执仍缺（T002 读回 `incomplete：尚不存在`）；owner=T003 原作者/`t003-module-selector`。判者件 `…/AC-DEMO-005/verdict.md`。
-- **AC-LEGACY-001 的实跑部分（归本包）**：incomplete — 用户已在 P3 出口选「改架构并改功能」（`08-p3-legacy-choice.json`），真实入口已跑；但该原答文件内 `ref_sha256` 写 `TBD`、未把当次影响清单 `ref+sha256` 绑进原答，owner=主会话；不把 P3 设计侧判据当已通过。
+- **AC-LEGACY-001 的实跑部分（归本包）**：pass — 用户选「改架构并改功能」，真实旧链入口 exit 0、清单 sha `aa5abc6…`、原答 sha `79e6a105…`；判者 `AC-LEGACY-001-runtime-verdict-r3.md`。

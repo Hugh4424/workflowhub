@@ -347,7 +347,7 @@
 
 > 材料门读的是 AC 承接槽；本阶段只收敛材料，所有 AC 未实现，统一记 `incomplete`，不冒充 pass。实现后由各 AC 判者改本槽。
 
-- **AC-LEGACY-001**: incomplete — 设计与 Phase 卡已交，实现与独立验收未做；owner=本 Phase 实施者。
+- **AC-LEGACY-001**: pass — 设计侧与实跑侧均过；实跑判者 `AC-LEGACY-001-runtime-verdict-r3.md`（真实旧链入口 exit 0、原答 sha 79e6a105…、清单 sha aa5abc6…）。
 - **AC-LEGACY-002**: incomplete — 设计与 Phase 卡已交，实现与独立验收未做；owner=本 Phase 实施者。
 - **AC-LEGACY-003**: incomplete — 设计与 Phase 卡已交，实现与独立验收未做；owner=本 Phase 实施者。
 - **AC-LEGACY-004**: incomplete — 设计与 Phase 卡已交，实现与独立验收未做；owner=本 Phase 实施者。
