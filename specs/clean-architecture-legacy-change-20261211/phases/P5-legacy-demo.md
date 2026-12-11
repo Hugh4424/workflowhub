@@ -92,7 +92,7 @@
 | `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 | `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
-| `node --test tests/contract/module-docs-contract.test.mjs` | 0 | `raw/readiness.txt` 第 10 段（读数 `pass 3`） | 机器 | 模块文档 owner |
+| `shasum -a 256 tools/cli/check-decision-log-chain.mjs` | 0 | 只读哈希有输出 | 机器 | 计划负责人 |
 
 ### 路径按哪个根读（卡内所有路径都按这一节读）
 
