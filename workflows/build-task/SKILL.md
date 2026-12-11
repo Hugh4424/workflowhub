@@ -137,11 +137,11 @@ node tools/cli/check-stage-steps.mjs --stage=build-code --step=N --card --task-p
 显式跳过用 `--skip-with-gap=N --reason=<原因> --owner=<负责人> --recovery=<恢复条件>`；跳过后仍是第 N 步并带具名缺口。收口读同一报告的 `closeout.gaps`。
 
 <a id="测试充分性与检查可信度"></a>
-## 测试充分性与检查可信度
+### 测试充分性与检查可信度
 
-- 测试面覆盖实际 changed files、真实分支与失败路径；命令成功不等于业务通过。
-- 弱 oracle、恒绿/恒红、模拟绕过、未执行或不可用要单独报；未跑面记 `unavailable`＋owner＋恢复条件。
-- 详细判据只读 `skills/run-phase/SKILL.md` 第 5–6 步与 `skills/backend-testing/SKILL.md`；本节不另立第二套测试门。
+错在范围修：检查错时修检查本身或收窄其范围，不绕过检查、不在上下游加豁免。通过太易时先查观察方法：核断言、替身与夹具是否真能失败，再动实现。检查可信度的三值结论分为已验证/未验证/无法判断，不把未知写成通过；不替换 AC 的既有结果档位。同一修正复发时，把教训落为具名检查，先在有源真实历史错误上失败，再验证当前修复。
+
+详细测试与失败面只读 `skills/run-phase/SKILL.md` 第 5–6 步与 `skills/backend-testing/SKILL.md`；本节不另立第二套测试门。
 
 ## 引用
 
