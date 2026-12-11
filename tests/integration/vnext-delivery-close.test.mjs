@@ -172,11 +172,13 @@ it("close runs no code graph and writes no graph receipt even when a graph comma
   const p=await prepareDeliveryClosePlan({taskDir:f.taskDir});
   const c=await confirmClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,replyText:"Approve this exact owned plan."});
   await authorizeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});
-  // A graph command that would leave both a marker and graph bytes if close
-  // ever invoked it; the phase owns the graph, so close must not call it.
+  // A graph command that leaves a marker and graph bytes only when invoked as
+  // an update; the version identity probe is inert, so only a real graph run
+  // can trip these assertions. The phase owns the graph, so close must not
+  // call update.
   const bin=realpathSync(mkdtempSync(join(tmpdir(),"owned-graph-bin-")));roots.push(bin);
   const graphify=join(bin,"graphify");
-  writeFileSync(graphify,`#!/bin/sh\nprintf ran > "${marker}"\nmkdir -p graphify-out\nprintf '%s\\n' '{"nodes":[]}' > graphify-out/graph.json\necho "Rebuilt graph.json"\nexit 2\n`);
+  writeFileSync(graphify,`#!/bin/sh\nif [ "$1" = update ]; then\nprintf ran > "${marker}"\nmkdir -p graphify-out\nprintf '%s\\n' '{"nodes":[]}' > graphify-out/graph.json\necho "Rebuilt graph.json"\nexit 2\nfi\nif [ "$1" = "--version" ]; then\necho "graphify 0.0.0-fake"\nexit 0\nfi\nexit 0\n`);
   chmodSync(graphify,0o755);
   const prior=process.env.PATH;
   process.env.PATH=`${bin}:${prior}`;
@@ -184,7 +186,7 @@ it("close runs no code graph and writes no graph receipt even when a graph comma
   try{result=await executeClosePlan({taskDir:f.taskDir,planRef:p.plan_ref,confirmationRef:c.confirmation_ref});}
   finally{if(prior===undefined)delete process.env.PATH;else process.env.PATH=prior;}
   expect(result.status,JSON.stringify(result.error)).toBe("completed");
-  expect(existsSync(marker),"close must not invoke graphify").toBe(false);
+  expect(existsSync(marker),"close must not invoke graphify update").toBe(false);
   expect(existsSync(join(f.wt,"graphify-out","graph.json"))).toBe(false);
   expect(result.physical.graph).toMatchObject({status:"not_applicable",receipt_ref:null});
   expect(readdirSync(join(f.taskDir,"quality","evidence","close")).filter(name=>/-close-graph\.json$/.test(name))).toEqual([]);
