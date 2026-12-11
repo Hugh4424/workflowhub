@@ -64,9 +64,9 @@ FR-MODULE-001..005 在 spec，本卡任务只做实现分解。本卡不另立 A
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `08-selfcheck.txt` 文件头采样 | 机器 | 计划负责人 |
 | `node --version` | 0 | 同上 | 机器 | 计划负责人 |
-| `ls skills/module-split` | 1 | `02-intake-probes.txt` 第 1 段 | 机器 | 计划负责人 |
-| `test -s specs/modules/index.md` | 0 | `02-intake-probes.txt` 第 5 段 | 机器 | 计划负责人 |
-| `test -f specs/modules/capture-settlement.md` | 0 | 同上 | 机器 | 计划负责人 |
+| `shasum -a 256 skills/module-split/SKILL.md` | 0 | `02-intake-probes.txt` 第 1 段（写卡时目录不存在）；实施后文件已落，本探针核对存在性与字节可读 | 机器 | 计划负责人 |
+| `shasum -a 256 specs/modules/index.md` | 0 | `02-intake-probes.txt` 第 5 段；`test -s` 无输出会被空输出门拒绝，改等价可读探针 | 机器 | 计划负责人 |
+| `shasum -a 256 specs/modules/capture-settlement.md` | 0 | 同上；`test -f` 无输出会被空输出门拒绝，改等价可读探针 | 机器 | 计划负责人 |
 | `node --test tests/contract/module-docs-contract.test.mjs` | 0 | `08-selfcheck.txt` 第 2 段 | 机器 | 计划负责人 |
 | `npx --no-install markdownlint-cli2 "specs/clean-architecture-legacy-change-20261211/phases/P4-module-split.md"` | 0 | `08-selfcheck.txt` 第 3 段 | 机器 | 计划负责人 |
 | `node tools/cli/run-checks.mjs --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-legacy-change-20261211/specs/clean-architecture-legacy-change-20261211` | 0 | `08-selfcheck.txt` 第 1 段（2026-12-11 复跑：`phase_count=6 task_count=23 errors=0`） | 机器 | 计划负责人 |
