@@ -103,6 +103,8 @@ description: 单点小改动在定方向内完成方案、逐 Phase 确认与交
 
 ### 2. `outline-hypothesis` — 一句话大纲
 
+拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 0–9 条做；本步只留指针，不复制正文。
+
 **产物**：目标、改动条目与可推翻依据组成一句话大纲，仍是假设。本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，闸正文见 `#requirements-discovery-gate`）：拆包前先读交接包与独立分母两份原件，八动作与 S1–S8 停点只读该节，本档不复制。
 
 **本档差异**：简写不减件——八动作、交接包八类、独立分母与 S1–S8 停点照跑，拆包前必停 S1–S4；只减篇幅，不跳件。方向审按第 9 条在拆包结果展示后、交每包人话卡前完成，原件绑本次拆包快照的 `ref`＋`sha256`。
