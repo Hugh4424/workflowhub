@@ -2165,21 +2165,20 @@
       "destination": "runtime/interface/run-command.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "② 命令采集：workflows/build-code终末/capture、workflows/build-code/capture、tools/cli/stage-runtime；并作为 capture-settlement 的写实现提供写端口 `createReceiptPublisher` 的 `publishReceipt({ output_ref, disposition }) → 回执 ref`：fd 身份、祖先校验、单链原件与原子 create-only 发布仍在本文件，复用收尾 `settleOutputReference` 在发布前完成并抑制本次新输出；已发布标记让 `captureCommand` 跳过自己的收尾与发布。",
+      "responsibility": "② 命令采集：workflows/build-code/capture、workflows/build-code/targeted-capture、tools/cli/stage-runtime；并作为 capture-settlement 的写实现提供写端口 `createReceiptPublisher` 的 `publishReceipt({ output_ref, disposition }) → 回执 ref`：fd 身份、祖先校验、单链原件与原子 create-only 发布仍在本文件，复用收尾 `settleOutputReference` 在发布前完成并抑制本次新输出；已发布标记让 `captureCommand` 跳过自己的收尾与发布。",
       "owner": "B0/P1 / MT-1-004",
-      "consumer": "当前直接模块消费者：tests/contract/acceptance-execution-medium.test.mjs, tests/contract/narrow-tool-run-command.test.mjs, tests/contract/ocr-review-contract-bundle.test.mjs, tools/cli/stage-runtime.mjs, workflows/build-code/capture.mjs, workflows/build-code/targeted-capture.mjs, workflows/build-code终末/capture.mjs；`src/capture-settlement/usecases/settle-capture-output.mjs` 经注入的写端口调用（不 import 本文件）。",
+      "consumer": "当前直接模块消费者：runtime/task/task-handle.mjs（`import { captureCommand as captureNativeCommand }`，再经 `openTask().captureCommand` 暴露真实调用）、tools/cli/stage-runtime.mjs、tests/contract/acceptance-execution-medium.test.mjs、tests/contract/narrow-tool-run-command.test.mjs、tests/contract/ocr-review-contract-bundle.test.mjs；经认证 handle 间接调用：workflows/build-code/capture.mjs、workflows/build-code/targeted-capture.mjs（只调 `task.captureCommand`，不 import 本文件）；`src/capture-settlement/usecases/settle-capture-output.mjs` 经注入的写端口 `publishReceipt` 调用（不 import 本文件）。",
       "module_consumers": [
+        "runtime/task/task-handle.mjs",
+        "tools/cli/stage-runtime.mjs",
         "tests/contract/acceptance-execution-medium.test.mjs",
         "tests/contract/narrow-tool-run-command.test.mjs",
-        "tests/contract/ocr-review-contract-bundle.test.mjs",
-        "tools/cli/stage-runtime.mjs",
-        "workflows/build-code/capture.mjs",
-        "workflows/build-code/targeted-capture.mjs"
+        "tests/contract/ocr-review-contract-bundle.test.mjs"
       ],
       "named_data_readers": [],
       "delete_condition": "被经独立审查的替代实现取代且现有直接 API/CLI 消费者完成改接后删除；对应旧消费链按冻结迁移表的实际批次处置（含 P5 改接/删除与 P7 保留/MOVE），不泛称全部旧文件在 P5 删除。",
       "retention_basis": "MT-1-004 / NEW",
-      "registration_history": "用户命令执行、合并输出采集、真实 exit 与超时进程组清理；替代原 kernel/TaskHandle 中对应散落能力；对应旧消费链按冻结迁移表的实际批次处置，P5 改接前旧调用点保持原状、不双写。2026-10-02 补登：文件已先创建，未满足创建前登记时序；本条不回填为事前登记。 2026-12-10 P1 补登：新增写端口 `createReceiptPublisher`/`publishReceipt` 与已发布标记，四条写保护不变量与导出签名不变。"
+      "registration_history": "用户命令执行、合并输出采集、真实 exit 与超时进程组清理；替代原 kernel/TaskHandle 中对应散落能力；对应旧消费链按冻结迁移表的实际批次处置，P5 改接前旧调用点保持原状、不双写。2026-10-02 补登：文件已先创建，未满足创建前登记时序；本条不回填为事前登记。 2026-12-10 P1 补登：新增写端口 `createReceiptPublisher`/`publishReceipt` 与已发布标记，四条写保护不变量与导出签名不变。 2026-12-12 P2 补登：直接导入者补 runtime/task/task-handle.mjs；两个 workflows capture 只经认证 handle 间接调用，不再列为直接导入；移除不存在的 workflows/build-code终末/capture 路径。"
     },
     {
       "source": "runtime/interface/runner-contract.mjs",
@@ -11247,6 +11246,7 @@
       "role": "production",
       "responsibility": "capture-settlement 模块的领域层：五要素合同 `CAPTURE_SETTLEMENT_CONTRACT` 的唯一正本、纯分类器 `classifyCaptureOutput`、两个纯谓词 `isSameInvocation`/`isSameBytes` 与候选选择 `selectCandidateRef`；零 import、零 IO、零路径、零环境读取。",
       "owner": "capture-settlement 模块 owner（P1 实施者）",
+      "module_doc": "specs/modules/capture-settlement.md",
       "consumer": "`src/capture-settlement/usecases/settle-capture-output.mjs`（经 ports 取数后调用分类器与候选选择）、`runtime/interface/output-reuse.mjs`（兼容桶 re-export 四个原符号）、`runtime/interface/run-command.mjs`（经兼容桶用 `isSameBytes` 作写不变量）、`tests/contract/clean-architecture-contract.test.mjs`、`clean-architecture-rules.test.mjs`、`clean-architecture-sample.node-test.mjs`、`clean-architecture-capture-compat.test.mjs` 与 `clean-architecture-capture-layers.test.mjs`；P2 模块文档锚。",
       "module_consumers": [
         "src/capture-settlement/usecases/settle-capture-output.mjs",
@@ -11302,6 +11302,19 @@
       "named_data_readers": [],
       "delete_condition": "读侧能力换实现且装配点与测试迁移后由 runtime/interface owner 删除；四条路径/单链校验不得随删除丢失。",
       "retention_basis": "R-12「外面实现、入口选实现」；从 `stage-runtime.mjs` 的内联 `read`/`ref` 闭包搬出，行为与错误文本逐字保留。"
+    },
+    {
+      "source": "specs/modules/capture-settlement.md",
+      "destination": "specs/modules/capture-settlement.md",
+      "status": "retain",
+      "role": "production",
+      "responsibility": "capture-settlement 模块文档：四样指针、依赖与测试面、六场景含「子命令失败后去哪读原输出」的相邻用法、状态与停点；只放指针，不复制规则与合同字段。",
+      "owner": "capture-settlement 模块 owner（P2 写主）",
+      "consumer": "`specs/modules/index.md` 的模块行、`AGENTS.md#从业务问题查模块`、模块作者、独立读者与 P5 旧改选测者。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "模块被替代或正式迁移回退时，同批删本档与索引行；删除前确认没有下游按本档取四样。",
+      "retention_basis": "R-005～R-008 与 P2 卡 T001–T003；按 `specs/modules/decision-chain.md` 同形独立登记。"
     },
     {
       "source": "skills/module-split/SKILL.md",
@@ -11530,8 +11543,10 @@
       "role": "production",
       "responsibility": "decision-chain 模块的领域层：五要素合同 `DECISION_CHAIN_CONTRACT` 的唯一正本，纯判断 `judgeCommitmentSegments`（状态词、待定三段、唯一指针）、`judgeQuoteMatch`（原话必须整行）与 `judgeTone`（语气不升不降）；零 import、零 IO、零路径、零环境读取。",
       "owner": "decision-chain 模块 owner（P5 实施者）",
-      "consumer": "生产 `tools/cli/check-decision-log-chain.mjs`（`commitmentWarnings` 用 `judgeQuoteMatch`）、`tests/contract/decision-chain-module.test.mjs`；`judgeCommitmentSegments`/`judgeTone` 仍只被测试消费（判断边下一批）。",
+      "module_doc": "specs/modules/decision-chain.md",
+      "consumer": "生产 `src/decision-chain/usecases/check-commitment.mjs` 的 `checkCommitment` 依次调用 `judgeCommitmentSegments`、`judgeTone`、`judgeQuoteMatch`；入口 `tools/cli/check-decision-log-chain.mjs` 只 import `checkCommitment` 并把语义结果映射成 warning。`tests/contract/decision-chain-module.test.mjs` 直接测三个纯函数。",
       "module_consumers": [
+        "src/decision-chain/usecases/check-commitment.mjs",
         "tools/cli/check-decision-log-chain.mjs"
       ],
       "named_data_readers": [],
@@ -11561,13 +11576,30 @@
       "role": "production",
       "responsibility": "decision-chain 模块的用例层：一次读取动作——经端口 resolve、拒自引／派生、同步 read、thenable 判错、按行位切片，返回 observed／self_reference／derived／unreadable 四态；不含 fs、路径安全或授权根。",
       "owner": "decision-chain 模块 owner（P5 实施者）",
-      "consumer": "生产 `tools/cli/check-decision-log-chain.mjs` 的 `commitmentWarnings`（正式切换 2026-12-11）、`tests/contract/decision-chain-module.test.mjs`、P5 验收证据的六样本新旧对照。",
+      "consumer": "生产 `src/decision-chain/usecases/check-commitment.mjs` 的 `checkCommitment` 在语气与引用行位判断之后调用本用例读取原话；`tests/contract/decision-chain-module.test.mjs` 直接测四态与读取顺序。",
       "module_consumers": [
-        "tools/cli/check-decision-log-chain.mjs"
+        "src/decision-chain/usecases/check-commitment.mjs"
       ],
       "named_data_readers": [],
       "delete_condition": "读取动作迁到新的正式用例、装配点与测试迁移后由模块 owner 删除；不得在还有真实入口调用时删除。",
       "retention_basis": "R-20.1／R-20.2 与 P5 卡 T502；读序列从旧检查器 `:650-680` 分出，顺序与错误码逐条保留。"
+    },
+    {
+      "source": "src/decision-chain/usecases/check-commitment.mjs",
+      "destination": "src/decision-chain/usecases/check-commitment.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "decision-chain 模块的用例层：一行承诺的完整判断编排——分段→索引整段引语与来源等级→语气→原件ref→读取→原话比对；返回语义结果，固定提前结束（待定/未声明/多余段在查索引前，坏语气在读取前，坏引用先于缺读能力）。不格式化 warning、不解析索引表、不读环境。",
+      "owner": "decision-chain 模块 owner（P5 实施者）",
+      "module_doc": "specs/modules/decision-chain.md",
+      "consumer": "生产 `tools/cli/check-decision-log-chain.mjs#commitmentWarnings` 唯一调用；`tests/contract/decision-chain-module.test.mjs` 测顺序、提前结束与 observed/unreadable/self_reference/derived 四态。",
+      "module_consumers": [
+        "tools/cli/check-decision-log-chain.mjs",
+        "tests/contract/decision-chain-module.test.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "入口不再调用或判断迁到新的正式用例、所有调用方与测试迁移后由模块 owner 删除；不得在真实入口仍调用时删除。",
+      "retention_basis": "R-12.07/08/09 与 P5 卡 T003；判断顺序从 `tools/cli/check-decision-log-chain.mjs` 的旧内联分支分出，warning 码/字段/文字与退出码保留在入口。"
     },
     {
       "source": "specs/modules/decision-chain.md",
@@ -11594,6 +11626,170 @@
       "named_data_readers": [],
       "delete_condition": "oracle 改名或模块退役时同批删除并更新模块文档与 P5 验收证据索引。",
       "retention_basis": "R-20.2「测试位置按 specs 规范」与 P5 卡 T502；oracle 名与断言位置一名一处。"
+    },
+    {
+      "source": "skills/solution-research/SKILL.md",
+      "destination": "skills/solution-research/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "make-decision 四档共用一次方案调研出口的唯一方法正文：首次读拆包、首次写正式需求意图四件、首次派包作者之前，交出并核对现状依据、候选取舍、具体草图与同版用户答复。",
+      "owner": "make-decision 方法维护者（P3 唯一实施者）",
+      "consumer": "workflows/make-decision/steps.json 的 common_steps.solution-research-gate（四档第 3 步挂载）；tools/cli/check-stage-steps.mjs 的 step-4 读取门；tools/cli/stage-runtime.mjs 的 decision-log 正式意图写入口；skills/decision-maker/scripts/dispatch.mjs 的 make-decision 派发门；四档决策主会话。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "workflows/make-decision/steps.json",
+        "tools/cli/check-stage-steps.mjs",
+        "tools/cli/stage-runtime.mjs",
+        "skills/decision-maker/scripts/dispatch.mjs"
+      ],
+      "delete_condition": "四档不再在任何首次正式动作前消费该出口，且有经独立验证的替代完整承接其读取与拒绝语义时，由方法维护者删本技能、根 common_steps 声明与四档短指针，并重生成 repo-skills.manifest.json；不因步骤正文仍在而提前删。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-009 / AC-RULES-009 / P3-T001；只证首次正式动作前的顺序与可读引用，不证草图质量或答复者身份。",
+      "tests": [
+        "tests/contract/task-breakdown-wiring.test.mjs",
+        "tests/contract/make-decision-common-steps.test.mjs"
+      ]
+    },
+    {
+      "source": "skills/solution-research/skill-bundle.json",
+      "destination": "skills/solution-research/skill-bundle.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "solution-research 的便携包清单，列全本技能目录下随包运行的文件。",
+      "owner": "make-decision 方法维护者（P3 唯一实施者）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与实际调用者；只列本技能文件。",
+      "module_consumers": [
+        "runtime/adapters/local-skill-resolver.mjs"
+      ],
+      "named_data_readers": [
+        "skills/catalog.yaml"
+      ],
+      "delete_condition": "solution-research 退役或不再随包分发时，与 SKILL.md 同批删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / P3-T001；便携包只证明文件闭包，不证方法质量。"
+    },
+    {
+      "source": "skills/skill-prune/SKILL.md",
+      "destination": "skills/skill-prune/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "盘点并精简面向代理文本的唯一方法正文：逐声明分类、先转可执行检查再删、预登记盲评与记分卡。",
+      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
+      "consumer": "技能维护者、工作流作者与独立审查者；本任务 P4 用它对 make-decision/build-code 实跑盘点与记分卡。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml",
+        "skills/reuse-registry.md",
+        "repo-skills.manifest.json"
+      ],
+      "delete_condition": "维护者不再按此方法精简文本且有经独立验证的替代时，删技能、references、catalog 行、复用索引行与本条目并重生成 manifest。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-010 / AC-RULES-010 / P4-T001；只证方法可读与入口可达，不证全仓效果。"
+    },
+    {
+      "source": "skills/skill-prune/skill-bundle.json",
+      "destination": "skills/skill-prune/skill-bundle.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "skill-prune 的便携包清单，列全本技能目录随包文件。",
+      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与按名读取者。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/catalog.yaml"
+      ],
+      "delete_condition": "skill-prune 退役或不再随包分发时与 SKILL.md 同批删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T001；只证文件闭包。"
+    },
+    {
+      "source": "skills/skill-prune/references/inventory.md",
+      "destination": "skills/skill-prune/references/inventory.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "盘点表模板：文件级台账、声明级分类、候选差异与失败形状。",
+      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
+      "consumer": "skill-prune 使用者的盘点证据；本任务 trial/inventory.md 按此表填写。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/skill-prune/SKILL.md"
+      ],
+      "delete_condition": "盘点表结构被下一版替代且旧例全部迁移后删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-010.01 / P4-T001。"
+    },
+    {
+      "source": "skills/skill-prune/references/scorecard.md",
+      "destination": "skills/skill-prune/references/scorecard.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "预登记与记分卡模板：十项评分、中位、必过项、采用/保旧线与失败模式出口。",
+      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
+      "consumer": "skill-prune 使用者的预登记与盲评记分；本任务 trial/preregister.md 与 trial/scorecard.md 按此表填写。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/skill-prune/SKILL.md"
+      ],
+      "delete_condition": "评分协议被下一版替代且旧分全部重测后删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-010.03/04 / P4-T002。"
+    },
+    {
+      "source": "workflows/start-task/SKILL.md",
+      "destination": "workflows/start-task/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "make-decision 的精简候选入口正文；试用时投影到 workflows/make-decision/SKILL.md，原阶段身份与步骤表不变。",
+      "owner": "make-decision 方法维护者（P4 唯一实施者）",
+      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取；repo-skills.manifest.json 的 reuse_entries 交叉核对；P4/T002 试用者与 P5 只读采用结论；不替代原入口。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/reuse-registry.md",
+        "repo-skills.manifest.json"
+      ],
+      "delete_condition": "撤回试用或候选未采用时，保旧入口与原指针，删本目录并重生成 manifest；仅在独立验证替代后由原 owner 决定。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-011 / AC-RULES-011 / P4-T002；只证候选可读与可试用，不证效果优于原版。"
+    },
+    {
+      "source": "workflows/start-task/skill-deps.yaml",
+      "destination": "workflows/start-task/skill-deps.yaml",
+      "status": "add",
+      "role": "production",
+      "responsibility": "start-task 候选的试用依赖声明：本目录文件、实读技能与运行能力。",
+      "owner": "make-decision 方法维护者（P4 唯一实施者）",
+      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取后，在试用根用该文件核对依赖闭包；真实装载面为 node tools/cli/check-skill-consistency.mjs --root <trial-root>；P4/T002 试用者与 P5 只读。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/reuse-registry.md"
+      ],
+      "delete_condition": "start-task 退役时与 SKILL.md 同批删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T002；只证声明闭包。"
+    },
+    {
+      "source": "workflows/build-task/SKILL.md",
+      "destination": "workflows/build-task/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "build-code 的精简候选入口正文；试用时投影到 workflows/build-code/SKILL.md，原阶段身份、步骤表与 run-phase 不变。",
+      "owner": "build-code 方法维护者（P4 唯一实施者）",
+      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取；repo-skills.manifest.json 的 reuse_entries 交叉核对；P4/T002 试用者与 P5 只读采用结论；不替代原入口。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/reuse-registry.md",
+        "repo-skills.manifest.json"
+      ],
+      "delete_condition": "撤回试用或候选未采用时，保旧入口与原指针，删本目录并重生成 manifest；仅在独立验证替代后由原 owner 决定。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / R-011 / AC-RULES-011 / P4-T002；只证候选可读与可试用，不证效果优于原版。"
+    },
+    {
+      "source": "workflows/build-task/skill-deps.yaml",
+      "destination": "workflows/build-task/skill-deps.yaml",
+      "status": "add",
+      "role": "production",
+      "responsibility": "build-task 候选的试用依赖声明：本目录文件、实读技能与运行能力。",
+      "owner": "build-code 方法维护者（P4 唯一实施者）",
+      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取后，在试用根用该文件核对依赖闭包；真实装载面为 node tools/cli/check-skill-consistency.mjs --root <trial-root>；P4/T002 试用者与 P5 只读。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/reuse-registry.md"
+      ],
+      "delete_condition": "build-task 退役时与 SKILL.md 同批删除。",
+      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T002；只证声明闭包。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

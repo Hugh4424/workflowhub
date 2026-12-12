@@ -374,7 +374,8 @@ describe('ORACLE-P1-SHARED-STEPS ⑬ 缺档必须让真实检查器退出非 0�
     const build = artifacts => {
       const root = realpathSync(mkdtempSync(join(tmpdir(), 'p1-gate-cli-')));
       const repo = join(root, 'repo'), materials = join(root, 'materials'), task = join(root, 'task');
-      // 第 2 步用真实的翻译步 slug，才会进入拆包/闸读回那条链。
+      // 第 4 步用真实的翻译/拆包入口 slug，才会进入拆包/闸读回那条链（P3 起
+      // 翻译步从第 2 步移到第 4 步；本夹具只重绑位置，不弱化任何断言）。
       write(repo, 'workflows/make-decision/steps.json', {
         schema_version: '2.0.0', stage_slug: 'make-decision',
         steps: [
@@ -383,6 +384,12 @@ describe('ORACLE-P1-SHARED-STEPS ⑬ 缺档必须让真实检查器退出非 0�
             completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }] },
           { step_id: 2, step_slug: 'outline-hypothesis-talk', method_anchor: '受控方法', requires_user_reply: false,
             observable_result: '受控大纲。 判定消费：workflows/make-decision/SKILL.md#方法 第2步；原件：decision-log.md#级别与路线。',
+            completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }] },
+          { step_id: 3, step_slug: 'research-and-diverge', method_anchor: '受控方法', requires_user_reply: false,
+            observable_result: '受控调研。 判定消费：workflows/make-decision/SKILL.md#方法 第3步；原件：decision-log.md#级别与路线。',
+            completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }] },
+          { step_id: 4, step_slug: 'outline-revision-check', method_anchor: '受控方法', requires_user_reply: false,
+            observable_result: '受控拆包。 判定消费：workflows/make-decision/SKILL.md#方法 第4步；原件：decision-log.md#级别与路线。',
             completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }] },
         ],
         flows: {

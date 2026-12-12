@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "34fc53cc8f4c2dbf9352406bee58e609fca58ac3bf113823be6577cb89c98353",
+    "catalog_sha256": "b8252b4b56c08dc1e9482edd02312b6c20b3093edea5d754879dc756004727dd",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "a10e9c24069bff45d8184af4506d83be6d11042e85f2f4c9afc7320060bc1e72"
+    "reuse_registry_sha256": "2d2d24ff9c8d0add5374cc60925f81647b9bad53ab5a89d913987b3bc263dd01"
   },
   "skills": [
     {
@@ -759,6 +759,36 @@
       "upstream": []
     },
     {
+      "name": "skill-prune",
+      "path": "skills/skill-prune/SKILL.md",
+      "local_version": "0.1.0",
+      "status": "native",
+      "used_by_stages": [],
+      "dependency_closure": [
+        "skills/material-writing"
+      ],
+      "local_changes": "workflowhub 原生（2026-12-12 clean-architecture-project-rules-20261211 P4 首建 0.1.0）：首次把 skill-prune 做成技能，来源为用户提供的 X 帖子原话、writing-for-agents 与 material-writing；不新增运行时或评分器。",
+      "upstream": []
+    },
+    {
+      "name": "solution-research",
+      "path": "skills/solution-research/SKILL.md",
+      "local_version": "0.1.0",
+      "status": "native",
+      "used_by_stages": [
+        "make-decision"
+      ],
+      "dependency_closure": [
+        "skills/decision-log",
+        "skills/deep-research",
+        "skills/knowledge-graph",
+        "skills/talk-with-zhipeng",
+        "skills/task-breakdown"
+      ],
+      "local_changes": "workflowhub 原生（2026-12-12 clean-architecture-project-rules-20261211 P3 首建 0.1.0）：四档研究出口唯一正文；同一出口同时守首次拆包读取、正式需求意图四件写入与首次派包作者；早期来源/范围/假设/草图草稿按原入口保存；不新增公共运行命令或运行状态。",
+      "upstream": []
+    },
+    {
       "name": "spec-analyze",
       "path": "skills/spec-analyze/SKILL.md",
       "local_version": "1.0.0",
@@ -1332,6 +1362,10 @@
       "entry": "workflows/build-prd/SKILL.md"
     },
     {
+      "name": "build-task",
+      "entry": "workflows/build-task/SKILL.md"
+    },
+    {
       "name": "decision-log",
       "entry": "skills/decision-log/SKILL.md"
     },
@@ -1440,6 +1474,14 @@
       "entry": "skills/simplicity-guard/SKILL.md"
     },
     {
+      "name": "skill-prune",
+      "entry": "skills/skill-prune/SKILL.md"
+    },
+    {
+      "name": "solution-research",
+      "entry": "skills/solution-research/SKILL.md"
+    },
+    {
       "name": "spec-analyze",
       "entry": "skills/spec-analyze/SKILL.md"
     },
@@ -1478,6 +1520,10 @@
     {
       "name": "stage-reflection",
       "entry": "skills/stage-reflection/SKILL.md"
+    },
+    {
+      "name": "start-task",
+      "entry": "workflows/start-task/SKILL.md"
     },
     {
       "name": "talk-with-zhipeng",

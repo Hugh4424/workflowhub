@@ -33,9 +33,11 @@ description: 三阶段（含轻档与三个子流程）开工必读的拆包方�
 每条只写问句与判法，形状与字段一律指回上表，不在此重复判据。
 两个展示点固定：第 0 条先一次展示意图、逐条确认；确认后才走第 1–9 条；第 7、8 条结论出来按所选类型切片，再过第 9 条，第 9 条① 再展示拆包结果。两个展示点之外不贴原始需求、摘要或包名清单。
 
+**make-decision 四档的前置（只此一处，其余阶段原语义不变）**：本方法首次读取前，当前任务的 `decision-log.md` 必须已有「方案调研与确认」的同版当稿认可（字段与判据只读 `skills/solution-research/SKILL.md#solution-research-gate`）。未认可、否决、待答、答复属另一版或缺件时，`tools/cli/check-stage-steps.mjs` 的第 4 步读取具名拒绝，不返回本正文；正式需求意图四件的变化与首次派包作者同受该出口与第 9 条完成卡约束。早期来源、范围、假设与草图草稿仍可保存。
+
 ### 第 0 条 逐条翻译与确认
 
-开工先读两份原件、核版本、S1–S8 任一命中就停：`quality/evidence/requirements/<task>-requirements-handoff.md`（交接包）与 `quality/evidence/requirements/<task>-denominator.md`（独立分母）。
+开工先核 make-decision 四档的方案调研出口同版认可（见上文前置），再读两份原件、核版本、S1–S8 任一命中就停：`quality/evidence/requirements/<task>-requirements-handoff.md`（交接包）与 `quality/evidence/requirements/<task>-denominator.md`（独立分母）。
 核头字段与版本：字段清单、判法与停点定义只读正本 `workflows/make-decision/SKILL.md#requirements-discovery-gate`（「交接包八类内容」「独立分母与比对键」「S1–S8 统一停点」三段），本节不复述条件，只要求核过并把读数写进下面那份核对结论。
 **四种反例必须停**：S1 等数量替换、S2 删一条适用来源、S3 删同一来源内一条意图、S4 分母缺失或不可读；判法只读正本的 S1–S4。轻档也跑 S1–S4，不减件。任一命中就停并点名 S 编号与缺哪条/哪版，退回动作 1/4/5/6/7 的 owner。
 分母缺失、不可读时一律不开工：登记不是放行，缺件也不写成「差集为空」。

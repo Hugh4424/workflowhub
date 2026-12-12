@@ -22,7 +22,7 @@ version: 3.3.0
 
 **本路线派谁**：复杂路线的包收敛派 decision-maker 单元（`skills/decision-maker/SKILL.md`）；规格与 Phase 在 build-plan 派 phase-maker；本路线不派 spec-maker。四单元如何按产物判定只读 `#six-class-dispatch`；谁写谁判只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
 
-方法条款：本阶段第 9 步消费 `skills/decision-maker/SKILL.md#package-convergence` 的方法与产物判据；本阶段正文只留步骤编号与产物，不另立第二套方法。任务拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 做：按一手来源定覆盖分母、逐条需求过拆包五问再切包，切完交每包人话卡；轻档同样。前置编排的到达条件与按类型派发只在 `skills/task-breakdown/SKILL.md#frontmatter-consumption` 一节，本阶段只按它调用并把四段原件返回当前材料，不在这里另写一份。
+方法条款：本阶段第 9 步消费 `skills/decision-maker/SKILL.md#package-convergence` 的方法与产物判据；本阶段正文只留步骤编号与产物，不另立第二套方法。第 3 步方案调研出口取得当稿同版认可后，任务拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 做：按一手来源定覆盖分母、逐条需求过拆包五问再切包，切完交每包人话卡；轻档同样。前置编排的到达条件与按类型派发只在 `skills/task-breakdown/SKILL.md#frontmatter-consumption` 一节，本阶段只按它调用并把四段原件返回当前材料，不在这里另写一份。
 
 当前真实作者的产物就绪动作分别在各 SKILL 内，统一调用
 `skills/wh-review/SKILL.md#author-review-dispatch`；
@@ -212,7 +212,7 @@ Phase 与 index 落盘后只做首卡六项回读，不在同一对象上再开�
 再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文，然后调用本流程对应的材料作者。
 缺源如实 `unavailable`，保留原问答、确认、权限和失败边界，不复制规范。
 
-全程领域维护：Talk、研究、Grill、写稿或确认中出现已解决的领域术语、含义或边界变化时，按 `skills/grill-with-docs/SKILL.md` 的 `Domain Awareness` 节 就地最小写入 `GLOSSARY.md` 并读回；本步完成前必须有其一——具名写入读回，或本 decision-log 里有来源的 no change 理由；未变保来源充分的 no change，归属或含义冲突交真实 owner 回答。写入方法、懒创建与返回事实归该领域 owner，本阶段只在现 decision-log 记录变化引用、理由或待问来源，逐词核对不延迟成阶段末批量写。
+全程领域维护：Talk、研究、Grill、写稿或确认中出现已解决的领域术语、含义或边界变化时，按 `skills/grill-with-docs/SKILL.md` 的 `Domain Awareness` 节 就地最小写入 `GLOSSARY.md` 并读回；本步完成前必须有其一——具名写入读回，或本 decision-log 里有来源的 no change 理由；未变保来源充分的 no change，归属或含义冲突交真实 owner 回答。逐条已解决项写原答（谁在什么上下文提出）、changed 锚（词条与字段）；no-change 写原词与原依据；未解含义、归属或冲突交原 owner 并留待问来源。写入方法、懒创建与返回事实归该领域 owner，本阶段只在现 decision-log 记录变化引用、理由或待问来源，逐词核对不延迟成阶段末批量写。
 
 下方两行只显露各步骤原有产物与前提，是可发现性改进，不是新 gate 或审批；细则仍在同一步正文及所指原专业方法。十五步由真实主会话执行，公共 run --action=execute 不会自动执行 make-decision 或代填完成；材料渲染、问题生成与原件保存均不冒真人答复。
 
@@ -336,10 +336,15 @@ flow 只写差异：`flows/<档位>/SKILL.md` 与 `steps.json` 写「本档挂�
 
 轻档仍跑同一闸的八个动作，八类内容逐类写，只把每类压到一到两句、删举例；确实不适用的一类写「不适用＋理由＋一条可打开证据」。来源清单只写实际适用类，调研只写实际做的一条，分母仍独立写；S1–S4 照停，不减件。简写只减篇幅与举例，不改成免做；不得只写标题或只写四类。
 
+### <a id="solution-research-exit"></a>方案调研与确认出口（第 3 步出口）
+
+本节只是四档第 3 步调研步的出口登记，是共用步骤而不是新增步骤。方法正文只有一份：`skills/solution-research/SKILL.md#solution-research-gate`；根 `#common-steps` 的 `solution-research-gate` 声明四档挂载与证据位 `decision-log.md#方案调研与确认`，本阶段与各档正文只留短指针，不复制字段与停点。
+四档研究步：复杂 `research-and-diverge`、普通 `internal-research-talk`、小改动 `bounded-research`、规划 `research`；第 4 步入口（复杂 `outline-revision-check`、普通 `module-convergence`、小改动 `convergence`、规划 `outline-revision`）先消费这条认可，再必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包。挂载缺失、改错 slug 或挂到存在但过早的步骤时，检查器按具名缺口退出非零；四档原有主技能、交付对象与后续授权不变。
+
 <!-- markdownlint-disable MD029 — 需求发现闸是第 1 步出口，15 步编号不重排；小节标题把步骤列表切开，编号仍按原序 -->
 2. <a id="step-outline-hypothesis-talk"></a>`outline-hypothesis-talk`：每块问题写出处五字段（origin、locator、日期、说话人、情境）；写不出标 `provenance unknown`，并同批给「先补哪条」的建议，不因此不写这一块。
    产出任何大纲前，主会话先在分级真实答复后向用户提问：内部、内部加外部、跳过加理由；展示本次调研范围与代价，等待并消费本题真实答复。未答就保留待答，不产出大纲；级别选择不代调研答复。当前 decision-log 的既有调研记录单写范围、为什么、跳过会缺什么、谁决定与答复原ref。本步取得的真实调研范围答复同样按答复登记逐字入库并保留原ref；未答只保待答，不补造语气。
-   **本步产物**：同一 decision-log 的粗粒度大纲：每块问题/边界、方向假设及会推翻它的证据；拆包必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 0–9 条做，本步只留指针。
+   **本步产物**：同一 decision-log 的粗粒度大纲：每块问题/边界、方向假设及会推翻它的证据；本步不产出、也不预读拆包方法，拆包留到第 4 步入口。
    **进下一步前**：大纲明确仍待验证，不冒基线、实施承诺或已定方向；模糊处保原备选/取舍和未知，再据它研究。
 
    主会话通过真实 Talk 产出粗粒度大纲，含每块的「问题与边界」及「方向假设」。标明可修改假设和什么证据会推翻它；不作基线，不在此承诺范围或成本。模糊需求比较至少两个角度及有差异的候选，说明证据与取舍。
@@ -349,6 +354,7 @@ flow 只写差异：`flows/<档位>/SKILL.md` 与 `steps.json` 写「本档挂�
    调研决策：回读第2步大纲前取得的本题真实调研答复及原ref，按该答复执行内部、内部加外部、跳过加理由；跳过必须给理由，范围、为什么、跳过会缺什么及谁决定沿当前 decision-log 既有调研记录读取；没有本题答复就保留待答，不能代选或倒填。
    **本步产物**：内部查图／读文件的有源结论与外部研究报告及 candidates；方法分别归 knowledge-graph／deep-research 原 owner，decision-log 消费关键结论与唯一原件指针。
    **进下一步前**：内部与外部研究分别给实际执行、原文来源，或真实跳过/不可用理由，不能空白。旧改对象另按 `#legacy-choice-gate` 在调研出口出影响清单并出二选一题，未答保持待答，不替用户选。
+   **本步出口**：另挂共用步骤 `solution-research-gate`（声明面见 `#common-steps`，正文见 `#solution-research-exit`）：把现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得同版肯定答复即停在本步，不产出第 4 步拆包。
    报告候选按 `skills/deep-research/SKILL.md` 的候选四件套可读。
    无候选原因与工具失败口径也按该技能，没写原因则点名不完整。研究不替用户决定。
 
@@ -428,6 +434,7 @@ OI 由主会话写，执行者不代写、不催答、不把建议当答复；�
    **旧改消费**：先核本题原答与清单 `sha256` 同题面一致，再写受影响范围；缺原答或 sha 不符时停在本步、只写待答（判据见 `#legacy-choice-gate`）。
    **本步产物**：研究后设计的修订大纲、需求最小索引与独立四查四行结论；两份外置原件是确认输入。
    **进下一步前**：逐块对照研究与假设，保旧判断及更改理由；多数被推翻先重整。四查已确定工作包顺序，太大或太碎时执行者当场改完给用户看。
+   **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包、按原方法翻译并逐条确认；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。
 
    方向沟通与全方向调研完成后，才拆需求可核单元并设计大纲。
    正文每条需求只留编号、原文指针和工作包落点；需求编号永不变，新增在末尾追加，需求与工作包可一对多或多对一，不造主接字段。
@@ -707,9 +714,9 @@ OI 由主会话写，执行者不代写、不催答、不把建议当答复；�
 
 | 路线 | 步骤与派谁 | 方向审 | 异源审 | 四项质量项落点 |
 | --- | --- | --- | --- | --- |
-| 复杂 | 15 步；收敛派 decision-maker；规格与 Phase 在 build-plan 派 phase-maker；本路线不派 spec-maker | `skills/task-breakdown/SKILL.md` 第 9 条方向审段：拆包结果完整展示之后、交每包人话卡之前（即逐包收敛之前） | decision-maker 第 6 步（卡后）；phase-maker `skills/phase-maker/SKILL.md#phase-card-review`（Phase 卡设计后） | 派发＝本节；双路审＝decision-maker 第 5/6 步＋phase-maker 审查节；完成信号＝十一格卡与十项＋Phase 卡与索引；陌生人回放＝decision-maker 卡定稿后＋phase-maker 首卡回读后答内核五问 |
-| 普通 | 9 步；第 4、5 步同一 spec-maker 实例，从收敛做到 Phase | 同上，`skills/task-breakdown/SKILL.md` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步，合同 `skills/wh-review/contracts/spec-maker.md`；完成信号＝规格增量与 11 格 FR/AC＋Phase 与索引；陌生人回放＝首卡回读六项后答内核五问 |
-| 小改动 | 7 步；第 3 步起同一 spec-maker 从调研收敛做到 Phase（作者链与产物只读 `workflows/make-decision/flows/small/SKILL.md` 第 3/4/5 步）；不派 decision-maker | 同上，`skills/task-breakdown/SKILL.md` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步；完成信号＝同普通；陌生人回放＝首卡回读六项后答内核五问 |
+| 复杂 | 15 步；收敛派 decision-maker；规格与 Phase 在 build-plan 派 phase-maker；本路线不派 spec-maker | 必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 9 条方向审段：拆包结果完整展示之后、交每包人话卡之前（即逐包收敛之前） | decision-maker 第 6 步（卡后）；phase-maker `skills/phase-maker/SKILL.md#phase-card-review`（Phase 卡设计后） | 派发＝本节；双路审＝decision-maker 第 5/6 步＋phase-maker 审查节；完成信号＝十一格卡与十项＋Phase 卡与索引；陌生人回放＝decision-maker 卡定稿后＋phase-maker 首卡回读后答内核五问 |
+| 普通 | 9 步；第 4、5 步同一 spec-maker 实例，从收敛做到 Phase | 同上，必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步，合同 `skills/wh-review/contracts/spec-maker.md`；完成信号＝规格增量与 11 格 FR/AC＋Phase 与索引；陌生人回放＝首卡回读六项后答内核五问 |
+| 小改动 | 7 步；第 3 步调研由主会话或授权调研角色做、不派包作者；第 4 步拆包与方向审后派 spec-maker，同一实例从第 4 步收敛做到 Phase（作者链与产物只读 `workflows/make-decision/flows/small/SKILL.md` 第 4/5 步）；不派 decision-maker | 同上，必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 第 9 条 | spec-maker 第 6 步（规格增量定稿后、Phase 设计前） | 派发＝本节；双路审＝spec-maker 第 6 步；完成信号＝同普通；陌生人回放＝首卡回读六项后答内核五问 |
 | 规划 | 11 步；派 task-maker，产 `prd.md`、`tasks/` 与附录 B 覆盖行，不产 spec/Phase | `workflows/make-decision/flows/planning/SKILL.md` 第 6 步（方向骨架确认后、逐任务卡收敛前） | task-maker 分节审查（任务节写成后） | 派发＝本节；双路审＝task-maker `#sectional-review`；完成信号＝任务节＋地图行＋覆盖行＋八字段；陌生人回放＝任务节写成后答内核五问 |
 
 #### 复杂路线
@@ -727,7 +734,7 @@ OI 由主会话写，执行者不代写、不催答、不把建议当答复；�
 
 #### 小改动路线
 
-- **作者槽**：第 3 步起同一个 spec-maker 实例；第 3 步调研收敛，第 4 步收敛出完整十一格卡＋11 行映射，第 5 步续写规格增量与 Phase。
+- **作者槽**：第 4 步拆包与方向审后首次派同一个 spec-maker 实例；第 4 步收敛出完整十一格卡＋11 行映射，第 5 步续写规格增量与 Phase；第 3 步调研由主会话或授权调研角色做，不派包作者。
 - **不派 decision-maker**：decision-maker 只在复杂路线使用。
 - **质量项**：双路审＝spec-maker 第 6 步；完成信号＝同普通；陌生人回放＝首卡回读六项后答内核五问。
 
@@ -737,13 +744,13 @@ OI 由主会话写，执行者不代写、不催答、不把建议当答复；�
 - **不产 spec/Phase**：规划只规划，不实施；`prd.md`、`tasks/` 与附录 B 覆盖行三处产物说明不能删。
 - **质量项**：双路审＝task-maker `#sectional-review`；完成信号＝任务节＋地图行＋覆盖行＋八字段；陌生人回放＝任务节写成后答内核五问。
 
-在 spec-maker 服务的普通/小改动路线上，方向审与异源审的归属按 R14：方向审在 `skills/task-breakdown/SKILL.md` 第 9 条，异源审在 `skills/spec-maker/SKILL.md` 第 6 步；复杂/规划各按自己的审查节，不因小改动减件；路线只决定步骤多少，不决定质量项有无。
+在 spec-maker 服务的普通/小改动路线上，方向审与异源审的归属按 R14：方向审在 task-breakdown 第 9 条（必须按 `skills/task-breakdown/SKILL.md#breakdown-method`），异源审在 `skills/spec-maker/SKILL.md` 第 6 步；复杂/规划各按自己的审查节，不因小改动减件；路线只决定步骤多少，不决定质量项有无。
 
 ### 四项质量项表
 
 | 质量项 | 最低线 | 复杂 | 普通 | 小改动 | 规划 |
 | --- | --- | --- | --- | --- | --- |
-| 派发 | 先产物、后路线；同一产物只派一个单元 | decision-maker＋phase-maker，不派 spec-maker | spec-maker 同一实例 | spec-maker 同一实例（第 3 步起） | task-maker；专职 prd 写者是内部写者 |
+| 派发 | 先产物、后路线；同一产物只派一个单元 | decision-maker＋phase-maker，不派 spec-maker | spec-maker 同一实例 | spec-maker 同一实例（第 4 步起） | task-maker；专职 prd 写者是内部写者 |
 | 双路审 | 同源一份＋异源一份，各交真实原件 | decision-maker 第 5/6 步；phase-maker 审查节 | spec-maker 第 6 步 | spec-maker 第 6 步 | task-maker 分节审查 |
 | 完成信号 | 八件落点齐；产物可回读 | 十一格卡与十项＋Phase 卡与索引 | 规格增量与 11 格 FR/AC＋Phase 与索引 | 同普通 | 任务节＋地图行＋覆盖行＋八字段 |
 | 陌生人回放 | 没参与写卡的读者答内核五问，原答落证据根 | decision-maker 卡定稿后＋phase-maker 首卡回读后 | 首卡回读六项后 | 首卡回读六项后 | 任务节写成后 |
@@ -751,9 +758,11 @@ OI 由主会话写，执行者不代写、不催答、不把建议当答复；�
 ### 六类问答（每类对四单元各答一次）
 
 1. **派几个**：decision-maker 一个待收敛包一个执行子代理；phase-maker 一个 Phase 一个执行父代理；task-maker 一个内容执笔；spec-maker 一个包一个实例，第 4、5 步同一人。
-2. **什么时候派**：decision-maker 在包清单与上下文包就绪后、开工前；phase-maker 在 build-plan 第 6 步方向确认后；task-maker 在规划第 5 步首调用与第 7 步持续调用；spec-maker 在普通第 4 步；小改动第 2 步拆包与第 9 条方向审完成后，第 3 步派 spec-maker。
+2. **什么时候派**：decision-maker 在包清单与上下文包就绪后、开工前；phase-maker 在 build-plan 第 6 步方向确认后；task-maker 在规划第 5 步首调用与第 7 步持续调用；spec-maker 在普通第 4 步；小改动第 4 步拆包与第 9 条方向审完成后派 spec-maker，第 5 步由同一实例续写。
 3. **能不能并行**：decision-maker、phase-maker、task-maker、spec-maker 都只并行写集互斥的包；同路径由唯一写主串行；在途上限只读内核 R2。
 4. **上下文谁准备**：主会话给 decision-maker、phase-maker、task-maker、spec-maker 各自的 brief、原文指针与意图翻译表；decision-maker 另按 `skills/decision-maker/templates/package-context.md` 备上下文包；其余三支按各自输入节取件。
+
+**make-decision 复杂包派发的机器门**：`skills/decision-maker/scripts/dispatch.mjs` 在上下文包显式声明 `- stage: make-decision` 时核对方案调研出口、第 4 步完成卡、第 9 条展示与审查对象及本次授权；未声明 `stage` 时，若需求来源指 `decision-log.md` 或上下文带 `section9_review`／`dispatch_authorization`，仍按 make-decision 检查。两者都不提供的自造上下文没有统一宿主拦截 API，只能由真实调用原件与独立观察者核，不把省略字段当免检。派发者必须按 `skills/decision-maker/templates/package-context.md` 的「包」节写全，并在上下文包显式写 `- stage: make-decision`；独立审查把缺字段列为派发缺陷。
 5. **审查谁触发**：decision-maker、phase-maker、task-maker、spec-maker 都在产物就绪后自派同源与外源两路，主会话只收原件与六项摘要；份数与批次读内核 R1。
 6. **谁向用户提问**：decision-maker、phase-maker、task-maker、spec-maker 都不直接找用户；真歧义写进回传，由主会话用 talk 问一次。提问门槛只读内核 R3。
 

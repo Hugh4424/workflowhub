@@ -35,7 +35,7 @@
 | `runtime/task/task-handle.mjs` | 认证打开任务、做受保护记录读写 | 历史任务只读，`task.json` 打开后不可变 | `runtime/stage/stage-context.mjs` · `bootstrapStage` | 模块头注释（无书面合同） |
 | `runtime/interface/run-command.mjs` | 真实命令采集：先写输出再写回执 | 失败保留真实退出码，不伪造 0 | `runtime/task/task-handle.mjs` · `captureCommand` | `tests/contract/narrow-tool-run-command.test.mjs` |
 | `src/capture-settlement/domain/reuse-rule.mjs` | 捕获输出能否复用的唯一判断 | 零 import、纯判断；失败/超时/取消永不判复用 | `tools/cli/stage-runtime.mjs` · `captureOutputSettlement` | 模块合同 `CAPTURE_SETTLEMENT_CONTRACT`；旧 `runtime/interface/output-reuse.mjs` 仅兼容桶 |
-| `src/decision-chain/domain/commitment-rule.mjs` | 旧链承诺来源的读取判断 | 零 import、纯判断；读取归端口/用例 | `tools/cli/check-decision-log-chain.mjs` · `resolveOriginalLine` | `specs/modules/decision-chain.md`；合同 `DECISION_CHAIN_CONTRACT` |
+| `src/decision-chain/domain/commitment-rule.mjs` | 旧链承诺来源的纯判断 | 零 import、纯判断；顺序编排归用例，读取归端口 | `src/decision-chain/usecases/check-commitment.mjs` · `checkCommitment`（生产入口 `tools/cli/check-decision-log-chain.mjs` 只做 warning 映射） | `specs/modules/decision-chain.md`；合同 `DECISION_CHAIN_CONTRACT` |
 | `runtime/evidence/storage-root.mjs` | 全局存储根与配置路径的唯一 owner | 配置路径只有一条解析链，拒绝旧「项目 tasks 根」语义 | `tools/cli/stage-runtime.mjs` · `resolveStorageRootDetails` | `README.md` 的「配置」 |
 | `runtime/task/task-store.mjs` | `facts.jsonl` 的唯一写入面 | 单写面、持锁，同一键替换而不是追加 | `tools/cli/stage-runtime.mjs` · `writeStageRow` | 模块头注释（无书面合同） |
 
@@ -51,7 +51,20 @@
 | 接口合同 | [specs/api/contract.md](specs/api/contract.md)（七类公共面与合同读法） |
 | 真实用例 | `git grep -n '<符号>' -- runtime tools workflows tests`，逐条标生产/测试/动态未知 |
 | 决策与理由 | `docs/adr/`，一条决策一个文件 |
-| 模块文档 | [模块文档索引](specs/modules/index.md)（当前一张：捕获输出复用 `capture-settlement.md`；状态读取示范卡[归档在 `specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md`](specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md)，只读）；新增或改动模块时同批补索引行与 `GLOSSARY.md` 术语 |
+| 模块文档 | [模块文档索引](specs/modules/index.md)：现行卡见索引：[捕获输出复用](specs/modules/capture-settlement.md)与[决策链承诺来源](specs/modules/decision-chain.md)（以索引为准）；状态读取只有[归档示范卡](specs/archive/clean-architecture-core-usage-20261210/modules/task-draft-status-projection.md)（只读），命令回执只有模块表，均按索引状态三态判「当前无现行卡」；新增或改动模块时同批补索引行与 `GLOSSARY.md` 术语 |
+
+### 四种写处（先定归属，再动笔）
+
+面对一个没标分类的变更，先按对象选唯一写处；同一处只有一个写主，别用另一层代写。
+
+| 变更对象 | 唯一写处 | owner | 更新触发与退出条件 |
+| --- | --- | --- | --- |
+| **词义**、作用域、边界 | `GLOSSARY.md` 的当前词条，写法见 [词表 Rules](skills/grill-with-docs/GLOSSARY-FORMAT.md#rules) | 该业务上下文领域负责人 | 含义确有变化才改；无引用且已失效才删旧词；替代词可用后才退旧指针 |
+| **模块**用法、入口、用例、四样 | `specs/modules/` 里的原卡（文件名按模块名） | 模块 owner | 真实入口、用例或合同变化时同批改卡；替代卡可打开后才退旧指针 |
+| **项目规范**导航、索引、归档范围 | 本节与[模块文档索引](specs/modules/index.md) | 项目规范负责人 | 现行卡增减时同批核索引与导航；归档只保历史入口，不承担现行职责 |
+| **专业**规则、公共约定 | 域表指向的原规范（第 5 节索引 → 该域 README → 正文） | 专业事实负责人 | 规则或公共约定变化时改原规范；精确约定由代码合同 owner 就地修；当前调用者切换后才退旧约定 |
+
+任一层缺失时，独立读者必须点出缺哪一层和它的 owner，不能拿另一层的正确内容补足。
 
 - `grep` 0 命中不等于不存在：换符号名、路径与测试再查，仍 0 才记 unknown。
 - 图只作提示，不作质量许可；与源码冲突时以当前源码为准。

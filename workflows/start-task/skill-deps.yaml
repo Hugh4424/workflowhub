@@ -1,0 +1,150 @@
+stage: make-decision
+# 精简候选 start-task；试用时投影到 workflows/make-decision/SKILL.md。
+files:
+  - SKILL.md
+  - skill-deps.yaml
+  - steps.json
+  - scripts/entry-evaluation.mjs
+  - step-consumer-design.md
+  - flows/small/SKILL.md
+  - flows/small/steps.json
+  - flows/normal/SKILL.md
+  - flows/normal/steps.json
+  - flows/planning/SKILL.md
+  - flows/planning/steps.json
+skills:
+  - name: unit-kernel
+    path: skills/unit-kernel/SKILL.md
+    trigger: shared_rules_kernel_version_and_clause_reference
+  - name: run-phase
+    path: skills/run-phase/SKILL.md
+    trigger: flow_step_execution_contract_reference
+  - name: knowledge-graph
+    path: skills/knowledge-graph/SKILL.md
+    trigger: stage_opening_and_research_and_diverge_internal_knowledge
+  - name: talk-with-zhipeng
+    path: skills/talk-with-zhipeng/SKILL.md
+    trigger: real_user_questions_and_replies
+  - name: decision-maker
+    path: skills/decision-maker/SKILL.md
+    trigger: step9_package_convergence_eleven_cell_card_and_independent_review
+  - name: spec-maker
+    path: skills/spec-maker/SKILL.md
+    trigger: normal_and_small_flow_specification_and_phase_cards
+  - name: phase-maker
+    path: skills/phase-maker/SKILL.md
+    trigger: complex_route_specification_and_phase_cards
+  - name: task-maker
+    path: skills/task-maker/SKILL.md
+    trigger: planning_flow_prd_and_task_files
+  - name: spec-clarify
+    path: skills/spec-clarify/SKILL.md
+    trigger: normal_and_small_flow_fifth_step_clarification
+  - name: spec-plan
+    path: skills/spec-plan/SKILL.md
+    trigger: normal_flow_independent_phase_and_pointer_index
+  - name: spec-prd
+    path: skills/spec-prd/SKILL.md
+    trigger: planning_flow_prd
+  - name: spec-task
+    path: skills/spec-task/SKILL.md
+    trigger: planning_flow_named_task_file
+  - name: stage-close
+    path: skills/stage-close/SKILL.md
+    trigger: small_flow_seventh_step_physical_delivery
+  - name: anysearch
+    path: skills/anysearch/SKILL.md
+    trigger: third_step_approved_external_discovery
+  - name: frontend-prototype-render
+    path: skills/frontend-prototype-render/SKILL.md
+    trigger: ui_no_draft_prototype_handoff
+  - name: spec-specify
+    path: skills/spec-specify/SKILL.md
+    trigger: material_writing_standard_and_spec_increment
+  - name: task-breakdown
+    path: skills/task-breakdown/SKILL.md
+    trigger: breakdown_after_research_answer
+  - name: solution-research
+    path: skills/solution-research/SKILL.md
+    trigger: four_route_shared_research_exit
+  - name: grill-with-docs
+    path: skills/grill-with-docs/SKILL.md
+    trigger: domain_term_change_or_resolution
+  - name: decision-log
+    path: skills/decision-log/SKILL.md
+    trigger: decision_record_and_open_items
+  - name: deep-research
+    path: skills/deep-research/SKILL.md
+    trigger: approved_external_research
+  - name: wh-review
+    path: skills/wh-review/SKILL.md
+    trigger: independent_review_and_external_ocr
+  - name: spec-analyze
+    path: skills/spec-analyze/SKILL.md
+    trigger: stage_end_consistency
+  - name: stage-handoff
+    path: skills/stage-handoff/SKILL.md
+    trigger: stage_end_handoff
+  - name: stage-reflection
+    path: skills/stage-reflection/SKILL.md
+    trigger: stage_end_reflection
+  - name: answer-as-page
+    path: skills/answer-as-page/SKILL.md
+    trigger: page_generation_condition
+  - name: design-source-readiness
+    path: skills/design-source-readiness/SKILL.md
+    trigger: ui_design_source_readiness
+runtime_capabilities:
+  - id: node
+    kind: cli
+    version_policy: '>=24'
+    doctor: [node, '--version']
+    required_when: always
+    absence_semantics: diagnostic
+  - id: git
+    kind: cli
+    doctor: [git, '--version']
+    required_when: implementation_selected
+    absence_semantics: diagnostic
+  - id: shell
+    kind: cli
+    doctor: ['sh', '-c', 'exit 0']
+    required_when: always
+    absence_semantics: diagnostic
+  - id: process
+    kind: cli
+    doctor: ['ps', '-p', '1']
+    required_when: research_or_review
+    absence_semantics: diagnostic
+external_capabilities:
+  - id: graphify
+    kind: cli
+    doctor: [graphify, '--help']
+    required_when: internal_knowledge_research
+    absence_semantics: diagnostic
+  - id: ocr-cli
+    kind: cli
+    version_policy: '>=1.12.9'
+    doctor: [ocr, '--version']
+    required_when: code_review
+    absence_semantics: diagnostic
+  - id: host-subagent
+    kind: host
+    doctor: [host-capability, host-subagent]
+    required_when: research_or_review
+    absence_semantics: diagnostic
+  - id: wh-review-provider
+    kind: review
+    doctor: [workflowhub-capability, wh-review-provider]
+    required_when: review
+    absence_semantics: diagnostic
+  - id: anysearch-api
+    kind: host
+    doctor: [workflowhub-capability, anysearch-api]
+    required_when: external_research_approved
+    absence_semantics: diagnostic
+  - id: web-fetch
+    kind: host
+    doctor: [workflowhub-capability, web-fetch]
+    required_when: external_research_approved
+    absence_semantics: diagnostic

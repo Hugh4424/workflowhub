@@ -24,7 +24,7 @@
       "step_slug": "direction-outline",
       "method_anchor": "2. `direction-outline` — 方向大纲",
       "requires_user_reply": false,
-      "observable_result": "方向大纲：任务组方向大纲、目标、边界、可推翻依据与原始需求来源。 条件：大纲仍为假设，不提前切实施票或承诺代码方案。 判定消费：SKILL.md#步骤 第2步；原件：decision方向大纲与原需。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：八动作与 S1–S8 停点只读该节，本档差异是产物为方向大纲、只澄清路线不切实施票；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。 拆包产物落 quality/evidence/breakdown/：意图翻译、覆盖、每包人话卡三节必需，缺任一节即第 2 步未判定。",
+      "observable_result": "方向大纲：任务组方向大纲、目标、边界、可推翻依据与原始需求来源。 条件：大纲仍为假设，不提前切实施票或承诺代码方案。 判定消费：SKILL.md#步骤 第2步；原件：decision方向大纲与原需。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：八动作与 S1–S8 停点只读该节，本档差异是产物为方向大纲、只澄清路线不切实施票；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。",
       "completion_evidence": [
         {
           "kind": "talk_original",
@@ -34,15 +34,14 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
-      ],
-      "skill": "skills/task-breakdown/SKILL.md#breakdown-method"
+      ]
     },
     {
       "step_id": 3,
       "step_slug": "research",
       "method_anchor": "3. `research` — 方向调研",
       "requires_user_reply": true,
-      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。",
+      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。 本步出口另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，方法正文见 `skills/solution-research/SKILL.md#solution-research-gate`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得肯定答复即停在此处，不进入第 4 步拆包。",
       "completion_evidence": [
         {
           "kind": "research_report",
@@ -59,7 +58,7 @@
       "step_slug": "outline-revision",
       "method_anchor": "4. `outline-revision` — 大纲修订与任务组拆分",
       "requires_user_reply": false,
-      "observable_result": "大纲修订与任务组拆分：研究修订后的方向骨架、各任务独立交付/验收单元、范围与依赖/共享路径次序。 条件：完整需求各有落点或具名缺口，独立单元不拆一半给别任务，共享写主明确。 判定消费：SKILL.md#步骤 第4步；原件：decision任务地图、来源/覆盖原件。",
+      "observable_result": "大纲修订与任务组拆分：研究修订后的方向骨架、各任务独立交付/验收单元、范围与依赖/共享路径次序。 条件：完整需求各有落点或具名缺口，独立单元不拆一半给别任务，共享写主明确。 判定消费：SKILL.md#步骤 第4步；原件：decision任务地图、来源/覆盖原件。 **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包、按原方法翻译并逐条确认；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
@@ -69,6 +68,9 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
+      ],
+      "method_refs": [
+        "skills/task-breakdown/SKILL.md#breakdown-method"
       ]
     },
     {

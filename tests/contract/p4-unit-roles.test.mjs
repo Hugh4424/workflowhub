@@ -50,16 +50,16 @@ test("B5 根步骤表的结果首句写出执行者与技能", () => {
     const observed = String(step(file, slug).observable_result ?? "");
     assert.ok(observed.startsWith(opener), `${file} 的 ${slug} 结果首句缺「${opener}」，实为：${observed.slice(0, 40)}`);
   }
-  // small 第 3/4 步由同一 spec-maker 实例承接（包 4）；small 没有 write-light-materials，
-  // 所以不套 normal 的同实例步骤分支，只单独断言第 3/4 步作者与第 4 步 slug。
+  // P3/H2：small 第 3 步调研不派包作者，第 4 步拆包与方向审后首次派 spec-maker，
+  // 第 4/5 步同一实例续写；small 没有 write-light-materials，不套 normal 的同实例分支。
   const smallStep3 = step("workflows/make-decision/flows/small/steps.json", "bounded-research");
   const smallStep4 = step("workflows/make-decision/flows/small/steps.json", "convergence");
-  assert.ok(String(smallStep3.observable_result ?? "").includes("spec-maker"),
-    `small 第 3 步作者槽没有点名 spec-maker：${String(smallStep3.observable_result ?? "").slice(0, 60)}`);
+  assert.ok(!String(smallStep3.observable_result ?? "").includes("spec-maker"),
+    `small 第 3 步不应把 spec-maker 包作者放进调研步：${String(smallStep3.observable_result ?? "").slice(0, 60)}`);
   assert.ok(String(smallStep4.observable_result ?? "").includes("spec-maker"),
     `small 第 4 步作者槽没有点名 spec-maker：${String(smallStep4.observable_result ?? "").slice(0, 60)}`);
-  assert.match(String(smallStep4.observable_result ?? ""), /^第 3 步的同一 spec-maker 实例/,
-    "small 第 4 步首句不是同一实例续做，仍像派一个新子代理");
+  assert.match(String(smallStep4.observable_result ?? ""), /^第 4 步入口拆包与方向审完成后首次派的 spec-maker 实例/,
+    "small 第 4 步首句不是拆包后首次派同一实例");
   assert.equal(smallStep4.step_slug, "convergence", "small 第 4 步 slug 不是 convergence");
   for (const [file, slug, opener] of [
     ["workflows/make-decision/flows/normal/steps.json", "module-convergence", "派遣子代理执行 spec-maker 技能"],

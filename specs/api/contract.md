@@ -16,14 +16,14 @@
 
 **冲突怎么判**（分两层，别把「行为变」都当成「加载期拒认」）：加载期拒认＝五要素与各层键集不符、`identity.subject`/`caller` 不是固定串、`shape.input` 的值不在 `plain-object`/`non-empty-string`/`Uint8Array` 三词内、`state.replay` 不是 `false`；这些副本在 import 时抛 `OUTPUT_SETTLEMENT_CONTRACT_INVALID`。改成词表内另一个允许的类型词、改 `exceptions.invalidInput` 的值或 `semantics.reasons` 文本**不拒认**：分类器的拒绝与返回跟着新值变（反例在合同测试）。其余 `state`/`exceptions` 文本只是声明，没有消费点，改了行为不变。合同自身缺 `exceptions.invalidInput`（缺失或空串）时以固定码 `OUTPUT_SETTLEMENT_CONTRACT_INVALID` 失败（owner=`runtime/interface owner`，反例为合同测试的 `empty-code.mjs` 副本）。分类器对非法入参抛合同里的码，调用方把它转成 `deduplication: unknown (<原因>)` 并保留新输出。读到一份自称合同的文件时，先看它能否被 import 并通过上述加载期校验，再看真实调用方与测试是否 import 同一路径。
 
-**最小可复制例子**：
+**最小可复制例子**（在运行者当前检出的 workflowhub 仓根执行；不要 `cd` 到任何已归档/已删除的工作树）：
 
 ```text
-cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-new-feature-default-20261210
-node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --project=workflowhub --task=<本次任务 id> --task-path=<任务根> --input=<input.json>
+cd <项目根>
+node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --project=workflowhub --task=<本次任务 id> --task-path=<任务根> --input=<任务根内的 input.json>
 ```
 
-输入 JSON 至少 `{"argv":["node","-e","console.log(1)"],"slug":"p2-contract-example"}`；正常跑核 `exit_code` 0、`output_ref`/`receipt_ref` 为新文件、无 `output_disposition`；复用跑把正常跑的 `receipt_ref`/`output_ref` 填回，得 `reused: <output_ref> (same bytes)`；错配跑填另一个 `output_ref`，得 `deduplication: unknown (candidate receipt/ref mismatch)`。三情形完整输入与 stdout 对照的历史原件在旧任务根 `.../clean-architecture-module-boundary-20261209/quality/tests/d6-executable-example.md`（历史只读，未随本任务重建，本任务根无此文件）；被引用文件的当前字节以 `shasum -a 256 <path>` 现场复算为准，本页不保存跨任务指纹。
+`<项目根>` 是运行者自己的仓根；`<任务根>` 是已认证任务目录（如 `/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/<任务 id>`）。`--input` 按给定路径读取；符号链接或 realpath 别名（例如 macOS 的 `/tmp`）会被 `TASK_PATH_ALIAS` 拒绝，所以本任务把输入放在任务根内，便于回读与复核。输入 JSON 至少 `{"argv":["node","-e","console.log(1)"],"slug":"p2-contract-example"}`；正常跑核 `exit_code` 0、`output_ref`/`receipt_ref` 为新文件、无 `output_disposition`；复用跑把正常跑的 `receipt_ref`/`output_ref` 填回，得 `reused: <output_ref> (same bytes)`；错配跑填另一个 `output_ref`，得 `deduplication: unknown (candidate receipt/ref mismatch)`。三情形完整输入与 stdout 对照的历史原件在旧任务根 `.../clean-architecture-module-boundary-20261209/quality/tests/d6-executable-example.md`（历史只读，未随本任务重建，本任务根无此文件）；本任务在认证任务根上重跑的三份原件在 `.../clean-architecture-project-rules-20261211/quality/evidence/build-code/P5/acceptance/AC-RULES-012/T002/contract-002/d6/`（正常、复用、错配各一份 stdout；错误/失败分支与输入同目录），被引用文件的当前字节以 `shasum -a 256 <path>` 现场复算为准，本页不保存跨任务指纹。
 
 ## 真实consumer与接缝
 
