@@ -10781,8 +10781,8 @@
       "destination": "skills/run-phase/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "build-code 第 2–9 步的窄执行契约：逐步输入、首动作、交付与拒认；第 7 步仍由原 diff 所有人执行，完整方法与写权留 build-code；护栏检查见 tests/contract/run-phase-guardrails.test.mjs。",
-      "owner": "run-phase 方法维护者（v5 于 2026-12-13 重剪）",
+      "responsibility": "build-code 第 2–9 步的窄执行契约：逐步输入、首动作、交付与拒认；第 7 步仍由原 diff 所有人执行，完整方法与写权留 build-code 正文。",
+      "owner": "run-phase 方法维护者（P3 唯一实施者）",
       "consumer": "workflows/build-code/steps.json 第 2–9 步的 skill 声明与 tools/cli/check-stage-steps.mjs；Phase 执行者、独立审查者与只读测试者。",
       "module_consumers": [],
       "named_data_readers": [
@@ -10791,7 +10791,7 @@
         "tools/cli/check-stage-steps.mjs"
       ],
       "delete_condition": "build-code 第 2–9 步不再消费该入口，且经独立验证的替代完整承接其操作契约后，由方法维护者删除；不因步骤正文仍在而提前删。",
-      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v5 受控协议（B5 0 轮返工 vs 原版 3 轮）；只证真实入口与三指标。"
+      "retention_basis": "delivery-quality-plan-20261123 包 3 / AC-QUAL-003；只证真实技能入口、锚与读取回执，不证执行质量或写权转移。"
     },
     {
       "source": "skills/run-phase/skill-bundle.json",
@@ -11143,8 +11143,8 @@
       "destination": "skills/spec-maker/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "普通路线第四步的逐包作者时序：接包、调研收敛、澄清、规格增量、独立 Phase、索引行、当包交付；11 步各写输入、动作、产物、完成与失败信号；护栏检查见 tests/contract/spec-maker-guardrails.test.mjs。",
-      "owner": "spec-maker 方法维护者（v5 于 2026-12-13 重剪）",
+      "responsibility": "普通路线第四步的逐包作者时序：接包、调研收敛、澄清、规格增量、独立 Phase、索引行、当包交付；七步各写输入、动作、产物、完成与失败信号，写法仍归 spec-specify、spec-plan 与 spec-clarify。",
+      "owner": "spec-maker 方法维护者（P10 唯一实施者）",
       "consumer": "workflows/make-decision/flows/normal/steps.json 第 4／5 步的 skill 声明与 tools/cli/check-stage-steps.mjs --read-step-skill 的锚读取；P11 普通文件审与下一依赖包作者按当包三物接手。",
       "module_consumers": [],
       "named_data_readers": [
@@ -11154,7 +11154,7 @@
         "tools/cli/check-stage-steps.mjs"
       ],
       "delete_condition": "普通路线不再由 spec-maker 当包交三物，且经独立验证的等价承接接管后，由方法维护者同批退正文、bundle 与登记。",
-      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v5 受控协议（B5 11/16 vs 原版 6/16）；只证真实入口与三指标。"
+      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T001；N-001；只证真实入口、锚与读取回执，不证完整业务质量。"
     },
     {
       "source": "skills/spec-maker/skill-bundle.json",
@@ -11818,32 +11818,6 @@
       "named_data_readers": [],
       "delete_condition": "skill-prune 退役或合同测试被替代时删除。",
       "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / AC-PRUNE-006、012。"
-    },
-    {
-      "source": "tests/contract/spec-maker-guardrails.test.mjs",
-      "destination": "tests/contract/spec-maker-guardrails.test.mjs",
-      "status": "add",
-      "role": "test",
-      "responsibility": "spec-maker 护栏检查：依赖集、模板、产物行、步骤五段、锚、布局、命令绝对路径、写集等于 brief。",
-      "owner": "v5 独立测试作者",
-      "consumer": "npm run test:contract 与 spec-maker 维护者。",
-      "module_consumers": [],
-      "named_data_readers": [],
-      "delete_condition": "护栏迁入其它测试或 spec-maker 退役时删除。",
-      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v5 三指标。"
-    },
-    {
-      "source": "tests/contract/run-phase-guardrails.test.mjs",
-      "destination": "tests/contract/run-phase-guardrails.test.mjs",
-      "status": "add",
-      "role": "test",
-      "responsibility": "run-phase 护栏检查：依赖路径、步骤编号、引用报错、命令根等 13 条。",
-      "owner": "v5 独立测试作者",
-      "consumer": "npm run test:contract 与 run-phase 维护者。",
-      "module_consumers": [],
-      "named_data_readers": [],
-      "delete_condition": "护栏迁入其它测试或 run-phase 退役时删除。",
-      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v5 三指标。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

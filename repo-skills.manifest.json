@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "384efa5899be67891162b5af2c107d4f71cbd1e2b29bfabbdb9c50936ececbdb",
+    "catalog_sha256": "0d0243a594bda56dea3e9ea2b26b97c2826eaddde7c860d6f6fdd3f34d96914d",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "92910cc24665fc62ca9ab15e4595cee8bffd5eead4c8fd12d2a60d4b8318141c"
+    "reuse_registry_sha256": "d4a1ee634a9ac5b4a7f5dcc7553541ef8b38635671be7e4fadffce6491f4b5eb"
   },
   "skills": [
     {
@@ -726,7 +726,7 @@
     {
       "name": "run-phase",
       "path": "skills/run-phase/SKILL.md",
-      "local_version": "0.3.1",
+      "local_version": "0.3.0",
       "status": "native",
       "used_by_stages": [
         "build-code"
@@ -738,7 +738,7 @@
         "skills/unit-kernel",
         "skills/wh-review"
       ],
-      "local_changes": "workflowhub 原生；P3 交付，consumer=build-code 第 2–9 步执行者、独立审查者与只读测试者；完整方法、步骤编号和阶段门仍归 workflows/build-code/SKILL.md，本技能不复制全文，不新增状态或公共入口。2026-11-25 升 0.2.0（minor）：本任务 P8/P9 把第 2–6 步公开入口与可观察结果、第 7–9 步两方回报、审后一次提交、晚发现回原 Phase 和终末边界写进执行契约；不转移写权、不新增状态或公共入口。2026-11-28 P5/T009–T010 升 0.3.0（minor）：收尾节只留内核 R9 一句指针，并加复盘另答一问；七节卡正文只在 R9。2026-12-13 v5 重剪升 0.3.1：449→360 行，5 类护栏转 tests/contract/run-phase-guardrails.test.mjs，受控协议 B5 0 轮返工 vs 原版 3 轮。",
+      "local_changes": "workflowhub 原生；P3 交付，consumer=build-code 第 2–9 步执行者、独立审查者与只读测试者；完整方法、步骤编号和阶段门仍归 workflows/build-code/SKILL.md，本技能不复制全文，不新增状态或公共入口。2026-11-25 升 0.2.0（minor）：本任务 P8/P9 把第 2–6 步公开入口与可观察结果、第 7–9 步两方回报、审后一次提交、晚发现回原 Phase 和终末边界写进执行契约；不转移写权、不新增状态或公共入口。2026-11-28 P5/T009–T010 升 0.3.0（minor）：收尾节只留内核 R9 一句指针，并加复盘另答一问；七节卡正文只在 R9。",
       "upstream": []
     },
     {
@@ -840,7 +840,7 @@
     {
       "name": "spec-maker",
       "path": "skills/spec-maker/SKILL.md",
-      "local_version": "0.2.2",
+      "local_version": "0.2.1",
       "status": "native",
       "used_by_stages": [
         "make-decision"
@@ -852,7 +852,7 @@
         "skills/unit-kernel",
         "skills/wh-review"
       ],
-      "local_changes": "workflowhub 原生；P10 交付，consumer 是 make-decision 普通第四／五步与 P11 普通文件审；七步只排时序与交接，不复制规格、阶段与澄清写法；新增正文、bundle、五处登记与 normal 第四／五步声明，不新增审查面、provider 路由、schema 或第二进度对象；2026-12-13 v5 重剪：364→201 行，8 条护栏转 tests/contract/spec-maker-guardrails.test.mjs，受控协议 B5 11/16 vs 原版 6/16；删除条件为普通 caller 迁到经独立验证的等价承接、全部现读者已迁后，由原 owner 同批退正文、bundle 与登记。",
+      "local_changes": "workflowhub 原生；P10 交付，consumer 是 make-decision 普通第四／五步与 P11 普通文件审；七步只排时序与交接，不复制规格、阶段与澄清写法；新增正文、bundle、五处登记与 normal 第四／五步声明，不新增审查面、provider 路由、schema 或第二进度对象；删除条件为普通 caller 迁到经独立验证的等价承接、全部现读者已迁后，由原 owner 同批退正文、bundle 与登记。",
       "upstream": []
     },
     {
@@ -1197,7 +1197,7 @@
       "dependency_closure": [
         "skills/spec-prd"
       ],
-      "local_changes": "workflowhub 原生；P3 交付，consumer=build-prd 第 4 步与沿 PRD 任务分节接手的下游读者；完整 PRD 方法仍归 skills/spec-prd/SKILL.md，本技能不复制全文，不新增任务卡字段、第二作者或第四检查器。2026-11-25 升 0.2.0（minor）：本任务 P6/P7 增规划稿门槛、同作者展开与地图即唯一索引、供件拒认，及同节两路+同一卡节摘要+一次处置的分节审查；不复制 spec-prd 全文或新增字段。2026-11-28 P5/T009–T010 升 0.3.0（minor）：收尾节只留内核 R9 一句指针，并加复盘另答一问；七节卡正文只在 R9。2026-12-13 v5 重剪升 0.3.1：449→360 行，5 类护栏转 tests/contract/run-phase-guardrails.test.mjs，受控协议 B5 0 轮返工 vs 原版 3 轮。",
+      "local_changes": "workflowhub 原生；P3 交付，consumer=build-prd 第 4 步与沿 PRD 任务分节接手的下游读者；完整 PRD 方法仍归 skills/spec-prd/SKILL.md，本技能不复制全文，不新增任务卡字段、第二作者或第四检查器。2026-11-25 升 0.2.0（minor）：本任务 P6/P7 增规划稿门槛、同作者展开与地图即唯一索引、供件拒认，及同节两路+同一卡节摘要+一次处置的分节审查；不复制 spec-prd 全文或新增字段。2026-11-28 P5/T009–T010 升 0.3.0（minor）：收尾节只留内核 R9 一句指针，并加复盘另答一问；七节卡正文只在 R9。",
       "upstream": []
     },
     {
