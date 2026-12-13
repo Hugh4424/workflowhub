@@ -58,6 +58,9 @@ export default defineConfig({
       // P3 拆包技能接线的 node:test 契约文件（证据命令用 node --test 直接调用），
       // 实跑 vitest 报 No test suite found，故排除，避免整树 vitest 当空套件收集。
       "tests/contract/task-breakdown-wiring.test.mjs",
+      // P37 的 node:test 契约文件（证据命令用 node --test 直接调用），同样排除，
+      // 避免整树 vitest 把它当空套件收集而报 No test suite found。
+      "tests/contract/p37-whole-chain-and-fix-correctness.test.mjs",
     ],
     // Fail the run when a filter matches no files, so a mis-typed path can never
     // produce a false-green exit 0 (see memory: vitest-run-path-false-green-exit0).

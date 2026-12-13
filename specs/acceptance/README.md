@@ -1,6 +1,6 @@
 # WorkflowHub 验收入口
 
-版本/最后更新：2026-10-25。owner：当前task验收与专业质量owner；consumer：独立测试、OCR和build-code 终末执行者。
+版本/最后更新：2026-12-13。owner：当前task验收与专业质量owner；consumer：独立测试、OCR和build-code 终末执行者、阶段末写整链读数与声明改好的人。
 
 | 规则 | 正文锚点 | 靠什么强制 | 状态 | 什么时候读 |
 | --- | --- | --- | --- | --- |
@@ -12,9 +12,15 @@
 | 质量事实缺失时保持 unknown/unavailable，不冒通过 | [缺口与维护](acceptance.md#缺口与维护) | 仅文档 | 已强制 | 缺证据时 |
 | 引用版本、归档绑定或权利前，读 KR-EVID-001 再定档位 | [KR-EVID-001](evidence.md#kr-evid-001--分开版本事实归档绑定与权利) | 结构＋审查问句 | 已强制 | 碰版本/权利前 |
 | 声明完成或退役经验前，读 KR-DONE-001，只退已承接规则 | [KR-DONE-001](done.md#kr-done-001--只退出已承接的对应规则) | 结构＋审查问句 | 已强制 | 声明完成前 |
+| 每个环节出口都报整链读数，`未验证` 点名未到环与 owner | [KR-CHAIN-001](acceptance.md#kr-chain-001--每个环节出口都报整链读数) | 审查问句＋结构（合同测试只钉形状） | 已强制 | 阶段末写整链读数前 |
+| 判改对只认同一坏例原件与一次复跑回执，缺件或换件记 `不可判` | [KR-FIX-001](acceptance.md#kr-fix-001--判改对只认同一坏例原件与一次复跑回执) | 审查问句＋结构（合同测试只钉三件表与判定器） | 已强制 | 声明改好、收口复跑前 |
 
 ↓ 从项目 AGENTS 沿本入口进入后，按上表命中行读正文；表只导航，规则与锚点归表行，正文与失败边界归原 owner。
 
-KR-EVID-001 由验收专业 owner 维护，consumer 为 catalog 与经验判重 reader，最后更新 2026-10-28；evidence 正文所述 T005 未执行仅是该规则形成时点，不代当前消费状态。规则与锚见上表末第二行。
+KR-EVID-001 由验收专业 owner 维护，consumer 为 catalog 与经验判重 reader，最后更新 2026-10-28；evidence 正文所述 T005 未执行仅是该规则形成时点，不代当前消费状态。规则与锚见上表 KR-EVID-001 行。
 
-KR-DONE-001 由验收专业 owner 维护，consumer 为经验维护与独立 reader，最后更新 2026-10-25。规则与锚见上表末行。
+KR-DONE-001 由验收专业 owner 维护，consumer 为经验维护与独立 reader，最后更新 2026-10-25。规则与锚见上表 KR-DONE-001 行。
+
+KR-CHAIN-001 由验收专业 owner 维护，consumer 为四个阶段末写整链读数的人与独立 reader，最后更新 2026-12-13。规则与锚见上表 KR-CHAIN-001 行。
+
+KR-FIX-001 由验收专业 owner 维护，consumer 为声明改好的人、build-code findings 处置人与独立 reader，最后更新 2026-12-13。规则与锚见上表 KR-FIX-001 行。

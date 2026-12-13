@@ -11961,6 +11961,19 @@
       ],
       "delete_condition": "纯判断与检查器改由同一读取入口承接，且 P10 不再复用 intentConfirmationGaps 后删除。",
       "retention_basis": "clean-architecture-planning-verify-20261212 / P29 / R26–R28。"
+    },
+    {
+      "source": "tests/contract/p37-whole-chain-and-fix-correctness.test.mjs",
+      "destination": "tests/contract/p37-whole-chain-and-fix-correctness.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "P37 的合同测试：8 条断言（旧句退役、四阶段表四行、五环节到七环映射、验收域两条规则、三件表与四类不算、README 两行、两处配套、坏例被拒）与两个纯判定函数 judgeChainReading、judgeFixRecord。",
+      "owner": "P37 执行者",
+      "consumer": "node --test、收口复跑与目录读者（tests/contract/repository-inventory.test.mjs 读 entries）。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "整链读数与改对判据由经独立验证的替代判据承接后删除；旧失败原件保留。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P37 / AC-P37-001…004；只证判据与坏例在场。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
