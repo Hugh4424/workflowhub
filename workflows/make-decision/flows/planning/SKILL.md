@@ -49,10 +49,10 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 ### 3. `research` — 方向调研
 
 **本步出口**：另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，正文见根 `#solution-research-exit`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得同版肯定答复即停在本步，不进入第 4 步拆规划任务。
-**三张表出口**：本步完成不看「有没有一份报告」，看下面五件证据是否齐；缺一件就停在本步、点名缺件与 owner，不进第 4 步。五件各有固定文件与章节，`steps.json` 第 3 步按 `path#章节` 声明，检查器按同一读法回读。
+**调研出口五件**：本步完成不看「有没有一份报告」，看下面五件证据（三张表＋独立最小链＋坏样本回放）是否齐；缺一件就停在本步、点名缺件与 owner，不进第 4 步。五件各有固定文件与章节，`steps.json` 第 3 步按 `path#章节` 声明，检查器按同一读法回读。
 
 - 现状运行证据 `quality/evidence/research/planning-current-capability.md#现状运行证据`：每条「我们已经有这个能力」后跟命令、输入、真实根、读数与捕获回执；拿不出回执的行写「未验证」＋owner，不拿「代码在、测试有引用」当能力。
-- 未验证假设 `quality/evidence/research/planning-assumptions.md#未验证假设`：六列（假设｜影响的承诺｜可推翻的观测｜验证方法｜提供者｜最晚关闭步骤）；到期未验的假设在同文件 `#到期处置` 段标「已退出」并写撤回的承诺。
+- 未验证假设 `quality/evidence/research/planning-assumptions.md#未验证假设`：六列（假设｜影响的承诺｜可推翻的观测｜验证方法｜提供者｜最晚关闭步骤）一行不缺；同文件还必须有 `#到期处置` 段（哪条到期、撤回哪条承诺、owner 是谁），那一段由第 4 步入口落，本步只核它在。
 - 历史故障账 `quality/evidence/research/planning-history-faults.md#历史故障账`：四列（旧推断｜旧原件｜这次复算｜被推翻的现值）；至少一条旧「已具备」被改写「被推翻」并给现值，不只写「复核了历史，结论一致」。
 - 独立最小链 `quality/evidence/verify/planning-minimal-chain.md#最小链`：由没参与写方案与实现的执行者本人写，七件齐（执行者标识｜独立性依据｜真实输入｜命令｜回执｜退出码｜目标效果）并附身份/会话原件；作者自己跑不算独立，缺身份原件记 `incomplete`＋owner。
 - 坏样本回放 `quality/evidence/research/planning-history-replay.md#回放`：副本里删掉一条关键调用回执原件（不是只删表里的引用），由未参与写作的读者重读方向，写出哪条「已具备」不再成立。

@@ -41,7 +41,7 @@
       "step_slug": "research",
       "method_anchor": "3. `research` — 方向调研",
       "requires_user_reply": true,
-      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。 本步出口另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，方法正文见 `skills/solution-research/SKILL.md#solution-research-gate`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得肯定答复即停在此处，不进入第 4 步拆包。 三张表出口：五件证据（现状运行证据、未验证假设、历史故障账、独立最小链、坏样本回放）齐才进第 4 步；缺一件即停在本步并按 `path#章节` 点名缺件、owner 与恢复条件（出口文字见 SKILL.md#3-research--方向调研）。",
+      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。 本步出口另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，方法正文见 `skills/solution-research/SKILL.md#solution-research-gate`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得肯定答复即停在此处，不进入第 4 步拆包。 调研出口五件：三张表（现状运行证据、未验证假设、历史故障账）加独立最小链与坏样本回放，五件齐才进第 4 步；缺一件即停在本步并按 `path#章节` 点名缺件、owner 与恢复条件（出口文字见 SKILL.md#3-research--方向调研）。",
       "completion_evidence": [
         {
           "kind": "research_report",
