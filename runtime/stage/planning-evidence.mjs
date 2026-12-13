@@ -281,17 +281,27 @@ function researchReportFor({ taskPath }) {
   try { names = readdirSync(directory).filter(name => name.endsWith('.json')).sort(); }
   catch { return { ok: false, reason: `${RESEARCH_DIR} 不可读；第 3 步开工回执没有落点` }; }
   const reports = [];
+  const invalid = [];
   for (const name of names) {
     const read = readPlanningFile({ taskPath, ref: `${RESEARCH_DIR}${name}` });
-    if (!read.ok) continue;
+    if (!read.ok) { invalid.push({ name, rank: safeMtime(join(directory, name)), reason: read.reason }); continue; }
     const parsed = parseJson(read.bytes, `${RESEARCH_DIR}${name}`);
-    if (!parsed.ok || parsed.value?.schema_version !== 'research-report.v1') continue;
+    if (!parsed.ok || parsed.value?.schema_version !== 'research-report.v1') {
+      invalid.push({ name, rank: safeMtime(join(directory, name)), reason: parsed.ok ? '不是 research-report.v1' : parsed.reason });
+      continue;
+    }
     const recorded = Date.parse(parsed.value.recorded_at ?? '');
     reports.push({ name, ref: read.ref, value: parsed.value,
       rank: Number.isFinite(recorded) ? recorded : safeMtime(join(directory, name)) });
   }
-  if (!reports.length) return { ok: false, reason: `${RESEARCH_DIR} 没有 research-report.v1 回执；第 3 步开工门的同版绑定没有原件` };
+  if (!reports.length && !invalid.length) return { ok: false, reason: `${RESEARCH_DIR} 没有 research-report.v1 回执；第 3 步开工门的同版绑定没有原件` };
   reports.sort((left, right) => left.rank - right.rank || left.name.localeCompare(right.name));
+  const newestInvalid = [...invalid].sort((left, right) => right.rank - left.rank)[0] ?? null;
+  // Same rule as the append-only batches: a newer broken receipt is a named gap,
+  // never a silent fall-back to an older completed one.
+  if (newestInvalid && (!reports.length || newestInvalid.rank > reports.at(-1).rank)) {
+    return { ok: true, reports, newestInvalid };
+  }
   return { ok: true, reports };
 }
 
@@ -301,6 +311,9 @@ function researchGaps({ taskPath, step2, requireCompleted = false }) {
   const answered = step2.answered_version;
   const found = researchReportFor({ taskPath });
   if (!found.ok) return [`${prefix}: ${found.reason}`];
+  if (found.newestInvalid) {
+    return [`${prefix}: 最新科研回执不可读或不是 research-report.v1：${found.newestInvalid.name}（${found.newestInvalid.reason}）；不退回更旧的回执`];
+  }
   const gaps = [];
   let completed = 0;
   // Only the newest receipt is the current attempt. An earlier blocked receipt is
