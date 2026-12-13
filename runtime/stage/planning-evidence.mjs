@@ -286,9 +286,12 @@ function researchReportFor({ taskPath }) {
     if (!read.ok) continue;
     const parsed = parseJson(read.bytes, `${RESEARCH_DIR}${name}`);
     if (!parsed.ok || parsed.value?.schema_version !== 'research-report.v1') continue;
-    reports.push({ name, ref: read.ref, value: parsed.value });
+    const recorded = Date.parse(parsed.value.recorded_at ?? '');
+    reports.push({ name, ref: read.ref, value: parsed.value,
+      rank: Number.isFinite(recorded) ? recorded : safeMtime(join(directory, name)) });
   }
   if (!reports.length) return { ok: false, reason: `${RESEARCH_DIR} 没有 research-report.v1 回执；第 3 步开工门的同版绑定没有原件` };
+  reports.sort((left, right) => left.rank - right.rank || left.name.localeCompare(right.name));
   return { ok: true, reports };
 }
 
@@ -300,7 +303,11 @@ function researchGaps({ taskPath, step2, requireCompleted = false }) {
   if (!found.ok) return [`${prefix}: ${found.reason}`];
   const gaps = [];
   let completed = 0;
-  for (const report of found.reports) {
+  // Only the newest receipt is the current attempt. An earlier blocked receipt is
+  // retained as history, but it cannot keep the step red after the caller re-runs
+  // it with the same version and gets a completed original.
+  const newest = found.reports.at(-1);
+  for (const report of [newest]) {
     const gate = report.value.input_gate;
     const state = report.value.state ?? null;
     if (state === 'blocked') {
@@ -425,7 +432,16 @@ function prdContext({ taskPath, materialRoot = null }) {
   if (refs.step2.readable) {
     if (!step2Value) contentGaps.push('planning_step5_prd_map: 第 2 步批次 ref 不是可解析对象');
     else {
-      const verdict = judgeResearchOpen({ batch: step2Value, currentVersion: step2Value.display?.version ?? null });
+      // The first write needs the same-version *real replies*, not just a
+      // non-empty array: the full step-2 judgment is run against the cited batch.
+      const indexRead = text(step2Value.source_index_ref)
+        ? readPlanningFile({ taskPath, ref: step2Value.source_index_ref }) : { ok: false, reason: '批次缺 source_index_ref' };
+      const verdict = judgeStep2Replies({
+        batch: step2Value,
+        indexRaw: indexRead.ok ? indexRead.bytes.toString('utf8') : null,
+        indexSha: indexRead.ok ? indexRead.sha256 : null,
+        readReply: readReplyOriginal({ taskPath }),
+      });
       if (!verdict.ok) contentGaps.push(`planning_step5_prd_map: 第 2 步批次内容不合格：${verdict.gaps.join('；')}`);
       if (!mapAnswered) contentGaps.push('planning_step5_prd_map: 地图缺 answered_version，无法与第 2 步批次同版绑定');
       else if (mapAnswered !== verdict.answered_version) {

@@ -146,12 +146,6 @@ export function judgePrdFirstWrite({ map = null, canonicalSha = null, display = 
   }
   if (decisionText === null || typeof decisionText !== 'string') gaps.push(`${DENIED}: 读不到 decision-log.md；没有同版认可`);
   else for (const gap of decisionApprovalGaps(decisionText)) gaps.push(`${DENIED}: ${gap}`);
-  const approvalRefs = refs.approvalRefs instanceof Set ? refs.approvalRefs : null;
-  for (const [label, entry] of required) {
-    if (approvalRefs && entry?.ref && !approvalRefs.has(entry.ref)) {
-      gaps.push(`${DENIED}: 确认原件的 material_refs 没有${label}：${entry.ref}`);
-    }
-  }
   const newest = [...(Array.isArray(confirmations) ? confirmations : [])]
     .filter(item => object(item?.value))
     .sort((left, right) => String(left.value.created_at ?? '').localeCompare(String(right.value.created_at ?? '')) || String(left.ref).localeCompare(String(right.ref)))

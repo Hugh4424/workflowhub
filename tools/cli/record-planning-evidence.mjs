@@ -76,6 +76,10 @@ function validate(slug, value) {
   if (slug === 'prd-map') {
     if (!Array.isArray(value.rows) || !value.rows.length) fail('PLANNING_EVIDENCE_INPUT', '缺 rows 三列地图');
     if (!value.display || typeof value.display !== 'object') fail('PLANNING_EVIDENCE_INPUT', '缺 display 展示回执');
+    // The map is bound to the reply version it was built from; the first-write
+    // gate compares it with the cited step-2 batch. Declared here so the documented
+    // shape and the gate read the same field.
+    if (!text(value.answered_version)) fail('PLANNING_EVIDENCE_INPUT', '缺 answered_version（与第 2 步批次同版）');
   }
   if (slug === 'breakdown-recompute') {
     if (!text(value.reader_id)) fail('PLANNING_EVIDENCE_INPUT', '缺 reader_id（独立复算读者）');

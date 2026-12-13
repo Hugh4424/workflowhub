@@ -92,7 +92,7 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 输入是第四步方向骨架、全任务原需、已切包与共享定义，**不等第七步产首图**。
 它交同一 `prd.md` 的整体骨架与首版三列地图，各包 `tasks/` 路径可标待建，不提前写任务详情。
 
-**证据区地图（`prd-map`）**：三列薄地图先落证据区，不先写工作树。由 `node tools/cli/record-planning-evidence.mjs --slug=prd-map` 写一份 `prd-map.v1` 到 `quality/evidence/decision-log-refs/talk/`：`rows` 恰三列（任务｜一句话目的｜task 文件）、`map_sha256` 是三列行规范字节的 sha、`display` 是主持人展示回执（`id`／`sha256`＝地图 sha／`displayed_at`／`host`／`version`）。展示之后才向用户问第一次确认；答复要引用本次展示 `id` 与地图 `version`。
+**证据区地图（`prd-map`）**：三列薄地图先落证据区，不先写工作树。由 `node tools/cli/record-planning-evidence.mjs --slug=prd-map` 写一份 `prd-map.v1` 到 `quality/evidence/decision-log-refs/talk/`：`rows` 恰三列（任务｜一句话目的｜task 文件）、`map_sha256` 是三列行规范字节的 sha、`answered_version` 是建图时第 2 步被答的那一版（必须与所引第 2 步批次相等）、`display` 是主持人展示回执（`id`／`sha256`＝地图 sha／`displayed_at`／`host`／`version`）。展示之后才向用户问第一次确认；答复要引用本次展示 `id` 与地图 `version`。
 
 **首写门（`approve-outline`）**：工作树 `prd.md` 与具名 `tasks/T<数字>-<任务名>.md` 的第一次写入，必须同时满足四件才有资格：①`decision-log.md#方案调研与确认` 的结论是「认可当稿」，且 `material_refs` 含地图、展示回执、第 2 步批次、第 4 步复算四件并都可读；②地图三列且 `display.sha256 === map.sha256`；③确认原件是任务根下最新一份 `make-decision-approve-outline`，`created_at` 不早于展示时刻，`reply` 含本次展示 `id` 与地图版本；④目标字节里的地图表与证据区地图逐行相等（写 `tasks/` 文件时该文件必须已在地图 `task 文件` 列）。缺任一条时两个保存入口（`artifact --stage=make-decision` 的规划首写、`artifact --stage=build-prd name=prd.md`）都拒绝且目标字节不变；`confirm --decision=approve-outline` 的 `materialRefs` 缺件或不可读时记不下来。判据在 `src/planning-gate/domain/prd-first-write-rule.mjs#judgePrdFirstWrite`，两个入口与 `runtime/interface/human-confirm.mjs` 只做字节读取与异常映射。
 
