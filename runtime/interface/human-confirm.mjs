@@ -343,15 +343,86 @@ export function requirePlanningMaterialRefs({ stage, decision, materialRefs, tas
   }
 }
 
+// R19 — one normalisation rule shared by the planning confirm branch, the
+// direction-review branch and the dispatch supply gate. Planning material refs
+// live in two roots: evidence written by the task goes under the task root
+// (`quality/**`); the worktree originals (prd.md, tasks/) are addressed from the
+// worktree root. Refusing `..`, NUL, absolute refs and post-normalisation escapes
+// keeps one readable form of "which file was shown".
+export function resolveMaterialRefPath({ ref, taskRoot, worktreeRoot } = {}) {
+  if (typeof ref !== "string" || !ref.trim()) throw errorWithCode("INVALID_MATERIAL_REF", "material ref must be a non-empty relative path");
+  if (ref.includes("\0") || ref.includes("\\")) throw errorWithCode("INVALID_MATERIAL_REF", `material ref contains a forbidden character: ${ref}`);
+  if (isAbsolute(ref)) throw errorWithCode("INVALID_MATERIAL_REF", `material ref must be a task/worktree relative path: ${ref}`);
+  if (ref.split("/").some((part) => !part || part === "." || part === "..")) {
+    throw errorWithCode("INVALID_MATERIAL_REF", `material ref is not a plain relative path: ${ref}`);
+  }
+  const root = ref.startsWith("quality/") ? taskRoot : worktreeRoot;
+  if (typeof root !== "string" || !root) throw errorWithCode("INVALID_MATERIAL_REF", `material ref root is missing for: ${ref}`);
+  const base = resolve(root);
+  const target = resolve(base, ref);
+  const rest = relative(base, target);
+  if (!rest || rest === ".." || rest.startsWith(`..${sep}`) || isAbsolute(rest)) {
+    throw errorWithCode("INVALID_MATERIAL_REF", `material ref resolves outside its root: ${ref}`);
+  }
+  // Lexical containment alone lets a symlinked parent bubble out of the root
+  // (e.g. `quality/evidence/link/leak.md` where `link` points outside). Compare
+  // the real paths too; a missing file stays an explicit read refusal.
+  let realBase, realTarget;
+  try { realBase = realpathSync(base); } catch (error) {
+    throw errorWithCode("INVALID_MATERIAL_REF", `material ref root is unreadable: ${root}（${error.code ?? error.message}）`);
+  }
+  try { realTarget = realpathSync(target); } catch (error) {
+    throw errorWithCode("INVALID_MATERIAL_REF", `material ref is unreadable: ${ref}（${error.code ?? error.message}）`);
+  }
+  const realRest = relative(realBase, realTarget);
+  if (!realRest || realRest === ".." || realRest.startsWith(`..${sep}`) || isAbsolute(realRest)) {
+    throw errorWithCode("INVALID_MATERIAL_REF", `material ref escapes its root through a parent link: ${ref}`);
+  }
+  return target;
+}
+
+const MATERIAL_BINDING_KEYS = ["bytes", "ref", "sha256"];
+
+function validateMaterialBindings(materialBindings) {
+  if (!Array.isArray(materialBindings) || materialBindings.length === 0) {
+    throw errorWithCode("INVALID_MATERIAL_BINDINGS", "materialBindings must be a non-empty array of {ref, bytes, sha256}");
+  }
+  for (const binding of materialBindings) {
+    if (!binding || typeof binding !== "object" || Array.isArray(binding)
+        || Object.keys(binding).sort().join("\0") !== MATERIAL_BINDING_KEYS.join("\0")) {
+      throw errorWithCode("INVALID_MATERIAL_BINDINGS", "each material binding must carry exactly ref, bytes and sha256");
+    }
+    if (typeof binding.ref !== "string" || !isAbsolute(binding.ref) || binding.ref.includes("\0")
+        || resolve(binding.ref) !== binding.ref) {
+      throw errorWithCode("INVALID_MATERIAL_BINDINGS", `material binding ref must be a canonical absolute path: ${binding.ref}`);
+    }
+    if (!Number.isSafeInteger(binding.bytes) || binding.bytes < 0) {
+      throw errorWithCode("INVALID_MATERIAL_BINDINGS", `material binding bytes must be a nonnegative integer: ${binding.ref}`);
+    }
+    if (typeof binding.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(binding.sha256)) {
+      throw errorWithCode("INVALID_MATERIAL_BINDINGS", `material binding sha256 must be 64 lowercase hex characters: ${binding.ref}`);
+    }
+  }
+}
+
 export async function recordConfirmation(fields, context = {}) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) throw errorWithCode("INVALID_CONFIRMATION", "confirmation fields are required");
-  const { stage, decision, reply, materialRefs } = fields;
+  const { stage, decision, reply, materialRefs, materialBindings } = fields;
   if (typeof reply !== "string" || reply.length === 0) throw errorWithCode("CONFIRMATION_REPLY_REQUIRED", "a verbatim reply is required");
-  if (Object.keys(fields).some((key) => !["stage", "decision", "reply", "materialRefs"].includes(key))) throw errorWithCode("INVALID_CONFIRMATION", "only stage, decision, reply and materialRefs are accepted; HEAD is read from Git");
+  if (Object.keys(fields).some((key) => !["stage", "decision", "reply", "materialRefs", "materialBindings"].includes(key))) throw errorWithCode("INVALID_CONFIRMATION", "only stage, decision, reply, materialRefs and materialBindings are accepted; HEAD is read from Git");
   if (typeof stage !== "string" || typeof decision !== "string"
     || !/^[a-z0-9-]+$/.test(stage) || !/^[a-z0-9-]+$/.test(decision)
     || `${stage}-${decision}`.length > 48) throw errorWithCode("INVALID_CONFIRMATION", "stage-decision must match [a-z0-9-]{1,48}");
   if (!Array.isArray(materialRefs) || materialRefs.some((ref) => typeof ref !== "string" || !ref || ref.includes("\0"))) throw errorWithCode("INVALID_MATERIAL_REFS", "materialRefs must be an array of nonempty plain path strings");
+  if (materialBindings !== undefined) {
+    // `material_bindings` is the planning branch's conditional field, never a
+    // general confirmation field: a non-planning caller passing it is a caller
+    // error, not a silently written extra key.
+    if (stage !== "make-decision" || !["approve-outline", "approve-details"].includes(decision)) {
+      throw errorWithCode("INVALID_MATERIAL_BINDINGS", "materialBindings is only accepted on the planning route (make-decision approve-outline/approve-details)");
+    }
+    validateMaterialBindings(materialBindings);
+  }
   if (!context || typeof context !== "object" || Array.isArray(context)
     || Object.keys(context).some((key) => !["cwd", "dir", "lockDir", "performWrite", "taskRoot"].includes(key))) throw errorWithCode("INVALID_CONTEXT", "context accepts only cwd, dir, lockDir, taskRoot and performWrite");
   if (context.cwd !== undefined && (typeof context.cwd !== "string" || !context.cwd)) throw errorWithCode("INVALID_CONTEXT", "context cwd must be a nonempty path");
@@ -375,6 +446,7 @@ export async function recordConfirmation(fields, context = {}) {
     storage.verify();
     return appendConfirmation(storage, `${stage}-${decision}`, {
       stage, decision, reply, material_refs: [...materialRefs], head: currentHead(cwd), created_at: new Date().toISOString(),
+      ...(materialBindings === undefined ? {} : { material_bindings: materialBindings.map((binding) => ({ ...binding })) }),
     }, performWrite);
   });
 }

@@ -25,6 +25,7 @@
 - 输出路径（本包材料放哪）：`<ref>`
 - 卡模板：`card.md`；卡末机器字段见 `card.md` 的「卡末」段
 - 派发输入（新形状必填，缺一项 `dispatch.mjs` 退 1、不生成 brief）：`prior_qa`（`batch_ref`／`batch_id`／`rows`，四列原问题、类型、答或未答、落点；首派写 `first_unit`，确无提问写 `no_questions` 与四类分诊依据）；`triage`（每题去向：仓库能答／能定向运行／要外部供件／只有用户能答，附可读依据）；`reflection` 与 `unit_reflection`（上一批与上一单元复盘原件）；`context_consumption`（六列 `column`／`read_by`／`ref`／`verdict`，列名固定原文句／技能节／角色／原件／读者／失败验收）；`method_refs`（含 `skills/backend-testing/SKILL.md#自动作业与对外传输`）；`dispatch_budget`（`phase_card_ref` 指向 Phase 卡的派发与并行说明节、`seven_steps_ref` 指向七步流程；两个指针都要能打开。不再要求 `soft_min`／`hard_min`／`source` 数字，也不拿 brief 的数字跟卡比——那三个数字 2026-11-29 已退役）。
+- 规划路线声明与供件（可选）：`flow: "planning"`（或 `planning: true`）声明本包走规划路线；第 6 步方向审 `findings` 非空时必给 `review_dispositions`，形状 `{review_ref, items:[{finding_id, status, original_fact, source, consequence, next_action}], authorized_risk_finding_ids?, user_reply?}`，路径按任务根相对写（推荐 `quality/evidence/reviews/<slug>-dispositions.json`）；缺任一 finding 的处置即 `PLANNING_SUPPLY_UNMET`、exit 1 且不建输出目录。
 
 只给本角色要读的那几份原件和摘要，不附整段会话；没有答复原件就不写答复行，
 不拿整体确认或别的包的话补位。

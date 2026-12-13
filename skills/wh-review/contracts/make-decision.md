@@ -16,6 +16,8 @@ direction 轨输入由 `skills/wh-review/scripts/review-materials.mjs` 的 `vali
 
 同一请求带被审大纲的可回读 ref＋sha256。这四份揭示材料在 reveal 前不交付，但缺失它们不是“可选的简化”，而是请求不完整：公共审查入口直接失败并报“方向审查缺少揭示材料，challenge 无法执行”，不静默降级成盲审或省略 reveal。缺失或为空的必填材料、同轨非法 key 明确抛错；此轨不比较 decision-log 字节。detail 与 build-plan 的公开审查入口（`runSimpleReview`）在建包前执行同一拦截：任一 required 键缺失或为空、或调用方键全部不在本轨 allowlist 时，入口报 MATERIAL_INCOMPLETE 并列缺失键与 legal keys。只有直接调用裸建包入口 `buildReviewMaterials` 时，缺料才只写进 `review-instructions.md` 的 “Supplied material is incomplete”；那行只是包内事实，不得据此派发、记 available 或进入 finding 处置。审查记录若 `material_coverage.read` 为空且 `undetermined` 覆盖全部材料，不得记 available，记 unavailable 并写缺键。
 
+规划方向审记录必须带 `request.subject.planning_binding`：确认 ref、确认文件 sha256、大纲 ref 与大纲 sha256；版本不符即具名拒绝且不派 provider，记录里两个摘要须与确认原件、被审大纲字节相等。
+
 每个请求保留 broker-owned direction-review.v1 内部顺序：reconstruct 只读原始需求、客观事实、硬约束、非目标、问题与未知；到 reveal 才读骨架级选择（方向、范围、非目标与已确认骨架）、备选方案、理由和独立重建；当前选择不含逐模块方案结论、字段级取舍或实现细节；challenge 检查选择、失败后果及更小可逆路径。不能用第二次 public request 假装同一请求中的 reveal 边界。安全原生 transport 也由现客户端在同一次请求内真实分段：重建包不交付已定材料，只有收到有效重建才创建揭示包，之后才创建挑战包。内部会话、取消、失败与 stdout/stderr 如实保留；不新增会话推进许可或持久进度对象。
 
 方向包提供真实未决问题及来源，也提供被审大纲的骨架本身，不能漏关键问题或用大概结论冒充覆盖。

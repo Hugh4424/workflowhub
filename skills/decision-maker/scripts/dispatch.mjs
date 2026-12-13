@@ -705,7 +705,10 @@ function planningRoute(ctx, { repoRoot, taskRoot }) {
   return {
     declaresPlanning, explicitFields, taskType, manifest, materialRoot,
     conflict: declaresPlanning && knownOther,
-    planning: taskType === '规划任务' || declaresPlanning || explicitFields,
+    // The two P3 fields are shared with the complex/ordinary make-decision gate,
+    // so they cannot mark a known other route as planning. They only keep an
+    // undeclared context fail-closed; known normal/root routes stay untouched.
+    planning: taskType === '规划任务' || declaresPlanning || (explicitFields && taskType === 'unknown'),
   };
 }
 
@@ -767,8 +770,9 @@ function planningSupplyGaps(ctx, { repoRoot, route, taskRoot }) {
     return { refusal: { code: 'PLANNING_SUPPLY_CONFIRM_DRIFT', message: `第 5 步确认文件当前字节与方向审记录里的 confirmation_sha256 不相等：${binding.confirmation_ref}` } };
   }
   if (!confirmation || typeof confirmation !== 'object' || Array.isArray(confirmation)
-      || confirmation.stage !== 'make-decision' || typeof confirmation.reply !== 'string' || !confirmation.reply.trim()) {
-    return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `第 5 步确认必须是 make-decision 阶段且有真实答复：${binding.confirmation_ref}` } };
+      || confirmation.stage !== 'make-decision' || confirmation.decision !== 'approve-outline'
+      || typeof confirmation.reply !== 'string' || !confirmation.reply.trim()) {
+    return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `第 5 步确认必须是 make-decision / approve-outline（骨架确认）且有真实答复：${binding.confirmation_ref}` } };
   }
   const bound = (Array.isArray(confirmation.material_bindings) ? confirmation.material_bindings : [])
     .find(item => item && typeof item.ref === 'string' && path.resolve(item.ref) === outlinePath);
@@ -780,7 +784,10 @@ function planningSupplyGaps(ctx, { repoRoot, route, taskRoot }) {
   const status = typeof record.status === 'string' ? record.status : 'unknown';
   const statusCode = typeof record.error?.code === 'string' ? record.error.code : null;
   const findings = Array.isArray(record.findings) ? record.findings : [];
-  if (findings.length) {
+  // A review that could not run is allowed through with its coverage limit; its
+  // partial findings are not a trusted terminal result, so the disposition
+  // denominator (`validateReportableFindingDispositions`) does not apply.
+  if (findings.length && !['unavailable', 'incomplete'].includes(status)) {
     const findingIds = findings.map((finding, index) => finding?.id ?? `finding-${index + 1}`);
     const dispositionRef = ctx.review_dispositions;
     if (typeof dispositionRef !== 'string' || !dispositionRef.trim()) {
@@ -790,10 +797,10 @@ function planningSupplyGaps(ctx, { repoRoot, route, taskRoot }) {
     let file;
     try { file = JSON.parse(fs.readFileSync(dispositionPath, 'utf8')); }
     catch (error) { return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `review_dispositions 读不到：${dispositionRef}（${error.message}）` } }; }
-    if (!file || typeof file !== 'object' || !Array.isArray(file.items)) {
+    if (!file || typeof file !== 'object' || typeof file.review_ref !== 'string' || !file.review_ref.trim() || !Array.isArray(file.items)) {
       return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `review_dispositions 形状不对：需要 {review_ref, items:[…五字段…]}（${dispositionRef}）` } };
     }
-    if (typeof file.review_ref === 'string' && file.review_ref !== reviewRef) {
+    if (file.review_ref !== reviewRef) {
       return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `review_dispositions 的 review_ref（${file.review_ref}）与本次方向审记录（${reviewRef}）不符` } };
     }
     let verdict;
@@ -812,7 +819,7 @@ function planningSupplyGaps(ctx, { repoRoot, route, taskRoot }) {
     confirmation_sha256: binding.confirmation_sha256,
     review_ref: reviewRef,
     status,
-    ...(status === 'unavailable' || status === 'incomplete' ? { coverage: `${statusCode ?? 'REVIEW_NOT_RUN'}；覆盖限制见 ${reviewRef}` } : {}),
+    ...(status === 'unavailable' || status === 'incomplete' ? { status_code: statusCode, coverage_ref: reviewRef } : {}),
   } };
 }
 
@@ -939,7 +946,7 @@ function main() {
   // review that could not run keeps its status and coverage limit here.
   const planningSupplyLines = planningSupply === null ? '' : `
 第 5 步确认：${planningSupply.confirmation_ref}（sha256 ${planningSupply.confirmation_sha256}）
-第 6 步方向审：${planningSupply.review_ref}（${planningSupply.status}${planningSupply.coverage ? `（${planningSupply.coverage}）` : ''}）
+第 6 步方向审：${planningSupply.review_ref}（${planningSupply.status}${planningSupply.status_code ? `（${planningSupply.status_code}）` : ''}）${planningSupply.coverage_ref ? `；覆盖限制见 ${planningSupply.coverage_ref}` : ''}
 `;
   // 校验先于建目录：坏指针与坏上游证据不得留下空目录。
   const upstream = verifyUpstreamEvidence(ctx.upstream_evidence, repoRoot);

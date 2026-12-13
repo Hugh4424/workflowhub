@@ -68,6 +68,8 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 **旧改对象**：调研出口按根 `#legacy-choice-gate` 出影响清单与二选一题，未答显示待答；不是旧对象写一行理由沿原路。
 
+**旧改机检（本步出口）**：缺清单、九列或连续编号不对、题面五件不齐、题面 sha 与清单当前字节不符时本步判不完成，缺口码 `LEGACY_CHOICE_*`（`LIST_MISSING`／`LIST_SHAPE`／`QUESTION_INCOMPLETE`／`SHA_MISMATCH`）；判据在 `src/decision-chain/domain/legacy-choice-rule.mjs`，完成证据是本步 `legacy_choice` 声明的 `decision-log.md`。零信号任务（无题面句、无清单、无 `L-NN`＋sha 引用）放行，但声明了 `旧功能改造` 却零信号时红为 `LEGACY_CHOICE_DECLARED_NO_RECORD`。
+
 ### 4. `outline-revision` — 大纲修订与任务组拆分
 
 **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包并拆规划任务；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。
@@ -75,6 +77,8 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 **到期消费**：入口同时读 `quality/evidence/research/planning-assumptions.md#到期处置`；「最晚关闭步骤」已到（本路线＝第 3 步）仍未验的假设一律标「已退出」，撤掉它在方向骨架里撑的那条承诺并写 owner 与撤回的承诺，不再用 unknown 继续撑承诺。到期项仍挂在骨架里时停在本步入口，不回第 3 步重写整表。
 
 **旧改消费**：先核本题原答与清单 `sha256` 同题面一致，再写受影响范围；缺原答或 sha 不符时停在本步、只写待答（判据见根 `#legacy-choice-gate`）。
+
+**旧改机检（本步入口）**：缺原答或未答写了「受影响范围」时本步判不完成，缺口码 `LEGACY_CHOICE_ANSWER_MISSING`／`LEGACY_CHOICE_SCOPE_WITHOUT_ANSWER`／`LEGACY_CHOICE_SHA_MISMATCH`；完成证据是本步 `legacy_choice` 声明的 `decision-log.md`，范围节只认 `decision-log.md` 里标题含「受影响范围」的那一节。
 
 **产物**：研究修订后的方向骨架、各任务独立交付/验收单元、范围与依赖/共享路径次序。
 
@@ -152,7 +156,7 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 **产物**：真实第二次确认当前任务卡细节、范围、风险与验收原件。
 
-**不能用骨架答复代替，按展示字节摘要判同版**：确认记录逐条材料写 `{ref, bytes, sha256}`；材料根已有任一 `tasks/T*.md` 时必须覆盖工作树 `prd.md` 与每个已存在任务文件，缺一件即 `CONFIRMATION_MATERIAL_SCOPE`。
+**不能用骨架答复代替，按展示字节摘要判同版**（实现只证明确认调用时读到的字节；展示时刻捕获见本包 Phase 卡「证明上限」）：确认记录逐条材料写 `{ref, bytes, sha256}`；材料根已有任一 `tasks/T*.md` 时必须覆盖工作树 `prd.md` 与每个已存在任务文件，缺一件即 `CONFIRMATION_MATERIAL_SCOPE`。
 
 **进入下一步条件**：本次展示后的用户答复可读；未答保草稿，不能用骨架答复代替。
 

@@ -27,7 +27,7 @@ import { captureCommand } from "../../runtime/interface/run-command.mjs";
 import { createReceiptFilePort } from "../../runtime/interface/capture-settlement-receipts.mjs";
 import { createSettleCaptureOutput } from "../../src/capture-settlement/usecases/settle-capture-output.mjs";
 import { withLock } from "../../runtime/interface/record-lock.mjs";
-import { recordConfirmation } from "../../runtime/interface/human-confirm.mjs";
+import { recordConfirmation, requirePlanningMaterialRefs, resolveMaterialRefPath } from "../../runtime/interface/human-confirm.mjs";
 import { confirmClosePlan } from "../../core/task-close.mjs";
 import { environmentFingerprint, gateIdentityFromCapture, graphifyIdentity, workspaceIdentity, pendingSummary } from "../../runtime/task/delivery-claims.mjs";
 import { validateTaskId } from "../../runtime/task/task-identity.mjs";
@@ -2619,6 +2619,75 @@ async function recordTaskReview(context, input, values, services = {}) {
     {code:"REVIEW_PHASE_ROW_MISSING",phase_id:earlyPhase});
     const reviewReadScope=trustedReviewReadScope(context,request,typeof services.resolveReviewReadScope==='function' ? services.resolveReviewReadScope({task:context.task,workspace:context.workspace,stage:request.stage,phaseId:request.phase_id??null}) : undefined);
     request.materials = resolveMaterialRefs(context, request.materials,reviewReadScope);
+    // R16/P25 — a planning direction review may only judge the outline version
+    // the user actually confirmed. The request declares the confirmation and the
+    // outline it wants to review; this branch reads the confirmation original,
+    // proves the outline ref is one of its recorded bindings, and writes the
+    // confirmation ref plus both digests into `request.subject` (which the
+    // recorder keeps verbatim). It runs before the runner is even constructed, so
+    // a mismatch dispatches zero providers and leaves no review original.
+    // Only the planning route's direction review (step 6) binds to the step-5
+    // confirmation. The root/complex route has its own direction review with the
+    // same stage/track tuple and no planning confirmation, so the route is read
+    // from the task's own decision-log (or an explicit planning declaration).
+    let planningReview = request.planning === true || request.flow === "planning";
+    if (!planningReview) {
+      try { planningReview = readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) === "规划任务"; }
+      catch { planningReview = false; }
+    }
+    if (request.stage === "make-decision" && (request.review_track ?? request.reviewTrack) === "direction" && planningReview) {
+      const planningInputGap = (message, code = "PLANNING_REVIEW_INPUT_MISSING") => Object.assign(new TypeError(`${code}: ${message}`), { code });
+      const planned = request.planning_binding;
+      if (!planned || typeof planned !== "object" || Array.isArray(planned)
+          || typeof planned.confirmation_ref !== "string" || !planned.confirmation_ref.trim()
+          || typeof planned.outline_ref !== "string" || !planned.outline_ref.trim()) {
+        throw planningInputGap("规划方向审必须给 planning_binding: {confirmation_ref, outline_ref}");
+      }
+      const taskRoot = context.task.taskPath, worktreeRoot = context.workspace.worktreeRoot;
+      let confirmationPath, outlinePath;
+      try {
+        confirmationPath = resolveMaterialRefPath({ ref: planned.confirmation_ref, taskRoot, worktreeRoot });
+        outlinePath = resolveMaterialRefPath({ ref: planned.outline_ref, taskRoot, worktreeRoot });
+      } catch (error) { throw planningInputGap(`规划方向审的材料 ref 读不到：${error.message}`); }
+      let confirmationBytes, confirmation;
+      try {
+        const stat = lstatSync(confirmationPath);
+        if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) throw new Error("不是单链接普通文件");
+        confirmationBytes = readFileSync(confirmationPath);
+        confirmation = JSON.parse(confirmationBytes.toString("utf8"));
+      } catch (error) { throw planningInputGap(`规划方向审读不到确认记录：${planned.confirmation_ref}（${error.message}）`); }
+      if (!confirmation || typeof confirmation !== "object" || Array.isArray(confirmation)
+          || confirmation.stage !== "make-decision" || confirmation.decision !== "approve-outline"
+          || typeof confirmation.reply !== "string" || !confirmation.reply.trim()) {
+        throw planningInputGap(`确认记录必须是 make-decision / approve-outline（第 5 步骨架确认）且有真实答复：${planned.confirmation_ref}`);
+      }
+      const bounds = Array.isArray(confirmation.material_bindings) ? confirmation.material_bindings : [];
+      const bound = bounds.find((binding) => binding && typeof binding.ref === "string" && resolve(binding.ref) === outlinePath);
+      if (!bound || typeof bound.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(bound.sha256)) {
+        throw planningInputGap(`确认记录没有绑定本次要审的大纲：${planned.outline_ref}`, "PLANNING_REVIEW_VERSION_MISMATCH");
+      }
+      const declared = original.materials && typeof original.materials === "object" && !Array.isArray(original.materials)
+        ? original.materials.convergence_outline : undefined;
+      if (!declared || typeof declared !== "object" || Array.isArray(declared)
+          || typeof declared.ref !== "string" || typeof declared.sha256 !== "string") {
+        throw planningInputGap("规划方向审必须在 materials.convergence_outline 给 {ref, sha256}");
+      }
+      const versionMismatch = declared.ref !== planned.outline_ref || declared.sha256 !== bound.sha256
+        || (planned.outline_sha256 !== undefined && planned.outline_sha256 !== bound.sha256);
+      if (versionMismatch) {
+        throw planningInputGap("声明的骨架 ref/sha256 与确认记录里那条绑定不相等：审的不是用户确认的那一版", "PLANNING_REVIEW_VERSION_MISMATCH");
+      }
+      request.subject = {
+        ...(request.subject && typeof request.subject === "object" && !Array.isArray(request.subject) ? request.subject : {}),
+        planning_binding: {
+          confirmation_ref: planned.confirmation_ref,
+          confirmation_sha256: sha256(confirmationBytes),
+          outline_ref: planned.outline_ref,
+          outline_sha256: bound.sha256,
+        },
+      };
+      delete request.planning_binding;
+    }
     // A unit request names its identity in materials.unit; the result echoes that
     // identity in the existing `surface` field (unit/card, unit/section, …) so a
     // reader can see which unit face judged, not just that build-code ran.
@@ -2935,6 +3004,67 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       if (Object.keys(fields).some(key => !["stage", "decision", "reply", "materialRefs"].includes(key))) throw new TypeError("close confirmation contains unsupported fields");
       const confirmed = await confirmClosePlan({ taskDir: context.task.taskPath, planRef: refs[0], outcome: fields.decision, replyText: fields.reply });
       return { status: "recorded", path: confirmed.confirmation_ref, ...confirmed.record };
+    }
+    // R19/P25 — the planning confirm branch. Only the planning route's two
+    // confirmations (approve-outline / approve-details) opt into material
+    // bindings; ordinary/small/root confirmations keep the exact old field set.
+    // The recorder never reads files: this branch normalises each ref, reads the
+    // bytes and hands the caller a {ref, bytes, sha256} list to persist.
+    const planningConfirm = values.stage === "make-decision" && ["approve-outline", "approve-details"].includes(fields.decision);
+    if (planningConfirm) {
+      if (!Array.isArray(refs) || refs.length === 0) {
+        throw Object.assign(new TypeError("规划确认至少要绑定一条材料"), { code: "CONFIRMATION_MATERIAL_REQUIRED" });
+      }
+      // P24 already owns plainness/existence for the first confirmation; this is
+      // an explicit preflight of that same verdict (not a second judgment), kept
+      // so a missing first-confirmation ref still reports P24's named code before
+      // this branch reads bytes.
+      if (fields.decision === "approve-outline") {
+        requirePlanningMaterialRefs({ stage: values.stage, decision: fields.decision, materialRefs: refs, taskRoot: context.task.taskPath });
+      }
+      const taskRoot = context.task.taskPath, worktreeRoot = context.workspace.worktreeRoot;
+      const bindings = refs.map((ref) => {
+        let absolute;
+        try {
+          absolute = resolveMaterialRefPath({ ref, taskRoot, worktreeRoot });
+        } catch (error) {
+          throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_UNREADABLE: 规划材料读不到：${ref}（${error.message}）`), { code: "CONFIRMATION_MATERIAL_UNREADABLE", cause: error });
+        }
+        let bytes;
+        try {
+          const stat = lstatSync(absolute);
+          if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) throw new Error("不是单链接普通文件");
+          bytes = readFileSync(absolute);
+        } catch (error) {
+          throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_UNREADABLE: 规划材料读不到：${ref}（${error.message}）`), { code: "CONFIRMATION_MATERIAL_UNREADABLE", cause: error });
+        }
+        return { ref: absolute, bytes: bytes.length, sha256: sha256(bytes) };
+      });
+      // Detail-cycle trigger is the material root's own contents, never a map:
+      // once any tasks/T*.md exists, the confirmation must cover prd.md and every
+      // one of those task files, or the outline-cycle answer is silently reused.
+      const materialRoot = join(worktreeRoot, "specs", context.identity.taskId);
+      const tasksDir = join(materialRoot, "tasks");
+      const taskFiles = existsSync(tasksDir)
+        ? readdirSync(tasksDir).filter((name) => {
+          if (!/^T.*\.md$/.test(name)) return false;
+          try { const stat = lstatSync(join(tasksDir, name)); return stat.isFile() && !stat.isSymbolicLink(); }
+          catch { return false; }
+        }).sort()
+        : [];
+      if (taskFiles.length) {
+        const required = [
+          { ref: "prd.md", absolute: join(materialRoot, "prd.md") },
+          ...taskFiles.map((name) => ({ ref: `tasks/${name}`, absolute: join(tasksDir, name) })),
+        ];
+        const missingItems = required.filter((item) => !bindings.some((binding) => binding.ref === resolve(item.absolute)));
+        if (missingItems.length) {
+          const missing = missingItems.map((item) => item.ref);
+          const accepted = missingItems.map((item) => `${item.ref}（ref: ${relative(worktreeRoot, item.absolute)}）`);
+          throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_SCOPE: 细节确认必须绑定工作树 prd.md 与每个已存在任务文件，缺：${accepted.join("、")}`), { code: "CONFIRMATION_MATERIAL_SCOPE", missing });
+        }
+      }
+      return { status: "recorded", ...(await context.task.recordConfirmation({ ...fields, stage: values.stage, materialBindings: bindings }, { cwd: worktreeRoot })) };
     }
     return { status: "recorded", ...(await context.task.recordConfirmation({ ...fields, stage: values.stage }, { cwd: context.workspace.worktreeRoot })) };
   }
