@@ -2,12 +2,23 @@
 // 只证正文与步骤表的结构事实：四单元一份派发节、四路线表、四项质量项、
 // 复杂块不出现 spec-maker 作者位、方向审与异源审指到真实节并保持先后。
 // 不证真实主会话按表派活；那一面归 T005 的 run-checks 与真实任务。
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
+const read = (path) => {
+  let text = readFileSync(resolve(ROOT, path), "utf8");
+  if (path.endsWith("/SKILL.md")) {
+    const refs = resolve(ROOT, path, "..", "references");
+    if (existsSync(refs)) {
+      for (const f of readdirSync(refs)) {
+        if (f.endsWith(".md")) text += "\n" + readFileSync(resolve(refs, f), "utf8");
+      }
+    }
+  }
+  return text;
+};
 const steps = (path) => JSON.parse(read(path)).steps;
 
 const UNITS = ["decision-maker", "phase-maker", "task-maker", "spec-maker"];

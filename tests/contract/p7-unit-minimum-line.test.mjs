@@ -2,12 +2,23 @@
 // 只证正文结构：三份单元各有八件落点、五问指针与同一组件名；
 // decision-maker 只在复杂路线；task-maker 有陌生人首步回放；
 // 五支最终方案卡共用一份人话标准，读数不替代方案。
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
+const read = (path) => {
+  let text = readFileSync(resolve(ROOT, path), "utf8");
+  if (path.endsWith("/SKILL.md")) {
+    const refs = resolve(ROOT, path, "..", "references");
+    if (existsSync(refs)) {
+      for (const f of readdirSync(refs)) {
+        if (f.endsWith(".md")) text += "\n" + readFileSync(resolve(refs, f), "utf8");
+      }
+    }
+  }
+  return text;
+};
 
 const ITEMS = ["意图门", "收敛", "产物", "双路审", "陌生人首步回放", "机械自检", "落正本", "单元复盘"];
 const FIVE = ["先改哪个文件与符号", "先跑哪条命令与期望", "卡在哪一句", "够不够开工", "读了哪些卡外文件"];

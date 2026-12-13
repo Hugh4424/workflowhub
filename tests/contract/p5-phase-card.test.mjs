@@ -1,12 +1,23 @@
 // P5 / AC-P5-005 —— ORACLE-P5-PHASE-SIX。
 // spec-maker 的 Phase 步骤只引 phase-maker 的两节，不复制方法正文；
 // Phase 卡必须含首卡六项，六项缺一即不过。
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
+const read = (path) => {
+  let text = readFileSync(resolve(ROOT, path), "utf8");
+  if (path.endsWith("/SKILL.md")) {
+    const refs = resolve(ROOT, path, "..", "references");
+    if (existsSync(refs)) {
+      for (const f of readdirSync(refs)) {
+        if (f.endsWith(".md")) text += "\n" + readFileSync(resolve(refs, f), "utf8");
+      }
+    }
+  }
+  return text;
+};
 
 const SIX = ["目标", "操作", "成立条件", "成败信号", "真跑或替代边界", "执行者与原件"];
 

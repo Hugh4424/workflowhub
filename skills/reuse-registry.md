@@ -40,11 +40,11 @@
 | spec-specify | 从已确认决定起草规格与全局实现设计骨架，或查写作方法 Q01–Q13。 | [读取正文](spec-specify/SKILL.md) |
 | spec-clarify | 已有规格存在影响实施的歧义，需要澄清。 | [读取正文](spec-clarify/SKILL.md) |
 | spec-plan | 把实现设计写入规格，拆成各自可交付的Phase。 | [读取正文](spec-plan/SKILL.md) |
-| spec-maker | 普通路线第四步逐包收敛并当场交 spec 增量、独立 Phase 与索引行；七步只排时序，写法复用 spec-specify／spec-plan／spec-clarify。 | [读取正文](spec-maker/SKILL.md) |
+| spec-maker | 普通路线第四步逐包收敛并当场交 spec 增量、独立 Phase 与索引行；主文件留 11 步触发词与完成条件，详细步骤在 references/。 | [读取正文](spec-maker/SKILL.md) |
 | phase-maker | build-plan 第 6 步的拆卡与回读契约；完整写作方法复用 spec-plan。 | [读取正文](phase-maker/SKILL.md) |
 | task-maker | build-prd 第 4 步的同作者任务分节与地图供件契约；完整 PRD 方法复用 spec-prd。 | [读取正文](task-maker/SKILL.md) |
 | spec-task | 一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收与前置供件四件；旧同稿任务节与规划 tasks/ 两处消费。 | [读取正文](spec-task/SKILL.md) |
-| run-phase | build-code 第 2–9 步的窄执行契约；完整方法与写权仍在 build-code 正文。 | [读取正文](run-phase/SKILL.md) |
+| run-phase | build-code 第 2–9 步的窄执行契约；主文件留 8 步与边界串，角色/证据/并行等参考在 references/。 | [读取正文](run-phase/SKILL.md) |
 | module-split | 给模块定边界、判断两个功能该拆该并或写例外时；先出拆并卡，缺卡不写规格增量也不选落点。 | [读取正文](module-split/SKILL.md) |
 | spec-analyze | 阶段结束核需求、材料、实现与证据是否一致。 | [读取正文](spec-analyze/SKILL.md) |
 | architect-code-review | 审查实现的正确性、生命周期、接口消费者与测试强度。 | [读取正文](architect-code-review/SKILL.md) |

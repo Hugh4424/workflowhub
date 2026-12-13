@@ -10781,7 +10781,7 @@
       "destination": "skills/run-phase/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "build-code 第 2–9 步的窄执行契约：逐步输入、首动作、交付与拒认；第 7 步仍由原 diff 所有人执行，完整方法与写权留 build-code 正文。",
+      "responsibility": "build-code 第 2–9 步的窄执行契约：主文件留 8 步、13 锚与 5 个点名测试消费的串；角色/证据/多 Phase 并行/OCR/复盘在 references/。",
       "owner": "run-phase 方法维护者（P3 唯一实施者）",
       "consumer": "workflows/build-code/steps.json 第 2–9 步的 skill 声明与 tools/cli/check-stage-steps.mjs；Phase 执行者、独立审查者与只读测试者。",
       "module_consumers": [],
@@ -10791,7 +10791,7 @@
         "tools/cli/check-stage-steps.mjs"
       ],
       "delete_condition": "build-code 第 2–9 步不再消费该入口，且经独立验证的替代完整承接其操作契约后，由方法维护者删除；不因步骤正文仍在而提前删。",
-      "retention_basis": "delivery-quality-plan-20261123 包 3 / AC-QUAL-003；只证真实技能入口、锚与读取回执，不证执行质量或写权转移。"
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 受控对照 2 轮返工 vs 原版 3 轮；主文件 449→331 行。"
     },
     {
       "source": "skills/run-phase/skill-bundle.json",
@@ -11143,7 +11143,7 @@
       "destination": "skills/spec-maker/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "普通路线第四步的逐包作者时序：接包、调研收敛、澄清、规格增量、独立 Phase、索引行、当包交付；七步各写输入、动作、产物、完成与失败信号，写法仍归 spec-specify、spec-plan 与 spec-clarify。",
+      "responsibility": "普通路线第四步的逐包作者时序：主文件留 11 步触发词、完成条件、依赖清单、产物行与第 10 步卡面；详细步骤在 references/steps.md，模板判据在 references/section-details.md。",
       "owner": "spec-maker 方法维护者（P10 唯一实施者）",
       "consumer": "workflows/make-decision/flows/normal/steps.json 第 4／5 步的 skill 声明与 tools/cli/check-stage-steps.mjs --read-step-skill 的锚读取；P11 普通文件审与下一依赖包作者按当包三物接手。",
       "module_consumers": [],
@@ -11154,7 +11154,7 @@
         "tools/cli/check-stage-steps.mjs"
       ],
       "delete_condition": "普通路线不再由 spec-maker 当包交三物，且经独立验证的等价承接接管后，由方法维护者同批退正文、bundle 与登记。",
-      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T001；N-001；只证真实入口、锚与读取回执，不证完整业务质量。"
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 受控复现 3 次中位 11 vs 原版 6；主文件 364→282 行。"
     },
     {
       "source": "skills/spec-maker/skill-bundle.json",
@@ -11818,6 +11818,111 @@
       "named_data_readers": [],
       "delete_condition": "skill-prune 退役或合同测试被替代时删除。",
       "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / AC-PRUNE-006、012。"
+    },
+    {
+      "source": "skills/spec-maker/references/steps.md",
+      "destination": "skills/spec-maker/references/steps.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "spec-maker 11 步的详细输入/动作/完成信号/失败形态。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "spec-maker 执行者按步读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/spec-maker/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/spec-maker/references/section-details.md",
+      "destination": "skills/spec-maker/references/section-details.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "spec-maker 的模板判据与节级细节。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "spec-maker 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/spec-maker/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/evidence.md",
+      "destination": "skills/run-phase/references/evidence.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的证据与自检细节。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/external-ocr.md",
+      "destination": "skills/run-phase/references/external-ocr.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的外部 OCR 参考。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/parallel-and-cursor.md",
+      "destination": "skills/run-phase/references/parallel-and-cursor.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的多 Phase 并行与游标参考。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/roles.md",
+      "destination": "skills/run-phase/references/roles.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的角色表参考。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/unit-retro.md",
+      "destination": "skills/run-phase/references/unit-retro.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的单元复盘参考。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

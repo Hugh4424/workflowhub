@@ -1,12 +1,23 @@
 // P5 / AC-P5-001、AC-P5-003、AC-P5-004、AC-P5-009 —— ORACLE-P5-ROUTE。
 // 「谁产出十一格卡」只在内核 R6 定义一次；其余站点只留按路线的指针。
 // 本条读六份正文的真实字节、spec 的逐格映射表与复杂路线派发句，不读摘要。
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
+const read = (path) => {
+  let text = readFileSync(resolve(ROOT, path), "utf8");
+  if (path.endsWith("/SKILL.md")) {
+    const refs = resolve(ROOT, path, "..", "references");
+    if (existsSync(refs)) {
+      for (const f of readdirSync(refs)) {
+        if (f.endsWith(".md")) text += "\n" + readFileSync(resolve(refs, f), "utf8");
+      }
+    }
+  }
+  return text;
+};
 
 const CARRIERS = [
   "skills/unit-kernel/SKILL.md",

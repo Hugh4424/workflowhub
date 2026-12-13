@@ -1,12 +1,23 @@
 // P5 / AC-P5-007 —— ORACLE-P5-MERGE-STEPS。
 // 第 9、10 步合并为第 10 步「索引行与交卡」：同时交索引行与 -chat-card.md 卡草稿，
 // 卡按内核 R10 写四件 + 3–5 句白话复述；全文 11 步，旧「12 步」与「5–8 条要点」零残留。
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
+const read = (path) => {
+  let text = readFileSync(resolve(ROOT, path), "utf8");
+  if (path.endsWith("/SKILL.md")) {
+    const refs = resolve(ROOT, path, "..", "references");
+    if (existsSync(refs)) {
+      for (const f of readdirSync(refs)) {
+        if (f.endsWith(".md")) text += "\n" + readFileSync(resolve(refs, f), "utf8");
+      }
+    }
+  }
+  return text;
+};
 
 function steps() {
   return [...read("skills/spec-maker/SKILL.md").matchAll(/^### (\d+)\. (.+)$/gm)].map((hit) => ({
