@@ -9,11 +9,13 @@
  * has not produced spec.md/phases yet. When --stage is omitted this reader does
  * not enforce: stored build-code readiness originals are read back, but a
  * missing table, missing original, stale fingerprint or drift never changes the
- * exit code. Each such gap is still recorded as a named conclusion line
- * (`[run-checks][material] 缺件结论 …`): diagnostics alone left the only machine
- * conclusion in the task-side `limits`, so a reader of this output could not
- * tell which phase had no original. The conclusion block is a record, not a
- * gate -- nothing in it enters `errors` and the exit code is unchanged. A
+ * exit code. Each such gap still has a named conclusion line
+ * (`[run-checks][material] 缺件结论 …`), but the default view keeps only the
+ * `缺件结论合计=` count and --verbose restores the per-site lines: diagnostics
+ * alone left the only machine conclusion in the task-side `limits`, so a reader
+ * of this output could not tell which phase had no original. The conclusion
+ * block is a record, not a gate -- nothing in it enters `errors` and the exit
+ * code is unchanged. A
  * non-archive material rooted at
  * .../specs/<task> that has both phases/P*.md and decision-log.md is the
  * canonical build-code shape this reader recognizes when --stage is omitted;
@@ -55,22 +57,55 @@ const USAGE = [
   "  node tools/cli/run-checks.mjs --task-path <任务根> [--workflow-root <绝对路径>]",
   "  --material-root 与 --task-path 是两种模式，不能混用。",
   "  --stage 只与 --material-root 同用：make-decision 阶段允许尚无 spec.md/phases。",
-  "  省略 --stage 时只诊断：不把材料推断成交付门；缺表、缺原件、stale 或 drift 只打印 warning 与一条具名「缺件结论」行，退出码不变。",
+  "  --verbose 只与 --material-root 同用：退出 0 的只读报告默认折成一行摘要，加 --verbose 恢复逐条原文；退出非 0 的失败始终全文。",
+  "  省略 --stage 时只诊断：不把材料推断成交付门；缺表、缺原件、stale 或 drift 只打印 warning；默认只给「缺件结论合计」计数，逐条具名「缺件结论」行加 --verbose 展开，退出码不变。",
   "  省略 --stage 时，只有 非 archive、根为 .../specs/<task>、有 phases/P*.md、有 decision-log.md 的材料",
   "  才按 build-code 面读取；其余材料保留旧的诊断行为。",
   "  显式 --stage=build-code 才把上述就绪缺口当失败（exit 1）；派发门仍是 build-code 入口 run --action=execute 首步。",
   "  --workflow-root 显式指定步骤定义根，必须是绝对路径；缺省读取安装根。",
 ].join("\n");
 
+// P39: the one place that decides what a passing checker contributes to the
+// default view. Pure judgement only -- no IO, no env, no dynamic import. A
+// non-zero exit or --verbose always keeps the original bytes, so a real failure
+// is never folded; the summary names the checker and counts the non-empty lines
+// the fold hid. `WARN_CHECKERS` is an explicit table (the two advisory checkers
+// are known to exit 0 while carrying warnings); `WARN_MARKERS` is only a
+// conservative fallback for any other checker, so it can raise OK to WARN but
+// never turns a warning into a pass.
+const WARN_CHECKERS = new Set(["check-decision-log-chain", "check-skill-consistency"]);
+const WARN_MARKERS = ["WARNING", "warn", "report-only", "缺件"];
+
+export function foldCheckerReport({ name, code, stdout, stderr, verbose } = {}) {
+  const out = typeof stdout === "string" ? stdout : "";
+  const err = typeof stderr === "string" ? stderr : "";
+  if (verbose === true || code !== 0) return { stdout: out, stderr: err };
+  const label = typeof name === "string" && name.trim() !== "" ? name : "checker";
+  const lines = [...out.split(/\r?\n/), ...err.split(/\r?\n/)].filter((line) => line.trim() !== "");
+  if (lines.length === 0) return { stdout: `[run-checks] ${label}: OK\n`, stderr: "" };
+  const text = `${out}\n${err}`;
+  const readOnly = WARN_CHECKERS.has(label) || WARN_MARKERS.some((marker) => text.includes(marker));
+  const summary = readOnly
+    ? `[run-checks] ${label}: WARN (${lines.length} 行只读；--verbose 展开)\n`
+    : `[run-checks] ${label}: OK (${lines.length} 行；--verbose 展开)\n`;
+  return { stdout: summary, stderr: "" };
+}
+
 // One parser for both modes; mixed task/material arguments stay unsupported.
 function parseArguments(args) {
   const keys = { "--task-path": "taskPath", "--workflow-root": "workflowRoot", "--material-root": "materialRoot", "--stage": "stage" };
+  const booleans = { "--verbose": "verbose" };
   const options = {};
   for (let index = 0; index < args.length; index += 1) {
     let name = args[index], value;
     if (typeof name !== "string" || !name.startsWith("--")) return null;
     const equalAt = name.indexOf("=");
     if (equalAt > 0) { value = name.slice(equalAt + 1); name = name.slice(0, equalAt); }
+    else if (booleans[name]) {
+      if (options[booleans[name]]) return null;
+      options[booleans[name]] = true;
+      continue;
+    }
     else { value = args[index + 1]; index += 1; }
     const key = keys[name];
     if (!key || !value || value.startsWith("-") || options[key]) return null;
@@ -79,16 +114,39 @@ function parseArguments(args) {
   if (options.taskPath && options.materialRoot) return null;
   if (options.workflowRoot && !options.taskPath) return null;
   if (options.stage && !options.materialRoot) return null;
+  if (options.verbose && !options.materialRoot) return null;
   if (options.materialRoot && !isAbsolute(options.materialRoot)) return null;
   return options;
 }
 
-function runChecker(checkerName, checkerArgs, localCheck) {
+// P39: the one forwarding seam for a checker result. Both a real spawn result
+// and the injected failure go through here, so the fold wiring (including the
+// non-zero guard) is covered by the same code path the tests exercise. Only the
+// material mode folds; the no-argument aggregate keeps forwarding every byte.
+function forwardCheckerOutput(checkerName, result, { materialRoot, verbose } = {}) {
+  if (materialRoot) {
+    const folded = foldCheckerReport({ name: checkerName, code: result.status ?? 1, stdout: result.stdout, stderr: result.stderr, verbose });
+    if (folded.stdout) process.stdout.write(folded.stdout);
+    if (folded.stderr) process.stderr.write(folded.stderr);
+    return result.status ?? 1;
+  }
+  // Print checker output so aggregate stdout contains checker names.
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  return result.status ?? 1;
+}
+
+function runChecker(checkerName, checkerArgs, localCheck, { materialRoot, verbose } = {}) {
   const forceFailTarget = process.env.RUN_CHECKS_FORCE_FAIL_CHECKER;
   if (forceFailTarget && forceFailTarget === checkerName) {
     // Test injection: simulate checker failure without running the real script.
-    console.log(`[run-checks] ${checkerName}: FORCED FAILURE (test injection)`);
-    return 1;
+    // It still goes through forwardCheckerOutput, so a broken fold wiring that
+    // hides a non-zero result is caught instead of bypassed.
+    return forwardCheckerOutput(checkerName, {
+      status: 1,
+      stdout: `[run-checks] ${checkerName}: FORCED FAILURE (test injection)\n`,
+      stderr: "",
+    }, { materialRoot, verbose });
   }
 
   // Retained metrics smoke uses the existing validators directly. Its old CLI
@@ -112,11 +170,7 @@ function runChecker(checkerName, checkerArgs, localCheck) {
     stdio: "pipe",
   });
 
-  // Print checker output so aggregate stdout contains checker names
-  if (result.stdout) process.stdout.write(result.stdout);
-  if (result.stderr) process.stderr.write(result.stderr);
-
-  return result.status ?? 1;
+  return forwardCheckerOutput(checkerName, result, { materialRoot, verbose });
 }
 
 // Owner: P2 run-checks; consumer: runAggregate's existing development check.
@@ -175,18 +229,18 @@ function checkSkillStaticDependencies() {
   return failures;
 }
 
-async function runAggregate({ materialRoot, stage } = {}) {
+async function runAggregate({ materialRoot, stage, verbose } = {}) {
   const failures = [];
 
   // 1. check-anti-host (no args, scans core/**/*.mjs via scan-core-files)
   console.log("[run-checks] running check-anti-host ...");
-  const antiHostCode = runChecker("check-anti-host", []);
+  const antiHostCode = runChecker("check-anti-host", [], undefined, { materialRoot, verbose });
   if (antiHostCode !== 0) {
     failures.push({ name: "check-anti-host", code: antiHostCode });
   }
 
   console.log("[run-checks] running check-metrics-schema ...");
-  const metricsCode = runChecker("check-metrics-schema", [], checkMetricsSchema);
+  const metricsCode = runChecker("check-metrics-schema", [], checkMetricsSchema, { materialRoot, verbose });
   if (metricsCode !== 0) failures.push({ name: "check-metrics-schema", code: metricsCode });
 
   // The source registry is not part of the Runner release. When it is absent,
@@ -195,11 +249,11 @@ async function runAggregate({ materialRoot, stage } = {}) {
   const catalogPath = resolve(repoRoot, "skills/catalog.yaml");
   if (existsSync(catalogPath)) {
     console.log("[run-checks] running skill-static-deps ...");
-    const skillDepsCode=runChecker("skill-static-deps",[],checkSkillStaticDependencies);
+    const skillDepsCode=runChecker("skill-static-deps",[],checkSkillStaticDependencies,{ materialRoot, verbose });
     if(skillDepsCode!==0)failures.push({name:"skill-static-deps",code:skillDepsCode});
 
     console.log("[run-checks] running check-skill-consistency ...");
-    const consistencyCode=runChecker("check-skill-consistency",["--root",repoRoot]);
+    const consistencyCode=runChecker("check-skill-consistency",["--root",repoRoot],undefined,{ materialRoot, verbose });
     if(consistencyCode!==0)failures.push({name:"check-skill-consistency",code:consistencyCode});
   } else {
     console.log("[run-checks] NOT RUN skill-static-deps — skills/catalog.yaml is absent from this root (installed release carries no source registry); source-registry coverage is unavailable here");
@@ -208,32 +262,34 @@ async function runAggregate({ materialRoot, stage } = {}) {
 
   // 2. check-stage-quality (M5 FR-GATE-001/002 — quality-class blocking gates = 0)
   console.log("[run-checks] running check-stage-quality ...");
-  const stageQualityCode = runChecker("check-stage-quality", []);
+  const stageQualityCode = runChecker("check-stage-quality", [], undefined, { materialRoot, verbose });
   if (stageQualityCode !== 0) {
     failures.push({ name: "check-stage-quality", code: stageQualityCode });
   }
 
   // 3. check-decision-log-chain (FR-DLOG-003 — advisory only; never a gate)
   console.log("[run-checks] running check-decision-log-chain (advisory warnings; make-decision named evidence gaps return non-zero) ...");
-  const decisionLogChainCode = runChecker("check-decision-log-chain", []);
+  const decisionLogChainCode = runChecker("check-decision-log-chain", [], undefined, { materialRoot, verbose });
   if (decisionLogChainCode !== 0) {
     console.error(`[run-checks] check-decision-log-chain advisory failed (exit ${decisionLogChainCode}); not added to failures`);
   }
 
-  const materialResult = materialRoot ? await runMaterialChecks(materialRoot, { stage }) : true;
+  const materialResult = materialRoot ? await runMaterialChecks(materialRoot, { stage, verbose }) : true;
   if (materialResult === false) failures.push({ name: "material-contract", code: 1 });
   if (!materialRoot) console.error("[run-checks] material check not run: no --material-root");
 
   if (failures.length === 0) {
     if (materialResult === "partial") console.log("[run-checks] 可运行检查均通过；material 仅覆盖本次可检查范围，阶段完成未判");
     else console.log(materialResult === null ? "[run-checks] material input absent; material check not run" : "[run-checks] ALL CHECKS PASSED");
-    process.exit(0);
+    // P39: let the process drain naturally. process.exit() while a caller pipes
+    // stdout/stderr can truncate the folded/verbose report before it is flushed.
+    process.exitCode = 0;
   } else {
     for (const f of failures) {
       console.error(`[run-checks] FAILED: ${f.name} (exit ${f.code})`);
     }
     console.error(`[run-checks] ${failures.length} checker(s) failed — aggregated exit 1`);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
@@ -311,7 +367,7 @@ function reviewUnitForStage(stage, { materialRoot, recordRoot } = {}) {
   if (stage === "make-decision") return ["decision-maker", "spec-maker"];
   return null;
 }
-function reviewOriginalGaps(reviewsDir, { stage, gapConclusions, root, materialRoot, recordRoot }) {
+function reviewOriginalGaps(reviewsDir, { stage, gapConclusions, root, materialRoot, recordRoot, verbose }) {
   const units = reviewUnitForStage(stage, { materialRoot, recordRoot });
   if (!units) return;
   let names = [];
@@ -333,7 +389,7 @@ function reviewOriginalGaps(reviewsDir, { stage, gapConclusions, root, materialR
   const owned = phaseOwned.length ? phaseOwned : unitOwned;
   for (const cls of REVIEW_GAP_CLASSES) {
     if (owned.some(cls.matches)) continue;
-    console.log(`[run-checks][material] ${root} 缺件结论 ${REVIEW_GAP_KIND} class=${cls.slot} stage=${stage} unit=${units.join("|")} 期望目录=quality/reviews/（本任务根下 ${reviewsDir}，${cls.label}没有可读审查原件；只记录、不改退出码）`);
+    if (verbose) console.log(`[run-checks][material] ${root} 缺件结论 ${REVIEW_GAP_KIND} class=${cls.slot} stage=${stage} unit=${units.join("|")} 期望目录=quality/reviews/（本任务根下 ${reviewsDir}，${cls.label}没有可读审查原件；只记录、不改退出码）`);
     gapConclusions.push({ kind: REVIEW_GAP_KIND, phase: stage, class: cls.slot });
   }
 }
@@ -669,7 +725,7 @@ export function acceptanceP8Problems(phaseBody, { recordRoot = null, materialRoo
 }
 
 /** 从执行清单读 P6 失败处置记录；清单不在时记一条缺件结论，不是新增门。 */
-function runFailureRecordChecks(root, facts, recordRoot, { gaps = [] } = {}) {
+function runFailureRecordChecks(root, facts, recordRoot, { gaps = [], verbose } = {}) {
   const errors = [];
   for (const phase of facts?.phase_rows ?? []) {
     const acs = phase.acs ?? [];
@@ -686,7 +742,7 @@ function runFailureRecordChecks(root, facts, recordRoot, { gaps = [] } = {}) {
       // conclusion count closes the run; it never enters `errors` or the exit
       // code, and the task-side `limits` stays the task-level carrier.
       gaps.push({ kind: "execution-checklist.missing", phase: phase.id });
-      console.log(`[run-checks][material] 缺件结论 execution-checklist.missing phase=${phase.id} `
+      if (verbose) console.log(`[run-checks][material] 缺件结论 execution-checklist.missing phase=${phase.id} `
         + `${root} ${phase.path} 执行清单缺 ${phase.id}：${checklist}（只记录，不进 errors、不改退出码）`);
       continue;
     }
@@ -716,7 +772,7 @@ function readinessTargetsFromArgv(argv) {
   try { return [...readinessDeclaredTargets(argv)]; } catch { return []; }
 }
 
-async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = false, gaps = [] } = {}) {
+async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = false, gaps = [], verbose } = {}) {
   const phases = facts?.readiness?.phases ?? [];
   if (phases.length === 0) return [];
   const errors = [];
@@ -731,7 +787,7 @@ async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = f
     // consumer reads `readiness.no-target` / `readiness.drift`, not prose.
     if (enforce) { errors.push(message.includes(kind) ? message : `${kind}: ${message}`); return; }
     gaps.push({ kind, phase });
-    console.log(`[run-checks][material] 缺件结论 ${kind} phase=${phase} ${message} `
+    if (verbose) console.log(`[run-checks][material] 缺件结论 ${kind} phase=${phase} ${message} `
       + `(diagnostic only: ${explicit ? `stage=${stage}` : "--stage was omitted"}; rerun with --stage=build-code to enforce)`);
   };
   const declared = phases.filter((phase) => phase.declared);
@@ -744,7 +800,7 @@ async function runReadinessChecks(root, facts, recordRoot, stage, { explicit = f
       continue;
     }
     gaps.push({ kind: "readiness.missing-table", phase: phase.phase_id });
-    console.log(`[run-checks][material] 缺件结论 readiness.missing-table phase=${phase.phase_id} readiness phase=${phase.phase_id} declared=false status=unverified`
+    if (verbose) console.log(`[run-checks][material] 缺件结论 readiness.missing-table phase=${phase.phase_id} readiness phase=${phase.phase_id} declared=false status=unverified`
       + ` (${stage === "build-code" ? "stage inferred from the material shape" : `stage=${stage ?? "unspecified"}`} `
       + `allows no readiness table; the build-code entry requires one; diagnostic only)`);
   }
@@ -987,7 +1043,7 @@ function readNewFeatureAnchorTable() {
   return { module_docs: moduleDocs, agents_text: agentsText };
 }
 
-async function runMaterialChecks(root, { stage } = {}) {
+async function runMaterialChecks(root, { stage, verbose } = {}) {
   try {
     const rootStat = statSync(root);
     const noInput = (why) => {
@@ -1031,10 +1087,27 @@ async function runMaterialChecks(root, { stage } = {}) {
     if (stage === "make-decision" && !postPhaseMaterials) {
       const errors = [...inspection.errors, ...levelErrors];
       if (!String(inspection.files["decision-log.md"] ?? "").trim()) errors.push("decision-log.md 未取得：make-decision 阶段至少要有一份可读决策日志");
-      for (const error of errors) console.log(`[run-checks][material] ${root} ${error}`);
+      // P39: this branch used to print the same rows twice (once here and once
+      // after the convergence rows were appended). Print each distinct row once,
+      // but keep the first batch printed before the convergence read so a reader
+      // failure there cannot take the earlier error rows with it. The exit code
+      // and the error set are unchanged; stderr stays a separate stream.
+      const printedErrors = new Set();
+      const printUnprintedErrors = () => {
+        for (const error of errors) {
+          if (printedErrors.has(error)) continue;
+          printedErrors.add(error);
+          console.log(`[run-checks][material] ${root} ${error}`);
+        }
+      };
+      printUnprintedErrors();
       const convergenceErrors = await materialConvergenceErrors(root, inspection.files, { taskPath: await materialTaskRecordRoot(root) });
       errors.push(...convergenceErrors);
-      if (errors.length) { console.log(`[run-checks][material] errors=${errors.length}`); for (const error of errors) console.log(`[run-checks][material] ${root} ${error}`); return false; }
+      if (errors.length) {
+        printUnprintedErrors();
+        console.log(`[run-checks][material] errors=${printedErrors.size}`);
+        return false;
+      }
       console.log(`[run-checks][material] ${root} stage=make-decision：本次只核 decision-log 可读与材料结构错误=0；未要求 spec.md/phases，不判阶段完成，也不证明步骤齐备`);
       return 'partial';
     }
@@ -1082,11 +1155,11 @@ async function runMaterialChecks(root, { stage } = {}) {
     const reviewRecordRoot = recordRoot ?? await materialTaskRecordRoot(root);
     if (reviewRecordRoot) {
       reviewOriginalGaps(resolve(reviewRecordRoot, "quality", "reviews"), {
-        stage: effectiveStage, gapConclusions, root, materialRoot: root, recordRoot: reviewRecordRoot,
+        stage: effectiveStage, gapConclusions, root, materialRoot: root, recordRoot: reviewRecordRoot, verbose,
       });
     }
     const readinessErrors = result.ok
-      ? await runReadinessChecks(root, result.facts, recordRoot, effectiveStage, { explicit: stage !== undefined, gaps: gapConclusions })
+      ? await runReadinessChecks(root, result.facts, recordRoot, effectiveStage, { explicit: stage !== undefined, gaps: gapConclusions, verbose })
       : [];
     // AC-P8-001 与 P6 失败处置记录只在显式 build-code 面上强制；省略 --stage 时
     // 与就绪检查同样只打印诊断，不改变旧材料的历史退出码。
@@ -1104,7 +1177,7 @@ async function runMaterialChecks(root, { stage } = {}) {
         const body = phases[p8.path] ?? inspection.files[p8.path] ?? "";
         for (const problem of acceptanceP8Problems(body, { recordRoot, materialRoot: root })) note(acceptanceErrors, `${root} ${p8.path} ${problem}`);
       }
-      for (const error of runFailureRecordChecks(root, result.facts, recordRoot, { gaps: gapConclusions })) note(failureRecordErrors, error);
+      for (const error of runFailureRecordChecks(root, result.facts, recordRoot, { gaps: gapConclusions, verbose })) note(failureRecordErrors, error);
     }
     const errors = [...inspection.errors, ...result.errors, ...triageSkipReasons(phases), ...levelErrors, ...readinessErrors, ...acceptanceErrors, ...failureRecordErrors];
     // A side: the card status is printed on every run (with or without --stage,
@@ -1233,7 +1306,7 @@ async function main() {
       process.exit(1);
     }
   }
-  if (!options.taskPath) return runAggregate({ materialRoot: options.materialRoot, stage: options.stage });
+  if (!options.taskPath) return runAggregate({ materialRoot: options.materialRoot, stage: options.stage, verbose: options.verbose });
   // A relative definition root is an invocation error, never a silent fallback
   // to the installed package: an explicit root either wins or is rejected.
   if (options.workflowRoot !== undefined && !isAbsolute(options.workflowRoot)) {
