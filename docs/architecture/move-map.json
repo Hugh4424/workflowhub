@@ -11963,6 +11963,40 @@
       "retention_basis": "clean-architecture-planning-verify-20261212 / P29 / R26–R28。"
     },
     {
+      "source": "src/solution-research/domain/solution-research-rule.mjs",
+      "destination": "src/solution-research/domain/solution-research-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "方案调研出口 v1 的质量判据：研究原件四节与条目、草图展示 schema、答复 schema 与 sha／版本／题号／逐字绑定、独立读者结论头字段与 verdict、题面模板与档位令牌；零 import 的纯判断。",
+      "owner": "p30-exit-author",
+      "consumer": "runtime/stage/solution-research-evidence.mjs 读取器，再经 tools/cli/check-stage-steps.mjs 的 solutionResearchGateGaps 与第 3 步出口。",
+      "module_consumers": [
+        "runtime/stage/solution-research-evidence.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/solution-research-quality.test.mjs"
+      ],
+      "delete_condition": "方案调研质量判据由经独立验证的替代实现承接后删除；旧失败原件保留。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P30 / R29–R30；不新增第二套控制面。"
+    },
+    {
+      "source": "runtime/stage/solution-research-evidence.mjs",
+      "destination": "runtime/stage/solution-research-evidence.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "读启用日配置与 task.json 判 v0/v1，解析「方案调研与确认」标签值、读三份原件字节、算 sha256，拼成纯判断输入并返回具名缺口；不写、不改状态。",
+      "owner": "p30-exit-author",
+      "consumer": "tools/cli/check-stage-steps.mjs 的 solutionResearchGateGaps 与第 3 步出口；tests/contract/solution-research-quality.test.mjs 经 CLI 观察。",
+      "module_consumers": [
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/solution-research-quality.test.mjs"
+      ],
+      "delete_condition": "启用日分档由替代读取入口承接后删除；config/solution-research-gate.json 保留到存量任务收口。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P30 / R29–R30。"
+    },
+    {
       "source": "tests/contract/p37-whole-chain-and-fix-correctness.test.mjs",
       "destination": "tests/contract/p37-whole-chain-and-fix-correctness.test.mjs",
       "status": "add",
@@ -12130,6 +12164,36 @@
       "delete_condition": "六个 ORACLE 迁入经独立验证的替代回归网后删除；删除前先确认 P7 回归网已显式断言旧授权 0 命中与 P24 判定单次调用。",
       "retention_basis": "P26/R20–R22（FR-P26-001/002/003、AC-P26-001…006）：唯一保存判定与确认核件的拒绝/放行证据；不新增第二套流程控制面。",
       "module_doc": "specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md"
+    },
+    {
+      "source": "tests/support/gate-removal.mjs",
+      "destination": "tests/support/gate-removal.mjs",
+      "status": "add",
+      "role": "test-support",
+      "responsibility": "摘门实验台：在 HEAD 临时 worktree 内做 before/摘门/复原三次读数，目标树零写入。",
+      "owner": "P27 摘门回归网执行者",
+      "consumer": "P11 基线与后续摘门读数读取实验台与行定义。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "node --test tests/contract/make-decision-flows.test.mjs"
+      ],
+      "delete_condition": "摘门回归网不再需要摘门实验时，与 R23 的回归面同批删除。",
+      "retention_basis": "R23-a／R23-b：六道门要能被「摘掉后反例不被拒」证明真在起作用。"
+    },
+    {
+      "source": "tests/support/gate-removal-rows.json",
+      "destination": "tests/support/gate-removal-rows.json",
+      "status": "add",
+      "role": "test-support",
+      "responsibility": "六行摘门行定义：锚点、命令、expected_failure、覆盖上限。",
+      "owner": "P27 摘门回归网执行者",
+      "consumer": "摘门实验台按行定义逐行取读数。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "node --test tests/contract/make-decision-flows.test.mjs"
+      ],
+      "delete_condition": "摘门回归网不再需要摘门实验时，与 R23 的回归面同批删除。",
+      "retention_basis": "R23-a／R23-b：六道门要能被「摘掉后反例不被拒」证明真在起作用。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
