@@ -729,7 +729,7 @@ Phase 卡先声明的编号与本节补的编号并存时，以本表为准；�
 - [ ] **AC-12**：第 2 步缺一条逐条答复即红并点名
   关联 FR-P24-001。来源：R12；Phase：P24。
   验证：隔离根建 `step2-replies` 批次，只写组级答复、42 条 `replies` 为空，跑 `check-stage-steps.mjs --stage=make-decision --step=2`。
-  通过：退非零并点名第一条缺答复的 R 编号与 `planning_step2_reply_missing`；补齐 42 条同版后退 0。
+  通过：退非零并点名第一条缺答复的 R 编号与 `planning_step2_reply_missing`；补齐 42 条同版后 `planning_step2_*` 缺口为空（整条 CLI 的其它门由 P29/P30/P38 的 AC 判，不在本条）。
   失败：坏例退 0；或输出为空；或缺口不点名。
   证据：`P24/acceptance/AC-12/run-bad.output`、`run-good.output`。
 
@@ -743,7 +743,7 @@ Phase 卡先声明的编号与本节补的编号并存时，以本表为准；�
 - [ ] **AC-14a**：依赖倒序、AC 双落、来源缺重各红
   关联 FR-P24-003。来源：R14；Phase：P24。
   验证：复制真实任务表与 AC 表到隔离根，依次改 `T12` 依赖为 `T13`、让 `AC-12` 同时落 `T10`/`T11`、删一条 R、复制一条 R，各跑第 4 步。
-  通过：四次都退出非零并分别点名；恢复原表后退 0。
+  通过：四次都退出非零并分别点名；恢复原表后 `planning_breakdown_*` 缺口为空（整条 CLI 的其它门归各自 AC）。
   失败：任一坏例退 0；或只看「三节齐」。
   证据：`P24/acceptance/AC-14a/` 五份输出。
 
