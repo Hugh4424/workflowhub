@@ -2109,10 +2109,12 @@
       "destination": "runtime/interface/git-authorize.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "④ 不可逆授权：core/task-close、tools/cli/stage-runtime（authorize 分支）",
+      "responsibility": "④ 不可逆授权：core/task-close.mjs（executeClosePlan 的 authorize record/consume，core/task-close.mjs:588-612）、tools/cli/stage-runtime.mjs（authorize-operation 分支，tools/cli/stage-runtime.mjs:2919-2952）；真实入口经 runtime/task/task-handle.mjs（recordGitAuthorization/consumeGitAuthorization 委托）",
       "owner": "B0/P1 / MT-1-005",
-      "consumer": "当前直接模块消费者：tests/contract/narrow-tool-git-authorize.test.mjs",
+      "consumer": "当前直接模块消费者：runtime/task/task-handle.mjs（直接 import record/consume 并委托成 recordGitAuthorization/consumeGitAuthorization）, core/task-close.mjs（CLI 子进程调用本模块 record/consume）；测试消费者：tests/contract/narrow-tool-git-authorize.test.mjs",
       "module_consumers": [
+        "runtime/task/task-handle.mjs",
+        "core/task-close.mjs",
         "tests/contract/narrow-tool-git-authorize.test.mjs"
       ],
       "named_data_readers": [],
@@ -2125,14 +2127,15 @@
       "destination": "runtime/interface/human-confirm.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "人为门①：tools/cli/stage-runtime（confirm 分支）、core/task-close（确认引用）",
+      "responsibility": "人为门①：tools/cli/stage-runtime.mjs（confirm 分支，tools/cli/stage-runtime.mjs:2902）、core/task-close.mjs（计划确认引用，core/task-close.mjs:717）；真实入口经 runtime/task/task-handle.mjs（recordConfirmation 委托）",
       "owner": "B0/P1 / MT-1-006",
-      "consumer": "当前直接模块消费者：core/task-close.mjs, tests/contract/human-confirmation-v3.test.mjs, tests/contract/narrow-tool-human-confirm.test.mjs, tools/cli/stage-runtime.mjs",
+      "consumer": "当前直接模块消费者：runtime/task/task-handle.mjs（直接 import recordConfirmation 并委托）, core/task-close.mjs, tools/cli/stage-runtime.mjs；测试消费者：tests/contract/human-confirmation-v3.test.mjs, tests/contract/narrow-tool-human-confirm.test.mjs",
       "module_consumers": [
+        "runtime/task/task-handle.mjs",
         "core/task-close.mjs",
+        "tools/cli/stage-runtime.mjs",
         "tests/contract/human-confirmation-v3.test.mjs",
-        "tests/contract/narrow-tool-human-confirm.test.mjs",
-        "tools/cli/stage-runtime.mjs"
+        "tests/contract/narrow-tool-human-confirm.test.mjs"
       ],
       "named_data_readers": [],
       "delete_condition": "被经独立审查的替代实现取代且现有直接 API/CLI 消费者完成改接后删除；对应旧消费链按冻结迁移表的实际批次处置（含 P5 改接/删除与 P7 保留/MOVE），不泛称全部旧文件在 P5 删除。",
