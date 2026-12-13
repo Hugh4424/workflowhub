@@ -12,6 +12,12 @@ import { execFileSync } from 'node:child_process';
 import { phaseFilesFromIndex } from '../../runtime/task/material-workspace.mjs';
 import { phaseTaskCards } from '../../runtime/stage/stage-content-contracts.mjs';
 import { evaluateStageCost } from '../../runtime/task/stage-cost.mjs';
+// P29 — 需求发现闸的内容判据：纯判断在内层，本文件只做启用日开关与接线。
+import {
+  intentConfirmationGapsFromModel,
+  requirementsGateEvidence as requirementsGateEvidenceFromReader,
+  requirementsGateContentGaps,
+} from '../../runtime/stage/requirements-gate-evidence.mjs';
 
 // Step definitions belong to the installed workflowhub package, never to the
 // project being checked. Walk up from this file so nested install layouts also
@@ -2495,7 +2501,24 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
 
 // 闸证据的读回：拆包三节齐也不能顶掉闸。decision-log.md 的节标题要逐字写
 // 「需求发现与交接」；交接包 status: voided 即作废，不能当证据。
-export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = null } = {}) {
+// P29 的启用日开关：配置文件缺失、不可读或 activated_at 不可解析都按红处理，
+// 不静默退回旧四件；{strict: true} 只给验收 6 与坏例测试，绕过启用日。
+function requirementsGateActivation({ repoRoot }) {
+  let raw;
+  try { raw = readFileSync(resolve(repoRoot, 'config/requirements-gate.json'), 'utf8'); }
+  catch { return { ok: false, error: '闸配置不可读：读不到 config/requirements-gate.json；缺启用日不能静默退回旧四件判据' }; }
+  try {
+    const parsed = JSON.parse(raw);
+    const activatedAt = typeof parsed.activated_at === 'string' ? parsed.activated_at : null;
+    const time = activatedAt ? Date.parse(activatedAt) : NaN;
+    if (!Number.isFinite(time)) return { ok: false, error: `闸配置不可读：activated_at「${activatedAt ?? '缺'}」不可解析；无法判任务是否在启用日后` };
+    return { ok: true, activatedAt, time };
+  } catch (error) {
+    return { ok: false, error: `闸配置不可读：${error.message}` };
+  }
+}
+
+export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = null, strict = false, content = true, repoRoot = repository } = {}) {
   const gaps = [];
   let decision = null;
   try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
@@ -2542,13 +2565,65 @@ export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = 
   if (!names.some(name => /-coverage-check\.md$/.test(name))) {
     gaps.push('拆包前的需求发现闸证据不全：quality/evidence/requirements/ 没有 *-coverage-check.md（覆盖核对）；S1–S8 的比对结果没有落点');
   }
-  return gaps;
+  // 旧四件都过之后才跑内容判据：文件在场不等于闸真的执行过。
+  if (!content) return gaps;
+  if (gaps.length) {
+    // 有交接包但 status 不是 active 时，旧四件的缺口之外仍点名动作 6：草案不
+    // 得交拆包，不能拿「没有 active 包」这一条掩盖动作 6 自己的判据。
+    if (handoffs.length && !activeHandoff) {
+      gaps.push('闸动作 6：交接包 status 不是 active；草案不得交拆包，旧四件的缺件不能代替动作 6 的判据');
+    }
+    return gaps;
+  }
+  const activation = requirementsGateActivation({ repoRoot });
+  if (!activation.ok) return [...gaps, activation.error];
+  let manifest = null;
+  try { manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8')); }
+  catch { return [...gaps, '任务清单不可读：读不到 task.json；缺清单不是旧任务，不能静默退回旧四件判据']; }
+  const createdAt = typeof manifest?.created_at === 'string' ? manifest.created_at : null;
+  if (!createdAt) return [...gaps, '任务清单不可读：task.json 缺 created_at；拿不到任务年龄不能判是否追改历史任务'];
+  const createdTime = Date.parse(createdAt);
+  if (!Number.isFinite(createdTime)) return [...gaps, `任务清单不可读：task.json 的 created_at「${createdAt}」不可解析`];
+  // 存量任务只走旧四件并保留 legacy: true；新任务走内容判据。
+  if (!strict && createdTime < activation.time) return gaps;
+  return [...gaps, ...requirementsGateContentGaps({ taskPath, materialRoot, repoRoot })];
 }
 
 // runStageStepsCheck 的拆包读回用这个入口：只在该阶段真的声明了闸这一共用项
 // 时才要求闸证据，其余阶段行为不变（只增不改）。
-export function requirementsGateReadbackGaps({ taskPath = null, materialRoot = null, required = false } = {}) {
-  return required ? requirementsDiscoveryGateGaps({ taskPath, materialRoot }) : [];
+export function requirementsGateReadbackGaps({ taskPath = null, materialRoot = null, required = false, content = true, strict = false, repoRoot = repository } = {}) {
+  return required ? requirementsDiscoveryGateGaps({ taskPath, materialRoot, content, strict, repoRoot }) : [];
+}
+
+// 存量任务标记：可读 task.json 且 created_at 早于启用日才为 true。
+function requirementsGateLegacy({ taskPath, repoRoot = repository } = {}) {
+  const activation = requirementsGateActivation({ repoRoot });
+  if (!activation.ok) return false;
+  try {
+    const manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8'));
+    const createdTime = Date.parse(manifest?.created_at ?? '');
+    return Number.isFinite(createdTime) && createdTime < activation.time;
+  } catch { return false; }
+}
+
+// 声明步出口专用：只对启用日后的新任务把闸缺口投影成步失败。存量任务与
+// 任务年龄未知的夹具保持既有语义（旧四件原本只在第 4 步读回时要求）；直接调用
+// `requirementsDiscoveryGateGaps` 时仍按启用日 fail-closed。
+function requirementsGateExitGaps({ taskPath, materialRoot, repoRoot = repository } = {}) {
+  const activation = requirementsGateActivation({ repoRoot });
+  if (!activation.ok) return [activation.error];
+  let manifest = null;
+  try { manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8')); }
+  catch { return ['任务清单不可读：读不到 task.json；缺清单不是旧任务，不能静默退回旧四件判据']; }
+  const createdAt = typeof manifest?.created_at === 'string' ? manifest.created_at : null;
+  if (!createdAt) return ['任务清单不可读：task.json 缺 created_at；拿不到任务年龄不能判是否追改历史任务'];
+  const createdTime = Date.parse(createdAt);
+  if (!Number.isFinite(createdTime)) return [`任务清单不可读：task.json 的 created_at「${createdAt}」不可解析`];
+  // 只有「可读 task.json 且 created_at 早于启用日」的存量任务才跳过内容判据；
+  // 缺配置、缺清单、缺 created_at 一律 fail-closed，不静默退回旧四件。
+  if (createdTime < activation.time) return [];
+  const gaps = requirementsDiscoveryGateGaps({ taskPath, materialRoot, content: true, repoRoot });
+  return gaps;
 }
 
 // P3/FR-RULES-009 — the one shared research exit for all four make-decision
@@ -2722,6 +2797,22 @@ export function solutionResearchGateGaps({ taskPath = null, materialRoot = null,
   const conclusion = solutionResearchVersion(value('结论'));
   if (conclusion && conclusion !== '认可当稿') {
     gaps.push(`「结论」是「${conclusion}」，不是「认可当稿」；否决、待答、范围答复或有条件未落实都停在本出口`);
+  }
+  // P29/T003 — 逐条确认与调研顺序：没有调研报告先有确认批次即“未调研先确认”；
+  // 逐条确认未完成却已写「认可当稿」即“先意图后草图”，第 3 步不得通过。
+  try {
+    const evidence = requirementsGateEvidenceFromReader({ taskPath, materialRoot });
+    if (evidence.confirmations.present) {
+      const batchGaps = intentConfirmationGapsFromModel(evidence);
+      if (!evidence.research.present) {
+        gaps.push('未调研先确认：已有逐条确认批次但没有任何 research 报告；顺序必须是调研→确认→拆包');
+      }
+      if (batchGaps.length && conclusion === '认可当稿') {
+        gaps.push(`先意图后草图：逐条确认尚未完成（${batchGaps.join('；')}）；正式意图没逐条认过之前不得认可方案草图`);
+      }
+    }
+  } catch (error) {
+    gaps.push(`逐条确认读取器失败：${error.message}；先意图后草图未判定`);
   }
   return gaps;
 }
@@ -3064,7 +3155,11 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         // `translationReadingMode`, so a skipped breakdown reaches `step_gate`.
         if (translationReadingMode) {
           const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
-          const gateGaps = requirementsGateReadbackGaps({ taskPath, materialRoot, required: requirementsGateRequired });
+          // 内容判据只对启用日后的新任务在按步/卡模式跑：整阶段报告与任务年龄
+          // 未知的夹具保持既有语义，不让历史基线多出失败名（AC-P29-007）。
+          const baselineGate = requirementsGateReadbackGaps({ taskPath, materialRoot, required: requirementsGateRequired, content: false });
+          const contentGate = (card || selectedStep !== undefined) ? (requirementsGateExitGaps({ taskPath, materialRoot, repoRoot }) ?? []) : [];
+          const gateGaps = [...new Set([...baselineGate, ...contentGate])];
           const readbackGaps = [...gateGaps, ...breakdown.gaps];
           if (readbackGaps.length) { gaps.push(...readbackGaps); breakdownReport = { ok: false, gaps: readbackGaps }; }
           else breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
@@ -3088,7 +3183,10 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     // that is actually being read.
     if (card && translationTarget && selectedStep !== undefined && selectedStep > translationTarget.step_id) {
       const breakdown = breakdownArtifactCheck({ taskPath, materialRoot });
-      const gateGaps = requirementsGateReadbackGaps({ taskPath, materialRoot, required: requirementsGateRequired });
+      const gateGaps = [...new Set([
+        ...requirementsGateReadbackGaps({ taskPath, materialRoot, required: requirementsGateRequired, content: false }),
+        ...(requirementsGateExitGaps({ taskPath, materialRoot, repoRoot }) ?? []),
+      ])];
       const readbackGaps = [...gateGaps, ...breakdown.gaps];
       const earlier = definitions.find(step => step.step_id === translationTarget.step_id);
       if (readbackGaps.length && earlier) {
@@ -3097,6 +3195,44 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       }
       if (readbackGaps.length) breakdownReport = { ok: false, gaps: readbackGaps };
       else if (!breakdownReport) breakdownReport = { ok: true, sections: breakdown.sections, readout: breakdown.readout };
+    }
+    // P29/T001：声明步出口（复杂第 1 步、普通/小改动/规划第 2 步）也判同一闸的
+    // 内容，不等到拆包前才看。只在按步/卡模式跑，整阶段报告保持既有语义。
+    const gateGapsBySlug = new Map();
+    const gateLegacySlugs = new Set();
+    if ((card || selectedStep !== undefined) && requirementsGateRequired) {
+      const mounted = stageCommonEntries.find(entry =>
+        entry.common_id === REQUIREMENTS_GATE_COMMON_ID && entry.mounted && !entry.excluded);
+      const mountedStep = mounted?.attached ? definitions.find(step => step.step_slug === mounted.attached) : null;
+      if (mountedStep && selectedStep === mountedStep.step_id) {
+        // 存量任务不追溯内容判据，但要把 legacy: true 记进本次报告，不能与
+        // “闸真过了”混成同一个空结果。
+        if (requirementsGateLegacy({ taskPath, repoRoot })) {
+          gateLegacySlugs.add(mountedStep.step_slug);
+          errors.push('需求发现闸：存量任务（task.json.created_at 早于启用日）只走旧四件，记 legacy: true；本步不判内容判据');
+        }
+        const contentGaps = requirementsGateExitGaps({ taskPath, materialRoot, repoRoot });
+        if (contentGaps && contentGaps.length) {
+          gateGapsBySlug.set(mountedStep.step_slug, contentGaps);
+          // 闸缺口是步骤级判词，不是技能声明缺口：不并入 skill_binding，
+          // 否则当前卡会被连带判空，读取动作与派发卡都看不见。
+          errors.push(`第 ${mountedStep.step_id} 步（${mountedStep.step_slug}）声明步出口的需求发现闸未过：${contentGaps.join('；')}`);
+        }
+      }
+    }
+    // P29/T003：研究步出口也判“先意图后草图 / 未调研先确认”，不只在首次派包步判。
+    const solutionGapsBySlug = new Map();
+    if (card || selectedStep !== undefined) {
+      const mountedResearch = stageCommonEntries.find(entry =>
+        entry.common_id === 'solution-research-gate' && entry.mounted && !entry.excluded);
+      const researchStep = mountedResearch?.attached ? definitions.find(step => step.step_slug === mountedResearch.attached) : null;
+      if (researchStep && selectedStep === researchStep.step_id) {
+        const researchGaps = solutionResearchGateGaps({ taskPath, materialRoot });
+        if (researchGaps.length) {
+          solutionGapsBySlug.set(researchStep.step_slug, researchGaps);
+          errors.push(`第 ${researchStep.step_id} 步（${researchStep.step_slug}）方案调研出口未过：${researchGaps.join('；')}`);
+        }
+      }
     }
     // P3 — 首次派包作者前的同一第 4 步完成卡。四档的首个包作者步在 card 模式下
     // 必须先看到本档研究出口的同版认可与成形的拆包产物；缺任一件就不给可派发卡，
@@ -3195,7 +3331,11 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       const checks = [...evaluated, ...dynamicSlot];
       const factsDeclared = declared.some(entry => FACTS_EVIDENCE(entry?.uri_or_path));
       const original = checks.find(check => check.present === true) ?? null;
-      const declaredPhysical = declared.filter(entry => entry.kind !== 'task_original_ref' && !FACTS_EVIDENCE(entry.uri_or_path));
+      // 目录声明只是导航指针，不是具名证据：它不参与「缺件即未留痕」，
+      // 否则每个把目录当入口的步骤都会被判缺件。
+      const declaredPhysical = declared.filter(entry => entry.kind !== 'task_original_ref'
+        && !FACTS_EVIDENCE(entry.uri_or_path)
+        && !String(entry.uri_or_path ?? '').trim().endsWith('/'));
       const declaredPhysicalMissing = declaredPhysical.length > 0 && !checks.some(check => check.present === true && declaredPhysical.some(entry => entry.uri_or_path === check.ref));
       const pageTriggerGap = pageTriggerGapFor(step, name);
       const uiSlotDeclared = declared.some(entry => entry.uri_or_path === 'ui_source_reply');
@@ -3280,6 +3420,11 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         judgment: '不适用', state: 'not_applicable', basis: row?.basis ?? [],
         gap: '既有 producer 判不适用；本检查不另作完成判断' };
       const producerGap = (row?.limits ?? []).join('；');
+      // P21/R01：调研交三样，缺一不算完成。声明缺任一件在任何 producer 状态下
+      // 都判未留痕，不只在 producer 已判完成时才升级；只点名不挡就是假绿。
+      if (missingDeclaredPhysical.length) return { ...identity,
+        judgment: '未留痕', state: 'incomplete', basis: row?.basis ?? [],
+        gap: `声明面缺原件：${missingDeclaredPhysical.map(entry => entry.uri_or_path).join('；')}；缺任一件即未留痕，不是只点名` };
       if (original) return { ...identity,
         judgment: '已留痕', state: 'unavailable', basis: row?.basis ?? [],
         gap: [`原件只证明留痕，不判完成；完成事实需既有 producer 判据${checks.some(check => check.reason.includes('多步共用')) ? '；含同 stage 共用目录/文件，通用留痕不等于本步专属原件' : ''}`, producerGap].filter(Boolean).join('；') };
@@ -3290,6 +3435,25 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         judgment: '未留痕', state: currentProducerState ?? 'unavailable', basis: row?.basis ?? [],
         gap: `${missing}；facts 补充通道${factsDeclared ? (row ? `未判完成${producerGap ? `（${producerGap}）` : ''}` : '缺行') : '未声明'}` };
     });
+    // P29：闸缺口只改判词，不丢技能/证据字段——早退会把 skill_refs 一起丢掉，
+    // 卡生成与读取动作会被连带打断，闸缺口反而看不见。
+    for (const row of steps) {
+      const gateGap = gateGapsBySlug.get(row.step_slug);
+      if (gateGap) {
+        row.judgment = '未判定';
+        row.state = 'unavailable';
+        row.gap = `声明步出口的需求发现闸未过：${gateGap.join('；')}`;
+        row.gate_gap = true;
+      }
+      const solutionGap = solutionGapsBySlug.get(row.step_slug);
+      if (solutionGap) {
+        row.judgment = '未判定';
+        row.state = 'unavailable';
+        row.gap = `方案调研出口未过：${solutionGap.join('；')}`;
+        row.solution_gap = true;
+      }
+      if (gateLegacySlugs.has(row.step_slug)) row.requirements_gate_legacy = true;
+    }
     if (producerFailure) errors.push(`读不到步骤定义：${source} 的证据生产者读取失败（${producerFailure}）；留痕状态未判定`);
     const definitionError = producerFailure ?? (definitionFieldGaps.size ? [...definitionFieldGaps.values()].join('；') : null);
     reports.push({ stage: name, source, definition: definitionError ? 'unavailable' : 'available',

@@ -212,6 +212,9 @@ describe('ORACLE-P1-SHARED-STEPS ⑪ 拆包三节齐但闸证据缺，第 2 步�
     put(task, 'quality/evidence/breakdown/2026-12-11-001-intent.md', '# 意图翻译\n\n## 需求 1：夹具需求\n');
     put(task, 'quality/evidence/breakdown/2026-12-11-002-coverage.md', '# 覆盖\n\n## 覆盖表\n\n## 方向一：源 − 覆盖\n\n## 方向二：覆盖 − 源\n');
     put(task, 'quality/evidence/breakdown/2026-12-11-003-cards.md', '# 每包人话卡\n\n## 包 1：夹具包\n');
+    // P29：启用日只对新任务生效。本夹具是存量任务（created_at 早于 2026-12-14），
+    // 只补身份文件，断言一字不改。
+    put(task, 'task.json', JSON.stringify({ schema_version: '1.0.0', task_id: 'fixture', project_name: 'fixture', created_at: '2026-12-01T00:00:00.000Z' }));
     put(materials, 'decision-log.md', gateSection
       ? '# 夹具决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n\n## 需求发现与交接\n\n- 动作 1–8 完成。\n'
       : '# 夹具决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n');
@@ -336,7 +339,9 @@ describe('ORACLE-P1-SHARED-STEPS ⑬ 缺档必须让真实检查器退出非 0�
         excludes: [],
       }],
     });
-    write(materials, 'decision-log.md', '# 受控决策日志\n\n## 级别与路线\n\n- 用户选择：复杂\n- 原 ref：quality/evidence/raw-requirements/fixture.md\n');
+    // R01：共用步骤的证据位也是声明面的一件；只摆 attach_to 不摆证据会让
+    // 「缺一件即未留痕」把这个只测接线的夹具判红。
+    write(materials, 'decision-log.md', '# 受控决策日志\n\n## 级别与路线\n\n- 用户选择：复杂\n- 原 ref：quality/evidence/raw-requirements/fixture.md\n\n## 共用步骤证据\n\n- 受控共用步骤证据。\n');
     write(task, 'task.json', { schema_version: '1.0.0', execution_mode: 'per_invocation', record_model: 'vnext-single-write',
       project_name: 'controlled', task_id: 'common-steps-exit', baseline_commit: 'HEAD', target_repo_root: repo,
       activation_cohort: 'post', write_resolution_source: 'config', issue_ids: [], inputs: {} });
@@ -441,7 +446,9 @@ describe('ORACLE-P1-SHARED-STEPS ⑬ 缺档必须让真实检查器退出非 0�
           completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }] }],
         common_steps: shape,
       });
-      write(materials, 'decision-log.md', '# 受控决策日志\n\n## 级别与路线\n\n- 用户选择：复杂\n- 原 ref：quality/evidence/raw-requirements/fixture.md\n');
+      // R01：共用步骤的证据位也是声明面的一件；只摆 attach_to 不摆证据会让
+    // 「缺一件即未留痕」把这个只测接线的夹具判红。
+    write(materials, 'decision-log.md', '# 受控决策日志\n\n## 级别与路线\n\n- 用户选择：复杂\n- 原 ref：quality/evidence/raw-requirements/fixture.md\n\n## 共用步骤证据\n\n- 受控共用步骤证据。\n');
       write(task, 'task.json', { schema_version: '1.0.0', project_name: 'controlled', task_id: 'common-shape', baseline_commit: 'HEAD',
         target_repo_root: repo, activation_cohort: 'post', issue_ids: [], inputs: {} });
       write(task, 'facts.jsonl', '');
@@ -481,6 +488,8 @@ describe('ORACLE-P1-SHARED-STEPS ⑮ 旧 voided 交接包不与新 active 包冲
     const task = join(root, 'task'), materials = join(root, 'materials');
     const write = (base, rel, body) => { const file = join(base, rel); mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, body); };
     write(materials, 'decision-log.md', '# 受控决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n\n## 需求发现与交接\n\n- 动作 1–8 完成。\n');
+    // P29：同一份存量夹具身份，断言不改。
+    write(task, 'task.json', JSON.stringify({ schema_version: '1.0.0', task_id: 'fixture', project_name: 'fixture', created_at: '2026-12-01T00:00:00.000Z' }));
     write(task, 'quality/evidence/requirements/2026-12-10-requirements-handoff.md', '# 需求交接包\n\n- producer_id: `fixture`\n- status: voided\n');
     try {
       write(task, 'quality/evidence/requirements/2026-12-11-requirements-denominator.md', '# 独立分母\n\n- producer_id: `fixture-denominator`\n- status: active\n');

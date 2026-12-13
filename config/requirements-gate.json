@@ -1,0 +1,10 @@
+{
+  "schema_version": "requirements-gate.v1",
+  "activated_at": "2026-12-14T00:00:00+08:00",
+  "owner": "requirements-gate",
+  "delete_condition": "所有存量任务收口或 2026-12-31 到期后，由 requirements-gate owner 删除 activated_at 并强制 strict；删除前要对存量任务生效须另开改动。",
+  "previous_protocol": "旧四件：decision-log.md 有「需求发现与交接」节 + status: active 的交接包 + status: active 的独立分母 + 有 *-coverage-check.md 文件。",
+  "rollback": "把 activated_at 置回未来时间（例如 2099-01-01T00:00:00+08:00），读取器恢复 previous_protocol；不删纯判断、读取器与测试。",
+  "enforcement": "task.json.created_at >= activated_at 的任务走内容判据；created_at 更早的存量任务只走 previous_protocol 并记 legacy: true；缺 task.json／缺 created_at／缺本配置一律红，不静默退回旧判据。",
+  "strict": "只供验收 6 与坏例测试：绕过启用日，直接读内容判据。"
+}
