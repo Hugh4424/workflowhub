@@ -48,7 +48,7 @@ const CONSTANT_SHAPE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*fileURLToPa
 // 这样既能认出真实 import specifier，也不会被
 //   模板里写一行假 import、或字符串里写一段假 spawn
 // 骗成接线。逐字符扫描，保留换行以便按行判定。
-const SPECIFIER_LITERAL = /^\.{1,2}\//;
+const SPECIFIER_LITERAL = /^\.{1,2}\/[A-Za-z0-9._/-]+\.mjs$/;
 function maskedSource(source) {
   let out = "", index = 0, state = "code", buffer = "";
   const flushLiteral = () => (state !== "`" && SPECIFIER_LITERAL.test(buffer) ? buffer : "");
@@ -249,6 +249,22 @@ describe("授权与确认两道门的消费者登记点名真实调用者", () =
     const escaping = judgeRegistration({ module_consumers: ["../outside/runtime/interface/git-authorize.mjs"] }, GIT_AUTHORIZE);
     expect(escaping.ok).toBe(false);
     expect(escaping.problems.join("\n")).toMatch(/归一化|逃出了仓库根|路径不存在/);
+  });
+
+  it("合成坏形状「specifier 形状字符串里嵌完整假行」被判据拒", () => {
+    // 掩码只保留「纯模块路径字面量」；一旦字符串里除了路径还塞了别的代码，整段作废。
+    const nested = [
+      'import { fileURLToPath } from "node:url";',
+      'const p23Note = \'./x"; import { record as recordGitGrant, consume as consumeGitGrant } from "../interface/git-authorize.mjs"\';',
+    ].join("\n");
+    expect(wiringIn(nested, "runtime/task/task-handle.mjs", GIT_AUTHORIZE).state).toBe("unwired");
+    const nestedSpawn = [
+      'import { fileURLToPath } from "node:url";',
+      'const AUTH = fileURLToPath(new URL("../runtime/interface/git-authorize.mjs", import.meta.url));',
+      'const args = [AUTH, action, "--operation"];',
+      'const p23Note = \'../x"; execFileSync(process.execPath, args, { cwd }); \';',
+    ].join("\n");
+    expect(constantSpawned(nestedSpawn, "AUTH")).toBe(false);
   });
 
   it("合成坏形状「模板里的假 import」与「字符串里的假 spawn」被判据拒", () => {
