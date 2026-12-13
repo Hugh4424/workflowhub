@@ -17,10 +17,10 @@
 ### 规则一 领域只做判断
 
 - **核心句**：业务判断只处理普通数据，同一输入同一裁决；不读文件、不调模型、不在判断里拼技术文案。
-- **谁在何时做**：实现者在改内层判断或新增同层判断并提交前，把比较写成只吃普通数据的纯函数、由入口调 `classifyCaptureOutput` 取值，证据 `tests/contract/clean-architecture-rules.test.mjs` 的 `ORACLE-RULES-D2①`／`ORACLE-RULES-D2②` 与正例 `ORACLE-CAPTURE-LAYER predicates decide from data alone`。
+- **谁在何时做**：实现者在改内层判断或新增同层判断并提交前，把比较写成只吃普通数据的纯函数、由入口调 `classifyCaptureOutput` 取值，证据 `tests/contract/clean-architecture-rules.test.mjs` 的 `ORACLE-RULES-D2①`／`ORACLE-RULES-D2②`，正例 `ORACLE-CAPTURE-LAYER predicates decide from data alone` 在 `tests/contract/clean-architecture-sample.node-test.mjs`。
 - **样板行**：`isSameInvocation`（`src/capture-settlement/domain/reuse-rule.mjs`）先按 `timed_out`／`cancelled`／`error` 早退，再逐字段比较；`isSameBytes`（同文件）只比长度与字节；候选选择 `selectCandidateRef`（同文件）只在两个普通值之间取值。三函数零 import，参数是普通对象与 `Uint8Array`。**行号随实现漂移，以符号为准。**
 - **什么算违反**：把字段比较或字节比较搬回 `captureOutputSettlement` 的内联代码（`.equals(`、`fields.some(`）；把「拒绝非法输入」搬进读文件的适配器而删掉纯判断；判断函数签名里出现路径、回执或 `readFileSync`。
-- **证据落点**：`tests/contract/clean-architecture-rules.test.mjs` 的 `ORACLE-RULES-D2①`（拒绝移入适配器）与 `ORACLE-RULES-D2②`（内层反向依赖）；正例是 `ORACLE-CAPTURE-LAYER predicates decide from data alone`。
+- **证据落点**：`tests/contract/clean-architecture-rules.test.mjs` 的 `ORACLE-RULES-D2①`（拒绝移入适配器）与 `ORACLE-RULES-D2②`（内层反向依赖）；正例 `ORACLE-CAPTURE-LAYER predicates decide from data alone` 在 `tests/contract/clean-architecture-sample.node-test.mjs`。
 
 ### 规则二 内侧声明接口
 
@@ -32,7 +32,7 @@
 - **异常**：只抛上述两个前缀的 `TypeError`；不返回错误对象，不把非法入参吞成 `false`。
 - **样板行**：`isSameInvocation` 内依次是「拒绝非普通对象」、「零信号早退」、「逐字段比较」；`isSameBytes` 内是「拒绝非字节」与「逐字节比较」。符号在 `src/capture-settlement/domain/reuse-rule.mjs`。**行号随实现漂移，以符号为准。**
 - **什么算违反**：谓词收路径／回执／句柄；返回 `{ok,error}`；非法入参静默当不等；为省事 import 具体写作者（如 `run-command.mjs`）或读 `process.env` 选实现。
-- **证据落点**：`ORACLE-CAPTURE-LAYER predicates decide from data alone` 的 15 个断言；`ORACLE-RULES-D2②` 的「具体写作者」与「读环境选实现」两个变体。
+- **证据落点**：正例 `ORACLE-CAPTURE-LAYER predicates decide from data alone` 的 15 个断言在 `tests/contract/clean-architecture-sample.node-test.mjs`；`ORACLE-RULES-D2②` 的「具体写作者」与「读环境选实现」两个变体。
 
 ### 规则三 用例串真实动作
 
@@ -78,6 +78,49 @@
 - **不以一图一样例代表全部**：本节点名的捕获输出链是已验样板，其它模块照规则判，不照搬行号，也不把本链结论推广成全仓结论。
 - **按行判的读法**：先按业务问题找到模块，再读该模块命中的规则与样板行，最后跑该规则「证据落点」的命令；答不出哪一行就停，不把「看起来分层」当通过。
 
+### 碰一个模块先判（三行记录）
+
+拿到一个要改的模块、还没写第一行代码时，先按本节判一次，并把三行写下来。
+
+落点：三行写在本次 Phase 卡、spec 的「接口与数据流」段或任务卡里。
+照 `specs/code-changes/interface.md` 规则 5 的约定，不另建登记表。
+
+- **第 1 行 按规则判过**：对五条规则逐条给「命中／不适用＋一句理由」，五条都要点名。
+  某条的证据今天打不开，就写 `unavailable` 与谁补，不许写成判过。
+  「按规则判过」是五条逐条点名的简写，不只规则五——规则五只给依赖方向与纯查询豁免，其余四条才是具体判法。
+- **第 2 行 不重构**：写「不整体重构＋只动被触碰模块」。
+  本次确要摆正边界，就写清范围、退出条件与谁批。
+- **第 3 行 新判断已纯函数化**：写本次新判断抽到哪个 domain 函数。
+  没有就写「本次无新判断」并给依据；零 import 证据在实现后补。
+
+三种判错形态，任一出现即判不过：
+
+1. 三行写成「已检查 ✓」三格表或单句「符合」——第 1 行没有逐条理由。
+2. 本节与五条规则各写一份完整判法，读者两处各看一半。
+3. 三行缺行或只有节标题；强制点只写在事后审查，不在开工读卡的位置。
+
+强制点：三行是本次任务卡的必需输入，开工读卡的人先看它。
+缺三行或证据打不开时，审查者当场判不过，不进入下一步。
+
+规则五的证据今天打不开时：写 `unavailable`＋owner＝原架构/运行时 owner；
+恢复条件＝补该件，不许当判过。
+
+证据清单（判过要能指到下面任一条，打不开按上句处理）：
+
+- 规则一至四：`ORACLE-RULES-D2①`–`④`，在 `tests/contract/` 的规则测试文件里。
+  文件名逐字见规则一、二「证据落点」两行。
+- 兼容桶保留：`ORACLE-MOD-002`。
+  文件是 `tests/contract/clean-architecture-capture-compat.test.mjs`。
+- 内层纯判断：`ORACLE-CAPTURE-LAYER`。
+  文件是 `tests/contract/clean-architecture-sample.node-test.mjs`。
+- 零 import：`grep -c '^import' src/capture-settlement/domain/reuse-rule.mjs`。
+  期望 `0`。
+- 规则五：`ORACLE-RULES-EDGES` 点名的 `quality/tests/dependency-edges.json` 今天缺失，
+  按上句写 `unavailable` 与 owner，不许拿正文标签当已判。
+
+维护性三问的第一问（见「维护性三问：这一次的答案」）只据仓内证据；
+外部对照记 `unavailable`，写 owner 与恢复条件，不得写成已论证。
+
 ## 真实consumer与接缝
 
 `runtime/interface/runtime-facade.mjs` → `createRuntimeFacade/invokeRuntimeCommand`；`runtime/task/task-handle.mjs` → `openTask`；真正调用路径是`tools/cli/stage-runtime.mjs`到既有stageRuntimeCliMain及其delegates，不在本文增加入口。
@@ -90,6 +133,52 @@
 
 反例：复制接口/质量字段表并以本文存在宣称真实任务通过，或失败改成默认成功。独立reader从项目AGENTS到本入口、正文和具名原源，选一正常及无效输入核唯一owner/错误方向；执行结果只写任务原件，不写本文为pass。
 
+## 维护性三问：这一次的答案
+
+### 一、这套架构是不是更好维护？
+
+是，但只在三件事上。
+
+- 能单测：内层判断零 import，同一输入同一裁决。
+  证据是 `grep -c '^import' src/capture-settlement/domain/reuse-rule.mjs` 为 `0`；
+  `ORACLE-CAPTURE-LAYER predicates decide from data alone` 的 15 个断言可直接跑。
+- 依赖边能逐条指着说：规则五给出内层、用例、入口三段真实边；
+  `ORACLE-RULES-D2②` 的五个变体与 `ORACLE-MOD-002` 盯住跨模块与旧路径。
+- 旧入口靠兼容桶不必改：`runtime/interface/output-reuse.mjs` 仍导出四个原符号；
+  `ORACLE-MOD-002` 断言它不是第二份合同。
+
+不在三件事上：
+
+- 没有全仓自动门：五条规则是审查问句，机器只判字段在场。
+- 没有样板模块的层仍靠人读：本节点名的捕获输出链是唯一已验样板。
+- 依赖三面原件当前缺失：`quality/tests/dependency-edges.json` 不存在；
+  `ORACLE-RULES-EDGES` 只是正文标签，可跑的结论件不存在；缺口与 owner 见「缺口与维护」。
+
+以上只据仓内证据。外部对照（Clean Architecture 的依赖规则、ArchUnit 一类架构测试）
+记 `unavailable`：三次抓取均被宿主策略拒绝；owner＝本单元运行环境；
+恢复条件＝允许抓取或换可读来源。
+
+### 二、AGENTS.md 的架构节怎么改？
+
+只加一行指针，不复制：指向「碰一个模块先判（三行记录）」与本节，不写三行字段名，也不写判法。
+
+### 三、老代码靠什么留住？
+
+| 老代码 | 怎么算保住 | 命令 | 期望 | 失败例 | 谁保 |
+| --- | --- | --- | --- | --- | --- |
+| 兼容桶 `runtime/interface/output-reuse.mjs` | 四个原符号仍从旧路径导出，旧路径无第二份合同 | `node --test tests/contract/clean-architecture-capture-compat.test.mjs` | `pass 5 / fail 0` | 任一导出丢失，或旧路径出现第二份合同 | 捕获输出域 owner |
+| 历史兼容区 `core/`、`scripts/` | 保持原位，不迁不删，登记在 `docs/architecture/move-map.json` | `test -d core`；`test -d scripts` | 各退出 `0` | 任一目录被移走或删掉 | 原架构/运行时 owner |
+| 6 个未标准化模块（状态读取、七类公共行为、CLI 入口、任务读写、命令采集与写保护、存储根） | 索引仍记这 6 行，碰到时按三态处置：迁三层或记具名例外 | `grep -c '未标准化：' specs/modules/index.md` | `6`（本轮快照；迁移后按索引实况） | 索引缺行，或把归档示范卡当现行 | 模块文档 owner（`specs/modules/index.md` 写主） |
+
+第三行也可按行首数：`grep -c '^| .*未标准化' specs/modules/index.md`，同样应为 `6`。
+不要用 `grep -c '未标准化'`：正文另有 3 处会把它算进去。
+
 ## 缺口与维护
 
 未读具体任务的权限、环境、并发和服务效果保持unknown，由对应任务/专业owner补真实原件；仅暂停依赖缺规则的判断，安全工作继续。修改本件先核适用原源/consumer，不从当前偶然实现推应然标准；原源变化同步必要导航，不清洗历史。
+
+依赖三面原件缺失：`quality/tests/dependency-edges.json` 不存在（`ls` 退出 1）。
+`ORACLE-RULES-EDGES` 只是正文里的标签，没有可跑的结论件。
+owner＝原架构/运行时 owner。
+恢复条件＝补该件，或把规则五的证据改指既有 `ORACLE-RULES-D2①`–`④`。
+本件只登记，不补。

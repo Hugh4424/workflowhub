@@ -19,6 +19,7 @@
 - 依赖朝里：外层 → 内层，内层不知道外层存在；唯一装配点是 [stage-runtime](tools/cli/stage-runtime.mjs)。
 - 公共面恰七类（第 8 节）；违反信号＝内层出现路径、回执或框架 import，结构审查当场能看见。
 - 五条规则正文见 [specs/backend/architecture.md](specs/backend/architecture.md)；七类公共面与合同读法见 [specs/api/contract.md](specs/api/contract.md)。
+- 碰模块先写三行、三问看答案：[碰一个模块先判（三行记录）](specs/backend/architecture.md#碰一个模块先判三行记录)与[维护性三问：这一次的答案](specs/backend/architecture.md#维护性三问这一次的答案)；字段与判法只在正文写一次，本行只指路。
 
 ## 目录怎么分
 
