@@ -214,7 +214,7 @@ describe('ORACLE-P30-EXIT-THREE-POINTS 第 3 步出口按挂载点判定，启�
     expect(exit.errors.join('\n')).not.toContain('方案调研出口未过');
   });
 
-  it('v0 任务（created_at 早于启用日）：结论是待答时第 3 步仍退 0，旧行为不追改', async () => {
+  it('v0 任务（created_at 早于启用日）：结论是待答时第 3 步仍退 0（有意不判八字段，lead 2026-12-14 裁决）', async () => {
     const site = await makeSite({
       createdAt: '2026-12-01T00:00:00.000Z',
       mutate: s => s.put(s.materialRoot, 'decision-log.md', decisionLog({ conclusion: '待答' })),
