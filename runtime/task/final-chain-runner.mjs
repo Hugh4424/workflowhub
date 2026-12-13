@@ -825,9 +825,13 @@ function criterionRef(repo, ref, source, limits) {
 // chain producer and the step checker all read this one list; an unregistered
 // value is a named gap, never a silent readable-file pass. `task_original` is the
 // checker's own projection of a producer's dynamic ref.
+// P24/R12–R15: the planning route declares four named kinds whose originals are
+// the append-only batches read by runtime/stage/planning-evidence.mjs. Registering
+// them here keeps the declaration face, the producer and the checker on one list.
 export const EVIDENCE_KINDS = Object.freeze(['material', 'quality_draft', 'quality_evidence',
   'research_report', 'decision_log_section', 'test', 'command_receipt', 'review', 'talk_original',
   'human_confirmation', 'handoff', 'cost_ledger', 'git_authorization', 'phase_task_facts',
+  'planning_replies', 'research_open', 'prd_map', 'breakdown_recompute',
   'task_original_ref', 'task_original']);
 const FACT_EVIDENCE_KINDS = new Set(EVIDENCE_KINDS);
 

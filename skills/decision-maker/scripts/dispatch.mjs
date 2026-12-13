@@ -4,6 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { breakdownArtifactCheck, solutionResearchGateGaps } from '../../../tools/cli/check-stage-steps.mjs';
+import { judgeResearchOpen } from '../../../src/planning-gate/domain/planning-reply-rule.mjs';
+import { latestPlanningBatch } from '../../../runtime/stage/planning-evidence.mjs';
 
 const REQUIRED = [
   'name',
@@ -708,6 +710,30 @@ function enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn }) {
   }
 }
 
+// R13 — the internal research brief is the planning route's other "research
+// start". A context pack that declares `input_gate` opts into the same same-version
+// judgment as the external runner: the step-2 batch must be the version the pack
+// was built from. A refusal exits 1 before any output directory exists.
+function enforcePlanningOpenGate(ctx, { taskRoot }) {
+  const declared = ctx.input_gate;
+  if (declared === undefined) return;
+  if (!declared || typeof declared !== 'object' || Array.isArray(declared)
+      || typeof declared.answered_version !== 'string' || !declared.answered_version.trim()) {
+    refuse('PLANNING_OPEN_GATE_MISSING', 'input_gate 必须带 answered_version（第 2 步被答的那一版）');
+  }
+  if (!taskRoot) refuse('PLANNING_OPEN_GATE_MISSING', '规划派发需要真实任务根（WORKFLOWHUB_TASK_ROOT）；没有任务根读不到第 2 步批次');
+  const batch = latestPlanningBatch({ taskPath: taskRoot, kind: 'step2' });
+  if (!batch.ok) refuse('PLANNING_OPEN_GATE_BLOCKED', `第 2 步没有可读的同版批次：${batch.reason}；不生成内部 brief，也不建输出目录`);
+  const currentVersion = typeof declared.display_version === 'string' && declared.display_version.trim()
+    ? declared.display_version.trim() : declared.answered_version.trim();
+  const verdict = judgeResearchOpen({ batch: batch.batch.value, currentVersion });
+  const gaps = [...verdict.gaps];
+  if (verdict.ok && batch.batch.value.answered_version !== declared.answered_version.trim()) {
+    gaps.push(`planning_step3_open_gate: 上下文包声明 answered_version「${declared.answered_version}」与任务根最新批次「${batch.batch.value.answered_version}」不同版`);
+  }
+  if (gaps.length) refuse('PLANNING_OPEN_GATE_BLOCKED', `${gaps.join('；')}；不生成内部 brief，也不建输出目录`);
+}
+
 function main() {
   const { ctxArg, outDirArg, check, role, targetCommit } = parseArgs(process.argv.slice(2));
   const contextRef = resolvePackagePath(ctxArg);
@@ -733,6 +759,9 @@ function main() {
   // earliest preconditions of a new package dispatch. They are checked once the
   // context shape is readable, before the textual intent gate, so a route that
   // has not accepted its current draft cannot even reach brief generation.
+  // R13 comes first: the same-version open gate is the planning route's earliest
+  // precondition, before any other brief input is even read.
+  enforcePlanningOpenGate(ctx, { taskRoot });
   enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn: taskRoot });
   const roots = [...new Set([repoRoot, taskRoot, process.cwd()].filter(Boolean))];
   const newShape = isNewShape(ctx);

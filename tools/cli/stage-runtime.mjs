@@ -20,6 +20,7 @@ import { projectPortableWorkflowStatus, runPortableWorkflow } from "../../runtim
 import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, isPhaseMaterialFile } from "../../runtime/task/material-workspace.mjs";
 import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
 import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/record-step-evidence.mjs";
+import { judgePlanningFirstWrite } from "../../runtime/stage/planning-evidence.mjs";
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
@@ -2843,6 +2844,27 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
         });
         if (researchGaps.length) {
           throw new TypeError(`方案调研出口未过：${formalChanges.join("；")} 属正式意图变化，但 ${researchGaps.join("；")}；未取得当稿同版认可前不发布正式意图，已发布字节保持原样`);
+        }
+      }
+    }
+    // R15 first-write gate. Both save entries — make-decision's planningSave and
+    // build-prd's prd branch — call the one pure judgment before any byte lands.
+    // Only a first write is judged here; rewriting an existing file is P26's
+    // unique save judgment, not a second decision in this entry.
+    if (planningSave || prd) {
+      const target = context.artifacts.path(relativeName);
+      let existing = null;
+      try { existing = readFileSync(target); } catch { existing = null; }
+      const firstWrite = existing === null || existing.length === 0;
+      if (firstWrite) {
+        const verdict = judgePlanningFirstWrite({
+          taskPath: context.task.taskPath,
+          materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId),
+          targetName: relativeName,
+          bytes,
+        });
+        if (!verdict.ok) {
+          throw new TypeError(`${verdict.gaps.join("；")}（${relativeName} 首写）`);
         }
       }
     }

@@ -11974,6 +11974,116 @@
       "named_data_readers": [],
       "delete_condition": "整链读数与改对判据由经独立验证的替代判据承接后删除；旧失败原件保留。",
       "retention_basis": "clean-architecture-planning-verify-20261212 / P37 / AC-P37-001…004；只证判据与坏例在场。"
+    },
+    {
+      "source": "src/planning-gate/domain/planning-reply-rule.mjs",
+      "destination": "src/planning-gate/domain/planning-reply-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线第 2 步逐条答复与第 3 步开门门的纯判断：四行标签、来源正本 id 集合、逐条答复、展示字节与答复版本绑定、reply_ref 唯一；零 import。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "runtime/stage/planning-evidence.mjs 调 `judgeStep2Replies`；skills/deep-research/scripts/research-run.mjs 与 skills/decision-maker/scripts/dispatch.mjs 调 `judgeResearchOpen`",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "第 2 步答复证据形状由经独立验证的替代 owner 接管且所有调用方迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "src/planning-gate/domain/breakdown-recompute-rule.mjs",
+      "destination": "src/planning-gate/domain/breakdown-recompute-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线第 4 步拆包复算的纯判断：解析现有任务表与需求→AC 表，判依赖顺序、AC 唯一、来源三向相等与 one_person 判断；零 import。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "runtime/stage/planning-evidence.mjs 调 `judgeBreakdownRecompute`",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "拆包复算判据由经独立验证的替代 owner 接管且所有调用方迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "src/planning-gate/domain/prd-first-write-rule.mjs",
+      "destination": "src/planning-gate/domain/prd-first-write-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线第 5 步首写门的纯判断：三列地图、展示回执、确认原件与四件 material_refs、目标字节地图逐行相等；零 import。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "runtime/stage/planning-evidence.mjs 调 `judgePrdFirstWrite`；P26 的保存判定接管后保留为纯组件",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "P26 的唯一保存判定接管首写门且所有调用方迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "runtime/stage/planning-evidence.mjs",
+      "destination": "runtime/stage/planning-evidence.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线四道门的运行时读取适配：读批次、需求正本、decision-log、确认原件与目标字节，调三个纯判断并返回具名缺口；不写状态、不建第二进度。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "tools/cli/check-stage-steps.mjs（步投影）、tools/cli/stage-runtime.mjs（两个首写入口）、tools/cli/record-planning-evidence.mjs（形状校验共用词表）",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "四道门由经独立验证的替代 owner 接管且所有调用方迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "tools/cli/record-planning-evidence.mjs",
+      "destination": "tools/cli/record-planning-evidence.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线三个证据批次的私有记录入口：只接受 step2-replies/prd-map/breakdown-recompute 三个 slug，走 safe-write `appendRecord`，不新增公共 runtime 行为。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "规划主会话；runtime/stage/planning-evidence.mjs 读回同一批次",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "批次改由经独立验证的替代记录入口写入且所有引用迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "config/planning-gates.json",
+      "destination": "config/planning-gates.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划四道门的启用日、owner、删除条件与三个批次的落点声明；缺配置或不可解析即红，不静默退回旧判据。",
+      "owner": "p24-gate-author",
+      "consumer": "runtime/stage/planning-evidence.mjs#planningGateConfig",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "四道门并入下一次规划路线重写或 P26 接管首写门后，由 p24-gate-author 删除本文件与读取器。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "tests/contract/planning-step-gates.test.mjs",
+      "destination": "tests/contract/planning-step-gates.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "P24 四个 ORACLE（STEP2-REPLY、STEP3-ZERO-CALL、BREAKDOWN-RECOMPUTE、FIRST-WRITE）的坏例与好例；驱动生产判断与真实 CLI，不 mock 门。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "P7 回归网与独立测试读者",
+      "module_consumers": [],
+      "named_data_readers": [
+        "config/planning-gates.json",
+        "workflows/make-decision/flows/planning/steps.json"
+      ],
+      "delete_condition": "四个 ORACLE 迁入经独立验证的替代回归网后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。",
+      "module_doc": "specs/clean-architecture-planning-verify-20261212/phases/P24-planning-step-gates.md"
+    },
+    {
+      "source": "skills/design-source-extraction/references/contract-examples.json",
+      "destination": "skills/design-source-extraction/references/contract-examples.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "P40/T007 把 design-source-extraction 的契约样例 JSON（单行约 13.6 KB）逐字搬出的唯一下载点；正文只留 marker 与指针，读器 tests/contract/design-source-extraction-contract.test.mjs 的 examples() 读本文件。",
+      "owner": "design-source-extraction 方法维护者",
+      "consumer": "design-source-extraction 的契约样例读器（examples()）与设计准备 reader；装配经 skill-bundle.json 的 files 声明，不新增 public 入口。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/design-source-extraction/SKILL.md"
+      ],
+      "delete_condition": "契约样例读器改由逐字承载同一 JSON 的其它正本承接、bundle 同批退出该文件且无当前读者后，由原 owner 同批删除。",
+      "retention_basis": "P40/T007（AC-P40-002/003/004）把原文逐字搬出以缩短主文；JSON 语义未改，只改承载位置；evidence: quality/evidence/converge/P20/acceptance/T007/design-source-extraction/。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

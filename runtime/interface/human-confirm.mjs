@@ -5,7 +5,7 @@ import {
 } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { hostname } from "node:os";
-import { join, parse, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const delay = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -302,6 +302,47 @@ async function appendConfirmation(storage, slug, record, performWrite) {
   throw errorWithCode("RECORD_SEQUENCE_EXHAUSTED", `confirmation sequence exhausted for ${day}`);
 }
 
+// R15 — the planning route's first confirmation (`make-decision` /
+// `approve-outline`) must cite four real task-root originals: the map, the display
+// receipt, the step-2 batch and the step-4 recompute. An empty or dangling
+// material_refs list could otherwise authorize the first worktree write. The
+// check is scoped to that exact confirmation so every existing confirmation keeps
+// its declared meaning; the task root is explicit, never the default cwd.
+function taskRootFromConfirmationDir(dir) {
+  if (typeof dir !== "string" || !dir) return null;
+  const resolved = resolve(dir);
+  if (basename(resolved) !== "human-confirmations") return null;
+  const evidence = dirname(resolved);
+  if (basename(evidence) !== "evidence") return null;
+  const quality = dirname(evidence);
+  if (basename(quality) !== "quality") return null;
+  return dirname(quality);
+}
+
+export function requirePlanningMaterialRefs({ stage, decision, materialRefs, taskRoot } = {}) {
+  if (stage !== "make-decision" || decision !== "approve-outline") return;
+  if (typeof taskRoot !== "string" || !taskRoot) {
+    throw errorWithCode("CONFIRMATION_TASK_ROOT_REQUIRED", "planning approve-outline requires an explicit task root to read its material refs");
+  }
+  const root = realpathSync(resolve(taskRoot));
+  for (const ref of materialRefs) {
+    const plain = typeof ref === "string" && !ref.includes("\\") && !ref.includes("\0")
+      && !isAbsolute(ref) && ref.split("/").every((part) => part && part !== "." && part !== "..");
+    if (!plain) throw errorWithCode("CONFIRMATION_MATERIAL_REF_MISSING", `planning material ref is not a plain task-root path: ${ref}`);
+    let real;
+    try { real = realpathSync(resolve(root, ref)); }
+    catch (error) { throw errorWithCode("CONFIRMATION_MATERIAL_REF_MISSING", `planning material ref is unreadable: ${ref} (${error.code ?? error.message})`); }
+    const rest = relative(root, real);
+    if (!rest || rest === ".." || rest.startsWith(`..${sep}`) || isAbsolute(rest)) {
+      throw errorWithCode("CONFIRMATION_MATERIAL_REF_MISSING", `planning material ref resolves outside the task root: ${ref}`);
+    }
+    const stat = lstatSync(real);
+    if (stat.isSymbolicLink() || !stat.isFile()) {
+      throw errorWithCode("CONFIRMATION_MATERIAL_REF_MISSING", `planning material ref is not a single regular file: ${ref}`);
+    }
+  }
+}
+
 export async function recordConfirmation(fields, context = {}) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) throw errorWithCode("INVALID_CONFIRMATION", "confirmation fields are required");
   const { stage, decision, reply, materialRefs } = fields;
@@ -312,11 +353,19 @@ export async function recordConfirmation(fields, context = {}) {
     || `${stage}-${decision}`.length > 48) throw errorWithCode("INVALID_CONFIRMATION", "stage-decision must match [a-z0-9-]{1,48}");
   if (!Array.isArray(materialRefs) || materialRefs.some((ref) => typeof ref !== "string" || !ref || ref.includes("\0"))) throw errorWithCode("INVALID_MATERIAL_REFS", "materialRefs must be an array of nonempty plain path strings");
   if (!context || typeof context !== "object" || Array.isArray(context)
-    || Object.keys(context).some((key) => !["cwd", "dir", "lockDir", "performWrite"].includes(key))) throw errorWithCode("INVALID_CONTEXT", "context accepts only cwd, dir, lockDir and performWrite");
+    || Object.keys(context).some((key) => !["cwd", "dir", "lockDir", "performWrite", "taskRoot"].includes(key))) throw errorWithCode("INVALID_CONTEXT", "context accepts only cwd, dir, lockDir, taskRoot and performWrite");
   if (context.cwd !== undefined && (typeof context.cwd !== "string" || !context.cwd)) throw errorWithCode("INVALID_CONTEXT", "context cwd must be a nonempty path");
   if (context.dir !== undefined && (typeof context.dir !== "string" || !context.dir)) throw errorWithCode("INVALID_CONTEXT", "context dir must be a nonempty path");
   if (context.lockDir !== undefined && (typeof context.lockDir !== "string" || !context.lockDir)) throw errorWithCode("INVALID_CONTEXT", "context lockDir must be a nonempty path");
   if (context.performWrite !== undefined && typeof context.performWrite !== "function") throw errorWithCode("INVALID_CONTEXT", "context performWrite must be a function");
+  if (context.taskRoot !== undefined && (typeof context.taskRoot !== "string" || !context.taskRoot)) throw errorWithCode("INVALID_CONTEXT", "context taskRoot must be a nonempty path");
+  // The explicit task root is either passed by the caller or read off the
+  // explicit confirmation destination (`<task>/quality/evidence/human-confirmations`).
+  // The default cwd is never used to decide which originals a planning confirmation cites.
+  requirePlanningMaterialRefs({
+    stage, decision, materialRefs,
+    taskRoot: context.taskRoot ?? taskRootFromConfirmationDir(context.dir),
+  });
   const performWrite = context.performWrite ?? (async (_request, actual) => actual());
   // Bind each call to its actual cwd before waiting; never cache import-time HEAD.
   const cwd = realpathSync(resolve(context.cwd ?? process.cwd()));

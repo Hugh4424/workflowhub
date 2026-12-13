@@ -15,8 +15,7 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 ## 步骤证据与退出
 
-完整路线的步骤证据沿用根 SKILL 检查器：状态列未收敛或证据类具名缺口影响退出，格式/命名缺口只报告；合法旧形状不因非零被误拒。
-本路线保留正向对照，不把两份旧 mini（同卡 P8:100）或格式通过当作步骤完成。
+本节与普通流程逐字相同，见 `workflows/make-decision/flows/normal/SKILL.md#步骤证据与退出`。
 
 ## 中途重判
 
@@ -44,6 +43,8 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 **本档差异**：产物是方向大纲，只澄清路线、不切实施票；本档不复制闸正文，也不在此预读拆包方法。规划正文仍归规划路线维护者，闸方法与挂载点不在本档重写。
 
+**本步出口真门（`step2-replies`）**：本步完成不看 `talk/` 目录在不在，看证据区有没有一份 `step2-replies.v1` 批次，由 `node tools/cli/record-planning-evidence.mjs --slug=step2-replies` 写入。批次必须有 `display` 展示回执（`id`／`sha256`／`displayed_at`／`host`／`version`；`rows` 首行恰为「来源｜原话｜意图｜判据」）、`source_index_ref` 与当前需求正本的 `sha256`、`source_set`（与正本解析出的 id 集合完全相等）、`answered_version`，以及每条需求一条 `replies`：`answer` 非空且不是「未确认」，`version` 等于 `answered_version`，`display_sha256` 等于展示字节，`reply_ref` 在 `quality/evidence/decision-log-refs/talk/` 下且文件名含批次 `id`、字节 sha 与 `reply_sha256` 相等，不同 id 不复用同一 `reply_ref`。缺一条就红并点名缺答复的 R 编号；组级答复、一句总话、只写目录都不算。判据只在 `src/planning-gate/domain/planning-reply-rule.mjs#judgeStep2Replies`，读取在 `runtime/stage/planning-evidence.mjs`。
+
 **三问判据位（诊断三问）**：方向大纲前三行先答三问——①它原本应该怎样；②这个症状可能从哪来；③怎么证伪我的猜测。每问「算答过」的判据与答不出第二问时的停点只读正本 `specs/acceptance/acceptance.md#改法成立前先答三问（诊断）`；本节只给问句标签，不重写判法。答不出第二问时先读原调用与上下游原件、不写改法、不切任务票。
 
 **进入下一步条件**：大纲仍为假设，不提前切实施票或承诺代码方案；方向大纲没有这三行，不得进第 3 步（三问都不适用时写一行理由，同样视为满足，判法只读正本同一节）。
@@ -59,6 +60,8 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 - 独立最小链 `quality/evidence/verify/planning-minimal-chain.md#最小链`：由没参与写方案与实现的执行者本人写，七件齐（执行者标识｜独立性依据｜真实输入｜命令｜回执｜退出码｜目标效果）并附身份/会话原件；作者自己跑不算独立，缺身份原件记 `incomplete`＋owner。
 - 坏样本回放 `quality/evidence/research/planning-history-replay.md#回放`：副本里删掉一条关键调用回执原件（不是只删表里的引用），由未参与写作的读者重读方向，写出哪条「已具备」不再成立。
 缺件时的出口话逐字：「缺 <件名>（<路径>），停在第 3 步，不进第 4 步」；同时写 owner 与恢复条件，不用默认值、占位件或「差不多齐」补齐。
+
+**开工门（`research_open`）**：本步第一个 `search`／`fetch` 之前、内部 brief 生成之前，先核第 2 步批次是不是当前展示的那一版。`runResearch` 调用时传 `planning: true` 与 `openGate: judgeResearchOpen({ batch, currentVersion })`；缺 `openGate`、批次版本与当前展示不同版、或有「未确认」条目时，返回 `state=blocked`，`external_calls=0`，不调任何检索／抓取，回执写到 `quality/evidence/research/` 并带 `input_gate` 与 `external_calls`。内部 brief 由 `skills/decision-maker/scripts/dispatch.mjs` 在写任何文件前调同一判定：错版 exit 1，不建输出目录。检查器第 3 步读回执时要求 `input_gate.answered_version` 等于当前批次 `answered_version` 且 `external_calls` 是整数；拒绝回执要求 `external_calls===0`。判据在 `src/planning-gate/domain/planning-reply-rule.mjs#judgeResearchOpen`。
 **产物**：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。
 
 **进入下一步条件**：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。
@@ -77,6 +80,8 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 **三问落到任务票**：任务票＝本步的各任务独立交付／验收单元，不是第 7 步的逐任务卡。每张任务票的验收要有一条能证伪②的检查：弄坏哪一处必红、看到什么算猜错（判法与停点只读正本 `specs/acceptance/acceptance.md#改法成立前先答三问（诊断）`）；任务票还要原样带上②「症状从哪来」那一句，缺这一句即该票不成立、退回本步、不派包作者。
 
+**复算门（`breakdown_recompute`）**：本步出口解析拆包件现有的两张表（任务表「任务｜一句目的｜包｜需求｜写集｜验收一句｜依赖」与需求→AC 表「R｜…｜包｜任务｜AC」），不另建任务表。四项硬判：①依赖只能指向任务表里更早出现的任务，倒序或未知依赖各红并点名任务；②一条 AC 只能落一个任务，双落即红并点名 AC；③任务表需求集合、需求→AC 表需求集合与第 2 步同版 `source_set` 三向相等，缺项／重复各点名；④每个任务要有一条 `one_person` 判断，判 `two`（两人才能做完）必须写理由与复核人。独立复算回执 `breakdown-recompute.v1` 落 `quality/evidence/breakdown/<task-id>-breakdown-recompute.json`，由没参与写拆包的读者写：`reader_id`、`source_sha256`（当前拆包件字节 sha）、`mapping`、`dependencies`、`one_person`；`reader_id` 与检查器执行者相同即红。判据在 `src/planning-gate/domain/breakdown-recompute-rule.mjs#judgeBreakdownRecompute`。本步新增判据只减少既有 9 条基线红，不增加失败名。
+
 **进入下一步条件**：完整需求各有落点或具名缺口，独立单元不拆一半给别任务，共享写主明确。
 
 ### 5. `approve-outline` — 第一次确认方向骨架
@@ -86,6 +91,10 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 `skills/spec-prd/templates/planning-prd-template.md`；
 输入是第四步方向骨架、全任务原需、已切包与共享定义，**不等第七步产首图**。
 它交同一 `prd.md` 的整体骨架与首版三列地图，各包 `tasks/` 路径可标待建，不提前写任务详情。
+
+**证据区地图（`prd-map`）**：三列薄地图先落证据区，不先写工作树。由 `node tools/cli/record-planning-evidence.mjs --slug=prd-map` 写一份 `prd-map.v1` 到 `quality/evidence/decision-log-refs/talk/`：`rows` 恰三列（任务｜一句话目的｜task 文件）、`map_sha256` 是三列行规范字节的 sha、`display` 是主持人展示回执（`id`／`sha256`＝地图 sha／`displayed_at`／`host`／`version`）。展示之后才向用户问第一次确认；答复要引用本次展示 `id` 与地图 `version`。
+
+**首写门（`approve-outline`）**：工作树 `prd.md` 与具名 `tasks/T<数字>-<任务名>.md` 的第一次写入，必须同时满足四件才有资格：①`decision-log.md#方案调研与确认` 的结论是「认可当稿」，且 `material_refs` 含地图、展示回执、第 2 步批次、第 4 步复算四件并都可读；②地图三列且 `display.sha256 === map.sha256`；③确认原件是任务根下最新一份 `make-decision-approve-outline`，`created_at` 不早于展示时刻，`reply` 含本次展示 `id` 与地图版本；④目标字节里的地图表与证据区地图逐行相等（写 `tasks/` 文件时该文件必须已在地图 `task 文件` 列）。缺任一条时两个保存入口（`artifact --stage=make-decision` 的规划首写、`artifact --stage=build-prd name=prd.md`）都拒绝且目标字节不变；`confirm --decision=approve-outline` 的 `materialRefs` 缺件或不可读时记不下来。判据在 `src/planning-gate/domain/prd-first-write-rule.mjs#judgePrdFirstWrite`，两个入口与 `runtime/interface/human-confirm.mjs` 只做字节读取与异常映射。
 
 **产物**：整体骨架与首版三列地图（`任务｜一句话目的｜task 文件`，路径可待建）；
 用户对当前方向骨架的真实第一次确认原件。
@@ -182,7 +191,7 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 | `design-source-readiness` | 按需 | 存在需消费的真实设计来源时读取；无来源或无UI设计面写未触发。 |
 | `frontend-prototype-render` | 按需 | 需要真实原型帮助用户选择且在授权内才读；不靠原型替正式实现或验收。 |
 | `frontend-component-quality` | 跳过 | 当前阶段无组件实现，后继组件 owner 按真实改动触发。 |
-| `wh-review` | 必需 | 方向与整体细节审各沿原 wh-review 方法；不可用与失败保原件，不冒通过。 |
+| `wh-review` | 必需 | 方向审与任务卡细节审各沿原 wh-review 方法；不可用与失败保原件，不冒通过。 |
 | `intake-decision-review` | 按需 | 原 wh-review 选定 intake 镜头时消费，未选不另起审查。 |
 | `plan-ceo-review` | 按需 | 方案/方向审查真实选中产品镜头才读，不额外发起审查轮。 |
 | `review` | 按需 | 真实审查需要对应镜头时读；当前无实现diff不冒代码审。 |
@@ -206,4 +215,4 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 ## 方法来源与失败
 
-方法写作指向 skills/spec-specify/SKILL.md「技能写作规范（WR001）」；本流程仅编排，不复制专业方法。原始执行、测试、审查与用户答复沿现有记录接口保单份，失败和未执行保持真实。表与正文通过只证明材料契约，真实调用/页面/同范围减负与成本必须按当前spec验收，未取得写 incomplete 与具体条件/owner。
+方法写作与失败口径只读 `skills/spec-specify/SKILL.md#技能写作规范wr001`；本流程仅编排，表与正文只证明材料契约；执行/测试/审查/答复与成本按当前 spec 验收，失败与未取得写真实与 incomplete＋具名 owner。

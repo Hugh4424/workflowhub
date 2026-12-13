@@ -18,6 +18,14 @@ import {
   requirementsGateEvidence as requirementsGateEvidenceFromReader,
   requirementsGateContentGaps,
 } from '../../runtime/stage/requirements-gate-evidence.mjs';
+// P24 — 规划路线第 2–5 步的四道真门：纯判断在内层，本文件只做步投影与读回。
+import {
+  judgePlanningDeclaredEvidence,
+  judgePlanningSteps,
+  planningStep2Legacy,
+  PLANNING_GATE_KINDS,
+  resolveDeclaredPlanningBatch,
+} from '../../runtime/stage/planning-evidence.mjs';
 
 // Step definitions belong to the installed workflowhub package, never to the
 // project being checked. Walk up from this file so nested install layouts also
@@ -335,8 +343,17 @@ function reviewRecordGap(body, { taskId } = {}) {
 // The remaining registered kinds each read their own real content instead of
 // accepting any non-empty file. The comparators are deliberately named and
 // minimal: they reject a clearly different artifact, and never invent a pass.
-function kindSpecificGap(kind, body, { taskId } = {}) {
+function kindSpecificGap(kind, body, { taskId, taskPath, repoRoot } = {}) {
   const has = pattern => pattern.test(body);
+  if (PLANNING_GATE_KINDS.includes(kind)) {
+    let value;
+    try { value = JSON.parse(body); }
+    catch (error) { return `kind=${kind} 不是可解析 JSON：${error.message}；规划批次必须是 JSON 原件`; }
+    if (typeof taskPath !== 'string' || !taskPath) return `kind=${kind} 缺任务根，读不到规划证据区`;
+    const gaps = judgePlanningDeclaredEvidence({ kind, taskPath, value, repoRoot });
+    if (gaps.length) return `${kind}：${gaps.join('；')}`;
+    return null;
+  }
   if (kind === 'talk_original' || kind === 'human_confirmation') {
     if (!has(/用户原文|真实答复|答复[：:]|回复[：:]|"?reply"?|"?answer"?|确认|approved|用户选择/)) {
       return `kind=${kind} 需真实问答/确认答复；原件里没有答复正文`;
@@ -401,13 +418,29 @@ function readDeclaredEvidence(entry, { taskPath, materialRoot, shared = false, i
     return { kind, ref: raw, present: false, reason: '原件路径越界或为空' };
     }
   }
-  const { label, root } = evidenceRootFor(ref, taskPath, materialRoot);
+  // P24 — the planning kinds declare their evidence *directory*; the batch file
+  // is append-only, so the adapter resolves the newest unique batch there and
+  // the normal physical-file checks below still decide readability and identity.
+  let planningBatch = null;
+  if (PLANNING_GATE_KINDS.includes(kind)) {
+    const resolved = resolveDeclaredPlanningBatch({ taskPath, dir: raw, kind });
+    // A pre-activation task's step-2 batch is exempt from the new declaration too:
+    // judging it red would punish history the activation day explicitly grandfathers.
+    if (!resolved.ok && kind === 'planning_replies' && planningStep2Legacy({ taskPath, repoRoot: repository })) {
+      return { kind, ref: raw, present: true,
+        reason: '存量任务第 2 步历史批次在激活日前完成：legacy: true，不追溯判红' };
+    }
+    if (!resolved.ok) return { kind, ref: raw, present: false, reason: resolved.reason };
+    planningBatch = resolved;
+  }
+  const { label, root } = evidenceRootFor(planningBatch ? planningBatch.ref : ref, taskPath, materialRoot);
   if (typeof root !== 'string' || !root) return { kind, ref: raw, present: false, reason: `${label}根未取得，无法回读原件` };
-  const named = resolve(root, ref);
+  const physical = planningBatch ? planningBatch.ref : ref;
+  const named = resolve(root, physical);
   // Check each component before opening it, so an ancestor symlink cannot
   // cause a metadata probe outside the authenticated source root.
   let cursor = root;
-  for (const component of ref.split('/').filter(Boolean)) {
+  for (const component of physical.split('/').filter(Boolean)) {
     cursor = join(cursor, component);
     try { if (lstatSync(cursor).isSymbolicLink()) return { kind, ref: raw, present: false, reason: '原件路径含符号链接，可能越界' }; }
     catch (error) { return { kind, ref: raw, present: false, reason: `原件不可读：${error.message}` }; }
@@ -447,7 +480,7 @@ function readDeclaredEvidence(entry, { taskPath, materialRoot, shared = false, i
     const gap = reviewRecordGap(body, { taskId });
     if (gap) return { kind, ref: raw, present: false, reason: gap };
   }
-  const specific = kindSpecificGap(kind, body, { taskId });
+  const specific = kindSpecificGap(kind, body, { taskId, taskPath, repoRoot: repository });
   if (specific) return { kind, ref: raw, present: false, reason: specific };
   // A section anchor or prose extension cannot bypass execution identity.
   if (label === '任务' && (Object.keys(identity).length || requireTaskIdentity)) {
@@ -470,6 +503,10 @@ function readDeclaredEvidence(entry, { taskPath, materialRoot, shared = false, i
         if (actual !== expected) return { kind, ref: raw, present: false,
           reason: `${key}=${actual ?? '未取得'}，当前为 ${expected}；旧或缺身份原件不算当前证据` };
       }
+  }
+  if (planningBatch && !anchor) {
+    return { kind, ref: planningBatch.ref, present: body.trim().length > 0,
+      reason: body.trim().length > 0 ? '规划批次原件非空' + sharedNote : '规划批次原件为空' };
   }
   if (!anchor) {
     const present = body.trim().length > 0;
@@ -3299,6 +3336,19 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     for (const step of definitions) for (const entry of (Array.isArray(step.completion_evidence) ? step.completion_evidence : [])) {
       if (!FACTS_EVIDENCE(entry?.uri_or_path)) declaredCounts.set(entry.uri_or_path, (declaredCounts.get(entry.uri_or_path) ?? 0) + 1);
     }
+    // P24 — 规划路线第 2–5 步的四道真门。只在按步/卡模式下判（整阶段报告保持既有
+    // 语义），缺口按 step_slug 汇总，不新增步骤、不换判据来源。
+    const planningGatesBySlug = new Map();
+    const planningLegacySlugs = new Set();
+    if (name === 'make-decision' && levelValue === 'planning' && (card || selectedStep !== undefined)) {
+      const judged = judgePlanningSteps({
+        taskPath, materialRoot, repoRoot,
+        step: selectedStep ?? null,
+        target: { executorId: process.env.WORKFLOWHUB_EXECUTOR_ID ?? runId ?? null },
+      });
+      for (const [slug, gaps] of judged.bySlug) planningGatesBySlug.set(slug, gaps);
+      if (judged.legacy) planningLegacySlugs.add('direction-outline');
+    }
     const producerFailure = producerDefinitionError(producerLimits, name);
     const steps = definitions.map(step => {
       const mapping = /判定消费[：:]\s*([^；;\n]+)[；;]\s*原件[：:]\s*([^。\n]+)/.exec(step.observable_result ?? '');
@@ -3435,6 +3485,18 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         judgment: '未留痕', state: currentProducerState ?? 'unavailable', basis: row?.basis ?? [],
         gap: `${missing}；facts 补充通道${factsDeclared ? (row ? `未判完成${producerGap ? `（${producerGap}）` : ''}` : '缺行') : '未声明'}` };
     });
+    // P24：规划真门的缺口先记进判词，再走同一张步投影；不早退、不丢 skill_refs。
+    for (const row of steps) {
+      const planningGap = planningGatesBySlug.get(row.step_slug);
+      if (planningGap && planningGap.length) {
+        row.judgment = '未判定';
+        row.state = 'incomplete';
+        row.gap = `${row.gap ? `${row.gap}；` : ''}规划步真门未过：${planningGap.join('；')}`;
+        row.planning_gate = true;
+        errors.push(`第 ${row.step_id} 步（${row.step_slug}）规划步真门未过：${planningGap.join('；')}`);
+      }
+      if (planningLegacySlugs.has(row.step_slug)) row.planning_gate_legacy = true;
+    }
     // P29：闸缺口只改判词，不丢技能/证据字段——早退会把 skill_refs 一起丢掉，
     // 卡生成与读取动作会被连带打断，闸缺口反而看不见。
     for (const row of steps) {
@@ -3442,14 +3504,14 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       if (gateGap) {
         row.judgment = '未判定';
         row.state = 'unavailable';
-        row.gap = `声明步出口的需求发现闸未过：${gateGap.join('；')}`;
+        row.gap = `${row.gap ? `${row.gap}；` : ''}声明步出口的需求发现闸未过：${gateGap.join('；')}`;
         row.gate_gap = true;
       }
       const solutionGap = solutionGapsBySlug.get(row.step_slug);
       if (solutionGap) {
         row.judgment = '未判定';
         row.state = 'unavailable';
-        row.gap = `方案调研出口未过：${solutionGap.join('；')}`;
+        row.gap = `${row.gap ? `${row.gap}；` : ''}方案调研出口未过：${solutionGap.join('；')}`;
         row.solution_gap = true;
       }
       if (gateLegacySlugs.has(row.step_slug)) row.requirements_gate_legacy = true;
