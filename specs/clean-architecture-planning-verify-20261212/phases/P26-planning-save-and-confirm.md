@@ -167,12 +167,12 @@ P26 的判定**消费** P24 的这三样，不再另造：
 | `node --version` | 0 | `readiness/identity.output`（实测 `v24.14.0`） | 机器 | 计划负责人 |
 | `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && wc -l tools/cli/stage-runtime.mjs runtime/interface/human-confirm.mjs tools/cli/check-stage-steps.mjs workflows/make-decision/flows/planning/SKILL.md workflows/make-decision/flows/planning/steps.json workflows/build-prd/SKILL.md` | 0 | `readiness/identity.output`（实测 3118／363／4766／195／217／108） | 机器 | 计划负责人 |
 | `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && shasum -a 256 tools/cli/stage-runtime.mjs runtime/interface/human-confirm.mjs tools/cli/check-stage-steps.mjs` | 0 | `readiness/identity.output`（实测 `5cecb127…c1186`／`aa44b768…76d42`／`94ac1411…e4c0`） | 机器 | 计划负责人 |
-| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && grep -rn 'isPlanningSaveName' --include='*.mjs' . --exclude-dir=node_modules` | 删前 2 行（定义＋使用），0 测试 | `readiness/greps.output` | 机器 | 计划负责人 |
-| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && grep -rn 'breakdownArtifactCheck' --include='*.mjs' . --exclude-dir=node_modules` | 删前 8 行：1 定义＋3 checker＋2 测试＋import＋dispatch；本包加 import＋调用后为 10 行 | `readiness/greps.output` | 机器 | 计划负责人 |
-| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && grep -n '复算\|最小链\|展品\|供件' workflows/make-decision/flows/planning/steps.json workflows/make-decision/flows/planning/SKILL.md` | exit 1、0 行：四件今天没有机器形状 | `readiness/greps.output` | 机器 | 计划负责人 |
-| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && npx --no-install vitest run tests/contract/human-confirmation-v3.test.mjs tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/portable-workflow-run.test.mjs --reporter=dot` | 基线 0：26 条全绿（改动前） | `readiness/baseline-tests.output`（实测 exit 0，3 文件 26 测试） | 机器 | 计划负责人 |
-| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && npx --no-install vitest run tests/e2e/card-10-current-contract-e2e.test.mjs -t "allows a planning task to draft prd.md" --reporter=dot` | 基线 0：1 passed；证明“类型=规划任务、无档位”今天能从 build-prd 写出 | 异源审查实跑记录（`review/P6-review-heterologous.md` 第 10 行） | 机器 | 计划负责人 |
-| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && node tools/cli/run-checks.mjs --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212 --stage=make-decision` | 诊断模式：只打 warning 与具名缺件结论，退出码不变（本 Phase 材料未齐，不作为门） | `P6-selfcheck.txt` | 机器 | 计划负责人 |
+| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && grep -rn 'isPlanningSaveName' --include='*.mjs' . --exclude-dir=node_modules` | 0 | `readiness/greps.output`；期望原文：删前 2 行（定义＋使用），0 测试 | 机器 | 计划负责人 |
+| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && grep -rn 'breakdownArtifactCheck' --include='*.mjs' . --exclude-dir=node_modules` | 0 | `readiness/greps.output`；期望原文：删前 8 行：1 定义＋3 checker＋2 测试＋import＋dispatch；本包加 import＋调用后为 10 行 | 机器 | 计划负责人 |
+| `grep -n -e '复算' -e '最小链' -e '展品' -e '供件' workflows/make-decision/flows/planning/steps.json workflows/make-decision/flows/planning/SKILL.md`（在目标工作树根执行） | 1 | `readiness/greps.output`；期望原文：exit 1、0 行：四件今天没有机器形状（grep 无命中即退 1） | 机器 | 计划负责人 |
+| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && npx --no-install vitest run tests/contract/human-confirmation-v3.test.mjs tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/portable-workflow-run.test.mjs --reporter=dot` | 0 | `readiness/baseline-tests.output`（实测 exit 0，3 文件 26 测试）；期望原文：基线 0：26 条全绿（改动前） | 机器 | 计划负责人 |
+| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && npx --no-install vitest run tests/e2e/card-10-current-contract-e2e.test.mjs -t "allows a planning task to draft prd.md" --reporter=dot` | 0 | 异源审查实跑记录（`review/P6-review-heterologous.md` 第 10 行）；期望原文：基线 0：1 passed；证明“类型=规划任务、无档位”今天能从 build-prd 写出 | 机器 | 计划负责人 |
+| `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && node tools/cli/run-checks.mjs --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212 --stage=make-decision` | 0 | `P6-selfcheck.txt`；期望原文：诊断模式：只打 warning 与具名缺件结论，退出码不变（本 Phase 材料未齐，不作为门） | 机器 | 计划负责人 |
 
 **首条可跑命令**＝本表第 1 行（`git -C … rev-parse HEAD`，期望 exit 0）；T001 的门禁命令在测试文件建立之前跑不了，不能当首条。
 
@@ -255,18 +255,18 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **任务编号**：T001
 - **来源 / FR / AC**: R-20–R-22；spec 编号：FR-P26-001、FR-P26-002、FR-P26-003；AC-P26-001、AC-P26-002、AC-P26-003、AC-P26-004、AC-P26-005、AC-P26-006；本卡验收 1–6
 - **输入**: HEAD `55dc65c1`；`tests/e2e/card-10-current-contract-e2e.test.mjs:30-75`、`:212-224`；`tests/contract/p6-breakdown-current-draft.test.mjs`；`human-confirmation-v3.test.mjs`；`portable-workflow-run.test.mjs`
-- **文件 / 符号**: 新建 `tests/contract/p26-planning-save-gate.test.mjs`；六个 `ORACLE-P26-*` 标签；证据根目录 `quality/evidence/build-code/P26/`
+- **文件 / 符号**: 新建 `tests/contract/p26-planning-save-gate.test.mjs`；六个 `ORACLE-P26-*` 标签；证据根目录 `quality/evidence/build-code/P26/`；符号：ORACLE-P26- 等标签
 - **动作**: 建证据根 → 写六组失败断言 → 跑红 → 存读数
-- **使用场景**: `p26-test-writer`｜开工第一件｜新测试文件｜看到至少四条红｜不改实现
+- **使用场景**: `p26-test-writer`｜开工第一件｜新测试文件（`tests/contract/p26-planning-save-gate.test.mjs`）｜看到至少四条红｜不改实现
 - **输出 / 失败**: 输出测试与红读数；失败信号是六条都绿（说明断言跟着实现写）
 - **边界 / 禁止改动**: 实现文件、冻结测试、`vitest.config.mjs`
 - **依赖**: 无
 - **测试层级 / 技能**: 合同测试；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 见上“交付什么”的六组夹具；所有夹具在临时目录，不写仓库
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p26-planning-save-gate.test.mjs --reporter=dot`
-- **预期退出码**: 本任务期望非 0（红是交付物）
-- **RED 目标失败**: 至少 `ORACLE-P26-SAVE-ONE-GATE`、`ORACLE-P26-FIRST-WRITE`、`ORACLE-P26-REWRITE-DRIFT`、`ORACLE-P26-CONFIRM-SUPPLIES` 四条红
-- **GREEN 判定器**: 不在本任务；由 T002–T004 分别转绿
+- **预期退出码**: RED 1（红是交付物，本任务期望非 0）；GREEN 0（后续任务转绿后）
+- **RED 目标失败**: 失败断言：至少 ORACLE-P26-SAVE-ONE-GATE、ORACLE-P26-FIRST-WRITE、ORACLE-P26-REWRITE-DRIFT、ORACLE-P26-CONFIRM-SUPPLIES 四条红
+- **GREEN 判定器**: ORACLE-P26-SAVE-ONE-GATE；不在本任务；由 T002–T004 分别转绿
 - **证据**: `acceptance/V0-red/`
 - **覆盖上限**: 红断言只证明“现在的实现不做这件事”，不证明新判定设计正确
 - **停止 / 恢复**: 某断言在改前已绿 → 记“该门可能已存在”并保读数，不删
@@ -296,9 +296,9 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **任务编号**：T002
 - **来源 / FR / AC**: R-21；`P6-converge.md` 第八节；spec 编号：FR-P26-001、FR-P26-002；AC-P26-003；本卡验收 3
 - **输入**: `tools/cli/stage-runtime.mjs:2902-2915`、`:2945`；`phases/P24-planning-step-gates.md` T004 的 `prd-map.v1`/`display`；P24 的 `judgePrdFirstWrite`（只读形状）
-- **文件 / 符号**: `stage-runtime` 私有 `planningConfirmGaps` 与归一 helper；模块级 `approvedDecisions`
+- **文件 / 符号**: `stage-runtime` 私有 `planningConfirmGaps` 与归一 helper；模块级 `approvedDecisions`；符号：`planningConfirmGaps`、`approvedDecisions`；文件：`tools/cli/stage-runtime.mjs`
 - **动作**: 归一 → 识别五类供件 → 读字节/判归属 → 展示 sha/版本/时间 → 批准词 → 拆包
-- **使用场景**: `p26-confirm-writer`｜规划确认｜`stage-runtime confirm`｜看到具名拒绝或原字段记录｜不改非规划调用
+- **使用场景**: `p26-confirm-writer`｜规划确认｜`stage-runtime confirm`（`tools/cli/stage-runtime.mjs`）｜看到具名拒绝或原字段记录｜不改非规划调用
 - **输出 / 失败**: 输出确认记录；失败信号是缺件仍写记录、非规划记录多出字段、角色靠猜
 - **边界 / 禁止改动**: `human-confirm.mjs`、`check-stage-steps.mjs`、`planning/steps.json`、`portable-workflow-run.mjs`、冻结测试、普通/小改动/根路线行为
 - **依赖**: T001
@@ -306,8 +306,8 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **场景 / 夹具或服务**: 正常＝五类齐且版本一致；反向＝缺地图/缺展示回执/缺第2步批次/缺复算/缺最小链、ref 不存在/目录/越界/别任务、展示 sha 不符、答复不带 display.id 或版本、display 时刻在未来、拆包未成形；另两条正例：`decision=revision-requested` 仍落记录（保存侧另判不授权）、第 9 步细节确认（无 `prd-map.v1`）不被本分支拦
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p26-planning-save-gate.test.mjs --reporter=dot`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P26-CONFIRM-SUPPLIES`、`ORACLE-P26-CONFIRM-VERSION`（T001 已写红）
-- **GREEN 判定器**: 两条转绿；断言位置=同上
+- **RED 目标失败**: 失败断言：ORACLE-P26-CONFIRM-SUPPLIES、ORACLE-P26-CONFIRM-VERSION（T001 已写红）
+- **GREEN 判定器**: ORACLE-P26-CONFIRM-SUPPLIES；两条转绿；断言位置=同上
 - **证据**: `acceptance/V3-confirm/`
 - **覆盖上限**: 只证明“确认时五类供件在场且同一版本”；不证明用户真看过展品、不证明答复是用户本人
 - **停止 / 恢复**: P24 形状未定或与 P24 的存在性校验冲突时停本卡，问主会话一次；恢复后只重跑受影响验收
@@ -345,9 +345,9 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **任务编号**：T003
 - **来源 / FR / AC**: R-20、R-22；`P6-converge.md` 第八节；spec 编号：FR-P26-001；AC-P26-001、AC-P26-002、AC-P26-005；本卡验收 1、2、3、5
 - **输入**: `stage-runtime.mjs:2783-2852`；`check-stage-steps.mjs:1742-1900`；P24 T004 的 `prd-map.v1`/`judgePrdFirstWrite`；`planning/SKILL.md:96-99`
-- **文件 / 符号**: `planningSaveGaps`、`prdMapRows`、`planningPrdName`、`planningTaskFileName`；删除 `isPlanningSaveName`、`planningSave`、`:2804` 检查；调用 `judgePrdFirstWrite`
+- **文件 / 符号**: `planningSaveGaps`、`prdMapRows`、`planningPrdName`、`planningTaskFileName`；删除 `isPlanningSaveName`、`planningSave`、`:2804` 检查；调用 `judgePrdFirstWrite`；符号：`planningSaveGaps`、`prdMapRows`、`planningPrdName`；文件：`tools/cli/stage-runtime.mjs`
 - **动作**: 解析地图 → 找确认 → 核五类供件/版本 → 判地图键相等 → 调用组件 → 通过写 / 拒绝保字节
-- **使用场景**: `p26-save-writer`｜规划 prd 保存｜`run --action=draft` 或测试内 `stageRuntimeMain(['artifact',…])`｜看到具名拒绝或写入｜不改 checker
+- **使用场景**: `p26-save-writer`｜规划 prd 保存｜`run --action=draft` 或测试内 `stageRuntimeMain(['artifact',…])`（`tools/cli/stage-runtime.mjs`）｜看到具名拒绝或写入｜不改 checker
 - **输出 / 失败**: 输出写入或拒绝；失败信号是缺件仍写、漂移仍写、第 7 步续写被误挡、两套门并存
 - **边界 / 禁止改动**: `check-stage-steps.mjs`、`dispatch.mjs`、`planning/steps.json`、`portable-workflow-run.mjs`、`verifyDraftSelfcheck`、非规划保存、P24 组件文件
 - **依赖**: T002
@@ -355,8 +355,8 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **场景 / 夹具或服务**: 正例＝五类齐首写、已有 prd＋自核原件的重写、加详情/覆盖行、待建填真名、两路阶段名各一次；反例＝无确认、缺最小链、展品被改一字节、答复换版本、删/加/改地图键、拆包未成形、只有便携 terminal
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p26-planning-save-gate.test.mjs --reporter=dot`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P26-FIRST-WRITE`、`ORACLE-P26-REWRITE-DRIFT`、`ORACLE-P26-SAVE-ONE-GATE`（T001 已写红）
-- **GREEN 判定器**: 三条转绿；断言位置=同上
+- **RED 目标失败**: 失败断言：ORACLE-P26-FIRST-WRITE、ORACLE-P26-REWRITE-DRIFT、ORACLE-P26-SAVE-ONE-GATE（T001 已写红）
+- **GREEN 判定器**: ORACLE-P26-FIRST-WRITE；三条转绿；断言位置=同上
 - **证据**: `acceptance/V1-first/`、`acceptance/V2-rewrite/`、`acceptance/V5-portable/`
 - **覆盖上限**: 只证明“五类供件在场、同一版本、地图键不漂移”；不证明展品是用户看过的那一版、不证明最小链内容真实
 - **停止 / 恢复**: 真实 prd 解析失败、P24 组件签名不符、或与 P24/P25 的插入点冲突时停在本卡；恢复后只重跑受影响验收
@@ -386,18 +386,18 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **任务编号**：T004
 - **来源 / FR / AC**: R-22；spec 编号：FR-P26-001、FR-P26-002、FR-P26-003；AC-P26-004、AC-P26-006；本卡验收 5、6
 - **输入**: T003 的 diff；`readiness/greps.output`（删前读数）；四组旧测试；T007`:111`、`:203`
-- **文件 / 符号**: `tests/contract/p26-planning-save-gate.test.mjs`（补结构断言与便携负例）；`acceptance/V4-removal/*`
+- **文件 / 符号**: `tests/contract/p26-planning-save-gate.test.mjs`（补结构断言与便携负例）；`acceptance/V4-removal/*`；符号：`ORACLE-P26-SAVE-ONE-GATE` 等断言标签
 - **动作**: 删前 grep → 删后 grep → 结构断言 → 旧回归 → 旧失败原件登记
-- **使用场景**: `p26-test-writer`｜删除证明｜grep 与旧测试｜看到三列清点与全绿｜不改实现
+- **使用场景**: `p26-test-writer`｜删除证明｜grep 与旧测试（`tests/contract/p26-planning-save-gate.test.mjs`）｜看到三列清点与全绿｜不改实现
 - **输出 / 失败**: 输出清点表与读数；失败信号是删后仍有命中、或旧回归红
 - **边界 / 禁止改动**: 实现文件、冻结测试、`check-stage-steps.mjs`、P24 组件
 - **依赖**: T003
 - **测试层级 / 技能**: 结构断言＋旧回归；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 真实仓库文件（只读）＋四组旧测试
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p26-planning-save-gate.test.mjs tests/contract/human-confirmation-v3.test.mjs tests/contract/narrow-tool-human-confirm.test.mjs tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/portable-workflow-run.test.mjs --reporter=dot`
-- **预期退出码**: 0（旧回归必须绿；结构断言在 T003 后绿）
-- **RED 目标失败**: `ORACLE-P26-SAVE-ONE-GATE`（T001 已写红）
-- **GREEN 判定器**: 该 oracle 转绿＋四组旧测试绿
+- **预期退出码**: RED 1（旧回归或结构断言红）；GREEN 0（旧回归必须绿；结构断言在 T003 后绿）
+- **RED 目标失败**: 失败断言：ORACLE-P26-SAVE-ONE-GATE（T001 已写红）
+- **GREEN 判定器**: ORACLE-P26-SAVE-ONE-GATE；该 oracle 转绿＋四组旧测试绿
 - **证据**: `acceptance/V4-removal/`、`acceptance/V6-regression/`
 - **覆盖上限**: grep 只证明静态文本 0 命中，不证明没有动态消费者（动态未知要写明）
 - **停止 / 恢复**: 出现动态消费者 → 停本卡，改“保留并标注 owner”，不硬删
@@ -425,18 +425,18 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **任务编号**：T005
 - **来源 / FR / AC**: R-20、R-21；spec 编号：FR-P26-003；AC-P26-004；本卡验收 4（文本面）
 - **输入**: `planning/SKILL.md:68-79`；P24 T004 的第 5 步段落；`build-prd/SKILL.md`；`step-consumer-design.md` 规划第 5 行；T002/T003 的错误码
-- **文件 / 符号**: 第 5 步段落、`build-prd` 正文；文件 `planning/SKILL.md`、`build-prd/SKILL.md`
+- **文件 / 符号**: 第 5 步段落、`build-prd` 正文；文件 `planning/SKILL.md`、`build-prd/SKILL.md`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 写一句 → 两处同字 → `grep -F` 复核 → 交第三处原文
-- **使用场景**: `p26-text-writer`｜交卡前｜两份技能正文｜看到同句与旧文不删｜不改别的段落
+- **使用场景**: `p26-text-writer`｜交卡前｜两份技能正文（`planning/SKILL.md`）｜看到同句与旧文不删｜不改别的段落
 - **输出 / 失败**: 输出两处句子与待插入原文；失败信号是只改一处、或与 P25/P24 的段落冲突
 - **边界 / 禁止改动**: `steps.json`、`step-consumer-design.md`、第 6–9 步段落、spec
 - **依赖**: T004
 - **测试层级 / 技能**: 文本断言；`skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 正常＝两处可 grep；反向＝删任一处
-- **RED/GREEN 门禁命令**: `grep -F '<同句片段>' workflows/make-decision/flows/planning/SKILL.md workflows/build-prd/SKILL.md`
-- **预期退出码**: 0（两处各 1 次）
-- **RED 目标失败**: 删任一处后该命令非 0
-- **GREEN 判定器**: 两处命中；断言位置=测试文件的文本断言（T004 补）
+- **RED/GREEN 门禁命令**: `bash -c "grep -F '<同句片段>' workflows/make-decision/flows/planning/SKILL.md workflows/build-prd/SKILL.md"`
+- **预期退出码**: RED 1（文本句未落或旧文被删）；GREEN 0（两处各 1 次）
+- **RED 目标失败**: 失败断言：ORACLE-P26-T005；删任一处后该命令非 0
+- **GREEN 判定器**: ORACLE-P26-T005；两处命中；断言位置=测试文件的文本断言（T004 补）
 - **证据**: `acceptance/V7-sentence/`
 - **覆盖上限**: 只证明句子在、同字；不证明写者按它执行
 - **停止 / 恢复**: 与 P24/P25 段落冲突时停本卡，按它们的句子改本包的插入点
@@ -542,7 +542,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **写序（不当前置）**: 同写 `stage-runtime.mjs` 的包 10（P30）是后写者：按 `phases/index.md`「热文件 → 写序」总表落盘并重读前写者字节。
 - **消费者**: P27 回归网作者；主会话（spec 单写主，兼 P24 卡协调）
 - **gate_cmd**: `npx --no-install vitest run tests/contract/p26-planning-save-gate.test.mjs tests/contract/human-confirmation-v3.test.mjs tests/contract/narrow-tool-human-confirm.test.mjs tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/portable-workflow-run.test.mjs --reporter=dot`
-- **oracle**: `ORACLE-P26-SAVE-ONE-GATE`、`ORACLE-P26-FIRST-WRITE`、`ORACLE-P26-REWRITE-DRIFT`、`ORACLE-P26-CONFIRM-SUPPLIES`、`ORACLE-P26-CONFIRM-VERSION`、`ORACLE-P26-PORTABLE-NOT-AUTHORITY`；断言位置=`tests/contract/p26-planning-save-gate.test.mjs`（T001 新建并先写红；本卡写作时该文件尚不存在，属新建标签的同一批）
+- **oracle**: ORACLE-P26-SAVE-ONE-GATE、ORACLE-P26-FIRST-WRITE、ORACLE-P26-REWRITE-DRIFT、ORACLE-P26-CONFIRM-SUPPLIES、ORACLE-P26-CONFIRM-VERSION、ORACLE-P26-PORTABLE-NOT-AUTHORITY；断言位置=`tests/contract/p26-planning-save-gate.test.mjs`（T001 新建并先写红；本卡写作时该文件尚不存在，属新建标签的同一批）；ORACLE-P26-T005
 - **evidence_path**: `planned: quality/evidence/build-code/P26/acceptance/V0-red/`、`…/V1-first/`、`…/V2-rewrite/`、`…/V3-confirm/`、`…/V4-removal/`、`…/V5-portable/`、`…/V6-regression/`、`…/V7-sentence/`
 - **STOP**: 真实 `prd.md` 地图解析失败、第 7 步续写被误挡、两路阶段名判据不一致、旧调用方形状无法兼容、P24 组件未落盘/签名不符、或与 P24/P25 的插入点冲突时停该条路径；找对应任务持有者修；其余门继续，原失败原件不删
 - **覆盖需求**: R20、R21、R22

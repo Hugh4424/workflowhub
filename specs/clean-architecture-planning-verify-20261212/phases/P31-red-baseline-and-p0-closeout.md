@@ -222,20 +222,20 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | `55dc65c1…`（与本卡写前一致；不一致则按新 HEAD 重录基线） | 终端输出 | 人判 | `p31-baseline-author` |
-| `npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs` | exit 1；2 failed / 9 passed | `05-readiness.txt` §1 | 机器 | `p31-test-fixer` |
-| `npx --no-install vitest run tests/contract/task-breakdown-requirements-handoff.test.mjs` | exit 1；1 failed / 27 passed | 同上 | 机器 | `p31-test-fixer` |
-| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | exit 1；9 failed / 253 passed | 同上 | 机器 | `p31-baseline-author` |
-| `npx --no-install vitest run tests/contract/make-decision-flow.test.mjs` | exit 1；23 failed / 10 passed | 同上 | 机器 | `p31-baseline-author` |
-| `shasum -a 256 <四个测试文件>` | 与 `05-readiness.txt` §6 的值一致 | 同上 | 机器 | `p31-baseline-author` |
-| `grep -n "const CARD" tests/contract/host-chain-supply.contract.test.mjs` | `27:const CARD = "specs/clean-architecture-new-feature-default-20261210/…"` | 终端输出 | 机器 | `p31-test-fixer` |
-| `ls -l specs/archive/clean-architecture-new-feature-default-20261210/phases/P4-normal-small-host.md` | 存在，59,536 B | `05-readiness.txt` §2 | 机器 | `p31-test-fixer` |
-| `grep -rn "P4-normal-small-host" tools runtime src workflows tests \| grep -v specs/archive` | 恰 1 行：`tests/contract/host-chain-supply.contract.test.mjs:27` | `05-readiness.txt` §2 | 机器 | `p31-test-fixer` |
+| `npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs` | 1 | `05-readiness.txt` §1；期望原文：exit 1；2 failed / 9 passed | 机器 | `p31-test-fixer` |
+| `npx --no-install vitest run tests/contract/task-breakdown-requirements-handoff.test.mjs` | 1 | 同上；期望原文：exit 1；1 failed / 27 passed | 机器 | `p31-test-fixer` |
+| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 同上；期望原文：exit 1；9 failed / 253 passed | 机器 | `p31-baseline-author` |
+| `npx --no-install vitest run tests/contract/make-decision-flow.test.mjs` | 1 | 同上；期望原文：exit 1；23 failed / 10 passed | 机器 | `p31-baseline-author` |
+| `shasum -a 256 <四个测试文件>` | 0 | 同上；期望原文：与 `05-readiness.txt` §6 的值一致 | 机器 | `p31-baseline-author` |
+| `grep -n "const CARD" tests/contract/host-chain-supply.contract.test.mjs` | 0 | 终端输出；期望原文：`27:const CARD = "specs/clean-architecture-new-feature-default-20261210/…"` | 机器 | `p31-test-fixer` |
+| `grep -rn "P4-normal-small-host" tools runtime src workflows tests`（结果不含 `specs/archive`） | 0 | `05-readiness.txt` §2；期望原文：恰 1 行：`tests/contract/host-chain-supply.contract.test.mjs:27` | 机器 | p31-test-fixer |
+| `ls -l specs/archive/clean-architecture-new-feature-default-20261210/phases/P4-normal-small-host.md` | 0 | `05-readiness.txt` §2；期望原文：存在，59,536 B | 机器 | `p31-test-fixer` |
 | `sed -n "40p" skills/task-breakdown/SKILL.md` | 含「开工先核…再读两份原件」 | `05-readiness.txt` §3 | 人判 | `p31-test-fixer` |
-| `sed -n "117p" tests/contract/task-breakdown-requirements-handoff.test.mjs` | 含旧字面 `开工先读两份原件` | 同上 | 机器 | `p31-test-fixer` |
-| `grep -n "return 'partial'" tools/cli/run-checks.mjs` | `1039` | `05-readiness.txt` §4 | 机器 | `p31-gap-author` |
-| `grep -n "new-feature: applies=true" tools/cli/run-checks.mjs` | `1068` | 同上 | 机器 | `p31-gap-author` |
-| `P4_CHAIN_EVIDENCE_DIR=<临时目录> npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs -t "段 1–3"` | exit 0；输出含 `new-feature: applies=true gaps=0` | `05-readiness.txt` §4 | 机器 | `p31-gap-author` |
-| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P31-red-baseline-and-p0-closeout.md"` | `0 error(s)`，且该文件不在 ignore 名单 | 终端输出 | 机器 | `p31-baseline-author` |
+| `sed -n "117p" tests/contract/task-breakdown-requirements-handoff.test.mjs` | 0 | 同上；期望原文：含旧字面 `开工先读两份原件` | 机器 | `p31-test-fixer` |
+| `grep -n "return 'partial'" tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` §4；期望原文：`1039` | 机器 | `p31-gap-author` |
+| `grep -n "new-feature: applies=true" tools/cli/run-checks.mjs` | 0 | 同上；期望原文：`1068` | 机器 | `p31-gap-author` |
+| `P4_CHAIN_EVIDENCE_DIR=<临时目录> npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs -t "段 1–3"` | 0 | `05-readiness.txt` §4；期望原文：exit 0；输出含 `new-feature: applies=true gaps=0` | 机器 | `p31-gap-author` |
+| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P31-red-baseline-and-p0-closeout.md"` | 0 | 终端输出；期望原文：`0 error(s)`，且该文件不在 ignore 名单 | 机器 | `p31-baseline-author` |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -324,16 +324,16 @@ check 退 0、新红退 1、stale 退 2｜不改测试、不改产品。
 - **输入**: `05-readiness.txt` §1（四套件读数）、§6（文件 sha）；`display:388-389`；`package-context-pack.md:508`
 - **文件 / 符号**: `$TASK/quality/evidence/baseline/check-red-baseline.mjs`（新建）、`red-baseline.json`（新建）、`README.md`（新建）；符号：`record`／`check`／`--self-test`、`expected_failures`、`file_sha256`
 - **动作**: 写 self-test 五例（逐例打印）→ 写 record／check（相等判＋少红／加载失败皆 stale）＋first／revisions → 录四套件 → 写 README
-- **使用场景**: `p31-baseline-author`｜T002 之前｜四套件读数｜每套一条 known-red、三种终态可跑｜不修红
+- **使用场景**: `p31-baseline-author`｜T002 之前｜四套件读数（`$TASK/quality/evidence/baseline/check-red-baseline.mjs`）｜每套一条 known-red、三种终态可跑｜不修红
 - **输出 / 失败**: 输出 JSON＋脚本＋README 与三份读数；失败是「record 只记计数不记名」或「check 把新红判绿」
 - **边界 / 禁止改动**: 四个测试文件、产品代码、`vitest.config.mjs`、`run-checks`；基线五件不进产品仓
 - **依赖**: 无（本卡首个任务）；包 9／包 10（Phase P29／P30）若已改套件，按当时字节重录
 - **测试层级 / 技能**: 任务证据区自检（`--self-test`）＋真跑；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 四个真实套件＋`/tmp` 下五份临时基线夹具（match／多一名／少一名／错指纹／加载失败，不写仓库）
 - **RED/GREEN 门禁命令**: `node $TASK/quality/evidence/baseline/check-red-baseline.mjs --self-test && node $TASK/quality/evidence/baseline/check-red-baseline.mjs check`
-- **预期退出码**: self-test 0；check 0（match）
-- **RED 目标失败**: 多一个失败名必须退 1；少一个期望名（旧红被修好）必须退 2 `stale`；`file_sha256` 改错退 2；加载失败（非 0 退出、0 条 assertionResults）退 2——四例都在 self-test 内
-- **GREEN 判定器**: self-test 逐例打印五行 `case=… expected=… actual=…`（0／1／2／2／2）且整体退 0；check 对四套件退 0 且逐条打印 `match`（相等，不是子集）
+- **预期退出码**: RED nonzero（多一个失败名退 1／少一个期望名退 2／file_sha256 改错退 2／加载失败退 2）；GREEN 0（self-test 0；check 0 match）
+- **RED 目标失败**: ORACLE-P31-T001；多一个失败名必须退 1；少一个期望名（旧红被修好）必须退 2 `stale`；`file_sha256` 改错退 2；加载失败（非 0 退出、0 条 assertionResults）退 2——四例都在 self-test 内
+- **GREEN 判定器**: ORACLE-P31-T001；self-test 逐例打印五行 `case=… expected=… actual=…`（0／1／2／2／2）且整体退 0；check 对四套件退 0 且逐条打印 `match`（相等，不是子集）
 - **证据**: `$TASK/quality/evidence/baseline/`
 - **覆盖上限**: 只证明「当前四个套件的失败名集合可复现、可比对、能判 stale」；不证明红的原因正确，不证明修后不回归（T002/T003 各管一条）
 - **停止 / 恢复**: record 读数与 `05-readiness.txt` 不一致即停，先归因（P9/P10 改动就重录并记差异）；self-test 任一例不符即停，先修比对器
@@ -363,16 +363,16 @@ check 退 0、新红退 1、stale 退 2｜不改测试、不改产品。
 - **输入**: `tests/contract/host-chain-supply.contract.test.mjs:27`、`:61`、`:345`、`:351`；归档卡 `sha256=e84d3301…`
 - **文件 / 符号**: `tests/contract/host-chain-supply.contract.test.mjs`（只改 `CARD` 常量与一行注释）；符号：`CARD`、`cardEvidenceDirs`、`supplyReadback`
 - **动作**: 记改前 → 改常量 → 跑绿 → 回退指针跑红 → 恢复 → 更新基线
-- **使用场景**: `p31-test-fixer`｜T001 之后｜测试常量与归档卡｜看到 0；回退再红｜不改卡
+- **使用场景**: `p31-test-fixer`｜T001 之后｜测试常量与归档卡（`tests/contract/host-chain-supply.contract.test.mjs`）｜看到 0；回退再红｜不改卡
 - **输出 / 失败**: 输出三份 output 与 sha 对照；失败是「改后仍红」或「回退仍绿」
 - **边界 / 禁止改动**: 归档卡、产品代码、同文件其余断言、`specs/clean-architecture-planning-verify-20261212/` 下任何文件
 - **依赖**: T001
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 真实归档卡（不建夹具）
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs`
-- **预期退出码**: 改前 1；改后 0；回退 1
-- **RED 目标失败**: 回退到活路径后必须 2 failed（证明断言仍在读这张卡）
-- **GREEN 判定器**: 改后 11 passed；`sha256` 前后对照只变测试文件
+- **预期退出码**: RED 1（改前；回退）；GREEN 0（改后）
+- **RED 目标失败**: ORACLE-HOST-003；回退到活路径后必须 2 failed（证明断言仍在读这张卡）
+- **GREEN 判定器**: ORACLE-HOST-003；改后 11 passed；`sha256` 前后对照只变测试文件
 - **证据**: `$TASK/quality/evidence/baseline/acceptance/AC-31a/E01/`
 - **覆盖上限**: 只证明指针与归档一致；不证明卡内容正确（卡内容归 T004）
 - **停止 / 恢复**: 改后仍红即停，先读新 ENOENT／断言差异；回退仍绿即停，先查断言是否被架空
@@ -408,16 +408,16 @@ R31 要的是「修测试指针与断言」，不是把方法正文改回去。
 - **输入**: `tests/contract/task-breakdown-requirements-handoff.test.mjs:14-30`、`:115-121`；`skills/task-breakdown/SKILL.md:38-72`；`P9/03-converge.md:77`、`:81`；`git show dc766f6b -- skills/task-breakdown/SKILL.md`
 - **文件 / 符号**: `tests/contract/task-breakdown-requirements-handoff.test.mjs`（只改 `:115-121` 四条断言与一行注释）；符号：`clause0`
 - **动作**: 读第 0 条 sha → 记改前 → 改位置断言 → 跑绿 → 四个坏例各跑红（删前置／改清单／倒序／先读清单）→ 恢复 → 更新基线
-- **使用场景**: `p31-test-fixer`｜P9 落盘后｜当前第 0 条与测试断言｜看到顺序成立、四个坏例都红｜不改正文
+- **使用场景**: `p31-test-fixer`｜P9 落盘后｜当前第 0 条与测试断言（`tests/contract/task-breakdown-requirements-handoff.test.mjs`）｜看到顺序成立、四个坏例都红｜不改正文
 - **输出 / 失败**: 输出七份 output 与四次 sha 对照；失败是「改后仍红」或「把前置删掉仍绿」
 - **边界 / 禁止改动**: `skills/task-breakdown/SKILL.md`（P9 写主）、产品代码、同文件其余用例
 - **依赖**: T001；包 9（Phase P29）落盘
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 真实 `skills/task-breakdown/SKILL.md`＋四次受控临时改动（改前改后 sha 必须相等；见写集表例外）
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/task-breakdown-requirements-handoff.test.mjs`
-- **预期退出码**: 改前 1；改后 0；四个坏例各 1
-- **RED 目标失败**: 删 `开工先核` 后红；改 `读需求清单` 后红；两段倒序后红（独立包含断言在这一例会绿）；段首插「先读需求清单，再读两份原件」后红（只有否定断言能抓）
-- **GREEN 判定器**: 改后 28 passed；位置断言在正常顺序退 0；三次恢复后 `sha256` 与原值相等
+- **预期退出码**: RED 1（改前；四个坏例各 1）；GREEN 0（改后）
+- **RED 目标失败**: ORACLE-REQ-002；删 `开工先核` 后红；改 `读需求清单` 后红；两段倒序后红（独立包含断言在这一例会绿）；段首插「先读需求清单，再读两份原件」后红（只有否定断言能抓）
+- **GREEN 判定器**: ORACLE-REQ-002；改后 28 passed；位置断言在正常顺序退 0；三次恢复后 `sha256` 与原值相等
 - **证据**: `$TASK/quality/evidence/baseline/acceptance/AC-31a/E02/`
 - **覆盖上限**: 只证明测试断言当前声明的顺序；不证明文档顺序本身合理（归 P9/T006 P3）
 - **停止 / 恢复**: P9 未落盘即停；出现 P9 以外的第 0 条差异即停，先查是不是别的包还在写同一句
@@ -452,16 +452,16 @@ R31 要的是「修测试指针与断言」，不是把方法正文改回去。
 - **输入**: `run-checks.mjs:1031-1039`、`:1055`、`:1068`；`host-chain-supply.contract.test.mjs` 段 1–3／4–5；`display:540`；`merged-requirements:277`
 - **文件 / 符号**: `$TASK/quality/evidence/acceptance/AC-31b/E03/`（`E03-planning-new-feature-points.md`）（新建）；符号：`resolveNewFeatureApplicability`、`new-feature: applies`
 - **动作**: 跑两个绿例取读数 → 抄三处原句 → 写 owner／恢复条件
-- **使用场景**: `p31-gap-author`｜T003 之后｜两个生效点命令｜两处读数与首写前原句｜不改产品
+- **使用场景**: `p31-gap-author`｜T003 之后｜两个生效点命令（`tools/cli/run-checks.mjs`）｜两处读数与首写前原句｜不改产品
 - **输出 / 失败**: 输出一份记录＋两份 output；失败是「只有一句『已接线』没有行号」或「写成没接线」
 - **边界 / 禁止改动**: `run-checks.mjs`、`new-feature-material.mjs`、`stage-runtime.mjs`；任何 spec／decision-log
 - **依赖**: T003
 - **测试层级 / 技能**: 记录类（人判＋机器读数）；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: `host-chain-supply` 的真实夹具（临时任务根＋真 CLI），不新建产品夹具
-- **RED/GREEN 门禁命令**: `test -s $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q "run-checks.mjs:1068" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q "run-checks.mjs:1038" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q "未覆盖（不是通过）" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q "恢复条件" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q "两个生效点兑现" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && ! grep -q "整项已解决" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && ! grep -q "没调用点" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && ! grep -q "没接线" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md`
-- **预期退出码**: 0（记录齐、含 canonical 措辞且不含被禁断言）；记录缺失、缺三件任一、含「整项已解决／没调用点／没接线」→ 1
-- **RED 目标失败**: 拿一份只写「规划档已接线」的坏记录（无行号、无未覆盖）跑同一门禁必须退 1；拿一份含「整项已解决」的坏记录必须退 1。两个绿例 `-t "段 1–3"`／`-t "段 4–5"` 改列「输入」，不再冒充门禁
-- **GREEN 判定器**: 记录四件齐，两个生效点各带行号与读数，owner 与恢复条件可读
+- **RED/GREEN 门禁命令**: `bash -c "test -s $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q \"run-checks.mjs:1068\" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q \"run-checks.mjs:1038\" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q \"未覆盖（不是通过）\" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q \"恢复条件\" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && grep -q \"两个生效点兑现\" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && ! grep -q \"整项已解决\" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && ! grep -q \"没调用点\" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md && ! grep -q \"没接线\" $TASK/quality/evidence/acceptance/AC-31b/E03/E03-planning-new-feature-points.md"`
+- **预期退出码**: RED 1（记录缺失、缺三件任一、含「整项已解决／没调用点／没接线」）；GREEN 0（记录齐、含 canonical 措辞且不含被禁断言）
+- **RED 目标失败**: 失败断言：ORACLE-P31-T004；拿一份只写「规划档已接线」的坏记录（无行号、无未覆盖）跑同一门禁必须退 1；拿一份含「整项已解决」的坏记录必须退 1。两个绿例 `-t "段 1–3"`／`-t "段 4–5"` 改列「输入」，不再冒充门禁
+- **GREEN 判定器**: ORACLE-P31-T004；记录四件齐，两个生效点各带行号与读数，owner 与恢复条件可读
 - **证据**: `$TASK/quality/evidence/acceptance/AC-31b/E03/`（`E03-planning-new-feature-points.md`）
 - **覆盖上限**: 只证明两个生效点存在且首写前不可判；不证明「用户真的选过接线」，不证明规划级真实会话（E04）
 - **停止 / 恢复**: 任一绿例退非 0 即停，先归因；不拿旧读数冒充本次读数
@@ -491,18 +491,18 @@ R31 要的是「修测试指针与断言」，不是把方法正文改回去。
 - **任务编号**：T005
 - **来源 / FR / AC**: R-31／E04；AC-31b；spec 编号：FR-P31-004；AC-P31-005；本卡验收 5
 - **输入**: `AC-RULES-009/semantic-final.md:5`（`:7` 是判读者行，不引）；`specs/clean-architecture-planning-verify-20261212/decision-log.md:5`；`handoff:147`；`display:540`
-- **文件 / 符号**: `$TASK/quality/evidence/acceptance/AC-31b/E04/`（`E04-planning-host-receipt-gap.md`）（新建）
+- **文件 / 符号**: `$TASK/quality/evidence/acceptance/AC-31b/E04/`（`E04-planning-host-receipt-gap.md`）（新建）；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 抄判词原句 → 抄档位行 → 列回执字段 → 写 owner／恢复条件
-- **使用场景**: `p31-gap-author`｜T004 之后｜T006 P3 判词与档位｜看到不能关的理由与下次补什么｜不用夹具
+- **使用场景**: `p31-gap-author`｜T004 之后｜T006 P3 判词与档位（`specs/clean-architecture-planning-verify-20261212/decision-log.md`）｜看到不能关的理由与下次补什么｜不用夹具
 - **输出 / 失败**: 输出一份记录；失败是「写宿主已验证」或「用夹具当回执」
 - **边界 / 禁止改动**: 任何产品代码、`spec.md`、`decision-log.md`、T006 P3 的判词原件
 - **依赖**: T004
 - **测试层级 / 技能**: 记录类（人判）；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 无夹具（明确不用）
-- **RED/GREEN 门禁命令**: `test -s $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q "无真实任务会话" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q "用户选择：普通" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q "session id" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q "phase_progress" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q "恢复条件" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && ! grep -q "宿主已验证" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md`
-- **预期退出码**: 0（记录齐且不含「宿主已验证」）；记录缺失或含「已验证」→ 1
-- **RED 目标失败**: 拿一份写「规划宿主已验证」的坏记录跑同一门禁必须退 1；记录只有判词抄件、没有回执字段也必须退 1
-- **GREEN 判定器**: 四件齐；读者能说出「为什么本任务不能关」与「下次补哪五个字段」
+- **RED/GREEN 门禁命令**: `bash -c "test -s $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q \"无真实任务会话\" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q \"用户选择：普通\" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q \"session id\" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q \"phase_progress\" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && grep -q \"恢复条件\" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md && ! grep -q \"宿主已验证\" $TASK/quality/evidence/acceptance/AC-31b/E04/E04-planning-host-receipt-gap.md"`
+- **预期退出码**: RED 1（记录缺失或含「宿主已验证」）；GREEN 0（记录齐且不含「宿主已验证」）
+- **RED 目标失败**: 失败断言：ORACLE-P31-T005；拿一份写「规划宿主已验证」的坏记录跑同一门禁必须退 1；记录只有判词抄件、没有回执字段也必须退 1
+- **GREEN 判定器**: ORACLE-P31-T005；四件齐；读者能说出「为什么本任务不能关」与「下次补哪五个字段」
 - **证据**: `$TASK/quality/evidence/acceptance/AC-31b/E04/`（`E04-planning-host-receipt-gap.md`）
 - **覆盖上限**: 只记录缺口与恢复条件；不产生回执，不证明规划宿主可用
 - **停止 / 恢复**: 判词文件不可读即停，记 `unavailable`＋owner；主会话提供真实日志则改走「有回执」分支
@@ -534,18 +534,18 @@ T004 只在 AC 段内写了局部口径（`spec.md:271` 结尾「验收结论以
 - **任务编号**：T006
 - **来源 / FR / AC**: R-31／E05；C-11；AC-31b；spec 编号：FR-P31-005；AC-P31-006、AC-P31-007；本卡验收 6
 - **输入**: T004 `spec.md:13`、`:271`／`AC-DOC-003/judge.md:18`；T005 `spec.md:8`／`final-report.md:4`；T006 `decision-log.md:82`／`07b0d81c`；T003 `spec.md:16`／`build-code/P1–P6`；`research-005:145-160`
-- **文件 / 符号**: `$TASK/quality/evidence/acceptance/AC-31b/E05/`（`status-authority.md`）（新建）
+- **文件 / 符号**: `$TASK/quality/evidence/acceptance/AC-31b/E05/`（`status-authority.md`）（新建）；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 逐处重读两边 → 写读法 → 写可判练习 → 写 6 行草案
-- **使用场景**: `p31-rule-author`｜T005 之后｜四处状态行与相反原件｜读法＋四处两边行号｜不抢写 decision-log
+- **使用场景**: `p31-rule-author`｜T005 之后｜四处状态行与相反原件（`specs/clean-architecture-planning-verify-20261212/phases/index.md`）｜读法＋四处两边行号｜不抢写 decision-log
 - **输出 / 失败**: 输出读法＋四处＋草案；失败是「只写一句读法没有反例」或「改了状态行正文」
 - **边界 / 禁止改动**: 四处归档 `spec.md`／`decision-log.md` 正文、`specs/acceptance/acceptance.md`、本任务 `decision-log.md`
 - **依赖**: T005
 - **测试层级 / 技能**: 记录类（人判）；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 四处真实归档文件（不建夹具）
-- **RED/GREEN 门禁命令**: `test -s $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q "以判词" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q "T004" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q "T005" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q "T006" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q "T003" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q "6 行" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && ! grep -q "一律不信" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md`
-- **预期退出码**: 0（记录齐且不含「一律不信」）；记录缺失、少一处反例或含「一律不信」→ 1
-- **RED 目标失败**: 拿一份只写「以判词为准」、没有四处指针的坏记录跑同一门禁必须退 1；拿一份写「状态字段一律不信」的坏记录必须退 1。四处读取命令改列「输入」，不再冒充门禁
-- **GREEN 判定器**: 四处两边都能按行号打开；一个没读过本包的人按读法判一条状态行，结论与判词一致；6 行草案可原样并入
+- **RED/GREEN 门禁命令**: `bash -c "test -s $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q \"以判词\" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q \"T004\" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q \"T005\" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q \"T006\" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q \"T003\" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && grep -q \"6 行\" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md && ! grep -q \"一律不信\" $TASK/quality/evidence/acceptance/AC-31b/E05/status-authority.md"`
+- **预期退出码**: RED 1（记录缺失、少一处反例或含「一律不信」）；GREEN 0（记录齐且不含「一律不信」）
+- **RED 目标失败**: 失败断言：ORACLE-P31-T006；拿一份只写「以判词为准」、没有四处指针的坏记录跑同一门禁必须退 1；拿一份写「状态字段一律不信」的坏记录必须退 1。四处读取命令改列「输入」，不再冒充门禁
+- **GREEN 判定器**: ORACLE-P31-T006；四处两边都能按行号打开；一个没读过本包的人按读法判一条状态行，结论与判词一致；6 行草案可原样并入
 - **证据**: `$TASK/quality/evidence/acceptance/AC-31b/E05/`（`status-authority.md`）
 - **覆盖上限**: 只钉读法，不改状态行、不做穷尽清单（调研只抽四处，`research-005:190` 自述未穷尽）
 - **停止 / 恢复**: 某处反例当前字节不成立即记「过期」＋owner，不硬凑；草案并入时点由主会话定
@@ -712,9 +712,9 @@ T004 只在 AC 段内写了局部口径（`spec.md:271` 结尾「验收结论以
 - **消费者**: P27 回归网、主会话（decision-log 并入）、下一任务执行者
 - **gate_cmd**: `node $TASK/quality/evidence/baseline/check-red-baseline.mjs --self-test`
   与 `npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs tests/contract/task-breakdown-requirements-handoff.test.mjs`
-- **oracle**: `ORACLE-HOST-003`（`tests/contract/host-chain-supply.contract.test.mjs`）、
-  `ORACLE-REQ-002`（`tests/contract/task-breakdown-requirements-handoff.test.mjs`）；两个标签都在文件内可 grep 到。
-  基线五件不新增 oracle，按 `--self-test` 的五例判。
+- **oracle**: ORACLE-HOST-003（`tests/contract/host-chain-supply.contract.test.mjs`）、
+  ORACLE-REQ-002（`tests/contract/task-breakdown-requirements-handoff.test.mjs`）；两个标签都在文件内可 grep 到。
+  基线五件不新增 oracle，按 `--self-test` 的五例判；ORACLE-P31-T001、ORACLE-P31-T004、ORACLE-P31-T005、ORACLE-P31-T006
 - **evidence_path**: `planned: $TASK/quality/evidence/baseline/`
 - **STOP**: 改后仍红、回退仍绿、任一坏例仍绿、self-test 任一例不符、check 出现 `NEW RED:`、
   基线读数与 `05-readiness.txt` 不一致、或 P9 未落盘即开 T003 时，停对应任务；旧读数与红原件不删，其余安全工作继续

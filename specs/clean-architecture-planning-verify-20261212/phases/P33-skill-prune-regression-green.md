@@ -182,15 +182,15 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | `05-readiness.txt` 第 1 条 | 机器 | P13 执行者 |
-| `git status --porcelain -uall` | 0；记录全量清单（写卡时 23 行；开工时以实跑为准）；不要求干净树 | `05-readiness.txt` 第 2 条 | 机器 | P13 执行者 |
-| `wc -lc skills/skill-prune/SKILL.md skills/skill-prune/references/inventory.md skills/skill-prune/references/scorecard.md` | 0；`75 4953`、`11 968`、`13 814` | `05-readiness.txt` 第 3 条 | 机器 | P13 执行者 |
-| `shasum -a 256 skills/skill-prune/SKILL.md skills/skill-prune/references/inventory.md skills/skill-prune/references/scorecard.md` | 0；`e5e16674…`、`c965e32b…`、`b4a11b34…` | `05-readiness.txt` 第 4 条 | 机器 | P13 执行者 |
-| `node --test tests/contract/skill-prune-contract.test.mjs` | 0；`tests 12 / pass 11 / fail 0 / skipped 1` | `05-readiness.txt` 第 6 条 | 机器 | P13 执行者 |
+| `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条；期望原文：0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P13 执行者 |
+| `git status --porcelain -uall` | 0 | `05-readiness.txt` 第 2 条；期望原文：0；记录全量清单（写卡时 23 行；开工时以实跑为准）；不要求干净树 | 机器 | P13 执行者 |
+| `wc -lc skills/skill-prune/SKILL.md skills/skill-prune/references/inventory.md skills/skill-prune/references/scorecard.md` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；`75 4953`、`11 968`、`13 814` | 机器 | P13 执行者 |
+| `shasum -a 256 skills/skill-prune/SKILL.md skills/skill-prune/references/inventory.md skills/skill-prune/references/scorecard.md` | 0 | `05-readiness.txt` 第 4 条；期望原文：0；`e5e16674…`、`c965e32b…`、`b4a11b34…` | 机器 | P13 执行者 |
+| `node --test tests/contract/skill-prune-contract.test.mjs` | 0 | `05-readiness.txt` 第 6 条；期望原文：0；`tests 12 / pass 11 / fail 0 / skipped 1` | 机器 | P13 执行者 |
 | `test -f skills/skill-prune/SKILL.md` | 0 | `05-readiness.txt` 第 14 条 | 机器 | P13 执行者 |
 | `test -f tests/contract/skill-prune-contract.test.mjs` | 0 | `05-readiness.txt` 第 14 条 | 机器 | P13 执行者 |
 | `test -d /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/G1/acceptance` | 0 | `05-readiness.txt` 第 14 条 | 机器 | P13 执行者 |
-| `node --version` | 0；`v24.14.0` | `05-readiness.txt` 第 5 条 | 机器 | P13 执行者 |
+| `node --version` | 0 | `05-readiness.txt` 第 5 条；期望原文：0；`v24.14.0` | 机器 | P13 执行者 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -302,7 +302,7 @@ owner＝skill-prune 维护者，不自行改字；若 `git status --porcelain -u
 - **输入**: 当前 `skills/skill-prune/SKILL.md`（75 行/4,953 B/`e5e16674…`）、两张 references、`tests/contract/skill-prune-contract.test.mjs`；HEAD `55dc65c1`
 - **文件 / 符号**: N/A — 本任务不写仓库；只读上述三件与合同测试；证据写 `quality/evidence/converge/P13/acceptance/AC-P33-001/`、`quality/evidence/converge/P13/acceptance/AC-P33-002/`；符号：`ORACLE-PRUNE-SIZE`、`ORACLE-PRUNE-COLUMNS`、`ORACLE-PRUNE-COORD`
 - **动作**: `git status --porcelain -uall` ＋声明文件 sha 记基线 → `node --test` 跑 12 例并留完整输出 → 抄 12 例索引 → `wc -lc`＋`shasum -a 256` 三件 → `vitest` 负向控制另存 `vitest-neg-control.txt`
-- **使用场景**: `p33-replay-runner`｜P33 开工后、T002 之前｜当前三件字节与合同测试｜看到 12/11/0/1 与三行字节｜不改仓库
+- **使用场景**: `p33-replay-runner`｜P33 开工后、T002 之前｜当前三件字节与合同测试（`quality/evidence/converge/P13/acceptance/AC-P33-001/`）｜看到 12/11/0/1 与三行字节｜不改仓库
 - **输出 / 失败**: 输出 `contract.out`、`index.json`、`bytes.txt`、`baseline-status.txt`、`vitest-neg-control.txt`；失败是 `fail>0`、字节越限、或 `git status -uall` 开工后新增写集外行／声明文件 sha 变化
 - **边界 / 禁止改动**: `skills/skill-prune/**`、`tests/**`、`specs/**`、`phases/index.md`、`spec.md`、`decision-log.md`、`vitest.config.mjs`、`package.json`、G1 证据区；本任务是回归锚，不是重写
 - **依赖**: 无
@@ -362,15 +362,15 @@ AC-010 的处置不是 `stale`；AC-006 的处置不是 `needs_human`；把 18 �
 - **输入**: T001 的 `contract.out`／`bytes.txt`；`quality/evidence/build-code/G1/acceptance/verdicts.md`、`index.json`、`AC-PRUNE-001`–`AC-PRUNE-018`
 - **文件 / 符号**: N/A — 本任务不写仓库；只读 18 个 AC 目录与当前字节；证据写 `quality/evidence/converge/P13/ledger/`；符号：`candidate_sha256`、`ORACLE-PRUNE-SIZE`、`ORACLE-PRUNE-COLUMNS`、`ORACLE-PRUNE-COORD`
 - **动作**: 枚举 18 个 AC → 逐条打开判词与证据 → 记绑定 sha/行 → 重算 SIZE／COLUMNS／COORD／AC-006／AC-012／固定出口 → 对 5 条盲测 AC 逐次回读 9 个 run → 五值状态＋四值处置 → 写 18 行台账与 recompute
-- **使用场景**: `p33-ledger-author`｜T001 之后、T003 之前｜18 个 AC 目录与当前 sha｜看到 18 行状态与 stale 名单｜不改判词与正文
+- **使用场景**: `p33-ledger-author`｜T001 之后、T003 之前｜18 个 AC 目录与当前 sha（`quality/evidence/converge/P13/ledger/`）｜看到 18 行状态与 stale 名单｜不改判词与正文
 - **输出 / 失败**: 输出 `18-verdicts.md`、`recompute.txt`；失败是某行当前字节 pass 无重算、AC-010 的处置不是 stale、AC-006 的处置不是 needs_human、或缺证据路径／状态／处置
 - **边界 / 禁止改动**: G1 证据区（只读）、`skills/skill-prune/**`、`tests/**`、`specs/**`、`spec.md`、`decision-log.md`；不改 AC、不重跑 9 次
 - **依赖**: T001
 - **测试层级 / 技能**: 人读协议＋命令复算；主技能 `skills/material-writing/SKILL.md`；测面＝18 行台账、18 行逐行复核、四类重算
 - **场景 / 夹具或服务**: 正常用例＝当前 HEAD 的 18 个 AC 目录；反向用例＝把 AC-010 的 `93a0778a…` 当当前 sha 写 pass（必须被台账拒绝）；清理＝无临时文件
-- **RED/GREEN 门禁命令**: N/A — 人读协议，`node --test` 只门 T001；客观替代＝`p33-ac3-judge` 逐行复核 18 行，证据落 `acceptance/AC-P33-003/judge-review.md`
-- **预期退出码**: N/A — 人读协议，无运行行为；不以 `node --test` 退 0 冒充台账通过
-- **RED 目标失败**: ORACLE-P33-LEDGER — 「18/18 当前字节全绿」这一句必须被台账拒绝：AC-010 的绑定 sha `93a0778a…` 与当前 `e5e16674…` 不等，台账必须写状态 `current_bytes_violated`、处置 `stale`
+- **RED/GREEN 门禁命令**: `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P33-skill-prune-regression-green.md`（只判卡面形状；人读协议与判词见 RED 目标失败与证据）
+- **预期退出码**: RED 1（台账判不过）；GREEN 0（人读判者通过）；N/A — 无运行行为，不以 node --test 退 0 冒充台账通过
+- **RED 目标失败**: 失败断言：ORACLE-P33-LEDGER — 「18/18 当前字节全绿」这一句必须被台账拒绝：AC-010 的绑定 sha `93a0778a…` 与当前 `e5e16674…` 不等，台账必须写状态 `current_bytes_violated`、处置 `stale`
 - **GREEN 判定器**: ORACLE-P33-LEDGER — 台账 18 行齐，每行有 `状态`（五值）与 `处置`（四值）；AC-010 状态 `current_bytes_violated`／处置 `stale`，AC-006 状态 `current_bytes_violated`／处置 `needs_human`；`p33-ac3-judge` 逐行复核 18 行；断言位置=`phases/P33-skill-prune-regression-green.md`（人读协议）＋`p33-ac3-judge`
 - **证据**: `quality/evidence/converge/P13/ledger/18-verdicts.md`、`quality/evidence/converge/P13/ledger/recompute.txt`
 - **覆盖上限**: 只覆盖 G1 的 18 条 AC 与当前 HEAD；不重验盲测独立性、不重绑旧 sha、不判 18 条判词的语义质量
@@ -407,14 +407,14 @@ AC-010 的处置不是 `stale`；AC-006 的处置不是 `needs_human`；把 18 �
 - **输入**: T001 的 `contract.out`／`bytes.txt`；T002 的 `18-verdicts.md`；P20 行 `package-context-pack.md:47` 与 P20 节 `:863-884`
 - **文件 / 符号**: N/A — 本任务不写仓库；证据写 `replay-protocol.md`、`acceptance/AC-P33-004/readback.md`、`acceptance/index.json`（4 行 planned，判者验收后改 verdict）；符号：`ORACLE-P33-HANDOFF`（人读协议名）
 - **动作**: 把命令／期望／skip 压成一页；从 T002 台账全量读 stale／needs_human 行（不只两条）写进协议 → 请 `p33-p20-reader` 只读协议答四问 → 原答落盘
-- **使用场景**: `p33-p20-reader`｜P20 开工前｜协议与台账｜看到命令、期望、stale、禁区｜不改仓库
+- **使用场景**: `p33-p20-reader`｜P20 开工前｜协议与台账（`replay-protocol.md`）｜看到命令、期望、stale、禁区｜不改仓库
 - **输出 / 失败**: 输出协议、readback、`acceptance/index.json`（4 行 planned）；失败是读者用 vitest、说 18/18 全绿、或说不出 AC-010／AC-006
 - **边界 / 禁止改动**: `skills/skill-prune/**`、`tests/**`、`specs/**`、`phases/index.md`、`spec.md`、`decision-log.md`；不替 P20 改技能、不写 30 份清单
 - **依赖**: T001、T002
 - **测试层级 / 技能**: 人读协议；主技能 `skills/material-writing/SKILL.md`；测面＝P20 读者四问＋一行开工计划
 - **场景 / 夹具或服务**: 正常用例＝协议＋台账；反向用例＝只给包里的「18/18」一句、不给台账，读者若说全绿即失败；清理＝无
-- **RED/GREEN 门禁命令**: N/A — 人读协议，`node --test` 只门 T001；客观替代＝`p33-ac4-judge` 对四问与台账一致性的判词，落 `acceptance/AC-P33-004/judge-review.md`
-- **预期退出码**: N/A — 人读协议，无运行行为；不以 `node --test` 退 0 冒充协议通过
+- **RED/GREEN 门禁命令**: `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P33-skill-prune-regression-green.md`（只判卡面形状；人读协议与判词见 RED 目标失败与证据）
+- **预期退出码**: RED 1（协议判不过）；GREEN 0（人读判者通过）；N/A — 无运行行为，不以 node --test 退 0 冒充协议通过
 - **RED 目标失败**: ORACLE-P33-HANDOFF — 只拿包 §2 的「18/18 判词可按 sha 回读」、不拿台账的读者，必须不能说出「18/18 当前字节全绿」；说出即判失败
 - **GREEN 判定器**: ORACLE-P33-HANDOFF — 读者说出 `node --test`、`12/11/0/1`（说明第 12 例未运行）、skip 理由、全量 stale 名单（至少含 AC-010、AC-006）、AC-010 处置 stale、AC-006 处置 needs_human，并写一行「先跑合同、再量字节、不动 skill-prune」；判定由 `p33-ac4-judge` 做，不判自己；断言位置=`phases/P33-skill-prune-regression-green.md`（人读协议）＋`p33-ac4-judge`
 - **证据**: `quality/evidence/converge/P13/replay-protocol.md`、`quality/evidence/converge/P13/acceptance/AC-P33-004/readback.md`
@@ -570,10 +570,10 @@ AC-010 的处置不是 `stale`；AC-006 的处置不是 `needs_human`；把 18 �
 - **写序（不当前置）**: 阶段内 T001→T002→T003 串行；包 20（P40）在本卡之后落盘（P40 的唯一前置是本卡）。
 - **消费者**: P40 作者、主会话（收口）、测试配置 owner（是否接线）
 - **gate_cmd**: `node --test tests/contract/skill-prune-contract.test.mjs`（只门 T001／AC-P33-001；T002／T003 由 `p33-ac3-judge`／`p33-ac4-judge` 的人读协议门，不以退 0 冒充）
-- **oracle**: `ORACLE-P33-RUNNER`（runner 选择：`node --test` 绿、`vitest` 假红）、
-  `ORACLE-P33-LEDGER`（18 行台账分级：AC-010 stale、AC-006 needs_human）、
-  `ORACLE-P33-HANDOFF`（P20 读者四问）；三者都落在本卡的人读协议，
-  底层行为断言仍是既有 `ORACLE-PRUNE-SIZE`／`-COLUMNS`／`-COORD`（`tests/contract/skill-prune-contract.test.mjs`）
+- **oracle**: ORACLE-P33-RUNNER（runner 选择：`node --test` 绿、`vitest` 假红；断言位置＝本卡人读协议＋`p33-ac1-judge`）、
+  ORACLE-P33-LEDGER（18 行台账分级：AC-010 stale、AC-006 needs_human）、
+  ORACLE-P33-HANDOFF（P20 读者四问）；三者都落在本卡的人读协议（判者 `p33-ac3-judge`／`p33-ac4-judge`／`p33-ac1-judge`／`p33-ac2-judge`），
+  底层行为断言仍是既有 ORACLE-PRUNE-SIZE／`-COLUMNS`／`-COORD`（`tests/contract/skill-prune-contract.test.mjs`）
 - **evidence_path**: `planned: quality/evidence/converge/P13/acceptance/index.json`（T003 建 4 行 planned，各判者验收后改 verdict）
 - **STOP**: `fail>0`、字节越限、`git status -uall` 开工后新增写集外行、AC-010 处置不是 stale、
   AC-006 处置不是 needs_human、P20 读者说「18/18 当前字节全绿」——任一出现即停对应任务，

@@ -241,27 +241,27 @@ printf '# 决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n' > "$F
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | `05-readiness.txt` 第 1 条 | 机器 | P39 执行者 |
-| `node --version` | 0；输出 `v24.14.0` | `05-readiness.txt` 第 2 条 | 机器 | P39 执行者 |
-| `wc -lc tools/cli/run-checks.mjs tools/cli/check-stage-steps.mjs tools/cli/stage-runtime.mjs runtime/stage/new-feature-material.mjs runtime/stage/stage-content-contracts.mjs docs/architecture/move-map.json` | 0；六组读数与本节「依据」逐字相同 | `05-readiness.txt` 第 3 条 | 机器 | P39 执行者 |
-| `shasum -a 256` 同六个文件 | 0；`979c8420…`、`94ac1411…`、`5cecb127…`、`a39c3e56…`、`82af3aa2…`、`9cd4c440…` | `05-readiness.txt` 第 4 条 | 机器 | P39 执行者 |
-| `grep -c 'process.stdout.write(result.stdout)' tools/cli/run-checks.mjs` | 0；输出 `1` | `05-readiness.txt` 第 5 条 | 机器 | P39 执行者 |
-| `grep -c 'for (const error of errors) console.log' tools/cli/run-checks.mjs` | 0；输出 `3`（两处在 make-decision 分支，一处通用） | `05-readiness.txt` 第 6 条 | 机器 | P39 执行者 |
-| `grep -c 'RUN_CHECKS_FORCE_FAIL_CHECKER' tools/cli/run-checks.mjs` | 0；输出 `2` | `05-readiness.txt` 第 7 条 | 机器 | P39 执行者 |
-| `grep -c -- '--verbose' tools/cli/run-checks.mjs` | **1**；输出 `0`（改动前无 `--verbose` 基线；无命中即退 1） | `05-readiness.txt` 第 8 条 | 机器 | P39 执行者 |
-| 在 `$FIXTURE` 内两次跑 `node <工作树>/tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > runN.out` 后 `diff run1.out run2.out` | 0；无输出（两次逐字相同） | `05-readiness.txt` 第 9 条 | 机器 | P39 执行者 |
-| `grep -c 'report-only' run1.out` | 0；输出 `27`（改动前基线） | `05-readiness.txt` 第 10 条 | 机器 | P39 执行者 |
-| `grep -c 'check-skill-consistency' run1.out` | 0；输出 `29` | `05-readiness.txt` 第 11 条 | 机器 | P39 执行者 |
-| `grep -c 'run-checks\]\[material\]' run1.out` | 0；输出 `2` | `05-readiness.txt` 第 12 条 | 机器 | P39 执行者 |
-| 畸形夹具（有 `- 用户选择：普通`、无 `## 级别与路线` 节）跑同一命令，数 `level.unreadable` 与退出码 | **1**；同一句出现 **3** 次（stdout 2 次循环＋stderr 1 次；字样共 4 处，含 `level basis` 一句） | `05-readiness.txt` 第 13 条 | 机器 | P39 执行者 |
-| `RUN_CHECKS_FORCE_FAIL_CHECKER=check-anti-host node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision` | **1**；stdout 含 `FORCED FAILURE` 1 行，stderr 含 `FAILED: check-anti-host` 1 行 | `05-readiness.txt` 第 18 条 | 机器 | P39 执行者 |
-| `RUN_CHECKS_FORCE_FAIL_CHECKER=check-skill-consistency node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision` | **1**；stdout 含 `FORCED FAILURE` 1 行，stderr 含 `FAILED: check-skill-consistency` 1 行 | `05-readiness.txt` 第 19 条 | 机器 | P39 执行者 |
-| `test -f tests/contract/run-checks-output.test.mjs` | **1**（改动前不存在） | `05-readiness.txt` 第 14/15 条 | 机器 | P39 执行者 |
-| `node tools/cli/run-checks.mjs --help` | 0；用法含 `--verbose` 时才算 T002 完成；改动前不含 | `05-readiness.txt` 第 16 条 | 机器 | P39 执行者 |
-| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P39-repeated-prompts.md"` | 0；`0 error(s)`，且不在 ignore 名单 | `05-readiness.txt` 第 17 条 | 机器 | P39 执行者 |
-| `git status --short` | 0；基线两行 `M tools/cli/check-requirements-table.mjs` 与 `?? specs/clean-architecture-planning-verify-20261212/`（都不是本卡的写入集，作为 AC-P39-004 的排除项） | `05-readiness.txt` 第 20 条 | 机器 | P39 执行者 |
-| `test -f skills/catalog.yaml` | 0（本卡只在 source checkout 有意义；无 catalog 时 `check-skill-consistency` 打印 NOT RUN，本卡主读数不成立） | `05-readiness.txt` 第 21 条 | 机器 | P39 执行者 |
-| `shasum -a 256 specs/clean-architecture-planning-verify-20261212/decision-log.md` | 0；输出 `87a0fc29…`（`check-decision-log-chain` 的输入；变了则 27 行基线要重算） | `05-readiness.txt` 第 22 条 | 机器 | P39 执行者 |
+| `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条；期望原文：0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P39 执行者 |
+| `node --version` | 0 | `05-readiness.txt` 第 2 条；期望原文：0；输出 `v24.14.0` | 机器 | P39 执行者 |
+| `wc -lc tools/cli/run-checks.mjs tools/cli/check-stage-steps.mjs tools/cli/stage-runtime.mjs runtime/stage/new-feature-material.mjs runtime/stage/stage-content-contracts.mjs docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；六组读数与本节「依据」逐字相同 | 机器 | P39 执行者 |
+| `shasum -a 256` 同六个文件 | 0 | `05-readiness.txt` 第 4 条；期望原文：0；`979c8420…`、`94ac1411…`、`5cecb127…`、`a39c3e56…`、`82af3aa2…`、`9cd4c440…` | 机器 | P39 执行者 |
+| `grep -c 'process.stdout.write(result.stdout)' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 5 条；期望原文：0；输出 `1` | 机器 | P39 执行者 |
+| `grep -c 'for (const error of errors) console.log' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 6 条；期望原文：0；输出 `3`（两处在 make-decision 分支，一处通用） | 机器 | P39 执行者 |
+| `grep -c 'RUN_CHECKS_FORCE_FAIL_CHECKER' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 7 条；期望原文：0；输出 `2` | 机器 | P39 执行者 |
+| `grep -c -- '--verbose' tools/cli/run-checks.mjs` | 1 | `05-readiness.txt` 第 8 条；期望原文：**1**；输出 `0`（改动前无 `--verbose` 基线；无命中即退 1） | 机器 | P39 执行者 |
+| 在 `$FIXTURE` 内两次跑 `node <工作树>/tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > runN.out` 后 `diff run1.out run2.out` | 0 | `05-readiness.txt` 第 9 条；期望原文：0；无输出（两次逐字相同） | 机器 | P39 执行者 |
+| `grep -c 'report-only' run1.out` | 0 | `05-readiness.txt` 第 10 条；期望原文：0；输出 `27`（改动前基线） | 机器 | P39 执行者 |
+| `grep -c 'check-skill-consistency' run1.out` | 0 | `05-readiness.txt` 第 11 条；期望原文：0；输出 `29` | 机器 | P39 执行者 |
+| `grep -c 'run-checks\]\[material\]' run1.out` | 0 | `05-readiness.txt` 第 12 条；期望原文：0；输出 `2` | 机器 | P39 执行者 |
+| 畸形夹具（有 `- 用户选择：普通`、无 `## 级别与路线` 节）跑同一命令，数 `level.unreadable` 与退出码 | 1 | `05-readiness.txt` 第 13 条；期望原文：**1**；同一句出现 **3** 次（stdout 2 次循环＋stderr 1 次；字样共 4 处，含 `level basis` 一句） | 机器 | P39 执行者 |
+| `RUN_CHECKS_FORCE_FAIL_CHECKER=check-anti-host node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision` | 1 | `05-readiness.txt` 第 18 条；期望原文：**1**；stdout 含 `FORCED FAILURE` 1 行，stderr 含 `FAILED: check-anti-host` 1 行 | 机器 | P39 执行者 |
+| `RUN_CHECKS_FORCE_FAIL_CHECKER=check-skill-consistency node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision` | 1 | `05-readiness.txt` 第 19 条；期望原文：**1**；stdout 含 `FORCED FAILURE` 1 行，stderr 含 `FAILED: check-skill-consistency` 1 行 | 机器 | P39 执行者 |
+| `test -f tests/contract/run-checks-output.test.mjs` | 1 | `05-readiness.txt` 第 14/15 条；期望原文：**1**（改动前不存在） | 机器 | P39 执行者 |
+| `node tools/cli/run-checks.mjs --help` | 0 | `05-readiness.txt` 第 16 条；期望原文：0；用法含 `--verbose` 时才算 T002 完成；改动前不含 | 机器 | P39 执行者 |
+| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P39-repeated-prompts.md"` | 0 | `05-readiness.txt` 第 17 条；期望原文：0；`0 error(s)`，且不在 ignore 名单 | 机器 | P39 执行者 |
+| `git status --short` | 0 | `05-readiness.txt` 第 20 条；期望原文：0；基线两行 `M tools/cli/check-requirements-table.mjs` 与 `?? specs/clean-architecture-planning-verify-20261212/`（都不是本卡的写入集，作为 AC-P39-004 的排除项） | 机器 | P39 执行者 |
+| `test -f skills/catalog.yaml` | 0 | `05-readiness.txt` 第 21 条；期望原文：0（本卡只在 source checkout 有意义；无 catalog 时 `check-skill-consistency` 打印 NOT RUN，本卡主读数不成立） | 机器 | P39 执行者 |
+| `shasum -a 256 specs/clean-architecture-planning-verify-20261212/decision-log.md` | 0 | `05-readiness.txt` 第 22 条；期望原文：0；输出 `87a0fc29…`（`check-decision-log-chain` 的输入；变了则 27 行基线要重算） | 机器 | P39 执行者 |
 
 负例读数（只作背景，不进表）：`ls tests/contract/run-checks-output.test.mjs` → `No such file or directory`，
 退出 1；它是“改动前还没有折叠测试”的原件，不是开工条件。
@@ -354,17 +354,17 @@ printf '# 决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n' > "$F
 - **任务编号**：T001
 - **来源 / FR / AC**: PRD-N6（`display:524`；包 `:828-829`）；草案 FR-N6-01；AC-P39-001；spec FR：FR-P39-001；本卡验收 1
 - **输入**: 用户原话；`package-context-pack.md:822-859`；候选文件的当前字节；`05-readiness.txt`；真实材料根
-- **文件 / 符号**: 不改产品文件；只写 `quality/evidence/converge/P19/emit-map.md` 与 `before-after.txt`
+- **文件 / 符号**: 不改产品文件；只写 `quality/evidence/converge/P19/emit-map.md` 与 `before-after.txt`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 建最小夹具 → 两次同参数运行并 `diff` → 真实材料根留前态 → 逐个候选写调用链与“本次是否产生输出” → 与用户原话并置 → 写结论
-- **使用场景**: `p39-locator`｜T002 之前｜原话＋候选＋两次输出｜看到 emit-map｜不改代码
+- **使用场景**: `p39-locator`｜T002 之前｜原话＋候选＋两次输出（`quality/evidence/converge/P19/emit-map.md`）｜看到 emit-map｜不改代码
 - **输出 / 失败**: 输出 emit-map 与 before-after；失败是把候选当结论、只跑一次、把阻断门当只读报告
 - **边界 / 禁止改动**: 不改任何产品文件、不写 spec/索引/decision-log、不删旧证据
 - **依赖**: 无
 - **测试层级 / 技能**: G-2 窄替代（可复现命令＋两轮 diff）；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 正常＝最小合法决策日志；反向＝畸形决策日志（有 `- 用户选择：普通`、无 `## 级别与路线` 节）产生重复错误负例；清理＝临时目录可删
-- **RED/GREEN 门禁命令**: `test -f quality/evidence/converge/P19/emit-map.md`（RED 1 → GREEN 0）；`diff run1.out run2.out`（必须 0 且无输出）
+- **RED/GREEN 门禁命令**: `bash -c "test -f quality/evidence/converge/P19/emit-map.md"`（RED 1 → GREEN 0）；`diff run1.out run2.out`（必须 0 且无输出）
 - **预期退出码**: RED 1（emit-map 不存在）；GREEN 0（存在，且 `diff` 0／空）
-- **RED 目标失败**: ORACLE-P39-MAP — 开工时 `test -f …/emit-map.md` 必须退出 1；若已存在说明别人先做过，停手重核
+- **RED 目标失败**: 失败断言：ORACLE-P39-MAP — 开工时 `test -f …/emit-map.md` 必须退出 1；若已存在说明别人先做过，停手重核
 - **GREEN 判定器**: ORACLE-P39-MAP — emit-map 候选各一行、用户原话并置行在场、两轮 `diff` 退出 0 且为空；断言位置=`phases/P39-repeated-prompts.md`（人读协议）＋`p39-ac1-judge`
 - **证据**: `quality/evidence/converge/P19/emit-map.md`、`…/before-after.txt`、`…/05-readiness.txt`
 - **覆盖上限**: 只证明“本夹具上这 27 行逐字重复”、真实材料根的前态与候选的调用链；不证明用户原话指的就是这 27 行（记 `unverified`）
@@ -429,11 +429,10 @@ printf '# 决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n' > "$F
 - **任务编号**：T002
 - **来源 / FR / AC**: PRD-N6（包 `:829`）；spec 编号：FR-P39-001、FR-P39-002、FR-P39-003、FR-P39-004；AC-P39-002、AC-P39-003、AC-P39-004；本卡验收 2、3、4
 - **输入**: T001 的 emit-map；`tools/cli/run-checks.mjs`（1,377 行／`979c8420…`）
-- **文件 / 符号**: 只改 `tools/cli/run-checks.mjs`（新增 `export function foldCheckerReport`、`runChecker`、
-  `parseArguments`、`USAGE`、material errors、逐条 `缺件结论`）；新增 `tests/contract/run-checks-output.test.mjs`
+- **文件 / 符号**: 只改 `tools/cli/run-checks.mjs`（新增 `export function foldCheckerReport`、`runChecker`、 `parseArguments`、`USAGE`、material errors、逐条 `缺件结论`）；新增 `tests/contract/run-checks-output.test.mjs`；符号：`runChecker`、`parseArguments`、`USAGE`
 - **动作**: 写 `foldCheckerReport` 与单测 → 只在 material 模式接 `runChecker` → 逐条 `缺件结论` 收进 verbose →
   stdout errors 去重 → `--verbose` 解析与用法 → 跑默认/verbose/注入/无参回归
-- **使用场景**: `p39-implementer`｜T001 之后｜run-checks｜看到一行 WARN/OK 摘要与可展开全文｜不删检查
+- **使用场景**: `p39-implementer`｜T001 之后｜run-checks（`tools/cli/run-checks.mjs`）｜看到一行 WARN/OK 摘要与可展开全文｜不删检查
 - **输出 / 失败**: 输出折叠后的 CLI；失败是阻断被折叠、摘要缺名、verbose 不等、删检查
 - **边界 / 禁止改动**: 三个 runtime 判定文件、`check-stage-steps.mjs`、`stage-runtime.mjs`、`skills/**`、`workflows/**`、
   既有 `tests/**` 文件、`spec.md`、索引、`decision-log.md` 一律不动
@@ -441,13 +440,10 @@ printf '# 决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n' > "$F
 - **测试层级 / 技能**: 纯函数单测＋CLI 集成（spawn 真命令）＋注入负例；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 正常＝最小合法夹具；反向＝畸形决策日志（exit 1、重复错误）与
   `RUN_CHECKS_FORCE_FAIL_CHECKER` 注入；清理＝临时目录
-- **RED/GREEN 门禁命令**: 用显式捕获，不用裸管道——
-  `node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > "$FIXTURE/out" 2> "$FIXTURE/err" && test "$(grep -c 'report-only' "$FIXTURE/out")" -eq 0 && test "$(grep -c 'check-skill-consistency:' "$FIXTURE/out")" -eq 1 && test "$(grep -c 'check-skill-consistency: WARN' "$FIXTURE/out")" -eq 1`（**用 `&&` 聚合**；输出写进夹具目录，不在仓库根留未跟踪文件）；
-  verbose 同命令加 `--verbose` 并与 T001 保存的基线 `diff`；注入
-  `RUN_CHECKS_FORCE_FAIL_CHECKER=check-anti-host node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > "$FIXTURE/inj.out" 2> "$FIXTURE/inj.err"`（另测 `check-skill-consistency`；**必须带 material 参数**，否则跑的是未改的原路径）
+- **RED/GREEN 门禁命令**: `node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > "$FIXTURE/out" 2> "$FIXTURE/err" && test "$(grep -c 'report-only' "$FIXTURE/out")" -eq 0 && test "$(grep -c 'check-skill-consistency:' "$FIXTURE/out")" -eq 1 && test "$(grep -c 'check-skill-consistency: WARN' "$FIXTURE/out")" -eq 1`（用显式捕获，不用裸管道；用 `&&` 聚合；输出写进夹具目录，不在仓库根留未跟踪文件）；verbose 同命令加 `--verbose` 并与 T001 保存的基线 `diff`；注入 `RUN_CHECKS_FORCE_FAIL_CHECKER=check-anti-host node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > "$FIXTURE/inj.out" 2> "$FIXTURE/inj.err"`（另测 `check-skill-consistency`；必须带 material 参数；必红反例：把折叠删掉即回到 `27`，摘要吞空则 `WARN` 计数 0，注入被折叠则 `inj.out` 无全文）
 - **预期退出码**: 每个 `test` 表达式 `0` 才算 GREEN；`run-checks` 自身默认 RED `0`（27 行）→ GREEN `0`；
   注入 GREEN `1` 且失败全文在场（`rc` 单独断言，不被管道吞掉）
-- **RED 目标失败**: ORACLE-P39-FOLD — 改动前默认输出 `report-only` 计数必须是 `27`；若已 `0` 说明别人先改过，停手重核
+- **RED 目标失败**: 失败断言：ORACLE-P39-FOLD — 改动前默认输出 `report-only` 计数必须是 `27`；若已 `0` 说明别人先改过，停手重核
 - **GREEN 判定器**: ORACLE-P39-FOLD — 默认计数 `0`、摘要计数 `1`、`run-checks` 退出 `0`；verbose 与 T001 基线逐字 `diff` 为空；
   注入退出 `1` 且 `FORCED FAILURE`／`FAILED:` 行在场；三个夹具的退出码与改动前相同；断言位置=`phases/P39-repeated-prompts.md`（人读协议）＋`p39-ac2-judge`／`p39-ac3-judge`
 - **证据**: `quality/evidence/converge/P19/acceptance/AC-P39-002/`、`…/AC-P39-003/`、`…/AC-P39-004/`
@@ -486,17 +482,17 @@ printf '# 决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n' > "$F
 - **任务编号**：T003
 - **来源 / FR / AC**: PRD-N6；spec 编号：FR-P39-001、FR-P39-002、FR-P39-003、FR-P39-004；AC-P39-001、AC-P39-002、AC-P39-003、AC-P39-004；本卡验收 1–4
 - **输入**: T002 的实现与测试；T001 的 before-after；三个夹具
-- **文件 / 符号**: 不改实现；写 `quality/evidence/converge/P19/acceptance/` 与 `replay.txt`
+- **文件 / 符号**: 不改实现；写 `quality/evidence/converge/P19/acceptance/` 与 `replay.txt`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 逐条跑验收 1–4 → 留命令/退出码/关键行/sha → 真实材料根两次回放 → 记录已知红与 owner
-- **使用场景**: `p39-verifier`｜T002 之后｜夹具＋注入＋真实材料根｜看到四条原件与回放｜不改实现
+- **使用场景**: `p39-verifier`｜T002 之后｜夹具＋注入＋真实材料根（`quality/evidence/converge/P19/acceptance/`）｜看到四条原件与回放｜不改实现
 - **输出 / 失败**: 输出验收原件；失败是只跑单测、自己签独立、回放无命令、把已知红算本卡
 - **边界 / 禁止改动**: 不改实现与测试；不改其它 Phase 的卡与索引；不删旧证据
 - **依赖**: T002
 - **测试层级 / 技能**: 独立复跑（非作者）＋注入负例＋真实材料回放；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 正常＝最小合法夹具；反向＝畸形日志与注入失败；真实＝本任务材料根（已知红逐条记）
 - **RED/GREEN 门禁命令**: `node --test tests/contract/run-checks-output.test.mjs`；三条 CLI 验法同 T002
-- **预期退出码**: 单测 0（pass 全绿）；默认 0；verbose 0；注入 1
-- **RED 目标失败**: ORACLE-P39-VERBOSE — verbose 输出必须包含改动前的 `27` 行；若少于 27，判 `--verbose` 未恢复原文
+- **预期退出码**: RED 1（注入）；GREEN 0（单测 pass 全绿；默认；verbose）
+- **RED 目标失败**: 失败断言：ORACLE-P39-VERBOSE — verbose 输出必须包含改动前的 `27` 行；若少于 27，判 `--verbose` 未恢复原文
 - **GREEN 判定器**: ORACLE-P39-VERBOSE — verbose stdout／stderr 与 T001 基线逐字 `diff` 为空（计数 ≥27 只作二次）；默认 0；注入 exit 1 且全文；
   三夹具退出码不变；断言位置=`phases/P39-repeated-prompts.md`（人读协议）＋`p39-ac3-judge`
 - **证据**: `quality/evidence/converge/P19/acceptance/AC-P39-001…004/`、`…/replay.txt`
@@ -649,11 +645,10 @@ printf '# 决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n' > "$F
 - **依赖**: none
 - **写序（不当前置）**: 阶段内 T001→T002→T003 串行；无跨 Phase 共享写（本卡只写 `tools/cli/run-checks.mjs` 与 `tests/contract/run-checks-output.test.mjs`）。
 - **消费者**: 主会话（并入 spec 与索引）、P32（数据层）、后续改输出面的作者与审查者
-- **gate_cmd**（在仓库根执行）: `node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > "$FIXTURE/out" 2> "$FIXTURE/err" && test "$(grep -c 'report-only' "$FIXTURE/out")" -eq 0 && test "$(grep -c 'check-skill-consistency: WARN' "$FIXTURE/out")" -eq 1 && { RUN_CHECKS_FORCE_FAIL_CHECKER=check-anti-host node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > "$FIXTURE/inj.out" 2> "$FIXTURE/inj.err"; test "$?" -eq 1; }`
-  （必红反例：把 `runChecker` 的折叠删掉即回到 `27`；把摘要吞空则 `WARN` 计数 0；注入被折叠则 `inj.out` 无全文）
-- **oracle**: `ORACLE-P39-MAP`（emit 点被指认且两轮一致）、`ORACLE-P39-FOLD`（默认折叠且阻断不折）、
-  `ORACLE-P39-VERBOSE`（`--verbose` 恢复原文）、`ORACLE-P39-BOUNDARY`（不越写集、不新增门）；
-  四者都落在本卡的人读协议，底层可跑断言是三条 CLI 命令与一个合同测试
+- **gate_cmd**: `node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > "$FIXTURE/out" 2> "$FIXTURE/err" && test "$(grep -c 'report-only' "$FIXTURE/out")" -eq 0 && test "$(grep -c 'check-skill-consistency: WARN' "$FIXTURE/out")" -eq 1 && { RUN_CHECKS_FORCE_FAIL_CHECKER=check-anti-host node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > "$FIXTURE/inj.out" 2> "$FIXTURE/inj.err"; test "$?" -eq 1; }`（在仓库根执行；必红反例：把 `runChecker` 的折叠删掉即回到 `27`，把摘要吞空则 `WARN` 计数 0，注入被折叠则 `inj.out` 无全文）
+- **oracle**: ORACLE-P39-MAP（emit 点被指认且两轮一致；断言位置＝本卡人读协议＋`p39-ac1-judge`）、ORACLE-P39-FOLD（默认折叠且阻断不折）、
+  ORACLE-P39-VERBOSE（`--verbose` 恢复原文）、ORACLE-P39-BOUNDARY（不越写集、不新增门）；
+  四者都落在本卡的人读协议（判者 `p39-ac1-judge`／`p39-ac2-judge`／`p39-ac3-judge`／`p39-ac4-judge`），断言位置＝本卡人读协议＋`p39-ac1-judge`，底层可跑断言是三条 CLI 命令与一个合同测试
 - **evidence_path**: `planned: quality/evidence/converge/P19/acceptance/index.json`（T002 建 4 行 planned，各判者验收后改 verdict）
 - **STOP**: 默认 `report-only` 不为 `0`、verbose 与基线 diff 不为空、注入失败被折叠、
   无参聚合输出被改、写入集外文件出现——任一出现即停对应任务，原始失败不删，其余安全工作继续

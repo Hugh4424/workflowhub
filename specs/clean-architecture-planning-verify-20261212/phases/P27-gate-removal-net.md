@@ -180,17 +180,17 @@
 每条命令在写进本表前真跑过一次；读数在 `quality/evidence/converge/P7/readiness/`，
 基线 commit `55dc65c1`（目标仓 `/Users/Hugh/Hugh/Project/workflowhub`）。
 
-| # | 命令 | 期望 | 本次读数 |
-| --- | --- | --- | --- |
-| 1 | `npx --no-install vitest run tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/make-decision-flows.test.mjs tests/contract/close-sidecar-and-archive.test.mjs tests/e2e/stage-runtime-five-stage-e2e.test.mjs --reporter=dot` | 4 文件全过 | 4 passed／72 passed／119.34 s（`readiness/four-files-base.output`） |
-| 2 | `npx --no-install vitest run tests/contract/human-confirmation-v3.test.mjs tests/contract/confirmation-authorization.test.mjs tests/contract/narrow-tool-git-authorize.test.mjs tests/contract/task-close-cli-resolution.test.mjs tests/contract/cross-repo-git-authorize.test.mjs --reporter=dot` | 5 文件全过 | 5 passed／53 passed／32.18 s（`readiness/readonly-boundaries.output`） |
-| 3 | `git -C <target> worktree add --detach <tmp> HEAD` ＋ `ln -s <target>/node_modules <tmp>/node_modules` | 临时树可用 | 三次预演都成立（`readiness/removal-rehearsal.output`） |
-| 4 | 在临时树摘 `check-stage-steps.mjs:1826-1830` 后跑命令 1 的第 1 个文件 | 1 例失败 | 1 failed／4 passed，失败句「同号冲突静默选了一个」 |
-| 5 | 在临时树把 `stage-runtime.mjs:2800-2802` 整句换成去掉 `declaredLevel` 的单行版（1 insertion／3 deletions）后跑 `-t "用户选择：复杂"` | 该例失败 | failed，`expected +0 not to be 0` |
-| 6 | 在临时树摘 `core/task-close.mjs:279` 后跑 close 文件 | 3 例失败 | 3 failed／2 passed，失败句 `promise resolved ... instead of rejecting` |
-| 7 | `git -C <target> diff --stat core/task-close.mjs tools/cli/stage-runtime.mjs tools/cli/check-stage-steps.mjs` | 空 | 空（目标树未被实验改动） |
-| 8 | `ls tests/support/ 2>/dev/null` | 不存在 | 不存在（本包新建） |
-| 9 | `grep -rn "worktree add" tests/ \| wc -l` | 0 | 0（今天没有摘门实验） |
+| 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
+| --- | --- | --- | --- | --- |
+| `npx --no-install vitest run tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/make-decision-flows.test.mjs tests/contract/close-sidecar-and-archive.test.mjs tests/e2e/stage-runtime-five-stage-e2e.test.mjs --reporter=dot` | 0 | 4 passed／72 passed／119.34 s（`readiness/four-files-base.output`）；期望原文：4 文件全过 | 机器 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/human-confirmation-v3.test.mjs tests/contract/confirmation-authorization.test.mjs tests/contract/narrow-tool-git-authorize.test.mjs tests/contract/task-close-cli-resolution.test.mjs tests/contract/cross-repo-git-authorize.test.mjs --reporter=dot` | 0 | 5 passed／53 passed／32.18 s（`readiness/readonly-boundaries.output`）；期望原文：5 文件全过 | 机器 | 计划负责人 |
+| `git -C <target> worktree add --detach <tmp> HEAD` ＋ `ln -s <target>/node_modules <tmp>/node_modules` | 临时树可用 | `readiness/removal-rehearsal.output`；本次读数：三次预演都成立 | 人 | 计划负责人 |
+| 在临时树摘 `check-stage-steps.mjs:1826-1830` 后跑命令 1 的第 1 个文件 | 1 例失败 | 1 failed／4 passed，失败句「同号冲突静默选了一个」 | 人 | 计划负责人 |
+| 在临时树把 `stage-runtime.mjs:2800-2802` 整句换成去掉 `declaredLevel` 的单行版（1 insertion／3 deletions）后跑 `-t "用户选择：复杂"` | 该例失败 | failed，`expected +0 not to be 0` | 人 | 计划负责人 |
+| 在临时树摘 `core/task-close.mjs:279` 后跑 close 文件 | 3 例失败 | 3 failed／2 passed，失败句 `promise resolved ... instead of rejecting` | 人 | 计划负责人 |
+| `git -C <target> diff --stat core/task-close.mjs tools/cli/stage-runtime.mjs tools/cli/check-stage-steps.mjs` | 0 | 空（目标树未被实验改动） | 机器 | 计划负责人 |
+| `ls tests/support/ 2>/dev/null` | 非零 | 不存在（本包新建；`ls` 对不存在路径退 2） | 机器 | 计划负责人 |
+| `grep -rn "worktree add" tests/` | 1 | 0 行（今天没有摘门实验；grep 无命中即退 1） | 机器 | 计划负责人 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -284,16 +284,16 @@
 - **输入**: 目标仓 HEAD `55dc65c1`；`readiness/removal-rehearsal.output` 的三次预演读数
 - **文件 / 符号**: 新建 `tests/support/gate-removal.mjs`、`tests/support/gate-removal-rows.json`；符号：行定义九字段 `id`／`oracle`／`file`／`anchor`／`replacement`／`test_file`／`test_title`／`expected_failure`／`owner`／`status`（共 10 项，`file` 与 `owner` 不可省）
 - **动作**: 行定义 → 建临时树 → 逐字替换 → 跑单文件 → 解析 → 复原清理 → 输出 JSON
-- **使用场景**: `p27-net-author`｜T002 之前｜行定义与目标仓 HEAD｜看到一行跑通且目标树零 diff｜不改生产文件
+- **使用场景**: `p27-net-author`｜T002 之前｜行定义与目标仓 HEAD（`tests/support/gate-removal.mjs`）｜看到一行跑通且目标树零 diff｜不改生产文件
 - **输出 / 失败**: 输出实验台与一行读数；失败信号是目标树出现 diff、锚点失配被跳过、或把 `NO_EFFECT` 写成 `proven`
 - **边界 / 禁止改动**: 任何生产文件；`tests/contract/` 既有文件；`phases/index.md`
 - **依赖**: 无
 - **测试层级 / 技能**: 证据实验台（不是 vitest 收集项）；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 临时 `git worktree` ＋ `node_modules` 软链；被测文件沿用自身夹具
 - **RED/GREEN 门禁命令**: `node tests/support/gate-removal.mjs --row=R-P6-AMBIGUOUS --json`
-- **预期退出码**: 该行 `proven` 时 0；`NO_EFFECT`／`ANCHOR_MISMATCH`／`ABORTED` 非 0
-- **RED 目标失败**: 摘门后 `AC-P6-007 同号两个文件都含人话卡 → AMBIGUOUS_CURRENT_DRAFT` 必须仍是 `passed`（说明实验台没真摘到门）
-- **GREEN 判定器**: 同一用例在摘门后 `failed`、复原后 `passed`，且 `target_diff` 为空
+- **预期退出码**: RED nonzero（NO_EFFECT／ANCHOR_MISMATCH／ABORTED）；GREEN 0（该行 proven）
+- **RED 目标失败**: 失败断言：ORACLE-P27-T001；摘门后 `AC-P6-007 同号两个文件都含人话卡 → AMBIGUOUS_CURRENT_DRAFT` 必须仍是 `passed`（说明实验台没真摘到门）
+- **GREEN 判定器**: ORACLE-P27-T001；同一用例在摘门后 `failed`、复原后 `passed`，且 `target_diff` 为空
 - **证据**: `readiness/removal-R-P6-AMBIGUOUS.output`
 - **覆盖上限**: 只证明这一行的替换与读数；不证明其它门、不证明断言内容正确
 - **停止 / 恢复**: 目标树出现 diff 或锚点失配即停；恢复＝`git checkout --` 复原、删临时树、重跑核对
@@ -332,18 +332,18 @@
 - **任务编号**：T002
 - **来源 / FR / AC**: R-23-a；spec 编号：FR-P27-001；AC-P27-003、AC-P27-006；本卡验收 3
 - **输入**: T001 的行格式；`stage-runtime.mjs:2800-2802`；`core/task-close.mjs:279`；`readiness/four-files-base.output`
-- **文件 / 符号**: 追加 `tests/support/gate-removal-rows.json` 两行；新建两份读数与 `P7-four-files-matrix.md`
+- **文件 / 符号**: 追加 `tests/support/gate-removal-rows.json` 两行；新建两份读数与 `P7-four-files-matrix.md`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 两行定义 → 三次运行 → 读数落盘 → 矩阵表
-- **使用场景**: `p27-net-author`｜T001 之后｜两行行定义｜看到两行 `proven`｜不改断言
+- **使用场景**: `p27-net-author`｜T001 之后｜两行行定义（`tests/support/gate-removal-rows.json`）｜看到两行 `proven`｜不改断言
 - **输出 / 失败**: 输出两行读数与矩阵；失败信号是摘门后反例仍被拒（`NO_EFFECT`）或目标树出现 diff
 - **边界 / 禁止改动**: `tools/cli/stage-runtime.mjs`、`core/task-close.mjs` 及全部生产文件
 - **依赖**: T001
 - **测试层级 / 技能**: 证据实验台 ＋ 既有 e2e／合同夹具
 - **场景 / 夹具或服务**: 沿用 `planningSaveFixture()` 与 close 文件自身的 `fixture()`
 - **RED/GREEN 门禁命令**: `node tests/support/gate-removal.mjs --row=R-SAVE-LEVEL --json`；`--row=R-CLOSE-SIDECAR --json`；`node tests/support/gate-removal.mjs --row=R-P6-AMBIGUOUS --mutate-assertion --json`
-- **预期退出码**: 两行都 `proven` 时 0
-- **RED 目标失败**: 摘掉 `declaredLevel` 条件后 `用户选择：复杂` 仍非 0（说明摘的不是这道门）
-- **GREEN 判定器**: 摘门后该例 `failed`（退出码变 0）、复原后 `passed`；close 行同理
+- **预期退出码**: RED nonzero（任一行非 proven）；GREEN 0（两行都 proven）
+- **RED 目标失败**: 失败断言：ORACLE-P27-T002；摘掉 `declaredLevel` 条件后 `用户选择：复杂` 仍非 0（说明摘的不是这道门）
+- **GREEN 判定器**: ORACLE-P27-T002；摘门后该例 `failed`（退出码变 0）、复原后 `passed`；close 行同理
 - **证据**: `readiness/removal-R-SAVE-LEVEL.output`、`readiness/removal-R-CLOSE-SIDECAR.output`、`readiness/removal-assertion-mutation.output`
 - **覆盖上限**: 只证明这两处判据在起作用；不证明它们的判据设计是否够严（归 P24／P26）
 - **停止 / 恢复**: `NO_EFFECT` 即停并通知该文件写主；不删断言、不改测试标题
@@ -383,18 +383,18 @@
 - **任务编号**：T003
 - **来源 / FR / AC**: R-23-a；spec 编号：FR-P27-001；AC-P27-002；本卡验收 2
 - **输入**: `tests/contract/make-decision-flows.test.mjs:15-17`（`has`／`section`／`blocks`）；`:334-358`、`:422-429` 的被断言句子
-- **文件 / 符号**: `tests/contract/make-decision-flows.test.mjs`；新增 `describe` 与三例；标签 `ORACLE-P27-TEXT-NEGATIVE`；用到 `has`（`:15`）、`blocks`／`section`（`:16-17`）与步数断言（`:423`）
+- **文件 / 符号**: `tests/contract/make-decision-flows.test.mjs`；新增 `describe` 与三例；标签 `ORACLE-P27-TEXT-NEGATIVE`；用到 `has`（`:15`）、`blocks`／`section`（`:16-17`）与步数断言（`:423`）；符号：`describe`、`blocks`、`section`
 - **动作**: 取真文件字符串 → 三处最小变造 → 断言原断言抛错
-- **使用场景**: `p27-text-reviewer`｜可并行｜断言函数与真文件｜看到三例各抛错｜不改既有断言
+- **使用场景**: `p27-text-reviewer`｜可并行｜断言函数与真文件（`tests/contract/make-decision-flows.test.mjs`）｜看到三例各抛错｜不改既有断言
 - **输出 / 失败**: 输出负对照三例；失败信号是变造文本仍通过（断言无牙）
 - **边界 / 禁止改动**: 既有 33 条断言、`skills/spec-maker/`、`workflows/make-decision/`
 - **依赖**: 无
 - **测试层级 / 技能**: 合同测试（vitest）；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 内存字符串，无夹具、无 IO
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/make-decision-flows.test.mjs -t "P7 负对照"`
-- **预期退出码**: 0（三例都应“断言抛错成功”）
-- **RED 目标失败**: 把 `has()` 换成一个恒真函数后三例仍全过（说明负例没测到断言）
-- **GREEN 判定器**: 三例各捕获到原 `why` 消息；既有 33 例状态不变
+- **预期退出码**: RED 1（三例中任一未「断言抛错成功」）；GREEN 0（三例都应「断言抛错成功」）
+- **RED 目标失败**: ORACLE-P27-TEXT-NEGATIVE；把 `has()` 换成一个恒真函数后三例仍全过（说明负例没测到断言）
+- **GREEN 判定器**: ORACLE-P27-TEXT-NEGATIVE；三例各捕获到原 `why` 消息；既有 33 例状态不变
 - **证据**: `readiness/text-negative.output`
 - **覆盖上限**: 只证明这些文本断言对“近似文本”有牙；不证明规划文档内容正确
 - **停止 / 恢复**: 任一例不抛错即停；恢复＝先查该断言是否已被改弱，再补负例
@@ -428,18 +428,18 @@
 - **任务编号**：T004
 - **来源 / FR / AC**: R-23-b；spec 编号：FR-P27-002；AC-P27-004；本卡验收 4
 - **输入**: `T007:81`；`readiness/readonly-boundaries.output`（今日 5 文件 53 例全过）
-- **文件 / 符号**: 新建 `readiness/readonly-baseline.output`、`readiness/readonly-after.output`、`P7-readonly-account.md`
+- **文件 / 符号**: 新建 `readiness/readonly-baseline.output`、`readiness/readonly-after.output`、`P7-readonly-account.md`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 记基线 blob sha → 指承接断言 → 重跑读数 → 复跑 diff
-- **使用场景**: `p27-boundary-reader`｜收口前｜四边界路径与五个测试文件｜看到零生产改动｜不改模块
+- **使用场景**: `p27-boundary-reader`｜收口前｜四边界路径与五个测试文件（`readiness/readonly-baseline.output`）｜看到零生产改动｜不改模块
 - **输出 / 失败**: 输出两份读数与承接表；失败信号是四个路径出现 diff、或某边界找不到“字节不变”断言
 - **边界 / 禁止改动**: `runtime/interface/human-confirm.mjs`、`runtime/interface/git-authorize.mjs`、`core/task-close.mjs`、`tools/cli/stage-runtime.mjs`
 - **依赖**: 无
 - **测试层级 / 技能**: 合同测试重跑 ＋ git 只读命令
 - **场景 / 夹具或服务**: 目标仓真实 git 库；不建新夹具
 - **RED/GREEN 门禁命令**: `git -C <target> diff --quiet HEAD -- runtime/interface/human-confirm.mjs runtime/interface/git-authorize.mjs core/task-close.mjs; echo $?`
-- **预期退出码**: 0（三文件与 HEAD 一致）
-- **RED 目标失败**: 冻结文件出现 diff 而账里仍写“未改”
-- **GREEN 判定器**: 退出码 0、blob sha 与基线相等、四边界各有一条字节不变断言且本次重跑通过
+- **预期退出码**: RED 1（三文件与 HEAD 不一致）；GREEN 0（三文件与 HEAD 一致）
+- **RED 目标失败**: 失败断言：ORACLE-P27-T004；冻结文件出现 diff 而账里仍写“未改”
+- **GREEN 判定器**: ORACLE-P27-T004；退出码 0、blob sha 与基线相等、四边界各有一条字节不变断言且本次重跑通过
 - **证据**: `readiness/readonly-baseline.output`、`readiness/readonly-after.output`
 - **覆盖上限**: 只证明本包没改这三个文件、且既有断言在本次重跑里通过；不证明别的包没改
 - **停止 / 恢复**: 出现意外 diff 即停并点名；不自行回滚别人的改动
@@ -469,18 +469,18 @@ Q12–Q20：owner）、`P7-six-checks-and-replays.md`（检验 1/2/6 本包、3/
 - **任务编号**：T005
 - **来源 / FR / AC**: R-23-c／R-23-d／R-23-e；spec 编号：FR-P27-003、FR-P27-004、FR-P27-005；AC-P27-005；本卡验收 5
 - **输入**: `planning-gap-report:650-683`；`delivery-quality-report:496-501`；`planning-gap-report:502-521`；`T007:63-69`；`research/2026-12-12-001:296-315`
-- **文件 / 符号**: 新建 `P7-twenty-questions.md`、`P7-six-checks-and-replays.md`、`P7-risks.md`、`readiness/replay-research.output`
+- **文件 / 符号**: 新建 `P7-twenty-questions.md`、`P7-six-checks-and-replays.md`、`P7-risks.md`、`readiness/replay-research.output`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 逐问回正本 → 核当前字节 → 三张表 → 回放真跑
-- **使用场景**: `p27-trace-reader`｜收口前｜四份正本｜看到 11＋7 行各有落点｜不替别的包回答
+- **使用场景**: `p27-trace-reader`｜收口前｜四份正本（`readiness/replay-research.output`）｜看到 11＋7 行各有落点｜不替别的包回答
 - **输出 / 失败**: 输出三张表与回放读数；失败信号是某问只有“有落点”没有路径、或把 12–20 答成已覆盖
 - **边界 / 禁止改动**: `spec.md`、`phases/index.md`、别人的 Phase 卡
 - **依赖**: 无
 - **测试层级 / 技能**: 人读追溯表 ＋ 一次真实 CLI 回放
 - **场景 / 夹具或服务**: 真实任务根与真实材料根（只读）
 - **RED/GREEN 门禁命令**: `node tools/cli/check-stage-steps.mjs --stage=make-decision --step=3 --card --task-path=<绝对任务根> --material-root=<绝对材料根> --json`
-- **预期退出码**: 不作通过条件；回放要求“至少一条历史结论被本次读数推翻”，否则如实记未推翻
-- **RED 目标失败**: 三张表任一行只有“有落点”而无路径或 owner
-- **GREEN 判定器**: Q1–Q11 各有结论与路径；Q12–Q20 各有 owner；7 行各有 owner 与恢复条件
+- **预期退出码**: RED 1（回放未能推翻任何历史结论）；GREEN 0（至少一条历史结论被本次读数推翻）；本行不作通过条件，只作如实记录
+- **RED 目标失败**: 失败断言：ORACLE-P27-T005；三张表任一行只有“有落点”而无路径或 owner
+- **GREEN 判定器**: ORACLE-P27-T005；Q1–Q11 各有结论与路径；Q12–Q20 各有 owner；7 行各有 owner 与恢复条件
 - **证据**: 三张表＋`readiness/replay-research.output`
 - **覆盖上限**: 只覆盖本包承接的 1–11、检验 1/2/6 与调研回放；不覆盖 12–20 与另两个回放
 - **停止 / 恢复**: 某问核不出即写 `unverified` 与 owner，不写“已问过”；回放推不翻历史结论时照实记
@@ -509,18 +509,18 @@ Q12–Q20：owner）、`P7-six-checks-and-replays.md`（检验 1/2/6 本包、3/
 - **任务编号**：T006
 - **来源 / FR / AC**: R-23-a 延伸到新门；spec 编号：FR-P27-001；AC-P27-007；本卡验收 7
 - **输入**: `tests/support/gate-removal-rows.json`（T001 的行格式）；P24／P25／P26 落盘后的门位置
-- **文件 / 符号**: 追加 `tests/support/gate-removal-rows.json` 三行；新建三份读数
+- **文件 / 符号**: 追加 `tests/support/gate-removal-rows.json` 三行；新建三份读数；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 三行定义 → 门存在则跑三步读数，不存在则 `declared`＋`unavailable`
-- **使用场景**: `p27-newgate-binder`｜三包落盘后｜行格式与门位置｜看到三行状态｜不造假读数
+- **使用场景**: `p27-newgate-binder`｜三包落盘后｜行格式与门位置（`tests/support/gate-removal-rows.json`）｜看到三行状态｜不造假读数
 - **输出 / 失败**: 输出三行状态；失败信号是门不存在却写 `proven`，或门存在却停在 `declared`
 - **边界 / 禁止改动**: P24／P25／P26 的实现文件；任何生产文件
 - **依赖**: T001；P24／P25／P26
 - **测试层级 / 技能**: 证据实验台；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 临时 worktree；反例沿用各包的 `ORACLE-*` 用例
 - **RED/GREEN 门禁命令**: `node tests/support/gate-removal.mjs --row=R-PRDFIRSTWRITE --json`（另两行同理）
-- **预期退出码**: `proven` 0；`declared`／`unavailable` 非 0（不得当通过）
-- **RED 目标失败**: 门未落盘时实验台却给出 `proven`
-- **GREEN 判定器**: 三行各为 `proven` 或 `declared`＋`unavailable`＋owner＋恢复条件
+- **预期退出码**: RED nonzero（declared／unavailable，不得当通过）；GREEN 0（proven）
+- **RED 目标失败**: 失败断言：ORACLE-P27-T006；门未落盘时实验台却给出 `proven`
+- **GREEN 判定器**: ORACLE-P27-T006；三行各为 `proven` 或 `declared`＋`unavailable`＋owner＋恢复条件
 - **证据**: `readiness/newgate-*.output`
 - **覆盖上限**: 只覆盖这三道门；不覆盖 P24–P26 的其它判据
 - **停止 / 恢复**: 门不存在即写 `unavailable` 并停；恢复＝该包落盘后重跑同一行
@@ -685,7 +685,7 @@ Q12–Q20：owner）、`P7-six-checks-and-replays.md`（检验 1/2/6 本包、3/
 - **依赖**: P24／P25／P26（三道新门，用于 T006）；阶段内 T001→T002，T003／T004／T005 可与 T002 并行
 - **消费者**: P31 基线作者、主会话、下一位改这四个测试文件的作者
 - **gate_cmd**: `npx --no-install vitest run tests/contract/make-decision-flows.test.mjs tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/close-sidecar-and-archive.test.mjs tests/e2e/stage-runtime-five-stage-e2e.test.mjs`
-- **oracle**: `ORACLE-P27-P6-AMBIGUOUS`、`ORACLE-P27-SAVE-LEVEL`、`ORACLE-P27-CLOSE-SIDECAR`（行 id 落在 `tests/support/gate-removal-rows.json`）；`ORACLE-P27-TEXT-NEGATIVE`（落在 `tests/contract/make-decision-flows.test.mjs` 的 `describe('P7 负对照…')`）；`ORACLE-P27-PRDFIRSTWRITE`／`ORACLE-P27-PLANNINGBINDING`／`ORACLE-P27-DISPATCHSUPPLY`（T006 补行后落在同一 JSON）。**未建前判法**：`gate-removal-rows.json` 尚未落盘时按 `--row=<id>` 的行 id 判；落盘后按 JSON 的 `oracle` 字段判；`ORACLE-P27-TEXT-NEGATIVE` 在 T003 之前按 `describe` 标题存在与否判，落盘后按标签判
+- **oracle**: ORACLE-P27-P6-AMBIGUOUS、ORACLE-P27-SAVE-LEVEL、ORACLE-P27-CLOSE-SIDECAR（行 id 落在 `tests/support/gate-removal-rows.json`）；ORACLE-P27-TEXT-NEGATIVE（落在 `tests/contract/make-decision-flows.test.mjs` 的 `describe('P7 负对照…')`）；ORACLE-P27-PRDFIRSTWRITE／ORACLE-P27-PLANNINGBINDING／ORACLE-P27-DISPATCHSUPPLY（T006 补行后落在同一 JSON）。**未建前判法**：`gate-removal-rows.json` 尚未落盘时按 `--row=<id>` 的行 id 判；落盘后按 JSON 的 `oracle` 字段判；ORACLE-P27-TEXT-NEGATIVE 在 T003 之前按 `describe` 标题存在与否判，落盘后按标签判；ORACLE-P27-T001、ORACLE-P27-T002、ORACLE-P27-T004、ORACLE-P27-T005、ORACLE-P27-T006
 - **evidence_path**: planned: quality/evidence/converge/P7/readiness/index.json（任务根；包 7 的就绪读数）＋`planned: quality/evidence/build-code/P27/acceptance/index.json`（任务根；Phase 27 的验收原件）
 - **STOP**: 任一行 `NO_EFFECT`、目标树出现 diff、冻结文件出现 diff、或门未落盘却写 `proven` 时停对应任务；找该行 owner 修；基线红原件不删，其余安全工作继续
 - **覆盖 AC**: AC-P27-001…007（判据在 spec 的 Appendix A（续）；R23-a…e 五件与之一一对应，编号以 spec「20 包编号对照」为准）

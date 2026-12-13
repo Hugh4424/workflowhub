@@ -153,12 +153,12 @@
 | `grep -n "export function requirementsDiscoveryGateGaps" tools/cli/check-stage-steps.mjs` | 0 | 实测 `2498:export function requirementsDiscoveryGateGaps(...)` | 机器 | 计划负责人 |
 | `grep -n "export function solutionResearchGateGaps" tools/cli/check-stage-steps.mjs` | 0 | 实测 `2649:export function solutionResearchGateGaps(...)` | 机器 | 计划负责人 |
 | `grep -n "function levelAuthority" tools/cli/check-stage-steps.mjs` | 0 | 实测 `583:function levelAuthority(decision) {` | 机器 | 计划负责人 |
-| `test -f config/planning-gates.json` | 非 0（文件不存在，P24 尚未落盘） | 实测不存在；本卡不依赖它，另建 `config/requirements-gate.json` | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 基线 `9 failed / 253 passed`，不是 0 | 实测 `Tests 9 failed / 253 passed (262)`；9 个失败名见 `00-readiness.txt` | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/requirements-discovery-gate.test.mjs tests/contract/task-breakdown-requirements-handoff.test.mjs tests/contract/make-decision-common-steps.test.mjs` | 基线 `1 failed / 71 passed`，不是 0 | 实测 `Tests 1 failed / 71 passed (72)`；唯一失败是 P11 已登记的 `task-breakdown-requirements-handoff.test.mjs` 第 0 条 | 机器 | 计划负责人 |
+| `test -f config/planning-gates.json` | 非零 | 实测不存在；本卡不依赖它，另建 `config/requirements-gate.json`；期望原文：非 0（文件不存在，P24 尚未落盘） | 机器 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 实测 `Tests 9 failed / 253 passed (262)`；9 个失败名见 `00-readiness.txt`；期望原文：基线 `9 failed / 253 passed`，不是 0 | 机器 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/requirements-discovery-gate.test.mjs tests/contract/task-breakdown-requirements-handoff.test.mjs tests/contract/make-decision-common-steps.test.mjs` | 1 | 实测 `Tests 1 failed / 71 passed (72)`；唯一失败是 P11 已登记的 `task-breakdown-requirements-handoff.test.mjs` 第 0 条；期望原文：基线 `1 failed / 71 passed`，不是 0 | 机器 | 计划负责人 |
 | `npx --no-install markdownlint-cli2 "/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P29-requirements-discovery-gate.md"` | 0 | 写卡后实测 `0 error(s)`；被 lint 排除的文件不算通过 | 机器 | 计划负责人 |
 | T001 首笔后：`test -f config/requirements-gate.json` | 0 | 首笔落盘后复读；不是开工前提 | 机器 | T001 执行者 |
-| T001 首笔后：`grep -c "ORACLE-P29-ACTIONS" tests/contract/requirements-discovery-gate-content.test.mjs` | ≥1 | 首笔落盘后复读；不是开工前提 | 机器 | T001 执行者 |
+| T001 首笔后：`grep -c "ORACLE-P29-ACTIONS" tests/contract/requirements-discovery-gate-content.test.mjs` | 0 | 首笔落盘后复读；不是开工前提；期望原文：≥1 | 机器 | T001 执行者 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -230,7 +230,7 @@
 - **输入**: `tools/cli/check-stage-steps.mjs:2498`（旧四件判据）、`:3067`/`:3091`（两处读回）、`workflows/make-decision/SKILL.md:261`（八动作表）、`:274`（十类来源）、`:289`（八类内容）、`:302`（S1–S8）；`config/requirements-gate.json`（本任务新建）
 - **文件 / 符号**: 文件：`src/requirements-gate/domain/requirements-gate-rule.mjs`、`runtime/stage/requirements-gate-evidence.mjs`、`config/requirements-gate.json`、`tools/cli/check-stage-steps.mjs`、`workflows/make-decision/SKILL.md`、`tests/contract/requirements-discovery-gate-content.test.mjs`、`tests/contract/make-decision-common-steps.test.mjs`（仅夹具）；符号：`judgeGateActions`、`requirementsGateEvidence`、`requirementsDiscoveryGateGaps`
 - **动作**: 七个动作坏例＋缺清单坏例红 → 纯判断（动作 1–6）→ 读取器 → 旧四件之后接新判据 → 声明步出口调用 → 启用日 fail-closed → `strict` 选项 → 闸节机器读法前六行 → P1 夹具补 `task.json`
-- **使用场景**: `p29-gate-author`｜声明步出口、第 4 步读回与卡模式｜任务根五类产物｜看到缺口点名动作号｜不改拆包正文
+- **使用场景**: `p29-gate-author`｜声明步出口、第 4 步读回与卡模式｜任务根五类产物（`src/requirements-gate/domain/requirements-gate-rule.mjs`）｜看到缺口点名动作号｜不改拆包正文
 - **输出 / 失败**: 输出 `[{action, code, detail}]` 与点名缺口；失败是删一个动作仍退 0、十类缺一类仍绿、交接包 draft 仍绿、缺 `task.json` 静默走旧判据
 - **边界 / 禁止改动**: `skills/wh-review/`、`skills/task-breakdown/` 第 1–9 条、`specs/archive/`、`phases/index.md`、`tools/cli/check-requirements-table.mjs`；不改旧四件的具名串；P1 测试只补夹具，不改断言
 - **依赖**: 无（本卡首个任务）；P24 的 `config/planning-gates.json` 只作先例，不依赖其存在
@@ -238,8 +238,8 @@
 - **场景 / 夹具或服务**: 正常＝完整夹具（十类来源、八类内容、research、talk、scope sha 齐、可读 `task.json` 且 `created_at` 晚于启用日）；反向＝删动作 1/2/3/4/5/6 各一、十类缺一类、交接包 201 行、缺 `task.json`、`created_at` 早于启用日（走旧判据）
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/requirements-discovery-gate-content.test.mjs -t ORACLE-P29-ACTIONS`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P29-ACTIONS` 必须失败：删动作 3 的 §5、动作 4 的 talk 答复或改坏 scope sha 时，`requirementsDiscoveryGateGaps` 仍返回 `[]` 或缺口不点名动作号；缺 `task.json` 仍走旧判据
-- **GREEN 判定器**: `ORACLE-P29-ACTIONS` 转绿（七个动作坏例各点名动作号，缺清单坏例点名，完整夹具退 0，P1 最小夹具不新增失败名，声明步出口真实 `--step=1` 也判）；断言位置=`tests/contract/requirements-discovery-gate-content.test.mjs`
+- **RED 目标失败**: ORACLE-P29-ACTIONS 必须失败：删动作 3 的 §5、动作 4 的 talk 答复或改坏 scope sha 时，`requirementsDiscoveryGateGaps` 仍返回 `[]` 或缺口不点名动作号；缺 `task.json` 仍走旧判据
+- **GREEN 判定器**: ORACLE-P29-ACTIONS 转绿（七个动作坏例各点名动作号，缺清单坏例点名，完整夹具退 0，P1 最小夹具不新增失败名，声明步出口真实 `--step=1` 也判）；断言位置=`tests/contract/requirements-discovery-gate-content.test.mjs`
 - **证据**: `quality/evidence/build-code/P29/acceptance/AC-P29-001/`
 - **覆盖上限**: 只证明“产物被读到并按动作点名”；不证明动作真由人做过、不证明来源清单内容真实；动作 4 的 `source: ask_user_question` 可被伪造，这一层由 T003 的批次与 talk 原件绑定分担，仍不证明用户真的答过
 - **停止 / 恢复**: 任一坏例仍绿即停 T001 补判据，不删坏例；缺 `task.json` 仍走旧判据即停；P1 最小夹具新增失败名即停，先查 `created_at` 是否已补
@@ -265,7 +265,7 @@
 - **输入**: `workflows/make-decision/SKILL.md:295-302`（独立分母与比对键、S1–S8）、`:282-286`（预算）；`quality/evidence/requirements/clean-architecture-planning-verify-20261212-requirements-handoff.md`（223 行、头字段）、`...-denominator.md`（313 个 INT）、`...-coverage-check.md`（S7 部分命中）；归档决策日志 `specs/archive/clean-architecture-quality-plan-20261208/decision-log.md`（C-01–C-13 权威源）
 - **文件 / 符号**: 文件：`src/requirements-gate/domain/requirements-gate-rule.mjs`、`runtime/stage/requirements-gate-evidence.mjs`、`tools/cli/check-stage-steps.mjs`、`workflows/make-decision/SKILL.md`、`tests/contract/requirements-discovery-gate-content.test.mjs`；符号：`judgeDenominatorIdentity`
 - **动作**: 八个身份/预算/约束坏例红 → 纯判断（S5/S6/S7/S8＋动作 7）→ 读取器头字段 → 检查器动作 7 → 闸节分母账、约束双向账与预算例外
-- **使用场景**: `p29-gate-author`｜声明步出口与第 4 步读回前｜交接包头、分母头、§4、coverage-check、`constraint_source`｜看到 S5/S7/S8 具名缺口｜不改 S1–S8 语义
+- **使用场景**: `p29-gate-author`｜声明步出口与第 4 步读回前｜交接包头、分母头、§4、coverage-check、`constraint_source`（`src/requirements-gate/domain/requirements-gate-rule.mjs`）｜看到 S5/S7/S8 具名缺口｜不改 S1–S8 语义
 - **输出 / 失败**: 输出身份、约束与预算缺口；失败是同一 producer 仍绿、版本不同仍绿、超预算无 ref 仍绿、两份产物同时漏 C-07 仍绿、M/K 与实际条目不相等仍绿
 - **边界 / 禁止改动**: 不改 S1–S8 的语义与正本；不改外包与分母的既有字节；不改 `config/requirements-gate.json` 的启用日
 - **依赖**: T001
@@ -273,8 +273,8 @@
 - **场景 / 夹具或服务**: 正常＝不同 producer、两个 no、同版本、N=M+K 且 M/K 等于实际条目、C 集合双向等于 `constraint_source` 展开后的 13 个键、带例外 ref 的 201 行交接包；反向＝同 producer、`read_packet_conclusions: yes`、版本不同、无例外 ref、两份同时漏 C-07、N≠M+K、4 条需求但账自洽、M 与实际不符
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/requirements-discovery-gate-content.test.mjs -t ORACLE-P29-IDENTITY`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P29-IDENTITY` 必须失败：同 producer、超预算无 ref、两份同时漏 C-07、或 4 条需求但账自洽时，检查器仍返回 `[]`
-- **GREEN 判定器**: `ORACLE-P29-IDENTITY` 转绿（八坏例各点名 S5/S6/S7/S8/动作 7；带例外 ref 的好例退 0）；断言位置=`tests/contract/requirements-discovery-gate-content.test.mjs`
+- **RED 目标失败**: ORACLE-P29-IDENTITY 必须失败：同 producer、超预算无 ref、两份同时漏 C-07、或 4 条需求但账自洽时，检查器仍返回 `[]`
+- **GREEN 判定器**: ORACLE-P29-IDENTITY 转绿（八坏例各点名 S5/S6/S7/S8/动作 7；带例外 ref 的好例退 0）；断言位置=`tests/contract/requirements-discovery-gate-content.test.mjs`
 - **证据**: `quality/evidence/build-code/P29/acceptance/AC-P29-002/`
 - **覆盖上限**: 只证明头字段、约束集合与切片账的机器可读；不证明 13 条约束的处置内容正确、不证明预算例外真的由用户批过（后者由 talk 原件与人读承担）
 - **停止 / 恢复**: 同一 producer 仍绿即停 T002；两份同时漏 C-07 仍绿即停；分母 INT 计数与 coverage-check 读数不一致即停，写“当前字节读数＋差异”并交主会话，不在两处各算一套
@@ -308,8 +308,8 @@
 - **场景 / 夹具或服务**: 正常＝42 条 display＋42 条一条一问且 `question_ref`/`answer_ref` 唯一可读＋四件齐＋档位两行可读且四档齐＋research 报告在场；反向＝只有 4 条、`requirements:[1,2,3,4]`、复用 answer_ref、自造 source、缺一件意图、无档位行、档位缺档、无 research 先确认、逐条未完成但结论认可当稿、question_ref 不存在/answer_ref 指向另一需求
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/requirements-discovery-gate-content.test.mjs -t ORACLE-P29-CONFIRMATION`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P29-CONFIRMATION` 必须失败：4 条卡或组级答复仍让 `intent_confirmation` 退 0；四件缺件仍绿；档位缺档仍绿；没调研先确认或先草图后确认仍放行
-- **GREEN 判定器**: `ORACLE-P29-CONFIRMATION` 转绿（十坏例各点名；42 条一条一问、四件齐、四档齐、research 先于确认退 0）；断言位置=`tests/contract/requirements-discovery-gate-content.test.mjs`
+- **RED 目标失败**: ORACLE-P29-CONFIRMATION 必须失败：4 条卡或组级答复仍让 `intent_confirmation` 退 0；四件缺件仍绿；档位缺档仍绿；没调研先确认或先草图后确认仍放行
+- **GREEN 判定器**: ORACLE-P29-CONFIRMATION 转绿（十坏例各点名；42 条一条一问、四件齐、四档齐、research 先于确认退 0）；断言位置=`tests/contract/requirements-discovery-gate-content.test.mjs`
 - **证据**: `quality/evidence/build-code/P29/acceptance/AC-P29-003/`
 - **覆盖上限**: 只证明“记录形状、四件、档位与绑定”可判；不证明答复内容正确、不证明答复来自用户；自造答复只能靠 `question_ref`/`answer_ref` 指向真实 talk 文件削弱，机器不冒充已证明
 - **停止 / 恢复**: 组级答复仍推进即停 T003 修 `intent_confirmation`；四件或档位缺件仍绿即停；没档位/缺档仍不红即停 T003 修 `intent_confirmation`（不改路由默认）；P10 已重写 `solutionResearchGateGaps` 时停，先重读当前字节
@@ -335,7 +335,7 @@
 - **输入**: `workflows/make-decision/SKILL.md:302-338`（S1–S8、17 行、判者）；`tests/contract/task-breakdown-requirements-handoff.test.mjs`（test-only S1–S8 夹具）；`quality/evidence/requirements/clean-architecture-planning-verify-20261212-coverage-check.md`（当前 S 结论的形容词形态）
 - **文件 / 符号**: 文件：`src/requirements-gate/domain/requirements-gate-rule.mjs`、`runtime/stage/requirements-gate-evidence.mjs`、`tools/cli/check-stage-steps.mjs`、`workflows/make-decision/SKILL.md`、`tests/contract/requirements-discovery-gate-content.test.mjs`、`docs/architecture/move-map.json`；符号：`judgeCoverageReport`
 - **动作**: 九坏例红 → 纯判断（17 行＋S 结论＋M/K 交叉核对）→ 读取器 coverage 解析 → 检查器动作 8 → 闸节表与词表 → move-map
-- **使用场景**: `p29-coverage-author`｜第 4 步读回与独立判者复读｜coverage-check、交接包、四类坏夹具｜看到缺行/无 ref/4 条卡各红｜不改 S1–S8 语义
+- **使用场景**: `p29-coverage-author`｜第 4 步读回与独立判者复读｜coverage-check、交接包、四类坏夹具（`src/requirements-gate/domain/requirements-gate-rule.mjs`）｜看到缺行/无 ref/4 条卡各红｜不改 S1–S8 语义
 - **输出 / 失败**: 输出 17 行与 S 结论缺口；失败是缺 L28 仍绿、S7 命中无 ref 仍绿、4 条卡自洽账仍推进、空草图/自造答复仍绿
 - **边界 / 禁止改动**: 不改 S1–S8 的语义；不改 `skills/wh-review/`；不改 `specs/` 归档；不改 `phases/index.md`
 - **依赖**: T001、T002、T003
@@ -343,8 +343,8 @@
 - **场景 / 夹具或服务**: 正常＝17 行齐且证据可读、S1–S8 八行且未命中，S7 若命中则带 `budget_exception_ref`、完整确认批次、M/K/N 与差集一致；反向＝缺 L28、空证据、S 只 4 行、S7 无例外 ref、4 条卡自洽账、组级答复、空草图、自造答复
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/requirements-discovery-gate-content.test.mjs -t ORACLE-P29-COVERAGE`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P29-COVERAGE` 必须失败：缺 L28 或 S7 无例外 ref 仍退 0；4 条卡自洽账、组级答复、空草图、自造答复任一仍推进
-- **GREEN 判定器**: `ORACLE-P29-COVERAGE` 转绿（九坏例各点名；完整好夹具退 0）；断言位置=`tests/contract/requirements-discovery-gate-content.test.mjs`
+- **RED 目标失败**: ORACLE-P29-COVERAGE 必须失败：缺 L28 或 S7 无例外 ref 仍退 0；4 条卡自洽账、组级答复、空草图、自造答复任一仍推进
+- **GREEN 判定器**: ORACLE-P29-COVERAGE 转绿（九坏例各点名；完整好夹具退 0）；断言位置=`tests/contract/requirements-discovery-gate-content.test.mjs`
 - **证据**: `quality/evidence/build-code/P29/acceptance/AC-P29-004/`、`.../AC-P29-005/`
 - **覆盖上限**: 只证明“17 个键与 8 个 S 结论可解析、命中必须有 ref、M/K/N 与差集交叉一致”；不证明 17 行的承接内容正确、不证明 S 结论真的由独立分母记录者判过
 - **停止 / 恢复**: 缺 L28 仍绿即停 T004；4 条卡自洽账仍绿即停；`make-decision-common-steps.test.mjs` 新增失败名即停，先查夹具 `task.json`；P10 的当前字节与 T003 冲突即停，先重读再改

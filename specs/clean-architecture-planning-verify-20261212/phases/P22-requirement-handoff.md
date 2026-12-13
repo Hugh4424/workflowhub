@@ -143,12 +143,12 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `converge/P2/readiness/head.output`（实测 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`） | 机器 | 计划作者 |
-| `sed -n '57p' /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-log/templates/decision-log-template-v2.md` | 退出 0，输出 5 列表头 | `converge/P2/readiness/columns.output`（实测 7 段＝5 列） | 机器 | 计划作者 |
-| `node -e "const s=require('/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/workflows/make-decision/flows/normal/steps.json').steps.find(x=>x.step_id===2);console.log(JSON.stringify(s.completion_evidence))"` | 退出 0，只有 `talk/` 目录与 facts（small 档会多一项 `breakdown/`） | `readiness/step2.output`（实测两项） | 机器 | 计划作者 |
-| `grep -c '^#### 需求 ' /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/breakdown/clean-architecture-planning-verify-20261212-display.md` | 退出 0，输出 42 | `readiness/display-count.output`（实测 42） | 机器 | 计划作者 |
-| `ls /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/decision-log-refs/` | 只有 `talk`，无 `requirement-index.md` | `converge/P2/readiness/originals.output`（实测只有 `talk`） | 机器 | 计划作者 |
-| `grep -n '身份/形状/语义/异常/状态' /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/api/contract.md` | 命中 1 行 | `converge/P2/readiness/contract.output`（实测第 15 行） | 机器 | 计划作者 |
-| `node tools/cli/check-stage-steps.mjs --task-path /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212 --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212 --stage make-decision --step 2` | 退出 0；第 2 步「已留痕」，但 `talk/` 记缺 | `converge/P2/readiness/step2-baseline.output`（实测「已留痕」，`talk/` 记缺） | 机器 | 计划作者 |
+| `sed -n '57p' /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-log/templates/decision-log-template-v2.md` | 0 | `converge/P2/readiness/columns.output`（实测 7 段＝5 列）；期望原文：退出 0，输出 5 列表头 | 机器 | 计划作者 |
+| `node -e "const s=require('/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/workflows/make-decision/flows/normal/steps.json').steps.find(x=>x.step_id===2);console.log(JSON.stringify(s.completion_evidence))"` | 0 | `readiness/step2.output`（实测两项）；期望原文：退出 0，只有 `talk/` 目录与 facts（small 档会多一项 `breakdown/`） | 机器 | 计划作者 |
+| `grep -c '^#### 需求 ' /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/breakdown/clean-architecture-planning-verify-20261212-display.md` | 0 | `readiness/display-count.output`（实测 42）；期望原文：退出 0，输出 42 | 机器 | 计划作者 |
+| `ls /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/decision-log-refs/` | 0 | `converge/P2/readiness/originals.output`（实测只有 `talk`）；期望原文：只有 `talk`，无 `requirement-index.md` | 机器 | 计划作者 |
+| `grep -n '身份/形状/语义/异常/状态' /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/api/contract.md` | 0 | `converge/P2/readiness/contract.output`（实测第 15 行）；期望原文：命中 1 行 | 机器 | 计划作者 |
+| `node tools/cli/check-stage-steps.mjs --task-path /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212 --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212 --stage make-decision --step 2` | 0 | `converge/P2/readiness/step2-baseline.output`（实测「已留痕」，`talk/` 记缺）；期望原文：退出 0；第 2 步「已留痕」，但 `talk/` 记缺 | 机器 | 计划作者 |
 
 前六条是实现前必须退 0 的读数；第七条是**基线读数**，它的「`talk/` 记缺」是真实现状，
 如实记录、不作为任何验收或 Done 的前置。
@@ -234,16 +234,16 @@
 - **文件 / 符号**: 文件＝`skills/decision-log/templates/decision-log-template-v2.md`、
   `skills/decision-log/SKILL.md`；无代码符号（材料类）
 - **动作**: 抄定十槽名与答复五列 → 模板加两列与正本表 → SKILL 引用同一槽名
-- **使用场景**: `p22-runner`｜写日志或回填前｜模板 §2｜看到七列与五行正本表｜不改原话
+- **使用场景**: `p22-runner`｜写日志或回填前｜模板 §2（`skills/decision-log/templates/decision-log-template-v2.md`）｜看到七列与五行正本表｜不改原话
 - **输出 / 失败**: 输出改后两文件；失败是两文件槽名不一致或出现第八列
 - **边界 / 禁止改动**: `spec.md`、`phases/`、`GLOSSARY.md`、`steps.json`、checker
 - **依赖**: 无
 - **测试层级 / 技能**: 材料类；主技能 `skills/material-writing/SKILL.md`；测面＝`rg` 读数与独立读者
 - **场景 / 夹具或服务**: 正常＝两文件槽名逐字一致；反向＝模板多一列（判不过）
-- **RED/GREEN 门禁命令**: `rg -q '三问（谁｜何时｜拿它做什么）' skills/decision-log/templates/decision-log-template-v2.md && rg -q '正本归属' skills/decision-log/templates/decision-log-template-v2.md`
+- **RED/GREEN 门禁命令**: `bash -c "rg -q '三问（谁｜何时｜拿它做什么）' skills/decision-log/templates/decision-log-template-v2.md && rg -q '正本归属' skills/decision-log/templates/decision-log-template-v2.md"`
 - **预期退出码**: RED 1（今天两串都不在）；GREEN 0
-- **RED 目标失败**: `ORACLE-P22-SINGLE` 的人读协议在改前必须判不过：同一判据两处正文
-- **GREEN 判定器**: `ORACLE-P22-SINGLE` 转绿（按标识串列出全部引用点后只剩一处正文）；断言位置=人读协议＋`p22-source-reader`
+- **RED 目标失败**: 失败断言：ORACLE-P22-SINGLE 的人读协议在改前必须判不过：同一判据两处正文
+- **GREEN 判定器**: ORACLE-P22-SINGLE 转绿（按标识串列出全部引用点后只剩一处正文）；断言位置=人读协议＋`p22-source-reader`
 - **证据**: `acceptance/AC-P22-003/`
 - **覆盖上限**: 只证明形状与一处正文，不证明 42 条内容都对
 - **停止 / 恢复**: 槽名统一不了时停 T001，把冲突写进卡；恢复由 T001 写者定名后同批改
@@ -276,16 +276,16 @@
 - **输入**: `task-breakdown:38-72`；T001 定稿的槽名与答复五列
 - **文件 / 符号**: 文件＝`skills/task-breakdown/SKILL.md`；无代码符号
 - **动作**: 加判据段 → 加版本摘要 → 改完成信号 → 写失效与答复五列
-- **使用场景**: `p22-runner`｜下次展示前｜第 0 条｜看到四行＋判据与版本摘要｜不改原话
+- **使用场景**: `p22-runner`｜下次展示前｜第 0 条（`skills/task-breakdown/SKILL.md`）｜看到四行＋判据与版本摘要｜不改原话
 - **输出 / 失败**: 输出改后正文；失败是判据抄成第二份正文或版本摘要缺失
 - **边界 / 禁止改动**: 展示件本体、第 1–9 条、其它技能
 - **依赖**: T001
 - **测试层级 / 技能**: 材料类；主技能 `skills/material-writing/SKILL.md`；测面＝`rg` 标记与独立读者
 - **场景 / 夹具或服务**: 正常＝判据段与版本摘要都在；反向＝判据抄全文（判不过）
-- **RED/GREEN 门禁命令**: `rg -q '判据：' skills/task-breakdown/SKILL.md && rg -q '本版展示 sha256' skills/task-breakdown/SKILL.md`
+- **RED/GREEN 门禁命令**: `bash -c "rg -q '判据：' skills/task-breakdown/SKILL.md && rg -q '本版展示 sha256' skills/task-breakdown/SKILL.md"`
 - **预期退出码**: RED 1（今天两串都不在）；GREEN 0
-- **RED 目标失败**: `ORACLE-P22-VERSION` 的人读协议在改前必须判不过：展示无版本摘要，旧答无法判失效
-- **GREEN 判定器**: `ORACLE-P22-VERSION` 转绿（改一字节后旧答不覆盖新稿）；断言位置=人读协议＋`p22-version-judge`
+- **RED 目标失败**: 失败断言：ORACLE-P22-VERSION 的人读协议在改前必须判不过：展示无版本摘要，旧答无法判失效
+- **GREEN 判定器**: ORACLE-P22-VERSION 转绿（改一字节后旧答不覆盖新稿）；断言位置=人读协议＋`p22-version-judge`
 - **证据**: `acceptance/AC-P22-004/`
 - **覆盖上限**: 只证明记录形状，不证明用户真答过
 - **停止 / 恢复**: 与 T001 槽名冲突时停 T002 回 T001 统一；恢复由 T002 写者按定稿槽名改
@@ -318,16 +318,16 @@
 - **输入**: 展示件 42 小节（`display.md:13-120`）；拆包件 `breakdown.md:442-948`（R-01.1 至 R-42.1）
 - **文件 / 符号**: 文件＝`…/decision-log-refs/requirement-index.md`；无代码符号
 - **动作**: 立 42 行头 → 取原话与意图锚 → 取三问 → 取运行条件 → 缺项写 unknown
-- **使用场景**: `p22-runner`｜T001 后｜索引｜看到 42 行十槽｜不改原话
+- **使用场景**: `p22-runner`｜T001 后｜索引（`…/decision-log-refs/requirement-index.md`）｜看到 42 行十槽｜不改原话
 - **输出 / 失败**: 输出 42 行；失败是某行缺槽却写「无」或抄旧完成状态
 - **边界 / 禁止改动**: 展示件、42 条原文、需求状态表
 - **依赖**: T001
 - **测试层级 / 技能**: 材料类；主技能 `skills/material-writing/SKILL.md`；测面＝行数与槽数读数
 - **场景 / 夹具或服务**: 正常＝42 行齐；反向＝某行运行条件写「按流程做」（判不过）
-- **RED/GREEN 门禁命令**: `test "$(rg -c '^(R[0-9]{2}|N[0-9])｜' quality/evidence/decision-log-refs/requirement-index.md)" -eq 42`
+- **RED/GREEN 门禁命令**: `bash -c "test \"$(rg -c '^(R[0-9]{2}|N[0-9])｜' quality/evidence/decision-log-refs/requirement-index.md)\" -eq 42"`
 - **预期退出码**: RED 1（文件不存在或行数不是 42）；GREEN 0
-- **RED 目标失败**: `ORACLE-P22-ROW` 的人读协议在改前必须判不过：索引文件不存在，三问无处可读
-- **GREEN 判定器**: `ORACLE-P22-ROW` 转绿（42 行逐行判槽，缺槽行必须显式带 owner）；断言位置=人读协议＋`p22-row-reader`
+- **RED 目标失败**: 失败断言：ORACLE-P22-ROW 的人读协议在改前必须判不过：索引文件不存在，三问无处可读
+- **GREEN 判定器**: ORACLE-P22-ROW 转绿（42 行逐行判槽，缺槽行必须显式带 owner）；断言位置=人读协议＋`p22-row-reader`
 - **证据**: `acceptance/AC-P22-001/`
 - **覆盖上限**: 只证明行与槽在场，不证明每条判据都对
 - **停止 / 恢复**: 来源不清时该行写 `unknown`＋owner，停在 T003 不整表返工
@@ -356,16 +356,16 @@
 - **输入**: T002 的规则；T003 的三行索引
 - **文件 / 符号**: 文件＝`acceptance/AC-P22-004/sample-before.md`、`sample-after.md`；无代码符号
 - **动作**: 算 sha → 写题头复算 → 写样例答复 → 改一字节另存 → 判失效
-- **使用场景**: `p22-demo-runner`｜T002 后｜样例目录｜看到两次 sha 与判词｜不改展示件
+- **使用场景**: `p22-demo-runner`｜T002 后｜样例目录（`acceptance/AC-P22-004/sample-before.md`）｜看到两次 sha 与判词｜不改展示件
 - **输出 / 失败**: 输出两份样例与判词；失败是旧样例答复在改字节后仍被当有效
 - **边界 / 禁止改动**: 展示件、索引行、用户答复原件
 - **依赖**: T002、T003
 - **测试层级 / 技能**: 人读协议＋`shasum`；主技能 `skills/wh-review/SKILL.md`；测面＝两次 sha 比对
 - **场景 / 夹具或服务**: 正常＝改字节后判失效；反向＝不改字节却判失效（判不过）
-- **RED/GREEN 门禁命令**: `test "$(shasum -a 256 quality/evidence/build-code/P22/acceptance/AC-P22-004/sample-before.md | cut -c1-64)" != "$(shasum -a 256 quality/evidence/build-code/P22/acceptance/AC-P22-004/sample-after.md | cut -c1-64)"`
-- **预期退出码**: 相等时 1（判不过）；不等时 0
-- **RED 目标失败**: `ORACLE-P22-VERSION` 的人读协议在改前必须判不过：无样例、无版本读数
-- **GREEN 判定器**: `ORACLE-P22-VERSION` 转绿（两个 sha 不等且旧答被判作废）；断言位置=人读协议＋`p22-version-judge`
+- **RED/GREEN 门禁命令**: `bash -c "test \"$(shasum -a 256 quality/evidence/build-code/P22/acceptance/AC-P22-004/sample-before.md | cut -c1-64)\" != \"$(shasum -a 256 quality/evidence/build-code/P22/acceptance/AC-P22-004/sample-after.md | cut -c1-64)\""`
+- **预期退出码**: RED 1（sha 相等时判不过）；GREEN 0（sha 不等时，正是改后证据）
+- **RED 目标失败**: 失败断言：ORACLE-P22-VERSION 的人读协议在改前必须判不过：无样例、无版本读数
+- **GREEN 判定器**: ORACLE-P22-VERSION 转绿（两个 sha 不等且旧答被判作废）；断言位置=人读协议＋`p22-version-judge`
 - **证据**: `acceptance/AC-P22-004/`
 - **覆盖上限**: 只证明规则可判，不证明用户会答
 - **停止 / 恢复**: 样例与真实答复混放时停在 T004 分目录；恢复由 T004 写者重放样例

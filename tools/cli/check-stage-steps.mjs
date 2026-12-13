@@ -3848,7 +3848,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     // plain AC-01 form. The token still has to resolve to exactly one real
     // table row with a non-empty cell; nothing else about the check relaxes.
     const acSpans=[];
-    for(const match of value.matchAll(/(?<![\w-])AC-(?:[A-Z][A-Z0-9]*(?:-\d+)?|\d+)(?:\s*[～~]\s*(?:AC-[A-Z0-9-]+|\d+|[A-Za-z][A-Za-z0-9-]*\d))?(?![\w~～-])/g)) {
+    for(const match of value.matchAll(/(?<![\w-])AC-(?:[A-Z][A-Z0-9]*(?:-\d+)?|\d+)[a-z]?(?:\s*[～~]\s*(?:AC-[A-Z0-9-]+|\d+|[A-Za-z][A-Za-z0-9-]*\d))?(?![\w~～-])/g)) {
       found=true;
       acSpans.push({index:match.index,end:match.index+match[0].length});
       const raw=match[0].replace(/\s+/g,'');

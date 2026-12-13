@@ -240,7 +240,7 @@
 - **任务编号**：T002
 - **来源 / FR / AC**: R-02「每条我们已经有这个能力都配一次真跑和读数」；FR-PROOF-002；AC-P1-002。来源：`...display.md#L25-L35`。
 - **输入**: 三条候选能力的真实命令与真实根（本 Phase 基线 `55dc65c1…` 的工作树）；`runtime/interface/run-command.mjs#L323-L470` 的回执字段；`stage-runtime.mjs` 的 `verify --action=execute`。提供者：仓库；执行 owner：T002 执行者；时点：T001 后。
-- **文件 / 符号**: owner=documentation；`quality/evidence/research/planning-current-capability.md`（表头 `## 现状运行证据`）；只读锚点 `runtime/interface/run-command.mjs:323`、`tools/cli/stage-runtime.mjs:2871`。回执落 `quality/tests/`（生成物，不手写）。
+- **文件 / 符号**: owner=documentation；`quality/evidence/research/planning-current-capability.md`（表头 `## 现状运行证据`）；只读锚点 `runtime/interface/run-command.mjs:323`、`tools/cli/stage-runtime.mjs:2871`。回执落 `quality/tests/`（生成物，不手写）；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 开发范围：只写这一张表与它引用的回执，不改运行逻辑。选三条能力 → 逐条跑命令 → 用 `verify --action=execute` 捕获 → 把命令/输入/真实根/读数/`receipt_ref` 五行写进表 → 跑不出的行标「未验证＋owner」。
 - **使用场景**: `p21-capability-reader`｜方向拍板前复核现状能力表｜`quality/evidence/research/planning-current-capability.md`｜看到每条能力后跟一条可点的回执｜不做什么：不把「测试里有引用」当能力。
 - **输出 / 失败**: 输出：三行能力与回执；失败：某行只有结论没有回执、回执的 argv 与表里的命令不一致、退出码非零却写「已具备」。失败信号是读者点不开回执或命令复跑读数不同。
@@ -249,7 +249,7 @@
 - **测试层级 / 技能**: G-2 纯文档窄替代：owned 写路径只有 `.md`，回执是既有命令生成的证据；关联 AC-P1-002；独立文档审查按 G-2 的客观替代复跑三条命令。
 - **场景 / 夹具或服务**: 正例：三条能力在真实根跑出 0；反例：把能力表与一条回执复制到 `.../AC-P1-002/fixture/` 副本，在副本里删掉回执文件，读者必须把该行标「未验证」而不是「已具备」；真实表与真实回执只读，验收后逐个算 sha256。
 - **RED/GREEN 门禁命令**: `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P21-capability-proof.md`
-- **预期退出码**: 0（结构检查，只证卡面六件在场；G-2 声明：不执行目标 RED，不宣称功能通过）。
+- **预期退出码**: RED 1（人读负例：删回执后读者改判「未验证」，判不过；G-2 声明不执行目标 RED）；GREEN 0（结构检查，只证卡面六件在场；不宣称功能通过）。
 - **RED 目标失败**: ORACLE-P21-CAPABILITY-RECEIPT；负例是副本里删掉回执文件后，独立读者把该行改判「未验证」；不是 setup 失败。
 - **GREEN 判定器**: ORACLE-P21-CAPABILITY-RECEIPT；三条命令复跑读数与表一致、回执可点、删回执后读者改判「未验证」；判定位置＝`人读协议＋p21-capability-reader`。
 - **证据**: `quality/evidence/build-code/P21/acceptance/AC-P1-002/replay.md` 与三条 `quality/tests/` 回执。
@@ -275,7 +275,7 @@
 - **任务编号**：T003
 - **来源 / FR / AC**: R-03「方向拍板前，找没参与写方案的人用真实输入跑通最小一步」；FR-PROOF-003；AC-P1-003。来源：`...display.md#L37-L47`。
 - **输入**: T002 的三条能力命令之一；`quality/tests/` 的捕获入口；独立执行者的标识、独立性依据，以及一个独立执行上下文的身份/会话原件。提供者：T002 执行者与主会话；执行 owner：T003 执行者/独立执行者；时点：T001/T002 后、方向定稿前。
-- **文件 / 符号**: owner=documentation；`quality/evidence/verify/planning-minimal-chain.md`；回执落 `quality/tests/`（生成物）。只读锚点 `runtime/interface/run-command.mjs:323`。
+- **文件 / 符号**: owner=documentation；`quality/evidence/verify/planning-minimal-chain.md`；回执落 `quality/tests/`（生成物）。只读锚点 `runtime/interface/run-command.mjs:323`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 开发范围：只写这一份记录与它引用的回执。选一条最小链 → 独立执行者跑 → 捕获 → 写执行者/独立性/输入/命令/回执/退出码/目标效果；缺环境写 `incomplete`＋owner。
 - **使用场景**: `p21-independent-runner`｜方向定稿前、本 Phase 验收前｜`quality/evidence/verify/planning-minimal-chain.md`｜看到回执能指认谁跑的、跑了什么输入｜不做什么：不拿「应该能跑」顶，缺环境记 incomplete。
 - **输出 / 失败**: 输出：独立回执与记录；失败：回执来自作者本人或同一上下文、记录没有执行者标识、退出码非零却写「跑通」。失败信号是判者无法从记录与回执指认执行者。
@@ -284,7 +284,7 @@
 - **测试层级 / 技能**: G-2 纯文档窄替代：owned 写路径只有 `.md`；回执由既有捕获生成；关联 AC-P1-003；独立文档审查按 G-2 的客观替代复读执行者与回执。
 - **场景 / 夹具或服务**: 正例：独立执行者在真实根跑一条命令并留回执；反例：作者自己在同一上下文跑同一条命令，再把记录写成独立执行者；判者必须按身份/会话原件与 authorship 判不成立，记回 T003，不许凭记录字段通过。不新增夹具；缺环境时记 `incomplete`。
 - **RED/GREEN 门禁命令**: `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P21-capability-proof.md`
-- **预期退出码**: 0（结构检查；G-2 声明：不执行目标 RED，功能由独立回执与判者证明）。
+- **预期退出码**: RED 1（人读负例：作者自跑回执被当独立回执，判不过；G-2 声明不执行目标 RED）；GREEN 0（结构检查；功能由独立回执与判者证明）。
 - **RED 目标失败**: ORACLE-P21-INDEPENDENT-CHAIN；负例是作者自跑的回执被当作独立回执时，判者必须指出执行者同一；不是 setup 失败。
 - **GREEN 判定器**: ORACLE-P21-INDEPENDENT-CHAIN；独立执行者的标识、独立性依据、输入、命令、回执、退出码、目标效果七件齐，且回执 argv 与命令一致；判定位置＝`人读协议＋p21-independent-runner`。
 - **证据**: `quality/evidence/build-code/P21/acceptance/AC-P1-003/readback.md` 与 `quality/tests/` 回执。
@@ -310,7 +310,7 @@
 - **任务编号**：T004
 - **来源 / FR / AC**: R-04「每条还不知道写明谁补、最晚何时补；到点没补不许再许诺」；R-05「用历史坏例子验结论，至少推翻一条」；FR-PROOF-004、FR-PROOF-005；AC-P1-004、AC-P1-005。来源：`...display.md#L49-L71`。
 - **输入**: T002 的能力表与回执；`skills/decision-log/templates/decision-log-template-v2.md#L126-L133` 的假设台账现状；`...research-001#L255-L258`、`#L365-L377` 的三表素材与坏样本；归档旧读数 `/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-quality-plan-20261208/quality/evidence/build-prd/package-07/baseline-readout.json`（只读）。提供者：仓库/前序调研；执行 owner：T004 执行者；时点：T002 后。
-- **文件 / 符号**: owner=documentation；`quality/evidence/research/planning-assumptions.md`（`## 未验证假设` 与 `## 到期处置`）、`planning-history-faults.md`（`## 历史故障账`）、`planning-history-replay.md`（`## 回放`）；只读锚点 `skills/decision-log/templates/decision-log-template-v2.md:126`。
+- **文件 / 符号**: owner=documentation；`quality/evidence/research/planning-assumptions.md`（`## 未验证假设` 与 `## 到期处置`）、`planning-history-faults.md`（`## 历史故障账`）、`planning-history-replay.md`（`## 回放`）；只读锚点 `skills/decision-log/templates/decision-log-template-v2.md:126`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 开发范围：写两张表与回放记录，不改模板/检查器。① 把 T002 的能力行转成假设并补五列（含「影响的承诺」）；② 用旧坏样本复算，写故障表四列；③ 在副本里删掉一条回执文件，交 `p21-replay-reader` 独立重读方向并写回放记录，T004 只供样本与副本；④ 按真实步骤号（最晚关闭步骤＝第 3 步）把到期未验项标「已退出」，`到期处置` 段写撤回的承诺。
 - **使用场景**: `p21-planning-runner`｜大纲修订前读假设表、调研回放阶段｜`quality/evidence/research/planning-assumptions.md`｜看到到期未验假设被标「已退出」、至少一条「已具备」被改写「被推翻」｜不做什么：不把 unknown 留在方案里继续撑承诺。
 - **输出 / 失败**: 输出：假设表六列、`到期处置` 段、故障表四列、回放记录；失败：假设缺 owner 或最晚步骤、到期项仍挂、回放后「已具备」条数不变、删回执后方向仍宣称成立。失败信号是判者指不出被推翻的条目或到期退出项。
@@ -319,7 +319,7 @@
 - **测试层级 / 技能**: G-2 纯文档窄替代：owned 写路径只有 `.md`；关联 AC-P1-004/005；独立文档审查按 G-2 的客观替代复读两张表与回放记录。
 - **场景 / 夹具或服务**: 正例：一条假设到期未验被标「已退出」，一条旧推断被推翻；反例：把回执删掉后仍在故障表里写「结论一致」，判者必须判不通过。不新增夹具；旧读数只读引用。
 - **RED/GREEN 门禁命令**: `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P21-capability-proof.md`
-- **预期退出码**: 0（结构检查；G-2 声明：不执行目标 RED，功能由判者按两张表复读）。
+- **预期退出码**: RED 1（人读负例：到期假设仍挂方向里、删回执后「已具备」条数不变，判不过；G-2 声明不执行目标 RED）；GREEN 0（结构检查；功能由判者按两张表复读）。
 - **RED 目标失败**: ORACLE-P21-ASSUMPTION-EXPIRY、ORACLE-P21-BAD-SAMPLE；负例是到期假设仍挂在方向里、删回执后「已具备」条数不变；不是 setup 失败。
 - **GREEN 判定器**: ORACLE-P21-ASSUMPTION-EXPIRY；到期未验项标「已退出」并有 owner。ORACLE-P21-BAD-SAMPLE；故障表至少一条「已具备」被改写「被推翻」并给现值，删一条回执后方向不宣称成立。判定位置＝`人读协议＋p21-gate-reviewer`。
 - **证据**: `quality/evidence/build-code/P21/acceptance/AC-P1-004/readback.md`、`.../AC-P1-005/replay.md`。

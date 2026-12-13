@@ -134,10 +134,10 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `quality/evidence/converge/P8/readiness/head.output`（实测 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`） | 机器 | 计划作者 |
-| `node tools/cli/check-requirements-table.mjs /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/breakdown/clean-architecture-planning-verify-20261212-breakdown.md --ids-file /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/converge/P8/readiness/requirements-ids.txt --task-root /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212 --packages P1=5,P2=4,P3=2,P4=4,P5=4,P6=3,P7=1,P8=2,P9=3,P10=2,P11=1,P12=1,P13=3,P14=1,P15=1,P16=1,P17=2,P18=1,P19=1` | 0，`结果：PASS` | `quality/evidence/converge/P8/readiness/tablecheck-good.output`（实测 exit 0，42 节 42 条） | 机器 | 计划作者 |
-| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P28-ten-clause-closeout.md` | 0，`形状合规` | `quality/evidence/converge/P8/readiness/phasecheck.output`（本卡写完即跑） | 机器 | 计划作者 |
-| `rg -n -e 三张表 -e 包数 -e 纳入 -e 条件依赖 workflows/make-decision/SKILL.md specs/acceptance/acceptance.md` | 0 命中（改动前） | `quality/evidence/converge/P8/readiness/tengaps.output`（实测 0） | 机器 | 计划作者 |
-| `node tools/cli/check-requirements-table.mjs /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/converge/P8/readiness/negative-two-counts.md --ids-file /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/converge/P8/readiness/requirements-ids.txt --task-root /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212 --packages P1=5,P2=4,P3=2,P4=4,P5=4,P6=3,P7=1,P8=2,P9=3,P10=2,P11=1,P12=1,P13=3,P14=1,P15=1,P16=1,P17=2,P18=1,P19=1` | 1，点名 `包计数 P7=2，期望 1` | `quality/evidence/converge/P8/readiness/tablecheck-bad.output`（实测 exit 1） | 机器 | 计划作者 |
+| `node tools/cli/check-requirements-table.mjs /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/breakdown/clean-architecture-planning-verify-20261212-breakdown.md --ids-file /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/converge/P8/readiness/requirements-ids.txt --task-root /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212 --packages P1=5,P2=4,P3=2,P4=4,P5=4,P6=3,P7=1,P8=2,P9=3,P10=2,P11=1,P12=1,P13=3,P14=1,P15=1,P16=1,P17=2,P18=1,P19=1` | 0 | `quality/evidence/converge/P8/readiness/tablecheck-good.output`（实测 exit 0，42 节 42 条）；期望原文：0，`结果：PASS` | 机器 | 计划作者 |
+| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P28-ten-clause-closeout.md` | 0 | `quality/evidence/converge/P8/readiness/phasecheck.output`（本卡写完即跑）；期望原文：0，`形状合规` | 机器 | 计划作者 |
+| `rg -n -e 三张表 -e 包数 -e 纳入 -e 条件依赖 workflows/make-decision/SKILL.md specs/acceptance/acceptance.md` | 1 | `quality/evidence/converge/P8/readiness/tengaps.output`（实测 0）；期望原文：0 命中（改动前；rg 无命中即退 1） | 机器 | 计划作者 |
+| `node tools/cli/check-requirements-table.mjs /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/converge/P8/readiness/negative-two-counts.md --ids-file /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/converge/P8/readiness/requirements-ids.txt --task-root /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212 --packages P1=5,P2=4,P3=2,P4=4,P5=4,P6=3,P7=1,P8=2,P9=3,P10=2,P11=1,P12=1,P13=3,P14=1,P15=1,P16=1,P17=2,P18=1,P19=1` | 1 | `quality/evidence/converge/P8/readiness/tablecheck-bad.output`（实测 exit 1）；期望原文：1，点名 `包计数 P7=2，期望 1` | 机器 | 计划作者 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -218,7 +218,7 @@ P9／P16／P17 落盘后本包只需复跑验收 3 的 `git diff --name-only` �
 - **任务编号**：T001
 - **来源 / FR / AC**: R-24、R-25；十处 F 项（`research-001#L363`–`#L379`）；收敛件 D1–D11；spec 编号：FR-P28-001；AC-P28-001、AC-P28-002
 - **输入**：落点表；展示件 R24／R25 段；`make-decision` 交接包 ④/⑥ 现字节；`acceptance.md` 现字节
-- **文件 / 符号**：文件＝两处；符号＝`#ten-clauses`（新节锚）、`#requirements-discovery-gate`（④/⑥）、acceptance 新节标题
+- **文件 / 符号**： 具体路径＝`specs/acceptance/acceptance.md`、`workflows/make-decision/SKILL.md`；符号＝`#ten-clauses`（新节锚）、`#requirements-discovery-gate`（④/⑥）、acceptance 新节标题
 - **动作**：定十行 → 填判据/落点/判法 → 写 acceptance 五行指针 → 交接包 ④/⑥ 各一个 TEN 指针
 - **使用场景**：`p28-accept-reader`｜写或核验收组前｜`specs/acceptance/acceptance.md`｜看到十处各有判据与落点｜不改判据正文
 - **输出 / 失败**：输出改后两文件；失败是某行只有说明、落点打不开、acceptance 复制判据正文、或把 P1/P5 未落盘写成可跑
@@ -227,9 +227,9 @@ P9／P16／P17 落盘后本包只需复跑验收 3 的 `git diff --name-only` �
 - **测试层级 / 技能**：材料类；主技能 `skills/material-writing/SKILL.md`；测面＝`check-phase-acceptance` 形状＋`p28-clause-reader` 人判
 - **场景 / 夹具或服务**：正常＝十行齐且落点可打开；反向＝只在附录写「三张表」（判不过）
 - **RED/GREEN 门禁命令**：`node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P28-ten-clause-closeout.md`（**只作开工前的形状校验**）；目标面的 RED/GREEN 由 `p28-clause-reader` 在改前、改后各跑一次同一份读者规程，记录「打不开或缺判法的 TEN 编号」
-- **预期退出码**：形状校验 RED 0（本卡已合规）；目标面 RED＝读者规程回报 10 个缺失编号；GREEN＝0 个缺失
-- **RED 目标失败**：`ORACLE-P28-TEN` 在改前必须判不过：读者按落点表逐行打开 `workflows/make-decision/SKILL.md` 与 `specs/acceptance/acceptance.md`，十行**全部**打不开（`readiness/tengaps.output`：四关键词命中 0）
-- **GREEN 判定器**：`ORACLE-P28-TEN` 转绿（十行**逐行**打开、各记原件位置与判法，缺失 0）；断言位置＝本卡人读协议＋`p28-clause-reader`
+- **预期退出码**： RED 1（目标面：读者规程回报 10 个缺失编号；形状校验本身为 0 且本卡已合规）；GREEN 0（0 个缺失）
+- **RED 目标失败**： 失败断言：ORACLE-P28-TEN 在改前必须判不过：读者按落点表逐行打开 `workflows/make-decision/SKILL.md` 与 `specs/acceptance/acceptance.md`，十行**全部**打不开（`readiness/tengaps.output`：四关键词命中 0）
+- **GREEN 判定器**： ORACLE-P28-TEN 转绿（十行**逐行**打开、各记原件位置与判法，缺失 0；断言位置＝本卡人读协议＋`p28-clause-reader`
 - **证据**：`quality/evidence/build-code/P28/acceptance/AC-P28-001/`
 - **覆盖上限**：只证明十处接线在场与落点可打开，不证明判据内容对
 - **停止 / 恢复**：某行落点打不开时停该行、写「P1/P5 落盘前只到卡面」，其余九行继续
@@ -269,9 +269,9 @@ P1 未落盘时用 P21 卡 T001 的夹具命令，记 `incomplete` 与 owner）�
 - **测试层级 / 技能**：材料类＋现成检查器；主技能 `skills/backend-testing/SKILL.md` 的测试层级段；测面＝两条真命令＋一条人判
 - **场景 / 夹具或服务**：正常＝坏例退非零并点名；反向＝把坏例改成好例仍红（判法过严，回 T001）
 - **RED/GREEN 门禁命令**：`node tools/cli/check-requirements-table.mjs` 对 `negative-two-counts.md` 跑包计数（负例）与对真表跑（正例）
-- **预期退出码**：负例 1；正例 0
-- **RED 目标失败**：`ORACLE-P28-PKGCOUNT` 在改前必须判不过：坏表退 0（今天坏表已退 1，故本条的 RED 是「表里还没写这条判法」，改后判法可回读）
-- **GREEN 判定器**：`ORACLE-P28-PKGCOUNT` 转绿（坏表退 1 并点名、好表退 0、两条原件在）；断言位置＝本卡人读协议＋`p28-pkgcount-judge`
+- **预期退出码**： RED 1（负例）；GREEN 0（正例）
+- **RED 目标失败**： 失败断言：ORACLE-P28-PKGCOUNT 在改前必须判不过：坏表退 0（今天坏表已退 1，故本条的 RED 是「表里还没写这条判法」，改后判法可回读）
+- **GREEN 判定器**： ORACLE-P28-PKGCOUNT 转绿（坏表退 1 并点名、好表退 0、两条原件在；断言位置＝本卡人读协议＋`p28-pkgcount-judge`
 - **证据**：`quality/evidence/build-code/P28/acceptance/AC-P28-002/`
 - **覆盖上限**：只证明包数与超预算会红，不证明十处内容都对
 - **停止 / 恢复**：P1 未落盘时第①条记 `incomplete` 与 owner＝P1，不拿别的夹具冒
@@ -409,7 +409,7 @@ P1 未落盘时用 P21 卡 T001 的夹具命令，记 `incomplete` 与 owner）�
 - **写序（不当前置）**: 共写同一文件或槽位的包 9（P29）、包 16（P36）、包 17（P37）不当前置：按 `phases/index.md`「热文件 → 写序」总表落盘并重读前写者字节。
 - **消费者**: run-phase、P36（同文件后写者）、P37（acceptance 后写者）、P29（④/⑥ 共写者）、独立验收读者
 - **gate_cmd**: `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P28-ten-clause-closeout.md`
-- **oracle**: `ORACLE-P28-TEN`（十行各有判据/落点/判法）；`ORACLE-P28-PKGCOUNT`（坏表退 1、好表退 0 并点名）；`ORACLE-P28-ACCEPT`（acceptance 五行指针可回表、两个槽位指针在、写集不越界）；断言位置＝本卡人读协议＋四个判者角色
+- **oracle**: ORACLE-P28-TEN（十行各有判据/落点/判法）；ORACLE-P28-PKGCOUNT（坏表退 1、好表退 0 并点名）；ORACLE-P28-ACCEPT（acceptance 五行指针可回表、两个槽位指针在、写集不越界；断言位置＝本卡人读协议＋四个判者角色（`p28-clause-reader`／`p28-pkgcount-judge`／`p28-accept-reader`／`p28-source-reader`）
 - **evidence_path**: planned: quality/evidence/build-code/P28/acceptance/index.json
 - **STOP**: 某行落点打不开、坏例不红、或写集越界时停该条路径，回对应任务补；P1/P5 未落盘时该行记「只到卡面」＋owner，不冒充可跑；其余九处继续，原失败原件不删
 - **覆盖 AC**: AC-P28-001、AC-P28-002、AC-P28-003、AC-P28-004

@@ -128,8 +128,8 @@
 | `wc -l skills/decision-maker/scripts/dispatch.mjs tools/cli/stage-runtime.mjs runtime/interface/human-confirm.mjs tools/cli/check-stage-steps.mjs workflows/make-decision/flows/planning/SKILL.md workflows/make-decision/flows/planning/steps.json runtime/review/stage-materials.json` | 0 | `readiness/files.output`（实测 942／3118／363／4766／195／217／798） | 机器 | 计划负责人 |
 | `shasum -a 256 skills/decision-maker/scripts/dispatch.mjs tools/cli/stage-runtime.mjs runtime/interface/human-confirm.mjs workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/files.output`（实测 `90ebf238…bfbb`／`5cecb127…c1186`／`aa44b768…76d42`／`7b79d64d…3beb`） | 机器 | 计划负责人 |
 | `grep -n 'quality/reviews/' workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/greps.output`（实测命中 `:107`、`:145`） | 机器 | 计划负责人 |
-| `node tools/cli/check-stage-steps.mjs --stage=make-decision --task-path=<任务根> --material-root=<材料根>` | 基线读数：`exit 1`，第 6/7/8/9 步“未留痕” | `readiness/checker-baseline.output`（实测 `exit=1`；**注意**：本任务 decision-log 写的是普通任务，这次读的是 `flows/normal` 的第 6–9 步，不是规划流；规划流的同类结论由 `check-stage-steps.mjs:420-427` 的目录规则＋规划 `steps.json:107/145` 推出） | 机器 | 计划负责人 |
-| `grep -rn 'validateReportableFindingDispositions' --include='*.mjs' . --exclude-dir=node_modules` | 8 处：1 处定义＋7 处测试；**0 处生产消费者** | `readiness/greps.output` | 机器 | 计划负责人 |
+| `node tools/cli/check-stage-steps.mjs --stage=make-decision --task-path=<任务根> --material-root=<材料根>` | 1 | `readiness/checker-baseline.output`（实测 `exit=1`；**注意**：本任务 decision-log 写的是普通任务，这次读的是 `flows/normal` 的第 6–9 步，不是规划流；规划流的同类结论由 `check-stage-steps.mjs:420-427` 的目录规则＋规划 `steps.json:107/145` 推出）；期望原文：基线读数：`exit 1`，第 6/7/8/9 步“未留痕” | 机器 | 计划负责人 |
+| `grep -rn 'validateReportableFindingDispositions' --include='*.mjs' . --exclude-dir=node_modules` | 0 | `readiness/greps.output`；期望原文：8 处：1 处定义＋7 处测试；**0 处生产消费者**（grep 命中即退 0） | 机器 | 计划负责人 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -204,18 +204,18 @@
 - **任务编号**：T001
 - **来源 / FR / AC**: R-16–R-19；spec 编号：FR-P25-001、FR-P25-002、FR-P25-003、FR-P25-004；AC-P25-001、AC-P25-002、AC-P25-003、AC-P25-004、AC-P25-005、AC-P25-006；本卡验收 1–6
 - **输入**: HEAD `55dc65c1`；`tests/contract/narrow-tool-human-confirm.test.mjs` 与 `human-confirmation-v3.test.mjs` 的夹具形状；本卡验收 1–6
-- **文件 / 符号**: 新建 `tests/contract/p25-planning-step-gates.test.mjs`；五个 `ORACLE-P25-*` 标签；证据根目录 `quality/evidence/build-code/P25/`
+- **文件 / 符号**: 新建 `tests/contract/p25-planning-step-gates.test.mjs`；五个 `ORACLE-P25-*` 标签；证据根目录 `quality/evidence/build-code/P25/`；符号：ORACLE-P25- 等标签
 - **动作**: 建证据根 → 写五组失败断言 → 跑红 → 存读数
-- **使用场景**: `p25-test-writer`｜开工第一件｜新测试文件｜看到至少三条红｜不改实现
+- **使用场景**: `p25-test-writer`｜开工第一件｜新测试文件（`tests/contract/p25-planning-step-gates.test.mjs`）｜看到至少三条红｜不改实现
 - **输出 / 失败**: 输出测试与红读数；失败信号是五条都绿（说明断言跟着实现写）
 - **边界 / 禁止改动**: 实现文件、冻结测试、`vitest.config.mjs`
 - **依赖**: 无
 - **测试层级 / 技能**: 合同测试；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: `mkdtemp` 任务根＋工作树；夹具含一条确认记录、一条方向审记录、`prd.md` 与 `tasks/T001-a.md`
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p25-planning-step-gates.test.mjs --reporter=dot`
-- **预期退出码**: 本任务期望非 0（红是交付物）
-- **RED 目标失败**: 至少 `ORACLE-P25-CONFIRM-BINDING`、`ORACLE-P25-REVIEW-VERSION`、`ORACLE-P25-DISPATCH-SUPPLY` 三条红
-- **GREEN 判定器**: 不在本任务；由 T002–T005 分别转绿
+- **预期退出码**: RED 1（红是交付物，本任务期望非 0）；GREEN 0（T002 转绿后）
+- **RED 目标失败**: 失败断言：至少 ORACLE-P25-CONFIRM-BINDING、ORACLE-P25-REVIEW-VERSION、ORACLE-P25-DISPATCH-SUPPLY 三条红
+- **GREEN 判定器**: ORACLE-P25-CONFIRM-BINDING；不在本任务；由 T002–T005 分别转绿
 - **证据**: `acceptance/V0-red/`
 - **覆盖上限**: 红断言只证明“现在的实现不做这件事”，不证明新门设计正确
 - **停止 / 恢复**: 某断言在改前已绿 → 记“该门可能已存在”并保读数，不删
@@ -249,9 +249,9 @@
 - **任务编号**：T002
 - **来源 / FR / AC**: R-19；`P5-converge.md` C.1；spec 编号：FR-P25-004；AC-P25-001、AC-P25-002；本卡验收 1、2
 - **输入**: `runtime/interface/human-confirm.mjs:305-330`；`tools/cli/stage-runtime.mjs:2902-2915`；`human-confirmation-v3.test.mjs:20`（字段集断言）
-- **文件 / 符号**: `recordConfirmation`（可选 `materialBindings`）；`stage-runtime` 私有归一 helper 与规划 confirm 分支；文件 `runtime/interface/human-confirm.mjs`、`tools/cli/stage-runtime.mjs`
+- **文件 / 符号**: `recordConfirmation`（可选 `materialBindings`）；`stage-runtime` 私有归一 helper 与规划 confirm 分支；文件 `runtime/interface/human-confirm.mjs`、`tools/cli/stage-runtime.mjs`；符号：`recordConfirmation`、`materialBindings`
 - **动作**: 形状校验（写前）→ 归一 → 读字节 → 覆盖判定 → 条件写字段
-- **使用场景**: `p25-confirm-writer`｜规划确认｜`stage-runtime confirm`｜看到绑定摘要或具名拒绝｜不改非规划字段集
+- **使用场景**: `p25-confirm-writer`｜规划确认｜`stage-runtime confirm`（`runtime/interface/human-confirm.mjs`）｜看到绑定摘要或具名拒绝｜不改非规划字段集
 - **输出 / 失败**: 输出确认记录；失败信号是 ref 读不到仍写记录、缺覆盖仍放行、非规划记录多出字段
 - **边界 / 禁止改动**: `check-stage-steps.mjs`、`review-record-route.mjs`、`core/task-close.mjs`、冻结测试、普通/小改动/根路线行为
 - **依赖**: T001
@@ -259,8 +259,8 @@
 - **场景 / 夹具或服务**: 正常＝证据区展品 1 条＋工作树 1 条；反向＝不存在路径、目录、越界、细节确认缺任务文件、只给工作树 prd 无任务文件、第 5 步骨架含“待建”路径（应通过）
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p25-planning-step-gates.test.mjs --reporter=dot`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P25-CONFIRM-BINDING` 与 `ORACLE-P25-CONFIRM-SCOPE`（T001 已写红）
-- **GREEN 判定器**: 上述两条转绿；断言位置=`tests/contract/p25-planning-step-gates.test.mjs`
+- **RED 目标失败**: 失败断言：ORACLE-P25-CONFIRM-BINDING 与 ORACLE-P25-CONFIRM-SCOPE（T001 已写红）
+- **GREEN 判定器**: ORACLE-P25-CONFIRM-BINDING；上述两条转绿；断言位置=`tests/contract/p25-planning-step-gates.test.mjs`
 - **证据**: `acceptance/V1-binding/`、`acceptance/V2-scope/`
 - **覆盖上限**: 只证明“确认时读到的字节被记下”；**不证明这些字节就是宿主展示给用户的字节**（展示发生在宿主，没有捕获；见“证明上限”与 `P5-converge.md` 的残余风险）
 - **停止 / 恢复**: 旧调用方形状无法归一、或 P24 已落的存在性校验与本包冲突时停在本卡，先与 P24 持笔人对齐错误码；恢复后只重跑受影响验收
@@ -284,9 +284,9 @@
 - **任务编号**：T003
 - **来源 / FR / AC**: R-16；`P5-converge.md` C.2；spec 编号：FR-P25-001；AC-P25-003；本卡验收 3
 - **输入**: `stage-runtime.mjs:2598-2760`；`review-record-route.mjs:331`；`skills/wh-review/contracts/make-decision.md:23`
-- **文件 / 符号**: `recordTaskReview` 私有判定；文件 `tools/cli/stage-runtime.mjs`、`skills/wh-review/contracts/make-decision.md`
+- **文件 / 符号**: `recordTaskReview` 私有判定；文件 `tools/cli/stage-runtime.mjs`、`skills/wh-review/contracts/make-decision.md`；符号：`recordTaskReview`
 - **动作**: 读确认 → 比骨架摘要 → 注入 `subject` → 不符即拒
-- **使用场景**: `p25-review-writer`｜规划方向审｜`review --action=record`｜看到版本拒绝或可回读的两摘要｜不改材料键
+- **使用场景**: `p25-review-writer`｜规划方向审｜`review --action=record`（`tools/cli/stage-runtime.mjs`）｜看到版本拒绝或可回读的两摘要｜不改材料键
 - **输出 / 失败**: 输出审查记录；失败信号是版本不符仍派 provider、记录里没有规划绑定
 - **边界 / 禁止改动**: `review-record-route.mjs`、`stage-materials.json`、`review-materials.mjs`
 - **依赖**: T002
@@ -294,8 +294,8 @@
 - **场景 / 夹具或服务**: 正常＝骨架摘要一致；反向＝声明值差一字符、真改文件字节（旧解析器拒）、缺 `planning_binding`、确认属另一任务
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p25-planning-step-gates.test.mjs --reporter=dot`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P25-REVIEW-VERSION`
-- **GREEN 判定器**: `ORACLE-P25-REVIEW-VERSION` 转绿；断言位置=同上
+- **RED 目标失败**: 失败断言：ORACLE-P25-REVIEW-VERSION
+- **GREEN 判定器**: ORACLE-P25-REVIEW-VERSION 转绿；断言位置=同上
 - **证据**: `acceptance/V3-version/`
 - **覆盖上限**: 只证明“审的字节＝确认的字节”；不证明审查者读过问答原件（见“证明上限”第 1 条），也不证明审查质量
 - **停止 / 恢复**: provider 不可用时记录 `unavailable` 并保留真实原因，不停本卡
@@ -328,7 +328,7 @@
 - **任务编号**：T004
 - **来源 / FR / AC**: R-17；`P5-converge.md` C.3；spec 编号：FR-P25-002；AC-P25-004；本卡验收 4
 - **输入**: `dispatch.mjs:674-705`、`:711-770`、`:897`；`stage-review-disposition.mjs:16-33`；`stage-runtime.mjs:2733`；`stage-content-contracts.mjs:35`
-- **文件 / 符号**: `enforceMakeDecisionDispatchGate` 内新增 `planningSupplyGaps`；文件 `dispatch.mjs`、`skills/decision-maker/templates/package-context.md`
+- **文件 / 符号**: `enforceMakeDecisionDispatchGate` 内新增 `planningSupplyGaps`；文件 `dispatch.mjs`、`skills/decision-maker/templates/package-context.md`；符号：`enforceMakeDecisionDispatchGate`、`planningSupplyGaps`
 - **动作**: 判路线 → 按确认 ref 选确认 → 选方向审记录 → 判全量处置 → 抛 gap 或渲染两行
 - **使用场景**: `p25-dispatch-writer`｜规划派发前｜`dispatch.mjs`｜看到 `PLANNING_SUPPLY_UNMET` 与 `--out` 不存在｜不改其它路线
 - **输出 / 失败**: 输出三份 brief 或拒绝；失败信号是缺料仍写 brief/建目录、未知路线静默放行、minor finding 无处置仍过
@@ -338,8 +338,8 @@
 - **场景 / 夹具或服务**: 正例＝齐料、确认后 prd 续写；反例＝缺确认、缺回件、确认文件被改、缺一条 minor 处置、accepted_risk 缺答复、任务类型 unknown、多条方向审记录
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p25-planning-step-gates.test.mjs --reporter=dot`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P25-DISPATCH-SUPPLY`
-- **GREEN 判定器**: 同上转绿
+- **RED 目标失败**: 失败断言：ORACLE-P25-DISPATCH-SUPPLY
+- **GREEN 判定器**: ORACLE-P25-DISPATCH-SUPPLY；同上转绿
 - **证据**: `acceptance/V4-dispatch/`
 - **覆盖上限**: 只证明“缺件不写 brief”；不证明包作者真的开工（宿主派发不在本包）
 - **停止 / 恢复**: 旧夹具（普通任务）被误挡时停在本卡改判定条件并保原输出
@@ -363,9 +363,9 @@
 - **任务编号**：T005
 - **来源 / FR / AC**: R-18、R-17 的边界；`P5-clarify.md` Q1 选项 A；spec 编号：FR-P25-003、FR-P25-002、FR-P25-004；AC-P25-005、AC-P25-006；本卡验收 5、6
 - **输入**: `planning/steps.json:138-156`；`planning/SKILL.md:109-117`；`step-consumer-design.md:63`；`tests/contract/narrow-tool-human-confirm.test.mjs`、`tests/contract/p7-dispatch-routes.test.mjs`、`tests/stage-risk-acceptance.test.mjs`
-- **文件 / 符号**: 第 8 步 `observable_result` 与 SKILL 正文；文件 `planning/steps.json`、`planning/SKILL.md`
+- **文件 / 符号**: 第 8 步 `observable_result` 与 SKILL 正文；文件 `planning/steps.json`、`planning/SKILL.md`；符号：`observable_result`
 - **动作**: 写一句 → 三处同字 → `grep -F` 复核 → 跑旧回归
-- **使用场景**: `p25-text-writer`｜第 8 步处置｜三份材料｜看到同一句、旧夹具不变｜不改五问
+- **使用场景**: `p25-text-writer`｜第 8 步处置｜三份材料（`planning/steps.json`）｜看到同一句、旧夹具不变｜不改五问
 - **输出 / 失败**: 输出三处同句与旧回归输出；失败信号是只改一处、或旧路线被误挡
 - **边界 / 禁止改动**: detail 轨合同、`check-stage-steps.mjs`、`step-consumer-design.md`、冻结测试
 - **依赖**: T004
@@ -373,8 +373,8 @@
 - **场景 / 夹具或服务**: 正常＝三处可 grep；反向＝删任一处
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p25-planning-step-gates.test.mjs tests/contract/narrow-tool-human-confirm.test.mjs tests/contract/p7-dispatch-routes.test.mjs tests/stage-risk-acceptance.test.mjs --reporter=dot`
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P25-STEP8-SENTENCE` 必须先红
-- **GREEN 判定器**: 该 oracle 转绿＋三份旧测试绿
+- **RED 目标失败**: 失败断言：ORACLE-P25-STEP8-SENTENCE 必须先红
+- **GREEN 判定器**: ORACLE-P25-STEP8-SENTENCE；该 oracle 转绿＋三份旧测试绿
 - **证据**: `acceptance/V5-sentence/`、`acceptance/V6-regression/`
 - **覆盖上限**: 只证明“句子在、同字、旧路线不变”；不证明细节审真的按它审
 - **停止 / 恢复**: 用户答复改成“排除”时停在本卡，只改本条与验收 5
@@ -477,7 +477,7 @@
 - **写序（不当前置）**: 同写 `stage-runtime.mjs` 的包 6（P26）与包 10（P30）是后写者：按 `phases/index.md`「热文件 → 写序」总表落盘，开工前重读前写者当前字节。
 - **消费者**: P27 回归网作者；主会话（spec 单写主）
 - **gate_cmd**: `npx --no-install vitest run tests/contract/p25-planning-step-gates.test.mjs tests/contract/narrow-tool-human-confirm.test.mjs tests/contract/human-confirmation-v3.test.mjs tests/contract/p7-dispatch-routes.test.mjs tests/stage-risk-acceptance.test.mjs --reporter=dot`
-- **oracle**: `ORACLE-P25-CONFIRM-BINDING`、`ORACLE-P25-CONFIRM-SCOPE`、`ORACLE-P25-REVIEW-VERSION`、`ORACLE-P25-DISPATCH-SUPPLY`、`ORACLE-P25-STEP8-SENTENCE`；断言位置=`tests/contract/p25-planning-step-gates.test.mjs`（T001 新建并先写红；本卡写作时该文件尚不存在，属新建标签的同一批）
+- **oracle**: ORACLE-P25-CONFIRM-BINDING、ORACLE-P25-CONFIRM-SCOPE、ORACLE-P25-REVIEW-VERSION、ORACLE-P25-DISPATCH-SUPPLY、ORACLE-P25-STEP8-SENTENCE；断言位置=`tests/contract/p25-planning-step-gates.test.mjs`（T001 新建并先写红；本卡写作时该文件尚不存在，属新建标签的同一批）
 - **evidence_path**: `planned: quality/evidence/build-code/P25/acceptance/V0-red/`、`…/V1-binding/`、`…/V2-scope/`、`…/V3-version/`、`…/V4-dispatch/`、`…/V5-sentence/`、`…/V6-regression/`
 - **STOP**: 旧调用方形状无法归一、普通路线被误挡、坏例红不下来、或 P24 已落校验与本包冲突时停该条路径；找对应任务持有者修；其余门继续，原失败原件不删
 - **覆盖需求**: R16、R17、R18、R19

@@ -629,11 +629,11 @@ active 仓 `grep -c '原本应该怎样'` 三个写入面各 `0`。不做的后�
   `grep -c '缺这一句即该票不成立' workflows/make-decision/flows/planning/SKILL.md`、
   `grep -c '诊断三问' skills/wh-review/contracts/unit-card.md`。
   必红反例：把三问抄进一句引文而三处没有判据位／停点／落点，前四条里至少一条会掉到 `0`；单文件字面命中不算过，真判在验收 1–5
-- **oracle**（四个标签各有断言）: ORACLE-P36-CANON（断言：正本六件齐，陌生人答得出三问与停点）、
+- **oracle**: ORACLE-P36-CANON（断言：正本六件齐，陌生人答得出三问与停点；断言位置＝本卡人读协议＋`p36-ac1-judge`）、
   ORACLE-P36-STEP2（断言：第 2 步出口有「不得进第 3 步」）、ORACLE-P36-STEP4（断言：任务票缺②不成立）、
-  ORACLE-P36-REVIEW（断言：卡面第 8 问落点带可判形态）；四者都落在本卡的人读协议与判者，底层可跑断言是
-  `tests/contract/new-feature-material-integration.test.mjs`（`ORACLE-PREP-003` 的合同核对项）、
-  `tests/contract/review-materials-contract.test.mjs`（`ORACLE-P3-REVIEW-CONTRACT`）、
+  ORACLE-P36-REVIEW（断言：卡面第 8 问落点带可判形态）；四者都落在本卡的人读协议与判者（`p36-ac1-judge`／`p36-ac2-judge`／`p36-ac3-judge`／`p36-ac4-judge`），断言位置＝本卡人读协议＋`p36-ac1-judge`，底层可跑断言是
+  `tests/contract/new-feature-material-integration.test.mjs`（ORACLE-PREP-003 的合同核对项）、
+  `tests/contract/review-materials-contract.test.mjs`（ORACLE-P3-REVIEW-CONTRACT）、
   `tests/contract/make-decision-flows.test.mjs`（流程结构）、`tests/contract/p5-review-order.test.mjs`（审查顺序）
 - **evidence_path**: planned: quality/evidence/converge/P16/acceptance/index.json
 - **STOP**: 三处 `grep -c` 任一仍为 `0`、`unit-card.md` 出现 `5. **` 及以后条目、`steps.json` 字节与 `05-readiness.txt` 第 14 条不符、

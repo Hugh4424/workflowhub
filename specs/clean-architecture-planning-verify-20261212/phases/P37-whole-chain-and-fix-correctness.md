@@ -218,33 +218,33 @@
 每条命令在写进本表前真跑过一次；读数原件 `quality/evidence/converge/P17/05-readiness.txt`，
 基线 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`（工作树 `/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212`）。
 
-「时点」列只有两类：**基线**（开工前必须成立的读数）、**目标**（改完必须成立的读数）；**环境**是只看可用性的第三类。
-RED／GREEN 是基线／目标的子标签，写在同一格（如「基线（RED）」），不另立第四、第五类。
-同一命令在两列里出现时，两行分开写，不合并。
+每行的时点写在「证据」列：**基线**（开工前必须成立的读数）、**目标**（改完必须成立的读数）；**环境**是只看可用性的第三类。
+RED／GREEN 是基线／目标的子标签，写在同一处（如「基线（RED）」），不另立第四、第五类。
+同一命令在两个时点出现时，两行分开写，不合并。
 
-| 命令 | 时点 | 期望（基线／目标／环境） | 预期退出码 | 证据 | 机器或人判 | 负责人 |
-| --- | --- | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 基线 | `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 0 | `05-readiness.txt` 第 1 条 | 机器 | P37 执行者 |
-| `node --version` | 环境 | `v24.14.0` | 0 | 第 2 条 | 机器 | P37 执行者 |
-| `wc -lc skills/spec-analyze/SKILL.md specs/acceptance/acceptance.md specs/acceptance/README.md` | 基线 | `475 78247`、`28 2642`、`20 2366` | 0 | 第 3 条 | 机器 | P37 执行者 |
-| `shasum -a 256` 同三文件 | 基线 | `f5396707…`、`75f1801b…`、`39268837…` | 0 | 第 4 条 | 机器 | P37 执行者 |
-| `grep -c '只在收口阶段报' skills/spec-analyze/SKILL.md` | 基线 | 输出 `1` | 0 | 第 6 条 | 机器 | P37 执行者 |
-| 同上（改后） | 目标 | 输出 `0` | 1 | 交付时同批取 | 机器 | T002 执行者 |
-| `grep -c '整链' skills/spec-analyze/SKILL.md` | 基线 | 输出 `2`（两处都在现文旧口径里） | 0 | 第 5 条 | 机器 | P37 执行者 |
-| `grep -c '整链读数' skills/spec-analyze/SKILL.md` | 目标 | ≥1（定义一处） | 0 | 交付时同批取 | 机器 | T002 执行者 |
-| `grep -c '整链' specs/acceptance/acceptance.md` | 基线 | 输出 `0` | 1 | 第 7 条 | 机器 | P37 执行者 |
-| `grep -c '改对' specs/acceptance/acceptance.md`（`复跑`、`坏例` 同法各跑一次） | 基线 | 输出 `0` | 1 | 第 9 条 | 机器 | P37 执行者 |
-| `grep -c 'KR-CHAIN-001' specs/acceptance/README.md` | 基线 | 输出 `0` | 1 | 第 10 条 | 机器 | P37 执行者 |
-| `grep -c 'KR-FIX-001' specs/acceptance/acceptance.md` | 目标 | ≥1 | 0 | 交付时同批取 | 机器 | T003 执行者 |
-| `grep -c '已判环=' specs/acceptance/acceptance.md` | 目标 | 输出 `0`（不复制格式） | 1 | 交付时同批取 | 机器 | T003 执行者 |
-| `test -f tests/contract/p37-whole-chain-and-fix-correctness.test.mjs` | 基线 | 输出 `missing`（尚未建） | 1 | 第 12 条 | 机器 | P37 执行者 |
-| `grep -c '整链' tests/contract/spec-analyze-classes.test.mjs` | 基线 | 输出 `0`（改这两句不打红既有断言） | 1 | 第 13 条 | 机器 | P37 执行者 |
-| `node --test tests/contract/clean-architecture-sample.node-test.mjs` | 环境 | `pass 6 / fail 0`（证明 node:test 面可跑） | 0 | 第 19 条 | 机器 | P37 执行者 |
-| `node --test tests/contract/p37-whole-chain-and-fix-correctness.test.mjs` | 基线（RED） | 非 0（文档断言必红） | 非 0 | `…/AC-P37-003/red.txt` | 机器 | T001 执行者 |
-| 同上（改后） | 目标（GREEN） | `pass N / fail 0` | 0 | `…/AC-P37-003/green.txt` | 机器 | T004 执行者 |
-| `npx --no-install markdownlint-cli2` 三个正本 | 目标 | `0 error(s)`，且不在 ignore 名单 | 0 | 交付时同批取 | 机器 | 各任务执行者 |
-| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P37-whole-chain-and-fix-correctness.md` | 环境 | 每条 `### 验收` 行 `形状合规`、`0 failed` | 0 | `09-selfcheck.txt` | 机器 | 计划作者 |
-| `node node_modules/vitest/vitest.mjs run tests/contract/spec-analyze-classes.test.mjs` | 环境 | **unavailable**：`MODULE_NOT_FOUND`（`node_modules` 空）；不写成通过 | 非 0 | 第 18 条 | 机器 | 环境／主会话 |
+| 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
+| --- | --- | --- | --- | --- |
+| `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条；时点：基线；期望读数：`55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P37 执行者 |
+| `node --version` | 0 | 第 2 条；时点：环境；期望读数：`v24.14.0` | 机器 | P37 执行者 |
+| `wc -lc skills/spec-analyze/SKILL.md specs/acceptance/acceptance.md specs/acceptance/README.md` | 0 | 第 3 条；时点：基线；期望读数：`475 78247`、`28 2642`、`20 2366` | 机器 | P37 执行者 |
+| `shasum -a 256` 同三文件 | 0 | 第 4 条；时点：基线；期望读数：`f5396707…`、`75f1801b…`、`39268837…` | 机器 | P37 执行者 |
+| `grep -c '只在收口阶段报' skills/spec-analyze/SKILL.md` | 0 | 第 6 条；时点：基线；期望读数：输出 `1` | 机器 | P37 执行者 |
+| 同上（改后） | 1 | 交付时同批取；时点：目标；期望读数：输出 `0` | 机器 | T002 执行者 |
+| `grep -c '整链' skills/spec-analyze/SKILL.md` | 0 | 第 5 条；时点：基线；期望读数：输出 `2`（两处都在现文旧口径里） | 机器 | P37 执行者 |
+| `grep -c '整链读数' skills/spec-analyze/SKILL.md` | 0 | 交付时同批取；时点：目标；期望读数：≥1（定义一处） | 机器 | T002 执行者 |
+| `grep -c '整链' specs/acceptance/acceptance.md` | 1 | 第 7 条；时点：基线；期望读数：输出 `0` | 机器 | P37 执行者 |
+| `grep -c '改对' specs/acceptance/acceptance.md`（`复跑`、`坏例` 同法各跑一次） | 1 | 第 9 条；时点：基线；期望读数：输出 `0` | 机器 | P37 执行者 |
+| `grep -c 'KR-CHAIN-001' specs/acceptance/README.md` | 1 | 第 10 条；时点：基线；期望读数：输出 `0` | 机器 | P37 执行者 |
+| `grep -c 'KR-FIX-001' specs/acceptance/acceptance.md` | 0 | 交付时同批取；时点：目标；期望读数：≥1 | 机器 | T003 执行者 |
+| `grep -c '已判环=' specs/acceptance/acceptance.md` | 1 | 交付时同批取；时点：目标；期望读数：输出 `0`（不复制格式） | 机器 | T003 执行者 |
+| `test -f tests/contract/p37-whole-chain-and-fix-correctness.test.mjs` | 1 | 第 12 条；时点：基线；期望读数：输出 `missing`（尚未建） | 机器 | P37 执行者 |
+| `grep -c '整链' tests/contract/spec-analyze-classes.test.mjs` | 1 | 第 13 条；时点：基线；期望读数：输出 `0`（改这两句不打红既有断言） | 机器 | P37 执行者 |
+| `node --test tests/contract/clean-architecture-sample.node-test.mjs` | 0 | 第 19 条；时点：环境；期望读数：`pass 6 / fail 0`（证明 node:test 面可跑） | 机器 | P37 执行者 |
+| `node --test tests/contract/p37-whole-chain-and-fix-correctness.test.mjs` | 非零 | `…/AC-P37-003/red.txt`；时点：基线（RED）；期望读数：非 0（文档断言必红） | 机器 | T001 执行者 |
+| 同上（改后） | 0 | `…/AC-P37-003/green.txt`；时点：目标（GREEN）；期望读数：`pass N / fail 0` | 机器 | T004 执行者 |
+| `npx --no-install markdownlint-cli2` 三个正本 | 0 | 交付时同批取；时点：目标；期望读数：`0 error(s)`，且不在 ignore 名单 | 机器 | 各任务执行者 |
+| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P37-whole-chain-and-fix-correctness.md` | 0 | `09-selfcheck.txt`；时点：环境；期望读数：每条 `### 验收` 行 `形状合规`、`0 failed` | 机器 | 计划作者 |
+| `node node_modules/vitest/vitest.mjs run tests/contract/spec-analyze-classes.test.mjs` | 非零 | 第 18 条；时点：环境；期望读数：**unavailable**：`MODULE_NOT_FOUND`（`node_modules` 空）；不写成通过 | 机器 | 环境／主会话 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -346,7 +346,7 @@ README 两行在场；配套两处各 ≥1；两个坏例被拒、两个正例�
 - **输入**: 当前字节（`05-readiness.txt` 的四条基线读数）；`tests/contract/clean-architecture-sample.node-test.mjs`（node:test 写法样板）
 - **文件 / 符号**: 新增 `tests/contract/p37-whole-chain-and-fix-correctness.test.mjs`；符号：`ORACLE-P37-CHAIN`、`ORACLE-P37-FIX`、`judgeChainReading`、`judgeFixRecord`、两个坏例常量
 - **动作**: 写测试与两个坏例 → 在当前字节跑 `node --test` 取 RED → 单独跑两个坏例证明被拒 → 两份输出落证据目录
-- **使用场景**: `p37-test-author`｜任何正文改动之前｜当前字节与两个坏例｜RED 原件与坏例被拒的判法｜不改判据正文
+- **使用场景**: `p37-test-author`｜任何正文改动之前｜当前字节与两个坏例（`tests/contract/p37-whole-chain-and-fix-correctness.test.mjs`）｜RED 原件与坏例被拒的判法｜不改判据正文
 - **输出 / 失败**: 输出一个 node:test 文件与两份读数；失败是只断言字面在场、条件重叠、缺 `badCase` 仍返回 `可判`、或依赖第三方包
 - **边界 / 禁止改动**: 两份正本文档（任务 2、3）、`tools/cli/**`、`workflows/**`、其它测试文件
 - **依赖**: 无
@@ -408,17 +408,17 @@ README 两行在场；配套两处各 ≥1；两个坏例被拒、两个正例�
 - **任务编号**：T002
 - **来源 / FR / AC**: PRD-N3（`display:488`；`consolidated-42.md:88-99`；包 `:744-748`）；草案 FR-N3-01、FR-N3-02、FR-N3-03；AC-P37-001、AC-P37-003；spec FR：FR-P37-001、FR-P37-003；本卡验收 1、3
 - **输入**: `skills/spec-analyze/SKILL.md`（475 行／`f5396707…`）；`05-readiness.txt` 第 5、6 条；`workflows/*/steps.json` 三处 slug
-- **文件 / 符号**: 只改 `skills/spec-analyze/SKILL.md`；新增节标题 `### 阶段出口的整链读数`、字面 `整链读数`、四取值＋`无法判`、四段式形状；不新增文件
+- **文件 / 符号**: 只改 `skills/spec-analyze/SKILL.md`；新增节标题 `### 阶段出口的整链读数`、字面 `整链读数`、四取值＋`无法判`、四段式形状；不新增文件；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 退役 `:136` 旧句（换互斥决策表）→ 在 `:142`／`:144` 之间插入整链读数节（链一条＋映射 5 行＋四段式＋三条判错＋并入披露一句）→ 四阶段表后加一句 → 复跑三条命令留原件
-- **使用场景**: `p37-exit-author`｜阶段末写披露时｜本阶段材料与四个出口｜看到四段式读数与三条判错｜不新增第二条链
+- **使用场景**: `p37-exit-author`｜阶段末写披露时｜本阶段材料与四个出口（`skills/spec-analyze/SKILL.md`）｜看到四段式读数与三条判错｜不新增第二条链
 - **输出 / 失败**: 输出三处改动；失败是写出第二条链、决策表重叠、`未验证` 不点名、或把「本阶段判到哪」列改宽
 - **边界 / 禁止改动**: 七环定义、环级判词、块 A/B/C/F、`workflows/**`、`specs/acceptance/**`、`tools/**` 一律不动
 - **依赖**: 无（可与 T001 并行；T001 之后落盘，落盘顺序见「热文件 → 写序」）
 - **测试层级 / 技能**: 纯文档（G-2 窄替代）＋人读回放；主技能 `skills/material-writing/SKILL.md`；测面＝判据读数、四出口读回、结构断言（T001）
 - **场景 / 夹具或服务**: 正常用例＝当前字节上三处改动；反向用例＝把五环节写成第二条链、决策表条件重叠、`未验证` 不点名（都必须被判错）；清理＝无临时文件
-- **RED/GREEN 门禁命令**: `grep -c '只在收口阶段报' skills/spec-analyze/SKILL.md`（必红反例：这一行没被退役时输出 `1`／退 0；退役后同一命令输出 `0`／退 1）
+- **RED/GREEN 门禁命令**: `bash -c "grep -c '只在收口阶段报' skills/spec-analyze/SKILL.md"`（必红反例：这一行没被退役时输出 `1`／退 0；退役后同一命令输出 `0`／退 1）
 - **预期退出码**: RED 0（输出 `1`，改动前）；GREEN 1（输出 `0`）——G-2 纯文档替代，客观判据是这两次读数加 `整链读数` ≥1
-- **RED 目标失败**: ORACLE-P37-CHAIN — 改动前 `grep -c '只在收口阶段报'` 必须输出 `1`、且 `grep -c '整链读数'` 输出 `0`；若已变，停手重核
+- **RED 目标失败**: 失败断言：ORACLE-P37-CHAIN — 改动前 `grep -c '只在收口阶段报'` 必须输出 `1`、且 `grep -c '整链读数'` 输出 `0`；若已变，停手重核
 - **GREEN 判定器**: ORACLE-P37-CHAIN — 改动后 `只在收口阶段报` 0 命中、`整链读数` ≥1、映射 5 行齐、四阶段表后那句在场、决策表三边界齐；
   断言位置=人读协议（本卡「怎么验证」节）＋ `p37-chain-reader`；结构断言由 T001 的测试承载
 - **证据**: `quality/evidence/converge/P17/acceptance/AC-P37-001/`（三条命令读数与四出口读回）、`…/AC-P37-003/`（单一权威 grep）
@@ -470,17 +470,17 @@ README 两行在场；配套两处各 ≥1；两个坏例被拒、两个正例�
 - **任务编号**：T003
 - **来源 / FR / AC**: PRD-N3、PRD-N4（`display:488`／`500`；`consolidated-42.md:88-112`；包 `:744-752`）；草案 FR-N3-03、FR-N4-01…03；AC-P37-002、AC-P37-003；spec 编号：FR-P37-001、FR-P37-002、FR-P37-003；AC-P37-004；本卡验收 2、3
 - **输入**: `specs/acceptance/acceptance.md`（28 行／`75f1801b…`）、`README.md`（20 行／`39268837…`）、`done.md:3`；`spec-analyze` 新节锚；`phases/P28-ten-clause-closeout.md:182-186`；`skills/spec-plan/scripts/build-decision-baseline.mjs` 的 `reconcileFindings`
-- **文件 / 符号**: 只改 `specs/acceptance/acceptance.md`、`specs/acceptance/README.md`；新增字面 `KR-CHAIN-001`、`KR-FIX-001`、`坏例原件`、`复跑回执`、`未改对`、`不可判`
+- **文件 / 符号**: 只改 `specs/acceptance/acceptance.md`、`specs/acceptance/README.md`；新增字面 `KR-CHAIN-001`、`KR-FIX-001`、`坏例原件`、`复跑回执`、`未改对`、`不可判`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 三条基线读数 → 插新节（两条规则＋三件表＋三值结论＋四类不算＋不核销角色）→ 反例节加一行 → README 加两行与两段 owner 句 → 逐个点锚 → 复跑读数留原件
-- **使用场景**: `p37-fix-recorder`｜声明改好、收口复跑前｜失败原件与改后字节｜三值结论或 `不可判`＋owner｜不拿方案写全当改对
+- **使用场景**: `p37-fix-recorder`｜声明改好、收口复跑前｜失败原件与改后字节（`specs/acceptance/acceptance.md`）｜三值结论或 `不可判`＋owner｜不拿方案写全当改对
 - **输出 / 失败**: 输出两处改动；失败是复制格式、只写口号、改到 `done.md`、或允许把 `未验证` 写成 `不成立`
 - **边界 / 禁止改动**: `done.md`、`evidence.md`、另四节结构、P28 五行、P36 节、对账器代码、`tools/**`、`workflows/**`、`skills/**` 一律不动
 - **依赖**: 无（可与 T001、T002 并行）；锚引用依赖 T002 已落（顺序颠倒时先写指针、锚点复核放到 T002 之后）
 - **测试层级 / 技能**: 纯文档＋锚点复算＋人读回放；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 正常用例＝两节插入与两行表；反向用例＝把 `已判环=` 形状复制进 acceptance、或把 `未验证` 改写成 `不成立`（都必须被判错）；清理＝无临时文件
-- **RED/GREEN 门禁命令**: `grep -c 'KR-FIX-001' specs/acceptance/acceptance.md`（必红反例：改动前输出 `0`／退 1；改动后 ≥1／退 0）
+- **RED/GREEN 门禁命令**: `bash -c "grep -c 'KR-FIX-001' specs/acceptance/acceptance.md"`（必红反例：改动前输出 `0`／退 1；改动后 ≥1／退 0）
 - **预期退出码**: RED 1（输出 `0`）；GREEN 0（≥1）——同时 `grep -c '已判环=' specs/acceptance/acceptance.md` 必须为 `0`（不复制格式）
-- **RED 目标失败**: ORACLE-P37-FIX — 改动前 `grep -c 'KR-FIX-001'` 输出 `0`、`grep -c '整链'` 输出 `0`；若已变，停手重核
+- **RED 目标失败**: 失败断言：ORACLE-P37-FIX — 改动前 `grep -c 'KR-FIX-001'` 输出 `0`、`grep -c '整链'` 输出 `0`；若已变，停手重核
 - **GREEN 判定器**: ORACLE-P37-FIX — 两条规则在场、三件表三行齐、三值结论与四类不算齐、`已判环=` 为 0、README 两行可点、不核销角色点名；
   断言位置=人读协议（本卡「怎么验证」节）＋ `p37-fix-judge`；结构断言由 T001 承载
 - **证据**: `quality/evidence/converge/P17/acceptance/AC-P37-002/`（判据 grep 与改对记录原答）、`…/AC-P37-003/`（单一权威 grep 与锚原文）
@@ -513,7 +513,7 @@ README 两行在场；配套两处各 ≥1；两个坏例被拒、两个正例�
 - **任务编号**：T004
 - **来源 / FR / AC**: PRD-N4（`consolidated-42.md:111`）；草案 FR-N4-04；AC-P37-003；spec FR：FR-P37-003；本卡验收 3
 - **输入**: 任务 1 的测试；任务 2、3 的改后字节；任务 1 的 `red.txt`
-- **文件 / 符号**: 不改文件（只跑与留原件）；读数落 `…/AC-P37-003/`
+- **文件 / 符号**: 不改文件（只跑与留原件）；读数落 `…/AC-P37-003/`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 记三文件 sha → 跑 `node --test` → 复跑坏例与四类回执 → 核对两次测试 sha 相同、被测字节 sha 不同 → 留原件
 - **使用场景**: `p37-green-runner`｜任务 1–3 之后｜同一份测试与改后字节｜`pass N / fail 0` 与坏例被拒｜不改测试
 - **输出 / 失败**: 输出 GREEN 原件与两次 sha；失败是改断言求绿、删坏例、或用 grep 代替测试
@@ -522,7 +522,7 @@ README 两行在场；配套两处各 ≥1；两个坏例被拒、两个正例�
 - **测试层级 / 技能**: 合同测试复跑（`node --test`）；不跑全量回归
 - **场景 / 夹具或服务**: 正常用例＝改后字节全过；反向用例＝把 `整链读数` 节删掉，同一命令必须回到非 0（弄坏必红）；清理＝无临时文件
 - **RED/GREEN 门禁命令**: `node --test tests/contract/p37-whole-chain-and-fix-correctness.test.mjs`（必红反例：删掉 `spec-analyze` 的整链读数节，同一命令必须报断言失败）
-- **预期退出码**: GREEN 0（`pass N / fail 0`）；弄坏后非 0
+- **预期退出码**: RED nonzero（弄坏后）；GREEN 0（pass N / fail 0）
 - **RED 目标失败**: ORACLE-P37-CHAIN — 任务 1 的 `red.txt` 是同一命令的失败原件；本任务负责它的 GREEN 对照
 - **GREEN 判定器**: ORACLE-P37-CHAIN、ORACLE-P37-FIX — GREEN 与坏例被拒两份原件在场、两次测试 sha 相同、被测字节 sha 不同；
   断言位置=人读协议（本卡「怎么验证」节）＋ `p37-green-runner`
@@ -557,17 +557,17 @@ README 两行在场；配套两处各 ≥1；两个坏例被拒、两个正例�
 - **任务编号**：T005
 - **来源 / FR / AC**: PRD-N4 的「坏例原件落 `tests/contract/`」（`consolidated-42.md:107`）；仓库登记规则（`AGENTS.md` 第 3 节）；AC-P37-003；spec FR：FR-P37-003；本卡验收 3
 - **输入**: T001 的新文件；`docs/architecture/move-map.json`（`entries` 97 条 `tests/`）；`vitest.config.mjs` 的 `exclude`
-- **文件 / 符号**: `docs/architecture/move-map.json`（`entries` 末尾一条）、`vitest.config.mjs`（`exclude` 末尾一行）
+- **文件 / 符号**: `docs/architecture/move-map.json`（`entries` 末尾一条）、`vitest.config.mjs`（`exclude` 末尾一行）；符号：`exclude`
 - **动作**: 解析两文件记基线 → 各追加一处 → 再解析与 `grep -c` 证明有效 → 留原件
-- **使用场景**: `p37-config-appender`｜T001 之后｜两个配置文件｜一条登记与一行排除｜不动别人的条目
+- **使用场景**: `p37-config-appender`｜T001 之后｜两个配置文件（`docs/architecture/move-map.json`）｜一条登记与一行排除｜不动别人的条目
 - **输出 / 失败**: 输出一处登记与一行排除；失败是改别人条目、用错 `role`、或 JSON 失效
 - **边界 / 禁止改动**: `move-map.json` 其它条目与头字段、`vitest` 的 `include`／池配置、其它测试文件
 - **依赖**: T001
 - **测试层级 / 技能**: 结构（JSON 解析＋`grep -c`）；不新增测试
 - **场景 / 夹具或服务**: 正常用例＝两处追加后解析有效；反向用例＝删一个引号让 JSON 失效（必须解析报错）；清理＝无临时文件
-- **RED/GREEN 门禁命令**: `grep -c 'p37-whole-chain-and-fix-correctness' docs/architecture/move-map.json`（必红反例：未追加时输出 `0`／退 1）
+- **RED/GREEN 门禁命令**: `bash -c "grep -c 'p37-whole-chain-and-fix-correctness' docs/architecture/move-map.json"`（必红反例：未追加时输出 `0`／退 1）
 - **预期退出码**: RED 1（`0`）；GREEN 0（≥1；`vitest.config.mjs` 同法 ≥1）
-- **RED 目标失败**: ORACLE-P37-FIX — 未追加时两文件各 `0`；若已 ≥1，说明有人先加，停手重核
+- **RED 目标失败**: 失败断言：ORACLE-P37-FIX — 未追加时两文件各 `0`；若已 ≥1，说明有人先加，停手重核
 - **GREEN 判定器**: ORACLE-P37-FIX — 两处各 ≥1、`move-map.json` 可解析、`entries` 多一条且 `role: test`；断言位置=人读协议（本卡「怎么验证」节）＋ `p37-test-author`
 - **证据**: `quality/evidence/converge/P17/acceptance/AC-P37-003/`（两次解析与两处 `grep`）
 - **覆盖上限**: 只证明两处配套在场且 JSON 有效；不证明目录表因此完整
@@ -722,8 +722,7 @@ README 两行在场；配套两处各 ≥1；两个坏例被拒、两个正例�
 - **依赖**: none
 - **写序（不当前置）**: 阶段内 T001（测试与 RED）无依赖，T002 与 T003 互不依赖且可与 T001 并行（不同文件），T005 依赖 T001（配套登记），T004 依赖 T001＋T002＋T003＋T005（复跑 GREEN——测试里有一条「配套两处各 ≥1」的断言，配套没落 GREEN 必红）；`acceptance.md` 与包 16（P36）、包 8（P28）共写，按 `phases/index.md`「热文件 → 写序」总表串行。
 - **消费者**: 主会话（并入 spec 与索引）、run-phase 执行者、独立测试与 build-code 终末执行者、验收域 owner
-- **gate_cmd**: `grep -c '整链读数' skills/spec-analyze/SKILL.md`（正向门禁：成功＝输出 ≥1、退 0；必红反例＝现在的字节输出 `0`／退 1，
-  即新节还没写。不用「`只在收口阶段报` 必须为 0」那条取反门禁当 gate_cmd，避免通用 runner 按「非 0 即失败」误判）
+- **gate_cmd**: `bash -c "grep -c '整链读数' skills/spec-analyze/SKILL.md"`（正向门禁：成功＝输出 ≥1、退 0；必红反例＝现在的字节输出 `0`／退 1， 即新节还没写。不用「`只在收口阶段报` 必须为 0」那条取反门禁当 gate_cmd，避免通用 runner 按「非 0 即失败」误判）
 - **oracle**: ORACLE-P37-CHAIN（四个出口都要求整链读数、坏例 `成立` 被拒）、ORACLE-P37-FIX（改对三值：三件齐且复跑不再触发才判 `改对`，仍触发判 `未改对`）；断言位置=人读协议（本卡「这一 Phase 怎么验收」节）＋ `p37-chain-reader`／`p37-fix-judge`；结构判定器是 T001 新建的 `tests/contract/p37-whole-chain-and-fix-correctness.test.mjs`，建后两个标签在该文件命中
 - **evidence_path**: `planned: quality/evidence/converge/P17/acceptance/`（四个 `AC-P37-00n/` 目录；`index.json` 由验收 3 的判者在汇总时建 4 行 planned→verdict，任务卡不再声称由某个执行任务建）
 - **STOP**: `只在收口阶段报` 改前不是 `1`、`已判环=` 在 `acceptance.md` 非 0、坏例被放过、

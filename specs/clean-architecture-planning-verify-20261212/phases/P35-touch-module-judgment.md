@@ -195,26 +195,26 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | `05-readiness.txt` 第 1 条 | 机器 | P35 执行者 |
-| `node --version` | 0；输出 `v24.14.0` | `05-readiness.txt` 第 2 条 | 机器 | P35 执行者 |
-| `wc -lc specs/backend/architecture.md AGENTS.md specs/backend/README.md` | 0；`95 15279`、`177 17979`、`13 1657` | `05-readiness.txt` 第 3 条 | 机器 | P35 执行者 |
-| `shasum -a 256 specs/backend/architecture.md AGENTS.md specs/backend/README.md` | 0；`e8312abb…`、`a5e20535…`、`40a3f105…` | `05-readiness.txt` 第 4 条 | 机器 | P35 执行者 |
+| `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条；期望原文：0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P35 执行者 |
+| `node --version` | 0 | `05-readiness.txt` 第 2 条；期望原文：0；输出 `v24.14.0` | 机器 | P35 执行者 |
+| `wc -lc specs/backend/architecture.md AGENTS.md specs/backend/README.md` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；`95 15279`、`177 17979`、`13 1657` | 机器 | P35 执行者 |
+| `shasum -a 256 specs/backend/architecture.md AGENTS.md specs/backend/README.md` | 0 | `05-readiness.txt` 第 4 条；期望原文：0；`e8312abb…`、`a5e20535…`、`40a3f105…` | 机器 | P35 执行者 |
 | `test -f tests/contract/clean-architecture-rules.test.mjs` | 0 | `05-readiness.txt` 第 5 条 | 机器 | P35 执行者 |
 | `test -f tests/contract/clean-architecture-sample.node-test.mjs` | 0 | `05-readiness.txt` 第 6 条 | 机器 | P35 执行者 |
 | `test -f tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 7 条 | 机器 | P35 执行者 |
-| `grep -c '碰一个模块先判' specs/backend/architecture.md` | **1**；输出 `0`（改动前基线，`grep` 无命中即退 1） | `05-readiness.txt` 第 8 条 | 机器 | P35 执行者 |
-| `grep -c '维护性三问' specs/backend/architecture.md AGENTS.md` | **1**；两行各 `0`（同上，基线） | `05-readiness.txt` 第 9 条 | 机器 | P35 执行者 |
-| `grep -c 'ORACLE-RULES-D2' tests/contract/clean-architecture-rules.test.mjs` | 0；输出 `12` | `05-readiness.txt` 第 10 条 | 机器 | P35 执行者 |
-| `grep -c 'ORACLE-MOD-002' tests/contract/clean-architecture-capture-compat.test.mjs` | 0；输出 `7` | `05-readiness.txt` 第 11 条 | 机器 | P35 执行者 |
-| `grep -c 'ORACLE-CAPTURE-LAYER' tests/contract/clean-architecture-sample.node-test.mjs` | 0；输出 `5` | `05-readiness.txt` 第 12 条 | 机器 | P35 执行者 |
-| `grep -c 'ORACLE-CAPTURE-LAYER' tests/contract/clean-architecture-rules.test.mjs` | **1**；输出 `0`（指错文件的基线） | `05-readiness.txt` 第 13 条 | 机器 | P35 执行者 |
-| `grep -c '^import' src/capture-settlement/domain/reuse-rule.mjs` | **1**；输出 `0`（零 import 基线） | `05-readiness.txt` 第 14 条 | 机器 | P35 执行者 |
+| `grep -c '碰一个模块先判' specs/backend/architecture.md` | 1 | `05-readiness.txt` 第 8 条；期望原文：**1**；输出 `0`（改动前基线，`grep` 无命中即退 1） | 机器 | P35 执行者 |
+| `grep -c '维护性三问' specs/backend/architecture.md AGENTS.md` | 1 | `05-readiness.txt` 第 9 条；期望原文：**1**；两行各 `0`（同上，基线） | 机器 | P35 执行者 |
+| `grep -c 'ORACLE-RULES-D2' tests/contract/clean-architecture-rules.test.mjs` | 0 | `05-readiness.txt` 第 10 条；期望原文：0；输出 `12` | 机器 | P35 执行者 |
+| `grep -c 'ORACLE-MOD-002' tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 11 条；期望原文：0；输出 `7` | 机器 | P35 执行者 |
+| `grep -c 'ORACLE-CAPTURE-LAYER' tests/contract/clean-architecture-sample.node-test.mjs` | 0 | `05-readiness.txt` 第 12 条；期望原文：0；输出 `5` | 机器 | P35 执行者 |
+| `grep -c 'ORACLE-CAPTURE-LAYER' tests/contract/clean-architecture-rules.test.mjs` | 1 | `05-readiness.txt` 第 13 条；期望原文：**1**；输出 `0`（指错文件的基线） | 机器 | P35 执行者 |
+| `grep -c '^import' src/capture-settlement/domain/reuse-rule.mjs` | 1 | `05-readiness.txt` 第 14 条；期望原文：**1**；输出 `0`（零 import 基线） | 机器 | P35 执行者 |
 | `test -d core` | 0 | `05-readiness.txt` 第 15 条 | 机器 | P35 执行者 |
 | `test -d scripts` | 0 | `05-readiness.txt` 第 16 条 | 机器 | P35 执行者 |
-| `grep -c '"source": "core/' docs/architecture/move-map.json` | 0；输出 `3` | `05-readiness.txt` 第 17 条 | 机器 | P35 执行者 |
-| `grep -c '"source": "scripts/' docs/architecture/move-map.json` | 0；输出 `2` | `05-readiness.txt` 第 18 条 | 机器 | P35 执行者 |
-| `node --test tests/contract/clean-architecture-capture-compat.test.mjs` | 0；`pass 5 / fail 0` | `05-readiness.txt` 第 19 条 | 机器 | P35 执行者 |
-| `npx --no-install markdownlint-cli2 "specs/backend/architecture.md" "AGENTS.md" "specs/backend/README.md"` | 0；`0 error(s)`，三个文件都不在 ignore 名单 | `05-readiness.txt` 第 20 条 | 机器 | P35 执行者 |
+| `grep -c '"source": "core/' docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 17 条；期望原文：0；输出 `3` | 机器 | P35 执行者 |
+| `grep -c '"source": "scripts/' docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 18 条；期望原文：0；输出 `2` | 机器 | P35 执行者 |
+| `node --test tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 19 条；期望原文：0；`pass 5 / fail 0` | 机器 | P35 执行者 |
+| `npx --no-install markdownlint-cli2 "specs/backend/architecture.md" "AGENTS.md" "specs/backend/README.md"` | 0 | `05-readiness.txt` 第 20 条；期望原文：0；`0 error(s)`，三个文件都不在 ignore 名单 | 机器 | P35 执行者 |
 
 负例读数（只作背景，不进表）：`ls quality/tests/dependency-edges.json` → `No such file or directory`，退出 1；
 它是「规则五点名的证据今天打不开」的原件，不是开工条件。
@@ -312,17 +312,17 @@
 - **任务编号**：T001
 - **来源 / FR / AC**: PRD-N1（`display:464`；`consolidated-42.md:61-73`；包 `:657-695`）；草案 FR-N1-01、FR-N1-02；AC-P35-001、AC-P35-004；spec FR：FR-P35-001、FR-P35-002、FR-P35-004；本卡验收 1、4
 - **输入**: `specs/backend/architecture.md`（95 行／`e8312abb…`）；`specs/code-changes/interface.md` 规则 5；`specs/modules/index.md` 三态与旧改入口段；`…/research/2026-12-12-003-code-state-and-clean-architecture.md` §③（写法样板）
-- **文件 / 符号**: 只改 `specs/backend/architecture.md`；新增两个节标题与三行标签（逐字见正文）；不新增文件
+- **文件 / 符号**: 只改 `specs/backend/architecture.md`；新增两个节标题与三行标签（逐字见正文）；不新增文件；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 在 `:79` 之后插入判据节（时刻＋三行＋落点＋三种判错＋证据清单＋强制点／缺口处置／只据仓内证据三句）→ 在 `:91` 之后插入三问答位（三小节，第三问六列表）→ 跑 `wc -lc` 与 `npx markdownlint-cli2` 复核
-- **使用场景**: `p35-module-toucher`｜写第一行代码前｜本次模块路径与改动意图｜看到三行与三问答案可照填｜不整体重构
+- **使用场景**: `p35-module-toucher`｜写第一行代码前｜本次模块路径与改动意图（`specs/backend/architecture.md`）｜看到三行与三问答案可照填｜不整体重构
 - **输出 / 失败**: 输出两节正文；失败是三行写成打勾、出现第二套判法、或第三问只写口号
 - **边界 / 禁止改动**: 五条规则正文（`:17-63`）不改判法；`specs/backend/README.md`、`AGENTS.md` 归 T003；`skills/**`、`workflows/**`、`tests/**`、`GLOSSARY.md`、`move-map.json`、索引、spec、正本一律不动
 - **依赖**: 无
 - **测试层级 / 技能**: 纯文档（G-2 窄替代）＋人读回放；主技能 `skills/material-writing/SKILL.md`；测面＝判据读数（`grep -c`）、陌生人回读、第三问 6 行对账
 - **场景 / 夹具或服务**: 正常用例＝当前字节上插入两节；反向用例＝把三行写成「已检查 ✓」三格表格（必须被判错）；清理＝无临时文件
-- **RED/GREEN 门禁命令**: `grep -c '碰一个模块先判' specs/backend/architecture.md`（必红反例：节标题少两个字即回到 `0`／退 1）
+- **RED/GREEN 门禁命令**: `bash -c "grep -c '碰一个模块先判' specs/backend/architecture.md"`（必红反例：节标题少两个字即回到 `0`／退 1）
 - **预期退出码**: RED 1（输出 `0`，改动前）；GREEN 0（输出 ≥1）——G-2 纯文档替代，客观判据是这两次读数
-- **RED 目标失败**: ORACLE-P35-JUDGE — 改动前 `grep -c '碰一个模块先判' specs/backend/architecture.md` 必须输出 `0`；若已 ≥1 说明有人先写，停手重核
+- **RED 目标失败**: 失败断言：ORACLE-P35-JUDGE — 改动前 `grep -c '碰一个模块先判' specs/backend/architecture.md` 必须输出 `0`；若已 ≥1 说明有人先写，停手重核
 - **GREEN 判定器**: ORACLE-P35-JUDGE — 改动后同一命令输出 ≥1，且陌生人只读该节能说出三行填法与三问答案；断言位置=`phases/P35-touch-module-judgment.md`（人读协议）＋`p35-ac1-judge`
 - **证据**: `quality/evidence/converge/P15/acceptance/AC-P35-001/`（判据读数与节标题 grep）、`…/AC-P35-004/`（陌生人三行原答）
 - **覆盖上限**: 只证明判据位在场且可读；不证明每个任务真照它判，也不证明第三问的答案长期正确
@@ -363,15 +363,15 @@
 - **输入**: T001 的新节；`05-readiness.txt` 第 12、13、负例三条读数；`specs/backend/architecture.md:20-23`、`:28-35`、`:60-63`、`:93-95`
 - **文件 / 符号**: 只改 `specs/backend/architecture.md`；符号：`ORACLE-CAPTURE-LAYER` 的文件路径、`## 缺口与维护` 新行
 - **动作**: 三条 `grep -c` 记基线（`sample` 名 0、`rules` 名 2、D2 标签 12）→ 按断言拆文件：规则一保留 rules 给 D2①/② 并补 sample 给正例，规则二只补 sample 文件名（D2② 不另补）→ 「缺口与维护」加一行缺口 → 复跑三条与 `ls` 留原件
-- **使用场景**: `p35-evidence-fixer`｜T001 之后｜新节与 6 个合同测试｜看到一处更正与一行缺口｜不改规则判法
+- **使用场景**: `p35-evidence-fixer`｜T001 之后｜新节与 6 个合同测试（`specs/backend/architecture.md`）｜看到一处更正与一行缺口｜不改规则判法
 - **输出 / 失败**: 输出更正后的行与缺口行；失败是改判法、把缺失写成已有、或删指向不登记
 - **边界 / 禁止改动**: 五条规则的核心句、谁在何时做、样板行、什么算违反不动；`tests/**` 不动；`quality/tests/` 不新建文件
 - **依赖**: T001
 - **测试层级 / 技能**: 纯文档＋命令复算；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 正常用例＝两个文件的 `grep -c` 读数；反向用例＝把 `dependency-edges.json` 写成「已存在」（必须被 `ls` 的退出 1 打回）
-- **RED/GREEN 门禁命令**: `grep -c 'clean-architecture-sample.node-test.mjs' specs/backend/architecture.md`（T001 后基线 `1` → T002 后 `≥3`：判据节一次＋规则一两处＋规则二一次；必红反例：把规则一/二里刚补的 sample 文件名删掉即回到 `1`，判不过）
+- **RED/GREEN 门禁命令**: `bash -c "grep -c 'clean-architecture-sample.node-test.mjs' specs/backend/architecture.md"`（T001 后基线 `1` → T002 后 `≥3`：判据节一次＋规则一两处＋规则二一次；必红反例：把规则一/二里刚补的 sample 文件名删掉即回到 `1`，判不过）
 - **预期退出码**: RED 0（输出 `1`：T001 判据节已含一次，T002 尚未补）；GREEN 0（输出 `≥3`）
-- **RED 目标失败**: ORACLE-P35-EVIDENCE — T002 开工时该命令必须是 `1`；若已 `≥3` 说明别人先补过，停手重核；若 `0` 说明 T001 没写证据清单
+- **RED 目标失败**: 失败断言：ORACLE-P35-EVIDENCE — T002 开工时该命令必须是 `1`；若已 `≥3` 说明别人先补过，停手重核；若 `0` 说明 T001 没写证据清单
 - **GREEN 判定器**: ORACLE-P35-EVIDENCE — `architecture.md` 的 sample 文件名 `≥3`、`clean-architecture-rules.test.mjs` 仍命中 `2`（没被换掉）、`ORACLE-RULES-D2` 在 `tests/contract/clean-architecture-rules.test.mjs` 仍 `12`、`ls quality/tests/dependency-edges.json` 仍退出 1 且缺口行在场；断言位置=`phases/P35-touch-module-judgment.md`（人读协议）＋`p35-ac2-judge`
 - **证据**: `quality/evidence/converge/P15/acceptance/AC-P35-002/`（四个读数原件）
 - **覆盖上限**: 只证明两处指针可打开与缺口已登记；不证明依赖三面结论本身成立
@@ -402,17 +402,17 @@
 - **任务编号**：T003
 - **来源 / FR / AC**: PRD-N1（「`AGENTS.md` 架构节能指出对应条目」）；包 `:677`（断链代价）；草案 FR-N1-03；AC-P35-003；spec FR：FR-P35-003；本卡验收 3
 - **输入**: T001 的判据节与三问答位；`AGENTS.md:13-21`；`specs/backend/README.md` 13 行
-- **文件 / 符号**: `AGENTS.md`（架构规则节一行，同行含两个锚点）、`specs/backend/README.md`（五列表一行，可选）；不新增文件
+- **文件 / 符号**: `AGENTS.md`（架构规则节一行，同行含两个锚点）、`specs/backend/README.md`（五列表一行，可选）；不新增文件；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 读两个文件确认锚点写法 → 各加一行 → 逐个点锚点 → 留 `grep -c` 与锚点原文
-- **使用场景**: `p35-nav-reader`｜导航加完后｜两个导航文件｜看到两行、点得到两节｜不复制正文
+- **使用场景**: `p35-nav-reader`｜导航加完后｜两个导航文件（`AGENTS.md`）｜看到两行、点得到两节｜不复制正文
 - **输出 / 失败**: 输出两行指针；失败是锚不存在、复制字段名、或域入口行写成散文
 - **边界 / 禁止改动**: 其余 bullet 与五行不动；`move-map.json`、索引、spec、正本不动；不在 `AGENTS.md` 写三行字段名
 - **依赖**: T001
 - **测试层级 / 技能**: 纯文档＋锚点复算；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 正常用例＝两个文件的锚点；反向用例＝把锚写成 `#碰模块先判`（不存在，必须点不开）
-- **RED/GREEN 门禁命令**: 两条独立命令——`grep -c '碰一个模块先判' AGENTS.md` 与 `grep -c '维护性三问' AGENTS.md`（必红反例：锚写成 `#碰模块先判` 时 `p35-nav-reader` 点不开，两条命令的输出也就指不到真节）
+- **RED/GREEN 门禁命令**: `bash -c "grep -c '碰一个模块先判' AGENTS.md; grep -c '维护性三问' AGENTS.md"`（两条独立命令；必红反例：锚写成 `#碰模块先判` 时 `p35-nav-reader` 点不开，两条命令的输出也就指不到真节）
 - **预期退出码**: RED 1（两条命令各输出 `0`，改动前）；GREEN 0（两条各输出 `1`：同一行里两个标题各命中一次，按行计数各 `1`）
-- **RED 目标失败**: ORACLE-P35-NAV — 改动前 `AGENTS.md` 对两个标题的命中各为 `0`；若已 ≥1 停手重核
+- **RED 目标失败**: 失败断言：ORACLE-P35-NAV — 改动前 `AGENTS.md` 对两个标题的命中各为 `0`；若已 ≥1 停手重核
 - **GREEN 判定器**: ORACLE-P35-NAV — 两条命令各输出 `1`；`AGENTS.md` 那一行里的两个锚点都能在 `specs/backend/architecture.md` 里读到标题原文；断言位置=`phases/P35-touch-module-judgment.md`（人读协议）＋`p35-nav-reader`
 - **证据**: `quality/evidence/converge/P15/acceptance/AC-P35-003/`（两个 `grep -c` 与锚点原文）
 - **覆盖上限**: 只证明两处导航可点、不复制正文；不证明读者真的会读
@@ -565,12 +565,12 @@
 - **依赖**: none
 - **写序（不当前置）**: 阶段内 T001→T002 串行（同一文件），T003 只依赖 T001、可与 T002 并行；包 16（P36）参考本卡写法。
 - **消费者**: 主会话（并入 spec 与索引；也是本 Phase 的级判者，核四条 AC 原件后决定并入）、P36 作者、后续碰模块的作者与审查者
-- **gate_cmd**: `grep -c '碰一个模块先判' specs/backend/architecture.md`（必红反例：节标题少两个字即回到 `0`／退 1）
-- **oracle**: `ORACLE-P35-JUDGE`（判据节在场且可读）、`ORACLE-P35-EVIDENCE`（证据指针可打开）、
-  `ORACLE-P35-NAV`（两处导航一步点到）、`ORACLE-P35-USE`（陌生人写得出一份三行）；
-  四者都落在本卡的人读协议，底层可跑断言是既有 `ORACLE-RULES-D2①`–`④`
-  （`tests/contract/clean-architecture-rules.test.mjs`）、`ORACLE-MOD-002`
-  （`tests/contract/clean-architecture-capture-compat.test.mjs`）、`ORACLE-CAPTURE-LAYER`
+- **gate_cmd**: `bash -c "grep -c '碰一个模块先判' specs/backend/architecture.md"`（必红反例：节标题少两个字即回到 `0`／退 1）
+- **oracle**: ORACLE-P35-JUDGE（判据节在场且可读；断言位置＝本卡人读协议＋`p35-ac1-judge`）、ORACLE-P35-EVIDENCE（证据指针可打开）、
+  ORACLE-P35-NAV（两处导航一步点到）、ORACLE-P35-USE（陌生人写得出一份三行）；
+  四者都落在本卡的人读协议（判者 `p35-ac1-judge`／`p35-ac2-judge`／`p35-ac4-judge`），断言位置＝本卡人读协议＋`p35-ac1-judge`，底层可跑断言是既有 `ORACLE-RULES-D2①`–`④`
+  （`tests/contract/clean-architecture-rules.test.mjs`）、ORACLE-MOD-002
+  （`tests/contract/clean-architecture-capture-compat.test.mjs`）、ORACLE-CAPTURE-LAYER
   （`tests/contract/clean-architecture-sample.node-test.mjs`）
 - **evidence_path**: `planned: quality/evidence/converge/P15/acceptance/index.json`（T003 交付里建 4 行 planned；各 AC 判者验收后改 verdict）
 - **STOP**: `grep` 基线不为 `0`、两节标题不在位、`AGENTS.md` 出现字段名、锚点打不开、三行写成打勾表、

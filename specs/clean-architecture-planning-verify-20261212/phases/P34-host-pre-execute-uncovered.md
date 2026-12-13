@@ -216,16 +216,16 @@ D1–D7 每条都能指到 R36 一句、意图翻译一行或既有架构决定�
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0；`55dc65c14644c4cf7ee1439189ede21ef23dfc84` | `converge/P14/readiness/01-repo-probe.txt` | 机器 | 计划作者 |
-| `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs` | 0（文件不存在） | 同上 | 机器 | `p34-host-prober` |
-| `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute` | 0（目录不存在） | 同上 | 机器 | `p34-host-prober` |
-| `grep -n "RUNTIME_BEHAVIORS" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/runtime/interface/runtime-facade.mjs` | 0；命中 `:3` | 同上 | 机器 | `p34-host-prober` |
-| `grep -n "宿主没有统一派发拦截 API" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-maker/scripts/dispatch.mjs` | 0；命中 `:660` | 同上 | 机器 | `p34-record-author` |
-| `grep -n "展示时刻 vs 确认时刻" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P25-planning-step-gates.md` | 0；写卡时命中 `:440`，2026-12-13 材料入库后为 `:454` | 同上 | 机器 | `p34-record-author` |
-| `grep -n "展示捕获原件" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md` | 0；写卡时命中 `:152`，2026-12-13 材料入库后为 `:154` | 同上 | 机器 | `p34-record-author` |
-| `shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/workflowhub-host-protocol/SKILL.md` | 0；与 `converge/P14/readiness/04-host-protocol.sha256` 一致 | `converge/P14/readiness/04-host-protocol.sha256` | 机器 | `p34-handoff-author` |
-| `node /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md` | 0；`形状合规` | `converge/P14/readiness/05-phasecheck.output`（本卡写完即跑） | 机器 | 计划作者 |
-| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md"` | 0；`0 error(s)` | `converge/P14/readiness/06-markdownlint.output` | 机器 | 计划作者 |
+| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `converge/P14/readiness/01-repo-probe.txt`；期望原文：0；`55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | 计划作者 |
+| `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs` | 0 | 同上；期望原文：0（文件不存在） | 机器 | `p34-host-prober` |
+| `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute` | 0 | 同上；期望原文：0（目录不存在） | 机器 | `p34-host-prober` |
+| `grep -n "RUNTIME_BEHAVIORS" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/runtime/interface/runtime-facade.mjs` | 0 | 同上；期望原文：0；命中 `:3` | 机器 | `p34-host-prober` |
+| `grep -n "宿主没有统一派发拦截 API" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-maker/scripts/dispatch.mjs` | 0 | 同上；期望原文：0；命中 `:660` | 机器 | `p34-record-author` |
+| `grep -n "展示时刻 vs 确认时刻" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P25-planning-step-gates.md` | 0 | 同上；期望原文：0；写卡时命中 `:440`，2026-12-13 材料入库后为 `:454` | 机器 | `p34-record-author` |
+| `grep -n "展示捕获原件" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md` | 0 | 同上；期望原文：0；写卡时命中 `:152`，2026-12-13 材料入库后为 `:154` | 机器 | `p34-record-author` |
+| `shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/workflowhub-host-protocol/SKILL.md` | 0 | `converge/P14/readiness/04-host-protocol.sha256`；期望原文：0；与 `converge/P14/readiness/04-host-protocol.sha256` 一致 | 机器 | `p34-handoff-author` |
+| `node /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md` | 0 | `converge/P14/readiness/05-phasecheck.output`（本卡写完即跑）；期望原文：0；`形状合规` | 机器 | 计划作者 |
+| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md"` | 0 | `converge/P14/readiness/06-markdownlint.output`；期望原文：0；`0 error(s)` | 机器 | 计划作者 |
 | 读 `converge/P14/readiness/02-dsh-probe.txt`：DSH `0.2.3-alpha.4`；`prepare` `:305`；`tools/pre-execute` `:314-317` | 版本与行号逐字一致 | 同上 | 人判 | `p34-host-prober` |
 | 读 `converge/P14/readiness/03-dsh-host-actions.txt`：`subagent` `:235-251`／`:350-357`；`send_message` `:50-58`／`:82`；展示 `:556-565` 先于 `:568-575`；session 无 veto `dsh-session/src/index.ts:75`、`:77-83` | 六处逐字一致 | 同上 | 人判 | `p34-host-prober` |
 | 读 `docs/adr/0024-remove-host-session-binding.md:17-20`：不读宿主会话 | 逐字一致 | 仓内文件 | 人判 | `p34-record-author` |
@@ -313,16 +313,16 @@ F9 公共面七类、不含宿主。
 - **输入**: 本机 DSH `0.2.3-alpha.4`；`$TASK/quality/evidence/converge/P14/readiness/02-dsh-probe.txt`、`03-dsh-host-actions.txt`（含 `dsh-session` 无 veto 读数）；仓 HEAD `55dc65c1`
 - **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/host-probe/host-pre-execute-facts.md`（新建）；只读符号 `prepare`、`tools/pre-execute`、`startActivation`、`sendMessage`、`assistant/message`
 - **动作**: 读版本 → 逐文件打开源码并记 `文件:行` → 仓内跑 `test ! -e`／`grep`／`sed` → 逐条填事实表 → 贴命令原文与退出码
-- **使用场景**: `p34-record-author`｜写记录前｜事实表与 readiness 原件｜每条有版本＋文件:行＋命令｜不改宿主文件
+- **使用场景**: `p34-record-author`｜写记录前｜事实表与 readiness 原件（`$TASK/quality/evidence/build-code/P34/host-probe/host-pre-execute-facts.md`）｜每条有版本＋文件:行＋命令｜不改宿主文件
 - **输出 / 失败**: 输出事实表；失败是缺版本、缺行号、用旧调研行号冒充当前、写「应该可以」
 - **边界 / 禁止改动**: 不改 `tools/`、`runtime/`、`src/`、`skills/`、宿主安装包、用户 profile
 - **依赖**: 无
 - **测试层级 / 技能**: 记录类（人判＋只读命令）；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 正常＝当前安装包可读；反向＝旧调研 `0.2.2-rc.5` 行号，必须标「旧版」或不用
-- **RED/GREEN 门禁命令**: `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/host-probe/host-pre-execute-facts.md`；`node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md`（形状）；事实面由 `p34-fact-reader` 按四问复读
-- **预期退出码**: `test -s` 产出前 RED nonzero、产出后 0；形状 0；事实面 RED＝读者指出缺版本或文件:行；GREEN＝四问答全
-- **RED 目标失败**: `ORACLE-P34-FACTS` 在事实表写前必须判不过：读者按四问读，事实表不存在或只有结论没有 `文件:行`——判不通过
-- **GREEN 判定器**: `ORACLE-P34-FACTS`；断言位置＝本卡人读协议＋`p34-fact-reader`；F1–F9 逐条在，每条都有版本、`文件:行`、读取命令与退出码
+- **RED/GREEN 门禁命令**: `bash -c "test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/host-probe/host-pre-execute-facts.md"`；`node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md`（形状）；事实面由 `p34-fact-reader` 按四问复读
+- **预期退出码**: RED nonzero（test -s 产出前）；GREEN 0（产出后；形状 0）；事实面 RED＝读者指出缺版本或文件:行；GREEN＝四问答全
+- **RED 目标失败**: 失败断言：ORACLE-P34-FACTS 在事实表写前必须判不过：读者按四问读，事实表不存在或只有结论没有 `文件:行`——判不通过
+- **GREEN 判定器**: ORACLE-P34-FACTS；断言位置＝本卡人读协议＋`p34-fact-reader`；F1–F9 逐条在，每条都有版本、`文件:行`、读取命令与退出码
 - **证据**: `$TASK/quality/evidence/build-code/P34/host-probe/`
 - **覆盖上限**: 只证明当前版本的可拦点与仓内调用点；不证明宿主真的能拦、不证明未来版本不变
 - **停止 / 恢复**: 版本或行号与 `readiness/02` 不一致即停该条，重跑探测并记差异；不沿用旧数字
@@ -354,18 +354,18 @@ owner｜恢复条件｜不声称｜反例｜证据）；注册可行性探测（
 - **任务编号**：T002
 - **来源 / FR / AC**: R-36；`display:451-455`；包定义 `:647`；AC-P34-002；spec FR：FR-P34-001
 - **输入**: T001 事实表；`display:447-460`；`docs/adr/0024-remove-host-session-binding.md:17-20`；`dispatch.mjs:2-4`、`:660`（2026-12-13 实测 `:666`，旁人未提交改动）；P25 `:454`；P26 `:154`、`:516`；P31 `:470-485`（写卡时 `:440`／`:152`、`:502`／`:460-496`）
-- **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/coverage/host-pre-execute-coverage.md`、`.../coverage/registration-probe.md`（新建）；不新增/修改任何产品仓文件
+- **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/coverage/host-pre-execute-coverage.md`、`.../coverage/registration-probe.md`（新建）；不新增/修改任何产品仓文件；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 抄 R36 一句 → 三项表（含反例列）→ 注册可行性探测行（引 probe 原件）→ 「不造门」段 → 「旧读法」段 → 「什么会改变结论」表 → 下游三行
-- **使用场景**: `p34-reader`｜记录写完后｜记录与事实表｜看到三项状态、owner、恢复条件、不声称｜不改记录
+- **使用场景**: `p34-reader`｜记录写完后｜记录与事实表（`$TASK/quality/evidence/build-code/P34/coverage/host-pre-execute-coverage.md`）｜看到三项状态、owner、恢复条件、不声称｜不改记录
 - **输出 / 失败**: 输出记录；失败是任一项 `covered`、缺 owner／恢复条件、`blocked` 写成 `incomplete`、把回执当捕获
 - **边界 / 禁止改动**: 不改产品代码、宿主协议文案、dispatch 注释、P25／P26／P31 卡、spec、index、用户 profile
 - **依赖**: T001
 - **测试层级 / 技能**: 记录类（人判）；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 正常＝三项齐、状态两值；反向＝写「展示已接入」且缺发送 owner（坏例在 T003）
-- **RED/GREEN 门禁命令**: `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/coverage/host-pre-execute-coverage.md`；`test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/coverage/registration-probe.md`；`node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md`（形状）；记录面由 `p34-record-reader` 按三项表复读
-- **预期退出码**: 两条 `test -s` 产出前 RED nonzero、产出后 0；形状 0；记录面 RED＝读者指出「已接入」或缺失项；GREEN＝三项齐、状态两值、owner／恢复条件齐
-- **RED 目标失败**: `ORACLE-P34-THREE` 在记录写前必须判不过：没有记录，或记录声称「已接入」——判不通过
-- **GREEN 判定器**: `ORACLE-P34-THREE`；断言位置＝本卡人读协议＋`p34-record-reader`；三项各 `uncovered`／`blocked`，每项有「什么算接上／owner／恢复条件／不声称／反例」
+- **RED/GREEN 门禁命令**: `bash -c "test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/coverage/host-pre-execute-coverage.md"`；`test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/coverage/registration-probe.md`；`node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md`（形状）；记录面由 `p34-record-reader` 按三项表复读
+- **预期退出码**: RED nonzero（两条 test -s 产出前）；GREEN 0（产出后；形状 0）；记录面 RED＝读者指出「已接入」或缺失项；GREEN＝三项齐、状态两值、owner／恢复条件齐
+- **RED 目标失败**: 失败断言：ORACLE-P34-THREE 在记录写前必须判不过：没有记录，或记录声称「已接入」——判不通过
+- **GREEN 判定器**: ORACLE-P34-THREE；断言位置＝本卡人读协议＋`p34-record-reader`；三项各 `uncovered`／`blocked`，每项有「什么算接上／owner／恢复条件／不声称／反例」
 - **证据**: `$TASK/quality/evidence/build-code/P34/coverage/`
 - **覆盖上限**: 只记录当前覆盖状态；不证明宿主永远不能接、不证明未来钩子不存在
 - **停止 / 恢复**: 事实表出现可绑定 caller 即改走分支 A 并另记；用户要求仓内指针即停在该要求、交主会话
@@ -394,18 +394,18 @@ owner｜恢复条件｜不声称｜反例｜证据）；注册可行性探测（
 - **任务编号**：T003
 - **来源 / FR / AC**: R-36；`display:453`「正负对照」；AC-P34-003；spec FR：FR-P34-001
 - **输入**: T002 记录；T001 事实表；R36 意图一行
-- **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/reader/reader-replay.md`、`.../bad-claim.md`（新建）
+- **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/reader/reader-replay.md`、`.../bad-claim.md`（新建）；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 写坏例 → 读者只读好记录答四问 → 读坏例逐处拒 → 原答逐字落盘
-- **使用场景**: `p34-reader`｜T002 之后｜记录与坏例｜好记录四问答全、坏例四处被拒｜不改记录
+- **使用场景**: `p34-reader`｜T002 之后｜记录与坏例（`$TASK/quality/evidence/build-code/P34/reader/reader-replay.md`）｜好记录四问答全、坏例四处被拒｜不改记录
 - **输出 / 失败**: 输出读者原答；失败是答不出、坏例被放过、读者是写者、用外部知识补答案
 - **边界 / 禁止改动**: 不改记录、不改产品仓、不把宿主侧对照写成已做
 - **依赖**: T002
 - **测试层级 / 技能**: 记录类（人判）；主技能 `skills/wh-review/SKILL.md` 的独立读者口径
 - **场景 / 夹具或服务**: 正常＝好记录＋坏例；反向＝坏例四处（展示 `covered`、发送缺 owner、启动代理缺恢复条件、brief 日志当回执）
-- **RED/GREEN 门禁命令**: `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/reader/reader-replay.md`；`test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/reader/bad-claim.md`；`node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md`（形状）；读者面由 `p34-reader` 按四问＋坏例复读
-- **预期退出码**: 两条 `test -s` 产出前 RED nonzero、产出后 0；形状 0；读者面 RED＝坏例被放过或四问答不出；GREEN＝四问答全、坏例四处各被拒
-- **RED 目标失败**: `ORACLE-P34-BAD-CLAIM` 在坏例写前必须判不过：没有坏例，或坏例被当成好记录——判不通过
-- **GREEN 判定器**: `ORACLE-P34-BAD-CLAIM`；断言位置＝本卡人读协议＋`p34-reader-checker`；好记录四问答全，坏例「展示已接入／发送缺 owner／启动代理缺恢复条件／brief 日志当回执」四处各被点名拒绝
+- **RED/GREEN 门禁命令**: `bash -c "test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/reader/reader-replay.md"`；`test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/reader/bad-claim.md`；`node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md`（形状）；读者面由 `p34-reader` 按四问＋坏例复读
+- **预期退出码**: RED nonzero（两条 test -s 产出前）；GREEN 0（产出后；形状 0）；读者面 RED＝坏例被放过或四问答不出；GREEN＝四问答全、坏例四处各被拒
+- **RED 目标失败**: 失败断言：ORACLE-P34-BAD-CLAIM 在坏例写前必须判不过：没有坏例，或坏例被当成好记录——判不通过
+- **GREEN 判定器**: ORACLE-P34-BAD-CLAIM；断言位置＝本卡人读协议＋`p34-reader-checker`；好记录四问答全，坏例「展示已接入／发送缺 owner／启动代理缺恢复条件／brief 日志当回执」四处各被点名拒绝
 - **证据**: `$TASK/quality/evidence/build-code/P34/reader/`
 - **覆盖上限**: 只证明读者能按记录判真假；不证明记录内容在宿主侧成立（没接上）
 - **停止 / 恢复**: 读者答不出即回 T002 补记录，补完只重跑本条；不换读者刷绿
@@ -434,18 +434,18 @@ owner｜恢复条件｜不声称｜反例｜证据）；注册可行性探测（
 - **任务编号**：T004
 - **来源 / FR / AC**: R-36；P25 `:454`；P26 `:154`、`:516`；P31 `:470-485`（写卡时 `:440`／`:152`、`:502`／`:460-496`）；AC-P34-004；spec 编号：FR-P34-001；AC-P34-005
 - **输入**: T003 读者原答；三张下游卡；`converge/P14/readiness/04-host-protocol.sha256`
-- **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/handoff/downstream-handoff.md`、`.../selfcheck.txt`（新建）
+- **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/handoff/downstream-handoff.md`、`.../selfcheck.txt`（新建）；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 抄三张卡原句与 owner → 写三行 → 交 `p34-handoff-reader` 跑 `test ! -e`／`git status`／`shasum` 并复读 → 收读数
-- **使用场景**: 主会话与 P25／P26／P31 作者｜T003 之后｜三行与自检原件｜看到 owner 明确、无假门｜不改产品仓
+- **使用场景**: 主会话与 P25／P26／P31 作者｜T003 之后｜三行与自检原件（`$TASK/quality/evidence/build-code/P34/handoff/downstream-handoff.md`）｜看到 owner 明确、无假门｜不改产品仓
 - **输出 / 失败**: 输出三行与自检；失败是缺行、owner 空、`tools/pre-execute*` 出现、host-protocol sha 变了
 - **边界 / 禁止改动**: 不改 P25／P26／P31 卡、index、产品仓、宿主协议文案
 - **依赖**: T003
 - **测试层级 / 技能**: 记录类＋只读命令；主技能 `skills/material-writing/SKILL.md`
 - **场景 / 夹具或服务**: 正常＝三行齐、无假门；反向＝在仓外临时目录 `/tmp/p34-fake/tools/pre-execute.mjs` 造同名文件，对**该临时目录**跑 `test ! -e` 必须非 0；产品仓只跑只读检查，绝不创建。
-- **RED/GREEN 门禁命令**: `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/handoff/downstream-handoff.md`；`test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/selfcheck.txt`；`test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs` 与 `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute`；`git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 status --short`；`shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/workflowhub-host-protocol/SKILL.md`
-- **预期退出码**: 两条 `test` 均 0；`test -s` 两条（handoff、selfcheck）产出后 0；`git status` 0；`shasum` 0
-- **RED 目标失败**: `ORACLE-P34-NO-FAKE` 在仓外临时夹具上必须非 0：对 `/tmp/p34-fake` 里的 `tools/pre-execute.mjs` 跑 `test ! -e` 返回 1；产品仓 `test ! -e` 返回 0。
-- **GREEN 判定器**: `ORACLE-P34-NO-FAKE`；断言位置＝本卡人读协议＋`p34-handoff-reader`；两条 `test` 0、host-protocol sha 与 `04-host-protocol.sha256` 一致、三行齐
+- **RED/GREEN 门禁命令**: `bash -c "test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/handoff/downstream-handoff.md"`；`test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/selfcheck.txt`；`test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs` 与 `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute`；`git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 status --short`；`shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/workflowhub-host-protocol/SKILL.md`
+- **预期退出码**: RED 1（任一 test／test -s 未过、git status 有写集外路径或 shasum 不符）；GREEN 0（两条 test 均 0；test -s 两条产出后 0；git status 0；shasum 0）
+- **RED 目标失败**: 失败断言：ORACLE-P34-NO-FAKE 在仓外临时夹具上必须非 0：对 `/tmp/p34-fake` 里的 `tools/pre-execute.mjs` 跑 `test ! -e` 返回 1；产品仓 `test ! -e` 返回 0。
+- **GREEN 判定器**: ORACLE-P34-NO-FAKE；断言位置＝本卡人读协议＋`p34-handoff-reader`；两条 `test` 0、host-protocol sha 与 `04-host-protocol.sha256` 一致、三行齐
 - **证据**: `$TASK/quality/evidence/build-code/P34/handoff/`、`.../selfcheck.txt`
 - **覆盖上限**: 只证明仓内没有假门、文案未改；不证明宿主侧覆盖
 - **停止 / 恢复**: 任一条读数不符即停，先归因；仓外临时夹具验完删除，产品仓不创建任何文件
@@ -595,17 +595,10 @@ owner｜恢复条件｜不声称｜反例｜证据）；注册可行性探测（
 - **依赖**: none
 - **写序（不当前置）**: 包 4（P24）／包 5（P25）的 R15／R17 只作时点参考，不当前置；阶段内 T001→T002→T003→T004 串行。
 - **消费者**: P25／P26／P31 的残余风险指向；主会话（index 并入）；未来宿主插件维护者
-- **gate_cmd**: `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs`；`test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute`；
-  `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/host-probe/host-pre-execute-facts.md`；
-  `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/coverage/host-pre-execute-coverage.md`；
-  `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/reader/reader-replay.md`；
-  `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/reader/bad-claim.md`；
-  `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/handoff/downstream-handoff.md`；
-  `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/selfcheck.txt`；
-  `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md`
-- **oracle**: `ORACLE-P34-FACTS`（本卡人读协议＋`p34-fact-reader`）、`ORACLE-P34-THREE`（本卡人读协议＋
-  `p34-record-reader`）、`ORACLE-P34-BAD-CLAIM`（本卡人读协议＋`p34-reader-checker`）、
-  `ORACLE-P34-NO-FAKE`（本卡人读协议＋`p34-handoff-reader`＋两条 `test`）、`ORACLE-P34-DELIVERY`（本卡人读协议＋`p34-delivery-reader`＋六条 `test -s`）；五个标签都在本卡可 grep 到
+- **gate_cmd**: `bash -c "test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs"`；`test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute`； `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/host-probe/host-pre-execute-facts.md`； `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/coverage/host-pre-execute-coverage.md`； `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/reader/reader-replay.md`； `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/reader/bad-claim.md`； `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/handoff/downstream-handoff.md`； `test -s /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/P34/selfcheck.txt`； `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md`
+- **oracle**: ORACLE-P34-FACTS（本卡人读协议＋`p34-fact-reader`；断言位置＝本卡人读协议＋`p34-fact-reader`）、ORACLE-P34-THREE（本卡人读协议＋
+  `p34-record-reader`）、ORACLE-P34-BAD-CLAIM（本卡人读协议＋`p34-reader-checker`）、
+  ORACLE-P34-NO-FAKE（本卡人读协议＋`p34-handoff-reader`＋两条 `test`）、ORACLE-P34-DELIVERY（本卡人读协议＋`p34-delivery-reader`＋六条 `test -s`）；五个标签都在本卡可 grep 到；断言位置＝本卡人读协议＋`p34-fact-reader`
 - **evidence_path**: `planned: $TASK/quality/evidence/build-code/P34/`
 - **STOP**: 任一项写成 `covered`／`已接入`、缺 owner 或恢复条件、`blocked` 写成 `incomplete`、
   坏例被放过、`tools/pre-execute*` 出现、host-protocol sha 变了、读者是写者本人，停对应任务；

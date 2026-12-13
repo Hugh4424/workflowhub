@@ -254,20 +254,20 @@
 基线 commit `55dc65c14644c4cf7ee1439189ede21ef23dfc84`（工作树
 `/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212`）。
 
-| # | 命令 | 期望 | 本次读数 |
-| --- | --- | --- | --- |
-| 1 | `git rev-parse HEAD` | 40 位 sha | `55dc65c14644c4cf7ee1439189ede21ef23dfc84` |
-| 2 | `git status --porcelain` | 只有别人的写集与本任务材料 | `M tools/cli/check-requirements-table.mjs`（P9/lead 的写集）＋`?? specs/clean-architecture-planning-verify-20261212/` |
-| 3 | `grep -c "requirementsDiscoveryGateGaps\|requirementsGateReadbackGaps" tools/cli/stage-runtime.mjs` | 0 | `0`（写入门从不读需求闸） |
-| 4 | `grep -c "solutionResearchGateGaps" tools/cli/stage-runtime.mjs` | 2 | `2`（`import`＋写入门调用） |
-| 5 | `grep -c "solutionResearchGateGaps(" tools/cli/check-stage-steps.mjs` | 3 | `3`（`:2141` 卡取技能、`:2649` 定义、`:3106` 作者卡） |
-| 6 | `grep -rl "不写正式意图" workflows/ \| wc -l` | 8 | `8` |
-| 7 | `grep -c "solution-research-gate" workflows/make-decision/flows/*/steps.json` | 三档各 1 | normal 1／planning 1／small 1，另根 `steps.json:440-441` 声明 |
-| 8 | `grep -rn "sketch-display\|sketch-reply" skills/ tools/` | 只 2 处示例，无读取代码 | `skills/solution-research/SKILL.md:48`、`:51` 两行 |
-| 9 | `node --test tests/contract/task-breakdown-wiring.test.mjs` | 基线全过 | `tests 11 / pass 11 / fail 0`，61.5 s |
-| 10 | `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs tests/contract/make-decision-common-steps.test.mjs --reporter=dot` | 基线 9 failed／274 passed，退出码 1 | `Test Files 1 failed / 1 passed`，`Tests 9 failed / 274 passed (283)`，44.85 s，`vitest_exit=1`；9 个失败名见原件 |
-| 11 | `node -e "import('./tools/cli/check-stage-steps.mjs').then(...)"` 对本任务材料跑 `requirementsDiscoveryGateGaps` | 记当前真实状态 | `[]`（闸今天过；三件齐、`decision-log.md` 有「需求发现与交接」节） |
-| 12 | `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P30-solution-gate-and-research-quality.md` | 6 rows 全合规 | 本卡定稿前实测 `4 failed`（四条「怎样算通过」缺指针），定稿后重跑必须 `6 rows; 0 failed` |
+| 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
+| --- | --- | --- | --- | --- |
+| `git rev-parse HEAD` | 0 | `55dc65c14644c4cf7ee1439189ede21ef23dfc84`；期望原文：40 位 sha | 机器 | 计划负责人 |
+| `git status --porcelain` | 0 | `M tools/cli/check-requirements-table.mjs`（P9/lead 的写集）＋`?? specs/clean-architecture-planning-verify-20261212/`；期望原文：只有别人的写集与本任务材料 | 机器 | 计划负责人 |
+| `grep -c -e "requirementsDiscoveryGateGaps" -e "requirementsGateReadbackGaps" tools/cli/stage-runtime.mjs` | 0 | `0`（写入门从不读需求闸）；期望原文：0 | 机器 | 计划负责人 |
+| `grep -c "solutionResearchGateGaps" tools/cli/stage-runtime.mjs` | 0 | `2`（`import`＋写入门调用）；期望原文：2 | 机器 | 计划负责人 |
+| `grep -c "solutionResearchGateGaps(" tools/cli/check-stage-steps.mjs` | 0 | `3`（`:2141` 卡取技能、`:2649` 定义、`:3106` 作者卡）；期望原文：3 | 机器 | 计划负责人 |
+| `grep -rl "不写正式意图" workflows/` | 0 | `8` 个文件（原 `wc -l` 读数 8）；期望原文：8 | 机器 | 计划负责人 |
+| `grep -c "solution-research-gate" workflows/make-decision/flows/*/steps.json` | 0 | normal 1／planning 1／small 1，另根 `steps.json:440-441` 声明；期望原文：三档各 1 | 机器 | 计划负责人 |
+| `grep -rn -e "sketch-display" -e "sketch-reply" skills/ tools/` | 0 | `skills/solution-research/SKILL.md:48`、`:51` 两行；期望原文：只 2 处示例，无读取代码 | 机器 | 计划负责人 |
+| `node --test tests/contract/task-breakdown-wiring.test.mjs` | 0 | `tests 11 / pass 11 / fail 0`，61.5 s；期望原文：基线全过 | 机器 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs tests/contract/make-decision-common-steps.test.mjs --reporter=dot` | 1 | `Test Files 1 failed / 1 passed`，`Tests 9 failed / 274 passed (283)`，44.85 s，`vitest_exit=1`；9 个失败名见原件；期望原文：基线 9 failed／274 passed，退出码 1 | 机器 | 计划负责人 |
+| `node -e "import('./tools/cli/check-stage-steps.mjs').then(...)"` 对本任务材料跑 `requirementsDiscoveryGateGaps` | 0 | `[]`（闸今天过；三件齐、`decision-log.md` 有「需求发现与交接」节）；期望原文：记当前真实状态 | 机器 | 计划负责人 |
+| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P30-solution-gate-and-research-quality.md` | 0 | 本卡定稿前实测 `4 failed`（四条「怎样算通过」缺指针），定稿后重跑必须 `6 rows; 0 failed`；期望原文：6 rows 全合规 | 机器 | 计划负责人 |
 
 ## 这一 Phase 给谁用，什么时候用？
 
@@ -387,16 +387,16 @@
 - **输入**: `stage-runtime.mjs:2820-2850`；`check-stage-steps.mjs:2498-2557`、`:2558-2735`、`:2668`；`display:357-367`；`research/2026-12-12-004:436-443`
 - **文件 / 符号**: 文件：`tools/cli/stage-runtime.mjs`、`tools/cli/check-stage-steps.mjs`、`skills/solution-research/SKILL.md:12-18`、`:62-71`、`skills/reuse-registry.md:30`、8 份 route 文件、`tests/contract/task-breakdown-wiring.test.mjs`；符号：`requirementsDiscoveryGateGaps`（加 `decisionText`）、`formalIntentChanges`（不动）、`stageRuntimeMain` 的 `artifact` 分支
 - **动作**: 三个坏例红 → 换判据（拟发布字节）→ 报错文本 → 删 8 处从句 → SKILL 两段 → 登记行 → 测试翻转
-- **使用场景**: `p30-intent-author`｜T002 之前｜拟发布字节＋需求闸三件｜看到缺闸被拒、闸齐放行｜不改出口字段
+- **使用场景**: `p30-intent-author`｜T002 之前｜拟发布字节＋需求闸三件（`tools/cli/stage-runtime.mjs`）｜看到缺闸被拒、闸齐放行｜不改出口字段
 - **输出 / 失败**: 输出新的写入门与四份读数；失败信号是缺需求闸仍能写、或拒绝后字节被改
 - **边界 / 禁止改动**: `check-requirements-table.mjs`、`skills/wh-review/`、`skills/task-breakdown/`、`phases/index.md`、`spec.md`、既有 Phase 卡；不改出口八字段
 - **依赖**: 无（本卡首个任务）；P29 的 `requirementsDiscoveryGateGaps` 落盘是坏例 ① 的前置
 - **测试层级 / 技能**: 合同测试（`node --test`）；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 沿用 `task-breakdown-wiring.test.mjs` 的 `p3RouteFixture`（真临时 git 仓库＋真 CLI）；需求闸三件按 `make-decision-common-steps.test.mjs:404-410` 的换算落盘
 - **RED/GREEN 门禁命令**: `node --test --test-name-pattern="ORACLE-P30-INTENT-AT-REQUIREMENTS|ORACLE-P3-ORDER" tests/contract/task-breakdown-wiring.test.mjs`
-- **预期退出码**: RED 非 0；GREEN 0
-- **RED 目标失败**: 在未改字节上，「需求闸齐、无方案调研节 → 正式意图可写」必须失败（今天被拒），且 stderr 是「方案调研出口未过…」
-- **GREEN 判定器**: 同一用例转绿；缺需求闸的用例退非 0 且 stderr 含「需求发现闸」；拒绝后 `sha256(decision-log.md)` 不变；同稿删闸节按拟发布字节拒
+- **预期退出码**: RED nonzero（非 0）；GREEN 0
+- **RED 目标失败**: ORACLE-P30-INTENT-AT-REQUIREMENTS；在未改字节上，「需求闸齐、无方案调研节 → 正式意图可写」必须失败（今天被拒），且 stderr 是「方案调研出口未过…」
+- **GREEN 判定器**: ORACLE-P30-INTENT-AT-REQUIREMENTS；同一用例转绿；缺需求闸的用例退非 0 且 stderr 含「需求发现闸」；拒绝后 `sha256(decision-log.md)` 不变；同稿删闸节按拟发布字节拒
 - **证据**: `quality/evidence/build-code/P30/acceptance/AC-P30-001/`
 - **覆盖上限**: 只证明判据换了位置、且判的是拟发布字节；不证明需求闸的八动作本身（归 P29），不证明「用户真的先确认了意图」
 - **停止 / 恢复**: P29 未落盘即停坏例 ①；8 份 route 文件里出现本卡未预期的字节差异即停，先查是不是别的包还在写
@@ -442,16 +442,16 @@
 - **输入**: `check-stage-steps.mjs:377-475`、`:2420-2496`、`:3011-3012`、`:3060-3100`；四档 `steps.json` 第 3 步声明
 - **文件 / 符号**: 文件：`tools/cli/check-stage-steps.mjs`、`config/solution-research-gate.json`（新建）、`tests/contract/solution-research-quality.test.mjs`；符号：`SOLUTION_RESEARCH_COMMON_ID`、`stageCommonEntries`、`solutionResearchGateGaps`
 - **动作**: 五例红（v1 待答红、v1 认可绿、v0 待答绿、v0 认可绿、配置损坏红）→ 出口接判据 → 启用日配置（fail-closed）
-- **使用场景**: `p30-exit-author`｜T003 之前｜第 3 步完成卡与挂载声明｜看到否决/待答让本步未判定｜不改调用点
+- **使用场景**: `p30-exit-author`｜T003 之前｜第 3 步完成卡与挂载声明（`tools/cli/check-stage-steps.mjs`）｜看到否决/待答让本步未判定｜不改调用点
 - **输出 / 失败**: 输出五份 output 与配置；失败是 v1 待答仍判完成、配置损坏却放行、或 v0 夹具新增失败名
 - **边界 / 禁止改动**: 第 4 步与派发的**调用点**；`resolveCommonSteps` 的静态位置校验；`phases/index.md`
 - **依赖**: T001；`config/solution-research-gate.json` 由本任务新建
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 夹具仓库（`steps.json`＋三档 flow 副本）＋临时材料根＋`task.json`（带早于／晚于启用日两种 `created_at`、以及配置损坏一份）
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/solution-research-quality.test.mjs -t ORACLE-P30-EXIT-THREE-POINTS`
-- **预期退出码**: RED 非 0；GREEN 0
-- **RED 目标失败**: 「v1 任务结论待答仍判第 3 步完成」必须失败：今天退 0
-- **GREEN 判定器**: v1 待答非 0 且点名「结论」；v1 认可退 0；v0 两份与今天同结论；配置损坏退非 0
+- **预期退出码**: RED nonzero（非 0）；GREEN 0
+- **RED 目标失败**: ORACLE-P30-EXIT-THREE-POINTS；「v1 任务结论待答仍判第 3 步完成」必须失败：今天退 0
+- **GREEN 判定器**: ORACLE-P30-EXIT-THREE-POINTS；v1 待答非 0 且点名「结论」；v1 认可退 0；v0 两份与今天同结论；配置损坏退非 0
 - **证据**: `quality/evidence/build-code/P30/acceptance/AC-P30-002/`
 - **覆盖上限**: 只证明出口按挂载点跑判据、启用日分档生效；不证明「草图真的被用户看过」
 - **停止 / 恢复**: v0 夹具新增失败名即停；配置损坏却放行即停（那是 fail-open 回归）
@@ -496,16 +496,16 @@
 - **输入**: `check-stage-steps.mjs:2558-2735`（尤其 `:2561`、`:2673`）；`research/2026-12-12-004:445-456`；`skills/solution-research/SKILL.md:38-60`
 - **文件 / 符号**: 文件：`src/solution-research/domain/solution-research-rule.mjs`（新建）、`runtime/stage/solution-research-evidence.mjs`（新建）、`tools/cli/check-stage-steps.mjs`、`skills/solution-research/SKILL.md`、`tests/contract/solution-research-quality.test.mjs`、`tests/contract/task-breakdown-wiring.test.mjs`（把 `:421` 的夹具 `created_at` 钉死为早于启用日）；符号：`evaluateSolutionResearch`、`solutionResearchEvidence`、`solutionResearchGateGaps`
 - **动作**: 十个坏例红 → 纯判断（四节／schema／绑定）→ 读取器（读字节与 sha）→ 适配器合并 → skill 正文
-- **使用场景**: `p30-research-author`｜T004 之前｜研究原件＋两份 JSON｜看到缺节/缺键/sha 不符各拒｜不改内容判据
+- **使用场景**: `p30-research-author`｜T004 之前｜研究原件＋两份 JSON（`src/solution-research/domain/solution-research-rule.mjs`）｜看到缺节/缺键/sha 不符各拒｜不改内容判据
 - **输出 / 失败**: 输出纯判断与读取器＋十份坏例读数；失败是空节仍绿、一条候选仍绿、sha 不符仍绿、题号不符仍绿
 - **边界 / 禁止改动**: `:2673` 的八字段循环；`dispatch.mjs`；`skills/deep-research/`；任何检索能力的登记
 - **依赖**: T002
 - **测试层级 / 技能**: 合同测试（vitest，纯函数＋临时材料根）；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 临时材料根＋`task.json`（v1）＋四节研究原件＋两份 JSON；不建 git 仓库
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/solution-research-quality.test.mjs -t ORACLE-P30-RESEARCH-QUALITY`
-- **预期退出码**: RED 非 0；GREEN 0
-- **RED 目标失败**: 「研究原件四节只剩三个标题」必须失败，今天退 0
-- **GREEN 判定器**: 十个坏例各点名缺哪一件；完整好例退 0；既有八字段坏例（空值、三 ref 同文件、版本不符）仍红
+- **预期退出码**: RED nonzero（非 0）；GREEN 0
+- **RED 目标失败**: ORACLE-P30-RESEARCH-QUALITY；「研究原件四节只剩三个标题」必须失败，今天退 0
+- **GREEN 判定器**: ORACLE-P30-RESEARCH-QUALITY；十个坏例各点名缺哪一件；完整好例退 0；既有八字段坏例（空值、三 ref 同文件、版本不符）仍红
 - **证据**: `quality/evidence/build-code/P30/acceptance/AC-P30-003/`
 - **覆盖上限**: 只证明「节／条目数／schema／sha／版本／题号」可判；不证明四节内容为真、不证明取舍成立、不证明答复是用户本人所答
 - **停止 / 恢复**: 既有八字段坏例因为适配器改写而变绿即停；纯判断模块出现任何 import 即停（零 import 是内层规则）
@@ -549,16 +549,16 @@
 - **输入**: `research/2026-12-12-004:457-464`；`check-stage-steps.mjs:583`（`levelAuthority`）、`:2676-2677`（题面判据现状）；`skills/solution-research/SKILL.md:60`、`:95-101`
 - **文件 / 符号**: 文件：`src/solution-research/domain/solution-research-rule.mjs`、`runtime/stage/solution-research-evidence.mjs`、`tools/cli/check-stage-steps.mjs`、`skills/solution-research/SKILL.md`、`docs/architecture/move-map.json`、`tests/contract/solution-research-quality.test.mjs`；符号：`levelAuthority`（只读）、v1 附加字段常量（新建，不改 `SOLUTION_RESEARCH_FIELDS`）
 - **动作**: 五坏例红＋两正例绿 → 纯判断（读者／题面）→ skill 落点约定与「不是搜索技能」→ move-map
-- **使用场景**: `p30-reader-author`｜收口前｜读者结论与题面｜看到 sha 绑定与档位一致｜不冒充身份判定
+- **使用场景**: `p30-reader-author`｜收口前｜读者结论与题面（`src/solution-research/domain/solution-research-rule.mjs`）｜看到 sha 绑定与档位一致｜不冒充身份判定
 - **输出 / 失败**: 输出七份读数与登记；失败是 `needs_revision` 仍放行、题面自由文本仍绿、无检索件被误判为缺件
 - **边界 / 禁止改动**: `skills/wh-review/` 的记录格式；`quality/reviews/` 既有文件；`skills/deep-research/`；`:2561` 的八项数组
 - **依赖**: T003
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 临时材料根＋v1 `task.json`＋研究原件＋两份 JSON＋`research/reviews/` 一份读者件
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/solution-research-quality.test.mjs -t ORACLE-P30-READER-TIVAN-NOTSEARCH`
-- **预期退出码**: RED 非 0；GREEN 0
-- **RED 目标失败**: 「读者 verdict 是 needs_revision 但出口退 0」必须失败：今天根本没有这层判断
-- **GREEN 判定器**: 五坏例各拒；无检索件的好例与完整好例都退 0；读者件 sha 与所判字节一致才算有结论
+- **预期退出码**: RED nonzero（非 0）；GREEN 0
+- **RED 目标失败**: ORACLE-P30-READER-TIVAN-NOTSEARCH；「读者 verdict 是 needs_revision 但出口退 0」必须失败：今天根本没有这层判断
+- **GREEN 判定器**: ORACLE-P30-READER-TIVAN-NOTSEARCH；五坏例各拒；无检索件的好例与完整好例都退 0；读者件 sha 与所判字节一致才算有结论
 - **证据**: `quality/evidence/build-code/P30/acceptance/AC-P30-004/`
 - **覆盖上限**: 只证明「读者件可读、sha 绑定、verdict 词、题面形状与档位」；不证明读者是独立的人或独立上下文，不证明题面在四档之间真的同一句
 - **停止 / 恢复**: 读者件格式与 `quality/reviews/` 冲突即停并只认新目录；题面模板与既有真实 `decision-log` 写法差太远即停，改两段式并写明迁移口径，不静默放宽
@@ -738,9 +738,9 @@
 - **消费者**: P27 回归网、P31 基线、主会话（并入 spec 与索引行）
 - **gate_cmd**: `node --test tests/contract/task-breakdown-wiring.test.mjs` 与
   `npx --no-install vitest run tests/contract/solution-research-quality.test.mjs`
-- **oracle**: `ORACLE-P30-INTENT-AT-REQUIREMENTS`（落 `tests/contract/task-breakdown-wiring.test.mjs`，
-  只此一处、只由 `node --test` 跑）；`ORACLE-P30-EXIT-THREE-POINTS`、
-  `ORACLE-P30-RESEARCH-QUALITY`、`ORACLE-P30-READER-TIVAN-NOTSEARCH`（落
+- **oracle**: ORACLE-P30-INTENT-AT-REQUIREMENTS（落 `tests/contract/task-breakdown-wiring.test.mjs`，
+  只此一处、只由 `node --test` 跑）；ORACLE-P30-EXIT-THREE-POINTS、
+  ORACLE-P30-RESEARCH-QUALITY、ORACLE-P30-READER-TIVAN-NOTSEARCH（落
   `tests/contract/solution-research-quality.test.mjs`，只由 vitest 跑）。
   **未建前判法**：文件尚未落盘时按 `-t`／`--test-name-pattern` 标签存在与否判；落盘后按标签判，
   不得用「人读协议」冒充坏例真红。

@@ -113,10 +113,10 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0；首行记录**执行时** HEAD（设计预演是 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`，执行时不同就以实际为准并写差异） | `quality/evidence/build-code/P23/readiness/head.txt` | 机器 | `p23-phase-runner` |
-| `node --version` | 0；首行 `v24.14.0`（设计时实测） | `quality/evidence/build-code/P23/readiness/node-version.txt` | 机器 | `p23-phase-runner` |
-| `npx --no-install vitest --version` | 0；首行含 `vitest/2.1.9`（设计时实测；本检出 `node_modules` 为空，由上级 `node_modules` 解析；执行环境不同就先修运行条件，不换测试命令） | `quality/evidence/build-code/P23/readiness/vitest-version.txt` | 机器 | `p23-phase-runner` |
-| `test -f tests/contract/confirmation-authorization.test.mjs` | 0（删门实验的目标测试存在） | `quality/evidence/build-code/P23/readiness/target-test.txt` | 机器 | `p23-phase-runner` |
+| `git rev-parse HEAD` | 0 | `quality/evidence/build-code/P23/readiness/head.txt`；期望原文：0；首行记录**执行时** HEAD（设计预演是 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`，执行时不同就以实际为准并写差异） | 机器 | `p23-phase-runner` |
+| `node --version` | 0 | `quality/evidence/build-code/P23/readiness/node-version.txt`；期望原文：0；首行 `v24.14.0`（设计时实测） | 机器 | `p23-phase-runner` |
+| `npx --no-install vitest --version` | 0 | `quality/evidence/build-code/P23/readiness/vitest-version.txt`；期望原文：0；首行含 `vitest/2.1.9`（设计时实测；本检出 `node_modules` 为空，由上级 `node_modules` 解析；执行环境不同就先修运行条件，不换测试命令） | 机器 | `p23-phase-runner` |
+| `test -f tests/contract/confirmation-authorization.test.mjs` | 0 | `quality/evidence/build-code/P23/readiness/target-test.txt`；期望原文：0（删门实验的目标测试存在） | 机器 | `p23-phase-runner` |
 | `git status --porcelain -- tools/cli/stage-runtime.mjs runtime core/task-close.mjs` | 0；输出为空（实验前主检出生产文件干净；有输出先停，不拿脏树做实验） | `quality/evidence/build-code/P23/readiness/production-clean.txt` | 人 | `p23-phase-runner` |
 
 数字前提：三个版本读数都是 `55dc65c1` 上 2026-12-13 的设计期实测；执行时同一命令重跑，读数不同就按实际记并在证据里写差异，不抄本表。
@@ -226,7 +226,7 @@
 - **测试层级 / 技能**: 合同测试；主技能 `skills/backend-testing/SKILL.md`；测面＝`npx --no-install vitest run tests/contract/p3-boundary-negatives.test.mjs`；另起子进程跑 `node tools/cli/task-close.mjs execute`
 - **场景 / 夹具或服务**: 正常＝授权后 execute 真动作；反向＝三例各拒且快照相等，每例把违规输入改回合法必须转绿；清理＝fixture 临时根在 `afterEach` 删除
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p3-boundary-negatives.test.mjs`
-- **预期退出码**: GREEN 0；RED N/A（理由见下一条）
+- **预期退出码**: RED nonzero（缺任一正负对照即不通过）；GREEN 0（三类各拒、正对照真动作）
 - **RED 目标失败**: ORACLE-P3-BOUNDARY；N/A — 理由：本任务只补授予后真实动作入口的证据，不改生产，三类旧行为已拒绝；替代检查是每例的「正负对照」＋一个正对照（合法输入必须 `status:"executed"` 且目标 HEAD 前移），缺任一对照即不通过；不拿 setup 失败当 RED
 - **GREEN 判定器**: ORACLE-P3-BOUNDARY；三类各拒（码见下）、六样快照相等、正对照真动作；断言位置=`tests/contract/p3-boundary-negatives.test.mjs`（本卡新建）
 - **证据**: `quality/evidence/build-code/P23/acceptance/AC-P23-002/matrix.txt`、`case-1/`、`case-1b/`、`case-2/`、`case-3/`、`operator.txt`、`positive/`
@@ -302,7 +302,7 @@ git status --porcelain -- tools/cli/stage-runtime.mjs runtime core/task-close.mj
 - **任务编号**：T003
 - **来源 / FR / AC**: R-10；FR-P3-003；AC-P23-003
 - **输入**: 执行时 `git rev-parse HEAD`；`tests/contract/confirmation-authorization.test.mjs`；`tools/cli/stage-runtime.mjs:2951`；`runtime/interface/human-confirm.mjs:308`；`quality/evidence/converge/P3/P3-removal-probe.md`
-- **文件 / 符号**: 不写仓内生产文件；用两个 `git worktree add --detach` 临时副本；符号：`approvedDecisions`、`invalidConfirmation`、`CONFIRMATION_REPLY_REQUIRED`
+- **文件 / 符号**: 不写仓内生产文件；用两个 `git worktree add --detach` 临时副本；符号：`approvedDecisions`、`invalidConfirmation`、`CONFIRMATION_REPLY_REQUIRED`；文件：`tests/contract/confirmation-authorization.test.mjs`
 - **动作**: 开发范围＝两组四步实验与证据、两个一次性 probe 脚本；改到什么程度＝每组都有基线绿、删一行红且点名目标用例、坏输入原件、还原绿，生产文件状态前后相等
 - **使用场景**: `p23-removal-reader`｜T001/T002 提交后复跑｜`tests/contract/confirmation-authorization.test.mjs`｜看到两组 red 与两份坏输入原件、还原后绿｜不改主检出
 - **输出 / 失败**: 输出两组十件原件；失败＝删门后测试仍全绿、坏输入原件没有、生产文件状态变了
@@ -310,8 +310,8 @@ git status --porcelain -- tools/cli/stage-runtime.mjs runtime core/task-close.mj
 - **依赖**: T001、T002
 - **测试层级 / 技能**: 合同测试＋人读协议；主技能 `skills/backend-testing/SKILL.md`；测面＝`npx --no-install vitest run tests/contract/confirmation-authorization.test.mjs`
 - **场景 / 夹具或服务**: 正常＝副本删一行后 `Tests 1 failed | 4 passed (5)`；反向＝不删时 5 passed；清理＝`git worktree remove --force` 与 `git worktree prune`
-- **RED/GREEN 门禁命令**: 在副本里 `npx --no-install vitest run tests/contract/confirmation-authorization.test.mjs`
-- **预期退出码**: 基线 0；E1 删门后 nonzero；E2 删门后 nonzero；还原后 0
+- **RED/GREEN 门禁命令**: `bash -c "npx --no-install vitest run tests/contract/confirmation-authorization.test.mjs"`（在临时副本里跑；删门后目标断言必须红）
+- **预期退出码**: RED nonzero（E1 删门后；E2 删门后）；GREEN 0（基线；还原后）
 - **RED 目标失败**: ORACLE-P3-REMOVAL；E1 按符号 `approvedDecisions.has(normalizedDecision)` 删当前行后 `rejects negative decision forms before writing any grant while a real approval still succeeds` 必须失败；E2 按符号 `CONFIRMATION_REPLY_REQUIRED` 删当前行后 `rejects empty human replies and removed close/legacy confirmation inputs without manufacturing facts` 必须失败
 - **GREEN 判定器**: ORACLE-P3-REMOVAL；还原后同一命令 5 passed、生产文件状态前后逐字相等；断言位置=人读协议＋判者角色 `p23-removal-reader`
 - **证据**: `quality/evidence/build-code/P23/acceptance/AC-P23-003/removal/e1-baseline.txt`、`e1-removed.txt`、`e1-grant.json`、`e1-confirmation.json`、`e2-baseline.txt`、`e2-removed.txt`、`e2-confirmation.json`、`restored.txt`、`production-status.txt`、`replay.txt`

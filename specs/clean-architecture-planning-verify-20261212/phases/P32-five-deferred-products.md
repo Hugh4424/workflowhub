@@ -175,21 +175,21 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0，读数 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | `readiness/identity.output`（实测） | 机器 | 计划负责人 |
-| `git -C … status --porcelain` | 0，两行：`M tools/cli/check-requirements-table.mjs`、`?? specs/clean-architecture-planning-verify-20261212/`（前者是别的包在写，开工前重读） | `readiness/identity.output`（实测） | 机器 | 计划负责人 |
-| `node --version` | 0，`v24.14.0` | `readiness/identity.output`（实测） | 机器 | 计划负责人 |
-| `wc -l tests/contract/legacy-choice-gate.test.mjs vitest.config.mjs tools/cli/check-stage-steps.mjs runtime/task/final-chain-runner.mjs workflows/make-decision/flows/planning/steps.json` | 0，`237 / 66 / 4766 / 1168 / 217` | `readiness/identity.output`（实测） | 机器 | 计划负责人 |
-| `shasum -a 256 vitest.config.mjs tests/contract/legacy-choice-gate.test.mjs tools/cli/check-stage-steps.mjs runtime/task/final-chain-runner.mjs workflows/make-decision/flows/planning/steps.json` | 0，五枚 sha256（见原件） | `readiness/identity.output`（实测） | 机器 | 计划负责人 |
-| `grep -rn "legacy-impact\|legacy_impact" tools/ runtime/ tests/ \| wc -l` | 0 行（机检无消费点） | `readiness/greps.output` 第 1 节（实测 0） | 机器 | 计划负责人 |
-| `grep -rl "AC-USE-00N" --include="*.mjs" tests/ \| wc -l`（N=1…6 逐条） | 0,0,0,1,0,0 | `readiness/greps.output` 第 2 节（实测） | 机器 | 计划负责人 |
-| `shasum -a 256 specs/modules/capture-settlement.md && wc -l specs/modules/capture-settlement.md` | `56a770f7…`、195 行 | `readiness/greps.output` 第 3 节（实测） | 机器 | 计划负责人 |
-| `node /tmp/p32-count.cjs`（扫描 include 根内 `*.test.mjs`，匹配 `from "node:test"`／`from 'node:test'`／`require("node:test")`，减去 exclude 名单） | 454／50／17／**33** | `readiness/greps.output` 第 4 节（脚本随文件） | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/clean-architecture-rules.test.mjs --reporter=dot` | **1**（`No test suite found`）——I4 的病 | `readiness/baseline-tests.output`（实测 exit 1） | 机器 | 计划负责人 |
-| `node --test tests/contract/clean-architecture-rules.test.mjs` | 0（5/5）——同一文件另一条 runner 绿 | `readiness/baseline-tests.output`（实测 exit 0） | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/{legacy-choice-gate,stage-evidence-contract}.test.mjs --reporter=dot` | 0，14＋6 | `readiness/baseline-tests.output`（实测） | 机器 | 计划负责人 |
-| `node --test tests/contract/four-skill-wiring.test.mjs` | **1**，6 passed / **2 failed**（`:231`、`:380`）——本包基线 | `readiness/baseline-tests.output`（实测） | 机器 | 计划负责人 |
-| `node tools/cli/stage-runtime.mjs status --action=begin --stage=build-code --project=workflowhub --task=clean-architecture-module-boundary-20261209` | **非 0**：`WorkflowHub identity conflict`（I5「重跑」不可执行的原输出） | `readiness/greps.output` 第 5 节（实测） | 机器 | 计划负责人 |
-| `node tools/cli/run-checks.mjs --material-root …/specs/clean-architecture-planning-verify-20261212 --stage=make-decision` | 诊断模式：只打 warning 与具名缺件结论，退出码不变（本 Phase 材料未齐，不作门） | `07-selfcheck.txt`（实测） | 机器 | 计划负责人 |
+| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `readiness/identity.output`（实测）；期望原文：0，读数 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | 计划负责人 |
+| `git -C … status --porcelain` | 0 | `readiness/identity.output`（实测）；期望原文：0，两行：`M tools/cli/check-requirements-table.mjs`、`?? specs/clean-architecture-planning-verify-20261212/`（前者是别的包在写，开工前重读） | 机器 | 计划负责人 |
+| `node --version` | 0 | `readiness/identity.output`（实测）；期望原文：0，`v24.14.0` | 机器 | 计划负责人 |
+| `wc -l tests/contract/legacy-choice-gate.test.mjs vitest.config.mjs tools/cli/check-stage-steps.mjs runtime/task/final-chain-runner.mjs workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/identity.output`（实测）；期望原文：0，`237 / 66 / 4766 / 1168 / 217` | 机器 | 计划负责人 |
+| `shasum -a 256 vitest.config.mjs tests/contract/legacy-choice-gate.test.mjs tools/cli/check-stage-steps.mjs runtime/task/final-chain-runner.mjs workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/identity.output`（实测）；期望原文：0，五枚 sha256（见原件） | 机器 | 计划负责人 |
+| `grep -rn -e "legacy-impact" -e "legacy_impact" tools/ runtime/ tests/` | 1 | `readiness/greps.output` 第 1 节（实测 0）；期望原文：0 行（机检无消费点；grep 无命中即退 1） | 机器 | 计划负责人 |
+| `grep -rl "AC-USE-001" --include="*.mjs" tests/`（对 N=1…6 逐条跑） | 0,0,0,1,0,0（N=1…6 逐条；N=4 命中 1 行） | `readiness/greps.output` 第 2 节（实测） | 人 | 计划负责人 |
+| `shasum -a 256 specs/modules/capture-settlement.md && wc -l specs/modules/capture-settlement.md` | 0 | `readiness/greps.output` 第 3 节（实测）；期望原文：`56a770f7…`、195 行 | 机器 | 计划负责人 |
+| `node /tmp/p32-count.cjs`（扫描 include 根内 `*.test.mjs`，匹配 `from "node:test"`／`from 'node:test'`／`require("node:test")`，减去 exclude 名单） | 0 | `readiness/greps.output` 第 4 节（脚本随文件）；期望原文：454／50／17／**33**（计数脚本退 0） | 机器 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/clean-architecture-rules.test.mjs --reporter=dot` | 1 | `readiness/baseline-tests.output`（实测 exit 1）；期望原文：**1**（`No test suite found`）——I4 的病 | 机器 | 计划负责人 |
+| `node --test tests/contract/clean-architecture-rules.test.mjs` | 0 | `readiness/baseline-tests.output`（实测 exit 0）；期望原文：0（5/5）——同一文件另一条 runner 绿 | 机器 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/{legacy-choice-gate,stage-evidence-contract}.test.mjs --reporter=dot` | 0 | `readiness/baseline-tests.output`（实测）；期望原文：0，14＋6 | 机器 | 计划负责人 |
+| `node --test tests/contract/four-skill-wiring.test.mjs` | 1 | `readiness/baseline-tests.output`（实测）；期望原文：**1**，6 passed / **2 failed**（`:231`、`:380`）——本包基线 | 机器 | 计划负责人 |
+| `node tools/cli/stage-runtime.mjs status --action=begin --stage=build-code --project=workflowhub --task=clean-architecture-module-boundary-20261209` | 非零 | `readiness/greps.output` 第 5 节（实测）；期望原文：**非 0**：`WorkflowHub identity conflict`（I5「重跑」不可执行的原输出） | 机器 | 计划负责人 |
+| `node tools/cli/run-checks.mjs --material-root …/specs/clean-architecture-planning-verify-20261212 --stage=make-decision` | 0 | `07-selfcheck.txt`（实测）；期望原文：诊断模式：只打 warning 与具名缺件结论，退出码不变（本 Phase 材料未齐，不作门） | 机器 | 计划负责人 |
 
 **首条可跑命令**＝本表第 1 行（`git rev-parse HEAD`，期望 exit 0）；T001 的门禁命令在新测试文件建立之前跑不了，不能当首条。
 
@@ -284,18 +284,18 @@
 - **任务编号**：T001
 - **来源 / FR / AC**: PRD-I1；FR-P32-01／03；spec 编号：FR-P32-001；AC-P32-001、AC-P32-002；本卡验收 1、2
 - **输入**: HEAD `55dc65c1`；`workflows/make-decision/SKILL.md:381-430`；`workflows/make-decision/flows/planning/steps.json:40-70`；三份真实 `decision-log.md`
-- **文件 / 符号**: 新建 `tests/contract/p32-legacy-choice-machine.test.mjs`；`ORACLE-P32-LEGACY-LIST`、`ORACLE-P32-LEGACY-SHA`、`ORACLE-P32-LEGACY-CONSUME`、`ORACLE-P32-LEGACY-NO-SIGNAL` 四个标签；证据根 `quality/evidence/build-code/P32/`
+- **文件 / 符号**: 新建 `tests/contract/p32-legacy-choice-machine.test.mjs`；`ORACLE-P32-LEGACY-LIST`、`ORACLE-P32-LEGACY-SHA`、`ORACLE-P32-LEGACY-CONSUME`、`ORACLE-P32-LEGACY-NO-SIGNAL` 四个标签；证据根 `quality/evidence/build-code/P32/`；符号：ORACLE-P32-LEGACY-LIST 等标签
 - **动作**: 建证据根 → 校准锚点 → 写四组断言 → 跑红 → 存读数
-- **使用场景**: `p32-test-writer`｜开工第一件｜新测试文件｜看到三条红＋一条护栏绿｜不改实现
+- **使用场景**: `p32-test-writer`｜开工第一件｜新测试文件（`tests/contract/p32-legacy-choice-machine.test.mjs`）｜看到三条红＋一条护栏绿｜不改实现
 - **输出 / 失败**: 输出测试与红读数；失败信号是四条都绿（说明断言跟着实现写）
 - **边界 / 禁止改动**: 实现文件、`legacy-choice-gate.test.mjs`、`vitest.config.mjs`
 - **依赖**: 无
 - **测试层级 / 技能**: 合同测试；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 见上「交付什么」；材料根与任务根都在临时目录，不写仓库与真实任务库
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p32-legacy-choice-machine.test.mjs --reporter=dot`
-- **预期退出码**: 本任务期望非 0（红是交付物）
-- **RED 目标失败**: 至少 `ORACLE-P32-LEGACY-LIST`、`ORACLE-P32-LEGACY-SHA`、`ORACLE-P32-LEGACY-CONSUME`、`ORACLE-P32-LEGACY-NO-SIGNAL` 四条红（NO-SIGNAL 因 kind 未注册而红，N4）
-- **GREEN 判定器**: 不在本任务；由 T002 转绿
+- **预期退出码**: RED 1（红是交付物，本任务期望非 0）；GREEN 0（T002 转绿后）
+- **RED 目标失败**: 失败断言：至少 ORACLE-P32-LEGACY-LIST、ORACLE-P32-LEGACY-SHA、ORACLE-P32-LEGACY-CONSUME、ORACLE-P32-LEGACY-NO-SIGNAL 四条红（NO-SIGNAL 因 kind 未注册而红，N4）
+- **GREEN 判定器**: ORACLE-P32-LEGACY-LIST；不在本任务；由 T002 转绿
 - **证据**: `acceptance/V1-legacy/red/`、`acceptance/V1-legacy/anchor-calibration.md`
 - **覆盖上限**: 红断言只证明「现在的实现不做这件事」，不证明新判据设计正确；锚点校准只覆盖三份真实日志
 - **停止 / 恢复**: 某断言改前已绿 → 记「该门可能已存在」并保读数；锚点对不上 → 停本卡问主会话一次，恢复后只重跑受影响断言
@@ -339,7 +339,7 @@
 - **任务编号**：T002
 - **来源 / FR / AC**: PRD-I1；FR-P32-01／03／06／09；spec 编号：FR-P32-001、FR-P32-005；AC-P32-001、AC-P32-002、AC-P32-007；本卡验收 1、2、7
 - **输入**: T001 的红读数与锚点校准；`check-stage-steps.mjs:273-444`；`final-chain-runner.mjs:828`；`four-skill-wiring.test.mjs:90-95`
-- **文件 / 符号**: 新 `src/decision-chain/domain/legacy-choice-rule.mjs`；`kindSpecificGap` 新分支；`EVIDENCE_KINDS` +1；`steps.json` 两条；`planning/SKILL.md` 两句；`move-map.json` 一条
+- **文件 / 符号**: 新 `src/decision-chain/domain/legacy-choice-rule.mjs`；`kindSpecificGap` 新分支；`EVIDENCE_KINDS` +1；`steps.json` 两条；`planning/SKILL.md` 两句；`move-map.json` 一条；符号：`kindSpecificGap`、`EVIDENCE_KINDS`
 - **动作**: 纯规则 → 词表与镜像 → 比较器 → 两步声明 → 两句文本 → 登记
 - **使用场景**: `p32-legacy-writer`｜规划第 3/4 步判定｜`check-stage-steps.mjs --stage=make-decision --step=3 与 --step=4`｜看到具名缺口或放行｜不改其他 kind
 - **输出 / 失败**: 输出缺口码或完成；失败信号是非旧改被误挡、缺件仍判完成、其它 kind 行为变化
@@ -348,9 +348,9 @@
 - **测试层级 / 技能**: 合同测试＋结构断言；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 临时材料根＋任务根（T001 夹具）；三份真实 `decision-log.md` 只读校准
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p32-legacy-choice-machine.test.mjs --reporter=dot`
-- **预期退出码**: 0（绿）
-- **RED 目标失败**: 三条（T001 已写红）
-- **GREEN 判定器**: 三条转绿＋护栏仍绿；断言位置＝同文件
+- **预期退出码**: RED 1（三条未转绿）；GREEN 0（绿）
+- **RED 目标失败**: 失败断言：ORACLE-P32-LEGACY-LIST；三条（T001 已写红）
+- **GREEN 判定器**: ORACLE-P32-LEGACY-LIST；三条转绿＋护栏仍绿；断言位置＝同文件
 - **证据**: `acceptance/V1-legacy/`、`acceptance/V7-write-set/`
 - **覆盖上限**: 只证「清单在、形状对、sha 对得上、未答不写范围」；不证明清单内容真实、不证明答复是用户本人
 - **停止 / 恢复**: 真实日志出现第三种形态或与 P4/P5 的插入点冲突时停本卡；恢复后只重跑受影响验收
@@ -378,7 +378,7 @@
 - **任务编号**：T003
 - **来源 / FR / AC**: PRD-I2；FR-P32-01；spec 编号：FR-P32-002；AC-P32-003、AC-P32-004；本卡验收 3、4
 - **输入**: `specs/archive/clean-architecture-core-usage-20261210/spec.md:204-248`；`stage-evidence-contract.test.mjs:200-278`；`…/P5/acceptance/AC-USE-00{1,2,3,5,6}/verdict.md`
-- **文件 / 符号**: `stage-evidence-contract.test.mjs`（只追加）；`acceptance/AC-USE-{A,B,C}/protocol.md` 与 `verdict.md`
+- **文件 / 符号**: `tests/contract/stage-evidence-contract.test.mjs`（只追加）；`acceptance/AC-USE-{A,B,C}/protocol.md` 与 `verdict.md`；符号：`ORACLE-P32-USE-E`、`ORACLE-P32-USE-F`
 - **动作**: 写 E 红 → 写 F 红 → 补绿 → 三份协议 → 三位判者结论
 - **使用场景**: `p32-test-writer`／`p32-path-writer`｜六路径覆盖率｜`npx vitest run tests/contract/stage-evidence-contract.test.mjs`｜看到 6+2 条与三份结论｜不改既有断言
 - **输出 / 失败**: 输出断言与协议；失败信号是 E/F 删逻辑仍绿、协议缺件仍算完成
@@ -387,9 +387,9 @@
 - **测试层级 / 技能**: 合同测试＋人读协议；`skills/backend-testing/SKILL.md`、`skills/wh-review/contracts/unit-card.md`
 - **场景 / 夹具或服务**: 复用既有 `fixture()`；协议用归档任务根的真实判词与回执作样本
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/stage-evidence-contract.test.mjs --reporter=dot`
-- **预期退出码**: 0（8 条全绿）
-- **RED 目标失败**: `ORACLE-P32-USE-E`、`ORACLE-P32-USE-F`
-- **GREEN 判定器**: 两条转绿；协议由三位具名判者各判一次
+- **预期退出码**: RED 1（任一断言未过）；GREEN 0（8 条全绿）
+- **RED 目标失败**: 失败断言：ORACLE-P32-USE-E、ORACLE-P32-USE-F
+- **GREEN 判定器**: ORACLE-P32-USE-E；两条转绿；协议由三位具名判者各判一次
 - **证据**: `acceptance/AC-USE-{E,F,A,B,C}/`
 - **覆盖上限**: E/F 只证公开入口的读回与对账语义，不证真实旧任务里的历史回执；A/B/C 只有人读覆盖
 - **停止 / 恢复**: 某条在既有夹具下无红 → 停本卡改更强负控并写清；协议与原 AC 措辞冲突 → 以 AC 原文为准并记缺口
@@ -419,18 +419,18 @@
 - **任务编号**：T004
 - **来源 / FR / AC**: PRD-I3；FR-P32-01／06；spec 编号：FR-P32-003；AC-P32-006；本卡验收 6
 - **输入**: `…/AC-DOC-003/{judge.md,recheck-scene1.md,scenes/*/command.txt}`；`specs/modules/{capture-settlement.md,index.md}`；`src/capture-settlement/domain/reuse-rule.mjs`
-- **文件 / 符号**: `acceptance/AC-DOC-003-reissue/{replay/,input-sha.txt,observer-current.md,verdict.md,superseded.md}`
+- **文件 / 符号**: `acceptance/AC-DOC-003-reissue/{replay/,input-sha.txt,observer-current.md,verdict.md,superseded.md}`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 固定字节 → 六场景复跑 → 重采观察者 → 写判词 → 记 superseded
-- **使用场景**: `p32-verdict-writer`｜引用 AC-DOC-003 之前｜更正件目录｜看到 sha 与当前字节相等、六场景读数齐｜不改旧件
+- **使用场景**: `p32-verdict-writer`｜引用 AC-DOC-003 之前｜更正件目录（`acceptance/AC-DOC-003-reissue/{replay/,input-sha.txt,observer-current.md,verdict.md,superseded.md}`）｜看到 sha 与当前字节相等、六场景读数齐｜不改旧件
 - **输出 / 失败**: 输出更正件；失败信号是判词 sha 与当前字节不等、旧件 sha 变了、结论写成「部分通过」
 - **边界 / 禁止改动**: 归档任务根任何旧文件、归档 `spec.md`、本任务 `spec.md`
 - **依赖**: T003（叙述顺序）
 - **测试层级 / 技能**: 复跑＋人读判词；`skills/backend-testing/SKILL.md`、`skills/wh-review/contracts/spec-maker.md`
 - **场景 / 夹具或服务**: 真实仓库字节；命令逐字取各 `command.txt`
-- **RED/GREEN 门禁命令**: `cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && shasum -a 256 specs/modules/capture-settlement.md`（与判词首行比对）
-- **预期退出码**: 0
-- **RED 目标失败**: 判词首行 sha 与命令输出不等即假
-- **GREEN 判定器**: 独立读者按 `verdict.md` 四件核
+- **RED/GREEN 门禁命令**: `bash -c "cd /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 && shasum -a 256 specs/modules/capture-settlement.md"`（与判词首行比对）
+- **预期退出码**: RED 1（判词首行 sha 与命令输出不等）；GREEN 0（相等）
+- **RED 目标失败**: 失败断言：ORACLE-P32-T004；判词首行 sha 与命令输出不等即假
+- **GREEN 判定器**: ORACLE-P32-T004；独立读者按 `verdict.md` 四件核
 - **证据**: `acceptance/AC-DOC-003-reissue/`
 - **覆盖上限**: 只覆盖六场景声明的命令；不覆盖文档「测试」节未在六场景出现的命令，也不证明文档语义正确
 - **停止 / 恢复**: 复跑期间字节变化 → 停在重采一步；命令在本仓跑不动（缺依赖） → 记 `unavailable`＋原因，不伪造输出
@@ -459,7 +459,7 @@
 - **任务编号**：T005
 - **来源 / FR / AC**: PRD-I4；FR-P32-01／08；spec 编号：FR-P32-004；AC-P32-005；本卡验收 5
 - **输入**: `readiness/greps.output` 第 4 节的扫描方法；`vitest.config.mjs:17-66`
-- **文件 / 符号**: `vitest.config.mjs`；新 `tests/contract/vitest-exclude-drift.test.mjs`
+- **文件 / 符号**: `vitest.config.mjs`；新 `tests/contract/vitest-exclude-drift.test.mjs`；符号：`exclude` 名单与双向断言标签
 - **动作**: 扫描 → 补 33 条 → 写双向断言 → 跑收集面
 - **使用场景**: `p32-config-writer`｜整树收集｜`npx vitest run tests/contract`｜看到无 `No test suite found`｜不改 include
 - **输出 / 失败**: 输出配置与断言；失败信号是仍有漏项、或把真 vitest 测试排掉
@@ -468,9 +468,9 @@
 - **测试层级 / 技能**: 配置检查＋合同测试；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 真实仓库文件
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/vitest-exclude-drift.test.mjs --reporter=dot`
-- **预期退出码**: 0
-- **RED 目标失败**: 从 exclude 删任一 `node:test` 文件 → 该测试点名红；多加一条（非 node:test）→ 也红
-- **GREEN 判定器**: 该测试双向断言绿
+- **预期退出码**: RED 1（双向断言任一失败）；GREEN 0（全绿）
+- **RED 目标失败**: 失败断言：ORACLE-P32-T005；从 exclude 删任一 `node:test` 文件 → 该测试点名红；多加一条（非 node:test）→ 也红
+- **GREEN 判定器**: ORACLE-P32-T005；该测试双向断言绿
 - **证据**: `acceptance/V5-vitest/`
 - **覆盖上限**: 只覆盖 include 根内 `*.test.mjs`；不覆盖 `.mjs` 之外的测试扩展名，也不证明被排除文件的测试质量
 - **停止 / 恢复**: 整树收集面出现无关新红 → 记基线交主会话，不改本包判据
@@ -498,18 +498,18 @@
 - **任务编号**：T006
 - **来源 / FR / AC**: PRD-I5；FR-P32-01／06；spec 编号：FR-P32-005；AC-P32-007；本卡验收 7
 - **输入**: `specs/archive/…module-boundary-20261209/spec.md:22`；`…/AC-E-004/verdict.md`；`readiness/greps.output` 第 5 节
-- **文件 / 符号**: `acceptance/AC-CONTRACT-002-state/{correction.md,rerun-unavailable.output,readback.txt}`
+- **文件 / 符号**: `acceptance/AC-CONTRACT-002-state/{correction.md,rerun-unavailable.output,readback.txt}`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 复跑机器面 → 摘读回面原文 → 写更正件 → 记恢复条件
-- **使用场景**: `p32-state-writer`｜引用 T002 状态之前｜更正件目录｜看到三层分开写｜不改归档行
+- **使用场景**: `p32-state-writer`｜引用 T002 状态之前｜更正件目录（`acceptance/AC-CONTRACT-002-state/{correction.md,rerun-unavailable.output,readback.txt}`）｜看到三层分开写｜不改归档行
 - **输出 / 失败**: 输出更正件与原输出；失败信号是把 pass 写成闭环、或改了归档 spec
 - **边界 / 禁止改动**: 归档 `spec.md`、`AC-E-004/verdict.md`、本任务 `spec.md`
 - **依赖**: T005（叙述顺序）
 - **测试层级 / 技能**: 复跑＋人读更正；`skills/backend-testing/SKILL.md`
 - **场景 / 夹具或服务**: 真实仓库字节＋真实 CLI 原输出
 - **RED/GREEN 门禁命令**: `node --test tests/contract/clean-architecture-contract.test.mjs`（19/19）；`node --test tests/contract/clean-architecture-contract.test.mjs tests/contract/clean-architecture-sample.node-test.mjs`（25/25，即 T002 归档卡声明的 `gate_cmd`，同源审查 S-F7 要求点名）；`node tools/cli/stage-runtime.mjs status --action=begin --stage=build-code --project=workflowhub --task=clean-architecture-module-boundary-20261209`（不可执行原输出）
-- **预期退出码**: 前者 0（19/19）；后者非 0（身份冲突，正是要留档的原输出）
-- **RED 目标失败**: 若后者能跑通，说明重跑可行，更正件应改为指针
-- **GREEN 判定器**: 独立读者按三段核
+- **预期退出码**: RED 1（前者非 0；或后者能跑通＝重跑可行）；GREEN 0（前者 19/19；后者按身份冲突非 0，正是要留档的原输出）
+- **RED 目标失败**: 失败断言：ORACLE-P32-T006；若后者能跑通，说明重跑可行，更正件应改为指针
+- **GREEN 判定器**: ORACLE-P32-T006；独立读者按三段核
 - **证据**: `acceptance/AC-CONTRACT-002-state/`
 - **覆盖上限**: 只更正记录，不重跑读回；不证明合同内容正确
 - **停止 / 恢复**: 摘录与原件不符 → 停本卡重读；主会话拿到 T002 工作树 → 本件降为指针
@@ -630,7 +630,7 @@
 - **写序（不当前置）**: 与包 3（P23）／4（P24）／5（P25）／9（P29）／10（P30）／15（P35）／18（P38）／19（P39）共享文件，按 `phases/index.md`「热文件 → 写序」总表后写；本包不改它们的判据。
 - **消费者**: P31（基线）；P27（回归网）；主会话（spec 单写主）
 - **gate_cmd**: `npx --no-install vitest run tests/contract/p32-legacy-choice-machine.test.mjs tests/contract/stage-evidence-contract.test.mjs tests/contract/vitest-exclude-drift.test.mjs --reporter=dot`
-- **oracle**: `ORACLE-P32-LEGACY-LIST`、`ORACLE-P32-LEGACY-SHA`、`ORACLE-P32-LEGACY-CONSUME`、`ORACLE-P32-LEGACY-NO-SIGNAL`、`ORACLE-P32-USE-E`、`ORACLE-P32-USE-F`；断言位置＝`tests/contract/p32-legacy-choice-machine.test.mjs`（T001 新建并先写红，本卡写作时该文件尚不存在）与 `tests/contract/stage-evidence-contract.test.mjs`（T003 追加）；人读协议标签 `ORACLE-P32-USE-A`、`ORACLE-P32-USE-B`、`ORACLE-P32-USE-C` 的断言位置＝判者 `p32-path-{a,b,c}-judge` 的 `verdict.md`（人读，不是机器）
+- **oracle**: ORACLE-P32-LEGACY-LIST、ORACLE-P32-LEGACY-SHA、ORACLE-P32-LEGACY-CONSUME、ORACLE-P32-LEGACY-NO-SIGNAL、ORACLE-P32-USE-E、ORACLE-P32-USE-F；断言位置＝`tests/contract/p32-legacy-choice-machine.test.mjs`（T001 新建并先写红，本卡写作时该文件尚不存在）与 `tests/contract/stage-evidence-contract.test.mjs`（T003 追加）；人读协议标签 ORACLE-P32-USE-A、ORACLE-P32-USE-B、ORACLE-P32-USE-C 的断言位置＝判者 `p32-path-{a,b,c}-judge` 的 `verdict.md`（人读，不是机器）；ORACLE-P32-T004、ORACLE-P32-T005、ORACLE-P32-T006
 - **evidence_path**: `planned: quality/evidence/build-code/P32/acceptance/V0-readiness/`、`…/V1-legacy/`、`…/AC-USE-E/`、`…/AC-USE-F/`、`…/AC-USE-A/`、`…/AC-USE-B/`、`…/AC-USE-C/`、`…/AC-DOC-003-reissue/`、`…/V5-vitest/`、`…/AC-CONTRACT-002-state/`、`…/V7-write-set/`
 - **STOP**: 真实 `decision-log.md` 出现第三种旧改块形态、锚点三份都对不上、非旧改被误挡、`four-skill-wiring` 红数增加、复跑期间文档字节变化、T002 重跑意外可行（更正件应降为指针）时停该条路径；找对应任务持有者修；其余任务继续，原失败原件不删
 - **覆盖需求**: R32（I1–I5）

@@ -158,15 +158,15 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git rev-parse HEAD` | 0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | `selfcheck/readiness.txt` 第 1 条 | 机器 | P40 执行者 |
-| `git status --porcelain -uall` | 0；记录全量清单（写卡时按实跑）；不要求干净树 | `selfcheck/readiness.txt` 第 2 条 | 机器 | P40 执行者 |
-| `wc -lc skills/stage-close/SKILL.md` | 0；`258 49386` | `selfcheck/readiness.txt` 第 3 条 | 机器 | P40 执行者 |
+| `git rev-parse HEAD` | 0 | `selfcheck/readiness.txt` 第 1 条；期望原文：0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P40 执行者 |
+| `git status --porcelain -uall` | 0 | `selfcheck/readiness.txt` 第 2 条；期望原文：0；记录全量清单（写卡时按实跑）；不要求干净树 | 机器 | P40 执行者 |
+| `wc -lc skills/stage-close/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 3 条；期望原文：0；`258 49386` | 机器 | P40 执行者 |
 | `test -f skills/stage-close/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 4 条 | 机器 | P40 执行者 |
 | `test -f tests/contract/stage-closeout-skill.test.mjs` | 0 | `selfcheck/readiness.txt` 第 4 条 | 机器 | P40 执行者 |
-| `node --version` | 0；`v24.14.0` | `selfcheck/readiness.txt` 第 5 条 | 机器 | P40 执行者 |
-| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P40-skill-prune-30-files.md` | 0；`rows=6` | `selfcheck/readiness.txt` 第 6 条 | 机器 | P40 执行者 |
-| `grep -c '<a id="step-' workflows/make-decision/SKILL.md` | 0；`15` | `selfcheck/readiness.txt` 第 7 条 | 机器 | P40 执行者 |
-| `grep -rl -F 'workflows/build-code/SKILL.md' tests/ \| wc -l` | 0；`41` | `selfcheck/readiness.txt` 第 8 条 | 机器 | P40 执行者 |
+| `node --version` | 0 | `selfcheck/readiness.txt` 第 5 条；期望原文：0；`v24.14.0` | 机器 | P40 执行者 |
+| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P40-skill-prune-30-files.md` | 0 | `selfcheck/readiness.txt` 第 6 条；期望原文：0；`rows=6` | 机器 | P40 执行者 |
+| `grep -c '<a id="step-' workflows/make-decision/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 7 条；期望原文：0；`15` | 机器 | P40 执行者 |
+| `grep -rl -F 'workflows/build-code/SKILL.md' tests/` | 0 | `selfcheck/readiness.txt` 第 8 条；期望原文：0；41 | 机器 | P40 执行者 |
 | 人工核 30 份清单与本卡一致（23 剪枝＋4 删重复＋3 转检查；动作类型 16 移＋11 压＋3 不动） | 两组数各自合计 30，且与 `03-converge.md` §〇／§二逐条对得上 | `notes/` 与 §5.11 | 人 | P40 执行者 |
 
 ## 这一 Phase 给谁用，什么时候用？
@@ -261,7 +261,7 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **场景 / 夹具或服务**: 正常用例＝当前仓库真实字节；反向用例＝把 `:73-84` 十节表压成指针后，`:98` 提交前置门失去判据（人工看 `:90` 五条是否仍在）；清理＝无临时文件
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/stage-closeout-skill.test.mjs`
 - **预期退出码**: GREEN 0；RED 不适用——本任务不改行为，RED 由「bundle 清单断言」承担：新建 `references/` 即 exit nonzero（`toEqual(['SKILL.md','templates/AGENTS.md'])`）
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：在 `skills/stage-close/references/` 放一个空 `.md` 后跑 `stage-closeout-skill.test.mjs`，必须红（证明 bundle 清单这条门是活的）
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：在 `skills/stage-close/references/` 放一个空 `.md` 后跑 `stage-closeout-skill.test.mjs`，必须红（证明 bundle 清单这条门是活的）
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；同命令退 0 且 `bundle.files` 仍为两项；四段回执齐；断言位置=本卡「验收 2」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T001/receipt.md`、`baseline.out`、`after.out`
 - **覆盖上限**: 只证试点这一份的四处读数；不证其它 29 份也能照做，不证实际加载 token 下降
@@ -291,7 +291,7 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **任务编号**：T002
 - **来源 / FR / AC**: PRD-P20-1、PRD-P20-4（`package-context-pack.md:866,871`；`…-breakdown.md:1550-1556`）；包 B1–B4 块；spec 编号：FR-P40-001、FR-P40-002；AC-P40-002、AC-P40-003、AC-P40-004；本卡验收 2、3、4
 - **输入**: 四份正文（147,659／25,640／18,811／36,170 B）、`workflows/make-decision/steps.json`（15 条 `判定消费`）、`workflows/make-decision/step-consumer-design.md`（25 处死锚）、`reference-start-build-task.md`
-- **文件 / 符号**: `workflows/make-decision/SKILL.md`、`flows/{normal,planning,small}/SKILL.md`、`step-consumer-design.md`、新建 `workflows/make-decision/references/step-update-timing.md`
+- **文件 / 符号**: `workflows/make-decision/SKILL.md`、`flows/{normal,planning,small}/SKILL.md`、`step-consumer-design.md`、新建 `workflows/make-decision/references/step-update-timing.md`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 开发范围＝①父删 `155-158` 重复四条改指针、`685-692` 移 `references/step-update-timing.md`；②三份 flow 删 `## 方法来源与失败` 段留一行指针；③planning 改 31 行表里 `wh-review` 行与 3 行路径写法；④`step-consumer-design.md` 25 处死锚改成 `#步骤` 或删。先基线后动手，逐份 stop-and-report
 - **使用场景**: `p40-executor`｜T001 后｜四份正文与 `steps.json`｜看到四份小改＋25 处死锚修复＋四段回执｜不新建 `flows/*/references/`
 - **输出 / 失败**: 输出改后四份与回执；失败＝`## 方法` 标题或 15 个 `step-*` 锚变动、`判定消费` 不可解析、normal 出现 `id="six-class-dispatch"`、small `^## 步骤$` 变动
@@ -300,7 +300,7 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝`make-decision-flow`、`make-decision-flows`、`make-decision-common-steps`、`requirements-discovery-gate`、`legacy-choice-gate`、`p7-dispatch-routes`、`p6-small-step-evidence`
 - **场景 / 夹具或服务**: 正常用例＝四份真实字节与 `steps.json`；反向用例＝把 `## 方法` 标题改成 `## 方法（15 步）` 后 `make-decision-flow.test.mjs:15` 必红；清理＝无
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/make-decision-flow.test.mjs tests/contract/make-decision-flows.test.mjs tests/contract/make-decision-common-steps.test.mjs`
-- **预期退出码**: GREEN 0；RED 不适用——本任务不改行为；负例见「RED 目标失败」
+- **预期退出码**: GREEN 0；RED nonzero（负例见「RED 目标失败」）——本任务不改行为
 - **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：改 `## 方法` 标题一个字节后 `make-decision-flow.test.mjs:15` 必红；删 `step-closeout` 锚后 `grep -c '<a id="step-' = 14` 且步骤断言红
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；三份门禁命令退 0；`grep -c '^## 方法$'`＝1、`grep -c '<a id="step-'`＝15、`steps.json` 15 条 `判定消费` 各 1、死锚 0；断言位置=本卡「验收 3」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T002/`（四份 `wc`／`shasum`／标题 diff／`steps.json` 计数／死锚前后计数）
@@ -329,7 +329,7 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **任务编号**：T003
 - **来源 / FR / AC**: PRD-P20-1、PRD-P20-2（`:866-868`）；包 C1 块；`reference-start-build-task.md` 四节；spec 编号：FR-P40-001、FR-P40-002；AC-P40-002、AC-P40-003、AC-P40-004；本卡验收 2、3、4
 - **输入**: `workflows/build-code/SKILL.md`（433 行／84,766 B）、41 个直读测试、`workflows/build-code/skill-deps.yaml`（无 `files:` 键）、`constraints.md` C-2／C-4／C-5
-- **文件 / 符号**: `workflows/build-code/SKILL.md`；新增 `references/{phase-roles,same-source-axis,terminal-narrative,n045-history}.md`；`skill-deps.yaml`（加 `files:`）；`tests/contract/*.mjs`（28 个兜底）
+- **文件 / 符号**: `workflows/build-code/SKILL.md`；新增 `references/{phase-roles,same-source-axis,terminal-narrative,n045-history}.md`；`skill-deps.yaml`（加 `files:`）；`tests/contract/*.mjs`（28 个兜底）；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 开发范围＝①搬 182–211、168–177、282–302、20–21 四块；②正文留 AC-BOUND-001/002 首判、三角色四句、补充轴三句；③`skill-deps.yaml` 加 `files:`（3 个必需＋4 个 references）；④28 个测试按 `p5-phase-card.test.mjs:8-19` 加 `read()`；⑤登记既有红。先基线后动手
 - **使用场景**: `p40-executor`｜T002 后｜build-code 正文、41 个测试与 `skill-deps.yaml`｜看到 ≤78,000 B、三块已搬＋一块只移操作细节、兜底同批、红数不增｜不改 `## 方法`
 - **输出 / 失败**: 输出改后正文、4 个 references、`files:` 键、28 个兜底与回执；失败＝9 个段名或 16 个 `RP-xx` 行缺失、两个节名变动、红数增加
@@ -338,8 +338,8 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝41 个直读文件（重点 `terminal-chain`、`verify-architect-acceptance`、`acceptance-plan`、`release-tree`）
 - **场景 / 夹具或服务**: 正常用例＝当前正文与 41 个测试；反向用例＝删任一 `| RP-xx |` 行后 `terminal-chain.test.mjs` 的 `toBeDefined()` 必红；清理＝无
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/terminal-chain.test.mjs tests/contract/acceptance-plan.test.mjs tests/contract/release-tree.test.mjs`
-- **预期退出码**: GREEN 0（`acceptance-plan` 的既有红除外，按红数比）；RED 不适用——负例见「RED 目标失败」
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：删 `| RP-01 |` 行后 `terminal-chain.test.mjs` 必红；`skill-deps.yaml` 不写 `files:` 时 `resolvePortableStageFiles` 读不到新 references（本地包缺件）
+- **预期退出码**: GREEN 0（acceptance-plan 的既有红除外，按红数比）；RED nonzero（负例见「RED 目标失败」）——本任务不改行为
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：删 `| RP-01 |` 行后 `terminal-chain.test.mjs` 必红；`skill-deps.yaml` 不写 `files:` 时 `resolvePortableStageFiles` 读不到新 references（本地包缺件）
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；三份门禁命令红数不增；`wc -lc` ≤400／≤78,000；6 个冻结节名各 ≥1；断言位置=本卡「验收 3」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T003/`（`baseline.out`、`after.out`、`wc`、`grep` 计数、`files:` 片段）
 - **覆盖上限**: 只证 build-code 的字节、锚与红数；不证 28 个兜底对其它包的测试无副作用
@@ -369,15 +369,15 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **输入**: `workflows/build-plan/SKILL.md`（417 行／67,820 B）、`workflows/build-prd/SKILL.md`（108 行／24,077 B）、两份 `steps.json`、`GLOSSARY.md:28`
 - **文件 / 符号**: 两份 SKILL.md；符号：`stepSection`（`ui-stage-build-prd.test.mjs:36`）、`method_anchor`（两份 steps.json）
 - **动作**: 开发范围＝①`build-prd` `:61`／`:62` 改「类 5／类 6」、`:20-21` 压一行；②`build-plan` `:20-21` 压一行、`:163` 改「与 build-prd 同一套的两次搬运」、三处命令挪一句；③两份写「不动判词」（可移上限、成本、解封条件）
-- **使用场景**: `p40-executor`｜T003 后｜两份正文与测试｜看到零字节修正＋不动判词｜不建 references
+- **使用场景**: `p40-executor`｜T003 后｜两份正文与测试（`ui-stage-build-prd.test.mjs:36`）｜看到零字节修正＋不动判词｜不建 references
 - **输出 / 失败**: 输出两份改后正文与两份判词；失败＝新增文件、`## 方法` 变动、`GLOSSARY` 行位锚指错
 - **边界 / 禁止改动**: 两份的 `## 方法` 节与 `steps.json`；`PORTABLE_WORKFLOW_FILES`；理由：6／12 个运行期锚与发布闭包
 - **依赖**: T003
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝`acceptance-plan`、`ui-stage-build-plan`、`ui-stage-build-prd`、`p8-method-readback`、`release-tree`
 - **场景 / 夹具或服务**: 正常用例＝两份真实字节；反向用例＝在 `workflows/build-prd/references/` 放一个文件后跑 `release-tree`／发布校验必红；清理＝无
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/ui-stage-build-prd.test.mjs tests/contract/release-tree.test.mjs tests/contract/p8-method-readback.test.mjs`
-- **预期退出码**: GREEN 0；RED 不适用——负例见「RED 目标失败」
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：在 `workflows/build-prd/references/` 放任意文件后，便携工作流闭包校验必红（`portable workflow file closure is invalid`）
+- **预期退出码**: GREEN 0；RED nonzero（负例见「RED 目标失败」）——本任务不改行为
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：在 `workflows/build-prd/references/` 放任意文件后，便携工作流闭包校验必红（`portable workflow file closure is invalid`）
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；门禁退 0；两份 `## 方法` 标题与下一行逐字不变；两份判词在场；断言位置=本卡「验收 6」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T004/`（两份 `wc`、判词、`method_anchor` 计数）
 - **覆盖上限**: 只证两份不动与三处措辞修正；不证「未来若改发布闭包就能移多少」
@@ -406,17 +406,17 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **任务编号**：T005
 - **来源 / FR / AC**: PRD-P20-1、PRD-P20-2（`:866-868`）；包 E1–E5 块；spec 编号：FR-P40-001、FR-P40-002；AC-P40-002、AC-P40-003、AC-P40-004；本卡验收 2、3、4
 - **输入**: 五份正文（58,761／61,777／34,446／30,621／29,074 B）、各自 `<a id>` 清单、`skill-bundle.json`
-- **文件 / 符号**: 五份 SKILL.md；新增 `skills/unit-kernel/references/field-purposes.md`、`skills/wh-review/references/{known-diseases,helper-integration}.md`、`skills/phase-maker/references/{phase-dispatch,dispatch-record}.md`、`skills/knowledge-graph/references/update-recipe.md`；对应 bundle `files`
+- **文件 / 符号**: 五份 SKILL.md；新增 `skills/unit-kernel/references/field-purposes.md`、`skills/wh-review/references/{known-diseases,helper-integration}.md`、`skills/phase-maker/references/{phase-dispatch,dispatch-record}.md`、`skills/knowledge-graph/references/update-recipe.md`；对应 bundle `files`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 开发范围＝逐份按块：unit-kernel R 五行压判据句＋字段表移出；wh-review 三块搬走并把四条判法内联；phase-maker 两节搬走＋一处复述删；task-breakdown 插 `## 第 1 至 9 条`＋删停止条件 3 副本；knowledge-graph 两块代码移出＋footer 收 2 行。逐份 stop-and-report
-- **使用场景**: `p40-executor`｜T004 后｜五份正文与 bundle｜看到五份按块处置、H2 与锚一字不动｜不改节名
+- **使用场景**: `p40-executor`｜T004 后｜五份正文与 bundle（`skills/unit-kernel/references/field-purposes.md`）｜看到五份按块处置、H2 与锚一字不动｜不改节名
 - **输出 / 失败**: 输出五份改后正文与新建 references、bundle `files`；失败＝H2／锚变动、判法随表搬走、`#breakdown-package` 断链、「close 不跑图」消失
 - **边界 / 禁止改动**: 五份的节名与 `<a id>`；`#author-review-dispatch`、`#输出和失败边界`、`#现有接口`、`#模块知识卡`、`#意图翻译判据`；理由：入站锚与测试锁
 - **依赖**: T004
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝`p4-unit-roles`、`p6-unit-minimum-line`、`n045-single-authority`、`verify-architect-acceptance`、`review-materials-contract`、`p7-phase-method-single-source`、`phase-author-first-card`、`p6-task-breakdown-mandatory`、`knowledge-graph-skill`
 - **场景 / 夹具或服务**: 正常用例＝五份真实字节；反向用例＝改 `## 谁写谁判谁签` 标题一个字节后 `p4-unit-roles` 必红；清理＝无
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p4-unit-roles.test.mjs tests/contract/verify-architect-acceptance.test.mjs tests/contract/p6-task-breakdown-mandatory.test.mjs tests/contract/knowledge-graph-skill.test.mjs`
-- **预期退出码**: GREEN 0；RED 不适用——负例见「RED 目标失败」
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：改 `## 谁写谁判谁签` 一个字节 → `p4-unit-roles` 红；`wh-review` 把 A1 第五种随表搬走后无人执行（判者按「四条判法是否仍在正文」判红）
+- **预期退出码**: GREEN 0；RED nonzero（负例见「RED 目标失败」）——本任务不改行为
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：改 `## 谁写谁判谁签` 一个字节 → `p4-unit-roles` 红；`wh-review` 把 A1 第五种随表搬走后无人执行（判者按「四条判法是否仍在正文」判红）
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；门禁退 0；五份 H2 与 `<a id>` 计数逐项等于基线、入站锚 0 破；断言位置=本卡「验收 3」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T005/`（五份 `wc`、H2／锚计数、bundle diff、门禁输出）
 - **覆盖上限**: 只证五份的字节、锚与测试；不证读者在只看 `references/` 时也能读懂（靠验收 5 抽一份）
@@ -445,17 +445,17 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **任务编号**：T006
 - **来源 / FR / AC**: PRD-P20-1、PRD-P20-2（`:866-868`）；包 F1／F2 块；spec 编号：FR-P40-001、FR-P40-002；AC-P40-004、AC-P40-005；本卡验收 2、3、4、5
 - **输入**: `skills/spec-analyze/SKILL.md`（475 行／78,247 B，1 个直读测试）、`skills/spec-plan/SKILL.md`（552 行／70,894 B，7 个直读测试）、`skills/spec-plan/scripts/check-authoring-budget.mjs`
-- **文件 / 符号**: 两份 SKILL.md；新增 `skills/spec-analyze/references/closeout-card.md`、`skills/spec-plan/references/{card-executable-properties,merge-rule-history}.md`；新测试 `tests/contract/spec-analyze-section-map.test.mjs`
+- **文件 / 符号**: 两份 SKILL.md；新增 `skills/spec-analyze/references/closeout-card.md`、`skills/spec-plan/references/{card-executable-properties,merge-rule-history}.md`；新测试 `tests/contract/spec-analyze-section-map.test.mjs`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 开发范围＝①先写 `section-map` 测试（6 组判词仍在正文、正文提到的每个 references 存在、卡第 4 节四阶段阻塞正则在），对原版跑坏例真红；②移 `354-419` 到 references，正文留四行阻塞判据；③`spec-plan` 删 `314-356` 改 8 行指针、移 `165-263`，同批把 7 处 `#L` 改节名锚；④记 `check-authoring-budget` 前后读数与「量不出跨文件重复」
-- **使用场景**: `p40-executor`｜T005 后｜两份正文与测试｜看到先补测试再移文、行号锚已改｜不改节名
+- **使用场景**: `p40-executor`｜T005 后｜两份正文与测试（`skills/spec-analyze/references/closeout-card.md`）｜看到先补测试再移文、行号锚已改｜不改节名
 - **输出 / 失败**: 输出两份改后正文、3 个 references、1 个新测试、bBudget 前后读数；失败＝新测试只在精简版绿、八个合成词被移出、行号锚未改
 - **边界 / 禁止改动**: 七环判词、块 A–C 取值域、八块骨架表、四之二／四之三、`S`／`I` 清单；理由：判据与测试逐字消费
 - **依赖**: T005
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝新 `section-map`、`spec-analyze-classes`、`p8-method-readback`、`p21-writing-skills-oracles`、`authoring-budget`、`phase-scratch-lifecycle`
 - **场景 / 夹具或服务**: 正常用例＝两份真实字节；反向用例＝把 `L126`「任一答不出记未接」换成「见 references/」→ 新测试必红；references 改名 → 指针悬空必红
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/spec-analyze-section-map.test.mjs tests/contract/spec-analyze-classes.test.mjs tests/contract/p8-method-readback.test.mjs`
-- **预期退出码**: GREEN 0；RED 不适用——新测试的坏例必须在原版上红（先红后绿）
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：把「任一答不出记未接」换成指针后新测试必红；`spec-plan` 移 `165-263` 时若迁走八个合成词，`p8-method-readback` 必红
+- **预期退出码**: GREEN 0；RED nonzero（新测试的坏例必须在原版上红，先红后绿）
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：把「任一答不出记未接」换成指针后新测试必红；`spec-plan` 移 `165-263` 时若迁走八个合成词，`p8-method-readback` 必红
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；门禁退 0；新测试三条坏例在原版上红、精简版上绿；`spec-plan` 7 处行号锚已改节名锚；断言位置=本卡「验收 5」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T006/`（新测试红/绿两次输出、budget 前后读数、`wc`）
 - **覆盖上限**: 只证两份的字节、锚与测试；不证块 E 的第二阶段搬迁
@@ -484,17 +484,17 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **任务编号**：T007
 - **来源 / FR / AC**: PRD-P20-1、PRD-P20-2（`:866-868`）；包 F3／F4 块；spec 编号：FR-P40-001、FR-P40-002；AC-P40-002、AC-P40-003、AC-P40-004；本卡验收 2、3、4
 - **输入**: `skills/design-source-extraction/SKILL.md`（177 行／35,294 B）、`skills/decision-maker/SKILL.md`（529 行／42,595 B）、`tests/contract/design-source-extraction-contract.test.mjs`
-- **文件 / 符号**: 两份 SKILL.md；新增 `references/contract-examples.json`、`references/principles-mapping.md`；改 `design-source-extraction-contract.test.mjs` 的 `examples()`；新增 `design-source-extraction-single-copy.test.mjs`
+- **文件 / 符号**: 两份 SKILL.md；新增 `references/contract-examples.json`、`references/principles-mapping.md`；改 `design-source-extraction-contract.test.mjs` 的 `examples()`；新增 `design-source-extraction-single-copy.test.mjs`；符号：`examples`
 - **动作**: 开发范围＝①JSON 逐字搬出、正文留 marker＋一行指针；②`examples()` 改读新文件；③新测试断 marker 恰 1 次、指针在 marker 后 3 行内、JSON 五键齐；④`decision-maker` 删 `:41`、统一 6 处路径、`485-502` 降指针、`512-522` 移出
-- **使用场景**: `p40-executor`｜T006 后｜两份正文与读器｜看到 JSON 已搬、读器同批改、decision-maker 只削 R｜不移八步
+- **使用场景**: `p40-executor`｜T006 后｜两份正文与读器（`references/contract-examples.json`）｜看到 JSON 已搬、读器同批改、decision-maker 只削 R｜不移八步
 - **输出 / 失败**: 输出两份改后正文、2 个 references、新测试、改后读器；失败＝marker 两份、`examples()` 仍读 SKILL.md、10 条产物行变 9
 - **边界 / 禁止改动**: 八步正文（`121-474`）、`## 决策记录` 格式、`1. **接包` 等步骤字面；理由：四处测试按字面切片
 - **依赖**: T006
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝`design-source-extraction-{contract,flow,judgment,wiring}`、新 `single-copy`、`p7-dispatch-routes`、`p8-method-readback`、`p21-writing-skills-oracles`
 - **场景 / 夹具或服务**: 正常用例＝真实 JSON 与两份正文；反向用例＝JSON 删 `blocks` 后新测试必红；marker 复制两份必红
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/design-source-extraction-contract.test.mjs tests/contract/design-source-extraction-single-copy.test.mjs tests/contract/p8-method-readback.test.mjs`
-- **预期退出码**: GREEN 0；RED 不适用——负例见「RED 目标失败」
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：JSON 删 `blocks` 后新测试必红；`decision-maker` 产物行变 9 条后 `p8-method-readback` 必红
+- **预期退出码**: GREEN 0；RED nonzero（负例见「RED 目标失败」）——本任务不改行为
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：JSON 删 `blocks` 后新测试必红；`decision-maker` 产物行变 9 条后 `p8-method-readback` 必红
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；门禁退 0；marker 恰 1 次、`examples()` 读新文件、10 条产物行仍在；断言位置=本卡「验收 2」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T007/`（`wc`、marker 计数、读器 diff、门禁输出）
 - **覆盖上限**: 只证两份的字节、锚与读器；不证 JSON 语义未变（靠逐字搬迁＋`git diff --color-moved`）
@@ -522,17 +522,17 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **任务编号**：T008
 - **来源 / FR / AC**: PRD-P20-1、PRD-P20-2（`:866-868`）；包 G1–G6 块；spec 编号：FR-P40-001、FR-P40-002；AC-P40-004、AC-P40-005；本卡验收 2、3、4、5
 - **输入**: 六份正文（39,996／37,052／32,973／32,702／29,734／18,181 B）、各自测试、`specs/design/README.md:9`（授权检查点）
-- **文件 / 符号**: 六份 SKILL.md；新增 `skills/{task-maker,stage-handoff,stage-reflection,talk-with-zhipeng,answer-as-page}/references/*.md`；对应 bundle `files`
+- **文件 / 符号**: 六份 SKILL.md；新增 `skills/{task-maker,stage-handoff,stage-reflection,talk-with-zhipeng,answer-as-page}/references/*.md`；对应 bundle `files`；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 开发范围＝逐份：task-maker 角色七列表移出；spec-specify 删两处英文回声＋压两行；stage-handoff 图回执与码表移出；stage-reflection 先断行再移归口三段；talk 分层自述改事实句＋两处移出；answer-as-page 侧车去重＋历史段移出（组件表待授权）。断行前先核 `[^。\n]` 正则
-- **使用场景**: `p40-executor`｜T007 后｜六份正文与测试｜看到断行未破正则、WR001 与 talk 节不动｜不改这两处
+- **使用场景**: `p40-executor`｜T007 后｜六份正文与测试（`skills/{task-maker,stage-handoff,stage-reflection,talk-with-zhipeng,answer-as-page}/references/*.md`）｜看到断行未破正则、WR001 与 talk 节不动｜不改这两处
 - **输出 / 失败**: 输出六份改后正文、新建 references、bundle `files`；失败＝WR001／talk 节被改、B7/B9 正则失配、第 8 行断行
 - **边界 / 禁止改动**: WR001（`332-427`）、`## 用户可见的说话方式`、`## 用户选择后的归口`、`stage-handoff` 第 8 行；理由：唯一规范层、双向硬链、测试取行
 - **依赖**: T007
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝`p4-unit-roles`、`p7-dispatch-routes`、`p8-method-readback`、`authoring-contract`、`p1-handoff-reference`、`p9-stage-reflection-handoff`、`n11-discussion-quality`、`answer-as-page-skill`
 - **场景 / 夹具或服务**: 正常用例＝六份真实字节；反向用例＝改 talk 七条标准中任一条 → `n11` 必红；`stage-handoff` 第 8 行断行 → `p9` 必红
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/p4-unit-roles.test.mjs tests/contract/n11-discussion-quality.test.mjs tests/contract/p9-stage-reflection-handoff.test.mjs`
-- **预期退出码**: GREEN 0；RED 不适用——负例见「RED 目标失败」
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：改 talk 七条标准一条 → `n11` 红；`stage-handoff` 第 8 行断行 → `p9` 红
+- **预期退出码**: GREEN 0；RED nonzero（负例见「RED 目标失败」）——本任务不改行为
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：改 talk 七条标准一条 → `n11` 红；`stage-handoff` 第 8 行断行 → `p9` 红
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；门禁退 0；WR001 与 talk 节字节不变；六份 H2 计数不变；断言位置=本卡「验收 5」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T008/`（六份 `wc`、最长期行长度、门禁输出、禁止区字节比对）
 - **覆盖上限**: 只证六份的字节、锚与测试；不证断行后读者一定更易读（靠验收 5）
@@ -562,15 +562,15 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **输入**: 四份正文（25,134／16,887／23,609／17,273 B）、`skills/material-writing/SKILL.md`、`skills/design-source-extraction/SKILL.md`、`skills/spec-prd/templates/prd-template.md`
 - **文件 / 符号**: 四份 SKILL.md；符号：`skillIssues`（`prd-card-shape.test.mjs`）、步骤标题正则（`p5-step-merge`）
 - **动作**: 开发范围＝①`spec-prd` 8 句与 11 行表压两行并指模板；②`spec-maker` 9 条重复句删到 1 条＋总则、删 2 处同锚引用、改「12 条」为 11 条；③`decision-log` 删 5 组文件内副本；④`isolated-browser-qa` 删 168 三句改指针。每处先 `grep -F` 确认正本有原句
-- **使用场景**: `p40-executor`｜T008 后｜四份正文与两个正本｜看到成立的两份按块删、另两份交「计划依据不成立」判词｜不整节删
+- **使用场景**: `p40-executor`｜T008 后｜四份正文与两个正本（`prd-card-shape.test.mjs`）｜看到成立的两份按块删、另两份交「计划依据不成立」判词｜不整节删
 - **输出 / 失败**: 输出四份改后正文与回执；失败＝`skillIssues` 缺节、整节删、步骤标题被并
 - **边界 / 禁止改动**: `decision-log:370-386`、`isolated:162-172`、`spec-maker` 11 个步骤标题；理由：正本不承载或测试逐字消费
 - **依赖**: T008
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝`prd-card-shape`、`p5-step-merge`、`p5-review-order`、`p21-writing-skills-oracles`、`browser-engine-selection`
 - **场景 / 夹具或服务**: 正常用例＝四份真实字节；反向用例＝删 `decision-log:370-386` 后 `grep -F` 在正本 0 命中（证明会丢）；清理＝无
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/prd-card-shape.test.mjs tests/contract/p5-step-merge.test.mjs tests/contract/p21-writing-skills-oracles.test.mjs`
-- **预期退出码**: GREEN 0；RED 不适用——负例见「RED 目标失败」
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：`spec-prd` 把 11 行表压成纯指针后 `skillIssues` 报缺节必红；`spec-maker` 并步骤标题后 `p5-step-merge` 必红
+- **预期退出码**: GREEN 0；RED nonzero（负例见「RED 目标失败」）——本任务不改行为
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：`spec-prd` 把 11 行表压成纯指针后 `skillIssues` 报缺节必红；`spec-maker` 并步骤标题后 `p5-step-merge` 必红
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；门禁退 0；两个「不成立」判词在场且带 LCS 读数；断言位置=本卡「验收 6」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T009/`（四份 `wc`、`grep -F` 命中、门禁输出）
 - **覆盖上限**: 只证四份的字节与测试；不证正本「逐字承载」在所有句子上都成立（逐句 `grep` 已做）
@@ -601,15 +601,15 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 - **输入**: 三份正文（22,162／12,436／7,659 B）、`tools/cli/rule-tables.mjs`、`tests/contract/rule-tables.test.mjs`、`prd-card-shape.test.mjs`
 - **文件 / 符号**: 三份 SKILL.md；`tests/contract/rule-tables.test.mjs`（新增 1 例）；符号：`TABLE_INVALID`、`agentsDeclarations`（`:379`）
 - **动作**: 开发范围＝①在 `rule-tables.test.mjs` 加夹具：AGENTS 写 `[源码](specs/backend/architecture.md#模块边界)`，好例现码 exit 0 无 TABLE_INVALID，坏例去掉 `:379` 的 `#` 跳过必报；②删 `project-norm-init:59-61`、移 `:97-114`；③删 `spec-task:64`；④写 `norm-sync` 不动判词
-- **使用场景**: `p40-executor`｜T009 后｜三份正文与检查｜看到夹具先红后绿、只删已落检查的散文｜不假装有幂等检查
+- **使用场景**: `p40-executor`｜T009 后｜三份正文与检查（`tests/contract/rule-tables.test.mjs`）｜看到夹具先红后绿、只删已落检查的散文｜不假装有幂等检查
 - **输出 / 失败**: 输出改后三份、夹具、判词；失败＝坏例只在精简版绿、把原语层幂等当方法级、`FAIL 17` 当绿
 - **边界 / 禁止改动**: `init --root` 命令序、`#规范职责`、`rule_table absent` 词表；理由：被测试 pin 或工具输出与文档不一致
 - **依赖**: T009
 - **测试层级 / 技能**: 合同测试（vitest）；主技能 `skills/backend-testing/SKILL.md`；测面＝`rule-tables`（27/1 既有红）、`p21-writing-skills-oracles`、`prd-card-shape`
 - **场景 / 夹具或服务**: 正常用例＝`rule-tables.mjs` 的 tempProject 夹具；反向用例＝去掉 `:379` 的 `#` 跳过后同夹具必报 `TABLE_INVALID`；清理＝夹具自带 tmp 清理
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/rule-tables.test.mjs`
-- **预期退出码**: GREEN 0（既有 1 red 除外，按红数比）；RED 不适用——坏例在原版代码上必须先红（改 `:379` 后）
-- **RED 目标失败**: ORACLE-P20-FOUR-READINGS 的负例：去掉 `agentsDeclarations` 的 `target.includes("#")` 后，带 `#` 的 AGENTS 链接必报 `TABLE_INVALID`
+- **预期退出码**: GREEN 0（既有 1 red 除外，按红数比）；RED nonzero（坏例在原版代码上必须先红，改 :379 后）
+- **RED 目标失败**: 失败断言：ORACLE-P20-FOUR-READINGS 的负例：去掉 `agentsDeclarations` 的 `target.includes("#")` 后，带 `#` 的 AGENTS 链接必报 `TABLE_INVALID`
 - **GREEN 判定器**: ORACLE-P20-FOUR-READINGS；夹具好例绿、坏例红；门禁红数不增；`norm-sync` 判词在场；断言位置=本卡「验收 6」＋判者 `p40-judge`
 - **证据**: `quality/evidence/converge/P20/acceptance/T010/`（夹具 red/green 两次输出、两份 `wc`、判词）
 - **覆盖上限**: 只证三份与一条夹具；不证 `norm-sync` 的幂等（本任务明确不做）

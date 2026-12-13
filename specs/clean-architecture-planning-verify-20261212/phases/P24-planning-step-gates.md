@@ -80,7 +80,7 @@
 | `grep -n "await context.artifacts.writeAtomic" tools/cli/stage-runtime.mjs` | 0 | 实测 `2849:    await context.artifacts.writeAtomic(relativeName, bytes);` | 机器 | 计划负责人 |
 | `grep -n "export async function recordConfirmation" runtime/interface/human-confirm.mjs` | 0 | 实测 `305:export async function recordConfirmation(fields, context = {}) {` | 机器 | 计划负责人 |
 | `node -e "const fs=require('fs'),c=require('crypto');console.log(c.createHash('sha256').update(fs.readFileSync('workflows/make-decision/flows/planning/steps.json')).digest('hex'))"` | 0 | 实测 `7b79d64dc56fc937b3ba9cc78fd996344d5a6aafec349e73f33b7879aa7b3beb` | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 基线 `9 failed / 253 passed`，不是 0 | 实测 `Tests 9 failed, 253 passed (262)`；9 个失败名见 `04-selfcheck-baseline.txt#L35-L43` | 机器 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 实测 `Tests 9 failed, 253 passed (262)`；9 个失败名见 `04-selfcheck-baseline.txt#L35-L43`；期望原文：基线 `9 failed / 253 passed`，不是 0 | 机器 | 计划负责人 |
 | 人工核对：`04-selfcheck-baseline.txt#L35-L43` 的 9 个 `FAIL` 行与本 Phase 新判据不重叠 | 新判据失败名增加即停 T003 | 8 个 `ORACLE-BREAKDOWN-*` ＋ `U-025`；新增判据另落 `planning-step-gates.test.mjs` | 人 | 审查者 |
 
 ## 这一 Phase 给谁用，什么时候用？
@@ -165,8 +165,8 @@
 - **场景 / 夹具或服务**: 正常＝42 条逐条有答复且同版；反向＝1 份组级答复、42 条无条目答复、答复版本 v2 而展示 v3、从 `source_set` 删一条需求、两个 id 复用同一 `reply_ref`（五种都判不过）
 - **RED/GREEN 门禁命令**: npx --no-install vitest run tests/contract/planning-step-gates.test.mjs
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P24-STEP2-REPLY` 必须失败：坏例只有组级答复、来源正本少一条、或两个 id 复用同一答复时检查器仍投影 `已完成`，或缺口未点名缺答复的 R 编号
-- **GREEN 判定器**: `ORACLE-P24-STEP2-REPLY` 转绿（缺任一条即红并点名；42 条齐且同版才绿）；断言位置=`tests/contract/planning-step-gates.test.mjs`
+- **RED 目标失败**: ORACLE-P24-STEP2-REPLY 必须失败：坏例只有组级答复、来源正本少一条、或两个 id 复用同一答复时检查器仍投影 `已完成`，或缺口未点名缺答复的 R 编号
+- **GREEN 判定器**: ORACLE-P24-STEP2-REPLY 转绿（缺任一条即红并点名；42 条齐且同版才绿）；断言位置=`tests/contract/planning-step-gates.test.mjs`
 - **证据**: `quality/evidence/build-code/P24/acceptance/AC-12/`
 - **覆盖上限**: 只证明第 2 步的答复形状与版本；不证明答复内容对不对，也不证明答复来自用户——后者由主会话的 talk 批次与用户原答承担，本门不冒充。验收 1 另加一条「规划者自造 42 份 reply_ref」反例。
 - **停止 / 恢复**: 组级答复仍绿时停 T001 修门，不改断言降标准；恢复由 T001 执行者重读 R12 原文
@@ -192,7 +192,7 @@
 - **输入**: `skills/deep-research/scripts/research-run.mjs:28`；`skills/decision-maker/scripts/dispatch.mjs:68`；T001 的批次；`planning/steps.json:40-57`
 - **文件 / 符号**: 文件：`skills/deep-research/scripts/research-run.mjs`、`skills/decision-maker/scripts/dispatch.mjs`、`runtime/stage/planning-evidence.mjs`、`tools/cli/check-stage-steps.mjs`、`workflows/make-decision/flows/planning/{SKILL.md,steps.json}`、`tests/contract/planning-step-gates.test.mjs`；符号：`runResearch`、`verifyUpstreamEvidence`、`external_calls`、`openGate`
 - **动作**: 坏例注入零回调 → 前置判定 → 计数 → blocked 回执 → 检查器绑定 → 方法正文
-- **使用场景**: `p24-research-runner`｜首个检索/抓取之前｜第 2 步批次与研究方向｜看到 `external_calls: 0` 与具名缺口｜不改检索方法
+- **使用场景**: `p24-research-runner`｜首个检索/抓取之前｜第 2 步批次与研究方向（`skills/deep-research/scripts/research-run.mjs`）｜看到 `external_calls: 0` 与具名缺口｜不改检索方法
 - **输出 / 失败**: 输出 blocked 回执与合法报告绑定；失败是拒绝后仍调用、或计数缺失
 - **边界 / 禁止改动**: `skills/deep-research/SKILL.md` 的检索顺序、`skills/solution-research/` 的合同、`runtime/` 公共行为
 - **依赖**: T001
@@ -200,8 +200,8 @@
 - **场景 / 夹具或服务**: 正常＝同版时两个回调各 1 次、内部 brief 生成成功；反向＝错版时 0 次、内部 brief exit 1 且输出目录不存在、规划时缺 `openGate` 也 blocked；工具不可用记 `tool_unavailable` 且计数仍为 0
 - **RED/GREEN 门禁命令**: npx --no-install vitest run tests/contract/planning-step-gates.test.mjs
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P24-STEP3-ZERO-CALL` 必须失败：错版时 `runResearch` 仍调用 search 或 fetch、`dispatch.mjs` 仍生成 brief，或回执没有 `external_calls`
-- **GREEN 判定器**: `ORACLE-P24-STEP3-ZERO-CALL` 转绿（错版零回调、内部 brief exit 1 且无输出目录、回执 `external_calls=0`；合法版同版且计数为整数）；断言位置=`tests/contract/planning-step-gates.test.mjs`
+- **RED 目标失败**: ORACLE-P24-STEP3-ZERO-CALL 必须失败：错版时 `runResearch` 仍调用 search 或 fetch、`dispatch.mjs` 仍生成 brief，或回执没有 `external_calls`
+- **GREEN 判定器**: ORACLE-P24-STEP3-ZERO-CALL 转绿（错版零回调、内部 brief exit 1 且无输出目录、回执 `external_calls=0`；合法版同版且计数为整数）；断言位置=`tests/contract/planning-step-gates.test.mjs`
 - **证据**: `quality/evidence/build-code/P24/acceptance/AC-13/`
 - **覆盖上限**: 只证明「拒绝时零外部调用与内部 brief 不生成」；不证明检索质量与外部结果可信
 - **停止 / 恢复**: 拒绝后仍调用即停 T002，先修门再谈检索；恢复由 T002 执行者重读 R13 原文
@@ -227,7 +227,7 @@
 - **输入**: `tools/cli/check-stage-steps.mjs:1742`；拆包件任务表 `#L1335-L1374`；AC 表 `#L960-L1000`；独立复算回执
 - **文件 / 符号**: 文件：`src/planning-gate/domain/breakdown-recompute-rule.mjs`、`runtime/stage/planning-evidence.mjs`、`tools/cli/check-stage-steps.mjs`、`workflows/make-decision/flows/planning/{SKILL.md,steps.json}`、`tests/contract/planning-step-gates.test.mjs`；符号：`breakdownArtifactCheck`、`judgeBreakdownRecompute`
 - **动作**: 五坏例红 → 纯判断（含来源三向差集与 one_person）→ 回执形状 → 检查器接线 → 方法正文
-- **使用场景**: `p24-breakdown-runner`｜第 4 步出口｜拆包件与独立复算回执｜看到五坏例各红｜不改拆包正文
+- **使用场景**: `p24-breakdown-runner`｜第 4 步出口｜拆包件与独立复算回执（`src/planning-gate/domain/breakdown-recompute-rule.mjs`）｜看到五坏例各红｜不改拆包正文
 - **输出 / 失败**: 输出新判据与回执；失败是顺序颠倒仍绿、AC 双落仍绿、来源缺项/重复仍绿、one_person 缺判断或 two 无理由仍绿
 - **边界 / 禁止改动**: `skills/task-breakdown/`、拆包正文、`specs/` 归档
 - **依赖**: T001
@@ -235,8 +235,8 @@
 - **场景 / 夹具或服务**: 正常＝任务表依赖全向后、AC 唯一、来源三向相等、每个任务有 one_person 判断；反向＝倒序、双落、来源缺项、来源重复、two 无理由；独立复算回执来自未参与写拆包的读者
 - **RED/GREEN 门禁命令**: npx --no-install vitest run tests/contract/planning-step-gates.test.mjs
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P24-BREAKDOWN-RECOMPUTE` 必须失败：倒序、AC 双落、来源缺项/重复、one_person 缺判断或 two 无理由任一仍判 `已完成`
-- **GREEN 判定器**: `ORACLE-P24-BREAKDOWN-RECOMPUTE` 转绿（五坏例各红并点名；好例与独立复算回执一致）；断言位置=`tests/contract/planning-step-gates.test.mjs`
+- **RED 目标失败**: ORACLE-P24-BREAKDOWN-RECOMPUTE 必须失败：倒序、AC 双落、来源缺项/重复、one_person 缺判断或 two 无理由任一仍判 `已完成`
+- **GREEN 判定器**: ORACLE-P24-BREAKDOWN-RECOMPUTE 转绿（五坏例各红并点名；好例与独立复算回执一致）；断言位置=`tests/contract/planning-step-gates.test.mjs`
 - **证据**: `quality/evidence/build-code/P24/acceptance/AC-14a/`、`.../AC-14b/`
 - **覆盖上限**: 只判表内可复算的承接、验收与依赖；不判包内容好坏；「底层机制先于优化」只在依赖如实声明时由顺序判据间接覆盖
 - **停止 / 恢复**: 任一坏例仍绿即停 T003；恢复由 T003 执行者补判据，不删坏例
@@ -262,7 +262,7 @@
 - **输入**: `workflows/make-decision/flows/planning/steps.json:85-130`；`tools/cli/stage-runtime.mjs:2784-2850` 的 `artifact` 分支；`runtime/interface/human-confirm.mjs:305`；`runtime/task/portable-workflow-run.mjs:191`（只读事实，不改）
 - **文件 / 符号**: 文件：`src/planning-gate/domain/prd-first-write-rule.mjs`、`runtime/stage/planning-evidence.mjs`、`tools/cli/stage-runtime.mjs`、`tools/cli/check-stage-steps.mjs`、`runtime/interface/human-confirm.mjs`、`workflows/make-decision/flows/planning/{SKILL.md,steps.json}`、`tests/contract/planning-step-gates.test.mjs`；符号：`judgePrdFirstWrite`、`recordConfirmation`、`runStageStepsCheck`
 - **动作**: 两入口坏例红 → 纯判断（含展示回执绑定）→ 适配 → 两分支接线 → 检查器第 5 步 → confirm 核 refs（任务根）→ 方法正文
-- **使用场景**: `p24-prd-gate-author`｜第 5 步确认前后｜证据区地图与确认原件｜看到两入口拒绝/放行与字节不变｜不改 P6
+- **使用场景**: `p24-prd-gate-author`｜第 5 步确认前后｜证据区地图与确认原件（`src/planning-gate/domain/prd-first-write-rule.mjs`）｜看到两入口拒绝/放行与字节不变｜不改 P6
 - **输出 / 失败**: 输出首写门与地图形状；失败是确认前任一入口写出 `prd.md`/`tasks/`、或确认后仍写不出
 - **边界 / 禁止改动**: P6 的换版重写、`skills/spec-prd/` 模板、`runtime/` 公共行为
 - **依赖**: T003
@@ -270,8 +270,8 @@
 - **场景 / 夹具或服务**: 正常＝确认后从 `artifact --stage=make-decision name=prd.md` 与 `--stage=build-prd name=prd.md` 各首写成功、地图一致；反向＝确认前两入口各试一次、refs 缺一件、地图无展示回执、确认指向另一展示字节、地图版本不同、旧确认时间早于展示
 - **RED/GREEN 门禁命令**: npx --no-install vitest run tests/contract/planning-step-gates.test.mjs
 - **预期退出码**: RED nonzero；GREEN 0
-- **RED 目标失败**: `ORACLE-P24-FIRST-WRITE` 必须失败：确认前任一入口仍写出 `prd.md`/`tasks/`、拒绝后字节改变、地图无展示回执或确认指向另一展示字节仍放行
-- **GREEN 判定器**: `ORACLE-P24-FIRST-WRITE` 转绿（两入口确认前都拒且字节不变；确认后两入口各首写成功、地图逐行一致）；断言位置=`tests/contract/planning-step-gates.test.mjs`
+- **RED 目标失败**: ORACLE-P24-FIRST-WRITE 必须失败：确认前任一入口仍写出 `prd.md`/`tasks/`、拒绝后字节改变、地图无展示回执或确认指向另一展示字节仍放行
+- **GREEN 判定器**: ORACLE-P24-FIRST-WRITE 转绿（两入口确认前都拒且字节不变；确认后两入口各首写成功、地图逐行一致）；断言位置=`tests/contract/planning-step-gates.test.mjs`
 - **证据**: `quality/evidence/build-code/P24/acceptance/AC-15a/`、`.../AC-15b/`
 - **覆盖上限**: 只证明首写；不证明换版重写与旧宽门退役（P6）。实测 `runPortableWorkflow` 只写 terminal JSON，不写 `prd.md`，所以它不是本门的一条写入入口。
 - **停止 / 恢复**: 任一入口能绕过即停 T004；恢复由 T004 执行者补同一纯判断调用
