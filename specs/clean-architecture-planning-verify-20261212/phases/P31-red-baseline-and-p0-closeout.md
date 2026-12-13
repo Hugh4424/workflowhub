@@ -320,7 +320,7 @@ check 退 0、新红退 1、stale 退 2｜不改测试、不改产品。
 **校验器用，人可跳过**
 
 - **任务编号**：T001
-- **来源 / FR / AC**: R-31／E06、E07；AC-31a；spec 编号：FR-P31-001、FR-P31-006；AC-P31-001；本卡验收 1
+- **来源 / FR / AC**: R-31／E06、E07；spec 编号：FR-P31-001、FR-P31-006；AC-P31-001；本卡验收 1
 - **输入**: `05-readiness.txt` §1（四套件读数）、§6（文件 sha）；`display:388-389`；`package-context-pack.md:508`
 - **文件 / 符号**: `$TASK/quality/evidence/baseline/check-red-baseline.mjs`（新建）、`red-baseline.json`（新建）、`README.md`（新建）；符号：`record`／`check`／`--self-test`、`expected_failures`、`file_sha256`
 - **动作**: 写 self-test 五例（逐例打印）→ 写 record／check（相等判＋少红／加载失败皆 stale）＋first／revisions → 录四套件 → 写 README
@@ -359,7 +359,7 @@ check 退 0、新红退 1、stale 退 2｜不改测试、不改产品。
 **校验器用，人可跳过**
 
 - **任务编号**：T002
-- **来源 / FR / AC**: R-31／E01；AC-31a；spec 编号：FR-P31-002；AC-P31-002；本卡验收 2
+- **来源 / FR / AC**: R-31／E01；spec 编号：FR-P31-002；AC-P31-002；本卡验收 2
 - **输入**: `tests/contract/host-chain-supply.contract.test.mjs:27`、`:61`、`:345`、`:351`；归档卡 `sha256=e84d3301…`
 - **文件 / 符号**: `tests/contract/host-chain-supply.contract.test.mjs`（只改 `CARD` 常量与一行注释）；符号：`CARD`、`cardEvidenceDirs`、`supplyReadback`
 - **动作**: 记改前 → 改常量 → 跑绿 → 回退指针跑红 → 恢复 → 更新基线
@@ -404,7 +404,7 @@ R31 要的是「修测试指针与断言」，不是把方法正文改回去。
 **校验器用，人可跳过**
 
 - **任务编号**：T003
-- **来源 / FR / AC**: R-31／E02；AC-31a；spec 编号：FR-P31-002；AC-P31-003；本卡验收 3
+- **来源 / FR / AC**: R-31／E02；spec 编号：FR-P31-002；AC-P31-003；本卡验收 3
 - **输入**: `tests/contract/task-breakdown-requirements-handoff.test.mjs:14-30`、`:115-121`；`skills/task-breakdown/SKILL.md:38-72`；`P9/03-converge.md:77`、`:81`；`git show dc766f6b -- skills/task-breakdown/SKILL.md`
 - **文件 / 符号**: `tests/contract/task-breakdown-requirements-handoff.test.mjs`（只改 `:115-121` 四条断言与一行注释）；符号：`clause0`
 - **动作**: 读第 0 条 sha → 记改前 → 改位置断言 → 跑绿 → 四个坏例各跑红（删前置／改清单／倒序／先读清单）→ 恢复 → 更新基线
@@ -448,7 +448,7 @@ R31 要的是「修测试指针与断言」，不是把方法正文改回去。
 **校验器用，人可跳过**
 
 - **任务编号**：T004
-- **来源 / FR / AC**: R-31／E03；AC-31b；spec 编号：FR-P31-003；AC-P31-004；本卡验收 4
+- **来源 / FR / AC**: R-31／E03；spec 编号：FR-P31-003；AC-P31-004；本卡验收 4
 - **输入**: `run-checks.mjs:1031-1039`、`:1055`、`:1068`；`host-chain-supply.contract.test.mjs` 段 1–3／4–5；`display:540`；`merged-requirements:277`
 - **文件 / 符号**: `$TASK/quality/evidence/acceptance/AC-31b/E03/`（`E03-planning-new-feature-points.md`）（新建）；符号：`resolveNewFeatureApplicability`、`new-feature: applies`
 - **动作**: 跑两个绿例取读数 → 抄三处原句 → 写 owner／恢复条件
@@ -489,7 +489,7 @@ R31 要的是「修测试指针与断言」，不是把方法正文改回去。
 **校验器用，人可跳过**
 
 - **任务编号**：T005
-- **来源 / FR / AC**: R-31／E04；AC-31b；spec 编号：FR-P31-004；AC-P31-005；本卡验收 5
+- **来源 / FR / AC**: R-31／E04；spec 编号：FR-P31-004；AC-P31-005；本卡验收 5
 - **输入**: `AC-RULES-009/semantic-final.md:5`（`:7` 是判读者行，不引）；`specs/clean-architecture-planning-verify-20261212/decision-log.md:5`；`handoff:147`；`display:540`
 - **文件 / 符号**: `$TASK/quality/evidence/acceptance/AC-31b/E04/`（`E04-planning-host-receipt-gap.md`）（新建）；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 抄判词原句 → 抄档位行 → 列回执字段 → 写 owner／恢复条件
@@ -532,7 +532,7 @@ T004 只在 AC 段内写了局部口径（`spec.md:271` 结尾「验收结论以
 **校验器用，人可跳过**
 
 - **任务编号**：T006
-- **来源 / FR / AC**: R-31／E05；C-11；AC-31b；spec 编号：FR-P31-005；AC-P31-006、AC-P31-007；本卡验收 6
+- **来源 / FR / AC**: R-31／E05；C-11；spec 编号：FR-P31-005；AC-P31-006、AC-P31-007；本卡验收 6
 - **输入**: T004 `spec.md:13`、`:271`／`AC-DOC-003/judge.md:18`；T005 `spec.md:8`／`final-report.md:4`；T006 `decision-log.md:82`／`07b0d81c`；T003 `spec.md:16`／`build-code/P1–P6`；`research-005:145-160`
 - **文件 / 符号**: `$TASK/quality/evidence/acceptance/AC-31b/E05/`（`status-authority.md`）（新建）；N/A — 非代码（本卡只写文档与证据）
 - **动作**: 逐处重读两边 → 写读法 → 写可判练习 → 写 6 行草案
