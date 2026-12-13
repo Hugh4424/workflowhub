@@ -673,12 +673,15 @@ describe('ORACLE-P25-DISPATCH-SUPPLY 缺一件就不写 brief', () => {
 
 describe('ORACLE-P25-STEP8-SENTENCE 第 8 步有一句能判的处置', () => {
   const read = path => readFileSync(resolve(ROOT, path), 'utf8');
+  const THIRD_PLACE = 'specs/clean-architecture-planning-verify-20261212/step-consumer-design.md';
 
-  it('the same sentence is present exactly once in both planning files', () => {
+  it('the same sentence is present exactly once in all three declared places', () => {
     const steps = read('workflows/make-decision/flows/planning/steps.json');
     const skill = read('workflows/make-decision/flows/planning/SKILL.md');
+    const material = read(THIRD_PLACE);
     expect(steps.split(STEP8_SENTENCE)).toHaveLength(2);
     expect(skill.split(STEP8_SENTENCE)).toHaveLength(2);
+    expect(material.split(STEP8_SENTENCE)).toHaveLength(2);
     expect(STEP8_SENTENCE).toContain('#breakdown-method');
     expect(STEP8_SENTENCE).toContain('quality/reviews/');
     expect(STEP8_SENTENCE).toContain('覆盖限制');
