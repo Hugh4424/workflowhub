@@ -136,8 +136,8 @@
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `quality/evidence/build-code/P21/readiness/git-head.output`（`55dc65c1…`） | 机器 | 计划负责人 |
 | `node --version` | 0 | `quality/evidence/build-code/P21/readiness/node-version.output`（`v24.14.0`） | 机器 | 计划负责人 |
-| `test -f workflows/make-decision/flows/planning/steps.json` | 0 | `quality/evidence/build-code/P21/readiness/planning-steps-present.output` | 机器 | 计划负责人 |
-| `test -d /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/research` | 0 | `quality/evidence/build-code/P21/readiness/research-dir-present.output` | 机器 | 计划负责人 |
+| `test -f workflows/make-decision/flows/planning/steps.json` | 0 | `quality/evidence/build-code/P21/readiness/planning-steps-present.output` | 人判 | 计划负责人 |
+| `test -d /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/research` | 0 | `quality/evidence/build-code/P21/readiness/research-dir-present.output` | 人判 | 计划负责人 |
 | `shasum -a 256 workflows/make-decision/flows/planning/steps.json` | 0 | `quality/evidence/build-code/P21/readiness/planning-steps-baseline.sha256`（当前字节基线） | 机器 | 计划负责人 |
 | 人工核对三条候选能力在本 Phase 基线可跑（**planned，未生成**） | 三条命令都在当前根退出 0 | `quality/evidence/build-code/P21/readiness/capability-probes.md` | 人 | T002 执行者 |
 

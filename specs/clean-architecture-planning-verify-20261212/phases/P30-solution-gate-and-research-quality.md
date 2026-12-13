@@ -257,17 +257,17 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `55dc65c14644c4cf7ee1439189ede21ef23dfc84`；期望原文：40 位 sha | 机器 | 计划负责人 |
-| `git status --porcelain` | 0 | `M tools/cli/check-requirements-table.mjs`（P9/lead 的写集）＋`?? specs/clean-architecture-planning-verify-20261212/`；期望原文：只有别人的写集与本任务材料 | 机器 | 计划负责人 |
-| `grep -c -e "requirementsDiscoveryGateGaps" -e "requirementsGateReadbackGaps" tools/cli/stage-runtime.mjs` | 0 | `0`（写入门从不读需求闸）；期望原文：0 | 机器 | 计划负责人 |
-| `grep -c "solutionResearchGateGaps" tools/cli/stage-runtime.mjs` | 0 | `2`（`import`＋写入门调用）；期望原文：2 | 机器 | 计划负责人 |
-| `grep -c "solutionResearchGateGaps(" tools/cli/check-stage-steps.mjs` | 0 | `3`（`:2141` 卡取技能、`:2649` 定义、`:3106` 作者卡）；期望原文：3 | 机器 | 计划负责人 |
-| `grep -rl "不写正式意图" workflows/` | 0 | `8` 个文件（原 `wc -l` 读数 8）；期望原文：8 | 机器 | 计划负责人 |
-| `grep -c "solution-research-gate" workflows/make-decision/flows/*/steps.json` | 0 | normal 1／planning 1／small 1，另根 `steps.json:440-441` 声明；期望原文：三档各 1 | 机器 | 计划负责人 |
-| `grep -rn -e "sketch-display" -e "sketch-reply" skills/ tools/` | 0 | `skills/solution-research/SKILL.md:48`、`:51` 两行；期望原文：只 2 处示例，无读取代码 | 机器 | 计划负责人 |
-| `node --test tests/contract/task-breakdown-wiring.test.mjs` | 0 | `tests 11 / pass 11 / fail 0`，61.5 s；期望原文：基线全过 | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs tests/contract/make-decision-common-steps.test.mjs --reporter=dot` | 1 | `Test Files 1 failed / 1 passed`，`Tests 9 failed / 274 passed (283)`，44.85 s，`vitest_exit=1`；9 个失败名见原件；期望原文：基线 9 failed／274 passed，退出码 1 | 机器 | 计划负责人 |
-| `node -e "import('./tools/cli/check-stage-steps.mjs').then(...)"` 对本任务材料跑 `requirementsDiscoveryGateGaps` | 0 | `[]`（闸今天过；三件齐、`decision-log.md` 有「需求发现与交接」节）；期望原文：记当前真实状态 | 机器 | 计划负责人 |
-| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P30-solution-gate-and-research-quality.md` | 0 | 本卡定稿前实测 `4 failed`（四条「怎样算通过」缺指针），定稿后重跑必须 `6 rows; 0 failed`；期望原文：6 rows 全合规 | 机器 | 计划负责人 |
+| `git status --porcelain` | 0 | `M tools/cli/check-requirements-table.mjs`（P9/lead 的写集）＋`?? specs/clean-architecture-planning-verify-20261212/`；期望原文：只有别人的写集与本任务材料 | 人判 | 计划负责人 |
+| `grep -c -e "requirementsDiscoveryGateGaps" -e "requirementsGateReadbackGaps" tools/cli/stage-runtime.mjs` | 0 | `0`（写入门从不读需求闸）；期望原文：0 | 人判 | 计划负责人 |
+| `grep -c "solutionResearchGateGaps" tools/cli/stage-runtime.mjs` | 0 | `2`（`import`＋写入门调用）；期望原文：2 | 人判 | 计划负责人 |
+| `grep -c "solutionResearchGateGaps(" tools/cli/check-stage-steps.mjs` | 0 | `3`（`:2141` 卡取技能、`:2649` 定义、`:3106` 作者卡）；期望原文：3 | 人判 | 计划负责人 |
+| `grep -rl "不写正式意图" workflows/` | 0 | `8` 个文件（原 `wc -l` 读数 8）；期望原文：8 | 人判 | 计划负责人 |
+| `grep -c "solution-research-gate" workflows/make-decision/flows/*/steps.json` | 0 | normal 1／planning 1／small 1，另根 `steps.json:440-441` 声明；期望原文：三档各 1 | 人判 | 计划负责人 |
+| `grep -rn -e "sketch-display" -e "sketch-reply" skills/ tools/` | 0 | `skills/solution-research/SKILL.md:48`、`:51` 两行；期望原文：只 2 处示例，无读取代码 | 人判 | 计划负责人 |
+| `node --test tests/contract/task-breakdown-wiring.test.mjs` | 0 | `tests 11 / pass 11 / fail 0`，61.5 s；期望原文：基线全过 | 人判 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs tests/contract/make-decision-common-steps.test.mjs --reporter=dot` | 1 | `Test Files 1 failed / 1 passed`，`Tests 9 failed / 274 passed (283)`，44.85 s，`vitest_exit=1`；9 个失败名见原件；期望原文：基线 9 failed／274 passed，退出码 1 | 人判 | 计划负责人 |
+| `node -e "import('./tools/cli/check-stage-steps.mjs').then(...)"` 对本任务材料跑 `requirementsDiscoveryGateGaps` | 0 | `[]`（闸今天过；三件齐、`decision-log.md` 有「需求发现与交接」节）；期望原文：记当前真实状态 | 人判 | 计划负责人 |
+| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P30-solution-gate-and-research-quality.md` | 0 | 本卡定稿前实测 `4 failed`（四条「怎样算通过」缺指针），定稿后重跑必须 `6 rows; 0 failed`；期望原文：6 rows 全合规 | 人判 | 计划负责人 |
 
 ## 这一 Phase 给谁用，什么时候用？
 

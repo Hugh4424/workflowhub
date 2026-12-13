@@ -178,20 +178,20 @@
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条 | 机器 | P38 执行者 |
 | `node --version` | 0 | `05-readiness.txt` 第 2 条 | 机器 | P38 执行者 |
-| `wc -l tools/cli/check-stage-steps.mjs specs/api/contract.md specs/api/README.md` | 0 | `05-readiness.txt` 第 3 条 | 机器 | P38 执行者 |
+| `wc -l tools/cli/check-stage-steps.mjs specs/api/contract.md specs/api/README.md` | 0 | `05-readiness.txt` 第 3 条 | 人判 | P38 执行者 |
 | `shasum -a 256 tools/cli/check-stage-steps.mjs specs/api/contract.md specs/api/README.md` | 0 | `05-readiness.txt` 第 4 条 | 机器 | P38 执行者 |
-| `grep -c '^export ' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 5 条 | 机器 | P38 执行者 |
-| `grep -c '^export function' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 6 条 | 机器 | P38 执行者 |
-| `grep -c 'check-stage-steps' specs/api/contract.md` | 1 | `05-readiness.txt` 第 7 条 | 机器 | P38 执行者 |
-| `grep -c 'checker 与 runtime 的共享事实' specs/api/contract.md` | 1 | `05-readiness.txt` 第 8 条 | 机器 | P38 执行者 |
-| `grep -rn 'check-stage-steps.mjs' --include=*.mjs tools/cli/stage-runtime.mjs tools/cli/run-checks.mjs skills/decision-maker/scripts/dispatch.mjs skills/spec-plan/scripts/build-decision-baseline.mjs` | 0 | `05-readiness.txt` 第 9 条（4 个文件、7 行） | 机器 | P38 执行者 |
-| `grep -n 'materialRootOwnerGap' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 10 条 | 机器 | P38 执行者 |
-| `grep -n 'DISPATCH_AUTHOR_STEPS' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 11 条 | 机器 | P38 执行者 |
-| `grep -c 'directionMaterialApi' tools/cli/check-stage-steps.mjs tools/cli/run-checks.mjs skills/spec-plan/scripts/build-decision-baseline.mjs` | 0 | `05-readiness.txt` 第 12 条 | 机器 | P38 执行者 |
-| `grep -c '材料根不属于当前任务' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 13 条 | 机器 | P38 执行者 |
-| `test -f tests/contract/material-root-positive-control.test.mjs` | 1 | `05-readiness.txt` 第 14 条 | 机器 | P38 执行者 |
-| `test -f specs/api/contract.md` | 0 | `05-readiness.txt` 第 15 条 | 机器 | P38 执行者 |
-| `git status --short` | 0 | `05-readiness.txt` 第 16 条 | 机器 | P38 执行者 |
+| `grep -c '^export ' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 5 条 | 人判 | P38 执行者 |
+| `grep -c '^export function' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 6 条 | 人判 | P38 执行者 |
+| `grep -c 'check-stage-steps' specs/api/contract.md` | 1 | `05-readiness.txt` 第 7 条 | 人判 | P38 执行者 |
+| `grep -c 'checker 与 runtime 的共享事实' specs/api/contract.md` | 1 | `05-readiness.txt` 第 8 条 | 人判 | P38 执行者 |
+| `grep -rn 'check-stage-steps.mjs' --include=*.mjs tools/cli/stage-runtime.mjs tools/cli/run-checks.mjs skills/decision-maker/scripts/dispatch.mjs skills/spec-plan/scripts/build-decision-baseline.mjs` | 0 | `05-readiness.txt` 第 9 条（4 个文件、7 行） | 人判 | P38 执行者 |
+| `grep -n 'materialRootOwnerGap' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 10 条 | 人判 | P38 执行者 |
+| `grep -n 'DISPATCH_AUTHOR_STEPS' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 11 条 | 人判 | P38 执行者 |
+| `grep -c 'directionMaterialApi' tools/cli/check-stage-steps.mjs tools/cli/run-checks.mjs skills/spec-plan/scripts/build-decision-baseline.mjs` | 0 | `05-readiness.txt` 第 12 条 | 人判 | P38 执行者 |
+| `grep -c '材料根不属于当前任务' tools/cli/check-stage-steps.mjs` | 0 | `05-readiness.txt` 第 13 条 | 人判 | P38 执行者 |
+| `test -f tests/contract/material-root-positive-control.test.mjs` | 1 | `05-readiness.txt` 第 14 条 | 人判 | P38 执行者 |
+| `test -f specs/api/contract.md` | 0 | `05-readiness.txt` 第 15 条 | 人判 | P38 执行者 |
+| `git status --short` | 0 | `05-readiness.txt` 第 16 条 | 人判 | P38 执行者 |
 
 ## 这一 Phase 给谁用，什么时候用？
 

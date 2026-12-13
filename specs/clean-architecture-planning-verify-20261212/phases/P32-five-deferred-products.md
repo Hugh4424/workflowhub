@@ -175,21 +175,21 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `readiness/identity.output`（实测）；期望原文：0，读数 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | 计划负责人 |
-| `git -C … status --porcelain` | 0 | `readiness/identity.output`（实测）；期望原文：0，两行：`M tools/cli/check-requirements-table.mjs`、`?? specs/clean-architecture-planning-verify-20261212/`（前者是别的包在写，开工前重读） | 机器 | 计划负责人 |
+| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `readiness/identity.output`（实测）；期望原文：0，读数 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 人判 | 计划负责人 |
+| `git -C … status --porcelain` | 0 | `readiness/identity.output`（实测）；期望原文：0，两行：`M tools/cli/check-requirements-table.mjs`、`?? specs/clean-architecture-planning-verify-20261212/`（前者是别的包在写，开工前重读） | 人判 | 计划负责人 |
 | `node --version` | 0 | `readiness/identity.output`（实测）；期望原文：0，`v24.14.0` | 机器 | 计划负责人 |
-| `wc -l tests/contract/legacy-choice-gate.test.mjs vitest.config.mjs tools/cli/check-stage-steps.mjs runtime/task/final-chain-runner.mjs workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/identity.output`（实测）；期望原文：0，`237 / 66 / 4766 / 1168 / 217` | 机器 | 计划负责人 |
+| `wc -l tests/contract/legacy-choice-gate.test.mjs vitest.config.mjs tools/cli/check-stage-steps.mjs runtime/task/final-chain-runner.mjs workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/identity.output`（实测）；期望原文：0，`237 / 66 / 4766 / 1168 / 217` | 人判 | 计划负责人 |
 | `shasum -a 256 vitest.config.mjs tests/contract/legacy-choice-gate.test.mjs tools/cli/check-stage-steps.mjs runtime/task/final-chain-runner.mjs workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/identity.output`（实测）；期望原文：0，五枚 sha256（见原件） | 机器 | 计划负责人 |
-| `grep -rn -e "legacy-impact" -e "legacy_impact" tools/ runtime/ tests/` | 1 | `readiness/greps.output` 第 1 节（实测 0）；期望原文：0 行（机检无消费点；grep 无命中即退 1） | 机器 | 计划负责人 |
+| `grep -rn -e "legacy-impact" -e "legacy_impact" tools/ runtime/ tests/` | 1 | `readiness/greps.output` 第 1 节（实测 0）；期望原文：0 行（机检无消费点；grep 无命中即退 1） | 人判 | 计划负责人 |
 | `grep -rl "AC-USE-001" --include="*.mjs" tests/`（对 N=1…6 逐条跑） | 0,0,0,1,0,0（N=1…6 逐条；N=4 命中 1 行） | `readiness/greps.output` 第 2 节（实测） | 人 | 计划负责人 |
-| `shasum -a 256 specs/modules/capture-settlement.md && wc -l specs/modules/capture-settlement.md` | 0 | `readiness/greps.output` 第 3 节（实测）；期望原文：`56a770f7…`、195 行 | 机器 | 计划负责人 |
-| `node /tmp/p32-count.cjs`（扫描 include 根内 `*.test.mjs`，匹配 `from "node:test"`／`from 'node:test'`／`require("node:test")`，减去 exclude 名单） | 0 | `readiness/greps.output` 第 4 节（脚本随文件）；期望原文：454／50／17／**33**（计数脚本退 0） | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/clean-architecture-rules.test.mjs --reporter=dot` | 1 | `readiness/baseline-tests.output`（实测 exit 1）；期望原文：**1**（`No test suite found`）——I4 的病 | 机器 | 计划负责人 |
-| `node --test tests/contract/clean-architecture-rules.test.mjs` | 0 | `readiness/baseline-tests.output`（实测 exit 0）；期望原文：0（5/5）——同一文件另一条 runner 绿 | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/{legacy-choice-gate,stage-evidence-contract}.test.mjs --reporter=dot` | 0 | `readiness/baseline-tests.output`（实测）；期望原文：0，14＋6 | 机器 | 计划负责人 |
-| `node --test tests/contract/four-skill-wiring.test.mjs` | 1 | `readiness/baseline-tests.output`（实测）；期望原文：**1**，6 passed / **2 failed**（`:231`、`:380`）——本包基线 | 机器 | 计划负责人 |
-| `node tools/cli/stage-runtime.mjs status --action=begin --stage=build-code --project=workflowhub --task=clean-architecture-module-boundary-20261209` | 非零 | `readiness/greps.output` 第 5 节（实测）；期望原文：**非 0**：`WorkflowHub identity conflict`（I5「重跑」不可执行的原输出） | 机器 | 计划负责人 |
-| `node tools/cli/run-checks.mjs --material-root …/specs/clean-architecture-planning-verify-20261212 --stage=make-decision` | 0 | `07-selfcheck.txt`（实测）；期望原文：诊断模式：只打 warning 与具名缺件结论，退出码不变（本 Phase 材料未齐，不作门） | 机器 | 计划负责人 |
+| `shasum -a 256 specs/modules/capture-settlement.md && wc -l specs/modules/capture-settlement.md` | 0 | `readiness/greps.output` 第 3 节（实测）；期望原文：`56a770f7…`、195 行 | 人判 | 计划负责人 |
+| `node /tmp/p32-count.cjs`（扫描 include 根内 `*.test.mjs`，匹配 `from "node:test"`／`from 'node:test'`／`require("node:test")`，减去 exclude 名单） | 0 | `readiness/greps.output` 第 4 节（脚本随文件）；期望原文：454／50／17／**33**（计数脚本退 0） | 人判 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/clean-architecture-rules.test.mjs --reporter=dot` | 1 | `readiness/baseline-tests.output`（实测 exit 1）；期望原文：**1**（`No test suite found`）——I4 的病 | 人判 | 计划负责人 |
+| `node --test tests/contract/clean-architecture-rules.test.mjs` | 0 | `readiness/baseline-tests.output`（实测 exit 0）；期望原文：0（5/5）——同一文件另一条 runner 绿 | 人判 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/{legacy-choice-gate,stage-evidence-contract}.test.mjs --reporter=dot` | 0 | `readiness/baseline-tests.output`（实测）；期望原文：0，14＋6 | 人判 | 计划负责人 |
+| `node --test tests/contract/four-skill-wiring.test.mjs` | 1 | `readiness/baseline-tests.output`（实测）；期望原文：**1**，6 passed / **2 failed**（`:231`、`:380`）——本包基线 | 人判 | 计划负责人 |
+| `node tools/cli/stage-runtime.mjs status --action=begin --stage=build-code --project=workflowhub --task=clean-architecture-module-boundary-20261209` | 非零 | `readiness/greps.output` 第 5 节（实测）；期望原文：**非 0**：`WorkflowHub identity conflict`（I5「重跑」不可执行的原输出） | 人判 | 计划负责人 |
+| `node tools/cli/run-checks.mjs --material-root …/specs/clean-architecture-planning-verify-20261212 --stage=make-decision` | 0 | `07-selfcheck.txt`（实测）；期望原文：诊断模式：只打 warning 与具名缺件结论，退出码不变（本 Phase 材料未齐，不作门） | 人判 | 计划负责人 |
 
 **首条可跑命令**＝本表第 1 行（`git rev-parse HEAD`，期望 exit 0）；T001 的门禁命令在新测试文件建立之前跑不了，不能当首条。
 

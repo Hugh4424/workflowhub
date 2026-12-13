@@ -159,14 +159,14 @@ P20 不占 42 条需求分母（`package-context-pack.md:871`：无需求、无�
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `selfcheck/readiness.txt` 第 1 条；期望原文：0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P40 执行者 |
-| `git status --porcelain -uall` | 0 | `selfcheck/readiness.txt` 第 2 条；期望原文：0；记录全量清单（写卡时按实跑）；不要求干净树 | 机器 | P40 执行者 |
-| `wc -lc skills/stage-close/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 3 条；期望原文：0；`258 49386` | 机器 | P40 执行者 |
-| `test -f skills/stage-close/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 4 条 | 机器 | P40 执行者 |
-| `test -f tests/contract/stage-closeout-skill.test.mjs` | 0 | `selfcheck/readiness.txt` 第 4 条 | 机器 | P40 执行者 |
+| `git status --porcelain -uall` | 0 | `selfcheck/readiness.txt` 第 2 条；期望原文：0；记录全量清单（写卡时按实跑）；不要求干净树 | 人判 | P40 执行者 |
+| `wc -lc skills/stage-close/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 3 条；期望原文：0；`258 49386` | 人判 | P40 执行者 |
+| `test -f skills/stage-close/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 4 条 | 人判 | P40 执行者 |
+| `test -f tests/contract/stage-closeout-skill.test.mjs` | 0 | `selfcheck/readiness.txt` 第 4 条 | 人判 | P40 执行者 |
 | `node --version` | 0 | `selfcheck/readiness.txt` 第 5 条；期望原文：0；`v24.14.0` | 机器 | P40 执行者 |
-| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P40-skill-prune-30-files.md` | 0 | `selfcheck/readiness.txt` 第 6 条；期望原文：0；`rows=6` | 机器 | P40 执行者 |
-| `grep -c '<a id="step-' workflows/make-decision/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 7 条；期望原文：0；`15` | 机器 | P40 执行者 |
-| `grep -rl -F 'workflows/build-code/SKILL.md' tests/` | 0 | `selfcheck/readiness.txt` 第 8 条；期望原文：0；41 | 机器 | P40 执行者 |
+| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P40-skill-prune-30-files.md` | 0 | `selfcheck/readiness.txt` 第 6 条；期望原文：0；`rows=6` | 人判 | P40 执行者 |
+| `grep -c '<a id="step-' workflows/make-decision/SKILL.md` | 0 | `selfcheck/readiness.txt` 第 7 条；期望原文：0；`15` | 人判 | P40 执行者 |
+| `grep -rl -F 'workflows/build-code/SKILL.md' tests/` | 0 | `selfcheck/readiness.txt` 第 8 条；期望原文：0；41 | 人判 | P40 执行者 |
 | 人工核 30 份清单与本卡一致（23 剪枝＋4 删重复＋3 转检查；动作类型 16 移＋11 压＋3 不动） | 两组数各自合计 30，且与 `03-converge.md` §〇／§二逐条对得上 | `notes/` 与 §5.11 | 人 | P40 执行者 |
 
 ## 这一 Phase 给谁用，什么时候用？

@@ -142,13 +142,13 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `converge/P2/readiness/head.output`（实测 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`） | 机器 | 计划作者 |
-| `sed -n '57p' /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-log/templates/decision-log-template-v2.md` | 0 | `converge/P2/readiness/columns.output`（实测 7 段＝5 列）；期望原文：退出 0，输出 5 列表头 | 机器 | 计划作者 |
-| `node -e "const s=require('/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/workflows/make-decision/flows/normal/steps.json').steps.find(x=>x.step_id===2);console.log(JSON.stringify(s.completion_evidence))"` | 0 | `readiness/step2.output`（实测两项）；期望原文：退出 0，只有 `talk/` 目录与 facts（small 档会多一项 `breakdown/`） | 机器 | 计划作者 |
-| `grep -c '^#### 需求 ' /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/breakdown/clean-architecture-planning-verify-20261212-display.md` | 0 | `readiness/display-count.output`（实测 42）；期望原文：退出 0，输出 42 | 机器 | 计划作者 |
-| `ls /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/decision-log-refs/` | 0 | `converge/P2/readiness/originals.output`（实测只有 `talk`）；期望原文：只有 `talk`，无 `requirement-index.md` | 机器 | 计划作者 |
-| `grep -n '身份/形状/语义/异常/状态' /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/api/contract.md` | 0 | `converge/P2/readiness/contract.output`（实测第 15 行）；期望原文：命中 1 行 | 机器 | 计划作者 |
-| `node tools/cli/check-stage-steps.mjs --task-path /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212 --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212 --stage make-decision --step 2` | 0 | `converge/P2/readiness/step2-baseline.output`（实测「已留痕」，`talk/` 记缺）；期望原文：退出 0；第 2 步「已留痕」，但 `talk/` 记缺 | 机器 | 计划作者 |
+| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `converge/P2/readiness/head.output`（实测 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`） | 人判 | 计划作者 |
+| `sed -n '57p' /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-log/templates/decision-log-template-v2.md` | 0 | `converge/P2/readiness/columns.output`（实测 7 段＝5 列）；期望原文：退出 0，输出 5 列表头 | 人判 | 计划作者 |
+| `node -e "const s=require('/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/workflows/make-decision/flows/normal/steps.json').steps.find(x=>x.step_id===2);console.log(JSON.stringify(s.completion_evidence))"` | 0 | `readiness/step2.output`（实测两项）；期望原文：退出 0，只有 `talk/` 目录与 facts（small 档会多一项 `breakdown/`） | 人判 | 计划作者 |
+| `grep -c '^#### 需求 ' /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/breakdown/clean-architecture-planning-verify-20261212-display.md` | 0 | `readiness/display-count.output`（实测 42）；期望原文：退出 0，输出 42 | 人判 | 计划作者 |
+| `ls /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/decision-log-refs/` | 0 | `converge/P2/readiness/originals.output`（实测只有 `talk`）；期望原文：只有 `talk`，无 `requirement-index.md` | 人判 | 计划作者 |
+| `grep -n '身份/形状/语义/异常/状态' /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/api/contract.md` | 0 | `converge/P2/readiness/contract.output`（实测第 15 行）；期望原文：命中 1 行 | 人判 | 计划作者 |
+| `node tools/cli/check-stage-steps.mjs --task-path /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212 --material-root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212 --stage make-decision --step 2` | 0 | `converge/P2/readiness/step2-baseline.output`（实测「已留痕」，`talk/` 记缺）；期望原文：退出 0；第 2 步「已留痕」，但 `talk/` 记缺 | 人判 | 计划作者 |
 
 前六条是实现前必须退 0 的读数；第七条是**基线读数**，它的「`talk/` 记缺」是真实现状，
 如实记录、不作为任何验收或 Done 的前置。

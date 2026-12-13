@@ -115,8 +115,8 @@
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `quality/evidence/build-code/P23/readiness/head.txt`；期望原文：0；首行记录**执行时** HEAD（设计预演是 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`，执行时不同就以实际为准并写差异） | 机器 | `p23-phase-runner` |
 | `node --version` | 0 | `quality/evidence/build-code/P23/readiness/node-version.txt`；期望原文：0；首行 `v24.14.0`（设计时实测） | 机器 | `p23-phase-runner` |
-| `npx --no-install vitest --version` | 0 | `quality/evidence/build-code/P23/readiness/vitest-version.txt`；期望原文：0；首行含 `vitest/2.1.9`（设计时实测；本检出 `node_modules` 为空，由上级 `node_modules` 解析；执行环境不同就先修运行条件，不换测试命令） | 机器 | `p23-phase-runner` |
-| `test -f tests/contract/confirmation-authorization.test.mjs` | 0 | `quality/evidence/build-code/P23/readiness/target-test.txt`；期望原文：0（删门实验的目标测试存在） | 机器 | `p23-phase-runner` |
+| `npx --no-install vitest --version` | 0 | `quality/evidence/build-code/P23/readiness/vitest-version.txt`；期望原文：0；首行含 `vitest/2.1.9`（设计时实测；本检出 `node_modules` 为空，由上级 `node_modules` 解析；执行环境不同就先修运行条件，不换测试命令） | 人判 | `p23-phase-runner` |
+| `test -f tests/contract/confirmation-authorization.test.mjs` | 0 | `quality/evidence/build-code/P23/readiness/target-test.txt`；期望原文：0（删门实验的目标测试存在） | 人判 | `p23-phase-runner` |
 | `git status --porcelain -- tools/cli/stage-runtime.mjs runtime core/task-close.mjs` | 0；输出为空（实验前主检出生产文件干净；有输出先停，不拿脏树做实验） | `quality/evidence/build-code/P23/readiness/production-clean.txt` | 人 | `p23-phase-runner` |
 
 数字前提：三个版本读数都是 `55dc65c1` 上 2026-12-13 的设计期实测；执行时同一命令重跑，读数不同就按实际记并在证据里写差异，不抄本表。

@@ -149,16 +149,16 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | 实测 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | 计划负责人 |
-| `git status --porcelain` | 0 | 实测 11 行（10 M + 1 D）；其中 `M tools/cli/check-requirements-table.mjs` 与其他 10 项是别的包/lead 的写集，本 Phase 不改；`?? specs/clean-architecture-planning-verify-20261212/` 只出现在任务 worktree，不在 `/Users/Hugh/Hugh/Project/workflowhub` | 机器 | 计划负责人 |
-| `grep -n "export function requirementsDiscoveryGateGaps" tools/cli/check-stage-steps.mjs` | 0 | 实测 `2498:export function requirementsDiscoveryGateGaps(...)` | 机器 | 计划负责人 |
-| `grep -n "export function solutionResearchGateGaps" tools/cli/check-stage-steps.mjs` | 0 | 实测 `2649:export function solutionResearchGateGaps(...)` | 机器 | 计划负责人 |
-| `grep -n "function levelAuthority" tools/cli/check-stage-steps.mjs` | 0 | 实测 `583:function levelAuthority(decision) {` | 机器 | 计划负责人 |
-| `test -f config/planning-gates.json` | 非零 | 实测不存在；本卡不依赖它，另建 `config/requirements-gate.json`；期望原文：非 0（文件不存在，P24 尚未落盘） | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 实测 `Tests 9 failed / 253 passed (262)`；9 个失败名见 `00-readiness.txt`；期望原文：基线 `9 failed / 253 passed`，不是 0 | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/requirements-discovery-gate.test.mjs tests/contract/task-breakdown-requirements-handoff.test.mjs tests/contract/make-decision-common-steps.test.mjs` | 1 | 实测 `Tests 1 failed / 71 passed (72)`；唯一失败是 P11 已登记的 `task-breakdown-requirements-handoff.test.mjs` 第 0 条；期望原文：基线 `1 failed / 71 passed`，不是 0 | 机器 | 计划负责人 |
-| `npx --no-install markdownlint-cli2 "/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P29-requirements-discovery-gate.md"` | 0 | 写卡后实测 `0 error(s)`；被 lint 排除的文件不算通过 | 机器 | 计划负责人 |
-| T001 首笔后：`test -f config/requirements-gate.json` | 0 | 首笔落盘后复读；不是开工前提 | 机器 | T001 执行者 |
-| T001 首笔后：`grep -c "ORACLE-P29-ACTIONS" tests/contract/requirements-discovery-gate-content.test.mjs` | 0 | 首笔落盘后复读；不是开工前提；期望原文：≥1 | 机器 | T001 执行者 |
+| `git status --porcelain` | 0 | 实测 11 行（10 M + 1 D）；其中 `M tools/cli/check-requirements-table.mjs` 与其他 10 项是别的包/lead 的写集，本 Phase 不改；`?? specs/clean-architecture-planning-verify-20261212/` 只出现在任务 worktree，不在 `/Users/Hugh/Hugh/Project/workflowhub` | 人判 | 计划负责人 |
+| `grep -n "export function requirementsDiscoveryGateGaps" tools/cli/check-stage-steps.mjs` | 0 | 实测 `2498:export function requirementsDiscoveryGateGaps(...)` | 人判 | 计划负责人 |
+| `grep -n "export function solutionResearchGateGaps" tools/cli/check-stage-steps.mjs` | 0 | 实测 `2649:export function solutionResearchGateGaps(...)` | 人判 | 计划负责人 |
+| `grep -n "function levelAuthority" tools/cli/check-stage-steps.mjs` | 0 | 实测 `583:function levelAuthority(decision) {` | 人判 | 计划负责人 |
+| `test -f config/planning-gates.json` | 非零 | 实测不存在；本卡不依赖它，另建 `config/requirements-gate.json`；期望原文：非 0（文件不存在，P24 尚未落盘） | 人判 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 实测 `Tests 9 failed / 253 passed (262)`；9 个失败名见 `00-readiness.txt`；期望原文：基线 `9 failed / 253 passed`，不是 0 | 人判 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/requirements-discovery-gate.test.mjs tests/contract/task-breakdown-requirements-handoff.test.mjs tests/contract/make-decision-common-steps.test.mjs` | 1 | 实测 `Tests 1 failed / 71 passed (72)`；唯一失败是 P11 已登记的 `task-breakdown-requirements-handoff.test.mjs` 第 0 条；期望原文：基线 `1 failed / 71 passed`，不是 0 | 人判 | 计划负责人 |
+| `npx --no-install markdownlint-cli2 "/Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P29-requirements-discovery-gate.md"` | 0 | 写卡后实测 `0 error(s)`；被 lint 排除的文件不算通过 | 人判 | 计划负责人 |
+| T001 首笔后：`test -f config/requirements-gate.json` | 0 | 首笔落盘后复读；不是开工前提 | 人判 | T001 执行者 |
+| T001 首笔后：`grep -c "ORACLE-P29-ACTIONS" tests/contract/requirements-discovery-gate-content.test.mjs` | 0 | 首笔落盘后复读；不是开工前提；期望原文：≥1 | 人判 | T001 执行者 |
 
 ## 这一 Phase 给谁用，什么时候用？
 

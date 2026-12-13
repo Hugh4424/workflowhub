@@ -197,24 +197,24 @@
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条；期望原文：0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P35 执行者 |
 | `node --version` | 0 | `05-readiness.txt` 第 2 条；期望原文：0；输出 `v24.14.0` | 机器 | P35 执行者 |
-| `wc -lc specs/backend/architecture.md AGENTS.md specs/backend/README.md` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；`95 15279`、`177 17979`、`13 1657` | 机器 | P35 执行者 |
+| `wc -lc specs/backend/architecture.md AGENTS.md specs/backend/README.md` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；`95 15279`、`177 17979`、`13 1657` | 人判 | P35 执行者 |
 | `shasum -a 256 specs/backend/architecture.md AGENTS.md specs/backend/README.md` | 0 | `05-readiness.txt` 第 4 条；期望原文：0；`e8312abb…`、`a5e20535…`、`40a3f105…` | 机器 | P35 执行者 |
-| `test -f tests/contract/clean-architecture-rules.test.mjs` | 0 | `05-readiness.txt` 第 5 条 | 机器 | P35 执行者 |
-| `test -f tests/contract/clean-architecture-sample.node-test.mjs` | 0 | `05-readiness.txt` 第 6 条 | 机器 | P35 执行者 |
-| `test -f tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 7 条 | 机器 | P35 执行者 |
-| `grep -c '碰一个模块先判' specs/backend/architecture.md` | 1 | `05-readiness.txt` 第 8 条；期望原文：**1**；输出 `0`（改动前基线，`grep` 无命中即退 1） | 机器 | P35 执行者 |
-| `grep -c '维护性三问' specs/backend/architecture.md AGENTS.md` | 1 | `05-readiness.txt` 第 9 条；期望原文：**1**；两行各 `0`（同上，基线） | 机器 | P35 执行者 |
-| `grep -c 'ORACLE-RULES-D2' tests/contract/clean-architecture-rules.test.mjs` | 0 | `05-readiness.txt` 第 10 条；期望原文：0；输出 `12` | 机器 | P35 执行者 |
-| `grep -c 'ORACLE-MOD-002' tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 11 条；期望原文：0；输出 `7` | 机器 | P35 执行者 |
-| `grep -c 'ORACLE-CAPTURE-LAYER' tests/contract/clean-architecture-sample.node-test.mjs` | 0 | `05-readiness.txt` 第 12 条；期望原文：0；输出 `5` | 机器 | P35 执行者 |
-| `grep -c 'ORACLE-CAPTURE-LAYER' tests/contract/clean-architecture-rules.test.mjs` | 1 | `05-readiness.txt` 第 13 条；期望原文：**1**；输出 `0`（指错文件的基线） | 机器 | P35 执行者 |
-| `grep -c '^import' src/capture-settlement/domain/reuse-rule.mjs` | 1 | `05-readiness.txt` 第 14 条；期望原文：**1**；输出 `0`（零 import 基线） | 机器 | P35 执行者 |
-| `test -d core` | 0 | `05-readiness.txt` 第 15 条 | 机器 | P35 执行者 |
-| `test -d scripts` | 0 | `05-readiness.txt` 第 16 条 | 机器 | P35 执行者 |
-| `grep -c '"source": "core/' docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 17 条；期望原文：0；输出 `3` | 机器 | P35 执行者 |
-| `grep -c '"source": "scripts/' docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 18 条；期望原文：0；输出 `2` | 机器 | P35 执行者 |
-| `node --test tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 19 条；期望原文：0；`pass 5 / fail 0` | 机器 | P35 执行者 |
-| `npx --no-install markdownlint-cli2 "specs/backend/architecture.md" "AGENTS.md" "specs/backend/README.md"` | 0 | `05-readiness.txt` 第 20 条；期望原文：0；`0 error(s)`，三个文件都不在 ignore 名单 | 机器 | P35 执行者 |
+| `test -f tests/contract/clean-architecture-rules.test.mjs` | 0 | `05-readiness.txt` 第 5 条 | 人判 | P35 执行者 |
+| `test -f tests/contract/clean-architecture-sample.node-test.mjs` | 0 | `05-readiness.txt` 第 6 条 | 人判 | P35 执行者 |
+| `test -f tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 7 条 | 人判 | P35 执行者 |
+| `grep -c '碰一个模块先判' specs/backend/architecture.md` | 1 | `05-readiness.txt` 第 8 条；期望原文：**1**；输出 `0`（改动前基线，`grep` 无命中即退 1） | 人判 | P35 执行者 |
+| `grep -c '维护性三问' specs/backend/architecture.md AGENTS.md` | 1 | `05-readiness.txt` 第 9 条；期望原文：**1**；两行各 `0`（同上，基线） | 人判 | P35 执行者 |
+| `grep -c 'ORACLE-RULES-D2' tests/contract/clean-architecture-rules.test.mjs` | 0 | `05-readiness.txt` 第 10 条；期望原文：0；输出 `12` | 人判 | P35 执行者 |
+| `grep -c 'ORACLE-MOD-002' tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 11 条；期望原文：0；输出 `7` | 人判 | P35 执行者 |
+| `grep -c 'ORACLE-CAPTURE-LAYER' tests/contract/clean-architecture-sample.node-test.mjs` | 0 | `05-readiness.txt` 第 12 条；期望原文：0；输出 `5` | 人判 | P35 执行者 |
+| `grep -c 'ORACLE-CAPTURE-LAYER' tests/contract/clean-architecture-rules.test.mjs` | 1 | `05-readiness.txt` 第 13 条；期望原文：**1**；输出 `0`（指错文件的基线） | 人判 | P35 执行者 |
+| `grep -c '^import' src/capture-settlement/domain/reuse-rule.mjs` | 1 | `05-readiness.txt` 第 14 条；期望原文：**1**；输出 `0`（零 import 基线） | 人判 | P35 执行者 |
+| `test -d core` | 0 | `05-readiness.txt` 第 15 条 | 人判 | P35 执行者 |
+| `test -d scripts` | 0 | `05-readiness.txt` 第 16 条 | 人判 | P35 执行者 |
+| `grep -c '"source": "core/' docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 17 条；期望原文：0；输出 `3` | 人判 | P35 执行者 |
+| `grep -c '"source": "scripts/' docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 18 条；期望原文：0；输出 `2` | 人判 | P35 执行者 |
+| `node --test tests/contract/clean-architecture-capture-compat.test.mjs` | 0 | `05-readiness.txt` 第 19 条；期望原文：0；`pass 5 / fail 0` | 人判 | P35 执行者 |
+| `npx --no-install markdownlint-cli2 "specs/backend/architecture.md" "AGENTS.md" "specs/backend/README.md"` | 0 | `05-readiness.txt` 第 20 条；期望原文：0；`0 error(s)`，三个文件都不在 ignore 名单 | 人判 | P35 执行者 |
 
 负例读数（只作背景，不进表）：`ls quality/tests/dependency-edges.json` → `No such file or directory`，退出 1；
 它是「规则五点名的证据今天打不开」的原件，不是开工条件。

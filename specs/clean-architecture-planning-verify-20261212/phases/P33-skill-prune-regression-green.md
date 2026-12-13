@@ -183,13 +183,13 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条；期望原文：0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P13 执行者 |
-| `git status --porcelain -uall` | 0 | `05-readiness.txt` 第 2 条；期望原文：0；记录全量清单（写卡时 23 行；开工时以实跑为准）；不要求干净树 | 机器 | P13 执行者 |
-| `wc -lc skills/skill-prune/SKILL.md skills/skill-prune/references/inventory.md skills/skill-prune/references/scorecard.md` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；`75 4953`、`11 968`、`13 814` | 机器 | P13 执行者 |
+| `git status --porcelain -uall` | 0 | `05-readiness.txt` 第 2 条；期望原文：0；记录全量清单（写卡时 23 行；开工时以实跑为准）；不要求干净树 | 人判 | P13 执行者 |
+| `wc -lc skills/skill-prune/SKILL.md skills/skill-prune/references/inventory.md skills/skill-prune/references/scorecard.md` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；`75 4953`、`11 968`、`13 814` | 人判 | P13 执行者 |
 | `shasum -a 256 skills/skill-prune/SKILL.md skills/skill-prune/references/inventory.md skills/skill-prune/references/scorecard.md` | 0 | `05-readiness.txt` 第 4 条；期望原文：0；`e5e16674…`、`c965e32b…`、`b4a11b34…` | 机器 | P13 执行者 |
-| `node --test tests/contract/skill-prune-contract.test.mjs` | 0 | `05-readiness.txt` 第 6 条；期望原文：0；`tests 12 / pass 11 / fail 0 / skipped 1` | 机器 | P13 执行者 |
-| `test -f skills/skill-prune/SKILL.md` | 0 | `05-readiness.txt` 第 14 条 | 机器 | P13 执行者 |
-| `test -f tests/contract/skill-prune-contract.test.mjs` | 0 | `05-readiness.txt` 第 14 条 | 机器 | P13 执行者 |
-| `test -d /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/G1/acceptance` | 0 | `05-readiness.txt` 第 14 条 | 机器 | P13 执行者 |
+| `node --test tests/contract/skill-prune-contract.test.mjs` | 0 | `05-readiness.txt` 第 6 条；期望原文：0；`tests 12 / pass 11 / fail 0 / skipped 1` | 人判 | P13 执行者 |
+| `test -f skills/skill-prune/SKILL.md` | 0 | `05-readiness.txt` 第 14 条 | 人判 | P13 执行者 |
+| `test -f tests/contract/skill-prune-contract.test.mjs` | 0 | `05-readiness.txt` 第 14 条 | 人判 | P13 执行者 |
+| `test -d /Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-planning-verify-20261212/quality/evidence/build-code/G1/acceptance` | 0 | `05-readiness.txt` 第 14 条 | 人判 | P13 执行者 |
 | `node --version` | 0 | `05-readiness.txt` 第 5 条；期望原文：0；`v24.14.0` | 机器 | P13 执行者 |
 
 ## 这一 Phase 给谁用，什么时候用？

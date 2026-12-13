@@ -103,13 +103,13 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `quality/tests/readiness-head.output`（实测 `07b0d81ca430db6ca5f1f3e31700f5e0f8000a4b`） | 机器 | 计划负责人 |
-| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 status --porcelain` | 0 | `quality/tests/readiness-status.output`（实测只有 `?? specs/clean-architecture-planning-verify-20261212/`） | 机器 | 计划负责人 |
-| `test -f /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/skill-prune/SKILL.md` | 0 | `quality/tests/readiness-file.output`（实测 exit 0） | 机器 | 计划负责人 |
+| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `quality/tests/readiness-head.output`（实测 `07b0d81ca430db6ca5f1f3e31700f5e0f8000a4b`） | 人判 | 计划负责人 |
+| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 status --porcelain` | 0 | `quality/tests/readiness-status.output`（实测只有 `?? specs/clean-architecture-planning-verify-20261212/`） | 人判 | 计划负责人 |
+| `test -f /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/skill-prune/SKILL.md` | 0 | `quality/tests/readiness-file.output`（实测 exit 0） | 人判 | 计划负责人 |
 | `shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/skill-prune/SKILL.md` | 0 | `quality/tests/readiness-sha.output`（实测 `4039f8c45936c79af1da0cbb2a3c824890fe061f7be11b5d0fd84424b90e485a`） | 机器 | 计划负责人 |
 | `node --version` | 0 | `quality/tests/readiness-node.output`（实测 `v24.14.0`） | 机器 | 计划负责人 |
-| `node tools/cli/build-skill-manifests.mjs --check` | 0 | `quality/tests/readiness-manifests.output`（实测 `manifest check passed: 57 repository skills, 5 external entries`） | 机器 | 计划负责人 |
-| `node tools/cli/check-skill-consistency.mjs --root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212` | 0 | `quality/tests/readiness-consistency.output`（实测 `current declarations consistent`；**必须用空格传参**，`--root=` 单参数形式被脚本拒，实测 exit 1） | 机器 | 计划负责人 |
+| `node tools/cli/build-skill-manifests.mjs --check` | 0 | `quality/tests/readiness-manifests.output`（实测 `manifest check passed: 57 repository skills, 5 external entries`） | 人判 | 计划负责人 |
+| `node tools/cli/check-skill-consistency.mjs --root /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212` | 0 | `quality/tests/readiness-consistency.output`（实测 `current declarations consistent`；**必须用空格传参**，`--root=` 单参数形式被脚本拒，实测 exit 1） | 人判 | 计划负责人 |
 | 人工核对：`npx --no-install markdownlint-cli2 skills/skill-prune/SKILL.md` 当前是红的（1 error，MD032 在 `:29`） | 重写后 0 error（此行为基线读数，不作开工门） | `quality/tests/readiness-lint-baseline.output`（实测 `1 error(s)`） | 人 | 方法维护者 |
 
 ## 这一 Phase 给谁用，什么时候用？

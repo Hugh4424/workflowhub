@@ -222,20 +222,20 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | `55dc65c1…`（与本卡写前一致；不一致则按新 HEAD 重录基线） | 终端输出 | 人判 | `p31-baseline-author` |
-| `npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs` | 1 | `05-readiness.txt` §1；期望原文：exit 1；2 failed / 9 passed | 机器 | `p31-test-fixer` |
-| `npx --no-install vitest run tests/contract/task-breakdown-requirements-handoff.test.mjs` | 1 | 同上；期望原文：exit 1；1 failed / 27 passed | 机器 | `p31-test-fixer` |
-| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 同上；期望原文：exit 1；9 failed / 253 passed | 机器 | `p31-baseline-author` |
-| `npx --no-install vitest run tests/contract/make-decision-flow.test.mjs` | 1 | 同上；期望原文：exit 1；23 failed / 10 passed | 机器 | `p31-baseline-author` |
-| `shasum -a 256 <四个测试文件>` | 0 | 同上；期望原文：与 `05-readiness.txt` §6 的值一致 | 机器 | `p31-baseline-author` |
-| `grep -n "const CARD" tests/contract/host-chain-supply.contract.test.mjs` | 0 | 终端输出；期望原文：`27:const CARD = "specs/clean-architecture-new-feature-default-20261210/…"` | 机器 | `p31-test-fixer` |
-| `grep -rn "P4-normal-small-host" tools runtime src workflows tests`（结果不含 `specs/archive`） | 0 | `05-readiness.txt` §2；期望原文：恰 1 行：`tests/contract/host-chain-supply.contract.test.mjs:27` | 机器 | p31-test-fixer |
-| `ls -l specs/archive/clean-architecture-new-feature-default-20261210/phases/P4-normal-small-host.md` | 0 | `05-readiness.txt` §2；期望原文：存在，59,536 B | 机器 | `p31-test-fixer` |
+| `npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs` | 1 | `05-readiness.txt` §1；期望原文：exit 1；2 failed / 9 passed | 人判 | `p31-test-fixer` |
+| `npx --no-install vitest run tests/contract/task-breakdown-requirements-handoff.test.mjs` | 1 | 同上；期望原文：exit 1；1 failed / 27 passed | 人判 | `p31-test-fixer` |
+| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 同上；期望原文：exit 1；9 failed / 253 passed | 人判 | `p31-baseline-author` |
+| `npx --no-install vitest run tests/contract/make-decision-flow.test.mjs` | 1 | 同上；期望原文：exit 1；23 failed / 10 passed | 人判 | `p31-baseline-author` |
+| `shasum -a 256 <四个测试文件>` | 0 | 同上；期望原文：与 `05-readiness.txt` §6 的值一致 | 人判 | `p31-baseline-author` |
+| `grep -n "const CARD" tests/contract/host-chain-supply.contract.test.mjs` | 0 | 终端输出；期望原文：`27:const CARD = "specs/clean-architecture-new-feature-default-20261210/…"` | 人判 | `p31-test-fixer` |
+| `grep -rn "P4-normal-small-host" tools runtime src workflows tests`（结果不含 `specs/archive`） | 0 | `05-readiness.txt` §2；期望原文：恰 1 行：`tests/contract/host-chain-supply.contract.test.mjs:27` | 人判 | p31-test-fixer |
+| `ls -l specs/archive/clean-architecture-new-feature-default-20261210/phases/P4-normal-small-host.md` | 0 | `05-readiness.txt` §2；期望原文：存在，59,536 B | 人判 | `p31-test-fixer` |
 | `sed -n "40p" skills/task-breakdown/SKILL.md` | 含「开工先核…再读两份原件」 | `05-readiness.txt` §3 | 人判 | `p31-test-fixer` |
-| `sed -n "117p" tests/contract/task-breakdown-requirements-handoff.test.mjs` | 0 | 同上；期望原文：含旧字面 `开工先读两份原件` | 机器 | `p31-test-fixer` |
-| `grep -n "return 'partial'" tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` §4；期望原文：`1039` | 机器 | `p31-gap-author` |
-| `grep -n "new-feature: applies=true" tools/cli/run-checks.mjs` | 0 | 同上；期望原文：`1068` | 机器 | `p31-gap-author` |
-| `P4_CHAIN_EVIDENCE_DIR=<临时目录> npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs -t "段 1–3"` | 0 | `05-readiness.txt` §4；期望原文：exit 0；输出含 `new-feature: applies=true gaps=0` | 机器 | `p31-gap-author` |
-| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P31-red-baseline-and-p0-closeout.md"` | 0 | 终端输出；期望原文：`0 error(s)`，且该文件不在 ignore 名单 | 机器 | `p31-baseline-author` |
+| `sed -n "117p" tests/contract/task-breakdown-requirements-handoff.test.mjs` | 0 | 同上；期望原文：含旧字面 `开工先读两份原件` | 人判 | `p31-test-fixer` |
+| `grep -n "return 'partial'" tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` §4；期望原文：`1039` | 人判 | `p31-gap-author` |
+| `grep -n "new-feature: applies=true" tools/cli/run-checks.mjs` | 0 | 同上；期望原文：`1068` | 人判 | `p31-gap-author` |
+| `P4_CHAIN_EVIDENCE_DIR=<临时目录> npx --no-install vitest run tests/contract/host-chain-supply.contract.test.mjs -t "段 1–3"` | 0 | `05-readiness.txt` §4；期望原文：exit 0；输出含 `new-feature: applies=true gaps=0` | 人判 | `p31-gap-author` |
+| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P31-red-baseline-and-p0-closeout.md"` | 0 | 终端输出；期望原文：`0 error(s)`，且该文件不在 ignore 名单 | 人判 | `p31-baseline-author` |
 
 ## 这一 Phase 给谁用，什么时候用？
 

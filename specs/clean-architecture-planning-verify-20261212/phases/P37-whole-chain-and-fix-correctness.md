@@ -226,25 +226,25 @@ RED／GREEN 是基线／目标的子标签，写在同一处（如「基线（RE
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条；时点：基线；期望读数：`55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P37 执行者 |
 | `node --version` | 0 | 第 2 条；时点：环境；期望读数：`v24.14.0` | 机器 | P37 执行者 |
-| `wc -lc skills/spec-analyze/SKILL.md specs/acceptance/acceptance.md specs/acceptance/README.md` | 0 | 第 3 条；时点：基线；期望读数：`475 78247`、`28 2642`、`20 2366` | 机器 | P37 执行者 |
-| `shasum -a 256` 同三文件 | 0 | 第 4 条；时点：基线；期望读数：`f5396707…`、`75f1801b…`、`39268837…` | 机器 | P37 执行者 |
-| `grep -c '只在收口阶段报' skills/spec-analyze/SKILL.md` | 0 | 第 6 条；时点：基线；期望读数：输出 `1` | 机器 | P37 执行者 |
-| 同上（改后） | 1 | 交付时同批取；时点：目标；期望读数：输出 `0` | 机器 | T002 执行者 |
-| `grep -c '整链' skills/spec-analyze/SKILL.md` | 0 | 第 5 条；时点：基线；期望读数：输出 `2`（两处都在现文旧口径里） | 机器 | P37 执行者 |
-| `grep -c '整链读数' skills/spec-analyze/SKILL.md` | 0 | 交付时同批取；时点：目标；期望读数：≥1（定义一处） | 机器 | T002 执行者 |
-| `grep -c '整链' specs/acceptance/acceptance.md` | 1 | 第 7 条；时点：基线；期望读数：输出 `0` | 机器 | P37 执行者 |
-| `grep -c '改对' specs/acceptance/acceptance.md`（`复跑`、`坏例` 同法各跑一次） | 1 | 第 9 条；时点：基线；期望读数：输出 `0` | 机器 | P37 执行者 |
-| `grep -c 'KR-CHAIN-001' specs/acceptance/README.md` | 1 | 第 10 条；时点：基线；期望读数：输出 `0` | 机器 | P37 执行者 |
-| `grep -c 'KR-FIX-001' specs/acceptance/acceptance.md` | 0 | 交付时同批取；时点：目标；期望读数：≥1 | 机器 | T003 执行者 |
-| `grep -c '已判环=' specs/acceptance/acceptance.md` | 1 | 交付时同批取；时点：目标；期望读数：输出 `0`（不复制格式） | 机器 | T003 执行者 |
-| `test -f tests/contract/p37-whole-chain-and-fix-correctness.test.mjs` | 1 | 第 12 条；时点：基线；期望读数：输出 `missing`（尚未建） | 机器 | P37 执行者 |
-| `grep -c '整链' tests/contract/spec-analyze-classes.test.mjs` | 1 | 第 13 条；时点：基线；期望读数：输出 `0`（改这两句不打红既有断言） | 机器 | P37 执行者 |
-| `node --test tests/contract/clean-architecture-sample.node-test.mjs` | 0 | 第 19 条；时点：环境；期望读数：`pass 6 / fail 0`（证明 node:test 面可跑） | 机器 | P37 执行者 |
-| `node --test tests/contract/p37-whole-chain-and-fix-correctness.test.mjs` | 非零 | `…/AC-P37-003/red.txt`；时点：基线（RED）；期望读数：非 0（文档断言必红） | 机器 | T001 执行者 |
-| 同上（改后） | 0 | `…/AC-P37-003/green.txt`；时点：目标（GREEN）；期望读数：`pass N / fail 0` | 机器 | T004 执行者 |
-| `npx --no-install markdownlint-cli2` 三个正本 | 0 | 交付时同批取；时点：目标；期望读数：`0 error(s)`，且不在 ignore 名单 | 机器 | 各任务执行者 |
-| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P37-whole-chain-and-fix-correctness.md` | 0 | `09-selfcheck.txt`；时点：环境；期望读数：每条 `### 验收` 行 `形状合规`、`0 failed` | 机器 | 计划作者 |
-| `node node_modules/vitest/vitest.mjs run tests/contract/spec-analyze-classes.test.mjs` | 非零 | 第 18 条；时点：环境；期望读数：**unavailable**：`MODULE_NOT_FOUND`（`node_modules` 空）；不写成通过 | 机器 | 环境／主会话 |
+| `wc -lc skills/spec-analyze/SKILL.md specs/acceptance/acceptance.md specs/acceptance/README.md` | 0 | 第 3 条；时点：基线；期望读数：`475 78247`、`28 2642`、`20 2366` | 人判 | P37 执行者 |
+| `shasum -a 256` 同三文件 | 0 | 第 4 条；时点：基线；期望读数：`f5396707…`、`75f1801b…`、`39268837…` | 人判 | P37 执行者 |
+| `grep -c '只在收口阶段报' skills/spec-analyze/SKILL.md` | 0 | 第 6 条；时点：基线；期望读数：输出 `1` | 人判 | P37 执行者 |
+| 同上（改后） | 1 | 交付时同批取；时点：目标；期望读数：输出 `0` | 人判 | T002 执行者 |
+| `grep -c '整链' skills/spec-analyze/SKILL.md` | 0 | 第 5 条；时点：基线；期望读数：输出 `2`（两处都在现文旧口径里） | 人判 | P37 执行者 |
+| `grep -c '整链读数' skills/spec-analyze/SKILL.md` | 0 | 交付时同批取；时点：目标；期望读数：≥1（定义一处） | 人判 | T002 执行者 |
+| `grep -c '整链' specs/acceptance/acceptance.md` | 1 | 第 7 条；时点：基线；期望读数：输出 `0` | 人判 | P37 执行者 |
+| `grep -c '改对' specs/acceptance/acceptance.md`（`复跑`、`坏例` 同法各跑一次） | 1 | 第 9 条；时点：基线；期望读数：输出 `0` | 人判 | P37 执行者 |
+| `grep -c 'KR-CHAIN-001' specs/acceptance/README.md` | 1 | 第 10 条；时点：基线；期望读数：输出 `0` | 人判 | P37 执行者 |
+| `grep -c 'KR-FIX-001' specs/acceptance/acceptance.md` | 0 | 交付时同批取；时点：目标；期望读数：≥1 | 人判 | T003 执行者 |
+| `grep -c '已判环=' specs/acceptance/acceptance.md` | 1 | 交付时同批取；时点：目标；期望读数：输出 `0`（不复制格式） | 人判 | T003 执行者 |
+| `test -f tests/contract/p37-whole-chain-and-fix-correctness.test.mjs` | 1 | 第 12 条；时点：基线；期望读数：输出 `missing`（尚未建） | 人判 | P37 执行者 |
+| `grep -c '整链' tests/contract/spec-analyze-classes.test.mjs` | 1 | 第 13 条；时点：基线；期望读数：输出 `0`（改这两句不打红既有断言） | 人判 | P37 执行者 |
+| `node --test tests/contract/clean-architecture-sample.node-test.mjs` | 0 | 第 19 条；时点：环境；期望读数：`pass 6 / fail 0`（证明 node:test 面可跑） | 人判 | P37 执行者 |
+| `node --test tests/contract/p37-whole-chain-and-fix-correctness.test.mjs` | 非零 | `…/AC-P37-003/red.txt`；时点：基线（RED）；期望读数：非 0（文档断言必红） | 人判 | T001 执行者 |
+| 同上（改后） | 0 | `…/AC-P37-003/green.txt`；时点：目标（GREEN）；期望读数：`pass N / fail 0` | 人判 | T004 执行者 |
+| `npx --no-install markdownlint-cli2` 三个正本 | 0 | 交付时同批取；时点：目标；期望读数：`0 error(s)`，且不在 ignore 名单 | 人判 | 各任务执行者 |
+| `node tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P37-whole-chain-and-fix-correctness.md` | 0 | `09-selfcheck.txt`；时点：环境；期望读数：每条 `### 验收` 行 `形状合规`、`0 failed` | 人判 | 计划作者 |
+| `node node_modules/vitest/vitest.mjs run tests/contract/spec-analyze-classes.test.mjs` | 非零 | 第 18 条；时点：环境；期望读数：**unavailable**：`MODULE_NOT_FOUND`（`node_modules` 空）；不写成通过 | 人判 | 环境／主会话 |
 
 ## 这一 Phase 给谁用，什么时候用？
 

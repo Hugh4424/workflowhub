@@ -182,15 +182,15 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `npx --no-install vitest run tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/make-decision-flows.test.mjs tests/contract/close-sidecar-and-archive.test.mjs tests/e2e/stage-runtime-five-stage-e2e.test.mjs --reporter=dot` | 0 | 4 passed／72 passed／119.34 s（`readiness/four-files-base.output`）；期望原文：4 文件全过 | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/human-confirmation-v3.test.mjs tests/contract/confirmation-authorization.test.mjs tests/contract/narrow-tool-git-authorize.test.mjs tests/contract/task-close-cli-resolution.test.mjs tests/contract/cross-repo-git-authorize.test.mjs --reporter=dot` | 0 | 5 passed／53 passed／32.18 s（`readiness/readonly-boundaries.output`）；期望原文：5 文件全过 | 机器 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/p6-breakdown-current-draft.test.mjs tests/contract/make-decision-flows.test.mjs tests/contract/close-sidecar-and-archive.test.mjs tests/e2e/stage-runtime-five-stage-e2e.test.mjs --reporter=dot` | 0 | 4 passed／72 passed／119.34 s（`readiness/four-files-base.output`）；期望原文：4 文件全过 | 人判 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/human-confirmation-v3.test.mjs tests/contract/confirmation-authorization.test.mjs tests/contract/narrow-tool-git-authorize.test.mjs tests/contract/task-close-cli-resolution.test.mjs tests/contract/cross-repo-git-authorize.test.mjs --reporter=dot` | 0 | 5 passed／53 passed／32.18 s（`readiness/readonly-boundaries.output`）；期望原文：5 文件全过 | 人判 | 计划负责人 |
 | `git -C <target> worktree add --detach <tmp> HEAD` ＋ `ln -s <target>/node_modules <tmp>/node_modules` | 临时树可用 | `readiness/removal-rehearsal.output`；本次读数：三次预演都成立 | 人 | 计划负责人 |
 | 在临时树摘 `check-stage-steps.mjs:1826-1830` 后跑命令 1 的第 1 个文件 | 1 例失败 | 1 failed／4 passed，失败句「同号冲突静默选了一个」 | 人 | 计划负责人 |
 | 在临时树把 `stage-runtime.mjs:2800-2802` 整句换成去掉 `declaredLevel` 的单行版（1 insertion／3 deletions）后跑 `-t "用户选择：复杂"` | 该例失败 | failed，`expected +0 not to be 0` | 人 | 计划负责人 |
 | 在临时树摘 `core/task-close.mjs:279` 后跑 close 文件 | 3 例失败 | 3 failed／2 passed，失败句 `promise resolved ... instead of rejecting` | 人 | 计划负责人 |
-| `git -C <target> diff --stat core/task-close.mjs tools/cli/stage-runtime.mjs tools/cli/check-stage-steps.mjs` | 0 | 空（目标树未被实验改动） | 机器 | 计划负责人 |
-| `ls tests/support/ 2>/dev/null` | 非零 | 不存在（本包新建；`ls` 对不存在路径退 2） | 机器 | 计划负责人 |
-| `grep -rn "worktree add" tests/` | 1 | 0 行（今天没有摘门实验；grep 无命中即退 1） | 机器 | 计划负责人 |
+| `git -C <target> diff --stat core/task-close.mjs tools/cli/stage-runtime.mjs tools/cli/check-stage-steps.mjs` | 0 | 空（目标树未被实验改动） | 人判 | 计划负责人 |
+| `ls tests/support/ 2>/dev/null` | 非零 | 不存在（本包新建；`ls` 对不存在路径退 2） | 人判 | 计划负责人 |
+| `grep -rn "worktree add" tests/` | 1 | 0 行（今天没有摘门实验；grep 无命中即退 1） | 人判 | 计划负责人 |
 
 ## 这一 Phase 给谁用，什么时候用？
 

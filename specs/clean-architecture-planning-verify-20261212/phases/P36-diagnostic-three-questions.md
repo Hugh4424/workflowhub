@@ -227,18 +227,18 @@
 | **期望列只写退出码**：具体输出与读数见 `05-readiness.txt` 的对应条；本表不在期望列写散文 | — | 同上 | 人读 | P36 执行者 |
 | `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条 | 机器 | P36 执行者 |
 | `node --version` | 0 | `05-readiness.txt` 第 2 条 | 机器 | P36 执行者 |
-| `wc -lc specs/acceptance/acceptance.md workflows/make-decision/flows/planning/SKILL.md skills/wh-review/contracts/unit-card.md` | 0 | `05-readiness.txt` 第 3 条 | 机器 | P36 执行者 |
-| `shasum -a 256` 同三个文件 | 0 | `05-readiness.txt` 第 4 条 | 机器 | P36 执行者 |
-| `grep -c '原本应该怎样' specs/acceptance/acceptance.md` | 1 | `05-readiness.txt` 第 5 条 | 机器 | P36 执行者 |
-| `grep -c '原本应该怎样' workflows/make-decision/flows/planning/SKILL.md` | 1 | `05-readiness.txt` 第 5 条 | 机器 | P36 执行者 |
-| `grep -c '原本应该怎样' skills/wh-review/contracts/unit-card.md` | 1 | `05-readiness.txt` 第 5 条 | 机器 | P36 执行者 |
-| `grep -c '诊断三问'` 三个文件 | 1 | `05-readiness.txt` 第 6 条 | 机器 | P36 执行者 |
+| `wc -lc specs/acceptance/acceptance.md workflows/make-decision/flows/planning/SKILL.md skills/wh-review/contracts/unit-card.md` | 0 | `05-readiness.txt` 第 3 条 | 人判 | P36 执行者 |
+| `shasum -a 256` 同三个文件 | 0 | `05-readiness.txt` 第 4 条 | 人判 | P36 执行者 |
+| `grep -c '原本应该怎样' specs/acceptance/acceptance.md` | 1 | `05-readiness.txt` 第 5 条 | 人判 | P36 执行者 |
+| `grep -c '原本应该怎样' workflows/make-decision/flows/planning/SKILL.md` | 1 | `05-readiness.txt` 第 5 条 | 人判 | P36 执行者 |
+| `grep -c '原本应该怎样' skills/wh-review/contracts/unit-card.md` | 1 | `05-readiness.txt` 第 5 条 | 人判 | P36 执行者 |
+| `grep -c '诊断三问'` 三个文件 | 1 | `05-readiness.txt` 第 6 条 | 人判 | P36 执行者 |
 | `shasum -a 256 workflows/make-decision/flows/planning/steps.json` | 0 | `05-readiness.txt` 第 14 条 | 机器 | P36 执行者 |
-| `npx --no-install vitest run tests/contract/p5-review-order.test.mjs` | 0 | `05-readiness.txt` 第 10 条 | 机器 | P36 执行者 |
-| `npx --no-install vitest run tests/contract/make-decision-flows.test.mjs` | 1 | `05-readiness.txt` 15.1 | 机器 | P36 执行者 |
-| `npx --no-install vitest run tests/contract/review-materials-contract.test.mjs` | 1 | `05-readiness.txt` 15.2 | 机器 | P36 执行者 |
-| `npx --no-install vitest run tests/contract/new-feature-material-integration.test.mjs -t "审查合同核对项"` | 0 | `05-readiness.txt` 第 11 条 | 机器 | P36 执行者 |
-| `npx --no-install markdownlint-cli2 "specs/acceptance/acceptance.md" "workflows/make-decision/flows/planning/SKILL.md" "skills/wh-review/contracts/unit-card.md"` | 1 | `05-readiness.txt` 第 12 条 | 机器 | P36 执行者 |
+| `npx --no-install vitest run tests/contract/p5-review-order.test.mjs` | 0 | `05-readiness.txt` 第 10 条 | 人判 | P36 执行者 |
+| `npx --no-install vitest run tests/contract/make-decision-flows.test.mjs` | 1 | `05-readiness.txt` 15.1 | 人判 | P36 执行者 |
+| `npx --no-install vitest run tests/contract/review-materials-contract.test.mjs` | 1 | `05-readiness.txt` 15.2 | 人判 | P36 执行者 |
+| `npx --no-install vitest run tests/contract/new-feature-material-integration.test.mjs -t "审查合同核对项"` | 0 | `05-readiness.txt` 第 11 条 | 人判 | P36 执行者 |
+| `npx --no-install markdownlint-cli2 "specs/acceptance/acceptance.md" "workflows/make-decision/flows/planning/SKILL.md" "skills/wh-review/contracts/unit-card.md"` | 1 | `05-readiness.txt` 第 12 条 | 人判 | P36 执行者 |
 
 负例读数（只作背景，不进表）：`grep -rc '没接线'` 三个文件各 `0`（退出 1）——本包要治的「没接线」在文本里没有自述，
 只能靠「规划技能清单只在 RED 时读诊断技能」这条机制读出来。

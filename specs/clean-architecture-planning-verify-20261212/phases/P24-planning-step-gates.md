@@ -73,14 +73,14 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | 实测 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | 计划负责人 |
-| `git status --porcelain` | 0 | 实测 `M tools/cli/check-requirements-table.mjs` 与 `?? specs/clean-architecture-planning-verify-20261212/`；前一项不是本 Phase 写集，禁止改动 | 机器 | 计划负责人 |
-| `grep -n "export function runStageStepsCheck" tools/cli/check-stage-steps.mjs` | 0 | 实测 `2750:export function runStageStepsCheck(...)` | 机器 | 计划负责人 |
-| `grep -n "export function breakdownArtifactCheck" tools/cli/check-stage-steps.mjs` | 0 | 实测 `1742:export function breakdownArtifactCheck(...)` | 机器 | 计划负责人 |
-| `grep -n "const planningSave" tools/cli/stage-runtime.mjs` | 0 | 实测 `2800:    const planningSave = ...` | 机器 | 计划负责人 |
-| `grep -n "await context.artifacts.writeAtomic" tools/cli/stage-runtime.mjs` | 0 | 实测 `2849:    await context.artifacts.writeAtomic(relativeName, bytes);` | 机器 | 计划负责人 |
-| `grep -n "export async function recordConfirmation" runtime/interface/human-confirm.mjs` | 0 | 实测 `305:export async function recordConfirmation(fields, context = {}) {` | 机器 | 计划负责人 |
-| `node -e "const fs=require('fs'),c=require('crypto');console.log(c.createHash('sha256').update(fs.readFileSync('workflows/make-decision/flows/planning/steps.json')).digest('hex'))"` | 0 | 实测 `7b79d64dc56fc937b3ba9cc78fd996344d5a6aafec349e73f33b7879aa7b3beb` | 机器 | 计划负责人 |
-| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 实测 `Tests 9 failed, 253 passed (262)`；9 个失败名见 `04-selfcheck-baseline.txt#L35-L43`；期望原文：基线 `9 failed / 253 passed`，不是 0 | 机器 | 计划负责人 |
+| `git status --porcelain` | 0 | 实测 `M tools/cli/check-requirements-table.mjs` 与 `?? specs/clean-architecture-planning-verify-20261212/`；前一项不是本 Phase 写集，禁止改动 | 人判 | 计划负责人 |
+| `grep -n "export function runStageStepsCheck" tools/cli/check-stage-steps.mjs` | 0 | 实测 `2750:export function runStageStepsCheck(...)` | 人判 | 计划负责人 |
+| `grep -n "export function breakdownArtifactCheck" tools/cli/check-stage-steps.mjs` | 0 | 实测 `1742:export function breakdownArtifactCheck(...)` | 人判 | 计划负责人 |
+| `grep -n "const planningSave" tools/cli/stage-runtime.mjs` | 0 | 实测 `2800:    const planningSave = ...` | 人判 | 计划负责人 |
+| `grep -n "await context.artifacts.writeAtomic" tools/cli/stage-runtime.mjs` | 0 | 实测 `2849:    await context.artifacts.writeAtomic(relativeName, bytes);` | 人判 | 计划负责人 |
+| `grep -n "export async function recordConfirmation" runtime/interface/human-confirm.mjs` | 0 | 实测 `305:export async function recordConfirmation(fields, context = {}) {` | 人判 | 计划负责人 |
+| `node -e "const fs=require('fs'),c=require('crypto');console.log(c.createHash('sha256').update(fs.readFileSync('workflows/make-decision/flows/planning/steps.json')).digest('hex'))"` | 0 | 实测 `7b79d64dc56fc937b3ba9cc78fd996344d5a6aafec349e73f33b7879aa7b3beb` | 人判 | 计划负责人 |
+| `npx --no-install vitest run tests/contract/check-stage-steps.test.mjs` | 1 | 实测 `Tests 9 failed, 253 passed (262)`；9 个失败名见 `04-selfcheck-baseline.txt#L35-L43`；期望原文：基线 `9 failed / 253 passed`，不是 0 | 人判 | 计划负责人 |
 | 人工核对：`04-selfcheck-baseline.txt#L35-L43` 的 9 个 `FAIL` 行与本 Phase 新判据不重叠 | 新判据失败名增加即停 T003 | 8 个 `ORACLE-BREAKDOWN-*` ＋ `U-025`；新增判据另落 `planning-step-gates.test.mjs` | 人 | 审查者 |
 
 ## 这一 Phase 给谁用，什么时候用？

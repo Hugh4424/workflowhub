@@ -122,14 +122,14 @@
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `readiness/identity.output`（实测 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`） | 机器 | 计划负责人 |
-| `git -C <工作树> status --porcelain` | 0 | `readiness/identity.output`（实测两行：已修改的 `tools/cli/check-requirements-table.mjs`、未跟踪的 `specs/clean-architecture-planning-verify-20261212/`；前者是别的包在写，本 Phase 开工前重读） | 机器 | 计划负责人 |
+| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `readiness/identity.output`（实测 `55dc65c14644c4cf7ee1439189ede21ef23dfc84`） | 人判 | 计划负责人 |
+| `git -C <工作树> status --porcelain` | 0 | `readiness/identity.output`（实测两行：已修改的 `tools/cli/check-requirements-table.mjs`、未跟踪的 `specs/clean-architecture-planning-verify-20261212/`；前者是别的包在写，本 Phase 开工前重读） | 人判 | 计划负责人 |
 | `node --version` | 0 | `readiness/identity.output`（实测 `v24.14.0`） | 机器 | 计划负责人 |
-| `wc -l skills/decision-maker/scripts/dispatch.mjs tools/cli/stage-runtime.mjs runtime/interface/human-confirm.mjs tools/cli/check-stage-steps.mjs workflows/make-decision/flows/planning/SKILL.md workflows/make-decision/flows/planning/steps.json runtime/review/stage-materials.json` | 0 | `readiness/files.output`（实测 942／3118／363／4766／195／217／798） | 机器 | 计划负责人 |
+| `wc -l skills/decision-maker/scripts/dispatch.mjs tools/cli/stage-runtime.mjs runtime/interface/human-confirm.mjs tools/cli/check-stage-steps.mjs workflows/make-decision/flows/planning/SKILL.md workflows/make-decision/flows/planning/steps.json runtime/review/stage-materials.json` | 0 | `readiness/files.output`（实测 942／3118／363／4766／195／217／798） | 人判 | 计划负责人 |
 | `shasum -a 256 skills/decision-maker/scripts/dispatch.mjs tools/cli/stage-runtime.mjs runtime/interface/human-confirm.mjs workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/files.output`（实测 `90ebf238…bfbb`／`5cecb127…c1186`／`aa44b768…76d42`／`7b79d64d…3beb`） | 机器 | 计划负责人 |
-| `grep -n 'quality/reviews/' workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/greps.output`（实测命中 `:107`、`:145`） | 机器 | 计划负责人 |
-| `node tools/cli/check-stage-steps.mjs --stage=make-decision --task-path=<任务根> --material-root=<材料根>` | 1 | `readiness/checker-baseline.output`（实测 `exit=1`；**注意**：本任务 decision-log 写的是普通任务，这次读的是 `flows/normal` 的第 6–9 步，不是规划流；规划流的同类结论由 `check-stage-steps.mjs:420-427` 的目录规则＋规划 `steps.json:107/145` 推出）；期望原文：基线读数：`exit 1`，第 6/7/8/9 步“未留痕” | 机器 | 计划负责人 |
-| `grep -rn 'validateReportableFindingDispositions' --include='*.mjs' . --exclude-dir=node_modules` | 0 | `readiness/greps.output`；期望原文：8 处：1 处定义＋7 处测试；**0 处生产消费者**（grep 命中即退 0） | 机器 | 计划负责人 |
+| `grep -n 'quality/reviews/' workflows/make-decision/flows/planning/steps.json` | 0 | `readiness/greps.output`（实测命中 `:107`、`:145`） | 人判 | 计划负责人 |
+| `node tools/cli/check-stage-steps.mjs --stage=make-decision --task-path=<任务根> --material-root=<材料根>` | 1 | `readiness/checker-baseline.output`（实测 `exit=1`；**注意**：本任务 decision-log 写的是普通任务，这次读的是 `flows/normal` 的第 6–9 步，不是规划流；规划流的同类结论由 `check-stage-steps.mjs:420-427` 的目录规则＋规划 `steps.json:107/145` 推出）；期望原文：基线读数：`exit 1`，第 6/7/8/9 步“未留痕” | 人判 | 计划负责人 |
+| `grep -rn 'validateReportableFindingDispositions' --include='*.mjs' . --exclude-dir=node_modules` | 0 | `readiness/greps.output`；期望原文：8 处：1 处定义＋7 处测试；**0 处生产消费者**（grep 命中即退 0） | 人判 | 计划负责人 |
 
 ## 这一 Phase 给谁用，什么时候用？
 

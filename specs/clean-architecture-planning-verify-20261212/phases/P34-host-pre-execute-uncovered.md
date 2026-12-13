@@ -216,16 +216,16 @@ D1–D7 每条都能指到 R36 一句、意图翻译一行或既有架构决定�
 
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
-| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `converge/P14/readiness/01-repo-probe.txt`；期望原文：0；`55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | 计划作者 |
-| `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs` | 0 | 同上；期望原文：0（文件不存在） | 机器 | `p34-host-prober` |
-| `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute` | 0 | 同上；期望原文：0（目录不存在） | 机器 | `p34-host-prober` |
-| `grep -n "RUNTIME_BEHAVIORS" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/runtime/interface/runtime-facade.mjs` | 0 | 同上；期望原文：0；命中 `:3` | 机器 | `p34-host-prober` |
-| `grep -n "宿主没有统一派发拦截 API" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-maker/scripts/dispatch.mjs` | 0 | 同上；期望原文：0；命中 `:660` | 机器 | `p34-record-author` |
-| `grep -n "展示时刻 vs 确认时刻" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P25-planning-step-gates.md` | 0 | 同上；期望原文：0；写卡时命中 `:440`，2026-12-13 材料入库后为 `:454` | 机器 | `p34-record-author` |
-| `grep -n "展示捕获原件" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md` | 0 | 同上；期望原文：0；写卡时命中 `:152`，2026-12-13 材料入库后为 `:154` | 机器 | `p34-record-author` |
+| `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 rev-parse HEAD` | 0 | `converge/P14/readiness/01-repo-probe.txt`；期望原文：0；`55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 人判 | 计划作者 |
+| `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs` | 0 | 同上；期望原文：0（文件不存在） | 人判 | `p34-host-prober` |
+| `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute` | 0 | 同上；期望原文：0（目录不存在） | 人判 | `p34-host-prober` |
+| `grep -n "RUNTIME_BEHAVIORS" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/runtime/interface/runtime-facade.mjs` | 0 | 同上；期望原文：0；命中 `:3` | 人判 | `p34-host-prober` |
+| `grep -n "宿主没有统一派发拦截 API" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-maker/scripts/dispatch.mjs` | 0 | 同上；期望原文：0；命中 `:660` | 人判 | `p34-record-author` |
+| `grep -n "展示时刻 vs 确认时刻" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P25-planning-step-gates.md` | 0 | 同上；期望原文：0；写卡时命中 `:440`，2026-12-13 材料入库后为 `:454` | 人判 | `p34-record-author` |
+| `grep -n "展示捕获原件" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md` | 0 | 同上；期望原文：0；写卡时命中 `:152`，2026-12-13 材料入库后为 `:154` | 人判 | `p34-record-author` |
 | `shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/workflowhub-host-protocol/SKILL.md` | 0 | `converge/P14/readiness/04-host-protocol.sha256`；期望原文：0；与 `converge/P14/readiness/04-host-protocol.sha256` 一致 | 机器 | `p34-handoff-author` |
-| `node /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md` | 0 | `converge/P14/readiness/05-phasecheck.output`（本卡写完即跑）；期望原文：0；`形状合规` | 机器 | 计划作者 |
-| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md"` | 0 | `converge/P14/readiness/06-markdownlint.output`；期望原文：0；`0 error(s)` | 机器 | 计划作者 |
+| `node /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md` | 0 | `converge/P14/readiness/05-phasecheck.output`（本卡写完即跑）；期望原文：0；`形状合规` | 人判 | 计划作者 |
+| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md"` | 0 | `converge/P14/readiness/06-markdownlint.output`；期望原文：0；`0 error(s)` | 人判 | 计划作者 |
 | 读 `converge/P14/readiness/02-dsh-probe.txt`：DSH `0.2.3-alpha.4`；`prepare` `:305`；`tools/pre-execute` `:314-317` | 版本与行号逐字一致 | 同上 | 人判 | `p34-host-prober` |
 | 读 `converge/P14/readiness/03-dsh-host-actions.txt`：`subagent` `:235-251`／`:350-357`；`send_message` `:50-58`／`:82`；展示 `:556-565` 先于 `:568-575`；session 无 veto `dsh-session/src/index.ts:75`、`:77-83` | 六处逐字一致 | 同上 | 人判 | `p34-host-prober` |
 | 读 `docs/adr/0024-remove-host-session-binding.md:17-20`：不读宿主会话 | 逐字一致 | 仓内文件 | 人判 | `p34-record-author` |

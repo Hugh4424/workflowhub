@@ -243,24 +243,24 @@ printf '# 决策日志\n\n## 级别与路线\n\n- 用户选择：普通\n' > "$F
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `05-readiness.txt` 第 1 条；期望原文：0；输出 `55dc65c14644c4cf7ee1439189ede21ef23dfc84` | 机器 | P39 执行者 |
 | `node --version` | 0 | `05-readiness.txt` 第 2 条；期望原文：0；输出 `v24.14.0` | 机器 | P39 执行者 |
-| `wc -lc tools/cli/run-checks.mjs tools/cli/check-stage-steps.mjs tools/cli/stage-runtime.mjs runtime/stage/new-feature-material.mjs runtime/stage/stage-content-contracts.mjs docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；六组读数与本节「依据」逐字相同 | 机器 | P39 执行者 |
-| `shasum -a 256` 同六个文件 | 0 | `05-readiness.txt` 第 4 条；期望原文：0；`979c8420…`、`94ac1411…`、`5cecb127…`、`a39c3e56…`、`82af3aa2…`、`9cd4c440…` | 机器 | P39 执行者 |
-| `grep -c 'process.stdout.write(result.stdout)' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 5 条；期望原文：0；输出 `1` | 机器 | P39 执行者 |
-| `grep -c 'for (const error of errors) console.log' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 6 条；期望原文：0；输出 `3`（两处在 make-decision 分支，一处通用） | 机器 | P39 执行者 |
-| `grep -c 'RUN_CHECKS_FORCE_FAIL_CHECKER' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 7 条；期望原文：0；输出 `2` | 机器 | P39 执行者 |
-| `grep -c -- '--verbose' tools/cli/run-checks.mjs` | 1 | `05-readiness.txt` 第 8 条；期望原文：**1**；输出 `0`（改动前无 `--verbose` 基线；无命中即退 1） | 机器 | P39 执行者 |
-| 在 `$FIXTURE` 内两次跑 `node <工作树>/tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > runN.out` 后 `diff run1.out run2.out` | 0 | `05-readiness.txt` 第 9 条；期望原文：0；无输出（两次逐字相同） | 机器 | P39 执行者 |
-| `grep -c 'report-only' run1.out` | 0 | `05-readiness.txt` 第 10 条；期望原文：0；输出 `27`（改动前基线） | 机器 | P39 执行者 |
-| `grep -c 'check-skill-consistency' run1.out` | 0 | `05-readiness.txt` 第 11 条；期望原文：0；输出 `29` | 机器 | P39 执行者 |
-| `grep -c 'run-checks\]\[material\]' run1.out` | 0 | `05-readiness.txt` 第 12 条；期望原文：0；输出 `2` | 机器 | P39 执行者 |
-| 畸形夹具（有 `- 用户选择：普通`、无 `## 级别与路线` 节）跑同一命令，数 `level.unreadable` 与退出码 | 1 | `05-readiness.txt` 第 13 条；期望原文：**1**；同一句出现 **3** 次（stdout 2 次循环＋stderr 1 次；字样共 4 处，含 `level basis` 一句） | 机器 | P39 执行者 |
-| `RUN_CHECKS_FORCE_FAIL_CHECKER=check-anti-host node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision` | 1 | `05-readiness.txt` 第 18 条；期望原文：**1**；stdout 含 `FORCED FAILURE` 1 行，stderr 含 `FAILED: check-anti-host` 1 行 | 机器 | P39 执行者 |
-| `RUN_CHECKS_FORCE_FAIL_CHECKER=check-skill-consistency node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision` | 1 | `05-readiness.txt` 第 19 条；期望原文：**1**；stdout 含 `FORCED FAILURE` 1 行，stderr 含 `FAILED: check-skill-consistency` 1 行 | 机器 | P39 执行者 |
-| `test -f tests/contract/run-checks-output.test.mjs` | 1 | `05-readiness.txt` 第 14/15 条；期望原文：**1**（改动前不存在） | 机器 | P39 执行者 |
-| `node tools/cli/run-checks.mjs --help` | 0 | `05-readiness.txt` 第 16 条；期望原文：0；用法含 `--verbose` 时才算 T002 完成；改动前不含 | 机器 | P39 执行者 |
-| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P39-repeated-prompts.md"` | 0 | `05-readiness.txt` 第 17 条；期望原文：0；`0 error(s)`，且不在 ignore 名单 | 机器 | P39 执行者 |
-| `git status --short` | 0 | `05-readiness.txt` 第 20 条；期望原文：0；基线两行 `M tools/cli/check-requirements-table.mjs` 与 `?? specs/clean-architecture-planning-verify-20261212/`（都不是本卡的写入集，作为 AC-P39-004 的排除项） | 机器 | P39 执行者 |
-| `test -f skills/catalog.yaml` | 0 | `05-readiness.txt` 第 21 条；期望原文：0（本卡只在 source checkout 有意义；无 catalog 时 `check-skill-consistency` 打印 NOT RUN，本卡主读数不成立） | 机器 | P39 执行者 |
+| `wc -lc tools/cli/run-checks.mjs tools/cli/check-stage-steps.mjs tools/cli/stage-runtime.mjs runtime/stage/new-feature-material.mjs runtime/stage/stage-content-contracts.mjs docs/architecture/move-map.json` | 0 | `05-readiness.txt` 第 3 条；期望原文：0；六组读数与本节「依据」逐字相同 | 人判 | P39 执行者 |
+| `shasum -a 256` 同六个文件 | 0 | `05-readiness.txt` 第 4 条；期望原文：0；`979c8420…`、`94ac1411…`、`5cecb127…`、`a39c3e56…`、`82af3aa2…`、`9cd4c440…` | 人判 | P39 执行者 |
+| `grep -c 'process.stdout.write(result.stdout)' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 5 条；期望原文：0；输出 `1` | 人判 | P39 执行者 |
+| `grep -c 'for (const error of errors) console.log' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 6 条；期望原文：0；输出 `3`（两处在 make-decision 分支，一处通用） | 人判 | P39 执行者 |
+| `grep -c 'RUN_CHECKS_FORCE_FAIL_CHECKER' tools/cli/run-checks.mjs` | 0 | `05-readiness.txt` 第 7 条；期望原文：0；输出 `2` | 人判 | P39 执行者 |
+| `grep -c -- '--verbose' tools/cli/run-checks.mjs` | 1 | `05-readiness.txt` 第 8 条；期望原文：**1**；输出 `0`（改动前无 `--verbose` 基线；无命中即退 1） | 人判 | P39 执行者 |
+| 在 `$FIXTURE` 内两次跑 `node <工作树>/tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision > runN.out` 后 `diff run1.out run2.out` | 0 | `05-readiness.txt` 第 9 条；期望原文：0；无输出（两次逐字相同） | 人判 | P39 执行者 |
+| `grep -c 'report-only' run1.out` | 0 | `05-readiness.txt` 第 10 条；期望原文：0；输出 `27`（改动前基线） | 人判 | P39 执行者 |
+| `grep -c 'check-skill-consistency' run1.out` | 0 | `05-readiness.txt` 第 11 条；期望原文：0；输出 `29` | 人判 | P39 执行者 |
+| `grep -c 'run-checks\]\[material\]' run1.out` | 0 | `05-readiness.txt` 第 12 条；期望原文：0；输出 `2` | 人判 | P39 执行者 |
+| 畸形夹具（有 `- 用户选择：普通`、无 `## 级别与路线` 节）跑同一命令，数 `level.unreadable` 与退出码 | 1 | `05-readiness.txt` 第 13 条；期望原文：**1**；同一句出现 **3** 次（stdout 2 次循环＋stderr 1 次；字样共 4 处，含 `level basis` 一句） | 人判 | P39 执行者 |
+| `RUN_CHECKS_FORCE_FAIL_CHECKER=check-anti-host node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision` | 1 | `05-readiness.txt` 第 18 条；期望原文：**1**；stdout 含 `FORCED FAILURE` 1 行，stderr 含 `FAILED: check-anti-host` 1 行 | 人判 | P39 执行者 |
+| `RUN_CHECKS_FORCE_FAIL_CHECKER=check-skill-consistency node tools/cli/run-checks.mjs --material-root "$FIXTURE" --stage=make-decision` | 1 | `05-readiness.txt` 第 19 条；期望原文：**1**；stdout 含 `FORCED FAILURE` 1 行，stderr 含 `FAILED: check-skill-consistency` 1 行 | 人判 | P39 执行者 |
+| `test -f tests/contract/run-checks-output.test.mjs` | 1 | `05-readiness.txt` 第 14/15 条；期望原文：**1**（改动前不存在） | 人判 | P39 执行者 |
+| `node tools/cli/run-checks.mjs --help` | 0 | `05-readiness.txt` 第 16 条；期望原文：0；用法含 `--verbose` 时才算 T002 完成；改动前不含 | 人判 | P39 执行者 |
+| `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P39-repeated-prompts.md"` | 0 | `05-readiness.txt` 第 17 条；期望原文：0；`0 error(s)`，且不在 ignore 名单 | 人判 | P39 执行者 |
+| `git status --short` | 0 | `05-readiness.txt` 第 20 条；期望原文：0；基线两行 `M tools/cli/check-requirements-table.mjs` 与 `?? specs/clean-architecture-planning-verify-20261212/`（都不是本卡的写入集，作为 AC-P39-004 的排除项） | 人判 | P39 执行者 |
+| `test -f skills/catalog.yaml` | 0 | `05-readiness.txt` 第 21 条；期望原文：0（本卡只在 source checkout 有意义；无 catalog 时 `check-skill-consistency` 打印 NOT RUN，本卡主读数不成立） | 人判 | P39 执行者 |
 | `shasum -a 256 specs/clean-architecture-planning-verify-20261212/decision-log.md` | 0 | `05-readiness.txt` 第 22 条；期望原文：0；输出 `87a0fc29…`（`check-decision-log-chain` 的输入；变了则 27 行基线要重算） | 机器 | P39 执行者 |
 
 负例读数（只作背景，不进表）：`ls tests/contract/run-checks-output.test.mjs` → `No such file or directory`，
