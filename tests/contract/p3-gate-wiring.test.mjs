@@ -39,30 +39,85 @@ function resolvedSpecifier(consumerRef, moduleRef) {
   return posix(relative(dirname(join(ROOT, consumerRef)), join(ROOT, moduleRef)));
 }
 
-// 真实接线的唯一判据：消费者文件字节里有这行引用，且那行是接线形状而不是注释。
-function referenceLine(consumerRef, moduleRef) {
-  if (!existsSync(join(ROOT, consumerRef))) return { state: "missing" };
-  const specifier = resolvedSpecifier(consumerRef, moduleRef);
-  const quoted = [`"${specifier}"`, `'${specifier}'`, `\`${specifier}\``];
-  const hit = read(consumerRef).split("\n").find(line => quoted.some(token => line.includes(token)) && WIRING_SHAPE.test(line));
-  return hit === undefined ? { state: "unwired", specifier } : { state: "wired", specifier, line: hit.trim() };
-}
 // import / export-from / new URL / 子进程把模块路径当 argv 送出，都算接线。
 const WIRING_SHAPE = /(?:^|\s)(?:import|export)\b|new URL\(|execFileSync\(|spawnSync\(|spawn\(|fileURLToPath\(/;
+const CONSTANT_SHAPE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*fileURLToPath\(\s*new URL\(/;
+
+// 剥注释：注释掉的 import/spawn 不算接线。字符串与模板里的 `//` 不剥。
+function stripComments(source) {
+  let out = "", index = 0, state = "code";
+  while (index < source.length) {
+    const ch = source[index], next = source[index + 1];
+    if (state === "code") {
+      if (ch === "/" && next === "/") { state = "line"; index += 2; continue; }
+      if (ch === "/" && next === "*") { state = "block"; index += 2; continue; }
+      if (ch === '"' || ch === "'" || ch === "`") { state = ch; out += ch; index += 1; continue; }
+      out += ch; index += 1; continue;
+    }
+    if (state === "line") { if (ch === "\n") { state = "code"; out += "\n"; } index += 1; continue; }
+    if (state === "block") { if (ch === "*" && next === "/") { state = "code"; index += 2; continue; } if (ch === "\n") out += "\n"; index += 1; continue; }
+    if (ch === "\\") { out += ch + (next ?? ""); index += 2; continue; }
+    if (ch === state) state = "code";
+    out += ch; index += 1;
+  }
+  return out;
+}
+
+// 纯文本判据：消费者字节里有这行**活**引用，且那行是接线形状。
+function wiringIn(text, consumerRef, moduleRef) {
+  const specifier = resolvedSpecifier(consumerRef, moduleRef);
+  const quoted = [`"${specifier}"`, `'${specifier}'`, `\`${specifier}\``];
+  const hit = stripComments(text).split("\n").find(line => quoted.some(token => line.includes(token)) && WIRING_SHAPE.test(line));
+  if (hit === undefined) return { state: "unwired", specifier };
+  // 只有行首的 import/export 才是模块接线；`new URL(..., import.meta.url)` 不是。
+  const kind = /^\s*(?:import|export)\b/.test(hit) ? "module" : "cli-constant";
+  return { state: "wired", specifier, kind, line: hit.trim() };
+}
+// 真实接线的唯一判据：读磁盘上的真实字节。
+function referenceLine(consumerRef, moduleRef) {
+  if (!existsSync(join(ROOT, consumerRef))) return { state: "missing" };
+  return wiringIn(read(consumerRef), consumerRef, moduleRef);
+}
+// 只把模块路径解析成常量、却没有任何子进程把它送进 argv 的，是「登记了但没接线」。
+// 这半条专门挡住「删掉 spawn 仍然绿」的假接线（core/task-close.mjs 的 AUTH 常量就是这种形状）。
+function constantName(line) {
+  const matched = line.match(CONSTANT_SHAPE);
+  return matched ? matched[1] : null;
+}
+// 常量必须真的被送进一条子进程 argv：先找到持有它的 argv 变量，再要求同一文件里
+// 有 `execFileSync(process.execPath, <那个变量>, …)`。只要求「文件里有某个 spawn」
+// 会被同文件里别的子进程调用蒙过去（core/task-close.mjs 就另有一处 spawn）。
+function constantSpawned(text, name) {
+  if (!name) return false;
+  const stripped = stripComments(text);
+  const argvLine = stripped.split("\n").find(line => new RegExp(`\\b(?:const|let|var)\\s+[A-Za-z_$][\\w$]*\\s*=\\s*\\[[^\\]]*\\b${name}\\b`).test(line));
+  if (!argvLine) return false;
+  const argvVar = argvLine.match(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\[/)[1];
+  return new RegExp(`(?:execFileSync|spawnSync|spawn)\\(\\s*process\\.execPath\\s*,\\s*${argvVar}\\b`).test(stripped);
+}
 
 // 对「一行登记」判真假。真实两行与两个合成坏条目都走这一个函数，不许两套判据。
-function judgeRegistration(entry, moduleRef) {
+// `sourceOf` 只为合成反例提供一段受控文本，默认真读磁盘字节。
+function judgeRegistration(entry, moduleRef, sourceOf = ref => (existsSync(join(ROOT, ref)) ? read(ref) : null)) {
   const consumers = Array.isArray(entry.module_consumers) ? entry.module_consumers : [];
   const production = consumers.filter(ref => typeof ref === "string" && ref && !ref.startsWith("tests/"));
   const problems = [];
   if (!production.length) problems.push("module_consumers 里没有生产消费者；只在测试里读源码不算调用者");
+  const wired = [];
   for (const ref of production) {
     if (isAbsolute(ref)) problems.push(`${ref}: 登记必须是仓内相对路径`);
-    const observed = referenceLine(ref, moduleRef);
-    if (observed.state === "missing") problems.push(`${ref}: 路径不存在，读者按登记打不开真实入口`);
+    // 归一化：登记值要和读者按它打开的路径逐字一致，不写 `./`、`..` 或反斜杠。
+    if (posix(ref) !== ref || ref.startsWith("./") || ref.split("/").includes("..")) problems.push(`${ref}: 登记必须是归一化的仓内 POSIX 相对路径（不写 ./、.. 或反斜杠）`);
+    const text = sourceOf(ref);
+    if (text === null) { problems.push(`${ref}: 路径不存在，读者按登记打不开真实入口`); continue; }
+    const observed = wiringIn(text, ref, moduleRef);
     if (observed.state === "unwired") problems.push(`${ref}: 文件里没有从它到 ${observed.specifier} 的 import/export/spawn，登记与字节不符`);
+    // CLI 消费者：模块路径只被解析成常量还不够，必须真的进子进程 argv。
+    if (observed.state === "wired" && observed.kind === "cli-constant" && !constantSpawned(text, constantName(observed.line))) {
+      problems.push(`${ref}: 模块路径只被 new URL/fileURLToPath 解析成常量，没有子进程把它送进 argv；删掉 spawn 后这条登记仍会绿`);
+    }
+    if (observed.state === "wired") wired.push({ ref, ...observed });
   }
-  const wired = production.map(ref => ({ ref, ...referenceLine(ref, moduleRef) })).filter(row => row.state === "wired");
   return { ok: problems.length === 0, problems, production, wired };
 }
 
@@ -88,6 +143,12 @@ describe("授权与确认两道门的消费者登记点名真实调用者", () =
     const wired = Object.fromEntries(observed.wired.map(row => [row.ref, row.line]));
     expect(wired["runtime/task/task-handle.mjs"]).toContain("import");
     expect(wired["core/task-close.mjs"]).toMatch(/new URL\(|fileURLToPath\(/);
+    // CLI 消费者这半条要能独立证伪：常量必须进 argv，且同文件真有子进程调用。
+    const closeSource = read("core/task-close.mjs");
+    expect(closeSource).toContain('const AUTH = fileURLToPath(new URL("../runtime/interface/git-authorize.mjs", import.meta.url))');
+    expect(closeSource).toContain("const args = [AUTH, action,");
+    expect(closeSource).toMatch(/execFileSync\(process\.execPath, args,/);
+    expect(constantSpawned(closeSource, "AUTH")).toBe(true);
   });
 
   it("human-confirm 登记补上 task-handle 与两条用户面触发点", () => {
@@ -149,6 +210,32 @@ describe("授权与确认两道门的消费者登记点名真实调用者", () =
     const observed = judgeRegistration(bad, GIT_AUTHORIZE);
     expect(observed.ok).toBe(false);
     expect(observed.problems.join("\n")).toContain("import/export/spawn");
+  });
+
+  it("合成坏形状「import 被注释掉」被判据拒（注释不算接线）", () => {
+    const commented = [
+      'import { withLock } from "../interface/record-lock.mjs";',
+      '// import { record as recordGitGrant, consume as consumeGitGrant } from "../interface/git-authorize.mjs";',
+      "/* import { record as recordGitGrant, consume as consumeGitGrant } from \"../interface/git-authorize.mjs\"; */",
+    ].join("\n");
+    expect(wiringIn(commented, "runtime/task/task-handle.mjs", GIT_AUTHORIZE).state).toBe("unwired");
+    const observed = judgeRegistration({ module_consumers: ["runtime/task/task-handle.mjs"] }, GIT_AUTHORIZE, () => commented);
+    expect(observed.ok).toBe(false);
+    expect(observed.problems.join("\n")).toContain("import/export/spawn");
+  });
+
+  it("合成坏形状「常量解析了模块路径但没有 spawn」被判据拒（删掉 spawn 会红）", () => {
+    const withoutSpawn = [
+      'import { fileURLToPath } from "node:url";',
+      'const AUTH = fileURLToPath(new URL("../runtime/interface/git-authorize.mjs", import.meta.url));',
+      '// 只解析、不调用：删掉 spawn 之后剩下的就是这一种',
+    ].join("\n");
+    expect(wiringIn(withoutSpawn, "core/task-close.mjs", GIT_AUTHORIZE)).toMatchObject({ state: "wired", kind: "cli-constant" });
+    expect(constantSpawned(withoutSpawn, "AUTH")).toBe(false);
+    const observed = judgeRegistration({ module_consumers: ["core/task-close.mjs"] }, GIT_AUTHORIZE, () => withoutSpawn);
+    expect(observed.ok).toBe(false);
+    expect(observed.problems.join("\n")).toContain("没有子进程把它送进 argv");
+    expect(judgeRegistration({ module_consumers: ["core/task-close.mjs"] }, GIT_AUTHORIZE).ok).toBe(true);
   });
 
   it("npm run check 会执行这份接线测试", () => {

@@ -136,6 +136,30 @@ function snapshot(s, { planRef, confirmationRef }) {
     facts_sha256: sha256(readFileSync(join(s.taskDir, "facts.jsonl"))),
   };
 }
+// 身份例的第二组快照：执行者用的是任务 B 的任务根，所以 B 的 facts、授权消耗数、
+// 计划与确认原件也必须前后相等，不能只看任务 A 的六样。
+function snapshotSideB(bDir, { planRef, confirmationRef }) {
+  const authDir = join(bDir, "quality", "evidence", "git-authorizations");
+  return {
+    facts_sha256: sha256(readFileSync(join(bDir, "facts.jsonl"))),
+    plan_sha256: sha256(readFileSync(planRef)),
+    confirmation_sha256: sha256(readFileSync(confirmationRef)),
+    consumed_count: existsSync(authDir) ? readdirSync(authDir).filter(name => /-consumed-.*\.json$/.test(name)).length : 0,
+  };
+}
+// 拒绝会写一份 close 失败原件（`quality/evidence/close/close-action-*.json`），这是拒绝
+// 的正面证据；所以「无副作用」只主张两件：受保护 Git 动作未发生 + 六样业务面相等。
+// 这里把那份原件读出来钉住，避免把「六样相等」读成「什么都没写」。
+function closeFailureOriginal(taskDir, code) {
+  const dir = join(taskDir, "quality", "evidence", "close");
+  if (!existsSync(dir)) return null;
+  const rows = readdirSync(dir).filter(name => /^\d{4}-\d{2}-\d{2}-\d{3}-close-action\.json$/.test(name)).sort()
+    .map(name => ({ path: join(dir, name), value: JSON.parse(readFileSync(join(dir, name), "utf8")) }))
+    .filter(row => row.value?.status === "failed" && row.value?.error?.code === code);
+  if (!rows.length) return null;
+  const last = rows.at(-1);
+  return { path: last.path, sha256: sha256(readFileSync(last.path)), code, status: last.value.status, operation: last.value.operation };
+}
 function isAncestor(root, before, after) {
   return execFileSync("git", ["merge-base", "--is-ancestor", before, after], { cwd: root, env: cleanEnv(), stdio: ["ignore", "pipe", "pipe"] }).toString() === "";
 }
@@ -156,10 +180,13 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     expect(out.error.code).toBe("IRREVERSIBLE_AUTHORIZATION_REQUIRED");
     expect(out.error.message).toMatch(/no recorded authorization for commit/);
     expect(after).toEqual(before);
+    const failureOriginal = closeFailureOriginal(s.taskDir, "IRREVERSIBLE_AUTHORIZATION_REQUIRED");
+    expect(failureOriginal).not.toBeNull();
+    expect(failureOriginal).toMatchObject({ code: "IRREVERSIBLE_AUTHORIZATION_REQUIRED", status: "failed" });
     writeEvidence("case-1/before.json", { setup: `prepare→confirm→authorizeClosePlan(operations:["${nonCommit}"])`, snapshot: before });
-    writeEvidence("case-1/after.json", { snapshot: after });
-    writeEvidence("case-1/rejection.json", { class: "未授权", input: "只有 merge 授权，没有 commit 授权", status: out.status, code: out.error.code, message: out.error.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head });
-    matrix.push(["未授权", "只有 merge 授权 → execute commit", "IRREVERSIBLE_AUTHORIZATION_REQUIRED", out.error.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head]);
+    writeEvidence("case-1/after.json", { snapshot: after, failure_original: failureOriginal });
+    writeEvidence("case-1/rejection.json", { class: "未授权", input: "只有 merge 授权，没有 commit 授权", status: out.status, code: out.error.code, message: out.error.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head, failure_original: failureOriginal, side_effect_scope: "受保护 Git 动作未发生；六样业务面相等；拒绝本身写入一份 close 失败原件（failure_original）" });
+    matrix.push(["未授权", "只有 merge 授权 → execute commit", "IRREVERSIBLE_AUTHORIZATION_REQUIRED", out.error.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head, failureOriginal.path.split("/").at(-1)]);
   });
 
   it("case-1b 授予后补例：同一张 commit 授权被另一个 step 再消费时拒绝，且不新增 consumed 文件", async () => {
@@ -187,7 +214,7 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
       rejection,
       consumed_files: { after_first: consumedAfterFirst, after_second: consumedAfterSecond },
     });
-    matrix.push(["①的授予后补例", "同一张 commit 授权被另一个 step 再消费", "AUTHORIZATION_ALREADY_CONSUMED", rejection.code, "否（不新增 consumed 文件）", consumedAfterSecond === consumedAfterFirst]);
+    matrix.push(["①的授予后补例", "同一张 commit 授权被另一个 step 再消费", "AUTHORIZATION_ALREADY_CONSUMED", rejection.code, "否（不新增 consumed 文件）", consumedAfterSecond === consumedAfterFirst, first.path.split("/").at(-1)]);
   });
 
   it("case-2 身份不符：任务 A 的计划与确认原件保持字节，用任务 B 的任务根执行时被拒", async () => {
@@ -209,6 +236,7 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     expect(sha256(readFileSync(bPlan))).toBe(sha256(readFileSync(p.plan_ref)));
     const refs = { planRef: bPlan, confirmationRef: bConfirmation };
     const before = snapshot(s, { planRef: p.plan_ref, confirmationRef: c.confirmation_ref });
+    const sideBBefore = snapshotSideB(bDir, refs);
     let rejection;
     try {
       await executeClosePlan({ taskDir: bDir, planRef: bPlan, confirmationRef: bConfirmation });
@@ -217,13 +245,15 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
       rejection = { code: error.code ?? null, message: error.message };
     }
     const after = snapshot(s, { planRef: p.plan_ref, confirmationRef: c.confirmation_ref });
+    const sideBAfter = snapshotSideB(bDir, refs);
     expect(rejection.code).toBe("CLOSE_PLAN_IDENTITY");
     expect(after).toEqual(before);
-    writeEvidence("case-2/before.json", { setup: `copy task root A→B(${bId})，只改 task.json/facts.jsonl 的 task_id；计划与确认保持 A 的字节`, snapshot: before, plan_sha256_preserved: sha256(readFileSync(bPlan)) === sha256(readFileSync(p.plan_ref)) });
-    writeEvidence("case-2/after.json", { snapshot: after });
-    writeEvidence("case-2/rejection.json", { class: "身份不符", input: "另一任务身份的计划/确认（复制任务根，只改 task_id）", code: rejection.code, message: rejection.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head });
+    expect(sideBAfter).toEqual(sideBBefore);
+    writeEvidence("case-2/before.json", { setup: `copy task root A→B(${bId})，只改 task.json/facts.jsonl 的 task_id；计划与确认保持 A 的字节`, snapshot: before, task_b_snapshot: sideBBefore, plan_sha256_preserved: sha256(readFileSync(bPlan)) === sha256(readFileSync(p.plan_ref)) });
+    writeEvidence("case-2/after.json", { snapshot: after, task_b_snapshot: sideBAfter });
+    writeEvidence("case-2/rejection.json", { class: "身份不符", input: "另一任务身份的计划/确认（复制任务根，只改 task_id）", code: rejection.code, message: rejection.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head || sideBAfter.facts_sha256 !== sideBBefore.facts_sha256 });
     expect(refs.planRef).toBe(bPlan);
-    matrix.push(["身份不符", "B 的任务根执行 A 的计划与确认", "CLOSE_PLAN_IDENTITY", rejection.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head]);
+    matrix.push(["身份不符", "B 的任务根执行 A 的计划与确认", "CLOSE_PLAN_IDENTITY", rejection.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head && sideBAfter.facts_sha256 === sideBBefore.facts_sha256, "（身份前置拒绝，未及写 close 原件）"]);
   });
 
   it("case-3 环境不符：授权后 worktree HEAD 漂移再执行被拒，六样快照相等", async () => {
@@ -239,10 +269,12 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     expect(out.status).toBe("failed");
     expect(out.error.code).toBe("SOURCE_HEAD_DRIFT");
     expect(after).toEqual(before);
+    const failureOriginal = closeFailureOriginal(s.taskDir, "SOURCE_HEAD_DRIFT");
+    expect(failureOriginal).not.toBeNull();
     writeEvidence("case-3/before.json", { setup: "authorize → worktree 追加一次提交（HEAD 漂移）", planned_source_head: p.plan.source.head, snapshot: before });
-    writeEvidence("case-3/after.json", { snapshot: after });
-    writeEvidence("case-3/rejection.json", { class: "环境不符", input: "授权后 worktree HEAD 漂移", status: out.status, code: out.error.code, message: out.error.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head });
-    matrix.push(["环境不符", "授权后 worktree HEAD 漂移 → execute", "SOURCE_HEAD_DRIFT", out.error.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head]);
+    writeEvidence("case-3/after.json", { snapshot: after, failure_original: failureOriginal });
+    writeEvidence("case-3/rejection.json", { class: "环境不符", input: "授权后 worktree HEAD 漂移", status: out.status, code: out.error.code, message: out.error.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head, failure_original: failureOriginal, side_effect_scope: "受保护 Git 动作未发生；六样业务面相等；拒绝本身写入一份 close 失败原件（failure_original）" });
+    matrix.push(["环境不符", "授权后 worktree HEAD 漂移 → execute", "SOURCE_HEAD_DRIFT", out.error.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head, failureOriginal.path.split("/").at(-1)]);
   });
 
   it("positive 正对照：合法输入下同一入口真的动作，目标 HEAD 前移", async () => {
@@ -259,7 +291,7 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     expect(git(s.repo, ["cat-file", "-e", `main:${s.source}/spec.md`])).toBe("");
     expect(existsSync(join(s.repo, `specs/archive/${s.id}`))).toBe(false);
     writeEvidence("positive/result.json", { status: out.status, target_head_before: targetBefore, target_head_after: targetAfter, target_moved: targetAfter !== targetBefore, worktree_head_before: worktreeBefore, actions: out.records.map(row => ({ operation: row.operation, status: row.status })) });
-    matrix.push(["正对照", "prepare＋confirm＋authorize → execute", "status:\"executed\" 且目标 HEAD 前移", out.status, "是", targetAfter !== targetBefore]);
+    matrix.push(["正对照", "prepare＋confirm＋authorize → execute", "status:\"executed\" 且目标 HEAD 前移", out.status, "是", targetAfter !== targetBefore, "（正对照无拒绝原件）"]);
   });
 
   it("operator 操作者入口：未授权时 CLI execute 退出 1 且 stdout 可解析出同一拒绝码", async () => {
@@ -282,7 +314,7 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
 
 // 「读数 ↔ 动作」表：哪一次读数对哪一次动作，供独立判者逐行核。
 afterAll(() => {
-  const header = ["类", "输入形状", "期望拒绝码", "实测拒绝/状态", "受保护动作是否发生", "快照相等"];
+  const header = ["类", "输入形状", "期望拒绝码", "实测拒绝/状态", "受保护动作是否发生", "六样业务面相等", "拒绝原件"];
   const lines = [header.join(" | "), header.map(() => "---").join(" | "), ...matrix.map(row => row.map(cell => String(cell)).join(" | "))];
   writeEvidence("matrix.txt", `${lines.join("\n")}\n`);
 });
