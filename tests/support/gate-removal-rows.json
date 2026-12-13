@@ -1,0 +1,88 @@
+{
+  "$comment": "P27 摘门行定义。每行：id／oracle／file／anchor／replacement／test_file／test_title／expected_failure／owner／status。assertion_mutation 只给 R-P6-AMBIGUOUS 用于验收 6 的自证伪（把反例断言改成恒真，期望该行 NO_EFFECT）。",
+  "rows": [
+    {
+      "id": "R-P6-AMBIGUOUS",
+      "oracle": "ORACLE-P27-P6-AMBIGUOUS",
+      "file": "tools/cli/check-stage-steps.mjs",
+      "anchor": "    const top = candidates.filter(item => item.ordinal === max);\n    if (top.length > 1) {\n      gaps.push(`拆包产物缺：${section.rule.label} 当前稿不唯一：AMBIGUOUS_CURRENT_DRAFT（${top.map(item => item.file.name).join('、')} 都是最大编号 ${max}）`);\n      section.hits = [];\n      continue;\n    }",
+      "replacement": "    const top = candidates.filter(item => item.ordinal === max);",
+      "test_file": "tests/contract/p6-breakdown-current-draft.test.mjs",
+      "test_title": "AC-P6-007 同号两个文件都含人话卡 → AMBIGUOUS_CURRENT_DRAFT",
+      "expected_failure": "同号冲突静默选了一个",
+      "owner": "p27-net-author",
+      "status": "proven",
+      "note": "P6 当前稿唯一性门：摘掉 if (top.length > 1) 分支后同号两份都能静默选一份，具名反例必须失守。",
+      "assertion_mutation": {
+        "file": "tests/contract/p6-breakdown-current-draft.test.mjs",
+        "anchor": "  expect(message, \"同号冲突静默选了一个\").toContain(\"AMBIGUOUS_CURRENT_DRAFT\");\n  expect(message).toContain(\"004-a\");\n  expect(message).toContain(\"004-b\");",
+        "replacement": "  expect(true).toBe(true);"
+      }
+    },
+    {
+      "id": "R-SAVE-LEVEL",
+      "oracle": "ORACLE-P27-SAVE-LEVEL",
+      "file": "tools/cli/stage-runtime.mjs",
+      "anchor": "    const planningPrdSave = planningRoute && planningPrdName(values.name)\n      && planningType === \"规划任务\" && planningLevel === \"planning\";",
+      "replacement": "    const planningPrdSave = planningRoute && planningPrdName(values.name)\n      && planningType === \"规划任务\";",
+      "test_file": "tests/e2e/stage-runtime-five-stage-e2e.test.mjs",
+      "test_title": "T004 e2e counterexample: 用户选择：复杂 is not a declared planning level",
+      "expected_failure": "not to be +0",
+      "owner": "p27-net-author",
+      "status": "proven",
+      "note": "规划保存门的级别条件：摘掉 && planningLevel === \"planning\" 后「用户选择：复杂」真的写出 prd.md（保存动作退 0），反例在 expect(result.status).not.toBe(0) 处失守（失败句 expected +0 not to be +0）。判据是被保存动作是否放行，不是下游保存门的报错码。"
+    },
+    {
+      "id": "R-CLOSE-SIDECAR",
+      "oracle": "ORACLE-P27-CLOSE-SIDECAR",
+      "file": "core/task-close.mjs",
+      "anchor": "  if (unsafe.length) throw failure(\"CLOSE_EXECUTION_SIDECARS\", `publish task-owned execution sidecars before close: ${unsafe.join(\", \")}`);",
+      "replacement": "",
+      "test_file": "tests/contract/close-sidecar-and-archive.test.mjs",
+      "test_title": "rejects untracked actual execution sidecars before planning or Git effects",
+      "expected_failure": "instead of rejecting",
+      "owner": "p27-net-author",
+      "status": "proven",
+      "note": "close 门的执行 sidecar 拒绝行：摘掉抛错后 close 计划不再被拒，反例从 reject 变 resolve。"
+    },
+    {
+      "id": "R-PRDFIRSTWRITE",
+      "oracle": "ORACLE-P27-PRDFIRSTWRITE",
+      "file": "runtime/stage/planning-evidence.mjs",
+      "anchor": "export function judgePlanningFirstWrite({ taskPath, materialRoot = null, targetName, bytes }) {\n  const verdict = judgePrdFirstWriteFromContext({ taskPath, materialRoot, targetName, bytes });\n  const contentGaps = verdict.contentGaps ?? [];\n  const gaps = [...contentGaps, ...verdict.gaps];\n  return { ok: gaps.length === 0, gaps: gaps.map(gap => gap.startsWith('planning_step5_prd_map: ') ? `PLANNING-FIRST-WRITE-DENIED: ${gap.slice('planning_step5_prd_map: '.length)}` : gap) };",
+      "replacement": "export function judgePlanningFirstWrite({ taskPath, materialRoot = null, targetName, bytes }) {\n  return { ok: true, gaps: [] };",
+      "test_file": "tests/contract/p26-planning-save-gate.test.mjs",
+      "test_title": "refuses an unconfirmed named task file that the confirmed map never listed",
+      "expected_failure": "instead of rejecting",
+      "owner": "p27-newgate-binder",
+      "status": "proven",
+      "note": "P24 首写门（P26 起作为纯组件被唯一保存判定调用）：把判断改成恒 ok 后，未确认的具名任务文件会被放行。"
+    },
+    {
+      "id": "R-PLANNINGBINDING",
+      "oracle": "ORACLE-P27-PLANNINGBINDING",
+      "file": "runtime/interface/human-confirm.mjs",
+      "anchor": "    validateMaterialBindings(materialBindings);",
+      "replacement": "",
+      "test_file": "tests/contract/p25-planning-step-gates.test.mjs",
+      "test_title": "a malformed materialBindings shape is refused before any record storage exists",
+      "expected_failure": "instead of rejecting",
+      "owner": "p27-newgate-binder",
+      "status": "proven",
+      "note": "P25 确认绑定门：摘掉字节身份校验后，畸形 materialBindings 不再被拒而是写进确认记录。"
+    },
+    {
+      "id": "R-DISPATCHSUPPLY",
+      "oracle": "ORACLE-P27-DISPATCHSUPPLY",
+      "file": "skills/decision-maker/scripts/dispatch.mjs",
+      "anchor": "    const outcome = planningSupplyGaps(ctx, { repoRoot, route, taskRoot: taskRootConn });\n    if (outcome.refusal) refuse(outcome.refusal.code, `${outcome.refusal.message}；未生成任何 brief，也不建输出目录`);",
+      "replacement": "    const outcome = planningSupplyGaps(ctx, { repoRoot, route, taskRoot: taskRootConn });",
+      "test_file": "tests/contract/p25-planning-step-gates.test.mjs",
+      "test_title": "a missing confirmation record refuses with PLANNING_SUPPLY_UNMET and creates no output directory",
+      "expected_failure": "PLANNING_SUPPLY_UNMET",
+      "owner": "p27-newgate-binder",
+      "status": "proven",
+      "note": "P25 派发供给门：摘掉 if (outcome.refusal) refuse(...) 后具名拒绝 PLANNING_SUPPLY_UNMET 消失，反例不再命中该码；实测摘门后 dispatch 不是写出 brief，而是读空 supply 抛未捕获 TypeError 退 1（仍不落 brief）。该行证明的是「具名拒绝是这道门」，不是「缺确认也能派发」，覆盖上限写进 P7-four-files-matrix.md。"
+    }
+  ]
+}

@@ -427,6 +427,38 @@ const complexBaseline = [
   });
 });
 
+// ORACLE-P27-TEXT-NEGATIVE (R23-a, AC-P27-002): every assertion above reads the
+// real material, so a weakened assertion stays green until someone edits the
+// material bytes. These three cases forge exactly the sentence each planning
+// assertion guards — replacing *every* occurrence, because the same wording
+// appears more than once (the step-5 block carries four「确认」; the document
+// carries three「不产 spec/Phase」) — and require the original assertion to
+// throw its own `why`. They reuse `has`/`blocks`, add no framework and write no
+// disk bytes.
+describe('P7 负对照：变造文本必须被同一断言拒绝', () => {
+  test('第 5 步块的全部「确认」换成「审阅」后 first confirmation at 5 必须抛错', () => {
+    const block = blocks(text('planning'))[4];
+    expect(block.body).toContain('确认');
+    const forged = block.body.replaceAll('确认', '审阅');
+    expect(forged).not.toContain('确认');
+    expect(() => has(forged, /确认/, 'first confirmation at 5')).toThrow(/first confirmation at 5/);
+  });
+
+  test('11 步删掉一条后步数断言必须抛错', () => {
+    const b = blocks(text('planning'));
+    expect(b).toHaveLength(11);
+    expect(() => expect(b.slice(0, 10)).toHaveLength(11)).toThrow();
+  });
+
+  test('全文「不产 spec/Phase」全部换成「不产出规格」后该断言必须抛错', () => {
+    const doc = text('planning');
+    expect(doc).toMatch(/不产.{0,12}spec\s*[／/]\s*Phase/);
+    const forged = doc.replace(/不产.{0,12}spec\s*[／/]\s*Phase/g, '不产出规格');
+    expect(forged).not.toMatch(/不产.{0,12}spec\s*[／/]\s*Phase/);
+    expect(() => has(forged, /不产.{0,12}spec\s*[／/]\s*Phase/, 'no spec/Phase')).toThrow(/no spec\/Phase/);
+  });
+});
+
 describe('ORACLE-FLOW-STEPS: per-flow original skill denominator and cockpit ownership', () => {
   for(const level of ['complex','small','normal','planning']) {
     test(`${level}: all original 31 skills have an explicit status and reason, without duplicate definitions`, () => {
