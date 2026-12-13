@@ -343,14 +343,14 @@ function reviewRecordGap(body, { taskId } = {}) {
 // The remaining registered kinds each read their own real content instead of
 // accepting any non-empty file. The comparators are deliberately named and
 // minimal: they reject a clearly different artifact, and never invent a pass.
-function kindSpecificGap(kind, body, { taskId, taskPath, repoRoot } = {}) {
+function kindSpecificGap(kind, body, { taskId, taskPath, materialRoot, repoRoot } = {}) {
   const has = pattern => pattern.test(body);
   if (PLANNING_GATE_KINDS.includes(kind)) {
     let value;
     try { value = JSON.parse(body); }
     catch (error) { return `kind=${kind} 不是可解析 JSON：${error.message}；规划批次必须是 JSON 原件`; }
     if (typeof taskPath !== 'string' || !taskPath) return `kind=${kind} 缺任务根，读不到规划证据区`;
-    const gaps = judgePlanningDeclaredEvidence({ kind, taskPath, value, repoRoot });
+    const gaps = judgePlanningDeclaredEvidence({ kind, taskPath, materialRoot, value, repoRoot });
     if (gaps.length) return `${kind}：${gaps.join('；')}`;
     return null;
   }
@@ -480,7 +480,7 @@ function readDeclaredEvidence(entry, { taskPath, materialRoot, shared = false, i
     const gap = reviewRecordGap(body, { taskId });
     if (gap) return { kind, ref: raw, present: false, reason: gap };
   }
-  const specific = kindSpecificGap(kind, body, { taskId, taskPath, repoRoot: repository });
+  const specific = kindSpecificGap(kind, body, { taskId, taskPath, materialRoot, repoRoot: repository });
   if (specific) return { kind, ref: raw, present: false, reason: specific };
   // A section anchor or prose extension cannot bypass execution identity.
   if (label === '任务' && (Object.keys(identity).length || requireTaskIdentity)) {

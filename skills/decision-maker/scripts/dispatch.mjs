@@ -3,9 +3,13 @@
 // 真实派发、真实回传和真实用户答复都在主持人那边发生，脚本不代跑。
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { breakdownArtifactCheck, solutionResearchGateGaps } from '../../../tools/cli/check-stage-steps.mjs';
 import { judgeResearchOpen } from '../../../src/planning-gate/domain/planning-reply-rule.mjs';
 import { latestPlanningBatch } from '../../../runtime/stage/planning-evidence.mjs';
+import { readTaskTypeFromDecisionLog } from '../../../runtime/stage/stage-content-contracts.mjs';
+import { validateReportableFindingDispositions } from '../../../runtime/review/stage-review-disposition.mjs';
+import { resolveMaterialRefPath } from '../../../runtime/interface/human-confirm.mjs';
 
 const REQUIRED = [
   'name',
@@ -673,41 +677,197 @@ function isMakeDecisionDispatchContext(ctx) {
   return ctx.section9_review !== undefined || ctx.dispatch_authorization !== undefined;
 }
 
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+
+// R17/P25 — the planning route supplies four things to a package dispatch: the
+// step-5 confirmation, the step-6 direction-review original, the two digests
+// that bind them, and one disposition per finding. The route is decided first:
+//   · task type reads 「规划任务」, or
+//   · the pack explicitly declares `flow: "planning"` (or `planning: true`), or
+//   · it carries both P3 make-decision fields.
+// A known other task type plus an explicit planning declaration is a conflict,
+// not a silent pass. When none of the three holds the old behaviour stays.
+function planningRoute(ctx, { repoRoot, taskRoot }) {
+  const declaresPlanning = ctx.flow === 'planning' || ctx.planning === true;
+  const explicitFields = typeof ctx.section9_review === 'string' && ctx.section9_review.trim()
+    && typeof ctx.dispatch_authorization === 'string' && ctx.dispatch_authorization.trim();
+  let taskType = 'unknown', manifest = null, materialRoot = null;
+  if (taskRoot) {
+    try {
+      manifest = JSON.parse(fs.readFileSync(path.join(taskRoot, 'task.json'), 'utf8'));
+      materialRoot = typeof manifest.workspace_root === 'string' && manifest.workspace_root
+        ? path.join(manifest.workspace_root, 'specs', manifest.task_id)
+        : path.join(repoRoot, 'specs', manifest.task_id);
+      taskType = readTaskTypeFromDecisionLog(fs.readFileSync(path.join(materialRoot, 'decision-log.md'), 'utf8'));
+    } catch { taskType = 'unknown'; manifest = null; materialRoot = null; }
+  }
+  const knownOther = taskType !== 'unknown' && taskType !== '规划任务';
+  return {
+    declaresPlanning, explicitFields, taskType, manifest, materialRoot,
+    conflict: declaresPlanning && knownOther,
+    planning: taskType === '规划任务' || declaresPlanning || explicitFields,
+  };
+}
+
+function planningWorktreeRoot(manifest, repoRoot) {
+  if (typeof manifest.workspace_root === 'string' && manifest.workspace_root) return manifest.workspace_root;
+  if (typeof manifest.target_repo_root !== 'string' || !manifest.target_repo_root) return repoRoot;
+  return path.resolve(path.dirname(manifest.target_repo_root), `${path.basename(manifest.target_repo_root)}-${manifest.task_id}`);
+}
+
+function reviewSupplyCandidates(taskRoot, taskId) {
+  const dir = path.join(taskRoot, 'quality', 'reviews');
+  const names = fs.existsSync(dir) ? fs.readdirSync(dir).filter(name => name.endsWith('.json')).sort() : [];
+  const records = [];
+  for (const name of names) {
+    let record;
+    try { record = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')); }
+    catch { continue; }
+    if (!record || record.version !== 'wh-review-result.v1' || record.task_id !== taskId
+        || record.review_track !== 'direction') continue;
+    const binding = record.request?.subject?.planning_binding;
+    if (!binding || typeof binding !== 'object' || Array.isArray(binding)) continue;
+    records.push({ ref: `quality/reviews/${name}`, record, binding });
+  }
+  return records;
+}
+
+// Returns either { supply } (the two brief lines + the review status) or
+// { refusal: {code, message} }. No directory is created on a refusal: the gate
+// runs before `publishBriefs`.
+function planningSupplyGaps(ctx, { repoRoot, route, taskRoot }) {
+  if (!taskRoot || !route.manifest) {
+    return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: '规划派发需要真实任务根与可读 task.json；没有它读不到第 5/6 步供件' } };
+  }
+  const manifest = route.manifest;
+  const worktreeRoot = planningWorktreeRoot(manifest, repoRoot);
+  const records = reviewSupplyCandidates(taskRoot, manifest.task_id);
+  if (records.length === 0) {
+    return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: '第 6 步方向审回件缺失：quality/reviews/ 没有带 request.subject.planning_binding 的 wh-review-result.v1 方向审记录' } };
+  }
+  if (records.length > 1) {
+    return { refusal: { code: 'PLANNING_SUPPLY_REVIEW_AMBIGUOUS', message: `第 6 步方向审回件不唯一：${records.map(item => item.ref).join('、')}；不取最新也不取第一份` } };
+  }
+  const [{ ref: reviewRef, record, binding }] = records;
+  let confirmationPath, outlinePath;
+  try {
+    confirmationPath = resolveMaterialRefPath({ ref: binding.confirmation_ref, taskRoot, worktreeRoot });
+    outlinePath = resolveMaterialRefPath({ ref: binding.outline_ref, taskRoot, worktreeRoot });
+  } catch (error) {
+    return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `第 5 步确认 ref 无法按材料根归一：${error.message}` } };
+  }
+  let confirmationBytes, confirmation;
+  try {
+    confirmationBytes = fs.readFileSync(confirmationPath);
+    confirmation = JSON.parse(confirmationBytes.toString('utf8'));
+  } catch (error) {
+    return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `第 5 步确认原件读不到：${binding.confirmation_ref}（${error.message}）` } };
+  }
+  if (typeof binding.confirmation_sha256 !== 'string' || binding.confirmation_sha256 !== sha256(confirmationBytes)) {
+    return { refusal: { code: 'PLANNING_SUPPLY_CONFIRM_DRIFT', message: `第 5 步确认文件当前字节与方向审记录里的 confirmation_sha256 不相等：${binding.confirmation_ref}` } };
+  }
+  if (!confirmation || typeof confirmation !== 'object' || Array.isArray(confirmation)
+      || confirmation.stage !== 'make-decision' || typeof confirmation.reply !== 'string' || !confirmation.reply.trim()) {
+    return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `第 5 步确认必须是 make-decision 阶段且有真实答复：${binding.confirmation_ref}` } };
+  }
+  const bound = (Array.isArray(confirmation.material_bindings) ? confirmation.material_bindings : [])
+    .find(item => item && typeof item.ref === 'string' && path.resolve(item.ref) === outlinePath);
+  if (!bound || typeof bound.sha256 !== 'string' || bound.sha256 !== binding.outline_sha256) {
+    return { refusal: { code: 'PLANNING_SUPPLY_CONFIRM_DRIFT', message: `确认记录没有绑定本次方向审的大纲，或绑定摘要与记录里的 outline_sha256 不相等：${binding.outline_ref}` } };
+  }
+  // A review that could not run stays honest: it may pass the supply gate but the
+  // brief must carry the status and the coverage limit instead of "通过".
+  const status = typeof record.status === 'string' ? record.status : 'unknown';
+  const statusCode = typeof record.error?.code === 'string' ? record.error.code : null;
+  const findings = Array.isArray(record.findings) ? record.findings : [];
+  if (findings.length) {
+    const findingIds = findings.map((finding, index) => finding?.id ?? `finding-${index + 1}`);
+    const dispositionRef = ctx.review_dispositions;
+    if (typeof dispositionRef !== 'string' || !dispositionRef.trim()) {
+      return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `第 6 步方向审有 ${findings.length} 条 finding（${findingIds.join('、')}），但上下文包没有给 review_dispositions（全部 finding 的逐项处置）` } };
+    }
+    const dispositionPath = path.isAbsolute(dispositionRef) ? dispositionRef : path.resolve(taskRoot, dispositionRef);
+    let file;
+    try { file = JSON.parse(fs.readFileSync(dispositionPath, 'utf8')); }
+    catch (error) { return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `review_dispositions 读不到：${dispositionRef}（${error.message}）` } }; }
+    if (!file || typeof file !== 'object' || !Array.isArray(file.items)) {
+      return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `review_dispositions 形状不对：需要 {review_ref, items:[…五字段…]}（${dispositionRef}）` } };
+    }
+    if (typeof file.review_ref === 'string' && file.review_ref !== reviewRef) {
+      return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `review_dispositions 的 review_ref（${file.review_ref}）与本次方向审记录（${reviewRef}）不符` } };
+    }
+    let verdict;
+    try {
+      verdict = validateReportableFindingDispositions({ result: record, dispositions: file.items,
+        authorizedRiskFindingIds: file.authorized_risk_finding_ids ?? [], userReply: file.user_reply });
+    } catch (error) {
+      return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `review_dispositions 校验失败：${error.message}` } };
+    }
+    if (verdict.missing_items.length) {
+      return { refusal: { code: 'PLANNING_SUPPLY_UNMET', message: `第 6 步方向审的 finding 处置不齐：${verdict.missing_items.join('；')}` } };
+    }
+  }
+  return { supply: {
+    confirmation_ref: binding.confirmation_ref,
+    confirmation_sha256: binding.confirmation_sha256,
+    review_ref: reviewRef,
+    status,
+    ...(status === 'unavailable' || status === 'incomplete' ? { coverage: `${statusCode ?? 'REVIEW_NOT_RUN'}；覆盖限制见 ${reviewRef}` } : {}),
+  } };
+}
+
 function enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn }) {
-  if (!isMakeDecisionDispatchContext(ctx)) return;
-  if (!taskRootConn) {
+  const route = planningRoute(ctx, { repoRoot, taskRoot: taskRootConn });
+  if (route.conflict) {
+    refuse('PLANNING_ROUTE_CONFLICT', `任务类型「${route.taskType}」是已知的其它类型，却又声明了规划路线（flow/planning）；先改正路线声明再派发，未生成任何 brief`);
+  }
+  if (!isMakeDecisionDispatchContext(ctx) && !route.planning) return null;
+  if (!route.planning && !taskRootConn) {
     console.error('DISPATCH_PRECONDITION_UNMET: make-decision 新包派发需要 WORKFLOWHUB_TASK_ROOT 指向当前任务根；未生成任何 brief');
     process.exit(1);
   }
-  let manifest;
-  try { manifest = JSON.parse(fs.readFileSync(path.join(taskRootConn, 'task.json'), 'utf8')); }
-  catch (error) {
-    console.error(`DISPATCH_PRECONDITION_UNMET: 读不到当前任务 task.json（${error.message}）；未生成任何 brief`);
-    process.exit(1);
+  if (!taskRootConn) {
+    const missing = planningSupplyGaps(ctx, { repoRoot, route, taskRoot: null });
+    if (missing.refusal) refuse(missing.refusal.code, missing.refusal.message);
   }
-  // The task's own workspace_root is authoritative; repoRoot is only a fallback
-  // for a task that declares no workspace. Using repoRoot unconditionally breaks
-  // when dispatch runs from the main repo while the task worktree is elsewhere.
-  const materialRoot = typeof manifest.workspace_root === 'string' && manifest.workspace_root
-    ? path.join(manifest.workspace_root, 'specs', manifest.task_id)
-    : path.join(repoRoot, 'specs', manifest.task_id);
-  const gaps = [
-    ...solutionResearchGateGaps({ taskPath: taskRootConn, materialRoot }),
-    ...breakdownArtifactCheck({ taskPath: taskRootConn, materialRoot }).gaps,
-  ];
-  const labelled = [
-    ['section9_review', '第9条展示与审查对象原件'],
-    ['dispatch_authorization', '本次派发授权原件'],
-  ];
-  for (const [key, label] of labelled) {
-    if (typeof ctx[key] !== 'string' || !ctx[key].trim()) { gaps.push(`${label}未给（${key}）`); continue; }
-    const abs = path.isAbsolute(ctx[key]) ? ctx[key] : path.resolve(taskRootConn, ctx[key]);
-    if (!fs.existsSync(abs)) gaps.push(`${label}读不到：${ctx[key]}`);
+  let supply = null;
+  if (route.planning) {
+    const outcome = planningSupplyGaps(ctx, { repoRoot, route, taskRoot: taskRootConn });
+    if (outcome.refusal) refuse(outcome.refusal.code, `${outcome.refusal.message}；未生成任何 brief，也不建输出目录`);
+    supply = outcome.supply;
   }
-  if (gaps.length) {
-    console.error(`DISPATCH_PRECONDITION_UNMET: make-decision 新包派发前未过共用方案调研出口或第 4 步完成卡：${gaps.join('；')}；未生成任何 brief，也不建输出目录`);
-    process.exit(1);
+  if (isMakeDecisionDispatchContext(ctx)) {
+    let manifest;
+    try { manifest = JSON.parse(fs.readFileSync(path.join(taskRootConn, 'task.json'), 'utf8')); }
+    catch (error) {
+      console.error(`DISPATCH_PRECONDITION_UNMET: 读不到当前任务 task.json（${error.message}）；未生成任何 brief`);
+      process.exit(1);
+    }
+    // The task's own workspace_root is authoritative; repoRoot is only a fallback
+    // for a task that declares no workspace. Using repoRoot unconditionally breaks
+    // when dispatch runs from the main repo while the task worktree is elsewhere.
+    const materialRoot = typeof manifest.workspace_root === 'string' && manifest.workspace_root
+      ? path.join(manifest.workspace_root, 'specs', manifest.task_id)
+      : path.join(repoRoot, 'specs', manifest.task_id);
+    const gaps = [
+      ...solutionResearchGateGaps({ taskPath: taskRootConn, materialRoot }),
+      ...breakdownArtifactCheck({ taskPath: taskRootConn, materialRoot }).gaps,
+    ];
+    const labelled = [
+      ['section9_review', '第9条展示与审查对象原件'],
+      ['dispatch_authorization', '本次派发授权原件'],
+    ];
+    for (const [key, label] of labelled) {
+      if (typeof ctx[key] !== 'string' || !ctx[key].trim()) { gaps.push(`${label}未给（${key}）`); continue; }
+      const abs = path.isAbsolute(ctx[key]) ? ctx[key] : path.resolve(taskRootConn, ctx[key]);
+      if (!fs.existsSync(abs)) gaps.push(`${label}读不到：${ctx[key]}`);
+    }
+    if (gaps.length) {
+      console.error(`DISPATCH_PRECONDITION_UNMET: make-decision 新包派发前未过共用方案调研出口或第 4 步完成卡：${gaps.join('；')}；未生成任何 brief，也不建输出目录`);
+      process.exit(1);
+    }
   }
+  return supply;
 }
 
 // R13 — the internal research brief is the planning route's other "research
@@ -716,7 +876,14 @@ function enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn }) {
 // was built from. A refusal exits 1 before any output directory exists.
 function enforcePlanningOpenGate(ctx, { taskRoot }) {
   const declared = ctx.input_gate;
-  if (declared === undefined) return;
+  if (declared === undefined) {
+    // A planning context pack that declares itself planning must carry the gate:
+    // silence is only legal for contexts that never claimed the planning route.
+    if (ctx.planning === true || ctx.route === 'planning') {
+      refuse('PLANNING_OPEN_GATE_MISSING', '规划派发声明了 planning 却缺 input_gate；缺门即拒绝，不生成内部 brief，也不建输出目录');
+    }
+    return;
+  }
   if (!declared || typeof declared !== 'object' || Array.isArray(declared)
       || typeof declared.answered_version !== 'string' || !declared.answered_version.trim()) {
     refuse('PLANNING_OPEN_GATE_MISSING', 'input_gate 必须带 answered_version（第 2 步被答的那一版）');
@@ -762,11 +929,18 @@ function main() {
   // R13 comes first: the same-version open gate is the planning route's earliest
   // precondition, before any other brief input is even read.
   enforcePlanningOpenGate(ctx, { taskRoot });
-  enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn: taskRoot });
+  const planningSupply = enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn: taskRoot });
   const roots = [...new Set([repoRoot, taskRoot, process.cwd()].filter(Boolean))];
   const newShape = isNewShape(ctx);
   const inputs = newShape ? verifyNewShape(ctx, roots) : null;
   const header = `# ${ctx.name}\n\n- 上下文包：${contextRef}\n- 本包输出目录：${ctx.output_path}\n- 上下文模式：只读上面这一页加下列指针；不继承父会话，不读别的包材料。\n`;
+  // R17/P25 — the executor brief opens with the two supplies the gate read, so
+  // the package author can reopen them instead of trusting this summary. A
+  // review that could not run keeps its status and coverage limit here.
+  const planningSupplyLines = planningSupply === null ? '' : `
+第 5 步确认：${planningSupply.confirmation_ref}（sha256 ${planningSupply.confirmation_sha256}）
+第 6 步方向审：${planningSupply.review_ref}（${planningSupply.status}${planningSupply.coverage ? `（${planningSupply.coverage}）` : ''}）
+`;
   // 校验先于建目录：坏指针与坏上游证据不得留下空目录。
   const upstream = verifyUpstreamEvidence(ctx.upstream_evidence, repoRoot);
   const requirementRows = normaliseRequirements(ctx.requirements).map((row) => verifyRequirementOrigin(row, repoRoot));
@@ -802,7 +976,7 @@ function main() {
   const open = `## 开放问题与定的人\n\n${list(ctx.open_questions)}\n`;
   const acceptance = `## 验收四件（通过条件、失败条件、至少一个反例、证据）\n\n${list(ctx.acceptance)}\n`;
 
-  const executor = `${header}
+  const executor = `${header}${planningSupplyLines}
 ${priorSections}
 ## 目标
 

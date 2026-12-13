@@ -293,6 +293,25 @@ describe('ORACLE-P24-STEP3-ZERO-CALL 第 3 步拒绝时外部调用为零', () =
     expect(result.stderr).toContain('PLANNING_OPEN_GATE_BLOCKED');
     expect(existsSync(out)).toBe(false);
   });
+
+  it('a planning pack that declares planning but omits input_gate is refused, not skipped', () => {
+    const c = makeCase();
+    writeStep2Batch(c);
+    const context = join(c.root, 'context-no-gate.json');
+    writeFileSync(context, `${JSON.stringify({
+      name: 'controlled package', goal: 'controlled goal', requirements: [{ source: 'specs/plan-case/decision-log.md#级别与路线', intent: 'controlled intent' }],
+      evidence: ['controlled evidence'], boundaries: ['controlled boundary'], acceptance: ['controlled acceptance'],
+      open_questions: ['controlled question'], output_path: join(c.root, 'out'), upstream_evidence: 'quality/evidence/planning-choice.md',
+      planning: true,
+    }, null, 2)}\n`);
+    const out = join(c.root, 'dispatch-out-missing-gate');
+    const result = spawnSync(process.execPath, [DISPATCH, context, '--out', out], {
+      encoding: 'utf8', cwd: c.root, env: { ...process.env, WORKFLOWHUB_TASK_ROOT: c.task, WORKFLOWHUB_REPO_ROOT: ROOT },
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('PLANNING_OPEN_GATE_MISSING');
+    expect(existsSync(out)).toBe(false);
+  });
 });
 
 describe('ORACLE-P24-BREAKDOWN-RECOMPUTE 第 4 步拆包复算', () => {
@@ -324,6 +343,11 @@ describe('ORACLE-P24-BREAKDOWN-RECOMPUTE 第 4 步拆包复算', () => {
   function breakdownCase({ tasks = TASK_TABLE, acs = AC_TABLE, receipt = goodReceipt, staleSha = null } = {}) {
     const c = makeCase();
     writeStep2Batch(c);
+    // 第 4 步门要求第 3 步留下 completed 且同版的回执（卡：blocked 停在第 3 步）。
+    c.put(c.task, 'quality/evidence/research/2026-12-13-001-research-run.json', {
+      schema_version: 'research-report.v1', task_id: 'plan-case', status: 'completed', state: 'completed',
+      external_calls: 4, input_gate: { answered_version: 'v1' }, question: 'controlled', decision_axis: 'controlled',
+    });
     const markdown = ['# 受控拆包件', '', '## 任务表', ...tasks, '', '## 需求到验收', ...acs, ''].join('\n');
     c.put(c.task, 'quality/evidence/breakdown/controlled-breakdown.md', markdown);
     const bytes = readFileSync(join(c.task, 'quality/evidence/breakdown/controlled-breakdown.md'));
@@ -476,7 +500,9 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
       id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host',
       sha256: mapSha, rows: [['任务', '一句话目的', 'task 文件']],
     };
-    return { rows, canonical, mapSha, display };
+    // The map binds to the same reply version the confirmation cites.
+    const answeredVersion = 'v1';
+    return { rows, canonical, mapSha, display, answeredVersion };
   }
 
   const prdBytes = rows => [
@@ -504,13 +530,20 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
   it.each(['make-decision', 'build-prd'])('after a same-version confirmation the %s entry writes its own first prd.md', async stage => {
     const c = runtimeCase();
     const { rows, mapSha, display } = mapPayload(c);
-    writeBatch(c, 'prd-map', { schema_version: 'prd-map.v1', task_id: c.id, version: 'v1', rows, map_sha256: mapSha, sha256: mapSha, display });
+    const { answeredVersion } = mapPayload(c);
+    writeBatch(c, 'prd-map', { schema_version: 'prd-map.v1', task_id: c.id, version: 'v1', rows, map_sha256: mapSha, sha256: mapSha, display, answered_version: answeredVersion });
+    // 首写门现在读第 2 步批次与复算回执的内容：空 replies／空 mapping 的批次不能解锁首写。
     writeBatch(c, 'step2-replies', {
-      schema_version: 'step2-replies.v1', answered_version: 'v1', display: { id: 'batch-001', version: 'v1' },
-      source_set: ['R01', 'R02'], replies: [], source_index_ref: 'quality/evidence/decision-log-refs/requirement-index.md',
+      schema_version: 'step2-replies.v1', answered_version: answeredVersion, display: { id: 'batch-001', version: answeredVersion },
+      source_set: ['R01', 'R02'], source_index_ref: 'quality/evidence/decision-log-refs/requirement-index.md',
       source_index_sha256: sha256(readFileSync(join(c.taskDir, 'quality/evidence/decision-log-refs/requirement-index.md'))),
+      replies: ['R01', 'R02'].map(id => {
+        c.put(`quality/evidence/decision-log-refs/talk/reply-batch-001-${id}.md`, `answer ${id}\n`);
+        return { id, answer: `answer ${id}`, version: answeredVersion };
+      }),
     });
-    writeBatch(c, 'breakdown-recompute', { schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader', source_sha256: 'a'.repeat(64), mapping: {}, dependencies: {}, one_person: {} });
+    writeBatch(c, 'breakdown-recompute', { schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader', source_sha256: 'a'.repeat(64),
+      mapping: { R1: { packages: ['P1'], tasks: ['T1'], acs: ['AC-01'] } }, dependencies: { T1: [] }, one_person: { T1: { judgment: 'one' } } });
     c.put('quality/evidence/decision-log-refs/talk/display-001.json', display);
     const refs = [latestRef(c, 'prd-map'), 'quality/evidence/decision-log-refs/talk/display-001.json',
       latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute')];
@@ -523,6 +556,37 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     expect(written.artifact_ref).toBeTruthy();
     const target = readFileSync(join(c.specs, 'prd.md'), 'utf8');
     for (const row of rows) expect(target).toContain(`| ${row.task} | ${row.purpose} | ${row.file} |`);
+  });
+
+  it('the checker step-5 projection reads the same evidence after the first write', async () => {
+    const c = runtimeCase();
+    const { rows, mapSha, display } = mapPayload(c);
+    const { answeredVersion } = mapPayload(c);
+    writeBatch(c, 'prd-map', { schema_version: 'prd-map.v1', task_id: c.id, version: 'v1', rows, map_sha256: mapSha, sha256: mapSha, display, answered_version: answeredVersion });
+    writeBatch(c, 'step2-replies', {
+      schema_version: 'step2-replies.v1', answered_version: answeredVersion, display: { id: 'batch-001', version: answeredVersion },
+      source_set: ['R01', 'R02'], source_index_ref: 'quality/evidence/decision-log-refs/requirement-index.md',
+      source_index_sha256: sha256(readFileSync(join(c.taskDir, 'quality/evidence/decision-log-refs/requirement-index.md'))),
+      replies: ['R01', 'R02'].map(id => {
+        c.put(`quality/evidence/decision-log-refs/talk/reply-batch-001-${id}.md`, `answer ${id}\n`);
+        return { id, answer: `answer ${id}`, version: answeredVersion };
+      }),
+    });
+    writeBatch(c, 'breakdown-recompute', { schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader', source_sha256: 'a'.repeat(64),
+      mapping: { R1: { packages: ['P1'], tasks: ['T1'], acs: ['AC-01'] } }, dependencies: { T1: [] }, one_person: { T1: { judgment: 'one' } } });
+    c.put('quality/evidence/decision-log-refs/talk/display-001.json', display);
+    const refs = [latestRef(c, 'prd-map'), 'quality/evidence/decision-log-refs/talk/display-001.json',
+      latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute')];
+    // 确认前：检查器第 5 步必须点名缺地图或未首写（不允许「静默不算」）。
+    const before = judgePlanningSteps({ taskPath: c.task, materialRoot: c.specs, repoRoot: ROOT, step: 5 });
+    expect((before.bySlug.get('approve-outline') ?? []).join('\n')).toContain('planning_step5_prd_map');
+    await runConfirm(c, refs);
+    const written = await runtime(c, 'make-decision', { bytes: prdBytes(rows) });
+    expect(written.artifact_ref).toBeTruthy();
+    // 确认并首写后：检查器第 5 步不再有 planning_step5 缺口。这条证明 materialRoot
+    // 被真的传进声明读回（而不是永远从任务根读 decision-log 恒红）。
+    const after = judgePlanningSteps({ taskPath: c.task, materialRoot: c.specs, repoRoot: ROOT, step: 5 });
+    expect((after.bySlug.get('approve-outline') ?? []).join('\n')).not.toContain('planning_step5_prd_map');
   });
 
   it('a confirmation whose material refs are missing cannot be recorded', async () => {

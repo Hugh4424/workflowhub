@@ -19,6 +19,9 @@
  *     talk batch directory and are not reused by two ids.
  * It does not judge whether a reply's content is right, nor who typed it: the
  * real user reply is the talk batch's own producer fact (see coverage limits).
+ * A fabricated reply original inside the batch directory that copies the batch id
+ * and its own sha is byte-indistinguishable from a real one; the gate proves the
+ * shape and the binding, not the author. That limit is stated, not hidden.
  */
 
 export const PLANNING_REPLY_SCHEMA = 'step2-replies.v1';

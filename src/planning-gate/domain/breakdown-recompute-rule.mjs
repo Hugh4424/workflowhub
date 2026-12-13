@@ -83,10 +83,35 @@ function columnIndex(header, names) {
   return -1;
 }
 
+// Cells carry three forms the real breakdown file uses: a plain id list, a range
+// (`T10–T20`), and an id with a parenthetical (`T36（同一写主串行）`, `无（串行落盘）`).
+// Ranges are expanded because the order judgment needs each real edge; a
+// parenthetical is an annotation, not part of the id.
+function acIds(value) {
+  const raw = String(value ?? '').replace(/[`*\s]/g, '');
+  if (!raw) return [];
+  const found = [...raw.matchAll(/AC[-_]?(\d+)([a-z])?/gi)].map(match => `AC-${String(Number(match[1])).padStart(2, '0')}${match[2] ? match[2].toLowerCase() : ''}`);
+  return found.length ? [...new Set(found)] : [raw];
+}
+
 function listOf(value) {
-  const raw = String(value ?? '').replace(/<br\s*\/?>/gi, '、').trim();
+  let raw = String(value ?? '').replace(/<br\s*\/?>/gi, '、').trim();
+  raw = raw.replace(/[（(][^）)]*[）)]/g, ' ').trim();
   if (!raw || EMPTY_CELL.test(raw.replace(/[`*_\s]/g, ''))) return [];
-  return raw.replace(/[`*_]/g, '').split(/[、,，;；/\s]+/).map(normalizeId).filter(Boolean);
+  const ids = [];
+  for (const token of raw.replace(/[`*_]/g, '').split(/[、,，;；/\s]+/).filter(Boolean)) {
+    const range = /^([A-Za-z])[-_]?0*(\d+)\s*[-–—~～至]\s*([A-Za-z])?[-_]?0*(\d+)$/.exec(token);
+    if (range) {
+      const letter = (range[3] ?? range[1]).toUpperCase();
+      const from = Number(range[2]), to = Number(range[4]);
+      if (from <= to && to - from <= 200) {
+        for (let n = from; n <= to; n += 1) ids.push(`${letter}${n}`);
+        continue;
+      }
+    }
+    ids.push(normalizeId(token));
+  }
+  return [...new Set(ids)];
 }
 
 /**
@@ -142,14 +167,17 @@ export function parseBreakdownTables(markdown) {
     const taskAt = columnIndex(acTable.header, LABELS.task);
     const acAt = columnIndex(acTable.header, LABELS.ac);
     for (const row of acTable.rows) {
-      const ac = (row[acAt] ?? '').replace(/[`*\s]/g, '');
-      if (!text(ac)) continue;
-      acs.push({
-        requirement: normalizeId(row[requirementAt]),
-        package: packageAt >= 0 ? (row[packageAt] ?? '') : '',
-        task: normalizeId(row[taskAt]),
-        ac,
-      });
+      // One cell may name more than one AC (`AC-14a排序／AC-14b一人做完`); each id
+      // keeps the same requirement/package/task so the one-AC-one-task check sees
+      // them separately. The numeric part keeps its two-digit form (`AC-01`).
+      for (const ac of acIds(row[acAt])) {
+        acs.push({
+          requirement: normalizeId(row[requirementAt]),
+          package: packageAt >= 0 ? (row[packageAt] ?? '') : '',
+          task: normalizeId(row[taskAt]),
+          ac,
+        });
+      }
     }
     if (!acs.length) gaps.push('planning_breakdown_table_missing: 需求→AC 表没有任何行');
   }

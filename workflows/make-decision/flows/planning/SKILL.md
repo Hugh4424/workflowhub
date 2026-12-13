@@ -61,7 +61,7 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 - 坏样本回放 `quality/evidence/research/planning-history-replay.md#回放`：副本里删掉一条关键调用回执原件（不是只删表里的引用），由未参与写作的读者重读方向，写出哪条「已具备」不再成立。
 缺件时的出口话逐字：「缺 <件名>（<路径>），停在第 3 步，不进第 4 步」；同时写 owner 与恢复条件，不用默认值、占位件或「差不多齐」补齐。
 
-**开工门（`research_open`）**：本步第一个 `search`／`fetch` 之前、内部 brief 生成之前，先核第 2 步批次是不是当前展示的那一版。`runResearch` 调用时传 `planning: true` 与 `openGate: judgeResearchOpen({ batch, currentVersion })`；缺 `openGate`、批次版本与当前展示不同版、或有「未确认」条目时，返回 `state=blocked`，`external_calls=0`，不调任何检索／抓取，回执写到 `quality/evidence/research/` 并带 `input_gate` 与 `external_calls`。内部 brief 由 `skills/decision-maker/scripts/dispatch.mjs` 在写任何文件前调同一判定：错版 exit 1，不建输出目录。检查器第 3 步读回执时要求 `input_gate.answered_version` 等于当前批次 `answered_version` 且 `external_calls` 是整数；拒绝回执要求 `external_calls===0`。判据在 `src/planning-gate/domain/planning-reply-rule.mjs#judgeResearchOpen`。
+**开工门（`research_open`）**：本步第一个 `search`／`fetch` 之前、内部 brief 生成之前，先核第 2 步批次是不是当前展示的那一版。`runResearch` 调用时传 `planning: true` 与 `openGate: judgeResearchOpen({ batch, currentVersion })`；缺 `openGate`、批次版本与当前展示不同版、或有「未确认」条目时，返回 `state=blocked`，`external_calls=0`，不调任何检索／抓取，回执写到 `quality/evidence/research/` 并带 `input_gate` 与 `external_calls`。内部 brief 由 `skills/decision-maker/scripts/dispatch.mjs` 在写任何文件前调同一判定：上下文包必须显式带 `planning: true` 与 `input_gate.answered_version`（以及 `display_version`）；声明了规划却缺 `input_gate` 时同样 exit 1、`PLANNING_OPEN_GATE_MISSING`、不建输出目录；错版 exit 1。检查器第 3 步读回执时要求 `input_gate.answered_version` 等于当前批次 `answered_version` 且 `external_calls` 是整数；拒绝回执要求 `external_calls===0`。判据在 `src/planning-gate/domain/planning-reply-rule.mjs#judgeResearchOpen`。
 **产物**：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。
 
 **进入下一步条件**：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。
@@ -106,9 +106,13 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 **产物**：骨架确认后沿wh-review方向轨做方向审一次，保盲审材料、provider事实、原始finding与处置。
 
+**读回本次骨架与同版问答**：方向审请求必须给 `planning_binding: {confirmation_ref, outline_ref}`；`materials.convergence_outline` 的 `sha256` 必须等于确认记录里同 ref 那条绑定的 sha；通过后 `request.subject.planning_binding` 留确认 ref 与两个摘要，版本不符即 `PLANNING_REVIEW_VERSION_MISMATCH`、provider 调用为零，缺字段即 `PLANNING_REVIEW_INPUT_MISSING`。
+
 **进入下一步条件**：真实来源与覆盖限制可读，不以建议代用户选择，不追空finding重复审查。
 
 ### 7. `task-convergence` — 逐任务卡收敛
+
+**缺供件即停**：写派发件前先核第 5 步确认、第 6 步方向审回件（含两摘要）与全部 finding 的逐项处置；缺一件即 `PLANNING_SUPPLY_UNMET`、exit 1，且不建输出目录。
 
 **第二持续调用**：第五步真答与第六步方向审处置交回后，在第七步入口发**第二次持续调用**；
 这一次持续到全部包详情交回。该作者自派各包收敛、研究与审查执行者；
@@ -137,6 +141,8 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 **产物**：沿wh-review detail轨做细节审，审全部任务卡的调研、方向、方案、决策与顺序一次，保原始审查事实与处置。
 
+第 8 步纳入：逐卡核对「谁／何时／失败信号」与 `skills/task-breakdown/SKILL.md#breakdown-method` 的五问；由第 8 步审查者按 detail 轨五问核对，结论落 `quality/reviews/` 的 detail 回件；材料未提供的写覆盖限制并点名该卡。
+
 **进入下一步条件**：逐卡收敛完成，方向或验收分歧回真实用户，其余安全修复；不把结构检查冒质量通过。
 
 ### 9. `approve-details` — 第二次确认任务卡细节
@@ -145,6 +151,8 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 （无差异也要给一条来源理由）。旧地图答复不能替代本次最终答复。
 
 **产物**：真实第二次确认当前任务卡细节、范围、风险与验收原件。
+
+**不能用骨架答复代替，按展示字节摘要判同版**：确认记录逐条材料写 `{ref, bytes, sha256}`；材料根已有任一 `tasks/T*.md` 时必须覆盖工作树 `prd.md` 与每个已存在任务文件，缺一件即 `CONFIRMATION_MATERIAL_SCOPE`。
 
 **进入下一步条件**：本次展示后的用户答复可读；未答保草稿，不能用骨架答复代替。
 

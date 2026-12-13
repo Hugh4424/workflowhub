@@ -90,6 +90,10 @@ function parseJson(bytes, label) {
   catch (error) { return { ok: false, reason: `${label} 不是可解析 JSON：${error.message}` }; }
 }
 
+function safeMtime(path) {
+  try { return lstatSync(path).mtimeMs; } catch { return 0; }
+}
+
 function batchRank(value, stat) {
   for (const candidate of [value?.recorded_at, value?.completed_at, value?.created_at, value?.display?.displayed_at]) {
     const time = Date.parse(candidate ?? '');
@@ -109,25 +113,35 @@ export function planningBatches({ taskPath, kind }) {
   const directory = resolve(taskPath, definition.dir);
   let names;
   try { names = readdirSync(directory); }
-  catch (error) { return { ok: true, batches: [], reason: `${definition.dir} 不可读（${error.code ?? error.message}）` }; }
+  catch (error) { return { ok: true, batches: [], invalid: [], reason: `${definition.dir} 不可读（${error.code ?? error.message}）` }; }
   const batches = [];
+  const invalid = [];
   for (const name of names.filter(name => definition.pattern.test(name)).sort()) {
     const read = readPlanningFile({ taskPath, ref: `${definition.dir}${name}` });
-    if (!read.ok) continue;
+    if (!read.ok) { invalid.push({ name, rank: safeMtime(join(directory, name)), reason: read.reason }); continue; }
     const parsed = parseJson(read.bytes, `${definition.dir}${name}`);
-    if (!parsed.ok) continue;
+    if (!parsed.ok) { invalid.push({ name, rank: safeMtime(join(directory, name)), reason: parsed.reason }); continue; }
     const stat = lstatSync(join(directory, name));
     batches.push({ name, ref: read.ref, bytes: read.bytes, value: parsed.value, rank: batchRank(parsed.value, stat) });
   }
-  return { ok: true, batches };
+  return { ok: true, batches, invalid };
 }
 
 export function latestPlanningBatch({ taskPath, kind }) {
   const definition = BATCH_KINDS[kind];
   const listed = planningBatches({ taskPath, kind });
   if (!listed.ok) return listed;
-  if (!listed.batches.length) return { ok: false, reason: `${definition.label}缺：${definition.dir} 下没有 ${definition.pattern} 批次` };
+  if (!listed.batches.length && !listed.invalid.length) {
+    return { ok: false, reason: `${definition.label}缺：${definition.dir} 下没有 ${definition.pattern} 批次` };
+  }
   const sorted = [...listed.batches].sort((left, right) => right.rank - left.rank || right.name.localeCompare(left.name));
+  const newestInvalid = [...listed.invalid].sort((left, right) => right.rank - left.rank)[0] ?? null;
+  // The newest batch by time wins. If that newest file is unreadable or broken,
+  // falling back to an older valid batch would silently answer with history.
+  if (newestInvalid && (!sorted.length || newestInvalid.rank >= sorted[0].rank)) {
+    return { ok: false, reason: `${definition.label}最新批次不可读或不是 JSON：${newestInvalid.name}（${newestInvalid.reason}）；不退回更旧的批次` };
+  }
+  if (!sorted.length) return { ok: false, reason: `${definition.label}缺：${definition.dir} 下没有可读批次` };
   if (sorted.length > 1 && sorted[0].rank === sorted[1].rank) {
     return { ok: false, reason: `${definition.label}当前稿不唯一：${sorted[0].name} 与 ${sorted[1].name} 排序键相同；不按文件名取第一份` };
   }
@@ -233,7 +247,7 @@ export function judgePlanningSteps({ taskPath, materialRoot = null, repoRoot = n
       continue;
     }
     if (item === 4) {
-      add(slug, [...step2BatchOnlyGaps(step2), ...breakdownGaps({ taskPath, step2,
+      add(slug, [...step2BatchOnlyGaps(step2), ...researchGaps({ taskPath, step2, requireCompleted: true }), ...breakdownGaps({ taskPath, step2,
         executorId: target?.executorId ?? process.env.WORKFLOWHUB_EXECUTOR_ID ?? null })]);
       continue;
     }
@@ -278,13 +292,14 @@ function researchReportFor({ taskPath }) {
   return { ok: true, reports };
 }
 
-function researchGaps({ taskPath, step2 }) {
+function researchGaps({ taskPath, step2, requireCompleted = false }) {
   const prefix = 'planning_step3_open_gate';
   if (!step2?.batch) return [`${prefix}: 第 2 步没有 step2-replies 批次，开工门无法核对同版答复`];
   const answered = step2.answered_version;
   const found = researchReportFor({ taskPath });
   if (!found.ok) return [`${prefix}: ${found.reason}`];
   const gaps = [];
+  let completed = 0;
   for (const report of found.reports) {
     const gate = report.value.input_gate;
     const state = report.value.state ?? null;
@@ -292,8 +307,12 @@ function researchGaps({ taskPath, step2 }) {
       if (report.value.external_calls !== 0) {
         gaps.push(`${prefix}: 拒绝回执 ${report.ref} 的 external_calls 不是 0（${report.value.external_calls ?? '缺'}）；拒绝后仍发生外部调用`);
       }
+      // A blocked receipt means the research never ran. It is not a completed
+      // step-3 exit and it must stop the breakdown step from starting.
+      gaps.push(`${prefix}: ${report.ref} 是 blocked 回执（external_calls=${report.value.external_calls ?? '缺'}）；被拒绝的第 3 步不能当已完成，停在第 3 步`);
       continue;
     }
+    completed += 1;
     if (!object(gate)) { gaps.push(`${prefix}: ${report.ref} 没有 input_gate，无法证明开工前核过第 2 步同版答复`); continue; }
     if (!text(gate.answered_version)) gaps.push(`${prefix}: ${report.ref} 的 input_gate 缺 answered_version`);
     else if (answered && gate.answered_version !== answered) {
@@ -302,6 +321,9 @@ function researchGaps({ taskPath, step2 }) {
     if (!Number.isInteger(report.value.external_calls)) {
       gaps.push(`${prefix}: ${report.ref} 缺整数 external_calls；外部调用次数不可读`);
     }
+  }
+  if (requireCompleted && completed === 0) {
+    gaps.push(`${prefix}: 没有 state=completed 的调研回执；第 4 步拆包不接受被拒绝或被跳过的第 3 步`);
   }
   return gaps;
 }
@@ -384,12 +406,51 @@ function prdContext({ taskPath, materialRoot = null }) {
     const kind = classifyRef(ref);
     if (!kind || refs[kind]) continue;
     const read = readPlanningFile({ taskPath, ref });
-    refs[kind] = { ref, readable: read.ok, reason: read.ok ? null : read.reason };
+    const parsed = read.ok ? parseJson(read.bytes, ref) : { ok: false };
+    refs[kind] = { ref, readable: read.ok, reason: read.ok ? null : read.reason, value: parsed.ok ? parsed.value : null };
   }
   for (const [label, kind] of [['地图', 'map'], ['展示回执', 'display'], ['第 2 步批次', 'step2'], ['第 4 步复算', 'recompute']]) {
     if (!refs[kind]) refs[kind] = { ref: null, readable: false, reason: `确认原件 material_refs 不含${label}` };
   }
-  return { map, mapBatch, canonicalSha, confirmations, approvalRefs, refs, decisionText: readDecision(materialRoot) };
+  // Existing, readable refs are not enough: a confirmation that cites an older
+  // map, another display or an empty reply batch would otherwise authorize the
+  // first write. Each ref's bytes are read and must agree with the current batch.
+  const contentGaps = [];
+  if (refs.map.readable && mapBatch.ok && refs.map.ref !== mapBatch.batch.ref) {
+    contentGaps.push(`planning_step5_prd_map: 确认指向的地图 ${refs.map.ref} 不是当前最新批次 ${mapBatch.batch.ref}`);
+  }
+  if (refs.map.readable && !object(refs.map.value)) contentGaps.push('planning_step5_prd_map: 地图 ref 不是可解析对象');
+  const mapAnswered = object(map) && text(map.answered_version) ? map.answered_version.trim() : null;
+  const step2Value = refs.step2.readable && object(refs.step2.value) ? refs.step2.value : null;
+  if (refs.step2.readable) {
+    if (!step2Value) contentGaps.push('planning_step5_prd_map: 第 2 步批次 ref 不是可解析对象');
+    else {
+      const verdict = judgeResearchOpen({ batch: step2Value, currentVersion: step2Value.display?.version ?? null });
+      if (!verdict.ok) contentGaps.push(`planning_step5_prd_map: 第 2 步批次内容不合格：${verdict.gaps.join('；')}`);
+      if (!mapAnswered) contentGaps.push('planning_step5_prd_map: 地图缺 answered_version，无法与第 2 步批次同版绑定');
+      else if (mapAnswered !== verdict.answered_version) {
+        contentGaps.push(`planning_step5_prd_map: 地图 answered_version「${mapAnswered}」与第 2 步批次「${verdict.answered_version ?? '缺'}」不同版`);
+      }
+    }
+  }
+  if (refs.display.readable) {
+    const shown = object(refs.display.value) ? refs.display.value : null;
+    if (!shown) contentGaps.push('planning_step5_prd_map: 展示回执 ref 不是可解析对象');
+    else if (object(map) && object(map.display)) {
+      if (shown.id !== map.display.id) contentGaps.push(`planning_step5_prd_map: 展示回执 id「${shown.id ?? '缺'}」与地图记录的「${map.display.id ?? '缺'}」不同`);
+      if (shown.sha256 !== map.display.sha256) contentGaps.push('planning_step5_prd_map: 展示回执 sha256 与地图记录的展示字节不同');
+    }
+  }
+  if (refs.recompute.readable) {
+    const recompute = object(refs.recompute.value) ? refs.recompute.value : null;
+    if (!recompute) contentGaps.push('planning_step5_prd_map: 第 4 步复算 ref 不是可解析对象');
+    else {
+      if (recompute.schema_version !== BREAKDOWN_RECOMPUTE_SCHEMA) contentGaps.push('planning_step5_prd_map: 复算 ref 的 schema_version 不是 breakdown-recompute.v1');
+      if (!text(recompute.reader_id)) contentGaps.push('planning_step5_prd_map: 复算 ref 缺 reader_id');
+      if (!object(recompute.mapping) || !object(recompute.dependencies)) contentGaps.push('planning_step5_prd_map: 复算 ref 缺 mapping 或 dependencies');
+    }
+  }
+  return { map, mapBatch, canonicalSha, confirmations, approvalRefs, refs, contentGaps, decisionText: readDecision(materialRoot) };
 }
 
 function readDecision(materialRoot) {
@@ -405,11 +466,15 @@ function prdJudgment({ taskPath, materialRoot = null, target, readTargetFromTask
   const targetName = target?.name ?? 'prd.md';
   if (target?.text !== undefined) targetText = target.text;
   else if (readTargetFromTask) {
-    const read = readPlanningFile({ taskPath, ref: targetName });
+    // The PRD skeleton is written by the artifact entry under the material root
+    // (`<worktree>/specs/<task>/prd.md`), not under the task evidence root.
+    const read = materialRoot
+      ? readPlanningFile({ materialRoot, ref: targetName, rootPath: materialRoot, label: '材料根' })
+      : { ok: false, reason: '材料根未取得' };
     if (!read.ok) {
       const verdict = judgePrdFirstWrite({ ...context, refs: { ...context.refs, approvalRefs: context.approvalRefs },
         display: object(context.map) ? context.map.display : null, targetText: null, targetName });
-      return [...verdict.gaps.map(gap => gap.replace(/^PLANNING-FIRST-WRITE-DENIED: /, 'planning_step5_prd_map: ')),
+      return [...context.contentGaps, ...verdict.gaps.map(gap => gap.replace(/^PLANNING-FIRST-WRITE-DENIED: /, 'planning_step5_prd_map: ')),
         `planning_step5_prd_map_missing: 确认后仍未首写 ${targetName}（${read.reason}）`];
     }
     targetText = read.bytes.toString('utf8');
@@ -421,7 +486,7 @@ function prdJudgment({ taskPath, materialRoot = null, target, readTargetFromTask
     refs: { ...context.refs, approvalRefs: context.approvalRefs },
     targetText, targetName,
   });
-  return verdict.gaps.map(gap => gap.replace(/^PLANNING-FIRST-WRITE-DENIED: /, 'planning_step5_prd_map: '));
+  return [...context.contentGaps, ...verdict.gaps.map(gap => gap.replace(/^PLANNING-FIRST-WRITE-DENIED: /, 'planning_step5_prd_map: '))];
 }
 
 /**
@@ -430,19 +495,22 @@ function prdJudgment({ taskPath, materialRoot = null, target, readTargetFromTask
  */
 export function judgePlanningFirstWrite({ taskPath, materialRoot = null, targetName, bytes }) {
   const verdict = judgePrdFirstWriteFromContext({ taskPath, materialRoot, targetName, bytes });
-  return { ok: verdict.gaps.length === 0, gaps: verdict.gaps };
+  const contentGaps = verdict.contentGaps ?? [];
+  const gaps = [...contentGaps, ...verdict.gaps];
+  return { ok: gaps.length === 0, gaps: gaps.map(gap => gap.startsWith('planning_step5_prd_map: ') ? `PLANNING-FIRST-WRITE-DENIED: ${gap.slice('planning_step5_prd_map: '.length)}` : gap) };
 }
 
 function judgePrdFirstWriteFromContext({ taskPath, materialRoot = null, targetName, bytes }) {
   const context = prdContext({ taskPath, materialRoot });
   const targetText = Buffer.isBuffer(bytes) ? bytes.toString('utf8') : Buffer.from(String(bytes ?? ''), 'utf8').toString('utf8');
-  return judgePrdFirstWrite({
+  const verdict = judgePrdFirstWrite({
     map: context.map, canonicalSha: context.canonicalSha,
     display: object(context.map) ? context.map.display : null,
     decisionText: context.decisionText, confirmations: context.confirmations,
     refs: { ...context.refs, approvalRefs: context.approvalRefs },
     targetText, targetName,
   });
+  return { ok: verdict.ok && !context.contentGaps.length, gaps: verdict.gaps, contentGaps: context.contentGaps };
 }
 
 /**
@@ -472,7 +540,7 @@ export function resolveDeclaredPlanningBatch({ taskPath, dir, kind }) {
 }
 
 /** The named-gap judgment for one declared planning-kind original. */
-export function judgePlanningDeclaredEvidence({ kind, taskPath, value, repoRoot = null }) {
+export function judgePlanningDeclaredEvidence({ kind, taskPath, materialRoot = null, value, repoRoot = null }) {
   const config = planningGateConfig({ repoRoot });
   if (!config.ok) return [config.error];
   const step2 = step2Judgment({ taskPath });
@@ -498,7 +566,7 @@ export function judgePlanningDeclaredEvidence({ kind, taskPath, value, repoRoot 
   }
   if (kind === 'prd_map') {
     void repoRoot;
-    return prdJudgment({ taskPath, target: null, readTargetFromTask: false });
+    return [...prdJudgment({ taskPath, materialRoot, target: null, readTargetFromTask: true })];
   }
   return [`未知的规划证据 kind：${kind}`];
 }
