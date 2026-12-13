@@ -10,18 +10,8 @@ description: 三阶段（含轻档与三个子流程）开工必读的拆包方�
 
 ## 先读这张表
 
-- 方法正文第 0 条到第 9 条与问句：本文件 `#breakdown-method`。
-- 意图翻译判据与四行展示：本文件 `#intent-translation`。
-- 三型拆法（普通、复杂、规划）：本文件 `#breakdown-phase`、`#breakdown-package`、`#breakdown-task`。
-- 前置编排的到达条件与派发：本文件 `#frontmatter-consumption`。
-- 每包人话卡的四样与内核指针：本文件 `#package-cards`。
-- 停止条件摘要：本文件 `#stop-conditions`。
-- 第零至九条逐条正例与反例：`references/拆包第0至9条正反例.md`。
-- 问题陈述八要素（八格）模板：`references/问题陈述模板.md`。
-- 存在性三态判据：`references/存在性判据.md`。
-- 根因、影响面与验收清单：`references/根因影响验收清单.md`。
-- 逐需求五问审查表：`references/逐需求五问审查表.md`。
-- 逐需求表 11 列模板（骨架、一条示例、四条反例）：`references/逐需求表模板.md`。
+- 本文件节锚：方法 `#breakdown-method`／意图判据 `#intent-translation`／三型 `#breakdown-phase`／`#breakdown-package`／`#breakdown-task`／前置编排 `#frontmatter-consumption`／人话卡 `#package-cards`／停止条件 `#stop-conditions`。
+- 参考件：问题陈述八要素（八格）模板（`references/问题陈述模板.md`）、`references/存在性判据.md`、`references/根因影响验收清单.md`、`references/逐需求五问审查表.md`、`references/逐需求表模板.md`、`references/拆包第0至9条正反例.md`。
 - 格的唯一完整定义：`skills/unit-kernel/SKILL.md` 第 R6 条（只引条号，不复制判据）。
 
 <a id="breakdown-method"></a>
@@ -107,6 +97,8 @@ description: 三阶段（含轻档与三个子流程）开工必读的拆包方�
 写法四种直接判失败：把原句换词、只写抽象词、丢掉假设与推翻条件、没被用户认过就进入调研（记未确认）。
 形状四种直接判失败：表格（含四列大表）、意图翻译排在来源或原句之后、缺依赖行、一条需求缺四件里的任一件。
 逐条正例与反例见 `references/拆包第0至9条正反例.md`。
+
+## 第 1 至 9 条
 
 ### 第 1 条 问题陈述
 
@@ -327,7 +319,3 @@ S3 一起交给同一真实消费者 / S4 拆开后各自没有外部可观察�
 
 - 找不到一手来源、也拿不到逐字原件：记「来源不明」，停该条，不拿转述代原话。
 - 某条需求连最小复现都做不出、判为「不成立」：停该条并写理由，不硬塞进包。
-- 源条目与覆盖表的两个方向差集任一非空却仍写「完整」：停，回覆盖这一步补具名差集（删源条目时查「覆盖−源」方向）。
-- 需要新增检查器、字段或阶段才拦得住的缺口：停，写缺口、owner 与恢复条件，不改验收。
-- 用户选好的类型与真实需求对不上（普通任务被判成复杂、规划任务没有规划书骨架）：停该型，回入口让用户重选，
-  不按文件名或旧包号猜一个类型往下走。

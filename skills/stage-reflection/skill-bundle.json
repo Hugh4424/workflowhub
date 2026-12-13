@@ -2,6 +2,7 @@
   "schema_version": 1,
   "skill": "stage-reflection",
   "files": [
-    "SKILL.md"
+    "SKILL.md",
+    "references/experience-landing.md"
   ]
 }

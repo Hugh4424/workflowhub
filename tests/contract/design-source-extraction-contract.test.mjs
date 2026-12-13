@@ -19,12 +19,14 @@ describe("ORACLE-EXTRACT-CONTRACT",()=>{
 // TCR-P1: document-example oracle only; this is not the production validator.
 const INPUT_KEYS=["design_source","target_elements","properties","states","acceptance_points"];
 const FOUR=["present","missing","conflict","pending_review"];
+const EXAMPLES=join(ROOT,"skills/design-source-extraction/references/contract-examples.json");
 function examples(text=read(skill)) {
   const marker='<!-- c04-contract-examples -->';
   expect(text.split(marker).length-1,"unique document example marker").toBe(1);
-  const match=text.slice(text.indexOf(marker)+marker.length).match(/^\s*```json\s*\n([\s\S]*?)\n```/);
-  expect(match,"document JSON block required").not.toBeNull();
-  return JSON.parse(match[1]);
+  const tail=text.slice(text.indexOf(marker)+marker.length).split("\n").slice(0,4);
+  expect(tail.some(line=>line.includes("references/contract-examples.json")),"pointer to references/contract-examples.json required").toBe(true);
+  expect(existsSync(EXAMPLES),"references/contract-examples.json must exist").toBe(true);
+  return JSON.parse(readFileSync(EXAMPLES,"utf8"));
 }
 function checkDoc(d) {
   expect(Object.keys(d.inputs).sort()).toEqual([...INPUT_KEYS].sort());

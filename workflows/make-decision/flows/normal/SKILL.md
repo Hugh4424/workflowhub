@@ -192,4 +192,4 @@ started_at: <ISO 时间>
 
 ## 方法来源与失败
 
-方法写作指向 skills/spec-specify/SKILL.md「技能写作规范（WR001）」；本流程仅编排，不复制专业方法。原始执行、测试、审查与用户答复沿现有记录接口保单份，失败和未执行保持真实。表与正文通过只证明材料契约，真实调用/页面/同范围减负与成本必须按当前spec验收，未取得写 incomplete 与具体条件/owner。
+方法写作与失败口径见 `skills/spec-specify/SKILL.md` 的 WR001；本流程只编排不复制方法，失败与未执行保真实，未取得写 incomplete 与 owner。

@@ -38,13 +38,7 @@ stage-skill-plan.json 仍在本技能原路径提供 required_skills/optional_sk
    沿这条唯一入口提交同一个 group 请求，内部各 provider 独立上下文并行，
    不等一个来源结束再派下一个，不给 provider 同源发现或其它 provider 的意见。
    用宿主子代理工具起一个「审查者」不等于外源审查；同族子代理只记 `same_source_degraded`。
-   **具体错法（2026-12-06 实测，六张 Phase 卡因此 0 次真外源）**：
-   拿 `list_subagent_models` 去查「有几家 provider」，看见只有一家就记 `unavailable`。
-   那个工具查的是**宿主给我派子代理的路由**，不是本入口的审查 provider；
-   审查 provider 由 3rd-review 配置决定，与本单元的子代理路由无关。
-   两者混用会得出「只有一家、只能同族」的假结论，而配置里可能十几家都 enabled。
-   **判「provider 不可用」只能看本入口返回的 `provider_results[]` 的真实终态**，
-   不看自己那一侧的工具能起几个子代理。
+   具体错法（2026-12-06 实测，六张 Phase 卡因此 0 次真外源，含判法与配置归属）整段见 `references/known-diseases.md`。
    文档 unit 的完整材料、顶层 ref 解析和单一原件 producer 沿本文件“现有接口”。
    代码按下方适配边界执行，不能为了共用编排改走文档 runner。
 4. **逐源保真**：沿工具返回的实际 adapter/source/model 和可信身份事实，分开标明异族、同族补充、
@@ -101,33 +95,11 @@ spec-prd 的整体审查只核整稿关系，不补签 task-maker 的任务节�
 
 ### 辅助方法和计划新增作者在哪里接入？
 
-下列方法在交回其所属作者前，实际核对本表的产物接收者和审查动作指针。
-辅助方法只交供件，不能代作者审；已经属于同一对象的供件不另开审查周期。
+完整接入表（十行逐字原文）、spec-maker 的接入身份与未来 producer 的开工要求见 `references/helper-integration.md`；正文只留一条当前状态：
 
 | 实际方法 | 产物接收者／本轮审查归属 |
 | --- | --- |
-| decision-log、task-breakdown、deep-research、anysearch、knowledge-graph、talk-with-zhipeng、grill-with-docs | 原来源／答复／拆包供件回决策包或规格作者；原样整理不再生成独立决定，实际改变方案由所属单元作者交审 |
-| material-writing、unit-kernel、simplicity-guard、project-norm-init、norm-sync、ui-copy-discipline | 写法与规则是输入；实际材料由对应作者交审，规则更新仍按规范同步的独立验证合同 |
-| spec-clarify | 真实答复后的修订交 spec 作者；发题后未答分支立即返回，不提前改稿或启动审查 |
-| testing-system-blueprint、test-routing-advisor | 测试设计回 spec-plan／Phase 作者；执行时测试路线回 run-phase，判类不代测试 |
-| backend-testing、frontend-testing、fullstack-slice-testing、isolated-browser-qa | 原独立测试角色交真实命令／页面结果回开发；不为测试报告再递归派质量角色 |
-| design-source-readiness、design-source-extraction、figma-make-prompt、frontend-component-quality、frontend-prototype-render及 external 设计参考 | 设计供件回实际原型／产品作者；原型保 plan-design-review 独立设计审、浏览器验收及真实展示确认，代码仍走 run-phase |
-| answer-as-page、stage-handoff、stage-reflection、stage-close、workflowhub-host-protocol、workflowhub-multica-sync、resolving-merge-conflicts、diagnosing-bugs | 派生件／事实／修复交所属真实作者，保各自读回、独立测试与授权边界；不建新进度权威 |
-| review、architect-code-review、plan-ceo-review、plan-eng-review、plan-design-review、intake-decision-review、spec-analyze、third-review | 审查镜头／分析／执行适配供本次审查角色，原件回作者；reviewer 不递归自派 reviewer |
-| spec-maker（ordinary-package-work） | 在真实 make-decision/detail 内交本包规格增量、完整十一格卡与意图翻译，以自身 spec-maker 身份一次审整包增量；规格／计划写法是其内部 helper，不拆多个审查周期，也不假标 phase-maker。合法接入参数见下段 |
 | 计划新增 spec-task（当前未创建） | P9 的唯一任务细节标准，由 task-maker/spec-prd/spec-plan 实际消费；它不是第二作者或派发器，任务节回节面、工程 Task 回所属计划／代码面 |
-
-spec-maker 的接入身份为 `materials.unit=spec-maker`、`surface=unit/spec-maker`，
-真实发生地为 `stage=make-decision`、`review_track=detail`，仍用该地配置选源。
-合同内容读本单元自己的 `contracts/spec-maker.md`，`unit_material` 为
-`{spec_increment, convergence_card, intent_translation, route}`；审查在规格定稿后、Phase 前发生。
-身份与 stage 不互换；本普通作者不产 PRD，不能混入规划 PRD 或要求额外产物。
-旧 `{spec, phase_authorities, phase_index}` 只作历史兼容；代码登记未就绪时只停该调用回原接线 owner，
-保真实错误，不冒已派。
-
-未来 producer 开工先实际读本节并交依赖供件：真实 caller、完整产物形状、适用合同、
-路由、回件作者与受影响验收。未注册只停该调用，交原接线 owner；不造空壳、
-不声称未来技能已存在、不改原十九卡或原 spec/index 代其实现。
 
 ### 共用编排怎样保住代码审查？
 
@@ -221,6 +193,19 @@ OCR 检测失败、缺源或实际不可用按原规则保源继续，不改用�
 
 UI 任务时按十二问另看六件：是不是 UI、设计稿齐不齐、视觉证据有没有、前端质量过不过、组件有没有复用和沉淀、功能有没有真接线；适用阶段：三阶段都问，问法见下（写需求问计划里有没有、排阶段问验收里有没有、写代码问实际证据有没有）；三来源都缺时记「未知」加负责人，不默认非 UI；缺截图或差异原件即报缺视觉证据；缺任一项即记发现、不算通过；实现者不能自签。第③问、第④问与第⑤问（第③④⑤三件）读第 7 步七项界面判定字段：UI 适用性、UI 合同、组件质量图、真实消费者、状态所有者、类型化视图模型、样式令牌所有者。方向审查（make-decision 四问）不加 UI 问；非 UI 任务不出现这套问题。
 审查记录写清读了哪些材料、看了哪些页面、哪些没看；材料存在不当已读；没看成记未读或不可用、不算通过；看不到页面时截图只支持视觉对照。
+
+### A1–A8 八条判法（留正文）
+
+八类病表与 A2／A7 两个专段见 `references/known-diseases.md`；这八条判法是审查者当场要用的判据，逐条留正文，不复制表里「能不能防」与「防不了归谁」两列。
+
+- **A1 门禁没测目标**：要求审查者核「这条 finding 依赖的门禁是否读了被改的那个文件」，判法是 finding 必须同时给门禁命令原文与被读文件路径两件，缺一件按不可判记。**第五种另加一条辅助判据**：凡「跑完看到绿」的读数，`Test Files` 的数字必须等于你数的文件数；数字对不上就是有文件被吞，不记通过
+- **A2 `ORACLE-*` 零命中**：要求每个 `oracle` 名带「断言位置」：要么 `测试文件:行`，要么「人读协议＋判者角色」。判法：填了名字却给不出断言位置的，按未填记，不许写成通过（本卡自己就按这条写了人读协议栏）；专段判法：审查侧逐条核「这个 oracle 名有没有被断言」，核不到就是 finding。
+- **A3 判据没有定义词**：要求每处用法同时给定义处指针；判法是审查者发现「用了未定义判据词」即 finding，finding 必须给两个行位：用法行、定义行缺位
+- **A4 同一份材料内两句相反指令**：**第 12 问第三件「越了哪条边界」正好覆盖它**：判法是并排读「唯一判据白名单」与「引用依据」两处，finding 必须给两处行号与冲突句
+- **A5 永远为真**：要求每条「怎样算通过」写「弄坏哪里必红」；判法：无必红的通过条件按恒真记，审查者必须报 finding
+- **A6 口号伪装成规则**：要求每个规则句带落点与责任人两件；判法：给不出落点与责任人的句子按口号记，审查者必须报 finding
+- **A7 字段格式不让写说明**：正确姿势已有先例：`skills/spec-plan/templates/phase-template.md` 的 G-2 示例保留字段名、把披露写进值内。推广判法：任何字段的补充说明写在字段值内、用括号或分号分隔，不改字段名、不新造字段；专段判法：给一个依赖字段写「P3（附注：T005 是本文内引用，不是依赖）」，改前解析出两个 token、改后只解析出一个；删掉括号说明后两种解析相同。
+- **A8 循环依赖**：要求状态类结论（`pass`／`incomplete`）不得作为同一对象继续工作的前置；判法：finding 必须给「甲等乙、乙等甲」的两条依赖原文
 
 ## 结果卡与修复卡
 
@@ -342,24 +327,9 @@ OCR 不可用时四件齐：检测输出与原始失败各沿其唯一原件引�
 
 ## 八类已确诊的病：审查这一层能防哪些、防不了的归谁
 
-十九张卡交回后确诊八类病。下表逐类回答三件：审查合同这一层能不能防、怎么写怎么判、防不了归谁。
+十九张卡交回后确诊八类病。`references/known-diseases.md` 的表逐类回答三件：审查合同这一层能不能防、怎么写怎么判、防不了归谁。
 **这张表不是新的门，也不是新的 finding 类型**：它能防的已经写进上面各节与五个合同（同批落），
 防不了的交给表里具名的 owner 与最小改法。命令与检查器的实现不在本文件，本文件只给归因与判法。
-
-| 编号 | 病 | 审查合同能防吗 | 怎么写、怎么判 | 防不了时归谁 |
-| --- | --- | --- | --- | --- |
-| A1 | 门禁没测目标（只断言文案／读同名不同路径的文件／`grep -c` 零阅读／多任务共用一条门禁两个 grep 都 0／**文件名拼错被 vitest 静默吞掉、退出码仍 0**） | 只能部分防 | 要求审查者核「这条 finding 依赖的门禁是否读了被改的那个文件」，判法是 finding 必须同时给门禁命令原文与被读文件路径两件，缺一件按不可判记。**第五种另加一条辅助判据**：凡「跑完看到绿」的读数，`Test Files` 的数字必须等于你数的文件数；数字对不上就是有文件被吞，不记通过 | 主要归 `tools/cli/check-phase-acceptance.mjs`（扩 `stringGateGaps`：命令里的路径与卡内写集比对，不同则拒）与 `skills/spec-plan/templates/phase-template.md`（门禁写法要求给「弄坏必红」）；owner 是 P7 与模板四写主 |
-| A2 | `ORACLE-*` 零命中（名字填了、底下没有断言） | 只能部分防 | 要求每个 `oracle` 名带「断言位置」：要么 `测试文件:行`，要么「人读协议＋判者角色」。判法：填了名字却给不出断言位置的，按未填记，不许写成通过（本卡自己就按这条写了人读协议栏） | 归 `skills/spec-plan/templates/phase-template.md`（`oracle` 与 `GREEN 判定器` 各加「断言位置」子件）与 `tools/cli/check-phase-acceptance.mjs`（新拒绝码 `oracle-not-backed`）；owner 是 P7 与模板四写主 |
-| A3 | 判据没有定义词（「中断点为空」「用时明显下降」等） | 能防 | 要求每处用法同时给定义处指针；判法是审查者发现「用了未定义判据词」即 finding，finding 必须给两个行位：用法行、定义行缺位 | 定义本身归写卡技能（`skills/spec-plan/SKILL.md` 与模板）；owner 是 P7 |
-| A4 | 同一份材料内两句相反指令 | 能防 | **第 12 问第三件「越了哪条边界」正好覆盖它**：判法是并排读「唯一判据白名单」与「引用依据」两处，finding 必须给两处行号与冲突句 | 不适用（合同层能防）；写卡侧一致性自查归模板，owner 是 P7 |
-| A5 | 永远为真（两版都不经历该过程；或有 `unavailable` 逃生口） | 能防 | 要求每条「怎样算通过」写「弄坏哪里必红」；判法：无必红的通过条件按恒真记，审查者必须报 finding | 不适用；写卡侧归模板与 `skills/spec-plan/SKILL.md`，owner 是 P7 |
-| A6 | 口号伪装成规则（「零到三条」「不建第二账本」） | 能防 | 要求每个规则句带落点与责任人两件；判法：给不出落点与责任人的句子按口号记，审查者必须报 finding | 不适用；写卡侧归 `skills/material-writing/SKILL.md` 与模板，owner 是 P7 |
-| A7 | 字段格式不让写说明（改字段名、改前缀、依赖字段写说明致「T005 依赖 T005」） | 不能防（纯工具缺陷） | 正确姿势已有先例：`skills/spec-plan/templates/phase-template.md` 的 G-2 示例保留字段名、把披露写进值内。推广判法：任何字段的补充说明写在字段值内、用括号或分号分隔，不改字段名、不新造字段 | 归 `runtime/stage/stage-content-contracts.mjs` 的 `fieldValue` 与 `Dependency` 的前导 token 解析（括号说明与声明分开读）；owner 是 P7。**这条最容易修、收益最大** |
-| A8 | 循环依赖（甲等乙、乙等甲） | 只能部分防 | 要求状态类结论（`pass`／`incomplete`）不得作为同一对象继续工作的前置；判法：finding 必须给「甲等乙、乙等甲」的两条依赖原文 | 主要归写卡技能（依赖定序）与 `spec.md` 的阶段依赖表；owner 是 P7 与 spec 作者 |
-
-**A2 专段：怎么让「填了一个没有断言的名字」被当场发现。** 最小改法三件，缺一件都发现不了：①模板的 `oracle` 与 `GREEN 判定器` 两个字段各加一个子件「断言位置」，只接受 `测试文件:行` 或「人读协议＋判者角色 id」两种值；②`tools/cli/check-phase-acceptance.mjs` 加具名拒绝码 `oracle-not-backed`（名字在 `tests/`＋`tools/`＋`runtime/` 零命中且未声明人读协议时拒）；③审查侧逐条核「这个 oracle 名有没有被断言」，核不到就是 finding。三件的 owner 分别是模板四写主、P7、wh-review owner。**本文件此前自己也犯了这条**：七个 `ORACLE-REVIEW-*` 名字在仓内零命中，已在相应阶段卡里补「断言位置」栏，本文件不再把 `grep` 计数当它们的门禁。
-
-**A7 专段：怎么让字段内披露对所有字段生效。** 根因在 `runtime/stage/stage-content-contracts.mjs` 的 `fieldValue` 与 `Dependency`：后者用 `\b[PT]\d+\b` 取 token，会把括号里的「T005」也当依赖，于是出现「T005 依赖 T005」。最小改法两件：①`Dependency` 只从值的前导声明段取 token，括号或分号之后的说明段不参与解析；②模板把 G-2 的写法从「纯文档示例」提升为通用规则。判法：给一个依赖字段写「P3（附注：T005 是本文内引用，不是依赖）」，改前解析出两个 token、改后只解析出一个；删掉括号说明后两种解析相同。owner 是 P7。
 
 ## Long-review host convention
 

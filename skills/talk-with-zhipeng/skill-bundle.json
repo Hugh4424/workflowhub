@@ -2,6 +2,8 @@
   "schema_version": 1,
   "skill": "talk-with-zhipeng",
   "files": [
-    "SKILL.md"
+    "SKILL.md",
+    "references/lenses.md",
+    "references/question-card.md"
   ]
 }

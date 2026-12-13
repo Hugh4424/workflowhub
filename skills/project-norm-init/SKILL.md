@@ -56,9 +56,9 @@ description: 规划、实施或验收需读取设计、前端、后端、接口�
 
 ## 非UI规范与索引
 
-- 后端：从 AGENTS 指针到 `specs/<域>/` 规则表，选「什么时候读」命中行，按锚点读唯一正文（默认正文 `architecture.md`）；表未建按「规则的建与读」建或记 `rule_table absent`；0 行写 `no_registered_rule`。核模块职责、依赖/存储边界、并发与失败owner；用当前架构/公开入口的实质源，不从HTTP存在推微服务。
-- 接口：从 AGENTS 指针到 `specs/<域>/` 规则表，选「什么时候读」命中行，按锚点读唯一正文（默认正文 `contract.md`）；表未建按「规则的建与读」建或记 `rule_table absent`；0 行写 `no_registered_rule`。定位输入/输出原合同、校验、错误、版本/兼容及真实caller；具体字段、状态和协议仍在唯一public contract。
-- 验收：从 AGENTS 指针到 `specs/<域>/` 规则表，选「什么时候读」命中行，按锚点读唯一正文（默认正文 `acceptance.md`）；表未建按「规则的建与读」建或记 `rule_table absent`；0 行写 `no_registered_rule`。核oracle、实际输入/环境、证据原件与未覆盖；已有质量治理协议优先引用，不复制字段/schema/账本。
+- 后端：按「规则的建与读」取行，默认正文 `architecture.md`；核模块职责、依赖/存储边界、并发与失败owner；用当前架构/公开入口的实质源，不从HTTP存在推微服务。
+- 接口：按「规则的建与读」取行，默认正文 `contract.md`；定位输入/输出原合同、校验、错误、版本/兼容及真实caller；具体字段、状态和协议仍在唯一public contract。
+- 验收：按「规则的建与读」取行，默认正文 `acceptance.md`；核oracle、实际输入/环境、证据原件与未覆盖；已有质量治理协议优先引用，不复制字段/schema/账本。
 
 各类保用途、读取时机、实际路径/稳定节、version/作用域、owner、consumer和最后更新。新正文作者按职责选 [后端架构](templates/backend-architecture.md)、[接口合同](templates/api-contract.md)、[验收](templates/acceptance.md) 样张；原八模板不减条款。模板只是写法，现runtime resolver/发布器消费bundle.files，不引入新installer或control面。
 
@@ -96,21 +96,7 @@ tokens/IA/brief 是单文件 Markdown；固定 frontend-design 闭包是 SKILL.m
 
 ## legacy 盘点说明
 
-以下名称解释 legacy_inventory 的盘点方面，供按真实范围整理，不是必填字段或额外校验要求；未读、未知和不适用分别说明原因。
-
-| 子项 | 盘点说明 |
-| --- | --- |
-| technology_stack | 当前技术栈及版本、构建方式 |
-| routes | 页面路由、入口与实际范围 |
-| css_side_effects | 全局样式及可能影响其它页面的副作用 |
-| data_entrypoints | 数据入口、读写与来源 |
-| component_candidates | 可复用或需整理的组件候选 |
-| testing_capability | 可执行的测试与浏览器验证能力、缺项 |
-| baseline | 当前可观察页面、行为与视觉基线 |
-| legacy_exceptions | 历史例外及保留理由、影响 |
-| first_page_candidates | 能限界的首个页面或区域候选 |
-| coupling_risks | 与样式、数据、组件和其它页面的耦合风险 |
-| minimal_scope_reduction | 缺少低耦合候选时的最小缩小方案 |
+盘点子项与说明见 [references/inventory.md](references/inventory.md)。
 
 ## 完成边界
 

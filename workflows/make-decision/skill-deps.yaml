@@ -4,6 +4,7 @@ files:
   - SKILL.md
   - skill-deps.yaml
   - steps.json
+  - references/step-update-timing.md
   - scripts/entry-evaluation.mjs
   - flows/small/SKILL.md
   - flows/small/steps.json

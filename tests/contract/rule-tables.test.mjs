@@ -694,3 +694,19 @@ describe("P6 兼容：markdown 链接锚点、html 目标与同文件嵌套区�
     expect((result.out.match(/BODY_DUPLICATE specs\/backend\/architecture-copy\.md/g) ?? [])).toHaveLength(2);
   });
 });
+
+describe("P20 T010 夹具：AGENTS 带 # 的正文引用不是表指针", () => {
+  it("带 # 的 AGENTS 链接不判 TABLE_INVALID，check 退 0", () => {
+    const root = tempProject();
+    expect(run(root, ["init", "--root", root, "--domain", "backend"]).code).toBe(0);
+    write(root, "specs/backend/architecture.md", "## 模块边界\n\n模块边界只按依赖方向，跨层调用必须经公开入口。\n");
+    const agents = read(root, "AGENTS.md");
+    // 带 # 的是正文引用，不是表指针：既不进声明集，也不该被判 TABLE_INVALID。
+    write(root, "AGENTS.md", `${agents}\n[源码](specs/backend/architecture.md#模块边界)\n`);
+    const result = run(root, ["check", "--root", root]);
+    expect(result.code, result.out + result.err).toBe(0);
+    expect(result.out).not.toContain("TABLE_INVALID");
+    expect(result.out).not.toContain("INDEX_DANGLING");
+    expect(result.out).toContain("PASS");
+  });
+});

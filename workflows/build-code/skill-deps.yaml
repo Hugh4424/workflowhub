@@ -1,4 +1,13 @@
 stage: build-code
+# Local portable execution files; public release policy remains with its owner.
+files:
+  - SKILL.md
+  - skill-deps.yaml
+  - steps.json
+  - references/phase-roles.md
+  - references/same-source-axis.md
+  - references/terminal-detail.md
+  - references/n045-history.md
 skills:
   - name: unit-kernel
     path: skills/unit-kernel/SKILL.md

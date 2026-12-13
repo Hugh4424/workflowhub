@@ -16,9 +16,7 @@ version: 2.3.0
 - 冲突回报：与本内核冲突时以内核为准；内核缺条或条号对不上记具名缺口，回报内核 owner（`skills/unit-kernel/SKILL.md` 的维护者），不就地改写正文
 - 升版顺序：先改内核正文并升版本，再同批改四处接线指针，最后逐处核四处同版与条号
 - 阶段口径四项：派谁、按什么走、什么情况停、阶段末怎么收；收窄按内核 R11，删「每个 Phase 怎么干」的步骤叙述。
-  **「谁写、谁判、谁签」不在此复述**：口径只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
-  （2026-12-04 补：本行原写把「派谁」展开成「阶段派了哪些角色」——这是把内核那套口径在这里**又写了一遍**，与内核 `:390`「同一句口径不在阶段技能或单元技能里再写一份」冲突。
-  N-045 的「九处只剩一套」就卡在这两处；判者 r9 判它归本卡写主，本卡已收口，故由 lead 一并收干净。本阶段只说「派谁」这一个词，不展开角色类别与自派关系。）
+  **「谁写、谁判、谁签」不在此复述**：口径只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`。（N-045 收口历史原注见 `references/n045-history.md`。）
 
 方法条款：本阶段第 2–9 步消费 `skills/run-phase/SKILL.md` 的 `#step-write-red-tests`、`#step-implement-change`、`#step-inspect-and-route-actual-tests`、`#step-run-tests`、`#step-inspect-acceptance-and-ui`、`#step-scan-diff`、`#step-review-change`、`#step-analyze-review-findings` 的方法与产物判据；本阶段正文只留步骤编号与产物，不另立第二套方法。
 
@@ -167,27 +165,16 @@ UI 实施先消费当前真实答复所批准原型与设计基准：沿build-pl
 
 ## 同源补充轴
 
-每Phase的review-change与正式审查使用相同scope、当前artifact/基线/diff、本 Phase 承接 AC、执行原ref、阶段合同、provider协议、审查重点、所需lens全文和仓库规范；开发者按下段直接派出独立Standards/Spec专业执行者，分别接收原件并列展示，两个执行者消费 `skills/review/SKILL.md` 的对应镜头。补充原文直接回开发者，由开发者沿认证 task handle 按 `docs/standard-workflow.md`「证据只留原始件（同字节即同一事实）」比较后用已认证task.appendRecord保存唯一原件或复用同字节原ref。
-
-开发者按 `skills/wh-review/SKILL.md#author-review-dispatch` 同批启动适用审查角色和独立测试；开发者向互不继承对方上下文的 Standards/Spec 专业执行者同时提供上述共同材料，并分别给 Standards 规范/baseline 或 Spec 来源。执行者只返回原文，不写文件；各执行者将原件分别直接回开发者，由开发者按当前 workflow 保存，在 Standards / Spec 两栏分别展示发现、范围和不可用原因，只汇总各栏数量及各栏最严重问题，不合并、不重排名、不选跨轴赢家。同源补充标为 same_source_degraded，不替代 OCR、不计异源 quorum；OCR 与补充也并排保留，各路失败、取消与迟到有效发现不被成功路覆盖。
-
-Standards 与 Spec 是由开发者直接派发的专业补充面，分别有独立上下文，不能用一人两栏或开发自审替代；执行角色与实际模型上下文预算只读内核 R1。三角色描述职责；review_host 只做 OCR 长等待宿主，不裁决质量、不实施、不替代两个补充面。brief 八节和六项回传只取 `AGENTS.md`「派发与回传」；不在这里复制第二份派发合同。
-
-现 stage row 保留真实 OCR 的 `review_origin`、失败及 `review_result_ref`；补充引用放既有 evidence/普通说明，不覆盖 OCR identity、不新增字段。单独读回补充事实时，`review_origin: same_source_degraded` 的 `review_result_ref.value` 为 `null` 且有 reason，原件仍由普通引用定位。已装 OCR 失败、超时或取消不被补充轴洗成通过；补充缺失、失败、取消、迟到 finding 各保原事实，继续安全修复，未测来源或空 findings 不冒成功。
+每 Phase 的 review-change 与正式审查使用相同 scope、当前 artifact/基线/diff、本 Phase 承接 AC、执行原 ref、阶段合同、provider 协议、审查重点、所需 lens 全文和仓库规范。开发者按 `skills/wh-review/SKILL.md#author-review-dispatch` 同批直接派出独立 Standards/Spec 执行者，分别接收原件、并排展示；两个执行者只返回原文、不写文件，由开发者沿认证 task handle 用 `appendRecord` 保存唯一原件或复用同字节原 ref。同源补充标为 `same_source_degraded`：不替代 OCR、不计异源 quorum、两栏不合并、不重排名、不选跨轴赢家，不覆盖 OCR identity；OCR 与补充并排保留，失败、取消与迟到有效发现不被成功路覆盖，空 findings 不冒成功；stage row 与读回细节见 `references/same-source-axis.md`。
 
 ## PR 描述方法
 
 本阶段不生成交付说明；交付说明在真正执行关闭的阶段（目前是规划收尾与终末验证）生成；本阶段只备 Evidence 与真实 diff 事实。
 
 ### Phase 三角色与七步顺序
+**每一个** build-code Phase 都固定开发者、独立审查者、独立测试者三个角色；开发是唯一 writer，独立审查者与独立测试者不改代码、测试或材料。执行 Phase 必须走 `skills/run-phase/SKILL.md` 的八个锚；主会话只做上下文设计、调研落盘与派遣，备好 Phase packet 后、开工前派一个执行父代理（开发者）；它自派二级，finding 回原开发者修。主会话只派发、落盘、核原件，代码由开发者写、测试由独立测试者跑、审查结论由独立审查者写、Phase 完成由独立判者判。主会话给执行子代理 Phase 卡与原件路径，执行子代理开工先读所属包需求与意图翻译表，产物落 `quality/evidence/<phase>/`，回传固定六项直接回执行者；开发不兼审。单元总结卡由主会话发送，卡形状指内核 R9（P5/T009 已落）；**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`；完整角色、七步与审查分级见 `references/phase-roles.md`。
 
-**每一个** build-code Phase 都固定开发者、独立审查者、独立测试者三个角色；开发者是唯一 writer（唯一写主、未就绪只补就绪空位归内核 R2），独立审查者与独立测试者不改代码、测试或材料。执行 Phase **必须走** `skills/run-phase/SKILL.md` 的八个锚（`#step-write-red-tests` 到 `#step-analyze-review-findings`，该技能「角色」节）：主会话只做上下文设计、调研落盘与派遣，备好 Phase packet 后、开工前派一个执行父代理（开发者），**执行者自派**独立审查者（判 diff 与 findings）与独立测试者（只读跑声明的测试面；两份原件分开，可并行），finding 回原开发者修。审查与测试的 brief 由执行者发（**本阶段特有**：主会话只发执行者 brief 一层）。单元总结卡由主会话发送，卡形状指内核 R9（P5/T009 已落）；本 Phase 不冒充闭环。主会话只派发、落盘、核原件；**本阶段特有**：代码由开发者写、测试由独立测试者跑、审查结论由独立审查者写、Phase 完成由独立判者判。**它自派二级**（同源审查、异源补盲、独立测试三个二级由执行者派，不由主会话代派）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。审查周期与适用阻塞定向复验只读内核 R1，普通改稿不重开整轮；**测试与审查分开**：开发者改完必须重测受影响验收，独立测试者按声明测试面复跑**受影响的 file／case**（不是全量重跑），未重跑不得记该条验收成立；审查不复核测试，测试不替代审查。审查与测试原件直接回开发者，由开发者沿原 workflow 保存并消费；主会话只收摘要与原件引用，不中转结论、不替开发者判断改不改。低风险 Phase 要省其中一角，必须在 Phase 契约头写缺口四件（本应由谁做、为什么没做、谁补、补之前哪条验收不成立）。**三角色与审查分级、失败来源口径互不改变**（原句唯一承载，删了就没有第二处）。
-
-**主会话给什么、执行子代理怎么开工（本阶段可执行正文）**：主会话给执行子代理 Phase 卡（含写集、声明测试面、AC 与 `gate_cmd`）、上下文指针、开工就绪表与当前材料，只发执行者 brief 与原件路径，不自己写代码、不自己跑测试。执行子代理开工先读所属包需求与意图翻译表，再按第 1 步读当前 spec/Phase 与写集，之后按第 2–9 步走。它自派二级：独立审查者一个（只判差异与发现）、独立测试者一个（只读跑声明面并逐条做功能验收，发现问题回开发者修、改完同一人复测受影响验收）；开发不兼审、测试不判 findings。产物落 `quality/evidence/<phase>/`（验收观察落 `acceptance/`）、`quality/tests/` 与 `quality/reviews/`；每件写产物头 `origin`。回传固定六项直接回执行者。
-
-<a id="six-class-dispatch"></a>
-
-**六类派发口径（本阶段唯一一份；主会话只读这一节就照它派）**：本阶段每个 Phase 把执行派给一个开发者（执行父代理），六类同名同序逐条答；单元技能只留自己的义务，不重复这批标准。
+<a id="six-class-dispatch"></a> **六类派发口径（本阶段唯一一份；主会话只读这一节就照它派）**：本阶段每个 Phase 把执行派给一个开发者（执行父代理），六类同名同序逐条答；单元技能只留自己的义务，不重复这批标准。
 
 1. **派几个**：每个 Phase 派一个执行父代理（开发者，唯一写者）；独立审查者与独立测试者由开发者自派，各一个。
 2. **什么时候派**：Phase packet 备好、开工就绪表的机器项真跑过并读回原件之后、开工前派。
@@ -196,7 +183,7 @@ Standards 与 Spec 是由开发者直接派发的专业补充面，分别有独�
 5. **审查谁触发**：开发者在实现就绪并明确通知后自派独立审查者与独立测试者各一个（同批发出，不等一个角色结束）；份数与批次读内核 R1；主会话只收原件与摘要。
 6. **谁向用户提问**：主会话问，一次真实答复；开发者不直接找用户，真歧义写进回传交主会话用 talk 问。提问门槛只读 `skills/unit-kernel/SKILL.md` 的 R3。
 
-1. 主会话备 Phase packet，含 spec、Phase 卡、AC、写集、测试命令、上下文指针与基线，交开发子代理。派发前先跑一次现有开工入口——`node tools/cli/stage-runtime.mjs run --action=execute --stage=build-code --project=<项目> --task=<任务> --task-path=<任务库>` 的首步——实际执行 Phase 卡「开工就绪表」的机器项并读回原件：正常输入真跑只读探针，结果落任务 `quality/tests/` 的原始回执，阶段行只留一条事实引用。机器项只接受只读 allowlist（`git rev-parse`——仅此一个 git 子命令，`status/log/show/diff` 会刷新索引或调用外部 diff 驱动而被入口拒绝；`node --version`/`node -v`、`shasum`、`sha256sum`、`uname`、`sw_vers`、`pwd`、`whoami`、`id`、`date`、`test`），解释器 `-c/-e` 与 `rm` 等写删命令一律拒绝；精确白名单以实现 `runtime/stage/stage-content-contracts.mjs` 的 `READ_ONLY_PROBES` 为准，本文只列可用项。入口非零即停相关派发，按报出的具名失败（缺就绪表、缺探针、期望不符、权限探不到、旧材料指纹 stale）回原输入负责人修，修完重走同一入口；stale 需先看同名 stale 原件再显式重跑，材料侧只读回入口原件、不另跑探针。人判项只记未核实与提供者，不阻断。就绪调用只是派发前的一次检查，不改游标职责、不设第二进度权威、不新增门。材料侧 `run-checks --material-root` 只读回该入口原件：省略 `--stage` 时只诊断，任何就绪缺口只打印 warning、退出码不变；其中只有非 archive、根为 `.../specs/<task>`、有 `phases/P*.md` 且有 `decision-log.md` 的材料才按 build-code 面读取；显式 `--stage=build-code` 才把缺表/缺原件/stale/drift/证据列不合法当失败（exit 1）。五列表「证据」列是**计划路径**语义：写任务证据根相对的 `quality/...`，真正原件由入口落成并由上面 stored original 的 receipt/output 引用；材料侧校验它非空、非绝对路径、无反斜杠或 `..`，已存在则记 `resolved`，未生成则记 `planned`，形状不合法即具名失败。派发门仍是上面的入口，不是这个只读检查器。
+1. 主会话备 Phase packet，含 spec、Phase 卡、AC、写集、测试命令、上下文指针与基线，交开发子代理。派发前按 Phase 卡「开工就绪表」跑一次现有开工入口（`stage-runtime.mjs run --action=execute`）的机器项并读回原件：正常输入真跑只读探针，结果落任务 `quality/tests/` 的原始回执，阶段行只留一条事实引用；入口非零即停相关派发，按具名失败回原输入负责人修，修完重走同一入口；人判项只记未核实与提供者，不阻断。材料侧 `run-checks --material-root` 只读回该入口原件，显式 `--stage=build-code` 才把缺表/缺原件/stale/drift/证据列不合法当失败；派发门仍是入口，不是这个只读检查器。只读探针白名单、五列表与证据列细节见 `references/phase-roles.md`。
 2. 开发实施、写测试、跑目标测试到通过，确认无待修项后通知主会话。
 3. 执行者在 `skills/run-phase/SKILL.md` 的实现就绪动作执行共用派发，适用同源／外源角色与独立测试同批发出，不得早于实现就绪并明确通知。实现就绪只表示开发子代理完成实施、目标测试与自查，可进入独立审测；它不等于开发完成。
 4. 普通 finding 回同一开发子代理；开发修完只复验受影响 file/case，审查与测试只复验受影响面。
@@ -204,9 +191,7 @@ Standards 与 Spec 是由开发者直接派发的专业补充面，分别有独�
 6. 主会话只核对四项：无 open finding、无未解释测试失败、Phase Done（按当前适用 AC 与缺口结论，不把带缺口冒完成）、AC 齐，然后推进。
 7. 只有改 AC 或方向、用户独占阻塞资源、必须有人承担严重风险，才回主会话按自动恢复方法处理，其余继续回原开发修复。
 
-两方回报须在开发最后确认之前汇合：审查回报列 finding 与未解决项；测试回报列命令、退出码、失败归因与覆盖限制。开发确认仅表示写主无待改项，不能替代两方回报。任一未回、仍有 open finding 或未解释测试失败，继续等该回报或回原开发修复，不提交本轮；无新消息不等于无问题。普通或迟到 finding 修复后，测试者重报受影响验收；审查仅按 R1 适用阻塞条件定向复验，开发再作最后确认。
-
-完成语义：实现就绪可启动独立审查与测试，不是开发完成；开发完成要等两方回报汇合、本 Phase 适用 AC 有当前结论或显式缺口、受影响复验完成。unknown/incomplete 或缺缺口记录不阻止同任务安全修复与审测，但不能写成完成；带缺口交付可在 `Done`/契约头列明缺口、条件、owner 与恢复条件，按 spec 记 unavailable/incomplete，不写 pass。审查 provider 取消、不可用或失败保原检测与失败事实，不是继续修复或审测的门。
+两方回报须在开发最后确认之前汇合：审查回报列 finding 与未解决项，测试回报列命令、退出码、失败归因与覆盖限制；任一未回、仍有 open finding 或未解释测试失败，继续等该回报或回原开发修复，不提交本轮。完成语义：实现就绪可启动独立审查与测试，不是开发完成；开发完成要等两方回报汇合、本 Phase 适用 AC 有当前结论或显式缺口、受影响复验完成，unknown/incomplete 不阻止同任务安全修复与审测，但不能写成完成。迟到与复验细节见 `references/phase-roles.md`。
 
 <a id="phase-delivery-done"></a>
 ### Phase 交付完成（不是测试通过）
@@ -278,28 +263,10 @@ authorize只记录/消费已有授权。每次Git前用 `runtime/interface/git-a
 最后 Phase 收口后同入口用 `build-code-ended` 刷新环 1–9，环 10 只取报告 skipped；stage-close 完成后由原调用方用 `stage-closed` 与新报告补终态。六事件、派生/比较与旧件保全规则只在 skills/answer-as-page/SKILL.md「驾驶舱自动派生与事件」维护；页面不写 task facts，不代当前阶段事实。
 
 ## 最后 Phase：终末承接
+复杂任务最后 Phase 使用本节覆盖方法8、10、12的终末执行：本 Phase 常规审查与整 stage 终末审查合为同一轮，原主审按具名风险事实选执行者；本次同批同源与外源全配置补盲均须实际发出，低风险不免外源。同范围完整同版已发 OCR 只保该同一次请求与原件，不先 phase 再 terminal 双审；其它 Phase 原方法保持。
+最后 Phase 对账沿途结论；仅 AC-BOUND-001/002 因依赖完整最终字节，在此作最终边界首次独立判定。冻结仅固定审查对象，允许有效 finding 修复及定向复验，不重派正常审查。 冻结前，开发必须完成页面审计并回读报告原件，按 `skills/frontend-testing/references/page-audit.md` 逐项核四态、真实 `{ref, sha256}` 证据和 `coverage_limits[]`，缺项具名保留，适用项缺证据或覆盖不得写通过；`summary.overall` 非通过时按 finding 处置，缺项按 finding 定位、路由、最小修复、独立复验，开发者不自签；校验命令与身份块见 `references/terminal-detail.md`。终末只复核四项：审计报告、修复记录、受影响面回归、独立复验证据，不重跑全量；沿途未闭环项逐条保留并定向复验；UI 任务另复核第 6 步对照结论与第 7 步组件沉淀，缺项记 finding 交原实施者，非 UI 跳过。
 
-复杂任务最后 Phase 使用本节覆盖方法8、10、12的终末执行：本 Phase 常规审查与整 stage 终末审查合为同一轮，原主审按具名风险事实选执行者；本次同批同源与外源全配置补盲均须实际发出，低风险不免外源。同范围完整同版已发 OCR 只保该同一次请求与原件，不先 phase 再 terminal 双审；其它 Phase 原方法保持。最后 Phase 对账沿途结论；仅 AC-BOUND-001/002 因依赖完整最终字节，在此作最终边界首次独立判定。冻结仅固定审查对象，允许有效 finding 修复及定向复验，不重派正常审查。
-
-冻结前，开发必须按 `skills/frontend-testing/references/page-audit.md` 完成页面审计并回读报告原件。
-用 `node skills/frontend-testing/scripts/check-page-audit.mjs --input <report.json>` 校验形状；退出 0 仅证明形状。
-逐项核四态、真实 `{ref, sha256}` 证据和 `coverage_limits[]`，不以校验退出代替页面判断。
-身份块 `object` 逐项核 `workspace`、`service`、`route`、`state`、`viewport`、`engine`、`engine_session`、`object_version`。
-缺项具名保留，适用项缺证据或覆盖不得写通过。
-`summary.overall` 非通过时按 finding 处置；冻结只固定审查对象。
-
-开发先定位页面、元素、状态、视口、身份、根因与 owner，再路由、最小修复、独立复验。
-设计问题回设计 owner，代码问题回有权写的副本；同一独立角色复验原问题与受影响回归，开发者不自签。
-局部按预算观察，不设固定轮数上限；一轮无新增通过项即停重复审计，保原因、缺口与下一路径。
-预算停止不当通过或失败；任务恢复按方法 9 分诊、换路继续，不由此新增整个任务的次数或时长上限。
-
-终末只复核四项：审计报告、修复记录、受影响面回归、独立复验证据，不重跑全量。
-沿途未闭环项逐条保留并定向复验，不把终末复核用作首次页面审计。
-UI 任务时，终末在四项之外另复核第 6 步的对照结论与第 7 步的组件沉淀记录：
-两尺寸对照项、用户接受的偏差、质量判据与写回路径逐项仍在，
-缺项记 finding 交原实施者；只复核已有原件，不重跑全量，非 UI 跳过。
-
-终末的 **spec-analyze 只聚合**：第 2 段消费各 Phase 已产生的 AC 结论、交付面 verdict 与原件，做跨 Phase 对账与未闭环 case 补查，不重跑全量、不重新发现已由 Phase 审查覆盖的缺失；某 Phase 交付面缺失即判该 Phase 审查失效，回原 Phase/原审查者，不在终末补。**close 只发布**：commit、push、PR、merge、archive、cleanup；AGENTS/GLOSSARY/模块索引/代码图/final-report 与归档范围在各自 Phase 内完成，stage facts 由对应 stage 写主（make-decision）自担；close 只读核，不改内容，任何内容修改即判前面 Phase 未完成，回原 owner 修。
+终末的 **spec-analyze 只聚合**：消费各 Phase 已产生的 AC 结论、交付面 verdict 与原件，做跨 Phase 对账与未闭环 case 补查，不重跑全量、不重新发现已由 Phase 审查覆盖的缺失。**close 只发布**：commit、push、PR、merge、archive、cleanup；内容与归档范围在各自 Phase 内完成，close 只读核、不改内容，任何内容修改即判前面 Phase 未完成，回原 owner 修。细节见 `references/terminal-detail.md`。
 
 1. 冻结实现
 2. spec-analyze

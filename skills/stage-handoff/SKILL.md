@@ -42,7 +42,7 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 
 ### 步骤 3：发布前回读并保存检查原件
 
-3. 发布前，实际回读来源中的 task/stage、四类信息、阶段值和纯文本引用路径，按“回读结果”报告本次检查结果、输入范围、具体路径和原始错误。先用现有安全写入工具把原始检查输出保存为当前 task 的 quality/tests 唯一原件，确认它已存在且可读；失败观察也如实保存。已有实际命令输出只引用原件，不复制。检查结果不是继续工作的许可；检查输出无法保存时如实披露，不能声称本次检查原件已产生。交接边界按下方「交接文档图回执」执行：本阶段 owner 产出文档图更新回执，正文只引用其绝对路径；读者按同一路径读回同一字节，不重跑代码图，不写每工作树副本。
+3. 发布前，实际回读来源中的 task/stage、四类信息、阶段值和纯文本引用路径，按“回读结果”报告本次检查结果、输入范围、具体路径和原始错误。先用现有安全写入工具把原始检查输出保存为当前 task 的 quality/tests 唯一原件，确认它已存在且可读；失败观察也如实保存。已有实际命令输出只引用原件，不复制。检查结果不是继续工作的许可；检查输出无法保存时如实披露，不能声称本次检查原件已产生。交接边界按下方「交接文档图回执」执行：本阶段 owner 用 `appendRecord(handoffDir, "knowledge-graph-handoff", "json", bytes)` 产出文档图更新回执（字节含 `payload_paths`），正文只引用其绝对路径；读者按同一路径读回同一字节，不重跑代码图，不写每工作树副本；缺件或字节不符退 `HANDOFF_GRAPH_RECEIPT_MISSING`，逐条原文见 `references/graph-receipt.md`。
 
 做完：本次回读的原始检查输出已保存为当前 task 的 `quality/tests` 唯一原件且确认可读；报告里有输入范围、具体路径与原始错误。
 做错：没保存检查输出就说检查通过；把检查结果当继续工作的许可；图回执缺件仍写「图已更新」。
@@ -68,18 +68,7 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 
 取令牌与发布是两次调用，必须传同一份 `bytes`：先在 `runtime/task/task-store.mjs` 调 `assertStageHandoffPublish({ taskRoot, stage, bytes })`，它返回本次签发的 `token`（形如 `stage-reflection:<sha256>`）；再把整个返回对象作为 `options.assertion` 传给 `appendRecord`，比较的是其中 `options.assertion.token`。
 
-四类拒发，每条写清「看到这个码做什么、回谁」：
-
-- `HANDOFF_ASSERTION_REQUIRED`：没有同一令牌，或令牌不是本次由 `assertStageHandoffPublish` 签发；先按上一句取同一令牌再发。直写会在 `quality/evidence/closeout/external-writes/` 留一条 `handoff_assertion_bypass` 记录，那是失败留痕，不是发布许可；回原 stage owner 核发布路径。
-- `STAGE_REFLECTION_MISSING`：当前 stage 行没有七项聚合、`record_refs` 打不开或 `cost_ref` 不是账本行；回阶段收口执行者（owner＝原 stage owner）补齐 `facts.jsonl` 阶段行七项后重发，不造七项。
-- `COST_LEDGER_MISSING`／`COST_LEDGER_EMPTY`：账本不存在、没有 27 列真实数据行，或复盘 `cost_ref` 与最新行不一致；回阶段成本记录者按既有成本入口补一行，缺行不发。
-- `HANDOFF_POINTER_MISMATCH`：指针的 `handoff_sha256`、`cost_line_ref`、`spec_analyze_ref`、`fifth_line_ref`（读不到阶段复盘或晋升行）与本次不符，或 `handoff_path` 已存在且字节不同；回原 pointer owner 改同一份 `quality/evidence/p9/<stage>-handoff.json` 后重取令牌重发，不换固定名。
-
-另三类各按名字处置：
-
-- `HANDOFF_POINTER_MISSING`：收口步骤没声明 `closeout_handoff_ref` 指针，或指针不可读；回 pointer owner 补声明。
-- `HANDOFF_ALREADY_PUBLISHED`：同字节已发布过；不新增第二份，改用既有 ref 读回。
-- `RECORD_SEQUENCE_EXHAUSTED`：当日三位序号耗尽；不覆盖旧件，回 stage owner 换日或披露未发布。
+看到拒发码，按码回对应 owner 补件后重发；逐码「看到这个码做什么、回谁」的原文见 `references/refusal-codes.md`：`HANDOFF_ASSERTION_REQUIRED`、`STAGE_REFLECTION_MISSING`、`COST_LEDGER_MISSING`／`COST_LEDGER_EMPTY`、`HANDOFF_POINTER_MISMATCH`、`HANDOFF_POINTER_MISSING`、`HANDOFF_ALREADY_PUBLISHED`、`RECORD_SEQUENCE_EXHAUSTED`。
 
 ### 步骤 6：写后只读确认与指针纠正
 
@@ -109,13 +98,7 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 
 ## 交接文档图回执
 
-交接需要文档图更新时，由当前 stage owner 在发布 handoff 正文前执行一次文档图增量更新，并留下可回读的既有对象，不新增目录、schema 或账本：
-
-1. **producer**：在认证 worktree 对本次真实改动文档执行 `graphify update . --no-cluster`（或 caller 给出的等价精确文档范围），记录 argv、cwd、退出、超时、原始 stdout/stderr 和 payload 变化；`updated` 只以 graph.json／manifest.json／.graphify_analysis.json／cache/semantic 的真实 blob 变化为证，stat-index 等 sidecar 单列，exit 0 也可能是 `unchanged`。工具不可用或失败记 `unavailable`／`failed` 与原始诊断，不阻断 handoff 发布，也不得用旧图、缓存或每工作树副本代读。
-2. **回执**：调用一次现有 `runtime/interface/safe-write.mjs` 的 `appendRecord(handoffDir, "knowledge-graph-handoff", "json", bytes)`，`handoffDir` 为既有 `quality/evidence/handoff`；字节为 `{task_id, stage, status: updated|unchanged|failed|unavailable, command, cwd, exit_code, signal, timed_out, payload_paths, sidecar_paths, reason, recorded_at}`。返回的绝对路径就是回执 ref，不另造固定名；同内容不重复写。
-3. **引用**：handoff 正文的「关键事实与数据状态」只写该绝对路径与回执字节的 sha256（可用 `shasum -a 256`），不复制回执正文、不把 sidecar 变化写成图更新。
-4. **consumer/读回**：下游从 handoff 正文取该绝对路径，先核 task/stage，再按同一路径读同一字节并核对 sha256；路径缺失、不可读或字节不符时具名失败 `HANDOFF_GRAPH_RECEIPT_MISSING` 并交回原 stage owner，不以当前工作树字节、旧图或缓存顶替，不猜最新文件名。
-5. 本回执只覆盖交接的文档图更新；代码图在 Phase 内更新并随该 Phase 提交，close 不跑图、不写图回执，两者不互相替代，本回执不证明图语义质量。
+文档图回执的 producer、回执对象、引用、consumer/读回与边界五条逐字原文见 `references/graph-receipt.md`；本节只留指针，不重写摘要。
 
 写完材料，按概念名「材料写作形状」见指针索引，逐条做「写完自检」；核不过就改，不交出去。
 

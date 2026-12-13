@@ -12,6 +12,8 @@
     "contracts/workflowhub-result.v2.json",
     "contracts/workflowhub-result.v3.json",
     "manifest.json",
+    "references/helper-integration.md",
+    "references/known-diseases.md",
     "scripts/review-materials.mjs",
     "scripts/review-provider-client.mjs",
     "scripts/review-result.mjs",

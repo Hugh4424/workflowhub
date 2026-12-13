@@ -23,7 +23,7 @@ const dependencyStages=['build-plan','build-code','build-prd'];
 // P5/T009 TCR-P5-002: bundle now carries the methods and private checkers that
 // P2–P4 delivered and SKILL.md navigates. The file set is the only changed oracle;
 // each asset still has to resolve to a real file and missing files still throw ENOENT.
-const assets=['SKILL.md','scripts/collect-design-source.mjs','scripts/check-judgment.mjs','scripts/check-port-manifest.mjs','scripts/check-data-discipline.mjs','scripts/check-wiring.mjs','scripts/check-geometry.mjs','scripts/check-dom-parity.mjs','scripts/check-port-parity.mjs','scripts/check-feature-keep.mjs','scripts/check-visual-review.mjs','scripts/check-write-set.mjs','references/norm-alignment.md','references/isolated-consumption.md','references/collection-plan.md','references/port-method.md','references/data-and-state.md','references/wiring.md','references/verification.md','references/visual-review.md','references/collaboration.md','references/anti-patterns.md','templates/collection-plan.example.json'];
+const assets=['SKILL.md','scripts/collect-design-source.mjs','scripts/check-judgment.mjs','scripts/check-port-manifest.mjs','scripts/check-data-discipline.mjs','scripts/check-wiring.mjs','scripts/check-geometry.mjs','scripts/check-dom-parity.mjs','scripts/check-port-parity.mjs','scripts/check-feature-keep.mjs','scripts/check-visual-review.mjs','scripts/check-write-set.mjs','references/norm-alignment.md','references/isolated-consumption.md','references/collection-plan.md','references/port-method.md','references/data-and-state.md','references/wiring.md','references/verification.md','references/visual-review.md','references/collaboration.md','references/anti-patterns.md','references/contract-examples.json','templates/collection-plan.example.json'];
 const producers=[...assets.map(p=>'skills/design-source-extraction/'+p),'skills/design-source-extraction/skill-bundle.json'];
 const dependency=stage=>{
   const loaded=loadStageSkillManifest(ROOT,stage);
@@ -62,8 +62,8 @@ describe('P6 real manifest and registered payload consumption',()=>{
     const fields=stage==='build-plan'?['source','scope','norm_basis','items']:stage==='build-code'?['items','pending_review','blocked_scope']:['coverage','failures','commands'];
     for(const field of fields)expect(text).toContain(field);
   });
-  it('bundle declares complete 23 files, excluding bundle itself',()=>expect(complete(JSON.parse(read('skills/design-source-extraction/skill-bundle.json')).files)).toBe(true));
-  it('each of 24 actual producer paths has one complete ownership record',()=>{
+  it('bundle declares complete 24 files, excluding bundle itself',()=>expect(complete(JSON.parse(read('skills/design-source-extraction/skill-bundle.json')).files)).toBe(true));
+  it('each of 25 actual producer paths has one complete ownership record',()=>{
     const rows=registered();expect(validEntries(rows)).toBe(true);
     for(const row of rows)for(const path of row.named_data_readers)expect(fs.existsSync(join(ROOT,path)),path).toBe(true);
   });
@@ -87,7 +87,7 @@ describe('P6 real manifest and registered payload consumption',()=>{
   });
   it('missing dependency fails explicit consumer assertion, not skipped',()=>{
     const f=fixture('build-code');try{
-      expect(resolveSkillPackage({packageRoot:f.root,manifestPath:'workflows/build-code/skill-deps.yaml',dependency:f.dep}).resolved_bundle_paths).toHaveLength(23);
+      expect(resolveSkillPackage({packageRoot:f.root,manifestPath:'workflows/build-code/skill-deps.yaml',dependency:f.dep}).resolved_bundle_paths).toHaveLength(24);
       fs.writeFileSync(f.manifest,yaml.dump({stage:'build-code',skills:[]}));
       const loaded=loadStageSkillManifest(f.root,'build-code');
       expect(()=>expect(loaded.manifest.skills.find(d=>d.name==='design-source-extraction')).toBeDefined()).toThrow();
@@ -95,7 +95,7 @@ describe('P6 real manifest and registered payload consumption',()=>{
   });
   it('declared file removed fails actual resolver',()=>{
     const f=fixture('build-code');try{
-      expect(resolveSkillPackage({packageRoot:f.root,manifestPath:'workflows/build-code/skill-deps.yaml',dependency:f.dep}).resolved_bundle_paths).toHaveLength(23);
+      expect(resolveSkillPackage({packageRoot:f.root,manifestPath:'workflows/build-code/skill-deps.yaml',dependency:f.dep}).resolved_bundle_paths).toHaveLength(24);
       fs.unlinkSync(join(f.base,assets[1]));
       expect(()=>resolveSkillPackage({packageRoot:f.root,manifestPath:'workflows/build-code/skill-deps.yaml',dependency:f.dep})).toThrow(/ENOENT/);
     }finally{f.cleanup();}
@@ -104,7 +104,7 @@ describe('P6 real manifest and registered payload consumption',()=>{
     const f=fixture('build-code');try{
       const bundle=JSON.parse(fs.readFileSync(join(f.base,'skill-bundle.json')));bundle.files.pop();fs.writeFileSync(join(f.base,'skill-bundle.json'),JSON.stringify(bundle));
       const resolved=resolveSkillPackage({packageRoot:f.root,manifestPath:'workflows/build-code/skill-deps.yaml',dependency:f.dep});
-      expect(resolved.resolved_bundle_paths).toHaveLength(22);
+      expect(resolved.resolved_bundle_paths).toHaveLength(23);
       expect(complete(bundle.files)).toBe(false);
     }finally{f.cleanup();}
   });

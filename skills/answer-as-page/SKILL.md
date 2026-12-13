@@ -63,7 +63,7 @@ caller给真实问题、材料/任务事实/测试/审查/真实改动清单、�
 
 写作读 skills/spec-specify/SKILL.md「技能写作规范（WR001）」唯一正文，不复制。生成用本包templates/overview-template.html；自动派生依赖受支持的Runner安装闭包，不能只孤立复制技能目录；独立浏览器验收读 skills/isolated-browser-qa/SKILL.md。来源/U1–U13取舍唯一登记在skills/catalog.yaml及skills/reuse-registry.md。
 
-只改方法、不搬上游打包程序。首个真实页不满足用户、考虑退回renderer时，先报约+977KB、三层许可（两文本未随包发布）、黑盒不可重建/自修；补许可/真实决定后评估，模板绿不默认回退，数字仅作来源对照。ADR-012/研究原件两历史先例：每阶段一页装置按迁移表全删；监控页生成者被删、页面陈旧33天，承诺的退役提示条实测不存在。材料枚举测试固定白名单、不扫目录，新增页不自动报警；禁第二进度权威，允许只读派生。
+只改方法、不搬上游打包程序。考虑退回renderer时按 `references/renderer-rollback.md` 的数字、许可与前例证据评估，模板绿不默认回退；禁第二进度权威，允许只读派生。
 
 生成入口由 caller 在「共同刷新」执行，唯一消费者是阶段主会话与 build-code 终末，owner 为本技能维护者；等价宿主原生入口接管且正文改指它，或技能退役时删除薄脚本。
 
@@ -83,7 +83,7 @@ CLI 的认证任务位置由 `openTask` 与 `openCurrentTaskWorkspace` 既有own
 
 `build-page-data.mjs` 从 task.json 认证当前 linked worktree，读取 decision-log/spec/纯指针索引与其 Phase 卡、facts、真实 `git diff --name-only -z <baseline_commit>..HEAD`、测试审查与研究原件。15 类来源沿 P5 的来源表：req 沿当前材料与既有需求索引的真实引用读取 raw-requirements 原件，dec/goal/wp 取 decision-log，spec/acc/risk 取 spec，phase/task 取索引/卡/facts，file 取 diff，ires/eres 取研究与补充材料，test/review 取原件，pr 取报告第十环。需求索引仅导航，不代原文、不新建索引；原始需求原件缺失时 req 标缺并保留合法决定来源。外部研究仅认可定位外部来源指针，标题或内部清单保持缺；有 URL 不冒已抓取、已核权利或原文质量通过。读取目录根、递归目录与 task 原件均沿真实 task 边界拒绝 alias/越界，不吞成缺。每类有非空来源指针；缺项写「缺：具体原件」，来源指向存在的任务元数据并标明缺什么；未发生写「尚未产生＋到时补什么」。不从示例造事实，不写 task facts。
 
-十环原样取报告；侧车仍四键，派生路径的 source_fingerprint 含材料摘要，nodes 只含 stable_id/content_digest，追加 kind:<kind> 摘要。 测试数量仅含可识别运行器或当前材料 Phase 字面 gate 的执行收据；普通命令与未分类验证不计数，原件目录仍给来源，不据此声明所有测试已覆盖或通过。facts 原字节 hash 只作溯源，实变只取页面消费的当前 phase/task 游标位置；纯观察回执、时间和 source/evidence 指针不当业务进展。发布沿同名本地锁串行；替换前将读到的旧 HTML 与旧侧车分别以原字节摘要命名保留，同字节复用。新发布失败仍沿原恢复规则保未知新版本。页面与历史均在调用方任务库输出目录，仓库模板保持原组件与视觉。
+十环原样取报告；侧车仍四键（见「页与同名.nodes.json」段），派生路径的 source_fingerprint 含材料摘要，nodes 追加 kind:<kind> 摘要。 测试数量仅含可识别运行器或当前材料 Phase 字面 gate 的执行收据；普通命令与未分类验证不计数，原件目录仍给来源，不据此声明所有测试已覆盖或通过。facts 原字节 hash 只作溯源，实变只取页面消费的当前 phase/task 游标位置；纯观察回执、时间和 source/evidence 指针不当业务进展。发布沿同名本地锁串行；替换前将读到的旧 HTML 与旧侧车分别以原字节摘要命名保留，同字节复用。新发布失败仍沿原恢复规则保未知新版本。页面与历史均在调用方任务库输出目录，仓库模板保持原组件与视觉。
 
 | 事件 | 真实 caller 时点 |
 | --- | --- |

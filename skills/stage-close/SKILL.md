@@ -9,7 +9,7 @@ description: 阶段已交付且交付面已由最后 Phase 同源审查签字后
 
 ## 1. 核输入与未完成范围
 
-复杂任务的 build-code caller 提供唯一实际 final-report 的 ref/sha256，不猜最新文件。**报告原件的路径是 `quality/evidence/build-code/final-report.md`**（P5 报告对账读的就是它，见 `tests/contract/p5-report-reconciliation.test.mjs`）。**不要把报告写到 `quality/evidence/close/final-report.md`**——那个同名路径不是报告位置，它是 `runtime/task/delivery-claims.mjs` 里「收口仪式已开始」的意图标记：一旦那里有文件，收口消费者就要求 envelope／四类事实／真实使用者动作／成本读数／风险接受等八项齐备，缺一项即拒绝收口。2026-12-04 有一次实战就踩在这里：报告放错了路径，等于自己宣告要办收口仪式，然后被那些字段卡住十几轮，而本技能从头到尾并不要求它们。关闭 reader 先逐项读任务/材料/HEAD 身份、各 AC 原档位、未完成项与真实尝试、独立终末原件和失败；缺 ref、错任务或有缺口却声称全部完成时，明确缺口并交原 owner 修正，不宣称通过。报告生成时的 BOUND002 pending 可由后置独立原件指同一报告精确字节闭合，原报告不覆写。status 的有限投影不替代此读取，也不是 Git 或清理授权。每条未完成项另核类别属四类之一、证据、owner 与关闭动作或恢复条件；只写「缺材料」不分四类按未分诊算，交原 owner 重写。关闭 reader 另逐行核 final-report 的**固定四类事实表**：表头 `事实｜做到哪一步｜当时原件｜未覆盖条件或未取得（owner）`，四行按序 `产品行为`、`代码质量`、`实际物理交付`、`实际运行启用`；缺行、乱序、空列或 `未取得` 无具名 owner/恢复条件时报 `FINAL_REPORT_FACTS_INCOMPLETE`，交报告作者补齐；安装成功不替产品行为或实际运行启用作证。
+复杂任务的 build-code caller 提供唯一实际 final-report 的 ref/sha256，不猜最新文件。**报告原件的路径是 `quality/evidence/build-code/final-report.md`**（`tests/contract/p5-report-reconciliation.test.mjs`）。**不要把报告写到 `quality/evidence/close/final-report.md`**——那是 `runtime/task/delivery-claims.mjs` 的「收口意图标记」：一旦有文件，收口消费者就要求八项字段齐备，缺一项即拒绝收口。2026-12-04 实测踩过：报告放错路径＝自己宣告要办收口仪式，被那些字段卡住十几轮，本技能并不要求它们。关闭 reader 先逐项读任务/材料/HEAD 身份、各 AC 原档位、未完成项与真实尝试、独立终末原件和失败；缺 ref、错任务或有缺口却声称全部完成时，明确缺口并交原 owner 修正，不宣称通过。报告生成时的 BOUND002 pending 可由后置独立原件指同一报告精确字节闭合，原报告不覆写。status 的有限投影不替代此读取，也不是 Git 或清理授权。每条未完成项另核类别属四类之一、证据、owner 与关闭动作或恢复条件；只写「缺材料」不分四类按未分诊算，交原 owner 重写。关闭 reader 另逐行核 final-report 的**固定四类事实表**：表头 `事实｜做到哪一步｜当时原件｜未覆盖条件或未取得（owner）`，四行按序 `产品行为`、`代码质量`、`实际物理交付`、`实际运行启用`；缺行、乱序、空列或 `未取得` 无具名 owner/恢复条件时报 `FINAL_REPORT_FACTS_INCOMPLETE`，交报告作者补齐；安装成功不替产品行为或实际运行启用作证。
 
 **交付面输入**：关闭 reader 还要读最后一轮 Phase 的同一份 verdict，确认它已由该 Phase 同源审查者签字并覆盖交付面四项：① 本 Phase 改到的 `AGENTS.md`／`GLOSSARY.md`／`specs/modules/index.md`／代码图与改动同一提交；② final-report 四类事实随 Phase 更新；③ 本 Phase 所属 stage（含所依赖上游 stage，如 make-decision）的 stage 行与声明步骤的 step evidence 已在位，缺则 owner 是该 stage 写主，不是 close；④ 归档范围（源/归档路径/分支/worktree/临时目录）精确可读。缺任一项即停本次 close：回原 Phase 或上游 stage 写主补，不在 close 补，不以补说明、补检查或新检查器代替。
 
@@ -66,7 +66,7 @@ openTask从已定位包的runtime/task/task-handle.mjs导入，taskRoot/projectN
 
 **触发只定深度，不定写不写**：改动清单命中 `AGENTS.md`、`CLAUDE.md`、它们链接的本地目标或任一域五列表时，逐节查到底；没命中也要写十行记录，但**状态不能默认 `未变`**：每节都要按下表人读列真读一遍，`未变` 的证据必须是该节内容面的读数（读了哪份原件的哪一句、或哪条命令点名了什么），不是整文件退出码。
 
-**先跑三条现成命令**，逐条留 cwd、退出码与点名行：`node tools/cli/verify-structure.mjs`（索引表、冻结锚；当前 repo 的检查器已含「AGENTS/CLAUDE 全部本地链接与锚可达」时，同读它点名的文件与锚）；`npx --no-install markdownlint-cli2 AGENTS.md CLAUDE.md`（期望 0 error）；`git diff --name-only <merge-base>..HEAD`。这三条是**辅助读数**，不是分节证据：整文件退出 0 不能证明任何一节的内容没变。`rule-tables.mjs check` 有既有红，只作告警，不进本节结论。锚可达一律以 `verify-structure` 的 `ORACLE-AGENTS-LINK` 结果为准：它把连续连字符归一再比，PASS 即全文件本地锚可达（PASS 只有一行总结，没有逐锚点名行），非 0 时读它点名的文件与链接把失败归属到节；不自己另算 GitHub 锚。该检查器只覆盖无空格内联链接（`](...)`）与 `.md` 目标锚；引用式、标题式、带空格或指向非 `.md` 的链接要人读，读不了记「未覆盖＋owner」，不写通过。
+**先跑 `node tools/cli/verify-structure.mjs`**，逐条留 cwd、退出码与点名行；锚可达只认它的 `ORACLE-AGENTS-LINK` 结果（非 0 时按它点名的文件与链接归属失败到节）；它只覆盖无空格内联链接与 `.md` 锚，其余链接人读、读不了记「未覆盖＋owner」不写通过；但整文件退出 0 不是分节证据，不能证明任何一节没变。
 
 **逐节怎么查**（机器列只证明节存在与节内链接可达；内容每节都人读，机器绿不能替人读；命令跑不了写「未跑＋原因＋owner」，不写「通过」；节名按模板，表里的 `<该节标题>` 指该节在 `AGENTS.md` 的实际标题，按对照行取、没有对照行时用模板名）：
 

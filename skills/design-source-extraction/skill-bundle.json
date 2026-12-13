@@ -24,7 +24,8 @@
     "references/visual-review.md",
     "references/collaboration.md",
     "references/anti-patterns.md",
-    "templates/collection-plan.example.json"
+    "templates/collection-plan.example.json",
+    "references/contract-examples.json"
   ],
   "sources": []
 }

@@ -79,15 +79,15 @@ graphify path '已消歧的完整起点ID' '已消歧的完整终点ID' --graph 
 
 | 字段 | 写什么与证据要求 | 来源命令 | 没有时怎么写 |
 | --- | --- | --- | --- |
-| 业务句 | 动作／对象／失败信号三件，照录原问句 | 用户问题 | 写不出就停 |
-| 模块 | 模块路径与关键符号；候选与排除理由 | `git grep -n '<业务词>' -- '*.mjs' '*.md'`、`graphify query '<业务词>' --graph graphify-out/graph.json --budget 1200` | 未证：写查了什么、0 命中只证明当前工作树无此字面 |
+| 业务句 | 动作／对象／失败信号三件，照录原问句 | 七步 1 | 写不出就停 |
+| 模块 | 模块路径与关键符号；候选与排除理由 | 七步 2、3 | 未证：写查了什么、0 命中只证明当前工作树无此字面 |
 | 业务规范 | 服务哪条用户可见行为、禁止做什么 | `specs/api/contract.md`、模块 spec | 未证：无当前消费者 |
-| 领域规则 | 不碰 IO 的业务判断函数，记 `文件:行` | 读模块源码 | 未证：无书面规则 |
-| 接口合同 | 合同符号与五要素锚；没有合同就写「缺合同」并给 0 命中命令 | 合同符号、`specs/api/contract.md#专业规则与失败边界` | 缺合同（0 命中命令＋退出码＋owner） |
-| 上下游依赖 | 依赖谁、谁依赖它；标 public 面 | `graphify affected '<路径或符号>' --graph graphify-out/graph.json --depth 2`、`git grep -n '<符号>' -- runtime tools workflows tests` | 图过期／动态未证 |
+| 领域规则 | 不碰 IO 的业务判断函数，记 `文件:行` | 七步 4 | 未证：无书面规则 |
+| 接口合同 | 合同符号与五要素锚；没有合同就写「缺合同」并给 0 命中命令 | 七步 5 | 缺合同（0 命中命令＋退出码＋owner） |
+| 上下游依赖 | 依赖谁、谁依赖它；标 public 面 | 七步 3、6 | 图过期／动态未证 |
 | 输入输出标准 | 入参键集、返回形状、错误码、产物路径 | 合同正本或 `grep -n '^export' '<模块文件>'` | 未证：仅有实现 |
-| 影响范围 | 直接下游 + 测试选择器选中项 | `graphify affected` ＋ `workflows/build-code/case-selection.mjs` 的选择口径 | 该路径不在选择口径内就写「catalog 无此路径」 |
-| 验证方式 | 单测命令 + 真实入口 e2e 命令 + 退出码 + 日期；端到端单列一栏 | `package.json` 的测试脚本、`tests/e2e/` | 未跑写「未跑」，不写通过 |
+| 影响范围 | 直接下游 + 测试选择器选中项 | 七步 3、6；`workflows/build-code/case-selection.mjs` 的选择口径 | 该路径不在选择口径内就写「catalog 无此路径」 |
+| 验证方式 | 单测命令 + 真实入口 e2e 命令 + 退出码 + 日期；端到端单列一栏 | 七步 7 | 未跑写「未跑」，不写通过 |
 | 未证与 owner | 以上未证项逐条汇总，每条带具名 owner 与下一步 | — | 必填 |
 
 验证方式至少给一条 `tests/e2e/` 或真实 CLI 链命令，不能用单元测试代替；记退出码与覆盖范围（选了多少 case、跳过几条）。既有失败必须与本次引入分列：`card-04` exit 1、`card-10` exit 1 是既有失败基线，不能算本次通过。
@@ -163,20 +163,7 @@ host子代理按实际prompt抽取文档；不为此配置通用API key或调用
 
 ### 候选与成本
 
-检测只证明磁盘相对manifest的内容变化；manifest不含完整prompt/mode身份。候选应取**内容变化集合 ∪ 当前prompt/mode缓存未命中集合**，包括内容没变但prompt改了的文档。root与文件用realpath，`prompt_file`必须是`Path`。本次使用的prompt文件由实际宿主提供并先读取；缺失或不可读则该文档动作unavailable，不用空prompt替代。mode沿真实原图，不默切deep。当前安装库可用这些入口（执行前核实际签名，不以版本号设门）：
-
-```python
-from pathlib import Path
-from graphify.detect import detect_incremental
-from graphify.cache import check_semantic_cache, prompt_fingerprint
-root = Path(project_input).resolve()
-prompt_file = Path(actual_prompt_file).resolve(strict=True)
-changes = detect_incremental(root, manifest_path=str(root/'graphify-out/manifest.json'),
-                             kind='semantic', cache_root=root)
-nodes, edges, hyperedges, misses = check_semantic_cache(
-    actual_document_paths, root=root, cache_root=root,
-    mode=actual_mode, prompt_file=prompt_file)
-```
+检测只证明磁盘相对manifest的内容变化；manifest不含完整prompt/mode身份。候选应取**内容变化集合 ∪ 当前prompt/mode缓存未命中集合**，包括内容没变但prompt改了的文档。root与文件用realpath，`prompt_file`必须是`Path`。本次使用的prompt文件由实际宿主提供并先读取；缺失或不可读则该文档动作unavailable，不用空prompt替代。mode沿真实原图，不默切deep。入口签名见 [更新配方](references/update-recipe.md)。
 
 `actual_document_paths`来自同root完整检测的语义候选，先按路径比较结果摘要，不输出全树清单；`actual_mode`默认`None`仅在本次原namespace确为默认时使用。内容、prompt指纹、mode分别记录；legacy无指纹cache虽可被库返回，vintage仍unknown，不能静默称最新或自动付费重抽。已有同内容/同prompt/mode缓存优先免费重放；内容未变且当前缓存hit的文档不重复抽。非法/缺失缓存保原错误；不拿一个命中推全库命中。
 
@@ -190,14 +177,7 @@ nodes, edges, hyperedges, misses = check_semantic_cache(
 
 对完整且来源已核的文档chunk，现有`save_semantic_cache(..., root=root, cache_root=root, mode=actual_mode, prompt_file=prompt_file, allowed_source_files=actual_dispatched_sources)`负责缓存键；按同来源分片时复用其`merge_existing`/`partial_source_files`实际语义，先核完整覆盖与旧版本，不能混旧内容分片。缓存保存可能先于graph写入，因此缓存hit本身不证明已入图；写图拒绝后保失败和待重放，不伪造manifest成功。
 
-已有图用正常库合并，不手改graph/manifest/cache，不靠禁用dedup强保raw ID：
-
-```python
-from graphify.build import build_merge
-candidate = build_merge(complete_chunks, graph_path=root/'graphify-out/graph.json',
-                        root=root, prune_sources=actually_deleted_sources or None,
-                        ast_sources=actually_extracted_code_sources or None)
-```
+已有图用正常库合并，不手改graph/manifest/cache，不靠禁用dedup强保raw ID；合并签名见 [更新配方](references/update-recipe.md)。
 
 无现图的首次宿主文档流程使用库`build([ast_chunk, semantic_chunk], root=root)`，不是忽略语义dedup的手拼图。沿现图方向；不要为凑计数切directed/undirected。对raw ID缺失逐canonical和具名关系映射判断，不能凭节点数差/label不出现删或重抽。
 
@@ -233,9 +213,8 @@ manifest逐来源核已抽取内容，不能并集出虚假新hash；semantic ca
 
 ## 方法来源与迭代
 
-来源权威：[catalog](../catalog.yaml#skills.knowledge-graph)；本便携小卡非权威；单技能副本缺catalog时向来源维护者取登记。
-本方法按当前项目spec/decision的四动作、成本与来源边界包装已装graphify CLI/库，不复制其宽触发宿主安装、全量后端、记忆回写或导出支路。函数/参数以实际安装源码与顶级help窄核，失配只报该能力不可用，不自动追升级。创建或修改方法时读取项目`skills/spec-specify/SKILL.md`的「技能写作规范（WR001）」唯一规范，保步骤/条件/权限/失败强度；不复制规范，不用方法文件存在或字面测试绿冒实际消费。
+来源权威 [catalog](../catalog.yaml#skills.knowledge-graph)；本卡非权威，单技能副本缺catalog时向来源维护者取登记。
 
 ## 同仓方法依赖
 
-`skills/spec-specify/SKILL.md`；按上文实际条件读取，搬运时需同时提供或由调用者提供可读原件。
+按上文条件读`skills/spec-specify/SKILL.md`的「技能写作规范（WR001）」唯一规范，保步骤/条件/权限/失败强度；不复制规范，不只凭文件存在或字面测试绿冒实际消费；搬运需同时提供或由调用者提供可读原件。

@@ -252,8 +252,6 @@ marker 缺失或重复、无法导出或执行失败，明确记录 source/produ
 非适用项具名给理由，不用「失败重试」或默认空值遮住原失败。
 选方案或保方案前先按 `skills/simplicity-guard/SKILL.md` 的核心问题自查：
 
-Reference the PRD goal and decision rationale in their original owners. Before choosing or retaining a solution shape, self-check with `skills/simplicity-guard/SKILL.md`'s core questions (has this layer earned its place; can an existing capability carry it instead) and write the conclusion into the existing solution trade-off and 非目标 text, not into a new artifact.
-
 保留这一层前，先问它是否解决真实需要，能否直接用已有能力；取舍写回原方案与非目标。
 
 做完长什么样：读者能说清接口、失败、边界、依赖、回滚与不做什么。
@@ -319,15 +317,8 @@ User Stories 的详细格式由产品需求 owner 承接；本步保 PRD 与 dec
 交回带需求条数、歧义条数与一段自查清单；编号写法读 `skills/decision-log/SKILL.md`。
 ## Single-authority writing rules
 
-Write the conclusion before evidence and keep each meaning in its own authority, so a readable spec keeps its source meaning. 这是写作指引，不是质量门。
-
-1. Write the conclusion before evidence and exceptions; keep one topic per paragraph and name actions directly.
-2. Keep AC criteria only in Appendix A; point to them from the narrative and the decision-log handoff index.
-3. Reference decision-log reasoning by source ID and anchor; do not repeat it as specification prose.
-4. Keep each scenario, assumption, and exclusion in its own authority: scenario cards, PFACT, and the exclusions section; FRs reference them；上游已接受的 exclusion 继承一次，不重复。
-5. Keep Phase procedures, exact commands, test evidence and execution status in their existing Phase/task owners; global design records interfaces and global choices.
-6. Use original evidence paths instead of full output. Keep terminology consistent; preserve quantifiers, failure strength, order, and conditions.
-7. Preserve locked wording, machine-read headings/labels and literal source declarations as allowed exceptions; compact writing never replaces actual content quality.
+写作落点：结论先于证据与例外；AC 只在 Appendix A，场景、PFACT、非目标与 Phase 程序各归原处，别处只给条件指针；决定理由按来源 ID 引用，不重写；用原证据路径；锁定措辞与机器读取的标题/标签逐字保留。
+这是写作指引，不是质量门；其余判据见 WR001 的 Q08 与 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」。
 
 ## 技能写作规范（WR001）
 
