@@ -11976,6 +11976,19 @@
       "retention_basis": "clean-architecture-planning-verify-20261212 / P37 / AC-P37-001…004；只证判据与坏例在场。"
     },
     {
+      "source": "tests/contract/run-checks-output.test.mjs",
+      "destination": "tests/contract/run-checks-output.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "P39 的输出合同测试：6 条纯函数正反例（退出非 0 与 --verbose 返回原文、空输出单行 OK、名称与行数、WARN 标记、WARN_CHECKERS 显式表、缺名兜底）与 6 条 CLI 集成（默认折叠与两次一致、--verbose 恢复行数、双注入不折叠、畸形夹具去重、无参不折叠、--verbose 需 --material-root）；不证明子检查器质量。",
+      "owner": "P39 执行者",
+      "consumer": "node --test、vitest（npm run test:contract）与目录读者（tests/contract/repository-inventory.test.mjs 读 entries）。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "折叠规则与输出合同由经独立验证的替代测试承接后删除；旧失败原件保留。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P39 / AC-P39-001…004；只证折叠、可回读与阻断不折叠的合同面。"
+    },
+    {
       "source": "src/planning-gate/domain/planning-reply-rule.mjs",
       "destination": "src/planning-gate/domain/planning-reply-rule.mjs",
       "status": "add",
