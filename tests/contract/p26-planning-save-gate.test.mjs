@@ -477,6 +477,9 @@ describe("ORACLE-P26-FIRST-WRITE 四件与地图的每一类缺件都具名拒�
       ["a level-3 heading", `### 任务地图\n\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n`],
       ["a map table under another heading", `## 附录\n\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n`],
       ["a same-header table before the section", `## 草稿\n\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n\n${prdBytes(MAP_ROWS)}`],
+      // A fenced table is still read by P24's row reader (it does not track
+      // fences), so a fenced second map must be refused here as well.
+      ["a fenced second map", `${prdBytes(MAP_ROWS)}\n\`\`\`md\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n\`\`\`\n`],
     ];
     for (const [label, bytes] of cases) {
       const c = makeCase();

@@ -280,7 +280,7 @@ function prdMapRows(markdown) {
   const heading = headings[0];
   for (let index = heading + 1; index + 1 < lines.length; index += 1) {
     if (/^#{1,6}\s/.test(lines[index])) break;
-    if (!/^\s*\|/.test(lines[index])) continue;
+    if (fenced[index] || !/^\s*\|/.test(lines[index])) continue;
     if (!/^\s*\|?\s*:?-{2,}/.test(lines[index + 1].trim())) continue;
     const header = mapTableCells(lines[index]).map((cell) => cell.text);
     if (header.length !== PRD_MAP_COLUMNS.length || header.some((cell, at) => cell !== PRD_MAP_COLUMNS[at])) {
@@ -297,7 +297,7 @@ function prdMapRows(markdown) {
     if (!rows.length) return { rows: null, reason: "「任务地图」表格没有数据行" };
     const extraTables = [];
     for (let cursor = 0; cursor + 1 < lines.length; cursor += 1) {
-      if (fenced[cursor] || (cursor >= heading && cursor <= index + 1 + rows.length)) continue;
+      if (cursor >= heading && cursor <= index + 1 + rows.length) continue;
       if (!/^\s*\|/.test(lines[cursor]) || !/^\s*\|?\s*:?-{2,}/.test(lines[cursor + 1].trim())) continue;
       const header = mapTableCells(lines[cursor]).map((cell) => cell.text);
       if (header.length === PRD_MAP_COLUMNS.length && header.every((cell, at) => cell === PRD_MAP_COLUMNS[at])) {
