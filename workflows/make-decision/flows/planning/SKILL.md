@@ -49,6 +49,14 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 ### 3. `research` — 方向调研
 
 **本步出口**：另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，正文见根 `#solution-research-exit`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得同版肯定答复即停在本步，不进入第 4 步拆规划任务。
+**三张表出口**：本步完成不看「有没有一份报告」，看下面五件证据是否齐；缺一件就停在本步、点名缺件与 owner，不进第 4 步。五件各有固定文件与章节，`steps.json` 第 3 步按 `path#章节` 声明，检查器按同一读法回读。
+
+- 现状运行证据 `quality/evidence/research/planning-current-capability.md#现状运行证据`：每条「我们已经有这个能力」后跟命令、输入、真实根、读数与捕获回执；拿不出回执的行写「未验证」＋owner，不拿「代码在、测试有引用」当能力。
+- 未验证假设 `quality/evidence/research/planning-assumptions.md#未验证假设`：六列（假设｜影响的承诺｜可推翻的观测｜验证方法｜提供者｜最晚关闭步骤）；到期未验的假设在同文件 `#到期处置` 段标「已退出」并写撤回的承诺。
+- 历史故障账 `quality/evidence/research/planning-history-faults.md#历史故障账`：四列（旧推断｜旧原件｜这次复算｜被推翻的现值）；至少一条旧「已具备」被改写「被推翻」并给现值，不只写「复核了历史，结论一致」。
+- 独立最小链 `quality/evidence/verify/planning-minimal-chain.md#最小链`：由没参与写方案与实现的执行者本人写，七件齐（执行者标识｜独立性依据｜真实输入｜命令｜回执｜退出码｜目标效果）并附身份/会话原件；作者自己跑不算独立，缺身份原件记 `incomplete`＋owner。
+- 坏样本回放 `quality/evidence/research/planning-history-replay.md#回放`：副本里删掉一条关键调用回执原件（不是只删表里的引用），由未参与写作的读者重读方向，写出哪条「已具备」不再成立。
+缺件时的出口话逐字：「缺 <件名>（<路径>），停在第 3 步，不进第 4 步」；同时写 owner 与恢复条件，不用默认值、占位件或「差不多齐」补齐。
 **产物**：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。
 
 **进入下一步条件**：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。
@@ -58,6 +66,8 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 ### 4. `outline-revision` — 大纲修订与任务组拆分
 
 **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包并拆规划任务；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。
+
+**到期消费**：入口同时读 `quality/evidence/research/planning-assumptions.md#到期处置`；「最晚关闭步骤」已到（本路线＝第 3 步）仍未验的假设一律标「已退出」，撤掉它在方向骨架里撑的那条承诺并写 owner 与撤回的承诺，不再用 unknown 继续撑承诺。到期项仍挂在骨架里时停在本步入口，不回第 3 步重写整表。
 
 **旧改消费**：先核本题原答与清单 `sha256` 同题面一致，再写受影响范围；缺原答或 sha 不符时停在本步、只写待答（判据见根 `#legacy-choice-gate`）。
 

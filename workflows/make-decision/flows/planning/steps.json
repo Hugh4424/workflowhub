@@ -41,11 +41,27 @@
       "step_slug": "research",
       "method_anchor": "3. `research` — 方向调研",
       "requires_user_reply": true,
-      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。 本步出口另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，方法正文见 `skills/solution-research/SKILL.md#solution-research-gate`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得肯定答复即停在此处，不进入第 4 步拆包。",
+      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。 本步出口另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，方法正文见 `skills/solution-research/SKILL.md#solution-research-gate`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得肯定答复即停在此处，不进入第 4 步拆包。 三张表出口：五件证据（现状运行证据、未验证假设、历史故障账、独立最小链、坏样本回放）齐才进第 4 步；缺一件即停在本步并按 `path#章节` 点名缺件、owner 与恢复条件（出口文字见 SKILL.md#3-research--方向调研）。",
       "completion_evidence": [
         {
           "kind": "research_report",
-          "uri_or_path": "quality/evidence/research/"
+          "uri_or_path": "quality/evidence/research/planning-current-capability.md#现状运行证据"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-assumptions.md#未验证假设"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-history-faults.md#历史故障账"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/verify/planning-minimal-chain.md#最小链"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-history-replay.md#回放"
         },
         {
           "kind": "phase_task_facts",
@@ -58,11 +74,15 @@
       "step_slug": "outline-revision",
       "method_anchor": "4. `outline-revision` — 大纲修订与任务组拆分",
       "requires_user_reply": false,
-      "observable_result": "大纲修订与任务组拆分：研究修订后的方向骨架、各任务独立交付/验收单元、范围与依赖/共享路径次序。 条件：完整需求各有落点或具名缺口，独立单元不拆一半给别任务，共享写主明确。 判定消费：SKILL.md#步骤 第4步；原件：decision任务地图、来源/覆盖原件。 **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包、按原方法翻译并逐条确认；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。",
+      "observable_result": "大纲修订与任务组拆分：研究修订后的方向骨架、各任务独立交付/验收单元、范围与依赖/共享路径次序。 条件：完整需求各有落点或具名缺口，独立单元不拆一半给别任务，共享写主明确。 判定消费：SKILL.md#步骤 第4步；原件：decision任务地图、来源/覆盖原件。 **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包、按原方法翻译并逐条确认；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。 **到期消费**：入口另读假设表 `quality/evidence/research/planning-assumptions.md#到期处置`；最晚关闭步骤已到（第 3 步）仍未验的假设标「已退出」，撤回它在骨架里撑的承诺并写 owner，不用 unknown 继续撑承诺。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
           "uri_or_path": "quality/evidence/decision-log-refs/requirement-index.md"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-assumptions.md#到期处置"
         },
         {
           "kind": "phase_task_facts",
