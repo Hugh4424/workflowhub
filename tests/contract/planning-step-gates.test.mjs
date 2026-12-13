@@ -122,8 +122,9 @@ describe('ORACLE-P24-STEP2-REPLY 第 2 步缺一条逐条答复即红并点名 R
     expect(result.stdout).toContain('planning_step2_reply_missing');
     expect(result.stdout).toContain('R1');
     const step = stepOf(result.report, 'direction-outline');
-    expect(step?.judgment).not.toBe('已完成');
-    expect(step?.gap).toContain('规划步真门未过');
+    expect(step, '坏例必须投影出第 2 步').toBeTruthy();
+    expect(step.judgment).not.toBe('已完成');
+    expect(step.gap).toContain('规划步真门未过');
   });
 
   it('an old source index, a reused reply ref or a v2 answer on a v3 display is red', () => {
@@ -172,8 +173,24 @@ describe('ORACLE-P24-STEP2-REPLY 第 2 步缺一条逐条答复即红并点名 R
     // 真实 CLI 的规划门在这个好例上不产生 planning_step2 缺口。
     const result = runChecker(c, ['--stage=make-decision', '--step=2']);
     const step = stepOf(result.report, 'direction-outline');
-    expect(step?.planning_gate, JSON.stringify(step)).toBeUndefined();
-    expect(step?.gap ?? '').not.toContain('planning_step2');
+    expect(step, '好例也必须读出第 2 步（否则 CLI 接线坏掉也会绿）').toBeTruthy();
+    expect(step.planning_gate, JSON.stringify(step)).toBeUndefined();
+    expect(step.gap ?? '').not.toContain('planning_step2');
+  });
+
+  it('42 requirement rows with 42 per-row replies and one version pass', () => {
+    const ids = Array.from({ length: 42 }, (_, index) => `R${String(index + 1).padStart(2, '0')}`);
+    const c = makeCase({ ids });
+    const batch = writeStep2Batch(c, { ids });
+    const verdict = judgeStep2Replies({
+      batch,
+      indexRaw: readFileSync(join(c.task, batch.source_index_ref), 'utf8'),
+      indexSha: sha256(readFileSync(join(c.task, batch.source_index_ref))),
+      readReply: ref => ({ readable: true, sha256: sha256(readFileSync(join(c.task, ref))) }),
+    });
+    expect(verdict.gaps).toEqual([]);
+    expect(verdict.source_set).toHaveLength(42);
+    expect(verdict.answered_version).toBe('v1');
   });
 
   it('a pre-activation task batch is grandfathered, steps 3–5 are not', () => {
@@ -314,15 +331,27 @@ describe('ORACLE-P24-BREAKDOWN-RECOMPUTE 第 4 步拆包复算', () => {
     return c;
   }
   const gapsFor = c => (judgePlanningSteps({ taskPath: c.task, materialRoot: c.materials, repoRoot: ROOT, step: 4 }).bySlug.get('outline-revision') ?? []).join('\n');
+  const cliGapsFor = c => {
+    const result = runChecker(c, ['--stage=make-decision', '--step=4']);
+    const step = stepOf(result.report, 'outline-revision');
+    expect(step, '第 4 步必须被真实 CLI 投影出来').toBeTruthy();
+    return { exit: result.status, gap: step.gap ?? '' };
+  };
 
   it('a dependency on a later task is red and names the reversed task', () => {
     const c = breakdownCase({ tasks: [...TASK_HEADER, '| T01 | 第一件事 | P1 | R01 | `a/` | a 能独立验收 | T02 |', TASK_ROWS[1]] });
     expect(gapsFor(c)).toContain('planning_breakdown_dependency_reversed: T1 依赖 T2');
+    const cli = cliGapsFor(c);
+    expect(cli.exit, '走真实 CLI 时坏例也必须退非零').not.toBe(0);
+    expect(cli.gap).toContain('planning_breakdown_dependency_reversed');
   });
 
   it('one AC landing on two tasks is red and names the AC', () => {
     const c = breakdownCase({ acs: [...AC_TABLE, '| R02 | 第二需求 | P1 | T02 | AC-01 |'] });
     expect(gapsFor(c)).toContain('planning_breakdown_ac_double: AC-01');
+    const cli = cliGapsFor(c);
+    expect(cli.exit).not.toBe(0);
+    expect(cli.gap).toContain('planning_breakdown_ac_double: AC-01');
   });
 
   it('a missing or duplicated requirement in the task table is red and names the R id', () => {
@@ -337,6 +366,11 @@ describe('ORACLE-P24-BREAKDOWN-RECOMPUTE 第 4 步拆包复算', () => {
     expect(gapsFor(breakdownCase({ receipt }))).toContain('planning_breakdown_two_person_no_reason: T2');
     const absent = { ...goodReceipt, one_person: { T01: { judgment: 'one' } } };
     expect(gapsFor(breakdownCase({ receipt: absent }))).toContain('planning_breakdown_one_person_missing: T2');
+  });
+
+  it('a recompute receipt whose mapping disagrees with the checker is red', () => {
+    const receipt = { ...goodReceipt, mapping: { R01: { packages: ['P1'], tasks: ['T02'], acs: ['AC-01'] } } };
+    expect(gapsFor(breakdownCase({ receipt }))).toContain('planning_breakdown_recompute_mismatch');
   });
 
   it('a recompute receipt written by the checker itself, or against older bytes, is red', () => {
@@ -354,7 +388,8 @@ describe('ORACLE-P24-BREAKDOWN-RECOMPUTE 第 4 步拆包复算', () => {
     expect(gapsFor(c)).toBe('');
     const result = runChecker(c, ['--stage=make-decision', '--step=4']);
     const step = stepOf(result.report, 'outline-revision');
-    expect(step?.gap ?? '').not.toContain('planning_breakdown_');
+    expect(step, '好例必须投影出第 4 步').toBeTruthy();
+    expect(step.gap ?? '').not.toContain('planning_breakdown_');
   });
 });
 
@@ -403,6 +438,18 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     return { root, repo, worktree, taskDir, task: taskDir, specs, id, put, git, branch };
   }
 
+  async function runConfirm(c, refs) {
+    const saved = process.env.WORKFLOWHUB_TASK_DIR;
+    process.env.WORKFLOWHUB_TASK_DIR = join(c.root, 'storage');
+    try {
+      const inputPath = join(c.root, 'confirm.json');
+      writeFileSync(inputPath, `${JSON.stringify({ stage: 'make-decision', decision: 'approve-outline', reply: '确认 display-001 版 v1 方向骨架', materialRefs: refs })}\n`);
+      return await stageRuntimeMain(['confirm', '--project=workflowhub', `--task=${c.id}`, `--task-path=${c.taskDir}`, '--stage=make-decision', `--input=${inputPath}`], { cwd: c.worktree });
+    } finally {
+      if (saved === undefined) delete process.env.WORKFLOWHUB_TASK_DIR; else process.env.WORKFLOWHUB_TASK_DIR = saved;
+    }
+  }
+
   async function runtime(c, stage, input) {
     const saved = process.env.WORKFLOWHUB_TASK_DIR;
     process.env.WORKFLOWHUB_TASK_DIR = join(c.root, 'storage');
@@ -420,7 +467,9 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
 
   function mapPayload(c) {
     const rows = [{ task: 'T01', purpose: '第一件事', file: 'tasks/T01-first.md' }];
-    const canonical = canonicalMapText(rows);
+    // The expected canonical bytes are spelled out here, not produced by the
+    // production helper: a same-source comparison would prove nothing.
+    const canonical = ['任务｜一句话目的｜task 文件', 'T01｜第一件事｜tasks/T01-first.md', ''].join('\n');
     const mapSha = sha256(Buffer.from(canonical, 'utf8'));
     const display = {
       id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host',
@@ -438,63 +487,41 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     const c = runtimeCase();
     const { rows } = mapPayload(c);
     // 没有证据区地图、没有确认原件：两个入口都必须拒绝。
+    // 另放一份空 prd.md 再试一次：拒绝后字节必须原样（不是「文件不存在」这一种证明）。
     await expect(runtime(c, 'make-decision', { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING-FIRST-WRITE-DENIED/);
     expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
     await expect(runtime(c, 'build-prd', { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING-FIRST-WRITE-DENIED/);
     expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
+    // 已存在一份空 prd.md 时，覆盖前先被既有自核门挡住（P3 的 SELFCHECK_MISSING），
+    // 仍然必须「拒绝且字节原样」：这里断言的是字节不变量，不抢自核门的判词。
+    writeFileSync(join(c.specs, 'prd.md'), '');
+    const emptySha = sha256(readFileSync(join(c.specs, 'prd.md')));
+    await expect(runtime(c, 'make-decision', { bytes: prdBytes(rows) })).rejects.toThrow();
+    expect(sha256(readFileSync(join(c.specs, 'prd.md')))).toBe(emptySha);
   });
 
-  it('after a same-version confirmation both entries write the map row by row', async () => {
+  it.each(['make-decision', 'build-prd'])('after a same-version confirmation the %s entry writes its own first prd.md', async stage => {
     const c = runtimeCase();
     const { rows, mapSha, display } = mapPayload(c);
-    // 证据区批次：地图、展示回执、第 2 步批次、第 4 步复算。
-    // The four batches are written through the private record entry, so their
-    // filenames are the ones the runtime really produces.
-    writeBatch(c, 'prd-map', {
-      schema_version: 'prd-map.v1', task_id: c.id, version: 'v1', rows, map_sha256: mapSha, sha256: mapSha, display,
-    });
-    const mapRef = latestRef(c, 'prd-map');
-    c.put('quality/evidence/decision-log-refs/talk/display-001.json', { ...display });
+    writeBatch(c, 'prd-map', { schema_version: 'prd-map.v1', task_id: c.id, version: 'v1', rows, map_sha256: mapSha, sha256: mapSha, display });
     writeBatch(c, 'step2-replies', {
       schema_version: 'step2-replies.v1', answered_version: 'v1', display: { id: 'batch-001', version: 'v1' },
       source_set: ['R01', 'R02'], replies: [], source_index_ref: 'quality/evidence/decision-log-refs/requirement-index.md',
       source_index_sha256: sha256(readFileSync(join(c.taskDir, 'quality/evidence/decision-log-refs/requirement-index.md'))),
     });
-    const step2Ref = latestRef(c, 'step2-replies');
-    writeBatch(c, 'breakdown-recompute', {
-      schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader', source_sha256: 'a'.repeat(64),
-      mapping: {}, dependencies: {}, one_person: {},
-    });
-    const recomputeRef = latestRef(c, 'breakdown-recompute');
-    const refs = [
-      mapRef,
-      'quality/evidence/decision-log-refs/talk/display-001.json',
-      step2Ref,
-      recomputeRef,
-    ];
-    const saved = process.env.WORKFLOWHUB_TASK_DIR;
-    process.env.WORKFLOWHUB_TASK_DIR = join(c.root, 'storage');
-    try {
-      const inputPath = join(c.root, 'confirm.json');
-      writeFileSync(inputPath, `${JSON.stringify({
-        stage: 'make-decision', decision: 'approve-outline', reply: '确认 display-001 版 v1 方向骨架', materialRefs: refs,
-      })}\n`);
-      await stageRuntimeMain(['confirm', '--project=workflowhub', `--task=${c.id}`, `--task-path=${c.taskDir}`,
-        '--stage=make-decision', `--input=${inputPath}`], { cwd: c.worktree });
-      await stageRuntimeMain(['confirm', '--project=workflowhub', `--task=${c.id}`, `--task-path=${c.taskDir}`,
-        '--stage=make-decision', '--decision=approve-outline', '--reply-text=确认 display-001 版 v1 方向骨架',
-        ...refs.map(ref => `--material-ref=${ref}`)], { cwd: c.worktree }).catch(() => null);
-    } finally {
-      if (saved === undefined) delete process.env.WORKFLOWHUB_TASK_DIR; else process.env.WORKFLOWHUB_TASK_DIR = saved;
-    }
-    const first = await runtime(c, 'make-decision', { bytes: prdBytes(rows) });
-    expect(first.artifact_ref).toBeTruthy();
-    const written = readFileSync(join(c.specs, 'prd.md'), 'utf8');
-    for (const row of rows) expect(written).toContain(`| ${row.task} | ${row.purpose} | ${row.file} |`);
-    // 第二个保存入口写同一份字节：地图逐行一致，且不改变第一次的结果。
-    const second = await runtime(c, 'build-prd', { bytes: prdBytes(rows) });
-    expect(second.artifact_ref).toBeTruthy();
-    expect(readFileSync(join(c.specs, 'prd.md'), 'utf8')).toBe(written);
+    writeBatch(c, 'breakdown-recompute', { schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader', source_sha256: 'a'.repeat(64), mapping: {}, dependencies: {}, one_person: {} });
+    c.put('quality/evidence/decision-log-refs/talk/display-001.json', display);
+    const refs = [latestRef(c, 'prd-map'), 'quality/evidence/decision-log-refs/talk/display-001.json',
+      latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute')];
+    // 先证明这一入口对「未确认」真的拒绝，再放同一入口的确认后首写。
+    expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
+    await expect(runtime(c, stage, { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING-FIRST-WRITE-DENIED/);
+    expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
+    await runConfirm(c, refs);
+    const written = await runtime(c, stage, { bytes: prdBytes(rows) });
+    expect(written.artifact_ref).toBeTruthy();
+    const target = readFileSync(join(c.specs, 'prd.md'), 'utf8');
+    for (const row of rows) expect(target).toContain(`| ${row.task} | ${row.purpose} | ${row.file} |`);
   });
 
   it('a confirmation whose material refs are missing cannot be recorded', async () => {
@@ -541,5 +568,15 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     const good = judgePrdFirstWrite({ ...base, display: { ...display, sha256: mapSha },
       confirmations: [{ ref: 'c', value: { created_at: '2026-12-14T00:00:01+08:00', reply: '确认 d1 版 v1 骨架' } }] });
     expect(good.gaps).toEqual([]);
+    // 负例：四列地图、缺展示回执、任务文件不在地图里。
+    const fourColumns = judgePrdFirstWrite({ ...base, display: { ...display, sha256: mapSha },
+      map: { ...base.map, rows: [{ task: 'T01', purpose: 'p', file: 'tasks/T01.md', owner: 'x' }] },
+      confirmations: [{ ref: 'c', value: { created_at: '2026-12-14T00:00:01+08:00', reply: '确认 d1 版 v1' } }] }).gaps.join('\n');
+    expect(fourColumns).toContain('不是恰三列');
+    const noDisplay = judgePrdFirstWrite({ ...base, display: null, confirmations: [] }).gaps.join('\n');
+    expect(noDisplay).toContain('没有 display 展示回执');
+    const outsideMap = judgePrdFirstWrite({ ...base, display: { ...display, sha256: mapSha }, targetName: 'tasks/T09-other.md',
+      targetText: 'x', confirmations: [{ ref: 'c', value: { created_at: '2026-12-14T00:00:01+08:00', reply: '确认 d1 版 v1' } }] }).gaps.join('\n');
+    expect(outsideMap).toContain('不在证据区地图');
   });
 });
