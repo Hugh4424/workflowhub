@@ -365,8 +365,8 @@ normal／small／root 的 4/9 步走原逻辑；
 - **场景 / 夹具或服务**: 正常用例＝隔离规划夹具（真实 `specs/<task_id>`）；反向用例＝同形状但位于 `specs/archive/` 的规划根；清理在 `finally` 删临时根
 - **RED/GREEN 门禁命令**: `npx --no-install vitest run tests/contract/material-root-positive-control.test.mjs`
 - **预期退出码**: RED nonzero（目标断言：5/7 拒绝串不含「第 N 步」或仍含「方案调研出口：材料根」）；GREEN 0
-- **RED 目标失败**: ORACLE-P38-ROOT — 断言：改动前归档形状规划根的 stderr **含** `方案调研出口：材料根`、**不含** `第 5 步：材料根`（expected 非零／失败）；若已反过来停手重核
-- **GREEN 判定器**: ORACLE-P38-ROOT — 正控（隔离夹具，level=planning）在 5/7 出现「派包前置」且不出现两种根拒绝；负控（归档形状规划根）exit 非零，stderr 含 `第 N 步：材料根`（后接 `不属于当前任务` 或 `不是 specs/<task_id> 形状`）、
+- **RED 目标失败**: ORACLE-P38-ROOT — 断言：改动前归档形状规划根的输出（stdout+stderr）**含** `方案调研出口：材料根`、**不含** `第 5 步：材料根`（expected 非零／失败）；若已反过来停手重核
+- **GREEN 判定器**: ORACLE-P38-ROOT — 正控（隔离夹具，level=planning）在 5/7 出现「派包前置」且不出现两种根拒绝；负控（归档形状规划根）exit 非零，输出（stdout+stderr）含 `第 N 步：材料根`（后接 `不属于当前任务` 或 `不是 specs/<task_id> 形状`）、
   不含 `方案调研出口：材料根`、不含 `研究出口未过`；`solutionResearchGateGaps` 对归档根仍以「方案调研出口：」开头（`ORACLE-P38-PREFIX`）；合同 13 项与生产实际 import 集合双向相等（`ORACLE-P38-LIST`）；头注释只留指针（`ORACLE-P38-HEADER`）；断言位置=`tests/contract/material-root-positive-control.test.mjs`
 - **证据**: `quality/evidence/build-code/P38/acceptance/AC-P38-003/`（RED/GREEN 原件、`control-record.md` 四字段）
 - **覆盖上限**: 只证明 planning 5/7 分支的归属判定与旧前缀不变；normal／small／root 的 4/9 步只由 planning 守卫保证旧样，未逐一实跑；不证明真实归档任务（非规划级）也会走 5/7 分支，不证明记录四字段的长期维护
@@ -384,12 +384,12 @@ normal／small／root 的 4/9 步走原逻辑；
   6 个顶层导出与 7 个成员各能打开到所写调用点；用
   `grep -rn "^import .*check-stage-steps\|await import(.*check-stage-steps" --include=*.mjs tools runtime skills`
   重算生产 import 文件集合（期望 4 个文件、7 行）；按 `03-converge.md` 的 29 行分类逐一复算，
-  把「合同 13 项」与「生产实际调用符号集合」做双向相等；名单外 23 个导出逐个在生产目录（**除 `tools/cli/check-stage-steps.mjs` 自身外**）
+  把「合同 13 项」与「生产实际调用符号集合」做双向相等；名单外导出（29−6＝23；其中 3 个同时是 7 成员、只对顶层 import 零命中）逐个在生产目录（**除 `tools/cli/check-stage-steps.mjs` 自身外**）
   做 `grep -rn "^import .*<符号>\|await import(.*<符号>" --include=*.mjs tools runtime skills | grep -v 'tools/cli/check-stage-steps.mjs'`，期望 0 行（不抽查）。
 - **测试数据从哪来**：合同新节当前字节（`shasum -a 256` 记录）；4 个生产文件的当前字节；`05-readiness.txt` 第 9 条。
 - **怎样算通过**：6＋7 项逐项有调用点且能打开；生产 import 只有 4 个文件；13 项与生产实际集合双向相等；
-  23 个名单外导出生产零调用；名单没有测试缝；节内复算命令与读数与本次重算一致。
-  下游 `p38-ac1-judge` 接受动作＝在 `contract-readback.md` 末抄下 4 个文件名、13/13 集合相等与 23 个零调用。
+  名单外导出生产零调用（29−6＝23：3 个成员只对顶层 import 零命中；其余 20 个 import 与成员解构零命中）；名单没有测试缝；节内复算命令与读数与本次重算一致。
+  下游 `p38-ac1-judge` 接受动作＝在 `contract-readback.md` 末抄下 4 个文件名、13/13 集合相等与 29−6 口径的零调用。
 - **证据是哪一份**：`quality/evidence/build-code/P38/acceptance/AC-P38-001/contract-readback.md`、`recompute.txt`。
 - **谁判**：未参与实现的独立子代理 `p38-ac1-judge`。
 - **什么条件停手**：任一调用点打不开、生产 import 多于 4 个文件、名单外导出有生产调用——任一出现停 T001，不把名单改成「全部导出」绕过。
@@ -426,7 +426,7 @@ normal／small／root 的 4/9 步走原逻辑；
   ① 用隔离夹具（临时 storage、`createTask`、`initializeTaskStore`、临时 worktree 里的本任务材料根、级别行 `用户选择：规划`＋可读 `原 ref`）跑
   `node tools/cli/check-stage-steps.mjs --stage=make-decision --step=5 --card --task-path=<夹具> --material-root=<夹具材料根> --commit=<夹具 HEAD> --json`，
   第 7 步同法；两次都不得出现两种根拒绝，且必须出现「派包前置」。
-  ② 用同形状但位于归档目录（`specs/archive/` 下）的规划根跑同两条命令：exit 非零，stderr 含 `第 5 步：材料根`／`第 7 步：材料根`
+  ② 用同形状但位于归档目录（`specs/archive/` 下）的规划根跑同两条命令：exit 非零，输出（stdout+stderr）含 `第 5 步：材料根`／`第 7 步：材料根`
   （后接 `不属于当前任务` 或 `不是 specs/<task_id> 形状`），不含 `方案调研出口：材料根`，也不含 `研究出口未过`。
   正控前先断言夹具级别：`runFinalChainCheck(...).level.value === 'planning'` 且 `stages[0].source` 以 `workflows/make-decision/flows/planning/steps.json` 结尾。
   ③ 在 `control-record.md` 逐行写四字段：`root`、`kind`、`owner_task_id`、`command`（正控两行、负控两行）；
