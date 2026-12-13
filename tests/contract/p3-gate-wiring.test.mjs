@@ -1,4 +1,4 @@
-// 授权/确认两道门的「真实调用者」接线契约（R10 / P-002）。
+// ORACLE-P3-WIRING：授权/确认两道门的「真实调用者」接线契约（R10 / P-002）。
 //
 // 这份测试只回答一个问题：`docs/architecture/move-map.json` 里 `git-authorize` 与
 // `human-confirm` 两行登记的消费者，是不是**真在自身字节里 import 或 spawn 这个模块**
