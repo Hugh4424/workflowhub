@@ -92,7 +92,8 @@ const DECLARATIONS = SKILL_STEPS
 const REGISTERED_EVIDENCE_KINDS = new Set(["material", "quality_draft", "quality_evidence",
   "research_report", "decision_log_section", "test", "command_receipt", "review", "talk_original",
   "human_confirmation", "handoff", "cost_ledger", "git_authorization", "phase_task_facts",
-  "task_original_ref", "task_original"]);
+  "planning_replies", "research_open", "prd_map", "breakdown_recompute",
+  "task_original_ref", "task_original", "legacy_choice"]);
 const BARE_DIR_ONLY_FOR = new Set(["test", "review"]);
 // 不绑具体任务、不绑归档：任何条目都不得出现这两类形态。
 const TASK_BOUND_OR_ARCHIVED = [

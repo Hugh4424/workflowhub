@@ -828,11 +828,13 @@ function criterionRef(repo, ref, source, limits) {
 // P24/R12–R15: the planning route declares four named kinds whose originals are
 // the append-only batches read by runtime/stage/planning-evidence.mjs. Registering
 // them here keeps the declaration face, the producer and the checker on one list.
+// P32/R32-I1: `legacy_choice` is the same shape for the legacy-change question and
+// its answer; the judgment lives in src/decision-chain/domain/legacy-choice-rule.mjs.
 export const EVIDENCE_KINDS = Object.freeze(['material', 'quality_draft', 'quality_evidence',
   'research_report', 'decision_log_section', 'test', 'command_receipt', 'review', 'talk_original',
   'human_confirmation', 'handoff', 'cost_ledger', 'git_authorization', 'phase_task_facts',
   'planning_replies', 'research_open', 'prd_map', 'breakdown_recompute',
-  'task_original_ref', 'task_original']);
+  'task_original_ref', 'task_original', 'legacy_choice']);
 const FACT_EVIDENCE_KINDS = new Set(EVIDENCE_KINDS);
 
 function stepObligationDeclarations(materialRoot) {

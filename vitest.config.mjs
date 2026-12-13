@@ -61,6 +61,43 @@ export default defineConfig({
       // P37 的 node:test 契约文件（证据命令用 node --test 直接调用），同样排除，
       // 避免整树 vitest 把它当空套件收集而报 No test suite found。
       "tests/contract/p37-whole-chain-and-fix-correctness.test.mjs",
+      // 2026-12-13 P32/T005：补 33 个此前漏排的 node:test 文件（同一文件在
+      // `node --test` 下是绿的、在整树 vitest 下报 No test suite found）。
+      // 凡是本仓新增 `import "node:test"` 的 *.test.mjs 必须同批进本名单；
+      // 双向检查（漏排点名 / 多排点名）在 tests/contract/vitest-exclude-drift.test.mjs。
+      "tests/acceptance/c12-two-pages.test.mjs",
+      "tests/acceptance/c12-update-chain.test.mjs",
+      "tests/acceptance/c12-v15.test.mjs",
+      "tests/acceptance/installed-release-flow.test.mjs",
+      "tests/contract/build-code-case-reconciliation.test.mjs",
+      "tests/contract/build-code-case-selection.test.mjs",
+      "tests/contract/build-code-targeted-runner.test.mjs",
+      "tests/contract/build-code-test-registry.test.mjs",
+      "tests/contract/clean-architecture-capture-compat.test.mjs",
+      "tests/contract/clean-architecture-capture-layers.test.mjs",
+      "tests/contract/clean-architecture-capture-usecase.test.mjs",
+      "tests/contract/clean-architecture-contract.test.mjs",
+      "tests/contract/clean-architecture-rules.test.mjs",
+      "tests/contract/cockpit-autogen.test.mjs",
+      "tests/contract/final-chain-runner.test.mjs",
+      "tests/contract/five-skills-declare-deps.test.mjs",
+      "tests/contract/module-docs-contract.test.mjs",
+      "tests/contract/n045-single-authority.test.mjs",
+      "tests/contract/normal-spec-maker-consumption.test.mjs",
+      "tests/contract/p8-closeout-consumers.test.mjs",
+      "tests/contract/p8-consumer-enforcement.test.mjs",
+      "tests/contract/p8-dispatch-inputs.test.mjs",
+      "tests/contract/p8-invalidation-consumer.test.mjs",
+      "tests/contract/p8-phase-dispatch.test.mjs",
+      "tests/contract/p8-unit-reflection-dispatch.test.mjs",
+      "tests/contract/p9-authoring-originals.test.mjs",
+      "tests/contract/p9-stage-publish-gate.test.mjs",
+      "tests/contract/p9-stage-reflection-handoff.test.mjs",
+      "tests/contract/p9-step-evidence-provenance.test.mjs",
+      "tests/contract/p9-unit-reflection-dispatch.test.mjs",
+      "tests/contract/skill-prune-contract.test.mjs",
+      "tests/contract/stage-content-worst-tie.test.mjs",
+      "tests/contract/stage-runtime-draft-selfcheck.test.mjs",
     ],
     // Fail the run when a filter matches no files, so a mis-typed path can never
     // produce a false-green exit 0 (see memory: vitest-run-path-false-green-exit0).

@@ -26,6 +26,15 @@ import {
   PLANNING_GATE_KINDS,
   resolveDeclaredPlanningBatch,
 } from '../../runtime/stage/planning-evidence.mjs';
+// P32 — 旧改记录的两条真判据：纯判断在内层，本文件只做读件与接线。
+import {
+  impactListGaps,
+  legacyAnswerGaps,
+  legacyChoiceFace,
+  legacyChoiceFields,
+  legacyQuestionBinding,
+  legacyQuestionGaps,
+} from '../../src/decision-chain/domain/legacy-choice-rule.mjs';
 
 // Step definitions belong to the installed workflowhub package, never to the
 // project being checked. Walk up from this file so nested install layouts also
@@ -340,11 +349,69 @@ function reviewRecordGap(body, { taskId } = {}) {
   if (typeof resultRef !== 'string' || !resultRef.trim()) return fail('缺 result_ref/review_result_ref');
   return null;
 }
+// P32 — the impact list and the answer live in different roots on purpose
+// (`decision-log.md` is material-root; `quality/…` is task-root). The list ref is
+// read through `readDeclaredEvidence` so the existing symlink/escape/directory/
+// empty rejections still decide readability; only the validated bytes are read
+// here, and the comparator itself never writes.
+const LEGACY_IMPACT_DIR = 'quality/evidence/research/';
+function legacyImpactOriginal(ref, taskPath) {
+  if (typeof ref !== 'string' || !ref.trim()) return { present: false, reason: '题面缺清单 ref' };
+  // 清单是整份文件，题面里带 `#锚` 也只读整份：按锚切节会把「有锚但无该节」误报成清单缺失。
+  const at = ref.indexOf('#');
+  const file = (at >= 0 ? ref.slice(0, at) : ref).trim();
+  if (!file) return { present: false, reason: '题面缺清单 ref' };
+  const checked = readDeclaredEvidence({ kind: 'material', uri_or_path: file },
+    { taskPath, materialRoot: taskPath, namedOnly: true });
+  if (checked.present !== true) return { present: false, reason: checked.reason };
+  try {
+    return { present: true, ref: checked.ref, text: readFileSync(resolve(taskPath, checked.ref), 'utf8') };
+  } catch (error) { return { present: false, reason: `清单不可读：${error.message}` }; }
+}
+const legacySha = text => createHash('sha256').update(text).digest('hex');
+// One dispatch face, two steps: step 3 emits the list and the question, step 4
+// consumes the answer. Zero signal passes by design (a machine cannot tell
+// "new feature" from "skipped legacy change"); a legacy declaration with no
+// record at all is the one case that must stay red.
+function legacyChoiceGap(body, { taskId, taskPath, stepSlug } = {}) {
+  if (typeof taskPath !== 'string' || !taskPath) return 'kind=legacy_choice 缺任务根，读不到影响清单与原答';
+  const fields = legacyChoiceFields(body);
+  const canonical = typeof taskId === 'string' && taskId ? `${LEGACY_IMPACT_DIR}${taskId}-legacy-impact.md` : null;
+  const canonicalRead = canonical ? legacyImpactOriginal(canonical, taskPath) : { present: false };
+  const signaled = fields.hasQuestionSignal || fields.hasShaRefSignal || canonicalRead.present === true;
+  if (!signaled) {
+    if (fields.declaresLegacy) {
+      return 'LEGACY_CHOICE_DECLARED_NO_RECORD：decision-log.md 声明旧功能改造，但既没有题面句、也没有影响清单、也没有 L-NN＋sha256 引用；先补记录再判';
+    }
+    return null;
+  }
+  const face = legacyChoiceFace(stepSlug);
+  if (face === 'question') {
+    const binding = legacyQuestionBinding(fields.questionBlock);
+    const list = binding.ref ? legacyImpactOriginal(binding.ref, taskPath) : { present: false, reason: '题面缺清单 ref' };
+    if (!list.present) return `LEGACY_CHOICE_LIST_MISSING：${list.reason}`;
+    const gaps = [...impactListGaps(list.text), ...legacyQuestionGaps({ questionBlock: fields.questionBlock, listSha256: legacySha(list.text) })];
+    return gaps.length ? gaps.join('；') : null;
+  }
+  if (face === 'answer') {
+    const binding = legacyQuestionBinding(fields.questionBlock);
+    const list = binding.ref ? legacyImpactOriginal(binding.ref, taskPath)
+      : canonicalRead.present ? canonicalRead : { present: false, reason: '题面缺清单 ref' };
+    const gaps = legacyAnswerGaps({
+      answerBlock: fields.answerBlock,
+      listSha256: list.present ? legacySha(list.text) : null,
+      scopeWritten: fields.scopeWritten,
+    });
+    return gaps.length ? gaps.join('；') : null;
+  }
+  return `LEGACY_CHOICE_UNKNOWN_STEP：legacy_choice 只挂在「第 3 步出题」与「第 4 步消费」两组步骤名上（出题 research／research-and-diverge；消费 outline-revision／outline-revision-check／module-convergence／convergence），当前步骤 ${stepSlug ?? '（缺）'} 不在其中`;
+}
 // The remaining registered kinds each read their own real content instead of
 // accepting any non-empty file. The comparators are deliberately named and
 // minimal: they reject a clearly different artifact, and never invent a pass.
-function kindSpecificGap(kind, body, { taskId, taskPath, materialRoot, repoRoot } = {}) {
+function kindSpecificGap(kind, body, { taskId, taskPath, materialRoot, repoRoot, stepSlug } = {}) {
   const has = pattern => pattern.test(body);
+  if (kind === 'legacy_choice') return legacyChoiceGap(body, { taskId, taskPath, stepSlug });
   if (PLANNING_GATE_KINDS.includes(kind)) {
     let value;
     try { value = JSON.parse(body); }
@@ -480,7 +547,7 @@ function readDeclaredEvidence(entry, { taskPath, materialRoot, shared = false, i
     const gap = reviewRecordGap(body, { taskId });
     if (gap) return { kind, ref: raw, present: false, reason: gap };
   }
-  const specific = kindSpecificGap(kind, body, { taskId, taskPath, materialRoot, repoRoot: repository });
+  const specific = kindSpecificGap(kind, body, { taskId, taskPath, materialRoot, repoRoot: repository, stepSlug });
   if (specific) return { kind, ref: raw, present: false, reason: specific };
   // A section anchor or prose extension cannot bypass execution identity.
   if (label === '任务' && (Object.keys(identity).length || requireTaskIdentity)) {

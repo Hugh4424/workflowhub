@@ -12097,6 +12097,21 @@
       ],
       "delete_condition": "契约样例读器改由逐字承载同一 JSON 的其它正本承接、bundle 同批退出该文件且无当前读者后，由原 owner 同批删除。",
       "retention_basis": "P40/T007（AC-P40-002/003/004）把原文逐字搬出以缩短主文；JSON 语义未改，只改承载位置；evidence: quality/evidence/converge/P20/acceptance/T007/design-source-extraction/。"
+    },
+    {
+      "source": "src/decision-chain/domain/legacy-choice-rule.mjs",
+      "destination": "src/decision-chain/domain/legacy-choice-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "旧改记录的纯判据：影响清单九列与连续 L-NN 编号、题面五件与「清单 ref＋sha256」绑定、未答不得写受影响范围；零 import、零 IO，只吃字符串与 64 位十六进制 sha 值。",
+      "owner": "decision-chain 模块 owner（P32 执行者）",
+      "consumer": "tools/cli/check-stage-steps.mjs 的 `legacy_choice` 分支（`kindSpecificGap`）调五个纯函数；tests/contract/p32-legacy-choice-machine.test.mjs 的 ORACLE-P32-LEGACY-* 与 RULE-SURFACE",
+      "module_consumers": [
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "当根 `workflows/make-decision/SKILL.md#legacy-choice-gate` 的判据被整体并入其它 kind 时删除本条，并同批改 `runtime/task/final-chain-runner.mjs` 的 `EVIDENCE_KINDS`、`tests/contract/four-skill-wiring.test.mjs` 的 `REGISTERED_EVIDENCE_KINDS` 镜像、`workflows/make-decision/flows/planning/steps.json` 第 3/4 步声明与 `planning/SKILL.md` 的两句机检说明。",
+      "retention_basis": "P32/R32-I1（FR-P32-001、AC-P32-001/002）：把已经写在技能正文里的旧改判据接成既有完成证据的一种 kind；不新增第二检查器或第二套流程控制面。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
