@@ -2109,7 +2109,7 @@
       "destination": "runtime/interface/git-authorize.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "④ 不可逆授权：core/task-close.mjs（executeClosePlan 的 authorize record/consume，core/task-close.mjs:588-612）、tools/cli/stage-runtime.mjs（authorize-operation 分支，tools/cli/stage-runtime.mjs:2919-2952）；真实入口经 runtime/task/task-handle.mjs（recordGitAuthorization/consumeGitAuthorization 委托）",
+      "responsibility": "④ 不可逆授权：core/task-close.mjs（authorizeClosePlan 的 record 在 core/task-close.mjs:776；executeClosePlan 内的 fresh record/consume 在 core/task-close.mjs:1146/1149，重试 consume 在 :1137——两处都经 :596-613 的子进程桥，:602 是 execFileSync）、tools/cli/stage-runtime.mjs（authorize-operation 分支，tools/cli/stage-runtime.mjs:2919-2952）；真实入口经 runtime/task/task-handle.mjs（recordGitAuthorization/consumeGitAuthorization 委托，runtime/task/task-handle.mjs:10）",
       "owner": "B0/P1 / MT-1-005",
       "consumer": "当前直接模块消费者：runtime/task/task-handle.mjs（直接 import record/consume 并委托成 recordGitAuthorization/consumeGitAuthorization）, core/task-close.mjs（CLI 子进程调用本模块 record/consume）；测试消费者：tests/contract/narrow-tool-git-authorize.test.mjs",
       "module_consumers": [
@@ -2127,7 +2127,7 @@
       "destination": "runtime/interface/human-confirm.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "人为门①：tools/cli/stage-runtime.mjs（confirm 分支，tools/cli/stage-runtime.mjs:2902）、core/task-close.mjs（计划确认引用，core/task-close.mjs:717）；真实入口经 runtime/task/task-handle.mjs（recordConfirmation 委托）",
+      "responsibility": "人为门①：tools/cli/stage-runtime.mjs（confirm 分支，tools/cli/stage-runtime.mjs:2902）、core/task-close.mjs（计划确认落盘 confirmClosePlan → recordConfirmation，core/task-close.mjs:732，import 在 :11）；真实入口经 runtime/task/task-handle.mjs（recordConfirmation 委托，runtime/task/task-handle.mjs:9）",
       "owner": "B0/P1 / MT-1-006",
       "consumer": "当前直接模块消费者：runtime/task/task-handle.mjs（直接 import recordConfirmation 并委托）, core/task-close.mjs, tools/cli/stage-runtime.mjs；测试消费者：tests/contract/human-confirmation-v3.test.mjs, tests/contract/narrow-tool-human-confirm.test.mjs",
       "module_consumers": [
@@ -11926,6 +11926,41 @@
       ],
       "delete_condition": "父技能退役或该参考并入正文时同批删除。",
       "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "src/requirements-gate/domain/requirements-gate-rule.mjs",
+      "destination": "src/requirements-gate/domain/requirements-gate-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "需求发现闸的内容判据：八动作、分母身份与切片账、13 条约束双向账、逐条确认、四件意图、档位四档、17 行与 S1–S8 结论词；零 import 的纯判断。",
+      "owner": "requirements-gate owner",
+      "consumer": "runtime/stage/requirements-gate-evidence.mjs 读取器与 tools/cli/check-stage-steps.mjs 的 requirementsDiscoveryGateGaps。",
+      "module_consumers": [
+        "runtime/stage/requirements-gate-evidence.mjs",
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/requirements-discovery-gate-content.test.mjs"
+      ],
+      "delete_condition": "需求发现闸内容判据由经独立验证的替代实现承接、且 P10 不再复用 intentConfirmationGaps 后删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P29 / R26–R28；不新增第二套控制面。"
+    },
+    {
+      "source": "runtime/stage/requirements-gate-evidence.mjs",
+      "destination": "runtime/stage/requirements-gate-evidence.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "读任务根与材料根的闸原件（decision-log、交接包、分母、coverage、research、talk、display、约束源），解析成纯判断输入并返回具名缺口；不写、不改状态。",
+      "owner": "requirements-gate owner",
+      "consumer": "tools/cli/check-stage-steps.mjs 的 requirementsDiscoveryGateGaps、requirementsGateReadbackGaps、solutionResearchGateGaps 与 P10 第 3 步出口。",
+      "module_consumers": [
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/requirements-discovery-gate-content.test.mjs"
+      ],
+      "delete_condition": "纯判断与检查器改由同一读取入口承接，且 P10 不再复用 intentConfirmationGaps 后删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P29 / R26–R28。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
