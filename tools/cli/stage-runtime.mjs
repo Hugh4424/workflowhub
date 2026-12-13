@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
-import { firstCardInput, formalIntentChanges, solutionResearchGateGaps } from "./check-stage-steps.mjs";
+import { breakdownArtifactCheck, firstCardInput, formalIntentChanges, solutionResearchGateGaps } from "./check-stage-steps.mjs";
 
 import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -21,6 +21,7 @@ import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, is
 import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
 import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/record-step-evidence.mjs";
 import { judgePlanningFirstWrite } from "../../runtime/stage/planning-evidence.mjs";
+import { canonicalMapText, PRD_MAP_COLUMNS, PRD_MAP_SCHEMA } from "../../src/planning-gate/domain/prd-first-write-rule.mjs";
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
@@ -71,9 +72,15 @@ function declaredLevel({ taskPath, materialRoot }) {
 // deliberately not a route classifier and not a new entry field. Both the
 // declared task type and the resolved level must hold at once — either one
 // alone leaves the write rejected with the original unsupported message.
+// P26/R22 split the one old name test into two named conditions: `prd.md` is the
+// only name the unique save judgment owns, and the named task-file rule keeps its
+// original behaviour (P25's step-7 gate, not this phase, decides task files).
 const PLANNING_TASK_FILE = /^tasks\/T(?!0+[-.])[0-9]+-[^/\\.\s|`:\x00-\x1f]+\.md$/;
-function isPlanningSaveName(name) {
-  return typeof name === "string" && (name === "prd.md" || PLANNING_TASK_FILE.test(name));
+function planningPrdName(name) {
+  return name === "prd.md";
+}
+function planningTaskFileName(name) {
+  return typeof name === "string" && PLANNING_TASK_FILE.test(name);
 }
 
 function isDesignArtifact(stage, name, activationCohort = "pre", materials = {}) {
@@ -126,6 +133,500 @@ function verifyDraftSelfcheck({ taskPath, stage, relativeName, targetPath, bytes
     throw new TypeError(`SELFCHECK_STALE: ${ref} 记的字节摘要与本次待发布字节不一致；按当前字节重跑自核再覆盖（owner：${DRAFT_SELFCHECK_OWNER}）`);
   }
   return ref;
+}
+
+// ─── R20–R22：规划 prd 的唯一保存判定与确认核件 ─────────────────────────────
+// Both save entry names (`make-decision`'s planning route and `build-prd`'s prd
+// branch) reach `writeAtomic` through one save judgment, and `confirm` runs the
+// same supply reading before `recordConfirmation`. Both consume P24's first-write
+// judgment and the P24 `prd-map.v1` shape: this phase
+// adds no second map file, no second ledger and no record field.
+
+// One approval vocabulary for `authorize` and the planning save judgment: a
+// non-approval answer is recorded (the verbatim answer is kept) but never
+// authorizes bytes.
+const APPROVED_DECISIONS = new Set([
+  "approved", "accepted", "authorized", "confirmed", "allowed", "approved-with-amendments",
+  // Real cross-repository authorization labels observed in task originals.
+  "cross-repo-auth", "p6-cross-repo-auth", "p7-cross-repo-auth",
+]);
+// The planning route records its own confirmation name (`approve-outline` — the
+// step-5 skeleton answer). It is an approval, not the git-grant vocabulary above,
+// so one predicate accepts both without inventing a third table. `approve-details`
+// is deliberately absent: a detail-cycle answer never authorizes the skeleton.
+// A save is authorized by the step-5 skeleton answer itself, not by the generic
+// git-grant vocabulary: a confirmation worded `approved`/`accepted` is a real
+// answer but not this answer (it cites whatever supplies its own caller decided).
+const PLANNING_APPROVE_DECISIONS = new Set(["approve-outline"]);
+const isPlanningApproval = (decision) => PLANNING_APPROVE_DECISIONS.has(decision);
+
+const PLANNING_CONFIRMATION_DIR = ["quality", "evidence", "human-confirmations"];
+const PLANNING_MAP_REF = /-prd-map\.json$/;
+const PLANNING_DISPLAY_REF = /(?:^|\/)display[^/]*\.json$/;
+const PLANNING_STEP2_REF = /-step2-replies\.json$/;
+const PLANNING_RECOMPUTE_REF = /-breakdown-recompute\.json$/;
+const PLANNING_CHAIN_REF = /^quality\/tests\/[^/]+\.json$/;
+const PLANNING_SUPPLY_LABELS = Object.freeze({
+  map: "地图件（prd-map.v1）",
+  display: "展示回执",
+  step2: "第 2 步批次",
+  recompute: "第 4 步复算回执",
+  chain: "最小链回执（quality/tests/*.json）",
+});
+// The exhibit may leave the task-file column as 待建/—; the skeleton then fills
+// the real name later. Everything else in the map must stay the same version.
+const PLANNING_TASK_FILE_PLACEHOLDERS = new Set(["", "待建", "—", "-", "待定", "空"]);
+// P24's row-by-row comparison is the one piece of its verdict this phase takes
+// over (the placeholder fill above is legal here). Every other gap keeps P24's
+// original wording and is reported as unmet prerequisite.
+const P24_MAP_COMPARISON_GAP = Object.freeze([
+  /^PLANNING-FIRST-WRITE-DENIED: 目标字节里没有表头恰为/,
+  /^PLANNING-FIRST-WRITE-DENIED: 地图表第 \d+ 行不是三列/,
+  /^PLANNING-FIRST-WRITE-DENIED: prd\.md 的地图表与证据区地图不是逐行相等/,
+]);
+
+const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const isText = (value) => typeof value === "string" && value.trim() !== "";
+const isDigest = (value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+
+// A whole-word version/id token: both sides must not be letters or digits, so a
+// version `v1` never matches `v10` and an id `display-001` never matches
+// `display-0010`.
+function wholeWordIn(text, token) {
+  if (!isText(token)) return true;
+  const escaped = String(token).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}([^\\p{L}\\p{N}]|$)`, "u").test(String(text ?? ""));
+}
+
+// One reader for every planning supply ref: task-root relative plain paths only,
+// single-link regular files only, never an empty file, JSON parsed when possible.
+function planningSupplyRead({ ref, taskPath }) {
+  let absolute;
+  try {
+    absolute = resolveMaterialRefPath({ ref, taskRoot: taskPath, worktreeRoot: taskPath });
+  } catch (error) {
+    return { ref, ok: false, reason: error.message };
+  }
+  try {
+    const stat = lstatSync(absolute);
+    if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) return { ref, ok: false, reason: "不是单链接普通文件" };
+    if (stat.size === 0) return { ref, ok: false, reason: "文件为空" };
+    const bytes = readFileSync(absolute);
+    let value = null;
+    try { value = JSON.parse(bytes.toString("utf8")); } catch { value = null; }
+    return { ref, ok: true, absolute, bytes, sha256: sha256(bytes), value };
+  } catch (error) {
+    return { ref, ok: false, reason: error.code ?? error.message };
+  }
+}
+
+function classifyPlanningRef(ref) {
+  if (typeof ref !== "string") return null;
+  if (PLANNING_MAP_REF.test(ref)) return "map";
+  if (PLANNING_DISPLAY_REF.test(ref)) return "display";
+  if (PLANNING_STEP2_REF.test(ref)) return "step2";
+  if (PLANNING_RECOMPUTE_REF.test(ref)) return "recompute";
+  if (PLANNING_CHAIN_REF.test(ref)) return "chain";
+  return null;
+}
+
+// Cell normalisation: strip `<a …>…</a>` tags (the anchor keeps its visible
+// text), turn a markdown link `[文字](路径)` into {text, path} so the task-name
+// column compares visible text and the task-file column compares the path, then
+// drop backticks, trim and collapse whitespace.
+function normalizeMapCell(raw) {
+  let value = String(raw ?? "").trim();
+  let path = null;
+  const link = /\[([^\]]*)\]\(([^)]*)\)/.exec(value);
+  if (link) {
+    path = link[2].replace(/`/g, "").trim();
+    value = value.replace(link[0], link[1]);
+  }
+  value = value.replace(/<a\b[^>]*>/gi, "").replace(/<\/a>/gi, "")
+    .replace(/`/g, "").trim().replace(/\s+/g, " ");
+  return { text: value, path };
+}
+
+function mapTableCells(line) {
+  return String(line).trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(normalizeMapCell);
+}
+
+// The PRD skeleton's own three-column task map. Exactly one `任务地图` heading
+// (any level) and exactly one table with the contract header may exist in the
+// file: P24's reader takes the first header-matching table anywhere, so a second
+// one — before the section, under another heading, or fenced — is a named refusal
+// instead of a silent second map.
+function fencedLines(lines) {
+  const fenced = [];
+  let open = null;
+  for (const line of lines) {
+    const marker = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (marker) {
+      if (!open) open = marker[1];
+      else if (marker[1][0] === open[0] && marker[1].length >= open.length) open = null;
+    }
+    fenced.push(open !== null);
+  }
+  return fenced;
+}
+
+function prdMapRows(markdown) {
+  const lines = String(markdown ?? "").split(/\r?\n/);
+  const fenced = fencedLines(lines);
+  const headings = lines.map((line, index) => (!fenced[index] && /^#{1,6}\s+任务地图\s*$/.test(line) ? index : -1))
+    .filter((index) => index >= 0);
+  if (!headings.length) return { rows: null, reason: "没有独占一行的「任务地图」小节" };
+  if (headings.length > 1) return { rows: null, reason: `有 ${headings.length} 个标题文字为「任务地图」的小节，不猜哪一张是本次骨架` };
+  const heading = headings[0];
+  for (let index = heading + 1; index + 1 < lines.length; index += 1) {
+    if (/^#{1,6}\s/.test(lines[index])) break;
+    if (!/^\s*\|/.test(lines[index])) continue;
+    if (!/^\s*\|?\s*:?-{2,}/.test(lines[index + 1].trim())) continue;
+    const header = mapTableCells(lines[index]).map((cell) => cell.text);
+    if (header.length !== PRD_MAP_COLUMNS.length || header.some((cell, at) => cell !== PRD_MAP_COLUMNS[at])) {
+      return { rows: null, reason: `「任务地图」表头不是恰三列「${PRD_MAP_COLUMNS.join("｜")}」` };
+    }
+    const rows = [];
+    for (let cursor = index + 2; cursor < lines.length && /^\s*\|/.test(lines[cursor]); cursor += 1) {
+      const cells = mapTableCells(lines[cursor]);
+      if (cells.length !== PRD_MAP_COLUMNS.length) return { rows: null, reason: `「任务地图」第 ${cursor + 1} 行不是三列` };
+      const [taskCell, purposeCell, fileCell] = cells;
+      if (!taskCell.text || !purposeCell.text) return { rows: null, reason: `「任务地图」第 ${cursor + 1} 行任务名或一句话目的为空` };
+      rows.push({ task: taskCell.text, purpose: purposeCell.text, file: fileCell.path ?? fileCell.text });
+    }
+    if (!rows.length) return { rows: null, reason: "「任务地图」表格没有数据行" };
+    const extraTables = [];
+    for (let cursor = 0; cursor + 1 < lines.length; cursor += 1) {
+      if (fenced[cursor] || (cursor >= heading && cursor <= index + 1 + rows.length)) continue;
+      if (!/^\s*\|/.test(lines[cursor]) || !/^\s*\|?\s*:?-{2,}/.test(lines[cursor + 1].trim())) continue;
+      const header = mapTableCells(lines[cursor]).map((cell) => cell.text);
+      if (header.length === PRD_MAP_COLUMNS.length && header.every((cell, at) => cell === PRD_MAP_COLUMNS[at])) {
+        extraTables.push(cursor + 1);
+      }
+    }
+    if (extraTables.length) {
+      return { rows: null, reason: `「任务地图」小节之外还有 ${extraTables.length} 张同表头地图（第 ${extraTables.join("、")} 行），不猜哪一张是本次骨架` };
+    }
+    return { rows, reason: null };
+  }
+  return { rows: null, reason: "「任务地图」小节里没有三列表格（表头 + 分隔行）" };
+}
+
+function exhibitMapRows(rows) {
+  return rows.filter(isPlainObject).map((row) => ({
+    task: normalizeMapCell(row.task ?? "").text,
+    purpose: normalizeMapCell(row.purpose ?? "").text,
+    file: normalizeMapCell(row.file ?? "").path ?? normalizeMapCell(row.file ?? "").text,
+  }));
+}
+
+// The map's key is the task name plus its one-line purpose; the task-file column
+// is compared separately because a placeholder may become a real name.
+function mapRowKey(row) {
+  return `${row.task}\u0000${row.purpose}`;
+}
+
+function duplicateMapKeys(rows) {
+  const seen = new Set();
+  const duplicates = [];
+  for (const key of rows.map(mapRowKey)) {
+    if (seen.has(key)) duplicates.push(key);
+    seen.add(key);
+  }
+  return duplicates;
+}
+
+// Every `make-decision` confirmation original, newest last. Only the recorded
+// stage counts; the decision word is judged separately (a revision request is a
+// real answer and stays recorded).
+function planningConfirmations({ taskPath }) {
+  const directory = join(taskPath, ...PLANNING_CONFIRMATION_DIR);
+  let names = [];
+  try { names = readdirSync(directory).filter((name) => name.endsWith(".json")).sort(); }
+  catch { return []; }
+  const confirmations = [];
+  for (const name of names) {
+    const read = planningSupplyRead({ ref: [...PLANNING_CONFIRMATION_DIR, name].join("/"), taskPath });
+    if (!read.ok || !isPlainObject(read.value)) continue;
+    if (read.value.stage !== "make-decision") continue;
+    confirmations.push({
+      ref: read.ref,
+      value: read.value,
+      createdAt: Date.parse(read.value.created_at ?? ""),
+    });
+  }
+  return confirmations;
+}
+
+// A save candidate is a recorded confirmation that cites a `prd-map.v1` map.
+function planningMapConfirmations({ taskPath }) {
+  const candidates = [];
+  for (const confirmation of planningConfirmations({ taskPath })) {
+    const refs = Array.isArray(confirmation.value.material_refs)
+      ? confirmation.value.material_refs.filter(isText) : [];
+    const mapRef = refs.find((ref) => PLANNING_MAP_REF.test(ref));
+    if (!mapRef) continue;
+    const read = planningSupplyRead({ ref: mapRef, taskPath });
+    if (!read.ok || !isPlainObject(read.value) || read.value.schema_version !== PRD_MAP_SCHEMA) continue;
+    const rows = Array.isArray(read.value.rows) && read.value.rows.length
+      ? exhibitMapRows(read.value.rows) : null;
+    candidates.push({ ...confirmation, mapRef, map: read.value, rows });
+  }
+  return candidates;
+}
+
+// Selection: the newest recorded `make-decision` confirmation that cites a
+// `prd-map.v1` map is the one authorization this save may consume. It never picks
+// by key similarity — a target whose keys differ from that confirmation is named
+// as `PLANNING_SAVE_MAP_DRIFT`, which is the code AC-P26-002 requires (a
+// key-matched search would make that refusal unreachable). Two confirmations at
+// the same instant are ambiguous and authorize nothing; an unparseable
+// `created_at` cannot be ordered and is named too.
+function selectPlanningConfirmation({ taskPath }) {
+  const candidates = planningMapConfirmations({ taskPath });
+  if (!candidates.length) return { candidate: null, reason: "missing", candidates };
+  if (candidates.some((candidate) => !Number.isFinite(candidate.createdAt))) {
+    return { candidate: null, reason: "unorderable", candidates };
+  }
+  const newest = Math.max(...candidates.map((candidate) => candidate.createdAt));
+  const top = candidates.filter((candidate) => candidate.createdAt === newest);
+  if (top.length > 1) return { candidate: null, reason: "ambiguous", candidates: top };
+  return { candidate: top[0], reason: null, candidates };
+}
+
+// One reading for both the confirm branch and the save judgment: classify each
+// cited ref by the P24 name contract, read the bytes and keep the first readable
+// ref of each class. A display receipt is preferred when its id and sha256 agree
+// with the map's embedded `display`; the map may also name its own ref.
+function readPlanningSupplies({ taskPath, confirmation }) {
+  const refs = Array.isArray(confirmation?.value?.material_refs)
+    ? confirmation.value.material_refs.filter(isText) : [];
+  const byKind = {};
+  const unreadable = [];
+  const displayReads = [];
+  const wanted = isPlainObject(confirmation?.map?.display) ? confirmation.map.display : null;
+  for (const ref of refs) {
+    const kind = classifyPlanningRef(ref);
+    if (!kind) continue;
+    const read = planningSupplyRead({ ref, taskPath });
+    if (!read.ok) unreadable.push({ ref, kind, reason: read.reason });
+    if (kind === "display") { displayReads.push(read); continue; }
+    if (!byKind[kind]) byKind[kind] = read;
+  }
+  if (wanted && isText(wanted.ref)) {
+    const read = planningSupplyRead({ ref: wanted.ref, taskPath });
+    if (!read.ok) unreadable.push({ ref: wanted.ref, kind: "display", reason: read.reason });
+    displayReads.unshift(read);
+  }
+  byKind.display = displayReads.find((read) => read.ok && wanted && isPlainObject(read.value)
+      && read.value.id === wanted.id && read.value.sha256 === wanted.sha256)
+    ?? displayReads.find((read) => read.ok)
+    ?? displayReads[0];
+  return { byKind, unreadable };
+}
+
+// R21/P26 — the confirmation branch: before `recordConfirmation` writes anything,
+// the same five supplies must be present and of the same version. Only the
+// step-5 skeleton confirmation opts in (its `material_refs` name a
+// `prd-map.v1` map); the step-9 detail confirmation and every non-planning
+// confirmation keep their exact old path. The decision word is not judged here:
+// a revision request is a real answer and stays recorded.
+function planningConfirmGaps({ taskPath, materialRoot, materialRefs, reply, decision }) {
+  const refs = Array.isArray(materialRefs) ? materialRefs.filter(isText) : [];
+  const mapRef = refs.find((ref) => PLANNING_MAP_REF.test(ref));
+  if (!mapRef) {
+    // Only the skeleton answer is mandatory; another decision without a map
+    // original keeps its old path (the caller's condition already gates that).
+    if (decision !== "approve-outline") return null;
+    return [`PLANNING_CONFIRM_SUPPLIES_REQUIRED: 确认缺 ${PLANNING_SUPPLY_LABELS.map}；`
+      + "第 5 步骨架确认必须带地图／展示回执／第 2 步批次／第 4 步复算／最小链五类供件"];
+  }
+  const mapRead = planningSupplyRead({ ref: mapRef, taskPath });
+  if (!mapRead.ok) {
+    return [`PLANNING_CONFIRM_SUPPLY_UNREADABLE: ${PLANNING_SUPPLY_LABELS.map}不可读：${mapRef}（${mapRead.reason}）`];
+  }
+  if (!isPlainObject(mapRead.value) || mapRead.value.schema_version !== PRD_MAP_SCHEMA) {
+    return [`PLANNING_CONFIRM_SUPPLIES_REQUIRED: ${mapRef} 不是 ${PRD_MAP_SCHEMA} 地图件；确认前先落证据区三列地图`];
+  }
+  const map = mapRead.value;
+  const supplies = readPlanningSupplies({ taskPath, confirmation: { value: { material_refs: refs }, map } });
+  supplies.byKind.map = mapRead;
+  if (supplies.unreadable.length) {
+    return supplies.unreadable.map((item) =>
+      `PLANNING_CONFIRM_SUPPLY_UNREADABLE: ${PLANNING_SUPPLY_LABELS[item.kind] ?? item.kind}不可读：${item.ref}（${item.reason}）`);
+  }
+  const missing = ["map", "display", "step2", "recompute", "chain"].filter((kind) => !supplies.byKind[kind]);
+  if (missing.length) {
+    return [`PLANNING_CONFIRM_SUPPLIES_REQUIRED: 确认缺 ${missing.map((kind) => PLANNING_SUPPLY_LABELS[kind]).join("、")}；`
+      + "第 5 步骨架确认必须带地图／展示回执／第 2 步批次／第 4 步复算／最小链五类供件"];
+  }
+  const display = isPlainObject(map.display) ? map.display : null;
+  const versionGaps = [];
+  if (!display) versionGaps.push("地图没有内嵌 display 展示回执；未展示不得确认");
+  const rows = Array.isArray(map.rows) ? map.rows : null;
+  if (!rows || !rows.length) versionGaps.push("地图 rows 为空");
+  else {
+    for (const [index, row] of rows.entries()) {
+      const shape = isPlainObject(row) ? Object.keys(row).sort() : [];
+      if (!isPlainObject(row) || shape.join("\0") !== ["file", "purpose", "task"].join("\0")
+          || !isText(row.task) || !isText(row.purpose) || !isText(row.file)) {
+        versionGaps.push(`地图第 ${index + 1} 行不是恰三列（任务｜一句话目的｜task 文件）`);
+      }
+    }
+  }
+  if (display) {
+    if (!isText(display.id)) versionGaps.push("display 缺批次 id");
+    if (!isDigest(display.sha256)) versionGaps.push("display.sha256 不是 64 位十六进制");
+    const canonicalSha = rows?.length ? sha256(Buffer.from(canonicalMapText(rows), "utf8")) : null;
+    if (canonicalSha && map.map_sha256 !== canonicalSha) versionGaps.push("地图 map_sha256 与当前三列行规范字节不相等（地图被改过，展示与地图不再是同一版）");
+    if (canonicalSha && display.sha256 !== canonicalSha) versionGaps.push("display.sha256 与地图件当前三列行摘要不相等（确认指向的是另一版展示）");
+    if (isText(display.id) && !String(reply ?? "").includes(display.id)) versionGaps.push(`答复没有引用本次展示 id「${display.id}」；答的是另一版`);
+    if (isText(map.version) && !wholeWordIn(reply, map.version)) versionGaps.push(`答复没有引用地图版本「${map.version}」`);
+  }
+  if (versionGaps.length) return [`PLANNING_CONFIRM_VERSION_MISMATCH: ${versionGaps.join("；")}`];
+  const displayedAt = Date.parse(display.displayed_at ?? "");
+  if (!Number.isFinite(displayedAt) || displayedAt > Date.now()) {
+    return [`PLANNING_CONFIRM_DISPLAY_TIME_INVALID: display.displayed_at 不是可解析的过去时刻（${display.displayed_at ?? "缺"}）`];
+  }
+  const breakdownGaps = planningBreakdownGaps({ taskPath, materialRoot });
+  if (breakdownGaps.length) return [`PLANNING_CONFIRM_BREAKDOWN_GAP: ${breakdownGaps.join("；")}`];
+  return [];
+}
+
+// The step-4 recompute stays one existing judgment (P24's checker projection);
+// both the confirm branch and the save judgment read it here and neither copies
+// its criteria.
+function planningBreakdownGaps({ taskPath, materialRoot }) {
+  return breakdownArtifactCheck({ taskPath, materialRoot }).gaps;
+}
+
+// The map drift a rewrite may not have: adding, deleting or renaming a key is
+// refused; the task-file column may only be filled where the exhibit left a
+// placeholder.
+function planningMapDriftGaps({ target, exhibit }) {
+  const gaps = [];
+  const exhibitByTask = new Map(exhibit.filter((row) => !target.some((item) => item.task === row.task && item.purpose === row.purpose))
+    .map((row) => [row.task, row]));
+  for (const row of target) {
+    const shown = exhibit.find((item) => item.task === row.task);
+    if (shown && shown.purpose !== row.purpose) {
+      gaps.push(`任务「${row.task}」的一句话目的从「${shown.purpose}」改成「${row.purpose}」`);
+    }
+  }
+  const renamed = new Set(gaps.length ? target.filter((row) => {
+    const shown = exhibit.find((item) => item.task === row.task);
+    return shown && shown.purpose !== row.purpose;
+  }).map((row) => row.task) : []);
+  for (const [task] of exhibitByTask) {
+    if (!renamed.has(task)) gaps.push(`展品里的任务「${task}」在拟写地图里不见了`);
+  }
+  for (const row of target) {
+    if (!exhibit.some((item) => item.task === row.task && item.purpose === row.purpose)) {
+      gaps.push(`拟写地图多出确认外任务「${row.task}｜${row.purpose}」`);
+    }
+  }
+  for (const row of target) {
+    const shown = exhibit.find((item) => item.task === row.task && item.purpose === row.purpose);
+    if (!shown) continue;
+    if (!PLANNING_TASK_FILE_PLACEHOLDERS.has(shown.file) && shown.file !== row.file) {
+      gaps.push(`任务「${row.task}」的 task 文件从「${shown.file}」改成「${row.file || "空"}」`);
+    }
+  }
+  return gaps;
+}
+
+// R20/P26 — one save judgment for `prd.md`: first write and rewrite are judged
+// by the same four pieces (`mode` only describes which one it was). Refusal
+// leaves the target bytes untouched because nothing is written before this
+// returns.
+function planningSaveGaps({ taskPath, materialRoot, targetName = "prd.md", bytes, mode = "first", taskFile = false }) {
+  const p24Gaps = () => judgePlanningFirstWrite({ taskPath, materialRoot, targetName, bytes }).gaps
+    .filter((gap) => !P24_MAP_COMPARISON_GAP.some((pattern) => pattern.test(gap)))
+    .map((gap) => `PLANNING_SAVE_PREREQUISITE: ${gap}`);
+  // A named `tasks/T<n>-*.md` keeps its original first-write rule (P24's: the file
+  // may only land a row the confirmed map already lists). The four pieces are not
+  // applied to task files — P25's step-7 gate owns them.
+  if (taskFile) return p24Gaps();
+  const targetText = Buffer.isBuffer(bytes) ? bytes.toString("utf8") : String(bytes ?? "");
+  const target = prdMapRows(targetText);
+  if (!target.rows) {
+    return [`PLANNING_SAVE_MAP_MISSING: 拟写 ${targetName} 的三列任务地图不可判：${target.reason}；保存骨架必须带已确认的三列任务地图`];
+  }
+  const duplicateKeys = duplicateMapKeys(target.rows);
+  if (duplicateKeys.length) {
+    return [`PLANNING_SAVE_MAP_DRIFT: 拟写地图有重复任务键（${duplicateKeys.map((key) => key.replace("\u0000", "｜")).join("、")}）；一行任务只能出现一次`];
+  }
+  const selection = selectPlanningConfirmation({ taskPath });
+  if (!selection.candidate) {
+    if (selection.reason === "ambiguous") {
+      return [`PLANNING_SAVE_CONFIRMATION_AMBIGUOUS: 同一时刻有多条 ${PRD_MAP_SCHEMA} 确认（${selection.candidates.map((item) => item.ref).join("、")}）；不猜哪一条授权本次保存`];
+    }
+    if (selection.reason === "unorderable") {
+      return [`PLANNING_SAVE_CONFIRMATION_AMBIGUOUS: 有确认原件缺可解析的 created_at，无法判定最新一条（${selection.candidates.map((item) => item.ref).join("、")}）；不猜哪一条授权本次保存`];
+    }
+    return [`PLANNING_SAVE_CONFIRMATION_MISSING: 找不到含 ${PRD_MAP_SCHEMA} 地图的 make-decision 确认；先展示同一版骨架并收到真实答复`];
+  }
+  const candidate = selection.candidate;
+  const supplies = readPlanningSupplies({ taskPath, confirmation: candidate });
+  const display = isPlainObject(candidate.map.display) ? candidate.map.display : null;
+  const reply = typeof candidate.value.reply === "string" ? candidate.value.reply : "";
+  const gaps = [];
+  // Same version, real answer: the reply must quote this display id and this map
+  // version, the decision must be an approval, and the answer may not predate the
+  // display it approves. These are the decisive refusals for this piece, so they
+  // stop here: P24's own selection only reads `approve-outline` originals, and its
+  // diagnostics would describe a different confirmation.
+  const versionGaps = [];
+  if (display && isText(display.id) && !reply.includes(display.id)) versionGaps.push(`答复没有引用本次展示 id「${display.id}」`);
+  if (isText(candidate.map.version) && !wholeWordIn(reply, candidate.map.version)) versionGaps.push(`答复没有引用地图版本「${candidate.map.version}」`);
+  if (display) {
+    const createdAt = Date.parse(candidate.value.created_at ?? "");
+    const displayedAt = Date.parse(display.displayed_at ?? "");
+    if (!Number.isFinite(createdAt)) versionGaps.push(`确认原件缺可解析的 created_at（${candidate.value.created_at ?? "缺"}）；判不了同版先后`);
+    else if (Number.isFinite(displayedAt) && createdAt < displayedAt) {
+      versionGaps.push(`确认 ${candidate.value.created_at} 早于本次展示 ${display.displayed_at}；旧确认不能授权新地图`);
+    }
+  }
+  if (versionGaps.length) return [`PLANNING_SAVE_VERSION_MISMATCH: ${versionGaps.join("；")}`];
+  const decision = typeof candidate.value.decision === "string" ? candidate.value.decision.trim().toLowerCase() : "";
+  if (!isPlanningApproval(decision)) {
+    return [`PLANNING_SAVE_CONFIRMATION_NOT_APPROVAL: 同版确认的 decision「${candidate.value.decision ?? "缺"}」不是批准词；`
+      + "要求修改／拒绝的原答照存，但不得授权保存"];
+  }
+  // Exhibit: the map file, its display and the current three-column rows must be
+  // one version (P24's `map_sha256` and `display.sha256` binding).
+  if (display && Array.isArray(candidate.map.rows) && candidate.map.rows.length) {
+    const canonicalSha = sha256(Buffer.from(canonicalMapText(candidate.map.rows), "utf8"));
+    if (candidate.map.map_sha256 !== canonicalSha || display.sha256 !== canonicalSha) {
+      return [`PLANNING_SAVE_EXHIBIT_DRIFT: 展品与当前三列行不是同一版（display.sha256=${display.sha256 ?? "缺"}，`
+        + `map.map_sha256=${candidate.map.map_sha256 ?? "缺"}，当前三列行=${canonicalSha}）`];
+    }
+  }
+  // The selected confirmation must itself cite the four refs; a sibling
+  // confirmation's supplies never stand in for it.
+  const missingRefs = [["mapRef", "地图"], ["display", "展示回执"], ["step2", "第 2 步批次"], ["recompute", "第 4 步复算"]]
+    .filter(([kind]) => !supplies.byKind[kind === "mapRef" ? "map" : kind])
+    .map(([, label]) => label);
+  if (missingRefs.length) {
+    gaps.push(`PLANNING_SAVE_PREREQUISITE: 授权本次保存的确认缺 ${missingRefs.join("、")} ref（material_refs 只认这条确认自己的供件）`);
+  }
+  gaps.push(...p24Gaps());
+  const breakdownGaps = planningBreakdownGaps({ taskPath, materialRoot });
+  if (breakdownGaps.length) gaps.push(`PLANNING_SAVE_BREAKDOWN_GAP: ${breakdownGaps.join("；")}`);
+  // Minimal chain: a command receipt under the task root, not "any non-empty file".
+  const chain = supplies.byKind.chain;
+  if (!chain) {
+    gaps.push("PLANNING_SAVE_MINIMAL_CHAIN_MISSING: 确认的 material_refs 里没有任务根 quality/tests/*.json 的最小链回执");
+  } else if (!chain.ok) {
+    gaps.push(`PLANNING_SAVE_MINIMAL_CHAIN_UNREADABLE: ${chain.ref}（${chain.reason}）`);
+  } else if (!isPlainObject(chain.value) || !Number.isInteger(chain.value.exit_code)) {
+    gaps.push(`PLANNING_SAVE_MINIMAL_CHAIN_UNREADABLE: ${chain.ref} 不是命令捕获回执（缺整型 exit_code）`);
+  } else if (chain.value.exit_code !== 0) {
+    gaps.push(`PLANNING_SAVE_MINIMAL_CHAIN_FAILED: ${chain.ref} 记的 exit_code=${chain.value.exit_code}，失败的回执不能解锁保存`);
+  }
+  const drift = planningMapDriftGaps({ target: target.rows, exhibit: candidate.rows ?? [] });
+  if (drift.length) gaps.push(`PLANNING_SAVE_MAP_DRIFT: ${drift.join("；")}`);
+  return gaps;
 }
 
 const GIT_OID = /^[a-f0-9]{40,64}$/;
@@ -2865,13 +3366,25 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     // `tasks/T<n>-<name>.md`. Both necessary conditions are read from the real
     // sources above; a missing choice, a `complex`/`normal`/`small` level, an
     // unreadable ref or a conflicting level all keep the original rejection.
-    const planningName = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
-      && isPlanningSaveName(values.name);
-    const planningSave = planningName && readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) === "规划任务"
-      && declaredLevel({ taskPath: context.task.taskPath,
-        materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId) }) === "planning";
-    if (!prd && !normalFirstPhase && !planningSave && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
-    if (prd && readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) !== "规划任务") {
+    // P26/R22 splits the one old name test into two named conditions and reads
+    // the task type once: `prd.md` is owned by the unique save judgment below,
+    // while the named task-file rule keeps its original behaviour unchanged.
+    const planningRoute = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
+      && (planningPrdName(values.name) || planningTaskFileName(values.name));
+    const planningType = (prd || planningRoute)
+      ? readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) : null;
+    const planningLevel = planningRoute
+      ? declaredLevel({ taskPath: context.task.taskPath,
+        materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId) }) : null;
+    const planningPrdSave = planningRoute && planningPrdName(values.name)
+      && planningType === "规划任务" && planningLevel === "planning";
+    const planningTaskFileSave = planningRoute && planningTaskFileName(values.name)
+      && planningType === "规划任务" && planningLevel === "planning";
+    if (!prd && !normalFirstPhase && !planningTaskFileSave && !planningPrdSave && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
+    // The non-planning refusal keeps its original wording; it is decided before
+    // the unique save judgment so a `build-prd` write on a non-planning task
+    // never reaches it.
+    if (prd && planningType !== "规划任务") {
       throw new TypeError("portable build-prd writes require an explicit planning task type in the current decision-log");
     }
     const relativeName = values.name;
@@ -2916,25 +3429,31 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
         }
       }
     }
-    // R15 first-write gate. Both save entries — make-decision's planningSave and
-    // build-prd's prd branch — call the one pure judgment before any byte lands.
-    // Only a first write is judged here; rewriting an existing file is P26's
-    // unique save judgment, not a second decision in this entry.
-    if (planningSave || prd) {
+    // R20/R22 — the unique save judgment, before any byte lands. Both stage names
+    // (`make-decision`'s planning route and `build-prd`'s prd branch) reach this
+    // one call; first write and rewrite are judged by the same four pieces and
+    // `mode` only says which one it was. The self-check and research refusals
+    // above keep their own wording first, and a refused save leaves the published
+    // bytes untouched because nothing is written before this returns.
+    if (planningPrdSave || prd || planningTaskFileSave) {
       const target = context.artifacts.path(relativeName);
       let existing = null;
       try { existing = readFileSync(target); } catch { existing = null; }
       const firstWrite = existing === null || existing.length === 0;
-      if (firstWrite) {
-        const verdict = judgePlanningFirstWrite({
+      const mode = existing !== null && existing.length > 0 && !existing.equals(bytes) ? "rewrite" : "first";
+      const taskFile = !planningPrdSave && !prd;
+      // A named task file keeps P24's first-write rule and is judged only on its
+      // first write, exactly as before; `prd.md` is judged on every write.
+      if (!taskFile || firstWrite) {
+        const saveGaps = planningSaveGaps({
           taskPath: context.task.taskPath,
           materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId),
           targetName: relativeName,
           bytes,
+          mode,
+          taskFile,
         });
-        if (!verdict.ok) {
-          throw new TypeError(`${verdict.gaps.join("；")}（${relativeName} 首写）`);
-        }
+        if (saveGaps.length) throw new TypeError(`${saveGaps.join("；")}（${relativeName} ${mode === "rewrite" ? "重写" : "首写"}）`);
       }
     }
     await context.artifacts.writeAtomic(relativeName, bytes);
@@ -3004,6 +3523,36 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       if (Object.keys(fields).some(key => !["stage", "decision", "reply", "materialRefs"].includes(key))) throw new TypeError("close confirmation contains unsupported fields");
       const confirmed = await confirmClosePlan({ taskDir: context.task.taskPath, planRef: refs[0], outcome: fields.decision, replyText: fields.reply });
       return { status: "recorded", path: confirmed.confirmation_ref, ...confirmed.record };
+    }
+    // R21/P26 — the step-5 skeleton confirmation records nothing until the same
+    // five supplies the save judgment reads are present and of the same version.
+    // Only the planning route's outline confirmation opts in (its `material_refs`
+    // name a `prd-map.v1` map); the step-9 detail confirmation and every
+    // non-planning confirmation keep their exact old path and field set, and the
+    // decision word is not judged here (a revision request is a real answer and
+    // stays recorded).
+    // The step-5 skeleton answer is exactly the `approve-outline` confirmation; a
+    // planning task giving that answer must cite the five supplies even when it
+    // cites no map at all (a missing map is a missing piece, not an opt-out). The
+    // step-9 detail confirmation (`approve-details`) and every other decision keep
+    // their old path untouched.
+    if (values.stage === "make-decision" && fields.decision === "approve-outline"
+        && Array.isArray(refs) && refs.length > 0) {
+      let planningTask;
+      try { planningTask = readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) === "规划任务"; }
+      catch (error) {
+        throw new TypeError(`PLANNING_CONFIRM_SUPPLY_UNREADABLE: 读不到 decision-log.md，判不了这条确认是不是规划骨架确认（${error.code ?? error.message}）`);
+      }
+      if (planningTask) {
+        const confirmGaps = planningConfirmGaps({
+          taskPath: context.task.taskPath,
+          materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId),
+          materialRefs: refs,
+          reply: fields.reply,
+          decision: fields.decision,
+        });
+        if (confirmGaps?.length) throw new TypeError(confirmGaps.join("；"));
+      }
     }
     // R19/P25 — the planning confirm branch. Only the planning route's two
     // confirmations (approve-outline / approve-details) opt into material
@@ -3094,13 +3643,8 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     // pure exact whitelist: normalize trim+lowercase and require full equality.
     // No substring, suffix or prefix matching. Values come from real
     // confirmation originals; a new label must be added to this set explicitly.
-    const approvedDecisions = new Set([
-      "approved", "accepted", "authorized", "confirmed", "allowed", "approved-with-amendments",
-      // Real cross-repository authorization labels observed in task originals.
-      "cross-repo-auth", "p6-cross-repo-auth", "p7-cross-repo-auth",
-    ]);
     const normalizedDecision = typeof confirmation.decision === "string" ? confirmation.decision.trim().toLowerCase() : "";
-    if (!approvedDecisions.has(normalizedDecision)) throw invalidConfirmation("authorize confirmation decision must express approval; rejected or unknown decisions cannot authorize");
+    if (!APPROVED_DECISIONS.has(normalizedDecision)) throw invalidConfirmation("authorize confirmation decision must express approval; rejected or unknown decisions cannot authorize");
     const grant=await context.task.recordGitAuthorization({cwd:context.workspace.worktreeRoot,operation:values.operation,confirmationRef,...(values.stage==="build-code"&&values.operation==="commit"?{phase:"build-code"}:{})});
     return { status: "recorded", ...grant };
   }

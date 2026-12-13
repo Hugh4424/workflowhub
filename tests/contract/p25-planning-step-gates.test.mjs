@@ -25,8 +25,15 @@ import { stageRuntimeMain, stageRuntimeCliMain } from '../../tools/cli/stage-run
 const ROOT = resolve('.');
 const DISPATCH = resolve('skills/decision-maker/scripts/dispatch.mjs');
 const ID = 'plan-p25';
-const MAP_REF = 'quality/evidence/decision-log-refs/talk/prd-map.json';
+const MAP_REF = 'quality/evidence/decision-log-refs/talk/2026-12-14-001-prd-map.json';
 const DISPLAY_REF = 'quality/evidence/decision-log-refs/talk/display.json';
+const STEP2_REF = 'quality/evidence/decision-log-refs/talk/2026-12-14-001-step2-replies.json';
+const RECOMPUTE_REF = 'quality/evidence/breakdown/2026-12-14-001-breakdown-recompute.json';
+const CHAIN_REF = 'quality/tests/2026-12-14-001-minimal-chain.json';
+// P26/R21: a planning approve-outline now has to carry the five supplies the
+// confirm gate reads. The fixture supplies them; the assertions below are not
+// weakened (they only count the refs this fixture actually records).
+const OUTLINE_REFS = [MAP_REF, DISPLAY_REF, STEP2_REF, RECOMPUTE_REF, CHAIN_REF];
 const STEP8_SENTENCE = '第 8 步纳入：逐卡核对「谁／何时／失败信号」与 `skills/task-breakdown/SKILL.md#breakdown-method` 的五问；由第 8 步审查者按 detail 轨五问核对，结论落 `quality/reviews/` 的 detail 回件；材料未提供的写覆盖限制并点名该卡。';
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
@@ -56,6 +63,11 @@ function makeCase({ taskType = '规划任务', withTasks = false, withPrd = true
     '# Decision（受控夹具）', '',
     ...(taskType === null ? [] : ['## 任务身份', '', `| 任务类型 | ${taskType} |`, '']),
     '## 级别与路线', '', '- 用户选择：规划', '',
+    '## 3. 包目录', '', '| 包 | 名字 |', '| --- | --- |', '| 包 1 | 包 1 的名字 |', '',
+    '#### 需求意图表', '',
+    '##### 需求 1：需求 1 的名字',
+    '- **根本问题**：真实问题', '- **什么才算真被解决**：真实判据',
+    '- **理解错的样子**：真实误解', '- **预期方案**：真实方向', '',
   ].join('\n'));
   const put = (base, rel, value) => {
     const file = join(base, rel);
@@ -71,10 +83,28 @@ function makeCase({ taskType = '规划任务', withTasks = false, withPrd = true
   put(taskDir, 'facts.jsonl', '');
   if (withPrd) put(specs, 'prd.md', '# 受控 PRD 骨架\n');
   if (withTasks) put(specs, 'tasks/T001-a.md', '# T001-a\n');
+  const canonical = ['任务｜一句话目的｜task 文件', 'T001｜第一件事｜tasks/T001-a.md', ''].join('\n');
+  const mapSha = sha256(Buffer.from(canonical, 'utf8'));
   put(taskDir, MAP_REF, {
-    rows: [['任务', '一句话目的', 'task 文件'], ['T001', '第一件事', 'tasks/T001-a.md']],
+    schema_version: 'prd-map.v1', task_id: ID, version: 'v1',
+    rows: [{ task: 'T001', purpose: '第一件事', file: 'tasks/T001-a.md' }],
+    map_sha256: mapSha, sha256: mapSha, answered_version: 'v1',
+    display: { id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host', sha256: mapSha },
   });
-  put(taskDir, DISPLAY_REF, { id: 'display-001', version: 'v1', map_sha256: sha256(readFileSync(join(taskDir, MAP_REF))) });
+  put(taskDir, DISPLAY_REF, { id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host', sha256: mapSha });
+  put(taskDir, STEP2_REF, { schema_version: 'step2-replies.v1', answered_version: 'v1' });
+  put(taskDir, RECOMPUTE_REF, { schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader' });
+  put(taskDir, CHAIN_REF, { argv: ['node', '--version'], cwd: worktree, exit_code: 0, signal: null });
+  put(taskDir, 'quality/evidence/breakdown/2026-12-14-001-intent-coverage-cards.md', [
+    '## 意图翻译', '', '### 需求 1：需求 1 的名字',
+    '- **根本问题**：真实问题', '- **什么才算真被解决**：真实判据',
+    '- **理解错的样子**：真实误解', '- **预期方案**：真实方向', '',
+    '## 覆盖', '', '### 覆盖表', '| 需求 | 覆盖 |', '| --- | --- |', '| 1 | 包 1 |', '',
+    '### 方向一', '- 差集 = ∅', '', '### 方向二', '- 差集 = ∅', '',
+    '## 每包人话卡', '', '### 包 1：包 1 的名字',
+    '① 根本问题：同行正文可读。', '② 为什么这样解：真实理由与代价。',
+    '③ 包含需求：需求原文一句。', '④ 合并理由：共享同一个问题。', '',
+  ].join('\n'));
   git(worktree, 'add', '.');
   git(worktree, 'commit', '-qm', 'materials');
   return { root, repo, worktree, storage, taskDir, specs, git, put };
@@ -175,14 +205,14 @@ describe('ORACLE-P25-CONFIRM-BINDING 确认时记下每条材料的字节身份'
     const c = makeCase();
     await runConfirm(c, {
       stage: 'make-decision', decision: 'approve-outline', reply: '确认 display-001 版 v1 方向骨架',
-      materialRefs: [MAP_REF, DISPLAY_REF],
+      materialRefs: OUTLINE_REFS,
     });
     const path = latestConfirmation(c);
     expect(path).toBeTruthy();
     const record = JSON.parse(readFileSync(path, 'utf8'));
     expect(Array.isArray(record.material_bindings)).toBe(true);
-    expect(record.material_bindings).toHaveLength(2);
-    for (const [index, ref] of [MAP_REF, DISPLAY_REF].entries()) {
+    expect(record.material_bindings).toHaveLength(OUTLINE_REFS.length);
+    for (const [index, ref] of OUTLINE_REFS.entries()) {
       const binding = record.material_bindings[index];
       const absolute = join(c.taskDir, ref);
       const bytes = readFileSync(absolute);
@@ -191,7 +221,7 @@ describe('ORACLE-P25-CONFIRM-BINDING 确认时记下每条材料的字节身份'
       expect(binding.sha256).toBe(sha256(bytes));
     }
     // The plain path list is still recorded exactly as supplied.
-    expect(record.material_refs).toEqual([MAP_REF, DISPLAY_REF]);
+    expect(record.material_refs).toEqual(OUTLINE_REFS);
   });
 
   it('a non-planning confirmation keeps exactly the historical field set', async () => {
@@ -275,11 +305,11 @@ describe('ORACLE-P25-CONFIRM-SCOPE 细节答复不能拿骨架那次顶', () => 
   it('the outline cycle (no tasks/T*.md yet) accepts evidence-area refs', async () => {
     const c = makeCase();
     await runConfirm(c, {
-      stage: 'make-decision', decision: 'approve-outline', reply: '确认骨架',
-      materialRefs: [MAP_REF, DISPLAY_REF],
+      stage: 'make-decision', decision: 'approve-outline', reply: '确认 display-001 版 v1 骨架',
+      materialRefs: OUTLINE_REFS,
     });
     const record = JSON.parse(readFileSync(latestConfirmation(c), 'utf8'));
-    expect(record.material_bindings).toHaveLength(2);
+    expect(record.material_bindings).toHaveLength(OUTLINE_REFS.length);
   });
 
   it('the detail cycle accepts prd.md plus every existing tasks/T*.md', async () => {
@@ -299,7 +329,7 @@ describe('ORACLE-P25-CONFIRM-SCOPE 细节答复不能拿骨架那次顶', () => 
     const before = confirmationFiles(c);
     await expect(runConfirm(c, {
       stage: 'make-decision', decision: 'approve-details', reply: '骨架那次再提一次',
-      materialRefs: [MAP_REF, DISPLAY_REF],
+      materialRefs: OUTLINE_REFS,
     })).rejects.toMatchObject({ code: 'CONFIRMATION_MATERIAL_SCOPE', missing: ['prd.md', 'tasks/T001-a.md'] });
     expect(confirmationFiles(c)).toEqual(before);
   });
@@ -317,7 +347,7 @@ describe('ORACLE-P25-REVIEW-VERSION 方向审只能对那一版开审', () => {
   const confirmationOf = async (c) => {
     await runConfirm(c, {
       stage: 'make-decision', decision: 'approve-outline', reply: '确认 display-001 版 v1 方向骨架',
-      materialRefs: [MAP_REF, DISPLAY_REF],
+      materialRefs: OUTLINE_REFS,
     });
     const path = latestConfirmation(c);
     const record = JSON.parse(readFileSync(path, 'utf8'));
@@ -461,7 +491,7 @@ describe('ORACLE-P25-DISPATCH-SUPPLY 缺一件就不写 brief', () => {
     const c = makeCase({ taskType, withTasks });
     await runConfirm(c, {
       stage: 'make-decision', decision: 'approve-outline', reply: '确认 display-001 版 v1 方向骨架',
-      materialRefs: [MAP_REF, DISPLAY_REF],
+      materialRefs: OUTLINE_REFS,
     });
     const confirmationPath = latestConfirmation(c);
     const confirmationRef = `quality/evidence/human-confirmations/${confirmationPath.split('/').at(-1)}`;

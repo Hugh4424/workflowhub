@@ -12112,6 +12112,24 @@
       "named_data_readers": [],
       "delete_condition": "当根 `workflows/make-decision/SKILL.md#legacy-choice-gate` 的判据被整体并入其它 kind 时删除本条，并同批改 `runtime/task/final-chain-runner.mjs` 的 `EVIDENCE_KINDS`、`tests/contract/four-skill-wiring.test.mjs` 的 `REGISTERED_EVIDENCE_KINDS` 镜像、`workflows/make-decision/flows/planning/steps.json` 第 3/4 步声明与 `planning/SKILL.md` 的两句机检说明。",
       "retention_basis": "P32/R32-I1（FR-P32-001、AC-P32-001/002）：把已经写在技能正文里的旧改判据接成既有完成证据的一种 kind；不新增第二检查器或第二套流程控制面。"
+    },
+    {
+      "source": "tests/contract/p26-planning-save-gate.test.mjs",
+      "destination": "tests/contract/p26-planning-save-gate.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "P26 六个 ORACLE（SAVE-ONE-GATE、FIRST-WRITE、REWRITE-DRIFT、CONFIRM-SUPPLIES、CONFIRM-VERSION、PORTABLE-NOT-AUTHORITY）的坏例与好例：驱动真实公共入口（run --action=draft、confirm --action=decision）在隔离任务根跑，不 mock 判据；另含四件每类缺件、真实归档地图归一、具名任务文件正反例、双确认/双地图/重复键/同刻歧义。",
+      "owner": "planning-gate 模块 owner（P26 执行者）",
+      "consumer": "P7 回归网与独立测试读者；Phase 卡 gate_cmd",
+      "module_consumers": [],
+      "named_data_readers": [
+        "config/planning-gates.json",
+        "workflows/make-decision/flows/planning/steps.json",
+        "specs/archive/clean-architecture-quality-plan-20261208/prd.md"
+      ],
+      "delete_condition": "六个 ORACLE 迁入经独立验证的替代回归网后删除；删除前先确认 P7 回归网已显式断言旧授权 0 命中与 P24 判定单次调用。",
+      "retention_basis": "P26/R20–R22（FR-P26-001/002/003、AC-P26-001…006）：唯一保存判定与确认核件的拒绝/放行证据；不新增第二套流程控制面。",
+      "module_doc": "specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

@@ -437,6 +437,33 @@ describe('ORACLE-P24-BREAKDOWN-RECOMPUTE 第 4 步拆包复算', () => {
 });
 
 describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确认后能首写', () => {
+  // P26 (R20) widened the save judgment from "a first write" to "the unique save
+  // judgment": the same four pieces now include the step-4 current breakdown and a
+  // minimal-chain receipt under the task root. These two fixtures are what that
+  // widening needs — the assertions below are unchanged, only the fixture supplies
+  // the real inputs the save judgment reads.
+  const BREAKDOWN_DECISION_SECTIONS = [
+    '', '## 3. 包目录', '',
+    '| 包 | 名字 |', '| --- | --- |', '| 包 1 | 包 1 的名字 |', '',
+    '#### 需求意图表', '',
+    '##### 需求 1：需求 1 的名字',
+    '- **根本问题**：真实问题', '- **什么才算真被解决**：真实判据',
+    '- **理解错的样子**：真实误解', '- **预期方案**：真实方向', '',
+  ].join('\n');
+  const BREAKDOWN_CURRENT_DRAFT = [
+    '## 意图翻译', '',
+    '### 需求 1：需求 1 的名字',
+    '- **根本问题**：真实问题', '- **什么才算真被解决**：真实判据',
+    '- **理解错的样子**：真实误解', '- **预期方案**：真实方向', '',
+    '## 覆盖', '', '### 覆盖表', '| 需求 | 覆盖 |', '| --- | --- |', '| 1 | 包 1 |', '',
+    '### 方向一', '- 差集 = ∅', '', '### 方向二', '- 差集 = ∅', '',
+    '## 每包人话卡', '',
+    '### 包 1：包 1 的名字',
+    '① 根本问题：同行正文可读。', '② 为什么这样解：真实理由与代价。',
+    '③ 包含需求：需求原文一句。', '④ 合并理由：共享同一个问题。', '',
+  ].join('\n');
+  const MINIMAL_CHAIN_REF = 'quality/tests/2026-12-14-001-minimal-chain.json';
+
   function runtimeCase() {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'p24-first-write-')));
     roots.push(root);
@@ -459,7 +486,8 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     git(repo, 'worktree', 'add', '-q', '-b', branch, worktree, 'main');
     const specs = join(worktree, 'specs', id);
     mkdirSync(specs, { recursive: true });
-    writeFileSync(join(specs, 'decision-log.md'), DECISION_LOG.replace('## 方案调研与确认', '## 方案调研与确认\n- material_refs：quality/evidence/decision-log-refs/talk/ 与 quality/evidence/breakdown/\n#keep'));
+    writeFileSync(join(specs, 'decision-log.md'), `${DECISION_LOG}${BREAKDOWN_DECISION_SECTIONS}`
+      .replace('## 方案调研与确认', '## 方案调研与确认\n- material_refs：quality/evidence/decision-log-refs/talk/ 与 quality/evidence/breakdown/\n#keep'));
     writeFileSync(join(specs, 'spec.md'), '# 受控 spec\n');
     git(worktree, 'add', '.');
     git(worktree, 'commit', '-qm', 'materials');
@@ -478,6 +506,8 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     };
     put('quality/evidence/planning-choice.md', '受控夹具：用户选择规划。\n');
     put('quality/evidence/decision-log-refs/requirement-index.md', '# 受控索引\n\nR01｜来源=controlled#1\nR02｜来源=controlled#2\n');
+    put('quality/evidence/breakdown/2026-12-14-001-intent-coverage-cards.md', BREAKDOWN_CURRENT_DRAFT);
+    put(MINIMAL_CHAIN_REF, { argv: ['node', '--version'], cwd: worktree, exit_code: 0, signal: null });
     return { root, repo, worktree, taskDir, task: taskDir, specs, id, put, git, branch };
   }
 
@@ -531,11 +561,11 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
   it('before any confirmation both save entries are refused and the target bytes stay absent', async () => {
     const c = runtimeCase();
     const { rows } = mapPayload(c);
-    // 没有证据区地图、没有确认原件：两个入口都必须拒绝。
+    // 没有证据区地图、没有确认原件：两个入口都必须被唯一保存判定拒绝（P26 起不是旧首写门的 PLANNING-FIRST-WRITE-DENIED）。
     // 另放一份空 prd.md 再试一次：拒绝后字节必须原样（不是「文件不存在」这一种证明）。
-    await expect(runtime(c, 'make-decision', { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING-FIRST-WRITE-DENIED/);
+    await expect(runtime(c, 'make-decision', { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
     expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
-    await expect(runtime(c, 'build-prd', { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING-FIRST-WRITE-DENIED/);
+    await expect(runtime(c, 'build-prd', { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
     expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
     // 已存在一份空 prd.md 时，覆盖前先被既有自核门挡住（P3 的 SELFCHECK_MISSING），
     // 仍然必须「拒绝且字节原样」：这里断言的是字节不变量，不抢自核门的判词。
@@ -567,10 +597,10 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
       mapping: { R1: { packages: ['P1'], tasks: ['T1'], acs: ['AC-01'] } }, dependencies: { T1: [] }, one_person: { T1: { judgment: 'one' } } });
     c.put('quality/evidence/decision-log-refs/talk/display-001.json', display);
     const refs = [latestRef(c, 'prd-map'), 'quality/evidence/decision-log-refs/talk/display-001.json',
-      latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute')];
+      latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute'), MINIMAL_CHAIN_REF];
     // 先证明这一入口对「未确认」真的拒绝，再放同一入口的确认后首写。
     expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
-    await expect(runtime(c, stage, { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING-FIRST-WRITE-DENIED/);
+    await expect(runtime(c, stage, { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
     expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
     await runConfirm(c, refs);
     const written = await runtime(c, stage, { bytes: prdBytes(rows) });
@@ -600,7 +630,7 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
       mapping: { R1: { packages: ['P1'], tasks: ['T1'], acs: ['AC-01'] } }, dependencies: { T1: [] }, one_person: { T1: { judgment: 'one' } } });
     c.put('quality/evidence/decision-log-refs/talk/display-001.json', display);
     const refs = [latestRef(c, 'prd-map'), 'quality/evidence/decision-log-refs/talk/display-001.json',
-      latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute')];
+      latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute'), MINIMAL_CHAIN_REF];
     // 确认前：检查器第 5 步必须点名缺地图或未首写（不允许「静默不算」）。
     const before = judgePlanningSteps({ taskPath: c.task, materialRoot: c.specs, repoRoot: ROOT, step: 5 });
     expect((before.bySlug.get('approve-outline') ?? []).join('\n')).toContain('planning_step5_prd_map');
@@ -630,7 +660,7 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
       mapping: { R1: { packages: ['P1'], tasks: ['T1'], acs: ['AC-01'] } }, dependencies: { T1: [] }, one_person: { T1: { judgment: 'one' } } });
     c.put('quality/evidence/decision-log-refs/talk/display-001.json', display);
     const refs = [latestRef(c, 'prd-map'), 'quality/evidence/decision-log-refs/talk/display-001.json',
-      latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute')];
+      latestRef(c, 'step2-replies'), latestRef(c, 'breakdown-recompute'), MINIMAL_CHAIN_REF];
     await runConfirm(c, refs);
     await expect(runtime(c, 'make-decision', { bytes: prdBytes(rows) }))
       .rejects.toThrow(/第 2 步批次内容不合格/);
@@ -646,9 +676,12 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
       writeFileSync(inputPath, `${JSON.stringify({
         stage: 'make-decision', decision: 'approve-outline', reply: '确认地图', materialRefs: ['quality/evidence/decision-log-refs/talk/prd-map-404.json'],
       })}\n`);
+      // P26/R21 answers this refusal first: an approve-outline skeleton answer
+      // must carry the five supplies, so the missing map is named as a supply gap
+      // before P25's plain-path preflight runs. Either way no original is stored.
       await expect(stageRuntimeMain(['confirm', '--project=workflowhub', `--task=${c.id}`, `--task-path=${c.taskDir}`,
         '--stage=make-decision', `--input=${inputPath}`], { cwd: c.worktree }))
-        .rejects.toMatchObject({ code: 'CONFIRMATION_MATERIAL_REF_MISSING' });
+        .rejects.toThrow(/PLANNING_CONFIRM_(SUPPLIES_REQUIRED|SUPPLY_UNREADABLE)/);
     } finally {
       if (saved === undefined) delete process.env.WORKFLOWHUB_TASK_DIR; else process.env.WORKFLOWHUB_TASK_DIR = saved;
     }
