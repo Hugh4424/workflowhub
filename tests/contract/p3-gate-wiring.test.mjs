@@ -43,8 +43,36 @@ function resolvedSpecifier(consumerRef, moduleRef) {
 const WIRING_SHAPE = /(?:^|\s)(?:import|export)\b|new URL\(|execFileSync\(|spawnSync\(|spawn\(|fileURLToPath\(/;
 const CONSTANT_SHAPE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*fileURLToPath\(\s*new URL\(/;
 
-// 剥注释：注释掉的 import/spawn 不算接线。字符串与模板里的 `//` 不剥。
-function stripComments(source) {
+// 掩码：注释、模板字符串、普通字符串的内容都不算接线。
+// 只保留「模块路径字面量」本身（以 ./ 或 ../ 开头、以 .mjs 结尾的字符串），
+// 这样既能认出真实 import specifier，也不会被
+//   模板里写一行假 import、或字符串里写一段假 spawn
+// 骗成接线。逐字符扫描，保留换行以便按行判定。
+const SPECIFIER_LITERAL = /^\.{1,2}\//;
+function maskedSource(source) {
+  let out = "", index = 0, state = "code", buffer = "";
+  const flushLiteral = () => (state !== "`" && SPECIFIER_LITERAL.test(buffer) ? buffer : "");
+  while (index < source.length) {
+    const ch = source[index], next = source[index + 1];
+    if (state === "code") {
+      if (ch === "/" && next === "/") { state = "line"; index += 2; continue; }
+      if (ch === "/" && next === "*") { state = "block"; index += 2; continue; }
+      if (ch === '"' || ch === "'" || ch === "`") { state = ch; buffer = ""; out += ch; index += 1; continue; }
+      out += ch; index += 1; continue;
+    }
+    if (state === "line") { if (ch === "\n") { state = "code"; out += "\n"; } index += 1; continue; }
+    if (state === "block") { if (ch === "*" && next === "/") { state = "code"; index += 2; continue; } if (ch === "\n") out += "\n"; index += 1; continue; }
+    if (state === "`" && ch === "\n") { out += "\n"; index += 1; continue; }
+    if (ch === "\\") { buffer += next ?? ""; index += 2; continue; }
+    if (ch === state) { out += flushLiteral() + ch; state = "code"; index += 1; continue; }
+    buffer += ch; index += 1;
+  }
+  return out;
+}
+
+// 只剥注释、保留字符串内容：给「符号是否存在」这类结构断言用
+// （`if (command === "confirm")` 的字符串本身是断言对象，不能被掩掉）。
+function uncommentedSource(source) {
   let out = "", index = 0, state = "code";
   while (index < source.length) {
     const ch = source[index], next = source[index + 1];
@@ -67,7 +95,7 @@ function stripComments(source) {
 function wiringIn(text, consumerRef, moduleRef) {
   const specifier = resolvedSpecifier(consumerRef, moduleRef);
   const quoted = [`"${specifier}"`, `'${specifier}'`, `\`${specifier}\``];
-  const hit = stripComments(text).split("\n").find(line => quoted.some(token => line.includes(token)) && WIRING_SHAPE.test(line));
+  const hit = maskedSource(text).split("\n").find(line => quoted.some(token => line.includes(token)) && WIRING_SHAPE.test(line));
   if (hit === undefined) return { state: "unwired", specifier };
   // 只有行首的 import/export 才是模块接线；`new URL(..., import.meta.url)` 不是。
   const kind = /^\s*(?:import|export)\b/.test(hit) ? "module" : "cli-constant";
@@ -89,7 +117,7 @@ function constantName(line) {
 // 会被同文件里别的子进程调用蒙过去（core/task-close.mjs 就另有一处 spawn）。
 function constantSpawned(text, name) {
   if (!name) return false;
-  const stripped = stripComments(text);
+  const stripped = maskedSource(text);
   const argvLine = stripped.split("\n").find(line => new RegExp(`\\b(?:const|let|var)\\s+[A-Za-z_$][\\w$]*\\s*=\\s*\\[[^\\]]*\\b${name}\\b`).test(line));
   if (!argvLine) return false;
   const argvVar = argvLine.match(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*\[/)[1];
@@ -167,10 +195,10 @@ describe("授权与确认两道门的消费者登记点名真实调用者", () =
 
   it("两道门的五处触发点符号在真实文件里存在", () => {
     // 同样剥注释：注释掉的导出/分支不算触发点。
-    const humanConfirm = stripComments(read(HUMAN_CONFIRM));
-    const gitAuthorize = stripComments(read(GIT_AUTHORIZE));
-    const taskHandle = stripComments(read("runtime/task/task-handle.mjs"));
-    const stageRuntime = stripComments(read("tools/cli/stage-runtime.mjs"));
+    const humanConfirm = uncommentedSource(read(HUMAN_CONFIRM));
+    const gitAuthorize = uncommentedSource(read(GIT_AUTHORIZE));
+    const taskHandle = uncommentedSource(read("runtime/task/task-handle.mjs"));
+    const stageRuntime = uncommentedSource(read("tools/cli/stage-runtime.mjs"));
     // 五个符号来自本 Phase 的接口清单：recordConfirmation、record、consume、
     // recordGitAuthorization、consumeGitAuthorization。
     expect(humanConfirm).toMatch(/export async function recordConfirmation\b/);
@@ -221,6 +249,27 @@ describe("授权与确认两道门的消费者登记点名真实调用者", () =
     const escaping = judgeRegistration({ module_consumers: ["../outside/runtime/interface/git-authorize.mjs"] }, GIT_AUTHORIZE);
     expect(escaping.ok).toBe(false);
     expect(escaping.problems.join("\n")).toMatch(/归一化|逃出了仓库根|路径不存在/);
+  });
+
+  it("合成坏形状「模板里的假 import」与「字符串里的假 spawn」被判据拒", () => {
+    const fakeImport = [
+      'import { fileURLToPath } from "node:url";',
+      "const fake = `",
+      'import { record as recordGitGrant } from "../interface/git-authorize.mjs";',
+      "`;",
+    ].join("\n");
+    expect(wiringIn(fakeImport, "runtime/task/task-handle.mjs", GIT_AUTHORIZE).state).toBe("unwired");
+    const fakeSpawn = [
+      'import { fileURLToPath } from "node:url";',
+      'const AUTH = fileURLToPath(new URL("../runtime/interface/git-authorize.mjs", import.meta.url));',
+      'const args = [AUTH, action, "--operation"];',
+      'const snippet = "execFileSync(process.execPath, args, { cwd })";',
+    ].join("\n");
+    // 常量与 argv 列表是真的，但 spawn 只写在字符串里 —— 不算接线。
+    expect(constantSpawned(fakeSpawn, "AUTH")).toBe(false);
+    const observed = judgeRegistration({ module_consumers: ["core/task-close.mjs"] }, GIT_AUTHORIZE, () => fakeSpawn);
+    expect(observed.ok).toBe(false);
+    expect(observed.problems.join("\n")).toContain("没有子进程把它送进 argv");
   });
 
   it("合成坏形状「import 被注释掉」被判据拒（注释不算接线）", () => {

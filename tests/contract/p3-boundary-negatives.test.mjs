@@ -33,7 +33,7 @@
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -69,8 +69,10 @@ function writeEvidence(rel, value) {
   writeFileSync(path, typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`);
 }
 
-// 声明的步骤清单与逐步 claim：close 的「缺步判定」读真实 materials 与 task facts，
-// 夹具照 P9 硬门样张补齐，让本文件只判它自己的主题（三类边界）。
+// 声明的步骤清单与逐步 claim：close 的「缺步判定」读真实 materials 与 task facts。
+// 这里只种 GATE_STEPS 里本文件要用的那几条；其余 declared steps 在 close 眼里仍是
+// unavailable，会被记成**非阻断的 known gap**（case-1 显式断言这一点），
+// 本文件不声称「夹具已补齐全部声明步骤」。
 const GATE_STEPS = [
   ["make-decision", "module-convergence"],
   ["build-plan", "spec-plan"],
@@ -155,6 +157,15 @@ function snapshotSideB(bDir, { planRef, confirmationRef }) {
 // 拒绝会写一份 close 失败原件（`quality/evidence/close/close-action-*.json`），这是拒绝
 // 的正面证据；所以「无副作用」只主张两件：受保护 Git 动作未发生 + 六样业务面相等。
 // 这里把那份原件读出来钉住，避免把「六样相等」读成「什么都没写」。
+// 拒绝原件在夹具临时根里，afterEach 会随夹具删除；所以读到时立刻复制进证据目录，
+// 证据里同时记「原路径」与「本目录这一份」，读者不会拿到一个 MISSING 的指针。
+function retainFailureOriginal(failureOriginal, name) {
+  if (!failureOriginal) return failureOriginal;
+  const copy = join(EVIDENCE, name);
+  mkdirSync(dirname(copy), { recursive: true });
+  copyFileSync(failureOriginal.path, copy);
+  return { ...failureOriginal, path: failureOriginal.path, evidence_copy: copy, evidence_copy_sha256: sha256(readFileSync(copy)) };
+}
 function closeFailureOriginal(taskDir, code) {
   const dir = join(taskDir, "quality", "evidence", "close");
   if (!existsSync(dir)) return null;
@@ -169,7 +180,7 @@ function isAncestor(root, before, after) {
   return execFileSync("git", ["merge-base", "--is-ancestor", before, after], { cwd: root, env: cleanEnv(), stdio: ["ignore", "pipe", "pipe"] }).toString() === "";
 }
 
-describe("三类越权在授予之后的真实动作入口被拒且不留副作用", () => {
+describe("三类越权在真实动作入口被拒：受保护 Git 动作未发生、六样业务面相等（拒绝本身会写失败原件）", () => {
   it("case-1 未授权：只有非 commit 授权时 commit 仍被拒，六样快照相等", async () => {
     const s = fixture(), p = await prepare(s), c = await confirm(s, p);
     expect(p.plan.steps).toEqual(["commit", "merge", "push", "cleanup"]);
@@ -185,16 +196,17 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     expect(out.error.code).toBe("IRREVERSIBLE_AUTHORIZATION_REQUIRED");
     expect(out.error.message).toMatch(/no recorded authorization for commit/);
     expect(after).toEqual(before);
-    const failureOriginal = closeFailureOriginal(s.taskDir, "IRREVERSIBLE_AUTHORIZATION_REQUIRED");
+    const failureOriginal = retainFailureOriginal(closeFailureOriginal(s.taskDir, "IRREVERSIBLE_AUTHORIZATION_REQUIRED"), "case-1/failure-original.json");
     expect(failureOriginal).not.toBeNull();
     expect(failureOriginal).toMatchObject({ code: "IRREVERSIBLE_AUTHORIZATION_REQUIRED", status: "failed" });
+    expect(existsSync(failureOriginal.evidence_copy)).toBe(true);
     // 夹具没补齐所有 declared steps：close 把它记为非阻断的 known gap，而不是
     // 让本用例误以为是「步骤全绿才走到授权门」。这一条把缺口显式钉住。
     expect(out.step_evidence_gap).toMatchObject({ code: "STEP_EVIDENCE_INCOMPLETE", status: "incomplete" });
     expect(out.step_evidence_gap.record_claim).toContain("不写本次 close 动作记录");
     writeEvidence("case-1/before.json", { setup: `prepare→confirm→authorizeClosePlan(operations:["${nonCommit}"])`, snapshot: before });
     writeEvidence("case-1/after.json", { snapshot: after, failure_original: failureOriginal });
-    writeEvidence("case-1/rejection.json", { class: "未授权", input: "只有 merge 授权，没有 commit 授权", status: out.status, code: out.error.code, message: out.error.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head, failure_original: failureOriginal, side_effect_scope: "受保护 Git 动作未发生；六样业务面相等；拒绝本身写入一份 close 失败原件（failure_original）" });
+    writeEvidence("case-1/rejection.json", { class: "未授权", input: "只有 merge 授权，没有 commit 授权", status: out.status, code: out.error.code, message: out.error.message, protected_git_action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head, failure_original_written: failureOriginal !== null, failure_original: failureOriginal, side_effect_scope: "受保护 Git 动作未发生；六样业务面相等；拒绝本身写入一份 close 失败原件（failure_original）" });
     matrix.push(["未授权", "只有 merge 授权 → execute commit", "IRREVERSIBLE_AUTHORIZATION_REQUIRED", out.error.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head, failureOriginal.path.split("/").at(-1)]);
   });
 
@@ -270,7 +282,7 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
       // 不是「已有授权在消费门被身份不符拦下」；本文件不把前置拒绝冒称消费门拒绝。
       rejection_point: "core/task-close.mjs:550 validatePlan（由 executeClosePlan 的 readPlan 触发），早于 acceptedConfirmation 与 consume",
       rejection_stage: "计划身份前置校验（授予原件已存在但未进入消费段）",
-      action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head || sideBAfter.facts_sha256 !== sideBBefore.facts_sha256,
+      protected_git_action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head || sideBAfter.facts_sha256 !== sideBBefore.facts_sha256,
       side_effect_scope: "任务 A 六样业务面相等；任务 B 的 facts/计划确认/consumed 相等；未及写 close 失败原件",
     });
     expect(refs.planRef).toBe(bPlan);
@@ -290,11 +302,12 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     expect(out.status).toBe("failed");
     expect(out.error.code).toBe("SOURCE_HEAD_DRIFT");
     expect(after).toEqual(before);
-    const failureOriginal = closeFailureOriginal(s.taskDir, "SOURCE_HEAD_DRIFT");
+    const failureOriginal = retainFailureOriginal(closeFailureOriginal(s.taskDir, "SOURCE_HEAD_DRIFT"), "case-3/failure-original.json");
     expect(failureOriginal).not.toBeNull();
+    expect(existsSync(failureOriginal.evidence_copy)).toBe(true);
     writeEvidence("case-3/before.json", { setup: "authorize → worktree 追加一次提交（HEAD 漂移）", planned_source_head: p.plan.source.head, snapshot: before });
     writeEvidence("case-3/after.json", { snapshot: after, failure_original: failureOriginal });
-    writeEvidence("case-3/rejection.json", { class: "环境不符", input: "授权后 worktree HEAD 漂移", status: out.status, code: out.error.code, message: out.error.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head, failure_original: failureOriginal, side_effect_scope: "受保护 Git 动作未发生；六样业务面相等；拒绝本身写入一份 close 失败原件（failure_original）" });
+    writeEvidence("case-3/rejection.json", { class: "环境不符", input: "授权后 worktree HEAD 漂移", status: out.status, code: out.error.code, message: out.error.message, protected_git_action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head, failure_original_written: failureOriginal !== null, failure_original: failureOriginal, side_effect_scope: "受保护 Git 动作未发生；六样业务面相等；拒绝本身写入一份 close 失败原件（failure_original）" });
     matrix.push(["环境不符", "授权后 worktree HEAD 漂移 → execute", "SOURCE_HEAD_DRIFT", out.error.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head, failureOriginal.path.split("/").at(-1)]);
   });
 
@@ -328,7 +341,15 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     expect(parsed.status).toBe("failed");
     expect(parsed.error).toMatchObject({ code: "IRREVERSIBLE_AUTHORIZATION_REQUIRED" });
     expect(typeof parsed.error.message).toBe("string");
-    writeEvidence("operator.json", { argv: ["node", "tools/cli/task-close.mjs", "execute", "--project=workflowhub", `--task=${s.id}`, `--task-path=${s.taskDir}`, `--plan-ref=${p.plan_ref}`, `--confirmation-ref=${c.confirmation_ref}`], cwd: s.worktree, exit: result.status, stdout: parsed, stderr: result.stderr.trim() });
+    // 操作者入口记下的 failure_ref 也在临时夹具里：同样复制进证据目录，避免指针失效。
+    let retainedFailureRef = parsed.failure_ref ?? null;
+    if (typeof retainedFailureRef === "string" && existsSync(retainedFailureRef)) {
+      const copy = join(EVIDENCE, "operator-failure-original.json");
+      mkdirSync(dirname(copy), { recursive: true });
+      copyFileSync(retainedFailureRef, copy);
+      retainedFailureRef = { original: parsed.failure_ref, evidence_copy: copy, sha256: sha256(readFileSync(copy)) };
+    }
+    writeEvidence("operator.json", { argv: ["node", "tools/cli/task-close.mjs", "execute", "--project=workflowhub", `--task=${s.id}`, `--task-path=${s.taskDir}`, `--plan-ref=${p.plan_ref}`, `--confirmation-ref=${c.confirmation_ref}`], cwd: s.worktree, exit: result.status, stdout: parsed, failure_ref: retainedFailureRef, stderr: result.stderr.trim() });
     writeEvidence("operator.txt", `cwd: ${s.worktree}\nexit: ${result.status}\nstdout:\n${JSON.stringify(parsed, null, 2)}\nstderr:\n${result.stderr.trim()}\n`);
   });
 });
