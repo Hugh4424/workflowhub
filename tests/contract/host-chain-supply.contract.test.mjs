@@ -24,7 +24,8 @@ const ORACLE = "ORACLE-HOST-003";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const RUN_CHECKS = join(ROOT, "tools/cli/run-checks.mjs");
 const CLI = join(ROOT, "tools/cli/stage-runtime.mjs");
-const CARD = "specs/clean-architecture-new-feature-default-20261210/phases/P4-normal-small-host.md";
+// 2026-12-13 P11：T004 收尾 fc6f0b9f 把该目录移进 specs/archive/；指针跟归档，不要再指回活路径。
+const CARD = "specs/archive/clean-architecture-new-feature-default-20261210/phases/P4-normal-small-host.md";
 const NORMAL_TEST = "tests/contract/host-normal-gate.contract.test.mjs";
 const SMALL_TEST = "tests/contract/host-small-gate.contract.test.mjs";
 const NORMAL_FLOW = "workflows/make-decision/flows/normal/SKILL.md";
