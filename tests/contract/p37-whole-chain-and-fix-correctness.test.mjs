@@ -272,11 +272,19 @@ test("ORACLE-P37-CHAIN 域入口两行与锚点在场", () => {
   const acceptance = read(ACCEPTANCE);
   assert.ok(count(source, "KR-CHAIN-001") >= 1, "README 缺 KR-CHAIN-001 行");
   assert.ok(count(source, "KR-FIX-001") >= 1, "README 缺 KR-FIX-001 行");
+  // 从 README 里把链接目标抽出来，与标题算出的 slug 做全等比较；
+  // 只查 `includes(锚)` 会让 `…读数-extra` 这种已被改断的锚照样通过。
+  const targets = [...source.matchAll(/\]\((acceptance\.md#[^)\s]+)\)/g)].map((match) => match[1]);
   const chainAnchor = `acceptance.md#${headingAnchor(acceptance, "KR-CHAIN-001")}`;
   const fixAnchor = `acceptance.md#${headingAnchor(acceptance, "KR-FIX-001")}`;
   assert.ok(chainAnchor.includes("kr-chain-001--"), `整链规则的锚算不出预期形状：${chainAnchor}`);
-  assert.ok(source.includes(chainAnchor), `README 的整链锚与正文标题不逐字相等：缺 ${chainAnchor}`);
-  assert.ok(source.includes(fixAnchor), `README 的改对锚与正文标题不逐字相等：缺 ${fixAnchor}`);
+  assert.equal(
+    targets.filter((target) => target.startsWith("acceptance.md#kr-chain-001--")).length,
+    1,
+    `README 里整链规则的目标锚应恰有一个：${JSON.stringify(targets)}`,
+  );
+  assert.ok(targets.includes(chainAnchor), `README 的整链锚与正文标题不逐字相等：缺 ${chainAnchor}`);
+  assert.ok(targets.includes(fixAnchor), `README 的改对锚与正文标题不逐字相等：缺 ${fixAnchor}`);
 });
 
 test("ORACLE-P37-FIX 两处配套登记在场且 move-map 可解析", () => {
