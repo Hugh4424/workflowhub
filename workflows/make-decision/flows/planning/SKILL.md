@@ -72,7 +72,7 @@ description: 规划任务两次确认方向骨架与八字段任务卡，交写P
 
 ### 4. `outline-revision` — 大纲修订与任务组拆分
 
-**本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包并拆规划任务；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。
+**本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包并拆规划任务；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不派包作者。
 
 **到期消费**：入口同时读 `quality/evidence/research/planning-assumptions.md#到期处置`；「最晚关闭步骤」已到（本路线＝第 3 步）仍未验的假设一律标「已退出」，撤掉它在方向骨架里撑的那条承诺并写 owner 与撤回的承诺，不再用 unknown 继续撑承诺。到期项仍挂在骨架里时停在本步入口，不回第 3 步重写整表。
 

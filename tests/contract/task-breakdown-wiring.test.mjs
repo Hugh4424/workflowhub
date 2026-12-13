@@ -418,7 +418,10 @@ async function p3RouteFixture(route) {
   git(repo, ["worktree", "add", "--quiet", "-b", `task/p3order/${taskId}`, worktree, baseline], env);
   const task = await createTask({ storageRoot: storage, manifest: {
     schema_version: "1.0.0", project_name: P3_PROJECT, task_id: taskId,
-    created_at: new Date().toISOString(), target_repo_root: repo,
+    // P30/T003：钉死为早于闸启用日（requirements-gate 2026-12-14、solution-research
+    // 2026-12-14），让本夹具固定走存量任务语义：需求闸只判旧四件，研究质量只判
+    // 八字段。运行时刻会让它在启用日之后自动变成 v1，基线随日期漂移。
+    created_at: "2026-12-01T00:00:00.000Z", target_repo_root: repo,
     workspace_mode: "existing", workspace_root: worktree, baseline_commit: baseline,
     activation_cohort: "post", execution_mode: "per_invocation",
     record_model: "vnext-single-write", issue_ids: [], inputs: {},
@@ -609,18 +612,33 @@ async function replayRoute(route) {
     const formalPath = join(f.root, "formal-intent.md");
     writeFileSync(formalPath, formal);
     writeFileSync(selfcheckRef, `${JSON.stringify({ material_sha256: sha256(Buffer.from(formal, "utf8")) })}\n`);
+    // P30：正式意图的写入门从方案调研出口移到需求发现闸。交接包先作废一件，
+    // 同一份 draft 必须被拒并点名闸，旧字节不动。
+    const handoffPath = join(f.task.taskPath, "quality/evidence/requirements/fixture-requirements-handoff.md");
+    const handoffBody = readFileSync(handoffPath, "utf8");
+    writeFileSync(handoffPath, handoffBody.replace(/status\s*:\s*active/, "status: voided"));
     const beforeFormal = decisionSha();
-    const writeNoApproval = push(p3Run(f, "draft-formal-no-approval", [P3_RUNTIME, "run", "--action=draft",
+    const writeNoGate = push(p3Run(f, "draft-formal-no-gate", [P3_RUNTIME, "run", "--action=draft",
       "--stage=make-decision", `--project=${P3_PROJECT}`, `--task=${f.taskId}`,
       `--task-path=${f.task.taskPath}`, "--name=decision-log.md", `--input=${formalPath}`]));
-    writeNoApproval.decision_sha_before = beforeFormal;
-    writeNoApproval.decision_sha_after = decisionSha();
-    if (writeNoApproval.exit_code === 0) {
-      problems.push(`${route}/写/早写正式意图：未认可当稿时正式需求意图四件被发布（exit=0）`);
-    } else if (!/方案调研出口未过|正式意图/.test(writeNoApproval.stderr)) {
-      problems.push(`${route}/写/早写正式意图：拒绝没有点名方案调研出口或正式意图（stderr=${writeNoApproval.stderr.trim().slice(0, 400)}）`);
-    } else if (writeNoApproval.decision_sha_after !== writeNoApproval.decision_sha_before) {
-      problems.push(`${route}/写/早写正式意图：拒绝后 decision-log 字节被改写（before=${writeNoApproval.decision_sha_before.slice(0, 12)} after=${writeNoApproval.decision_sha_after.slice(0, 12)}）`);
+    writeNoGate.decision_sha_before = beforeFormal;
+    writeNoGate.decision_sha_after = decisionSha();
+    if (writeNoGate.exit_code === 0) {
+      problems.push(`${route}/写/早写正式意图：需求闸缺交接包时正式需求意图四件被发布（exit=0）`);
+    } else if (!/status: voided|active 的 \*?-requirements-handoff/.test(writeNoGate.stderr)) {
+      problems.push(`${route}/写/早写正式意图：拒绝没有点名需求发现闸（stderr=${writeNoGate.stderr.trim().slice(0, 400)}）`);
+    } else if (writeNoGate.decision_sha_after !== writeNoGate.decision_sha_before) {
+      problems.push(`${route}/写/早写正式意图：拒绝后 decision-log 字节被改写（before=${writeNoGate.decision_sha_before.slice(0, 12)} after=${writeNoGate.decision_sha_after.slice(0, 12)}）`);
+    }
+    writeFileSync(handoffPath, handoffBody);
+    // 正例：闸三件齐、decision-log 里没有「方案调研与确认」，正式意图仍可写入。
+    const gateOnly = push(p3Run(f, "draft-formal-gate-only", [P3_RUNTIME, "run", "--action=draft",
+      "--stage=make-decision", `--project=${P3_PROJECT}`, `--task=${f.taskId}`,
+      `--task-path=${f.task.taskPath}`, "--name=decision-log.md", `--input=${formalPath}`]));
+    if (gateOnly.exit_code !== 0) {
+      problems.push(`${route}/写/正例：需求闸齐且没有方案调研与确认时正式意图仍被拒（exit=${gateOnly.exit_code}, stderr=${gateOnly.stderr.trim().slice(0, 300)}）`);
+    } else if (!readBytesOrEmpty(decisionPath).toString("utf8").includes("#### 需求意图表")) {
+      problems.push(`${route}/写/正例：退 0 但正式意图没有落盘`);
     }
 
     // 派：make-decision 新包在写 brief 前必须过同一出口；无认可时零 brief。
@@ -690,20 +708,23 @@ async function replayRoute(route) {
       }
     }
 
-    // H8：同一次 draft 改确认节并写正式意图时，门必须判拟发布字节，而不是磁盘旧确认。
-    const downgraded = `${readBytesOrEmpty(decisionPath).toString("utf8").replace("- **结论**：认可当稿", "- **结论**：待答")}\n#### 需求意图表（受控）\n\n##### 需求 1：受控需求\n\n- **根本问题**：同稿改确认再写正式意图。\n- **什么才算真被解决**：门必须看拟发布字节。\n- **理解错的样子**：拿磁盘旧确认放行新稿。\n- **预期方案**：拒绝并保留旧字节。\n`;
-    const downgradedPath = join(f.root, "formal-with-downgraded-approval.md");
+    // H8：同一次 draft 删掉「需求发现与交接」节并写正式意图时，门必须判拟发布
+    // 字节，而不是磁盘上的旧闸节。
+    const withoutHook = readBytesOrEmpty(decisionPath).toString("utf8")
+      .replace(/\n## 需求发现与交接[\s\S]*?(?=\n## |\n#### |$)/, "\n");
+    const downgraded = `${withoutHook}\n#### 需求意图表（受控）\n\n##### 需求 1：受控需求\n\n- **根本问题**：同稿删闸节再写正式意图。\n- **什么才算真被解决**：门必须看拟发布字节。\n- **理解错的样子**：拿磁盘旧闸节放行新稿。\n- **预期方案**：拒绝并保留旧字节。\n`;
+    const downgradedPath = join(f.root, "formal-without-gate-section.md");
     writeFileSync(downgradedPath, downgraded);
     writeFileSync(selfcheckRef, `${JSON.stringify({ material_sha256: sha256(Buffer.from(downgraded, "utf8")) })}\n`);
     const beforeDowngrade = decisionSha();
-    const downgradeWrite = push(p3Run(f, "draft-formal-with-downgraded-approval", [P3_RUNTIME, "run", "--action=draft",
+    const downgradeWrite = push(p3Run(f, "draft-formal-without-gate-section", [P3_RUNTIME, "run", "--action=draft",
       "--stage=make-decision", `--project=${P3_PROJECT}`, `--task=${f.taskId}`,
       `--task-path=${f.task.taskPath}`, "--name=decision-log.md", `--input=${downgradedPath}`]));
     downgradeWrite.decision_sha_before = beforeDowngrade;
     downgradeWrite.decision_sha_after = decisionSha();
     if (downgradeWrite.exit_code === 0 || downgradeWrite.decision_sha_after !== beforeDowngrade
-        || !/方案调研出口未过|待答|结论/.test(downgradeWrite.stderr)) {
-      problems.push(`${route}/写/H8：同稿把确认改为待答并写正式意图未被拒或旧字节被改（exit=${downgradeWrite.exit_code}, changed=${downgradeWrite.decision_sha_after !== beforeDowngrade}, stderr=${downgradeWrite.stderr.slice(0, 220)}）`);
+        || !/没有标题逐字写「需求发现与交接」/.test(downgradeWrite.stderr)) {
+      problems.push(`${route}/写/H8：同稿删掉需求发现与交接节并写正式意图未被拒或旧字节被改（exit=${downgradeWrite.exit_code}, changed=${downgradeWrite.decision_sha_after !== beforeDowngrade}, stderr=${downgradeWrite.stderr.slice(0, 220)}）`);
     }
 
     // H4：派发从主仓根运行、任务工作区在另一 worktree 时，材料根必须优先取
@@ -805,6 +826,78 @@ test("ORACLE-P3-ORDER 四档真实入口：认可当稿后才读拆包、写正�
   const problems = results.flatMap(result => result.problems);
   const summary = results.map(result => `${result.route}: ${result.problems.length ? result.problems.join("；") : "读/写/派/否定/恢复均按新序"}`).join("\n");
   assert.deepEqual(problems, [], `${problems.length} 个目标失败（每档读/写/派/否定/恢复）：\n${summary}`);
+});
+
+// P30/R29-a ORACLE-P30-INTENT-AT-REQUIREMENTS — 正式意图的写入门是需求发现闸
+// （交接包／分母／覆盖核对／逐条确认），不是方案调研出口；同一次 draft 的闸节
+// 也按拟发布字节判，不拿磁盘旧节放行。
+//
+// RED（改前）：① 缺交接包时仍被方案出口拒，stderr 不点名需求发现闸；
+// ② 闸三件齐且没有「方案调研与确认」时仍被拒（exit!=0）；③ 同稿删闸节仍被
+// 方案出口拒，点不到闸。GREEN（改后）：①③ 退非 0 且点名闸、旧字节不动；
+// ② 退 0 且正式意图落盘。
+test("ORACLE-P30-INTENT-AT-REQUIREMENTS 正式意图只走需求发现闸，且判拟发布字节", async () => {
+  const f = await p3RouteFixture("normal");
+  const problems = [];
+  const decisionPath = join(f.materialRoot, "decision-log.md");
+  const decisionSha = () => sha256(readBytesOrEmpty(decisionPath));
+  const selfcheckRef = join(f.task.taskPath, "quality/evidence/make-decision/selfcheck/decision-log.md.selfcheck.json");
+  mkdirSync(dirname(selfcheckRef), { recursive: true });
+  const formalTable = "\n#### 需求意图表（受控）\n\n##### 需求 1：受控需求\n\n- **根本问题**：受控需求今天没有机器判据。\n- **什么才算真被解决**：正式意图只在需求发现闸之后发布。\n- **理解错的样子**：把方案出口当正式意图的门。\n- **预期方案**：先过闸再写四件。\n";
+  const draft = text => {
+    const inputPath = join(f.root, `p30-intent-${sha256(Buffer.from(text, "utf8")).slice(0, 12)}.md`);
+    writeFileSync(inputPath, text);
+    writeFileSync(selfcheckRef, `${JSON.stringify({ material_sha256: sha256(Buffer.from(text, "utf8")) })}\n`);
+    const before = decisionSha();
+    const record = p3Run(f, "p30-intent-draft", [P3_RUNTIME, "run", "--action=draft",
+      "--stage=make-decision", `--project=${P3_PROJECT}`, `--task=${f.taskId}`,
+      `--task-path=${f.task.taskPath}`, "--name=decision-log.md", `--input=${inputPath}`]);
+    record.decision_sha_before = before;
+    record.decision_sha_after = decisionSha();
+    return record;
+  };
+  try {
+    const base = readBytesOrEmpty(decisionPath).toString("utf8");
+    if (base.includes("## 方案调研与确认")) problems.push("夹具基线不应含「方案调研与确认」节");
+    // ① 需求闸缺一件：交接包作废，同一次 draft 写正式意图必须被拒并点名闸。
+    const handoffPath = join(f.task.taskPath, "quality/evidence/requirements/fixture-requirements-handoff.md");
+    const handoffBody = readFileSync(handoffPath, "utf8");
+    writeFileSync(handoffPath, handoffBody.replace(/status\s*:\s*active/, "status: voided"));
+    const noGate = draft(`${base}${formalTable}`);
+    if (noGate.exit_code === 0) {
+      problems.push(`① 需求闸缺交接包时正式意图被发布（exit=0）`);
+    } else if (!/status: voided|active 的 \*?-requirements-handoff/.test(noGate.stderr)) {
+      problems.push(`① 拒绝没有点名需求发现闸（stderr=${noGate.stderr.trim().slice(0, 400)}）`);
+    } else if (noGate.decision_sha_after !== noGate.decision_sha_before) {
+      problems.push(`① 拒绝后 decision-log 字节被改写（before=${noGate.decision_sha_before.slice(0, 12)} after=${noGate.decision_sha_after.slice(0, 12)}）`);
+    }
+    writeFileSync(handoffPath, handoffBody);
+    // ② 正例：闸三件齐、没有「方案调研与确认」，正式意图仍可写入。
+    const gateOnly = draft(`${base}${formalTable}`);
+    if (gateOnly.exit_code !== 0) {
+      problems.push(`② 需求闸齐且没有方案调研与确认时正式意图被拒（exit=${gateOnly.exit_code}, stderr=${gateOnly.stderr.trim().slice(0, 400)}）`);
+    } else if (!readBytesOrEmpty(decisionPath).toString("utf8").includes("#### 需求意图表")) {
+      problems.push("② 退 0 但正式意图没有落盘");
+    }
+    // ③ 同一份 draft 删掉「需求发现与交接」节并改写正式值：按拟发布字节拒，
+    // 磁盘旧闸节不能替它放行。
+    const withFormal = readBytesOrEmpty(decisionPath).toString("utf8");
+    const withoutHook = withFormal
+      .replace(/\n## 需求发现与交接[\s\S]*?(?=\n## |\n#### |$)/, "\n")
+      .replace("- **根本问题**：受控需求今天没有机器判据。", "- **根本问题**：同稿删闸节后改写的正式值。");
+    if (withoutHook.includes("需求发现与交接")) problems.push("③ 夹具删除闸节失败");
+    const removed = draft(withoutHook);
+    if (removed.exit_code === 0) {
+      problems.push("③ 同一次 draft 删掉闸节仍发布正式意图（exit=0）");
+    } else if (!/没有标题逐字写「需求发现与交接」/.test(removed.stderr)) {
+      problems.push(`③ 拒绝没有点名需求发现闸（stderr=${removed.stderr.trim().slice(0, 400)}）`);
+    } else if (removed.decision_sha_after !== removed.decision_sha_before) {
+      problems.push(`③ 拒绝后 decision-log 字节被改写（before=${removed.decision_sha_before.slice(0, 12)} after=${removed.decision_sha_after.slice(0, 12)}）`);
+    }
+  } finally {
+    try { f.lease.dispose(); } catch { /* evidence already written; cleanup failure must not hide the result */ }
+  }
+  assert.deepEqual(problems, [], `${problems.length} 个目标失败（正式意图写入门）：\n${problems.join("\n")}`);
 });
 
 test("ORACLE-P3-FIX 位置核对按数值与次序，不靠 typeof 或成员存在", async () => {

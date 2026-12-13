@@ -59,7 +59,7 @@ description: 普通任务在定方向内完成方案审、一次确认、一致�
 
 ### 4. `module-convergence` — 逐模块收敛
 
-**本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。
+**本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再必须按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不派包作者。
 
 **旧改消费**：先核本题原答与清单 `sha256` 同题面一致，再写受影响范围；缺原答或 sha 不符时停在本步、只写待答（判据见根 `#legacy-choice-gate`）。
 

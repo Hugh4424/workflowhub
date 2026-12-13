@@ -683,14 +683,18 @@ const sha256 = value => createHash('sha256').update(value).digest('hex');
 // step-5 confirmation, the step-6 direction-review original, the two digests
 // that bind them, and one disposition per finding. The route is decided first:
 //   · task type reads 「规划任务」, or
-//   · the pack explicitly declares `flow: "planning"` (or `planning: true`), or
-//   · it carries both P3 make-decision fields.
-// A known other task type plus an explicit planning declaration is a conflict,
-// not a silent pass. When none of the three holds the old behaviour stays.
+//   · the pack explicitly declares `flow: "planning"` (or `planning: true`).
+// The two P3 make-decision fields (`section9_review` +
+// `dispatch_authorization`) are shared with the complex/ordinary research gate,
+// so their presence alone is not a planning declaration: P3 fixtures without a
+// task identity would otherwise be refused by the planning supply gate. A
+// known other task type plus an explicit planning declaration is still a
+// conflict, not a silent pass; when none of the above holds the old behaviour
+// stays. Residual risk (owner=P25, confirmed 2026-12-14): a real planning package
+// that omits both the task identity and `flow` will skip the supply gate; the
+// recovery condition is making 任务身份 mandatory again.
 function planningRoute(ctx, { repoRoot, taskRoot }) {
   const declaresPlanning = ctx.flow === 'planning' || ctx.planning === true;
-  const explicitFields = typeof ctx.section9_review === 'string' && ctx.section9_review.trim()
-    && typeof ctx.dispatch_authorization === 'string' && ctx.dispatch_authorization.trim();
   let taskType = 'unknown', manifest = null, materialRoot = null;
   if (taskRoot) {
     try {
@@ -703,12 +707,9 @@ function planningRoute(ctx, { repoRoot, taskRoot }) {
   }
   const knownOther = taskType !== 'unknown' && taskType !== '规划任务';
   return {
-    declaresPlanning, explicitFields, taskType, manifest, materialRoot,
+    declaresPlanning, taskType, manifest, materialRoot,
     conflict: declaresPlanning && knownOther,
-    // The two P3 fields are shared with the complex/ordinary make-decision gate,
-    // so they cannot mark a known other route as planning. They only keep an
-    // undeclared context fail-closed; known normal/root routes stay untouched.
-    planning: taskType === '规划任务' || declaresPlanning || (explicitFields && taskType === 'unknown'),
+    planning: taskType === '规划任务' || declaresPlanning,
   };
 }
 
@@ -857,6 +858,8 @@ function enforceMakeDecisionDispatchGate(ctx, { repoRoot, taskRootConn }) {
       ? path.join(manifest.workspace_root, 'specs', manifest.task_id)
       : path.join(repoRoot, 'specs', manifest.task_id);
     const gaps = [
+      // 启用日配置属于 workflowhub 安装包，不随目标仓走；这里用默认安装仓（与写入门一致），
+      // 目标仓只提供材料根与拆包产物。
       ...solutionResearchGateGaps({ taskPath: taskRootConn, materialRoot }),
       ...breakdownArtifactCheck({ taskPath: taskRootConn, materialRoot }).gaps,
     ];

@@ -56,7 +56,9 @@ function headFields(text) {
 }
 
 // 正本：决定日志、交接包、独立分母、覆盖核对、调研、talk、display、约束源。
-export function requirementsGateEvidence({ taskPath = null, materialRoot = null, repoRoot = null } = {}) {
+// `decisionText`（可选）是拟发布字节：P10 的正式意图写入门在落盘前判同一稿，
+// 不给它就用磁盘上的 decision-log.md（默认行为不变）。
+export function requirementsGateEvidence({ taskPath = null, materialRoot = null, repoRoot = null, decisionText = null } = {}) {
   const evidence = {
     decision: { gateSection: null, levelSection: null, solutionSection: null, raw: null },
     task: { createdAt: null, taskId: null },
@@ -76,9 +78,10 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
     readablePaths: [],
   };
 
-  // decision-log.md（材料根）
+  // decision-log.md（材料根）；拟发布字节优先。
   let decision = null;
-  if (materialRoot) decision = readText(resolve(materialRoot, 'decision-log.md'));
+  if (typeof decisionText === 'string') decision = decisionText;
+  else if (materialRoot) decision = readText(resolve(materialRoot, 'decision-log.md'));
   evidence.decision.raw = decision;
   if (decision) {
     evidence.decision.gateSection = sectionBody(decision, title => title === '需求发现与交接');
@@ -313,8 +316,7 @@ export function intentConfirmationGapsFromModel(model) {
 }
 
 // 全部内容判据的具名缺口；旧四件由检查器自己保留。
-export function requirementsGateContentGaps({ taskPath = null, materialRoot = null, repoRoot = null } = {}) {
-  const model = requirementsGateEvidence({ taskPath, materialRoot, repoRoot });
+export function requirementsGateContentGaps({ taskPath = null, materialRoot = null, repoRoot = null, decisionText = null } = {}) {
+  const model = requirementsGateEvidence({ taskPath, materialRoot, repoRoot, decisionText });
   return judgeRequirementsGateContent(model).map(formatGateGap);
 }
-

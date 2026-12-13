@@ -19,6 +19,10 @@ import {
   requirementsGateEvidence as requirementsGateEvidenceFromReader,
   requirementsGateContentGaps,
 } from '../../runtime/stage/requirements-gate-evidence.mjs';
+// P30 — 方案调研出口的启用日分档：读取器只读配置与 task.json，不写任何文件。
+import { solutionResearchProtocol, solutionResearchQualityGaps } from '../../runtime/stage/solution-research-evidence.mjs';
+// P30 — 标签与 ref 的解析只有一份（纯判断模块导出），CLI 与读取器不再各写一条正则。
+import { parseSolutionResearchFields, solutionResearchRefValue } from '../../src/solution-research/domain/solution-research-rule.mjs';
 // P24 — 规划路线第 2–5 步的四道真门：纯判断在内层，本文件只做步投影与读回。
 import {
   judgePlanningDeclaredEvidence,
@@ -2249,7 +2253,7 @@ function cardSkillRef({ taskPath, materialRoot, repoRoot, name, stepId, commit, 
       throw Error(`技能位置不在当前卡声明内：${requestedParts.file || '（空）'}${requestedParts.anchor ? `#${requestedParts.anchor}` : ''}；${name} 第 ${stepId} 步声明为 ${refs.map(ref => `${ref.file}#${ref.anchor ?? ''}`).join('、')}`);
     }
     if (isTranslationStep && isBreakdownMethod(declared)) {
-      const approved = solutionResearchGateGaps({ taskPath, materialRoot });
+      const approved = solutionResearchGateGaps({ taskPath, materialRoot, repoRoot });
       if (approved.length) {
         throw Error(`方案调研出口未过：${approved.join('；')}；当稿未获认可前不返回拆包正文（首次读拆包须在本出口之后）`);
       }
@@ -2623,11 +2627,16 @@ function requirementsGateActivation({ repoRoot }) {
   }
 }
 
-export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = null, strict = false, content = true, repoRoot = repository } = {}) {
+// `decisionText`（可选）是拟发布字节：正式意图写入门在落盘前用同一份 draft 判闸，
+// 不让磁盘上的旧「需求发现与交接」节替新稿放行；缺省仍读材料根的 decision-log.md。
+export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = null, strict = false, content = true, repoRoot = repository, decisionText = null } = {}) {
   const gaps = [];
   let decision = null;
-  try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
-  catch { decision = null; }
+  if (typeof decisionText === 'string') decision = decisionText;
+  else {
+    try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
+    catch { decision = null; }
+  }
   if (decision === null) {
     return [`拆包前的需求发现闸未留痕：读不到 decision-log.md（共用步骤 ${REQUIREMENTS_GATE_COMMON_ID} 的证据位 ${REQUIREMENTS_GATE_EVIDENCE}）；闸证据缺时拆包三节齐也不判第 2 步完成`];
   }
@@ -2691,7 +2700,7 @@ export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = 
   if (!Number.isFinite(createdTime)) return [...gaps, `任务清单不可读：task.json 的 created_at「${createdAt}」不可解析`];
   // 存量任务只走旧四件并保留 legacy: true；新任务走内容判据。
   if (!strict && createdTime < activation.time) return gaps;
-  return [...gaps, ...requirementsGateContentGaps({ taskPath, materialRoot, repoRoot })];
+  return [...gaps, ...requirementsGateContentGaps({ taskPath, materialRoot, repoRoot, decisionText })];
 }
 
 // runStageStepsCheck 的拆包读回用这个入口：只在该阶段真的声明了闸这一共用项
@@ -2743,20 +2752,13 @@ const SOLUTION_RESEARCH_EMPTY = Object.freeze(['无', '待定', '同上', '见�
 const SOLUTION_RESEARCH_REJECTION = /(?:否决|不(?:同意|接受|认可)|拒绝|不要(?:这|该)版|改用第)/;
 function solutionResearchFields(block) {
   const fields = new Map();
-  for (const line of String(block ?? '').split(/\r?\n/)) {
-    const match = /^\s*[-*]\s*\*\*([^*]+)\*\*\s*[：:]\s*(.*)$/.exec(line);
-    if (!match) continue;
-    const key = match[1].trim();
-    if (!SOLUTION_RESEARCH_FIELDS.includes(key)) continue;
-    fields.set(key, match[2].trim());
+  const parsed = parseSolutionResearchFields(block);
+  for (const key of SOLUTION_RESEARCH_FIELDS) {
+    if (key in parsed) fields.set(key, parsed[key]);
   }
   return fields;
 }
-function solutionResearchRef(value) {
-  const raw = String(value ?? '').trim();
-  const fenced = /`([^`]+)`/.exec(raw);
-  return (fenced ? fenced[1] : raw).replace(/[；;。].*$/, '').trim();
-}
+const solutionResearchRef = solutionResearchRefValue;
 function solutionResearchOriginal(ref, { taskPath, materialRoot }) {
   if (!ref) return { ok: false, reason: '缺路径' };
   if (isAbsolute(ref)) return { ok: false, reason: '必须是任务根或材料根内的相对路径' };
@@ -2826,7 +2828,7 @@ function materialRootOwnerGap({ taskPath, materialRoot, boundary = '方案调研
   return `${boundary}：材料根属于另一仓库的 worktree（${materialRoot}）；不能提供本任务的当稿认可`;
 }
 
-export function solutionResearchGateGaps({ taskPath = null, materialRoot = null, decisionText = null } = {}) {
+export function solutionResearchGateGaps({ taskPath = null, materialRoot = null, decisionText = null, repoRoot = repository, protocol = null } = {}) {
   if (typeof materialRoot !== 'string' || !materialRoot) {
     return ['方案调研出口：材料根未取得，读不到 decision-log.md 的「方案调研与确认」；当稿是否获认可未判定'];
   }
@@ -2845,7 +2847,7 @@ export function solutionResearchGateGaps({ taskPath = null, materialRoot = null,
   }
   const block = anchoredSection(decision, SOLUTION_RESEARCH_HEADING);
   if (!block) {
-    return [`方案调研出口未留痕：decision-log.md 没有标题逐字写「${SOLUTION_RESEARCH_HEADING}」的一节；首次读拆包、首次写正式意图、首次派包作者前必须先有本稿的同版认可`];
+    return [`方案调研出口未留痕：decision-log.md 没有标题逐字写「${SOLUTION_RESEARCH_HEADING}」的一节；第 3 步出口、首次读拆包、首次派包作者前必须先有本稿的同版认可`];
   }
   const fields = solutionResearchFields(block);
   const value = key => fields.get(key) ?? '';
@@ -2903,8 +2905,37 @@ export function solutionResearchGateGaps({ taskPath = null, materialRoot = null,
   if (conclusion && conclusion !== '认可当稿') {
     gaps.push(`「结论」是「${conclusion}」，不是「认可当稿」；否决、待答、范围答复或有条件未落实都停在本出口`);
   }
-  // P29/T003 — 逐条确认与调研顺序：没有调研报告先有确认批次即“未调研先确认”；
-  // 逐条确认未完成却已写「认可当稿」即“先意图后草图”，第 3 步不得通过。
+  gaps.push(...solutionResearchOrderGaps({ taskPath, materialRoot, decisionText: decision }));
+  // P30/T003–T004 — 启用日后的新任务再加研究质量：研究原件四节与条目、草图
+  // schema、答复绑定（T003）与独立读者、题面模板（T004）。存量任务只判八字段，
+  // 不追改历史材料；配置读不到时由第 3 步出口按 v1 fail-closed 具名拒绝。
+  // 调用方已经算过protocol 时不再重算（同一任务的 v0/v1 只推导一处）。
+  const resolved = protocol ?? solutionResearchProtocol({ taskPath, repoRoot });
+  if (resolved.protocol === 'v1') {
+    const choices = levelAuthority(decision).choices ?? [];
+    const level = choices.length ? choices[choices.length - 1].level : null;
+    if (resolved.incomplete) gaps.push(resolved.incomplete);
+    gaps.push(...solutionResearchQualityGaps({ taskPath, materialRoot, decisionText: decision, level }));
+  }
+  return gaps;
+}
+
+// P29/T003 — 逐条确认与调研顺序：没有调研报告先有确认批次即“未调研先确认”；
+// 逐条确认未完成却已写「认可当稿」即“先意图后草图”，第 3 步不得通过。
+// P30 — 这一段单独出口：存量任务（v0）在第 3 步只判这两条顺序，不判八字段。
+export function solutionResearchOrderGaps({ taskPath = null, materialRoot = null, decisionText = null } = {}) {
+  let decision;
+  if (typeof decisionText === 'string') decision = decisionText;
+  else {
+    try { decision = readFileSync(resolve(materialRoot, 'decision-log.md'), 'utf8'); }
+    catch (error) {
+      return [`方案调研出口顺序判据：读不到 decision-log.md（${error.code ?? error.message}）；先意图后草图／未调研先确认未判定`];
+    }
+  }
+  const block = anchoredSection(decision, SOLUTION_RESEARCH_HEADING);
+  if (!block) return [];
+  const conclusion = solutionResearchVersion(solutionResearchFields(block).get('结论') ?? '');
+  const gaps = [];
   try {
     const evidence = requirementsGateEvidenceFromReader({ taskPath, materialRoot });
     if (evidence.confirmations.present) {
@@ -3326,13 +3357,29 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       }
     }
     // P29/T003：研究步出口也判“先意图后草图 / 未调研先确认”，不只在首次派包步判。
+    // P30/T002：按启用日分档——v1 判八字段＋研究质量，v0 只判这两条顺序；配置
+    // 缺失或非法按 v1（fail-closed），并把 incomplete 记进本步判词。
     const solutionGapsBySlug = new Map();
+    const solutionProtocolBySlug = new Map();
     if (card || selectedStep !== undefined) {
       const mountedResearch = stageCommonEntries.find(entry =>
         entry.common_id === 'solution-research-gate' && entry.mounted && !entry.excluded);
       const researchStep = mountedResearch?.attached ? definitions.find(step => step.step_slug === mountedResearch.attached) : null;
       if (researchStep && selectedStep === researchStep.step_id) {
-        const researchGaps = solutionResearchGateGaps({ taskPath, materialRoot });
+        const protocol = solutionResearchProtocol({ taskPath, repoRoot });
+        solutionProtocolBySlug.set(researchStep.step_slug, protocol.protocol);
+        // protocol 只推导一次；v1 把同一份 protocol 传进共享出口，incomplete 只由
+        // 出口内部 push 一次（不再在调用方 prepend，避免同一句缺口进两遍）。
+        const gateGaps = protocol.protocol === 'v1'
+          ? solutionResearchGateGaps({ taskPath, materialRoot, repoRoot, protocol })
+          : null;
+        // 早退（任务身份不可读）时共享出口走不到 protocol.incomplete，这里补一次；
+        // 走到时缺口已由出口 push，按逐字相等去重，不重复同一句。
+        const researchGaps = gateGaps === null
+          ? solutionResearchOrderGaps({ taskPath, materialRoot })
+          : (protocol.incomplete && !gateGaps.includes(protocol.incomplete)
+            ? [protocol.incomplete, ...gateGaps]
+            : gateGaps);
         if (researchGaps.length) {
           solutionGapsBySlug.set(researchStep.step_slug, researchGaps);
           errors.push(`第 ${researchStep.step_id} 步（${researchStep.step_slug}）方案调研出口未过：${researchGaps.join('；')}`);
@@ -3358,7 +3405,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         errors.push(message);
         skillBindingErrors.push(message);
       } else {
-        const approved = solutionResearchGateGaps({ taskPath, materialRoot });
+        const approved = solutionResearchGateGaps({ taskPath, materialRoot, repoRoot });
         const dispatchBreakdown = breakdownArtifactCheck({ taskPath, materialRoot });
         const dispatchGaps = [...approved, ...dispatchBreakdown.gaps];
         if (dispatchGaps.length) {
@@ -3597,6 +3644,8 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         row.gap = `${row.gap ? `${row.gap}；` : ''}方案调研出口未过：${solutionGap.join('；')}`;
         row.solution_gap = true;
       }
+      const protocolOf = solutionProtocolBySlug.get(row.step_slug);
+      if (protocolOf) row.solution_research_protocol = protocolOf;
       if (gateLegacySlugs.has(row.step_slug)) row.requirements_gate_legacy = true;
     }
     if (producerFailure) errors.push(`读不到步骤定义：${source} 的证据生产者读取失败（${producerFailure}）；留痕状态未判定`);

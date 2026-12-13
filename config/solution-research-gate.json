@@ -1,0 +1,13 @@
+{
+  "schema_version": "solution-research-gate.v1",
+  "activated_at": "2026-12-14T00:00:00+08:00",
+  "protocol": {
+    "v0": "存量任务（task.json.created_at 早于 activated_at，或无 created_at；task.json 缺失按存量，坏 JSON 按 v1）：第 3 步出口只跑 P29 的两条顺序判据（先意图后草图／未调研先确认），**有意不判八字段**（lead 2026-12-14 裁决；owner=p30-exit-author；恢复条件=该任务以新 task_id 重开、owner 改 activated_at，或另开改动强制 v1）；八字段仍在第 4 步读、派发与作者卡三处判。",
+    "v1": "启用日后的新任务：第 3 步出口判方案调研八字段与研究质量四件（研究原件四节、草图 schema、答复绑定、独立读者），第 4 步读与派发/作者卡同样加严；配置缺失或非法按 v1 判（fail-closed）。"
+  },
+  "owner": "p30-exit-author",
+  "delete_condition": "所有 created_at 早于 activated_at 的存量任务收口后，由 p30-exit-author 删除本文件与启用日读取器；删除前要对存量任务强制 v1 须另开改动。",
+  "previous_protocol": "v0：第 3 步出口只判「方案调研与确认」节存在与 P29 两条顺序判据，方案调研八字段由第 4 步读与派发两处判。",
+  "rollback": "把 activated_at 置回未来时间（例如 2099-01-01T00:00:00+08:00），读取器恢复 previous_protocol；不删读取器与测试。",
+  "enforcement": "task.json.created_at >= activated_at 的任务走 v1；created_at 更早或无 created_at 的存量任务走 v0；配置缺失、JSON 非法、缺 protocol 或 created_at 不可解析一律按 v1 判（fail-closed），记 incomplete，不静默退回 v0。"
+}

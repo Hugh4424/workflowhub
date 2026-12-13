@@ -653,7 +653,7 @@ describe('ORACLE-P25-DISPATCH-SUPPLY 缺一件就不写 brief', () => {
     expect(existsSync(out)).toBe(false);
   });
 
-  it('an undeclared context carrying both shared P3 fields still runs the supply gate (fail-closed by presence)', async () => {
+  it('an undeclared context carrying both shared P3 fields is decided by the P3 research gate, not the planning supply gate', async () => {
     const c = makeCase({ taskType: null });
     const section9 = join(c.taskDir, 'quality/evidence/section9.json');
     writeFileSync(section9, '{}\n');
@@ -664,7 +664,10 @@ describe('ORACLE-P25-DISPATCH-SUPPLY 缺一件就不写 brief', () => {
       flow: null, stage: 'make-decision', section9_review: section9, dispatch_authorization: authorization,
     }), out);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('PLANNING_SUPPLY_UNMET');
+    // P30 修 P25 回归：两个 P3 共用字段不再等于规划路线。缺席任务身份时由
+    // P3 的研究出口拦下（fail-closed 仍在，拒绝码不同）。
+    expect(result.stderr).toContain('DISPATCH_PRECONDITION_UNMET');
+    expect(result.stderr).not.toContain('PLANNING_SUPPLY_UNMET');
     expect(existsSync(out)).toBe(false);
   });
 
