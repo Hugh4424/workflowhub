@@ -3,9 +3,10 @@
 //
 // Phase card: specs/clean-architecture-planning-verify-20261212/phases/P24-planning-step-gates.md
 // Every assertion below drives the production judgment or the real CLI on an
-// isolated task root; nothing about the gates is mocked. The fixtures use a small
-// controlled requirement set (R01/R02) instead of the real 42 rows: the shape and
-// the three-way set comparison are what the gate decides, not the row count.
+// isolated task root; nothing about the gates is mocked. Most fixtures use a small
+// controlled requirement set (R01/R02); the 42-row case below additionally proves
+// the same judgment at the real row count. What the gate decides is the shape and
+// the three-way set comparison, not the row count.
 //
 // Coverage limits (same as the card): this file proves the gates turn red on the
 // named bad examples and green on the same-version good examples. It does not
@@ -18,7 +19,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { judgeResearchOpen, judgeStep2Replies } from '../../src/planning-gate/domain/planning-reply-rule.mjs';
-import { canonicalMapText, judgePrdFirstWrite } from '../../src/planning-gate/domain/prd-first-write-rule.mjs';
+import { judgePrdFirstWrite } from '../../src/planning-gate/domain/prd-first-write-rule.mjs';
 import { judgePlanningSteps, planningGateConfig } from '../../runtime/stage/planning-evidence.mjs';
 import { runResearch } from '../../skills/deep-research/scripts/research-run.mjs';
 import { stageRuntimeMain } from '../../tools/cli/stage-runtime.mjs';
