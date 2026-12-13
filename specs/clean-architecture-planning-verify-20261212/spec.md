@@ -1197,14 +1197,14 @@ Phase 卡先声明的编号与本节补的编号并存时，以本表为准；�
 - [ ] **AC-P34-004**：下游三行齐，仓内没有假门、文案未改
   关联 FR-P34-001。来源：R36；Phase：P34。
   验证：读者打开 `downstream-handoff.md`，对 P25／P26／P31 三行核原句与 owner；跑两条 `test ! -e tools/pre-execute*`、`git status --short`、host-protocol `shasum`。
-  通过：三行各带原句与 owner；两条 `test` 退 0；host-protocol sha 与基线一致；`git status` 只出现旁人改动与任务材料。
+  通过：三行各带逐字原句与 owner；两条 `test` 退 0；host-protocol sha 与基线一致；产品仓 `git status` 无一条属 P34 写集、其余脏路径逐条归属他人（2026-12-13 主会话授权 amend：基线段改为共享树可判；字面失败原件保留）。
   失败：缺一行；或 owner 空；或 `tools/pre-execute*` 出现；或 sha 变了。
   证据：`P34/acceptance/AC-P34-004/`。
 
 - [ ] **AC-P34-005**：六件交付物在位，零交付不能拿绿
   关联 FR-P34-001。来源：R36；Phase：P34。
   验证：逐个 `test -s` 六件：事实表、三项记录、读者原答、坏例、下游三行、自检；再跑 `test ! -e` 与 `git status`。
-  通过：六条 `test -s` 全 0；`test ! -e` 0；`git status` 与基线一致。
+  通过：六条 `test -s` 全 0；两条 `test ! -e` 0；host-protocol sha 与基线一致；产品仓 `git status` 无一条属 P34 写集（2026-12-13 主会话授权 amend：基线段改为共享树可判；字面失败原件保留）。
   失败：任一文件缺失或为空；或只跑存在性就报完成。
   证据：`P34/acceptance/AC-P34-005/`。
 

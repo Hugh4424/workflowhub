@@ -82,8 +82,8 @@
     `tools/` 只有 `cli/`；`test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs` 与 `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute` 都 exit 0；
     `grep -rn "tools/pre-execute" runtime tools skills workflows tests` = 0；`startActivation` = 0；
     `sendMessage` = 0；`dispatch.mjs:2-4` 自述「只产出文字」；`:660` 写「宿主没有统一派发拦截 API」。
-  - 下游期待：P25 `:440` 原句含「owner：P6／P14 的宿主检查点」；P26 `:152`、`:502` 写「owner：P14 的
-    宿主执行前检查点，产出展示捕获原件」；P31 `:460-496` 的 E04
+  - 下游期待：P25 `:454`（写卡时 `:440`）原句含「owner：P6／P14 的宿主检查点」；P26 `:154`、`:516`（写卡时 `:152`、`:502`）写「owner：P14 的
+    宿主执行前检查点，产出展示捕获原件」；P31 `:470-485`（写卡时 `:460-496`）的 E04
     是另一件未覆盖记录。本卡要在「下一消费者」里如实交回，不静默。
 
 ### 宿主事实摘录（审查可核，逐字）
@@ -99,8 +99,8 @@
 | session 事件无 veto | `'session/event'…: void`；`'session/flush'… 无 waterfall veto` | `dsh-session/src/index.ts:75`、`:77-83` |
 | 仓内只产 brief | 「这里只产出文字；真实派发、真实回传和真实用户答复都在主持人那边发生」 | `skills/decision-maker/scripts/dispatch.mjs:2-4` |
 | 不读宿主会话 | 「不读取或扫描宿主会话」 | `docs/adr/0024-remove-host-session-binding.md:20` |
-| P25 不证明宿主展示 | 「不证明这些字节就是宿主展示给用户的字节」 | `phases/P25-planning-step-gates.md:440` |
-| P26 期待展示捕获 | 「owner：P14 的宿主执行前检查点，产出『展示捕获原件』」 | `phases/P26-planning-save-and-confirm.md:152` |
+| P25 不证明宿主展示 | 「不证明这些字节就是宿主展示给用户的字节」 | `phases/P25-planning-step-gates.md:454`（写卡时 `:440`） |
+| P26 期待展示捕获 | 「owner：P14 的宿主执行前检查点，产出『展示捕获原件』」 | `phases/P26-planning-save-and-confirm.md:154`（写卡时 `:152`） |
 
 以上摘录只作审查核对；完整上下文仍以 `readiness/02`、`03` 的行号原件为准。
 
@@ -177,7 +177,7 @@ D1–D7 每条都能指到 R36 一句、意图翻译一行或既有架构决定�
 | 三项覆盖记录 | R36；`display:451-455` | 删掉则诚实分支没有产物 | 保留 |
 | 注册可行性探测 blocked 行（未实际注册） | R36；包定义 `:647`「尝试注册」 | 删掉则「试一次」无证据；写成「已尝试」则违反 P-015 | 保留 |
 | 独立读者回放＋坏例 | R36；`display:453`「正负对照」 | 删掉则坏记录能过 | 保留 |
-| 下游移交三行 | P25 `:440`；P26 `:152`、`:502`；P31 `:460-496` | 删掉则 owner 不清 | 保留 |
+| 下游移交三行 | P25 `:454`；P26 `:154`、`:516`；P31 `:470-485`（写卡时 `:440`／`:152`、`:502`／`:460-496`） | 删掉则 owner 不清 | 保留 |
 | no-fake-surface 自检 | ADR-0024；包定义 `:647` | 删掉则可能再造假门 | 保留 |
 
 反向：R36 逐条对回上表，无「漏源」；R15／R17 已写「不承接」，归 P24／P25。
@@ -221,8 +221,8 @@ D1–D7 每条都能指到 R36 一句、意图翻译一行或既有架构决定�
 | `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute` | 0（目录不存在） | 同上 | 机器 | `p34-host-prober` |
 | `grep -n "RUNTIME_BEHAVIORS" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/runtime/interface/runtime-facade.mjs` | 0；命中 `:3` | 同上 | 机器 | `p34-host-prober` |
 | `grep -n "宿主没有统一派发拦截 API" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/decision-maker/scripts/dispatch.mjs` | 0；命中 `:660` | 同上 | 机器 | `p34-record-author` |
-| `grep -n "展示时刻 vs 确认时刻" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P25-planning-step-gates.md` | 0；命中 `:440` | 同上 | 机器 | `p34-record-author` |
-| `grep -n "展示捕获原件" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md` | 0；命中 `:152` | 同上 | 机器 | `p34-record-author` |
+| `grep -n "展示时刻 vs 确认时刻" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P25-planning-step-gates.md` | 0；写卡时命中 `:440`，2026-12-13 材料入库后为 `:454` | 同上 | 机器 | `p34-record-author` |
+| `grep -n "展示捕获原件" /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md` | 0；写卡时命中 `:152`，2026-12-13 材料入库后为 `:154` | 同上 | 机器 | `p34-record-author` |
 | `shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/workflowhub-host-protocol/SKILL.md` | 0；与 `converge/P14/readiness/04-host-protocol.sha256` 一致 | `converge/P14/readiness/04-host-protocol.sha256` | 机器 | `p34-handoff-author` |
 | `node /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/cli/check-phase-acceptance.mjs --phase=specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md` | 0；`形状合规` | `converge/P14/readiness/05-phasecheck.output`（本卡写完即跑） | 机器 | 计划作者 |
 | `npx --no-install markdownlint-cli2 "specs/clean-architecture-planning-verify-20261212/phases/P34-host-pre-execute-uncovered.md"` | 0；`0 error(s)` | `converge/P14/readiness/06-markdownlint.output` | 机器 | 计划作者 |
@@ -248,9 +248,9 @@ D1–D7 每条都能指到 R36 一句、意图翻译一行或既有架构决定�
 | `quality/evidence/breakdown/package-context-pack.md:616-655` | 包定义、设计指令、风险与「不改文案」 | T002 前 |
 | `quality/evidence/requirements/consolidated-42.md:324` | R36 总表行 | T002 前 |
 | `docs/adr/0024-remove-host-session-binding.md:17-20` | 「不读取或扫描宿主会话」的边界 | T002 前 |
-| `specs/…/phases/P25-planning-step-gates.md:440` | 展示 vs 确认字节绑定的残余风险与 owner | T002／T004 前 |
-| `specs/…/phases/P26-planning-save-and-confirm.md:152`、`:502` | 「展示捕获原件」的期待与残余风险 | T002／T004 前 |
-| `specs/…/phases/P31-red-baseline-and-p0-closeout.md:460-496` | E04 的未覆盖记录形状与「规划宿主回执」边界 | T002／T004 前 |
+| `specs/…/phases/P25-planning-step-gates.md:454`（写卡时 `:440`） | 展示 vs 确认字节绑定的残余风险与 owner | T002／T004 前 |
+| `specs/…/phases/P26-planning-save-and-confirm.md:154`、`:516`（写卡时 `:152`、`:502`） | 「展示捕获原件」的期待与残余风险 | T002／T004 前 |
+| `specs/…/phases/P31-red-baseline-and-p0-closeout.md:470-485`（写卡时 `:460-496`） | E04 的未覆盖记录形状与「规划宿主回执」边界 | T002／T004 前 |
 | `runtime/interface/runtime-facade.mjs:3-11` | 公共面恰七类、不含宿主 | T001 前 |
 
 ## 每个文件由谁改，先做什么？
@@ -353,7 +353,7 @@ owner｜恢复条件｜不声称｜反例｜证据）；注册可行性探测（
 
 - **任务编号**：T002
 - **来源 / FR / AC**: R-36；`display:451-455`；包定义 `:647`；AC-P34-002；spec FR：FR-P34-001
-- **输入**: T001 事实表；`display:447-460`；`docs/adr/0024-remove-host-session-binding.md:17-20`；`dispatch.mjs:2-4`、`:660`；P25 `:440`；P26 `:152`、`:502`；P31 `:460-496`
+- **输入**: T001 事实表；`display:447-460`；`docs/adr/0024-remove-host-session-binding.md:17-20`；`dispatch.mjs:2-4`、`:660`（2026-12-13 实测 `:666`，旁人未提交改动）；P25 `:454`；P26 `:154`、`:516`；P31 `:470-485`（写卡时 `:440`／`:152`、`:502`／`:460-496`）
 - **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/coverage/host-pre-execute-coverage.md`、`.../coverage/registration-probe.md`（新建）；不新增/修改任何产品仓文件
 - **动作**: 抄 R36 一句 → 三项表（含反例列）→ 注册可行性探测行（引 probe 原件）→ 「不造门」段 → 「旧读法」段 → 「什么会改变结论」表 → 下游三行
 - **使用场景**: `p34-reader`｜记录写完后｜记录与事实表｜看到三项状态、owner、恢复条件、不声称｜不改记录
@@ -432,7 +432,7 @@ owner｜恢复条件｜不声称｜反例｜证据）；注册可行性探测（
 **校验器用，人可跳过**
 
 - **任务编号**：T004
-- **来源 / FR / AC**: R-36；P25 `:440`；P26 `:152`、`:502`；P31 `:460-496`；AC-P34-004；spec 编号：FR-P34-001；AC-P34-005
+- **来源 / FR / AC**: R-36；P25 `:454`；P26 `:154`、`:516`；P31 `:470-485`（写卡时 `:440`／`:152`、`:502`／`:460-496`）；AC-P34-004；spec 编号：FR-P34-001；AC-P34-005
 - **输入**: T003 读者原答；三张下游卡；`converge/P14/readiness/04-host-protocol.sha256`
 - **文件 / 符号**: `$TASK/quality/evidence/build-code/P34/handoff/downstream-handoff.md`、`.../selfcheck.txt`（新建）
 - **动作**: 抄三张卡原句与 owner → 写三行 → 交 `p34-handoff-reader` 跑 `test ! -e`／`git status`／`shasum` 并复读 → 收读数
@@ -508,13 +508,18 @@ owner｜恢复条件｜不声称｜反例｜证据）；注册可行性探测（
 
 ### 验收 4：AC-P34-004 下游三行齐，仓内没有假门、文案未改
 
-- **怎么验**：`p34-handoff-reader` 打开 `downstream-handoff.md`，逐行对 P25 `:440`、P26 `:152`、`:502`、
-  P31 `:460-496`；再跑 `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs`、`test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute`、
+- **怎么验**：`p34-handoff-reader` 打开 `downstream-handoff.md`，逐句对其引的**小节名＋原句**
+  （P25「证明上限」第 1 条「展示时刻 vs 确认时刻」（当前 `:454`，2026-12-13 实测；旧引 `:440`）、
+  P26「已知不修」第 3 条「展示时刻与确认时刻的字节绑定」（当前 `:154`，旧引 `:152`）与「证明上限」第 1 条（当前 `:516`，旧引 `:502`）、
+  P31 T005 标题与交付段（当前 `:470-485`，旧引 `:460-496`））；再跑 `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs`、`test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute`、
   `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 status --short`、`shasum -a 256 /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/skills/workflowhub-host-protocol/SKILL.md`。
 - **测试数据从哪来**：三张下游卡＋`readiness/04-host-protocol.sha256`＋仓 HEAD `55dc65c1`。
-- **怎样算通过**：三行各带原句与 owner；两条 `test` 都 0；host-protocol sha 与基线一致；
-  `git status --short` 与 `01-repo-probe.txt` 基线逐行一致：只允许 `M tools/cli/check-requirements-table.mjs`
-  （旁人未提交）与 `?? specs/clean-architecture-planning-verify-20261212/`（任务材料），不出现 `tools/pre-execute*`。
+- **怎样算通过**：三行各带逐字原句与 owner；两条 `test` 都 0；host-protocol sha 与基线一致；
+  **产品仓 `git status --short` 里没有一条属 P34 写集**，其余脏路径逐条归属兄弟 Phase／主会话，
+  且不出现 `tools/pre-execute*`。
+  **amend 记录（2026-12-13 主会话授权）**：本段原为「`git status` 与 `01-repo-probe.txt` 基线逐行一致」；
+  该基线（HEAD `55dc65c1`、只允许 2 行）在共享工作树＋任务材料入库（`b9e70569`）后**永久不可成立**，
+  故由 AC 所有者授权改为**共享树可判**的实质条件；字面失败原件保留（`acceptance/AC-P34-004/verdict.md`、`reverify.md`）。
 - **证据是哪一份**：`$TASK/quality/evidence/build-code/P34/handoff/`、`.../selfcheck.txt`。
 - **谁判**：未参与写的独立读者 `p34-handoff-reader` 复读三行，并亲自跑四条机器命令（不复用作者的读数）。
 - **什么条件停手**：缺一行、owner 空、`tools/pre-execute*` 出现、host-protocol sha 变了，即停 T004。
@@ -531,8 +536,10 @@ owner｜恢复条件｜不声称｜反例｜证据）；注册可行性探测（
   再跑 `test ! -e /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212/tools/pre-execute.mjs`
   与 `git -C /Users/Hugh/Hugh/Project/workflowhub-clean-architecture-planning-verify-20261212 status --short`。
 - **测试数据从哪来**：`$TASK/quality/evidence/build-code/P34/` 下六件＋`readiness/01-repo-probe.txt` 的基线。
-- **怎样算通过**：六条 `test -s` 全 0；`test ! -e` 0；`git status --short` 与 `01-repo-probe.txt` 基线逐行一致
-  （只允许 `M tools/cli/check-requirements-table.mjs` 与 `?? specs/clean-architecture-planning-verify-20261212/`）。
+- **怎样算通过**：六条 `test -s` 全 0；两条 `test ! -e` 0；host-protocol sha 与基线一致；
+  **产品仓 `git status --short` 里没有一条属 P34 写集**（共享树其余脏路径逐条归属兄弟 Phase／主会话）。
+  **amend 记录（2026-12-13 主会话授权）**：本段原含「`git status` 与 `01-repo-probe.txt` 基线逐行一致」，
+  该基线段改为共享树可判的实质条件；字面失败原件保留（`acceptance/AC-P34-005/verdict.md`、`recheck.md`）。
   **`test -s` 只验存在性**；三项表逐列、四问逐条、坏例四处、读者署名由验收 1–4 判；
   六件各写一行桩不能过验收 1–4。
 - **证据是哪一份**：`quality/evidence/build-code/P34/delivery/`。
