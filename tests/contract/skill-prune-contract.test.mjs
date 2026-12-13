@@ -218,7 +218,7 @@ test("ORACLE-PRUNE-SIZE: SKILL.md 行数与字节不超上限", () => {
 test("ORACLE-PRUNE-COLUMNS: 两张模板各一张主表，列数为 5 与 8", () => {
   const inventory = assertMainTable(readText(INVENTORY), { label: INVENTORY, columns: INVENTORY_COLUMNS });
   const scorecard = assertMainTable(readText(SCORECARD), { label: SCORECARD, columns: SCORECARD_COLUMNS });
-  assert.deepEqual(inventory.columns, ["文件", "字节", "声明", "R/E/J/C/G", "处置与证据"]);
+  assert.deepEqual(inventory.columns, ["文件", "字节", "声明", "R/E/P/J", "处置与证据"]);
   assert.deepEqual(scorecard.columns, ["条件", "第1次", "第2次", "第3次", "中位", "必过项", "实际打开", "结论"]);
 });
 
@@ -318,7 +318,7 @@ test("负向控制：主表多一列必须点名 ORACLE-PRUNE-COLUMNS", () => {
   try {
     const file = join(root, INVENTORY);
     const text = readFileSync(file, "utf8").replace(
-      /^\| 文件 \| 字节 \| 声明 \| R\/E\/J\/C\/G \| 处置与证据 \|$/m,
+      /^\| 文件 \| 字节 \| 声明 \| R\/E\/P\/J \| 处置与证据 \|$/m,
       "| 文件 | 字节 | 声明 | R/E/J/C/G | owner | 处置与证据 |",
     );
     assert.throws(
