@@ -838,13 +838,13 @@ Phase 卡先声明的编号与本节补的编号并存时，以本表为准；�
 - [ ] **AC-P26-003**：四件与确认每类缺件各一条具名负例
   关联 FR-P26-001、FR-P26-002。来源：R20、R21；Phase：P26。
   验证：保存侧逐类造缺件（拆包未成形、最小链缺/坏、展品漂移、答复换版、无地图）；确认侧逐类造缺件并核记录键集。
-  通过：每类报对应 `PLANNING_SAVE_*`／`PLANNING_CONFIRM_*`，`prd.md` 的 `sha256` 前后相等或不存在；记录键集仍恰为五键。
+  通过：每类报对应 `PLANNING_SAVE_*`／`PLANNING_CONFIRM_*`，`prd.md` 的 `sha256` 前后相等或不存在；规划记录键集恰为七键（含 P25 的 `material_bindings`），非规划记录六键。
   失败：缺件仍写；或非规划记录多字段；或展示时刻在未来的确认被接受。
   证据：`P26/acceptance/AC-P26-003/` 逐类输出。
 
-- [ ] **AC-P26-004**：旧授权被删，P24 两处调用并入，保留项有据
+- [ ] **AC-P26-004**：旧授权被删，P24 的判定并入一处适配层调用，保留项有据
   关联 FR-P26-003。来源：R22；Phase：P26。
-  验证：跑验收 1、2 的行为负例；再跑结构探针：`isPlanningSaveName` 0 行、`planningSaveGaps` 2 行（1 定义＋1 调用）、`judgePrdFirstWrite` 1 行、`breakdownArtifactCheck` 10 行。
+  验证：跑验收 1、2 的行为负例；再跑结构探针：`isPlanningSaveName` 0 行、`planningSaveGaps` 2 行（1 定义＋1 调用）、`judgePlanningFirstWrite` 1 调用且 `judgePrdFirstWrite(` 直调 0 行、`breakdownArtifactCheck` 10 行。
   通过：行为负例真红；结构探针命中且旧授权无命中；四组旧测试绿。
   失败：仍有旧授权命中；或两套门并存；或为删门改 `check-stage-steps.mjs`／`dispatch.mjs`。
   证据：`P26/acceptance/AC-P26-004/` 的行为与结构读数。

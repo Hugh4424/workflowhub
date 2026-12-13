@@ -3,7 +3,7 @@
 读者：本 Phase 的执行者（run-phase）、独立审查与测试、以及接手 `stage-runtime.mjs` 的包作者（P7/P19）。
 本卡只写本 Phase 的实现增量；全局目标在 `spec.md` 与 `quality/evidence/converge/P6/P6-converge.md` 的十一格卡。
 **编号说明**：本卡内「P4」指设计包、`P24` 指它的交付 Phase；P26 是包 P6 的交付 Phase；`phases/index.md` 已有 P1 行（G1/skill-prune）与 P21–P25 行，P26 行由主会话并入。本卡不改 `phases/index.md`，也不动 `P1-skill-prune.md`。
-**跨包裁决（主会话 2026-12-13，选 B）**：P26 做**唯一保存判定**（首写＋重写同一套四件、同一套错误码、同一种地图规则）；P24 的 `judgePrdFirstWrite` 降为被本判定调用的纯组件，P24 卡里那两处直接调用点与它自己的地图逐行相等判据在 P26 落地时移除（P24 卡的文字修改由主会话在 spec 合并时统一做，owner 记主会话协调；P26 不改 P24 卡文件）。
+**跨包裁决（主会话 2026-12-13，选 B）**：P26 做**唯一保存判定**（首写＋重写同一套四件、同一套错误码、同一种地图规则）；P24 的 `judgePrdFirstWrite` 降为被本判定调用的纯组件，P24 卡里那一处适配层调用点与它自己的地图逐行相等判据在 P26 落地时移除（P24 卡的文字修改由主会话在 spec 合并时统一做，owner 记主会话协调；P26 不改 P24 卡文件）。
 
 **首读／首改／判错（陌生人先看这三行）**：
 
@@ -37,7 +37,7 @@
 
 - **结果**：规划 `prd.md` 的**首写与换版重写第一次走同一道判定**——第 4 步拆包复算（当前稿成形、双向差集重算）、最小链回执（`verify` 捕获、可读、退出码 0）、第 5 步证据区展品（`prd-map.v1` 三列地图＋主持人展示回执）、同版真答（最新 `approve-outline` 确认的答复含展示 id 与地图版本）；缺一件即具名拒绝且旧稿字节不动。确认动作在 `recordConfirmation` 之前先核同一批供件，核不过就不落记录；**确认记录字段集不变**。旧的“类型标签＋文件名＋声明档位就放行”授权被删除；两条阶段名（`make-decision`、`build-prd`）走同一判定；P24 的两处首写门直接调用并入本判定。
 - **非目标**：不改 `tools/cli/check-stage-steps.mjs`（P4/P9/P10/P18/P19 写集；`breakdownArtifactCheck` 只 import 复用）；不改 `skills/decision-maker/scripts/dispatch.mjs`；不改 `workflows/make-decision/flows/planning/steps.json`（第 5 步证据的循环属 P24）；不改 `runtime/task/portable-workflow-run.mjs`（它不写工作树，只加负例）；不改 P24 的 `judgePrdFirstWrite` 组件文件（P24 的卡文字与调用点由主会话同批改）；不改普通/小改动/根路线的确认记录形状与派发行为；不新增记录字段；不写 spec、不写 AC 终稿；不新增公共七类行为、不加 CLI 子命令。
-- **与相邻 Phase 的区别**：P24（P4 卡）管规划第 2–5 步的入口门、证据区地图 `prd-map.v1`、`judgePrdFirstWrite` 组件与 checker 机械面（含 `talk_original`/完成证据目录的“形状像”判定——**R22 的 checker 那一半归 P24，不在本包删除面**）；P25（P5 卡）管第 6–9 步“读哪一版、缺件停不停、处置齐不齐”；**P26 接管第 5 步保存动作的唯一判定（首写＋重写）、第 5 步 confirm 的规划核件与 `stage-runtime` 旧授权删除**，并把 P24 的两处直接调用收进本判定；P7 把本包的三类拒绝收进能红也能绿的回归网；P11 把恒红变成有名字的基线。
+- **与相邻 Phase 的区别**：P24（P4 卡）管规划第 2–5 步的入口门、证据区地图 `prd-map.v1`、`judgePrdFirstWrite` 组件与 checker 机械面（含 `talk_original`/完成证据目录的“形状像”判定——**R22 的 checker 那一半归 P24，不在本包删除面**）；P25（P5 卡）管第 6–9 步“读哪一版、缺件停不停、处置齐不齐”；**P26 接管第 5 步保存动作的唯一判定（首写＋重写）、第 5 步 confirm 的规划核件与 `stage-runtime` 旧授权删除**，并把 P24 的一处适配层调用收进本判定；P7 把本包的三类拒绝收进能红也能绿的回归网；P11 把恒红变成有名字的基线。
 - **依据**：
   - 需求 R20–R22：`quality/evidence/requirements/consolidated-42.md:308-310`；扩写 E3：同件 `:166-174`；意图翻译：`quality/evidence/breakdown/clean-architecture-planning-verify-20261212-display.md:243-277`。
   - 归档任务卡原句：`specs/archive/clean-architecture-quality-plan-20261208/tasks/T007-规划流程的真实验证.md:109`（confirm 核件）、`:111`（两条保存入口、四件、地图一致、旧失败原件 `first-write-readout-02.json`）、`:203`（build-prd 只凭类型首写的失败原件）、`:220`（同 HEAD 不判同版）。
@@ -84,7 +84,7 @@
 
 - **本来就有**：唯一写入点 `writeAtomic`（`stage-runtime.mjs:2849`）；第 4 步复算 `breakdownArtifactCheck`（`check-stage-steps.mjs:1742`）；确认记录与字段白名单（`human-confirm.mjs:305-330`，未知键在 `:309` 即拒）；同版判法（`check-stage-steps.mjs:2688-2692` 的展示/当稿版本比较）；最小链回执（`task-handle.mjs:116` 把捕获写到任务 `quality/tests/`，`run-command.mjs:428` 返回 `receipt_ref`）；P24 的 `prd-map.v1` 与 `judgePrdFirstWrite`（P24 卡 T004）。
 - **没接线**：上述零件没有一处接到“规划 `prd.md` 要落盘”这个动作上；`confirm` 没有规划分支；`recordConfirmation` 从不读 ref。
-- **用错**：`verifyDraftSelfcheck` 用“文件已存在”当开关（首写豁免，`stage-runtime.mjs:107-128`）；`planningSave` 用“类型标签＋文件名＋声明档位”当保存资格（`:2798-2801`）；`:2804` 又读同一事实一遍；P24 的组件被两处直接调用，Q 与 P26 会各造一套。
+- **用错**：`verifyDraftSelfcheck` 用“文件已存在”当开关（首写豁免，`stage-runtime.mjs:107-128`）；`planningSave` 用“类型标签＋文件名＋声明档位”当保存资格（`:2798-2801`）；`:2804` 又读同一事实一遍；P24 的组件被一处适配层调用，Q 与 P26 会各造一套。
 - **为什么不能只靠文字**：`planning/steps.json` 的第 4/5 步完成证据是目录/标题（`:85`、`:89`），checker 对目录只算导航；写判据句不会让任何一次写入停下来。
 
 ### 四、明令禁止的形态
@@ -92,7 +92,7 @@
 - 不新增记录字段或第二套“供件账本”：本包不给 `recordConfirmation` 加键；供件就是 `material_refs` 里已有的 refs。
 - 不做“字节全等”的换版比较：第 7 步会合法续写 `prd.md`；只判地图键与目的。
 - 不设“warning 先跑一版”的中间态：一个门两套语义会留下第二套判法。
-- 不把“加了新门”当“旧门退役”：旧授权必须删，P24 的两处直接调用必须并，`grep` 必须为 0。
+- 不把“加了新门”当“旧门退役”：旧授权必须删，P24 的一处适配层调用必须并，`grep` 必须为 0。
 - 不整体删除 `breakdownArtifactCheck`，也不在 `stage-runtime` 里复制一份拆包判据。
 - 不改 `recordConfirmation` 的字段集与未知键白名单（非规划调用行为完全不变）。
 - 不按“路径像什么”猜供件角色：角色的唯一来源是 P24 的 `prd-map.v1` 与确认 `material_refs` 的既有命名合同（见下“与 P24 的合同”）。
@@ -106,7 +106,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 | --- | --- | --- |
 | `prd-map.v1` | 证据区地图件（含三列 `rows` 与主持人展示回执 `display`；`display.sha256 === map.sha256`） | 展品：读 `rows`、`display.id`、`display.displayed_at`、`display.sha256` |
 | `display` 回执 | 主持人实际展示的字节与时刻；形状 `{ref, id, sha256, displayed_at}`（`ref` 指展示回执原件；P24 若用内嵌对象，`ref` 就是它的原件路径） | 同版：要求确认 `created_at >= display.displayed_at`，答复含 `display.id` 与地图版本 |
-| `judgePrdFirstWrite` | 纯函数，P24 卡 T004 | 第 2 步批次、展示回执身份、第 4 步复算三项由它判；**地图逐行相等与两处直接调用由 P26 接管**（P24 卡同批改，owner 主会话） |
+| `judgePrdFirstWrite` | 纯函数，P24 卡 T004 | 第 2 步批次、展示回执身份、第 4 步复算三项由它判；**地图逐行相等与一处适配层调用由 P26 接管**（P24 卡同批改，owner 主会话） |
 
 - 若 P24 落地时形状变化（字段改名/换文件），P26 **重读 P24 当前合同并在调用点适配**，不另造第二份地图件；无法适配时停本卡问主会话。
 - 若 P24 尚未落盘：P26 的 T002 停在该依赖上并回主会话排序；**测试夹具自带 `prd-map.v1` 与确认原件**，不依赖 P24 的行为，只依赖其文件格式。
@@ -118,7 +118,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 | `stage-runtime.mjs` 的 `planningSaveGaps` 与调用点（`mode=first/rewrite`） | R20 | 删掉则首写/重写无判定 | 保留 |
 | `stage-runtime.mjs` 的 `confirm` 规划分支 | R21 | 删掉则确认又不核供件 | 保留 |
 | 地图键/目的相等 + task 文件待建可填 | R20 | 删掉则换版不受控或续写被误挡 | 保留 |
-| 对 P24 `judgePrdFirstWrite` 的调用（并删两处直接调用） | R20、R22 | 删掉则两套首写门并存 | 保留 |
+| 对 P24 `judgePrdFirstWrite` 的调用（并删一处适配层调用） | R20、R22 | 删掉则两套首写门并存 | 保留 |
 | 旧授权删除（拆分 `isPlanningSaveName`、删 `:2804` 重复检查、删 confirm 直落） | R22 | 删掉则新旧并存 | 保留 |
 | `planning/SKILL.md` 第 5 步一句、`build-prd/SKILL.md` 一句 | R20、R21 | 删掉则写者不知道要交哪四件、失败码叫什么 | 保留 |
 | `tests/contract/p26-planning-save-gate.test.mjs` | R20–R22 | 删掉则无拒绝证据 | 保留 |
@@ -139,7 +139,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
   - `grep -rn 'breakdownArtifactCheck' --include='*.mjs' .` → 8 行（定义＋3 checker＋2 测试＋import＋dispatch）。
   - 基线测试（改动前）：`human-confirmation-v3` 8 条、`p6-breakdown-current-draft` 5 条、`portable-workflow-run` 13 条，26 条全绿，exit 0（`readiness/baseline-tests.output`）。
   - 真实现状（异源审查实跑）：类型＝规划任务、档位未声明的任务，`run --action=draft --stage=build-prd --name=prd.md` 今天 exit 0 并写出 92 字节；`--stage=make-decision` 被 `unsupported make-decision artifact: prd.md` 拒。这是 R22 要退役的“只凭类型标签就能从便携路首写”的现场。
-- **改动后**：两路 `prd.md` 保存在 `writeAtomic` 前调用同一 `planningSaveGaps`（`mode` 只区分首写/重写，不区分入口）；`confirm` 规划分支先核同一批供件（记录字段集不变）；P24 的两处直接调用消失，组件由本判定调用；旧授权消失（`isPlanningSaveName` 0 命中）。
+- **改动后**：两路 `prd.md` 保存在 `writeAtomic` 前调用同一 `planningSaveGaps`（`mode` 只区分首写/重写，不区分入口）；`confirm` 规划分支先核同一批供件（记录字段集不变）；P24 的一处适配层调用消失，组件由本判定调用；旧授权消失（`isPlanningSaveName` 0 命中）。
 - **与相邻 Phase 的边界**：与 P24/P25 共享 `stage-runtime.mjs`；P26 是后写者，开工前重读 P24/P25 当前字节。P24 卡的两处调用点与地图逐行相等是**设计层改动**，由主会话同批改（不在 P26 的文件写集内）；P26 在自己的 Phase 里写明并要求回归断言。
 - **主要风险与选中的走法**：
   - 第 7 步合法续写被误挡 → 地图只判“键（任务＋目的）相等”，task 文件列允许“待建→真名”；加正例（加详情行、加覆盖行、填真名必须通过）。
@@ -154,7 +154,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
   3. 展示时刻与确认时刻的字节绑定：本包只证明“确认绑的展示回执与地图 sha 一致”，不证明宿主真的展示了那一版；owner：P14 的宿主执行前检查点，产出“展示捕获原件”；P24 的 `display` 回执是它的输入。
   4. `step-consumer-design.md` 规划第 5 行的同句：owner 主会话（材料正本单写主）；T005 只交待插入原文。
   5. 旧规划确认记录不回填 `prd-map.v1`/供件；在跑任务的首次保存需重新确认，owner 主会话按 `stage-runtime status` 读出的在跑任务集逐项告知，告知记录落在该任务的 `facts.jsonl` 备注行。
-  6. P24 卡的“两处直接调用点与地图逐行相等”删除：owner 主会话在 spec 合并时同批改；本包只在 T004 交结构断言与原文。
+  6. P24 卡的“一处适配层调用点与地图逐行相等”删除：owner 主会话在 spec 合并时同批改；本包只在 T004 交结构断言与原文。
 
 ### 开工就绪表
 
@@ -203,7 +203,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 - **角色映射**：`p26-test-writer`＝T001、T004；`p26-confirm-writer`＝T002；`p26-save-writer`＝T003（与 T002 同一位开发写者串行，同一文件 `stage-runtime.mjs`）；`p26-text-writer`＝T005；`p26-planning-save-runner`＝本卡“给谁用”里的使用者，不是写者。
 - **修改**：`tools/cli/stage-runtime.mjs`、`workflows/make-decision/flows/planning/SKILL.md`（只第 5 步一句）、`workflows/build-prd/SKILL.md`（一句）。
 - **禁止改动**：`runtime/interface/human-confirm.mjs`（本包不加字段）、`tools/cli/check-stage-steps.mjs`、`skills/decision-maker/scripts/dispatch.mjs`、`workflows/make-decision/flows/planning/steps.json`、`runtime/task/portable-workflow-run.mjs`、`workflows/make-decision/flows/{normal,small}/`、`workflows/make-decision/steps.json`、`runtime/interface/safe-write.mjs`、`core/task-close.mjs`、P24 的 `judgePrdFirstWrite` 组件文件（只调用，不改）、冻结测试、`phases/index.md`、`P1-skill-prune.md`、`specs/<task>/spec.md`、`specs/<task>/decision-log.md`、任何 `specs/archive/` 与历史证据。
-- **配套调整（不由本 Phase 写）**：① P24 卡的两处直接调用点与它自己的“地图逐行相等”判据——owner 主会话在 spec 合并时同批改；② `step-consumer-design.md` 规划第 5 行同句——owner 主会话；③ P24 的 `judgePrdFirstWrite` 若缺“可跳过地图”的入参，由 P24 持笔人加（P26 只调用）。
+- **配套调整（不由本 Phase 写）**：① P24 卡的一处适配层调用点与它自己的“地图逐行相等”判据——owner 主会话在 spec 合并时同批改；② `step-consumer-design.md` 规划第 5 行同句——owner 主会话；③ P24 的 `judgePrdFirstWrite` 若缺“可跳过地图”的入参，由 P24 持笔人加（P26 只调用）。
 
 | 路径 | 改什么 | 唯一 writer | consumer | 依赖输入 |
 | --- | --- | --- | --- | --- |
@@ -217,7 +217,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 
 | 文件 | 前写者 | 本包（后写者）的分工 | 完工前必做 |
 | --- | --- | --- | --- |
-| `tools/cli/stage-runtime.mjs` | P24（artifact/confirm 门与两处首写调用）、P25（confirm/review-record 规划分支）、P19 | 只加 `confirm` 规划分支与 `artifact` 的唯一保存判定；把 P24 的两处直接调用改成本判定内的一次组件调用 | 重读当前字节；若 P24 已落两处调用，先跑它的拒绝原件，再替换为单次调用，不删它的组件 |
+| `tools/cli/stage-runtime.mjs` | P24（artifact/confirm 门与两处首写调用）、P25（confirm/review-record 规划分支）、P19 | 只加 `confirm` 规划分支与 `artifact` 的唯一保存判定；把 P24 的一处适配层调用改成本判定内的一次组件调用 | 重读当前字节；若 P24 已落两处调用，先跑它的拒绝原件，再替换为单次调用，不删它的组件 |
 | `workflows/make-decision/flows/planning/SKILL.md` | P24（第 5 步整段）、P25（第 6/8/9 步句） | 只改第 5 步段落一句（与 P24 同段，P26 后写） | 重读段落，按 P24 的新句接续，不删它的句子 |
 | `workflows/build-prd/SKILL.md` | P18（合同面）等 | 只加一句保存判定说明 | 重读当前字节，不改既有步骤编号 |
 
@@ -323,7 +323,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 2. **删除重复检查**：删 `:2804` 的 `if (prd && readTaskTypeFromDecisionLog(...) !== "规划任务")`；非规划类型的原文案拒绝移到唯一判定之前，由调用方原样抛出（`build-prd` 的 `portable build-prd writes require an explicit planning task type in the current decision-log`；`make-decision` 仍由 `:2803` 的 `unsupported make-decision artifact: prd.md` 拒绝）。
 3. **唯一判定** `planningSaveGaps({taskPath, materialRoot, bytes, mode})`（私有；在 `:2849` 之前、两路阶段名都经过的位置调用一次；`mode = target 已存在且字节不同 ? "rewrite" : "first"`，只影响日志与证据目录，不影响判据）：
    **四件（同一份判据，`mode` 只写日志与证据目录，不改判据）**：
-   - **第 4 步复算**：① 调用 P24 的 `judgePrdFirstWrite`（P24 卡 T004；P26 落盘时删掉 P24 的两处直接调用）取它的“第 2 步批次 / 展示回执身份 / 第 4 步复算”三项判据，gap 包装成 `PLANNING_SAVE_PREREQUISITE`（保留原 gap 原文）；② `breakdownArtifactCheck({taskPath, materialRoot}).gaps.length === 0` → 否则 `PLANNING_SAVE_BREAKDOWN_GAP`。**breakdown 的真判据只认它自己算出的当前稿**，确认里不需要另指一份 breakdown ref。
+   - **第 4 步复算**：① 调用 P24 的 `judgePrdFirstWrite`（P24 卡 T004；P26 落盘时删掉 P24 的一处适配层调用）取它的“第 2 步批次 / 展示回执身份 / 第 4 步复算”三项判据，gap 包装成 `PLANNING_SAVE_PREREQUISITE`（保留原 gap 原文）；② `breakdownArtifactCheck({taskPath, materialRoot}).gaps.length === 0` → 否则 `PLANNING_SAVE_BREAKDOWN_GAP`。**breakdown 的真判据只认它自己算出的当前稿**，确认里不需要另指一份 breakdown ref。
    - **最小链**：从候选确认的 `material_refs` 里取任务根 `quality/tests/*.json`（`run-command.mjs:428` 的 `receipt_ref` 形状）：必须可读、单链接、非空，且 JSON 含 `exit_code: 0` → 否则 `PLANNING_SAVE_MINIMAL_CHAIN_MISSING` / `_UNREADABLE` / `_FAILED`。这不是“任意非空文件”；形状不符即 `_UNREADABLE`。
    - **展品与地图**：候选确认的 `material_refs` 必须含 `schema_version === "prd-map.v1"` 的地图件；它的 `rows` 恰三列且非空、`display.sha256` 等于地图件当前字节 sha、`display.displayed_at` 不晚于确认 → 否则 `PLANNING_SAVE_EXHIBIT_DRIFT`。用 `prdMapRows` 解析拟写字节的 `## 任务地图` 三列，**键（任务名＋一句话目的）必须与展品 rows 逐键相等**（新增、删除、改名都拒），task 文件列只在展品给了具体 `tasks/*.md` 时要求不变，展品写“待建/—/空”时允许填真名 → 否则 `PLANNING_SAVE_MAP_DRIFT`；拟写没有任务地图 → `PLANNING_SAVE_MAP_MISSING`。
      - `prdMapRows` 的归一写死：剥掉单元格里的 `<a …>…</a>` 标签（保留可见文字）、把 markdown 链接 `[文字](路径)` 归成“文字｜路径”两个可比值（键只取显示文字，task 文件列取路径）、去反引号、trim、把连续空白折叠成一个空格；任务地图标题只认独占一行的 `## 任务地图`（允许行尾空白）；表格必须三列且第二行是分隔行。
@@ -334,7 +334,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 4. **两路同一判定**：`make-decision` 与 `build-prd` 都走第 3 条；测试用同一夹具分别跑 `run --action=draft --stage=make-decision --name=prd.md` 与 `--stage=build-prd --name=prd.md`，期望同一错误码。
 不做什么：不改 `check-stage-steps.mjs`（`breakdownArtifactCheck` 只 import 复用）；不改 `dispatch.mjs`；不改 `planning/steps.json`；不删 `verifyDraftSelfcheck`；不做字节全等比较；不给 `tasks/T<n>-*.md` 加本判定；不新增公共行为；不改记录字段。
 前置：T002（确认侧要能生产五类供件）。
-怎么做：先写 `prdMapRows`（纯解析，无 IO）与 `planningSaveGaps`，再在 artifact 分支 `:2849` 前插入调用，再接 P24 组件并删两处直接调用，最后做 `isPlanningSaveName` 拆分与 `:2804` 删除；每步跑一次新测试的对应 oracle。
+怎么做：先写 `prdMapRows`（纯解析，无 IO）与 `planningSaveGaps`，再在 artifact 分支 `:2849` 前插入调用，再接 P24 组件并删一处适配层调用，最后做 `isPlanningSaveName` 拆分与 `:2804` 删除；每步跑一次新测试的对应 oracle。
 怎么验收：验收 1、2、3、5。
 证据：`acceptance/V1-first/`、`acceptance/V2-rewrite/`、`acceptance/V5-portable/`。
 下游（含何时停）：T004 做消费者清点与旧回归；若 `prdMapRows` 在真实 `prd.md` 上解析失败（表格/列名差异），停在本卡，用真实文件补一个夹具再改，不改判据口径；若 P24 组件签名与“可跳过地图”不符，停本卡，回主会话协调 P24 卡。
@@ -368,7 +368,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 谁在什么时候用：`p26-test-writer`｜T003 之后、交卡之前｜拿 `git diff`、grep 读数与四组旧测试｜看到删除项逐条有“删前消费者→删后读数→谁接手”三列，旧回归全绿｜不改实现、不改冻结测试。
 交付什么：
 
-1. `acceptance/V4-removal/consumers.md`：三个删除项各一行——`isPlanningSaveName`（删前 2 行：定义 `:74`＋使用 `:2799`，0 测试）、`:2804` 的 `prd` 类型检查（删前 1 处）、confirm 直落路径（删前 1 处）；另加一行“P24 两处直接调用”：删前位置（P24 卡 T004 的 `artifact` 两分支）、删后由 `planningSaveGaps` 单次调用替代、owner 主会话；每行给 `grep` 命令与读数、删后读数、动态未知说明。
+1. `acceptance/V4-removal/consumers.md`：三个删除项各一行——`isPlanningSaveName`（删前 2 行：定义 `:74`＋使用 `:2799`，0 测试）、`:2804` 的 `prd` 类型检查（删前 1 处）、confirm 直落路径（删前 1 处）；另加一行“P24 一处适配层调用”：删前位置（P24 卡 T004 的 `artifact` 两分支）、删后由 `planningSaveGaps` 单次调用替代、owner 主会话；每行给 `grep` 命令与读数、删后读数、动态未知说明。
 2. `acceptance/V4-removal/grep.txt`：只对**源文件**断言，不对测试目录做树级 grep（测试里会出现名字字面量）：`grep -n 'isPlanningSaveName' tools/cli/stage-runtime.mjs` → 0 行（exit 1）；`grep -n 'planningSave' tools/cli/stage-runtime.mjs` → 0 行；`grep -n 'planningSaveGaps' tools/cli/stage-runtime.mjs` → 2 行（1 定义＋1 调用）；`grep -n 'judgePrdFirstWrite' tools/cli/stage-runtime.mjs` → 1 行（单次调用）。
 3. `acceptance/V4-removal/breakdown-kept.txt`：`grep -rn 'breakdownArtifactCheck' --include='*.mjs' . --exclude-dir=node_modules` → 改后 **10 行**（基线 8＋本包 1 import＋1 调用；定义、3 checker、2 测试、dispatch import＋调用不变），证明“保留并组合”不是口头。
 4. `acceptance/V4-removal/old-failure-original.md`：点名旧失败原件 `first-write-readout-02.json` 的原位（归档 `specs/archive/clean-architecture-quality-plan-20261208/` 下，T007`:111`、`:203` 引用）与只读保留方式；说明“本包不覆盖它”。
@@ -522,7 +522,7 @@ P26 的判定**消费** P24 的这三样，不再另造：
 
 ## 下一消费者拿什么继续？
 
-- **下游**：P7 回归网作者｜拿本卡与新测试文件的六个 oracle｜动作是把三类拒绝并入能红也能绿的回归网（可扩展断言，不重写本文件），并显式断言“旧授权仍 0 命中、`breakdownArtifactCheck` 仍保留、P24 两处直接调用不再出现”。
+- **下游**：P7 回归网作者｜拿本卡与新测试文件的六个 oracle｜动作是把三类拒绝并入能红也能绿的回归网（可扩展断言，不重写本文件），并显式断言“旧授权仍 0 命中、`breakdownArtifactCheck` 仍保留、P24 一处适配层调用不再出现”。
 - **对手方**：主会话（spec 单写主）｜拿十一格卡、验收 1–6 与 `P6-index-row.md`｜动作是写本包 spec 增量、串行并入 `spec.md` 与 `phases/index.md`，并同批改 P24 卡的两处调用点与地图逐行相等判据。
 - **残余与未闭环**：第 5 步完成证据的循环（owner P24）；`tasks/T<n>-*.md` 是否也过门（owner P25）；展示时刻的字节绑定（owner P24/P6/P14）；`step-consumer-design.md` 的同句（owner 主会话）；旧确认记录不回填（owner 主会话逐任务告知）；P24 卡改动（owner 主会话）。
 - **未验证项**：真实规划任务上的端到端保存；`prd-map.v1` 的最终字段形状（以 P24 落盘字节为准）。
