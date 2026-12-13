@@ -479,7 +479,13 @@ describe("ORACLE-P26-FIRST-WRITE 四件与地图的每一类缺件都具名拒�
       ["a same-header table before the section", `## 草稿\n\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n\n${prdBytes(MAP_ROWS)}`],
       // A fenced table is still read by P24's row reader (it does not track
       // fences), so a fenced second map must be refused here as well.
-      ["a fenced second map", `${prdBytes(MAP_ROWS)}\n\`\`\`md\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n\`\`\`\n`],
+      ["a fenced second map after the section", `${prdBytes(MAP_ROWS)}\n\`\`\`md\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n\`\`\`\n`],
+      // A fenced table between the section heading and the real table: the real
+      // table is the judged one, so the fenced table must be counted separately.
+      ["a fenced map before the real table", prdBytes(MAP_ROWS).replace("## 任务地图\n\n",
+        "## 任务地图\n\n\`\`\`md\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n\`\`\`\n\n")],
+      ["a tilde-fenced map before the real table", prdBytes(MAP_ROWS).replace("## 任务地图\n\n",
+        "## 任务地图\n\n~~~md\n| 任务 | 一句话目的 | task 文件 |\n| --- | --- | --- |\n| 包 9 | 确认外任务。 | tasks/T009.md |\n~~~\n\n")],
     ];
     for (const [label, bytes] of cases) {
       const c = makeCase();

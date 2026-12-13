@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
-import { breakdownArtifactCheck, firstCardInput, formalIntentChanges, solutionResearchGateGaps } from "./check-stage-steps.mjs";
+import { breakdownArtifactCheck, firstCardInput, formalIntentChanges, requirementsDiscoveryGateGaps } from "./check-stage-steps.mjs";
 
 import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -21,7 +21,7 @@ import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, is
 import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
 import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/record-step-evidence.mjs";
 import { judgePlanningFirstWrite } from "../../runtime/stage/planning-evidence.mjs";
-import { canonicalMapText, PRD_MAP_COLUMNS, PRD_MAP_SCHEMA } from "../../src/planning-gate/domain/prd-first-write-rule.mjs";
+import { canonicalMapText, mapRowsFromMarkdown, PRD_MAP_COLUMNS, PRD_MAP_SCHEMA } from "../../src/planning-gate/domain/prd-first-write-rule.mjs";
 import { deriveStageReflection, readTaskFacts, STAGE_ROW_KEYS, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { inspectWorkspace } from "../../runtime/interface/workspace-check.mjs";
 import { captureCommand } from "../../runtime/interface/run-command.mjs";
@@ -297,7 +297,7 @@ function prdMapRows(markdown) {
     if (!rows.length) return { rows: null, reason: "「任务地图」表格没有数据行" };
     const extraTables = [];
     for (let cursor = 0; cursor + 1 < lines.length; cursor += 1) {
-      if (cursor >= heading && cursor <= index + 1 + rows.length) continue;
+      if (cursor >= index && cursor <= index + 1 + rows.length) continue;
       if (!/^\s*\|/.test(lines[cursor]) || !/^\s*\|?\s*:?-{2,}/.test(lines[cursor + 1].trim())) continue;
       const header = mapTableCells(lines[cursor]).map((cell) => cell.text);
       if (header.length === PRD_MAP_COLUMNS.length && header.every((cell, at) => cell === PRD_MAP_COLUMNS[at])) {
@@ -305,7 +305,7 @@ function prdMapRows(markdown) {
       }
     }
     if (extraTables.length) {
-      return { rows: null, reason: `「任务地图」小节之外还有 ${extraTables.length} 张同表头地图（第 ${extraTables.join("、")} 行），不猜哪一张是本次骨架` };
+      return { rows: null, reason: `除本次采纳的表之外还有 ${extraTables.length} 张同表头地图（第 ${extraTables.join("、")} 行，含小节内外的围栏表），不猜哪一张是本次骨架` };
     }
     return { rows, reason: null };
   }
@@ -551,6 +551,16 @@ function planningSaveGaps({ taskPath, materialRoot, targetName = "prd.md", bytes
   const target = prdMapRows(targetText);
   if (!target.rows) {
     return [`PLANNING_SAVE_MAP_MISSING: 拟写 ${targetName} 的三列任务地图不可判：${target.reason}；保存骨架必须带已确认的三列任务地图`];
+  }
+  // The reader P24 uses takes the first header-matching table anywhere in the
+  // file. Unless that table is this one, the bytes would publish a map nobody
+  // confirmed; refuse instead of letting two parsers disagree.
+  const p24Target = mapRowsFromMarkdown(targetText);
+  if (p24Target.rows) {
+    const p24Rows = exhibitMapRows(p24Target.rows);
+    if (JSON.stringify(p24Rows) !== JSON.stringify(target.rows)) {
+      return [`PLANNING_SAVE_MAP_DRIFT: 拟写字节里第一张同表头任务地图与本次判定的那张不是同一张（P24 读回器读到的行与「## 任务地图」节内的表不相等）；不猜哪一张是骨架`];
+    }
   }
   const duplicateKeys = duplicateMapKeys(target.rows);
   if (duplicateKeys.length) {
@@ -3405,27 +3415,26 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       taskPath: context.task.taskPath, stage: values.stage,
       relativeName, targetPath: context.artifacts.path(relativeName), bytes,
     });
-    // P3/FR-RULES-009 — the one shared research exit also guards the first
-    // formal intent write. Only a formal change of the 需求意图表 four items
-    // (empty -> substantive or a substantive rewrite) needs the accepted
-    // current draft; early sources, scope, hypotheses, sketches, an empty
-    // template and changes to other sections keep their original save path.
+    // R29-a/P30 — the formal intent write is guarded by the requirements
+    // discovery gate, not by the solution-research exit. Only a formal change
+    // of the 需求意图表 four items (empty -> substantive or a substantive
+    // rewrite) consults the gate; early sources, scope, hypotheses, sketches,
+    // an empty template and changes to other sections keep their original save
+    // path. The gate judges the proposed bytes (this one draft), so a draft that
+    // drops the gate section cannot ride on the published one.
     if (values.stage === "make-decision" && relativeName === "decision-log.md") {
       const previousDecision = (() => {
         try { return context.artifacts.read("decision-log.md"); } catch { return ""; }
       })();
       const formalChanges = formalIntentChanges(previousDecision, bytes.toString("utf8"));
       if (formalChanges.length) {
-        // Judge the proposed bytes, not the published file: a single draft may
-        // change the approval section and the formal intent together, so reading
-        // the old on-disk confirmation would let that draft pass.
-        const researchGaps = solutionResearchGateGaps({
+        const gateGaps = requirementsDiscoveryGateGaps({
           taskPath: context.task.taskPath,
           materialRoot: join(context.workspace.worktreeRoot, "specs", context.identity.taskId),
           decisionText: bytes.toString("utf8"),
         });
-        if (researchGaps.length) {
-          throw new TypeError(`方案调研出口未过：${formalChanges.join("；")} 属正式意图变化，但 ${researchGaps.join("；")}；未取得当稿同版认可前不发布正式意图，已发布字节保持原样`);
+        if (gateGaps.length) {
+          throw new TypeError(`正式意图写入门未过：${formalChanges.join("；")} 属正式意图变化，但 ${gateGaps.join("；")}；正式意图只在需求发现闸（交接包／分母／覆盖核对／逐条确认）之后发布，方案调研出口不管这一步；已发布字节保持原样`);
         }
       }
     }

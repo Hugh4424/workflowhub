@@ -1,4 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -627,7 +628,17 @@ const PLANNING_SAVE_TIMEOUT = 180000;
 
 // Distinct bodies per saved file: each target is compared with its own input
 // bytes, so a cross-file copy cannot satisfy a positive assertion.
-const PLANNING_PRD_BODY = "# Controlled planning PRD\n\nFR-001 / AC-001 keep the controlled planning draft.\n";
+// P26/R20: a planning skeleton is no longer writable as bare prose — the bytes
+// must carry the same three-column task map the confirmation exhibited. The body
+// keeps the original prose line and gains that map; nothing else changes.
+const PLANNING_MAP_ROWS = Object.freeze([Object.freeze({ task: "T1", purpose: "受控规划任务", file: "tasks/T1-controlled.md" })]);
+const PLANNING_PRD_BODY = [
+  "# Controlled planning PRD", "",
+  "## 任务地图", "",
+  "| 任务 | 一句话目的 | task 文件 |", "| --- | --- | --- |",
+  ...PLANNING_MAP_ROWS.map((row) => `| ${row.task} | ${row.purpose} | ${row.file} |`),
+  "", "FR-001 / AC-001 keep the controlled planning draft.", "",
+].join("\n");
 const PLANNING_TASK_BODY = "# Controlled planning task T1\n\nControlled fixture work item; never real user work.\n";
 
 // The declared planning type and the declared planning level are both fixture
@@ -656,6 +667,24 @@ Controlled fixture selection, never a real user reply.
 原 ref：${choiceRef}
 入口返回原 ref：${entryRef}
 ${lines}
+
+## 3. 包目录
+
+| 包 | 名字 |
+| --- | --- |
+| 包 1 | 受控规划包 |
+
+#### 需求意图表
+
+##### 需求 1：受控规划需求
+- **根本问题**：受控夹具
+- **什么才算真被解决**：受控夹具
+- **理解错的样子**：受控夹具
+- **预期方案**：受控夹具
+
+## 方案调研与确认
+
+- 结论：认可当稿
 `;
 }
 
@@ -705,6 +734,68 @@ async function planningSaveFixture() {
   writeFileSync(decisionLogPath, planningDecisionLog(choiceRef, entryRef));
   writeFileSync(join(materialRoot, "spec.md"),
     "# Controlled planning specification\n\nFR-001 / AC-001 keep the controlled planning draft.\n");
+  // P26/R20-R21 controlled supplies: the evidence-area map, its display receipt,
+  // the step-2 batch, the step-4 recompute receipt and a minimal-chain receipt,
+  // plus a same-version approval original. They are fixtures, not a real reply.
+  const fixtureWrite = (rel, value) => {
+    const file = join(task.taskPath, rel);
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(file, typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`);
+    return relative(task.taskPath, file);
+  };
+  const canonical = ["任务｜一句话目的｜task 文件",
+    ...PLANNING_MAP_ROWS.map((row) => `${row.task}｜${row.purpose}｜${row.file}`), ""].join("\n");
+  const mapSha = createHash("sha256").update(Buffer.from(canonical, "utf8")).digest("hex");
+  const controlledDisplay = {
+    id: "controlled-display-001", version: "v1",
+    displayed_at: "2026-01-01T00:00:00+08:00", host: "controlled-fixture-host", sha256: mapSha,
+  };
+  const mapRef = fixtureWrite("quality/evidence/decision-log-refs/talk/2026-01-01-001-prd-map.json", {
+    schema_version: "prd-map.v1", task_id: PLANNING_SAVE_TASK, version: "v1",
+    rows: PLANNING_MAP_ROWS, map_sha256: mapSha, sha256: mapSha,
+    display: controlledDisplay, answered_version: "v1",
+  });
+  const displayRef = fixtureWrite("quality/evidence/decision-log-refs/talk/display-controlled.json", controlledDisplay);
+  const indexRef = "quality/evidence/decision-log-refs/requirement-index.md";
+  fixtureWrite(indexRef, "# Controlled requirement index\n\nR01｜来源=controlled#1｜确认=受控夹具\n");
+  const indexSha = createHash("sha256").update(readFileSync(join(task.taskPath, indexRef))).digest("hex");
+  const step2Display = {
+    id: "controlled-batch-001", version: "v1", displayed_at: "2026-01-01T00:00:00+08:00",
+    host: "controlled-fixture-host", rows: [["来源", "原话", "意图", "判据"]], sha256: mapSha,
+  };
+  const replyBytes = "受控夹具答复：R01 已逐条确认。\n";
+  const replyRef = fixtureWrite("quality/evidence/decision-log-refs/talk/reply-controlled-batch-001-R01.md", replyBytes);
+  const replySha = createHash("sha256").update(Buffer.from(replyBytes, "utf8")).digest("hex");
+  const step2Ref = fixtureWrite("quality/evidence/decision-log-refs/talk/2026-01-01-001-step2-replies.json", {
+    schema_version: "step2-replies.v1", answered_version: "v1",
+    source_index_ref: indexRef, source_index_sha256: indexSha,
+    source_set: ["R01"], display: step2Display,
+    replies: [{ id: "R01", answer: "受控夹具答复 R01", version: "v1", display_sha256: mapSha,
+      reply_ref: replyRef, reply_sha256: replySha }],
+  });
+  const recomputeRef = fixtureWrite("quality/evidence/breakdown/2026-01-01-001-breakdown-recompute.json", {
+    schema_version: "breakdown-recompute.v1", reader_id: "controlled-fixture-reader",
+    source_sha256: "a".repeat(64),
+    mapping: { R01: { packages: ["1"], tasks: ["T1"] } }, dependencies: {}, one_person: { T1: { judgment: "one" } },
+  });
+  const chainRef = fixtureWrite("quality/tests/2026-01-01-001-minimal-chain.json",
+    { argv: ["node", "--version"], cwd: worktree, exit_code: 0, signal: null });
+  fixtureWrite("quality/evidence/breakdown/2026-01-01-001-intent-coverage-cards.md", [
+    "## 意图翻译", "", "### 需求 1：受控规划需求",
+    "- **根本问题**：受控夹具", "- **什么才算真被解决**：受控夹具",
+    "- **理解错的样子**：受控夹具", "- **预期方案**：受控夹具", "",
+    "## 覆盖", "", "### 覆盖表", "| 需求 | 覆盖 |", "| --- | --- |", "| 1 | 包 1 |", "",
+    "### 方向一", "- 差集 = ∅", "", "### 方向二", "- 差集 = ∅", "",
+    "## 每包人话卡", "", "### 包 1：受控规划包",
+    "① 根本问题：受控夹具正文。", "② 为什么这样解：受控夹具理由。",
+    "③ 包含需求：受控夹具需求。", "④ 合并理由：受控夹具理由。", "",
+  ].join("\n"));
+  fixtureWrite("quality/evidence/human-confirmations/2026-01-02-001-make-decision-approve-outline.json", {
+    stage: "make-decision", decision: "approve-outline",
+    reply: `确认 ${controlledDisplay.id} 版 ${controlledDisplay.version} 骨架`,
+    material_refs: [mapRef, displayRef, step2Ref, recomputeRef, chainRef],
+    head: "0".repeat(40), created_at: "2026-01-02T00:00:00+08:00",
+  });
   const source = join(root, "controlled-prd.md");
   writeFileSync(source, PLANNING_PRD_BODY);
   const taskSource = join(root, "controlled-task.md");
