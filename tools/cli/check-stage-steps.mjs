@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { WORKFLOW_STAGES } from '../../runtime/stage/stage-registry.mjs';
-// Report-only consumer of the existing final-chain evidence producer.
+// Step-gate judgment plus report over the existing final-chain evidence producer.
+// Runtime-facing exports and failure semantics: specs/api/contract.md#checker-与-runtime-的共享事实 (single source; do not copy).
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync, openSync, readSync, closeSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve, dirname, relative, isAbsolute, join, basename } from 'node:path';
@@ -2795,34 +2796,34 @@ const gitCommonDir = (root) => {
 // (same Git common dir). Residual risk: another worktree of the same repository
 // could still carry a forged `specs/<task_id>`; owner = task-store/review-entry
 // owner, recorded in route-replay §7.
-function materialRootOwnerGap({ taskPath, materialRoot }) {
+function materialRootOwnerGap({ taskPath, materialRoot, boundary = '方案调研出口' }) {
   if (typeof taskPath !== 'string' || !taskPath) return null;
   let manifest = null;
   try { manifest = JSON.parse(readFileSync(resolve(taskPath, 'task.json'), 'utf8')); }
-  catch { return '方案调研出口：任务身份不可读（task.json 读不到）；材料根是否属于当前任务未判定'; }
+  catch { return `${boundary}：任务身份不可读（task.json 读不到）；材料根是否属于当前任务未判定`; }
   if (!manifest || typeof manifest.task_id !== 'string' || !manifest.task_id) {
-    return '方案调研出口：任务身份不可读（task.json 缺 task_id）；材料根是否属于当前任务未判定';
+    return `${boundary}：任务身份不可读（task.json 缺 task_id）；材料根是否属于当前任务未判定`;
   }
   if (typeof manifest.workspace_root === 'string' && manifest.workspace_root) {
     const expected = resolve(manifest.workspace_root, 'specs', manifest.task_id);
     let same = false;
     try { same = realpathSync(expected) === realpathSync(materialRoot); } catch { same = false; }
-    return same ? null : `方案调研出口：材料根不属于当前任务（${materialRoot} 不是 ${expected}）；同 HEAD 的其它 worktree 不能提供本任务的当稿认可`;
+    return same ? null : `${boundary}：材料根不属于当前任务（${materialRoot} 不是 ${expected}）；同 HEAD 的其它 worktree 不能提供本任务的当稿认可`;
   }
   // Legacy task without workspace metadata: no exact worktree is declared, so
   // accept only the task's own specs directory in a worktree of its repository.
   if (basename(resolve(materialRoot)) !== manifest.task_id || basename(dirname(resolve(materialRoot))) !== 'specs') {
-    return `方案调研出口：材料根不是 specs/${manifest.task_id} 形状（${materialRoot}）；遗留任务只能用本任务材料根`;
+    return `${boundary}：材料根不是 specs/${manifest.task_id} 形状（${materialRoot}）；遗留任务只能用本任务材料根`;
   }
   if (typeof manifest.target_repo_root !== 'string' || !isAbsolute(manifest.target_repo_root)) {
-    return '方案调研出口：遗留任务缺可读 target_repo_root；材料根归属未判定，不借其它仓库';
+    return `${boundary}：遗留任务缺可读 target_repo_root；材料根归属未判定，不借其它仓库`;
   }
   try {
     if (gitCommonDir(materialRoot) === gitCommonDir(manifest.target_repo_root)) return null;
   } catch (error) {
-    return `方案调研出口：材料根与任务仓库的 Git common dir 不可比（${error.message}）；材料根归属未判定`;
+    return `${boundary}：材料根与任务仓库的 Git common dir 不可比（${error.message}）；材料根归属未判定`;
   }
-  return `方案调研出口：材料根属于另一仓库的 worktree（${materialRoot}）；不能提供本任务的当稿认可`;
+  return `${boundary}：材料根属于另一仓库的 worktree（${materialRoot}）；不能提供本任务的当稿认可`;
 }
 
 export function solutionResearchGateGaps({ taskPath = null, materialRoot = null, decisionText = null } = {}) {
@@ -3343,13 +3344,28 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     // 主会话据同一张卡决定是否派发。复杂路线另有 dispatch.mjs 在写 brief 前复读。
     const authorSteps = name === 'make-decision' ? DISPATCH_AUTHOR_STEPS.get(source) : null;
     if (card && Array.isArray(authorSteps) && selectedStep !== undefined && authorSteps.includes(selectedStep)) {
-      const approved = solutionResearchGateGaps({ taskPath, materialRoot });
-      const dispatchBreakdown = breakdownArtifactCheck({ taskPath, materialRoot });
-      const dispatchGaps = [...approved, ...dispatchBreakdown.gaps];
-      if (dispatchGaps.length) {
-        const message = `派包前置未成立：${dispatchGaps.join('；')}；第 ${selectedStep} 步是首次派包作者入口，研究出口未过或拆包未成形前不给可派发卡`;
+      // P38 — planning's steps 5/7 are its first author dispatches. Judge the
+      // material root's ownership first, named against this step, so a wrong
+      // root is not reported under the research exit's「方案调研出口」prefix.
+      // Only the planning source changes; normal/small/root steps 4/9 keep the
+      // previous behavior and the research-exit messages keep their old text.
+      const planningSource = source === 'workflows/make-decision/flows/planning/steps.json';
+      const planningRootGap = planningSource && typeof materialRoot === 'string' && materialRoot
+        ? materialRootOwnerGap({ taskPath, materialRoot, boundary: `第 ${selectedStep} 步` })
+        : null;
+      if (planningRootGap) {
+        const message = `派包前置未成立：${planningRootGap}；材料根必须是本任务的 specs/<task_id> 或隔离夹具`;
         errors.push(message);
         skillBindingErrors.push(message);
+      } else {
+        const approved = solutionResearchGateGaps({ taskPath, materialRoot });
+        const dispatchBreakdown = breakdownArtifactCheck({ taskPath, materialRoot });
+        const dispatchGaps = [...approved, ...dispatchBreakdown.gaps];
+        if (dispatchGaps.length) {
+          const message = `派包前置未成立：${dispatchGaps.join('；')}；第 ${selectedStep} 步是首次派包作者入口，研究出口未过或拆包未成形前不给可派发卡`;
+          errors.push(message);
+          skillBindingErrors.push(message);
+        }
       }
     }
     if (enforceSkillBinding && selectedStep !== undefined && !card) {

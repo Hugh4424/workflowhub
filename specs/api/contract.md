@@ -29,6 +29,50 @@ node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --pr
 
 `tools/cli/stage-runtime.mjs`消费public facade；方法作者经`openTask`消费appendRecord/captureCommand，现有resolver只消费bundle，不证明方法运行。
 
+## checker 与 runtime 的共享事实
+
+`tools/cli/check-stage-steps.mjs` 有 29 个 `export`；运行时真正调用的是下面 13 个符号：6 个顶层导出，加 `directionMaterialApi()` 的 7 个成员。名单口径是「非测试的生产调用」：测试缝与只在本文件内部使用的导出不列；新增运行时 import 同批登记本节，删改名单内符号同批改调用点。
+
+### 顶层导出（6）
+
+| 导出 | 真实调用点 | 返回与失败 |
+| --- | --- | --- |
+| `solutionResearchGateGaps` | `tools/cli/stage-runtime.mjs#stageRuntimeMain`（正式意图变更前）、`skills/decision-maker/scripts/dispatch.mjs:860`（派包前） | 返回 `string[]`：空数组＝没发现缺口。两类句子的前缀不同：早退类（材料根未取得、归属不合规（不属于当前任务／形状不符／遗留任务缺 target_repo_root／Git common dir 不可比／另一仓库 worktree）、任务身份不可读、decision-log 读不到或没有「方案调研与确认」一节）以「方案调研出口：」或「方案调研出口未留痕：」开头；内容缺口（四件缺项、研究原件不可读、版本不一致、答复与当稿不对版等）是无前缀人读句，如「题面」空缺，调用方不得用前缀分类。不抛。 |
+| `breakdownArtifactCheck` | `tools/cli/stage-runtime.mjs#planningBreakdownGaps`、`skills/decision-maker/scripts/dispatch.mjs:861` | 返回 `{ gaps, sections, readout }`：`gaps` 是 `string[]`，空＝三节齐；`sections` 是命中的节，`readout` 只作人读、不作判据。不抛。 |
+| `formalIntentChanges` | `tools/cli/stage-runtime.mjs#stageRuntimeMain` | 返回 `string[]` 变化描述：空＝四件正式值没变。不抛。 |
+| `firstCardInput` | `tools/cli/stage-runtime.mjs#preDispatchFirstCard` | 返回 `{ present, gaps, facts }`：首卡读不到或没给任务根 → `present:false`、`gaps` 为空、原因在 `facts`；首卡在场 → `present:true`，`gaps` 给出首卡缺口。不抛。 |
+| `runStageStepsCheck` | `tools/cli/run-checks.mjs:1339`；本文件 CLI 的 `--card`／`--step` 主路径 | 返回报告对象：`errors`（`string[]`，缺证据记 gap、不抛）、`step_gate`（步门判词；缺投影按未过）、`convergence.gap_codes`、`skill_binding.ok`、`common_steps.ok`、`level`。步骤定义读不到时该阶段记 `definition:'unavailable'` 并进 `errors`，不按「未留痕」报。 |
+| `directionMaterialApi` | `tools/cli/run-checks.mjs:440`、`:1342`、`:1367`；`skills/spec-plan/scripts/build-decision-baseline.mjs:369` | 返回成员对象，下表 7 个成员是运行时合同面；对象里另有 checker 内部使用的成员，不在名单内。不抛。 |
+
+`tools/cli/stage-runtime.mjs` 正被 P24/P25 改写，行号会漂，所以它的调用点用「文件#函数名」定位（打开该函数即见调用）；其余调用点给「文件:行」，行号是交付时复开的真实行。
+
+### `directionMaterialApi()` 的生产成员（7）
+
+| 成员 | 真实调用点 | 返回与失败 |
+| --- | --- | --- |
+| `convergencePointerRefs` | `tools/cli/run-checks.mjs:444`、`:1398` | 返回去重后的收敛清单相对路径 `string[]`；没有指针＝空数组。不抛。 |
+| `coldReadGaps` | `tools/cli/run-checks.mjs:478` | 返回 `{ gaps, errors }`：`gaps` 是 `string[]`，空＝冷读面没发现缺口；`errors` 带包名，供报告。不抛。 |
+| `fiveMaterialDeclarationGaps` | `tools/cli/run-checks.mjs:490`；`skills/spec-plan/scripts/build-decision-baseline.mjs:370`、`:437` | 返回 `{ present, gaps, errors }`：缺整块声明时 `present:false` 且五类缺口各具名；在场时 `present:true`。不抛。 |
+| `fiveMaterialHeading` | `tools/cli/run-checks.mjs:482` | 固定串 `五件同包原件`，是值不是函数，没有失败分支。 |
+| `convergenceChecklistGaps` | `tools/cli/run-checks.mjs:1433` | 返回去重后的 `string[]`：`未收敛：<包名>` 前缀是机器生成，其余为具名缺口；空＝该表没发现缺口。不抛。 |
+| `gapFailureCode` | `tools/cli/run-checks.mjs:1440` | 返回 `PACKAGE_UNCONVERGED`／`EVIDENCE_MISSING`／`DIRECTION_MATERIAL`／`UNCLASSIFIED` 之一；只读文本，不抛。 |
+| `convergenceExitCode` | `tools/cli/run-checks.mjs:1343`、`:1440` | 返回 `0` 或 `1`。`gap_codes` 不是数组抛 `TypeError`，`code` 为 `GAP_CODES_INVALID`；数组里有表外码抛 `TypeError`，`code` 为 `GAP_CODE_UNREGISTERED`。 |
+
+### 失败语义
+
+- 空数组不等于通过：`gaps`／`errors` 为空只表示本次判据没发现缺口，不是阶段完成、不是验收通过。
+- 命令四个退出码：`0`＝范围内没有阻断；`1`＝真缺口（步门未过、收敛码 1、consumer 拒绝等）；`2`＝输入非法（「不支持参数」「参数缺值」「未知阶段」「--step 必须为正整数」）或 consumer 未执行、技能读取未执行；`3`＝consumer 不可判定。退出 `0` 不表示阶段完成。
+- 两个 `TypeError` 码只在 `convergenceExitCode` 触发：传非数组得 `GAP_CODES_INVALID`，传表外码得 `GAP_CODE_UNREGISTERED`；表外码是具名输入错误，不静默退 `0`。
+- `UNCLASSIFIED` 只记录、不拦；`DIRECTION_MATERIAL` 只在方向阶段退 `1`。
+
+### 正控根与负控
+
+- **正控只许两种**：① 本任务真实材料根 `<workspace_root>/specs/<task_id>`（`task.json` 有 `workspace_root` 时必须与它 `realpath` 精确相等）；② 隔离夹具（临时 storage＋`createTask`＋`initializeTaskStore`＋临时 worktree 里的 `specs/<task_id>`，级别行写「用户选择：规划」＋紧随它的可读「原 ref」）。
+- **形状与归属**：没有 `workspace_root` 的遗留任务只接受 `specs/<task_id>` 形状（basename＝`task_id`、父目录名＝`specs`）且与该任务 `target_repo_root` 同 Git common dir；两种都不成立就是根不合规。
+- **归档根只作负控**：`specs/archive/**` 下的规划根必须被拒（退出非零），拒绝串含「第 N 步：材料根」并接两种根拒绝之一（`材料根不属于当前任务`／`材料根不是 specs/<task_id> 形状`），且不含「方案调研出口：材料根」。研究出口的旧前缀「方案调研出口：」保持不变；规划第 5/7 步派包前先判根，normal／small／root 的第 4/9 步行为不变。
+- **记录四字段**（正控两条、负控两条）：`root`（绝对路径）、`kind`（`task-material-root`／`isolated-fixture`／`negative`）、`owner_task_id`（该根 `task.json` 的 `task_id`）、`command`（逐字 argv）。`command` 必须含 `--material-root=<root>`，`--task-path` 指向 `owner_task_id` 的任务；`root` 与 `command` 里的 `--material-root` 逐字相等；`kind` 与退出码同向（正控可非零但不得是根拒绝，负控必非零）。下一个 Phase 的验收判者接收前先读这四行。
+- **复算命令**：`grep -rn '^import .*check-stage-steps\|await import(.*check-stage-steps' --include=*.mjs tools runtime skills`（期望 4 个文件、7 行）；名单口径：29 个顶层 `export` − 6 个名单内顶层导出 = 23；其中 `gapFailureCode`／`convergenceExitCode`／`convergenceChecklistGaps` 同时是名单内 7 成员，只在「顶层 import 零命中」意义下算名单外，其余 20 个对生产 import 与 `.directionMaterialApi()` 成员解构都零命中。合同 13 项与生产实际调用符号集合双向相等，自动断言在 `tests/contract/material-root-positive-control.test.mjs` 的 `ORACLE-P38-LIST`。
+
 ## 反例与核对
 
 反例：复制接口/质量字段表并以本文存在宣称真实任务通过，或失败改成默认成功；合同冲突副本（改 `identity.subject`、删 `state`、把 `state.replay` 改 `true` 或删 `semantics.reasons.bytesMismatch`）若仍能加载或判出 `reused`，说明正本不是唯一，由 `tests/contract/clean-architecture-contract.test.mjs` 的 `ORACLE-CAPTURE-CONTRACT-CONFLICT` 复跑。独立reader从项目AGENTS到本入口、正文和具名原源，选一正常及无效输入核唯一owner/错误方向；执行结果只写任务原件，不写本文为pass。
