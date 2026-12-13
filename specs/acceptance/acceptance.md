@@ -66,6 +66,20 @@ build-code各Phase作者交原件；独立测试及build-code 终末从当前spe
 
 拿阶段全绿写「整链成立」、拿方案写全或别的绿测试写「改对」、把合规的 `未验证` 改写成 `不成立`——三条都按假绿判失败（见 `KR-CHAIN-001` 与 `KR-FIX-001`）。
 
+## 验收路径上的十项口径
+
+本节只做指针。十处口径的判据正文、落点与判法只写在
+`../../workflows/make-decision/SKILL.md#ten-clauses` 的十项口径表一份；本节与交接包八类 ④／⑥ 都只写 TEN 编号，不复制判据句子。
+验收人最常被压掉的五处，按下面五行回表里读同号那一行再执行：
+
+| 处 | 指针 |
+| --- | --- |
+| F4 证据落点 | [`TEN-04`](../../workflows/make-decision/SKILL.md#ten-clauses) |
+| F5 契约三样与 consumer | [`TEN-05`](../../workflows/make-decision/SKILL.md#ten-clauses) |
+| F6「三张表」与「三份读数」两个词 | [`TEN-06`](../../workflows/make-decision/SKILL.md#ten-clauses) |
+| F8 DQ4「这类链」的链名 | [`TEN-08`](../../workflows/make-decision/SKILL.md#ten-clauses) |
+| F9 最小链与只读卡回放两类验证 | [`TEN-09`](../../workflows/make-decision/SKILL.md#ten-clauses) |
+
 ## 缺口与维护
 
 未读具体任务的权限、环境、并发和服务效果保持unknown，由对应任务/专业owner补真实原件；仅暂停依赖缺规则的判断，安全工作继续。修改本件先核适用原源/consumer，不从当前偶然实现推应然标准；原源变化同步必要导航，不清洗历史。
