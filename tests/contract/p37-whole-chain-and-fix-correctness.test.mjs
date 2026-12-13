@@ -138,12 +138,13 @@ const BARE_DISPOSITIONS = new Set(["已修", "已修复", "已改好", "已解�
 //   R2 回执不是改后字节（pre-fix）               → 不可判
 //   R3 复跑跑的不是同一判据（命令不同）          → 不可判
 //   R4 处置是论证（设计上不会发生／方案写全／别的绿测试）→ 不可判
-//   R5 复跑结果与改前读数相比是否仍触发原失败 → 仍触发 未改对；不再触发 改对
-//      退出码极性不参与判定：计数型门（如 `grep -c`）是「命中=失败=退 0」，
-//      非 0 型门（如 `node --test`）是「非 0=失败」；两者都靠「与改前是否相同」判。
-//      记录显式给 `rerun.triggersOriginal`（布尔）时以它为准。
-//      两个非 0 但值不同的退出码（如 1→2）不能证明是同一个失败，按 `不可判` 记，
-//      不许拿「退出码变了」当「不再触发」（弱 oracle 假绿）。
+//   R5 复跑结果与改前读数相比是否仍触发原失败：
+//      · 退出码相同                        → 仍触发 → 未改对
+//      · 退出码在 0 与 1 之间互换          → 不再触发 → 改对
+//        （两种极性都覆盖：非 0 型门 1→0，计数型门 `grep -c` 0→1）
+//      · 其它不同的退出码对（0→2、1→2、2→0 …）→ `不可判`：
+//        证明不了是「同一个失败不再触发」还是「命令自己出错」，不许当 `改对`。
+//      记录显式给 `rerun.triggersOriginal`（布尔）时以它为准（优先级最高）。
 function judgeFixRecord(record) {
   const { badCase, rerun, disposition } = record ?? {};
   const missing = [];
@@ -190,12 +191,13 @@ function judgeFixRecord(record) {
   }
   const beforeExit = badCase.before.exit;
   const afterExit = rerun.exit;
-  if (beforeExit !== 0 && afterExit !== 0 && beforeExit !== afterExit) {
-    // 两个不同的非 0 退出码：可能是同一失败换了码，也可能是另一处挂；判不动，不冒充改对。
+  if (beforeExit === afterExit) return { verdict: "未改对", missing: [] };
+  const canonicalSwap = (beforeExit === 0 && afterExit === 1) || (beforeExit === 1 && afterExit === 0);
+  if (!canonicalSwap) {
+    // 0↔1 之外的不同码对：可能是命令自己出错（如 2=用法错误），证明不了「同一失败不再触发」。
     return { verdict: "不可判", reason: "ambiguous-failure-code", missing: [] };
   }
-  const stillTriggers = beforeExit === afterExit;
-  return stillTriggers ? { verdict: "未改对", missing: [] } : { verdict: "改对", missing: [] };
+  return { verdict: "改对", missing: [] };
 }
 
 test("ORACLE-P37-CHAIN 旧句退役且整链读数在 spec-analyze 定义一处", () => {
@@ -379,15 +381,18 @@ test("ORACLE-P37-CHAIN ORACLE-P37-FIX 坏例被拒且正例被接受", () => {
     }).verdict,
     "改对",
   );
-  // 两个不同的非 0 退出码（1→2）不能证明是同一个失败 → 不可判，不许当「不再触发」。
-  assert.equal(
-    judgeFixRecord({
-      badCase: { caseId: "A1", before: { command: "node --test x.mjs", exit: 1, bytes: "v1" } },
-      rerun: { caseId: "A1", command: "node --test x.mjs", exit: 2, bytes: "post-fix" },
-      disposition: "已修：重跑同一命令",
-    }).verdict,
-    "不可判",
-  );
+  // 0↔1 之外的不同退出码对不能证明是同一个失败 → 不可判，不许当「不再触发」。
+  for (const [beforeExit, afterExit] of [[1, 2], [0, 2], [2, 0]]) {
+    assert.equal(
+      judgeFixRecord({
+        badCase: { caseId: "A1", before: { command: "check.sh", exit: beforeExit, bytes: "v1" } },
+        rerun: { caseId: "A1", command: "check.sh", exit: afterExit, bytes: "post-fix" },
+        disposition: "已修：重跑同一命令",
+      }).verdict,
+      "不可判",
+      `${beforeExit}→${afterExit} 被当成了可判`,
+    );
+  }
   // 记录显式给 triggersOriginal=true 时以它为准（同一退出码也能判仍触发）。
   assert.equal(
     judgeFixRecord({
