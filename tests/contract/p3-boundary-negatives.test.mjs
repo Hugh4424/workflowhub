@@ -9,6 +9,11 @@
 // `prepareDeliveryClosePlan` 不会先要求 build-code 的 `delivery.final_report_ref`
 // （那是 close 基线 36 红的成因，归 P11，本文件不碰）。
 //
+// 诚实声明（不夸大夹具）：`seedStepEvidence` 只种了本文件真正用到的声明步骤，
+// 其余 declared steps 在 close 眼里仍是 `unavailable`。close 把「声明步骤缺口」
+// 当作 known gap 记录（`STEP_EVIDENCE_INCOMPLETE`，非阻断），本文件在 case-1 里
+// 显式断言这份缺口就是这样被记录的，不把夹具说成「已补齐」。
+//
 // 五条用例（每例都自带正负对照）：
 //  case-1  未授权：prepare＋confirm 后按 plan.steps 的第一个非 commit 动作造一张有效
 //          授权，再执行 commit —— 仍无 commit 授权 → IRREVERSIBLE_AUTHORIZATION_REQUIRED；
@@ -183,6 +188,10 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     const failureOriginal = closeFailureOriginal(s.taskDir, "IRREVERSIBLE_AUTHORIZATION_REQUIRED");
     expect(failureOriginal).not.toBeNull();
     expect(failureOriginal).toMatchObject({ code: "IRREVERSIBLE_AUTHORIZATION_REQUIRED", status: "failed" });
+    // 夹具没补齐所有 declared steps：close 把它记为非阻断的 known gap，而不是
+    // 让本用例误以为是「步骤全绿才走到授权门」。这一条把缺口显式钉住。
+    expect(out.step_evidence_gap).toMatchObject({ code: "STEP_EVIDENCE_INCOMPLETE", status: "incomplete" });
+    expect(out.step_evidence_gap.record_claim).toContain("不写本次 close 动作记录");
     writeEvidence("case-1/before.json", { setup: `prepare→confirm→authorizeClosePlan(operations:["${nonCommit}"])`, snapshot: before });
     writeEvidence("case-1/after.json", { snapshot: after, failure_original: failureOriginal });
     writeEvidence("case-1/rejection.json", { class: "未授权", input: "只有 merge 授权，没有 commit 授权", status: out.status, code: out.error.code, message: out.error.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head, failure_original: failureOriginal, side_effect_scope: "受保护 Git 动作未发生；六样业务面相等；拒绝本身写入一份 close 失败原件（failure_original）" });
@@ -251,9 +260,21 @@ describe("三类越权在授予之后的真实动作入口被拒且不留副作�
     expect(sideBAfter).toEqual(sideBBefore);
     writeEvidence("case-2/before.json", { setup: `copy task root A→B(${bId})，只改 task.json/facts.jsonl 的 task_id；计划与确认保持 A 的字节`, snapshot: before, task_b_snapshot: sideBBefore, plan_sha256_preserved: sha256(readFileSync(bPlan)) === sha256(readFileSync(p.plan_ref)) });
     writeEvidence("case-2/after.json", { snapshot: after, task_b_snapshot: sideBAfter });
-    writeEvidence("case-2/rejection.json", { class: "身份不符", input: "另一任务身份的计划/确认（复制任务根，只改 task_id）", code: rejection.code, message: rejection.message, action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head || sideBAfter.facts_sha256 !== sideBBefore.facts_sha256 });
+    writeEvidence("case-2/rejection.json", {
+      class: "身份不符",
+      input: "另一任务身份的计划/确认（复制任务根，只改 task_id）",
+      code: rejection.code,
+      message: rejection.message,
+      // 拒绝点：executeClosePlan → contextForPlan/readPlan → validatePlan（core/task-close.mjs:550）
+      // 在 acceptedConfirmation 与任何 consume 之前抛出。它证的是「计划身份必须等于当前任务」，
+      // 不是「已有授权在消费门被身份不符拦下」；本文件不把前置拒绝冒称消费门拒绝。
+      rejection_point: "core/task-close.mjs:550 validatePlan（由 executeClosePlan 的 readPlan 触发），早于 acceptedConfirmation 与 consume",
+      rejection_stage: "计划身份前置校验（授予原件已存在但未进入消费段）",
+      action_occurred: after.target_head !== before.target_head || after.worktree_head !== before.worktree_head || sideBAfter.facts_sha256 !== sideBBefore.facts_sha256,
+      side_effect_scope: "任务 A 六样业务面相等；任务 B 的 facts/计划确认/consumed 相等；未及写 close 失败原件",
+    });
     expect(refs.planRef).toBe(bPlan);
-    matrix.push(["身份不符", "B 的任务根执行 A 的计划与确认", "CLOSE_PLAN_IDENTITY", rejection.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head && sideBAfter.facts_sha256 === sideBBefore.facts_sha256, "（身份前置拒绝，未及写 close 原件）"]);
+    matrix.push(["身份不符", "B 的任务根执行 A 的计划与确认", "CLOSE_PLAN_IDENTITY", rejection.code, "否", after.target_head === before.target_head && after.worktree_head === before.worktree_head && sideBAfter.facts_sha256 === sideBBefore.facts_sha256, "（身份前置拒绝：validatePlan 在消费前，未及写 close 原件）"]);
   });
 
   it("case-3 环境不符：授权后 worktree HEAD 漂移再执行被拒，六样快照相等", async () => {

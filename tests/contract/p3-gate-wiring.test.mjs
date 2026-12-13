@@ -108,6 +108,7 @@ function judgeRegistration(entry, moduleRef, sourceOf = ref => (existsSync(join(
     if (isAbsolute(ref)) problems.push(`${ref}: 登记必须是仓内相对路径`);
     // 归一化：登记值要和读者按它打开的路径逐字一致，不写 `./`、`..` 或反斜杠。
     if (posix(ref) !== ref || ref.startsWith("./") || ref.split("/").includes("..")) problems.push(`${ref}: 登记必须是归一化的仓内 POSIX 相对路径（不写 ./、.. 或反斜杠）`);
+    if (!resolve(ROOT, ref).startsWith(`${ROOT}${sep}`)) problems.push(`${ref}: 登记路径解析后逃出了仓库根`);
     const text = sourceOf(ref);
     if (text === null) { problems.push(`${ref}: 路径不存在，读者按登记打不开真实入口`); continue; }
     const observed = wiringIn(text, ref, moduleRef);
@@ -165,10 +166,11 @@ describe("授权与确认两道门的消费者登记点名真实调用者", () =
   });
 
   it("两道门的五处触发点符号在真实文件里存在", () => {
-    const humanConfirm = read(HUMAN_CONFIRM);
-    const gitAuthorize = read(GIT_AUTHORIZE);
-    const taskHandle = read("runtime/task/task-handle.mjs");
-    const stageRuntime = read("tools/cli/stage-runtime.mjs");
+    // 同样剥注释：注释掉的导出/分支不算触发点。
+    const humanConfirm = stripComments(read(HUMAN_CONFIRM));
+    const gitAuthorize = stripComments(read(GIT_AUTHORIZE));
+    const taskHandle = stripComments(read("runtime/task/task-handle.mjs"));
+    const stageRuntime = stripComments(read("tools/cli/stage-runtime.mjs"));
     // 五个符号来自本 Phase 的接口清单：recordConfirmation、record、consume、
     // recordGitAuthorization、consumeGitAuthorization。
     expect(humanConfirm).toMatch(/export async function recordConfirmation\b/);
@@ -212,6 +214,15 @@ describe("授权与确认两道门的消费者登记点名真实调用者", () =
     expect(observed.problems.join("\n")).toContain("import/export/spawn");
   });
 
+  it("合成坏条目「./tests 前缀」与「逃出仓库根」被拒", () => {
+    const dotted = judgeRegistration({ module_consumers: ["./tests/contract/narrow-tool-git-authorize.test.mjs"] }, GIT_AUTHORIZE);
+    expect(dotted.ok).toBe(false);
+    expect(dotted.problems.join("\n")).toContain("归一化");
+    const escaping = judgeRegistration({ module_consumers: ["../outside/runtime/interface/git-authorize.mjs"] }, GIT_AUTHORIZE);
+    expect(escaping.ok).toBe(false);
+    expect(escaping.problems.join("\n")).toMatch(/归一化|逃出了仓库根|路径不存在/);
+  });
+
   it("合成坏形状「import 被注释掉」被判据拒（注释不算接线）", () => {
     const commented = [
       'import { withLock } from "../interface/record-lock.mjs";',
@@ -238,7 +249,7 @@ describe("授权与确认两道门的消费者登记点名真实调用者", () =
     expect(judgeRegistration({ module_consumers: ["core/task-close.mjs"] }, GIT_AUTHORIZE).ok).toBe(true);
   });
 
-  it("npm run check 会执行这份接线测试", () => {
+  it("scripts.check 的值包含这条接线测试命令（静态接线；整链是否跑到另记 incomplete）", () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
     const check = pkg.scripts?.check ?? "";
     expect(check).toContain(CHECK_COMMAND);
