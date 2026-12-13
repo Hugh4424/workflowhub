@@ -342,7 +342,13 @@ function main() {
       && result.target_diff.content_unchanged;
     if (result.verdict === 'proven' && (!result.target_diff.frozen_clean || !result.target_diff.write_set_unchanged || result.target_diff.worktree_residue)) {
       result.verdict = 'ABORTED';
-      result.reason = 'the throw-away experiment touched the target tree (frozen diff, write-set content or worktree residue)';
+      // The experiment never writes to the target tree, so a changing write set
+      // is another author's concurrent edit, not "the experiment touched the
+      // tree". Both invalidate the reading, but the reason must not misattribute
+      // the cause to this script.
+      result.reason = !result.target_diff.write_set_unchanged
+        ? 'the P27 write set changed while the experiment ran (another author edited it); rerun after the edit stops'
+        : 'the throw-away experiment touched the target tree (frozen diff or worktree residue)';
     }
   }
 }
