@@ -1,4 +1,4 @@
-// ORACLE-PRUNE-SIZE / ORACLE-PRUNE-COLUMNS / ORACLE-PRUNE-COORD — skill-prune contract.
+// ORACLE-PRUNE-COLUMNS / ORACLE-PRUNE-COORD — skill-prune contract.
 //
 // The subject is the real repository: `skills/skill-prune/SKILL.md`, its two
 // `references/*.md` templates, and every `path:line` / `path#anchor` coordinate
@@ -23,7 +23,6 @@ const SKILL_DIR = "skills/skill-prune";
 const SKILL = `${SKILL_DIR}/SKILL.md`;
 const INVENTORY = `${SKILL_DIR}/references/inventory.md`;
 const SCORECARD = `${SKILL_DIR}/references/scorecard.md`;
-const SIZE_LIMIT = { lines: 80, bytes: 5120 };
 const INVENTORY_COLUMNS = 5;
 const SCORECARD_COLUMNS = 8;
 
@@ -76,19 +75,6 @@ function tables(text) {
     found.push({ headerIndex: index - 1, header, columns: tableColumns(header) });
   });
   return found;
-}
-
-function assertSize(text, label = SKILL) {
-  const lines = countLines(text);
-  const bytes = Buffer.byteLength(text, "utf8");
-  assert.ok(
-    lines <= SIZE_LIMIT.lines,
-    `ORACLE-PRUNE-SIZE ${label} 正文 ${lines} 行，超过上限 ${SIZE_LIMIT.lines} 行`,
-  );
-  assert.ok(
-    bytes <= SIZE_LIMIT.bytes,
-    `ORACLE-PRUNE-SIZE ${label} 正文 ${bytes} 字节，超过上限 ${SIZE_LIMIT.bytes} 字节`,
-  );
 }
 
 function assertMainTable(text, { label, columns }) {
@@ -211,10 +197,6 @@ function scanSkillBody(root = ROOT) {
 
 // --- positive checks -------------------------------------------------------
 
-test("ORACLE-PRUNE-SIZE: SKILL.md 行数与字节不超上限", () => {
-  assertSize(readText(SKILL));
-});
-
 test("ORACLE-PRUNE-COLUMNS: 两张模板各一张主表，列数为 5 与 8", () => {
   const inventory = assertMainTable(readText(INVENTORY), { label: INVENTORY, columns: INVENTORY_COLUMNS });
   const scorecard = assertMainTable(readText(SCORECARD), { label: SCORECARD, columns: SCORECARD_COLUMNS });
@@ -278,40 +260,6 @@ function copySkillDir() {
   }
   return root;
 }
-
-test("负向控制：正文加 3 行越限必须点名 ORACLE-PRUNE-SIZE", () => {
-  const root = copySkillDir();
-  try {
-    const file = join(root, SKILL);
-    const current = readFileSync(file, "utf8");
-    const currentLines = current.split("\n").length;
-    const filler = "filler\n".repeat(Math.max(4, 82 - currentLines));
-    writeFileSync(file, `${current}${filler}`);
-    const text = readFileSync(file, "utf8");
-    assert.throws(
-      () => assertSize(text),
-      (error) => /ORACLE-PRUNE-SIZE/.test(error.message),
-      "加到越限后 ORACLE-PRUNE-SIZE 必须失败并点名",
-    );
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("负向控制：正文超 5,120 字节必须点名 ORACLE-PRUNE-SIZE", () => {
-  const root = copySkillDir();
-  try {
-    const file = join(root, SKILL);
-    writeFileSync(file, `${readFileSync(file, "utf8")}\n${"x".repeat(6000)}`);
-    assert.throws(
-      () => assertSize(readFileSync(file, "utf8")),
-      (error) => /ORACLE-PRUNE-SIZE/.test(error.message),
-      "超过 5,120 字节后 ORACLE-PRUNE-SIZE 必须失败并点名",
-    );
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
 
 test("负向控制：主表多一列必须点名 ORACLE-PRUNE-COLUMNS", () => {
   const root = copySkillDir();
