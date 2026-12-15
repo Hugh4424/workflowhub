@@ -68,7 +68,7 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 
 主会话按 `workflows/build-code/SKILL.md#six-class-dispatch` 给每个 Phase 派一个开发者，交 brief、原件指针和意图翻译表。
 **你现在是执行子代理。** 你负责开发，是唯一写者，按卡实施、测试、自查、修复。
-实现就绪并明确通知后，**你必须派**二级子代理，在[第 8 步](#step-review-change)同批自派独立审查者与独立测试者。
+实现就绪并明确通知后，**你必须派**二级子代理，在[第 8 步](#step-review-change)先自派独立测试者，测试回件明确回报后再派独立审查者。
 主审、同源专业补充和异源补盲由开发者直接安排，不让审查者再派审查者。
 审查周期与实例预算见内核 R1，谁测试谁审查由执行者自己定。
 审查与测试只读，前者经 `skills/wh-review/SKILL.md` 判差异与发现，后者跑声明面和受影响复测。
@@ -96,7 +96,7 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 前一任务未通过不启动下一任务，卡明示可并行的除外。
 单个任务无法独立验收时，再切任务，不拆 Phase。
 整 Phase 按第 5、6 步汇总全部 AC，沿用逐任务原件，补跨任务接口、整体使用回放与变更影响面。
-第 7 步扫一次整体 diff，第 8 步同批派审测，第 9 步汇总处置和终末验收。
+第 7 步扫一次整体 diff，第 8 步先派独立测试，测试回报后派代码审，第 9 步汇总处置和终末验收。
 独立测试者按第 5、6 步独立验收，开发自测不能替代。
 
 <a id="multi-phase-parallel"></a>
@@ -256,12 +256,13 @@ UI 任务按 `skills/design-source-extraction/SKILL.md` 的「新页面八步流
 
 ### 实现就绪后开发者做什么？
 
-- **首动作**：实施、目标测试与自查完成后明确通知主会话，按 `skills/wh-review/SKILL.md#author-review-dispatch` 代码分支与标准工作方法同批发出独立审查和独立测试，不等一个角色结束再派另一个。
+- **首动作**：实施、目标测试与自查完成后明确通知主会话，按 `skills/wh-review/SKILL.md#author-review-dispatch` 代码分支与标准工作方法先派独立测试，测试回件明确回报后再派独立审查。
   开发者亲自按[角色](#phase-roles)和[派发回执](references/parallel-and-cursor.md)派二级子代理，分别交原件与方法，不传自己的通过判断。
   测试者收到五件输入后，按第 5、6 步独立跑声明面和真实验收，审查者按 `workflows/build-code/references/same-source-axis.md#分级与材料` 判断差异和风险。
   同一份审查 brief 带交付面四项及 `workflows/build-code/SKILL.md#phase-delivery-done` 判据，由同一审查者在同一份结果卡判 `delivery_surface`，不另派检查者。
   同源补充轴 Standards 与 Spec 各由不同上下文的执行者完成并各留原件，并排保留，不合并排名。
-- **审查范围**：按 `skills/wh-review/contracts/build-code.md` 交完整当前 diff、真实消费者、`approved_spec`、`acceptance_criteria`、`test_evidence` 与执行原件，首句判意图兑现，共用十二问按该面落点回答。
+- **审查范围**：按 `skills/wh-review/contracts/build-code-phase.md`（合并终末读 `contracts/build-code-terminal.md`）交完整当前 diff、真实消费者、`approved_spec`、`acceptance_criteria`、三字段声明/判据与 `execution_files` 实际结果通道（单个顶层 `{ref, sha256}`），首句判意图兑现，共用十二问按该面落点回答。
+  独立测试与同源/异源审查读同一实现冻结点 S0（同一 diff 与材料字节）；实现字节在两次派发间变化时重新冻结并只复测受影响面，不新增机器门或字段。
   声明 `materials.unit=run-phase`、`stage=build-code` 与 `review_scope=phase`，合并终末时按 `workflows/build-code/SKILL.md#最后-phase终末承接` 用 `review_scope=terminal`，交完整交付差异与全部适用 AC，不先后双审。
 - **异源补盲**：每个实际单元同批发外部 OCR，按该 stage 全部启用配置源并行，低风险主审不免补盲。
   同批同任务、阶段、scope、Phase 与完整同版对象已有真实 OCR 请求时只取该请求及结果，不另发一组。

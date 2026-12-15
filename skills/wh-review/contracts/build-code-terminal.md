@@ -6,6 +6,10 @@
 
 上述当前 Phase 对象仅适用于 review_scope=phase（见 `contracts/build-code-phase.md`）。terminal 对象为任务起点提交至冻结实现 HEAD 的整份交付 diff，完整适用 AC；single_round，按同一代码风险政策执行终末审查，不额外派最后 Phase 审查。以下完整终末要求取代 phase 对象，本文件就是终末主合同，不必读旧 verify 合同。
 
+## 材料边界：声明/判据与结果通道
+
+文档/方案审不读测试结果；本面是终末代码审。终末的 `implementation_assessment`、`open_risks`、`test_context`、`acceptance_evidence` 与 `execution_files` 分别承载实现评估、开放风险、逐 Phase 测试声明与覆盖限制的汇总、AC 判据/验收对象声明/预期证据类型、实际结果通道；`test_context` 与 `acceptance_evidence` 不装退出码、原始输出或 typed result。实际结果只经 `execution_files`（可选；单个顶层 `{ref, sha256}`，指向测试/运行 owner 生产的合并实际结果文件）；省略时审查可以运行，但必须写明「结果未读」，不能据此签行为通过。终末保持 `single_round`，不新增测试先行门，不重新派最后 Phase 审查；代码审只交 findings、不签验收。
+
 ## 审查顺序和重点
 
 终末审查核最终实际差异与完整适用 AC；终末面再宽也不改变每 Phase 的对象是本 Phase 的 diff ＋ 本 Phase 承接的 AC。逐 Phase 消费其原件及覆盖限制，旧审查或上游结论不能替本次对象；有结论／无结论加原因分别报告，不因未找到问题追加同 scope 轮次。
@@ -27,7 +31,7 @@ OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 una
 
 有结论三条件与覆盖三键读 `skills/wh-review/references/materials-and-failure.md` 的「输出和失败边界」一节，终末不另立口径；终末审查回执不能替任一承接 Phase 的结论。
 
-**测试不在本合同**：测试由 run-phase 单独派测试子代理执行，wh-review 不代跑、不重复；终末只读各 Phase 测试原件与覆盖限制。
+**测试不在本合同**：测试由 run-phase 单独派测试子代理执行，wh-review 不代跑、不重复；终末只读各 Phase 测试声明与覆盖限制，实际结果经 `execution_files` 或原执行件引用读取。
 
 ## 输出与处置
 

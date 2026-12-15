@@ -3,6 +3,8 @@
 本合同说明 reviewer 能读什么、怎样报告以及哪些结果只能算失败事实。
 审查是异源静态建议，只审 diff 与材料的自洽性、契约违背和明显缺陷；真实运行验证与运行期缺陷归现场测试。
 
+文档/方案审不读测试结果；build-code 代码审的三字段（`test_evidence`、`test_context`、`acceptance_evidence`）只装声明/判据，实际命令回执、原始输出与验收结果只经 `execution_files` 的单个顶层 `{ref, sha256}` 进入 packet。代码审可读这些实际结果与代码 diff 作判断上下文，但只交 findings、不签验收，也不产出行为通过、运行/并发结论；本协议不因此扩展 findings schema、`providerCoverage` 或审查记录字段。
+
 ## 材料和工具边界
 
 只读取本次调用准备的只读附件工作区和 manifest 声明的文件；finding 的路径保持包内相对路径。

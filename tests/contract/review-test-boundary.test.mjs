@@ -1,0 +1,410 @@
+// P2/T001 frozen oracle (ORACLE-RTB-BOUNDARY). Reviewed: 2026-12-15.
+// Asserts the review/test boundary through the existing material allowlist,
+// preflight, dispatch required-material check and provider packet builder.
+// No real provider, network or production task is touched.
+import { afterEach, describe, expect, it } from "vitest";
+import { createHash, randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { accessSync, constants as fsConstants, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { precheckMaterials, REVIEW_POINTS } from "../../skills/wh-review/scripts/dispatch-review.mjs";
+import { validateReviewCallerMaterials } from "../../skills/wh-review/scripts/simple-review-runner.mjs";
+import {
+  buildReviewMaterials,
+  materialAllowlistForRule,
+  unitMaterialRule,
+} from "../../skills/wh-review/scripts/review-materials.mjs";
+import { reviewRuleFor } from "../../runtime/review/review-policy.mjs";
+import { recordSimpleReviewRequest } from "../../runtime/review/review-record-route.mjs";
+import { createTask } from "../../runtime/task/task-handle.mjs";
+import { stageRuntimeCliMain } from "../../tools/cli/stage-runtime.mjs";
+
+const ROOT = new URL("../../", import.meta.url);
+const read = (path) => readFileSync(new URL(path, ROOT), "utf8");
+const json = (path) => JSON.parse(read(path));
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+const roots = [];
+afterEach(() => { while (roots.length) rmSync(roots.pop(), { recursive: true, force: true }); });
+function tempRoot(prefix = "review-test-boundary-") {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+  roots.push(root);
+  return root;
+}
+const README_SHA = sha256(readFileSync(new URL("specs/Principles/README.md", ROOT)));
+const PRINCIPLE = `specs/Principles/README.md#p-004-不许假绿 sha256=${README_SHA}`;
+const HASH = "a".repeat(64);
+const EXECUTION = { ref: "quality/evidence/execution-result.json", sha256: HASH };
+const RESULT_BYTES = "ACTUAL_EXECUTION_RESULT_BYTES: exit_code=0; raw output preserved\n";
+const RESULT_DESCRIPTOR = { ref: "quality/evidence/execution-result.md", sha256: sha256(RESULT_BYTES) };
+
+function scopedDiff() {
+  const root = tempRoot("review-test-boundary-diff-");
+  const path = join(root, "scoped.diff");
+  writeFileSync(path, "diff --git a/src/app.mjs b/src/app.mjs\n@@ -1 +1 @@\n-old\n+new\n");
+  return path;
+}
+const phaseMaterials = () => ({
+  approved_spec: "AC-RTB-001: code review reads declarations and the result channel.",
+  acceptance_criteria: "AC-RTB-001: documented boundary.",
+  test_evidence: "Declaration only: files, cases, literal commands, inputs, oracle, AC map, declared coverage limits.",
+});
+const terminalMaterials = () => ({
+  changed_files: ["src/app.mjs"],
+  implementation_assessment: "Controlled terminal implementation assessment.",
+  test_context: "Declaration only: per-Phase declared test faces and coverage limits.",
+  open_risks: "Controlled open risk.",
+  risk_acceptances: ["none"],
+  authorized_risk_finding_ids: ["none"],
+  acceptance_evidence: "Criteria only: AC-RTB-001 acceptance object and expected evidence type.",
+  execution_files: EXECUTION,
+});
+const unitMaterials = () => ({
+  approved_spec: "AC-RTB-001: run-phase declaration and result channel.",
+  acceptance_criteria: "AC-RTB-001: documented boundary.",
+  test_evidence: "Declaration only: run-phase test face and oracle.",
+  principle_source: PRINCIPLE,
+  principle_check: "P-004 → declaration-only material is checked by the real preflight → keep actual results in execution_files.",
+});
+const resultBytes = (input) => {
+  const entry = input.deliveryManifest.find((item) => item.path.includes("execution_files"));
+  return entry === undefined ? null : readFileSync(join(input.bundleRoot, entry.path), "utf8");
+};
+
+describe("ORACLE-RTB-BOUNDARY material boundary", () => {
+  it("document faces reject test-result keys through the real material preflight", () => {
+    const keys = ["test_evidence", "test_context", "acceptance_evidence", "execution_files"];
+    for (const key of keys) {
+      const direction = validateReviewCallerMaterials({
+        stage: "make-decision", review_track: "direction",
+        materials: { raw_requirement: "R-001 controlled requirement", [key]: "controlled" },
+      });
+      expect(direction?.error?.code, `direction accepted ${key}`).toBe("MATERIAL_FORBIDDEN");
+      const detail = validateReviewCallerMaterials({
+        stage: "make-decision", review_track: "detail",
+        materials: { raw_requirement: "R-001 controlled requirement", approved_direction: "controlled approved direction", [key]: "controlled" },
+      });
+      expect(detail?.error?.code, `detail accepted ${key}`).toBe("MATERIAL_FORBIDDEN");
+      for (const [unit, stage, reviewKind] of [["spec-maker", "make-decision", null], ["task-maker", "build-prd", "build_prd"]]) {
+        const allowlist = materialAllowlistForRule(unitMaterialRule(unit));
+        expect(allowlist.known, `${unit} allowlist includes ${key}`).not.toContain(key);
+        expect(() => buildReviewMaterials({
+          attachmentRoot: tempRoot("review-test-boundary-unit-"), stage, reviewKind,
+          materials: {
+            unit, unit_material: "controlled author material", intent_translation: "controlled intent",
+            source_refs: ["spec.md#x"], context_packet: "controlled context",
+            principle_source: PRINCIPLE, principle_check: "P-004 → document review only → slice checked",
+            [key]: "controlled",
+          },
+        }), `${unit} accepted ${key}`).toThrow(/MATERIAL_FORBIDDEN/);
+      }
+    }
+    // The one-call dispatch action is the author's first gate; it refuses the
+    // same test-result keys before any third-review process is spawned.
+    for (const point of ["direction", "detail", "spec-maker", "task-maker"]) {
+      const base = Object.fromEntries(REVIEW_POINTS[point].requiredMaterials.map((key) => [key, "controlled"]));
+      for (const key of keys) {
+        const blocked = precheckMaterials(point, { ...base, [key]: "controlled" });
+        expect(blocked.code, `${point} dispatch accepted ${key}`).toBe("MATERIAL_FORBIDDEN");
+      }
+    }
+  });
+
+  it("code faces accept declaration fields and a single top-level execution_files {ref,sha256}", () => {
+    expect(validateReviewCallerMaterials({ stage: "build-code", review_scope: "phase", materials: phaseMaterials() })).toBeNull();
+    expect(validateReviewCallerMaterials({ stage: "build-code", review_scope: "terminal", materials: terminalMaterials() })).toBeNull();
+    for (const [label, materials] of [["phase", { ...phaseMaterials(), execution_files: EXECUTION }], ["terminal", terminalMaterials()]]) {
+      expect(validateReviewCallerMaterials({ stage: "build-code", review_scope: label, materials }), label).toBeNull();
+    }
+    const dispatchOk = precheckMaterials("run-phase", {
+      diff: "controlled diff", approved_spec: "controlled spec", acceptance_criteria: "AC-1",
+      test_evidence: "declaration only", consumers: "controlled consumer", execution_files: EXECUTION,
+    });
+    expect(dispatchOk.ok, JSON.stringify(dispatchOk)).toBe(true);
+    const terminalOk = precheckMaterials("terminal", {
+      delivery_diff: "controlled diff", acceptance_criteria: "AC-1", implementation_assessment: "controlled",
+      test_context: "declaration only", open_risks: "controlled", execution_files: EXECUTION,
+    });
+    expect(terminalOk.ok, JSON.stringify(terminalOk)).toBe(true);
+    // The channel is a single top-level {ref,sha256}: arrays and nested refs are refused before dispatch.
+    for (const bad of [[EXECUTION], { ref: { ref: EXECUTION.ref }, sha256: HASH }, { ref: EXECUTION.ref }]) {
+      expect(precheckMaterials("run-phase", {
+        diff: "d", approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration",
+        consumers: "c", execution_files: bad,
+      }).ok, `dispatch accepted ${JSON.stringify(bad)}`).toBe(false);
+      const blocked = validateReviewCallerMaterials({
+        stage: "build-code", review_scope: "phase",
+        materials: { ...phaseMaterials(), execution_files: bad },
+      });
+      expect(blocked?.error?.code, `preflight accepted ${JSON.stringify(bad)}`).toBe("MATERIAL_INCOMPLETE");
+    }
+    // A non-empty string is already-resolved result text (the public owner
+    // replaces the descriptor before dispatch); arrays/nested refs stay refused.
+    expect(precheckMaterials("run-phase", {
+      diff: "d", approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration",
+      consumers: "c", execution_files: RESULT_BYTES,
+    }).ok).toBe(true);
+  });
+
+  it("missing required declarations and missing run-phase execution_files remain material failures", () => {
+    expect(validateReviewCallerMaterials({
+      stage: "build-code", review_scope: "phase",
+      materials: { approved_spec: "s", acceptance_criteria: "AC-1" },
+    })?.error?.code).toBe("MATERIAL_INCOMPLETE");
+    expect(precheckMaterials("run-phase", {
+      diff: "d", approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration", consumers: "c",
+    })).toMatchObject({ ok: false, code: "MATERIAL_INCOMPLETE" });
+    expect(validateReviewCallerMaterials({
+      stage: "build-code", review_scope: "terminal",
+      materials: terminalMaterials(),
+    })).toBeNull();
+  });
+
+  it("resolved execution_files bytes enter the provider packet for phase, terminal and run-phase", () => {
+    for (const [label, args] of [
+      ["phase", { stage: "build-code", reviewScope: "phase", materials: { ...phaseMaterials(), execution_files: RESULT_BYTES }, source: { diffPath: scopedDiff(), baseCommit: "b".repeat(40), capturedHead: "a".repeat(40) } }],
+      ["terminal", { stage: "build-code", reviewScope: "terminal", materials: { ...terminalMaterials(), execution_files: RESULT_BYTES }, source: { diffPath: scopedDiff(), baseCommit: "b".repeat(40), capturedHead: "a".repeat(40) } }],
+      ["run-phase", { unit: "run-phase", materials: { ...unitMaterials(), execution_files: RESULT_BYTES }, source: { diffPath: scopedDiff(), baseCommit: "b".repeat(40) } }],
+    ]) {
+      const built = buildReviewMaterials({ attachmentRoot: tempRoot(`review-test-boundary-${label}-`), ...args });
+      try {
+        expect(resultBytes(built), `${label} packet omitted execution_files`).toBe(RESULT_BYTES);
+      } finally {
+        built.dispose();
+      }
+    }
+    // The packet builder refuses an unresolved descriptor; the public owner must resolve it first.
+    expect(() => buildReviewMaterials({
+      attachmentRoot: tempRoot("review-test-boundary-unresolved-"), stage: "build-code", reviewScope: "phase",
+      materials: { ...phaseMaterials(), execution_files: EXECUTION },
+    })).toThrow(/MATERIAL_MISSING/);
+  });
+
+  it("public review owner resolves the single top-level execution_files descriptor into actual bytes", async () => {
+    const root = tempRoot("review-test-boundary-owner-");
+    const repo = join(root, "repo"), work = join(root, "worktree"), taskId = "rtb-owner-fixture";
+    const taskDir = join(root, "Projects", "workflowhub", "tasks", taskId);
+    mkdirSync(repo); mkdirSync(taskDir, { recursive: true });
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+    const git = (...args) => execFileSync("git", args, { cwd: repo, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    git("init", "-q", "-b", "main"); git("config", "user.name", "RTB owner fixture"); git("config", "user.email", "rtb@example.invalid");
+    writeFileSync(join(repo, "README.md"), "fixture\n"); git("add", "."); git("commit", "-qm", "baseline");
+    git("worktree", "add", "-q", "-b", `task/workflowhub/${taskId}`, work, "main");
+    writeFileSync(join(taskDir, "task.json"), JSON.stringify({
+      schema_version: "1.0.0", project_name: "workflowhub", task_id: taskId, target_repo_root: repo,
+      workspace_mode: "existing", workspace_root: work, activation_cohort: "post",
+      record_model: "vnext-single-write", issue_ids: [], inputs: {},
+    }));
+    writeFileSync(join(taskDir, "facts.jsonl"), `${JSON.stringify({
+      record_kind: "stage", task_id: taskId, stage: "build-code",
+      source: "rtb owner fixture", created_at: "2026-12-15T00:00:00.000Z",
+      phase_progress: {
+        phase_id: "P1", task_id: "T001", phases_head: "a".repeat(40),
+        base_head: "b".repeat(40), recorded_at: "2026-12-15T00:00:00.000Z",
+      },
+    })}\n`);
+    mkdirSync(join(taskDir, "quality", "evidence"), { recursive: true });
+    writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), RESULT_BYTES);
+    const request = {
+      stage: "build-code", review_scope: "phase", subject_kind: "phase", phase_id: "P1", surface: "document",
+      materials: { approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration", execution_files: RESULT_DESCRIPTOR },
+    };
+    const input = join(taskDir, "quality", "evidence", "request.json");
+    writeFileSync(input, JSON.stringify({ request }));
+    let observed = null;
+    const previousTaskDir = process.env.WORKFLOWHUB_TASK_DIR;
+    process.env.WORKFLOWHUB_TASK_DIR = root;
+    try {
+      await stageRuntimeCliMain([
+        "review", "--action=record", "--stage=build-code", "--project=workflowhub",
+        `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${input}`,
+      ], { cwd: work, services: { runReviewRound: async (received) => {
+        observed = received;
+        return { status: "unavailable", stage: received.stage, review_track: null, review_kind: null,
+          review_scope: received.review_scope, subject_kind: "phase", phase_id: "P1",
+          provider_results: [], findings: [], error: { code: "OWNED_FIXTURE", message: "synthetic observation only" } };
+      } } });
+    } finally {
+      if (previousTaskDir === undefined) delete process.env.WORKFLOWHUB_TASK_DIR;
+      else process.env.WORKFLOWHUB_TASK_DIR = previousTaskDir;
+    }
+    expect(observed?.materials?.execution_files).toBe(RESULT_BYTES);
+  });
+
+  it("resolves the descriptor through the public code-review owner into the terminal provider packet", async () => {
+    const root = tempRoot("review-test-boundary-terminal-"), repo = join(root, "repo"), work = join(root, "worktree");
+    const taskId = "rtb-terminal-fixture", taskDir = join(root, "Projects", "workflowhub", "tasks", taskId);
+    mkdirSync(repo); mkdirSync(taskDir, { recursive: true });
+    const env = { ...process.env }; for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+    const git = (...args) => execFileSync("git", args, { cwd: repo, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    git("init", "-q", "-b", "main"); git("config", "user.name", "RTB terminal fixture"); git("config", "user.email", "rtb@example.invalid");
+    writeFileSync(join(repo, "account.mjs"), "export const rate = 1;\n"); git("add", "."); git("commit", "-qm", "baseline");
+    git("worktree", "add", "-q", "-b", `task/workflowhub/${taskId}`, work, "main");
+    writeFileSync(join(work, "account.mjs"), "export const rate = 2;\n");
+    writeFileSync(join(taskDir, "task.json"), JSON.stringify({
+      schema_version: "1.0.0", project_name: "workflowhub", task_id: taskId, target_repo_root: work,
+      workspace_mode: "existing", workspace_root: work, activation_cohort: "post",
+      record_model: "vnext-single-write", issue_ids: [], inputs: {},
+    }));
+    writeFileSync(join(taskDir, "facts.jsonl"), "");
+    mkdirSync(join(taskDir, "quality", "evidence"), { recursive: true });
+    writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), RESULT_BYTES);
+    // Hermetic host config: only the terminal code-face route exists; the
+    // runner is injected below so no provider can be spawned.
+    const home = join(root, "home"), hostDir = join(home, ".config", "workflowhub"), attachments = join(root, "attachments");
+    mkdirSync(hostDir, { recursive: true }); mkdirSync(attachments);
+    const brokerConfig = join(root, "providers.json");
+    writeFileSync(brokerConfig, JSON.stringify({
+      tiers: [["codex/owned"]],
+      providers: { "codex/owned": { enabled: true, model: "owned-model", command: join(root, "never-spawned-provider") } },
+      attachment_roots: [{ root: attachments, sources: [".wh-review-packets"] }],
+    }));
+    writeFileSync(join(hostDir, "config.json"), JSON.stringify({
+      task_dir: root,
+      third_review: { command: [join(root, "never-spawned-broker")], config: brokerConfig, attachment_root: attachments },
+      wh_review: { version: 2, stages: {
+        "code-phase": { initial: ["codex/owned"], mode: "full_only" },
+        terminal: { initial: ["codex/owned"], mode: "single_round" },
+      } },
+    }));
+    const stubDir = join(root, "bin"); mkdirSync(stubDir);
+    writeFileSync(join(stubDir, "ocr"), "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then\n  printf 'open-code-review v1.12.9 (test-stub) darwin/arm64\\n'\n  exit 0\nfi\nexit 1\n", { mode: 0o700 });
+    const previous = Object.fromEntries(["HOME", "WORKFLOWHUB_TASK_DIR", "PATH"].map((key) => [key, process.env[key]]));
+    process.env.HOME = home;
+    process.env.WORKFLOWHUB_TASK_DIR = root;
+    process.env.PATH = `${stubDir}:${(previous.PATH ?? "").split(":").filter((dir) => {
+      try { accessSync(join(dir, "ocr"), fsConstants.X_OK); return false; } catch { return Boolean(dir); }
+    }).join(":")}`;
+    const request = {
+      stage: "build-code", review_scope: "terminal", subject_kind: "worktree", phase_id: null, surface: "code",
+      materials: {
+        changed_files: ["account.mjs"], implementation_assessment: "Controlled rate change.",
+        test_context: "Declaration only: one rate assertion case.", open_risks: "Controlled.",
+        risk_acceptances: ["none"], authorized_risk_finding_ids: ["none"],
+        acceptance_criteria: "AC-RTB-TERM-001: rate is 2.",
+        execution_files: RESULT_DESCRIPTOR,
+      },
+    };
+    const inputPath = join(taskDir, "quality", "evidence", "request.json");
+    writeFileSync(inputPath, JSON.stringify({ request }));
+    let captured = null;
+    try {
+      await stageRuntimeCliMain([
+        "review", "--action=record", "--stage=build-code", "--project=workflowhub",
+        `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${inputPath}`,
+      ], { cwd: work, services: { runOcrDelegationRound: async (current, options) => {
+        const entry = options?.bundle?.manifest?.find((item) => item.path.includes("execution_files"));
+        captured = {
+          materials: current.materials,
+          entryPath: entry?.path ?? null,
+          bytes: entry === undefined ? null : readFileSync(join(options.bundle.bundleRoot, entry.path), "utf8"),
+        };
+        return { status: "unavailable", outcome: "unavailable", dispatch_state: "blocked_before_dispatch",
+          provider_results: [], findings: [], error: { code: "OWNED_FIXTURE", message: "synthetic observation only" } };
+      } } });
+    } finally {
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key]; else process.env[key] = value;
+      }
+    }
+    expect(captured?.materials?.execution_files).toBe(RESULT_BYTES);
+    expect(captured?.entryPath, "terminal packet omitted execution_files").not.toBeNull();
+    expect(captured?.bytes).toBe(RESULT_BYTES);
+  });
+
+  it("legacy review records stay readable at their original bytes", () => {
+    const legacy = "/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/workflowhub-thin-core-card-06-20260919/quality/reviews/2026-10-02-139-build-code-phase-p5.json";
+    const bytes = readFileSync(legacy);
+    expect(sha256(bytes)).toBe("a8320f158ffc862a6e1406b01f47cacd38d276b1620e3729512a1263b3b914ef");
+    const record = JSON.parse(bytes.toString("utf8"));
+    expect(record.version).toBe("wh-review-result.v1");
+    expect(record.request.material_keys).toContain("test_evidence");
+    expect(record).toHaveProperty("ocr.preview.reviewable_files");
+  });
+
+  it("written review records keep the current known fields and never grow runtime/concurrency fields", async () => {
+    const root = tempRoot("review-test-boundary-record-"), repo = join(root, "repo");
+    mkdirSync(repo);
+    const task = await createTask({ storageRoot: root, manifest: {
+      schema_version: "1.0.0", project_name: "workflowhub", task_id: randomUUID(),
+      created_at: "2026-12-15T00:00:00Z", target_repo_root: repo, activation_cohort: "post",
+      record_model: "vnext-single-write", execution_mode: "per_invocation", issue_ids: [], inputs: {},
+    } });
+    const request = {
+      stage: "build-code", review_scope: "terminal", subject_kind: "worktree", phase_id: null, surface: "code",
+      materials: {
+        changed_files: ["src/app.mjs"], implementation_assessment: "controlled", test_context: "declaration only",
+        open_risks: "none", risk_acceptances: ["none"], authorized_risk_finding_ids: ["none"],
+      },
+    };
+    const result = await recordSimpleReviewRequest({ taskDir: task.taskPath, request, runRound: async () => ({
+      status: "available",
+      provider_results: [
+        { provider: "owned-a", status: "completed", parse_outcome: "ok",
+          material_coverage: { provider: "owned-a", read: ["changed_files"], unread: [], undetermined: ["test_context"] } },
+        { provider: "owned-b", status: "failed", parse_outcome: null,
+          error: { code: "OWNED_FAILED", message: "controlled failure" },
+          material_coverage: { provider: "owned-b", read: ["open_risks"], unread: [], undetermined: [] } },
+      ],
+      findings: [],
+    }) });
+    const record = JSON.parse(task.readRecord(result.result_ref));
+    for (const field of ["runtime_evidence", "concurrency", "resource_domain"]) {
+      expect(Object.hasOwn(record, field), `record grew ${field}`).toBe(false);
+      expect(record.provider_results.some((member) => Object.hasOwn(member, field)), `provider_results grew ${field}`).toBe(false);
+      expect(record.provider_results.some((member) => member.material_coverage && Object.hasOwn(member.material_coverage, field)), `material_coverage grew ${field}`).toBe(false);
+    }
+    expect(Object.hasOwn(record, "providerCoverage")).toBe(false);
+    expect(Object.keys(record.provider_results[0]).some((key) => key.includes("runtime") || key.includes("concurrency"))).toBe(false);
+    expect(record.material_coverage.map((entry) => Object.keys(entry).sort())).toEqual([
+      ["provider", "read", "undetermined", "unread"], ["provider", "read", "undetermined", "unread"],
+    ]);
+    expect(Object.keys(record).sort()).toEqual([
+      "authoritative", "completed_at", "conclusion", "coverage", "discarded_facts", "findings",
+      "material_coverage", "phase_id", "provider_results", "request", "review_facts", "review_kind",
+      "review_scope", "review_track", "stage", "started_at", "status", "subject_kind", "surface",
+      "task_id", "version",
+    ]);
+    expect(Object.keys(record.provider_results[0]).sort()).toEqual(["material_coverage", "parse_outcome", "provider", "status"]);
+    expect(Object.keys(record.provider_results[1]).sort()).toEqual(["error", "material_coverage", "parse_outcome", "provider", "status"]);
+    // providerCoverage still moves a failed member's read keys into undetermined.
+    const failed = record.material_coverage.find((entry) => entry.provider === "owned-b");
+    expect(failed.read).toEqual([]);
+    expect(failed.undetermined).toEqual(["open_risks"]);
+    expect(record.conclusion).toBe("inconclusive");
+  });
+
+  it("contracts and references state the boundary: declarations/criteria, execution channel, findings only", () => {
+    const phase = read("skills/wh-review/contracts/build-code-phase.md");
+    const terminal = read("skills/wh-review/contracts/build-code-terminal.md");
+    const protocol = read("skills/wh-review/contracts/provider-protocol.md");
+    const skill = read("skills/wh-review/SKILL.md");
+    const points = read("skills/wh-review/references/review-points.md");
+    const routing = read("skills/wh-review/references/unit-routing.md");
+    for (const text of [phase, terminal, protocol]) {
+      expect(text).toContain("execution_files");
+      expect(text).toContain("只交 findings");
+    }
+    expect(phase).toContain("三字段只装声明/判据");
+    expect(phase).toContain("实际结果只经 `execution_files`");
+    expect(phase).toContain("单个顶层 `{ref, sha256}`");
+    expect(phase).toContain("不签验收");
+    expect(phase).toContain("文档/方案审不读测试结果");
+    expect(phase).toContain("代码审在测试回件交回后开始");
+    expect(terminal).toContain("`test_context`");
+    expect(terminal).toContain("`acceptance_evidence`");
+    expect(terminal).toContain("结果未读");
+    expect(terminal).toContain("single_round");
+    expect(skill).toContain("文档/方案审（方向、细节、spec-maker、task-maker）不读测试结果");
+    expect(skill).toContain("execution_files");
+    expect(points).toContain("execution_files");
+    expect(routing).toContain("execution_files");
+    const matrix = json("runtime/review/stage-materials.json");
+    expect(matrix.stages["build-code"].profiles.phase.optional).toContain("execution_files");
+    expect(matrix.stages["build-code"].profiles.terminal.optional).toContain("execution_files");
+    expect(matrix.units["run-phase"].optional).toContain("execution_files");
+    expect(matrix.stages["build-code"].profiles.phase.required).toContain("test_evidence");
+    expect(matrix.stages["build-code"].profiles.phase.generated).toContain("test_summary");
+  });
+});

@@ -116,6 +116,12 @@ export const REVIEW_POINT_CONTRACTS = Object.freeze({
 
 const RESULT_PROTOCOLS_WITH_ALLOWLIST = new Set(["workflowhub-result.v2", "workflowhub-result.v3"]);
 
+// Document/plan reviews never read test results. The material allowlist is the
+// source of truth inside the packet builder; the one-call dispatch action is
+// also the author's first gate for externally prepared document attachments,
+// so it refuses the same keys before any third-review process is spawned.
+const DOCUMENT_TEST_RESULT_KEYS = Object.freeze(["test_evidence", "test_context", "acceptance_evidence", "execution_files"]);
+
 /**
  * Read the `initial` provider list that owns one review point. Returns `null`
  * when the host config declares no route for that contract, so the caller can
@@ -160,6 +166,25 @@ function isPresent(value) {
   return true;
 }
 
+// `execution_files` is the actual-results channel: one top-level descriptor
+// (relative POSIX ref + 64 lowercase hex sha256). Arrays, nested refs and other
+// shapes are refused before any provider is spawned; the packet entry resolves
+// the descriptor into the actual bytes, not into a JSON echo of the pointer.
+function isSingleExecutionFilesRef(value) {
+  // A non-empty string is the already-resolved actual result text (the public
+  // review owner replaces the descriptor before dispatch). Arrays and nested
+  // objects are still refused here; a bare path string is not distinguishable
+  // from resolved text at this preflight and is resolved/refused by the owner.
+  if (typeof value === "string") return value.trim() !== "";
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (Object.getPrototypeOf(value) !== Object.prototype) return false;
+  if (Object.keys(value).sort().join("\0") !== "ref\0sha256") return false;
+  if (typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256)) return false;
+  if (typeof value.ref !== "string" || value.ref === "" || value.ref.startsWith("/")
+      || value.ref.includes("\\") || value.ref.includes("\0")) return false;
+  return !value.ref.split("/").some((part) => part === "" || part === "." || part === "..");
+}
+
 function resolveFrom(baseDir, path) {
   return isAbsolute(path) ? path : resolve(baseDir, path);
 }
@@ -180,6 +205,17 @@ export function precheckMaterials(reviewPoint, materials) {
   if (!materials || typeof materials !== "object" || Array.isArray(materials)) {
     return { ok: false, code: "MATERIAL_INCOMPLETE", message: "materials must be an object", missing: ["materials"] };
   }
+  if (point.face === "document") {
+    const forbidden = Object.keys(materials).filter((key) => DOCUMENT_TEST_RESULT_KEYS.includes(key));
+    if (forbidden.length > 0) {
+      return {
+        ok: false,
+        code: "MATERIAL_FORBIDDEN",
+        message: `document/plan review refuses test-result keys: ${forbidden.join(", ")}; document review does not read test results`,
+        missing: forbidden,
+      };
+    }
+  }
   const missing = point.requiredMaterials.filter((key) => !isPresent(materials[key]));
   if (missing.length > 0) {
     return {
@@ -187,6 +223,15 @@ export function precheckMaterials(reviewPoint, materials) {
       code: "MATERIAL_INCOMPLETE",
       message: `missing mandatory material keys for ${reviewPoint}: ${missing.join(", ")}`,
       missing,
+    };
+  }
+  if (point.face === "code" && Object.hasOwn(materials, "execution_files")
+      && !isSingleExecutionFilesRef(materials.execution_files)) {
+    return {
+      ok: false,
+      code: "MATERIAL_INCOMPLETE",
+      message: "execution_files must be a single top-level {ref, sha256} descriptor with a relative POSIX ref and a 64-char lowercase hex sha256; arrays and nested refs are refused",
+      missing: ["execution_files"],
     };
   }
   return { ok: true, code: null, message: null, missing: [] };

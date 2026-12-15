@@ -126,7 +126,7 @@
     {
       "step_id": 5,
       "step_slug": "run-tests",
-      "observable_result": "派遣子代理执行 run-phase 技能进行 Phase 执行，同一开发者按步续做。 在本段真 RED 与公开演示原件上按 Phase 每个声明的测试面逐面执行针对性命令，保存实际cwd/argv/exit、超时取消、原输出与清理；未跑写清哪一面／卡在哪／什么条件下能跑；真实场景对照oracle，失败不伪绿。 判定消费：workflows/build-code/SKILL.md#方法 第5步；原件：verify execute/run-command回执与原输出。 沿长任务怎么控制保存事件等待、停扩/复盘、真实124/130及子孙清理、S/M/L与最终完整覆盖；开发期定向测试完成并明确就绪后，审查与独立测试按唯一七步顺序派发，可并行。",
+      "observable_result": "派遣子代理执行 run-phase 技能进行 Phase 执行，同一开发者按步续做。 在本段真 RED 与公开演示原件上按 Phase 每个声明的测试面逐面执行针对性命令，保存实际cwd/argv/exit、超时取消、原输出与清理；未跑写清哪一面／卡在哪／什么条件下能跑；真实场景对照oracle，失败不伪绿。 判定消费：workflows/build-code/SKILL.md#方法 第5步；原件：verify execute/run-command回执与原输出。 沿长任务怎么控制保存事件等待、停扩/复盘、真实124/130及子孙清理、S/M/L与最终完整覆盖；开发期定向测试完成并明确就绪后，先派独立测试子代理，测试回件明确回报后再派代码审。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
@@ -207,7 +207,7 @@
     {
       "step_id": 8,
       "step_slug": "review-change",
-      "observable_result": "执行者派遣二级审查子代理审查当前改动。就绪后依 workflows/build-code/SKILL.md#phase-三角色与七步顺序 同批自派独立测试，按 wh-review 的代码分支取实际回件。按具名风险选独立子代理或外部 OCR，同批发全部启用外源。每 Phase 的独立上下文同源补充轴 Standards/Spec 分栏，与 OCR 并排，不合并排名。same_source_degraded 不计异源 quorum，不覆盖 OCR identity 或 review_result_ref。开发者用 appendRecord 仅存一次，后续引既有 evidence。保留检测、失败、取消、迟到发现，缺来源不补签。回读 quality/reviews/ 审查原件与 delivery_surface。判定消费：workflows/build-code/SKILL.md#方法 第8步；原件：原始发现、未解决项、实际执行者与各路终态。UI 任务时同批审两尺寸截图与逐项差异、组件沉淀与七项判定，缺证据记未测，非 UI 跳过。",
+      "observable_result": "执行者派遣二级审查子代理审查当前改动：就绪后先派独立测试子代理；测试回件明确回报后，再派遣二级审查子代理，依 workflows/build-code/SKILL.md#phase-三角色与七步顺序 与 wh-review 的代码分支取实际回件。按具名风险选独立子代理或外部 OCR，同批发全部启用外源。每 Phase 的独立上下文同源补充轴 Standards/Spec 分栏，与 OCR 并排，不合并排名。same_source_degraded 不计异源 quorum，不覆盖 OCR identity 或 review_result_ref。开发者用 appendRecord 仅存一次，后续引既有 evidence。保留检测、失败、取消、迟到发现，缺来源不补签。回读 quality/reviews/ 审查原件与 delivery_surface。判定消费：workflows/build-code/SKILL.md#方法 第8步；原件：原始发现、未解决项、实际执行者与各路终态。UI 任务时同批审两尺寸截图与逐项差异、组件沉淀与七项判定，缺证据记未测，非 UI 跳过。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
