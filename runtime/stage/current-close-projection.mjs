@@ -4,6 +4,7 @@
 // the existing authenticated quality facts with the existing close
 // plan, immutable step records, and live physical observations.  The close
 // writer remains in core/task-close.mjs; this file is only its status reader.
+import { isAbsolute, relative, resolve, sep } from "node:path";
 
 export const CURRENT_STATUS_DOMAINS = Object.freeze([
   "work_progress",
@@ -55,6 +56,43 @@ function known(value) {
 
 function actionGap(code, message, owner = CLOSE_OWNER, recovery_condition = CLOSE_RECOVERY) {
   return { code, message, owner, recovery_condition };
+}
+
+/**
+ * Portable source ref (SPEC-R-06): a task-root absolute path becomes its
+ * task-relative ref when it is an openable original inside this task; directory
+ * refs and host paths outside the task root return null (never a fabricated
+ * path). Relative symbol/original refs pass through unchanged.
+ */
+export function portableSourceRef(ref, taskRoot = null) {
+  if (typeof ref !== "string" || ref.trim() === "") return null;
+  if (!isAbsolute(ref)) return ref.endsWith("/") ? null : ref;
+  if (typeof taskRoot !== "string" || taskRoot.trim() === "") return null;
+  const rel = relative(resolve(taskRoot), resolve(ref));
+  if (!rel || rel.startsWith("..") || isAbsolute(rel)) return null;
+  const normalized = rel.split(sep).join("/");
+  return normalized && !normalized.endsWith("/") ? normalized : null;
+}
+
+/**
+ * The read-face action source_ref is portable in the same way as source_refs.
+ * A relative ref (symbol or original) passes through. An absolute task-root
+ * path is relativized. An absolute path outside the task root cannot be shown
+ * as an executable source: it is filtered to null with a named gap, and the
+ * action becomes unknown (a missing field is never "executable").
+ */
+export function portableActionSourceRef(action, taskRoot = null) {
+  if (!action || typeof action !== "object" || Array.isArray(action)) return action;
+  const sourceRef = action.source_ref;
+  if (!isAbsolute(sourceRef)) return action;
+  const normalized = portableSourceRef(sourceRef, taskRoot);
+  if (normalized) return { ...action, source_ref: normalized };
+  const gap = actionGap(
+    "ACTION_SOURCE_REF_UNPORTABLE",
+    `动作原件引用不在当前任务根内，不能作为可搬移的原件引用：${sourceRef}`,
+    "动作来源 owner", "由调用入口传入任务根内可定位的原件引用后重读。",
+  );
+  return { ...action, source_ref: null, state: "unknown", gaps: [...(Array.isArray(action.gaps) ? action.gaps : []), gap] };
 }
 
 /**

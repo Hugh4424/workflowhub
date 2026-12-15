@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -692,6 +692,21 @@ describe('T004 public status current_close by route', () => {
       expect(ref.startsWith('/'), ref).toBe(false);
       expect(ref.endsWith('/'), ref).toBe(false);
     }
+    // SPEC-R-06 action sources: route/physical actions use task-relative,
+    // locatable refs; no host absolute path is exposed on the read face.
+    for (const action of restored.value.current_close.route_state.actions) {
+      if (typeof action.source_ref === 'string') {
+        expect(action.source_ref.startsWith('/'), action.source_ref).toBe(false);
+      }
+    }
+    for (const item of restored.value.current_close.route_state.items) {
+      if (item.action && typeof item.action.source_ref === 'string') {
+        expect(item.action.source_ref.startsWith('/'), item.action.source_ref).toBe(false);
+      }
+    }
+    const physicalActionSource = restored.value.current_close.domains.physical_delivery.action.source_ref;
+    expect(physicalActionSource.startsWith('/')).toBe(false);
+    expect(existsSync(join(taskDir, physicalActionSource))).toBe(true);
     for (const [path, body] of saved) writeFileSync(path, body);
     expect(readFileSync(join(taskDir, 'task.json'))).toEqual(taskJsonBefore);
   });

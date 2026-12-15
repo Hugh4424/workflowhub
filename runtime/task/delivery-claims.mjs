@@ -24,13 +24,13 @@
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { phaseFilesFromIndex } from "./material-workspace.mjs";
 import { acCardStatuses, applyRefVerdicts, checkEvidencePath, materialFingerprint } from "../stage/stage-content-contracts.mjs";
 import { judgePlanningSteps, planningGateConfig } from "../stage/planning-evidence.mjs";
 import { readTaskFacts } from "./task-store.mjs";
-import { resolveActionAuthorization } from "../stage/current-close-projection.mjs";
+import { portableActionSourceRef, portableSourceRef, resolveActionAuthorization } from "../stage/current-close-projection.mjs";
 
 export const GATE_RESULTS_DIR = "quality/evidence/gate-results";
 export const REPLAY_CASES_DIR = "quality/evidence/replay-cases";
@@ -1922,16 +1922,29 @@ export function readRouteCompletion(input = {}) {
     }
   }
   const items = route === "planning" ? planningItems(input, classification, shared) : lightItems(input, classification, shared);
-  const actions = items.map((item) => item.action);
+  // Route actions share the same portable ref shape as source_refs: an action
+  // source_ref under the task root becomes task-relative; a host path outside
+  // the task root is filtered to null with a named gap (never a fake path).
+  const publicItems = items.map((item) => {
+    const before = item.action;
+    const action = before ? portableActionSourceRef(before, input.taskPath) : before;
+    const addedGaps = action !== before ? (action.gaps ?? []).slice((before?.gaps ?? []).length) : [];
+    return {
+      ...item,
+      source_refs: publicSourceRefs(item.source_refs, input.taskPath),
+      action,
+      ...(addedGaps.length ? { gaps: [...(item.gaps ?? []), ...addedGaps] } : {}),
+    };
+  });
+  const actions = publicItems.map((item) => item.action);
   const deduped = [];
   const seen = new Set();
-  for (const gap of [...base.gaps, ...items.flatMap((item) => item.gaps ?? [])]) {
+  for (const gap of [...base.gaps, ...publicItems.flatMap((item) => item.gaps ?? [])]) {
     const key = `${gap?.code ?? ""}\0${gap?.message ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
     deduped.push(gapsText(gap));
   }
-  const publicItems = items.map((item) => ({ ...item, source_refs: publicSourceRefs(item.source_refs, input.taskPath) }));
   return {
     ...base,
     state: aggregateRouteState({ route, items: publicItems, actions, gaps: deduped }),
@@ -1952,17 +1965,8 @@ export function publicSourceRefs(refs = [], taskPath = null) {
   const out = [];
   for (const ref of Array.isArray(refs) ? refs : []) {
     if (!text(ref)) continue;
-    if (isAbsolute(ref)) {
-      if (!text(taskPath)) continue;
-      const rel = relative(resolve(taskPath), resolve(ref));
-      if (!rel || rel.startsWith("..") || isAbsolute(rel)) continue;
-      const normalized = rel.split(sep).join("/");
-      if (!normalized || normalized.endsWith("/")) continue;
-      out.push(normalized);
-      continue;
-    }
-    if (ref.endsWith("/")) continue;
-    out.push(ref);
+    const normalized = portableSourceRef(ref, taskPath);
+    if (normalized) out.push(normalized);
   }
   return [...new Set(out)];
 }

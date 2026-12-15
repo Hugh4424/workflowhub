@@ -12,7 +12,7 @@ import { recordConfirmation } from "../runtime/interface/human-confirm.mjs";
 import { readTaskFacts } from "../runtime/task/task-store.mjs";
 import { openTask } from "../runtime/task/task-handle.mjs";
 import { createTaskWorktreeRemoval, inspectWorktreeCleanup } from "../runtime/task/workspace.mjs";
-import { derivePhysicalDeliveryStatus } from "../runtime/stage/current-close-projection.mjs";
+import { derivePhysicalDeliveryStatus, portableActionSourceRef } from "../runtime/stage/current-close-projection.mjs";
 import { deliveryCommit, readDeliveryClaims } from "../runtime/task/delivery-claims.mjs";
 import { readTaskTypeFromDecisionLog } from "../runtime/stage/stage-content-contracts.mjs";
 
@@ -1129,6 +1129,7 @@ export async function inspectDeliveryCloseState({ taskDir, planRef, actor } = {}
     ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}),
   };
   const physical = derivePhysicalDeliveryStatus(physicalInput);
+  const publicPhysical = { ...physical, action: portableActionSourceRef(physical.action, c.taskDir) };
   // Read-only projection of the two delivery claims. Quality stays "unknown"
   // as before; this field never becomes a close or Git permit by itself.
   let deliveryClaims;
@@ -1137,7 +1138,7 @@ export async function inspectDeliveryCloseState({ taskDir, planRef, actor } = {}
   // A step-evidence gap recorded by this plan's close is a known gap, not a
   // rejection: status reads the original so a reader can name what is missing.
   const stepGap = stepEvidenceReceipt(c, planRef);
-  return { task_id: plan.task_id, plan_ref: planRef, facts, remote, pushes, graph: graphReadback(), archive_readback: archiveReadback, step_records: actions, quality_status: "unknown", delivery_claims: deliveryClaims, known_gaps: plan.known_gaps, ...(stepGap ? { step_evidence_gap: { ...stepGap.row, receipt_ref: stepGap.path } } : {}), ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}), ...(pr ? { pr } : {}), physical_delivery_status: physical.status, physical_delivery: physical, physical_input: physicalInput };
+  return { task_id: plan.task_id, plan_ref: planRef, facts, remote, pushes, graph: graphReadback(), archive_readback: archiveReadback, step_records: actions, quality_status: "unknown", delivery_claims: deliveryClaims, known_gaps: plan.known_gaps, ...(stepGap ? { step_evidence_gap: { ...stepGap.row, receipt_ref: stepGap.path } } : {}), ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}), ...(pr ? { pr } : {}), physical_delivery_status: physical.status, physical_delivery: publicPhysical, physical_input: physicalInput };
 }
 // `graphTimeoutMs` remains in the signature for existing callers; close no
 // longer runs a graph, so the value is intentionally unused.

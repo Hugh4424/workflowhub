@@ -30,7 +30,7 @@ import { withLock } from "../../runtime/interface/record-lock.mjs";
 import { recordConfirmation, requirePlanningMaterialRefs, resolveMaterialRefPath } from "../../runtime/interface/human-confirm.mjs";
 import { confirmClosePlan, inspectDeliveryCloseState, latestDeliveryClosePlanRef, readActionAuthorization } from "../../core/task-close.mjs";
 import { environmentFingerprint, gateIdentityFromCapture, graphifyIdentity, workspaceIdentity, pendingSummary, currentBuildCodeStageRow, classifyRoute, readRouteCompletion, aggregateRouteState, readDeliveryClaims, publicSourceRefs } from "../../runtime/task/delivery-claims.mjs";
-import { deriveCurrentCloseProjection, resolveActionState } from "../../runtime/stage/current-close-projection.mjs";
+import { deriveCurrentCloseProjection, portableActionSourceRef, resolveActionState } from "../../runtime/stage/current-close-projection.mjs";
 import { validateTaskId } from "../../runtime/task/task-identity.mjs";
 import { resolveStorageRoot, resolveStorageRootDetails, workflowHubConfigPath } from "../../runtime/evidence/storage-root.mjs";
 import { precheckForActions } from "../../runtime/distribution/precheck.mjs";
@@ -3532,15 +3532,41 @@ async function statusCurrentClose({ context, rows, explicitStage, row, assessmen
       items: [], gaps: statusDedupeGaps(routeGaps), actions: [], source_refs: baseRefs,
     };
   }
-  // Route-level source_refs must be portable openable refs: relativize task
-  // paths and drop directory/host refs for both the light/planning reader and
-  // the complex inline items (P3 may filter further on display).
+  // Route-level source_refs and action source_ref values must be portable
+  // openable refs: relativize task paths and drop directory/host refs for both
+  // the light/planning reader and the complex inline items (P3 may filter
+  // further on display). An action source outside the task root becomes null
+  // plus a named gap, never a fabricated path.
+  const normalizeRouteAction = (action) => (action ? portableActionSourceRef(action, taskPath) : action);
+  const actionAddedGaps = [];
+  const publicItems = (routeState.items ?? []).map((item) => {
+    const action = normalizeRouteAction(item.action);
+    if (action !== item.action) {
+      const added = (action.gaps ?? []).slice((item.action?.gaps ?? []).length);
+      if (added.length) {
+        actionAddedGaps.push(...added);
+        return { ...item, source_refs: publicSourceRefs(item.source_refs, taskPath), action, gaps: [...(item.gaps ?? []), ...added] };
+      }
+    }
+    return { ...item, source_refs: publicSourceRefs(item.source_refs, taskPath), action };
+  });
+  const publicActions = (routeState.actions ?? []).map((action) => {
+    const normalized = normalizeRouteAction(action);
+    if (normalized !== action) actionAddedGaps.push(...(normalized.gaps ?? []).slice((action.gaps ?? []).length));
+    return normalized;
+  });
   const publicRouteState = {
     ...routeState,
-    items: (routeState.items ?? []).map((item) => ({ ...item, source_refs: publicSourceRefs(item.source_refs, taskPath) })),
+    items: publicItems,
+    actions: publicActions,
+    gaps: statusDedupeGaps([...(routeState.gaps ?? []), ...actionAddedGaps.map((gap) => ({ ...gap }))]),
     source_refs: publicSourceRefs(routeState.source_refs, taskPath),
   };
-  return { ...projection, route_state: publicRouteState };
+  const publicPhysicalAction = portableActionSourceRef(physical.action, taskPath);
+  const publicProjection = publicPhysicalAction !== physical.action
+    ? { ...projection, domains: { ...projection.domains, physical_delivery: { ...physical, action: publicPhysicalAction } } }
+    : projection;
+  return { ...publicProjection, route_state: publicRouteState };
 }
 
 function requireOptions(values, names, operation) {

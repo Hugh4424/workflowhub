@@ -136,7 +136,7 @@ import * as closeProjection from "../../runtime/stage/current-close-projection.m
 import * as closeCore from "../../core/task-close.mjs";
 import { taskCloseMain } from "../../tools/cli/task-close.mjs";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -322,9 +322,13 @@ describe("T002 inspectDeliveryCloseState exposes physical delivery, input and ac
     expect(inspected.physical_delivery).toMatchObject({ status: "incomplete" });
     expect(inspected.physical_delivery.action).toMatchObject({
       state: "allowed", kind: "external", actor: "close-operator",
-      source_ref: prepared.plan_ref, object: expect.any(String),
+      source_ref: expect.stringMatching(/^quality\/evidence\/close\/\d{4}-\d{2}-\d{2}-\d{3}-close-plan\.json$/),
+      object: expect.any(String),
       recovery_condition: prepared.plan.steps?.length ? expect.any(String) : expect.any(String),
     });
+    // SPEC-R-06 action source: task-relative and actually locatable at that ref.
+    expect(inspected.physical_delivery.action.source_ref.startsWith("/")).toBe(false);
+    expect(existsSync(join(f.taskDir, inspected.physical_delivery.action.source_ref))).toBe(true);
     expect(inspected.physical_input).toMatchObject({
       plan_ref: prepared.plan_ref, source_ref: prepared.plan_ref, actor: "close-operator",
     });
@@ -349,7 +353,9 @@ describe("T002 inspectDeliveryCloseState exposes physical delivery, input and ac
     expect(restored.physical_delivery.action.state).toBe("allowed");
 
     const passthrough = await taskCloseMain(["status", "--project=workflowhub", `--task=${f.id}`, `--task-path=${f.taskDir}`, `--plan-ref=${prepared.plan_ref}`], { cwd: f.worktree });
-    expect(passthrough.physical_delivery).toMatchObject({ status: restored.physical_delivery.status, action: { kind: "external", source_ref: prepared.plan_ref, recovery_condition: restored.physical_delivery.action.recovery_condition } });
+    expect(passthrough.physical_delivery).toMatchObject({ status: restored.physical_delivery.status, action: { kind: "external", source_ref: restored.physical_delivery.action.source_ref, recovery_condition: restored.physical_delivery.action.recovery_condition } });
+    expect(passthrough.physical_delivery.action.source_ref.startsWith("/")).toBe(false);
+    expect(existsSync(join(f.taskDir, passthrough.physical_delivery.action.source_ref))).toBe(true);
     expect(passthrough.physical_input).toMatchObject({ plan_ref: prepared.plan_ref, actor: "关闭 owner" });
   });
 });
@@ -467,5 +473,38 @@ describe("T002 latest matching grant and push-task scope (OCR-032-12/13, STD-R-0
     const headMismatch = closeProjection.resolveActionAuthorization(action, { ...planInfo, operations: ["push-task", "push"], authorizations: [wrongHead, pushTarget] });
     expect(headMismatch.state).toBe("waiting");
     expect(headMismatch.gaps.map((gap) => gap.code)).toContain("AUTHORIZATION_HEAD_MISMATCH");
+  });
+});
+
+
+describe("T002 portable action source_ref (SPEC-R-06)", () => {
+  it("ORACLE-CLOSE-ACTION: task-root absolute action sources become relative locatable refs; host paths outside the task root are filtered with a named gap", () => {
+    const taskRoot = "/tmp/owned-portable-action";
+    const relativeAction = closeProjection.portableActionSourceRef({
+      state: "allowed", kind: "external", actor: "close-operator", object: "close plan",
+      source_ref: `${taskRoot}/quality/evidence/close/2026-10-03-001-close-plan.json`,
+      recovery_condition: "resume", required: true, gaps: [],
+    }, taskRoot);
+    expect(relativeAction).toMatchObject({
+      state: "allowed",
+      source_ref: "quality/evidence/close/2026-10-03-001-close-plan.json",
+    });
+    const outside = closeProjection.portableActionSourceRef({
+      state: "allowed", kind: "external", actor: "close-operator", object: "close plan",
+      source_ref: "/Users/host/foreign/close-plan.json",
+      recovery_condition: "resume", required: true, gaps: [],
+    }, taskRoot);
+    expect(outside.source_ref).toBeNull();
+    expect(outside.state).toBe("unknown");
+    expect(outside.gaps).toEqual(expect.arrayContaining([
+      expect.objectContaining({ code: "ACTION_SOURCE_REF_UNPORTABLE", owner: expect.any(String), recovery_condition: expect.any(String) }),
+    ]));
+    expect(outside.gaps[0].message).not.toContain("quality/evidence/close/");
+    const symbolRef = closeProjection.portableActionSourceRef({
+      state: "allowed", kind: "read", actor: "reader", object: "review",
+      source_ref: "runtime/task/delivery-claims.mjs#readRouteCompletion",
+      recovery_condition: "resume", required: false, gaps: [],
+    }, taskRoot);
+    expect(symbolRef.source_ref).toBe("runtime/task/delivery-claims.mjs#readRouteCompletion");
   });
 });
