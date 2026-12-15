@@ -19,12 +19,13 @@
 - 依赖朝里：外层 → 内层，内层不知道外层存在；唯一装配点是 [stage-runtime](tools/cli/stage-runtime.mjs)。
 - 公共面恰七类（第 8 节）；违反信号＝内层出现路径、回执或框架 import，结构审查当场能看见。
 - 五条规则正文见 [specs/backend/architecture.md](specs/backend/architecture.md)；七类公共面与合同读法见 [specs/api/contract.md](specs/api/contract.md)。
+- 碰模块先写三行、三问看答案：[碰一个模块先判（三行记录）](specs/backend/architecture.md#碰一个模块先判三行记录)与[维护性三问：这一次的答案](specs/backend/architecture.md#维护性三问这一次的答案)；字段与判法只在正文写一次，本行只指路。
 
 ## 目录怎么分
 
-`src/` 业务模块三层（domain/ports/usecases）；`runtime/` 生产运行时与适配器；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口；`skills/` 可搬运技能。
+`src/` 业务模块三层（domain/ports/usecases）；`runtime/` 生产运行时与适配器；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口（make-decision、build-code、build-plan、build-prd）；`skills/` 可搬运技能。
 `specs/` 七域规则与合同；`docs/` 方法、ADR 与架构登记；`tests/` 跨模块测试；`config/` 配置模板；`contracts/` 记录字段合同；`fixtures/` 检查器坏样例；`metrics/` 旧指标 schema。
-`core/`、`scripts/` 是历史兼容区，保持原位；`graphify-out/` 是生成物不手改；目录职责唯一事实是 [move-map](docs/architecture/move-map.json)，新增文件先登记。
+`core/`、`scripts/` 是历史兼容区，保持原位；`graphify-out/` 是生成物不手改；`skills/legacy/` 是只读历史归档，不是活动技能；`skills/legacy/2026-12-14-original/` 保存转正前全量原件与逐文件 manifest，`workflows/start-task`、`workflows/build-task` 已退役、原件在 `skills/legacy/2026-12-14-original/workflows/retired/` 下；目录职责唯一事实是 [move-map](docs/architecture/move-map.json)，新增文件先登记。
 
 ### 核心模块
 
@@ -84,6 +85,8 @@
 | 代码改动 | [代码改动域规则表](specs/code-changes/README.md) | 动代码、改接口、加技能或交记录前；实现/审查 agent |
 | 外部引用 | [整包记录样张](skills/external/README.md)（采用卡；逐项台账已随任务归档，只读） | 新增或变更外部内容前；采用卡与登记 owner、后续卡与独立 reader |
 
+审查点、合同与配置路由：先读 [wh-review 五问一屏](skills/wh-review/SKILL.md#五问一屏) 与[配置与入口](skills/wh-review/SKILL.md#配置与入口)。
+
 ## 新功能怎么做
 
 1. 定域：读第 5 节，逐条核适用域的规则表，写下命中的规则与因此改了什么。
@@ -110,7 +113,9 @@
 - **public runtime 只有七类**：`doctor`、`status`、`run`、`review`、`verify`、`confirm`、`authorize`。其余只能是私有实现，不当公共流程节点。
 - **新增机制先登记**：职责、真实 consumer、owner、测试、删除条件。没有当前消费者的重复控制面不新增。
 - **报告不可变**：保留 provenance 与失败原件；摘要不覆盖来源，provider 失败不冒质量通过。
-- **post 的 make-decision 可写读** `decision-log.md`、`spec.md`、纯指针 `phases/index.md` 与索引内独立 Phase。
+- **post 的 make-decision 可写读** `decision-log.md`、`spec.md`、`prd.md`、`tasks/T*.md`、纯指针 `phases/index.md` 与索引内独立 Phase；路线终点：小改动在 make-decision 内交付，普通交 build-code，规划交 PRD 与具名任务，复杂交 build-plan。
+- **转正与退役**：2026-12-14 转正 33 个技能与 make-decision、build-code 两个工作流；`start-task`、`build-task` 退役；`decision-maker`、`phase-maker` 归档原件标 retired、现役保留（未转正）。
+- **审查配置按合同名**：`wh_review.stages` 只认 `direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal` 六个合同名，不接受阶段名、`mode` 或 `non_stage`。
 - **task 目录只留** `task.json`、`facts.jsonl`、`quality/reviews/`、`quality/tests/`、`index.json` 与必要证据；不建第二套进度权威。
 - **版本、归档与权利**：引用版本、归档绑定、权利或失败证据前，先读 [KR-EVID-001](specs/acceptance/evidence.md#kr-evid-001--分开版本事实归档绑定与权利)；经验规则退役或完成声明前，先读 [KR-DONE-001](specs/acceptance/done.md#kr-done-001--只退出已承接的对应规则)。
 
@@ -118,6 +123,7 @@
 
 - 重活交子代理，主上下文只收摘要与原件指针。
 - 质量裁决由独立来源、独立上下文产出，禁止自判。
+- 审查点按 [wh-review](skills/wh-review/SKILL.md) 的合同选路：文档异源走 third-review，代码异源走 OCR，两族不互换；测试由 run-phase 单派。
 - 主会话只给执行者 brief；执行者自派二级审查与测试，回传直接回执行者，主会话不代派、不转述。
 - 执行者不直接找用户；真歧义交主会话用 talk 问一次，答复回同一执行上下文。
 - 派发写四要素：目标、边界、输入引用、可检查结果。格式见

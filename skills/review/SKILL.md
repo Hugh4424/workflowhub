@@ -5,7 +5,7 @@ description: Report-only independent review lens for correctness, scope, evidenc
 
 # review
 
-`lens-only`; Standards/Spec/Fowler source: mattpocock/skills `b0618bc436ad893b3c5e84e55fba86586d34a404`, `skills/engineering/code-review/SKILL.md`. Use supplied materials, not tracker/setup/Git/network. Recheck pin/local deviations on iteration; never auto-follow HEAD.
+`lens-only`; use only the supplied packet, never tracker/setup/Git/network. Recheck the pin and local deviations on iteration; never auto-follow HEAD. Source authority: [catalog](../catalog.yaml#skills.review).
 
 ## 双轴消费与宿主分派
 
@@ -55,20 +55,15 @@ Finding fields: `severity`, `path`, optional `line`, `issue`, `root_cause`, `rec
 
 ## 页面审计摘要消费
 
-审查者回读报告原件；摘要只作证据指针。
+审查者回读报告原件，摘要只作证据指针。
 先核对象 `object` 的 `workspace`、`service`、`route`、`state`、`viewport`、`engine`、`engine_session`、`object_version`。
 对象身份缺项写具体字段、提供者与影响，不填默认值。
 再核唯一结果项名 `criteria[]`、覆盖边界 `coverage_limits[]` 与总评 `summary.overall`。
-四态逐项读：通过要可回读的 `evidence` 数组及 `{ref, sha256}`，失败保原事实与理由。
-未测要 `untested_reason`、缺项和恢复条件；不适用要理由与依据。
-`coverage_limits[]` 非空时不得读成通过；形状合法不代证据、对象绑定或页面结论。
-
-逐项追溯资产来源与许可、代码组件或 Storybook、真实页面与状态。
-设计源缺失时列缺口，按对象适用性记未测或不适用加依据。
+四态逐项读：通过要可回读的 `evidence` 数组及 `{ref, sha256}`；失败保原事实与理由；未测要 `untested_reason`、缺项和恢复条件；不适用要理由与依据。
+逐项追溯资产来源与许可、代码组件或 Storybook、真实页面与状态；设计源缺失时列缺口，按对象适用性记未测或不适用加依据。
 Storybook 未覆盖须列组件、状态、入口和恢复条件，不吞成通过。
-
-finding 通过既有 `evidence` 字段引用上述原件，沿用原白名单和单一 JSON 结果。
-不新增字段或第二对象；审查发现仍按原 Result 返回。
+`coverage_limits[]` 非空时不得读成通过；形状合法不代证据、对象绑定或页面结论。
+finding 通过既有 `evidence` 字段引用上述原件，沿用原白名单和单一 JSON 结果；不新增字段或第二对象，审查发现仍按原 Result 返回。
 终末只复核四项：审计报告、修复记录、受影响面回归、独立复验证据，不重跑全量。
 
 ## Result
@@ -77,10 +72,4 @@ Return exactly one JSON object: `{ "findings": [...] }`. Use packet paths/true l
 
 ## 写作
 
-创建或改写 agent 方法时，读取 `skills/spec-specify/SKILL.md`「技能写作规范（WR001）」；保步骤、条件、权限、失败强度和受保护字面，缺源报 unavailable，不复制规范。
-
-来源权威：[catalog](../catalog.yaml#skills.review)；本便携小卡非权威；单副本缺catalog时向来源维护者取登记。来源：garrytan/gstack review/SKILL.md。
-
-## 同仓方法依赖
-
-`workflows/build-code/SKILL.md`、`workflows/build-code/SKILL.md#最后-phase终末承接`、`skills/spec-specify/SKILL.md`；按上述条件提供可读原件。
+创建或改写 agent 方法时读 `skills/spec-specify/SKILL.md`「技能写作规范（WR001）」；保步骤、条件、权限、失败强度与受保护字面，缺源报 unavailable，不复制规范。同仓依赖 `workflows/build-code/SKILL.md`（含终末承接节）按上文条件取可读原件。

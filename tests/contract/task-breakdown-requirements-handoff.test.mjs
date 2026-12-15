@@ -114,9 +114,19 @@ const variant = (mutate) => { const fixture = base(); mutate(fixture); return fi
 describe('ORACLE-REQ-002 clause 0 reads both originals before translating', () => {
   test('clause 0 exists and starts from the two originals, not from a loose requirements list', () => {
     expect(clause0, 'clause 0 逐条翻译与确认').not.toBe('');
-    expect(clause0).toContain('开工先读两份原件');
-    expect(clause0).toContain('两份原件都 active 后');
+    // 断言的是第 0 条**声明的顺序**，不是某一版冻结文案：允许改字，但「开工先核」→「再读两份原件」
+    // →「两份原件都 active 后」这三件的先后必须成立。只判各自在场会被「三段倒序」判绿，所以比位置。
+    const prerequisite = clause0.indexOf('开工先核');
+    const originals = clause0.indexOf('再读两份原件');
+    const activeAfter = clause0.indexOf('两份原件都 active 后');
+    expect(prerequisite, 'clause 0 缺「开工先核」前置从句').toBeGreaterThanOrEqual(0);
+    expect(originals, 'clause 0 缺「再读两份原件」').toBeGreaterThanOrEqual(0);
+    expect(activeAfter, 'clause 0 缺「两份原件都 active 后」').toBeGreaterThanOrEqual(0);
+    expect(prerequisite, '「开工先核」必须排在「再读两份原件」之前').toBeLessThan(originals);
+    expect(originals, '「再读两份原件」必须排在「两份原件都 active 后」之前').toBeLessThan(activeAfter);
     expect(clause0).not.toContain('拿到全部原始需求后');
+    // 松散清单不得冒充两份原件：段首插一句「先读需求清单」也必须红。
+    expect(clause0).not.toContain('需求清单');
     expect(clause0).toContain('<task>-requirements-handoff.md');
     expect(clause0).toContain('<task>-denominator.md');
   });

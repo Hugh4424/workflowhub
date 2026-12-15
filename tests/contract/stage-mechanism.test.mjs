@@ -63,7 +63,7 @@ async function cliFixture() {
   const hostDir=join(home,'.config/workflowhub');mkdirSync(hostDir,{recursive:true});
   const providers=join(root,'providers.json');
   writeFileSync(providers,JSON.stringify({tiers:[['codex/owned']],providers:{'codex/owned':{enabled:true,model:'owned-model',command:process.execPath}},attachment_roots:[{root:attachments,sources:['.wh-review-packets']}]}));
-  writeFileSync(join(hostDir,'config.json'),JSON.stringify({task_dir:storage,third_review:{command:[process.execPath],config:providers,attachment_root:attachments},wh_review:{version:2,stages:{'build-code':{initial:['codex/owned'],mode:'full_only'}}}}));
+  writeFileSync(join(hostDir,'config.json'),JSON.stringify({task_dir:storage,third_review:{command:[process.execPath],config:providers,attachment_root:attachments},wh_review:{version:2,stages:{'code-phase':{initial:['codex/owned']},terminal:{initial:['codex/owned']}}}}));
   const env={...process.env,HOME:home,XDG_CONFIG_HOME:join(home,'.config'),WORKFLOWHUB_TASK_DIR:storage,PATH:bin+':'+process.env.PATH};
   for(const key of Object.keys(env))if(key.startsWith('GIT_'))delete env[key];
   const git=args=>execFileSync('git',args,{cwd:repo,env,encoding:'utf8',stdio:['ignore','pipe','pipe']});
@@ -219,7 +219,7 @@ describe('ORACLE-STAGE-MECHANISM',()=>{
     expect(readTaskFacts(old.root)[0].stage).toBe('verify-code');
   });
   it('selects the terminal effective mode using the existing build-code host route',()=>{
-    const wh={stages:{'build-code':{initial:['codex/owned'],mode:'full_only'}}};
+    const wh={stages:{'code-phase':{initial:['codex/owned']},terminal:{initial:['codex/owned']}}};
     expect(resolveTrustedReviewRoute(wh,'build-code',null,null,'terminal')).toMatchObject({mode:'single_round',initial:['codex/owned']});
     expect(resolveTrustedReviewRoute(wh,'build-code',null,null,'phase')).toMatchObject({mode:'full_only'});
     expect(()=>resolveTrustedReviewRoute(wh,'build-code',null,null,'unknown')).toThrow();

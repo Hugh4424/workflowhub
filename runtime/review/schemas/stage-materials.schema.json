@@ -7,7 +7,8 @@
     "surfaces",
     "stages",
     "non_stage",
-    "units"
+    "units",
+    "contracts"
   ],
   "properties": {
     "version": {
@@ -239,6 +240,38 @@
               ]
             }
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "contracts": {
+      "type": "object",
+      "required": [
+        "direction",
+        "detail",
+        "spec-maker",
+        "task-maker",
+        "code-phase",
+        "terminal"
+      ],
+      "properties": {
+        "direction": {
+          "$ref": "#/$defs/contractIdentity"
+        },
+        "detail": {
+          "$ref": "#/$defs/contractIdentity"
+        },
+        "spec-maker": {
+          "$ref": "#/$defs/contractIdentity"
+        },
+        "task-maker": {
+          "$ref": "#/$defs/contractIdentity"
+        },
+        "code-phase": {
+          "$ref": "#/$defs/contractIdentity"
+        },
+        "terminal": {
+          "$ref": "#/$defs/contractIdentity"
         }
       },
       "additionalProperties": false
@@ -602,6 +635,48 @@
           "items": {
             "const": "unit_material"
           }
+        },
+        "review_contract": {
+          "enum": [
+            "direction",
+            "detail",
+            "spec-maker",
+            "task-maker",
+            "code-phase",
+            "terminal"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "contractIdentity": {
+      "type": "object",
+      "required": [
+        "stage"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "make-decision",
+            "build-plan",
+            "build-prd",
+            "build-code"
+          ]
+        },
+        "track": {
+          "enum": [
+            "direction",
+            "detail"
+          ]
+        },
+        "review_kind": {
+          "const": "build_prd"
+        },
+        "scope": {
+          "enum": [
+            "phase",
+            "terminal"
+          ]
         }
       },
       "additionalProperties": false

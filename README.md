@@ -263,7 +263,7 @@ node tools/cli/run-checks.mjs
     "config": "<现有 3rd-review 配置的绝对路径>",
     "attachment_root": "<该配置已允许的绝对档案目录>"
   },
-  "wh_review": { "version": 2, "stages": {}, "non_stage": {} }
+  "wh_review": { "version": 2, "stages": {} }
 }
 ```
 
@@ -271,8 +271,8 @@ node tools/cli/run-checks.mjs
 
 - **必须是绝对路径**的三项：`task_dir`、`third_review.config`、`third_review.attachment_root`。
 - **`third_review.command`** 只要求"非空字符串或非空 argv 数组"，**不要求绝对路径**：写 `["node", "<...>/3rd-review.mjs"]` 或 `["/绝对/node", "<...>/3rd-review.mjs"]` 都行（实测两种都能通过 provider 检查）。
-- `wh_review` 必须是 `version: 2`。`stages` 的键是阶段名（`make-decision` 下再分 `direction`/`detail`，另有 `build-plan`、`build-code`、`verify-code`），`non_stage` 目前只接受 `build_prd`；每条路由形如 `{"initial": ["<provider-id>", ...], "mode": "single_round"}`。
-- `mode` 不能随手写：`make-decision`（按 `direction`/`detail` 分轨）、`build-plan` 必须是 `single_round`；`build-code` 必须是 `full_only`。不写 `mode` 时默认 `adaptive`，这几个阶段就会报 `mode must be ...`。
+- `wh_review` 必须是 `version: 2`。`stages` 的键是**审查合同名**：`direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal`；每条路由形如 `{"initial": ["<provider-id>", ...]}`。
+- 没有 `mode`：每个审查点只做一次，不为清 finding 重审；不再有 `non_stage`（`task-maker` 直接是合同名）。
 - **provider 和 model 的定义不在这个文件里**，归你的 3rd-review 配置；这里只写 provider ID。
 
 ### 给单个任务提高测试记录上限
@@ -342,27 +342,26 @@ node <broker 目录>/scripts/3rd-review.mjs doctor --config=<你的 3rd-review �
 
 ### wh_review 最小可用示例
 
-下面这份只保留真跑审查要用的三个阶段（`build-code` 是 `--check` 默认检查的那个）：
+下面这份列出六个审查合同（`code-phase` 是 `--check` 默认检查的那个）：
 
 ```json
 "wh_review": {
   "version": 2,
   "stages": {
-    "make-decision": {
-      "direction": { "initial": ["<provider-id>"], "mode": "single_round" },
-      "detail": { "initial": ["<provider-id>"], "mode": "single_round" }
-    },
-    "build-plan": { "initial": ["<provider-id>"], "mode": "single_round" },
-    "build-code": { "initial": ["<provider-id>"], "mode": "full_only" }
-  },
-  "non_stage": {}
+    "direction":   { "initial": ["<provider-id>"] },
+    "detail":      { "initial": ["<provider-id>"] },
+    "spec-maker":  { "initial": ["<provider-id>"] },
+    "task-maker":  { "initial": ["<provider-id>"] },
+    "code-phase":  { "initial": ["<provider-id>"] },
+    "terminal":    { "initial": ["<provider-id>"] }
+  }
 }
 ```
 
 哪些能空、哪些不能：
 
-- **能空**：`stages` 和 `non_stage` 整体写成 `{}`，接入 `--check` 仍然能过（`required` 只看 node 和 config）。但这样没有任何审查路由，`review_readiness.route` 会是 missing（`ROUTE_STAGE_ABSENT`: `no wh_review.stages.build-code route with providers is configured`），真跑审查不会有执行者。
-- **不能空**：每条路由的 `initial` 必须是非空的 provider ID 列表（空列表等于没配）；`mode` 必须按阶段对上（见上）；`make-decision` 必须嵌套 `direction`/`detail`，写成扁平会被判 `CONFIG_WH_REVIEW_ROUTE_INVALID`（消息里出现 `wh_review.stages.make-decision.initial is unsupported`）并 block 接入。
+- **能空**：`stages` 整体写成 `{}`，接入 `--check` 仍然能过（`required` 只看 node 和 config）。但这样没有任何审查路由，`review_readiness.route` 会是 missing（`ROUTE_STAGE_ABSENT`），真跑审查不会有执行者。
+- **不能空**：每条路由的 `initial` 必须是非空的 provider ID 列表（空列表等于没配）；键必须是六个合同名之一，旧阶段名（`make-decision`、`build-plan`、`build-code`、`verify-code`、`non_stage`）会被判 `CONFIG_WH_REVIEW_ROUTE_INVALID` 或 retired 并 block 接入。
 - **provider ID 白名单**：`claude-code`、`codex`、`cursor`、`grok`、`kimi`、`opencode`、`antigravity`、`pi`，可带 `/<profile>` 实例名。`dsh` 也在 ID 表里，但它是**宿主身份**，不能当审查 provider —— 用它会 `UNSUPPORTED_PROVIDER`（`dsh is a host identity for same-source exclusion, not a review provider`）。ID 还必须在 `third_review.config` 的 `providers` 里定义、可执行。
 - **真跑审查还要**：`ocr` ≥ 1.12.9；provider 对应的模型与账号在 3rd-review 侧配好。`--check` 的 `review_readiness` 只证明结构、路径与可执行文件在，不证明一次真实审查能出结果（见[已知限制](#已知限制)）。
 
@@ -479,17 +478,18 @@ cp "<config>.bak-<UTC 时间戳>-<8 位随机>" "<config>"
 
 ## 五段流程
 
-「五段」是历史标签（旧映射 make-decision/intake、build-spec/design、build-plan/plan、build-code/apply、verify-code/test-acceptance）；**当前 post 开发路线是三阶段**，`build-prd` 是独立的规划工作流，`build-spec` 属 pre/history 只读留存。术语原文在源码检出 `GLOSSARY.md`（发布包不带该文件）。
+「五段」是历史标签（旧映射 make-decision/intake、build-spec/design、build-plan/plan、build-code/apply、verify-code/test-acceptance）；**当前 post 三类型主线为 small／normal／planning**（小改动在 make-decision 内交付、普通交 build-code、规划交 PRD 与具名任务），复杂交 build-plan；`build-prd` 是独立的规划工作流，`build-spec` 属 pre/history 只读留存。术语原文在源码检出 `GLOSSARY.md`（发布包不带该文件）。
 
-| 当前阶段 | 使用方式 |
+| 当前主线 | 使用方式 |
 | --- | --- |
-| make-decision | 用户目标与方向收敛，写 decision-log.md |
-| build-plan | post 全局 spec 设计与独立 Phase 计划 |
-| build-code | 当前 Phase 实施、受影响测试和独立审查；最后 Phase 做终末独立核对和逐 AC 判断 |
+| small（小改动） | make-decision 内逐卡确认、实施、验证、审查并交付，不另跑 build-code |
+| normal（普通） | make-decision 交规格、独立 Phase 与纯指针索引，实施交 build-code |
+| planning（规划） | make-decision 交整体 PRD、具名任务与附录 B，不实施 |
+| complex（复杂） | make-decision 交方向，规格与 Phase 交 build-plan |
 
 `build-prd`：独立规划工作流，消费已确认方向并形成任务地图与产品需求，不新增正式开发阶段。`build-spec`：pre/history 的设计方法，只读留存。
 
-post 日常路线 make-decision → build-plan → build-code。两道人为门是方向与计划选择；三审查点为 build-plan 合并、build-code 每 Phase、build-code 终末。文档审查 wh-review，代码审查 OCR：OCR 不可用（命令不存在，或版本低于 1.12.9）如实记 `unavailable`/`unknown`，不换执行者，保留检测输出与原始失败；`architect-code-review` 是同源补充轴，独立执行，与 OCR 可用性无关。
+post 主线按上面的三类型走（small／normal／planning，复杂走 build-plan）。三审查点保留，按 wh-review 的六个合同名选路：`direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal`（配置的 `wh_review.stages` 也只认这六个名字）。文档审查走 wh-review 的 third-review，代码审查走 OCR，两族不互换；OCR 不可用（命令不存在，或版本低于 1.12.9）如实记 `unavailable`/`unknown`，不换执行者，保留检测输出与原始失败；`architect-code-review` 是同源补充轴，独立执行，与 OCR 可用性无关。
 
 段规则原文：源码检出 `docs/standard-workflow.md`（发布包 `runner/docs/standard-workflow.md`）。入口技能在 `workflows/`，可搬运技能在 `skills/`，生产代码在 `runtime/`，命令行工具在 `tools/cli/`。
 

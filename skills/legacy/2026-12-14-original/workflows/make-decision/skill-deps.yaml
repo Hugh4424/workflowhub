@@ -1,0 +1,167 @@
+stage: make-decision
+# Local portable execution files; public release policy remains with its owner.
+files:
+  - SKILL.md
+  - skill-deps.yaml
+  - steps.json
+  - references/step-update-timing.md
+  - scripts/entry-evaluation.mjs
+  - flows/small/SKILL.md
+  - flows/small/steps.json
+  - flows/normal/SKILL.md
+  - flows/normal/steps.json
+  - flows/planning/SKILL.md
+  - flows/planning/steps.json
+skills:
+  - name: unit-kernel
+    path: skills/unit-kernel/SKILL.md
+    trigger: shared_rules_kernel_version_and_clause_reference
+  - name: knowledge-graph
+    path: skills/knowledge-graph/SKILL.md
+    trigger: stage_opening_and_research_and_diverge_internal_knowledge
+  - name: talk-with-zhipeng
+    path: skills/talk-with-zhipeng/SKILL.md
+    trigger: dynamic_oi_driven_talk_batches_and_outline_confirmation_and_per_package_five_segments
+  - name: decision-maker
+    path: skills/decision-maker/SKILL.md
+    trigger: step9_package_convergence_and_per_package_eleven_cell_card_cold_read_six_and_adversarial_nine_same_reviewer_two_rounds
+  - name: spec-maker
+    path: skills/spec-maker/SKILL.md
+    trigger: normal_flow_step4_dispatch_and_step5_same_instance_three_artifacts; small_flow_step5_per_phase_pipeline_each_card_to_main_session（小改动路线第五步逐 Phase 流水：每写完一张 Phase 卡交主会话）
+  - name: spec-task
+    path: skills/spec-task/SKILL.md
+    trigger: planning_flow_step7_per_package_named_task_file_field_criteria
+  - name: spec-prd
+    path: skills/spec-prd/SKILL.md
+    trigger: planning_flow_step5_first_call_and_step7_per_package_overall_prd_and_three_column_map
+  - name: spec-specify
+    path: skills/spec-specify/SKILL.md
+    trigger: normal_flow_specification_increment_requirements_acceptance_trace
+  - name: spec-plan
+    path: skills/spec-plan/SKILL.md
+    trigger: normal_flow_independent_phase_and_pointer_index
+  - name: spec-clarify
+    path: skills/spec-clarify/SKILL.md
+    trigger: normal_flow_step5_read_classify_ten_dimensions_branch_continue
+  - name: grill-with-docs
+    path: skills/grill-with-docs/SKILL.md
+    trigger: after_detail_advice_full_owner_method_or_resolved_domain_term_change_during_decision
+  - name: decision-log
+    path: skills/decision-log/SKILL.md
+    trigger: decision_record
+  - name: solution-research
+    path: skills/solution-research/SKILL.md
+    trigger: four_route_shared_research_exit_before_first_breakdown_method_read_formal_intent_write_and_package_author_dispatch
+  - name: deep-research
+    path: skills/deep-research/SKILL.md
+    trigger: proportionate_research
+  - name: anysearch
+    path: skills/anysearch/SKILL.md
+    trigger: approved_external_discovery_by_deep_research
+  - name: wh-review
+    path: skills/wh-review/SKILL.md
+    trigger: review
+  - name: spec-analyze
+    path: skills/spec-analyze/SKILL.md
+    trigger: stage_end_consistency
+  - name: stage-handoff
+    path: skills/stage-handoff/SKILL.md
+    trigger: stage_end_human_handoff
+  - name: stage-reflection
+    path: skills/stage-reflection/SKILL.md
+    trigger: actual_stage_end_process_issue_optional
+  - name: answer-as-page
+    path: skills/answer-as-page/SKILL.md
+    trigger: route_cockpit_criteria_and_actual_update_times_except_small
+  - name: stage-close
+    path: skills/stage-close/SKILL.md
+    trigger: small_or_normal_physical_delivery_after_implementation_and_applicable_review
+  - name: design-source-readiness
+    path: skills/design-source-readiness/SKILL.md
+    trigger: make_decision_step_one_ui_design_source_readiness
+  - name: frontend-prototype-render
+    path: skills/frontend-prototype-render/SKILL.md
+    trigger: make_decision_step_one_ui_no_draft_prototype_handoff
+runtime_capabilities:
+  - id: node
+    kind: cli
+    version_policy: '>=24'
+    doctor:
+      - node
+      - '--version'
+    required_when: always
+    absence_semantics: diagnostic
+  - id: shell
+    kind: cli
+    doctor:
+      - sh
+      - '-c'
+      - exit 0
+    required_when: always
+    absence_semantics: diagnostic
+  - id: process
+    kind: cli
+    doctor:
+      - ps
+      - '-p'
+      - '1'
+    required_when: research_or_review
+    absence_semantics: diagnostic
+  - id: git
+    kind: cli
+    doctor:
+      - git
+      - '--version'
+    required_when: implementation_selected
+    absence_semantics: diagnostic
+external_capabilities:
+  - id: graphify
+    kind: cli
+    doctor:
+      - graphify
+      - '--help'
+    required_when: internal_knowledge_research
+    absence_semantics: diagnostic
+  - id: ocr-cli
+    kind: cli
+    version_policy: '>=1.12.9'
+    doctor:
+      - ocr
+      - '--version'
+    required_when: code_review
+    absence_semantics: diagnostic
+  - id: host-subagent
+    kind: host
+    doctor:
+      - host-capability
+      - host-subagent
+    required_when: research_or_review
+    absence_semantics: diagnostic
+  - id: wh-review-provider
+    kind: review
+    doctor:
+      - workflowhub-capability
+      - wh-review-provider
+    required_when: review
+    absence_semantics: diagnostic
+  - id: muyu-search-mcp
+    kind: mcp
+    doctor:
+      - host-capability
+      - muyu-search-mcp
+    required_when: external_research_approved
+    absence_semantics: diagnostic
+  - id: anysearch-api
+    kind: host
+    doctor:
+      - workflowhub-capability
+      - anysearch-api
+    required_when: external_research_approved
+    absence_semantics: diagnostic
+  - id: web-fetch
+    kind: host
+    doctor:
+      - workflowhub-capability
+      - web-fetch
+    required_when: external_research_approved
+    absence_semantics: diagnostic

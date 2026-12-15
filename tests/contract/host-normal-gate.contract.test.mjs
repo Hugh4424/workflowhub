@@ -14,6 +14,7 @@
 //
 // 反例（注入式）：只删第 6 步门段后本文件文档断言必须红；把 --material-root 指向
 // 前缀相同的另一个目录后 receipt 校验必须红；缺前置输出、多一行 sha、行序错都必须红。
+import { decisionPackages } from "../support/workflow-methods.mjs";
 import { afterEach, describe, expect, it } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -123,7 +124,8 @@ const CONFIRM_GATE = [
 ];
 const HANDOFF = ["host-gate-<P#>-display.output", "host-gate-<P#>-confirm.output", "host_gate_ref", "首写前"];
 
-describe(`${ORACLE} 普通流程停点与 receipt 规格`, () => {
+const packages = decisionPackages();
+if (!packages[0].split) describe(`${ORACLE} 普通流程停点与 receipt 规格`, () => {
   it("第 5 步写了「并入先于展示」：共享材料并入必须早于第 7 步展示", () => {
     const step5 = section(read(NORMAL), "5. `write-light-materials`");
     expect(missing(step5, ["并入先于展示"])).toEqual([]);
@@ -353,7 +355,7 @@ const cleanEnv = () => {
 };
 const git = (cwd, ...argv) => execFileSync("git", argv, { cwd, env: cleanEnv(), encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
-function entryFixture() {
+function entryFixture({ normal = false, feature = true } = {}) {
   const root = trackedDir("p4-normal-entry-");
   const repo = join(root, "repo"), worktree = join(root, "worktree"), storage = join(root, "storage"), home = join(root, "home");
   const taskId = "p4-normal-owned";
@@ -369,8 +371,15 @@ function entryFixture() {
   mkdirSync(phaseDir, { recursive: true });
   mkdirSync(join(worktree, "specs", "modules"), { recursive: true });
   writeFileSync(join(worktree, "specs", "modules", "capture-settlement.md"), FIXTURE_MODULE_DOC);
-  writeFileSync(join(materialRoot, "decision-log.md"), DECISION_LOG);
-  writeFileSync(join(materialRoot, "spec.md"), specText());
+  const choice = "quality/evidence/choice.md";
+  if (normal) {
+    mkdirSync(join(taskDir, "quality/evidence"), { recursive: true });
+    mkdirSync(join(taskDir, "quality/tests"), { recursive: true });
+    writeFileSync(join(taskDir, choice), "受控夹具，选择普通。\n");
+  }
+  const route = normal ? `\n## 级别与路线\n- 用户选择：普通\n- 原 ref：${choice}\n` : "";
+  writeFileSync(join(materialRoot, "decision-log.md"), (feature ? DECISION_LOG : "# 决策日志\n") + route);
+  writeFileSync(join(materialRoot, "spec.md"), specText(feature ? SECTION_TEXT : ""));
   writeFileSync(join(materialRoot, "phases/index.md"), INDEX_TEXT);
   writeFileSync(join(materialRoot, PHASE_REF), phaseDoc());
   git(worktree, "add", "specs");
@@ -398,6 +407,37 @@ function entryFixture() {
 }
 
 describe(`${ORACLE} 首写前 build-code readiness 程序门`, () => {
+  it("普通新功能只消费当前 Phase 的同版展示与确认，缺件或版本漂移不写游标", () => {
+    const fixture = entryFixture({ normal: true });
+    const { materialRoot, taskDir } = fixture;
+    const inputs = ["spec.md", "phases/index.md", PHASE_REF, "decision-log.md"];
+    const receipt = (point, argv) => writeFileSync(join(taskDir, "quality/tests", `host-gate-P1-${point}.output`),
+      buildReceipt({ argv, cwd: materialRoot, inputs, startedAt: new Date().toISOString() }));
+    const original = fixture.factsBytes();
+    const refused = (reason) => {
+      const result = fixture.runEntry();
+      expect(result.exit).not.toBe(0);
+      expect(result.stderr).toMatch(reason);
+      expect(fixture.factsBytes()).toEqual(original);
+    };
+    refused(/HOST-GATE-RECEIPT-INVALID.*display/);
+    receipt("display", `node ${RUN_CHECKS} --material-root ${materialRoot} --stage=make-decision`);
+    refused(/HOST-GATE-RECEIPT-INVALID.*confirm/);
+    receipt("confirm", `shasum -a 256 ${inputs.join(" ")}`);
+    const log = join(materialRoot, "decision-log.md"), before = readFileSync(log);
+    writeFileSync(log, before.toString() + "\n变更\n");
+    refused(/HOST-GATE-RECEIPT-INVALID.*decision-log.md/);
+    writeFileSync(log, before);
+    const result = fixture.runEntry();
+    expect(result.exit, summarise(result)).toBe(0);
+    expect(fixture.cursorCount()).toBe(1);
+  });
+
+  it("普通旧改沿原 readiness 开工，无需新功能展示回执", () => {
+    const result = entryFixture({ normal: true, feature: false }).runEntry();
+    expect(result.exit, summarise(result)).toBe(0);
+  });
+
   it("首写门失败：非零、facts.jsonl 字节不变、无新游标；首写前后 porcelain 对得上写集", () => {
     const fixture = entryFixture();
     const first = fixture.runEntry();
@@ -430,5 +470,24 @@ describe(`${ORACLE} 首写前 build-code readiness 程序门`, () => {
     expect(outside(statusPaths(porcelain())), "首写后新增必须都在写集内").toEqual([]);
     writeFileSync(join(fixture.worktree, "outside.txt"), "out of scope\n");
     expect(outside(statusPaths(porcelain())).length, "写集外新增必须被发现").toBeGreaterThan(0);
+  });
+});
+
+for (const pkg of packages.filter(pkg => pkg.split)) describe(`${ORACLE} ${pkg.dir} 普通交接`, () => {
+  it("按实际步骤先并入、再展示、再确认，最后带同版交接", () => {
+    const write = pkg.step("normal",5), review = pkg.step("normal",6);
+    const confirm = pkg.step("normal",7), handoff = pkg.step("normal",9);
+    expect(write).toMatch(/并入.*spec.*phases\/index/);
+    expect(review).toMatch(/不展示.*不取确认/);
+    const display = pkg.materials(review, "display");
+    for (const signal of ["test -f spec.md", "test -f phases/index.md", "test -f phases/", "grep -F",
+      "run-checks.mjs --material-root", "--stage=make-decision", "材料根", "partial", "facts.new_feature",
+      "new-feature: applies=true gaps=0", "host-gate-<P#>-display-rejected.output", "host-gate-<P#>-display.output",
+      "shasum -a 256 spec.md phases/index.md phases/<本卡> decision-log.md"]) expect(display).toContain(signal);
+    const compare = pkg.materials(confirm, "confirm");
+    for (const signal of ["重跑","sha unchanged","material_sha256","host-gate-<P#>-confirm.output","不取确认"]) expect(compare).toContain(signal);
+    for (const signal of ["host_gate_ref","display","confirm","首写","build-code","phase_progress"]) expect(handoff).toContain(signal);
+    expect(() => pkg.materials(review.replace("materials.md#display","materials.md#confirm"), "display")).toThrow();
+    expect(() => pkg.materials(confirm.replace("materials.md#confirm","materials.md#display"), "confirm")).toThrow();
   });
 });

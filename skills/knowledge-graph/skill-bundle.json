@@ -3,6 +3,7 @@
   "skill": "knowledge-graph",
   "files": [
     "SKILL.md",
-    "references/knowledge-reuse.md"
+    "references/knowledge-reuse.md",
+    "references/update-recipe.md"
   ]
 }

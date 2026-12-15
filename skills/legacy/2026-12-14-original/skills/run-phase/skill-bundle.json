@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "skill": "run-phase",
+  "files": [
+    "SKILL.md",
+    "references/evidence.md",
+    "references/external-ocr.md",
+    "references/parallel-and-cursor.md",
+    "references/roles.md",
+    "references/unit-retro.md"
+  ]
+}

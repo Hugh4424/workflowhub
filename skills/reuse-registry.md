@@ -10,8 +10,15 @@
 | build-plan | 把已确认方向写成规格与独立Phase计划。 | [读取正文](../workflows/build-plan/SKILL.md) |
 | build-code | 按当前Phase实施、验证和修复，最后Phase独立核实际效果与剩余缺口。 | [读取正文](../workflows/build-code/SKILL.md) |
 | build-prd | 整理已确认方向的产品表达与任务组PRD。 | [读取正文](../workflows/build-prd/SKILL.md) |
-| start-task | make-decision 的精简候选入口（明确试用时选择；承接 make-decision）：先调研与同版答复，再意图翻译与拆包。 | [读取正文](../workflows/start-task/SKILL.md) |
-| build-task | build-code 的精简候选入口（明确试用时选择；承接 build-code）：按 Phase 实施、验证、独立审查与收口。 | [读取正文](../workflows/build-task/SKILL.md) |
+
+## 已退役入口（历史记录）
+
+2026-12-14 退役，不再作为现役入口；原字节归档于 `skills/legacy/2026-12-14-original/workflows/retired/`。退役依据与回执见 `quality/evidence/retirement-audit.md`、`quality/evidence/retirement-exec.md`。
+
+| 名字 | 退役日期 | 说明 | 归档路径 |
+| --- | --- | --- | --- |
+| start-task | 2026-12-14 | make-decision 的精简候选；无运行入口/测试依赖，缺 `steps.json`/`flows`。 | `skills/legacy/2026-12-14-original/workflows/retired/start-task/` |
+| build-task | 2026-12-14 | build-code 的精简候选；无运行入口/测试依赖，缺 `steps.json`。 | `skills/legacy/2026-12-14-original/workflows/retired/build-task/` |
 
 ## 技能入口
 
@@ -27,8 +34,8 @@
 | decision-log | 把已确认方向写为唯一决策与需求记录。 | [读取正文](decision-log/SKILL.md) |
 | decision-maker | make-decision 第 9 步逐包收敛：调研、设计、审查三角色，十一格卡，同源两路与独立异源审；主会话唯一写手。 | [读取正文](decision-maker/SKILL.md) |
 | task-breakdown | 三阶段开头把需求拆成可核单元：一手来源、分母＝源条目、逐需求五问、每包人话卡。 | [读取正文](task-breakdown/SKILL.md) |
-| solution-research | make-decision 四档共用调研出口：首次读拆包、首次写正式意图、首次派包作者前，先交现状依据、候选取舍、具体草图与用户同版肯定答复。 | [读取正文](solution-research/SKILL.md) |
-| skill-prune | 盘点并精简面向代理的文本：逐声明分类、先转可执行检查再删、预登记盲评淘汰，失败模式转测试或 lint。 | [读取正文](skill-prune/SKILL.md) |
+| solution-research | make-decision 四档共用调研出口：第 3 步研究出口、首次读拆包、首次派包作者前，先交现状依据、候选取舍、具体草图与用户同版肯定答复；正式意图写入门属需求发现闸，不在本出口。 | [读取正文](solution-research/SKILL.md) |
+| skill-prune | 盘点并精简面向代理的文本：逐声明分 R/E/C/G/J；护栏默认先转检查再删，合同不删；压缩/检查覆盖/任务质量三指标验收，收口回收证据与临时树。 | [读取正文](skill-prune/SKILL.md) |
 | unit-kernel | 四阶段共用的规则内核：审查周期、唯一写主、能定不问、升版核读者、发现四态、审查角色与终审分界，及设计与执行两条流水线；只按条号引用，不复制正文。 | [读取正文](unit-kernel/SKILL.md) |
 | deep-research | 方向仍有关键未知，需要深度调研与可回读来源。 | [读取正文](deep-research/SKILL.md) |
 | grill-with-docs | 通过追问检验方案，并维护术语与架构决定。 | [读取正文](grill-with-docs/SKILL.md) |
@@ -40,11 +47,11 @@
 | spec-specify | 从已确认决定起草规格与全局实现设计骨架，或查写作方法 Q01–Q13。 | [读取正文](spec-specify/SKILL.md) |
 | spec-clarify | 已有规格存在影响实施的歧义，需要澄清。 | [读取正文](spec-clarify/SKILL.md) |
 | spec-plan | 把实现设计写入规格，拆成各自可交付的Phase。 | [读取正文](spec-plan/SKILL.md) |
-| spec-maker | 普通路线第四步逐包收敛并当场交 spec 增量、独立 Phase 与索引行；七步只排时序，写法复用 spec-specify／spec-plan／spec-clarify。 | [读取正文](spec-maker/SKILL.md) |
+| spec-maker | 普通路线第四步逐包收敛并当场交 spec 增量、独立 Phase 与索引行；主文件留 11 步触发词与完成条件，详细步骤在 references/。 | [读取正文](spec-maker/SKILL.md) |
 | phase-maker | build-plan 第 6 步的拆卡与回读契约；完整写作方法复用 spec-plan。 | [读取正文](phase-maker/SKILL.md) |
 | task-maker | build-prd 第 4 步的同作者任务分节与地图供件契约；完整 PRD 方法复用 spec-prd。 | [读取正文](task-maker/SKILL.md) |
 | spec-task | 一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收与前置供件四件；旧同稿任务节与规划 tasks/ 两处消费。 | [读取正文](spec-task/SKILL.md) |
-| run-phase | build-code 第 2–9 步的窄执行契约；完整方法与写权仍在 build-code 正文。 | [读取正文](run-phase/SKILL.md) |
+| run-phase | build-code 第 2–9 步的窄执行契约；主文件留 8 步与边界串，角色/证据/并行等参考在 references/。 | [读取正文](run-phase/SKILL.md) |
 | module-split | 给模块定边界、判断两个功能该拆该并或写例外时；先出拆并卡，缺卡不写规格增量也不选落点。 | [读取正文](module-split/SKILL.md) |
 | spec-analyze | 阶段结束核需求、材料、实现与证据是否一致。 | [读取正文](spec-analyze/SKILL.md) |
 | architect-code-review | 审查实现的正确性、生命周期、接口消费者与测试强度。 | [读取正文](architect-code-review/SKILL.md) |

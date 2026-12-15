@@ -21,7 +21,18 @@ _Avoid_: 主仓目录、源码副本、按日期或人名的分支名。
 **业务仓**：承载真实业务内容、由用户维护的仓库，与工具仓分开；经验文件写在业务仓自己的 `specs/` 下。
 _Avoid_: 把别项目的经验写回工具仓、把工具仓当默认承接者。
 
-**开发阶段**：组织方向、计划、实施和验证职责的开发工作窗口，当前 post 开发路线为 make-decision → build-plan → build-code。
+<a id="development-stage"></a>
+**开发阶段**（`development-stage`）：组织方向、计划、实施和验证职责的开发工作窗口；当前 post 三类型主线为 small／normal／planning（小改动在 make-decision 内交付、普通交 build-code、规划交 PRD 与具名任务），复杂交 build-plan。
+
+- **作用域**：任务与路线；描述开发工作窗口与阶段身份，不描述质量结论。
+- **边界**：不包含 Phase、任意工具调用或历史五段标签；不同阶段不因同一会话混称。
+- **关系**：一个任务按所选路线经过一个或多个开发阶段；make-decision 是入口，build-code 承接实施。
+- **业务不变量**：`start-task`、`build-task` 已退役，不再是阶段入口；历史五段标签只作历史含义。
+- **指向**：[make-decision 入口路由](<workflows/make-decision/SKILL.md#入口路由>)、[build-code 内核接线](<workflows/build-code/SKILL.md#内核接线>)。
+- **owner**：阶段方法 owner（make-decision、build-code）。
+- **最近核对**：2026-12-15，本工作树 make-decision 四档路由、build-code 入口与退役记录。
+- **状态**：changed（路线口径更新）
+
 _Avoid_: Phase、任意工具调用、把历史五段标签当成当前五个活跃开发阶段。
 
 **build-prd 规划工作流**：消费已确认方向、形成任务地图及完整产品需求的独立规划路线，不新增正式开发阶段或替代当前开发材料。
@@ -173,6 +184,20 @@ _Avoid_: 把「回执存在」说成「输出可复用」、把失败保留的�
 **oracle（验证真相源）**：独立于待实现逻辑、能够判别目标行为真假的预期结果与判定依据。
 _Avoid_: 从实施重新算期望、把环境或收集错误当目标失败；方法见[spec-plan](<skills/spec-plan/SKILL.md#L35-L59>)。
 
+<a id="test-route"></a>
+**测试路线（test_simulated／test_e2e）**（`test-route`）：E2E 夹具里逐条确认的模拟答复来源，只用于测试、不冒充真实交付；它与 test-routing-advisor 选主测试层级不是同一概念。
+
+- **作用域**：需求逐条确认批次的来源判定。
+- **边界**：真实交付只认 `ask_user_question`；测试路线仍要可读的 `answer_ref`、与当前字节一致的 `answer_sha256`、匹配的 `question_ref`／`questionItemId`。
+- **关系**：读取结果带 `testRoute: true` 与 `testSources`；未知来源（如 `fake_source`、`self`）仍按 `intent_confirmation` 停。
+- **业务不变量**：测试路线不放宽引用与字节校验；真实任务不得借测试路线发布正式意图。
+- **指向**：[逐条确认批次](<workflows/make-decision/references/requirements.md#intent-confirmations>)。
+- **owner**：需求发现方法 owner。
+- **最近核对**：2026-12-15，`src/requirements-gate/domain/requirements-gate-rule.mjs` 的测试路线分支与 `quality/evidence/fixes/test-route-gate.md`。
+- **状态**：changed（本轮新增词条）
+
+_Avoid_: 把测试路线当交付路径、用测试来源补真实用户答复、与 test-routing-advisor 的主测试路线混称。
+
 <a id="quality-facts-and-originals"></a>
 **质量事实与原件**（`quality-facts-and-originals`）：真实测试、审查、来源及失败的观察记录；原件是对应实际执行、保留原始内容的单一来源，缺失保持未知或不可用。
 - **作用域**：所有阶段的质量判断与交付声明；只管「拿什么作证」，不授予工作许可。
@@ -281,8 +306,33 @@ _Avoid_: 用页面可点通过业务、在 mock 上造真实成功。
 
 ### 独立质量判断
 
-**独立审查与三审查点**：独立审查是由独立来源和上下文观察交付质量的工作；开发的三个保留审查点是计划合并、每 Phase 代码审查和终末代码审查。
-_Avoid_: 实施者自判、同源补充冒异源、review pass 充操作授权；执行分工见[build-code](<workflows/build-code/SKILL.md#L42-L54>)和[build-code 终末](<workflows/build-code/SKILL.md#最后-phase终末承接>)。
+<a id="independent-review-and-three-points"></a>
+**独立审查与三审查点**（`independent-review-and-three-points`）：独立审查是由独立来源和上下文观察交付质量的工作；开发保留计划合并、每 Phase 代码审查和终末代码审查三个审查点，当前各路线审查点与合同见 [wh-review 审查点矩阵](<skills/wh-review/SKILL.md#审查点矩阵唯一权威>)。
+
+- **作用域**：质量判断的来源、观察对象与保留审查点。
+- **边界**：不管工作许可、任务行动授权和业务验收；审查通过不授权实施或删除。
+- **关系**：审查点由合同名取 provider 路由；审查发现进入发现处置与风险承担。
+- **业务不变量**：独立来源、独立上下文；同一审查点只做一次，不因 findings 数量追加轮次。
+- **指向**：[wh-review 五问一屏](<skills/wh-review/SKILL.md#五问一屏>)、[build-code 终末](<workflows/build-code/SKILL.md#最后-phase终末承接>)。
+- **owner**：wh-review 维护者。
+- **最近核对**：2026-12-15，wh-review 审查点矩阵与两条异源路径。
+- **状态**：changed（来源指针与原审查点口径更新）
+
+_Avoid_: 实施者自判、同源补充冒异源、review pass 充操作授权；执行分工见 [wh-review 五问一屏](<skills/wh-review/SKILL.md#五问一屏>) 与 [build-code 终末](<workflows/build-code/SKILL.md#最后-phase终末承接>)。
+
+<a id="review-point-contract-names"></a>
+**审查点与合同名**（`review-point-contract-names`）：wh-review 按路线确定审查点，每个审查点对应一份合同；`wh_review.stages` 的键是六个合同名 `direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal`。
+
+- **作用域**：审查配置与路由；不描述具体审查问题或质量结论。
+- **边界**：不是开发阶段名；每个审查点只做一次，不配轮次策略，不接受 `mode` 或 `non_stage`。
+- **关系**：合同名取 provider 路由；文档异源走 third-review，代码异源走 OCR，测试由 run-phase 单派。
+- **业务不变量**：同族来源只记 `same_source_degraded`，不计异源；不得用 OCR 冒充文档审或反向。
+- **指向**：[wh-review 审查点矩阵](<skills/wh-review/SKILL.md#审查点矩阵唯一权威>)、[合同选择表](<skills/wh-review/SKILL.md#合同选择表>)、[配置与入口](<skills/wh-review/SKILL.md#配置与入口>)。
+- **owner**：wh-review 维护者。
+- **最近核对**：2026-12-15，`skills/wh-review/SKILL.md` 与 `review-policy.mjs` 的 `REVIEW_CONTRACTS`。
+- **状态**：changed（本轮新增词条）
+
+_Avoid_: 按阶段名配置、写 mode 重试、拿同族 provider 冒异源、把测试并进 wh-review。
 
 **finding（发现）**：有原始来源、具体依据和影响的审查发现；有效单源问题不会因独立来源数量不足而失去意义。
 _Avoid_: 覆盖未知伪造问题、空 findings 证明全部正确。
@@ -311,6 +361,20 @@ _Avoid_: 正式材料替身、质量裁决、授权或新的机器进度；方�
 
 **业务仓经验文件**：业务仓根下 `specs/Improvements.md` 这一份文件，记录仍需人决定的未解待办和尚未进入规范的观察；已验证且已由规范同步写入规范的经验不再新增在这里，历史条目保留待迁移。按该仓模块分节、每节一张小表。
 _Avoid_: 工具仓回落、仓根旧位置、第二账本、机器状态、未选候选当已采纳、无真实解决答复就清理、把已验证经验继续堆在这里；方法见[stage-reflection](<skills/stage-reflection/SKILL.md#方法>)，位置见 [ADR-0049](<docs/adr/0049-experience-file-under-specs-and-merged-with-todos.md>)。
+
+<a id="skill-promotion-and-legacy-archive"></a>
+**技能转正与 legacy 归档**（`skill-promotion-and-legacy-archive`）：转正把候选技能与工作流整包替换进活动位置并同步登记；转正前完整原件存 `skills/legacy/<日期>-original/`，含逐文件 sha256、来源与替换者的 manifest，只读。
+
+- **作用域**：技能与工作流的版本交接和退役记录。
+- **边界**：归档不是活动技能，`skills/legacy/` 不参与活动扫描；退役标注不等于删除。
+- **关系**：转正替换活动字节；退役入口与未转正技能的旧原件在归档标 retired。
+- **业务不变量**：活动字节与归档原件都可按 manifest 核对；同一路径不能同时充当现行与历史权威。
+- **指向**：[legacy manifest](<skills/legacy/2026-12-14-original/manifest.json>)、转正报告 `quality/evidence/promotion/report.md`（任务根证据，2026-12-15 侧车归档）。
+- **owner**：技能登记维护者。
+- **最近核对**：2026-12-15，manifest 603 个文件；33 个技能与 make-decision、build-code 转正；start-task、build-task 退役；decision-maker、phase-maker 归档标 retired、现役保留。
+- **状态**：changed（本轮新增词条）
+
+_Avoid_: 把 legacy 当活动技能、把退役标注当已删除、拿归档原件补现状。
 
 **可搬运技能、工作流与窄工具**：技能承载可独立消费的方法，工作流组织责任和调用顺序，窄工具承接已有具体事实职责；它们的存在不证明某次执行已发生。
 搬运判定只约束技能：单个技能目录复制到仓外空目录后，正文引用须在副本内可解析，或写明同仓依赖且与登记一致；皆不满足即断链，工作流与窄工具不适用该判定。
@@ -361,7 +425,7 @@ _Avoid_: 对仅改编或手工整理的内容算指纹、把指纹当成上游�
 
 ## Flagged ambiguities
 
-- **“五段”**：旧标签 make-decision/intake、build-spec/design、build-plan/plan、build-code/apply、verify-code/test-acceptance 的历史含义保留；当前 post 开发路线为三阶段，build-spec 属 pre/history，build-prd 是独立规划工作流。此区分不更改全仓历史标题或重定义运行阶段。
+- **“五段”**：旧标签 make-decision/intake、build-spec/design、build-plan/plan、build-code/apply、verify-code/test-acceptance 的历史含义保留；当前 post 三类型主线为 small／normal／planning（小改动在 make-decision 内交付、普通交 build-code、规划交 PRD 与具名任务），复杂交 build-plan，build-spec 属 pre/history，build-prd 是独立规划工作流；start-task、build-task 已退役。此区分不更改全仓历史标题或重定义运行阶段。
 - **“Task”**：本表以“任务”指业务身份，以“实施 Task”指 Phase 内交付卡；讨论归属不明时先定位所指对象。
 - **“收口”**：可能被读成每阶段末动作或物理关闭；本表区分**阶段收口**（每阶段末收尾动作，产出经验与交接）与**物理 close**（归档、删除与交付清理），两者不互相代替。
 - **“确认/授权”**：内容确认、任务行动授权与 Git 授权记录分属不同含义；是否覆盖某个新增动作需读原用户答复及范围，不从术语定义推定。

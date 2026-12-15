@@ -6,7 +6,7 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 // 新功能材料准备的唯一判定（零 import 纯判断）；本合同只消费，不另写一份判据。
 import { resolveNewFeatureApplicability, newFeatureMaterialGaps } from "./new-feature-material.mjs";
 
-const ACCEPTANCE_CRITERION_SOURCE = String.raw`AC(?:\d{1,3}|-\d{1,3}|(?:-[A-Z][A-Z0-9]*)+-\d{1,3})`;
+const ACCEPTANCE_CRITERION_SOURCE = String.raw`AC(?:\d{1,3}|-\d{1,3}|(?:-[A-Z][A-Z0-9]*)+-\d{1,3})[a-z]?`;
 
 const ACCEPTANCE_CRITERION_ID = new RegExp(String.raw`\b${ACCEPTANCE_CRITERION_SOURCE}\b`, "g");
 

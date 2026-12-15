@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "name": "wh-review",
+  "commands": {
+    "verify-final": "scripts/wh-review-cli.mjs verify-final",
+    "doctor": "scripts/wh-review-cli.mjs doctor"
+  },
+  "review_entry": "node tools/cli/stage-runtime.mjs review --action=record",
+  "runtime_review": {
+    "stage_materials": "runtime/review/stage-materials.json",
+    "schemas": {
+      "result": "runtime/review/schemas/result.schema.json",
+      "stage_materials": "runtime/review/schemas/stage-materials.schema.json"
+    }
+  },
+  "stage_skill_plan": "stage-skill-plan.json",
+  "provider_result_contract": "contracts/workflowhub-result.v3.json",
+  "legacy_provider_result_contract": "contracts/workflowhub-result.v2.json",
+  "non_stage": {
+    "build_prd": {
+      "path": "contracts/build-prd.md",
+      "review_kind": "build_prd",
+      "delivery_mode": "report_only"
+    }
+  },
+  "contracts": {
+    "make-decision": {
+      "path": "contracts/make-decision.md",
+      "review_tracks": [
+        "direction",
+        "detail"
+      ],
+      "required_skills_by_track": {
+        "direction": [
+          "intake-decision-review",
+          "plan-ceo-review",
+          "review"
+        ],
+        "detail": [
+          "simplicity-guard",
+          "plan-ceo-review",
+          "review",
+          "plan-eng-review"
+        ]
+      }
+    },
+    "build-plan": {
+      "path": "contracts/build-plan.md",
+      "required_skills": [
+        "review",
+        "simplicity-guard",
+        "plan-eng-review"
+      ],
+      "optional_skills": [
+        {
+          "name": "plan-design-review",
+          "when": "ui"
+        }
+      ]
+    },
+    "build-code": {
+      "path": "contracts/build-code.md",
+      "required_skills": [
+        "simplicity-guard",
+        "review"
+      ]
+    },
+    "build-prd": {
+      "path": "contracts/build-prd.md",
+      "required_skills": [
+        "review",
+        "simplicity-guard"
+      ]
+    }
+  }
+}

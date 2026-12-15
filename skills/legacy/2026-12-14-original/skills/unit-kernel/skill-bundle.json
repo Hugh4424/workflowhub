@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "skill": "unit-kernel",
+  "files": [
+    "SKILL.md",
+    "references/unit-fields.json",
+    "references/review-protocol.md",
+    "references/pointer-index.md",
+    "references/field-purposes.md"
+  ]
+}

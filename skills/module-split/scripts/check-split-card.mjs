@@ -48,13 +48,25 @@ function sections(text) {
 
 function fieldsOf(lines) {
   const fields = {};
+  const order = [];
+  const duplicates = [];
   for (const line of lines) {
     const match = /^-\s+([^：:]+?)\s*[：:]\s*(.*)$/u.exec(line);
     if (!match) continue;
     const name = match[1].trim();
-    if (FIELDS.includes(name) && fields[name] === undefined) fields[name] = match[2].trim();
+    if (!FIELDS.includes(name)) continue;
+    if (fields[name] !== undefined) {
+      duplicates.push(name);
+      continue;
+    }
+    fields[name] = match[2].trim();
+    order.push(name);
   }
-  return fields;
+  return { fields, order, duplicates };
+}
+
+function headingVerdict(heading) {
+  return /(?:—|--?)\s*(拆|并|例外)\s*$/u.exec(heading)?.[1] ?? "";
 }
 
 // A shared oracle is a positive claim; a negated clause ("不与...共用同一 oracle",
@@ -106,13 +118,26 @@ function hasCannotSplitReason(text) {
 
 function checkSection(section) {
   const errors = [];
-  const fields = fieldsOf(section.lines);
+  const { fields, order, duplicates } = fieldsOf(section.lines);
   const fail = (code, detail) => errors.push({ code, section: section.heading, detail });
   for (const field of FIELDS) {
     if (!fields[field]) fail("MISSING_FIELD", `${field} 为空`);
   }
+  if (duplicates.length) {
+    fail("DUPLICATE_FIELD", `重复字段：${[...new Set(duplicates)].join("、")}`);
+  }
+  const presentInOrder = FIELDS.filter((field) => fields[field] !== undefined);
+  if (order.join("\u0000") !== presentInOrder.join("\u0000")) {
+    fail("FIELD_ORDER", `字段顺序应为 ${FIELDS.join(" → ")}`);
+  }
   const verdict = fields["判定"];
   if (verdict && !VERDICTS.has(verdict)) fail("BAD_VERDICT", `判定只能是 拆/并/例外，实际 ${verdict}`);
+  const heading = headingVerdict(section.heading);
+  if (!heading) {
+    fail("HEADING_VERDICT", "标题应写成 `### <模块> — <拆|并|例外>`");
+  } else if (verdict && heading !== verdict) {
+    fail("HEADING_VERDICT", `标题判定 ${heading} 与字段判定 ${verdict} 不一致`);
+  }
   if (!verdict) return errors;
 
   if (verdict === "拆") {

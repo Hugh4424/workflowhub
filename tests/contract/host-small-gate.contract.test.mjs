@@ -15,6 +15,7 @@
 //   G. `git status --porcelain=v1 -uall` 首写前后对得上写集（含未跟踪与已暂存改动）。
 //
 // 证据形状样例：设 `P4_SMALL_EVIDENCE_DIR` 时写形状样例（默认不写仓库）。
+import { decisionPackages } from "../support/workflow-methods.mjs";
 import { afterEach, describe, expect, it } from "vitest";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -89,7 +90,8 @@ const SMALL_GATE = [
 ];
 const SMALL_DIFF = ["git status --porcelain=v1 -uall", "首写前", "首写后", "声明写集"];
 
-describe(`${ORACLE} 小改动流程停点与 brief`, () => {
+const packages = decisionPackages();
+if (!packages[0].split) describe(`${ORACLE} 小改动流程停点与 brief`, () => {
   it("第 5 步「怎么流水」：交卡前门、确认前 sha、拒绝记录、display/confirm receipt", () => {
     const step5 = section(read(SMALL), "5. `per-phase-pipeline`");
     expect(missing(step5, SMALL_DISPLAY), "第 5 步交卡前门缺件").toEqual([]);
@@ -141,7 +143,10 @@ describe(`${ORACLE} run-phase 开工重核四件与首写 diff`, () => {
   it("「拿到 Phase 卡」分支行指到同一重核（开工第 1 步）", () => {
     const row = read(RUN_PHASE).split("\n").find((line) => line.includes("拿到 Phase 卡，要开工第一个任务"));
     expect(row, "读不到「拿到 Phase 卡」分支行").toBeTruthy();
-    expect(row, "分支行没写先核 host_gate_ref").toContain("host_gate_ref");
+    // 2026-12-14 转正后：分支行只指到开工第 1 步（#边界），四件重核正文在「边界」节里。
+    // 分支仍须落到同一重核，故先断指针，再断所指节里有 host_gate_ref。
+    expect(row, "分支行没指到开工第 1 步（#边界）").toMatch(/#边界|第 1 步/);
+    expect(section(read(RUN_PHASE), "边界"), "分支行指向的边界段没写先核 host_gate_ref").toContain("host_gate_ref");
   });
 
   it("第 3 步首写门：先跑 `run --action=execute` 校验 receipt，再以 `-uall` 做首写前后 diff", () => {
@@ -540,3 +545,24 @@ describe(`${ORACLE} 小改动首写门（复用 build-code run --action=execute�
     writeFileSync(decisionLog, original);
   });
  });
+
+for (const pkg of packages.filter(pkg => pkg.split)) describe(`${ORACLE} ${pkg.dir} 小改动逐卡交接`, () => {
+  it("同一步依次调用展示、确认、派发与首写方法，撤掉任一指针即失效", () => {
+    const card = pkg.step("small",5);
+    expect(card).toMatch(/materials\.md#display[\s\S]*materials\.md#confirm[\s\S]*host_gate_ref[\s\S]*materials\.md#small-write/);
+    const display = pkg.materials(card,"display");
+    const confirm = pkg.materials(card,"confirm");
+    const write = pkg.materials(card,"small-write");
+    expect(display).toContain("host-gate-<P#>-display-rejected.output");
+    expect(display).toContain("host-gate-<P#>-display.output");
+    expect(display).toContain("new-feature: applies=true gaps=0");
+    expect(confirm).toContain("host-gate-<P#>-confirm.output");
+    for (const term of ["exit=0","material_sha256","host_gate_ref","不取确认"]) expect(confirm).toContain(term);
+    for (const term of ["run --action=execute","phase_progress","不写业务文件","不推进游标",...SMALL_DIFF]) expect(write).toContain(term);
+    for (const anchor of ["display","confirm","small-write"]) {
+      expect(() => pkg.materials(card.replace("materials.md#"+anchor,"missing"),anchor)).toThrow();
+    }
+    expect(section(read(SPEC_MAKER), "8. 机械自检")).toContain("自检不是门");
+    expect(section(read(SPEC_MAKER), "10. 索引行与交卡")).toContain("卡与索引行同批交");
+  });
+});

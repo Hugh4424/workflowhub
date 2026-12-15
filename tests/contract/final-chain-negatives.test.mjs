@@ -179,13 +179,19 @@ import {summarizeWorkflow} from '../../runtime/task/final-chain.mjs';
 function currentOwnerFixture(level){
  const f=fixture(level==='planning'?'planning-no-code-pr':`level-${level}`);choice(f,level);const keys=routes(f,level),stages=level==='complex'?['make-decision','build-plan','build-code']:['make-decision'];
  put(f.materialRoot,'step-consumer-design.md',keys.map(([source,step_slug])=>`| [controlled](<../../${source}#L7>) \`${step_slug}\` | result | source；human | owner |`).join('\n')+'\n');
- const expected=keys.map(([source,step_slug])=>({source,step_slug,owner_ref:join(dirname(source),'SKILL.md')+'#'+(source.includes('/flows/')?'步骤':'方法')}));
+ const expected=keys.map(([source,step_slug])=>{
+  const step=JSON.parse(get(f.repo,source)).steps.find(item=>item.step_slug===step_slug);
+  const pointer=step.observable_result.match(/判定消费[：:]\s*([^；;\n]+)/)?.[1].trim().replace(/\s+第[0-9/]+步$/,'');
+  expect(pointer).toMatch(/\.md#/);
+  const owner_ref=pointer.startsWith('SKILL.md#')?join(dirname(source),pointer):pointer;
+  return {source,step_slug,owner_ref};
+ });
  for(const method of new Set(expected.map(row=>row.owner_ref.split('#')[0])))put(f.repo,method,get(ROOT,method));
  return {...f,expected,stages};
 }
 function actualHumanFor(f,row,ref='quality/evidence/owned-current-human.json'){
  const method=row.owner_ref.split('#')[0],methodRaw=get(f.repo,method),input=get(f.materialRoot,'decision-log.md');
- expect(methodRaw).toContain('## '+(row.source.includes('/flows/')?'步骤':'方法'));expect(input).toContain('用户选择：');
+ expect(methodRaw).toContain('## '+row.owner_ref.split('#')[1]);expect(input).toContain('用户选择：');
  put(f.taskPath,ref,{source:row.source,step_slug:row.step_slug,reader:'Controlled independent source reader',inputs:`Current ${row.source} and decision-log user choice`,observation:`Read actual adjacent method ${method}; controlled choice and source identity are readable. This is one selected step readback, not all professional skills execution.`,criteria_ref:row.owner_ref,conclusion:'completed',limits:[]});
  return {ref,source:row.source,step_slug:row.step_slug};
 }
@@ -231,11 +237,11 @@ describe('P3 OCR707 independent metric arithmetic',()=>{
   const programFailure=evaluateWorkflowSteps({steps:[step],evidence:[{source,step_slug:step.step_slug,program:{ref:'failed-skip.json',evidence_type:'command_exit',command:'node checker.mjs',exit_code:1,readable:true,verified:true}}],level:{value:'complex',declared:true},stageScope:{actual:[]}})[0];
   expect(programFailure.state).toBe('incomplete');
  });
- it('counts a shared real command original once per step among eleven applicable current normal steps, with duplicate reuse and lawful NA',async()=>{
-  const f=currentOwnerFixture('normal');expect(f.expected).toHaveLength(11);const source='skills/decision-log/SKILL.md';put(f.repo,'workflows/make-decision/skill-deps.yaml',get(ROOT,'workflows/make-decision/skill-deps.yaml'));put(f.repo,source,get(ROOT,source));
+ it('counts a shared command once per step among the nine ordinary decision steps before implementation',async()=>{
+  const f=currentOwnerFixture('normal');expect(f.expected).toHaveLength(9);const source='skills/decision-log/SKILL.md';put(f.repo,'workflows/make-decision/skill-deps.yaml',get(ROOT,'workflows/make-decision/skill-deps.yaml'));put(f.repo,source,get(ROOT,source));
   const skip=await skillTriggerObservation(f,{requested:false}),script=put(f.repo,'metric-observation.mjs',"console.log('bounded actual metric observation');\n"),a=await command(f,'metric-original-a',[process.execPath,script]),b=await command(f,'metric-original-b',[process.execPath,script]);
   const evidence=[{...a,source:f.expected[0].source,step_slug:f.expected[0].step_slug},{...b,source:f.expected[1].source,step_slug:f.expected[1].step_slug},{...a,source:f.expected[2].source,step_slug:f.expected[2].step_slug},skip];rows(f,evidence,f.stages);const r=report(f),m=r.workflow_metrics;
-  const applicable=f.expected.map(({source,step_slug})=>({source,step_slug})),attested=[{...applicable[0],ref:a.ref},{...applicable[1],ref:b.ref},{...applicable[2],ref:a.ref}];expect(m.declared_steps).toEqual([...applicable,{source,step_slug:'decision-log'}]);expect(m.applicable_steps).toEqual(applicable);expect(m.attested_steps).toEqual(attested);expect(m.step_attestation_numerator).toBe(3);expect(m.step_attestation_denominator).toBe(11);expect(m.step_attestation_coverage).toBe(3/11);expect(m.stage_skip_numerator).toBe(0);expect(m.stage_skip_denominator).toBe(1);expect(m.stage_skip_rate).toBe(0);expect(r.workflow_steps.filter(row=>row.state==='completed')).toEqual([]);
+  const applicable=f.expected.map(({source,step_slug})=>({source,step_slug})),attested=[{...applicable[0],ref:a.ref},{...applicable[1],ref:b.ref},{...applicable[2],ref:a.ref}];expect(m.declared_steps).toEqual([...applicable,{source,step_slug:'decision-log'}]);expect(m.applicable_steps).toEqual(applicable);expect(m.attested_steps).toEqual(attested);expect(m.step_attestation_numerator).toBe(3);expect(m.step_attestation_denominator).toBe(9);expect(m.step_attestation_coverage).toBe(3/9);expect(m.stage_skip_numerator).toBe(0);expect(m.stage_skip_denominator).toBe(1);expect(m.stage_skip_rate).toBe(0);expect(r.workflow_steps.filter(row=>row.state==='completed')).toEqual([]);
  });
  it('trusted pure caller confirmed skip is exactly 1/4; it does not claim any persisted skip producer',()=>{
   const pure=summarizeWorkflow([{source:'owned/source.json',step_slug:'observed',state:'unavailable',basis:[]}],{verified:true,declared:['make-decision','build-plan','build-code','verify-code'],actual:[{stage:'make-decision'},{stage:'build-plan'},{stage:'build-code'}],skipped:[{stage:'verify-code',confirmed:true,rule_ref:'trusted-caller-confirmed-skip'}]});expect(pure.stage_skip_numerator).toBe(1);expect(pure.stage_skip_denominator).toBe(4);expect(pure.stage_skip_rate).toBe(1/4);

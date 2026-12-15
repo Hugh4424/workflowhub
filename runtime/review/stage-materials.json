@@ -1,5 +1,30 @@
 {
   "version": "wh-review-stage-materials.v2",
+  "contracts": {
+    "direction": {
+      "stage": "make-decision",
+      "track": "direction"
+    },
+    "detail": {
+      "stage": "make-decision",
+      "track": "detail"
+    },
+    "spec-maker": {
+      "stage": "build-plan"
+    },
+    "task-maker": {
+      "stage": "build-prd",
+      "review_kind": "build_prd"
+    },
+    "code-phase": {
+      "stage": "build-code",
+      "scope": "phase"
+    },
+    "terminal": {
+      "stage": "build-code",
+      "scope": "terminal"
+    }
+  },
   "surfaces": {
     "make-decision/direction": {
       "contract": "contracts/make-decision.md",
@@ -43,7 +68,7 @@
       ]
     },
     "build-plan": {
-      "contract": "contracts/build-plan.md",
+      "contract": "contracts/phase.md",
       "problem_order": [
         "causal_graph",
         "dependencies",
@@ -102,7 +127,7 @@
       ]
     },
     "build-prd": {
-      "contract": "contracts/build-prd.md",
+      "contract": "contracts/task.md",
       "problem_order": [
         "prd_coverage",
         "task_ownership",
@@ -170,7 +195,7 @@
       ]
     },
     "unit/section": {
-      "contract": "contracts/unit-section.md",
+      "contract": "contracts/task.md",
       "problem_order": [
         "intent",
         "boundary",
@@ -440,7 +465,8 @@
     },
     "section": {
       "surface": "unit/section",
-      "contract": "contracts/unit-section.md",
+      "contract": "contracts/task.md",
+      "review_contract": "task-maker",
       "source_bundle": "none",
       "required": [
         "unit_material",
@@ -478,6 +504,7 @@
     "decision-maker": {
       "surface": "unit/decision-maker",
       "contract": "contracts/unit-card.md",
+      "review_contract": "direction",
       "source_bundle": "none",
       "required": [
         "unit_material",
@@ -515,6 +542,7 @@
     "phase-maker": {
       "surface": "unit/phase-maker",
       "contract": "contracts/unit-card.md",
+      "review_contract": "spec-maker",
       "source_bundle": "none",
       "required": [
         "unit_material",
@@ -551,7 +579,8 @@
     },
     "task-maker": {
       "surface": "unit/task-maker",
-      "contract": "contracts/unit-section.md",
+      "contract": "contracts/task.md",
+      "review_contract": "task-maker",
       "source_bundle": "none",
       "required": [
         "unit_material",
@@ -589,6 +618,7 @@
     "run-phase": {
       "surface": "unit/run-phase",
       "contract": "contracts/build-code.md",
+      "review_contract": "code-phase",
       "source_bundle": "diff",
       "required": [
         "approved_spec",
@@ -632,7 +662,8 @@
     },
     "spec-specify": {
       "surface": "unit/spec-specify",
-      "contract": "contracts/build-plan.md",
+      "contract": "contracts/phase.md",
+      "review_contract": "spec-maker",
       "source_bundle": "none",
       "stages": [
         "build-plan"
@@ -673,7 +704,8 @@
     },
     "spec-plan": {
       "surface": "unit/spec-plan",
-      "contract": "contracts/build-plan.md",
+      "contract": "contracts/phase.md",
+      "review_contract": "spec-maker",
       "source_bundle": "none",
       "stages": [
         "build-plan"
@@ -714,7 +746,8 @@
     },
     "spec-prd": {
       "surface": "unit/spec-prd",
-      "contract": "contracts/build-prd.md",
+      "contract": "contracts/task.md",
+      "review_contract": "task-maker",
       "source_bundle": "none",
       "stages": [
         "build-prd"
@@ -755,7 +788,8 @@
     },
     "spec-maker": {
       "surface": "unit/spec-maker",
-      "contract": "contracts/spec-maker.md",
+      "contract": "contracts/phase.md",
+      "review_contract": "spec-maker",
       "source_bundle": "none",
       "stages": [
         "make-decision"

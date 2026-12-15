@@ -1,9 +1,11 @@
 # Spec Maker 审查合同
 
+**历史兼容说明**：本文件只作历史兼容，不作 spec-maker 规格审的主合同；主合同是 `contracts/phase.md` 的 spec-maker 单元分支。四键材料形状（`spec_increment`／`convergence_card`／`intent_translation`／`route`）与本文五条判法保留为历史口径，不被新请求引用。
+
 审查当前提交的材料。provider 只读取 bundle，不访问真实仓库、Git、一般 shell、网络或宿主路径；只有实际 host transport 已证明原生硬包根、工具及环境边界的执行器，可用只读文件查看命令读取该 packet 内声明的路径。这不构成一般 shell 许可：仍禁止写入、Git、网络、父目录、宿主材料与子代理。
 
-本文件是 `unit=spec-maker` 的**自有合同**，不借用 `contracts/build-plan.md` 的整体计划分支。
-作者产物就绪先执行 `skills/wh-review/SKILL.md#author-review-dispatch`，身份与 stage 配置按该处映射。
+本文件是 `unit=spec-maker` 的**自有合同**，不借用 `contracts/phase.md` 的整体计划分支。
+作者产物就绪先执行 `skills/wh-review/references/dispatch-and-records.md#author-review-dispatch`，身份与 stage 配置按该处映射。
 
 ## 审的是哪一件
 
@@ -25,7 +27,7 @@
 顶层另交 `intent_translation`、`source_refs`、`context_packet`、`principle_source`、`principle_check` 与入口生成的 `review_instructions`；`principle_text` 由入口按 `principle_source` 切片生成，派发者填它按 `MATERIAL_FORBIDDEN` 拒。
 顶层 `spec`、`phase_authorities`、`phase_index`、`decision_log` 属 forbidden：本面不再用整份计划的载体。
 
-**旧形状兼容**：历史请求若仍用 `{spec, phase_authorities, phase_index}`（`contracts/build-plan.md` 的整体计划分支），入口继续放行并如实标为旧形状；新请求一律用上表四键。两种形状不混用，同一请求里出现两套键即按 `MATERIAL_INCOMPLETE` 拒。
+**旧形状兼容**：历史请求若仍用 `{spec, phase_authorities, phase_index}`（`contracts/phase.md` 的整体计划分支），入口继续放行并如实标为旧形状；新请求一律用上表四键。两种形状不混用，同一请求里出现两套键即按 `MATERIAL_INCOMPLETE` 拒。
 材料超 carrier 上限时阻塞并记 `unavailable` ＋ owner ＋ 恢复条件，不截正文、不分片、不换身份。
 
 ## 判什么（复用共用十二问，不复制）
@@ -50,7 +52,7 @@
 
 ## 与相邻合同的分界
 
-- `contracts/build-plan.md`：build-plan 阶段的整阶段材料与整体计划；本面不再复用它的整体计划分支。
+- `contracts/phase.md`：build-plan 阶段的整阶段材料与整体计划；本面不再复用它的整体计划分支。
 - `contracts/unit-card.md`：单张单元卡；本面审的是「规格增量 + 十一格卡 + 意图」一组，不是一张卡。
 - `contracts/unit-section.md`：任务节；本面不收。
-- 共用十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；本文件只写本面差异。
+- 共用十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/references/questions-and-faces.md`；本文件只写本面差异。

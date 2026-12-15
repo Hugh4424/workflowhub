@@ -1,12 +1,23 @@
 // P5 / AC-P5-001、AC-P5-003、AC-P5-004、AC-P5-009 —— ORACLE-P5-ROUTE。
 // 「谁产出十一格卡」只在内核 R6 定义一次；其余站点只留按路线的指针。
 // 本条读六份正文的真实字节、spec 的逐格映射表与复杂路线派发句，不读摘要。
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test } from "vitest";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
+const read = (path) => {
+  let text = readFileSync(resolve(ROOT, path), "utf8");
+  if (path.endsWith("/SKILL.md")) {
+    const refs = resolve(ROOT, path, "..", "references");
+    if (existsSync(refs)) {
+      for (const f of readdirSync(refs)) {
+        if (f.endsWith(".md")) text += "\n" + readFileSync(resolve(refs, f), "utf8");
+      }
+    }
+  }
+  return text;
+};
 
 const CARRIERS = [
   "skills/unit-kernel/SKILL.md",
@@ -63,7 +74,8 @@ test("AC-P5-004 十一格逐格转 FR/AC：收敛要求映射，规格含 11 行
   expect(specMaker, "收敛步骤没有要求格→FR→AC 映射表").toMatch(/格→FR→AC/);
   expect(specMaker, "收敛步骤没有写 11 格每格一行").toMatch(/11 格每格至少一行/);
 
-  const spec = read("specs/delivery-quality-closeout-20261206/spec.md");
+  // 2026-12-14：旧任务材料已移入 `specs/archive/`，路径前缀随归档更新，断言不变。
+  const spec = read("specs/archive/delivery-quality-closeout-20261206/spec.md");
   const lines = spec.split("\n");
   const start = lines.findIndex((line) => line.startsWith("| 格 | FR | AC | 转换 |"));
   expect(start, "spec.md 读不到十一格映射表表头").toBeGreaterThan(-1);
@@ -102,17 +114,26 @@ test("AC-P5-003 小改动直做：由 spec-maker 从收敛做到规格与 Phase�
 });
 
 test("AC-P5-009 复杂路线不派 spec-maker：收敛归 decision-maker，规格与 Phase 归 phase-maker", () => {
+  // 2026-12-14 转正后：路线与执行单元的对应写在 make-decision 的「派谁，什么时候派？」派发表，
+  // 不再有单句「不派 spec-maker」。按表的行断同一件事：spec-maker 行只覆盖普通与小改动，
+  // 复杂行派 decision-maker，Phase 由 build-plan 派 phase-maker。
   const route = read("workflows/make-decision/SKILL.md");
-  const sentence = route
-    .split("\n")
-    .find((line) => line.includes("不派 spec-maker"));
-  expect(sentence, "复杂路线派发节没有「不派 spec-maker」的显式句").toBeTruthy();
-  expect(sentence, "复杂路线派发句没写收敛归 decision-maker").toMatch(/decision-maker/);
-  expect(sentence, "复杂路线派发句没写规格与 Phase 归 phase-maker").toMatch(/phase-maker/);
-  expect(sentence, "复杂路线派发句没写 build-plan").toMatch(/build-plan/);
+  const rows = route.split("\n").filter((line) => line.startsWith("|"));
+  const specMakerRow = rows.find((line) => line.startsWith("| 一份独立 Phase |"));
+  expect(specMakerRow, "make-decision 派发表没有「一份独立 Phase」行").toBeTruthy();
+  expect(specMakerRow, "spec-maker 的调用时机没有收窄到普通与小改动").toMatch(/普通、小改动/);
+  expect(specMakerRow, "spec-maker 行没点名 spec-maker").toContain("spec-maker");
+  const complexRows = rows.filter((line) => line.includes("复杂"));
+  expect(complexRows.length, "派发表没有复杂路线行").toBeGreaterThan(0);
+  for (const row of complexRows) {
+    expect(row, `复杂路线行仍派 spec-maker：${row}`).not.toContain("spec-maker");
+  }
+  expect(route, "复杂路线没写收敛归 decision-maker").toMatch(/复杂[^\n]*decision-maker/);
+  expect(route, "复杂路线没写 Phase 归 phase-maker").toMatch(/phase-maker/);
+  expect(route, "复杂路线没写规格与 Phase 归 build-plan").toMatch(/build-plan/);
 
   const buildPlan = read("workflows/build-plan/SKILL.md");
   expect(buildPlan, "build-plan 的 Phase 作者不是 phase-maker").toMatch(/phase-maker/);
   const spec = read("skills/spec-maker/SKILL.md");
-  expect(spec, "spec-maker 的路线声明没有排除复杂路线").toMatch(/复杂[^。]{0,20}不读本技能/);
+  expect(spec, "spec-maker 的路线声明没有排除复杂路线").toMatch(/只服务普通路线与小改动路线/);
 });

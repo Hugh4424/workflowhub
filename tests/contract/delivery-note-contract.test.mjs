@@ -3,6 +3,7 @@
 // specs/n7-route-delivery-closeout-experience-20261018/decision-log.md and AC-010 / AC-011 of the same task's spec.md
 // Appendix A. The machine-checked Door and Blast Radius fields stay guarded by core/task-close.mjs and are asserted here
 // only as surviving names, not as executed PR bodies.
+import { buildCodePackages } from '../support/workflow-methods.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,6 @@ import { describe, expect, it } from 'vitest';
 const ROOT = resolve(import.meta.dirname, '../..');
 const read = path => (existsSync(resolve(ROOT, path)) ? readFileSync(resolve(ROOT, path), 'utf8') : null);
 const CLOSEOUT = 'skills/stage-close/SKILL.md';
-const BUILD_CODE = 'workflows/build-code/SKILL.md';
 const has = (body, token) => body.includes(token);
 
 describe('ORACLE-P4-DELIVERY-NOTE delivery note content contract', () => {
@@ -44,10 +44,19 @@ describe('ORACLE-P4-DELIVERY-NOTE delivery note content contract', () => {
   });
 
   it('leaves only one sentence of fact in the implementation stage', () => {
-    const body = read(BUILD_CODE) ?? '';
-    expect(body.length, 'the implementation stage must be readable').toBeGreaterThan(0);
-    expect(has(body, '本阶段不生成交付说明'), 'the implementation stage says it does not generate the note').toBe(true);
-    expect(has(body, '真正执行关闭的阶段'), 'the implementation stage names where the note is generated').toBe(true);
-    expect(has(body, 'Blast Radius'), 'the delivery note content contract no longer lives here').toBe(false);
+    for (const { dir, method, split, manifest } of buildCodePackages()) {
+      const note = method.match(/^## PR 描述方法\n+([^\n]+)/mu)?.[1] ?? '';
+      expect(note, dir).toContain('本阶段不生成交付说明');
+      expect(note, dir).toContain('真正执行关闭的阶段');
+      expect(note, dir).toContain('只备 Evidence 与真实 diff 事实');
+      expect(method, dir).not.toContain('Blast Radius');
+      if (split) {
+        expect(note, dir).toContain('`' + CLOSEOUT + '` 第 4 节');
+        expect(manifest.skills.filter(skill => skill.name === 'stage-close')).toEqual([
+          expect.objectContaining({ path: CLOSEOUT }),
+        ]);
+        expect(read(CLOSEOUT), dir).toMatch(/^## 4\. [^\n]*PR[\s\S]*?交付说明只在真正执行关闭的阶段生成/mu);
+      }
+    }
   });
 });

@@ -9,8 +9,12 @@ import { fileURLToPath } from 'node:url';
 import { describe, test, expect } from 'vitest';
 
 const read = path => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8');
-const skill = read('workflows/make-decision/SKILL.md');
+const root = read('workflows/make-decision/SKILL.md');
 const steps = JSON.parse(read('workflows/make-decision/steps.json'));
+const methodRef = steps.common_steps.find(item => item.common_id === 'requirements-discovery-gate').section;
+const split = methodRef.startsWith('workflows/make-decision/references/');
+const skill = read(methodRef.split('#')[0]);
+const complex = split ? read('workflows/make-decision/flows/complex/SKILL.md') : root;
 const ANCHOR = '<a id="requirements-discovery-gate"></a>';
 
 const gate = (() => {
@@ -28,7 +32,7 @@ const gate = (() => {
 })();
 
 const methodSection = (() => {
-  const chunks = skill.split(/^## /m);
+  const chunks = complex.split(/^## /m);
   const found = chunks.find(chunk => chunk.split('\n')[0] === '方法');
   return found ?? '';
 })();
@@ -44,7 +48,7 @@ const ACTIONS = [
   ['用户确认真实范围', '用户'],
   ['交接包草案', '发现者（不是分母记录者）'],
   ['独立分母', '独立分母记录者（未写包、不读包结论）'],
-  ['比对与覆盖', '拆包第 0/1 条执行者'],
+  ['比对与覆盖', split ? '独立覆盖核对者' : '拆包第 0/1 条执行者'],
 ];
 
 // Each stop id must keep its condition text, not only its name.
@@ -78,6 +82,13 @@ const ORIGINAL_EVIDENCE = [
 describe('ORACLE-REQ-001 the step-1 exit gate exists where step 2 can read it', () => {
   test('the gate heading is a ### section inside ## 方法, after step 1 and before step 2', () => {
     expect(gate, `missing ${ANCHOR}`).not.toBeNull();
+    if (split) {
+      expect(root).toContain('(references/requirements.md#requirements-discovery-gate)');
+      expect(steps.common_steps.find(item=>item.section === methodRef).attach_to.complex).toBe('load-context');
+      expect(methodSection.indexOf('step-load-context')).toBeLessThan(methodSection.indexOf('requirements.md#requirements-discovery-gate'));
+      expect(methodSection.indexOf('requirements.md#requirements-discovery-gate')).toBeLessThan(methodSection.indexOf('step-outline-hypothesis-talk'));
+      return;
+    }
     // A ## heading would cut the frozen 方法 section that tests/contract/make-decision-flow.test.mjs reads.
     expect(gate.level, 'gate heading level').toBe(3);
     expect(methodSection).toContain(ANCHOR);
@@ -95,7 +106,7 @@ describe('ORACLE-REQ-001 the step-1 exit gate exists where step 2 can read it', 
       [10, 'detail-advice'], [11, 'grill-with-docs'], [12, 'write-decision-draft'],
       [13, 'stage-end-spec-analyze'], [14, 'approve-decision'], [15, 'closeout'],
     ]);
-    expect([...methodSection.matchAll(/^\d+\. (?:<a id="[^"]+"><\/a>)?`/gm)]).toHaveLength(15);
+    expect([...methodSection.matchAll(/^(?:### )?\d+\. (?:<a id="[^"]+"><\/a>)?`/gm)]).toHaveLength(15);
   });
 });
 
@@ -151,7 +162,7 @@ describe('ORACLE-REQ-001 the eight discovery actions are written with owner, out
 
   test('the five checkpoints record usage readings, not only a status word', () => {
     expect(gate.body).toContain('五个检查点');
-    expect(gate.body).toContain('decision-log.md#需求发现与交接');
+    expect(steps.common_steps.find(r => r.section === methodRef).evidence.uri_or_path).toBe('decision-log.md#需求发现与交接');
     expect(gate.body).toMatch(/每个检查点写[^\n]*已用分钟[^\n]*问答轮次[^\n]*外部调用[^\n]*图查询/);
     expect(gate.body).toContain('120 分钟');
     expect(gate.body).toContain('12 次外部调用');
@@ -164,6 +175,16 @@ describe('ORACLE-REQ-001 the eight discovery actions are written with owner, out
   });
 
   test('the four routes are named with their real reachability, and the planning pointer is owned', () => {
+    if (split) {
+      const gateRow = steps.common_steps.find(row => row.section === methodRef);
+      expect(gateRow.attach_to).toEqual({complex:'load-context',normal:'outline-hypothesis',small:'outline-hypothesis',planning:'direction-outline'});
+      for (const name of Object.keys(gateRow.attach_to)) {
+        const flow = read('workflows/make-decision/flows/'+name+'/SKILL.md');
+        expect(flow).toContain('requirements.md#requirements-discovery-gate');
+      }
+      expect(gate.body).toMatch(/轻档简写[\s\S]*八个动作.*独立分母.*S1–S8.*保留/);
+      return;
+    }
     expect(gate.body).toMatch(/四路线都读本节/);
     // P1/T005 (E12): after the shared-steps mechanism lands, all four routes inherit
     // the gate through the root `common_steps` declaration, and the planning flow now
@@ -224,6 +245,11 @@ describe('ORACLE-REQ-001 the handoff and the independent denominator are separat
     expect(gate.body).toContain('正文 ≤200 行');
     expect(gate.body).toContain('≤20 个文件');
     expect(gate.body).toContain('≤80KB');
+    if (split) {
+      expect(gate.body).toMatch(/不删来源.*S7.*停.*报告/);
+      expect(gate.body).toContain('wc -c');
+      return;
+    }
     expect(gate.body).toContain('不得删来源');
     expect(gate.body).toMatch(/报告用户/);
     // The three numbers are an initial threshold calibrated on a real handoff.
@@ -264,6 +290,10 @@ describe('ORACLE-REQ-001 the report coverage, the root-cause ledger and the one-
   });
 
   test('the judge roles are named so the independence is traceable', () => {
+    if (split) {
+      expect(gate.body).toMatch(/未参与写卡与实现的独立判者.*来源与交接.*拆包差集.*报告覆盖.*一页复读/);
+      return;
+    }
     for (const role of ['p5-gate-judge', 'p5-breakdown-judge', 'p5-coverage-judge', 'p5-page-reader']) {
       expect(gate.body, `judge role ${role}`).toContain(role);
     }
@@ -272,11 +302,13 @@ describe('ORACLE-REQ-001 the report coverage, the root-cause ledger and the one-
 
   test('the runtime decision-log heading is written verbatim and the machine boundary is stated', () => {
     expect(gate.body).toMatch(/节标题逐字写 `需求发现与交接`/);
+    if (split) return expect(gate.body).toContain('日志留痕不证明判定通过');
     expect(gate.body).toMatch(/留痕边界/);
     expect(gate.body).toMatch(/章节存在不等于闸过/);
   });
 
   test('historical tasks are not retrofitted and say so with an owner', () => {
+    if (split) return expect(gate.body).toMatch(/历史任务未适用.*incomplete.*负责人.*不追填/);
     expect(gate.body).toMatch(/历史任务不追溯/);
     expect(gate.body).toMatch(/门未适用/);
     expect(gate.body).toMatch(/owner 主会话/);
@@ -295,6 +327,11 @@ describe('ORACLE-REQ-001 step evidence wiring', () => {
   });
 
   test('step 1 keeps its original evidence mapping and appends the gate pointer at the end', () => {
+    if (split) {
+      expect(step(1).observable_result).toContain('flows/complex/SKILL.md#step-load-context；原件：decision级别节');
+      expect(step(1).observable_result).toContain('requirements-discovery-gate');
+      return;
+    }
     expect(step(1).observable_result).toMatch(/判定消费[：:]\s*SKILL\.md#方法 第1步[；;]\s*原件[：:]\s*decision级别节/);
     expect(step(1).observable_result).toMatch(/出口另见 `#requirements-discovery-gate`/);
     expect(step(1).observable_result.trimEnd().endsWith('出口另见 `#requirements-discovery-gate`。')).toBe(true);
@@ -302,6 +339,13 @@ describe('ORACLE-REQ-001 step evidence wiring', () => {
 
   test('step 2 starts from the handoff and the denominator before it outlines', () => {
     const text = step(2).observable_result;
+    if (split) {
+      expect(methodSection).toMatch(/范围未确认.*版本失效.*S1–S8.*不得进入大纲/);
+      expect(methodSection).toMatch(/先读同版交接包和分母.*出大纲前.*用户选/);
+      expect(text).toContain('未答不写');
+      expect(text).toContain('flows/complex/SKILL.md#step-outline-hypothesis-talk；原件：decision大纲与真实Talk回复');
+      return;
+    }
     expect(text).toContain('先读包与分母');
     expect(text).toContain('核版本');
     expect(text).toContain('S1–S8 停');

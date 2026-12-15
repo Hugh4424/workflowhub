@@ -2,6 +2,8 @@
   "schema_version": 1,
   "skill": "phase-maker",
   "files": [
-    "SKILL.md"
+    "SKILL.md",
+    "references/phase-dispatch.md",
+    "references/dispatch-record.md"
   ]
 }

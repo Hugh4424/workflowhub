@@ -2109,10 +2109,12 @@
       "destination": "runtime/interface/git-authorize.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "④ 不可逆授权：core/task-close、tools/cli/stage-runtime（authorize 分支）",
+      "responsibility": "④ 不可逆授权：core/task-close.mjs（authorizeClosePlan 的 record 在 core/task-close.mjs:776；executeClosePlan 内的 fresh record/consume 在 core/task-close.mjs:1146/1149，重试 consume 在 :1137——两处都经 :596-613 的子进程桥，:602 是 execFileSync）、tools/cli/stage-runtime.mjs（authorize-operation 分支，tools/cli/stage-runtime.mjs:2919-2952）；真实入口经 runtime/task/task-handle.mjs（recordGitAuthorization/consumeGitAuthorization 委托，runtime/task/task-handle.mjs:10）",
       "owner": "B0/P1 / MT-1-005",
-      "consumer": "当前直接模块消费者：tests/contract/narrow-tool-git-authorize.test.mjs",
+      "consumer": "当前直接模块消费者：runtime/task/task-handle.mjs（直接 import record/consume 并委托成 recordGitAuthorization/consumeGitAuthorization）, core/task-close.mjs（CLI 子进程调用本模块 record/consume）；测试消费者：tests/contract/narrow-tool-git-authorize.test.mjs",
       "module_consumers": [
+        "runtime/task/task-handle.mjs",
+        "core/task-close.mjs",
         "tests/contract/narrow-tool-git-authorize.test.mjs"
       ],
       "named_data_readers": [],
@@ -2125,14 +2127,15 @@
       "destination": "runtime/interface/human-confirm.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "人为门①：tools/cli/stage-runtime（confirm 分支）、core/task-close（确认引用）",
+      "responsibility": "人为门①：tools/cli/stage-runtime.mjs（confirm 分支，tools/cli/stage-runtime.mjs:2902）、core/task-close.mjs（计划确认落盘 confirmClosePlan → recordConfirmation，core/task-close.mjs:732，import 在 :11）；真实入口经 runtime/task/task-handle.mjs（recordConfirmation 委托，runtime/task/task-handle.mjs:9）",
       "owner": "B0/P1 / MT-1-006",
-      "consumer": "当前直接模块消费者：core/task-close.mjs, tests/contract/human-confirmation-v3.test.mjs, tests/contract/narrow-tool-human-confirm.test.mjs, tools/cli/stage-runtime.mjs",
+      "consumer": "当前直接模块消费者：runtime/task/task-handle.mjs（直接 import recordConfirmation 并委托）, core/task-close.mjs, tools/cli/stage-runtime.mjs；测试消费者：tests/contract/human-confirmation-v3.test.mjs, tests/contract/narrow-tool-human-confirm.test.mjs",
       "module_consumers": [
+        "runtime/task/task-handle.mjs",
         "core/task-close.mjs",
+        "tools/cli/stage-runtime.mjs",
         "tests/contract/human-confirmation-v3.test.mjs",
-        "tests/contract/narrow-tool-human-confirm.test.mjs",
-        "tools/cli/stage-runtime.mjs"
+        "tests/contract/narrow-tool-human-confirm.test.mjs"
       ],
       "named_data_readers": [],
       "delete_condition": "被经独立审查的替代实现取代且现有直接 API/CLI 消费者完成改接后删除；对应旧消费链按冻结迁移表的实际批次处置（含 P5 改接/删除与 P7 保留/MOVE），不泛称全部旧文件在 P5 删除。",
@@ -10781,7 +10784,7 @@
       "destination": "skills/run-phase/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "build-code 第 2–9 步的窄执行契约：逐步输入、首动作、交付与拒认；第 7 步仍由原 diff 所有人执行，完整方法与写权留 build-code 正文。",
+      "responsibility": "build-code 第 2–9 步的窄执行契约：主文件留 8 步、13 锚与 5 个点名测试消费的串；角色/证据/多 Phase 并行/OCR/复盘在 references/。",
       "owner": "run-phase 方法维护者（P3 唯一实施者）",
       "consumer": "workflows/build-code/steps.json 第 2–9 步的 skill 声明与 tools/cli/check-stage-steps.mjs；Phase 执行者、独立审查者与只读测试者。",
       "module_consumers": [],
@@ -10791,7 +10794,7 @@
         "tools/cli/check-stage-steps.mjs"
       ],
       "delete_condition": "build-code 第 2–9 步不再消费该入口，且经独立验证的替代完整承接其操作契约后，由方法维护者删除；不因步骤正文仍在而提前删。",
-      "retention_basis": "delivery-quality-plan-20261123 包 3 / AC-QUAL-003；只证真实技能入口、锚与读取回执，不证执行质量或写权转移。"
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 受控对照 2 轮返工 vs 原版 3 轮；主文件 449→331 行。"
     },
     {
       "source": "skills/run-phase/skill-bundle.json",
@@ -11143,7 +11146,7 @@
       "destination": "skills/spec-maker/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "普通路线第四步的逐包作者时序：接包、调研收敛、澄清、规格增量、独立 Phase、索引行、当包交付；七步各写输入、动作、产物、完成与失败信号，写法仍归 spec-specify、spec-plan 与 spec-clarify。",
+      "responsibility": "普通路线第四步的逐包作者时序：主文件留 11 步触发词、完成条件、依赖清单、产物行与第 10 步卡面；详细步骤在 references/steps.md，模板判据在 references/section-details.md。",
       "owner": "spec-maker 方法维护者（P10 唯一实施者）",
       "consumer": "workflows/make-decision/flows/normal/steps.json 第 4／5 步的 skill 声明与 tools/cli/check-stage-steps.mjs --read-step-skill 的锚读取；P11 普通文件审与下一依赖包作者按当包三物接手。",
       "module_consumers": [],
@@ -11154,7 +11157,7 @@
         "tools/cli/check-stage-steps.mjs"
       ],
       "delete_condition": "普通路线不再由 spec-maker 当包交三物，且经独立验证的等价承接接管后，由方法维护者同批退正文、bundle 与登记。",
-      "retention_basis": "delivery-quality-routing-cost-20261130 P10/T001；N-001；只证真实入口、锚与读取回执，不证完整业务质量。"
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 受控复现 3 次中位 11 vs 原版 6；主文件 364→282 行。"
     },
     {
       "source": "skills/spec-maker/skill-bundle.json",
@@ -11632,15 +11635,14 @@
       "destination": "skills/solution-research/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "make-decision 四档共用一次方案调研出口的唯一方法正文：首次读拆包、首次写正式需求意图四件、首次派包作者之前，交出并核对现状依据、候选取舍、具体草图与同版用户答复。",
+      "responsibility": "make-decision 四档共用一次方案调研出口的唯一方法正文：第 3 步出口、首次读拆包和首次派包作者之前，交出并核对现状依据、候选取舍、具体草图与同版用户答复。",
       "owner": "make-decision 方法维护者（P3 唯一实施者）",
-      "consumer": "workflows/make-decision/steps.json 的 common_steps.solution-research-gate（四档第 3 步挂载）；tools/cli/check-stage-steps.mjs 的 step-4 读取门；tools/cli/stage-runtime.mjs 的 decision-log 正式意图写入口；skills/decision-maker/scripts/dispatch.mjs 的 make-decision 派发门；四档决策主会话。",
+      "consumer": "workflows/make-decision/steps.json 的 common_steps.solution-research-gate（四档第 3 步挂载）；tools/cli/check-stage-steps.mjs 的 step-4 读取门；skills/decision-maker/scripts/dispatch.mjs 的 make-decision 派发门；四档决策主会话。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml",
         "workflows/make-decision/steps.json",
         "tools/cli/check-stage-steps.mjs",
-        "tools/cli/stage-runtime.mjs",
         "skills/decision-maker/scripts/dispatch.mjs"
       ],
       "delete_condition": "四档不再在任何首次正式动作前消费该出口，且有经独立验证的替代完整承接其读取与拒绝语义时，由方法维护者删本技能、根 common_steps 声明与四档短指针，并重生成 repo-skills.manifest.json；不因步骤正文仍在而提前删。",
@@ -11672,9 +11674,9 @@
       "destination": "skills/skill-prune/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "盘点并精简面向代理文本的唯一方法正文：逐声明分类、先转可执行检查再删、预登记盲评与记分卡。",
-      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
-      "consumer": "技能维护者、工作流作者与独立审查者；本任务 P4 用它对 make-decision/build-code 实跑盘点与记分卡。",
+      "responsibility": "盘点并精简面向代理文本的唯一方法正文：四步（盘点→先强制再删再缩根→盲测→按规则删并转检查）、R/E/C/G/J 五类、G 护栏默认先转检查再删散文、删除逐行对账、压缩/检查覆盖/任务质量三指标、收口回收。",
+      "owner": "skill-prune 方法维护者（v5 于 2026-12-13 定型）",
+      "consumer": "技能维护者、工作流作者与独立审查者；v5 用它重剪 spec-maker/run-phase 并跑受控协议。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml",
@@ -11682,114 +11684,1061 @@
         "repo-skills.manifest.json"
       ],
       "delete_condition": "维护者不再按此方法精简文本且有经独立验证的替代时，删技能、references、catalog 行、复用索引行与本条目并重生成 manifest。",
-      "retention_basis": "clean-architecture-project-rules-20261211 / R-010 / AC-RULES-010 / P4-T001；只证方法可读与入口可达，不证全仓效果。"
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / AC-PRUNE-001、002、006、012；v5 三指标复跑；只证方法形状与三指标，不证全仓效果。"
     },
     {
       "source": "skills/skill-prune/skill-bundle.json",
       "destination": "skills/skill-prune/skill-bundle.json",
       "status": "add",
       "role": "production",
-      "responsibility": "skill-prune 的便携包清单，列全本技能目录随包文件。",
-      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
-      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与按名读取者。",
+      "responsibility": "skill-prune 的便携包清单，列全本技能目录随包文件（SKILL.md 与两张 references 模板）。",
+      "owner": "skill-prune 方法维护者（G1 于 2026-12-12 重写）",
+      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与按名读取者（G1 未改文件闭包）。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml"
       ],
       "delete_condition": "skill-prune 退役或不再随包分发时与 SKILL.md 同批删除。",
-      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T001；只证文件闭包。"
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1-T003；只证文件闭包。"
     },
     {
       "source": "skills/skill-prune/references/inventory.md",
       "destination": "skills/skill-prune/references/inventory.md",
       "status": "add",
       "role": "production",
-      "responsibility": "盘点表模板：文件级台账、声明级分类、候选差异与失败形状。",
-      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
-      "consumer": "skill-prune 使用者的盘点证据；本任务 trial/inventory.md 按此表填写。",
+      "responsibility": "盘点表模板：一张 5 列主表（文件、字节、声明、R/E/J、处置与证据）与填法。",
+      "owner": "skill-prune 方法维护者（G1 于 2026-12-12 重写）",
+      "consumer": "skill-prune 使用者的盘点证据；G1 的五件之一即按此表填（AC-PRUNE-011）。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/skill-prune/SKILL.md"
       ],
       "delete_condition": "盘点表结构被下一版替代且旧例全部迁移后删除。",
-      "retention_basis": "clean-architecture-project-rules-20261211 / R-010.01 / P4-T001。"
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1-T002 / AC-PRUNE-003、AC-PRUNE-011。"
     },
     {
       "source": "skills/skill-prune/references/scorecard.md",
       "destination": "skills/skill-prune/references/scorecard.md",
       "status": "add",
       "role": "production",
-      "responsibility": "预登记与记分卡模板：十项评分、中位、必过项、采用/保旧线与失败模式出口。",
-      "owner": "skill-prune 方法维护者（P4 唯一实施者）",
-      "consumer": "skill-prune 使用者的预登记与盲评记分；本任务 trial/preregister.md 与 trial/scorecard.md 按此表填写。",
+      "responsibility": "预登记与分数表模板：一张 8 列主表（条件、三次分数、中位、必过项、实际打开、结论）与一条淘汰线。",
+      "owner": "skill-prune 方法维护者（G1 于 2026-12-12 重写）",
+      "consumer": "skill-prune 使用者的预登记与盲评记分；G1 的 AC-PRUNE-004 预登记与 AC-PRUNE-008 分数表按此表填。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/skill-prune/SKILL.md"
       ],
       "delete_condition": "评分协议被下一版替代且旧分全部重测后删除。",
-      "retention_basis": "clean-architecture-project-rules-20261211 / R-010.03/04 / P4-T002。"
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1-T002、G1-T006 / AC-PRUNE-003、AC-PRUNE-008。"
     },
     {
-      "source": "workflows/start-task/SKILL.md",
-      "destination": "workflows/start-task/SKILL.md",
+      "source": "skills/skill-prune/references/core-retention.md",
+      "destination": "skills/skill-prune/references/core-retention.md",
       "status": "add",
       "role": "production",
-      "responsibility": "make-decision 的精简候选入口正文；试用时投影到 workflows/make-decision/SKILL.md，原阶段身份与步骤表不变。",
-      "owner": "make-decision 方法维护者（P4 唯一实施者）",
-      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取；repo-skills.manifest.json 的 reuse_entries 交叉核对；P4/T002 试用者与 P5 只读采用结论；不替代原入口。",
+      "responsibility": "12 条核心保留清单的正文，被 SKILL.md 指针引用。",
+      "owner": "skill-prune 方法维护者（v5）",
+      "consumer": "skill-prune 使用者按此清单逐条判保留。",
       "module_consumers": [],
       "named_data_readers": [
-        "skills/reuse-registry.md",
-        "repo-skills.manifest.json"
+        "skills/skill-prune/SKILL.md"
       ],
-      "delete_condition": "撤回试用或候选未采用时，保旧入口与原指针，删本目录并重生成 manifest；仅在独立验证替代后由原 owner 决定。",
-      "retention_basis": "clean-architecture-project-rules-20261211 / R-011 / AC-RULES-011 / P4-T002；只证候选可读与可试用，不证效果优于原版。"
+      "delete_condition": "skill-prune 退役或清单并入 SKILL.md 时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / AC-PRUNE-011；只证清单在场。"
     },
     {
-      "source": "workflows/start-task/skill-deps.yaml",
-      "destination": "workflows/start-task/skill-deps.yaml",
+      "source": "tests/contract/skill-prune-contract.test.mjs",
+      "destination": "tests/contract/skill-prune-contract.test.mjs",
       "status": "add",
-      "role": "production",
-      "responsibility": "start-task 候选的试用依赖声明：本目录文件、实读技能与运行能力。",
-      "owner": "make-decision 方法维护者（P4 唯一实施者）",
-      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取后，在试用根用该文件核对依赖闭包；真实装载面为 node tools/cli/check-skill-consistency.mjs --root <trial-root>；P4/T002 试用者与 P5 只读。",
+      "role": "test",
+      "responsibility": "skill-prune 正文与两张模板的合同测试：行数/字节、列数、坐标、负向控制。",
+      "owner": "G1 独立测试作者",
+      "consumer": "npm run test:contract 与技能维护者。",
       "module_consumers": [],
-      "named_data_readers": [
-        "skills/reuse-registry.md"
-      ],
-      "delete_condition": "start-task 退役时与 SKILL.md 同批删除。",
-      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T002；只证声明闭包。"
+      "named_data_readers": [],
+      "delete_condition": "skill-prune 退役或合同测试被替代时删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / AC-PRUNE-006、012。"
     },
     {
-      "source": "workflows/build-task/SKILL.md",
-      "destination": "workflows/build-task/SKILL.md",
+      "source": "skills/spec-maker/references/steps.md",
+      "destination": "skills/spec-maker/references/steps.md",
       "status": "add",
       "role": "production",
-      "responsibility": "build-code 的精简候选入口正文；试用时投影到 workflows/build-code/SKILL.md，原阶段身份、步骤表与 run-phase 不变。",
-      "owner": "build-code 方法维护者（P4 唯一实施者）",
-      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取；repo-skills.manifest.json 的 reuse_entries 交叉核对；P4/T002 试用者与 P5 只读采用结论；不替代原入口。",
+      "responsibility": "spec-maker 11 步的详细输入/动作/完成信号/失败形态。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "spec-maker 执行者按步读取。",
       "module_consumers": [],
       "named_data_readers": [
-        "skills/reuse-registry.md",
-        "repo-skills.manifest.json"
+        "skills/spec-maker/SKILL.md"
       ],
-      "delete_condition": "撤回试用或候选未采用时，保旧入口与原指针，删本目录并重生成 manifest；仅在独立验证替代后由原 owner 决定。",
-      "retention_basis": "clean-architecture-project-rules-20261211 / R-011 / AC-RULES-011 / P4-T002；只证候选可读与可试用，不证效果优于原版。"
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
     },
     {
-      "source": "workflows/build-task/skill-deps.yaml",
-      "destination": "workflows/build-task/skill-deps.yaml",
+      "source": "skills/spec-maker/references/section-details.md",
+      "destination": "skills/spec-maker/references/section-details.md",
       "status": "add",
       "role": "production",
-      "responsibility": "build-task 候选的试用依赖声明：本目录文件、实读技能与运行能力。",
-      "owner": "build-code 方法维护者（P4 唯一实施者）",
-      "consumer": "明确试用者按 skills/reuse-registry.md 的点名入口读取后，在试用根用该文件核对依赖闭包；真实装载面为 node tools/cli/check-skill-consistency.mjs --root <trial-root>；P4/T002 试用者与 P5 只读。",
+      "responsibility": "spec-maker 的模板判据与节级细节。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "spec-maker 执行者按需读取。",
       "module_consumers": [],
       "named_data_readers": [
-        "skills/reuse-registry.md"
+        "skills/spec-maker/SKILL.md"
       ],
-      "delete_condition": "build-task 退役时与 SKILL.md 同批删除。",
-      "retention_basis": "clean-architecture-project-rules-20261211 / P4-T002；只证声明闭包。"
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/evidence.md",
+      "destination": "skills/run-phase/references/evidence.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的证据与自检细节。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/external-ocr.md",
+      "destination": "skills/run-phase/references/external-ocr.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的外部 OCR 参考。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/parallel-and-cursor.md",
+      "destination": "skills/run-phase/references/parallel-and-cursor.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的多 Phase 并行与游标参考。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/roles.md",
+      "destination": "skills/run-phase/references/roles.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的角色表参考。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "skills/run-phase/references/unit-retro.md",
+      "destination": "skills/run-phase/references/unit-retro.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "run-phase 的单元复盘参考。",
+      "owner": "spec-maker/run-phase 方法维护者（v6 渐进披露）",
+      "consumer": "run-phase 执行者按需读取。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/run-phase/SKILL.md"
+      ],
+      "delete_condition": "父技能退役或该参考并入正文时同批删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / v6 P-ref。"
+    },
+    {
+      "source": "src/requirements-gate/domain/requirements-gate-rule.mjs",
+      "destination": "src/requirements-gate/domain/requirements-gate-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "需求发现闸的内容判据：八动作、分母身份与切片账、13 条约束双向账、逐条确认、四件意图、档位四档、17 行与 S1–S8 结论词；零 import 的纯判断。",
+      "owner": "requirements-gate owner",
+      "consumer": "runtime/stage/requirements-gate-evidence.mjs 读取器与 tools/cli/check-stage-steps.mjs 的 requirementsDiscoveryGateGaps。",
+      "module_consumers": [
+        "runtime/stage/requirements-gate-evidence.mjs",
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/requirements-discovery-gate-content.test.mjs"
+      ],
+      "delete_condition": "需求发现闸内容判据由经独立验证的替代实现承接、且 P10 不再复用 intentConfirmationGaps 后删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P29 / R26–R28；不新增第二套控制面。"
+    },
+    {
+      "source": "runtime/stage/requirements-gate-evidence.mjs",
+      "destination": "runtime/stage/requirements-gate-evidence.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "读任务根与材料根的闸原件（decision-log、交接包、分母、coverage、research、talk、display、约束源），解析成纯判断输入并返回具名缺口；不写、不改状态。",
+      "owner": "requirements-gate owner",
+      "consumer": "tools/cli/check-stage-steps.mjs 的 requirementsDiscoveryGateGaps、requirementsGateReadbackGaps、solutionResearchGateGaps 与 P10 第 3 步出口。",
+      "module_consumers": [
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/requirements-discovery-gate-content.test.mjs"
+      ],
+      "delete_condition": "纯判断与检查器改由同一读取入口承接，且 P10 不再复用 intentConfirmationGaps 后删除。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P29 / R26–R28。"
+    },
+    {
+      "source": "src/solution-research/domain/solution-research-rule.mjs",
+      "destination": "src/solution-research/domain/solution-research-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "方案调研出口 v1 的质量判据：研究原件四节与条目、草图展示 schema、答复 schema 与 sha／版本／题号／逐字绑定、独立读者结论头字段与 verdict、题面模板与档位令牌；零 import 的纯判断。",
+      "owner": "p30-exit-author",
+      "consumer": "runtime/stage/solution-research-evidence.mjs 读取器，再经 tools/cli/check-stage-steps.mjs 的 solutionResearchGateGaps 与第 3 步出口。",
+      "module_consumers": [
+        "runtime/stage/solution-research-evidence.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/solution-research-quality.test.mjs"
+      ],
+      "delete_condition": "方案调研质量判据由经独立验证的替代实现承接后删除；旧失败原件保留。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P30 / R29–R30；不新增第二套控制面。"
+    },
+    {
+      "source": "runtime/stage/solution-research-evidence.mjs",
+      "destination": "runtime/stage/solution-research-evidence.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "读启用日配置与 task.json 判 v0/v1，解析「方案调研与确认」标签值、读三份原件字节、算 sha256，拼成纯判断输入并返回具名缺口；不写、不改状态。",
+      "owner": "p30-exit-author",
+      "consumer": "tools/cli/check-stage-steps.mjs 的 solutionResearchGateGaps 与第 3 步出口；tests/contract/solution-research-quality.test.mjs 经 CLI 观察。",
+      "module_consumers": [
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "named_data_readers": [
+        "tests/contract/solution-research-quality.test.mjs"
+      ],
+      "delete_condition": "启用日分档由替代读取入口承接后删除；config/solution-research-gate.json 保留到存量任务收口。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P30 / R29–R30。"
+    },
+    {
+      "source": "tests/contract/p37-whole-chain-and-fix-correctness.test.mjs",
+      "destination": "tests/contract/p37-whole-chain-and-fix-correctness.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "P37 的合同测试：8 条断言（旧句退役、四阶段表四行、五环节到七环映射、验收域两条规则、三件表与四类不算、README 两行、两处配套、坏例被拒）与两个纯判定函数 judgeChainReading、judgeFixRecord。",
+      "owner": "P37 执行者",
+      "consumer": "node --test、收口复跑与目录读者（tests/contract/repository-inventory.test.mjs 读 entries）。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "整链读数与改对判据由经独立验证的替代判据承接后删除；旧失败原件保留。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P37 / AC-P37-001…004；只证判据与坏例在场。"
+    },
+    {
+      "source": "tests/contract/run-checks-output.test.mjs",
+      "destination": "tests/contract/run-checks-output.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "P39 的输出合同测试：6 条纯函数正反例（退出非 0 与 --verbose 返回原文、空输出单行 OK、名称与行数、WARN 标记、WARN_CHECKERS 显式表、缺名兜底）与 6 条 CLI 集成（默认折叠与两次一致、--verbose 恢复行数、双注入不折叠、畸形夹具去重、无参不折叠、--verbose 需 --material-root）；不证明子检查器质量。",
+      "owner": "P39 执行者",
+      "consumer": "node --test、vitest（npm run test:contract）与目录读者（tests/contract/repository-inventory.test.mjs 读 entries）。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "折叠规则与输出合同由经独立验证的替代测试承接后删除；旧失败原件保留。",
+      "retention_basis": "clean-architecture-planning-verify-20261212 / P39 / AC-P39-001…004；只证折叠、可回读与阻断不折叠的合同面。"
+    },
+    {
+      "source": "src/planning-gate/domain/planning-reply-rule.mjs",
+      "destination": "src/planning-gate/domain/planning-reply-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线第 2 步逐条答复与第 3 步开门门的纯判断：四行标签、来源正本 id 集合、逐条答复、展示字节与答复版本绑定、reply_ref 唯一；零 import。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "runtime/stage/planning-evidence.mjs 调 `judgeStep2Replies`；skills/deep-research/scripts/research-run.mjs 与 skills/decision-maker/scripts/dispatch.mjs 调 `judgeResearchOpen`",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "第 2 步答复证据形状由经独立验证的替代 owner 接管且所有调用方迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "src/planning-gate/domain/breakdown-recompute-rule.mjs",
+      "destination": "src/planning-gate/domain/breakdown-recompute-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线第 4 步拆包复算的纯判断：解析现有任务表与需求→AC 表，判依赖顺序、AC 唯一、来源三向相等与 one_person 判断；零 import。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "runtime/stage/planning-evidence.mjs 调 `judgeBreakdownRecompute`",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "拆包复算判据由经独立验证的替代 owner 接管且所有调用方迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "src/planning-gate/domain/prd-first-write-rule.mjs",
+      "destination": "src/planning-gate/domain/prd-first-write-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线第 5 步首写门的纯判断：三列地图、展示回执、确认原件与四件 material_refs、目标字节地图逐行相等；零 import。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "runtime/stage/planning-evidence.mjs 调 `judgePrdFirstWrite`；P26 的保存判定接管后保留为纯组件",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "P26 的唯一保存判定接管首写门且所有调用方迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "runtime/stage/planning-evidence.mjs",
+      "destination": "runtime/stage/planning-evidence.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线四道门的运行时读取适配：读批次、需求正本、decision-log、确认原件与目标字节，调三个纯判断并返回具名缺口；不写状态、不建第二进度。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "tools/cli/check-stage-steps.mjs（步投影）、tools/cli/stage-runtime.mjs（两个首写入口）、tools/cli/record-planning-evidence.mjs（形状校验共用词表）",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "四道门由经独立验证的替代 owner 接管且所有调用方迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "tools/cli/record-planning-evidence.mjs",
+      "destination": "tools/cli/record-planning-evidence.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划路线三个证据批次的私有记录入口：只接受 step2-replies/prd-map/breakdown-recompute 三个 slug，走 safe-write `appendRecord`，不新增公共 runtime 行为。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "规划主会话；runtime/stage/planning-evidence.mjs 读回同一批次",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "批次改由经独立验证的替代记录入口写入且所有引用迁移后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "config/planning-gates.json",
+      "destination": "config/planning-gates.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规划四道门的启用日、owner、删除条件与三个批次的落点声明；缺配置或不可解析即红，不静默退回旧判据。",
+      "owner": "p24-gate-author",
+      "consumer": "runtime/stage/planning-evidence.mjs#planningGateConfig",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "四道门并入下一次规划路线重写或 P26 接管首写门后，由 p24-gate-author 删除本文件与读取器。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。"
+    },
+    {
+      "source": "tests/contract/planning-step-gates.test.mjs",
+      "destination": "tests/contract/planning-step-gates.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "P24 四个 ORACLE（STEP2-REPLY、STEP3-ZERO-CALL、BREAKDOWN-RECOMPUTE、FIRST-WRITE）的坏例与好例；驱动生产判断与真实 CLI，不 mock 门。",
+      "owner": "planning-gate 模块 owner（P24 执行者）",
+      "consumer": "P7 回归网与独立测试读者",
+      "module_consumers": [],
+      "named_data_readers": [
+        "config/planning-gates.json",
+        "workflows/make-decision/flows/planning/steps.json"
+      ],
+      "delete_condition": "四个 ORACLE 迁入经独立验证的替代回归网后删除。",
+      "retention_basis": "P24 规划路线第 2–5 步真门（R12–R15）：新增七个文件的职责、真实 consumer 与删除条件；不新增第二套流程控制面。",
+      "module_doc": "specs/clean-architecture-planning-verify-20261212/phases/P24-planning-step-gates.md"
+    },
+    {
+      "source": "skills/design-source-extraction/references/contract-examples.json",
+      "destination": "skills/design-source-extraction/references/contract-examples.json",
+      "status": "add",
+      "role": "production",
+      "responsibility": "P40/T007 把 design-source-extraction 的契约样例 JSON（单行约 13.6 KB）逐字搬出的唯一下载点；正文只留 marker 与指针，读器 tests/contract/design-source-extraction-contract.test.mjs 的 examples() 读本文件。",
+      "owner": "design-source-extraction 方法维护者",
+      "consumer": "design-source-extraction 的契约样例读器（examples()）与设计准备 reader；装配经 skill-bundle.json 的 files 声明，不新增 public 入口。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/design-source-extraction/SKILL.md"
+      ],
+      "delete_condition": "契约样例读器改由逐字承载同一 JSON 的其它正本承接、bundle 同批退出该文件且无当前读者后，由原 owner 同批删除。",
+      "retention_basis": "P40/T007（AC-P40-002/003/004）把原文逐字搬出以缩短主文；JSON 语义未改，只改承载位置；evidence: quality/evidence/converge/P20/acceptance/T007/design-source-extraction/。"
+    },
+    {
+      "source": "src/decision-chain/domain/legacy-choice-rule.mjs",
+      "destination": "src/decision-chain/domain/legacy-choice-rule.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "旧改记录的纯判据：影响清单九列与连续 L-NN 编号、题面五件与「清单 ref＋sha256」绑定、未答不得写受影响范围；零 import、零 IO，只吃字符串与 64 位十六进制 sha 值。",
+      "owner": "decision-chain 模块 owner（P32 执行者）",
+      "consumer": "tools/cli/check-stage-steps.mjs 的 `legacy_choice` 分支（`kindSpecificGap`）调五个纯函数；tests/contract/p32-legacy-choice-machine.test.mjs 的 ORACLE-P32-LEGACY-* 与 RULE-SURFACE",
+      "module_consumers": [
+        "tools/cli/check-stage-steps.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "当根 `workflows/make-decision/SKILL.md#legacy-choice-gate` 的判据被整体并入其它 kind 时删除本条，并同批改 `runtime/task/final-chain-runner.mjs` 的 `EVIDENCE_KINDS`、`tests/contract/four-skill-wiring.test.mjs` 的 `REGISTERED_EVIDENCE_KINDS` 镜像、`workflows/make-decision/flows/planning/steps.json` 第 3/4 步声明与 `planning/SKILL.md` 的两句机检说明。",
+      "retention_basis": "P32/R32-I1（FR-P32-001、AC-P32-001/002）：把已经写在技能正文里的旧改判据接成既有完成证据的一种 kind；不新增第二检查器或第二套流程控制面。"
+    },
+    {
+      "source": "tests/contract/p26-planning-save-gate.test.mjs",
+      "destination": "tests/contract/p26-planning-save-gate.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "P26 六个 ORACLE（SAVE-ONE-GATE、FIRST-WRITE、REWRITE-DRIFT、CONFIRM-SUPPLIES、CONFIRM-VERSION、PORTABLE-NOT-AUTHORITY）的坏例与好例：驱动真实公共入口（run --action=draft、confirm --action=decision）在隔离任务根跑，不 mock 判据；另含四件每类缺件、真实归档地图归一、具名任务文件正反例、双确认/双地图/重复键/同刻歧义。",
+      "owner": "planning-gate 模块 owner（P26 执行者）",
+      "consumer": "P7 回归网与独立测试读者；Phase 卡 gate_cmd",
+      "module_consumers": [],
+      "named_data_readers": [
+        "config/planning-gates.json",
+        "workflows/make-decision/flows/planning/steps.json",
+        "specs/archive/clean-architecture-quality-plan-20261208/prd.md"
+      ],
+      "delete_condition": "六个 ORACLE 迁入经独立验证的替代回归网后删除；删除前先确认 P7 回归网已显式断言旧授权 0 命中与 P24 判定单次调用。",
+      "retention_basis": "P26/R20–R22（FR-P26-001/002/003、AC-P26-001…006）：唯一保存判定与确认核件的拒绝/放行证据；不新增第二套流程控制面。",
+      "module_doc": "specs/clean-architecture-planning-verify-20261212/phases/P26-planning-save-and-confirm.md"
+    },
+    {
+      "source": "tests/support/workflow-methods.mjs",
+      "destination": "tests/support/workflow-methods.mjs",
+      "status": "add",
+      "role": "test-support",
+      "responsibility": "按工作流声明和实际读取锚解析阶段步骤与条件方法，核对分包后仍可到达的合同。",
+      "owner": "工作流合同维护者",
+      "consumer": "普通与小改动交接合同、分支声明与派发合同测试。",
+      "module_consumers": [
+        "tests/contract/acceptance-plan.test.mjs",
+        "tests/contract/delivery-note-contract.test.mjs",
+        "tests/contract/host-normal-gate.contract.test.mjs",
+        "tests/contract/host-small-gate.contract.test.mjs",
+        "tests/contract/make-decision-common-steps.test.mjs",
+        "tests/contract/make-decision-flow.test.mjs",
+        "tests/contract/make-decision-flows.test.mjs",
+        "tests/contract/p1-final-report-facts.test.mjs",
+        "tests/contract/p7-dispatch-routes.test.mjs",
+        "tests/contract/page-audit-doc-contract.test.mjs",
+        "tests/contract/page-audit-report-consumption.test.mjs",
+        "tests/contract/phase-team.test.mjs",
+        "tests/contract/terminal-chain.test.mjs",
+        "tests/contract/ui-stage-build-code.test.mjs"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "不再从工作流步骤或条件方法读取交接合同，且替代的入口级行为检查已经接管。",
+      "retention_basis": "职责拆分后仍需验证当前步与所引用原件的绑定，不能把整包拼接当作一次有效读取。"
+    },
+    {
+      "source": "tests/support/gate-removal.mjs",
+      "destination": "tests/support/gate-removal.mjs",
+      "status": "add",
+      "role": "test-support",
+      "responsibility": "摘门实验台：在 HEAD 临时 worktree 内做 before/摘门/复原三次读数，目标树零写入。",
+      "owner": "P27 摘门回归网执行者",
+      "consumer": "P11 基线与后续摘门读数读取实验台与行定义。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "node --test tests/contract/make-decision-flows.test.mjs"
+      ],
+      "delete_condition": "摘门回归网不再需要摘门实验时，与 R23 的回归面同批删除。",
+      "retention_basis": "R23-a／R23-b：六道门要能被「摘掉后反例不被拒」证明真在起作用。"
+    },
+    {
+      "source": "tests/support/gate-removal-rows.json",
+      "destination": "tests/support/gate-removal-rows.json",
+      "status": "add",
+      "role": "test-support",
+      "responsibility": "六行摘门行定义：锚点、命令、expected_failure、覆盖上限。",
+      "owner": "P27 摘门回归网执行者",
+      "consumer": "摘门实验台按行定义逐行取读数。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "node --test tests/contract/make-decision-flows.test.mjs"
+      ],
+      "delete_condition": "摘门回归网不再需要摘门实验时，与 R23 的回归面同批删除。",
+      "retention_basis": "R23-a／R23-b：六道门要能被「摘掉后反例不被拒」证明真在起作用。"
+    },
+    {
+      "source": "skills/diagnosing-bugs/references/performance.md",
+      "destination": "skills/diagnosing-bugs/references/performance.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "性能回退诊断的补充读本；由 diagnosing-bugs 在性能问题分支按条件读取。",
+      "owner": "diagnosing-bugs 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/diagnosing-bugs/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/diagnosing-bugs，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/material-writing/references/delivery-check.md",
+      "destination": "skills/material-writing/references/delivery-check.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "交付前核对十问与自核原件的写法。",
+      "owner": "material-writing 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/material-writing/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/material-writing，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/material-writing/references/material-shapes.md",
+      "destination": "skills/material-writing/references/material-shapes.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "材料编号对照表与机器字段的落点。",
+      "owner": "material-writing 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/material-writing/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/material-writing，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/material-writing/references/record-section.md",
+      "destination": "skills/material-writing/references/record-section.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "decision-log 记录节的例外写法。",
+      "owner": "material-writing 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/material-writing/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/material-writing，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/material-writing/references/refinement.md",
+      "destination": "skills/material-writing/references/refinement.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "精简已有材料的判定（只删重复与废话、缩短优先于合并）。",
+      "owner": "material-writing 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/material-writing/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/material-writing，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/project-norm-init/references/body-shape.md",
+      "destination": "skills/project-norm-init/references/body-shape.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规范正文七段节序与填写纪律样张。",
+      "owner": "project-norm-init 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/project-norm-init/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/project-norm-init，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/project-norm-init/references/external-sources.md",
+      "destination": "skills/project-norm-init/references/external-sources.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "外部方法本地固定路径与四类在线来源的许可边界。",
+      "owner": "project-norm-init 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/project-norm-init/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/project-norm-init，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/spec-plan/references/source-and-deviations.md",
+      "destination": "skills/spec-plan/references/source-and-deviations.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "来源权威、本地偏离与同仓方法依赖说明。",
+      "owner": "spec-plan 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/spec-plan/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/spec-plan，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/spec-plan/references/steps.md",
+      "destination": "skills/spec-plan/references/steps.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "索引坏行、摘要不符、保存失败等分支的处理读本。",
+      "owner": "spec-plan 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/spec-plan/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/spec-plan，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/spec-task/references/ui-three-sections.md",
+      "destination": "skills/spec-task/references/ui-three-sections.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "UI 任务三段写法。",
+      "owner": "spec-task 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/spec-task/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/spec-task，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/stage-handoff/references/takeover-readback.md",
+      "destination": "skills/stage-handoff/references/takeover-readback.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "接手者三句、续做与缺件停点（步骤 7 分支读本）。",
+      "owner": "stage-handoff 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/stage-handoff/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/stage-handoff，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/stage-handoff/references/workflow-consumers.md",
+      "destination": "skills/stage-handoff/references/workflow-consumers.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "四个 workflow 的保存句（改这些 workflow 时读）。",
+      "owner": "stage-handoff 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/stage-handoff/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/stage-handoff，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/stage-reflection/references/cost-ledger.md",
+      "destination": "skills/stage-reflection/references/cost-ledger.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "成本账本的条件分支（起点、首笔、读回与标签）。",
+      "owner": "stage-reflection 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/stage-reflection/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/stage-reflection，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/talk-with-zhipeng/references/sources.md",
+      "destination": "skills/talk-with-zhipeng/references/sources.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "来源与同仓方法依赖说明。",
+      "owner": "talk-with-zhipeng 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/talk-with-zhipeng/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/talk-with-zhipeng，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/talk-with-zhipeng/references/user-example.md",
+      "destination": "skills/talk-with-zhipeng/references/user-example.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "用户可见示范。",
+      "owner": "talk-with-zhipeng 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/talk-with-zhipeng/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/talk-with-zhipeng，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/unit-kernel/references/migration.md",
+      "destination": "skills/unit-kernel/references/migration.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "定义迁移对照（清理重复正文时读）。",
+      "owner": "unit-kernel 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/unit-kernel/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/unit-kernel，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/unit-kernel/references/review-budget.md",
+      "destination": "skills/unit-kernel/references/review-budget.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "审查角色的 provider 上下文与首卡回读（配路由或 phase-maker 时读）。",
+      "owner": "unit-kernel 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/unit-kernel/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/unit-kernel，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/unit-kernel/references/wiring.md",
+      "destination": "skills/unit-kernel/references/wiring.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "四阶段接线五行（写阶段入口时读）。",
+      "owner": "unit-kernel 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/unit-kernel/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/unit-kernel，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/unit-kernel/scripts/check-unit-kernel.mjs",
+      "destination": "skills/unit-kernel/scripts/check-unit-kernel.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "unit-kernel 私有只读校验器；核四阶段接线与内核条款引用一致性。",
+      "owner": "unit-kernel 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/unit-kernel/SKILL.md 的调用步骤与相关契约测试",
+      "module_consumers": [
+        "skills/unit-kernel/SKILL.md"
+      ],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/unit-kernel，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/contracts/build-code-phase.md",
+      "destination": "skills/wh-review/contracts/build-code-phase.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "Build Code 代码 Phase 审查合同：必需正文与查找面。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 与审查调用方按合同条件读取",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/contracts/build-code-terminal.md",
+      "destination": "skills/wh-review/contracts/build-code-terminal.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "Build Code 终末审查合同（review_scope=terminal）。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 与审查调用方按合同条件读取",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/contracts/make-decision-detail.md",
+      "destination": "skills/wh-review/contracts/make-decision-detail.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "Make Decision Detail 审查合同：核对完整方案与真实回答。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 与审查调用方按合同条件读取",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/contracts/make-decision-direction.md",
+      "destination": "skills/wh-review/contracts/make-decision-direction.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "Make Decision Direction 审查合同：先重建、再揭示、再挑战。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 与审查调用方按合同条件读取",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/references/code-entry-and-long-review.md",
+      "destination": "skills/wh-review/references/code-entry-and-long-review.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "代码审查唯一记录入口、ref 解析与 long-review 等待约定。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/references/dispatch-and-records.md",
+      "destination": "skills/wh-review/references/dispatch-and-records.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "派审七步、结果卡与方案结论。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/references/materials-and-failure.md",
+      "destination": "skills/wh-review/references/materials-and-failure.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "审查输入、原则三槽与失败边界。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/references/questions-and-faces.md",
+      "destination": "skills/wh-review/references/questions-and-faces.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "共用十二问、审查结论第一句与各审查对象关注面。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/references/review-points.md",
+      "destination": "skills/wh-review/references/review-points.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "各审查点取件、异源路由与缺件判定。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/references/unit-routing.md",
+      "destination": "skills/wh-review/references/unit-routing.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "单元身份、材料边界与辅助方法接入。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 条件读取；按引用该文件的方法调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/wh-review/scripts/dispatch-review.mjs",
+      "destination": "skills/wh-review/scripts/dispatch-review.mjs",
+      "status": "add",
+      "role": "production",
+      "responsibility": "wh-review 单次派审脚本：预检、同源/异源模板与 provider 路由。",
+      "owner": "wh-review 方法维护者（2026-12-14 转正批次）",
+      "consumer": "skills/wh-review/SKILL.md 的调用步骤与相关契约测试",
+      "module_consumers": [
+        "skills/wh-review/SKILL.md"
+      ],
+      "named_data_readers": [
+        "tests/contract/wh-review-autodispatch.test.mjs"
+      ],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 skills/changed/wh-review，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/flows/complex/SKILL.md",
+      "destination": "workflows/make-decision/flows/complex/SKILL.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "复杂路线步骤入口：逐包收敛、审查与交付。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 的复杂路线入口与独立审查读者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/references/context.md",
+      "destination": "workflows/make-decision/references/context.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "开局与记录、材料来源、设计源答复与上下文包。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/references/convergence.md",
+      "destination": "workflows/make-decision/references/convergence.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "复杂包的逐包交付与每包验收谈定。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/references/materials.md",
+      "destination": "workflows/make-decision/references/materials.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "规格路线交付与展示前材料检查。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/references/requirements.md",
+      "destination": "workflows/make-decision/references/requirements.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "需求发现、八动作与交接。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/references/research.md",
+      "destination": "workflows/make-decision/references/research.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "调研出口与旧改识别选择点。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/references/review.md",
+      "destination": "workflows/make-decision/references/review.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "单元审查、回报与业务文档两段审。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/references/skill-routes.md",
+      "destination": "workflows/make-decision/references/skill-routes.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "make-decision 的角色与技能路由。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/make-decision/references/step-reader.md",
+      "destination": "workflows/make-decision/references/step-reader.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "按本步读取与交接。",
+      "owner": "make-decision 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/make-decision/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/make-decision，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/build-code/references/acceptance.md",
+      "destination": "workflows/build-code/references/acceptance.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "验收对象与独立复核。",
+      "owner": "build-code 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/build-code/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/build-code，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/build-code/references/long-task.md",
+      "destination": "workflows/build-code/references/long-task.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "长任务观察、恢复与检查点控制。",
+      "owner": "build-code 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/build-code/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/build-code，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/build-code/references/skill-routes.md",
+      "destination": "workflows/build-code/references/skill-routes.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "build-code 的角色与技能路由。",
+      "owner": "build-code 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/build-code/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/build-code，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "workflows/build-code/references/ui.md",
+      "destination": "workflows/build-code/references/ui.md",
+      "status": "add",
+      "role": "production",
+      "responsibility": "界面改动的设计判断与页面审计。",
+      "owner": "build-code 工作流维护者（2026-12-14 转正批次）",
+      "consumer": "workflows/build-code/SKILL.md 与相应 flows/*/SKILL.md 条件读取；按引用该文件的阶段调用者",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应方法或工作流的该条件分支退役，或职责由经独立验证的替代承接且全部当前消费者改接后，由 owner 删除；历史原件与失败证据保留。",
+      "retention_basis": "2026-12-14 技能转正批次新增文件；来源 workflows/changed/build-code，见 quality/evidence/promotion/report.md 与 skills/legacy/2026-12-14-original/manifest.json。"
+    },
+    {
+      "source": "skills/legacy/2026-12-14-original/",
+      "destination": "skills/legacy/2026-12-14-original/",
+      "status": "add",
+      "role": "historical_readonly",
+      "responsibility": "2026-12-14 转正前 skills/ 与 workflows/ 完整原件归档（603 文件）及逐文件 sha256、替换者、退役标记清单；只供回退与历史读取。",
+      "owner": "workflowhub 技能与工作流转正执行者（promote-skills）",
+      "consumer": "回退与历史读取者；manifest.json 的 files[] 与 quality/evidence/promotion/backup-20261214.tar.gz 是回退依据。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "skills/legacy/2026-12-14-original/manifest.json"
+      ],
+      "delete_condition": "仅在原件职责由经独立验证的替代承接且用户明确授权删除时移除；不因转正完成自动删除。",
+      "retention_basis": "用户 2026-12-14 要求归档所有原始版本、退役技能与原始工作流；备份 sha256 ec81d9c323d385fc51fa9212f5ae33e845cdf46f29e45df896d3db3d7a9f31c6。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

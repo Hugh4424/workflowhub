@@ -2,8 +2,9 @@
 // Targets: skills/frontend-testing/references/page-audit.md (created by the implementation phase), plus the two
 // method wirings that consume it: skills/plan-design-review/SKILL.md and workflows/build-code/SKILL.md.
 // Replay: node node_modules/vitest/vitest.mjs run tests/contract/page-audit-doc-contract.test.mjs   (cwd = repository root)
-// Documentation is read from disk only; no implementation module is imported, so an absent pack stays a target
+// Package reads use the step reader inside the test, so an absent pack stays a target
 // assertion failure (a missing file or a missing statement) instead of a collection error.
+import {buildCodePackages} from '../support/workflow-methods.mjs';
 import {describe,it,expect} from 'vitest';
 import {existsSync,readFileSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
@@ -12,7 +13,6 @@ import {fileURLToPath} from 'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const PACK='skills/frontend-testing/references/page-audit.md';
 const PLAN='skills/plan-design-review/SKILL.md';
-const BUILD='workflows/build-code/SKILL.md';
 const DIMENSIONS=['layout','typography','colors','spacing','shadows','borders','radius','icons','states'];
 const STATES=['通过','失败','未测','不适用'];
 const COLLECTION_FAILURES=['未启动','失联','工具异常','身份不符'];
@@ -107,8 +107,14 @@ describe('page-audit method wiring',()=>{
   });
 
   it('build-code wires page audit into the pre-freeze step',()=>{
-    const build=readOr(BUILD);
-    expect(build.includes('页面审计'),`${BUILD} must name 页面审计${absentNote(BUILD)}`).toBe(true);
-    expect(build.includes('冻结'),`${BUILD} must name 冻结 so the audit is wired before it${absentNote(BUILD)}`).toBe(true);
+    for(const pkg of buildCodePackages()){
+      const step=pkg.step(7);
+      expect(step,pkg.dir).toContain('页面审计');
+      const trigger=pkg.split ? step : pkg.terminal().split('\n1. 冻结实现')[0];
+      expect(hasStatement(trigger,[/冻结前/,/必须/,/页面审计/]),pkg.dir).toBe(true);
+      const audit=pkg.audit();
+      expect(hasStatement(audit,[/冻结前/,/必须/,/页面审计/,/回读报告原件/]),pkg.dir).toBe(true);
+      expect(audit,pkg.dir).toContain(PACK);
+    }
   });
 });

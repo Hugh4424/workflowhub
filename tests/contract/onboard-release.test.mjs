@@ -54,7 +54,7 @@ function fixture({ withLayout = true } = {}) {
   const configBytes = Buffer.from(`${JSON.stringify({
     task_dir: join(root, "tasks"),
     third_review: { command: [process.execPath], config: join(root, "providers.json"), attachment_root: join(root, "packets") },
-    wh_review: { version: 2, stages: { "build-code": { initial: ["codex/luna"], mode: "full_only" } }, non_stage: {} },
+    wh_review: { version: 2, stages: { "code-phase": { initial: ["codex/luna"], mode: "full_only" } } },
   }, null, 2)}\n`);
   writeFileSync(configPath, configBytes);
   const run = (...args) => {
@@ -300,7 +300,7 @@ describe("C10 P2 onboarding CLI black box", () => {
     expect(written.code).toBe(0);
     expect(written.json.config).toMatchObject({ status: "applied" });
     expect(written.json.config.backup_path).toMatch(/\.bak-/);
-    expect(JSON.parse(readFileSync(f.configPath, "utf8")).wh_review).toEqual({ version: 2, stages: {}, non_stage: {} });
+    expect(JSON.parse(readFileSync(f.configPath, "utf8")).wh_review).toEqual({ version: 2, stages: {} });
   });
 
   it.skipIf(typeof process.getuid === "function" && process.getuid() === 0)("reports a configuration write failure with a recovery step", () => {
@@ -386,7 +386,7 @@ describe("C10 P2 onboarding CLI black box", () => {
     writeFileSync(f.configPath, `${JSON.stringify({
       task_dir: join(f.root, "tasks"),
       third_review: { command: [process.execPath], config: join(f.root, "providers.json"), attachment_root: join(f.root, "packets") },
-      wh_review: { version: 2, stages: { "build-code": { initial: "codex", mode: "full_only" } } },
+      wh_review: { version: 2, stages: { "code-phase": { initial: "codex", mode: "full_only" } } },
     }, null, 2)}\n`);
     const result = f.run("--check", `--package-root=${f.packageRoot}`);
     expect(result.code).toBe(1);
@@ -418,7 +418,7 @@ describe("C10 P2 onboarding CLI black box", () => {
       encoding: "utf8", timeout: 60000,
     });
     expect(executed.status, executed.stderr).toBe(0);
-    expect(JSON.parse(readFileSync(f.configPath, "utf8")).wh_review).toEqual({ version: 2, stages: {}, non_stage: {} });
+    expect(JSON.parse(readFileSync(f.configPath, "utf8")).wh_review).toEqual({ version: 2, stages: {} });
   });
 
   it.skipIf(typeof process.getuid === "function" && process.getuid() === 0)("returns an executable-only recovery command after a config write failure", () => {
@@ -446,7 +446,7 @@ describe("C10 P2 onboarding CLI black box", () => {
       encoding: "utf8", timeout: 60000,
     });
     expect(executed.status, executed.stderr).toBe(0);
-    expect(JSON.parse(readFileSync(f.configPath, "utf8")).wh_review).toEqual({ version: 2, stages: {}, non_stage: {} });
+    expect(JSON.parse(readFileSync(f.configPath, "utf8")).wh_review).toEqual({ version: 2, stages: {} });
   });
 
   it("treats an unreachable (self-loop) host link as a conflict instead of deleting it", async () => {
@@ -497,7 +497,7 @@ describe("C10 P2 onboarding CLI black box", () => {
     writeFileSync(f.configPath, `${JSON.stringify({
       task_dir: join(f.root, "tasks"),
       third_review: { command: [process.execPath], config: join(f.root, "providers.json"), attachment_root: join(f.root, "packets") },
-      wh_review: { version: 2, stages: { "build-code": { initial: "codex", mode: "full_only" } } },
+      wh_review: { version: 2, stages: { "code-phase": { initial: "codex", mode: "full_only" } } },
     }, null, 2)}\n`);
     const result = f.run("--apply", `--package-root=${f.packageRoot}`);
     expect(result.code).toBe(1);

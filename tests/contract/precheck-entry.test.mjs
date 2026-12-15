@@ -22,7 +22,7 @@ describe('ORACLE-SAFE-ONBOARD actual host-config caller seam',()=>{
     const f=fixture(), packet=path.join(f.root,'packets'),runtime=path.join(f.root,'broker-runtime'),broker=path.join(f.root,'broker.json');
     fs.mkdirSync(packet);fs.mkdirSync(runtime);
     fs.writeFileSync(broker,JSON.stringify({version:4,tiers:[['codex']],runtime:{root:runtime},providers:{codex:{enabled:true,source_id:'fixture-codex',model:'fixture-model'}},attachment_roots:[{root:packet,sources:[PACKET_SOURCE_PREFIX]}]}));
-    fs.writeFileSync(f.host,JSON.stringify({task_dir:f.root,third_review:{command:[process.execPath,'/fixture/broker.mjs'],config:broker,attachment_root:packet},wh_review:{version:2,stages:{'build-code':{initial:['codex'],mode:'full_only'}}}}));
+    fs.writeFileSync(f.host,JSON.stringify({task_dir:f.root,third_review:{command:[process.execPath,'/fixture/broker.mjs'],config:broker,attachment_root:packet},wh_review:{version:2,stages:{'code-phase':{initial:['codex'],mode:'full_only'}}}}));
     const trusted=loadTrustedThirdReviewConfig({hostConfigPath:f.host,requestedStage:'build-code'});
     expect(trusted.config).toBe(broker);expect(trusted.attachmentRoot).toBe(packet);
     expect(()=>loadTrustedThirdReviewConfig()).toThrow();
@@ -109,7 +109,7 @@ function writeHostConfig(f,{providersConfigPath,omitProvidersConfig=false}={}){
   fs.writeFileSync(broker,JSON.stringify({version:4,tiers:[['codex']],runtime:{root:f.root},providers:{'codex/luna':{enabled:true,source_id:'fixture-codex',model:'fixture-model',command:process.execPath}},attachment_roots:[{root:packets,sources:[PACKET_SOURCE_PREFIX]}]}));
   fs.mkdirSync(path.dirname(f.host),{recursive:true});
   fs.writeFileSync(f.host,JSON.stringify({task_dir:f.root,third_review:{command:[process.execPath],config:providersConfigPath??broker,attachment_root:packets},
-    wh_review:{version:2,stages:{'build-code':{initial:['codex/luna'],mode:'full_only'}},non_stage:{}}}));
+    wh_review:{version:2,stages:{'code-phase':{initial:['codex/luna'],mode:'full_only'}}}}));
   return {broker,packets,configPath:providersConfigPath??broker,omitProvidersConfig};
 }
 function writeOcrStub(dir){

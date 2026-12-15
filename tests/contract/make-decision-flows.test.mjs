@@ -7,6 +7,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
 import { describe, test, expect } from 'vitest';
+import { decisionPackages } from '../support/workflow-methods.mjs';
+import { projectReading } from '../../tools/cli/check-stage-steps.mjs';
+const packages = decisionPackages();
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const path = 'workflows/make-decision';
 function read(p) { expect(existsSync(join(root, p)), `required material: ${p}`).toBe(true); return readFileSync(join(root,p),'utf8'); }
@@ -231,7 +234,97 @@ const complexBaseline = [
       }
     ]
   }
-];describe('ORACLE-FLOW-STEPS: preserved complex and explicit route contracts', () => {
+];
+
+for (const pkg of packages) describe('Shared unit methods / '+pkg.dir, () => {
+  const unit = name => read('skills/'+(pkg.dir.startsWith('changed/') ? 'changed/' : '')+name+'/SKILL.md');
+  // P1/T004 (FR-SPECMAKER-001): spec-maker serves the small route too, and under
+  // that route it hands each finished Phase card to the main session rather than
+  // waiting for the whole package.
+  test('spec-maker serves both routes and hands off each card on the small route', () => {
+    const doc = unit('spec-maker');
+    expect(doc,'old single-route exclusion retired').not.toMatch(/只服务普通路线(?!与小改动路线)/);
+    has(doc,/普通路线/, 'ordinary route still served');
+    has(doc,/小改动/, 'small route served');
+    // per-card handoff must be readable at the card-writing step; after P5 the
+    // index and chat card are merged into step 10, so the card-writing step owns it.
+    const card = section(doc,'独立 Phase');
+    for(const [name,body] of [[pkg.split ? 'step 6' : 'step 7',card]]) {
+      has(body,/小改动/, `${name} names the small route`);
+      has(body,/主会话/, `${name} hands the card to the main session`);
+      has(body,pkg.split ? /每张卡.*审查.*回读.*交主会话.*不等整批/ : /每写完一张|逐张|一张卡/, `${name} hands off per card, not per package`);
+    }
+    // registrations must agree with the body
+    has(read('skills/catalog.yaml'), /spec-maker[\s\S]{0,400}?小改动/, 'catalog purpose covers both routes');
+    const deps = yaml.load(pkg.read('skill-deps.yaml').toString());
+    const author = deps.skills.find(row => row.name === 'spec-maker');
+    expect(author.trigger).toMatch(pkg.split ? /small.*step4.*step5.*per_phase/ : /small.*step5.*per_phase/);
+    // 11-step identity, merged from 12 by P5
+    expect((doc.match(/^### \d+\. /gm) ?? []).length).toBe(11);
+  });
+
+  // P1/T005 (FR-SPECMAKER-002/003): spec-maker and task-maker each own one
+  // dedicated two-track review section, shaped like decision-maker/phase-maker:
+  // the unit dispatches both tracks itself, and not dispatching means this unit
+  // is not complete. Neither may copy wh-review's question text.
+  test('spec-maker and task-maker each own one self-dispatched two-track review section', () => {
+    // F9: spec-maker's unit contract is a numbered 11-step section, so its
+    // two-track section sits at ### level to keep step 12 inside that parent.
+    // Accept either level, but demand exactly one such section per file.
+    // Top-level (##) sections only, except spec-maker whose 11-step unit
+    // contract keeps its two-track section at ### (F9). Counting ## everywhere
+    // else avoids mistaking task-maker's own `### 两路构成…` subsection for a
+    // second dedicated section.
+    const headsOf = (doc, rank) => [...doc.matchAll(new RegExp(`^${rank} (.+)$`,'gm'))].map(m=>m[1].trim());
+    for(const name of ['spec-maker','task-maker']) {
+      const doc = unit(name);
+      const candidates = name === 'spec-maker'
+        ? [...headsOf(doc,'##'), ...headsOf(doc,'###').filter(h=>/同源|异源|两路/.test(h))]
+        : headsOf(doc,'##');
+      const sections = candidates.filter(h=>/审查/.test(h));
+      const dual = sections.filter(h=>/同源|异源|两路/.test(h));
+      expect(dual.length, `${name}: exactly one dedicated two-track review section (heads: ${sections.join(' | ')})`).toBe(1);
+      const body = section(doc, dual[0]);
+      has(body,/同源/,'same-source track named');
+      has(body,/异源|外源/,'independent/foreign track named');
+      has(body,/自派|自己派|本实例派|本支派/,'the unit dispatches both tracks itself');
+      has(body,/未完成/,'not dispatching means the unit is incomplete');
+      has(body,/不等主会话|不.{0,6}(?:等|由).{0,6}主会话/,'does not wait for the main session to dispatch');
+      // pointer to wh-review rather than a second copy of its questions
+      has(body,/skills\/wh-review\/SKILL\.md/,'points at the single review owner');
+      // F3: the old check matched an empty string in practice. Copying wh-review's
+      // question text must trip this. A second copy shows up as a numbered list of
+      // question-shaped items inside the section, which wh-review alone owns.
+      // Widened after review: a copy can hide a question mark mid-line
+      // (「问题一：…？」「意图兑现：…？答：」). Count question-shaped list items
+      // rather than requiring the mark to end the line.
+      // Any prose line carrying a question mark counts: a copy may be written as
+      // 「问题一：…？」, a bullet, a numbered item, or a colon-headed line.
+      const questionLines = (body.match(/^[^\n]*[？?][^\n]*$/gm) ?? [])
+        .filter(line => !/wh-review/.test(line)).length;
+      // The sections may explain themselves with at most one rhetorical question;
+      // a copied twelve-question set is always many more.
+      expect(questionLines, `no second copy of the twelve questions (found ${questionLines} question-bearing lines)`).toBeLessThanOrEqual(1);
+      expect(body,'no second copy of a question-count claim').not.toMatch(/十二问[^\n]{0,20}(?:如下|分别是|共\s*12)/);
+    }
+    // step identity after P5: 11 numbered steps, merged from 12
+    expect((unit('spec-maker').match(/^### \d+\. /gm) ?? []).length).toBe(11);
+    // F9: all eleven numbered steps must live inside the「11 步」parent section.
+    // A new ## heading inserted mid-list silently pushes the last step out while
+    // the plain count above still says 11.
+    const sm = unit('spec-maker');
+    const eleven = section(sm,'普通包怎样走完 11 步');
+    for(const n of [1,10,11]) has(eleven,new RegExp(`^### ${n}\\. `,'m'),`step ${n} stays inside the 11-step section`);
+    expect((eleven.match(/^### \d+\. /gm) ?? []).length,'eleven steps inside the parent section').toBe(11);
+    expect((unit('task-maker').match(/^## (?:一|两|三|四|五|六|七|八|九|十)/gm) ?? []).length).toBeGreaterThan(0);
+  });
+
+});
+
+// Only the original format carries inline skill matrices, titled paragraphs
+// and a combined entry/complex method. Its companion examples remain unchanged.
+if (packages.some(pkg => !pkg.split)) {
+describe('ORACLE-FLOW-STEPS: preserved complex and explicit route contracts', () => {
   test('root keeps N6 15 slugs and artifact identities, including closeout', () => {
     const s=steps('complex'); expect(s.schema_version).toBe('2.0.0'); expect(s.stage_slug).toBe('make-decision');
     expect(s.steps.map(({step_slug,completion_evidence})=>({step_slug,completion_evidence}))).toEqual(complexBaseline);
@@ -278,10 +371,10 @@ const complexBaseline = [
     // confirms, dispatch run-phase, then keep designing the next card).
     expect(b).toHaveLength(7); has(b[1].body,/目标/,'outline goal'); has(b[1].body,/推翻/,'falsifiable outline');
     for(const re of [/方案/,/替代/,/验收/,/后果/]) has(b[3].body,re,'thin convergence is substantive');
-    // P4/T001: step 3 and step 4 belong to the same spec-maker instance. Step 4
+    // The researcher hands off to the first package author at step 4. Step 4
     // is `convergence` and must produce the full eleven-cell card plus the
     // 11-row cell→FR→AC mapping; the old thin-convergence shape is gone.
-    has(b[2].body,/spec-maker/,'step 3 author is spec-maker');
+    has(b[2].body,/调研角色.*不派包作者/,'step 3 does not dispatch an author');
     has(b[3].body,/spec-maker/,'step 4 author is spec-maker');
     expect(b[3].title,'step 4 slug is convergence').toContain('convergence');
     for(const re of [/十一格/,/11\s*行/,/映射/]) has(b[3].body,re,'step 4 produces full card and 11-row mapping');
@@ -329,85 +422,6 @@ const complexBaseline = [
     expect(table[6].completion_evidence.map(e=>e.kind)).toEqual(expect.arrayContaining(['handoff','git_authorization']));
     expect(table[6].requires_user_reply,'physical delivery still waits for the user').toBe(true);
   });
-  // P1/T004 (FR-SPECMAKER-001): spec-maker serves the small route too, and under
-  // that route it hands each finished Phase card to the main session rather than
-  // waiting for the whole package.
-  test('spec-maker serves both routes and hands off each card on the small route', () => {
-    const doc = read('skills/spec-maker/SKILL.md');
-    expect(doc,'old single-route exclusion retired').not.toMatch(/只服务普通路线(?!与小改动路线)/);
-    has(doc,/普通路线/, 'ordinary route still served');
-    has(doc,/小改动/, 'small route served');
-    // per-card handoff must be readable at the card-writing step; after P5 the
-    // index and chat card are merged into step 10, so the card-writing step owns it.
-    const seven = section(doc,'独立 Phase');
-    for(const [name,body] of [['step 7',seven]]) {
-      has(body,/小改动/, `${name} names the small route`);
-      has(body,/主会话/, `${name} hands the card to the main session`);
-      has(body,/每写完一张|逐张|一张卡/, `${name} hands off per card, not per package`);
-    }
-    // registrations must agree with the body
-    has(read('skills/catalog.yaml'), /spec-maker[\s\S]{0,400}?小改动/, 'catalog purpose covers both routes');
-    has(read(`${path}/skill-deps.yaml`), /spec-maker[\s\S]{0,300}?小改动/, 'skill dependency trigger covers the small route');
-    // 11-step identity, merged from 12 by P5
-    expect((doc.match(/^### \d+\. /gm) ?? []).length).toBe(11);
-  });
-
-  // P1/T005 (FR-SPECMAKER-002/003): spec-maker and task-maker each own one
-  // dedicated two-track review section, shaped like decision-maker/phase-maker:
-  // the unit dispatches both tracks itself, and not dispatching means this unit
-  // is not complete. Neither may copy wh-review's question text.
-  test('spec-maker and task-maker each own one self-dispatched two-track review section', () => {
-    // F9: spec-maker's unit contract is a numbered 11-step section, so its
-    // two-track section sits at ### level to keep step 12 inside that parent.
-    // Accept either level, but demand exactly one such section per file.
-    // Top-level (##) sections only, except spec-maker whose 11-step unit
-    // contract keeps its two-track section at ### (F9). Counting ## everywhere
-    // else avoids mistaking task-maker's own `### 两路构成…` subsection for a
-    // second dedicated section.
-    const headsOf = (doc, rank) => [...doc.matchAll(new RegExp(`^${rank} (.+)$`,'gm'))].map(m=>m[1].trim());
-    for(const name of ['spec-maker','task-maker']) {
-      const doc = read(`skills/${name}/SKILL.md`);
-      const candidates = name === 'spec-maker'
-        ? [...headsOf(doc,'##'), ...headsOf(doc,'###').filter(h=>/同源|异源|两路/.test(h))]
-        : headsOf(doc,'##');
-      const sections = candidates.filter(h=>/审查/.test(h));
-      const dual = sections.filter(h=>/同源|异源|两路/.test(h));
-      expect(dual.length, `${name}: exactly one dedicated two-track review section (heads: ${sections.join(' | ')})`).toBe(1);
-      const body = section(doc, dual[0]);
-      has(body,/同源/,'same-source track named');
-      has(body,/异源|外源/,'independent/foreign track named');
-      has(body,/自派|自己派|本实例派|本支派/,'the unit dispatches both tracks itself');
-      has(body,/未完成/,'not dispatching means the unit is incomplete');
-      has(body,/不等主会话|不.{0,6}(?:等|由).{0,6}主会话/,'does not wait for the main session to dispatch');
-      // pointer to wh-review rather than a second copy of its questions
-      has(body,/skills\/wh-review\/SKILL\.md/,'points at the single review owner');
-      // F3: the old check matched an empty string in practice. Copying wh-review's
-      // question text must trip this. A second copy shows up as a numbered list of
-      // question-shaped items inside the section, which wh-review alone owns.
-      // Widened after review: a copy can hide a question mark mid-line
-      // (「问题一：…？」「意图兑现：…？答：」). Count question-shaped list items
-      // rather than requiring the mark to end the line.
-      // Any prose line carrying a question mark counts: a copy may be written as
-      // 「问题一：…？」, a bullet, a numbered item, or a colon-headed line.
-      const questionLines = (body.match(/^[^\n]*[？?][^\n]*$/gm) ?? [])
-        .filter(line => !/wh-review/.test(line)).length;
-      // The sections may explain themselves with at most one rhetorical question;
-      // a copied twelve-question set is always many more.
-      expect(questionLines, `no second copy of the twelve questions (found ${questionLines} question-bearing lines)`).toBeLessThanOrEqual(1);
-      expect(body,'no second copy of a question-count claim').not.toMatch(/十二问[^\n]{0,20}(?:如下|分别是|共\s*12)/);
-    }
-    // step identity after P5: 11 numbered steps, merged from 12
-    expect((read('skills/spec-maker/SKILL.md').match(/^### \d+\. /gm) ?? []).length).toBe(11);
-    // F9: all eleven numbered steps must live inside the「11 步」parent section.
-    // A new ## heading inserted mid-list silently pushes the last step out while
-    // the plain count above still says 11.
-    const sm = read('skills/spec-maker/SKILL.md');
-    const eleven = section(sm,'普通包怎样走完 11 步');
-    for(const n of [1,10,11]) has(eleven,new RegExp(`^### ${n}\\. `,'m'),`step ${n} stays inside the 11-step section`);
-    expect((eleven.match(/^### \d+\. /gm) ?? []).length,'eleven steps inside the parent section').toBe(11);
-    expect((read('skills/task-maker/SKILL.md').match(/^## (?:一|两|三|四|五|六|七|八|九|十)/gm) ?? []).length).toBeGreaterThan(0);
-  });
-
   test('normal: plan review, one confirmation, consistency and handoff to build-code', () => {
     const doc=text('normal'), b=blocks(doc); expect(b).toHaveLength(9);
     has(b[2].body,/内部调研/,'internal research mandatory'); has(b[2].body,/talk-with-zhipeng/,'actual talk consumer');
@@ -424,6 +438,38 @@ const complexBaseline = [
     has(b[4].body,/确认/,'first confirmation at 5'); has(b[4].body,/骨架/,'skeleton approval'); has(b[5].body,/方向审/,'direction review after skeleton'); has(b[6].body,/任务卡/,'task convergence'); has(b[7].body,/细节审/,'detail review after convergence'); has(b[8].body,/确认/,'second confirmation at 9'); has(b[8].body,/细节/,'detail approval');
     for(const field of ['任务目标','范围','调研','方向','依赖','验收','风险','产出物','消费者']) expect(b[6].body).toContain(field);
     has(doc,/不产.{0,12}spec\s*[／/]\s*Phase/,'no spec/Phase'); has(doc,/不做实施|不实施/,'no implementation'); has(doc,/不做.{0,8}物理交付|不物理交付/,'no physical delivery'); has(b[10].body,/PRD/,'handoff consumer');
+  });
+});
+
+// ORACLE-P27-TEXT-NEGATIVE (R23-a, AC-P27-002): every assertion above reads the
+// real material, so a weakened assertion stays green until someone edits the
+// material bytes. These three cases forge exactly the sentence each planning
+// assertion guards — replacing *every* occurrence, because the same wording
+// appears more than once (the step-5 block carries four「确认」; the document
+// carries three「不产 spec/Phase」) — and require the original assertion to
+// throw its own `why`. They reuse `has`/`blocks`, add no framework and write no
+// disk bytes.
+describe('P7 负对照：变造文本必须被同一断言拒绝', () => {
+  test('第 5 步块的全部「确认」换成「审阅」后 first confirmation at 5 必须抛错', () => {
+    const block = blocks(text('planning'))[4];
+    expect(block.body).toContain('确认');
+    const forged = block.body.replaceAll('确认', '审阅');
+    expect(forged).not.toContain('确认');
+    expect(() => has(forged, /确认/, 'first confirmation at 5')).toThrow(/first confirmation at 5/);
+  });
+
+  test('11 步删掉一条后步数断言必须抛错', () => {
+    const b = blocks(text('planning'));
+    expect(b).toHaveLength(11);
+    expect(() => expect(b.slice(0, 10)).toHaveLength(11)).toThrow();
+  });
+
+  test('全文「不产 spec/Phase」全部换成「不产出规格」后该断言必须抛错', () => {
+    const doc = text('planning');
+    expect(doc).toMatch(/不产.{0,12}spec\s*[／/]\s*Phase/);
+    const forged = doc.replace(/不产.{0,12}spec\s*[／/]\s*Phase/g, '不产出规格');
+    expect(forged).not.toMatch(/不产.{0,12}spec\s*[／/]\s*Phase/);
+    expect(() => has(forged, /不产.{0,12}spec\s*[／/]\s*Phase/, 'no spec/Phase')).toThrow(/no spec\/Phase/);
   });
 });
 
@@ -457,6 +503,8 @@ describe('ORACLE-FLOW-STEPS: per-flow original skill denominator and cockpit own
     for(const level of ['small','normal','planning']) for(const file of ['SKILL.md','steps.json']) { const p=`${path}/flows/${level}/${file}`; const e=entries.find(e=>e.destination===p); expect(e,`registered ${p}`).toBeDefined(); for(const k of ['owner','consumer','responsibility','delete_condition']) expect(e[k]?.trim(),`${p}/${k}`).toBeTruthy(); has(e.consumer,/make-decision|执行者|P6|P7/,'actual route consumer'); }
   });
 });
+
+}
 
 // TCR-P5-CLARIFY-FINDING (182) and TCR-P5-ROUTING-FACTS (183).
 // Append-only extension. The original 17 cases above remain byte-for-byte frozen.
@@ -566,7 +614,7 @@ function readerIssues(doc, level='complex') {
   return issues;
 }
 
-describe('ORACLE-FLOW-STEPS appended TCR182/183: method consumption and canonical writer',()=>{
+if (packages.some(pkg => !pkg.split)) describe('ORACLE-FLOW-STEPS appended TCR182/183: method consumption and canonical writer',()=>{
   test('root binds decision-log writes to the authenticated worktree material route',()=>{
     const doc=text('complex');
     for(const phrase of [
@@ -692,7 +740,7 @@ describe('ORACLE-FLOW-STEPS appended checker counterexamples (controlled materia
 
 
 // N10 P6/T031 additive oracle; all earlier cases and TCR segments remain unchanged.
-describe('N10 direction review order',()=>{
+if (packages.some(pkg => !pkg.split)) describe('N10 direction review order',()=>{
   function directionOrderIssues(body,list){
     const required=['direction-advice','module-breadth-confirm','module-convergence','detail-advice'];
     const indexes=required.map(slug=>list.findIndex(s=>s.step_slug===slug));
@@ -727,20 +775,296 @@ describe('N10 direction review order',()=>{
 
 });
 
-describe('ORACLE-P1-SHARED-STEPS: root common_steps is the single declaration for four routes', () => {
+for (const pkg of packages) describe(`ORACLE-P1-SHARED-STEPS: ${pkg.dir} root common_steps is the single declaration for four routes`, () => {
   test('the gate is declared once and every route resolves the same evidence slot', async () => {
     const { resolveCommonSteps } = await import('../../tools/cli/check-stage-steps.mjs');
-    const root = steps('complex');
+    const root = pkg.entry;
     const gate = (root.common_steps ?? []).find(entry => entry.common_id === 'requirements-discovery-gate');
     expect(gate, 'root common_steps must declare the requirements-discovery gate').toBeTruthy();
     expect(Object.keys(gate.attach_to).sort(), 'all four routes are declared explicitly').toEqual(['complex', 'normal', 'planning', 'small']);
     for (const level of ['complex', 'normal', 'small', 'planning']) {
-      const { merged, gaps } = resolveCommonSteps({ rootManifest: root, level, definitions: steps(level).steps });
+      const { merged, gaps } = resolveCommonSteps({ rootManifest: root, level, definitions: pkg.route(level).steps });
       expect(gaps, `${level} inherits without gaps`).toEqual([]);
       const mounted = merged.find(step => step.step_slug === gate.attach_to[level]);
       expect(mounted, `${level} mount step ${gate.attach_to[level]} resolves`).toBeTruthy();
       expect(mounted.completion_evidence.some(entry => entry.uri_or_path === gate.evidence.uri_or_path),
         `${level} carries the gate evidence after merge`).toBe(true);
     }
+  });
+});
+
+// Split methods are followed from the selected route. A matching phrase in
+// an unlinked appendix, another route, or the installed package cannot help.
+const splitRoutes = {
+  complex: complexBaseline.map(row => row.step_slug),
+  normal: ['entry-route','outline-hypothesis','internal-research-talk','module-convergence','write-light-materials','detail-review','approve-solution','spec-analyze-consistency','reflect-and-handoff'],
+  small: ['entry-route','outline-hypothesis','bounded-research','convergence','per-phase-pipeline','reflect-and-handoff','closeout'],
+  planning: ['entry-route','direction-outline','research','outline-revision','approve-outline','direction-review','task-convergence','detail-review','approve-details','reflect-and-handoff','closeout'],
+};
+
+function checkSequence(doc, list, slugs) {
+  const numbered = blocks(doc);
+  expect(numbered).toHaveLength(slugs.length);
+  expect(list.map(row => row.step_slug)).toEqual(slugs);
+  slugs.forEach((slug, i) => {
+    const row = list[i];
+    expect(row.step_id).toBe(i + 1);
+    expect(row.method_anchor).toBe('step-' + slug);
+    expect(numbered[i].id).toBe(row.step_id);
+    expect(numbered[i].title).toContain('id="' + row.method_anchor + '"');
+    expect(numbered[i].title).toContain('`' + slug + '`');
+    expect(numbered[i].body.trim().length).toBeGreaterThan(0);
+    expect(row.observable_result).toMatch(/\S.+原件：\S/);
+    expect(row.completion_evidence.length).toBeGreaterThan(0);
+    for (const e of row.completion_evidence) {
+      expect(e.kind).toBeTruthy();
+      expect(e.uri_or_path).toBeTruthy();
+    }
+  });
+}
+
+function checkClarification(work) {
+  ordered(work, [/skills\/spec-clarify\/SKILL\.md/, /上游已定.*未决.*新歧义/, /逐条核旅程/, /无实质歧义.*trigger=false.*理由.*零开放方向问题/, /有歧义.*#package-answer.*主会话/]);
+  for (const dimension of ['旅程','页面','数据与状态','成功','失败','权限与角色','集成与外部影响','非目标','延期交接','验收与证据']) {
+    expect(work.split('\n').find(line => line.includes('逐条核旅程'))).toContain(dimension);
+  }
+  expect(work).toMatch(/继承原选项.*顺序.*推荐.*语义.*范围/);
+  expect(work).toMatch(/环境事实由执行者查.*未知或延期.*影响.*负责人.*下一动作/);
+  expect(work).toMatch(/获真答前不定受影响的规格、不送审/);
+  expect(work).toMatch(/部分答复只续已就绪轴.*冲突已定决定.*矛盾与修复条件/);
+  expect(work).not.toMatch(/无歧义.*跳过.*读取|未答.*(?:直接|仍可)(?:送审|改规格)|提前询问依赖轴|把未知补成事实/);
+  const owner = read('skills/spec-clarify/SKILL.md').replace(/\s+/g, ' ');
+  for (const re of [/do not show a fake choice/, /dependent axes stay out of that batch/, /or infer an answer/, /do not repeat answered questions/, /never silently invented/]) {
+    expect(owner).toMatch(re);
+  }
+}
+
+function checkPlanningConfirmation(step, row) {
+  expect(row.requires_user_reply).toBe(true);
+  const method = 'skills/spec-prd/SKILL.md#planning-prd';
+  expect(row.skill).toBe(method);
+  expect(step).toContain(method);
+  expect(step).toMatch(/展示前.*主会话.*spec-prd.*唯一写主/);
+  expect(step).toMatch(/不提前写.*任务详情.*不派.*task-maker/);
+  expect(step).not.toContain('skills/task-maker/SKILL.md#expand-task-section');
+  expect(step).toMatch(/tasks\/T.*\.md.*待建/);
+  expect(step).toMatch(/展示摘要须等于地图摘要[\s\S]*对该展品取首次真答/);
+  expect(step).toMatch(/未答.*拒绝.*错版保草稿/);
+  expect(step).toContain('confirm --decision=approve-outline');
+}
+
+function checkPlanningBoundary(step) {
+  expect(step).toMatch(/不产规格与 Phase，不实施、不物理交付/);
+  expect(step).toMatch(/接收整体 PRD.*具名任务.*附录 B.*两次答复原件/);
+}
+
+function checkComplexOrder(doc, list) {
+  checkSequence(doc, list, splitRoutes.complex);
+  const part = n => blocks(doc)[n - 1].body;
+  expect(part(5)).toMatch(/只确认当前骨架和顺序/);
+  expect(part(7)).toMatch(/review_track=direction[\s\S]*convergence_outline.*排除答案/);
+  expect(part(8)).toMatch(/回读每条发现.*fixed.*rejected_invalid.*accepted_risk.*needs_human/);
+  expect(part(8)).toMatch(/方向审不可用.*用户.*真实答复.*未处置或未答不进入逐包收敛/);
+  expect(part(9)).toMatch(/先收敛细节.*可执行验收/);
+  expect(part(10)).toMatch(/未收敛或缺证回对应包[\s\S]*review_track=detail/);
+}
+
+for (const pkg of packages.filter(item => item.split)) describe(`ORACLE-FLOW-STEPS ${pkg.dir} 分路线方法`, () => {
+  const {step, route, entry} = pkg;
+  const rootDoc = pkg.read('SKILL.md').toString();
+  const deps = yaml.load(pkg.read('skill-deps.yaml').toString());
+  const ref = (file, anchor) => projectReading(pkg.read('references/' + file + '.md'), anchor).body;
+
+  test('入口只记当前选择和本题原件，缺答停选，缺来源不代授权', () => {
+    const input = section(rootDoc, '入口路由');
+    ordered(input, [/第一批首题问设计源/, /只问一次「这次是普通、小改动、复杂，还是规划？/, /未答.*保持未选.*停在选路/, /用户原答只写入当前日志「级别与路线」/, /- 用户选择：<档位>\n- 原 ref：<可回读 ref>/, /写回后只打开所选路线/]);
+    expect(input).not.toMatch(/evaluateEntryRoute|entry-evaluation\.mjs|boundary_clear|single_outcome|limited_impact|major_architecture|推荐一档|调用命令/);
+    expect(input).toMatch(/接手续步、组装审查、确认后实施、逐项验收、反思与物理交付前.*读该节最新选择.*原件/);
+    expect(input).toMatch(/选择缺项.*引用不通.*conflict.*invalidatedByRisk.*缺口与负责人.*复杂路线/);
+    expect(input).toMatch(/不能代替用户选择.*未取真答不得启动/);
+    expect(section(rootDoc,'中途重判')).toMatch(/差异大小.*Phase 数量都不决定档位/);
+    const context = ref('context','materials');
+    expect(context).toContain('run --action=draft --stage=make-decision --name=decision-log.md');
+    expect(context).toContain('specs/<task-id>/');
+    expect(context).toMatch(/写入失败.*unavailable.*保旧件.*停该写入路径/);
+    expect(context).toMatch(/不向外置任务根.*WORKFLOWHUB_TASK_DIR.*回写材料副本/);
+    expect(rootDoc).toMatch(/认证工作区.*外置任务根存.*task.json.*facts.jsonl.*quality\//);
+    const template = 'skills/decision-log/templates/decision-log-template-v2.md';
+    expect(context).toContain(template);
+    const v2 = section(read(template),'1. 入口');
+    expect(v2).toMatch(/用户选择.*紧跟.*原 ref/);
+    expect(v2).not.toMatch(/七项|boundary_clear|evaluateEntryRoute/);
+    expect(v2).toContain('不写推荐级别');
+    expect(rootDoc).toMatch(/跳过.*step-reader.md#gap.*当前步不前移/);
+    expect(ref('step-reader','gap')).toMatch(/--skip-with-gap=.*--reason=.*--owner=.*--recovery=/);
+  });
+
+  for (const [level, slugs] of Object.entries(splitRoutes)) test(`${level} 入口、步骤身份、当前方法与阶段出口一一对应`, () => {
+    const {method, steps: list} = route(level);
+    expect(method).toBe(`flows/${level}/SKILL.md`);
+    expect(section(rootDoc,'入口路由')).toContain(`](${method})`);
+    const doc = pkg.read(method).toString();
+    const manifest = level === 'complex' ? entry : JSON.parse(pkg.read(`flows/${level}/steps.json`));
+    expect(manifest.stage_slug).toBe('make-decision');
+    expect(manifest.steps).toEqual(list);
+    checkSequence(doc, list, slugs);
+    for (const row of list) {
+      expect(step(level,row.step_id).trim()).toContain(blocks(doc)[row.step_id-1].body.trim());
+      if (level !== 'complex') expect(row.completion_evidence.some(e => e.uri_or_path !== 'facts.jsonl')).toBe(true);
+    }
+    expect(step(level,1)).toContain('](../../SKILL.md#入口路由)');
+    expect(step(level,1)).toContain('](../../references/context.md#materials)');
+    const gate = entry.common_steps.find(item => item.common_id === 'requirements-discovery-gate');
+    expect(gate.section).toBe('workflows/make-decision/references/requirements.md#requirements-discovery-gate');
+    const discovery = level === 'complex' ? 1 : 2;
+    expect(gate.attach_to[level]).toBe(slugs[discovery-1]);
+    expect(step(level,discovery)).toContain('](../../references/requirements.md#requirements-discovery-gate)');
+    expect(step(level,3)).toContain('](../../references/research.md#research-exit)');
+    expect(step(level,3)).toContain('](../../references/research.md#legacy-choice-gate)');
+    expect(step(level,level === 'complex' ? 15 : slugs.indexOf('reflect-and-handoff') + 1)).toContain('](../../references/step-reader.md#finish)');
+    expect(doc).not.toMatch(/(?:最多|至多|上限为)\s*[1-9一二三四五六七八九十]+\s*(?:个问题|轮问答|轮提问)/);
+    const local = join(root, 'workflows', pkg.dir, 'flows', level, 'skills');
+    if (existsSync(local)) expect(readdirSync(local)).toEqual([]);
+  });
+
+  test('复杂仍用根表 15 步，分诊不能替代选路，方向审处置在收敛前', () => {
+    expect(entry.schema_version).toBe('2.0.0');
+    expect(entry.steps.map(({step_slug,completion_evidence}) => ({step_slug,completion_evidence}))).toEqual(complexBaseline);
+    expect(entry.steps[7].observable_result).toMatch(/分诊.*真实选择.*未答不逐包收敛/);
+    const doc = pkg.read(route('complex').method).toString();
+    checkComplexOrder(doc,entry.steps);
+    for (const needle of ['只确认当前骨架和顺序','回读每条发现','未处置或未答不进入逐包收敛']) {
+      expect(() => checkComplexOrder(doc.replace(needle,''),entry.steps)).toThrow();
+    }
+    const changed = structuredClone(entry.steps);
+    [changed[6],changed[8]] = [changed[8],changed[6]];
+    expect(() => checkComplexOrder(doc,changed)).toThrow();
+    const seven = step('complex',7);
+    expect(() => checkComplexOrder(doc.replace(seven,'').replace(step('complex',10),seven+'\n'+step('complex',10)),entry.steps)).toThrow();
+  });
+
+  for (const level of ['small','normal']) test(`${level} 第五步先澄清，按前提续答，再由拆并结果定 Phase 数`, () => {
+    const body = step(level,5);
+    const work = pkg.materials(body,'spec-work');
+    checkClarification(work);
+    const answer = ref('context','package-answer');
+    expect(answer).toMatch(/主会话.*去重.*提问工具[\s\S]*依赖前答.*答后重排[\s\S]*原执行者/);
+    for (const needle of ['skills/spec-clarify/SKILL.md','验收与证据','trigger=false','不送审']) {
+      expect(() => checkClarification(work.replace(needle,''))).toThrow();
+    }
+    expect(work).toMatch(/skills\/task-breakdown\/SKILL.md#breakdown-phase.*独立 Phase.*一包一份[\s\S]*拆并.*调整包界.*按独立交付结果定/);
+    expect(deps.skills.find(item => item.name === 'spec-specify').trigger).toMatch(/normal.*small.*host.*spec/);
+    for (const doc of [work, pkg.read(route(level).method).toString()]) {
+      // An in-flight limit is not a cap on the number of delivery units.
+      expect(doc).not.toMatch(/(?:总数|总共|整项任务|全路线|全任务|全程|最多只能交付).{0,8}(?:\d+|[一二三两])\s*(?:个|张)?\s*Phase|(?:限|不超过)\s*(?:\d+|[一二两])\s*(?:个|张)\s*Phase/);
+    }
+    expect(step(level,4)).toMatch(/未决清零.*依据|未决清零.*来源/);
+    expect(deps.skills.find(item => item.name === 'spec-clarify').trigger).toMatch(/normal.*small.*step5.*classify.*ten_dimensions.*branch/);
+  });
+
+  test('普通一次方案确认，展示前后独立核对，实施留给 build-code', () => {
+    const normal = id => step('normal',id);
+    expect(normal(3)).toMatch(/先查项目知识图.*实际来源[\s\S]*不能省去内部调研/);
+    expect(normal(6)).toMatch(/一次 .*detail.*完整决策日志.*全套文件审/);
+    expect(normal(6)).toMatch(/确认前由独立读者.*spec-analyze[\s\S]*失败或缺件不展示、不取确认/);
+    expect(normal(7)).toMatch(/一次确认同时覆盖骨架与方案，不单问骨架/);
+    expect(route('normal').steps[6].requires_user_reply).toBe(true);
+    expect(normal(8)).toMatch(/独立读者.*spec-analyze.*实际确认.*只读核对/);
+    expect(normal(9)).toMatch(/交 build-code.*规格.*Phase.*验收与证据[\s\S]*不实施、不测试、不提交/);
+    expect(pkg.read(route('normal').method).toString()).not.toMatch(/\bverify-code\b/);
+  });
+
+  test('小改动逐卡确认即派，范围与测试失败对物理交付有约束', () => {
+    const list = route('small').steps;
+    expect(step('small',2)).toMatch(/目标.*可推翻/);
+    expect(step('small',4)).toMatch(/方案.*替代.*验收.*后果/);
+    const body = step('small',5);
+    ordered(body, [/写完整 Phase/, /双路审查/, /取本卡真实确认/, /一包一交.*不等其他包/, /缺答只停该卡派工/, /确认后.*立即派.*skills\/run-phase\/SKILL.md/, /跑目标测试.*退出码.*原始回执/, /第八步自派独立代码审查和测试/]);
+    expect(body).toMatch(/#开发上下文.*背景.*改动.*不做.*验收.*回报/);
+    expect(body).toMatch(/开发最多同时\s*3\s*个 Phase.*审后提交.*补.*就绪/);
+    expect(body).not.toMatch(/(?:全部|所有|整包).{0,12}(?:设计|写完).{0,12}(?:后|再).{0,10}(?:开工|派工|实施)|(?:不设|不做|无|不另开)独立审查/);
+    expect(body).toMatch(/git diff --name-only.*逐路径核对.*未跟踪路径[\s\S]*越界停/);
+    expect(body).toMatch(/失败保原件.*查原意.*定向复验.*不因修 bug 重启.*未解失败暂停物理交付/);
+    expect(step('small',6)).toMatch(/一致性核对[\s\S]*交接/);
+    expect(list[5].completion_evidence.map(e => e.kind)).toContain('handoff');
+    expect(step('small',7)).toMatch(/物理交付[\s\S]*真实授权[\s\S]*最终归档与清理前.*真实确认/);
+    expect(list[6].requires_user_reply).toBe(true);
+    expect(list[6].completion_evidence.map(e => e.kind)).toEqual(expect.arrayContaining(['handoff','git_authorization']));
+  });
+
+  test('规划两次真答夹住方向审与细节审，缺确认、少一步或擅改交付边界均失败', () => {
+    const {steps:list,method} = route('planning');
+    const plan = id => step('planning',id);
+    checkPlanningConfirmation(plan(5),list[4]);
+    expect(plan(6)).toMatch(/骨架确认后.*direction/);
+    expect(list[6].skill).toBe('skills/task-maker/SKILL.md#expand-task-section');
+    expect(plan(7)).toMatch(/方向审.*处置[\s\S]*#package-brief[\s\S]*每包派一个 task-maker[\s\S]*#sectional-review/);
+    expect(plan(7)).toMatch(/不写 PRD[\s\S]*主会话.*串行.*地图行.*附录 B/);
+    expect(()=>checkPlanningConfirmation(plan(5), {...list[4],skill:list[6].skill})).toThrow();
+    expect(()=>checkPlanningConfirmation(plan(5).replace('不派逐包','立即派逐包'),list[4])).toThrow();
+    expect(plan(7)).toMatch(/目标、范围.*调研.*方向.*依赖.*验收.*风险.*产物与消费者/);
+    expect(plan(8)).toMatch(/全包收敛后.*detail/);
+    expect(plan(9)).toMatch(/细节、范围、风险和验收真实新答[\s\S]*未答保草稿/);
+    expect(list[8].requires_user_reply).toBe(true);
+    checkPlanningBoundary(plan(11));
+    expect(list[10].completion_evidence.map(e => e.uri_or_path)).toEqual(['quality/evidence/handoff/','facts.jsonl']);
+    expect(() => checkPlanningConfirmation(plan(5).replaceAll('首次真答','审阅'),list[4])).toThrow();
+    expect(() => checkSequence(pkg.read(method).toString().replace(plan(6),''),list,splitRoutes.planning)).toThrow();
+    expect(() => checkPlanningBoundary(plan(11).replace('不产规格与 Phase','写规格与 Phase'))).toThrow();
+  });
+
+  test('四路线共享原 31 项，直接依赖、执行单元、审查镜头与退役项分别按其来源核对', () => {
+    const prefix = pkg.dir.startsWith('changed/') ? 'changed/' : '';
+    const execution = yaml.load(read('workflows/'+prefix+'build-code/skill-deps.yaml')).skills;
+    const tracks = JSON.parse(read('skills/wh-review/stage-skill-plan.json')).stages['make-decision'].tracks;
+    const delegated = ['test-routing-advisor','backend-testing','frontend-testing','fullstack-slice-testing','architect-code-review'];
+    const lenses = ['intake-decision-review','review'];
+    expect(new Set(shared31).size).toBe(31);
+    for (const name of shared31) {
+      const declared = deps.skills.filter(item => item.name === name);
+      if (name === 'mini-task') {
+        expect(declared).toHaveLength(0);
+        expect(rootDoc).not.toMatch(/skills\/mini-task\/|evaluateEntryRoute/);
+        expect(rootDoc).toContain('不运行入口评估');
+        continue;
+      }
+      read(`skills/${name}/SKILL.md`);
+      if (lenses.includes(name)) {
+        expect(tracks.direction.required_skills).toContain(name);
+        expect(tracks.direction.lens_owner).toBe('wh-review');
+        continue;
+      }
+      const entries = delegated.includes(name) ? execution.filter(item => item.name === name) : declared;
+      expect(entries, name).toHaveLength(1);
+      expect(entries[0].path).toBe(`skills/${name}/SKILL.md`);
+      expect(entries[0].trigger.trim(), name).not.toBe('');
+    }
+    expect(step('small',5)).toContain('skills/run-phase/SKILL.md');
+    expect(read('skills/'+prefix+'run-phase/SKILL.md')).toMatch(/skills\/test-routing-advisor\/SKILL.md.*simple\/feature\/fullstack/);
+    expect(step('small',7)).toMatch(/冲突才取 resolving-merge-conflicts/);
+    const design = ref('skill-routes','design');
+    expect(rootDoc).toContain('](references/skill-routes.md#design)');
+    for (const [name, trigger, id] of [['spec-prd', /planning.*host.*step5.*step7/, 5],['task-maker', /planning.*step7.*per_package.*direction/, 7]]) {
+      expect(deps.skills.find(item=>item.name===name).trigger).toMatch(trigger);
+      const method = route('planning').steps[id-1].skill;
+      expect(design).toContain(method);
+      expect(step('planning',id)).toContain(method);
+    }
+    expect(ref('review','business-document-review')).toMatch(/选中产品或设计面才取 plan-ceo-review 或 plan-design-review/);
+    expect(ref('research','research-exit')).toMatch(/获准且确有缺口才用 anysearch/);
+    expect(ref('context','ui-source')).toMatch(/有稿直接沿用[\s\S]*无稿.*design-source-readiness.*已授权.*frontend-prototype-render/);
+  });
+
+  test('驾驶舱经阶段交接读取，四个更新时点、写主、来源与小改动例外保留', () => {
+    expect(ref('step-reader','finish')).toContain('](step-update-timing.md#page)');
+    const page = ref('step-update-timing','page');
+    expect(step('small',1)).toContain('不建驾驶舱页');
+    expect(page).toMatch(/小改动不建页[\s\S]*三个以上.*概念.*分支.*对照.*层级.*主会话.*skills\/answer-as-page\/SKILL.md/);
+    for (const event of ['skeleton-confirmed','package-converged','direction-scope-acceptance-changed','收口前']) expect(page).toContain(event);
+    expect(page).toMatch(/同一写主.*串行.*任务证据区.*overview-<date>.html.*同名.*\.nodes.json/);
+    expect(page).toMatch(/只读派生，不反写进度[\s\S]*顶部.*日志摘要.*缺环写缺.*未产生写将填内容/);
+    expect(read('skills/answer-as-page/SKILL.md')).toMatch(/调用者指定[\s\S]*小聊.*一句事实.*纯文字[\s\S]*decision-log.*sha256/);
+    expect(deps.skills.find(item => item.name === 'answer-as-page')).toMatchObject({path:'skills/answer-as-page/SKILL.md',trigger:expect.stringMatching(/except_small/)});
+    expect(yaml.load(read('skills/catalog.yaml')).skills.find(item => item.name === 'answer-as-page').used_by_stages).toContain('make-decision');
   });
 });

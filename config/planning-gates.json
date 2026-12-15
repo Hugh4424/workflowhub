@@ -1,0 +1,14 @@
+{
+  "schema_version": "planning-gates.v1",
+  "activated_at": "2026-12-13T23:59:59+08:00",
+  "owner": "p24-gate-author",
+  "delete_condition": "规划路线第 2–5 步的真门并入下一次规划路线重写（或 P26 的保存判定接管首写门）后，由 p24-gate-author 删除本文件与读取器；删除前须对存量任务生效须另开改动，旧失败原件只读保留。",
+  "grandfather": "只豁免激活日前已完成的第 2 步历史批次（task.json.created_at 早于 activated_at 且该批次 completed_at/displayed_at 也早于 activated_at）。第 3–5 步对旧任务的新动作仍受门，不随时间豁免。",
+  "enforcement": "配置缺失、不可读、activated_at 不可解析、缺 owner 或 delete_condition 一律红；不静默退回旧的 talk/ 目录判据。",
+  "kinds": {
+    "step2-replies": "quality/evidence/decision-log-refs/talk/ 下 step2-replies*.json（step2-replies.v1）",
+    "prd-map": "quality/evidence/decision-log-refs/talk/ 下 prd-map*.json（prd-map.v1）",
+    "breakdown-recompute": "quality/evidence/breakdown/ 下 *-breakdown-recompute.json（breakdown-recompute.v1）"
+  },
+  "record_entry": "node tools/cli/record-planning-evidence.mjs --task-path=<任务根> --slug=<step2-replies|prd-map|breakdown-recompute> --input=<输入 JSON>"
+}

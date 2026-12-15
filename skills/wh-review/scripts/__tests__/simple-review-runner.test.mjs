@@ -1485,6 +1485,10 @@ describe("simple material-only review", () => {
         resolveRoute: () => ({ initial: ["model-a"], mode: "single_round" }),
         selectProviders: () => providerSelectionFor(["model-a"], { "model-a": "model-a-model" }),
         managedStatusPollMs: 0,
+        // This case proves the host keeps polling a live provider across a
+        // long healthy wait; the safety bounds are deliberately far away.
+        managedProviderTimeoutMs: 30 * 60_000,
+        managedTotalBudgetMs: 60 * 60_000,
         client: {
           async startManaged({ requestId, materials }) {
             requestIds.push(requestId);

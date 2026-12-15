@@ -1,4 +1,17 @@
 stage: build-code
+# Local portable execution files; public release policy remains with its owner.
+files:
+  - SKILL.md
+  - skill-deps.yaml
+  - steps.json
+  - references/skill-routes.md
+  - references/phase-roles.md
+  - references/same-source-axis.md
+  - references/terminal-detail.md
+  - references/acceptance.md
+  - references/long-task.md
+  - references/ui.md
+  - references/n045-history.md
 skills:
   - name: unit-kernel
     path: skills/unit-kernel/SKILL.md
@@ -43,7 +56,7 @@ skills:
     trigger: every_phase_supplemental_review_not_heterologous
   - name: stage-reflection
     path: skills/stage-reflection/SKILL.md
-    trigger: actual_stage_end_process_issue_optional
+    trigger: unit_reflection_and_stage_summary
   - name: stage-close
     path: skills/stage-close/SKILL.md
     trigger: terminal_closeout_after_final_report_actual_invocation
@@ -72,6 +85,42 @@ skills:
     path: skills/external/playbook/00-ux-spec-skill.md
     bundle: skills/external/playbook/skill-bundle.json
     trigger: ui_scope
+  - name: workflowhub-host-protocol
+    path: skills/workflowhub-host-protocol/SKILL.md
+    trigger: host_context_and_evidence
+  - name: module-split
+    path: skills/module-split/SKILL.md
+    trigger: affected_module_boundaries
+  - name: phase-maker
+    path: skills/phase-maker/SKILL.md
+    trigger: first_card_readback_method_only
+  - name: material-writing
+    path: skills/material-writing/SKILL.md
+    trigger: before_writing_current_materials
+  - name: talk-with-zhipeng
+    path: skills/talk-with-zhipeng/SKILL.md
+    trigger: host_only_unresolved_decisions
+  - name: decision-maker
+    path: skills/decision-maker/SKILL.md
+    trigger: dispatch_context_and_role_briefs_only
+  - name: spec-specify
+    path: skills/spec-specify/SKILL.md
+    trigger: shared_spec_and_acceptance_source
+  - name: answer-as-page
+    path: skills/answer-as-page/SKILL.md
+    trigger: applicable_cockpit_events
+  - name: project-norm-init
+    path: skills/project-norm-init/SKILL.md
+    trigger: project_rules_or_ui_standards
+  - name: frontend-prototype-render
+    path: skills/frontend-prototype-render/SKILL.md
+    trigger: authorized_prototype
+  - name: resolving-merge-conflicts
+    path: skills/resolving-merge-conflicts/SKILL.md
+    trigger: authorized_delivery_conflict
+  - name: simplicity-guard
+    path: skills/simplicity-guard/SKILL.md
+    trigger: shared_writes_and_retirement
 runtime_capabilities:
   - id: node
     kind: cli

@@ -4,6 +4,17 @@ files:
   - SKILL.md
   - skill-deps.yaml
   - steps.json
+  - references/skill-routes.md
+  - step-consumer-design.md
+  - flows/complex/SKILL.md
+  - references/context.md
+  - references/step-reader.md
+  - references/requirements.md
+  - references/research.md
+  - references/materials.md
+  - references/convergence.md
+  - references/review.md
+  - references/step-update-timing.md
   - scripts/entry-evaluation.mjs
   - flows/small/SKILL.md
   - flows/small/steps.json
@@ -23,25 +34,25 @@ skills:
     trigger: dynamic_oi_driven_talk_batches_and_outline_confirmation_and_per_package_five_segments
   - name: decision-maker
     path: skills/decision-maker/SKILL.md
-    trigger: step9_package_convergence_and_per_package_eleven_cell_card_cold_read_six_and_adversarial_nine_same_reviewer_two_rounds
+    trigger: complex_step9_package_convergence_one_review_cycle
   - name: spec-maker
     path: skills/spec-maker/SKILL.md
-    trigger: normal_flow_step4_dispatch_and_step5_same_instance_three_artifacts; small_flow_step5_per_phase_pipeline_each_card_to_main_session（小改动路线第五步逐 Phase 流水：每写完一张 Phase 卡交主会话）
+    trigger: normal_and_small_step4_after_breakdown_step5_same_author_small_per_phase_dispatch
   - name: spec-task
     path: skills/spec-task/SKILL.md
     trigger: planning_flow_step7_per_package_named_task_file_field_criteria
   - name: spec-prd
     path: skills/spec-prd/SKILL.md
-    trigger: planning_flow_step5_first_call_and_step7_per_package_overall_prd_and_three_column_map
+    trigger: planning_host_step5_outline_step7_integrate_map_and_coverage
   - name: spec-specify
     path: skills/spec-specify/SKILL.md
-    trigger: normal_flow_specification_increment_requirements_acceptance_trace
+    trigger: normal_and_small_host_only_spec_requirements_acceptance_trace
   - name: spec-plan
     path: skills/spec-plan/SKILL.md
-    trigger: normal_flow_independent_phase_and_pointer_index
+    trigger: normal_and_small_flow_independent_phase_and_pointer_index
   - name: spec-clarify
     path: skills/spec-clarify/SKILL.md
-    trigger: normal_flow_step5_read_classify_ten_dimensions_branch_continue
+    trigger: normal_and_small_flow_step5_read_classify_ten_dimensions_branch_continue
   - name: grill-with-docs
     path: skills/grill-with-docs/SKILL.md
     trigger: after_detail_advice_full_owner_method_or_resolved_domain_term_change_during_decision
@@ -50,7 +61,7 @@ skills:
     trigger: decision_record
   - name: solution-research
     path: skills/solution-research/SKILL.md
-    trigger: four_route_shared_research_exit_before_first_breakdown_method_read_formal_intent_write_and_package_author_dispatch
+    trigger: four_route_shared_research_exit_before_first_breakdown_method_read_and_package_author_dispatch
   - name: deep-research
     path: skills/deep-research/SKILL.md
     trigger: proportionate_research
@@ -68,19 +79,100 @@ skills:
     trigger: stage_end_human_handoff
   - name: stage-reflection
     path: skills/stage-reflection/SKILL.md
-    trigger: actual_stage_end_process_issue_optional
+    trigger: unit_reflection_and_stage_summary
   - name: answer-as-page
     path: skills/answer-as-page/SKILL.md
     trigger: route_cockpit_criteria_and_actual_update_times_except_small
   - name: stage-close
     path: skills/stage-close/SKILL.md
-    trigger: small_or_normal_physical_delivery_after_implementation_and_applicable_review
+    trigger: small_physical_delivery_after_implementation_and_applicable_review
   - name: design-source-readiness
     path: skills/design-source-readiness/SKILL.md
     trigger: make_decision_step_one_ui_design_source_readiness
   - name: frontend-prototype-render
     path: skills/frontend-prototype-render/SKILL.md
     trigger: make_decision_step_one_ui_no_draft_prototype_handoff
+  - name: material-writing
+    path: skills/material-writing/SKILL.md
+    trigger: before_writing_current_materials
+  - name: task-breakdown
+    path: skills/task-breakdown/SKILL.md
+    trigger: fourth_step_after_same_draft_approval
+  - name: task-maker
+    path: skills/task-maker/SKILL.md
+    trigger: planning_step7_per_package_task_after_direction_review
+  - name: run-phase
+    path: skills/run-phase/SKILL.md
+    trigger: small_confirmed_phase
+  - name: testing-system-blueprint
+    path: skills/testing-system-blueprint/SKILL.md
+    trigger: new_test_design
+  - name: simplicity-guard
+    path: skills/simplicity-guard/SKILL.md
+    trigger: solution_tradeoffs
+  - name: project-norm-init
+    path: skills/project-norm-init/SKILL.md
+    trigger: authorized_new_ui_project
+  - name: frontend-component-quality
+    path: skills/frontend-component-quality/SKILL.md
+    trigger: ui_component_changes
+  - name: isolated-browser-qa
+    path: skills/isolated-browser-qa/SKILL.md
+    trigger: generated_cockpit_qa
+  - name: plan-ceo-review
+    path: skills/plan-ceo-review/SKILL.md
+    trigger: selected_product_lens
+  - name: plan-design-review
+    path: skills/plan-design-review/SKILL.md
+    trigger: selected_design_lens
+  - name: diagnosing-bugs
+    path: skills/diagnosing-bugs/SKILL.md
+    trigger: small_target_test_failure
+  - name: resolving-merge-conflicts
+    path: skills/resolving-merge-conflicts/SKILL.md
+    trigger: authorized_delivery_conflict
+  - name: workflowhub-host-protocol
+    path: skills/workflowhub-host-protocol/SKILL.md
+    trigger: host_context_and_evidence
+  - name: module-split
+    path: skills/module-split/SKILL.md
+    trigger: affected_module_boundaries
+  - name: phase-maker
+    path: skills/phase-maker/SKILL.md
+    trigger: first_card_readback_method_only
+  - name: norm-sync
+    path: skills/norm-sync/SKILL.md
+    trigger: applicable_professional_rule_changes
+  - name: test-routing-advisor
+    path: skills/test-routing-advisor/SKILL.md
+    trigger: small_every_behavior_phase_actual_scope
+  - name: backend-testing
+    path: skills/backend-testing/SKILL.md
+    trigger: small_actual_backend_test
+  - name: frontend-testing
+    path: skills/frontend-testing/SKILL.md
+    trigger: small_actual_frontend_test_or_browser_visible_page_audit
+  - name: fullstack-slice-testing
+    path: skills/fullstack-slice-testing/SKILL.md
+    trigger: small_actual_fullstack_test
+  - name: architect-code-review
+    path: skills/architect-code-review/SKILL.md
+    trigger: small_every_phase_supplemental_review_not_heterologous
+  - name: design-source-extraction
+    path: skills/design-source-extraction/SKILL.md
+    trigger: small_ui_scope_readable_design_source_extraction
+  - name: design-tokens
+    path: skills/external/design-tokens/SKILL.md
+    bundle: skills/external/design-tokens/skill-bundle.json
+    trigger: ui_scope_token_norm_preparation_or_review
+  - name: ui-designer
+    path: skills/external/ui-designer/design-brief/SKILL.md
+    bundle: skills/external/ui-designer/skill-bundle.json
+    trigger: ui_scope
+  - name: playbook
+    path: skills/external/playbook/00-ux-spec-skill.md
+    bundle: skills/external/playbook/skill-bundle.json
+    trigger: ui_scope
 runtime_capabilities:
   - id: node
     kind: cli

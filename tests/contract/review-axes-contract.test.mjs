@@ -63,10 +63,10 @@ describe('review axes contract', () => {
     }
     expect(calls[0].instruction).not.toContain('Do not add requirements');
     for (const call of calls) {
-      const contract = call.files['contracts/build-plan.md'];
+      const contract = call.files['contracts/phase.md'];
       expect(Object.entries(call.files).find(([path]) => path.includes('context_map'))?.[1]).toBe(BAD_PLAN);
-      for (const item of ['方案成立吗', '验收可判吗', '范围越界吗', '风险覆盖吗', '可执行性', '锚点', '问题', '依据', '替代方案', '覆盖范围']) expect(contract).toContain(item);
-      expect(contract).toContain('authoring-contract.md');
+      for (const item of ['方案成立吗', '验收可判吗', '范围越界吗', '风险覆盖吗', '锚点', '问题', '依据', '替代方案', '覆盖范围']) expect(contract).toContain(item);
+      expect(call.files['contracts/authoring-contract.md']).toBeTruthy();
       expect(call.instruction).toContain('recommendation'); expect(call.instruction).toContain('evidence');
     }
     expect(result.role_results.red).toBeDefined(); expect(result.role_results.blue).toBeDefined();

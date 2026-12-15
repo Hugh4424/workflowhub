@@ -224,9 +224,19 @@ describe("ORACLE-MODULE-SPLIT-003 five read entries and registrations", () => {
     expect(indexLegacy, "旧改入口一节").toContain(ANCHOR);
     expect(indexLegacy).toContain("缺卡不选落点");
     const specMaker = read("skills/spec-maker/SKILL.md");
-    expect(specMaker).toContain("每个模块块先出拆并卡");
-    expect(specMaker).toContain("缺卡不写规格增量");
+    // 2026-12-14 转正后：spec-maker 不再写规格增量，正文只留「逐模块核拆并依据、新功能先取拆并方法」；
+    // 「每个模块块先出拆并卡／缺卡不写规格增量」两句正本迁到 spec-maker 单元合同，
+    // 规格模板侧另有一份落点。两处都必须仍指同一方法锚。
+    expect(specMaker).toContain("逐模块核拆并依据");
+    expect(specMaker).toContain("涉及新功能先用");
     expect(specMaker).toContain(ANCHOR);
+    // spec-maker 规格审的主合同已是 `contracts/phase.md` 的 spec-maker 单元分支；
+    // `contracts/spec-maker.md` 只作历史兼容。拆并卡问句随主合同搬家，断言跟到新正本。
+    const specMakerContractBody = read("skills/wh-review/contracts/phase.md");
+    expect(specMakerContractBody, "spec-maker 单元分支没有「拆并卡在不在」问句").toContain("拆并卡在不在");
+    expect(specMakerContractBody, "spec-maker 单元分支没指拆并方法锚").toContain(ANCHOR);
+    expect(specMakerContractBody, "spec-maker 单元分支没提运行边界的失败码").toContain("运行边界");
+    expect(read("skills/module-split/scripts/check-split-card.mjs"), "拆并检查器不再报 NO_RUN_BOUNDARY").toContain("NO_RUN_BOUNDARY");
     const template = read("skills/spec-specify/templates/spec-template.md");
     if (template.includes("先出拆并卡")) {
       expect(template).toContain(ANCHOR);
@@ -242,7 +252,7 @@ describe("ORACLE-MODULE-SPLIT-003 five read entries and registrations", () => {
     const specMakerContract = read("skills/wh-review/contracts/spec-maker.md");
     expect(specMakerContract).toContain(ANCHOR);
     expect(specMakerContract).toContain("NO_RUN_BOUNDARY");
-    const buildPlanContract = read("skills/wh-review/contracts/build-plan.md");
+    const buildPlanContract = read("skills/wh-review/contracts/phase.md");
     expect(buildPlanContract).toContain(ANCHOR);
     expect(buildPlanContract).toContain("NO_RUN_BOUNDARY");
   });

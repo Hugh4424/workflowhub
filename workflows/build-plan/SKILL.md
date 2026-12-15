@@ -17,8 +17,7 @@ version: 4.2.0
 - 升版顺序：先改内核正文并升版本，再同批改四处接线指针，最后逐处核四处同版与条号
 - 阶段口径四项：派谁、按什么走、什么情况停、阶段末怎么收；收窄按内核 R11，删「每个 Phase 怎么干」的步骤叙述。
   **「谁写、谁判、谁签」不在此复述**：口径只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
-  （2026-12-04 判者 r13 指出：本行原写把「派谁」展开成「阶段派了哪些角色」——这是把内核那套**又写了一遍**，且写成「**阶段**派审查/测试」，与内核「**作者自派**」相反。
-  改法与 `build-prd`／`build-code`（`2e565902`）一致：本路线只用「派谁」一词，要知派的是哪个单元读本路线下的方法条款，不展开角色类别与自派关系。）
+  （2026-12-04 判者 r13 指出：本行原写把「派谁」展开成「阶段派了哪些角色」——这是把内核那套**又写了一遍**，且写成「**阶段**派审查/测试」，与内核「**作者自派**」相反；改法与 `build-prd`／`build-code`（`2e565902`）一致：本路线只用「派谁」一词，要知派的是哪个单元读本路线下的方法条款，不展开角色类别与自派关系。）
 
 **本阶段谁写谁判**：口径只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`，本技能不另写。（**本阶段特有**：主会话只派作者一路。）
 
@@ -121,6 +120,8 @@ version: 4.2.0
 再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文，然后调用本流程对应的材料作者。
 缺源如实 `unavailable`，保留原问答、确认、权限和失败边界，不复制规范。
 
+**B/C 表核法**：在库根运行 `node skills/spec-plan/scripts/build-decision-baseline.mjs`；B 表加 `--task <task-id>`，post 组包改传 `--decision-log <当前决策日志相对路径> --spec <当前规格相对路径>`，C 表在 B 表命令上再加 `--review <本次审查原件> --dispositions <逐项处置表>`。
+
 1. <a id="step-read-current-materials"></a>读取当前决策及已有材料，逐项提取需求、成功失败条件、非目标、约束、风险、已接受的不做事项和未决项，并按决策日志模板第 2 段取出八格问题陈述与五段判定行（含时点）、根因三态与待证三件、影响面四格。按 `skills/decision-log/templates/decision-log-template.md#外置事实索引` 的节级消费者定义，从当前主文取需求、写集、验收面、风险与未决项；到达条件满足时才沿原 ref 读证明或过程原件。保持需求到 FR、AC、Phase/Task、验证方法的双向可追溯；真实来源缺失就写缺口，不用旧审查或绿灯代填。接包第一动作先跑 `node tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务根> --material-root=<材料根>` 读唯一收敛清单与本包五件：缺清单、缺一件、换批次或只有总确认代卡时该门退 1，第 1 步不进入第 6 步、不写首卡；日志有 active 失效行时还要跑 `--consumer=invalidation-readback`，没改受影响首卡就停在受影响包。首次实际消费交接时，把本次读到的同一对象（`commit:path`、对象 id、相对行位）连同本次真实读取证据（命令、退出码、原件路径）写进当前任务既有质量原件，再把它当设计输入；对象不可读或与交接记录不同版时写具名缺口、回原提供者，不用旧摘要或历史绿灯代填。
    在准备设计依据、作全局设计/测试蓝图选择前，按已确认方向和真实问题读取并执行 `skills/knowledge-graph/references/knowledge-reuse.md`：取得合法全文、比较并作四判，采用项定位到本spec设计/Phase选择及理由，未采用/待补证保范围与反例；不因确认过方向而跳过证据适用性判断。图导航按 `skills/knowledge-graph/SKILL.md` 实际进行本阶段开工调研：输入当前认证项目、已确认方向、原始需求和本次职责/允许写集，独立子代理按职责/source/consumer有界选完整ID与当前契约/历史两通道，再回origin原文核条件。主会话只收少数结论、来源与改变哪处产出或重复补强；图有界导航不自动带来收益。缺工具/坏图/无匹配/歧义保真实诊断并继续普通读源，现图查询不先更新，收费抽取仍先核精确范围/成本等真实答复。关键JSON/schema直接读原文件，不因图未覆盖自动扩图。当前已确认材料按真实范围消费，不为展示知识使用机械重写决策、规格或Phase；缺真实新规划问题就如实限定只读验证/受控草稿，不能冒已批准真实规划。
 2. <a id="step-conditional-light-research"></a>按实现风险研究现有代码、真实消费者、接口和数据边界、权限、取消恢复、测试与回退方式。只调查会改变设计的问题；不必要或不可执行的研究写原因。有明确点状疑问时读取并执行 `skills/deep-research/SKILL.md` 的「轻研究 — 已收敛方向的点状问题」分支，消费它的真实内存结果或 skipped/unavailable 原因；发现母方向需改变交回 make-decision。方向研究仍沿该 owner 的深分支，不为轻问题强开深报告或复制第二研究规范。
@@ -153,14 +154,14 @@ version: 4.2.0
    草稿与已定义任务卡的正文边界见作者契约的「发布草稿」；写入成功只说明保存成功。
    成本设计按下节「设计每个 Phase 的验收」逐条核七字段与资源来源，按 Phase 模板验收节汇总活动总账。
    同时核 make-decision 已确认的形状预检、验收→独立测试代理/判定器/数据层级映射；缺项回原阶段。
-   第 6 步末对当前 decision-log 与已写 Phase 做 B 表粗查：在库根运行 `node skills/spec-plan/scripts/build-decision-baseline.mjs --task <task-id>`，读「B 表」段，只核每包是否有独立 Phase、覆盖 AC、依赖与任务，缺项写 owner；不在此核接口、写集或 AC 细节，不新增 gate。
+   第 6 步末对当前 decision-log 与已写 Phase 做 B 表粗查（见「B/C 表核法」）：读「B 表」段，只核每包是否有独立 Phase、覆盖 AC、依赖与任务，缺项写 owner；不在此核接口、写集或 AC 细节，不新增 gate。
 本步写全局设计与独立 Phase 时，设计 Phase **必须走** `skills/phase-maker/SKILL.md#八步`（该技能「角色」节的执行者／审查者），**必须派**执行者与审查者：开工前派执行者（读输入、调研、定全局设计、切 Phase、写卡），Phase 卡与索引写完后由该执行作者调用共用派发动作（同源冷读／对抗同份回传，外源 bundle 同批启动；答不出退回作者，普通修订不重开整卡首审，阻塞定向复验只按内核 R1）。审查周期与实例预算见内核 R1。主会话只派发、落盘、核原件；**本阶段特有**：全局设计、拆 Phase、写 Phase 卡、答审查结论四项都由执行者与独立审查者做。**它自派二级**（同源审查、异源补盲、独立测试三个二级由执行者派，不由主会话代派）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。要省某个角色，就在本步正文写缺口四件（本应由谁做、为什么没做、谁补、补之前哪条验收不成立），并在该 Phase 契约头写「谁缺、谁补」。
 
 **主会话给什么、执行子代理怎么开工（本阶段可执行正文）**：主会话给执行子代理已确认方向、需求与意图翻译表、`spec.md` 草稿、写集边界与上下文指针，只发 brief 与原件路径（**本阶段特有**：brief 里装已确认方向、需求与意图翻译表、`spec.md` 草稿、写集边界）。执行子代理开工先读所属包需求与意图翻译表，再读决策日志、当前 spec 与仓内事实。它在 phase-maker 的产物就绪动作实际执行 `skills/wh-review/SKILL.md#author-review-dispatch`，同批自派同源与外源 bundle，首卡回读仍按原协议另件；预算只读内核 R1；第 6 步的独立首卡作者必须写任务根 `quality/evidence/build-plan/first-card.md` 五要素（改什么、不做什么、怎样验、依赖谁、失败怎么退），每要素能追到清单或原件；build-code 派发前 `node tools/cli/check-stage-steps.mjs --consumer=first-card --task-path=<任务根>` 缺首卡或五要素不齐即拒绝派发（`FIRST_CARD_MISSING`／`FIRST_CARD_ELEMENT_MISSING`），写卡三原件读取走 P9/T034 的 `readAuthoringOriginals`／`verifyProblemPair`（只读调用），未交付时该面记 incomplete、owner=phase9-dev，不用文本比对代判。首卡回读是可执行性检查，不计轮次也不另起实例；开发不兼审。产物落 `quality/evidence/build-plan/` 与 `specs/<task>/phases/`；每件写产物头 `origin`。回传固定六项直接回执行者。
 
 <a id="six-class-dispatch"></a>
 
-**六类派发口径（本阶段唯一一份；主会话只读这一节就照它派）**：本阶段设计 Phase 时，把全局设计与 Phase 卡派给 phase-maker 实例，六类同名同序逐条答；单元技能只留自己的义务，不重复这批标准。
+**六类派发口径（与 build-prd 同一套的两次搬运；主会话只读这一节就照它派）**：本阶段设计 Phase 时，把全局设计与 Phase 卡派给 phase-maker 实例，六类同名同序逐条答；单元技能只留自己的义务，不重复这批标准。
 
 1. **派几个**：每个包派一个执行子代理（phase-maker 实例）写全局设计与 Phase 卡；一个 Phase 一个执行父代理，不派第二作者。
 2. **什么时候派**：已确认方向、需求与意图翻译表、`spec.md` 草稿与写集边界就绪后、开工前派；首卡回读按原协议同批，不计轮次也不另起实例。
@@ -175,12 +176,12 @@ version: 4.2.0
    「碰」含读、驱动与观察，不限于改字节：只观察不改字节的 Phase 仍算 UI，六项照写；没有设计稿或没有组件可沉淀时，第 3、5 项写「不适用＋理由」。设计源可以是本 Phase 所审对象的定稿字节（写路径、节、版本含 hash 与读取时点），不得是本 Phase 自己的新改动。非 UI Phase 不写六项，在验收节（旧卡可为「测试策略」的面声明或契约头 Done）写一句不适用＋理由。
 8. <a id="step-test-routing-advisor"></a>行为改动在实施前写有意义的目标测试并实跑 RED：命名目标断言失败才算目标 RED，收集、环境或配置失败另记。冻结评分逻辑，实施使用同一 oracle 做 GREEN；改变 oracle 先提出具体 test change request 并独立审查，旧字节和失败原件保留。纯方法/文档按 G-2 做可证伪读回或说明具体不适用理由，不造仪式性 RED。 按名改一个已先在 Phase 卡里点名的既有具名常量取值不触发 TCR（测试变更请求）；改断言表达式、期望方向、判定或评分逻辑仍须走既有 test change request 与独立审查。冻结 oracle 的单一来源是该 Phase 卡的预写测试与 `DO NOT TOUCH` 声明，按每任务声明一次；每次实际测试变更的来源是同卡「测试变更请求」字段加一份独立审查原件，变更后 oracle 身份（`ORACLE-…`）保持不变，不另立账本、不复制镜像、不按每个 oracle 另记一次账。免 TCR 只区分期望值来源与断言变更，不扩大写权限或任务授权，不降低断言强度、不取消独立审查、不改变 `DO NOT TOUCH` 的物理隔离要求。 AC 或冻结测试的改动必须取得用户真实答复并保留原件（ref 与原文），方案作者不得单方放宽；审查建议、findings 与 agent 推测都不算用户答复。
 9. <a id="step-merged-review"></a>在 Phase 审查前，UI 任务组包前消费 make-decision 已有 UI 设计源确认原件（五行卡＋问题/答复原件）；缺真实答复只暂停依赖该答复的施工，不阻断整个组包；非 UI 不加动作。先做审前效果回读，供件与失败语义按 `skills/spec-analyze/SKILL.md`「真实效果回读」；本 caller 只增：草稿 spec/Phase 或缺口放进 packet，缺源明示，不用审前旧版冒定稿后。组包后组包者再自查每条承接 AC 的七字段与 incomplete 记录，缺项进本轮盘点事实；incomplete 必须带真实尝试 ref、阻塞条件、提供者与恢复条件。逐 Phase/Task 自查项目声明的测试面是否适合结果与写集、oracle 是否能证伪、测或不测的理由是否有源；按 `skills/spec-plan/SKILL.md#Test design and quality` 逐条件核输入与时点，遗漏与未知逐项定位。对当前规格和 Phase 做一次 wh-review 合并审查（单周期归内核 R1）。simplicity-guard、plan-eng-review 等 lens 看同一材料，发现由独立上下文产生，不成为额外固定审查轮。保留原始 findings、实际 provider、失败和覆盖限制，不把 unavailable 写成空 findings 或通过。组包者将第5步已核的三来源事实作为普通可选内容放入 `context_map.ui_applicability`，三项键为 `raw_requirement`、`project_inventory`、`planned_or_changed_frontend_fact`，每项用 `{ui_scope: true|false|null, source_ref: "材料key或key#/JSON-pointer", reason: "实际来源理由"}` 描述当前审查范围。库存正文放同一 `context_map.project_inventory`；原要求引用 `raw_requirement`，库存引用 `context_map#/project_inventory`，已接受计划引用 `draft_spec`（pre 为 `approved_spec`）或 `phase_authorities#/phases~1P1.md` 等实际相对成员。引用只定位本包已提交材料，不读包外路径；理由由审查者核合理性，不以字段可读认证真值。缺源或尚有范围矛盾时该项写 null 并说明未知，旧包缺这些内容仍正常审查：默认 review、simplicity-guard、plan-eng-review 三 lens，指令显出缺口而不当非 UI/N/A；三项均有效且非 null 时任一 true 才加同包 plan-design-review，全部 false 才省该 UI lens。直接调用与保存恢复沿同份材料选择，调用者标签不覆盖事实，不新增字段必填门、审查轮或用户确认。 逐 Phase/Task 核六件是否齐（「动作＋命令＋期望」三件套对应六件里的第 2、4、5 件）、每条红测归因是否写明，缺项写进本轮盘点事实，缺项未清不算自查完成。
-   post 组包先运行 `node skills/spec-plan/scripts/build-decision-baseline.mjs --decision-log <当前决策日志相对路径> --spec <当前规格相对路径>`；两个参数用本次已读取的真实文件路径替换。
+   post 组包先按「B/C 表核法」跑组包基线，两个参数用本次已读取的真实文件路径替换。
    将 stdout 的完整 Markdown 正文放入 `materials.decision_baseline`，它是当前权威的有源摘要；descriptor-only 或 JSON 占位不算正文。
-   按当前材料矩阵投递完整规格、验收、各独立 Phase 与索引；原始需求只取适用短摘录。实际两路沿 `skills/wh-review/contracts/build-plan.md` 分别核需求/验收与方案/可执行性。 组包时另把需求落点与每个 Phase 的交付投影写入 `requirement_index` 与 `phase_risk_index`（也可写在 `context_map` 中的同名段；顶层键与 `context_map` 同名段是同一事实的两种承载位置，提供任一即视为已投影，两处都写时必须一致）：`requirement_index` 逐条给需求编号、原始需求原文的可回读 ref 与 sha256、用户答复原文与位置；`phase_risk_index` 每个 Phase 写失败后果、回退/恢复、外部依赖、不可逆动作、owner 与未覆盖项，并保留每条 AC 的通过／失败信号与反例、依赖、写集与消费者。投影与正文冲突以正文为准并单列矛盾 finding，不新增必填门。
+   按当前材料矩阵投递完整规格、验收、各独立 Phase 与索引；原始需求只取适用短摘录。实际两路沿 `skills/wh-review/contracts/phase.md` 分别核需求/验收与方案/可执行性。 组包时另把需求落点与每个 Phase 的交付投影写入 `requirement_index` 与 `phase_risk_index`（也可写在 `context_map` 中的同名段；顶层键与 `context_map` 同名段是同一事实的两种承载位置，提供任一即视为已投影，两处都写时必须一致）：`requirement_index` 逐条给需求编号、原始需求原文的可回读 ref 与 sha256、用户答复原文与位置；`phase_risk_index` 每个 Phase 写失败后果、回退/恢复、外部依赖、不可逆动作、owner 与未覆盖项，并保留每条 AC 的通过／失败信号与反例、依赖、写集与消费者。投影与正文冲突以正文为准并单列矛盾 finding，不新增必填门。
    历史原件已有 `legacy` 或 `request_version` 时才沿原标记保留缺基线警告，不给新请求补标记。CLI 缺源、分组冲突或超限时保原错误，回当前材料作者修复；公开 ref 仍只由原入口解析，不另建 reader。
    三项 UI 事实（原始要求是不是 UI、项目有没有真实页面与路由与组件、已接受计划或实际改动是不是 UI）缺一项、但本阶段碰页面或路由或组件或样式时，仍加设计审查；缺项写未知，不按非 UI 免审。「碰」含读、驱动与观察，只观察不改字节仍算 UI。
-10. <a id="step-main-agent-disposes-findings"></a>消费本次审查对测试面适用性、oracle 与理由的实际 findings；coverage unknown 保持未知，不用 Appendix 编号出现替代自查，也不新增审查轮。主会话逐条处置 fixed、rejected_invalid、accepted_risk 或 needs_human（四态与接受风险判据归 `skills/unit-kernel/SKILL.md` R5）。有效设计问题回原作者修；严重问题若不修，向用户展示具体风险、影响和替代路径，取得真实选择并写负责人。未经实际处理不宣布计划已经完整。 findings 只作问题来源，判据或 AC 的改动仍须用户真实答复原件，不得以「审查同意」代替。 处置时在既有处置格逐 Phase 写四问各一句结论与依据（不是 finding，不新增字段）；任一问无结论该 Phase 不算审过。处置后用 `node skills/spec-plan/scripts/build-decision-baseline.mjs --task <task-id> --review <本次审查原件> --dispositions <逐项处置表>` 的「C 表」与 findings 闭合段细核十项、spec/phases 落点与每条处置：fixed 要有可读修订位置，原断言仍在即具名，needs_human 保持 open 并写 owner；C 表只列被触及行，作本轮 wh-review 输入，不替代审查。
+10. <a id="step-main-agent-disposes-findings"></a>消费本次审查对测试面适用性、oracle 与理由的实际 findings；coverage unknown 保持未知，不用 Appendix 编号出现替代自查，也不新增审查轮。主会话逐条处置 fixed、rejected_invalid、accepted_risk 或 needs_human（四态与接受风险判据归 `skills/unit-kernel/SKILL.md` R5）。有效设计问题回原作者修；严重问题若不修，向用户展示具体风险、影响和替代路径，取得真实选择并写负责人。未经实际处理不宣布计划已经完整。 findings 只作问题来源，判据或 AC 的改动仍须用户真实答复原件，不得以「审查同意」代替。 处置时在既有处置格逐 Phase 写四问各一句结论与依据（不是 finding，不新增字段）；任一问无结论该 Phase 不算审过。处置后按「B/C 表核法」跑 C 表，以「C 表」与 findings 闭合段细核十项、spec/phases 落点与每条处置：fixed 要有可读修订位置，原断言仍在即具名，needs_human 保持 open 并写 owner；C 表只列被触及行，作本轮 wh-review 输入，不替代审查。
 11. <a id="step-final-spec-analyze"></a>逐项核对原始需求、决策、spec、每个 Phase 与索引的语义、边界与测试充分性，六类（遗漏、矛盾、孤儿任务、越界、消费者、测试充分性）各给落点或排除理由，缺一即本步未完成；用 spec-analyze 执行同一核对。分析是质量事实，不是推进许可证；缺失与失败继续保持可见。 第七类：读者可用，沿 `skills/spec-analyze/SKILL.md` 的对应段观察句长、行宽与术语解释，读数只报告；四条子判据是编号重复率、重复重述比例、模板与材料一致、写集与真实 diff。由未参与写作的独立子代理按当前验收对象读取 `phases/index.md`、相应 Phase 与相关规格原文，范围按真实问题选择，不设字符上限；按七段记录读者身份、范围、五问原答、原始需求对照、真跑命令与退出码、缺口及结论，记录存当前任务 `quality/tests/`。五问沿作者契约给出原答；原需求超出只读范围时明写未读取，不猜对照结论。执行 `node skills/spec-plan/scripts/check-reader-record.mjs <记录路径>`，0只证形态、2点名缺段或空答、1保不可读原错；路径写入阶段交接的“已做与未做”。收口前对当前 spec 与全部 Phase 逐件运行 `node skills/spec-plan/scripts/check-authoring-budget.mjs <材料路径>`，读数不设通过阈值，可读材料退出0，不进持续集成，不以读数代独立复述。
    本次验收要求证明作者方法或模板效果时，执行作者契约的「完整作者消费」。
    交回独立作者的实际产物、原需求对照与相关命令原件；未取得保持缺口，不以样板路径代填。
@@ -364,7 +365,7 @@ Phase 卡定稿时写「开工就绪表」五列（命令、期望、证据、�
 按 `skill-deps.yaml` 直接读取方法；研究、Phase 草稿、RED 与独立审查依项目分工委派，主会话负责范围、用户问题和计划确认。技能缺失只记录其影响和覆盖限制，不另建调度器。
 
 confirm 发生在 make-decision、build-plan 和 build-prd 收口，保留用户对实际展示材料的真实答复；本阶段的计划确认不授权 Git。不可逆动作前才使用 authorize，通过 `runtime/interface/git-authorize.mjs` 核动作、分支和当前 HEAD，HEAD 不一致时拒绝消费旧记录；已有用户授权覆盖动作和范围时，按当前 HEAD 重新记录并消费，仅未覆盖的新增动作或范围需用户决定。三审查点是本阶段 wh-review 合并、build-code 每 Phase OCR、build-code 终末 OCR；make-decision/build-prd 的文档建议仍由 wh-review 按分工执行，不增加全 Phase 集成审查。
-本阶段的合并审查调用时声明 `stage=build-plan`，post 任务另带 `activation_cohort=post`（由材料清单派生 `profiles.post`，请求体不另写 profile 字段），指向 `skills/wh-review/contracts/build-plan.md`；共用十二问与第一句判意图兑现只读 `skills/wh-review/SKILL.md`，本阶段不各写一套问句，也不再保留 A/B 或红蓝路名；需要第二来源时只写「两个独立审查者」。
+本阶段的合并审查调用时声明 `stage=build-plan`，post 任务另带 `activation_cohort=post`（由材料清单派生 `profiles.post`，请求体不另写 profile 字段），指向 `skills/wh-review/contracts/phase.md`；共用十二问与第一句判意图兑现只读 `skills/wh-review/SKILL.md`，本阶段不各写一套问句，也不再保留 A/B 或红蓝路名；需要第二来源时只写「两个独立审查者」。
 不归本面：逐包／逐任务／逐 Phase 的单元审查；本面只判整份计划与各 Phase 卡能否执行。
 
 ## 收口与安全

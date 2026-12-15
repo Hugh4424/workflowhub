@@ -3,6 +3,9 @@
   "skill": "project-norm-init",
   "files": [
     "SKILL.md",
+    "references/body-shape.md",
+    "references/external-sources.md",
+    "references/inventory.md",
     "templates/domain-semantics.md",
     "templates/visual-design-system.md",
     "templates/components.md",

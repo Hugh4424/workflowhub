@@ -209,7 +209,7 @@ describe("current blueprint", () => {
       expect(readFileSync(join(f.taskPath, "facts.jsonl"))).toEqual(beforeFacts);
     });
 
-  it("allows a planning task to draft prd.md through the same guarded artifact route", async () => {
+  it("refuses a planning task's build-prd prd.md draft when the confirmed four supplies are absent", async () => {
     const f = await fixture("规划任务");
     const draft = join(f.worktree, "owned-prd-draft.md");
     const bytes = "# Owned PRD\nacceptance: keep\n";
@@ -218,9 +218,13 @@ describe("current blueprint", () => {
       stage: "build-prd",
       extra: ["--name=prd.md", `--input=${draft}`],
     });
-    expect(result.status, result.combined).toBe(0);
-    expect(result.value.artifact_ref).toBe("specs/current-contract/prd.md");
-    expect(readFileSync(join(f.material, "prd.md"), "utf8")).toBe(bytes);
+    // P26/R20–R22: the planning task type alone no longer authorizes the worktree
+    // skeleton from the portable route. The same four pieces (step-4 recompute,
+    // minimal chain, exhibit, same-version answer) and the same named refusal now
+    // guard it, so an unconfirmed draft writes nothing.
+    expect(result.status, result.combined).not.toBe(0);
+    expect(result.combined).toContain("PLANNING_SAVE_");
+    expect(existsSync(join(f.material, "prd.md"))).toBe(false);
   });
 });
 

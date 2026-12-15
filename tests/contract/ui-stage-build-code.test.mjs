@@ -8,13 +8,13 @@
 // step 7 write component reuse and the component spec back under the target
 // project root and emit the seven UI judgment fields, steps 8–9 add a design
 // review angle and joint visual/functional re-verification, and the terminal
-// re-check the comparison conclusion. It also proves every non-UI path keeps
-// the 998614bd bytes: unlisted steps stay byte-identical, listed steps and
-// observable results only gain a UI-conditioned tail that starts with a UI
-// premise and ends with 非 UI 跳过, and no manifest key is added.
+// re-check the comparison conclusion. The stage now delegates steps 2–9.
+// Preserve the historical pack bytes and stable manifest fields, and check
+// the actual owner, evidence route and UI conditions at each call site.
 // It does not prove a real build-code executor follows the method, nor that a
 // real screenshot matches the design; those belong to P9.
 // In-memory counterexamples never touch disk.
+import { buildCodePackages } from '../support/workflow-methods.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +23,6 @@ import yaml from 'js-yaml';
 import { describe, expect, test } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const METHOD = 'workflows/build-code/SKILL.md';
 const RUN_PHASE = 'skills/run-phase/SKILL.md';
 const STEPS = 'workflows/build-code/steps.json';
 const PACK = 'skills/frontend-testing/references/page-audit.md';
@@ -127,14 +126,6 @@ const phaseStepSection = (text, anchor, nextAnchor) => {
   return end < 0 ? rest : rest.slice(0, end);
 };
 
-const terminalSection = text => {
-  const at = text.search(/^## 最后 Phase：终末承接$/m);
-  if (at < 0) return '';
-  const body = text.slice(at);
-  const end = body.slice(1).search(/^## /m);
-  return end < 0 ? body : body.slice(0, end + 1);
-};
-
 const stepRow = (steps, id) => steps.steps.find(step => step.step_id === id) ?? {};
 
 const missing = (gaps, token) => gaps.some(gap => gap.includes(token));
@@ -153,73 +144,43 @@ function firstOutOfOrder(baseline, current) {
   return null;
 }
 
-const uiTail = (current, baseline, label, gaps) => {
-  if (!baseline) {
-    gaps.push(`${label} 基线读不到，无法比对`);
-    return '';
-  }
-  if (!current.startsWith(baseline)) {
-    gaps.push(`${label} 非 UI 路径与原句不逐字相同`);
-    return '';
-  }
-  const tail = current.slice(baseline.length).trim();
-  if (!tail) gaps.push(`${label} 缺 UI 条件句`);
-  else {
-    if (!tail.startsWith('UI')) gaps.push(`${label} 新增段缺 UI 前提`);
-    if (!tail.includes('非 UI 跳过')) gaps.push(`${label} 缺「非 UI 跳过」`);
-  }
-  return tail;
+const uiTail = (text, label, gaps) => {
+  const match = /UI 任务时[^。]*?非 UI 跳过。/u.exec(text);
+  if (!match) gaps.push(label + ' 缺完整 UI 条件句');
+  return match?.[0] ?? '';
 };
 
-// Returns the named gaps; an empty list means the UI quality contract holds and
-// every non-UI path is unchanged.
-function checkBuildCodeUi({ method, steps, pack, deps, baselineMethod, baselineSteps, baselinePack, baselineDeps }) {
-  const gaps = [];
+const evidenceSlots = {2:'write-red-tests', 4:'actual-tests-route', 5:'run-tests', 8:'review-change', 9:'review-findings'};
+const receipt = ['receipt_ref', 'receipt_kind', 'dispatch_id', 'argv', 'cwd', 'exit_code', 'started_at'];
+const nonUiActions = {
+  2: /真 RED/, 3: /最小(?:实现|纵切)/, 4: /测试面|changed files/, 5: /原输出|捕获/,
+  10: /最终聚合/, 11: /spec-analyze/, 12: /stage-reflection/,
+};
+const uiAction = /截图|页面审计|390[× ]|1440×|组件复用与沉淀|设计审查角度|视觉问题|references\/ui\.md/u;
 
-  // 1. Step 1 reads the build-plan UI six items plus the approved prototype.
-  const step1 = uiTail(stepSection(method, 1), stepSection(baselineMethod, 1), '第 1 步', gaps);
+function checkBuildCodeUi({ method, design, terminal, phase, steps, pack, deps, baselineSteps, baselinePack, baselineDeps }) {
+  const gaps = [];
+  const first = stepSection(method, 1);
+  if (!/UI 任务[\s\S]*?非 UI 跳过/u.test(first)) gaps.push('第 1 步缺 UI 前提或非 UI 跳过');
+  const step1 = design;
+  if (!step1) gaps.push('第 1 步缺设计判断');
   if (step1) {
     if (!step1.includes('设计源')) gaps.push('第 1 步缺：设计源');
     if (!step1.includes('已批准原型')) gaps.push('第 1 步缺：已批准原型');
     for (const name of UI_SIX) if (!step1.includes(name)) gaps.push(`第 1 步缺：${name}`);
   }
 
-  // 2. Step 6 compares the two fixed viewports in the fixed environment and
-  //    records the through/difference/user-accepted-deviation items.
-  const step6 = uiTail(stepSection(method, 6), stepSection(baselineMethod, 6), '第 6 步', gaps);
-  if (step6) {
-    // 逐项 and 差异 also appear in step 8, so these tokens are read from the
-    // step-6 tail only; a mention elsewhere never satisfies them.
-    for (const token of [...VIEWPORTS, ...ENVIRONMENT, '逐项', '差异']) {
-      if (!step6.includes(token)) gaps.push(`第 6 步缺：${token}`);
-    }
-    if (!step6.includes('偏差由用户确认')) gaps.push('第 6 步缺「偏差由用户确认」');
-    if (!step6.includes('不由实现者自签')) gaps.push('第 6 步缺「不由实现者自签」');
-  }
-
-  // 3. Steps 6–7 state the frontend quality minimum, thresholds and source.
-  const qualityBlock = `${step6}\n${stepSection(method, 7).slice(stepSection(baselineMethod, 7).length)}`;
-  for (const token of QUALITY) {
-    if (!qualityBlock.includes(token)) gaps.push(`前端质量最低判据缺：${token}`);
-  }
-
-  // 4. Step 7 writes component reuse and the component spec back under the
-  //    target project root and emits the seven judgment fields.
-  const step7 = uiTail(stepSection(method, 7), stepSection(baselineMethod, 7), '第 7 步', gaps);
-  if (step7) {
-    for (const token of WRITEBACK) if (!step7.includes(token)) gaps.push(`第 7 步缺：${token}`);
-    for (const name of UI_SEVEN) if (!step7.includes(name)) gaps.push(`第 7 步缺：${name}`);
-  }
-
-  // 5. Step 8 adds the design review angle; step 9 re-verifies visual and
-  //    functional findings together.
-  const step8 = uiTail(stepSection(method, 8), stepSection(baselineMethod, 8), '第 8 步', gaps);
+  // The routed run-phase sections are the executable methods for steps 6–9.
+  gaps.push(...checkPhaseQuality(phase[6], phase[7]));
+  const step8 = phase[8].split('UI 任务另加')[1]?.split('非 UI 跳过')[0] ?? '';
+  if (!step8 || !phase[8].includes('非 UI 跳过')) gaps.push('第 8 步缺 UI 前提或非 UI 跳过');
   if (step8) {
-    if (!step8.includes('设计审查')) gaps.push('第 8 步缺：设计审查角度');
+    if (!step8.includes('设计审查角度')) gaps.push('第 8 步缺：设计审查角度');
     if (!step8.includes('截图')) gaps.push('第 8 步缺：截图');
     if (!step8.includes('差异')) gaps.push('第 8 步缺：差异');
   }
-  const step9 = uiTail(stepSection(method, 9), stepSection(baselineMethod, 9), '第 9 步', gaps);
+  const step9 = uiPortion(phase[9]);
+  if (!step9.includes('非 UI 跳过')) gaps.push('第 9 步缺 UI 前提或非 UI 跳过');
   if (step9) {
     if (!step9.includes('视觉问题')) gaps.push('第 9 步缺：视觉问题');
     if (!step9.includes('功能问题')) gaps.push('第 9 步缺：功能问题');
@@ -227,27 +188,24 @@ function checkBuildCodeUi({ method, steps, pack, deps, baselineMethod, baselineS
   }
 
   // 6. The terminal re-checks the comparison conclusion for a UI task.
-  const terminal = terminalSection(method);
-  if (!terminal.includes('对照结论')) gaps.push('终末缺对照结论复核');
-  if (!terminal.includes('UI 任务时')) gaps.push('终末缺 UI 前提');
+  if (!/UI 任务[^。]*复核第 6 步(?:的)?对照结论与第 7 步(?:的)?组件沉淀/u.test(terminal)) gaps.push('终末缺 UI 对照结论复核');
   if (!terminal.includes('非 UI 跳过')) gaps.push('终末缺「非 UI 跳过」');
 
-  // 7. Non-UI steps keep the baseline bytes; no step gains an unconditional
-  //    action. The whole file's original lines stay in order.
+  // A missing delegation or an unconditional UI action in a non-UI step
+  // changes the path, even when another step still mentions that skill.
   for (const id of NON_UI_STEPS) {
     const current = stepSection(method, id);
-    const baseline = stepSection(baselineMethod, id);
-    if (!baseline) gaps.push(`第 ${id} 步基线读不到，无法比对`);
-    else if (current !== baseline) gaps.push(`第 ${id} 步非 UI 任务多出动作`);
+    const row = stepRow(steps, id);
+    if (!current.includes('<a id="' + row.method_anchor + '"></a>')
+        || !nonUiActions[id].test(current)
+        || (id <= 5 && !current.includes('`' + row.skill + '`'))
+        || [current, phase[id] ?? '', row.observable_result].some(text => uiAction.test(text))) {
+      gaps.push(`第 ${id} 步非 UI 任务多出动作或缺原入口`);
+    }
   }
-  const outOfOrder = firstOutOfOrder(baselineMethod, method);
-  if (outOfOrder) gaps.push(`SKILL.md 基线原有行不再按序在：${outOfOrder.slice(0, 40)}`);
+  if ([method, design, terminal, ...Object.values(phase)].some(text => text.includes('实现者确认偏差'))) gaps.push('偏差写成实现者自签');
 
-  // 8. A self-signed deviation is the exact failure the contract forbids.
-  if (method.includes('实现者确认偏差')) gaps.push('偏差写成实现者自签');
-
-  // 9. steps.json: the same UI steps gain a UI tail, no key is added, every
-  //    other field and every other step stays as baseline.
+  // Only the existing dispatch, receipt, reflection and closeout fields extend the baseline.
   if (JSON.stringify(steps.steps.map(step => step.step_id)) !== JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])) {
     gaps.push('steps.json 步骤编号序列改变');
   }
@@ -257,7 +215,11 @@ function checkBuildCodeUi({ method, steps, pack, deps, baselineMethod, baselineS
       gaps.push(`steps.json 第 ${row.step_id} 项基线读不到`);
       continue;
     }
-    if (JSON.stringify(Object.keys(row).sort()) !== JSON.stringify(Object.keys(base).sort())) {
+    const keys = [...Object.keys(base), 'required_evidence'];
+    if (row.step_id >= 2 && row.step_id <= 9) keys.push('skill');
+    if (row.step_id === 2) keys.push('required_inputs');
+    if (row.step_id === 12) keys.push('closeout_handoff_ref', 'closeout_phase_dispatch_ref');
+    if (JSON.stringify(Object.keys(row).sort()) !== JSON.stringify(keys.sort())) {
       gaps.push(`steps.json 第 ${row.step_id} 项键集合改变`);
     }
     if (row.step_slug !== base.step_slug) gaps.push(`steps.json 第 ${row.step_id} 项 step_slug 改变`);
@@ -265,24 +227,30 @@ function checkBuildCodeUi({ method, steps, pack, deps, baselineMethod, baselineS
     if (row.requires_user_reply !== base.requires_user_reply) {
       gaps.push(`steps.json 第 ${row.step_id} 项 requires_user_reply 改变`);
     }
-    if (JSON.stringify(row.completion_evidence) !== JSON.stringify(base.completion_evidence)) {
-      gaps.push(`steps.json 第 ${row.step_id} 项 completion_evidence 与基线不同`);
+    const slot = evidenceSlots[row.step_id];
+    const evidence = slot ? [base.completion_evidence[0], {kind:'task_original_ref', uri_or_path:'facts.jsonl#' + slot}] : base.completion_evidence;
+    if (JSON.stringify(row.completion_evidence) !== JSON.stringify(evidence)
+        || JSON.stringify(row.required_evidence) !== JSON.stringify(receipt)) gaps.push(`steps.json 第 ${row.step_id} 项证据不符`);
+    if (row.step_id >= 2 && row.step_id <= 9 && row.skill !== RUN_PHASE + '#' + base.method_anchor) gaps.push(`第 ${row.step_id} 步委派错误`);
+    if (row.step_id === 1 && !row.observable_result.startsWith(base.observable_result.split('，历史')[0])) {
+      gaps.push('steps.json 第 1 项 非 UI 路径与原句不逐字相同');
     }
-    if (!UI_STEPS.includes(row.step_id) && row.observable_result !== base.observable_result) {
-      gaps.push(`steps.json 第 ${row.step_id} 项非 UI 任务多出动作`);
-    }
+    if (!UI_STEPS.includes(row.step_id) && row.observable_result.includes('UI 任务时')) gaps.push(`steps.json 第 ${row.step_id} 项非 UI 任务多出动作`);
   }
   const stepTokens = {
     1: [...UI_SIX, '已批准原型'],
     6: [...VIEWPORTS, ...ENVIRONMENT, 'LCP 不超过 2.5 秒', 'CLS 不超过 0.1', 'INP 不超过 200 毫秒', '前端质量的最小判据', '200% 缩放', '读屏', '不可用'],
     7: ['组件复用与沉淀', '目标项目根下的组件规范', ...UI_SEVEN, '缺任一项证据即未通过'],
-    8: ['设计审查角度'],
-    9: ['同修同复验'],
+    // The executable step names the design review angle. The manifest
+    // must identify all of its inputs and the outcome for missing evidence.
+    8: ['两尺寸截图', '逐项差异', '组件沉淀', '七项', '缺证据记未测'],
+    9: ['视觉问题', '功能问题', '同修同复验', '只复验受影响项'],
   };
   for (const id of UI_STEPS) {
     const row = stepRow(steps, id);
-    const tail = uiTail(String(row.observable_result ?? ''), stepRow(baselineSteps, id).observable_result ?? '', `steps.json 第 ${id} 项`, gaps);
+    const tail = uiTail(String(row.observable_result ?? ''), `steps.json 第 ${id} 项`, gaps);
     if (!tail) continue;
+    if (id === 8 && !/另加设计审查角度|同批审两尺寸截图与逐项差异/u.test(tail)) gaps.push('steps.json 第 8 项缺：设计审查角度');
     for (const token of stepTokens[id]) {
       if (!tail.includes(token)) gaps.push(`steps.json 第 ${id} 项缺：${token}`);
     }
@@ -324,7 +292,7 @@ function checkBuildCodeUi({ method, steps, pack, deps, baselineMethod, baselineS
     gaps.push('skill-deps.yaml 基线不可解析');
   }
   if (manifest && baselineManifest) {
-    if (JSON.stringify(Object.keys(manifest).sort()) !== JSON.stringify(Object.keys(baselineManifest).sort())) {
+    if (JSON.stringify(Object.keys(manifest).sort()) !== JSON.stringify([...Object.keys(baselineManifest), 'files'].sort())) {
       gaps.push('skill-deps.yaml 新增键');
     }
     // TCR-P3-SKILL-KEY: baseline rows keep their exact key set; additional
@@ -359,9 +327,18 @@ function checkBuildCodeUi({ method, steps, pack, deps, baselineMethod, baselineS
 // ORACLE-CODE-UI run-phase side: the same UI literals now live in the
 // run-phase step sections. Assertions are unchanged; only the read position moves.
 function checkRunPhaseUi(phase) {
+  return checkPhaseQuality(
+    phaseStepSection(phase, 'step-inspect-acceptance-and-ui', 'step-scan-diff'),
+    phaseStepSection(phase, 'step-scan-diff', 'step-review-change')
+  );
+}
+
+function checkPhaseQuality(six, seven) {
   const gaps = [];
-  const step6 = uiPortion(phaseStepSection(phase, 'step-inspect-acceptance-and-ui', 'step-scan-diff'));
-  const step7 = uiPortion(phaseStepSection(phase, 'step-scan-diff', 'step-review-change'));
+  const step6 = uiPortion(six);
+  if (!step6.includes('非 UI 跳过')) gaps.push('第 6 步缺非 UI 跳过');
+  const step7 = uiPortion(seven);
+  if (!step7 || !seven.includes('非 UI 却无理由跳过页面审计')) gaps.push('第 7 步缺 UI 条件或跳过依据');
   for (const token of [...VIEWPORTS, ...ENVIRONMENT, '逐项', '差异']) {
     if (!step6.includes(token)) gaps.push(`第 6 步缺：${token}`);
   }
@@ -372,25 +349,34 @@ function checkRunPhaseUi(phase) {
   }
   for (const token of WRITEBACK) if (!step7.includes(token)) gaps.push(`第 7 步缺：${token}`);
   for (const name of UI_SEVEN) if (!step7.includes(name)) gaps.push(`第 7 步缺：${name}`);
-  if (phase.includes('实现者确认偏差')) gaps.push('偏差写成实现者自签');
+  if ([six, seven].some(text => text.includes('实现者确认偏差'))) gaps.push('偏差写成实现者自签');
   return gaps;
 }
 
-const fixture = () => ({
-  method: read(METHOD),
-  steps: JSON.parse(read(STEPS)),
-  pack: read(PACK),
-  deps: read(DEPS),
-  baselineMethod: gitShow(BASELINE, METHOD),
-  baselineSteps: JSON.parse(gitShow(BASELINE, STEPS)),
-  baselinePack: gitShow(BASELINE, PACK),
-  baselineDeps: gitShow(BASELINE, DEPS),
-});
+let baseline;
+function originalInputs() {
+  return baseline ??= {
+    baselineSteps: JSON.parse(gitShow(BASELINE, STEPS)),
+    baselinePack: gitShow(BASELINE, PACK),
+    baselineDeps: gitShow(BASELINE, DEPS),
+  };
+}
 
-describe('ORACLE-CODE-UI build-code UI quality criteria', () => {
+describe.each(buildCodePackages())('ORACLE-CODE-UI build-code UI quality criteria $dir', pkg => {
+  const fixture = () => ({
+    method: pkg.method,
+    design: pkg.split ? pkg.linked(pkg.step(1), 'references/ui.md', '设计判断') : uiPortion(pkg.step(1)),
+    terminal: pkg.split ? (pkg.terminal().split('\n').find(line => line.startsWith('7. ')) ?? '') : pkg.audit(),
+    phase: Object.fromEntries([2,3,4,5,6,7,8,9].map(id => [id, pkg.phase(id)])),
+    steps: structuredClone(pkg.steps),
+    pack: read(PACK),
+    deps: pkg.deps,
+    ...originalInputs(),
+  });
+
   test('第 1 步读设计源、已批准原型与 build-plan 的 UI 六项', () => {
     const legal = fixture();
-    const step1 = stepSection(legal.method, 1);
+    const step1 = legal.design;
     expect(step1, '第 1 步缺：设计源').toContain('设计源');
     for (const name of UI_SIX) {
       expect(step1, `第 1 步缺：${name}`).toContain(name);
@@ -437,41 +423,36 @@ describe('ORACLE-CODE-UI build-code UI quality criteria', () => {
 
   test('第 8 步加设计审查角度、第 9 步同修同复验、终末复核对照结论', () => {
     const legal = fixture();
-    expect(stepSection(legal.method, 8), '第 8 步缺：设计审查').toContain('设计审查');
-    expect(stepSection(legal.method, 9), '第 9 步缺：同修同复验').toContain('同修同复验');
-    expect(terminalSection(legal.method), '终末缺对照结论复核').toContain('对照结论');
+    expect(legal.phase[8], '第 8 步缺：设计审查').toContain('设计审查');
+    expect(legal.phase[9], '第 9 步缺：同修同复验').toContain('同修同复验');
+    expect(legal.terminal, '终末缺对照结论复核').toContain('对照结论');
     const gaps = checkBuildCodeUi(legal);
     expect(gaps, `ORACLE-CODE-UI 缺口：${gaps.join('；')}`).toEqual([]);
   });
 
-  test('非 UI 步骤与 998614bd 基线逐字相同，原有非空行仍按序在', () => {
+  test('非 UI 步骤保留真实入口且不增 UI 动作，页面审计判据保留原有行序', () => {
     const legal = fixture();
-    for (const id of NON_UI_STEPS) {
-      expect(stepSection(legal.method, id), `第 ${id} 步非 UI 任务多出动作`).toBe(
-        stepSection(legal.baselineMethod, id),
-      );
-    }
-    expect(firstOutOfOrder(legal.baselineMethod, legal.method), 'SKILL.md 基线原有行不再按序在').toBe(null);
     expect(firstOutOfOrder(legal.baselinePack, legal.pack), 'page-audit.md 基线原有行不再按序在').toBe(null);
-    const gaps = checkBuildCodeUi(legal);
-    expect(gaps, `非 UI 路径缺口：${gaps.join('；')}`).toEqual([]);
+    expect(checkBuildCodeUi(legal)).toEqual([]);
   });
 
-  test('steps.json 只在第 1、6–9 步追加 UI 条件句，不新增键', () => {
+  test('steps.json 只在第 1、6–9 步使用 UI 条件句，不新增 UI 键', () => {
     const legal = fixture();
-    for (const id of UI_STEPS) {
-      const tail = String(stepRow(legal.steps, id).observable_result ?? '').slice(
-        String(stepRow(legal.baselineSteps, id).observable_result ?? '').length,
-      );
-      expect(tail.trim(), `steps.json 第 ${id} 项缺 UI 条件句`).not.toBe('');
-      expect(tail.trim().startsWith('UI'), `steps.json 第 ${id} 项新增段缺 UI 前提`).toBe(true);
-      expect(tail, `steps.json 第 ${id} 项缺「非 UI 跳过」`).toContain('非 UI 跳过');
-    }
-    for (const row of legal.steps.steps) {
-      expect(Object.keys(row).filter(key => key !== 'skill').sort(), `steps.json 第 ${row.step_id} 项键集合改变`).toEqual(
-        Object.keys(stepRow(legal.baselineSteps, row.step_id)).sort(),
-      );
-    }
+    const conditional = legal.steps.steps.filter(row => row.observable_result.includes('UI 任务时'));
+    expect(conditional.map(row => row.step_id)).toEqual(UI_STEPS);
+    for (const row of conditional) expect(row.observable_result).toMatch(/UI 任务时[^。]*非 UI 跳过。/u);
+    expect(checkBuildCodeUi(legal)).toEqual([]);
+  });
+
+  test('第 8、9 步和终末缺规定动作时，其他步骤的同名内容不能补足', () => {
+    const legal = fixture();
+    const changed = structuredClone(legal);
+    changed.phase[8] = changed.phase[8].replaceAll('设计审查', '');
+    changed.phase[9] = changed.phase[9].replaceAll('同修同复验', '');
+    changed.terminal = changed.terminal.replaceAll('对照结论', '');
+    expect(checkBuildCodeUi(changed)).toEqual(expect.arrayContaining([
+      '第 8 步缺：设计审查角度', '第 9 步缺：同修同复验', '终末缺 UI 对照结论复核',
+    ]));
   });
 
   test('内存副本删「390×844」，检查函数必须报缺该尺寸', () => {
@@ -538,7 +519,7 @@ describe('ORACLE-CODE-UI build-code UI quality criteria', () => {
     const step2 = stepSection(legal.method, 2);
     expect(step2, '第 2 步基线可定位').toBeTruthy();
     const firstLine = step2.split('\n').find(line => line.trim() !== '');
-    const changed = { ...legal, method: legal.method.replace(`${firstLine}\n`, '') };
+    const changed = { ...legal, method: legal.method.replace(firstLine, '') };
     expect(changed.method).not.toBe(legal.method);
     const gaps = checkBuildCodeUi(changed);
     expect(missing(gaps, '第 2 步非 UI 任务多出动作'), `缺口：${gaps.join('；')}`).toBe(true);

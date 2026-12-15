@@ -1,4 +1,4 @@
-import { FORMAL_DEVELOPMENT_STAGES, WORKFLOW_STAGES } from "../stage/stage-registry.mjs";
+import { FORMAL_DEVELOPMENT_STAGES, STAGE } from "../stage/stage-registry.mjs";
 import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
@@ -9,7 +9,7 @@ import { redactProviderHostPaths } from "../review/provider-material-projection.
 import { loadPortableWorkflowManifest, stateForStepResults, validateStepResults } from "./portable-workflow-run.mjs";
 import { RINGS, resolveLevel, evaluateRing, summarize, evaluateWorkflowSteps, summarizeWorkflow } from "./final-chain.mjs";
 import { acCardStatuses, applyRefVerdicts, checkEvidencePath } from "../stage/stage-content-contracts.mjs";
-import { reportReconciliation } from "./delivery-claims.mjs";
+import { currentBuildCodeStageRow, reportReconciliation } from "./delivery-claims.mjs";
 
 const text = value => typeof value === "string" && value.trim() !== "";
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -327,7 +327,7 @@ function commands(facts, taskPath, materialRoot, limits, taskId, allowedCwds, hi
     const output = readSource(receipt.output_ref ?? entry.output_ref,taskPath,materialRoot,limits,receipt.output_sha256 ?? entry.output_sha256);
     if (!Number.isInteger(receipt.exit_code) || !output.verified || receipt.signal || receipt.timed_out || receipt.cancelled || receipt.truncated) { limits.push(`${ref}: native receipt/output is unavailable, cancelled, timed out or truncated`); continue; }
     const command = receipt.argv.join(" ");
-    const candidate = {...entry,ref,command,exit_code:receipt.exit_code,evidence_type:"command_exit",readable:true,verified:true,receipt,output:output.raw,original_sha256:source.sha256};
+    const candidate = {...entry,stage:row.record_kind === "stage" ? row.stage : null,ref,command,exit_code:receipt.exit_code,evidence_type:"command_exit",readable:true,verified:true,receipt,output:output.raw,original_sha256:source.sha256};
     result.push(checkedOriginal(candidate,taskId,taskPath,materialRoot,limits,entry.step_slug ?? "recorded-command"));
   }
   return result;
@@ -556,8 +556,10 @@ function tracking(spec) {
   });
 }
 function currentReview(facts, taskPath, materialRoot, taskId, level, changed, limits, expectedPhases, phaseBodies, sourceRepo) {
-  const selectedRefs = facts.map(row=>row.review_result_ref?.value).filter(text);
-  const selected = new Set(selectedRefs);
+  // The current writer stores a plain reference. Older rows wrap it in value.
+  // A decision review cannot stand in for the downstream terminal review.
+  const currentRef = currentBuildCodeStageRow(facts)?.review_result_ref;
+  const selectedRef = typeof currentRef === "string" ? currentRef : currentRef?.value;
   // The ordinary producer appends flat immutable phase results, not an index or additional stage rows.
   // Enumerate only expected current phase filenames; filenames select candidates, JSON and originals prove identity.
   const phaseRefs = names(taskPath,"quality/reviews",limits).filter(ref=>{
@@ -572,7 +574,7 @@ function currentReview(facts, taskPath, materialRoot, taskId, level, changed, li
     const declaration = raw.match(/\*\*(?:Write set|写入集)\*\*\s*[:：]\s*([^\n]+)/)?.[1];
     return [`P${id}`,declaration ? [...declaration.matchAll(/`([^`]+)`/g)].map(match=>match[1]) : []];
   }));
-  const refs = [...new Set([...phaseRefs,...selectedRefs])];
+  const refs = text(selectedRef) && !phaseRefs.includes(selectedRef) ? [...phaseRefs,selectedRef] : phaseRefs;
   let candidate, candidateSuccessful = false;
   const phaseReviews = new Map();
   for (const ref of refs) {
@@ -604,7 +606,8 @@ function currentReview(facts, taskPath, materialRoot, taskId, level, changed, li
         && value.stage === "build-code" && value.review_scope === "phase" && value.subject_kind === "phase"
         && value.review_kind === null && value.phase_id === filenamePhase);
     }
-    if (!selected.has(ref)) continue;
+    if (ref !== selectedRef) continue;
+    if (level.value === "normal" && value.review_scope !== "terminal") continue;
     candidateSuccessful = successful && ["available","available-with-failures"].includes(value.status);
     candidate = {...fileEvidence(ref,source.raw),...value,providers,material_coverage:materialCoverage,independent:identity,current_scope:current,final:value.stage === "build-code" && value.review_scope === "terminal" && value.subject_kind === "worktree" && value.phase_id === null && value.review_kind === null,phase_reviews_verified:false};
     if (candidate.final && (!identity || !current || !candidateSuccessful)) candidate.unavailable = true;
@@ -825,10 +828,16 @@ function criterionRef(repo, ref, source, limits) {
 // chain producer and the step checker all read this one list; an unregistered
 // value is a named gap, never a silent readable-file pass. `task_original` is the
 // checker's own projection of a producer's dynamic ref.
+// P24/R12–R15: the planning route declares four named kinds whose originals are
+// the append-only batches read by runtime/stage/planning-evidence.mjs. Registering
+// them here keeps the declaration face, the producer and the checker on one list.
+// P32/R32-I1: `legacy_choice` is the same shape for the legacy-change question and
+// its answer; the judgment lives in src/decision-chain/domain/legacy-choice-rule.mjs.
 export const EVIDENCE_KINDS = Object.freeze(['material', 'quality_draft', 'quality_evidence',
   'research_report', 'decision_log_section', 'test', 'command_receipt', 'review', 'talk_original',
   'human_confirmation', 'handoff', 'cost_ledger', 'git_authorization', 'phase_task_facts',
-  'task_original_ref', 'task_original']);
+  'planning_replies', 'research_open', 'prd_map', 'breakdown_recompute',
+  'task_original_ref', 'task_original', 'legacy_choice']);
 const FACT_EVIDENCE_KINDS = new Set(EVIDENCE_KINDS);
 
 function stepObligationDeclarations(materialRoot) {
@@ -906,7 +915,6 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
   const definitionRows = [];
   const skillRows = new Map(), skillConflicts = new Set();
   const declarations = stepObligationDeclarations(materialRoot);
-  const stages = WORKFLOW_STAGES;
   const actualStages = facts.filter(row=>row.record_kind === "stage").map(row=>({stage:row.stage,ref:"facts.jsonl"}));
   let portableUnknown=false;
   const terminalRefs=[...new Set(facts.flatMap(row=>[String(row.source??"").split(";")[0].trim(),...(row.evidence?.value??[]).map(entry=>entry.ref??entry.receipt_ref)]).filter(ref=>typeof ref === "string" && ref.startsWith("quality/evidence/portable-workflow-outcomes/build-prd/terminal/")))];
@@ -921,9 +929,13 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
   const stageScope = {actual:actualStages,verified:false,source_refs:["facts.jsonl"]};
   const loadedStages = new Set();
   const routeSources = [];
-  for (const stage of stages) {
-    if (stage === "build-prd" && !actualStages.some(row=>row.stage === stage)) continue;
-    if (level.value !== "complex" && stage !== "make-decision" && stage !== "build-prd") continue;
+  const knownActual = new Set(actualStages.map(row=>row.stage));
+  // A normal decision hands off directly to build-code. Load that manifest
+  // only once its own stage row exists, never from a handoff promise.
+  const declaredStages = level.value === "complex" ? [...FORMAL_DEVELOPMENT_STAGES] : [STAGE.MAKE_DECISION];
+  if (level.value === "normal" && knownActual.has(STAGE.BUILD_CODE)) declaredStages.push(STAGE.BUILD_CODE);
+  if (knownActual.has(STAGE.BUILD_PRD)) declaredStages.push(STAGE.BUILD_PRD);
+  for (const stage of declaredStages) {
     const rootSource = `workflows/${stage}/steps.json`;
     let root, source = rootSource;
     try {
@@ -980,11 +992,8 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
       }
     }
   }
-  const declaredStages = level.value === "complex" ? [...FORMAL_DEVELOPMENT_STAGES] : [FORMAL_DEVELOPMENT_STAGES[0]];
-  if (actualStages.some(row=>row.stage === "build-prd")) declaredStages.push("build-prd");
-  const knownActual = [...new Set(actualStages.map(row=>row.stage))];
   stageScope.declared = declaredStages;
-  stageScope.verified = !portableUnknown && level.declared === true && declaredStages.every(stage=>loadedStages.has(stage) && knownActual.includes(stage));
+  stageScope.verified = !portableUnknown && level.declared === true && declaredStages.every(stage=>loadedStages.has(stage) && knownActual.has(stage));
   stageScope.source_refs = ["facts.jsonl",...routeSources,...terminalRefs];
   if (!stageScope.verified) limits.push("阶段候选或实际行来源不充分；缺阶段行不推未调用，stage_skip_rate保持null");
   const evidence = [...skillConflicts].map(key=>{const step=skillRows.get(key).step;return {source:step.source,step_slug:step.step_slug,conflict:true};});
@@ -994,7 +1003,13 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
       limits.push(`${entry.ref}: evidence kind ${declaredKind} 未注册；不按证据计，交原声明 owner 登记`);
       continue;
     }
-    const command = actualCommands.find(item=>item.ref === (entry.receipt_ref ?? entry.ref));
+    const stageMatches = source => !text(source) || !source.startsWith("workflows/")
+      || (row.record_kind === "stage" && source.startsWith(`workflows/${row.stage}/`));
+    if (!stageMatches(entry.source)) {
+      limits.push(`${entry.ref}: ${entry.source} 与原 stage 行 ${row.stage} 不对应，不跨阶段计证`);
+      continue;
+    }
+    const command = actualCommands.find(item=>item.stage === row.stage && item.ref === (entry.receipt_ref ?? entry.ref));
     if (command && text(entry.source) && text(entry.step_slug)) evidence.push({source:entry.source,step_slug:entry.step_slug,program:command});
     // A `test`/`command_receipt` entry is only evidence as an authenticated command
     // capture. A human original that merely renames its kind cannot satisfy it, so
@@ -1008,7 +1023,7 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
     if (!source.verified) continue;
     const original = originalFields(source.raw);
     const declaredSource = entry.source ?? original.source, slug = entry.step_slug ?? original.step_slug;
-    if (text(declaredSource) && text(slug) && original.source === declaredSource && original.step_slug === slug && selected.some(step=>step.source === declaredSource && step.step_slug === slug)) {
+    if (text(declaredSource) && stageMatches(declaredSource) && text(slug) && original.source === declaredSource && original.step_slug === slug && selected.some(step=>step.source === declaredSource && step.step_slug === slug)) {
       evidence.push({source:declaredSource,step_slug:slug,human:{...original,ref:entry.ref,readable:true,verified:true}});
     } else limits.push(`${entry.ref}: human source/slug identity not established; original ref retained`);
   }
@@ -1131,7 +1146,8 @@ export function runFinalChainCheck({taskPath,materialRoot,workflowRoot} = {}) {
   const research=researchOriginal(researchRefs,read,actualCommands,limits,taskPath,materialRoot);
   if (!research.verified) for (const source of researchSources) limits.push(`${source.ref}: 研究原件 sha256 ${source.sha256}；实际来源、观察与覆盖结论未取得可靠读回，不能凭关键词或文件名完成环3。`);
   const table = tracking(spec ?? "");
-  const tests = actualCommands.filter(row=>!row.command.includes("check-decision-log-chain") && !row.command.includes("validatePostPhaseContract") && !/\bgh\s+pr\s+view\b/.test(row.command));
+  const tests = actualCommands.filter(row=>(level.value !== "normal" || row.stage === STAGE.BUILD_CODE)
+    && !row.command.includes("check-decision-log-chain") && !row.command.includes("validatePostPhaseContract") && !/\bgh\s+pr\s+view\b/.test(row.command));
   const phaseGates = phases.flatMap(({raw})=>[...raw.matchAll(/\*\*gate_cmd\*\*\s*[:：]\s*`([^`]+)`/g)].map(match=>match[1]));
   const test = tests.filter(row=>/\b(?:vitest|pytest|jest|mocha)\b|\bnode["']?\s+--test\b|\bnpm\s+(?:run\s+)?test\b/.test(row.command) || phaseGates.includes(row.command)).at(-1);
   const deliveryBody = section(decisionLog,"交付声明");

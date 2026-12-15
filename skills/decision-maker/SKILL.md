@@ -37,8 +37,8 @@ description: 复杂路线逐包做调研、方案与审查，产出能直接写�
 | `templates/card.md` | 十一格卡模板 | 写到那一步才发现没有模板，得回头找 |
 | `templates/cold-read.md` | 冷读卡模板 | 写到那一步才发现没有模板，得回头找 |
 | `skills/decision-log/templates/decision-log-template-v2.md` | 决策日志模板 | 写到那一步才发现没有模板，得回头找 |
-| `skills/decision-maker/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
 | `templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
+| `references/principles-mapping.md` | 原则映射原文（按需读） | 读到原则条号时才回头找 |
 
 ## 目的与边界
 
@@ -281,7 +281,7 @@ description: 复杂路线逐包做调研、方案与审查，产出能直接写�
    动作：卡定稿后按 `skills/wh-review/SKILL.md#author-review-dispatch` 同批发出：
    参数 `materials.unit=decision-maker`、`stage=make-decision`、
    `review_track=detail`；
-   合同 `contracts/unit-card.md`，对象是完整本包卡，输入是所属意图、原文与上下文包。
+   合同 `skills/wh-review/contracts/unit-card.md`，对象是完整本包卡，输入是所属意图、原文与上下文包。
    同批两路：同源一次派发、一人答完，交回一份回传；回传的两栏在第 6 步
    分别落成冷读与对抗两件同源原件，各带执行者、来源与同一卡节摘要。
    与外源 bundle 逐路原件同批发出；两路读同一版卡，互不看发现，不把一路结论给另一路。
@@ -309,18 +309,18 @@ description: 复杂路线逐包做调研、方案与审查，产出能直接写�
    上下文包由派发者在派发前按模板「原件指针与一句意图」节填指针与意图；
    表内旧名「原文三件与六列」指该节，照那里的命令核验，不 exit 0 不得派发。
    单元身份：原件写本次单元名与面名——单元名取 `unit=decision-maker`，
-   面名按 wh-review 的真实作者映射读取，指向 `contracts/unit-card.md`；
+   面名按 wh-review 的真实作者映射读取，指向 `skills/wh-review/contracts/unit-card.md`；
    共用十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`，
    本单元不另写第二套问句。
    本面四件重点：这张卡服务哪条意图、边界与验法是否说清、
    有没有一条被否替代与代价、验收四件能否判真假。
    不归本面：代码规范、排期、替下游单元判实现。
    冷读三问（本单元冷读短名）：对应原文哪句、哪项被降级、删掉哪条验收会红；
-   问句全文与样张只读 `skills/decision-maker/templates/cold-read.md`。
+   问句全文与样张只读 `templates/cold-read.md`。
    对抗三问（本单元对抗短名）：谁做被写成读者、有角色没原件、绕过有无负控；
-   问句全文与样张只读 `skills/decision-maker/templates/adversarial.md`。
+   问句全文与样张只读 `templates/adversarial.md`。
    六列列名与两套短名的共用摘要只在一处：
-   `skills/decision-maker/templates/package-context.md` 的「原件指针与一句意图」节，
+   `templates/package-context.md` 的「原件指针与一句意图」节，
    两处不一致以那节为准。
    每份审查回件至少引用 3 处卡内原文、2 份原件，并写至少 2 条
    「什么情况下这张卡会失败」；写不出，说明没真读，不能给通过。
@@ -484,7 +484,7 @@ description: 复杂路线逐包做调研、方案与审查，产出能直接写�
 
 ## 单元最低流程件落点
 
-本节只给本单元在八件上的落点，不复制五问原文；五问原文只读 `skills/unit-kernel/SKILL.md#单元最低流程件`。
+本节只给本单元在八件上的落点；五问原文、方案卡人话标准、共享文件写主只读 `skills/unit-kernel/SKILL.md#单元最低流程件`、`skills/unit-kernel/SKILL.md#方案卡人话标准`、`skills/unit-kernel/SKILL.md#共享文件写主`；本技能不复述、不改 `spec.md` 或 `phases/index.md`。
 
 | 件 | 本单元落点 |
 | --- | --- |
@@ -497,9 +497,6 @@ description: 复杂路线逐包做调研、方案与审查，产出能直接写�
 | 落正本 | 第 7 步日志追加，只追加不改旧正文 |
 | 单元复盘 | 第 8 步收尾记录五问 |
 
-方案卡人话标准与主会话发出前检查只读 `skills/unit-kernel/SKILL.md#方案卡人话标准`；本技能不复述。
-共享文件写主与骨架/合并只读 `skills/unit-kernel/SKILL.md#共享文件写主`；本技能不改 `spec.md` 或 `phases/index.md`。
-
 ## 收尾：单元复盘记录
 
 执行单元把方案卡随回传交出，主会话在收到收口通知后原样贴到聊天；发布不是本单元的动作。只写文件、只给链接、只给摘要都不算交付；用户有意见会自己说。五支单元技能共用本句，见 `skills/unit-kernel/SKILL.md#单元交付三件`。
@@ -511,14 +508,7 @@ description: 复杂路线逐包做调研、方案与审查，产出能直接写�
 
 ## 与原则的对应
 
-- P3 未答项只挂在它挡住的验收上，不维护全局 unknown 清单。
-- P8 好样本要作参照基线，并在冻结后重跑；不是只看一次。
-- P11 默认值由判据决定放行，不靠记名 owner。
-- P23 发现对账用“同一处代码 + 同一行为 + 同一条判断”认，不按编号。
-- P35 新增检查要有三件套：历史坏例会红、合法例外不误报、跳过有记录。
-- P36 技能产出必须被下一步消费；没有读者就退役。
-- P37 一次只改一条，写观察点与撤回条件。
-- P38 可证伪、试点三条件、准入判据。
+本节只记本技能命中的原则条号；逐条原文与写法见 `references/principles-mapping.md`，不在此重述，也不另立第二份原则正本。
 
 ## 同仓方法依赖
 

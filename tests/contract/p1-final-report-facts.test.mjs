@@ -1,6 +1,8 @@
 // ORACLE-P1-FINAL-REPORT — P1/T001. The final report carries one fixed
 // four-fact table (product behavior, code quality, physical delivery, runtime
 // activation); a missing row or a bare `未取得` without a named owner fails.
+import { buildCodePackages } from "../support/workflow-methods.mjs";
+import { projectReading } from "../../tools/cli/check-stage-steps.mjs";
 import { describe, it, expect, afterEach } from "vitest";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -66,8 +68,18 @@ function closeFixture({ stage = "build-code", report = null, ref = report === nu
 
 describe("ORACLE-P1-FINAL-REPORT method text", () => {
   it("build-code and stage-close both carry the fixed four labels and four-column header", () => {
-    for (const file of ["../../workflows/build-code/SKILL.md", "../../skills/stage-close/SKILL.md"]) {
-      const text = readFileSync(new URL(file, import.meta.url), "utf8");
+    const close = "../../skills/stage-close/SKILL.md";
+    const reports = [[close, readFileSync(new URL(close, import.meta.url), "utf8")]];
+    for (const pkg of buildCodePackages()) {
+      const terminal = pkg.terminal();
+      if (pkg.split) {
+        expect(terminal, pkg.dir).toMatch(/^8\. [^\n]*\]\(#报告\)/m);
+        reports.push([pkg.dir + "/references/terminal-detail.md#报告", projectReading(Buffer.from(terminal), "报告").body]);
+      } else {
+        reports.push([pkg.dir + "/SKILL.md#最后-phase终末承接", terminal]);
+      }
+    }
+    for (const [file, text] of reports) {
       for (const label of LABELS) expect(text, `${file} missing ${label}`).toContain(label);
       expect(text, `${file} missing the fixed header`).toContain(HEADER);
       expect(text, `${file} missing the named failure`).toContain("FINAL_REPORT_FACTS_INCOMPLETE");

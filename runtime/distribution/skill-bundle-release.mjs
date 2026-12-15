@@ -388,14 +388,26 @@ function collectDeclaredClosure(root, {
     }
     const loaded = localPayload ? resolveStageSkillPackages({ packageRoot: root, stage: workflow }) : null;
     const manifest = loaded?.manifest ?? yaml.load(fs.readFileSync(path.join(root, base, "skill-deps.yaml"), "utf8"));
-    // Public release policy keeps its existing enumeration, plus the two files
-    // make-decision small step 1 needs from the installed package: its flow
-    // method body and the step-consumer declaration copied into materials.
-    const makeDecisionPublicFiles = !localPayload && workflow === "make-decision"
-      ? ["flows/small/SKILL.md", "step-consumer-design.md"] : [];
+    // Publish the same on-demand method documents as the local workflow.
+    // Only relative, declared Markdown belongs to the skill bundle. The runner
+    // still owns executable scripts and step manifests.
+    const publicMethods = new Set(["SKILL.md", "skill-deps.yaml"]);
+    if (workflow === "make-decision") {
+      publicMethods.add("flows/small/SKILL.md");
+      publicMethods.add("step-consumer-design.md");
+    }
+    if (!localPayload && !declaredPortableWorkflows.includes(workflow)) {
+      if (manifest.files !== undefined && !Array.isArray(manifest.files)) {
+        throw new Error(`workflow files declaration is invalid: ${workflow}`);
+      }
+      for (const name of manifest.files ?? []) {
+        if (typeof name !== "string") throw new Error(`invalid workflow file: ${workflow}`);
+        assertLocator(name);
+        if (/^(?:references\/.+\.md|flows\/[a-z][a-z0-9-]*\/SKILL\.md)$/.test(name)) publicMethods.add(name);
+      }
+    }
     const declarationFiles = localPayload ? (manifest.files ?? PORTABLE_WORKFLOW_FILES)
-      : declaredPortableWorkflows.includes(workflow) ? PORTABLE_WORKFLOW_FILES
-        : ["SKILL.md", "skill-deps.yaml", ...makeDecisionPublicFiles];
+      : declaredPortableWorkflows.includes(workflow) ? PORTABLE_WORKFLOW_FILES : [...publicMethods];
     if (localPayload && (!Array.isArray(declarationFiles) || new Set(declarationFiles).size !== declarationFiles.length
       || PORTABLE_WORKFLOW_FILES.some(file => !declarationFiles.includes(file)))) throw new Error(`workflow files declaration is invalid: ${workflow}`);
     for (const name of declarationFiles) {
@@ -413,8 +425,8 @@ function collectDeclaredClosure(root, {
       if (localPayload && !loaded.payloads.has(dependency.name)) throw new Error(`unresolved stage skill: ${workflow}/${dependency.name}`);
       addSkillClosure(root, dependency.name, locators, visitedSkills, context, dependency);
     }
-    for (const file of (localPayload ? declarationFiles.filter(file => file.endsWith(".md")) : ["SKILL.md"])) {
-      const prompt = fs.readFileSync(path.join(root, base, file), "utf8");
+    for (const file of declarationFiles.filter(file => file.endsWith(".md"))) {
+      const prompt = readStableFile(root, path.posix.join(base, file), "workflow method").toString("utf8");
       for (const name of promptSkillReferences(prompt)) addSkillClosure(root, name, locators, visitedSkills, context);
     }
   }

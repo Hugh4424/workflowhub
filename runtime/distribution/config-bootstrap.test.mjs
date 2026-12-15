@@ -67,6 +67,8 @@ describe("C10 P2 unique user configuration", () => {
     ["version 1", { task_dir: "/tmp/tasks", third_review: { command: [process.execPath], config: "/tmp/p.json", attachment_root: "/tmp/packets" }, wh_review: { version: 1, stages: {} } }, "CONFIG_WH_REVIEW_VERSION_UNSUPPORTED"],
     ["retired profiles", { task_dir: "/tmp/tasks", third_review: { command: [process.execPath], config: "/tmp/p.json", attachment_root: "/tmp/packets" }, wh_review: { version: 2, stages: {}, profiles: { a: {} } } }, "CONFIG_WH_REVIEW_RETIRED_FIELD"],
     ["retired priority", { task_dir: "/tmp/tasks", third_review: { command: [process.execPath], config: "/tmp/p.json", attachment_root: "/tmp/packets" }, wh_review: { version: 2, stages: {}, priority: [] } }, "CONFIG_WH_REVIEW_RETIRED_FIELD"],
+    ["retired non_stage", { task_dir: "/tmp/tasks", third_review: { command: [process.execPath], config: "/tmp/p.json", attachment_root: "/tmp/packets" }, wh_review: { version: 2, stages: {}, non_stage: {} } }, "CONFIG_WH_REVIEW_RETIRED_FIELD"],
+    ["retired workflow stage key", { task_dir: "/tmp/tasks", third_review: { command: [process.execPath], config: "/tmp/p.json", attachment_root: "/tmp/packets" }, wh_review: { version: 2, stages: { "build-code": { initial: ["codex"] } } } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
     ["relative task_dir", { task_dir: "./tasks", third_review: { command: [process.execPath], config: "/tmp/p.json", attachment_root: "/tmp/packets" } }, "CONFIG_TASK_DIR_INVALID"],
     ["missing third_review", { task_dir: "/tmp/tasks" }, "CONFIG_THIRD_REVIEW_MISSING"],
     ["incomplete third_review", { task_dir: "/tmp/tasks", third_review: { command: [process.execPath] }, wh_review: { version: 2, stages: {} } }, "CONFIG_THIRD_REVIEW_CONFIG_MISSING"],
@@ -88,14 +90,14 @@ describe("C10 P2 unique user configuration", () => {
     expect(inspection.state).toBe("present");
     const plan = planHostConfigBootstrap(inspection);
     expect(plan.action).toBe("merge");
-    expect(plan.patch).toEqual({ wh_review: { version: 2, stages: {}, non_stage: {} } });
+    expect(plan.patch).toEqual({ wh_review: { version: 2, stages: {} } });
     const before = JSON.parse(original.toString("utf8"));
     const applied = await applyHostConfigBootstrap(plan);
     expect(applied.status).toBe("applied");
     const after = JSON.parse(readFileSync(f.path, "utf8"));
     expect(after.task_dir).toBe(before.task_dir);
     expect(after.third_review).toEqual(before.third_review);
-    expect(after.wh_review).toEqual({ version: 2, stages: {}, non_stage: {} });
+    expect(after.wh_review).toEqual({ version: 2, stages: {} });
     expect(sha(readFileSync(applied.backup_path))).toBe(sha(original));
     expect(applied.backup_path).not.toBe(f.path);
     expect(applied.backup_path.startsWith(`${f.path}.bak-`)).toBe(true);
@@ -106,16 +108,21 @@ describe("C10 P2 unique user configuration", () => {
     expect((await applyHostConfigBootstrap(reapplied)).status).toBe("noop");
   });
 
-  it("adds a missing non_stage object without changing existing routes", async () => {
+  it("accepts every contract name and ignores the inert mode residue", async () => {
     const f = fixture();
-    const config = { ...validConfig(f.dir.path), wh_review: { version: 2, stages: { "build-code": { initial: ["codex"], mode: "full_only" } } } };
-    writeConfig(f.path, config);
-    const plan = planHostConfigBootstrap(inspectHostConfig({ env: f.env, home: f.home }));
-    expect(plan.action).toBe("merge");
-    expect(plan.patch).toEqual({ wh_review: { version: 2, stages: { "build-code": { initial: ["codex"], mode: "full_only" } }, non_stage: {} } });
-    const applied = await applyHostConfigBootstrap(plan);
-    expect(applied.status).toBe("applied");
-    expect(JSON.parse(readFileSync(f.path, "utf8")).wh_review.stages).toEqual(config.wh_review.stages);
+    const stages = {
+      direction: { initial: ["codex/luna"] },
+      detail: { initial: ["codex/luna"] },
+      "spec-maker": { initial: ["codex/luna"], mode: "single_round" },
+      "task-maker": { initial: ["codex/luna"] },
+      "code-phase": { initial: ["codex/luna"], mode: "full_only" },
+      terminal: { initial: ["codex/luna"] },
+    };
+    writeConfig(f.path, { ...validConfig(f.dir.path), wh_review: { version: 2, stages } });
+    const inspection = inspectHostConfig({ env: f.env, home: f.home });
+    expect(inspection.state).toBe("present");
+    expect(inspection.route_problems).toEqual([]);
+    expect(planHostConfigBootstrap(inspection).action).toBe("none");
   });
 
   it("refuses to overwrite bytes that changed after planning", async () => {
@@ -135,7 +142,7 @@ describe("C10 P2 unique user configuration", () => {
     writeConfig(f.path, validConfig(f.dir.path));
     const first = await applyHostConfigBootstrap(planHostConfigBootstrap(inspectHostConfig({ env: f.env, home: f.home })));
     const parsed = JSON.parse(readFileSync(f.path, "utf8"));
-    delete parsed.wh_review.non_stage;
+    delete parsed.wh_review.stages;
     writeConfig(f.path, parsed);
     const second = await applyHostConfigBootstrap(planHostConfigBootstrap(inspectHostConfig({ env: f.env, home: f.home })));
     expect(first.status).toBe("applied");
@@ -166,17 +173,17 @@ describe("C10 P2 unique user configuration", () => {
     expect(inspection.state).toBe("present");
     const plan = planHostConfigBootstrap(inspection);
     expect(plan.action).toBe("merge");
-    expect(plan.patch).toEqual({ wh_review: { version: 2, stages: {}, non_stage: {} } });
+    expect(plan.patch).toEqual({ wh_review: { version: 2, stages: {} } });
     const applied = await applyHostConfigBootstrap(plan);
     expect(applied.status).toBe("applied");
-    expect(JSON.parse(readFileSync(f.path, "utf8")).wh_review).toEqual({ version: 2, stages: {}, non_stage: {} });
+    expect(JSON.parse(readFileSync(f.path, "utf8")).wh_review).toEqual({ version: 2, stages: {} });
   });
 
   it.each([
-    ["stage route initial is not an argv list", { version: 2, stages: { "build-code": { initial: "codex", mode: "full_only" } } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
-    ["stage route is not an object", { version: 2, stages: { "build-code": "codex" } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
-    ["non_stage route initial is empty", { version: 2, stages: {}, non_stage: { build_prd: { initial: [] } } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
-    ["nested make-decision track is not an object", { version: 2, stages: { "make-decision": { direction: "codex" } } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
+    ["route initial is not a provider list", { version: 2, stages: { "code-phase": { initial: "codex" } } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
+    ["route is not an object", { version: 2, stages: { terminal: "codex" } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
+    ["route repeats a provider", { version: 2, stages: { direction: { initial: ["codex", "codex"] } } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
+    ["route has an unsupported key", { version: 2, stages: { "spec-maker": { initial: ["codex"], closure: ["codex"] } } }, "CONFIG_WH_REVIEW_ROUTE_INVALID"],
   ])("keeps an unusable inner route unrepaired (%s) and preserves the bytes", async (_label, wh_review, code) => {
     const f = fixture();
     const original = writeConfig(f.path, { ...validConfig(f.dir.path), wh_review });
@@ -192,20 +199,18 @@ describe("C10 P2 unique user configuration", () => {
     expect(sha(readFileSync(f.path))).toBe(sha(original));
   });
 
-  it("accepts the real configuration shape including the passive verify-code route", async () => {
+  it("accepts the real six-contract configuration shape", async () => {
     const f = fixture();
     writeConfig(f.path, { ...validConfig(f.dir.path), wh_review: {
       version: 2,
       stages: {
-        "make-decision": {
-          direction: { initial: ["codex/luna"], mode: "single_round" },
-          detail: { initial: ["codex/luna"], mode: "single_round" },
-        },
-        "build-plan": { initial: ["codex/luna"], mode: "single_round" },
-        "build-code": { initial: ["codex/luna"], mode: "full_only" },
-        "verify-code": { initial: ["codex/luna"], mode: "single_round" },
+        direction: { initial: ["codex/luna"] },
+        detail: { initial: ["codex/luna"] },
+        "spec-maker": { initial: ["codex/luna"] },
+        "task-maker": { initial: ["codex/luna"] },
+        "code-phase": { initial: ["codex/luna"] },
+        terminal: { initial: ["codex/luna"] },
       },
-      non_stage: { build_prd: { initial: ["codex/luna"], mode: "single_round" } },
     } });
     const inspection = inspectHostConfig({ env: f.env, home: f.home });
     expect(inspection.state).toBe("present");
@@ -225,7 +230,7 @@ describe("C10 P2 unique user configuration", () => {
     const applied = await applyHostConfigBootstrap(plan);
     expect(applied.status).toBe("applied");
     expect(lstatSync(f.path).isSymbolicLink()).toBe(true);
-    expect(JSON.parse(readFileSync(real, "utf8")).wh_review).toEqual({ version: 2, stages: {}, non_stage: {} });
+    expect(JSON.parse(readFileSync(real, "utf8")).wh_review).toEqual({ version: 2, stages: {} });
     expect(sha(readFileSync(applied.backup_path))).toBe(sha(original));
     expect(applied.backup_path.startsWith(`${real}.bak-`)).toBe(true);
   });

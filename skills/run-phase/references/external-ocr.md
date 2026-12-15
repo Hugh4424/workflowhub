@@ -1,0 +1,41 @@
+# 如何发外部 OCR 请求并读回结果？
+
+外部 provider 取自 3rd-review 配置，宿主的 `list_subagent_models` 只能列出子代理路由，不能据此判外源不可用。
+
+**唯一入口**（旧裸 `skills/wh-review/scripts/wh-review-cli.mjs run` 已删除，调用即 `REVIEW_ENTRY_RETIRED`）：
+
+```text
+node tools/cli/stage-runtime.mjs review --action=record \
+  --stage=build-code --project=<项目> --task=<任务> --task-path=<任务根> \
+  --input=<任务根下的请求文件绝对路径>
+```
+
+`--input` 必须在**任务根内**（放 `/tmp` 报 `TASK_PATH_ALIAS`）。请求文件形状：
+
+```json
+{"request":{
+  "stage":"build-code",
+  "surface":"code",
+  "review_scope":"phase",
+  "phase_id":"<当前 P 编号，如 P3>",
+  "materials":{
+    "unit":"run-phase",
+    "acceptance_criteria":"<本 Phase 承接的 AC 及其通过/失败条件>",
+    "approved_spec":{"ref":"<仓内相对路径>","sha256":"<该文件实算 sha256>"},
+    "test_evidence":{"ref":"<测试或步骤表路径>","sha256":"<实算>"},
+    "review_instructions":"<只判什么、报什么、没有就说什么>"
+  }
+}}
+```
+
+- Phase 请求填本次开工的 `phase_id`，缺对应 build-code 行报 `REVIEW_PHASE_ROW_MISSING`，回该 Phase 开工入口。
+  合并终末时用 `review_scope=terminal`，移除 `phase_id`，材料覆盖完整交付范围。
+- `materials` 必须是**对象**，不是数组（数组报 `MATERIAL_INCOMPLETE: caller materials must be an object`）。
+- `materials` 的键只能取这些：`acceptance_criteria`、`acceptance_map`、`approved_spec`、
+  `impact_map`、`intent_reconciliation`、`intent_translation`、`phase_map`、`principle_check`、
+  `raw_requirement`、`reuse_map`、`review_instructions`、`test_evidence`、`unit`。
+  自造键报 `MATERIAL_FORBIDDEN`。`unit_material` 只属 `surface=unit/<单元>`，代码面用了会报禁止。
+- 不按 `duration` 判失败，调用方超时打断产生的 `REVIEW_CANCELLED` 不能证明 provider 不可用。
+- 用返回的 `path` 或任务根下的 `result_ref` 打开审查原件，从原件的 `provider_results[]` 逐路读 `provider`、`status`、`identity`。
+  `status` 取 `completed`、`failed`、`cancelled` 或 `running`，按 `skills/phase-maker/SKILL.md#three-part` 判来源与覆盖。
+  真实不可用记 `unavailable`、原因、owner 与恢复条件，保留失败原件。

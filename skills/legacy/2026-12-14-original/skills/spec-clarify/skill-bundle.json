@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "skill": "spec-clarify",
+  "files": [
+    "SKILL.md"
+  ],
+  "sources": [
+    {
+      "path": "../catalog.yaml#skills.spec-clarify"
+    }
+  ]
+}

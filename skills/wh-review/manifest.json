@@ -3,7 +3,8 @@
   "name": "wh-review",
   "commands": {
     "verify-final": "scripts/wh-review-cli.mjs verify-final",
-    "doctor": "scripts/wh-review-cli.mjs doctor"
+    "doctor": "scripts/wh-review-cli.mjs doctor",
+    "dispatch": "scripts/dispatch-review.mjs"
   },
   "review_entry": "node tools/cli/stage-runtime.mjs review --action=record",
   "runtime_review": {
@@ -18,7 +19,7 @@
   "legacy_provider_result_contract": "contracts/workflowhub-result.v2.json",
   "non_stage": {
     "build_prd": {
-      "path": "contracts/build-prd.md",
+      "path": "contracts/task.md",
       "review_kind": "build_prd",
       "delivery_mode": "report_only"
     }
@@ -45,7 +46,7 @@
       }
     },
     "build-plan": {
-      "path": "contracts/build-plan.md",
+      "path": "contracts/phase.md",
       "required_skills": [
         "review",
         "simplicity-guard",
@@ -66,7 +67,7 @@
       ]
     },
     "build-prd": {
-      "path": "contracts/build-prd.md",
+      "path": "contracts/task.md",
       "required_skills": [
         "review",
         "simplicity-guard"

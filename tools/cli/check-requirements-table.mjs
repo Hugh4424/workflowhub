@@ -110,6 +110,9 @@ readText(opts.table).split(/\r?\n/).forEach((line, index) => {
     order.push(current);
     return;
   }
+  // 任何非需求节的 `##` 标题都结束当前节；否则 §5／§6 里的
+  // `- **说明**：…` 会被算进最后一节，报成「未知列」。
+  if (!section && /^##\s+/.test(line)) current = null;
   const field = line.match(FIELD_RE);
   if (field && current) {
     const name = field[1].trim();
@@ -233,13 +236,13 @@ if (opts.coverage) {
   };
   if (start >= 0) {
     for (const line of coverageLines.slice(start)) {
-      const m = line.match(/^\|\s*(INT-[A-Za-z0-9]+-\d+)\s*\|.+?\|\s*(.+?)\s*\|$/);
+      const m = line.match(/^\|\s*(INT-[A-Za-z0-9]+(?:-\d+)+)\s*\|.+?\|\s*(.+?)\s*\|$/);
       if (m) targets.set(m[1], expand(m[2]));
     }
   }
   for (const [id, section] of sections) {
     const value = (section.fields.get("覆盖") ?? "").trim();
-    const ids = value.match(/INT-[A-Za-z0-9]+-\d+/g) ?? [];
+    const ids = value.match(/INT-[A-Za-z0-9]+(?:-\d+)+/g) ?? [];
     referencedInts += ids.length;
     if (!ids.length) {
       if (!opts.gapSet.includes(id)) coverageProblems.push(`${id} 0 个 INT 目标，又不在 --gap-set`);
@@ -259,10 +262,10 @@ if (opts.coverage) {
     if (!sections.has(id)) { coverageProblems.push(`--gap-set 里的 ${id} 不在表内`); continue; }
     const hit = [...targets.entries()].find(([, target]) => covers(target, id));
     if (hit) coverageProblems.push(`--gap-set 把 ${id} 申报为 0 目标，但附录 A 的 ${hit[0]} 目标含本节`);
-    const cited = (sections.get(id).fields.get("覆盖") ?? "").match(/INT-[A-Za-z0-9]+-\d+/g) ?? [];
+    const cited = (sections.get(id).fields.get("覆盖") ?? "").match(/INT-[A-Za-z0-9]+(?:-\d+)+/g) ?? [];
     if (cited.length) coverageProblems.push(`--gap-set 里的 ${id} 仍引用 ${cited.length} 个 INT，不是 0 目标`);
   }
-  const zeroTarget = order.filter((id) => !(sections.get(id).fields.get("覆盖") ?? "").match(/INT-[A-Za-z0-9]+-\d+/));
+  const zeroTarget = order.filter((id) => !(sections.get(id).fields.get("覆盖") ?? "").match(/INT-[A-Za-z0-9]+(?:-\d+)+/));
   const gapDiff = zeroTarget.filter((id) => !opts.gapSet.includes(id)).concat(opts.gapSet.filter((id) => !zeroTarget.includes(id)));
   if (gapDiff.length) coverageProblems.push(`0 目标集合与 --gap-set 不一致：${gapDiff.join("、")}`);
 }

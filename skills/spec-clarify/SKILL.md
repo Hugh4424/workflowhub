@@ -1,100 +1,87 @@
 ---
 name: spec-clarify
-description: Resolve material ambiguity in supplied specification content.
+description: One independent-axis card for the material ambiguities in a spec; classify decided vs open, then stop until a real reply.
 ---
 
 # Spec Clarify
 
-Receive the current `spec.md`, accepted upstream decision material, and
-controlled named-artifact callbacks from build-plan. Never derive or accept
-task, root, repository, or product paths.
+The caller hands you the current `spec.md`, the accepted upstream decision material, and named artifacts.
+A missing piece returns to the caller; never derive or accept task, root, repository, or product paths.
 
-### 问答工具 IO 契约
+## Who does what
 
-结构化问答工具的每题输入固定为 `question_id`、`axis`、`options`（最多 3 个，逐项写明
-含义、直接后果和主要风险）与 `recommended`。输出固定包含 `answers`（`option_id` 或
-`free_text`）及用户真实答复的会话来源。宿主没有该工具时，使用同内容的
-大白话文本卡，并如实登记工具降级事实；不得伪造工具调用或回复凭证。
+The main session alone asks the user; the caller or spec author supplies the material, takes back contradictions and repairs, and re-enters with the real reply.
+A sub-agent supplies facts or an independent critique only: it never asks or answers for the user or turns an inference into a decision.
 
-Before asking anything, classify every relevant statement as:
+## How the run goes
 
-1. **Locked upstream decision**: already decided; inherit its wording, option
-   meaning, ordering, recommendation, and semantics without renaming or asking
-   again.
-2. **Upstream unresolved item**: explicitly left for specification.
-3. **New ambiguity**: first discovered in the current draft.
+### 1. Classify
 
-Compare the current draft and every candidate option with the locked decisions.
-Discard candidates that conflict with a locked decision. If all candidates
-conflict, do not show a fake choice: report the upstream/spec contradiction and
-the exact completion condition back to build-plan for repair. Do not ask the
-user to invent a fourth option.
+Label every relevant statement as one of three:
 
-已回答项先读真实答复和适用范围，作为已定事实继承；环境事实由 agent 在允许材料内核实，不把可查事实重新问用户。事实不可得时记 unknown、影响、owner 与下一动作，只等待依赖该事实的轴；其余已具前提的独立问题仍可进入当前 frontier。
+1. **Locked upstream decision** — inherit its wording, option meaning, ordering, recommendation, and scope; do not rename or re-ask.
+2. **Upstream unresolved item** — explicitly left to the specification.
+3. **New ambiguity** — first seen in this draft.
 
-Identify only unresolved ambiguities that materially change scope, acceptance,
-interfaces, data, security, or operations. Put independent axes into one batch;
-dependent axes stay out of that batch and are re-ranked after the real answer.
-Each question still contains only one decision axis. Never combine output shape,
-input transformation, field membership, or another independent concern into one
-“complete contract” question.
+Compare the draft and each candidate option with the locked decisions; discard the conflicting ones.
+If every candidate conflicts, do not show a fake choice: report the contradiction and exact completion condition to the caller; never ask the user to invent a fourth option.
+Never settle a contradiction yourself: a conflict with a locked decision or a known fact returns to the caller for repair; a self-contradiction on a product choice is one card axis.
+An existing answer is decided fact (step 5); verify environment facts instead of re-asking.
+An unavailable fact becomes `unknown` with impact, owner, and next action; wait only on dependent axes, keeping independent settled axes in this batch.
+If nothing material stays open, record `trigger=false`, the concrete reason, and zero open direction-changing questions; never skip Clarify silently.
 
-一张卡可以包含多个互相独立的问题；每题只处理一个决策轴。不要把这些独立问题退化成
-逐个单题提问，也不要把有依赖的问题提前塞进同一批。
+**Done when** every statement is classified, contradictions disposed of, open points name impact and owner, and a no-trigger outcome is written.
 
-Use the independent-variation test before publishing a card: if two behaviors
-could be chosen separately, they are two decision axes even when they concern
-the same field or feature. Options that pair two independently variable
-behaviors are forbidden. Split them into separate cards, obtain one real answer,
-then reclassify and ask the next axis only if it is still material.
+### 2. Batch: independent axes now, dependent later
 
-Publishing a batch card ends the current invocation. Return control to the
-invoking host immediately and do not publish another batch, revise `spec.md`,
-start review, or infer an answer in the same invocation. A later invocation may
-continue only after it receives the new real user reply bound to that batch.
-Dependent unresolved axes require later visible ask → wait → resume cycles;
-posting a dependent card before the first reply is forbidden.
+Keep only what changes scope, acceptance, interfaces, data, security, or operations.
+Behaviors choosable separately are separate decision axes, even on one field; an option pairing them, or a question mixing output shape, input transformation, or field membership, is invalid.
+Put independent axes in one batch; dependent axes stay out of that batch and are re-ranked after a real answer, asked only if still material.
 
-For material decisions, present one plain-language batch card containing only
-current status (`spec-clarify`, batch number, current ambiguity count), a group
-of independent questions, affected scope, and 2～3 mutually exclusive valid
-options per question. State each option's direct consequence and main risk, plus
-one recommended option and its reason for each question. 用户直接回答选项编号。
-Do not add completed-work, next-step, or generic user-action sections. No
-open-ended fill-in questions are allowed. Do not show internal IDs, hashes,
-receipts, attempts, or runner details. Keep formal evidence references out of
-the question. If upstream already supplied choices or a
-recommendation, preserve them exactly instead of creating replacements.
+**Done when** each question carries exactly one decision axis, and every held axis names the answer it waits on.
 
-When there is no material ambiguity, record an explicit `trigger=false` outcome
-with a reason and zero open direction-changing questions. Never silently skip
-Clarify; the absence of ambiguity must be as explicit and reviewable as a real
-ask → wait → reply → resume cycle.
+### 3. Send one card
 
-For `trigger=true`, keep the actual question and user response attributable in the current conversation. A missing, cancelled or partial answer remains unresolved; an agent must never fabricate answers or an approval. After a real partial reply, retain the answered axes with their exact scope, leave unanswered axes open, and recompute the frontier only from settled prerequisites; do not repeat answered questions or silently settle dependent axes. Changed material requires rechecking affected choices; ordinary unchanged clarification does not prompt for authorization again. This skill has no transcript/hash/snapshot receipt prerequisite.
+The card's first line is `spec-clarify · batch N · M open ambiguities` (N, M real numbers); skill name, batch number, and ambiguity count are mandatory.
+Then state what this batch can change.
+
+Each question offers 2 or 3 mutually exclusive valid options with direct consequence and main risk, plus one recommendation and its reason.
+The user answers by option number.
+
+With a structured tool, each question carries `question_id`, `axis`, `options` (≤3), and `recommended`; the reply carries `answers` (`option_id`/`free_text`) and the real session source.
+Without it, send an equal plain-language card, record the degradation, and never fabricate a tool call or reply.
+
+Keep off the card: open-ended prompts, internal IDs (name a draft requirement by subject, never `R-3`), hashes, receipts, runner details, completed-work, next-step, or generic action sections, and formal evidence references.
+
+**Done when** the card is displayable as written and a user can answer it without asking what an option means.
+
+### 4. Sending the card ends this invocation
+
+Hand control back to the caller immediately.
+In the same invocation do not publish another batch, revise `spec.md`, start review, or infer an answer.
+Continue only in a later invocation with the new real reply bound to this batch; dependent axes run visible ask → wait → resume cycles.
+
+**Done when** the invocation ends on one card and affected material is unchanged.
+
+### 5. After a real reply
+
+The real reply and its exact scope are decided fact; a partial reply continues only axes whose premises are settled.
+Leave unanswered axes open; do not repeat answered questions or settle a dependent axis yourself.
+Recheck affected choices when material changes; unchanged clarification needs no new authorization.
+A missing or cancelled answer stays unresolved; never fabricate an answer or an approval.
+No transcript, hash, or snapshot receipt is required.
+
+**Done when** every continued axis cites its premise and every unanswered axis stays open.
 
 ## 十个维度（Ten-dimension）completeness check
 
-Before the owning spec-authoring step continues, the main agent checks these
-ten dimensions against the original requirement and current facts: user
-journey, page/surface scope, data and state transitions, success boundary,
-failure boundary, permissions/actors, integrations and external effects,
-non-goals, deferred handoff, and acceptance/observable evidence. This is an
-index of unresolved decisions, not a second specification. A missing dimension
-is recorded as `unknown`, `deferred`, or a real user question; it is never
-silently invented by the authoring step or a sub-agent. Unknown or deferred facts name the affected scope, owner and next action; they are not disguised as another user decision.
+Before the spec author continues, check these ten against the original requirement and current facts: user journey, page/surface scope, data and state transitions, success boundary, failure boundary, permissions/actors, integrations and external effects, non-goals, deferred handoff, and acceptance/observable evidence.
 
-Talk, Grill, and Clarify are communication work owned by the main agent. A
-sub-agent may supply facts or an independent critique, but may not ask the user,
-answer for the user, or turn an inferred answer into a confirmed decision.
+A missing dimension is recorded as `unknown`, `deferred`, or one real question with affected scope, owner, and next action; it is never silently invented by the author or a sub-agent, and never disguised as a user decision.
+This is an index of open decisions, not a second specification.
 
-## 写作与固定来源
+## Writing and porting
 
-来源权威：[catalog](../catalog.yaml#skills.spec-clarify)；本便携小卡非权威；单技能副本缺catalog时向来源维护者取登记。
-创建或改写 agent 方法时，读取 `skills/spec-specify/SKILL.md` 的「技能写作规范（WR001）」唯一规范；保原步骤、条件、权限、失败强度和受保护字面，缺源如实 unavailable，不复制规范。
-
-来源线索：Spec Kit clarify与Matt grilling；采用问答覆盖和frontier/事实与决定分工。本地保独立轴批问、最多3选项、主会话真实问答、发卡即归还控制及十维核对，不采用上游单题循环、路径发现脚本、即时写 spec 或扩展 hooks。按固定源与本地偏离评更新，不自动追 HEAD。
-
-## 同仓方法依赖
-
-`skills/spec-specify/SKILL.md`；按上文实际条件读取，搬运时需同时提供或由调用者提供可读原件。
+Read `skills/spec-specify/SKILL.md` (WR001) when creating or rewriting agent method text; it is the only standard layer.
+Source and local deviation: [`catalog.yaml#skills.spec-clarify`](../catalog.yaml#skills.spec-clarify); this card is not the authority, and a standalone copy without the catalog asks the maintainer for the registration.
+Adopted: Spec Kit clarify and Matt grilling. Not adopted: one-question loops, path-discovery scripts, editing the spec while asking, extra hooks. Judge updates against that fixed source, not HEAD; port with the originals this file points to, and record `unavailable` if one is missing.

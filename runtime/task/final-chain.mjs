@@ -17,7 +17,10 @@ const sourceOK = (value) => object(value) && text(value.ref) && value.safe === t
 const normalizeLevel = (value) => text(value) ? { small: "small", \u5C0F\u6539\u52A8: "small", \u5355\u70B9\u5C0F\u6539\u52A8: "small", normal: "normal", \u666E\u901A: "normal", complex: "complex", \u590D\u6742: "complex", planning: "planning", \u89C4\u5212: "planning" }[value.trim().toLowerCase()] ?? null : null;
 function resolveLevel(materials = {}) {
   const reasons = [];
-  const section = typeof materials.decisionLog === "string" ? materials.decisionLog.match(/^## 级别与路线\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m)?.[1] : null;
+  // The v2 template records the level as a `### 级别与路线` subsection inside
+  // `## 1. 入口`; the older template used `## 级别与路线`. Read both heading
+  // depths, and stop at the next heading of the same or a higher rank.
+  const section = typeof materials.decisionLog === "string" ? materials.decisionLog.match(/^#{2,3} 级别与路线[^\n]*\n([\s\S]*?)(?=^#{1,3} |$(?![\s\S]))/m)?.[1] : null;
   const declaration = object(materials.levelDeclaration) ? materials.levelDeclaration : null;
   if (!text(section)) reasons.push("\u7EA7\u522B\u4E0E\u8DEF\u7EBF\u8282\u672A\u53D6\u5F97");
   const choices = section ? [...section.matchAll(/(?:用户选择|真实用户选择|用户已确认级别|确认级别)\s*[:：]\s*([^\n；;]+)/g)] : [];
@@ -228,7 +231,10 @@ function evaluateRing(bundle = {}, ring, level) {
       && ["read", "unread", "undetermined"].every((key) => Array.isArray(coverage[key]) && coverage[key].every(text)));
     const providerOK = providers.some((p) => p?.status === "completed" && p.parse_outcome === "ok" && text(p.raw_ref) && p.readable === true && coverageOK(p));
     const identityOK = text(bundle.task_id) && item.task_id === bundle.task_id && item.independent === true && item.current_scope === true && ["code", "implementation", "delivery"].includes(item.surface);
-    const scopeOK = level.value === "normal" ? item.stage === STAGE.BUILD_CODE && item.review_scope === "phase" && item.subject_kind === "phase" && item.review_kind === null && item.phase_id === null : item.final === true && item.phase_reviews_verified === true && (["task", "delivery", "stage"].includes(item.review_scope) || item.stage === STAGE.BUILD_CODE && item.review_scope === "terminal" && item.subject_kind === "worktree" && item.phase_id === null && item.review_kind === null);
+    const terminal = item.stage === STAGE.BUILD_CODE && item.review_scope === "terminal"
+      && item.subject_kind === "worktree" && item.phase_id === null && item.review_kind === null;
+    const scopeOK = item.final === true && item.phase_reviews_verified === true
+      && (terminal || (level.value !== "normal" && ["task", "delivery", "stage"].includes(item.review_scope)));
     if (!identityOK || !scopeOK || !providerOK) {
       state = "unavailable";
       notes.push("\u73AF 9 \u4E0D\u53EF\u673A\u5224\uFF1A\u5B8C\u6574\u8EAB\u4EFD\u3001\u5F53\u524D\u8303\u56F4\u3001\u539F\u59CB\u610F\u89C1\u6216\u8986\u76D6\u4E8B\u5B9E\u672A\u53D6\u5F97");

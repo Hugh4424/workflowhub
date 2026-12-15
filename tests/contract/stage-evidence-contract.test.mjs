@@ -276,3 +276,116 @@ test('public verify and status preserve current command evidence', () => {
   expect(refused.stderr).toContain('verify accepts shell or command, not both');
   expect(stage(f).evidence.value.at(-1).exit_code).toBe(7);
 }, 30000);
+
+// ORACLE-P32-USE-E: cross-version readback. A receipt written before a narrow,
+// unrelated change must still be readable, an exit 7 must never be read back as
+// success, and a deleted output original must answer ENOENT instead of being
+// silently replaced by a fresh successful capture.
+function statusReadback(f) {
+  const status = spawnSync(process.execPath, [cli, 'status', '--action=begin', '--stage=build-code', '--project=workflowhub', '--task=' + f.taskId, '--task-path=' + f.taskDir],
+    { cwd: f.wt, env: environment(f.storage, f.home), encoding: 'utf8', timeout: 15_000 });
+  expect(status.error).toBeUndefined();
+  expect(status.status, `ORACLE-P32-USE-E/status\n${status.stderr}`).toBe(0);
+  return JSON.parse(status.stdout);
+}
+function currentEntry(readback) {
+  const row = readback.facts.find(value => value.record_kind === 'stage' && value.stage === 'build-code');
+  return { row, entry: (row?.evidence?.value ?? []).at(-1) ?? null };
+}
+test('ORACLE-P32-USE-E cross-version readback keeps the old receipt, refuses to map exit 7 to success and reports ENOENT after the output is gone', () => {
+  const f = fixture();
+  const argv = [process.execPath, '-e', 'console.log("owned-p32-e-7");process.exit(7)'];
+  const verified = invoke(f, 'verify', { argv, slug: 'p32-e-original' });
+  expect(verified.status, verified.stderr).toBe(7);
+  const receipt = JSON.parse(verified.stdout);
+  const receiptBytes = readFileSync(receipt.receipt_ref), outputBytes = readFileSync(receipt.output_ref);
+
+  // Narrow difference: an unrelated file changes; neither the receipt nor the
+  // output it points at is touched.
+  writeFileSync(join(f.wt, 'unrelated-narrow-diff.md'), 'narrow diff, not the captured output\n');
+
+  const { row, entry } = currentEntry(statusReadback(f));
+  expect(entry.exit_code, 'ORACLE-P32-USE-E exit 7 不得被映射成成功').toBe(7);
+  expect(row.source, 'ORACLE-P32-USE-E 旧 receipt_ref 仍可读回').toContain(receipt.receipt_ref);
+  expect(row.source, 'ORACLE-P32-USE-E 旧 output_ref 仍可读回').toContain(receipt.output_ref);
+  expect(readFileSync(receipt.receipt_ref), 'ORACLE-P32-USE-E 窄差异不得改写旧回执').toEqual(receiptBytes);
+  expect(readFileSync(receipt.output_ref), 'ORACLE-P32-USE-E 窄差异不得改写旧输出').toEqual(outputBytes);
+  expect(JSON.parse(receiptBytes.toString('utf8')).exit_code, 'ORACLE-P32-USE-E 回执原件自己写的是 7').toBe(7);
+
+  // The old output original is removed: reading it back must name ENOENT and must
+  // not be answered with a fresh, successful capture of the same argv.
+  rmSync(receipt.output_ref);
+  expect(() => readFileSync(receipt.output_ref), 'ORACLE-P32-USE-E 删掉的输出原件必须报 ENOENT').toThrow(/ENOENT/);
+  const reread = invoke(f, 'verify', { argv, slug: 'p32-e-reread', receipt_ref: receipt.receipt_ref, output_ref: receipt.output_ref });
+  // `verify` returns the captured command's own exit code; the failure stays a
+  // failure (7) instead of being reported as a successful readback.
+  expect(reread.status, reread.stderr).toBe(7);
+  const after = JSON.parse(reread.stdout);
+  expect(after.output_disposition ?? '', 'ORACLE-P32-USE-E 旧输出不在时读回必须报 ENOENT').toContain('ENOENT');
+  expect(after.output_ref, 'ORACLE-P32-USE-E 不得用旧 ref 冒充成功读回').not.toBe(receipt.output_ref);
+}, 30000);
+
+// ORACLE-P32-USE-F: two `status` reads around one `verify` must reconcile three
+// things — the facts row, the receipt pointer and the output pointer. Reconcile
+// fails when the receipt pointer is taken out of the facts row, which is the
+// negative control proving this is pointer reconciliation, not string presence.
+function reconcile(f, receipt) {
+  const { row, entry } = currentEntry(statusReadback(f));
+  const recorded = JSON.parse(readFileSync(receipt.receipt_ref, 'utf8'));
+  if (typeof row.source !== 'string' || !row.source.includes(receipt.receipt_ref)) throw Error('facts 行没有记回执指针（receipt_ref）');
+  if (!row.source.includes(receipt.output_ref)) throw Error('facts 行没有记输出指针（output_ref）');
+  if (recorded.output_ref !== receipt.output_ref) throw Error(`回执里的 output_ref=${recorded.output_ref} 与本次回执不一致`);
+  if (recorded.exit_code !== receipt.exit_code) throw Error(`回执退出码 ${recorded.exit_code} 与本次回执 ${receipt.exit_code} 不一致`);
+  if (entry.exit_code !== receipt.exit_code) throw Error(`facts 行的退出码 ${entry.exit_code} 与回执 ${receipt.exit_code} 不一致`);
+  if (!existsSync(receipt.output_ref)) throw Error('输出原件不可读');
+  return { row, entry, recorded };
+}
+test('ORACLE-P32-USE-F two status reads reconcile the facts row, the receipt pointer and the output pointer', () => {
+  const f = fixture();
+  const begun = invoke(f, 'run', { phase_progress: { phase_id: 'P1', task_id: 'T001' } });
+  expect(begun.status, begun.stderr).toBe(0);
+  const beforeVerify = currentEntry(statusReadback(f));
+  expect((beforeVerify.row.evidence.value ?? []).length, 'ORACLE-P32-USE-F 本次 verify 之前没有本次命令事实').toBe(0);
+
+  const verified = invoke(f, 'verify', { argv: [process.execPath, '-e', 'console.log("owned-p32-f-7");process.exit(7)'], slug: 'p32-f-7' });
+  expect(verified.status, verified.stderr).toBe(7);
+  const receipt = JSON.parse(verified.stdout);
+
+  expect(() => reconcile(f, receipt), 'ORACLE-P32-USE-F 三件同源时对账必须通过').not.toThrow();
+
+  // Negative control on the file the reader actually reads: take the receipt
+  // pointer out of the build-code facts row and reconciliation must fail.
+  const factsPath = join(f.taskDir, 'facts.jsonl');
+  const rows = readFileSync(factsPath, 'utf8').trim().split('\n').filter(Boolean);
+  const stripped = rows.map(line => {
+    const row = JSON.parse(line);
+    if (row.stage !== 'build-code' || typeof row.source !== 'string') return line;
+    return JSON.stringify({ ...row, source: row.source.split(receipt.receipt_ref).join('') });
+  });
+  writeFileSync(factsPath, `${stripped.join('\n')}\n`);
+  expect(() => reconcile(f, receipt), 'ORACLE-P32-USE-F 抽掉 receipt_ref 后对账必须失败：证明不是字符串在场检查').toThrow();
+}, 30000);
+
+test('step capture shows only the selected method and archives one immutable copy of its full source', () => {
+  const f = fixture();
+  const source = 'skills/run-phase/SKILL.md';
+  const original = readFileSync(new URL(source, rootUrl));
+  const checker = fileURLToPath(new URL('tools/cli/check-stage-steps.mjs', rootUrl));
+  const snapshots = [];
+  for (const [id, anchor, adjacent] of [[2,'step-write-red-tests','step-implement-change'],[3,'step-implement-change','step-write-red-tests']]) {
+    const result = invoke(f, 'verify', {slug:'read-step-'+id,argv:[process.execPath, checker,
+      '--stage=build-code','--step='+id,'--read-step-skill='+source+'#'+anchor,
+      '--task-path='+f.taskDir,'--material-root='+f.materialRoot,'--commit='+git(f.wt,'rev-parse','HEAD')]});
+    expect(result.status, result.stderr).toBe(0);
+    const receipt = JSON.parse(result.stdout);
+    const { body, event, section } = JSON.parse(readFileSync(receipt.output_ref,'utf8'));
+    expect(section.anchor).toBe(anchor);
+    expect(body).toContain('id="'+anchor+'"');
+    expect(body).not.toContain('id="'+adjacent+'"');
+    expect(receipt.skill_original_ref).toBe('quality/evidence/step-skills/'+event.sha256+'.md');
+    const saved = join(f.taskDir, receipt.skill_original_ref);
+    expect(readFileSync(saved)).toEqual(original);
+    snapshots.push([saved,lstatSync(saved).ino]);
+  }
+  expect(snapshots[0]).toEqual(snapshots[1]);
+});

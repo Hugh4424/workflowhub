@@ -44,6 +44,9 @@ function allMarkdown(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
+    // 2026-12-14 转正把原始技能整包归档到 `skills/legacy/2026-12-14-original/`
+    // （manifest.json 的 kind=workflowhub-legacy-archive）。归档件不是活动技能，跳过。
+    if (full.endsWith("/skills/legacy") || full.includes("/skills/legacy/")) continue;
     if (statSync(full).isDirectory()) out.push(...allMarkdown(full));
     else if (name.endsWith(".md")) out.push(full);
   }

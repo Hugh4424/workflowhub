@@ -3,42 +3,49 @@
 import {describe, it, expect} from 'vitest';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import yaml from 'js-yaml';
+import {buildCodePackages} from '../support/workflow-methods.mjs';
 
 const root = new URL('../../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
-const build = read('workflows/build-code/SKILL.md');
 const review = read('skills/review/SKILL.md');
-const deps = yaml.load(read('workflows/build-code/skill-deps.yaml'));
-const steps = JSON.parse(read('workflows/build-code/steps.json'));
+const pack = 'skills/frontend-testing/references/page-audit.md';
 const identity = ['workspace', 'service', 'route', 'state', 'viewport', 'engine', 'engine_session', 'object_version'];
 const hasField = (text, field) => [...text.matchAll(/`([^`\n]+)`/g)].some(([, token]) => token === field);
 const findingFields = ['severity', 'path', 'line', 'issue', 'root_cause', 'recommendation', 'evidence_kind', 'evidence'];
 const section = (text, heading) => text.split(/(?=^## )/m).find(part => part.startsWith(`## ${heading}\n`)) ?? '';
 const statements = text => text.split(/[\n。；;]/).filter(Boolean);
 const hasStatement = (text, patterns) => statements(text).some(line => patterns.every(pattern => pattern.test(line)));
-function preFreeze(text) {
-  const terminal = section(text, '最后 Phase：终末承接');
-  const end = terminal.indexOf('\n1. 冻结实现');
-  return end < 0 ? '' : terminal.slice(0, end);
-}
-function wiringErrors(text = build, manifest = deps, plan = steps) {
+function wiringErrors({split, method, phase, terminal, audit, manifest, plan}) {
   const errors = [];
-  const method = text.match(/^7\. 检查实际 diff[\s\S]*?(?=^8\. )/m)?.[0] ?? '';
-  const pre = preFreeze(text);
-  if (!hasStatement(method, [/页面审计/, /冻结/, /必须/])) errors.push('pre-freeze trigger');
-  if (!/浏览器可见面/.test(method) || !/N\/A/.test(method) || !/unavailable/.test(method)) errors.push('trigger boundaries');
-  for (const token of ['页面审计', 'page-audit.md', 'check-page-audit.mjs', '四态', 'coverage_limits', 'summary.overall', 'finding', '定位', '路由', '最小修复', '独立复验', '三轮', '一轮无新增', ...identity]) {
+  const freeze = terminal.indexOf('\n1. 冻结实现');
+  const before = freeze < 0 ? '' : terminal.slice(0, freeze);
+  const trigger = split ? method : before;
+  if (!hasStatement(trigger, [/页面审计/, /冻结前/, /必须/]) || !method.includes('页面审计')
+      || !hasStatement(audit, [/页面审计/, /冻结前/, /必须/, /回读报告原件/])) errors.push('pre-freeze trigger');
+  const boundaries = split ? method : phase;
+  if (!/浏览器可见面/.test(boundaries) || !/N\/A/.test(boundaries) || !/unavailable/.test(boundaries)) errors.push('trigger boundaries');
+  if (!phase.includes(pack) || !audit.includes(pack)) errors.push('judgment pack');
+  if (split) {
+    if (!method.includes('](references/ui.md#页面审计)')) errors.push('pre-freeze route');
+    for (const n of [1, 7]) {
+      const row = terminal.split('\n').find(line => line.startsWith(n + '. '));
+      if (!row?.includes('](ui.md#页面审计)')) errors.push('terminal audit route ' + n);
+    }
+    if (!audit.includes('局部最多三轮') || !audit.includes('整任务不设轮数上限')) errors.push('audit budget');
+  } else if (!before.includes('`references/terminal-detail.md`')) errors.push('pre-freeze route');
+  if (!hasStatement(section(read(pack), '回修闭环'), [/局部最多三轮/, /一轮无新增通过项即停/])) errors.push('local audit budget');
+  const pre = audit;
+  for (const token of ['页面审计', 'page-audit.md', 'check-page-audit.mjs', '四态', 'coverage_limits', 'summary.overall', 'finding', '定位', '路由', '最小修复', '独立复验', '一轮无新增通过项即停', ...identity]) {
     if (!(identity.includes(token) ? hasField(pre, token) : pre.includes(token))) errors.push(`pre-freeze block: ${token}`);
   }
-  const rp14 = text.split('\n').find(line => line.startsWith('| RP-14 ')) ?? '';
+  const rp14 = terminal.split('\n').find(line => line.startsWith('| RP-14 ')) ?? '';
   for (const [scope, value] of [['pre-freeze block', pre], ['RP-14', rp14]]) {
     if (!hasStatement(value, [/四项/, /审计报告/, /修复记录/, /受影响面回归/, /独立复验证据/, /不重跑全量/])) errors.push(`${scope}: terminal four`);
   }
   if (/终末(?:重新审计|全量重跑|重跑全量)/.test(pre)) errors.push('terminal rerun');
   if (manifest.skills.filter(item => item.name === 'frontend-testing').length !== 1 || manifest.skills.find(item => item.name === 'frontend-testing')?.trigger !== 'actual_frontend_test_or_browser_visible_page_audit') errors.push('frontend trigger');
   if (plan.steps.length !== 12 || plan.steps.some(item => /page-audit/.test(item.step_slug))) errors.push('12 existing steps');
-  const numbers = [...section(text, '最后 Phase：终末承接').matchAll(/^([1-9])\. /gm)].map(match => Number(match[1]));
+  const numbers = [...terminal.matchAll(/^([1-9])\. /gm)].map(match => Number(match[1]));
   if (JSON.stringify(numbers) !== '[1,2,3,4,5,6,7,8,9]') errors.push('terminal order');
   return errors;
 }
@@ -68,34 +75,51 @@ function reportErrors(text = review) {
   return errors;
 }
 
-describe('ORACLE-C07-WIRING build-code wiring', () => {
+describe.each(buildCodePackages())('ORACLE-C07-WIRING build-code wiring $dir', pkg => {
+  const fixture = () => ({
+    split: pkg.split, method: pkg.step(7), phase: pkg.phase(7),
+    terminal: pkg.terminal(), audit: pkg.audit(), manifest: structuredClone(pkg.manifest), plan: structuredClone(pkg.steps),
+  });
   it('binds the trigger, pre-freeze block, terminal four and 12 steps', () => {
-    expect(wiringErrors()).toEqual([]);
+    expect(wiringErrors(fixture())).toEqual([]);
   });
   it('rejects missing standalone engine in the pre-freeze block', () => {
-    expect(wiringErrors()).toEqual([]);
-    const pre = preFreeze(build);
-    expect(pre).toContain('`engine`');
-    const missing = pre.replace('`engine`', '');
-    expect(missing).toContain('`engine_session`');
-    expect(wiringErrors(build.replace(pre, missing))).toContain('pre-freeze block: engine');
+    const input = fixture();
+    input.audit = input.audit.replace('`engine`', '');
+    expect(input.audit).toContain('`engine_session`');
+    expect(wiringErrors(input)).toContain('pre-freeze block: engine');
   });
   it('rejects moving the audit block after freezing', () => {
-    expect(wiringErrors()).toEqual([]);
-    const pre = preFreeze(build);
-    const prefix = '## 最后 Phase：终末承接\n';
-    const misplaced = build.replace(pre, prefix).replace('1. 冻结实现', `1. 冻结实现\n${pre.slice(prefix.length)}`);
-    expect(wiringErrors(misplaced)).toContain('pre-freeze block: 页面审计');
+    const input = fixture();
+    if (input.split) {
+      const link = '](references/ui.md#页面审计)';
+      input.method = input.method.replace(link, '](references/ui.md#设计判断)');
+      input.terminal = input.terminal.replace('1. 冻结实现', '1. 冻结实现后才[页面审计' + link);
+    } else {
+      const [pre, rest] = input.terminal.split('\n1. 冻结实现');
+      input.terminal = '1. 冻结实现\n' + pre + rest;
+    }
+    expect(wiringErrors(input)).toContain('pre-freeze route');
   });
-  it('rejects removing terminal four', () => {
-    expect(wiringErrors()).toEqual([]);
-    expect(wiringErrors(build.replaceAll('四项', '若干项'))).toContain('pre-freeze block: terminal four');
+  it('rejects removing terminal four at either consumer', () => {
+    const input = fixture();
+    expect(wiringErrors({...input, audit:input.audit.replaceAll('四项', '若干项')})).toContain('pre-freeze block: terminal four');
+    expect(wiringErrors({...input, terminal:input.terminal.replaceAll('四项', '若干项')})).toContain('RP-14: terminal four');
   });
   it('rejects restoring the old frontend trigger', () => {
-    expect(wiringErrors()).toEqual([]);
-    const old = structuredClone(deps);
-    old.skills.find(item => item.name === 'frontend-testing').trigger = 'actual_frontend_test';
-    expect(wiringErrors(build, old)).toContain('frontend trigger');
+    const input = fixture();
+    input.manifest.skills.find(item => item.name === 'frontend-testing').trigger = 'actual_frontend_test';
+    expect(wiringErrors(input)).toContain('frontend trigger');
+  });
+  it('rejects terminal full reruns', () => {
+    const input = fixture();
+    input.audit = input.audit.replaceAll('不重跑全量', '终末重跑全量');
+    expect(wiringErrors(input)).toContain('terminal rerun');
+  });
+  it('rejects adding a thirteenth workflow step', () => {
+    const input = fixture();
+    input.plan.steps.push({step_id: 13, step_slug: 'page-audit'});
+    expect(wiringErrors(input)).toContain('12 existing steps');
   });
 });
 
@@ -136,10 +160,6 @@ describe('ORACLE-C07-WIRING report expression', () => {
   it('keeps criteria as the sole result array and references original evidence', () => {
     expect(reportErrors()).toEqual([]);
   });
-  it('rejects terminal full reruns', () => {
-    expect(wiringErrors()).toEqual([]);
-    expect(wiringErrors(build.replaceAll('不重跑全量', '终末重跑全量'))).toContain('terminal rerun');
-  });
   it('rejects a second results array', () => {
     expect(reportErrors()).toEqual([]);
     expect(reportErrors(review.replaceAll('criteria[]', 'results[]'))).toContain('second report contract');
@@ -147,11 +167,5 @@ describe('ORACLE-C07-WIRING report expression', () => {
   it('rejects an extra finding field', () => {
     expect(reviewErrors()).toEqual([]);
     expect(reviewErrors(review.replace('Finding fields: `severity`', 'Finding fields: `axis`, `severity`'))).toContain('finding whitelist');
-  });
-  it('rejects adding a thirteenth workflow step', () => {
-    expect(wiringErrors()).toEqual([]);
-    const extra = structuredClone(steps);
-    extra.steps.push({step_id: 13, step_slug: 'page-audit'});
-    expect(wiringErrors(build, deps, extra)).toContain('12 existing steps');
   });
 });

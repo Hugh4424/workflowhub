@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "skill": "spec-prd",
+  "files": [
+    "SKILL.md",
+    "templates/prd-template.md",
+    "templates/planning-prd-template.md"
+  ]
+}

@@ -5,9 +5,9 @@
     {
       "step_id": 1,
       "step_slug": "entry-route",
-      "method_anchor": "1. `entry-route` — 入口与规划级别",
-      "requires_user_reply": false,
-      "observable_result": "入口与规划级别：四档问法与真实原答（「- 用户选择：<档位>」紧跟「- 原 ref：<可回读 ref>」两行）只写 decision-log.md「级别与路线」；未答保持未选，规划只规划不改档。 条件：入口把四档列全、问一次；有真实原答且原 ref 可回读才按所选档继续，缺原 ref/未答保持未选并记缺口，不按推荐开流程。 判定消费：SKILL.md#步骤 第1步；原件：decision 级别与用户选择的原 ref。",
+      "method_anchor": "step-entry-route",
+      "requires_user_reply": true,
+      "observable_result": "主会话核真实规划选择与原 ref，未答不进入本档。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-entry-route；原件：decision 级别与用户选择的原 ref。",
       "completion_evidence": [
         {
           "kind": "decision_log_section",
@@ -22,12 +22,12 @@
     {
       "step_id": 2,
       "step_slug": "direction-outline",
-      "method_anchor": "2. `direction-outline` — 方向大纲",
-      "requires_user_reply": false,
-      "observable_result": "方向大纲：任务组方向大纲、目标、边界、可推翻依据与原始需求来源。 条件：大纲仍为假设，不提前切实施票或承诺代码方案。 判定消费：SKILL.md#步骤 第2步；原件：decision方向大纲与原需。 本步出口按共用步骤 `requirements-discovery-gate`（声明面见根 `#common-steps`，方法正文见 `#requirements-discovery-gate`）：八动作与 S1–S8 停点只读该节，本档差异是产物为方向大纲、只澄清路线不切实施票；翻译对照的列与判据只在 skills/decision-maker/templates/package-context.md 的「原件指针与一句意图」一节。",
+      "method_anchor": "step-direction-outline",
+      "requires_user_reply": true,
+      "observable_result": "方向大纲有诊断三问与反证，requirements-discovery-gate 与 step2-replies 同版逐条答复齐备。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-direction-outline；原件：方向大纲、交接原件和 step2-replies 批次。",
       "completion_evidence": [
         {
-          "kind": "talk_original",
+          "kind": "planning_replies",
           "uri_or_path": "quality/evidence/decision-log-refs/talk/"
         },
         {
@@ -39,13 +39,37 @@
     {
       "step_id": 3,
       "step_slug": "research",
-      "method_anchor": "3. `research` — 方向调研",
+      "method_anchor": "step-research",
       "requires_user_reply": true,
-      "observable_result": "方向调研：按真实方向未知执行内部先图后源及有界外部调研，候选、取舍、依据与实际未解项可读。 条件：Talk消费唯一canonical报告；无具体外部缺口时写理由，跳过是不调用，不空跑。 判定消费：SKILL.md#步骤 第3步；原件：研究origin/原件、候选、跳过依据。 旧改对象：调研出口按根 SKILL.md#legacy-choice-gate 出影响清单与二选一题，未答显示待答。 本步出口另挂共用步骤 `solution-research-gate`（声明面见根 `#common-steps`，方法正文见 `skills/solution-research/SKILL.md#solution-research-gate`）：现状依据、候选取舍、具体草图与用户同版答复落 `decision-log.md#方案调研与确认`；未取得肯定答复即停在此处，不进入第 4 步拆包。",
+      "observable_result": "研究前核已答版本，交三张表、独立最小链及坏样本回放，旧改核清单，solution-research-gate 必须同版认可。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-research；原件：研究origin/原件、候选、跳过依据。",
       "completion_evidence": [
         {
           "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-current-capability.md#现状运行证据"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-assumptions.md#未验证假设"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-history-faults.md#历史故障账"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/verify/planning-minimal-chain.md#最小链"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-history-replay.md#回放"
+        },
+        {
+          "kind": "research_open",
           "uri_or_path": "quality/evidence/research/"
+        },
+        {
+          "kind": "legacy_choice",
+          "uri_or_path": "decision-log.md"
         },
         {
           "kind": "phase_task_facts",
@@ -56,13 +80,25 @@
     {
       "step_id": 4,
       "step_slug": "outline-revision",
-      "method_anchor": "4. `outline-revision` — 大纲修订与任务组拆分",
+      "method_anchor": "step-outline-revision",
       "requires_user_reply": false,
-      "observable_result": "大纲修订与任务组拆分：研究修订后的方向骨架、各任务独立交付/验收单元、范围与依赖/共享路径次序。 条件：完整需求各有落点或具名缺口，独立单元不拆一半给别任务，共享写主明确。 判定消费：SKILL.md#步骤 第4步；原件：decision任务地图、来源/覆盖原件。 **本步入口**：先消费 `decision-log.md#方案调研与确认` 的同版当稿认可，再按 `skills/task-breakdown/SKILL.md#breakdown-method` 读拆包、按原方法翻译并逐条确认；未认可、否决、待答或答复属另一版时停在本步入口，不读拆包正文、不写正式意图、不派包作者。",
+      "observable_result": "先核当稿认可与到期承诺，再按 skills/task-breakdown/SKILL.md#breakdown-method 拆任务，依赖、需求映射和独立复算均有原件。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-outline-revision；原件：当前拆包件及独立复算回执。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
           "uri_or_path": "quality/evidence/decision-log-refs/requirement-index.md"
+        },
+        {
+          "kind": "research_report",
+          "uri_or_path": "quality/evidence/research/planning-assumptions.md#到期处置"
+        },
+        {
+          "kind": "breakdown_recompute",
+          "uri_or_path": "quality/evidence/breakdown/"
+        },
+        {
+          "kind": "legacy_choice",
+          "uri_or_path": "decision-log.md"
         },
         {
           "kind": "phase_task_facts",
@@ -76,31 +112,27 @@
     {
       "step_id": 5,
       "step_slug": "approve-outline",
-      "method_anchor": "5. `approve-outline` — 第一次确认方向骨架",
+      "method_anchor": "step-approve-outline",
       "requires_user_reply": true,
-      "observable_result": "第一次确认方向骨架：实际展示之前由现主会话向指定唯一内容作者发第一次实际内容调用；该作者执行 task-maker 规划分支并读 spec-prd 整体方法与规划专用模板，输入是第四步方向骨架、全任务原需、已切包与共享定义，不等第七步产首图；交同一 prd.md 的整体骨架与首版三列地图（任务｜一句话目的｜task 文件，路径可待建），不提前写任务详情。 条件：骨架展示与答复绑定，未答保草稿；拒绝、要求修改、取消、未答或确认另一稿都仍是草稿，不进方向审与任务详情；确认后才做方向审。 判定消费：SKILL.md#5-approve-outline--第一次确认方向骨架；原件：整体骨架与首版三列地图、骨架展示与human-confirm原ref。 留痕边界：确认目录含多类确认，不区分本步第一次确认。",
+      "observable_result": "主会话首次用 spec-prd 编写 PRD 骨架和三列地图，文件列为具名任务路径。证据区先展示，取得本稿第一次真答，保存核同版。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-approve-outline；原件：整体骨架与首版三列地图、骨架展示与human-confirm原ref。",
       "completion_evidence": [
         {
-          "kind": "human_confirmation",
-          "uri_or_path": "quality/evidence/human-confirmations/"
-        },
-        {
-          "kind": "quality_evidence",
-          "uri_or_path": "prd.md#任务地图"
+          "kind": "prd_map",
+          "uri_or_path": "quality/evidence/decision-log-refs/talk/"
         },
         {
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
       ],
-      "skill": "skills/task-maker/SKILL.md#expand-task-section"
+      "skill": "skills/spec-prd/SKILL.md#planning-prd"
     },
     {
       "step_id": 6,
       "step_slug": "direction-review",
-      "method_anchor": "6. `direction-review` — 一次方向审",
+      "method_anchor": "step-direction-review",
       "requires_user_reply": false,
-      "observable_result": "一次方向审：骨架确认后沿wh-review方向轨做方向审一次，保盲审材料、provider事实、原始finding与处置。 条件：真实来源与覆盖限制可读，不以建议代用户选择，不追空finding重复审查。 判定消费：SKILL.md#步骤 第6步；原件：实际方向包/delivery、provider原件。 留痕边界：reviews 目录不区分方向轨回执与其它审查。",
+      "observable_result": "独立方向审引用同版骨架与确认原件，保各源结果、失败与处置。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-direction-review；原件：实际方向包/delivery、provider原件。",
       "completion_evidence": [
         {
           "kind": "review",
@@ -115,9 +147,9 @@
     {
       "step_id": 7,
       "step_slug": "task-convergence",
-      "method_anchor": "7. `task-convergence` — 逐任务卡收敛",
+      "method_anchor": "step-task-convergence",
       "requires_user_reply": false,
-      "observable_result": "派遣子代理执行 task-maker 技能进行逐任务卡收敛。逐任务卡收敛：第五步真答与第六步方向审处置交回后，在第七步入口发第二次持续调用，持续到全部包详情交回；该作者自派各包收敛/研究与审查执行者，包执行者只回本包草稿与两行增量，不写共享 prd.md 或 tasks/。每包完成后由同一执笔重读当前 prd.md，同批写三处：具名 tasks/T<数字>-<任务名>.md（七段读 spec-task 模板、逐格判据读 spec-task 正文）、prd.md 三列地图该包行、附录 B 该包覆盖行，写完按下游读法回读同一对象。逐任务卡八字段（任务目标；范围与不做什么；调研与依据；方向与方案含取舍；依赖与顺序；验收标准；风险与未知；产出物与消费者）写在具名任务文件的七段里，不写进 prd.md 的任务卡节。每卡保N6调研/发散/收敛/就地讨论/定验收的动作与来源。 条件：真实未决清零；零未决写来源理由，不写死问题数或轮数；任务卡方向可独立交付验收但不写实现代码；三处同批齐；中途失败保已写草稿与原错误，点名缺哪一件，恢复时重读真实三处只补受影响增量，不重写前包字节。 判定消费：SKILL.md#7-task-convergence--逐任务卡收敛；原件：各 tasks/ 文件、地图行、覆盖行及研究/Talk/来源/验收原ref。",
+      "observable_result": "方向审处置后主会话先备齐所有包上下文，每包一个 task-maker 交一份具名任务和两路审查记录，逐卡具备八字段、诊断反证与回放。主会话用 spec-prd 独写整体 PRD、地图行和附录 B 覆盖行。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-task-convergence；原件：各 tasks/ 文件、地图行、覆盖行及研究/Talk/来源/验收原ref。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
@@ -131,14 +163,19 @@
           "kind": "phase_task_facts",
           "uri_or_path": "facts.jsonl"
         }
+      ],
+      "skill": "skills/task-maker/SKILL.md#expand-task-section",
+      "method_refs": [
+        "skills/task-maker/SKILL.md#per-package-landing",
+        "skills/task-maker/SKILL.md#sectional-review"
       ]
     },
     {
       "step_id": 8,
       "step_slug": "detail-review",
-      "method_anchor": "8. `detail-review` — 一次任务卡细节审",
+      "method_anchor": "step-detail-review",
       "requires_user_reply": false,
-      "observable_result": "一次任务卡细节审：沿wh-review detail轨做细节审，审全部任务卡的调研、方向、方案、决策与顺序一次，保原始审查事实与处置。审的对象是决策层调研、方向、方案、决定与顺序；第七步不再把范围、依赖、验收、风险写成任务正文副本，本步只留决定与指向具名 tasks/ 文件的指针；任务正文只在具名 tasks/ 文件里，两处不一致以具名任务文件为准并回原执笔改同一稿。 条件：逐卡收敛完成，方向或验收分歧回真实用户，其余安全修复；不把结构检查冒质量通过。 判定消费：SKILL.md#8-detail-review--一次任务卡细节审；原件：完整任务卡包、review/失败与处置。 留痕边界：reviews 目录不区分 detail 轨回执与其它审查。",
+      "observable_result": "任务全收敛后整体 detail 与全套文件审各一次。第 8 步纳入：逐卡核对「谁／何时／失败信号」与 `skills/task-breakdown/SKILL.md#breakdown-method` 的五问；由第 8 步审查者按 detail 轨五问核对，结论落 `quality/reviews/` 的 detail 回件；材料未提供的写覆盖限制并点名该卡。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-detail-review；原件：完整任务卡包、review/失败与处置。",
       "completion_evidence": [
         {
           "kind": "review",
@@ -157,9 +194,9 @@
     {
       "step_id": 9,
       "step_slug": "approve-details",
-      "method_anchor": "9. `approve-details` — 第二次确认任务卡细节",
+      "method_anchor": "step-approve-details",
       "requires_user_reply": true,
-      "observable_result": "第二次确认任务卡细节：展示全 prd.md、全部 tasks/ 文件、附录 B 覆盖表与「与第五步的差异」；无差异也要给一条来源理由；旧地图答复不能替代本次最终答复。 条件：本次展示后的用户答复可读；未答保草稿，不能用骨架答复代替。 判定消费：SKILL.md#9-approve-details--第二次确认任务卡细节；原件：细节展示稿与第二次confirm原ref。 留痕边界：确认目录含多类确认，不区分本步第二次确认。",
+      "observable_result": "主会话展示完整 PRD、任务、覆盖表及相对首次差异，取得第二次真实确认。缺任一现存任务不确认。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-approve-details；原件：细节展示稿与第二次confirm原ref。",
       "completion_evidence": [
         {
           "kind": "human_confirmation",
@@ -178,9 +215,9 @@
     {
       "step_id": 10,
       "step_slug": "reflect-and-handoff",
-      "method_anchor": "10. `reflect-and-handoff` — 一致性核对与反思收口",
+      "method_anchor": "step-reflect-and-handoff",
       "requires_user_reply": false,
-      "observable_result": "一致性核对与反思收口：验收者重读级别与路线，spec-analyze核最终决定和真实问答/审查；stage-reflection 写业务仓 specs/Improvements.md 经验或具名无发现依据，越界不可用；内部stage-handoff发布并读回唯一交接绝对路径。 条件：真实阶段成本沿原窗口一次，失败/缺数据写本阶段无记录与原因；驾驶舱按下节更新，未产生与未验项不冒通过。 判定消费：SKILL.md#步骤 第10步；原件：分析/成本/handoff、原条件页面来源。 留痕边界：spec-analyze 与 handoff 目录只证明留痕，不证明一致性结论。",
+      "observable_result": "最终稿与原答、审查和独立结论一致，真实成本及唯一交接可读回。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-reflect-and-handoff；原件：分析/成本/handoff、原条件页面来源。",
       "completion_evidence": [
         {
           "kind": "quality_evidence",
@@ -199,9 +236,9 @@
     {
       "step_id": 11,
       "step_slug": "closeout",
-      "method_anchor": "11. `closeout` — 交接写PRD阶段",
+      "method_anchor": "step-closeout",
       "requires_user_reply": false,
-      "observable_result": "交接写PRD阶段：把整体 prd.md、全部 tasks/T<数字>-<任务名>.md、附录 B 覆盖表、第五与第九步两次真实答复原件、来源与风险缺口及唯一交接原件交给后续执行者（下游接手实施或下一阶段的人）；不再要求补跑 build-prd，旧同稿入口仍可用但不是本路线必需前置。接收者读取decision-log「级别与路线」。 条件：本路线不产 spec/Phase，不做实施、不做物理交付；只交接，执行下一阶段仍沿真实用户授权，不自动启动后继工作。 判定消费：SKILL.md#11-closeout--交接写prd阶段；原件：handoff实际路径、prd.md、tasks/、覆盖行与两次答复原件。 留痕边界：handoff 与授权件只证明留痕，不证明物理交付完成。",
+      "observable_result": "交完整 PRD、具名任务、附录 B 与两答原件，保风险缺口。无规格、实施或物理交付，不强制补跑 build-prd。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-closeout；原件：handoff实际路径、prd.md、tasks/、覆盖行与两次答复原件。",
       "completion_evidence": [
         {
           "kind": "handoff",

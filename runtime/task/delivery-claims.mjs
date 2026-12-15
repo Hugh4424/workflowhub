@@ -978,7 +978,7 @@ function externalWriteGaps(root, dir, declaredRef) {
 
 // Same rule as `tools/cli/stage-runtime.mjs` 的 `currentBuildCodeRow`：替换一行保留位置，
 // 所以当前行是「自己的 cursor 记录得最晚」的那一行，不是最后一行。
-function currentBuildCodeStageRow(facts) {
+export function currentBuildCodeStageRow(facts) {
   const candidates = facts.filter((value) => value?.record_kind === "stage" && value.stage === "build-code");
   if (!candidates.length) return null;
   const recorded = (row) => Date.parse(row.phase_progress?.recorded_at ?? "");

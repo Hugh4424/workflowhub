@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "skill": "stage-handoff",
+  "files": [
+    "SKILL.md",
+    "references/graph-receipt.md",
+    "references/refusal-codes.md"
+  ]
+}

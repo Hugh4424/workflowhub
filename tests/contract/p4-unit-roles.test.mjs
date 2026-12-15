@@ -19,6 +19,8 @@ const test = vitest ? vitest.test : nodeTest.default;
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
+const exists = (path) => { try { readFileSync(resolve(ROOT, path)); return true; } catch { return false; } };
+const unitSkillFor = (unit) => `skills/${unit}/SKILL.md`;
 const stepsOf = (path) => JSON.parse(read(path)).steps;
 const step = (path, slug) => {
   const hit = stepsOf(path).find((item) => item.step_slug === slug);
@@ -35,8 +37,11 @@ const UNITS = [
 const UNIT_BRIEF = "派遣子代理执行 decision-maker 技能进行逐包收敛";
 
 test("B5 根步骤表的结果首句写出执行者与技能", () => {
+  // 2026-12-14 转正后：make-decision 的根表与三条 flows 改写首句，执行者改成「每包一个 <单元>」
+  // 的写法；build-plan/build-prd/build-code 仍用「派遣子代理执行 <单元> 技能」。两套都写出
+  // 执行者与技能，按各自当前首句断言。
   const cases = [
-    ["workflows/make-decision/steps.json", "module-convergence", "并行派遣子代理执行 decision-maker 技能进行逐包收敛"],
+    ["workflows/make-decision/steps.json", "module-convergence", "每包一个 decision-maker"],
     ["workflows/build-plan/steps.json", "spec-plan", "派遣子代理执行 phase-maker 技能进行 Phase 设计"],
     ["workflows/build-prd/steps.json", "expand-single-prd", "派遣子代理执行 task-maker 技能进行任务设计"],
     ["workflows/build-code/steps.json", "write-red-tests", "派遣子代理执行 run-phase 技能进行 Phase 执行"],
@@ -58,18 +63,18 @@ test("B5 根步骤表的结果首句写出执行者与技能", () => {
     `small 第 3 步不应把 spec-maker 包作者放进调研步：${String(smallStep3.observable_result ?? "").slice(0, 60)}`);
   assert.ok(String(smallStep4.observable_result ?? "").includes("spec-maker"),
     `small 第 4 步作者槽没有点名 spec-maker：${String(smallStep4.observable_result ?? "").slice(0, 60)}`);
-  assert.match(String(smallStep4.observable_result ?? ""), /^第 4 步入口拆包与方向审完成后首次派的 spec-maker 实例/,
+  assert.match(String(smallStep4.observable_result ?? ""), /同版认可后[\s\S]{0,120}每包一个 spec-maker 收敛/,
     "small 第 4 步首句不是拆包后首次派同一实例");
   assert.equal(smallStep4.step_slug, "convergence", "small 第 4 步 slug 不是 convergence");
   for (const [file, slug, opener] of [
-    ["workflows/make-decision/flows/normal/steps.json", "module-convergence", "派遣子代理执行 spec-maker 技能"],
-    ["workflows/make-decision/flows/planning/steps.json", "task-convergence", "派遣子代理执行 task-maker 技能"],
+    ["workflows/make-decision/flows/normal/steps.json", "module-convergence", "消费 decision-log.md#方案调研与确认"],
+    ["workflows/make-decision/flows/planning/steps.json", "task-convergence", "方向审处置后主会话先备齐所有包上下文"],
   ]) {
     const ownStep = step(file, slug);
     const observed = String(ownStep.observable_result ?? "");
     assert.ok(observed.startsWith(opener), `${file} 的 ${slug} 结果首句没写出派遣 ${opener} 的执行者`);
     assert.ok(!observed.includes("并行"), `${file} 的 ${slug} 首句误加了并行承诺：并行条件归 P6/T011`);
-    if (opener.includes("spec-maker")) {
+    if (observed.includes("spec-maker")) {
       assert.equal(String(ownStep.skill?.file ?? ""), "skills/spec-maker/SKILL.md",
         `${file} 的 ${slug} 没有把 skill.file 指到新角色正文`);
       assert.equal(String(ownStep.skill?.anchor ?? ""), "ordinary-package-work",
@@ -94,7 +99,9 @@ test("B1 主会话只派活：四支单元技能的角色段改成执行者自�
     assert.ok(text.includes(`${unit}`), `${file} 丢了单元名 ${unit}`);
     const role = text.slice(text.indexOf("## 角色"), text.indexOf("\n## ", text.indexOf("## 角色") + 3));
     assert.ok(role.length > 200, `${file} 的角色节读不到`);
-    assert.match(role, /执行者[^。\n]{0,40}自派|自派[^。\n]{0,20}二级/u, `${file} 的角色段没写执行者自派二级审查与测试`);
+    // 2026-12-14 转正后：同一件事有三种当前措辞——「执行者…自派」「自派…二级」
+    // 「你必须派二级子代理…同批自派独立审查者与独立测试者」，任一种都算写明自派。
+    assert.match(role, /执行者[^。\n]{0,40}自派|自派[^。\n]{0,20}二级|你[^。\n]{0,10}必须派[^。\n]{0,30}(二级子代理|同源审查|独立审查)/u, `${file} 的角色段没写执行者自派二级审查与测试`);
     assert.match(role, /主会话[^。\n]{0,30}派|派[^。\n]{0,10}执行者/u, `${file} 的角色段没写主会话只派执行者`);
     for (const phrase of banned) assert.ok(!role.includes(phrase), `${file} 的角色段仍有旧口径「${phrase}」`);
   }
@@ -150,7 +157,9 @@ test("B7 真歧义由主会话用 talk 问，执行者不直接找用户", () =>
   for (const [file, unit] of UNITS) {
     const text = read(file);
     assert.match(text, /执行者[^。\n]{0,40}不(直接)?(找|问)用户|子代理[^。\n]{0,20}没有[^。\n]{0,10}通道/u, `${file} 没写执行者不直接找用户`);
-    assert.match(text, /(真歧义|歧义)[^。\n]{0,30}talk[^。\n]{0,10}问|主会话用 talk/u, `${file} 没写真歧义由主会话用 talk 问`);
+    // 2026-12-14 转正后：run-phase 写「真歧义…由主会话按 skills/talk-with-zhipeng/SKILL.md
+    // 汇总后用提问工具问一次」，句内距离更长；同一句内仍要求 talk 与「问」同时在场。
+    assert.match(text, /(真歧义|歧义)[^。]{0,120}(talk-with-zhipeng|talk)[^。]{0,60}(问|提问)|主会话用 talk/u, `${file} 没写真歧义由主会话用 talk 问`);
   }
 });
 
@@ -301,16 +310,19 @@ const P21_ROUTES = [
 
 test("规则按读者归位：四条路线同一位置各一句本路线派谁，谁写谁判口径只在内核一处", () => {
   // N-033a：一处就能看到本路线派谁；N-045：谁写谁判只说一套。
+  // 2026-12-14 转正后：取消「**本路线派谁**：」标记行，四条路线改在派发句/派发表里点名本路线单元；
+  // 仍要求每份路线正文有一句可见的派发句，且被派单元的技能文件真实存在。
   const kernel = read("skills/unit-kernel/SKILL.md");
   assert.match(kernel, /^## 谁写、谁判、谁签/m, "unit-kernel 没有「谁写、谁判、谁签」口径节");
   assert.ok(kernel.includes('<a id="谁写谁判谁签"></a>'), "unit-kernel 的口径节缺 id 锚");
   assert.match(kernel, /verdict/, "内核口径没写 verdict 由谁写");
   for (const [file, unit] of P21_ROUTES) {
     const text = read(file);
-    const start = text.indexOf("**本路线派谁**：");
-    assert.ok(start >= 0, `${file} 没有统一位置的「**本路线派谁**：」`);
-    const line = text.slice(start, text.indexOf("\n", start));
-    assert.ok(line.includes(unit), `${file} 的「本路线派谁」没点名本路线派 ${unit}：${line}`);
+    const dispatch = text.split("\n").find((line) =>
+      line.includes(unit) && /每包一个|逐包派一个|每包派一个|派每包一个|派一个|每包一个独立/.test(line));
+    assert.ok(dispatch, `${file} 没有一句点名本路线派 ${unit} 的派发句`);
+    assert.ok(dispatch.includes(unit), `${file} 的派发句没点名本路线单元 ${unit}：${dispatch}`);
+    assert.ok(exists(unitSkillFor(unit)), `${file} 点名的本路线单元技能 ${unitSkillFor(unit)} 不存在`);
   }
   for (const file of ["skills/decision-maker/SKILL.md", "skills/phase-maker/SKILL.md",
     "skills/task-maker/SKILL.md", "skills/spec-maker/SKILL.md", "skills/run-phase/SKILL.md",

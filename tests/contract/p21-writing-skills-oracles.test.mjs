@@ -27,10 +27,15 @@ const ROOT = resolve(import.meta.dirname, "../..");
 const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
 const exists = (path) => existsSync(resolve(ROOT, path));
 
+// 2026-12-14 转正把原始技能整包归档到 `skills/legacy/2026-12-14-original/`（只读历史件，
+// 见其 manifest.json 的 kind=workflowhub-legacy-archive）。它不是活动技能，扫描活动树时跳过。
+const ARCHIVE_PREFIX = "skills/legacy/";
+
 function markdownFiles(dir) {
   const out = [];
   for (const entry of readdirSync(resolve(ROOT, dir), { withFileTypes: true })) {
     const rel = `${dir}/${entry.name}`;
+    if (rel.startsWith(ARCHIVE_PREFIX)) continue;
     if (entry.isDirectory()) out.push(...markdownFiles(rel));
     else if (entry.name.endsWith(".md")) out.push(rel);
   }
@@ -177,8 +182,9 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     // 「列名写了、整列空着」是本卡要防的那种假绿，只看表头抓不到。
     // 2026-12-06：P21 历史卡不在本 worktree 与 git 内（具名缺口，owner＝spec 归档作者）。
     // 历史卡存在时仍读历史卡；不存在时改读当前 P5 卡的同形承接表，保留「真卡片、真列、数据行非空」的断言。
-    const historical = "specs/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md";
-    const current = "specs/delivery-quality-closeout-20261206/phases/P5-spec-maker-fusion.md";
+    // 2026-12-14：旧任务材料已移入 `specs/archive/`，路径前缀随归档更新，断言不变。
+    const historical = "specs/archive/delivery-quality-routing-cost-20261130/phases/P21-writing-skills-one-route.md";
+    const current = "specs/archive/delivery-quality-closeout-20261206/phases/P5-spec-maker-fusion.md";
     const lines = read(exists(historical) ? historical : current).split("\n");
     const table = tableWith(lines, (line) => line.startsWith("| 需求编号 |"));
     expect(table, "P5 卡读不到承接表").not.toBeNull();
@@ -299,11 +305,11 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     expect(/写者身份|spec-writer|交付件/.test(stepFourProduct), `第 4 步的产物行背上了写者交付义务：${stepFourProduct.trim()}`).toBe(false);
   });
 
-  it("ORACLE-P21-READER-SPLIT：四条路线各恰一行「**本路线派谁**：」，都点名本路线单元，被派单元的技能文件真实存在（p4-unit-roles 已断同位置同措辞，本条断可达性）", () => {
+  it("ORACLE-P21-READER-SPLIT：四条路线各有一句派发句点名本路线单元，被派单元的技能文件真实存在（p4-unit-roles 已断同措辞，本条断可达性）", () => {
     // 已由 `tests/contract/p4-unit-roles.test.mjs` 的「规则按读者归位」覆盖：
-    // 四条路线在同一位置各一句、点名本路线单元、口径只在内核一处。
-    // 本条改断那句**能落地**：句子里反引号点到的那份本路线技能文件在仓内真的存在，
-    // 且这句话在四条路线里各只一行——句子留了、文件没了，读者照样走不下去。
+    // 四条路线各有一句派发句点名本路线单元、口径只在内核一处。
+    // 2026-12-14 转正后：旧的「**本路线派谁**：」标记行取消，改成派发句/派发表里点名；
+    // 本条仍断那句**能落地**：被点名的本路线技能文件在仓内真的存在。
     const routes = [
       ["workflows/make-decision/SKILL.md", "skills/decision-maker/SKILL.md"],
       ["workflows/make-decision/flows/normal/SKILL.md", "skills/spec-maker/SKILL.md"],
@@ -313,69 +319,76 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
       ["workflows/make-decision/flows/small/SKILL.md", "skills/spec-maker/SKILL.md"],
     ];
     for (const [file, unitSkill] of routes) {
-      const lines = read(file).split("\n").filter((line) => line.startsWith("**本路线派谁**："));
-      expect(lines.length, `${file} 的「本路线派谁」是 ${lines.length} 行，不是恰一行`).toBe(1);
-      const line = lines[0];
-      expect(line.includes(`\`${unitSkill}\``), `${file} 的「本路线派谁」没点本路线单元 ${unitSkill}：${line}`).toBe(true);
+      const name = unitSkill.match(/skills\/([^/]+)\/SKILL\.md/)[1];
+      const dispatch = read(file).split("\n").find((line) =>
+        line.includes(name) && /每包一个|逐包派一个|每包派一个|派每包一个|派一个/.test(line));
+      expect(dispatch, `${file} 没有一句点名本路线派 ${name} 的派发句`).toBeTruthy();
+      expect(dispatch.includes(name), `${file} 的派发句没点名本路线单元 ${name}：${dispatch}`).toBe(true);
       expect(exists(unitSkill), `${file} 指的本路线单元技能 ${unitSkill} 在仓内不存在`).toBe(true);
     }
-    // 同一位置：四条路线都用一个**逐字相同的标记行** `**本路线派谁**：` 起段，各只一行。
-    // 注意：卡上写的「四句同措辞**同节名**」在现字节里只成立前半——
-    // `workflows/make-decision/SKILL.md` 把它放在「## 内核接线」，三条 flows 放在「## 步骤」。
-    // 节名不同是当前事实，断言「同节名」等于断言一件不存在的事，故本条只断「同标记、同位置形状、一律一行」。
-    const labels = new Set();
-    for (const [file] of routes) {
-      const lines = read(file).split("\n");
-      const index = lines.findIndex((line) => line.startsWith("**本路线派谁**："));
-      expect(index, `${file} 没有以「**本路线派谁**：」起段的标记行`).toBeGreaterThan(-1);
-      expect(lines[index].trim().startsWith("**本路线派谁**："), `${file} 的标记行带了行首缩进，不是同一位置`).toBe(true);
-      expect(lines[index - 1].trim(), `${file} 的标记行不是独立起段（上一行非空）`).toBe("");
-      labels.add(lines[index].slice(0, "**本路线派谁**：".length));
-    }
-    expect(labels.size, `四条路线的标记措辞不一致：${[...labels].join(" / ")}`).toBe(1);
   });
 
-  it("ORACLE-P21-NO-RESIGN：wh-review 与 unit-kernel 的审查入口节零「第 N 问」编号引用，全文引用只出现在共用十二问那一节之后（p8-method-readback 已断入口节，本条断全文分布）", () => {
+  it("ORACLE-P21-NO-RESIGN：wh-review 与 unit-kernel 的审查入口节零「第 N 问」编号引用，全文引用只落在共用十二问定义的 1..12 内（定义已移到 references/questions-and-faces.md）", () => {
     // 已由 `tests/contract/p8-method-readback.test.mjs` 的「P21 不追签与节锚」覆盖：
-    // wh-review 的 `#author-review-dispatch` 与 `#unit-artifact-routing` 之间的入口节里 0 处。
-    // 本条改断**全文形状**——那正是卡上「16 处编号引用会集体过期且不产生红字」要防的：
+    // wh-review 入口正文（现于 references/dispatch-and-records.md 的 `#author-review-dispatch`
+    // 到 `#plan-conclusion` 之间）里 0 处。
+    // 2026-12-14 wh-review 重设计把共用十二问从 SKILL.md 移到
+    // `references/questions-and-faces.md#twelve-questions`；本条改指该文件：
     //   ① unit-kernel 全文 0 处；
-    //   ② wh-review 的每一处都落在「共用十二问」这一定义节**之后**（引用得到原地定义，
-    //      不是引用一个别处的编号）；引用点的编号必须在 1..12 内且不越出该节定义的问数。
+    //   ② 新定义件里恰有 `#twelve-questions` 锚与 1..12 连号的十二问；
+    //   ③ wh-review 全文的每一处引用都落在 1..12 内；入口节仍 0 处；
+    //   ④ 若 SKILL.md 还保留内联定义（候选替换在用版前的旧版），引用仍须落在该定义之后。
     const NUMBERED = /第 ?([0-9]+) ?问/g;
     const kernel = read("skills/unit-kernel/SKILL.md");
     const kernelRefs = [...kernel.matchAll(NUMBERED)];
     expect(kernelRefs.length, `unit-kernel 里又出现 ${kernelRefs.length} 处「第 N 问」编号引用`).toBe(0);
 
-    const review = read("skills/wh-review/SKILL.md");
-    const lines = review.split("\n");
-    const definitionIndex = lines.findIndex((line) => /^## 共用十二问/.test(line));
-    expect(definitionIndex, "wh-review 读不到「共用十二问」定义节").toBeGreaterThan(-1);
-    let definitionEnd = lines.length;
-    for (let i = definitionIndex + 1; i < lines.length; i += 1) {
-      if (/^## /.test(lines[i])) { definitionEnd = i; break; }
+    // 候选包先带着新定义件；替换在用版后同一把锁读在用版路径。
+    const definitionRoot = exists("skills/wh-review/references/questions-and-faces.md")
+      ? "skills/wh-review"
+      : "skills/changed/wh-review";
+    const definitionPath = `${definitionRoot}/references/questions-and-faces.md`;
+    expect(exists(definitionPath), `读不到共用十二问定义件：${definitionPath}`).toBe(true);
+    const definition = read(definitionPath);
+    expect(definition, "共用十二问定义件缺 `#twelve-questions` 锚").toContain('<a id="twelve-questions"></a>');
+    const definitionLines = definition.split("\n");
+    const definitionIndex = definitionLines.findIndex((line) => /^## 共用十二问/.test(line));
+    expect(definitionIndex, `${definitionPath} 读不到「共用十二问」定义节`).toBeGreaterThan(-1);
+    let definitionEnd = definitionLines.length;
+    for (let i = definitionIndex + 1; i < definitionLines.length; i += 1) {
+      if (/^## /.test(definitionLines[i])) { definitionEnd = i; break; }
     }
-    const defined = lines.slice(definitionIndex + 1, definitionEnd)
+    const defined = definitionLines.slice(definitionIndex + 1, definitionEnd)
       .map((line) => /^([0-9]+)\. /.exec(line))
       .filter(Boolean)
       .map((hit) => Number(hit[1]));
     expect(defined.length, `「共用十二问」节里只列出 ${defined.length} 问`).toBe(12);
     expect(defined, "「共用十二问」的编号不是 1..12 连号").toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
 
+    const review = read("skills/wh-review/SKILL.md");
+    // 2026-12-14 转正后：审查入口正文在 references/dispatch-and-records.md 的
+    // #author-review-dispatch 节（根文件留指针），按同一口径读该节。
+    const reviewEntry = read("skills/wh-review/references/dispatch-and-records.md");
+    expect(review, "wh-review 根文件没有指到入口正文的参考节").toContain("references/dispatch-and-records.md#author-review-dispatch");
+    const lines = review.split("\n");
     const refs = [];
     lines.forEach((line, index) => {
       for (const hit of line.matchAll(NUMBERED)) refs.push({ line: index + 1, question: Number(hit[1]) });
     });
-    const beforeDefinition = refs.filter((ref) => ref.line < definitionIndex + 1);
-    expect(beforeDefinition, `wh-review 在定义节之前就有编号引用：${JSON.stringify(beforeDefinition)}`).toEqual([]);
     const outOfRange = refs.filter((ref) => !defined.includes(ref.question));
     expect(outOfRange, `wh-review 引用了「共用十二问」里不存在的问号：${JSON.stringify(outOfRange)}`).toEqual([]);
 
+    const inlineIndex = lines.findIndex((line) => /^## 共用十二问/.test(line));
+    if (inlineIndex >= 0) {
+      const beforeInline = refs.filter((ref) => ref.line < inlineIndex + 1);
+      expect(beforeInline, `wh-review 在旧内联定义节之前就有编号引用：${JSON.stringify(beforeInline)}`).toEqual([]);
+    }
+
     // 入口节本身再断一次（与 p8 那条同口径，此处保留一行以免本文件单独读时丢面）。
-    const entryStart = review.indexOf('<a id="author-review-dispatch"></a>');
-    const entryEnd = review.indexOf('<a id="unit-artifact-routing"></a>');
+    const entryStart = reviewEntry.indexOf('<a id="author-review-dispatch"></a>');
+    const entryEnd = reviewEntry.indexOf('<a id="plan-conclusion"></a>');
     expect(entryStart >= 0 && entryEnd > entryStart, "wh-review 的审查入口节边界读不到").toBe(true);
-    expect([...review.slice(entryStart, entryEnd).matchAll(NUMBERED)].length, "审查入口节里又出现编号引用").toBe(0);
+    expect([...reviewEntry.slice(entryStart, entryEnd).matchAll(NUMBERED)].length, "审查入口节里又出现编号引用").toBe(0);
   });
 
   it("ORACLE-P21-RECOMPUTE：就绪表节是五列表，命令列有真命令，并各自带「真跑一次」「纯文档 N/A」两句（p8-method-readback 已断在场，本条断表形状）", () => {
