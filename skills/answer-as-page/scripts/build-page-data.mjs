@@ -131,6 +131,64 @@ function pickKnownFields(value, keys) {
  return picked;
 }
 
+// SPEC-R-06 (display side): page display never shows a host-absolute path or a
+// directory reference in source_refs; task-root/workspace paths are shown
+// task-relative, other host paths and directories are filtered out.
+function portablePageRef(ref, roots) {
+ if (typeof ref !== 'string' || ref.trim() === '') return null;
+ const value = ref.trim();
+ if (/[\\/]$/.test(value)) return null;
+ if (!isAbsolute(value)) return value;
+ for (const root of roots ?? []) {
+  if (typeof root !== 'string' || !root) continue;
+  const rel = relative(resolve(root), resolve(value));
+  if (rel && !rel.startsWith('..') && !isAbsolute(rel) && !rel.endsWith('/')) return rel.split(sep).join('/');
+ }
+ return null;
+}
+function portableRefList(refs, roots) {
+ return (Array.isArray(refs) ? refs : []).map(ref => portablePageRef(ref, roots)).filter(Boolean);
+}
+function sanitizeGapRefs(gap, roots) {
+ if (!gap || typeof gap !== 'object') return gap;
+ const refs = portableRefList(gap.source_refs, roots);
+ return { ...gap, source_refs: refs, source_refs_unknown: refs.length === 0, source_refs_code: refs.length === 0 ? 'GAP_SOURCE_UNKNOWN' : null };
+}
+function portableSourceList(list, roots) {
+ return (Array.isArray(list) ? list : []).map(entry => {
+  if (typeof entry === 'string') return portablePageRef(entry, roots);
+  if (entry && typeof entry === 'object' && typeof entry.ref === 'string') {
+   const portable = portablePageRef(entry.ref, roots);
+   return portable ? { ...entry, ref: portable } : null;
+  }
+  return entry;
+ }).filter(Boolean);
+}
+function sanitizeRouteViewRefs(view, roots) {
+ if (!view || typeof view !== 'object') return view;
+ const sanitizeAction = action => {
+  if (!action || typeof action !== 'object') return action;
+  const sourceRef = portablePageRef(action.source_ref, roots);
+  const missing = action.source_ref === 'unknown' || sourceRef === null ? (action.source_ref === 'unknown' ? action.missing_fields : [...new Set([...(action.missing_fields ?? []), 'source_ref'])]) : action.missing_fields;
+  return { ...action, source_ref: sourceRef ?? 'unknown', missing_fields: missing, gaps: (action.gaps ?? []).map(gap => sanitizeGapRefs(gap, roots)) };
+ };
+ const sanitizeItem = item => ({ ...item, source_refs: portableRefList(item.source_refs, roots), gaps: (item.gaps ?? []).map(gap => sanitizeGapRefs(gap, roots)), action: sanitizeAction(item.action) });
+ const items = (view.items ?? []).map(sanitizeItem);
+ const actions = (view.actions ?? []).map(sanitizeAction);
+ const gapDetails = (view.gap_details ?? []).map(gap => sanitizeGapRefs(gap, roots));
+ const sanitizeColumn = column => column && typeof column === 'object' ? { ...column, items: (column.items ?? []).map(sanitizeItem), source_refs: portableRefList(column.source_refs, roots), gaps: (column.gaps ?? []).map(gap => sanitizeGapRefs(gap, roots)) } : column;
+ const qualitySummary = view.quality_summary && typeof view.quality_summary === 'object' ? { ...view.quality_summary } : view.quality_summary;
+ const ref = refValue => { if (typeof refValue === 'string') return portablePageRef(refValue, roots) ?? '未取得'; if (refValue && typeof refValue === 'object' && typeof refValue.ref === 'string') { const portable = portablePageRef(refValue.ref, roots); return portable ? { ...refValue, ref: portable } : { ...refValue, ref: '未取得' }; } return refValue; };
+ if (qualitySummary && typeof qualitySummary === 'object') { qualitySummary.review_result_ref = ref(qualitySummary.review_result_ref); qualitySummary.terminal_assessment_ref = ref(qualitySummary.terminal_assessment_ref); }
+ return {
+  ...view,
+  route_state: view.route_state && typeof view.route_state === 'object' ? { ...view.route_state, source_refs: portableRefList(view.route_state.source_refs, roots) } : view.route_state,
+  items, actions, gap_details: gapDetails,
+  review: sanitizeColumn(view.review), test: sanitizeColumn(view.test),
+  quality_summary: qualitySummary,
+ };
+}
+
 /**
  * Pure page display mapping over the P1 public `current_close`.
  * Only `current_close.route_state` and `current_close.domains.stage_quality`
@@ -1006,10 +1064,12 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
   let current=null,statusError=null;
   try{current=await stageRuntimeCliMain(['status','--action=begin',`--stage=${pageStage}`,`--project=${manifest.project_name}`,`--task=${manifest.task_id}`,`--task-path=${task.taskPath}`],{cwd:root});}
   catch(error){statusError=error;}
-  const terminalMode=terminalRefPresent&&pageStage==='build-code';
+  // OCR-032-15: a historical terminal reference must not turn a status read
+  // failure into a broken page; degrade to a named STATUS_UNAVAILABLE gap so
+  // the old P5 fallback stays readable.
+  const terminalMode=terminalRefPresent&&pageStage==='build-code'&&!statusError;
   let oldLabel=null,oldTone=null,oldSources=[],oldGaps=[],oldClosed=false,compat=null;
   if(terminalMode){
-   if(statusError)throw statusError;
    if(current.task_id!==manifest.task_id||current.stage!=='build-code')throw Error('public status task/stage differs from page identity');
    const q=current.quality_status,assessment=current.quality?.terminal_assessment;
    if(!['pass','unknown','incomplete','unavailable'].includes(q))throw Error('public status quality is unavailable or invalid');
@@ -1017,10 +1077,10 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
    terminalStageLabel=true;
    oldLabel=oldClosed?'最终复验通过':q==='unavailable'?'最终复验不可用':'最终复验有缺口';
    oldTone=oldClosed?'ok':'unk';
-   oldSources=assessment?.evidence_refs??[];
+   oldSources=portableSourceList(assessment?.evidence_refs??[],[task.taskPath,root]);
    oldGaps=assessment?.gaps??[];
   }else{
-   if(terminalRefPresent){
+   if(terminalRefPresent&&!statusError){
     try{compat=await stageRuntimeCliMain(['status','--action=begin','--stage=build-code',`--project=${manifest.project_name}`,`--task=${manifest.task_id}`,`--task-path=${task.taskPath}`],{cwd:root});}
     catch(error){compat=null;}
    }
@@ -1036,7 +1096,7 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
   const legacyQuality=terminalMode?current?.quality:(compat?.quality??current?.quality);
   const legacyStatus=terminalMode?current?.quality_status??null:(compat?.quality_status??current?.quality_status??null);
   const legacy={label:terminalMode?oldLabel:compatLabel,quality_status:legacyStatus,quality:legacyQuality??null,task_id:manifest.task_id,stage_context:pageStage,status_error:statusError?String(statusError.message??statusError):null};
-  const routeView=routeStatusView(current?.current_close,legacy);
+  const routeView=sanitizeRouteViewRefs(routeStatusView(current?.current_close,legacy),[task.taskPath,root]);
   stageStatus={
    ...routeView,
    task_id:current?.task_id??manifest.task_id,
@@ -1046,13 +1106,13 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
    quality:current?.quality??{},
    label:terminalMode?oldLabel:routeView.route_label,
    tone:terminalMode?oldTone:routeView.route_tone,
-   sources:terminalMode?oldSources:(routeView.quality_summary?.terminal_assessment?.evidence_refs??[]),
+   sources:terminalMode?oldSources:portableSourceList(routeView.quality_summary?.terminal_assessment?.evidence_refs??[],[task.taskPath,root]),
    gaps:terminalMode?oldGaps:routeView.gaps,
   };
   if(!terminalMode&&compat){
    const compatAssessment=compat.quality?.terminal_assessment;
    stageStatus.history.legacy_gaps=Array.isArray(compatAssessment?.gaps)?compatAssessment.gaps:[];
-   stageStatus.history.legacy_sources=Array.isArray(compatAssessment?.evidence_refs)?compatAssessment.evidence_refs:[];
+   stageStatus.history.legacy_sources=portableSourceList(Array.isArray(compatAssessment?.evidence_refs)?compatAssessment.evidence_refs:[],[task.taskPath,root]);
   }
   if(terminalMode){
    stageStatus.history.legacy_gaps=oldGaps;

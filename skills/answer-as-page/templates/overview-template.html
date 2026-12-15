@@ -20,7 +20,7 @@
   --warm-soft:#fff4d9;
   --fail:#b53d42;
   --fail-soft:#fff0f0;
-  --unk:#687486;
+  --unk:#596577;
   --unk-soft:#f0f2f5;
   --ok:#277353;
   --ok-soft:#edf7f1;
@@ -1066,7 +1066,9 @@ function stageStatusHtml() {
   const itemLine=function(i){return '<li><b>'+esc(i.id||'unknown')+'</b> '+esc(i.title||'')+' · 结果='+esc(i.result_label||i.result||'unknown')+' · 覆盖='+esc(i.coverage||'')+' · 依据='+esc(refsText(i.source_refs,'GAP_SOURCE_UNKNOWN'))+((i.gaps||[]).length?'<ul>'+i.gaps.map(gapLine).join('')+'</ul>':'')+'</li>';};
   const splitItemLine=function(i){return '<li><b>'+esc(i.id||'unknown')+'</b> '+esc(i.title||'')+' · 结果='+esc(i.result_label||i.result||'unknown')+' · 覆盖='+esc(i.coverage||'')+' · 依据='+esc(refsText(i.source_refs,'GAP_SOURCE_UNKNOWN'))+'</li>';};
   const splitBlock=function(name,column){column=column||{};const tone=column.result==='complete'?'ok':column.result==='blocked'||column.result==='fail'?'fail':'unk';return '<div><b>'+esc(name)+'</b> '+tag(column.result_label||column.result||'unknown',tone)+(column.owner?' <span>owner='+esc(column.owner)+'</span>':'')+(column.reason?' <span>'+esc(column.reason)+'</span>':'')+((column.items||[]).length?'<ul>'+column.items.map(splitItemLine).join('')+'</ul>':'')+((column.gaps||[]).length?'<ul>'+column.gaps.map(gapLine).join('')+'</ul>':'')+((column.source_refs||[]).length?'<p>依据：'+esc(column.source_refs.join('；'))+'</p>':'')+'</div>';};
-  const stateLine=route?'阶段 '+esc(route.stage||'unknown')+' · 路线 '+esc(route.route||'unknown')+'/'+esc(route.subroute||'unknown')+' · 状态 '+esc(route.state||'unknown')+' · 来源 '+esc(route.stage_source||'unknown'):'当前路线状态未取得';
+  const checkedLabel=status.route_label||'未证明';
+  const rawState=route&&route.state&&route.state!==checkedLabel?' · 原始 route_state.state '+esc(route.state):'';
+  const stateLine=route?'阶段 '+esc(route.stage||'unknown')+' · 路线 '+esc(route.route||'unknown')+'/'+esc(route.subroute||'unknown')+' · 状态 '+esc(checkedLabel)+rawState+' · 来源 '+esc(route.stage_source||'unknown'):'当前路线状态未取得';
   const sameText=status.stage_conflict?'非同源：阶段冲突（STATUS_STAGE_CONFLICT）':status.same_source?'同源':'同源未证';
   const refText=function(value){return typeof value==='string'?value:(value&&typeof value==='object'&&typeof value.ref==='string'?value.ref:'未取得');};
   const qualityLine=summary?'质量摘要 '+esc(summary.status||'unknown')+' · 审查来源 '+esc(summary.review_origin||'unknown')+' · 审查原件 '+esc(refText(summary.review_result_ref))+' · 终末原件 '+esc(refText(summary.terminal_assessment_ref))+(summary.terminal_assessment?' · 终末 '+esc(summary.terminal_assessment.status||'unknown')+' / 审查结论 '+esc(summary.terminal_assessment.review_conclusion||'未取得'):'')+((summary.gaps||[]).length?' · 质量缺口 '+esc(summary.gaps.join('；')):''):'质量摘要未取得';

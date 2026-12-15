@@ -292,13 +292,13 @@ test('ORACLE-DISP-PAGE missing/failed/conflict: STATUS_CURRENT_CLOSE_MISSING, ST
   expect(conflict.route_state.stage_source).toBe('status --stage');
 });
 
-test('ORACLE-DISP-PAGE terminal: the old terminal DTO fields stay original while the new route block and read-only history marker are added; status failure still throws', async () => {
+test('ORACLE-DISP-PAGE terminal: the old terminal DTO fields stay original while the new route block and read-only history marker are added; status failure degrades to a named gap with the old fallback', async () => {
   const f = await fixture();
   await writeStageRow(f.taskPath, { stage: 'build-code', source: 'p3 page terminal', phase_progress: { phase_id: 'P1', task_id: 'T007', phases_head: 'a'.repeat(40), base_head: 'b'.repeat(40), recorded_at: '2026-10-27T00:00:00Z' }, terminal_assessment_ref: f.terminalRef });
   const close = complexClose('p3page', { state: 'unknown', missingReview: true });
   close.route_state.items.find(i => i.id === 'C-01').result = 'unknown';
   close.domains = { stage_quality: { status: 'pass', review_origin: 'conducted', review_result_ref: { ref: 'quality/reviews/current.json', sha256: 'a'.repeat(64) }, terminal_assessment_ref: f.terminalRef, terminal_assessment: { status: 'pass', acceptance: [{ id: 'AC-CARD-001', result: 'pass', refs: [] }], evidence_refs: [] }, gaps: [] } };
-  const legacyQuality = { status: 'pass', review_origin: 'conducted', review_result_ref: { ref: 'quality/reviews/current.json', sha256: 'a'.repeat(64) }, terminal_assessment: { status: 'pass', acceptance: [{ id: 'AC-CARD-001', result: 'pass', refs: [] }], evidence_refs: [] }, terminal_assessment_ref: f.terminalRef };
+  const legacyQuality = { status: 'pass', review_origin: 'conducted', review_result_ref: { ref: 'quality/reviews/current.json', sha256: 'a'.repeat(64) }, terminal_assessment: { status: 'pass', acceptance: [{ id: 'AC-CARD-001', result: 'pass', refs: [] }], evidence_refs: [{ ref: join(f.taskPath, 'quality/evidence/legacy-a.json'), sha256: 'a'.repeat(64) }, { ref: '/etc/hosts', sha256: 'b'.repeat(64) }, { ref: join(f.taskPath, 'quality/evidence/research/'), sha256: 'c'.repeat(64) }] }, terminal_assessment_ref: f.terminalRef };
   statusBox.responder = () => statusOf('p3page', 'build-code', close, { quality_status: 'pass', quality: legacyQuality });
   const status = (await buildPageData(f)).pageData.stageStatus;
   expect(status.label).toBe('最终复验通过');
@@ -313,10 +313,20 @@ test('ORACLE-DISP-PAGE terminal: the old terminal DTO fields stay original while
   expect(status.gap_details.some(x => x.code === 'DISPLAY_INPUT_CONFLICT')).toBe(true);
   expect(status.review.result).not.toBe('complete');
   expect(status.test.result).not.toBe('complete');
+  expect(status.sources.map(source => source.ref)).toEqual(['quality/evidence/legacy-a.json']);
+  expect(status.history.legacy_sources.map(source => source.ref)).toEqual(['quality/evidence/legacy-a.json']);
   expect((await buildPageData(f)).pageData.stages.find(stage => stage.id === 'build-code').label).toBe('未证明');
 
   statusBox.responder = () => { throw new Error('terminal status failure'); };
-  await expect(buildPageData(f)).rejects.toThrow('terminal status failure');
+  const callsBeforeFailure = statusBox.calls.length;
+  const degraded = await buildPageData(f);
+  const degradedStatus = degraded.pageData.stageStatus;
+  expect(degradedStatus.gap_details.some(x => x.code === 'STATUS_UNAVAILABLE' && x.owner && x.recovery_condition)).toBe(true);
+  expect(degradedStatus.route_label).toBe('未证明');
+  expect(degradedStatus.route_state).toBe(null);
+  expect(degradedStatus.same_source).toBe(false);
+  expect(degraded.pageData.stages.find(stage => stage.id === 'build-code').label).not.toBe('最终复验通过');
+  expect(statusBox.calls.length - callsBeforeFailure).toBe(1);
 });
 
 test('ORACLE-DISP-PAGE legacy: a page without a stage context makes no new status call and keeps the old P5 projection and facts bytes', async () => {
@@ -573,7 +583,7 @@ test('ORACLE-DISP-PAGE negative control: breaking buildPageData current_close ma
   statusBox.responder = () => statusOf('p3page', 'make-decision', planningClose('p3page'));
   const root = resolve(import.meta.dirname, '../..');
   const source = readFileSync(join(root, 'skills/answer-as-page/scripts/build-page-data.mjs'), 'utf8');
-  const marker = 'const routeView=routeStatusView(current?.current_close,legacy);';
+  const marker = 'const routeView=sanitizeRouteViewRefs(routeStatusView(current?.current_close,legacy),[task.taskPath,root]);';
   expect(source).toContain(marker);
   const tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'p3-negative-')));
   roots.push(tempRoot);
@@ -581,7 +591,7 @@ test('ORACLE-DISP-PAGE negative control: breaking buildPageData current_close ma
   symlinkSync(join(root, 'runtime'), join(tempRoot, 'runtime'), 'dir');
   symlinkSync(join(root, 'tools'), join(tempRoot, 'tools'), 'dir');
   const copied = join(tempRoot, 'skills/answer-as-page/scripts/build-page-data.mjs');
-  writeFileSync(copied, source.replace(marker, 'const routeView=routeStatusView(null,legacy);'));
+  writeFileSync(copied, source.replace(marker, 'const routeView=sanitizeRouteViewRefs(routeStatusView(null,legacy),[task.taskPath,root]);'));
   const broken = (await import(pathToFileURL(copied).href)).buildPageData;
   const assertPlanningPage = async build => {
     const built = await build({ taskPath: f.taskPath, reportPath: f.reportPath });
@@ -591,4 +601,64 @@ test('ORACLE-DISP-PAGE negative control: breaking buildPageData current_close ma
   };
   await assertPlanningPage(buildPageData);
   await expect(assertPlanningPage(broken)).rejects.toThrow();
+});
+
+
+test('ORACLE-DISP-PAGE status detail: a route_state complete with a stage conflict is shown as 未证明 in both header and detail, not as a second current 完成', async () => {
+  const f = await fixture();
+  await writeStageRow(f.taskPath, { stage: 'make-decision', source: 'p3 page detail status', handoff: { value: 'published' } });
+  const close = lightClose('p3page');
+  close.route_state.state = 'complete';
+  close.route_state.gaps = [gap('STATUS_STAGE_CONFLICT', '--stage 与 facts 最后 stage 不一致', '任务事实写主/调用者', '核对后重读；不判完成')];
+  statusBox.responder = () => statusOf('p3page', 'make-decision', close);
+  const result = await renderAnswerPage({ ...f, htmlName: 'detail-conflict.html', open: false });
+  const view = templateView(result.htmlPath, 'progressHtml()');
+  const d = dataOf(result.htmlPath);
+  expect(d.stageStatus.route_state.state).toBe('complete');
+  expect(d.stageStatus.route_label).toBe('未证明');
+  expect(view).toContain('状态 未证明');
+  expect(view).toContain('原始 route_state.state complete');
+  expect(view).not.toContain('状态 complete');
+  expect(templateView(result.htmlPath, 'headerHtml()')).toContain('未证明');
+});
+
+test('ORACLE-DISP-PAGE contrast: the tag-unk token meets WCAG AA 4.5:1 on its soft background', () => {
+  const css = readFileSync(join(resolve(import.meta.dirname, '../..'), 'skills/answer-as-page/templates/overview-template.html'), 'utf8');
+  const token = name => new RegExp('--' + name + '\\s*:\\s*(#[0-9a-fA-F]{6})').exec(css)?.[1];
+  const unk = token('unk'), unkSoft = token('unk-soft');
+  expect(unk).toBeTruthy();
+  expect(unkSoft).toBeTruthy();
+  const rgb = hex => [0, 2, 4].map(i => parseInt(hex.slice(1 + i, 3 + i), 16) / 255);
+  const lum = hex => rgb(hex).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4).reduce((sum, c, i) => sum + [0.2126, 0.7152, 0.0722][i] * c, 0);
+  const a = lum(unk), b = lum(unkSoft);
+  const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
+});
+
+test('ORACLE-DISP-PAGE refs: page display makes task-root absolute source_refs task-relative and filters host paths and directory refs', async () => {
+  const f = await fixture();
+  await writeStageRow(f.taskPath, { stage: 'make-decision', source: 'p3 page refs', handoff: { value: 'published' } });
+  const close = lightClose('p3page');
+  const itemRef = join(f.taskPath, 'quality/evidence/item.json');
+  const dirRef = join(f.taskPath, 'quality/evidence/research/');
+  const hostRef = '/etc/hosts';
+  close.route_state.items.find(i => i.id === 'L-02').source_refs = [itemRef, dirRef, hostRef, 'tools/cli/stage-runtime.mjs#L-02'];
+  close.route_state.items.find(i => i.id === 'L-02').gaps = [{ code: 'GAP_ABS', message: '绝对路径缺口', owner: 'owner', recovery_condition: '恢复条件', source_refs: [hostRef, itemRef] }];
+  close.route_state.actions = [{ state: 'waiting', kind: 'read', actor: 'A', object: 'O', source_ref: itemRef, recovery_condition: 'r', gaps: [{ code: 'GAP_A', message: 'm', owner: 'o', recovery_condition: 'r', source_refs: [dirRef] }] }];
+  close.route_state.gaps = [{ code: 'GAP_ROUTE', message: 'm', owner: 'o', recovery_condition: 'r', source_refs: [itemRef, hostRef] }];
+  statusBox.responder = () => statusOf('p3page', 'make-decision', close);
+  const result = await renderAnswerPage({ ...f, htmlName: 'refs.html', open: false });
+  const d = dataOf(result.htmlPath);
+  const status = d.stageStatus;
+  expect(status.items.find(i => i.id === 'L-02').source_refs).toEqual(['quality/evidence/item.json', 'tools/cli/stage-runtime.mjs#L-02']);
+  expect(status.actions[0].source_ref).toBe('quality/evidence/item.json');
+  expect(status.actions[0].gaps[0].source_refs).toEqual(['quality/evidence/item.json']);
+  expect(status.gap_details.find(g => g.code === 'GAP_ABS').source_refs).toEqual(expect.arrayContaining(['quality/evidence/item.json']));
+  for (const gapDetail of status.gap_details) for (const ref of gapDetail.source_refs) { expect(ref).not.toContain('/etc/'); expect(ref).not.toContain(f.taskPath); expect(ref.endsWith('/')).toBe(false); }
+  expect(status.gap_details.find(g => g.code === 'GAP_A').source_refs.every(ref => !ref.includes('research/'))).toBe(true);
+  expect(status.gap_details.find(g => g.code === 'GAP_ROUTE').source_refs).toEqual(['quality/evidence/item.json']);
+  const html = readFileSync(result.htmlPath, 'utf8');
+  expect(html).not.toContain('"/etc/hosts"');
+  expect(html).not.toContain(f.taskPath + '/quality/evidence');
+  expect(templateView(result.htmlPath, 'progressHtml()')).toContain('quality/evidence/item.json');
 });
