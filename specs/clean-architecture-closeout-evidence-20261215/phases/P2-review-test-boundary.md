@@ -96,12 +96,12 @@
 | 命令 | 期望 | 证据 | 机器或人判 | 负责人 |
 | --- | --- | --- | --- | --- |
 | `git rev-parse HEAD` | 0 | `quality/evidence/build-code/P2/readiness.md` | 机器 | 计划负责人 |
-| `git status --short` | 0 | `quality/evidence/build-code/P2/readiness.md` | 机器 | 计划负责人 |
+| 人工核对当前工作树状态（`git status --short`；该 git 子命令不在就绪只读探针白名单，不能用机器探针执行） | 与基线提交一致、无未跟踪残留，读数写入 `quality/evidence/build-code/P2/readiness.md` | `quality/evidence/build-code/P2/readiness.md` | 人 | 计划负责人 |
 | `shasum -a 256 runtime/review/stage-materials.json skills/wh-review/contracts/build-code-phase.md skills/wh-review/contracts/build-code-terminal.md skills/run-phase/SKILL.md workflows/build-code/SKILL.md workflows/build-code/steps.json skills/wh-review/scripts/dispatch-review.mjs skills/wh-review/scripts/review-materials.mjs runtime/review/schemas/stage-materials.schema.json` | 0 | `quality/evidence/build-code/P2/readiness.md` | 机器 | 计划负责人 |
 | `node --version` | 0 | `quality/evidence/build-code/P2/readiness.md` | 机器 | 计划负责人 |
 | 人工核对当前通道缺口：`execution_files` 不在 allowlist、`test_summary` 无独立生产方、签核角色已定但具体签核人未具名 | 缺口已记录；具体签核人未具名前通道项 incomplete；通道签核只在通道写入前取得，不是开工前置 | `quality/evidence/build-code/P2/readiness.md` | 人 | wh-review owner / T008 原写主（具体签核人待点名） |
 
-- 期望列只填整数退出码；读到的当前基线提交、当前工作树状态、九份基线摘要与 Node 版本由机器行执行者写入 `quality/evidence/build-code/P2/readiness.md` 作证据说明。
+- 期望列只填整数退出码（人判行按人读期望）；读到的当前基线提交、九份基线摘要与 Node 版本由机器行执行者写入 `quality/evidence/build-code/P2/readiness.md` 作证据说明；当前工作树状态由人判行核对并写入同一原件。
 
 ## 这一 Phase 给谁用，什么时候用？
 

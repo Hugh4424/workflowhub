@@ -7,7 +7,7 @@
 - **本阶段目标**：普通路线交已确认的规格、独立 Phase 与纯指针索引；实施、测试、提交与物理交付归 build-code。
 - **任务类型**：普通任务（用户在入口四档中手选「普通」）。
 - **一句话目标**：用户能从真实记录区分材料就绪、质量、下一步和真正收尾；收口人能逐项从正常入口重算完成与部分完成，审查与测试各走各的判词，公开状态/页面与原件一致并给出当前可做的一步。
-- **当前状态**：make-decision 内容已收口（普通路线）；`spec.md` sha `1a8e650aa31d1259a33f452210b6f2eae1bcc6bfda8e7e8db8e4b5097a737957`；`phases/index.md` sha `24fd7edc4fb1f86bba00d3e45a433425aedd2fe6eced5805dca59a5fbac27959`；`validatePostPhaseContract` ok=true/errors=0、`run-checks --material-root` PASS；detail 同源/全套/异源 findings 已处置；`spec-analyze` 判可收口（6+5 覆盖完整、缺口 0）；用户最终确认只收口 make-decision、不启动 build-code（`2026-12-15-001-make-decision-confirm.json`）；build-code 未启动、未实施代码；正式 task facts/成本账本/stage-handoff CLI 门未走（handoff 为人类可读手工件）。
+- **当前状态**：make-decision 材料已提交为 build-code 基线 `48717f7c59f2dcae01a1cf5634e8dc06d91ee708`；用户 2026-12-15 已明确授权启动 build-code（`quality/evidence/human-confirmations/2026-12-15-002-build-code-authorized.json`）；P1 就绪入口通过并写入 facts `P1/T001`；P2 就绪入口因 `git status --short` 不在只读探针白名单被拒，按计划作者职责已把该行改为人工核对行（`phases/P2-review-test-boundary.md` 当前 sha `cc0a61a4dc216ff0b0d0220cca22a4b4c0eca11d7f4064c278b892701059884d`），待重跑；`spec.md` sha `1a8e650aa31d1259a33f452210b6f2eae1bcc6bfda8e7e8db8e4b5097a737957`、`phases/index.md` sha `24fd7edc4fb1f86bba00d3e45a433425aedd2fe6eced5805dca59a5fbac27959` 未变；AC/范围/验收未变；实现、测试与独立验收尚未发生；make-decision stage 行、成本账本与正式 stage-handoff 发布门仍缺。
 
 ### 级别与路线
 
@@ -129,7 +129,7 @@
 | 包 | 一句话目的 | 独立结果 | Phase | 规格增量 | 审查/处置 |
 | --- | --- | --- | --- | --- | --- |
 | P1 | 从正常入口重算完成、缺口和下一步 | 公开 status/收口读面按规划/轻档/复杂适用判法给逐项结果/缺口/动作；不新增完成账 | `phases/P1-completion-read-surface.md`（sha256 `502dceeb1a9ad1147090b35918cab6363d9ac50915dd0da554ce1d0e301d0642`） | `quality/evidence/build-code/P1/spec-delta-P1.md`（sha256 `8aff3ff98876c05d95d30900e1e44c7a1332ce91956375f1efc660f8be43cf57`） | `P1/review/`；同源 8 条、异源 33 条；`lead-decisions.md`、`disposition.md`、`checks.txt` |
-| P2 | 审查与测试各走各的判词 | 文档/方案审不读测试结果；build-code phase/终末代码审保留；phase 先测试后代码审；代码审读结果/diff 不签验收；三字段只声明/判据 | `phases/P2-review-test-boundary.md`（sha256 `5d1490b7542c5e4b116c49f3e58345adca94dd5a4be3cd8d3fa0eaafce4fc64c`） | `quality/evidence/build-code/P2/spec-delta-P2.md`（sha256 `e9ef846ec7c0519d76d19157e88d16a0bf0c8dfa13c1e87267f03707ea79fbe9`） | `P2/review/`；同源 11 条、异源 31 条；`lead-decisions.md`、`disposition.md`、`same-source.md` |
+| P2 | 审查与测试各走各的判词 | 文档/方案审不读测试结果；build-code phase/终末代码审保留；phase 先测试后代码审；代码审读结果/diff 不签验收；三字段只声明/判据 | `phases/P2-review-test-boundary.md`（sha256 `cc0a61a4dc216ff0b0d0220cca22a4b4c0eca11d7f4064c278b892701059884d`） | `quality/evidence/build-code/P2/spec-delta-P2.md`（sha256 `e9ef846ec7c0519d76d19157e88d16a0bf0c8dfa13c1e87267f03707ea79fbe9`） | `P2/review/`；同源 11 条、异源 31 条；`lead-decisions.md`、`disposition.md`、`same-source.md` |
 | P3 | 页面、三条路线与交接读回同一状态 | 页面/三条路线/stage-handoff 消费同一 current_close；审查/测试分列；有页路线沿原发布者、无页路线沿 CLI/handoff | `phases/P3-page-routes-handoff.md`（sha256 `2d92bc4e3eb8d5b19cbc186779410670c51e0420702d2c7c923621b96e6abdf7`） | `quality/evidence/build-code/P3/spec-delta-P3.md`（sha256 `2e243cfe82484a195c8169b12695773dbc4cba54298f0c707b3f86ada9dab736`） | `P3/review/`；同源 14 条、异源 21 条；`lead-decisions.md`、`disposition.md`、`checks.txt` |
 
 - 依赖：P1 无前置；P2 无前置（与 P1 并行）；P3 依赖 P1、P2。写集/共享写序见各 Phase；共享 `spec.md`/`index.md` 由主会话唯一写。
@@ -178,15 +178,16 @@
 
 ## 规格合并与 Phase 合同（当前唯一绑定）
 
-- 当前唯一绑定：`spec.md` sha `1a8e650aa31d1259a33f452210b6f2eae1bcc6bfda8e7e8db8e4b5097a737957`；`phases/index.md` sha `24fd7edc4fb1f86bba00d3e45a433425aedd2fe6eced5805dca59a5fbac27959`；P1 spec-delta `8aff3ff98876c05d95d30900e1e44c7a1332ce91956375f1efc660f8be43cf57`、P1 Phase `502dceeb1a9ad1147090b35918cab6363d9ac50915dd0da554ce1d0e301d0642`；P2 spec-delta `e9ef846ec7c0519d76d19157e88d16a0bf0c8dfa13c1e87267f03707ea79fbe9`、P2 Phase `5d1490b7542c5e4b116c49f3e58345adca94dd5a4be3cd8d3fa0eaafce4fc64c`；P3 spec-delta `2e243cfe82484a195c8169b12695773dbc4cba54298f0c707b3f86ada9dab736`、P3 Phase `2d92bc4e3eb8d5b19cbc186779410670c51e0420702d2c7c923621b96e6abdf7`。decision-log 自身是可变当前原件，spec 来源清单不钉其 sha，避免自引用。
-- 历史快照（已被本轮 detail/whole/用户 011 处置替代，只读，不作当前输入）：`spec.md` `343a9297…`、`phases/index.md` `d2e39863…`、P1 Phase `a569e0f6…`、P2 Phase `8ba128a1…`、P3 Phase `34dc9c68…`、P3 spec-delta `37170418…`。
+- 当前唯一绑定：`spec.md` sha `1a8e650aa31d1259a33f452210b6f2eae1bcc6bfda8e7e8db8e4b5097a737957`；`phases/index.md` sha `24fd7edc4fb1f86bba00d3e45a433425aedd2fe6eced5805dca59a5fbac27959`；P1 spec-delta `8aff3ff98876c05d95d30900e1e44c7a1332ce91956375f1efc660f8be43cf57`、P1 Phase `502dceeb1a9ad1147090b35918cab6363d9ac50915dd0da554ce1d0e301d0642`；P2 spec-delta `e9ef846ec7c0519d76d19157e88d16a0bf0c8dfa13c1e87267f03707ea79fbe9`、P2 Phase `cc0a61a4dc216ff0b0d0220cca22a4b4c0eca11d7f4064c278b892701059884d`；P3 spec-delta `2e243cfe82484a195c8169b12695773dbc4cba54298f0c707b3f86ada9dab736`、P3 Phase `2d92bc4e3eb8d5b19cbc186779410670c51e0420702d2c7c923621b96e6abdf7`。decision-log 自身是可变当前原件，spec 来源清单不钉其 sha，避免自引用。
+- 历史快照（已被本轮 detail/whole/用户 011 处置替代，只读，不作当前输入）：`spec.md` `343a9297…`、`phases/index.md` `d2e39863…`、P1 Phase `a569e0f6…`、P2 Phase `8ba128a1…`、P3 Phase `34dc9c68…`、P3 spec-delta `37170418…`；P2 Phase `5d1490b7…`（build-code 启动时就绪探针修正前，被 `cc0a61a4…` 替代）。
+- build-code 启动材料事实（2026-12-15）：用户授权原件 `quality/evidence/human-confirmations/2026-12-15-002-build-code-authorized.json`（真实答复“现在授权启动 build-code”）；committed 基线 `48717f7c…`；P1 就绪入口通过（facts `P1/T001`）；P2 就绪入口首次运行报 `ORACLE-PHASE-READINESS`：`git status --short` 不在只读探针白名单，已按 Phase 的停止/恢复把该行改为人判行并保留 old ref，AC/范围/验收未变；`spec.md` 未改，其来源清单 sha 是 spec 写入时快照，当前绑定以上一条为准。
 - 校验：`validatePostPhaseContract` ok=true/errors=0；`run-checks --material-root` PASS/ALL CHECKS PASSED；markdownlint 0 error；验收对象 producer 检查 `ok=true`；15 条 AC 有模板标签、证据计划七项、测试计划四要素。
 - detail 同源（needs_revision，F-01..F-07）：F-01 记录缺口已补 009/010；其余已按 `quality/evidence/detail-review/disposition.md` 处置（含 P3 独立接手、P1/P3 指针、包表 sha、scripts）。全套文件审（11 findings）：G-04/G-05/G-06 结构已补；P1 绑定、P2 T003 测试、来源 sha、P2 消费者、P1 词表、P1/P2 待并入已修；F-11 长行仍未整理。
 - 异源 detail：3 completed（kimi/pro、codex/medium、pi/flash）、1 failed（antigravity/flash），共 HD-01..HD-08；原件 `quality/evidence/detail-review/hetero-out/hetero-third-review.stdout.txt`；处置见下节。
 - 用户 011：F-04 补 P3 验收；G-04/G-05/G-06 补齐；wh-review scripts 加回 P2 写集并指定签核人。用户 011 后已确认的唯一当前绑定见上。
 - G-04/G-05/G-06 结构已补；实质未决：成本分钟/硬上限/重试上限未设/未估（owner=lead/原 AC 作者）、P1 无 SCN 具名例外（owner=模板 owner/lead）、P2 具体签核人未点名且未签核（通道项 incomplete）、F-11 长行未整理。
 - 尚未发出的下游：T002 合同、T007 真实规划级供件、T009 整链/并发、T010 规范落点与下轮读取、A/B 真实 provider、P3 真实规划页发布；均按各 Phase 的 unknown/uncovered/incomplete/pending 与 owner 保留。
-- 用户最终确认：2026-12-15 真实答复“确认，可以收口当前任务的make-decision阶段了，不应该直接开始build-code！请按照make-decision流程完成收口”。据此只收口 make-decision，不启动 build-code；P2 签核角色=wh-review owner + T008 原写主，具体签核未完成。
+- 用户最终确认：2026-12-15 真实答复“确认，可以收口当前任务的make-decision阶段了，不应该直接开始build-code！请按照make-decision流程完成收口”。该确认只收口 make-decision；同日稍后用户另行明确授权启动 build-code（`2026-12-15-002-build-code-authorized.json`），据此启动；P2 签核角色=wh-review owner + T008 原写主，具体签核未完成。
 
 ## 详情审异源 findings 与当前处置（2026-12-15）
 
@@ -255,4 +256,3 @@
 | T008 卡 18 条派生要求映射 | `quality/evidence/requirements/2026-12-15-018-t008-card-derived-map.md` | `5cf8676e5d4f645a0ac538ac2bf10454159e9076dc3436d4620d7d341d1b4f6b` | 追溯 O11 | 映射补充 |
 | 阶段反思 | `quality/evidence/reflection/2026-12-15-make-decision-closeout.md` | `d17401de608121d6b0991229a749c14a28f1f025a41e5d75f6f1e733782ab6cb` | 阶段收口 | 反思记录 |
 | 阶段交接 | `quality/evidence/handoff/2026-12-15-make-decision-handoff.md` | `d3a880dc0d9ee1cc0f1a198c87ef218181b3fd4a20a6c8ce639c90f164eae83f` | 后续接手 | 13 区块交接 |
-
