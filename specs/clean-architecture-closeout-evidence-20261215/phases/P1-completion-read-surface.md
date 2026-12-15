@@ -647,7 +647,7 @@ AC、PFACT 与路线场景的绑定见包 1 规格增量「P1 FR/PFACT/场景绑
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**: `spec.md#实现设计（全局权威）`（已并入共享 spec；合并时快照 sha256 `343a9297…`，当前字节以 spec 定稿为准）。
-- **写入集**（推荐，不校验）: `tools/cli/stage-runtime.mjs`、`runtime/task/delivery-claims.mjs`、`runtime/stage/current-close-projection.mjs`、`core/task-close.mjs`、`tests/contract/status-derivation.test.mjs`、`tests/contract/four-domain-close-status.test.mjs`、`tests/contract/route-completion-reader.test.mjs`。
+- **写入集**：`tools/cli/stage-runtime.mjs`、`runtime/task/delivery-claims.mjs`、`runtime/stage/current-close-projection.mjs`、`core/task-close.mjs`、`tests/contract/status-derivation.test.mjs`、`tests/contract/four-domain-close-status.test.mjs`、`tests/contract/route-completion-reader.test.mjs`。
 - **依赖**: none
 - **消费者**: status/closeout 调用者、T009/T010、P3。
 - **gate_cmd**: `npx --no-install vitest run tests/contract/status-derivation.test.mjs tests/contract/four-domain-close-status.test.mjs tests/contract/route-completion-reader.test.mjs`。
