@@ -114,6 +114,7 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 验收者重读级别与路线，按实际实现、逐条原件、审查和目标测试做只读一致性核对。
 按[阶段事实与交接](../../references/step-reader.md#finish)交实际验收结论、改进或无发现依据、真实成本和可独立读回的交接。
 缺项回各提供者，不用局部材料代验收，不在本步做 Git 操作。
+收口读回同一状态：用当前任务身份与显式 `--stage=make-decision` 读公开 status 的 `current_close`（`route_state` 与 `domains.stage_quality`），按既有读回写出三态、项表逐项结果、质量摘要（只取 `domains.stage_quality`）、动作与缺口；动作按 P1 实际字段带执行主体、对象、来源、恢复条件，缺字段显示 unknown + owner，等待/未知不显示为可执行；缺口带 source_refs、影响、owner、恢复条件与红交付信号。同任务同阶段只是必要条件，是否同源以 `STATUS_STAGE_CONFLICT` 缺口为准；`stage_source` 只显示来源、不单独自证，出现冲突不判完成。审查与测试分列按 `route_state` 项 L-02/L-03/C-01/C-02 分列；应有项缺失写 unavailable/incomplete/unknown 与 owner，不冒 not_applicable；规划路线按 P1 规划项表标 not_applicable（无 L-02/L-03/C-01/C-02）并引 `specs/clean-architecture-closeout-evidence-20261215/spec.md#规划项表routeplanning`（P1 规划项表）。旧顶层 `quality`/`quality_status` 与旧标签原值保留，只在只读历史/兼容块显示，不当当前输入。无页路线沿公开 CLI 与 `stage-handoff` 读回，不新增页面；已有页面按原发布命令由原发布者刷新页面。缺件把 owner、恢复条件与下一步写进现有交接/读回，不写完成；本步只读回公开状态，不新增步骤、角色、机器门或页面。
 
 ### 7. <a id="step-closeout"></a>`closeout` — 物理交付
 
@@ -125,3 +126,4 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 只在授权内提交、推送、发 PR 和合并，冲突才取 resolving-merge-conflicts。
 最终归档与清理前按第六、七节展示实际范围并取一次真实确认。
 未授权动作不做，失败与未执行逐项报告，保留既有工作区和受保护字节。
+沿用第 6 步同一收口读回：步骤 7 用当前任务身份与显式 `--stage=make-decision` 读公开 status 的 `current_close`（`route_state`、`domains.stage_quality`）交接三态、质量摘要、项表逐项结果、动作、缺口与审查/测试分列；同源以 `STATUS_STAGE_CONFLICT` 为准，旧顶层只作只读历史/兼容；无页路线沿公开 CLI 与 `stage-handoff`，已有页面按原发布命令由原发布者刷新页面；缺件带 owner、恢复条件与下一步；不新增步骤、角色、机器门或页面。

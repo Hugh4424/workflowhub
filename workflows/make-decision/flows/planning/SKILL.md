@@ -161,11 +161,14 @@ description: 规划用两次真实确认交整体 PRD、具名任务文件和覆
 按[阶段事实与交接](../../references/step-reader.md#finish)核最终方向、任务、两次原答与审查，刷新适用页面。
 交真实成本、经验或无发现依据及唯一可读交接路径。
 
+收口读回同一状态：用当前任务身份与显式 `--stage=make-decision` 读公开 status 的 `current_close`（`route_state` 与 `domains.stage_quality`），按既有读回写出三态、项表逐项结果、质量摘要（只取 `domains.stage_quality`）、动作与缺口；动作按 P1 实际字段带执行主体、对象、来源、恢复条件，缺字段显示 unknown + owner，等待/未知不显示为可执行；缺口带 source_refs、影响、owner、恢复条件与红交付信号。同任务同阶段只是必要条件，是否同源以 `STATUS_STAGE_CONFLICT` 缺口为准；`stage_source` 只显示来源、不单独自证，出现冲突不判完成。审查与测试分列：规划路线按 P1 规划项表标 `not_applicable`（规划项表无 L-02/L-03/C-01/C-02）并引 `specs/clean-architecture-closeout-evidence-20261215/spec.md#规划项表routeplanning`（P1 规划项表）。旧顶层 `quality`/`quality_status` 与旧标签原值保留，只在只读历史/兼容块显示，不当当前输入。无页路线沿公开 CLI 与 `stage-handoff` 读回，不新增页面；已有页面按原发布命令由原发布者刷新页面。缺件把 owner、恢复条件与下一步写进现有交接/读回，不写完成；本步只读回公开状态，不新增步骤、角色、机器门或页面。
+
 ### 11. <a id="step-closeout"></a>`closeout` — 交给后续执行者
 
 本步技能：`skills/stage-close/SKILL.md`（交付边界与授权核对）、`skills/resolving-merge-conflicts/SKILL.md`（出现真实冲突才取）、`skills/talk-with-zhipeng/SKILL.md`（后继启动由用户授权）。
 
 后续执行者重读级别与路线，接收整体 PRD、全部具名任务、附录 B、两次答复原件、来源与风险缺口和同一交接。
 本路线不产规格与 Phase，不实施、不物理交付。
+沿用第 10 步同一收口读回：步骤 11 用当前任务身份与显式 `--stage=make-decision` 读公开 status 的 `current_close`（`route_state`、`domains.stage_quality`）交接三态、质量摘要、项表逐项结果、动作、缺口与审查/测试分列；同源以 `STATUS_STAGE_CONFLICT` 为准，旧顶层只作只读历史/兼容；规划路线按 P1 规划项表标 `not_applicable`（无 L-02/L-03/C-01/C-02）并引 `specs/clean-architecture-closeout-evidence-20261215/spec.md#规划项表routeplanning`；无页路线沿公开 CLI 与 `stage-handoff`，已有页面按原发布命令由原发布者刷新页面；缺件带 owner、恢复条件与下一步，不写完成；只读回公开状态，不新增步骤、角色、机器门或页面。
 旧 build-prd 同稿入口已退役；本规划路线直接交付，无需补跑。
 后继按用户授权启动。
