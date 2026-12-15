@@ -409,6 +409,14 @@
 - **审查轮次**：一个 Phase 一次代码审周期；普通修复不重派；阻塞 finding 按内核 R1 一次定向复验；不因空 findings 追加轮次。
 - **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md#回读契约` 单列。
 
+## 本 Phase 自带判据小结
+
+- **自己验了什么**：P3 提交 `6e2d889b`（12 路径，父 `7469de95`）的最终字节上，独立验收 `quality/evidence/build-code/P3/acceptance/index.json` 实跑主套件 `91/91`（3 个新显示合同测试 + `make-decision-flows` + `answer-as-page-skill` + `cockpit-event` 等旧回归）、`node --test p9-stage-reflection-handoff.test.mjs` 5/5、`cockpit-autogen`（不提交临时 config）119/119；独立 `p3-acceptance-verifier` 产出五份 `AC-DISP-001..005` verdict、`face-1`、`consumer-run` 与统一 `acceptance/index.json`；页面第五轮 `p3-page-reviewer`（20 页对象 ×2 视口 40 次打开，console/滚动/键盘/焦点/可访问名/390 主操作/200% 等效视口通过，F-01/F-02/F-04 关闭、overall incomplete）；同源 Standards 最终 `open findings: []`（F-1..F-5 关闭，残余 minor 为既有行文长行）、Spec `SP3-SPEC-01..05` 全部处置；官方 OCR `quality/reviews/2026-12-15-022-build-code-phase-p3.json`（kimi/flash、codex/medium 均 completed/parse_outcome ok，10 findings 逐条在 `quality/reviews/2026-12-15-p3-findings-disposition.md` 四态处置）；合并主结果卡 `quality/reviews/2026-12-15-p3-build-code-phase-review.md` 的 `delivery_surface`：1 pass / 2 N/A（终末统一写）/ 3 pass / 4 pass。
+- **没验什么 / 未验项**（类别、条件、owner）：真实规划页发布/实际打开与 `planning-close-page-publication` 回执（上游/资源，owner=T007/T009）；规划冷读原件与真实交接发布/发布时快照/发布后变化（上游/资源，owner=T007/T009）；T009 真实整链/故障/并发（下游，owner=T009）；T010 规范落点与下轮读取（下游，owner=T010，不属本包）；页面审查 F-03 既有 `tag-unk` 对比度 4.22:1（基线样式，owner=既有样式/answer-as-page owner；lead 裁定为本 Phase 不修 CSS 的具名接受缺口，退出条件=样式 owner 修 token 或书面接受）；屏幕阅读器一次 unavailable（owner=页面审查环境/宿主）；原生真机 200% 与非 Chrome 未做；OCR 未在最终字节重发（findings 由后续合同测试/同源复核/独立验收复测覆盖，不冒重审）；P2 AC-RTB-001 等既有 incomplete 不补签。以上按 5 个 AC 的独立判词均为 `incomplete`（本地判据 pass），不写成通过。
+- **审查与处置**：可改 finding（Standards F-1..F-5、Spec SP3-SPEC-01..05、OCR 10 条、页面 F-01/F-02/F-04、消费者低 finding）已修复并由最终字节测试/同源复核/独立验收读回覆盖；无未处置可改 finding；原两轴/OCR/页面历史（v1–v4）/失败原件（含原 p3-dev 运行中 OCR 106/016/017 与原接手误报记录）保留，不重开整轮、不追签。
+- **规范同步**：norm-sync 已执行，delta `quality/evidence/norm-deltas/2026-12-15-002-2026-12-15-p3-page-route-handoff.json`，`quality/evidence/build-code/P3/norm-sync.md` 记写集内读回；P3 改到的 answer-as-page / 三条路线 / stage-handoff 文档与代码同批提交，无 AGENTS/GLOSSARY/模块索引/目录/图变更。
+- **规则锚**：`quality/evidence/build-code/P3/version-anchors.md`；材料变更影响：本小结只记 P3 收口判据与缺口，不改 spec/AC/写集；当前绑定见 decision-log「规格合并与 Phase 合同（当前唯一绑定）」。
+
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**：`spec.md#实现设计（全局权威）`
@@ -420,7 +428,7 @@
 - **evidence_path**：planned: `quality/evidence/build-code/P3/acceptance/index.json`
 - **STOP**：P1/P2 接口未交付或形状不符、旧页/旧字段/旧测试被改坏、同阶段相等被当同源证明、旧标签/历史标记不可见、发布后进展被误判为不一致、快照缺失不写缺口、任一路线/交接不读同一状态、审查与测试合并、出现新增页面/数据源/公共命令/schema/CI/第二账或把 T009/T010 未交项写成通过时停对应任务；回原 owner；保失败原件；不删旧断言/不改旧标签/不降低判据求绿。
 - **覆盖 AC**：AC-DISP-001、AC-DISP-002、AC-DISP-003、AC-DISP-004、AC-DISP-005
-- **Done**：前置（不作完成条件）：P1/P2 冻结接口在当前代码可读；七个基线文件与三个新测试可读；测试命令实际跑过并留 `argv`、`cwd`、退出码与原始输出；旧页面回归可跑。完成条件（只写效果）：AC-DISP-001 页面消费同一状态并显示三态/质量摘要/动作/缺口与历史标记、AC-DISP-002 三条路线读回同一状态且不新增门、AC-DISP-003 交接读回同一状态与发布时快照、发布后进展与缺口且非质量门、AC-DISP-004 审查/测试分列与单缺/规划 not_applicable 样本、AC-DISP-005 旧页面/旧读法保留且无新数据源/控制面，各由未参与实现的 `p3-acceptance-verifier` 按原判据判；页面六项由独立 `p3-page-reviewer` 读；各 AC 的具体证据文件（含 `face-1/readback.md`、`consumer-run/readback.md`）在场；真实发布入口产出当次页面并打开，只撤生产发布调用时断言红（无真实规划页时 pending/owner=T007/T009，不写成 pass）；T009/T010 与 P1/P2 未交项按 `incomplete`/`unavailable` 写 owner 与恢复条件，不写成 pass。
+- **Done**：2026-12-15 交付（带具名缺口）：P3 提交 `6e2d889b`（12 路径，父 `7469de95`）；独立验收 `quality/evidence/build-code/P3/acceptance/index.json`：AC-DISP-001..005 全部 `incomplete`（本地页面/路线/交接映射、合同、旧读法与分列判据通过；真实规划页发布/打开、规划冷读与真实交接快照 pending owner=T007/T009；T009/T010 不在本包；页面审查 F-03 既有 `tag-unk` 对比度 4.22:1 为 needs_human/lead 接受缺口，owner=既有样式/answer-as-page owner）；主套件 91/91、p9 5/5、cockpit-autogen 119/119；同源 Standards 最终 open findings=[]、Spec SP3-SPEC-01..05 处置；OCR 022（10 findings）逐条处置；页面第五轮 F-01/F-02/F-04 关闭、overall incomplete；主结果卡 `quality/reviews/2026-12-15-p3-build-code-phase-review.md` 的 `delivery_surface` 1 pass / 2 N/A / 3 pass / 4 pass；不签 AC、不写通过；步骤证据 8 条、norm-sync 已做；详见下「本 Phase 自带判据小结」。
 
 ## 补充材料
 
