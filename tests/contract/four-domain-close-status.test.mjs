@@ -244,18 +244,27 @@ describe("T002 physical action and authorization originals", () => {
     // A grant for another confirmation, or for the wrong branch, must not make the action allowed.
     const base = actionOriginals();
     const planOriginals = {
-      plan_ref: PLAN_REF, plan: { task_branch: "task/workflowhub/task", target_branch: "main" },
+      plan_ref: PLAN_REF, plan: {
+        task_branch: "task/workflowhub/task", target_branch: "main",
+        source_head: "1".repeat(40), target_head: "2".repeat(40),
+      },
       operations: ["commit", "cleanup"],
       confirmations: [{ ...base.confirmations[0] }],
       authorizations: [
-        { ref: "a1", operation: "commit", branch: "task/workflowhub/task", confirmation_ref: base.confirmations[0].ref },
-        { ref: "a2", operation: "cleanup", branch: "main", confirmation_ref: base.confirmations[0].ref },
+        { ref: "a1", operation: "commit", branch: "task/workflowhub/task", head: "1".repeat(40), confirmation_ref: base.confirmations[0].ref },
+        { ref: "a2", operation: "cleanup", branch: "main", head: "2".repeat(40), confirmation_ref: base.confirmations[0].ref },
       ],
       unreadable: [],
     };
     expect(closeProjection.resolveActionState?.(action, planOriginals)).toBe("allowed");
     expect(closeProjection.resolveActionState?.(action, { ...planOriginals, authorizations: planOriginals.authorizations.map((grant) => ({ ...grant, branch: "wrong-branch" })) })).toBe("waiting");
     expect(closeProjection.resolveActionState?.(action, { ...planOriginals, authorizations: planOriginals.authorizations.map((grant) => ({ ...grant, confirmation_ref: "other-confirmation" })) })).toBe("waiting");
+    // Same confirmation, same branch, different HEAD: the execution path would
+    // reject AUTHORIZATION_HEAD_MISMATCH, so display must not say allowed.
+    const wrongHead = { ...planOriginals, authorizations: planOriginals.authorizations.map((grant) => ({ ...grant, head: "f".repeat(40) })) };
+    expect(closeProjection.resolveActionState?.(action, wrongHead)).toBe("waiting");
+    const wrongHeadAction = { ...action, object: "close plan", source_ref: PLAN_REF };
+    expect(closeProjection.resolveActionState?.(wrongHeadAction, wrongHead)).toBe("waiting");
   });
 });
 
@@ -342,5 +351,86 @@ describe("T002 inspectDeliveryCloseState exposes physical delivery, input and ac
     const passthrough = await taskCloseMain(["status", "--project=workflowhub", `--task=${f.id}`, `--task-path=${f.taskDir}`, `--plan-ref=${prepared.plan_ref}`], { cwd: f.worktree });
     expect(passthrough.physical_delivery).toMatchObject({ status: restored.physical_delivery.status, action: { kind: "external", source_ref: prepared.plan_ref, recovery_condition: restored.physical_delivery.action.recovery_condition } });
     expect(passthrough.physical_input).toMatchObject({ plan_ref: prepared.plan_ref, actor: "关闭 owner" });
+  });
+});
+
+describe("T002 shared default plan selection (SPEC-T-03)", () => {
+  it("ORACLE-CLOSE-ACTION: task-close status without --plan-ref picks the same latest task plan as the explicit entry", async () => {
+    const f = closeFixture();
+    const prepared = await closeCore.prepareDeliveryClosePlan({ taskDir: f.taskDir, delivery: f.delivery });
+    const explicit = await taskCloseMain(["status", "--project=workflowhub", `--task=${f.id}`, `--task-path=${f.taskDir}`, `--plan-ref=${prepared.plan_ref}`], { cwd: f.worktree });
+    const implicit = await taskCloseMain(["status", "--project=workflowhub", `--task=${f.id}`, `--task-path=${f.taskDir}`], { cwd: f.worktree });
+    expect(implicit.plan_ref).toBe(prepared.plan_ref);
+    expect(implicit.physical_input?.plan_ref).toBe(prepared.plan_ref);
+    expect(implicit.physical_delivery).toMatchObject({ status: explicit.physical_delivery.status, action: explicit.physical_delivery.action });
+  });
+});
+
+describe("T002 named authorization failures (STD-T-03)", () => {
+  it("rejected confirmation keeps CONFIRMATION_REJECTED with its original ref", async () => {
+    const f = closeFixture();
+    const prepared = await closeCore.prepareDeliveryClosePlan({ taskDir: f.taskDir, delivery: f.delivery });
+    const rejected = await closeCore.confirmClosePlan({ taskDir: f.taskDir, planRef: prepared.plan_ref, outcome: "rejected", replyText: "Owned human: reject displayed close scope" });
+    const originals = closeCore.readActionAuthorization({ taskDir: f.taskDir, planRef: prepared.plan_ref });
+    expect(originals.failures).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "confirmation", code: "CONFIRMATION_REJECTED", ref: rejected.confirmation_ref })]));
+    const physical = derivePhysicalDeliveryStatus({ plan: prepared.plan, step_records: [], facts: {}, plan_ref: prepared.plan_ref, source_ref: prepared.plan_ref, actor: "close-operator", action_originals: originals });
+    expect(physical.action.state).toBe("waiting");
+    expect(physical.action.gaps.map((gap) => gap.code)).toContain("CONFIRMATION_REJECTED");
+    expect(physical.action.gaps.find((gap) => gap.code === "CONFIRMATION_REJECTED").message).toContain(rejected.confirmation_ref);
+    expect(physical.action.gaps.map((gap) => gap.code)).not.toContain("CONFIRMATION_MISSING");
+  });
+
+  it("an unreadable plan keeps a plan failure with ref instead of flattening to CONFIRMATION_MISSING", async () => {
+    const f = closeFixture();
+    const prepared = await closeCore.prepareDeliveryClosePlan({ taskDir: f.taskDir, delivery: f.delivery });
+    const bytes = readFileSync(prepared.plan_ref);
+    writeFileSync(prepared.plan_ref, "{broken");
+    const originals = closeCore.readActionAuthorization({ taskDir: f.taskDir, planRef: prepared.plan_ref });
+    expect(originals.plan_read).toMatchObject({ status: "failed", ref: prepared.plan_ref });
+    const physical = derivePhysicalDeliveryStatus({ plan: prepared.plan, step_records: [], facts: {}, plan_ref: prepared.plan_ref, source_ref: prepared.plan_ref, actor: "close-operator", action_originals: originals });
+    expect(physical.action.state).toBe("unknown");
+    expect(physical.action.gaps[0].message).toContain(prepared.plan_ref);
+    expect(physical.action.gaps.map((gap) => gap.code)).not.toContain("CONFIRMATION_MISSING");
+    writeFileSync(prepared.plan_ref, bytes);
+  });
+
+  it("a changed plan bytes names CONFIRMATION_PLAN_CHANGED on its confirmation failure with ref", async () => {
+    const f = closeFixture();
+    const prepared = await closeCore.prepareDeliveryClosePlan({ taskDir: f.taskDir, delivery: f.delivery });
+    const confirmed = await closeCore.confirmClosePlan({ taskDir: f.taskDir, planRef: prepared.plan_ref, replyText: "Owned human: approve displayed close scope" });
+    writeFileSync(prepared.plan_ref, readFileSync(prepared.plan_ref, "utf8") + "\n");
+    const originals = closeCore.readActionAuthorization({ taskDir: f.taskDir, planRef: prepared.plan_ref });
+    expect(originals.failures).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "confirmation", code: "CONFIRMATION_PLAN_CHANGED", ref: confirmed.confirmation_ref })]));
+  });
+});
+
+describe("T002 additional named authorization failures (STD-T-03)", () => {
+  it("a changed remote scope names REMOTE_SCOPE_CHANGED instead of confirmation missing", async () => {
+    const f = closeFixture();
+    const prepared = await closeCore.prepareDeliveryClosePlan({ taskDir: f.taskDir, delivery: f.delivery });
+    const confirmed = await closeCore.confirmClosePlan({ taskDir: f.taskDir, planRef: prepared.plan_ref, replyText: "Owned human: approve displayed close scope" });
+    const other = join(f.root, "other-origin.git");
+    mkdirSync(other);
+    git(other, ["init", "--bare", "-q"]);
+    git(f.repo, ["remote", "set-url", "origin", other]);
+    const originals = closeCore.readActionAuthorization({ taskDir: f.taskDir, planRef: prepared.plan_ref });
+    expect(originals.failures).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "confirmation", code: "REMOTE_SCOPE_CHANGED", ref: confirmed.confirmation_ref })]));
+    const physical = derivePhysicalDeliveryStatus({ plan: prepared.plan, step_records: [], facts: {}, plan_ref: prepared.plan_ref, source_ref: prepared.plan_ref, actor: "close-operator", action_originals: originals });
+    expect(physical.action.state).toBe("waiting");
+    expect(physical.action.gaps.map((gap) => gap.code)).toContain("REMOTE_SCOPE_CHANGED");
+    expect(physical.action.gaps.map((gap) => gap.code)).not.toContain("CONFIRMATION_MISSING");
+  });
+
+  it("an unreadable confirmation original stays AUTHORIZATION_UNREADABLE with its ref", async () => {
+    const f = closeFixture();
+    const prepared = await closeCore.prepareDeliveryClosePlan({ taskDir: f.taskDir, delivery: f.delivery });
+    const confirmed = await closeCore.confirmClosePlan({ taskDir: f.taskDir, planRef: prepared.plan_ref, replyText: "Owned human: approve displayed close scope" });
+    writeFileSync(confirmed.confirmation_ref, "{broken");
+    const originals = closeCore.readActionAuthorization({ taskDir: f.taskDir, planRef: prepared.plan_ref });
+    expect(originals.unreadable).toEqual(expect.arrayContaining([expect.objectContaining({ ref: confirmed.confirmation_ref })]));
+    const physical = derivePhysicalDeliveryStatus({ plan: prepared.plan, step_records: [], facts: {}, plan_ref: prepared.plan_ref, source_ref: prepared.plan_ref, actor: "close-operator", action_originals: originals });
+    expect(physical.action.state).toBe("waiting");
+    expect(physical.action.gaps.map((gap) => gap.code)).toContain("AUTHORIZATION_UNREADABLE");
+    expect(physical.action.gaps[0].message).toContain(confirmed.confirmation_ref);
   });
 });

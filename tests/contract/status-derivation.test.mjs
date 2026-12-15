@@ -8,6 +8,7 @@ import { createTask } from '../../runtime/task/task-handle.mjs';
 import { initializeTaskStore, writeStageRow } from '../../runtime/task/task-store.mjs';
 import { currentBuildCodeStageRow } from '../../runtime/task/delivery-claims.mjs';
 import { prepareDeliveryClosePlan, confirmClosePlan, authorizeClosePlan } from '../../core/task-close.mjs';
+import { taskCloseMain } from '../../tools/cli/task-close.mjs';
 const roots=[],taskId='ordinary-status-reader';
 const git=(cwd,args)=>execFileSync('git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
 afterEach(()=>{while(roots.length)rmSync(roots.pop(),{recursive:true,force:true});});
@@ -547,6 +548,10 @@ describe('T004 public status current_close by route', () => {
     expect(state.items.find((item) => item.id === 'C-01')).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'CONCURRENCY_CARRIER_UNCOVERED', owner: 'T009/运行 owner', recovery_condition: expect.any(String) })] });
     expect(state.items.find((item) => item.id === 'C-03')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'CLOSE_NOT_STARTED' })] });
     expect(state.items.find((item) => item.id === 'C-04')).toMatchObject({ result: 'not_applicable', coverage: 'not_applicable', raw_result: 'not_required' });
+    const c02 = state.items.find((item) => item.id === 'C-02');
+    expect(c02).toMatchObject({ result: 'complete' });
+    expect(c02.review_ref).toEqual({ ref: x.review.ref, sha256: x.review.sha256 });
+    expect(c02.source_refs).toContain(x.review.ref);
     expect(state.state).not.toBe('complete');
     const frozen = close.domains.stage_quality;
     expect(Object.keys(frozen).sort()).toEqual(['gaps', 'review_origin', 'review_result_ref', 'status', 'terminal_assessment', 'terminal_assessment_ref']);
@@ -560,6 +565,36 @@ describe('T004 public status current_close by route', () => {
     expect(r.value.work_status).toBe('ready');
     expect(r.value.quality).toMatchObject({ status: 'pass', review_origin: 'conducted', review_result_ref: expect.any(String), terminal_assessment_ref: expect.any(Object) });
     for (const retired of ['completed', 'status_groups', 'product_release', 'quality_gaps', 'release_gaps', 'close_preparation_gaps', 'actionable_now', 'planning_handoff', 'next_stage']) expect(r.value).not.toHaveProperty(retired);
+  });
+
+  it('ORACLE-STATUS-SURFACE: a Phase-only review never completes C-02; only the current terminal review original counts', async () => {
+    const f = await fixture();
+    const ref = 'quality/reviews/2026-10-03-001-phase-review.json';
+    mkdirSync(join(f.task.taskPath, 'quality/reviews'), { recursive: true });
+    writeFileSync(join(f.task.taskPath, ref), JSON.stringify({ version: 'wh-review-result.v1', authoritative: false, task_id: taskId, stage: 'build-code', review_scope: 'phase', subject_kind: 'phase', review_kind: null, phase_id: null, status: 'available', provider_results: [], findings: [] }));
+    await writeStageRow(f.task.taskPath, { stage: 'build-code', source: 'owned:phase-review-only', review_origin: 'conducted', review_result_ref: ref });
+    const r = status(f);
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const item = r.value.current_close.route_state.items.find((entry) => entry.id === 'C-02');
+    expect(item).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'TERMINAL_REVIEW_MISSING', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(item.result).not.toBe('complete');
+  });
+
+  it('ORACLE-STATUS-SURFACE: replacing the terminal review reference with a Phase review keeps C-02 incomplete and keeps the original SHA', async () => {
+    const x = await terminalFixture();
+    const original = JSON.parse(readFileSync(join(x.f.task.taskPath, x.review.ref), 'utf8'));
+    const phaseReviewBytes = Buffer.from(JSON.stringify({ ...original, review_scope: 'phase', subject_kind: 'phase' }), 'utf8');
+    const phaseReviewRef = 'quality/reviews/phase-review-as-terminal.json';
+    writeFileSync(join(x.f.task.taskPath, phaseReviewRef), phaseReviewBytes);
+    x.raw.review = { ref: phaseReviewRef, sha256: createHash('sha256').update(phaseReviewBytes).digest('hex') };
+    const ref = x.publish();
+    expect(x.run(ref).ok).toBe(true);
+    const r = status(x.f);
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const item = r.value.current_close.route_state.items.find((entry) => entry.id === 'C-02');
+    expect(item).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'TERMINAL_REVIEW_INVALID', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(item.review_ref).toEqual({ ref: x.raw.review.ref, sha256: x.raw.review.sha256 });
+    expect(item.result).not.toBe('complete');
   });
 
   it('ORACLE-STATUS-SURFACE: light route physical action is allowed with existing authorizations, waiting after removal, allowed after restore', async () => {
@@ -611,6 +646,27 @@ describe('T004 public status current_close by route', () => {
     expect(restored.value.current_close.domains.physical_delivery.action.state).toBe('allowed');
     expect(restored.value.current_close.route_state.state).not.toBe('blocked');
     expect(restored.value.quality).toEqual(allowed.value.quality);
+    // Same snapshot + same plan default across both entries; later HEAD edits
+    // on the same confirmation/branch must be waiting with a named reason.
+    const stageSource = readFileSync(new URL('../../tools/cli/stage-runtime.mjs', import.meta.url), 'utf8');
+    expect((stageSource.match(/readActionAuthorization\s*\(/g) ?? []).length).toBe(1);
+    expect(stageSource).toMatch(/physicalInput\?\.action_originals/);
+    const physicalAction = restored.value.current_close.domains.physical_delivery.action;
+    const routeAction = restored.value.current_close.route_state.actions.find((action) => action.kind === 'external' && action.state === 'allowed' && action.actor === physicalAction.actor && action.object === physicalAction.object && action.source_ref === physicalAction.source_ref);
+    expect(routeAction).toMatchObject({ state: physicalAction.state, actor: physicalAction.actor, object: physicalAction.object, source_ref: physicalAction.source_ref, recovery_condition: physicalAction.recovery_condition, gaps: physicalAction.gaps });
+    const defaultClose = await taskCloseMain(['status', '--project=workflowhub', `--task=${id}`, `--task-path=${taskDir}`], { cwd: worktree });
+    expect(defaultClose.physical_input.plan_ref).toBe(prepared.plan_ref);
+    expect(defaultClose.physical_delivery).toMatchObject({ status: restored.value.current_close.domains.physical_delivery.status, action: physicalAction });
+    const changedHead = grants.map((path) => [path, readFileSync(path, 'utf8')]).map(([path, body]) => [path, body.replace(/"head": "[a-f0-9]+"/, `"head": "${'f'.repeat(40)}"`)]);
+    for (const [path, body] of changedHead) writeFileSync(path, body);
+    const headWaiting = t004Status(f, 'make-decision');
+    expect(headWaiting.ok, JSON.stringify(headWaiting)).toBe(true);
+    expect(headWaiting.value.current_close.domains.physical_delivery.action).toMatchObject({ state: 'waiting' });
+    expect(headWaiting.value.current_close.domains.physical_delivery.action.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'AUTHORIZATION_HEAD_MISMATCH', owner: expect.any(String), recovery_condition: expect.any(String) })]));
+    const headClose = await taskCloseMain(['status', '--project=workflowhub', `--task=${id}`, `--task-path=${taskDir}`], { cwd: worktree });
+    expect(headClose.physical_delivery.action).toMatchObject({ state: 'waiting' });
+    expect(headClose.physical_delivery.action.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'AUTHORIZATION_HEAD_MISMATCH' })]));
+    for (const [path, body] of saved) writeFileSync(path, body);
     expect(readFileSync(join(taskDir, 'task.json'))).toEqual(taskJsonBefore);
   });
 });

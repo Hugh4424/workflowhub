@@ -2,7 +2,7 @@
 // The exports are optional on purpose: before implementation the behavior
 // assertions below fail on real values (undefined item/gap), not on import.
 import { afterEach, describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as deliveryClaims from '../../runtime/task/delivery-claims.mjs';
@@ -241,7 +241,7 @@ describe('T003 light item table reads existing light readers only', () => {
     const f = lightFixture();
     const outRef = 'quality/tests/native.output';
     writeFileSync(join(f.taskPath, outRef), 'ok\n');
-    const receipt = (exit) => ({ argv: ['node', '--test'], cwd: f.taskPath, exit_code: exit, started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z', output_ref: outRef, task_id: 'route-items' });
+    const receipt = (exit, started_at = '2026-10-03T01:00:00Z') => ({ argv: ['node', '--test'], cwd: f.taskPath, exit_code: exit, started_at, ended_at: new Date(Date.parse(started_at) + 60000).toISOString().replace('.000Z', 'Z'), output_ref: outRef, task_id: 'task' });
     writeFileSync(join(f.taskPath, 'quality/tests/native.json'), JSON.stringify(receipt(0)));
     const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } };
     const good = read(base)?.items.find((entry) => entry.id === 'L-02');
@@ -250,6 +250,63 @@ describe('T003 light item table reads existing light readers only', () => {
     expect(good.evidence_dimensions).toMatchObject({ time: expect.objectContaining({ started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z' }), output: expect.objectContaining({ readable: true }) });
     writeFileSync(join(f.taskPath, 'quality/tests/native.json'), JSON.stringify(receipt(1)));
     expect(read(base)?.items.find((entry) => entry.id === 'L-02')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'LIGHT_RECEIPT_FAILED' })] });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: unrelated or foreign-task failing receipts do not decide L-02, and a superseded failure stays history', () => {
+    const f = lightFixture();
+    const outRef = 'quality/tests/native.output';
+    writeFileSync(join(f.taskPath, outRef), 'ok\n');
+    const make = (name, value) => writeFileSync(join(f.taskPath, 'quality/tests', name), JSON.stringify(value));
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } };
+    const testReceipt = (exit, started_at) => ({ argv: ['node', '--test'], cwd: f.taskPath, exit_code: exit, started_at, ended_at: started_at, output_ref: outRef, task_id: 'task' });
+    // An older failure of the same surface plus a newer pass: current result uses the latest only.
+    make('old-failed.json', testReceipt(1, '2026-10-03T01:00:00Z'));
+    make('native.json', testReceipt(0, '2026-10-03T03:00:00Z'));
+    // Unrelated command failure and a foreign-task failure are not applicable receipts.
+    make('unrelated.json', { argv: ['git', 'status'], cwd: f.taskPath, exit_code: 1, started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z', output_ref: outRef, task_id: 'task' });
+    make('foreign.json', { ...testReceipt(1, '2026-10-03T04:00:00Z'), task_id: 'another-task' });
+    const item = read(base)?.items.find((entry) => entry.id === 'L-02');
+    expect(item).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+    expect(codes(item.gaps)).toEqual(expect.arrayContaining(['CONCURRENCY_CARRIER_UNCOVERED']));
+    expect(item.receipt_selection.history).toEqual(expect.arrayContaining([expect.objectContaining({ ref: 'quality/tests/old-failed.json', reason: 'superseded-by-later-command-receipt', exit_code: 1 })]));
+    expect(item.receipt_selection.ignored).toEqual(expect.arrayContaining([
+      expect.objectContaining({ ref: 'quality/tests/unrelated.json', reason: 'not-a-test-verification-command' }),
+      expect.objectContaining({ ref: 'quality/tests/foreign.json', reason: 'foreign-task-id' }),
+    ]));
+    expect(item.result).not.toBe('missing');
+  });
+
+  it('ORACLE-ROUTE-ITEMS: a failure before the current stage window stays history and never permanently makes L-02 missing', () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'workflowhub-route-window-')));
+    roots.push(root);
+    const taskPath = join(root, 'Projects', 'workflowhub', 'tasks', 'window-task');
+    mkdirSync(join(taskPath, 'quality', 'tests'), { recursive: true });
+    writeFileSync(join(taskPath, 'quality/tests/native.output'), 'old\n');
+    writeFileSync(join(taskPath, 'task.json'), JSON.stringify({ schema_version: '1.0.0', project_name: 'workflowhub', task_id: 'window-task', created_at: '2026-10-03T00:00:00Z', target_repo_root: root, record_model: 'vnext-single-write', activation_cohort: 'post' }) + '\n');
+    writeFileSync(join(taskPath, 'facts.jsonl'), JSON.stringify({ task_id: 'window-task', record_kind: 'stage', stage: 'make-decision', source: 'owned-test', created_at: '2026-10-03T02:00:00Z' }) + '\n');
+    const oldFailure = { argv: ['node', '--test'], cwd: taskPath, exit_code: 1, started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z', output_ref: 'quality/tests/native.output', task_id: 'window-task' };
+    writeFileSync(join(taskPath, 'quality/tests/old-failed.json'), JSON.stringify(oldFailure));
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath, steps: lightSteps(), claims: { status: 'not_required', required: false, claims: {}, claim_codes: {}, gate: null, material: {}, closeout: { status: 'not_started' } }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } };
+    const historyOnly = read(base)?.items.find((entry) => entry.id === 'L-02');
+    expect(historyOnly).toMatchObject({ result: 'not_applicable', coverage: 'not_applicable', raw_result: 'not_required' });
+    expect(historyOnly.receipt_selection.history).toEqual(expect.arrayContaining([expect.objectContaining({ ref: 'quality/tests/old-failed.json', reason: 'before-stage-window' })]));
+    expect(historyOnly.result).not.toBe('missing');
+    writeFileSync(join(taskPath, 'quality/tests/current.json'), JSON.stringify({ ...oldFailure, exit_code: 0, started_at: '2026-10-03T03:00:00Z', ended_at: '2026-10-03T03:01:00Z' }));
+    const current = read(base)?.items.find((entry) => entry.id === 'L-02');
+    expect(current).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+    expect(codes(current.gaps)).toEqual(expect.arrayContaining(['CONCURRENCY_CARRIER_UNCOVERED']));
+  });
+
+  it('ORACLE-ROUTE-ITEMS: same confirmation and branch with a different HEAD never completes L-04', () => {
+    const f = lightFixture();
+    const planRef = join(f.taskPath, 'quality/evidence/close/2026-10-03-001-close-plan.json');
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null }, planRef, operations: ['commit', 'merge'], originals: { confirmations: [{ ref: 'c1', decision: 'confirmed', reply: 'approve', material_refs: [planRef], covers_plan: true }], authorizations: [{ ref: 'a1', operation: 'commit', branch: 'task/workflowhub/task', head: '1'.repeat(40), confirmation_ref: 'c1' }, { ref: 'a2', operation: 'merge', branch: 'main', head: '2'.repeat(40), confirmation_ref: 'c1' }], unreadable: [], plan: { task_branch: 'task/workflowhub/task', target_branch: 'main', source_head: '1'.repeat(40), target_head: '2'.repeat(40) }, step_heads: { task: [], target: [] } } };
+    expect(read(base)?.items.find((entry) => entry.id === 'L-04')).toMatchObject({ result: 'complete', coverage: 'covered' });
+    const wrongHead = { ...base, originals: { ...base.originals, authorizations: base.originals.authorizations.map((grant) => ({ ...grant, head: 'f'.repeat(40) })) } };
+    const item = read(wrongHead)?.items.find((entry) => entry.id === 'L-04');
+    expect(item).toMatchObject({ result: 'partial' });
+    expect(codes(item.gaps)).toContain('AUTHORIZATION_HEAD_MISMATCH');
+    expect(item.result).not.toBe('complete');
   });
 
   it('ORACLE-ROUTE-ITEMS: confirmation/authorization originals are observable and light handoff stays uncovered', () => {

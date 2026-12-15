@@ -1489,21 +1489,42 @@ function readGateDimensions(taskPath, claims) {
   return { dimensions, missing };
 }
 
-// Light-route native command receipts: the existing quality/tests/*.json capture
-// originals (argv/cwd/exit_code/started_at/ended_at/output_ref). This is the
-// same field set the final-chain command reader validates; it never invents a
-// missing field and never turns an unreadable output into a pass.
-function readLightExecutionReceipts({ taskPath } = {}) {
+// Applicable light-route native receipts. Selection is explicit: task identity
+// (task_id when present, cwd and output inside this task), a test/verification
+// command shape, the current stage time window, and the latest receipt per
+// command surface. Older failures stay as history; unrelated commands and
+// foreign-task receipts never decide the current result.
+function lightTestCommand(argv) {
+  if (!Array.isArray(argv) || !argv.length) return false;
+  const exe = basename(argv[0]);
+  const args = argv.slice(1);
+  if (/(?:^|\/)(vitest|jest|mocha|pytest|tap)(?:\.[a-z]+)?$/.test(exe)) return true;
+  if (args.some((arg) => arg === "--test" || /^--test(?:\b|=)/.test(arg))) return true;
+  if (/(?:^|\/)(node|node\.exe)$/.test(exe) && args.some((arg) => /(?:^|\/)[^/]+\.(?:test|spec)\.[cm]?jsx?$/.test(arg))) return true;
+  if (/(?:^|\/)(npm|pnpm|yarn|bun)$/.test(exe) && args.some((arg) => /^(?:test|run\s+test)(?:\b|$)/.test(arg))) return true;
+  if (args.some((arg) => /(?:^|\/)(?:run-checks|verify-structure|check-stage-steps|check-specs-archive)(?:\.mjs)?$/.test(arg))) return true;
+  if (/(?:^|\/)(npx|pnpm|yarn|npm)$/.test(exe) && args.some((arg) => /(?:^|\/)(vitest|jest|pytest|mocha)$/.test(arg))) return true;
+  return false;
+}
+function readLightExecutionReceipts({ taskPath, stage } = {}) {
   if (!text(taskPath)) return { receipts: null, reason: "taskPath is unavailable" };
   const root = resolve(taskPath);
   let manifest = null;
   try { manifest = JSON.parse(readFileSync(join(root, "task.json"), "utf8")); }
   catch { manifest = null; }
+  const taskId = text(manifest?.task_id) ? manifest.task_id : basename(root);
+  let windowStart = null;
+  try {
+    const rows = readTaskFacts(root);
+    const stageRow = [...rows].reverse().find((row) => row?.record_kind === "stage" && row.stage === (text(stage) ? stage : "make-decision"));
+    const created = Date.parse(String(stageRow?.created_at ?? ""));
+    if (Number.isFinite(created)) windowStart = created;
+  } catch { /* no facts: no stage window to apply */ }
   const allowedCwds = new Set([root, manifest?.target_repo_root, manifest?.workspace_root, manifest?.target_repo_root ? resolve(dirname(manifest.target_repo_root), `${basename(manifest.target_repo_root)}-${manifest.task_id ?? basename(root)}`) : null].filter((value) => typeof value === "string" && value));
   let names;
   try { names = readdirSync(join(root, "quality", "tests")).filter((name) => name.endsWith(".json")).sort(); }
   catch (error) { if (error.code === "ENOENT") return { receipts: [] }; return { receipts: null, reason: error.message }; }
-  const receipts = [];
+  const receipts = [], history = [], ignored = [];
   for (const name of names) {
     const ref = `quality/tests/${name}`;
     let value;
@@ -1512,14 +1533,31 @@ function readLightExecutionReceipts({ taskPath } = {}) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue;
     if (!Array.isArray(value.argv) || !value.argv.length || !value.argv.every((entry) => typeof entry === "string")) continue;
     if (!Number.isInteger(value.exit_code) || !text(value.cwd)) continue;
+    if (value.task_id !== undefined && value.task_id !== taskId) { ignored.push({ ref, reason: "foreign-task-id" }); continue; }
     const cwd = resolve(value.cwd);
     if (!allowedCwds.has(cwd)) continue;
+    if (!lightTestCommand(value.argv)) { ignored.push({ ref, reason: "not-a-test-verification-command" }); continue; }
     const start = Date.parse(String(value.started_at ?? "")), end = Date.parse(String(value.ended_at ?? ""));
     if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) { receipts.push({ ref, invalid: "timing" }); continue; }
     const outputPath = text(value.output_ref) ? resolve(root, value.output_ref) : null;
+    if (!outputPath || !outputPath.startsWith(`${root}${sep}`)) { ignored.push({ ref, reason: "output-outside-this-task" }); continue; }
+    if (windowStart !== null && start < windowStart) { history.push({ ref, receipt: value, reason: "before-stage-window" }); continue; }
     receipts.push({ ref, receipt: value, output_readable: Boolean(outputPath && existsSync(outputPath)) });
   }
-  return { receipts, allowedCwds: [...allowedCwds] };
+  const grouped = new Map(), current = [];
+  for (const entry of receipts) {
+    if (!entry.receipt) { current.push(entry); continue; }
+    const key = entry.receipt.argv.join("\0");
+    const list = grouped.get(key) ?? [];
+    list.push(entry);
+    grouped.set(key, list);
+  }
+  for (const list of grouped.values()) {
+    list.sort((left, right) => Date.parse(left.receipt.started_at) - Date.parse(right.receipt.started_at) || left.ref.localeCompare(right.ref));
+    current.push(list.at(-1));
+    for (const older of list.slice(0, -1)) history.push({ ref: older.ref, receipt: older.receipt, reason: "superseded-by-later-command-receipt" });
+  }
+  return { receipts: current, history, ignored, allowedCwds: [...allowedCwds], taskId, windowStart };
 }
 
 function lightStepRows(input, subroute, requiredIds) {
@@ -1554,7 +1592,7 @@ function lightItems(input, classification, shared) {
   {
     const claims = input.claims;
     const view = readGateDimensions(input.taskPath, claims);
-    const light = readLightExecutionReceipts(input);
+    const light = readLightExecutionReceipts({ taskPath: input.taskPath, stage: input.stage });
     const sourceRefs = ["runtime/task/delivery-claims.mjs#readDeliveryClaims", claims?.gate?.ref, claims?.closeout?.envelope_ref];
     let result = "unknown", coverage = "uncovered", gaps = [], raw_result;
     let evidenceDimensions = view.dimensions;
@@ -1611,10 +1649,18 @@ function lightItems(input, classification, shared) {
     if (!nativeReceipts.length && result === "unknown" && claims?.status === "pass") {
       for (const dimension of view.missing) gaps.push({ code: "EVIDENCE_DIMENSION_MISSING", message: `执行证据缺既有维度：${dimension}`, owner: ROUTE_OWNERS.runner, recovery_condition: `补齐既有 gate 原件的 ${dimension} 字段后重读；不新增留证字段。` });
     }
+    const itemExtra = {};
+    if (raw_result) itemExtra.raw_result = raw_result;
+    if ((light.history ?? []).length || (light.ignored ?? []).length) {
+      itemExtra.receipt_selection = {
+        history: (light.history ?? []).map((entry) => ({ ref: entry.ref, reason: entry.reason, exit_code: entry.receipt?.exit_code ?? null, started_at: entry.receipt?.started_at ?? null })),
+        ignored: light.ignored ?? [],
+      };
+    }
     items.push(routeItem({
       id: "L-02", title: "实际验证/运行回执", result, coverage, source_refs: sourceRefs, gaps,
       evidence_dimensions: evidenceDimensions,
-      ...(raw_result ? { extra: { raw_result } } : {}),
+      ...(Object.keys(itemExtra).length ? { extra: itemExtra } : {}),
       action: routeAction({ actor: ROUTE_OWNERS.runner, object: "L-02 实际验证/运行回执", source_ref: firstOpenRef(sourceRefs, "runtime/task/delivery-claims.mjs#readDeliveryClaims"), recovery_condition: gaps[0]?.recovery_condition ?? null }),
     }));
   }
@@ -1664,6 +1710,7 @@ function lightItems(input, classification, shared) {
     if (!planRef && (originals?.authorizations ?? []).length === 0) { result = "not_applicable"; coverage = "not_applicable"; }
     else if (!planRef) gaps = [{ code: "CONFIRMATION_PLAN_MISSING", message: "存在既有授权原件但没有当前 close plan；不能证明收口范围", owner: ROUTE_OWNERS.close, recovery_condition: "先按原入口取得该任务的 close plan 后重读。" }];
     else if (!originals) gaps = [{ code: "CONFIRMATION_READER_UNAVAILABLE", message: "未取得既有确认/授权原件读法；不能判为已授权", owner: ROUTE_OWNERS.close, recovery_condition: "由既有 readActionAuthorization 读取原件后重读。" }];
+    else if (originals.plan_read?.status === "failed") { result = "unavailable"; coverage = "uncovered"; gaps = [{ code: originals.plan_read.code ?? "AUTHORIZATION_PLAN_UNAVAILABLE", message: `当前 close plan 读取或校验失败：${originals.plan_read.reason ?? "unknown"}（ref=${originals.plan_read.ref ?? planRef}）`, owner: "关闭 owner/plan 原件 owner", recovery_condition: "修复 plan 原件或读取后重读；不自动授权。" }]; }
     else if ((originals.unreadable ?? []).length) { result = "unavailable"; gaps = [{ code: "AUTHORIZATION_UNREADABLE", message: `既有确认/授权原件读不到：${originals.unreadable.map((row) => row?.ref ?? "unknown").join(", ")}`, owner: ROUTE_OWNERS.close, recovery_condition: "恢复既有确认/授权原件可读性后重读；读不到不是已授权。" }]; }
     else {
       // A close confirmation must cover this exact plan; any ordinary
@@ -1671,7 +1718,13 @@ function lightItems(input, classification, shared) {
       // authorization for a close.
       const confirmed = rows.filter((row) => row?.decision === "confirmed" && text(row?.reply) && row?.covers_plan === true && Array.isArray(row?.material_refs) && row.material_refs.includes(planRef));
       const rejected = rows.filter((row) => row?.decision === "rejected");
-      if (!confirmed.length) { result = "missing"; coverage = "covered"; gaps = [{ code: "CONFIRMATION_MISSING", message: rows.length ? "既有确认原件只有被拒绝或未确认的答复" : "缺该路线收口需要的既有确认原件", owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口记录对该计划的 confirmed 答复后重读；不自动确认。" }]; }
+      const confirmationFailures = (Array.isArray(originals.failures) ? originals.failures : []).filter((failure) => failure && failure.kind === "confirmation" && text(failure.code));
+      if (!confirmed.length) {
+        result = "missing"; coverage = "covered";
+        gaps = confirmationFailures.length
+          ? confirmationFailures.slice(0, 8).map((failure) => ({ code: failure.code, message: `既有确认原件未覆盖当前 plan：${failure.reason ?? failure.code}（ref=${failure.ref ?? "unknown"}）`, owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口恢复/重做该确认原件后重读；不自动确认。" }))
+          : [{ code: "CONFIRMATION_MISSING", message: rows.length ? "既有确认原件只有被拒绝或未确认的答复" : "缺该路线收口需要的既有确认原件", owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口记录对该计划的 confirmed 答复后重读；不自动确认。" }];
+      }
       else if (rejected.length) { result = "partial"; coverage = "covered"; gaps = [{ code: "CONFIRMATION_MISSING", message: `${rejected.length} 份既有确认原件被拒绝；部分原件未覆盖`, owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口重新取得未覆盖部分的确认答复后重读。" }]; }
       else if (!rawOperations.length) gaps = [{ code: "AUTHORIZATION_SCOPE_UNKNOWN", message: "存在 close plan 但没有既有动作范围；不能证明授权覆盖", owner: ROUTE_OWNERS.close, recovery_condition: "由既有 close plan 读出动作范围后重读。" }];
       else {
@@ -1684,14 +1737,30 @@ function lightItems(input, classification, shared) {
           if (["merge", "archive", "push", "cleanup"].includes(rawOperation)) return text(planInfo.target_branch) ? planInfo.target_branch : null;
           return null;
         };
-        const missingOperations = rawOperations.filter((rawOperation) => {
+        const headsFor = (rawOperation) => {
+          if (!planInfo) return [];
+          const taskAction = ["commit", "pr", "push-task"].includes(rawOperation);
+          const initial = taskAction ? planInfo.source_head : planInfo.target_head;
+          const stepHeads = taskAction ? originals.step_heads?.task : originals.step_heads?.target;
+          return [initial, ...(Array.isArray(stepHeads) ? stepHeads : [])].filter(text);
+        };
+        const missingOperations = [], headMismatches = [], headUnverified = [];
+        for (const rawOperation of rawOperations) {
           const operation = rawOperation === "push-task" ? "push" : rawOperation;
           const branch = branchFor(rawOperation);
-          return !grants.some((grant) => grant.operation === operation && (branch === null || grant.branch === branch));
-        });
-        if (missingOperations.length) {
+          const candidates = grants.filter((grant) => grant.operation === operation && (branch === null || grant.branch === branch));
+          if (!candidates.length) { missingOperations.push(rawOperation); continue; }
+          if (planInfo) {
+            const allowedHeads = headsFor(rawOperation);
+            if (!allowedHeads.length) { headUnverified.push(rawOperation); continue; }
+            if (!candidates.some((grant) => allowedHeads.includes(grant.head))) { headMismatches.push(rawOperation); continue; }
+          }
+        }
+        if (missingOperations.length || headMismatches.length || headUnverified.length) {
           result = grants.length ? "partial" : "missing"; coverage = "covered";
           gaps = missingOperations.map((operation) => ({ code: grants.length ? "AUTHORIZATION_NARROWED" : "AUTHORIZATION_MISSING", message: `${grants.length ? "既有授权原件未覆盖动作范围" : "缺该动作范围的既有授权原件"}：${operation}`, owner: ROUTE_OWNERS.close, recovery_condition: "用既有入口补齐或收窄该动作授权后重读；不自动授权。" }));
+          for (const operation of headMismatches) gaps.push({ code: "AUTHORIZATION_HEAD_MISMATCH", message: `既有授权原件 HEAD 不覆盖当前事务已知 HEAD：${operation}；执行路径会以 AUTHORIZATION_HEAD_MISMATCH 拒绝`, owner: ROUTE_OWNERS.close, recovery_condition: "按当前事务 HEAD 重新记录该动作授权后重读；不自动授权。" });
+          for (const operation of headUnverified) gaps.push({ code: "AUTHORIZATION_HEAD_UNVERIFIED", message: `缺当前事务已知 HEAD（plan source/target head 或已完成动作记录），不能证明授权 HEAD 覆盖：${operation}`, owner: ROUTE_OWNERS.close, recovery_condition: "补齐 plan head 或已完成动作记录后重读。" });
         } else { result = "complete"; coverage = "covered"; }
       }
     }

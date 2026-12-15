@@ -108,19 +108,27 @@ export function readActionAuthorization({ taskDir, planRef = null } = {}) {
   // Reuse the existing acceptedConfirmation gate instead of keeping a second,
   // weaker coverage predicate. A confirmation is "covering" only when the same
   // stage, exact plan bytes, sha/remote fragments and current remote identity
-  // all hold; any read failure stays not-covering.
+  // all hold; a failure stays not-covering but keeps its real reason/ref so a
+  // reader never flattens plan/remote/rejection failures into "missing".
   let acceptedContext = null, acceptedPlan = null;
+  let planReadFailure = null;
   if (known(planRef)) {
     try {
       acceptedContext = contextForPlan(taskDir, planRef);
       acceptedPlan = readPlan(acceptedContext, planRef);
-    } catch { acceptedContext = null; acceptedPlan = null; }
+    } catch (error) {
+      acceptedContext = null; acceptedPlan = null;
+      planReadFailure = { code: error.code ?? "PLAN_UNREADABLE", reason: error.message, ref: planRef };
+    }
   }
-  const confirmations = [], authorizations = [], unreadable = [];
-  const coversPlan = (ref) => {
-    if (!acceptedContext || !acceptedPlan) return false;
-    try { acceptedConfirmation(acceptedContext, planRef, ref, acceptedPlan); return true; }
-    catch { return false; }
+  const confirmations = [], authorizations = [], unreadable = [], failures = [];
+  if (planReadFailure) failures.push({ kind: "plan", ...planReadFailure });
+  const coverageOf = (ref) => {
+    if (!acceptedContext || !acceptedPlan) return { covers: false, failure: planReadFailure ? { code: planReadFailure.code, reason: planReadFailure.reason, ref: planRef } : null };
+    try { acceptedConfirmation(acceptedContext, planRef, ref, acceptedPlan); return { covers: true, failure: null }; }
+    catch (error) {
+      return { covers: false, failure: { code: error.code ?? "CONFIRMATION_COVERAGE_FAILED", reason: error.message, ref } };
+    }
   };
   for (const directory of [join(root, "quality", "evidence", "human-confirmations"), join(root, "quality", "confirmations")]) {
     let names;
@@ -131,6 +139,9 @@ export function readActionAuthorization({ taskDir, planRef = null } = {}) {
       try {
         const value = JSON.parse(readFileSync(ref, "utf8"));
         if (!value || typeof value !== "object" || Array.isArray(value)) { unreadable.push({ ref, reason: "confirmation record is not an object" }); continue; }
+        const coverage = planRef ? coverageOf(ref) : { covers: undefined, failure: null };
+        const relevantToPlan = Boolean(planRef && Array.isArray(value.material_refs) && value.material_refs.includes(planRef));
+        if (planRef && !coverage.covers && coverage.failure && relevantToPlan && !planReadFailure) failures.push({ kind: "confirmation", ...coverage.failure });
         confirmations.push({
           ref,
           stage: value.stage ?? null,
@@ -139,7 +150,7 @@ export function readActionAuthorization({ taskDir, planRef = null } = {}) {
           material_refs: Array.isArray(value.material_refs) ? [...value.material_refs] : null,
           head: value.head ?? null,
           created_at: value.created_at ?? null,
-          ...(planRef ? { covers_plan: coversPlan(ref) } : {}),
+          ...(planRef ? { covers_plan: coverage.covers, ...(coverage.failure ? { cover_failure: coverage.failure } : {}) } : {}),
         });
       } catch (error) { unreadable.push({ ref, reason: error.message }); }
     }
@@ -165,7 +176,13 @@ export function readActionAuthorization({ taskDir, planRef = null } = {}) {
   }
   return {
     taskDir: root, plan_ref: known(planRef) ? planRef : null,
-    plan: acceptedPlan ? { task_branch: acceptedPlan.task_branch ?? null, target_branch: acceptedPlan.target_branch ?? null } : null,
+    plan: acceptedPlan ? {
+      task_branch: acceptedPlan.task_branch ?? null, target_branch: acceptedPlan.target_branch ?? null,
+      source_head: acceptedPlan.source?.head ?? null, target_head: acceptedPlan.target_head ?? null,
+      remote: acceptedPlan.remote ?? null,
+    } : null,
+    plan_read: planReadFailure ? { status: "failed", ...planReadFailure } : { status: "ok" },
+    failures,
     confirmations, authorizations, unreadable,
   };
 }
@@ -935,6 +952,17 @@ export async function inspectDeliveryCloseState({ taskDir, planRef, actor } = {}
   const actions = actionFacts(c, planRef);
   const commitAction = actions.find(row => row.operation === "commit" && row.status === "completed");
   const validOid = value => typeof value === "string" && /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(value);
+  // One read-only snapshot feeds both the projection's physical action and the
+  // route actions. Head bindings come from the same action records the
+  // execution path's knownHeads uses, so an authorization for another HEAD is
+  // never displayed as executable.
+  const actionSnapshot = {
+    ...actionOriginals,
+    step_heads: {
+      task: actions.filter(row => row.status === "completed").map(row => row.source_head).filter(validOid),
+      target: actions.filter(row => row.status === "completed").map(row => row.target_head).filter(validOid),
+    },
+  };
   const existingHead = row => validOid(row.source_head) && git(c.root, ["cat-file", "-e", `${row.source_head}^{commit}`], { optional: true }).status === 0;
   let sourceCommit = task ?? actions.filter(row => row.status === "completed" && existingHead(row)).at(-1)?.source_head ?? commitAction?.source_head ?? plan.source.head;
   let sourceAnchor = task ?? (remoteTask.status === "available" ? remoteTask.oid : null);
@@ -1097,7 +1125,7 @@ export async function inspectDeliveryCloseState({ taskDir, planRef, actor } = {}
   const physicalInput = {
     task_id: plan.task_id, plan, plan_ref: planRef, source_ref: planRef, actor: actionActor,
     facts, step_records: verifiedActions, workspace_mode: c.manifest.workspace_mode,
-    action_originals: actionOriginals,
+    action_originals: actionSnapshot,
     ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}),
   };
   const physical = derivePhysicalDeliveryStatus(physicalInput);

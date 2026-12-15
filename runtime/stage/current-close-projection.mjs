@@ -88,6 +88,14 @@ function resolveActionAuthorization(action, originals = {}) {
   const confirmations = Array.isArray(source.confirmations) ? source.confirmations : [];
   const authorizations = Array.isArray(source.authorizations) ? source.authorizations : [];
   const unreadable = Array.isArray(source.unreadable) ? source.unreadable : [];
+  const planRead = source.plan_read && typeof source.plan_read === "object" ? source.plan_read : null;
+  if (planRead && planRead.status === "failed") {
+    return { state: "unknown", gaps: [actionGap(
+      planRead.code ?? "AUTHORIZATION_PLAN_UNAVAILABLE",
+      `当前 close plan 读取或校验失败：${planRead.reason ?? "unknown"}（ref=${known(planRead.ref) ? planRead.ref : planRef}）；不能判为已授权`,
+      "关闭 owner/plan 原件 owner", "修复 plan 原件或读取后重读；不自动授权",
+    )] };
+  }
   if (unreadable.length) {
     return { state: "waiting", gaps: unreadable.slice(0, 8).map((row) => actionGap("AUTHORIZATION_UNREADABLE", `既有确认/授权原件读不到：${known(row?.ref) ? row.ref : "unknown"}；不能判为已授权`)) };
   }
@@ -101,6 +109,18 @@ function resolveActionAuthorization(action, originals = {}) {
   });
   const covering = coveringRows.map(valueOf);
   if (!covering.length) {
+    const failures = (Array.isArray(source.failures) ? source.failures : [])
+      .filter((failure) => failure && failure.kind === "confirmation" && known(failure.code));
+    if (failures.length) {
+      return {
+        state: "waiting",
+        gaps: failures.slice(0, 8).map((failure) => actionGap(
+          failure.code,
+          `既有确认原件未覆盖当前 plan：${failure.reason ?? failure.code}（ref=${known(failure.ref) ? failure.ref : "unknown"}）`,
+          "关闭 owner/human-confirm owner 与原件 owner", "按既有入口恢复/重做该确认原件后重读；不自动确认",
+        )),
+      };
+    }
     return { state: "waiting", gaps: [actionGap("CONFIRMATION_MISSING", `既有已确认原件未覆盖当前 plan：${planRef}`)] };
   }
   const confirmationRefs = new Set(coveringRows.map((row) => row?.ref ?? row?.path).filter(known));
@@ -112,19 +132,42 @@ function resolveActionAuthorization(action, originals = {}) {
     if (["merge", "archive", "push", "cleanup"].includes(rawOperation)) return known(planInfo.target_branch) ? planInfo.target_branch : null;
     return null;
   };
-  const missingOperations = operations.filter((rawOperation) => {
+  const headsFor = (rawOperation) => {
+    if (!planInfo) return [];
+    const taskAction = ["commit", "pr", "push-task"].includes(rawOperation);
+    const initial = taskAction ? planInfo.source_head : planInfo.target_head;
+    const stepHeads = taskAction ? source.step_heads?.task : source.step_heads?.target;
+    return [initial, ...(Array.isArray(stepHeads) ? stepHeads : [])].filter(known);
+  };
+  const missingOperations = [], headMismatches = [], headUnverified = [];
+  for (const rawOperation of operations) {
     const operation = rawOperation === "push-task" ? "push" : rawOperation;
     const branch = branchFor(rawOperation);
-    return !grants.some((grant) => grant.operation === operation && (branch === null || grant.branch === branch));
-  });
-  if (missingOperations.length) {
+    const candidates = grants.filter((grant) => grant.operation === operation && (branch === null || grant.branch === branch));
+    if (!candidates.length) { missingOperations.push(rawOperation); continue; }
+    if (planInfo) {
+      const allowedHeads = headsFor(rawOperation);
+      if (!allowedHeads.length) { headUnverified.push(rawOperation); continue; }
+      if (!candidates.some((grant) => allowedHeads.includes(grant.head))) { headMismatches.push(rawOperation); continue; }
+    }
+  }
+  if (missingOperations.length || headMismatches.length || headUnverified.length) {
     const narrowed = grants.length > 0;
+    const gapsOut = missingOperations.map((operation) => actionGap(
+      narrowed ? "AUTHORIZATION_NARROWED" : "AUTHORIZATION_MISSING",
+      `${narrowed ? "既有授权原件未覆盖动作范围" : "缺该动作范围的授权原件"}：${operation}`,
+    ));
+    for (const operation of headMismatches) gapsOut.push(actionGap(
+      "AUTHORIZATION_HEAD_MISMATCH",
+      `既有授权原件 HEAD 不覆盖当前事务已知 HEAD：${operation}；执行路径会以 AUTHORIZATION_HEAD_MISMATCH 拒绝`,
+    ));
+    for (const operation of headUnverified) gapsOut.push(actionGap(
+      "AUTHORIZATION_HEAD_UNVERIFIED",
+      `缺当前事务已知 HEAD（plan source/target head 或已完成动作记录），不能证明授权 HEAD 覆盖：${operation}`,
+    ));
     return {
       state: "waiting",
-      gaps: missingOperations.map((operation) => actionGap(
-        narrowed ? "AUTHORIZATION_NARROWED" : "AUTHORIZATION_MISSING",
-        `${narrowed ? "既有授权原件未覆盖动作范围" : "缺该动作范围的授权原件"}：${operation}`,
-      )),
+      gaps: gapsOut,
     };
   }
   return { state: "allowed", gaps: [] };

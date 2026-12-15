@@ -3159,35 +3159,68 @@ function statusResolveAction(action, { actionOriginals, planRef, operations }) {
   const originals = { ...(actionOriginals ?? {}), plan_ref: planRef ?? null, operations };
   return { ...action, state: resolveActionState(action, originals) };
 }
-function statusReviewItem({ taskPath, refValue, origin, assessment, taskId }) {
-  const ref = typeof refValue === "string"
-    ? refValue
-    : (refValue && typeof refValue === "object"
-      ? (typeof refValue.ref === "string" ? refValue.ref : typeof refValue.value === "string" ? refValue.value : null)
-      : null);
-  const owner = "审查 owner/审查记录 owner";
-  const sourceRefs = ["tools/cli/stage-runtime.mjs#terminalAssessmentQuality", ref].filter(Boolean);
-  let result = "unknown", coverage = "uncovered", gaps = [], record = null;
-  if (!assessment && origin === "not_run") gaps = [statusGap("REVIEW_NOT_RUN", "当前行 review_origin=not_run；终末审查事实未运行", owner, "按既有独立审查入口产出审查事实后重读。")];
-  else if (!assessment && origin === "unavailable") { result = "unavailable"; gaps = [statusGap("REVIEW_UNAVAILABLE", "既有审查来源不可用", "审查 provider owner", "恢复既有审查来源后重读；不可用不是通过。")]; }
-  else if (!ref) { result = assessment ? "missing" : "unknown"; coverage = assessment ? "covered" : "uncovered"; gaps = [statusGap("REVIEW_FACT_MISSING", "终末要求审查但缺可打开的质量原件引用", owner, "补齐既有审查原件引用后重读。")]; }
-  else {
-    let readFailure = null;
-    if (typeof ref !== "string" || !ref.startsWith("quality/reviews/") || ref.includes("..")) readFailure = "invalid";
-    else if (typeof taskPath === "string" && taskPath) {
-      try { record = JSON.parse(readFileSync(join(taskPath, ref), "utf8")); }
-      catch (error) { readFailure = error.code === "ENOENT" ? "missing" : "unreadable"; }
-    } else readFailure = "missing";
-    if (readFailure === "missing") gaps = [statusGap("REVIEW_FACT_MISSING", `既有审查原件读不到：${ref}`, owner, "恢复既有审查原件可读性后重读。")];
-    else if (readFailure) { result = "unavailable"; gaps = [statusGap("REVIEW_FACT_UNREADABLE", `既有审查原件不可读：${ref}`, owner, "恢复既有审查原件可读性后重读。")]; }
-    else if (record?.status === "available") { result = "complete"; coverage = "covered"; }
-    else if (["available-with-failures", "incomplete"].includes(record?.status)) { result = "partial"; coverage = "covered"; gaps = [statusGap("REVIEW_FACT_PARTIAL", `既有审查记录含失败/未覆盖来源：status=${record.status}`, owner, "补齐失败/未覆盖来源或重跑该审查后重读；只显示事实，不证明行为通过。")]; }
-    else if (record?.status === "unavailable") { result = "unavailable"; gaps = [statusGap("REVIEW_UNAVAILABLE", "既有审查记录 status=unavailable", owner, "恢复既有审查来源后重读。")]; }
-    else gaps = [statusGap("REVIEW_FACT_UNKNOWN", `既有审查记录 status=${record?.status ?? "unknown"}；不能判为已验`, owner, "核对既有审查记录后重读。")];
+function statusReviewRef(value) {
+  if (typeof value === "string") return { ref: value, sha256: null };
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (typeof value.ref === "string") return { ref: value.ref, sha256: typeof value.sha256 === "string" ? value.sha256 : null };
+    if (typeof value.value === "string") return { ref: value.value, sha256: null };
   }
+  return null;
+}
+// C-02 only accepts the current task's terminal review original. It reuses the
+// same identity/version/scope/current-publication checks the terminal
+// assessment applies and keeps the original ref+sha256 instead of degrading it
+// to a bare path. A Phase-only review never stands in for the terminal one.
+function statusReviewItem({ taskPath, assessment, quality, taskId, stage }) {
+  const owner = "审查 owner/审查记录 owner";
+  const currentRef = statusReviewRef(quality?.review_result_ref);
+  const reviewRef = statusReviewRef(assessment?.review_result_ref);
+  const sourceRefs = ["tools/cli/stage-runtime.mjs#terminalAssessmentQuality", reviewRef?.ref, currentRef && currentRef.ref !== reviewRef?.ref ? currentRef.ref : null].filter(Boolean);
+  let result = "unknown", coverage = "uncovered", gaps = [], record = null;
+  const setFailure = (resultValue, code, message, recovery, ownerValue = owner) => {
+    result = resultValue;
+    coverage = resultValue === "unavailable" ? "uncovered" : "covered";
+    gaps = [statusGap(code, message, ownerValue, recovery)];
+  };
+  if (!assessment) {
+    if (quality?.review_origin === "not_run") setFailure("unknown", "REVIEW_NOT_RUN", "当前行 review_origin=not_run；终末审查事实未运行", "按既有独立审查入口产出终末审查事实后重读。");
+    else if (quality?.review_origin === "unavailable") setFailure("unavailable", "REVIEW_UNAVAILABLE", "既有审查来源不可用", "恢复既有审查来源后重读；不可用不是通过。");
+    else setFailure("missing", "TERMINAL_REVIEW_MISSING", "无终末审查原件；仅 Phase/其它 review_result_ref 不作为 C-02 终末事实", "按既有终末审查入口产出当前任务 terminal 审查后重读。");
+  } else if (!reviewRef) setFailure("missing", "TERMINAL_REVIEW_MISSING", "终末验收原件缺终末审查引用；终末要求审查而无有效原件", "按既有终末审查入口补当前任务 terminal 审查原件后重读。");
+  else if (!reviewRef.sha256) setFailure("missing", "TERMINAL_REVIEW_SHA_MISSING", `终末审查引用缺 sha256：${reviewRef.ref}；不能核对版本`, "补带 sha256 的原终末 review ref 后重读。");
+  else if (typeof reviewRef.ref !== "string" || !reviewRef.ref.startsWith("quality/reviews/") || reviewRef.ref.includes("..") || typeof taskPath !== "string" || !taskPath) setFailure("unavailable", "TERMINAL_REVIEW_UNREADABLE", `终末审查原件引用不可读或越界：${reviewRef.ref ?? "unknown"}`, "恢复原终末审查原件可读性后重读。");
+  else {
+    let bytes = null, readFailure = null;
+    try { bytes = readFileSync(join(taskPath, reviewRef.ref)); }
+    catch (error) { readFailure = error.code === "ENOENT" ? "missing" : "unreadable"; }
+    if (readFailure) setFailure("unavailable", "TERMINAL_REVIEW_UNREADABLE", `终末审查原件读不到：${reviewRef.ref}（${readFailure}）`, "恢复原终末审查原件可读性后重读。");
+    else if (sha256(bytes) !== reviewRef.sha256) setFailure("missing", "TERMINAL_REVIEW_SHA_MISMATCH", `终末审查原件字节与 ref.sha256 不符（替换引用）：${reviewRef.ref}`, "重新取得原终末审查原件或按其真实 sha256 重读；不把替换件当终末事实。");
+    else {
+      try { record = JSON.parse(bytes.toString("utf8")); } catch { record = null; }
+      const invalid = !record ? "不是可解析 JSON"
+        : record.version !== "wh-review-result.v1" ? `version 不是 wh-review-result.v1（${record.version ?? "缺"}）`
+          : record.authoritative !== false ? "authoritative 不是 false"
+            : record.task_id !== taskId ? `task_id 不是当前任务（${record.task_id ?? "缺"}）`
+              : stage && record.stage !== stage ? `stage 不是 ${stage}（${record.stage ?? "缺"}）`
+                : record.review_scope !== "terminal" ? `review_scope 不是 terminal（${record.review_scope ?? "缺"}）`
+                  : record.subject_kind !== "worktree" ? `subject_kind 不是 worktree（${record.subject_kind ?? "缺"}）` : null;
+      if (invalid) setFailure("missing", "TERMINAL_REVIEW_INVALID", `终末审查身份/版本校验失败：${invalid}；ref=${reviewRef.ref} sha256=${reviewRef.sha256}`, "按既有终末审查入口重出当前任务 terminal 审查后重读；不把 Phase 审查当终末。");
+      else if (quality?.review_origin !== "conducted" || !currentRef || currentRef.ref !== reviewRef.ref) setFailure("missing", "TERMINAL_REVIEW_INVALID", `当前发布的 review_result_ref 不是本终末审查原件（当前=${currentRef?.ref ?? "缺"}，原件=${reviewRef.ref}）`, "按既有入口发布当前终末审查后重读。");
+      else {
+        const reviewGaps = (assessment.gaps ?? []).filter((gap) => /^(terminal review:|providers:|provider |review:|coverage:)/.test(String(gap)));
+        if (reviewGaps.length) { result = "partial"; coverage = "covered"; gaps = [statusGap("REVIEW_FACT_PARTIAL", `终末审查记录含失败/未覆盖来源：${reviewGaps.slice(0, 3).join("；")}`, owner, "补齐失败/未覆盖来源或重跑该审查后重读；只显示事实，不证明行为通过。")]; }
+        else if (record.status === "available") { result = "complete"; coverage = "covered"; }
+        else if (["available-with-failures", "incomplete"].includes(record.status)) { result = "partial"; coverage = "covered"; gaps = [statusGap("REVIEW_FACT_PARTIAL", `既有终末审查记录含失败/未覆盖来源：status=${record.status}`, owner, "补齐失败/未覆盖来源或重跑该审查后重读；只显示事实，不证明行为通过。")]; }
+        else if (record.status === "unavailable") { result = "unavailable"; gaps = [statusGap("REVIEW_UNAVAILABLE", "既有终末审查记录 status=unavailable", owner, "恢复既有终末审查来源后重读。")]; }
+        else { result = "unknown"; coverage = "uncovered"; gaps = [statusGap("REVIEW_FACT_UNKNOWN", `既有终末审查记录 status=${record.status ?? "unknown"}；不能判为已验`, owner, "核对既有终末审查记录后重读。")]; }
+      }
+    }
+  }
+  const finalRef = reviewRef ?? currentRef;
   return {
-    id: "C-02", title: "终末审查事实", result, coverage, source_refs: sourceRefs, gaps,
-    evidence_dimensions: { identity: record ? { task_id: record.task_id ?? null, stage: record.stage ?? null, ref } : null, location: null, time: null, input: null, output: null, real_user_action: null, concurrency: null },
+    id: "C-02", title: "终末审查事实", result, coverage, source_refs: [...new Set(sourceRefs)], gaps,
+    ...(reviewRef ? { review_ref: { ...reviewRef } } : {}),
+    evidence_dimensions: { identity: record ? { task_id: record.task_id ?? null, stage: record.stage ?? null, ref: finalRef?.ref ?? null, sha256: finalRef?.sha256 ?? null, review_scope: record.review_scope ?? null } : null, location: null, time: null, input: null, output: null, real_user_action: null, concurrency: null },
     action: statusRouteAction({ actor: "审查 owner/审查记录 owner", object: "C-02 终末审查事实", source_ref: sourceRefs[0], recovery_condition: gaps[0]?.recovery_condition ?? null }),
   };
 }
@@ -3219,14 +3252,22 @@ async function statusCurrentClose({ context, rows, explicitStage, row, assessmen
     try { inspected = await inspectDeliveryCloseState({ taskDir: taskPath, ...(planRef ? { planRef } : {}) }); }
     catch (error) { inspectError = error.message; }
   }
+  // Normal path: inspectDeliveryCloseState already read one originals snapshot
+  // into physical_input. If inspect itself failed, read that snapshot exactly
+  // once here and hand it to both the projection and the route layer.
+  let fallbackActionOriginals = null;
+  if (!inspected?.physical_input) {
+    try { fallbackActionOriginals = readActionAuthorization({ taskDir: taskPath, ...(planRef ? { planRef } : {}) }); }
+    catch { fallbackActionOriginals = null; }
+  }
   const physicalInput = inspected?.physical_input ?? {
     task_id: context.identity.taskId, plan: null, plan_ref: null, source_ref: null, actor: "关闭 owner",
-    facts: {}, step_records: [], action_originals: null, ...(inspectError ? { read_error: inspectError } : {}),
+    facts: {}, step_records: [], action_originals: fallbackActionOriginals, ...(inspectError ? { read_error: inspectError } : {}),
   };
   const operations = statusOperations(physicalInput?.plan);
-  let actionOriginals = null;
-  try { actionOriginals = readActionAuthorization({ taskDir: taskPath, ...(planRef ? { planRef } : {}) }); }
-  catch (error) { actionOriginals = { confirmations: [], authorizations: [], unreadable: [{ ref: taskPath, reason: error.message }] }; }
+  // One snapshot only: the same physical_input.action_originals that fed the
+  // projection's physical action also feeds the route items/actions.
+  const actionOriginals = physicalInput?.action_originals ?? null;
   let claims = null;
   if (classification.route === "complex" || classification.route === "light" || explicitStage === "build-code") {
     try { claims = readDeliveryClaims({ taskPath }); }
@@ -3313,7 +3354,7 @@ async function statusCurrentClose({ context, rows, explicitStage, row, assessmen
         action: statusRouteAction({ actor: owner, object: "C-01 复杂终末验收项", source_ref: "tools/cli/stage-runtime.mjs#terminalAssessmentQuality", recovery_condition: gaps[0]?.recovery_condition ?? null }),
       });
     }
-    items.push(statusReviewItem({ taskPath, refValue: assessment?.review_result_ref ?? quality.review_result_ref, origin: quality.review_origin, assessment, taskId: context.identity.taskId }));
+    items.push(statusReviewItem({ taskPath, assessment, quality, taskId: context.identity.taskId, stage: explicitStage }));
     // C-03: the physical domain from the same projection input, action kept in
     // the projection's single branch.
     {
