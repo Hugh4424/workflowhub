@@ -1,0 +1,278 @@
+// ORACLE-ROUTE-ITEMS: T003 route classification and planning/light item reading.
+// The exports are optional on purpose: before implementation the behavior
+// assertions below fail on real values (undefined item/gap), not on import.
+import { afterEach, describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import * as deliveryClaims from '../../runtime/task/delivery-claims.mjs';
+import { resolveActionState } from '../../runtime/stage/current-close-projection.mjs';
+
+const roots = [];
+afterEach(() => { while (roots.length) rmSync(roots.pop(), { recursive: true, force: true }); });
+const classify = (input) => deliveryClaims.classifyRoute?.(input);
+const read = (input) => deliveryClaims.readRouteCompletion?.(input);
+const codes = (rows) => (rows ?? []).map((gap) => gap.code);
+const gapOf = (code, owner, recovery_condition) => ({ code, message: expect.any(String), owner, recovery_condition });
+
+describe('T003 classifyRoute by task type, declared level and explicit stage', () => {
+  it.each([
+    ['missing stage', { taskType: '普通任务', declaredLevel: 'normal', stage: null }, 'unknown', 'unknown', 'STATUS_STAGE_MISSING'],
+    ['empty stage', { taskType: '规划任务', declaredLevel: 'planning', stage: '  ' }, 'unknown', 'unknown', 'STATUS_STAGE_MISSING'],
+    ['complex before build-code', { taskType: '普通任务', declaredLevel: 'complex', stage: 'make-decision' }, 'complex', 'complex', 'COMPLEX_NOT_IN_BUILD_CODE'],
+    ['complex in build-code', { taskType: '普通任务', declaredLevel: 'complex', stage: 'build-code' }, 'complex', 'complex', null],
+    ['planning task type', { taskType: '规划任务', declaredLevel: null, stage: 'make-decision' }, 'planning', 'planning', null],
+    ['planning level', { taskType: 'unknown', declaredLevel: 'planning', stage: 'make-decision' }, 'planning', 'planning', null],
+    ['planning task in build-code', { taskType: '规划任务', declaredLevel: 'planning', stage: 'build-code' }, 'unknown', 'unknown', 'PLANNING_TASK_IN_BUILD_CODE'],
+    ['type and level conflict: normal type with planning level', { taskType: '普通任务', declaredLevel: 'planning', stage: 'make-decision' }, 'unknown', 'unknown', 'ROUTE_SOURCE_CONFLICT'],
+    ['type and level conflict: planning type with normal level', { taskType: '规划任务', declaredLevel: 'normal', stage: 'make-decision' }, 'unknown', 'unknown', 'ROUTE_SOURCE_CONFLICT'],
+    ['type and level conflict: planning type with complex level', { taskType: '规划任务', declaredLevel: 'complex', stage: 'make-decision' }, 'unknown', 'unknown', 'ROUTE_SOURCE_CONFLICT'],
+    ['non-planning build-code uses complex items', { taskType: '普通任务', declaredLevel: 'normal', stage: 'build-code' }, 'complex', 'complex', null],
+    ['light normal', { taskType: '普通任务', declaredLevel: 'normal', stage: 'make-decision' }, 'light', 'normal', null],
+    ['light small', { taskType: '普通任务', declaredLevel: 'small', stage: 'make-decision' }, 'light', 'small', null],
+    ['undeclared level is not light', { taskType: '普通任务', declaredLevel: null, stage: 'make-decision' }, 'unknown', 'unknown', 'LEVEL_UNKNOWN'],
+    ['unreadable level is not light', { taskType: '普通任务', declaredLevel: 'unreadable', stage: 'make-decision' }, 'unknown', 'unknown', 'LEVEL_UNKNOWN'],
+  ])('classifies %s', (_label, input, route, subroute, gapCode) => {
+    const result = classify(input);
+    expect(result?.route).toBe(route);
+    expect(result?.subroute).toBe(subroute);
+    expect(result?.gaps).toEqual(gapCode ? [expect.objectContaining({ code: gapCode })] : []);
+  });
+
+  it('ORACLE-ROUTE-ITEMS: complex before build-code keeps in_progress and carries an owner and recovery', () => {
+    const result = read({ route: 'complex', subroute: 'complex', stage: 'make-decision', gaps: classify({ taskType: '普通任务', declaredLevel: 'complex', stage: 'make-decision' })?.gaps });
+    expect(result?.route).toBe('complex');
+    expect(result?.state).toBe('in_progress');
+    expect(result?.items).toEqual([]);
+    expect(result?.gaps).toEqual(expect.arrayContaining([gapOf('COMPLEX_NOT_IN_BUILD_CODE', 'build-code/复杂路线 owner', '进入 build-code 或交终末原件')]));
+    expect((result?.items ?? []).some((item) => String(item.id).startsWith('L-'))).toBe(false);
+  });
+});
+
+function planningStepsFixture(bySlug = new Map()) {
+  return { bySlug, legacy: false, answered_version: 'v2', source_set: ['quality/evidence/decision-log-refs/talk/2026-10-03-001-step2-replies.json'] };
+}
+const planningSteps = (ids, state = 'completed', limits = []) => ids.map((id) => ({ step_id: id, step_slug: `step-${id}`, state, limits }));
+
+describe('T003 planning item table reads existing planning readers only', () => {
+  it('ORACLE-ROUTE-ITEMS: reads P-01..P-08 with complete/missing/unknown results and no build-code envelope', () => {
+    const result = read({
+      route: 'planning', subroute: 'planning', stage: 'make-decision',
+      planningSteps: planningStepsFixture(),
+      steps: planningSteps([6, 7, 8, 9, 10, 11]),
+      originals: { confirmations: [{ ref: 'quality/evidence/human-confirmations/2026-10-03-001-approved.json', stage: 'make-decision', decision: 'confirmed', reply: 'approved', material_refs: ['prd.md'] }], unreadable: [] },
+    });
+    expect(result?.route).toBe('planning');
+    expect(result?.items.map((item) => item.id)).toEqual(['P-01', 'P-02', 'P-03', 'P-04', 'P-05', 'P-06', 'P-07', 'P-08']);
+    expect(result?.items.slice(0, 4).every((item) => item.result === 'complete' && item.coverage === 'covered')).toBe(true);
+    expect(result?.items.find((item) => item.id === 'P-05')).toMatchObject({ result: 'complete', coverage: 'covered' });
+    expect(result?.items.find((item) => item.id === 'P-06')).toMatchObject({ result: 'complete' });
+    expect(result?.items.find((item) => item.id === 'P-07')).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'T007_PLANNING_WALKTHROUGH_UNCOVERED', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(result?.items.find((item) => item.id === 'P-08')).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'T007_PLANNING_HANDOFF_UNCOVERED' })] });
+    expect(result?.gaps.map((gap) => gap.code)).toEqual(expect.arrayContaining(['T007_PLANNING_WALKTHROUGH_UNCOVERED', 'T007_PLANNING_HANDOFF_UNCOVERED']));
+    expect(JSON.stringify(result)).not.toMatch(/build-code-handoff-envelope|CALLS_OFFSET_OFFSET/);
+    for (const item of result.items) {
+      expect(item).toMatchObject({ id: expect.any(String), title: expect.any(String), result: expect.any(String), coverage: expect.any(String), source_refs: expect.any(Array), gaps: expect.any(Array), action: expect.objectContaining({ state: 'unknown', kind: expect.any(String), actor: expect.any(String), object: expect.any(String), source_ref: expect.any(String), recovery_condition: expect.any(String), required: expect.any(Boolean), gaps: expect.any(Array) }) });
+    }
+    expect(result?.actions.every((action) => action.state === 'unknown')).toBe(true);
+  });
+
+  it('ORACLE-ROUTE-ITEMS: missing planning readers and steps stay unknown/missing with owner and recovery', () => {
+    const missing = read({
+      route: 'planning', subroute: 'planning', stage: 'make-decision',
+      planningSteps: planningStepsFixture(new Map([['direction-outline', ['missing step2 batch']], ['research', ['missing research report']]])),
+      steps: planningSteps([6, 7], 'incomplete', ['missing step original']),
+      originals: { confirmations: [], unreadable: [] },
+    });
+    expect(missing?.items.find((item) => item.id === 'P-01')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(missing?.items.find((item) => item.id === 'P-02')).toMatchObject({ result: 'missing' });
+    expect(missing?.items.find((item) => item.id === 'P-03')).toMatchObject({ result: 'complete' });
+    expect(missing?.items.find((item) => item.id === 'P-05')).toMatchObject({ result: 'missing', coverage: 'covered' });
+    expect(missing?.items.find((item) => item.id === 'P-06')).toMatchObject({ result: 'missing' });
+    expect(missing?.state).toBe('partial');
+    const readerDown = read({ route: 'planning', subroute: 'planning', stage: 'make-decision', planningSteps: null, steps: null, originals: null });
+    expect(readerDown?.items.find((item) => item.id === 'P-01')).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(readerDown?.items.find((item) => item.id === 'P-05')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+    expect(readerDown?.items.find((item) => item.id === 'P-06')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: planning P-05 distinguishes partial, unavailable steps and an all-not-applicable scope', () => {
+    expect(read({ route: 'planning', subroute: 'planning', stage: 'make-decision', planningSteps: planningStepsFixture(), steps: [{ step_id: 6, step_slug: 's6', state: 'completed' }, { step_id: 7, step_slug: 's7', state: 'incomplete', limits: ['step 7 evidence missing'] }], originals: { confirmations: [], unreadable: [] } })?.items.find((item) => item.id === 'P-05')).toMatchObject({ result: 'partial', gaps: [expect.objectContaining({ owner: expect.any(String) })] });
+    expect(read({ route: 'planning', subroute: 'planning', stage: 'make-decision', planningSteps: planningStepsFixture(), steps: planningSteps([6, 7], 'unavailable'), originals: { confirmations: [], unreadable: [] } })?.items.find((item) => item.id === 'P-05')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+    expect(read({ route: 'planning', subroute: 'planning', stage: 'make-decision', planningSteps: planningStepsFixture(), steps: planningSteps([6, 7], 'not_applicable'), originals: { confirmations: [], unreadable: [] } })?.items.find((item) => item.id === 'P-05')).toMatchObject({ result: 'unknown' });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: planning P-06 distinguishes partial and rejected confirmation originals', () => {
+    const partial = read({ route: 'planning', subroute: 'planning', stage: 'make-decision', planningSteps: planningStepsFixture(), steps: planningSteps([6, 7, 8, 9, 10, 11]), originals: { confirmations: [{ ref: 'c1', stage: 'make-decision', decision: 'confirmed', reply: 'yes', material_refs: ['prd.md'] }, { ref: 'c2', stage: 'make-decision', decision: 'rejected', reply: 'no', material_refs: ['prd.md'] }], unreadable: [] } });
+    expect(partial?.items.find((item) => item.id === 'P-06')).toMatchObject({ result: 'partial', gaps: [expect.objectContaining({ owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    const rejected = read({ route: 'planning', subroute: 'planning', stage: 'make-decision', planningSteps: planningStepsFixture(), steps: planningSteps([6, 7, 8, 9, 10, 11]), originals: { confirmations: [{ ref: 'c2', stage: 'make-decision', decision: 'rejected', reply: 'no', material_refs: ['prd.md'] }], unreadable: [] } });
+    expect(rejected?.items.find((item) => item.id === 'P-06')).toMatchObject({ result: 'missing' });
+    const unreadable = read({ route: 'planning', subroute: 'planning', stage: 'make-decision', planningSteps: planningStepsFixture(), steps: planningSteps([6, 7, 8, 9, 10, 11]), originals: { confirmations: [], unreadable: [{ ref: 'quality/evidence/human-confirmations/broken.json', reason: 'invalid JSON' }] } });
+    expect(unreadable?.items.find((item) => item.id === 'P-06')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+  });
+});
+
+function lightFixture({ gate = true, reviewStatus = 'available' } = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'workflowhub-route-items-'));
+  roots.push(root);
+  const taskPath = join(root, 'task');
+  const refs = {
+    gateRef: 'quality/evidence/gate-results/2026-10-03-001-gate.json',
+    outputRef: 'quality/tests/2026-10-03-001-gate.output',
+    reviewRef: 'quality/reviews/2026-10-03-001-review.json',
+  };
+  mkdirSync(join(taskPath, 'quality', 'evidence', 'gate-results'), { recursive: true });
+  mkdirSync(join(taskPath, 'quality', 'tests'), { recursive: true });
+  mkdirSync(join(taskPath, 'quality', 'reviews'), { recursive: true });
+  const artifact = { task_id: 'route-items', stage: 'build-code', argv: ['npx', 'vitest', 'run'], cwd: taskPath, exit_code: 0, started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z', output_ref: refs.outputRef, baseline: '0'.repeat(40), head: '1'.repeat(40) };
+  if (gate) writeFileSync(join(taskPath, refs.gateRef), JSON.stringify(artifact));
+  writeFileSync(join(taskPath, refs.outputRef), 'ok\n');
+  writeFileSync(join(taskPath, refs.reviewRef), JSON.stringify({ task_id: 'route-items', stage: 'make-decision', status: reviewStatus }));
+  const claims = gate ? {
+    task_id: 'route-items', required: true, status: 'pass',
+    claims: { implemented: { status: 'pass', reasons: [], code: null }, verified: { status: 'pass', reasons: [], code: null } },
+    claim_codes: { implemented: null, verified: null },
+    gate: { ref: refs.gateRef, sha256: 'a'.repeat(64), exit_code: 0, head: '1'.repeat(40), baseline: '0'.repeat(40), workspace: { branch: 'task/workflowhub/route-items' }, workspace_sha256: 'b'.repeat(64), pending: null },
+    material: { sha256: 'c'.repeat(64) },
+    closeout: { status: 'pass', stage: 'build-code', envelope_ref: 'quality/evidence/handoff/build-code-handoff-envelope.json', gaps: [] },
+  } : { task_id: 'route-items', required: false, status: 'not_required', claims: { implemented: { status: 'fail', reasons: ['not required'], code: 'GATE_NOT_CAPTURED' }, verified: { status: 'fail', reasons: ['not required'], code: 'GATE_NOT_CAPTURED' } }, claim_codes: { implemented: 'GATE_NOT_CAPTURED', verified: 'GATE_NOT_CAPTURED' }, gate: null, material: { sha256: 'c'.repeat(64) }, closeout: { status: 'not_started', envelope_ref: 'quality/evidence/handoff/build-code-handoff-envelope.json', gaps: [] } };
+  return { root, taskPath, refs, claims };
+}
+const lightSteps = (state = 'completed', subroute = 'normal') => [
+  { step_id: subroute === 'small' ? 6 : 10, step_slug: subroute === 'small' ? 'reflect-and-handoff' : 'step-10', stage: 'make-decision', source: `workflows/make-decision/flows/${subroute}/steps.json`, state },
+  { step_id: subroute === 'small' ? 7 : 11, step_slug: subroute === 'small' ? 'closeout' : 'step-11', stage: 'make-decision', source: `workflows/make-decision/flows/${subroute}/steps.json`, state },
+];
+
+describe('T003 light item table reads existing light readers only', () => {
+  it('ORACLE-ROUTE-ITEMS: not_required is not_applicable and never complete; pass without a concurrency carrier stays unknown/uncovered', () => {
+    const f = lightFixture();
+    const notRequired = read({
+      route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath,
+      steps: lightSteps(),
+      claims: { ...f.claims, required: false, status: 'not_required' },
+      quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef },
+    });
+    expect(notRequired?.items.find((item) => item.id === 'L-02')).toMatchObject({ result: 'not_applicable', coverage: 'not_applicable', raw_result: 'not_required' });
+    expect(notRequired?.items.find((item) => item.id === 'L-02').result).not.toBe('complete');
+    const passed = read({
+      route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath,
+      steps: lightSteps(), claims: f.claims,
+      quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef },
+    });
+    const runItem = passed?.items.find((item) => item.id === 'L-02');
+    expect(runItem).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'CONCURRENCY_CARRIER_UNCOVERED', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(runItem.evidence_dimensions).toMatchObject({ identity: expect.objectContaining({ head: '1'.repeat(40) }), location: expect.objectContaining({ cwd: f.taskPath }), time: expect.objectContaining({ started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z' }) });
+    // Removing one existing time dimension must not turn the item into complete.
+    const gatePath = join(f.taskPath, f.refs.gateRef);
+    const artifact = JSON.parse(readFileSync(gatePath, 'utf8'));
+    delete artifact.started_at;
+    writeFileSync(gatePath, JSON.stringify(artifact));
+    const missingDimension = read({
+      route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath,
+      steps: lightSteps(), claims: f.claims,
+      quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef },
+    });
+    expect(missingDimension?.items.find((item) => item.id === 'L-02')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+    expect(codes(missingDimension?.items.find((item) => item.id === 'L-02').gaps)).toContain('EVIDENCE_DIMENSION_MISSING');
+  });
+
+  it('ORACLE-ROUTE-ITEMS: failing claims keep missing/partial gaps and an unavailable reader stays unavailable', () => {
+    const f = lightFixture();
+    const failed = read({ route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, status: 'fail', claims: { implemented: { status: 'pass', reasons: [], code: null }, verified: { status: 'fail', reasons: ['exit 1'], code: 'GATE_VERIFIED_RED' } }, claim_codes: { implemented: null, verified: 'GATE_VERIFIED_RED' } }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } });
+    expect(failed?.items.find((item) => item.id === 'L-02')).toMatchObject({ result: 'partial', gaps: [expect.objectContaining({ code: 'GATE_VERIFIED_RED', owner: expect.any(String) })] });
+    const unavailable = read({ route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { status: 'unavailable', reason: 'claims reader failed' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } });
+    expect(unavailable?.items.find((item) => item.id === 'L-02')).toMatchObject({ result: 'unavailable', coverage: 'uncovered' });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: review facts are separate from verification and missing review files never complete', () => {
+    const f = lightFixture();
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' } };
+    expect(read({ ...base, quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef } })?.items.find((item) => item.id === 'L-03')).toMatchObject({ result: 'complete' });
+    expect(read({ ...base, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } })?.items.find((item) => item.id === 'L-03')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+    writeFileSync(join(f.taskPath, f.refs.reviewRef), JSON.stringify({ task_id: 'route-items', stage: 'make-decision', status: 'available-with-failures' }));
+    expect(read({ ...base, quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef } })?.items.find((item) => item.id === 'L-03')).toMatchObject({ result: 'partial', gaps: [expect.objectContaining({ owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    rmSync(join(f.taskPath, f.refs.reviewRef));
+    expect(read({ ...base, quality: { status: 'unknown', review_origin: 'conducted', review_result_ref: f.refs.reviewRef } })?.items.find((item) => item.id === 'L-03')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: L-01 reads only the current subroute make-decision steps, never another stage or a skill row', () => {
+    const f = lightFixture();
+    const steps = [
+      ...lightSteps('incomplete'),
+      { step_id: 11, step_slug: 'build-code-11', stage: 'build-code', source: 'workflows/build-code/steps.json', state: 'completed' },
+      { step_id: 12, step_slug: 'build-code-12', stage: 'build-code', source: 'workflows/build-code/steps.json', state: 'completed' },
+      { step_id: null, step_slug: 'skill-row', stage: 'make-decision', source: 'workflows/make-decision/flows/normal/steps.json', state: 'completed' },
+    ];
+    const result = read({ route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps, claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } });
+    const item = result?.items.find((entry) => entry.id === 'L-01');
+    expect(item).toMatchObject({ result: 'missing' });
+    expect(item.step_results.map((row) => row.step_id)).toEqual([10, 11]);
+    expect(item.result).not.toBe('complete');
+  });
+
+  it('ORACLE-ROUTE-ITEMS: a legacy {value, reason} review reference shape still opens the existing review record', () => {
+    const f = lightFixture();
+    const result = read({ route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: { value: f.refs.reviewRef, reason: null } } });
+    expect(result?.items.find((entry) => entry.id === 'L-03')).toMatchObject({ result: 'complete' });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: an unrelated make-decision confirmation without a close plan never completes L-04', () => {
+    const f = lightFixture();
+    const result = read({ route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null }, originals: { confirmations: [{ ref: 'ordinary', stage: 'make-decision', decision: 'confirmed', reply: 'ordinary decision', material_refs: ['spec.md'] }], authorizations: [], unreadable: [] }, planRef: null, operations: [] });
+    expect(result?.items.find((entry) => entry.id === 'L-04')).toMatchObject({ result: 'not_applicable' });
+    expect(result?.items.find((entry) => entry.id === 'L-04').result).not.toBe('complete');
+  });
+
+  it('ORACLE-ROUTE-ITEMS: a normal report with only current flow steps 8/9 names the missing required 10/11 steps instead of treating them as the close item', () => {
+    const f = lightFixture();
+    const steps = [
+      { step_id: 8, step_slug: 'spec-analyze-consistency', stage: 'make-decision', source: 'workflows/make-decision/flows/normal/steps.json', state: 'completed' },
+      { step_id: 9, step_slug: 'reflect-and-handoff', stage: 'make-decision', source: 'workflows/make-decision/flows/normal/steps.json', state: 'completed' },
+      { step_id: 11, step_slug: 'build-code-11', stage: 'build-code', source: 'workflows/build-code/steps.json', state: 'completed' },
+    ];
+    const result = read({ route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps, claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } });
+    const item = result?.items.find((entry) => entry.id === 'L-01');
+    expect(item).toMatchObject({ result: 'missing' });
+    expect(item.gaps.some((gap) => /必需步骤 10/.test(gap.message))).toBe(true);
+    expect(item.result).not.toBe('complete');
+  });
+
+  it('ORACLE-ROUTE-ITEMS: light native execution receipts are read, and a failing receipt stays missing', () => {
+    const f = lightFixture();
+    const outRef = 'quality/tests/native.output';
+    writeFileSync(join(f.taskPath, outRef), 'ok\n');
+    const receipt = (exit) => ({ argv: ['node', '--test'], cwd: f.taskPath, exit_code: exit, started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z', output_ref: outRef, task_id: 'route-items' });
+    writeFileSync(join(f.taskPath, 'quality/tests/native.json'), JSON.stringify(receipt(0)));
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } };
+    const good = read(base)?.items.find((entry) => entry.id === 'L-02');
+    expect(good).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+    expect(codes(good.gaps)).toEqual(expect.arrayContaining(['CONCURRENCY_CARRIER_UNCOVERED']));
+    expect(good.evidence_dimensions).toMatchObject({ time: expect.objectContaining({ started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z' }), output: expect.objectContaining({ readable: true }) });
+    writeFileSync(join(f.taskPath, 'quality/tests/native.json'), JSON.stringify(receipt(1)));
+    expect(read(base)?.items.find((entry) => entry.id === 'L-02')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'LIGHT_RECEIPT_FAILED' })] });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: confirmation/authorization originals are observable and light handoff stays uncovered', () => {
+    const f = lightFixture();
+    const planRef = join(f.taskPath, 'quality/evidence/close/2026-10-03-001-close-plan.json');
+    const operations = ['commit', 'merge'];
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null }, planRef, operations };
+    const covering = { confirmations: [{ ref: 'c1', decision: 'confirmed', reply: 'approve', material_refs: [planRef], covers_plan: true }], authorizations: [{ ref: 'a1', operation: 'commit', confirmation_ref: 'c1' }, { ref: 'a2', operation: 'merge', confirmation_ref: 'c1' }], unreadable: [] };
+    const complete = read({ ...base, originals: covering });
+    expect(complete?.items.find((item) => item.id === 'L-04')).toMatchObject({ result: 'complete', coverage: 'covered' });
+    expect(resolveActionState(complete.items.find((item) => item.id === 'L-04').action, { plan_ref: planRef, operations, ...covering })).toBe('allowed');
+    const missing = read({ ...base, originals: { confirmations: [], authorizations: [], unreadable: [] } });
+    expect(missing?.items.find((item) => item.id === 'L-04')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'CONFIRMATION_MISSING', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(resolveActionState(missing.items.find((item) => item.id === 'L-04').action, { plan_ref: planRef, operations, confirmations: [], authorizations: [], unreadable: [] })).toBe('waiting');
+    const narrowed = read({ ...base, originals: { confirmations: covering.confirmations, authorizations: [covering.authorizations[0]], unreadable: [] } });
+    expect(narrowed?.items.find((item) => item.id === 'L-04')).toMatchObject({ result: 'partial', gaps: [expect.objectContaining({ code: 'AUTHORIZATION_NARROWED' })] });
+    const unreadable = read({ ...base, originals: { confirmations: [], authorizations: [], unreadable: [{ ref: 'broken.json', reason: 'invalid JSON' }] } });
+    expect(unreadable?.items.find((item) => item.id === 'L-04')).toMatchObject({ result: 'unavailable', coverage: 'uncovered' });
+    const notApplicable = read({ ...base, planRef: null, operations: [], originals: { confirmations: [], authorizations: [], unreadable: [] } });
+    expect(notApplicable?.items.find((item) => item.id === 'L-04')).toMatchObject({ result: 'not_applicable', coverage: 'not_applicable' });
+    expect(complete?.items.find((item) => item.id === 'L-05')).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'LIGHT_HANDOFF_UNCOVERED', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(complete?.route).toBe('light');
+    expect(complete?.items.map((item) => item.id)).toEqual(['L-01', 'L-02', 'L-03', 'L-04', 'L-05']);
+    expect(complete?.state).toBe('partial');
+  });
+});

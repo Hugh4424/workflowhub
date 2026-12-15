@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   CURRENT_STATUS_DOMAINS,
@@ -127,5 +127,220 @@ describe("S7 current close projection", () => {
     expect(projection.close.step_records).toEqual(stepRecords);
     expect(projection.close.completed).toBeNull();
     expect(JSON.stringify(projection)).not.toMatch(/correction|recovery/);
+  });
+});
+
+// ORACLE-CLOSE-ACTION: T002 read-only physical action, action state from
+// existing confirmation/authorization originals, selector and inspect fields.
+import * as closeProjection from "../../runtime/stage/current-close-projection.mjs";
+import * as closeCore from "../../core/task-close.mjs";
+import { taskCloseMain } from "../../tools/cli/task-close.mjs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const PLAN_REF = "quality/evidence/close/2026-10-03-001-close-plan.json";
+const roots = [];
+const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+afterEach(() => { while (roots.length) rmSync(roots.pop(), { recursive: true, force: true }); });
+
+function actionOriginals({ operations = PLAN.steps.map(step => step.operation), grants = operations, confirmations } = {}) {
+  const confirmationRef = {
+    ref: "quality/evidence/human-confirmations/2026-10-03-001-close-confirmed.json",
+    stage: "build-code",
+    decision: "confirmed",
+    reply: "Owned human: approve displayed close scope",
+    material_refs: [PLAN_REF, `${PLAN_REF}#sha256=${"a".repeat(64)}`],
+    covers_plan: true,
+  };
+  return {
+    plan_ref: PLAN_REF,
+    operations,
+    confirmations: confirmations ?? [confirmationRef],
+    authorizations: grants.map(operation => ({
+      ref: `quality/evidence/git-authorizations/2026-10-03-001-authorize-${operation}.json`,
+      operation,
+      branch: "task/workflowhub/task",
+      head: "1".repeat(40),
+      confirmation_ref: confirmationRef.ref,
+    })),
+    unreadable: [],
+  };
+}
+
+describe("T002 physical action and authorization originals", () => {
+  it("ORACLE-CLOSE-ACTION: keeps next_action and adds one structured action from the same failed-step branch", () => {
+    const originals = actionOriginals();
+    const physical = derivePhysicalDeliveryStatus({
+      plan: PLAN,
+      step_records: [{ step_id: "cleanup", operation: "cleanup", status: "failed", error: "permission denied" }],
+      facts: { ...COMPLETE_FACTS, cleanup: { incomplete: true } },
+      plan_ref: PLAN_REF,
+      source_ref: PLAN_REF,
+      actor: "close-operator",
+      action_originals: originals,
+    });
+    expect(physical).toMatchObject({
+      status: "incomplete",
+      next_action: "沿用同一 close plan，先读回失败步骤的现场状态，再补做未完成动作。",
+      action: {
+        state: "allowed",
+        kind: "external",
+        actor: "close-operator",
+        object: expect.any(String),
+        source_ref: PLAN_REF,
+        recovery_condition: "沿用同一 close plan，先读回失败步骤的现场状态，再补做未完成动作。",
+        required: true,
+      },
+    });
+    expect(physical.action.gaps).toEqual([]);
+  });
+
+  it.each([
+    ["missing authorization originals", []],
+    ["narrowed authorization originals", ["commit-delivery"]],
+  ])("ORACLE-CLOSE-ACTION: waiting when %s", (_label, grants) => {
+    const physical = derivePhysicalDeliveryStatus({
+      plan: PLAN,
+      step_records: [{ step_id: "cleanup", operation: "cleanup", status: "failed", error: "permission denied" }],
+      facts: { ...COMPLETE_FACTS, cleanup: { incomplete: true } },
+      plan_ref: PLAN_REF, source_ref: PLAN_REF, actor: "close-operator",
+      action_originals: actionOriginals({ grants }),
+    });
+    expect(physical.action.state).toBe("waiting");
+    expect(physical.action.gaps.map(gap => gap.code)).toContain(grants.length ? "AUTHORIZATION_NARROWED" : "AUTHORIZATION_MISSING");
+    expect(physical.action.gaps[0]).toMatchObject({ owner: expect.any(String), recovery_condition: expect.any(String) });
+  });
+
+  it("ORACLE-CLOSE-ACTION: missing plan/source/actor keeps the old six states and reports unknown with owner and recovery", () => {
+    const physical = derivePhysicalDeliveryStatus({
+      plan: PLAN,
+      step_records: [{ step_id: "cleanup", operation: "cleanup", status: "failed", error: "permission denied" }],
+      facts: { ...COMPLETE_FACTS, cleanup: { incomplete: true } },
+    });
+    expect(physical.status).toBe("incomplete");
+    expect(physical.next_action).toEqual(expect.any(String));
+    expect(physical.action.state).toBe("unknown");
+    expect(physical.action.gaps[0]).toMatchObject({ code: expect.any(String), owner: expect.any(String), recovery_condition: expect.any(String) });
+  });
+
+  it("ORACLE-CLOSE-ACTION: resolveActionState reads existing confirmation and authorization plain values", () => {
+    const action = { state: "unknown", kind: "external", actor: "close-operator", object: "close plan", source_ref: PLAN_REF, recovery_condition: "resume", required: true, gaps: [] };
+    expect(closeProjection.resolveActionState?.(action, actionOriginals())).toBe("allowed");
+    expect(closeProjection.resolveActionState?.(action, actionOriginals({ confirmations: [] }))).toBe("waiting");
+    expect(closeProjection.resolveActionState?.(action, actionOriginals({ grants: [] }))).toBe("waiting");
+    expect(closeProjection.resolveActionState?.({ ...action, source_ref: "unknown" }, actionOriginals())).toBe("unknown");
+    expect(closeProjection.resolveActionState?.({ ...action, kind: "read" }, {})).toBe("allowed");
+    const failedClose = { plan: PLAN, step_records: [{ step_id: "cleanup", operation: "cleanup", status: "failed", error: "permission denied" }], facts: { ...COMPLETE_FACTS, cleanup: { incomplete: true } }, plan_ref: PLAN_REF, source_ref: PLAN_REF, actor: "close-operator" };
+    const noConfirmation = derivePhysicalDeliveryStatus({ ...failedClose, action_originals: actionOriginals({ confirmations: [] }) });
+    expect(noConfirmation.action.gaps.map((gap) => gap.code)).toContain("CONFIRMATION_MISSING");
+    expect(noConfirmation.action.gaps[0]).toMatchObject({ owner: expect.any(String), recovery_condition: expect.any(String) });
+    const unreadable = actionOriginals();
+    unreadable.unreadable = [{ ref: "quality/evidence/git-authorizations/broken.json", reason: "invalid JSON" }];
+    const unreadablePhysical = derivePhysicalDeliveryStatus({ ...failedClose, action_originals: unreadable });
+    expect(unreadablePhysical.action.gaps.map((gap) => gap.code)).toContain("AUTHORIZATION_UNREADABLE");
+    expect(unreadablePhysical.action.gaps[0]).toMatchObject({ owner: expect.any(String), recovery_condition: expect.any(String) });
+    // A grant for another confirmation, or for the wrong branch, must not make the action allowed.
+    const base = actionOriginals();
+    const planOriginals = {
+      plan_ref: PLAN_REF, plan: { task_branch: "task/workflowhub/task", target_branch: "main" },
+      operations: ["commit", "cleanup"],
+      confirmations: [{ ...base.confirmations[0] }],
+      authorizations: [
+        { ref: "a1", operation: "commit", branch: "task/workflowhub/task", confirmation_ref: base.confirmations[0].ref },
+        { ref: "a2", operation: "cleanup", branch: "main", confirmation_ref: base.confirmations[0].ref },
+      ],
+      unreadable: [],
+    };
+    expect(closeProjection.resolveActionState?.(action, planOriginals)).toBe("allowed");
+    expect(closeProjection.resolveActionState?.(action, { ...planOriginals, authorizations: planOriginals.authorizations.map((grant) => ({ ...grant, branch: "wrong-branch" })) })).toBe("waiting");
+    expect(closeProjection.resolveActionState?.(action, { ...planOriginals, authorizations: planOriginals.authorizations.map((grant) => ({ ...grant, confirmation_ref: "other-confirmation" })) })).toBe("waiting");
+  });
+});
+
+function latestPlanSelectorFixture() {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "workflowhub-close-selector-")));
+  roots.push(root);
+  const taskDir = join(root, "storage", "Projects", "workflowhub", "tasks", "close-selector");
+  const dir = join(taskDir, "quality", "evidence", "close");
+  return { root, taskDir, dir };
+}
+
+describe("T002 latest close plan selector", () => {
+  it("ORACLE-CLOSE-ACTION: no plan, multiple plans and same timestamp candidates choose only the newest task-owned plan", () => {
+    const { taskDir, dir } = latestPlanSelectorFixture();
+    expect(closeCore.latestDeliveryClosePlanRef?.({ taskDir })).toBeNull();
+    mkdirSync(dir, { recursive: true });
+    for (const name of ["2026-10-03-001-close-plan.json", "2026-10-03-010-close-plan.json", "2026-10-03-002-close-plan.json", "2026-10-02-999-close-plan.json"]) {
+      writeFileSync(join(dir, name), "{}");
+    }
+    writeFileSync(join(dir, "2026-10-03-011-close-plan.json.bak"), "{}");
+    expect(closeCore.latestDeliveryClosePlanRef?.({ taskDir })).toBe(join(dir, "2026-10-03-010-close-plan.json"));
+    writeFileSync(join(dir, "2026-10-03-012-close-plan.json"), "{}");
+    expect(closeCore.latestDeliveryClosePlanRef?.({ taskDir })).toBe(join(dir, "2026-10-03-012-close-plan.json"));
+  });
+});
+
+function closeFixture({ stages = ["make-decision"] } = {}) {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "workflowhub-close-action-")));
+  roots.push(root);
+  const repo = join(root, "repo"), bare = join(root, "origin.git"), id = "close-action";
+  const worktree = join(root, `repo-${id}`), taskDir = join(root, "storage", "Projects", "workflowhub", "tasks", id);
+  const branch = `task/workflowhub/${id}`, source = `specs/${id}`;
+  mkdirSync(repo); mkdirSync(bare); mkdirSync(taskDir, { recursive: true });
+  git(repo, ["init", "-q", "-b", "main"]); git(repo, ["config", "user.name", "Owned close action"]); git(repo, ["config", "user.email", "owned@test.invalid"]);
+  writeFileSync(join(repo, "README.md"), "base\n"); git(repo, ["add", "."]); git(repo, ["commit", "-qm", "base"]);
+  git(bare, ["init", "--bare", "-q"]); git(repo, ["remote", "add", "origin", bare]); git(repo, ["push", "-q", "origin", "main"]);
+  git(repo, ["worktree", "add", "-q", "-b", branch, worktree, "main"]);
+  mkdirSync(join(worktree, source), { recursive: true });
+  writeFileSync(join(worktree, source, "decision-log.md"), "# Decision\n"); writeFileSync(join(worktree, source, "spec.md"), "# Spec\n");
+  git(worktree, ["add", "."]); git(worktree, ["commit", "-qm", "materials"]);
+  writeFileSync(join(taskDir, "task.json"), JSON.stringify({ schema_version: "1.0.0", project_name: "workflowhub", task_id: id, created_at: "2026-10-20T00:00:00Z", target_repo_root: repo, record_model: "vnext-single-write", activation_cohort: "post" }) + "\n");
+  writeFileSync(join(taskDir, "facts.jsonl"), stages.map(stage => JSON.stringify({ task_id: id, record_kind: "stage", stage, source: "owned-test", created_at: "2026-10-20T00:00:00Z" })).join("\n") + "\n");
+  return { root, repo, bare, id, worktree, taskDir, delivery: { remote: "origin", target_branch: "main", task_branch: branch, spec_source_path: source, spec_archive_path: `specs/archive/${id}` } };
+}
+
+describe("T002 inspectDeliveryCloseState exposes physical delivery, input and action", () => {
+  it("ORACLE-CLOSE-ACTION: returns the same physical input for the projection and observes authorization removal/restore", async () => {
+    const f = closeFixture();
+    const prepared = await closeCore.prepareDeliveryClosePlan({ taskDir: f.taskDir, delivery: f.delivery });
+    const confirmed = await closeCore.confirmClosePlan({ taskDir: f.taskDir, planRef: prepared.plan_ref, replyText: "Owned human: approve displayed close scope" });
+    const grants = await closeCore.authorizeClosePlan({ taskDir: f.taskDir, planRef: prepared.plan_ref, confirmationRef: confirmed.confirmation_ref });
+    expect(grants.length).toBeGreaterThan(0);
+    const inspected = await closeCore.inspectDeliveryCloseState({ taskDir: f.taskDir, planRef: prepared.plan_ref, actor: "close-operator" });
+    expect(inspected.physical_delivery_status).toBe("incomplete");
+    expect(inspected.physical_delivery).toMatchObject({ status: "incomplete" });
+    expect(inspected.physical_delivery.action).toMatchObject({
+      state: "allowed", kind: "external", actor: "close-operator",
+      source_ref: prepared.plan_ref, object: expect.any(String),
+      recovery_condition: prepared.plan.steps?.length ? expect.any(String) : expect.any(String),
+    });
+    expect(inspected.physical_input).toMatchObject({
+      plan_ref: prepared.plan_ref, source_ref: prepared.plan_ref, actor: "close-operator",
+    });
+    expect(inspected.physical_input.plan).toMatchObject({ task_id: f.id });
+    const projected = deriveCurrentCloseProjection({
+      task_id: f.id,
+      work_progress: { status: "ready" },
+      stage_quality: { status: "unknown" },
+      close: inspected.physical_input,
+    });
+    expect(projected.domains.physical_delivery).toMatchObject({ status: "incomplete", action: { state: "allowed" } });
+
+    const grantPaths = readdirSync(join(f.taskDir, "quality", "evidence", "git-authorizations")).filter(name => /-authorize-/.test(name)).map(name => join(f.taskDir, "quality", "evidence", "git-authorizations", name));
+    expect(grantPaths.length).toBeGreaterThan(0);
+    const removed = grantPaths.map(path => [path, readFileSync(path)]);
+    for (const path of grantPaths) rmSync(path);
+    const waiting = await closeCore.inspectDeliveryCloseState({ taskDir: f.taskDir, planRef: prepared.plan_ref, actor: "close-operator" });
+    expect(waiting.physical_delivery.action.state).toBe("waiting");
+    expect(waiting.physical_delivery.action.gaps.map(gap => gap.code)).toContain("AUTHORIZATION_MISSING");
+    for (const [path, body] of removed) writeFileSync(path, body);
+    const restored = await closeCore.inspectDeliveryCloseState({ taskDir: f.taskDir, planRef: prepared.plan_ref, actor: "close-operator" });
+    expect(restored.physical_delivery.action.state).toBe("allowed");
+
+    const passthrough = await taskCloseMain(["status", "--project=workflowhub", `--task=${f.id}`, `--task-path=${f.taskDir}`, `--plan-ref=${prepared.plan_ref}`], { cwd: f.worktree });
+    expect(passthrough.physical_delivery).toMatchObject({ status: restored.physical_delivery.status, action: { kind: "external", source_ref: prepared.plan_ref, recovery_condition: restored.physical_delivery.action.recovery_condition } });
+    expect(passthrough.physical_input).toMatchObject({ plan_ref: prepared.plan_ref, actor: "关闭 owner" });
   });
 });

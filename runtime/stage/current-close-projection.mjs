@@ -35,6 +35,10 @@ export const PHYSICAL_DELIVERY_FACTS = Object.freeze([
 
 const FAILED_STEP_STATUSES = new Set(["failed", "error", "record_failed"]);
 
+const ACTION_INPUT_KEYS = Object.freeze(["actor", "object", "source_ref"]);
+const CLOSE_OWNER = "关闭 owner/human-confirm owner 与原件 owner";
+const CLOSE_RECOVERY = "用原入口补齐或收窄该原件，不自动授权";
+
 function clone(value) {
   return value === undefined ? undefined : structuredClone(value);
 }
@@ -43,6 +47,132 @@ function asObject(value, label) {
   if (value === undefined || value === null) return {};
   if (typeof value !== "object" || Array.isArray(value)) throw new TypeError(`${label} must be an object`);
   return value;
+}
+
+function known(value) {
+  return typeof value === "string" && value.trim() !== "" && value !== "unknown";
+}
+
+function actionGap(code, message, owner = CLOSE_OWNER, recovery_condition = CLOSE_RECOVERY) {
+  return { code, message, owner, recovery_condition };
+}
+
+/**
+ * Pure authorization judgement for one read/external action. It reads only the
+ * plain values of the existing confirmation and git-authorization originals;
+ * it never writes, never reads files and never invents an authorization.
+ * `originals` carries the already-read originals plus the current `plan_ref`
+ * and the action's required `operations`.
+ */
+function resolveActionAuthorization(action, originals = {}) {
+  if (!action || typeof action !== "object" || Array.isArray(action)) {
+    return { state: "unknown", gaps: [actionGap("ACTION_UNKNOWN", "动作对象不可读；不能判为可执行", "动作来源 owner", "补齐动作对象后重读")] };
+  }
+  const missing = ACTION_INPUT_KEYS.filter((key) => !known(action[key]));
+  if (missing.length) {
+    return { state: "unknown", gaps: [actionGap("ACTION_INPUT_UNKNOWN", `动作缺 ${missing.join("/")}；未知字段不编造`, "动作来源 owner", "由调用入口传入既有角色与原件引用后重读")] };
+  }
+  if (action.kind === "read") return { state: "allowed", gaps: [] };
+  if (action.kind !== "external") {
+    return { state: "unknown", gaps: [actionGap("ACTION_KIND_UNKNOWN", `动作类型 ${String(action.kind)} 不在 read/external 内`, "动作来源 owner", "由动作生产者登记既有类型后重读")] };
+  }
+  const source = asObject(originals, "action originals");
+  const planRef = known(source.plan_ref) ? source.plan_ref : null;
+  const operations = Array.isArray(source.operations) ? [...new Set(source.operations.filter(known))] : [];
+  if (!planRef) {
+    return { state: "unknown", gaps: [actionGap("ACTION_PLAN_REF_UNKNOWN", "外部动作缺当前 plan 原件引用；不能证明授权覆盖", "动作来源 owner", "由调用入口传入既有 close plan 引用后重读")] };
+  }
+  if (!operations.length) {
+    return { state: "unknown", gaps: [actionGap("ACTION_OPERATION_UNKNOWN", "外部动作缺动作范围；不能证明授权覆盖", "动作来源 owner", "由调用入口传入该动作的既有 operation 范围后重读")] };
+  }
+  const confirmations = Array.isArray(source.confirmations) ? source.confirmations : [];
+  const authorizations = Array.isArray(source.authorizations) ? source.authorizations : [];
+  const unreadable = Array.isArray(source.unreadable) ? source.unreadable : [];
+  if (unreadable.length) {
+    return { state: "waiting", gaps: unreadable.slice(0, 8).map((row) => actionGap("AUTHORIZATION_UNREADABLE", `既有确认/授权原件读不到：${known(row?.ref) ? row.ref : "unknown"}；不能判为已授权`)) };
+  }
+  const valueOf = (row) => (row && typeof row === "object" && row.value && typeof row.value === "object" && !Array.isArray(row.value) ? row.value : row);
+  const coveringRows = confirmations.filter((row) => {
+    const value = valueOf(row);
+    return value && typeof value === "object"
+      && value.decision === "confirmed" && known(value.reply)
+      && Array.isArray(value.material_refs) && value.material_refs.includes(planRef)
+      && value.covers_plan !== false;
+  });
+  const covering = coveringRows.map(valueOf);
+  if (!covering.length) {
+    return { state: "waiting", gaps: [actionGap("CONFIRMATION_MISSING", `既有已确认原件未覆盖当前 plan：${planRef}`)] };
+  }
+  const confirmationRefs = new Set(coveringRows.map((row) => row?.ref ?? row?.path).filter(known));
+  const grants = authorizations.map(valueOf).filter((value) => value && typeof value === "object" && confirmationRefs.has(value.confirmation_ref));
+  const planInfo = source.plan && typeof source.plan === "object" && !Array.isArray(source.plan) ? source.plan : null;
+  const branchFor = (rawOperation) => {
+    if (!planInfo) return null;
+    if (["commit", "pr", "push-task"].includes(rawOperation)) return known(planInfo.task_branch) ? planInfo.task_branch : null;
+    if (["merge", "archive", "push", "cleanup"].includes(rawOperation)) return known(planInfo.target_branch) ? planInfo.target_branch : null;
+    return null;
+  };
+  const missingOperations = operations.filter((rawOperation) => {
+    const operation = rawOperation === "push-task" ? "push" : rawOperation;
+    const branch = branchFor(rawOperation);
+    return !grants.some((grant) => grant.operation === operation && (branch === null || grant.branch === branch));
+  });
+  if (missingOperations.length) {
+    const narrowed = grants.length > 0;
+    return {
+      state: "waiting",
+      gaps: missingOperations.map((operation) => actionGap(
+        narrowed ? "AUTHORIZATION_NARROWED" : "AUTHORIZATION_MISSING",
+        `${narrowed ? "既有授权原件未覆盖动作范围" : "缺该动作范围的授权原件"}：${operation}`,
+      )),
+    };
+  }
+  return { state: "allowed", gaps: [] };
+}
+
+export function resolveActionState(action, originals = {}) {
+  return resolveActionAuthorization(action, originals).state;
+}
+
+function physicalInputOf(close) {
+  const nested = asObject(close.physical_input ?? {}, "physical input");
+  const pick = (key) => (known(close[key]) ? close[key] : known(nested[key]) ? nested[key] : "unknown");
+  const planRef = pick("plan_ref");
+  const sourceRef = known(close.source_ref) ? close.source_ref : known(nested.source_ref) ? nested.source_ref : planRef;
+  const originals = close.action_originals ?? nested.action_originals ?? null;
+  return {
+    plan_ref: planRef,
+    source_ref: sourceRef,
+    actor: pick("actor"),
+    action_originals: originals && typeof originals === "object" && !Array.isArray(originals) ? originals : {},
+  };
+}
+
+function operationsOf(plan) {
+  if (!Array.isArray(plan?.steps)) return [];
+  return [...new Set(plan.steps.map((step) => (typeof step === "string" ? step : known(step?.operation) ? step.operation : known(step?.step_id) ? step.step_id : null)).filter(known))];
+}
+
+function physicalAction(close, input, plan, fields) {
+  const action = {
+    state: "unknown",
+    kind: fields.kind ?? "external",
+    actor: input.actor,
+    object: fields.object,
+    source_ref: input.source_ref,
+    recovery_condition: fields.recovery_condition ?? null,
+    required: fields.required !== false,
+    gaps: [],
+  };
+  const originals = {
+    ...input.action_originals,
+    plan_ref: known(input.action_originals.plan_ref) ? input.action_originals.plan_ref : known(input.plan_ref) ? input.plan_ref : null,
+    operations: Array.isArray(fields.operations) && fields.operations.length ? fields.operations : operationsOf(plan),
+  };
+  const resolved = resolveActionAuthorization(action, originals);
+  action.state = resolved.state;
+  action.gaps = [...action.gaps, ...resolved.gaps];
+  return action;
 }
 
 function asStepRecords(value) {
@@ -118,28 +248,51 @@ export function derivePhysicalDeliveryStatus(input = {}) {
   const completions = completionRecords(close);
   const cleanup = cleanupShape(facts);
   const planHash = planHashFor(close);
+  const physicalInput = physicalInputOf(close);
 
   if (hasInsufficientIdentity(close)) {
-    return result("unknown", { reason: "close identity is insufficient", plan_hash: planHash });
+    return result("unknown", {
+      reason: "close identity is insufficient",
+      plan_hash: planHash,
+      action: physicalAction(close, physicalInput, plan, {
+        kind: "read", object: "close identity",
+        recovery_condition: "补齐当前任务身份与 close plan 绑定后重读。",
+      }),
+    });
   }
 
   if (hasReadFailure(close)) {
     return result("unavailable", {
       reason: String(close.read_error ?? close.read_failure ?? "physical close state could not be read"),
       plan_hash: planHash,
+      action: physicalAction(close, physicalInput, plan, {
+        kind: "read", object: "physical close state",
+        recovery_condition: "恢复物理现场与 close 原件读取后，重读当前 close plan。",
+      }),
     });
   }
 
   // No plan is an explicit lifecycle state only after the physical read has
   // succeeded. A failed read cannot safely be inferred as "not started".
   if (plan === null || plan === undefined) {
-    return result("not_started", { reason: "no close plan exists", plan_hash: null });
+    return result("not_started", {
+      reason: "no close plan exists",
+      plan_hash: null,
+      action: physicalAction(close, physicalInput, plan, {
+        kind: "read", object: "close plan",
+        recovery_condition: "先按原入口准备并确认 close plan，再读回物理交付。",
+      }),
+    });
   }
 
   if (cleanup?.invalid || (cleanup?.flags?.length ?? 0) > 1) {
     return result("unknown", {
       reason: "physical cleanup state is contradictory",
       plan_hash: planHash,
+      action: physicalAction(close, physicalInput, plan, {
+        kind: "read", object: "physical cleanup state",
+        recovery_condition: "核对相互冲突的清理原件后重读。",
+      }),
     });
   }
 
@@ -148,6 +301,10 @@ export function derivePhysicalDeliveryStatus(input = {}) {
       reason: "close completion results conflict",
       plan_hash: planHash,
       completed_count: completions.length,
+      action: physicalAction(close, physicalInput, plan, {
+        kind: "read", object: "close completion results",
+        recovery_condition: "核对相互冲突的完成结果原件后重读。",
+      }),
     });
   }
 
@@ -210,29 +367,56 @@ export function derivePhysicalDeliveryStatus(input = {}) {
       ...(step.error === undefined ? {} : { error: String(step.error) }),
     }));
   if (failedSteps.length > 0) {
+    const nextAction = "沿用同一 close plan，先读回失败步骤的现场状态，再补做未完成动作。";
     return result("incomplete", {
       plan_hash: planHash,
       failed_steps: failedSteps,
       missing_facts: missingFacts,
-      next_action: "沿用同一 close plan，先读回失败步骤的现场状态，再补做未完成动作。",
+      next_action: nextAction,
+      action: physicalAction(close, physicalInput, plan, {
+        object: `close plan ${planHash ?? "unknown"} failed steps: ${failedSteps.map((step) => step.operation ?? step.step_id ?? "unknown").join(", ")}`,
+        recovery_condition: nextAction,
+        operations: [...new Set([...failedSteps.map((step) => step.operation).filter(known), ...missingActions])],
+      }),
     });
   }
 
-  if (strict) return result("incomplete", { missing_facts: missingFacts, missing_actions: missingActions });
+  if (strict) {
+    const nextAction = "沿用同一 close plan，补齐缺失的物理事实与步骤读回。";
+    return result("incomplete", {
+      missing_facts: missingFacts,
+      missing_actions: missingActions,
+      next_action: nextAction,
+      action: physicalAction(close, physicalInput, plan, {
+        object: `close plan ${planHash ?? "unknown"} missing facts/actions`,
+        recovery_condition: nextAction,
+        operations: [...new Set([...missingActions, ...operationsOf(plan)])],
+      }),
+    });
+  }
   if (missingFacts.length === 0 && cleanupRemoved) {
+    const nextAction = "保留当前 close plan，先完成现场读回并记录唯一 completed result。";
+    // Legacy (non-strict) plans keep their old read shape: the frozen old
+    // projection test forbids a recovery key anywhere in this branch's JSON.
+    // Current plans are strict and carry the structured action below.
     return result("incomplete", {
       plan_hash: planHash,
       completed_count: completions.length,
       missing_completed_result: true,
-      next_action: "保留当前 close plan，先完成现场读回并记录唯一 completed result。",
+      next_action: nextAction,
     });
   }
 
+  const nextAction = "保留当前计划与步骤记录，补齐未完成物理动作并现场读回。";
   return result("incomplete", {
     plan_hash: planHash,
     missing_facts: missingFacts,
     ...(cleanup?.value ? { cleanup: clone(cleanup.value) } : {}),
-    next_action: "保留当前计划与步骤记录，补齐未完成物理动作并现场读回。",
+    next_action: nextAction,
+    action: physicalAction(close, physicalInput, plan, {
+      object: `close plan ${planHash ?? "unknown"} unfinished actions`,
+      recovery_condition: nextAction,
+    }),
   });
 }
 

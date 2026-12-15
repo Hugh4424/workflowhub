@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createTask } from '../../runtime/task/task-handle.mjs';
 import { initializeTaskStore, writeStageRow } from '../../runtime/task/task-store.mjs';
+import { currentBuildCodeStageRow } from '../../runtime/task/delivery-claims.mjs';
+import { prepareDeliveryClosePlan, confirmClosePlan, authorizeClosePlan } from '../../core/task-close.mjs';
 const roots=[],taskId='ordinary-status-reader';
 const git=(cwd,args)=>execFileSync('git',args,{cwd,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
 afterEach(()=>{while(roots.length)rmSync(roots.pop(),{recursive:true,force:true});});
@@ -425,4 +427,190 @@ describe('source-only task-start stage declaration integrity',()=>{
   expect(JSON.stringify(r)).not.toMatch(/PRIVATE_SO|Unexpected token|not valid JSON/);
   expect(bytes(f)).toEqual(before);
  });
+});
+
+// ORACLE-STATUS-ROW-SINGLE: T001 freezes the pre-merge row identity/order
+// baseline of the two equal rules and proves the public CLI keeps exactly one.
+describe('current build-code row has one shared rule',()=>{
+  const row=(source,recorded_at)=>({task_id:taskId,record_kind:'stage',stage:'build-code',source,...(recorded_at===undefined?{}:{phase_progress:{phase_id:source,recorded_at}})});
+  const cases=[
+    ['no timestamp selects the last candidate',[row('no-time-a'),row('no-time-b')],'no-time-b',['no-time-a','no-time-b']],
+    ['a replaced row keeps its position and wins by record time',[row('replaced-newer','2026-10-03T02:00:00Z'),row('later-line-older','2026-10-03T01:00:00Z')],'replaced-newer',['replaced-newer','later-line-older']],
+    ['multi phase picks the most recently recorded row',[row('P1','2026-10-03T05:00:00Z'),row('P2','2026-10-03T01:00:00Z'),row('P3','2026-10-03T03:00:00Z')],'P1',['P1','P2','P3']],
+    ['two candidates with the same time pick the later line',[row('tie-first','2026-10-03T03:00:00Z'),row('tie-later','2026-10-03T03:00:00Z')],'tie-later',['tie-first','tie-later']],
+    ['no build-code row is null',[{task_id:taskId,record_kind:'stage',stage:'build-plan',source:'P0'}],null,[]],
+  ];
+  it.each(cases)('freezes shared baseline: %s',(_label,facts,expected,order)=>{
+    const selected=currentBuildCodeStageRow(facts);
+    expect(selected?.source??null).toBe(expected);
+    expect(facts.filter(value=>value?.record_kind==='stage'&&value.stage==='build-code').map(value=>value.source)).toEqual(order);
+  });
+  it('ORACLE-STATUS-ROW-SINGLE: the CLI source no longer carries a second implementation and consumes the shared export',()=>{
+    const source=readFileSync(new URL('../../tools/cli/stage-runtime.mjs',import.meta.url),'utf8');
+    expect(source, 'a local duplicate rule remains in stage-runtime.mjs').not.toMatch(/function\s+currentBuildCodeRow\s*\(/);
+    expect(source, 'stage-runtime.mjs must import the shared row export from delivery-claims.mjs')
+      .toMatch(/import\s*\{[^}]*\bcurrentBuildCodeStageRow\b[^}]*\}\s*from\s*["']\.\.\/\.\.\/runtime\/task\/delivery-claims\.mjs["']/);
+  });
+});
+
+// ORACLE-STATUS-SURFACE: T004 public status exposes one read-only current_close
+// by route; old top-level fields keep their exact old values.
+const t004RouteDoc = (type, choice) => `# 决策日志\n\n## 任务身份\n\n| 字段 | 值 |\n| --- | --- |\n| 任务类型 | ${type} |\n\n## 级别与路线\n\n${choice ? `- 用户选择：${choice}\n- 原 ref：quality/evidence/choice.md\n` : ''}`;
+const t004ChoiceRef = (f) => { mkdirSync(join(f.task.taskPath, 'quality', 'evidence'), { recursive: true }); writeFileSync(join(f.task.taskPath, 'quality', 'evidence', 'choice.md'), '# Level choice\n'); };
+const t004WriteRoute = (f, type, choice) => { writeFileSync(join(f.materials, 'decision-log.md'), t004RouteDoc(type, choice)); if (choice) t004ChoiceRef(f); };
+const t004Status = (f, stage, extra = []) => status(f, ['status', '--action=begin', ...(stage ? [`--stage=${stage}`] : []), '--project=workflowhub', `--task=${f.taskId ?? taskId}`, `--task-path=${f.task.taskPath}`, ...extra]);
+
+describe('T004 public status current_close by route', () => {
+  it('ORACLE-STATUS-SURFACE: planning route reads P-01..P-08 without requiring a build-code envelope and keeps old fields', async () => {
+    const f = await fixture(), before = bytes(f);
+    t004WriteRoute(f, '规划任务', '规划');
+    const r = t004Status(f, 'make-decision');
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const close = r.value.current_close;
+    expect(close?.route_state).toMatchObject({ schema_version: 'route-state.v1', producer: 'status', route: 'planning', subroute: 'planning', stage: 'make-decision', stage_source: 'status --stage' });
+    expect(Object.keys(close.domains)).toEqual(['work_progress', 'stage_quality', 'physical_delivery']);
+    expect(close.route_state.items.map((item) => item.id)).toEqual(['P-01', 'P-02', 'P-03', 'P-04', 'P-05', 'P-06', 'P-07', 'P-08']);
+    expect(close.route_state.items.find((item) => item.id === 'P-07')).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'T007_PLANNING_WALKTHROUGH_UNCOVERED', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(close.route_state.gaps.map((gap) => gap.code)).toEqual(expect.arrayContaining(['T007_PLANNING_WALKTHROUGH_UNCOVERED', 'T007_PLANNING_HANDOFF_UNCOVERED']));
+    expect(JSON.stringify(close.route_state)).not.toMatch(/build-code-handoff-envelope|GATE_NOT_CAPTURED/);
+    expect(close.domains.physical_delivery).toMatchObject({ status: 'not_started' });
+    expect(close.route_state.state).not.toBe('complete');
+    for (const item of close.route_state.items) expect(item.action).toMatchObject({ state: 'allowed', kind: 'read', actor: expect.any(String), object: expect.any(String), source_ref: expect.any(String), recovery_condition: expect.any(String) });
+    expect(r.value.work_status).toBe('ready');
+    expect(r.value.quality_status).toBe('unknown');
+    expect(r.value.facts).toEqual([]);
+    expect(r.value.quality).toEqual({ status: 'unknown', review_origin: 'not_run', review_result_ref: null });
+    expect(bytes(f)).toEqual(before);
+  });
+
+  it('ORACLE-STATUS-SURFACE: light route reads L items, maps not_required to not_applicable, and keeps stage_quality frozen keys', async () => {
+    const f = await fixture();
+    t004WriteRoute(f, '普通任务', '普通');
+    const r = t004Status(f, 'make-decision');
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const close = r.value.current_close;
+    expect(close?.route_state).toMatchObject({ route: 'light', subroute: 'normal', stage: 'make-decision' });
+    expect(close.route_state.items.map((item) => item.id)).toEqual(['L-01', 'L-02', 'L-03', 'L-04', 'L-05']);
+    expect(close.route_state.items.find((item) => item.id === 'L-02')).toMatchObject({ result: 'not_applicable', coverage: 'not_applicable', raw_result: 'not_required' });
+    expect(close.route_state.items.find((item) => item.id === 'L-05')).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'LIGHT_HANDOFF_UNCOVERED' })] });
+    expect(close.route_state.state).not.toBe('complete');
+    expect(['unknown', 'partial']).toContain(close.route_state.state);
+    expect(close.domains.stage_quality).toEqual({ status: r.value.quality_status, review_origin: r.value.quality.review_origin, review_result_ref: r.value.quality.review_result_ref });
+    expect(Object.keys(close.domains.stage_quality).sort()).toEqual(['review_origin', 'review_result_ref', 'status']);
+    expect(r.value.quality).toEqual({ status: 'unknown', review_origin: 'not_run', review_result_ref: null });
+  });
+
+  it('ORACLE-STATUS-SURFACE: undeclared level and missing --stage are unknown routes with named gaps, never default light', async () => {
+    const noLevel = await fixture();
+    writeFileSync(join(noLevel.materials, 'decision-log.md'), t004RouteDoc('普通任务', null));
+    const r = t004Status(noLevel, 'make-decision');
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    expect(r.value.current_close.route_state).toMatchObject({ route: 'unknown', subroute: 'unknown', state: 'unknown', items: [] });
+    expect(r.value.current_close.route_state.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'LEVEL_UNKNOWN', owner: expect.any(String), recovery_condition: expect.any(String) }), expect.objectContaining({ code: 'T002_CONTRACT_UNCOVERED', owner: 'T002 作者/合同 owner', recovery_condition: expect.any(String) })]));
+    const noStage = await fixture();
+    const before = bytes(noStage);
+    const s = t004Status(noStage, null);
+    expect(s.ok, JSON.stringify(s)).toBe(true);
+    expect(s.value.current_close.route_state).toMatchObject({ route: 'unknown', subroute: 'unknown', state: 'unknown', items: [] });
+    expect(s.value.current_close.route_state.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'STATUS_STAGE_MISSING', owner: 'status 调用者', recovery_condition: '带显式 --stage 重读' }), expect.objectContaining({ code: 'T002_CONTRACT_UNCOVERED' })]));
+    expect(bytes(noStage)).toEqual(before);
+  });
+
+  it('ORACLE-STATUS-SURFACE: --stage differing from the last facts stage adds STATUS_STAGE_CONFLICT and never completes', async () => {
+    const f = await fixture();
+    t004WriteRoute(f, '普通任务', '普通');
+    await writeStageRow(f.task.taskPath, { stage: 'make-decision', source: 'owned:route-conflict-row' });
+    const r = t004Status(f, 'build-code');
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const state = r.value.current_close.route_state;
+    expect(state.route).toBe('complex');
+    expect(state.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'STATUS_STAGE_CONFLICT', owner: '任务事实写主/调用者', recovery_condition: expect.any(String) })]));
+    expect(state.state).toBe('unknown');
+  });
+
+  it('ORACLE-STATUS-SURFACE: complex before build-code stays in_progress without light items; terminal route exposes C items and frozen stage_quality', async () => {
+    const beforeBuild = await fixture();
+    t004WriteRoute(beforeBuild, '普通任务', '复杂');
+    const inProgress = t004Status(beforeBuild, 'make-decision');
+    expect(inProgress.ok, JSON.stringify(inProgress)).toBe(true);
+    expect(inProgress.value.current_close.route_state).toMatchObject({ route: 'complex', subroute: 'complex', state: 'in_progress', items: [] });
+    expect(inProgress.value.current_close.route_state.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'COMPLEX_NOT_IN_BUILD_CODE' })]));
+    expect(inProgress.value.current_close.route_state.items.some((item) => String(item.id).startsWith('L-'))).toBe(false);
+
+    const x = await terminalFixture();
+    expect(x.run(x.publish()).ok).toBe(true);
+    const r = status(x.f);
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const close = r.value.current_close, state = close.route_state;
+    expect(state).toMatchObject({ route: 'complex', subroute: 'complex', stage: 'build-code' });
+    expect(state.items.map((item) => item.id)).toEqual(['C-01', 'C-02', 'C-03', 'C-04']);
+    expect(state.items.find((item) => item.id === 'C-01')).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'CONCURRENCY_CARRIER_UNCOVERED', owner: 'T009/运行 owner', recovery_condition: expect.any(String) })] });
+    expect(state.items.find((item) => item.id === 'C-03')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'CLOSE_NOT_STARTED' })] });
+    expect(state.items.find((item) => item.id === 'C-04')).toMatchObject({ result: 'not_applicable', coverage: 'not_applicable', raw_result: 'not_required' });
+    expect(state.state).not.toBe('complete');
+    const frozen = close.domains.stage_quality;
+    expect(Object.keys(frozen).sort()).toEqual(['gaps', 'review_origin', 'review_result_ref', 'status', 'terminal_assessment', 'terminal_assessment_ref']);
+    expect(frozen.status).toBe(r.value.quality_status);
+    expect(frozen.status).toBe(r.value.quality.status);
+    expect(frozen.review_origin).toBe(r.value.quality.review_origin);
+    expect(frozen.review_result_ref).toBe(r.value.quality.review_result_ref);
+    expect(frozen.terminal_assessment_ref).toEqual(r.value.quality.terminal_assessment_ref);
+    expect(frozen.terminal_assessment).toEqual(r.value.quality.terminal_assessment);
+    expect(frozen.gaps).toEqual(r.value.quality.terminal_assessment.gaps);
+    expect(r.value.work_status).toBe('ready');
+    expect(r.value.quality).toMatchObject({ status: 'pass', review_origin: 'conducted', review_result_ref: expect.any(String), terminal_assessment_ref: expect.any(Object) });
+    for (const retired of ['completed', 'status_groups', 'product_release', 'quality_gaps', 'release_gaps', 'close_preparation_gaps', 'actionable_now', 'planning_handoff', 'next_stage']) expect(r.value).not.toHaveProperty(retired);
+  });
+
+  it('ORACLE-STATUS-SURFACE: light route physical action is allowed with existing authorizations, waiting after removal, allowed after restore', async () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'workflowhub-status-close-')));
+    roots.push(root);
+    const repo = join(root, 'repo'), bare = join(root, 'origin.git'), id = 'close-route', storage = join(root, 'storage'), home = join(root, 'home');
+    const worktree = join(root, `repo-${id}`), taskDir = join(storage, 'Projects', 'workflowhub', 'tasks', id);
+    const branch = `task/workflowhub/${id}`, source = `specs/${id}`;
+    for (const path of [repo, bare, storage, home, taskDir]) mkdirSync(path, { recursive: true });
+    git(repo, ['init', '-q', '-b', 'main']); git(repo, ['config', 'user.name', 'Owned status close']); git(repo, ['config', 'user.email', 'owned@test.invalid']);
+    writeFileSync(join(repo, 'README.md'), 'base\n'); git(repo, ['add', '.']); git(repo, ['commit', '-qm', 'base']);
+    git(bare, ['init', '--bare', '-q']); git(repo, ['remote', 'add', 'origin', bare]); git(repo, ['push', '-q', 'origin', 'main']);
+    git(repo, ['worktree', 'add', '-q', '-b', branch, worktree, 'main']);
+    mkdirSync(join(worktree, source), { recursive: true });
+    writeFileSync(join(worktree, source, 'decision-log.md'), t004RouteDoc('普通任务', '普通'));
+    mkdirSync(join(taskDir, 'quality', 'evidence'), { recursive: true }); writeFileSync(join(taskDir, 'quality', 'evidence', 'choice.md'), '# Level choice\n');
+    writeFileSync(join(worktree, source, 'spec.md'), '# Spec\n');
+    git(worktree, ['add', '.']); git(worktree, ['commit', '-qm', 'materials']);
+    writeFileSync(join(taskDir, 'task.json'), JSON.stringify({ schema_version: '1.0.0', project_name: 'workflowhub', task_id: id, created_at: '2026-10-20T00:00:00Z', target_repo_root: repo, record_model: 'vnext-single-write', activation_cohort: 'post' }) + '\n');
+    writeFileSync(join(taskDir, 'facts.jsonl'), JSON.stringify({ task_id: id, record_kind: 'stage', stage: 'make-decision', source: 'owned-test' }) + '\n');
+    const f = { root, storage, home, worktree, taskId: id, task: { taskPath: taskDir } };
+    const taskJsonBefore = readFileSync(join(taskDir, 'task.json'));
+    const prepared = await prepareDeliveryClosePlan({ taskDir, delivery: { remote: 'origin', target_branch: 'main', task_branch: branch, spec_source_path: source, spec_archive_path: `specs/archive/${id}` } });
+    const confirmed = await confirmClosePlan({ taskDir, planRef: prepared.plan_ref, replyText: 'Owned human: approve displayed close scope' });
+    await authorizeClosePlan({ taskDir, planRef: prepared.plan_ref, confirmationRef: confirmed.confirmation_ref });
+    const allowed = t004Status(f, 'make-decision');
+    expect(allowed.ok, JSON.stringify(allowed)).toBe(true);
+    const allowedClose = allowed.value.current_close;
+    expect(allowedClose.route_state).toMatchObject({ route: 'light', subroute: 'normal' });
+    expect(allowedClose.domains.physical_delivery).toMatchObject({ status: 'incomplete', action: { state: 'allowed', kind: 'external' } });
+    expect(allowedClose.route_state.items.find((item) => item.id === 'L-04')).toMatchObject({ result: 'complete', coverage: 'covered' });
+    expect(allowedClose.route_state.actions.some((action) => action.kind === 'external' && action.state === 'allowed')).toBe(true);
+    expect(allowedClose.route_state.state).not.toBe('blocked');
+
+    const grants = readdirSync(join(taskDir, 'quality', 'evidence', 'git-authorizations')).filter((name) => /-authorize-/.test(name)).map((name) => join(taskDir, 'quality', 'evidence', 'git-authorizations', name));
+    expect(grants.length).toBeGreaterThan(0);
+    const saved = grants.map((path) => [path, readFileSync(path)]);
+    for (const path of grants) rmSync(path);
+    const waiting = t004Status(f, 'make-decision');
+    expect(waiting.ok, JSON.stringify(waiting)).toBe(true);
+    const waitingClose = waiting.value.current_close;
+    expect(waitingClose.domains.physical_delivery.action).toMatchObject({ state: 'waiting' });
+    expect(waitingClose.domains.physical_delivery.action.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'AUTHORIZATION_MISSING', owner: expect.any(String), recovery_condition: expect.any(String) })]));
+    expect(waitingClose.route_state.state).toBe('blocked');
+    expect(waitingClose.route_state.items.find((item) => item.id === 'L-04')).toMatchObject({ result: 'missing' });
+    for (const [path, body] of saved) writeFileSync(path, body);
+    const restored = t004Status(f, 'make-decision');
+    expect(restored.ok, JSON.stringify(restored)).toBe(true);
+    expect(restored.value.current_close.domains.physical_delivery.action.state).toBe('allowed');
+    expect(restored.value.current_close.route_state.state).not.toBe('blocked');
+    expect(restored.value.quality).toEqual(allowed.value.quality);
+    expect(readFileSync(join(taskDir, 'task.json'))).toEqual(taskJsonBefore);
+  });
 });
