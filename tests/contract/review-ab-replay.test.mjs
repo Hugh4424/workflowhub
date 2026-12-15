@@ -3,8 +3,8 @@
 // downstream gap record. The specific finding quality is judged by
 // p2-acceptance-reader; this test never treats empty findings as a pass.
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
 
 const DEFAULT_TASK_ROOT = "/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-closeout-evidence-20261215";
 const TASK_ROOT = process.env.WORKFLOWHUB_TASK_ROOT || DEFAULT_TASK_ROOT;
@@ -61,10 +61,21 @@ describe("ORACLE-RTB-REPLAY A/B replay evidence", () => {
         ? [value.review_ref]
         : [value.review_refs?.ocr, value.review_refs?.standards, value.review_refs?.spec, value.execution_result_ref];
       expect(refs.every((ref) => typeof ref === "string" && ref.length > 0), `${name} must reference its review originals`).toBe(true);
-      for (const ref of refs) {
-        expect(ref.startsWith(`${name}/`), `${name} reference escapes its sample: ${ref}`).toBe(true);
-        expect(existsSync(join(BASE, ref)), `${name} reference is missing: ${ref}`).toBe(true);
-      }
+      const resolvedRefs = refs.map((ref) => {
+        expect(isAbsolute(ref), `${name} reference must be relative: ${ref}`).toBe(false);
+        const sampleRoot = realpathSync(join(BASE, name));
+        const candidate = resolve(BASE, ref);
+        const within = relative(sampleRoot, candidate);
+        expect(within !== "" && !within.startsWith("..") && !isAbsolute(within),
+          `${name} reference escapes its sample directory: ${ref}`).toBe(true);
+        expect(existsSync(candidate), `${name} reference is missing: ${ref}`).toBe(true);
+        const stat = lstatSync(candidate);
+        expect(stat.isSymbolicLink(), `${name} reference must not be a symlink: ${ref}`).toBe(false);
+        expect(stat.isFile(), `${name} reference must be a regular file: ${ref}`).toBe(true);
+        expect(stat.nlink, `${name} reference must be a single-link file: ${ref}`).toBe(1);
+        return realpathSync(candidate);
+      });
+      expect(new Set(resolvedRefs).size, `${name} review roles must use distinct originals`).toBe(resolvedRefs.length);
       if (value.findings.length === 0) {
         expect(value.status, `${name} empty findings must not be recorded as pass`).not.toBe("pass");
       }

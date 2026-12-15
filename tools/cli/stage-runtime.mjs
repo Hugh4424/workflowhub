@@ -1505,6 +1505,35 @@ async function observeReviewMaterials(bundle, observer, signal) {
   }
 }
 
+// Public review --action=record callers may pass execution_files only as one
+// top-level {ref, sha256} descriptor. The resolver turns it into internal text
+// for the runner; rejecting any other raw shape here closes the public bypass
+// without changing the internal resolved-text preflight or provider records.
+function assertRawExecutionFilesDescriptor(request) {
+  const materials = request?.materials;
+  if (!materials || typeof materials !== "object" || Array.isArray(materials)) return;
+  if (!Object.hasOwn(materials, "execution_files")) return;
+  const value = materials.execution_files;
+  const fail = (reason) => {
+    throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files ${reason}`), { code: "MATERIAL_INCOMPLETE" });
+  };
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) {
+    fail("must be a single top-level {ref, sha256} object");
+  }
+  const keys = Object.keys(value);
+  if (keys.length !== 2 || !Object.hasOwn(value, "ref") || !Object.hasOwn(value, "sha256")) {
+    fail("must have exactly the top-level ref and sha256 keys");
+  }
+  if (typeof value.ref !== "string" || value.ref.trim() === "" || isAbsolute(value.ref)
+      || value.ref.includes("\\") || value.ref.includes("\0")
+      || value.ref.split("/").some((part) => !part || part === "." || part === "..")) {
+    fail("ref must be a relative POSIX path with no empty, dot or parent segment");
+  }
+  if (typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256)) {
+    fail("sha256 must be a 64-character lowercase hex digest");
+  }
+}
+
 function resolveMaterialRefs(context, materials, reviewReadScope) {
   if (!materials || typeof materials !== "object" || Array.isArray(materials)) return materials;
   return Object.fromEntries(Object.entries(materials).map(([key, value]) => {
@@ -3496,6 +3525,7 @@ async function recordTaskReview(context, input, values, services = {}) {
       + `先跑该 Phase 的开工（stage-runtime run --action=execute --input 带 phase_id=${earlyPhase} 的游标），再提交这次审查`),
     {code:"REVIEW_PHASE_ROW_MISSING",phase_id:earlyPhase});
     const reviewReadScope=trustedReviewReadScope(context,request,typeof services.resolveReviewReadScope==='function' ? services.resolveReviewReadScope({task:context.task,workspace:context.workspace,stage:request.stage,phaseId:request.phase_id??null}) : undefined);
+    assertRawExecutionFilesDescriptor(request);
     request.materials = resolveMaterialRefs(context, request.materials,reviewReadScope);
     // R16/P25 — a planning direction review may only judge the outline version
     // the user actually confirmed. The request declares the confirmation and the

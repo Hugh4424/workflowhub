@@ -23,6 +23,7 @@ node tools/cli/stage-runtime.mjs review --action=record \
     "acceptance_criteria":"<本 Phase 承接的 AC 及其通过/失败条件>",
     "approved_spec":{"ref":"<仓内相对路径>","sha256":"<该文件实算 sha256>"},
     "test_evidence":{"ref":"<测试或步骤表路径>","sha256":"<实算>"},
+    "execution_files":{"ref":"<测试/运行 owner 的合并实际结果文件，任务内相对路径>","sha256":"<该文件实算 sha256>"},
     "review_instructions":"<只判什么、报什么、没有就说什么>"
   }
 }}
@@ -31,10 +32,11 @@ node tools/cli/stage-runtime.mjs review --action=record \
 - Phase 请求填本次开工的 `phase_id`，缺对应 build-code 行报 `REVIEW_PHASE_ROW_MISSING`，回该 Phase 开工入口。
   合并终末时用 `review_scope=terminal`，移除 `phase_id`，材料覆盖完整交付范围。
 - `materials` 必须是**对象**，不是数组（数组报 `MATERIAL_INCOMPLETE: caller materials must be an object`）。
-- `materials` 的键只能取这些：`acceptance_criteria`、`acceptance_map`、`approved_spec`、
-  `impact_map`、`intent_reconciliation`、`intent_translation`、`phase_map`、`principle_check`、
-  `raw_requirement`、`reuse_map`、`review_instructions`、`test_evidence`、`unit`。
+- `materials` 的键只能取这些：`acceptance_criteria`、`acceptance_evidence`、`acceptance_map`、`approved_spec`、
+  `consumers`、`execution_files`、`impact_map`、`intent_reconciliation`、`intent_translation`、`phase_map`、
+  `principle_check`、`raw_requirement`、`reuse_map`、`review_instructions`、`test_context`、`test_evidence`、`unit`。
   自造键报 `MATERIAL_FORBIDDEN`。`unit_material` 只属 `surface=unit/<单元>`，代码面用了会报禁止。
+- `execution_files` 的公开原始请求只接受单个顶层 `{ref, sha256}`（恰好两个键、非空字符串、安全相对 POSIX ref、64 位小写 sha256）；裸字符串、数组、嵌套 ref、空值或缺键在解析前报 `MATERIAL_INCOMPLETE`。只有公共入口解析后的内部文本通道可携带实际结果字节，不是 caller 可填形状。
 - 不按 `duration` 判失败，调用方超时打断产生的 `REVIEW_CANCELLED` 不能证明 provider 不可用。
 - 用返回的 `path` 或任务根下的 `result_ref` 打开审查原件，从原件的 `provider_results[]` 逐路读 `provider`、`status`、`identity`。
   `status` 取 `completed`、`failed`、`cancelled` 或 `running`，按 `skills/phase-maker/SKILL.md#three-part` 判来源与覆盖。

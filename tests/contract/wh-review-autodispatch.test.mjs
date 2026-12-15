@@ -33,7 +33,10 @@ function writeTaskFile(taskDir, rel, text) {
 }
 
 const DOC_MATERIALS = Object.fromEntries(REVIEW_POINTS.direction.requiredMaterials.map((key) => [key, `direction/${key}`]));
-const CODE_MATERIALS = Object.fromEntries(REVIEW_POINTS["run-phase"].requiredMaterials.map((key) => [key, `code/${key}`]));
+const EXECUTION_FILES = { ref: "quality/evidence/execution-result.json", sha256: "a".repeat(64) };
+const CODE_MATERIALS = Object.fromEntries(REVIEW_POINTS["run-phase"].requiredMaterials.map((key) => [
+  key, key === "execution_files" ? EXECUTION_FILES : `code/${key}`,
+]));
 
 // Contract-keyed provider routes. Each list is deliberately different so a
 // route that reads the wrong contract cannot pass the assertions below.
@@ -162,6 +165,7 @@ describe("wh-review 一次派发动作：自动异源与阻塞", () => {
     const taskDir = tempTask();
     const outDir = join(taskDir, "out");
     writeTaskFile(taskDir, "quality/reviews/same-source-r1.md", "同源回件\n");
+    writeTaskFile(taskDir, "packet/request.json", "{\"request\":{\"stage\":\"make-decision\",\"review_track\":\"direction\",\"materials\":{}}}\n");
     const calls = [];
     const first = await dispatchReview(
       { review_point: "direction", materials: DOC_MATERIALS, hetero: { request: "packet/request.json" } },
@@ -190,7 +194,7 @@ describe("wh-review 一次派发动作：自动异源与阻塞", () => {
     const taskDir = tempTask();
     const hostPath = writeHostReviewConfig(taskDir, { "code-phase": CONTRACT_PROVIDERS["code-phase"] });
     writeTaskFile(taskDir, "tools/cli/stage-runtime.mjs", `process.stdout.write(JSON.stringify({status:"recorded", result_ref:"quality/reviews/ocr.json"})+"\\n");\n`);
-    writeTaskFile(taskDir, "input.json", "{\"request\":{}}\n");
+    writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: "phase", materials: CODE_MATERIALS } }));
     writeTaskFile(taskDir, "quality/reviews/standards.md", "Standards 原件\n");
     writeTaskFile(taskDir, "quality/reviews/spec.md", "Spec 原件\n");
     const result = await dispatchReview(
@@ -210,7 +214,7 @@ describe("wh-review 一次派发动作：自动异源与阻塞", () => {
   it("缺同源仍自动跑异源，但返回 blocked；代码面至少两路同源", async () => {
     const taskDir = tempTask();
     writeTaskFile(taskDir, "quality/reviews/standards-r1.md", "Standards 原件\n");
-    writeTaskFile(taskDir, "code/input.json", "{\"request\":{}}\n");
+    writeTaskFile(taskDir, "code/input.json", JSON.stringify({ request: { stage: "build-code", review_scope: "phase", materials: CODE_MATERIALS } }));
     const calls = [];
     const request = {
       review_point: "run-phase",
@@ -311,7 +315,9 @@ describe("wh-review 异源 provider 按 wh_review.stages.<合同名> 选择", ()
   });
   const docMaterials = (reviewPoint) => reviewPoint === "direction"
     ? DOC_MATERIALS
-    : Object.fromEntries(REVIEW_POINTS[reviewPoint].requiredMaterials.map((key) => [key, `${reviewPoint}/${key}`]));
+    : Object.fromEntries(REVIEW_POINTS[reviewPoint].requiredMaterials.map((key) => [
+      key, key === "execution_files" ? EXECUTION_FILES : `${reviewPoint}/${key}`,
+    ]));
 
   it.each([
     ["direction", "direction"],
@@ -425,14 +431,15 @@ describe("wh-review 异源 provider 按 wh_review.stages.<合同名> 选择", ()
   ])("%s 代码审取 wh_review.stages.%s.initial", async (reviewPoint, contract) => {
     const taskDir = tempTask();
     const providers = CONTRACT_PROVIDERS[contract];
+    const materials = docMaterials(reviewPoint);
     writeTaskFile(taskDir, "tools/cli/stage-runtime.mjs", ocrEntry(providers));
-    writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: reviewPoint === "terminal" ? "terminal" : "phase" } }));
+    writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: reviewPoint === "terminal" ? "terminal" : "phase", materials } }));
     writeTaskFile(taskDir, "quality/reviews/standards.md", "Standards 原件\n");
     writeTaskFile(taskDir, "quality/reviews/spec.md", "Spec 原件\n");
     const hostPath = writeHostReviewConfig(taskDir, CONTRACT_PROVIDERS);
     const result = await dispatchReview({
       review_point: reviewPoint,
-      materials: docMaterials(reviewPoint),
+      materials,
       hetero: { input: "input.json", project: "workflowhub", task: "t1", task_path: taskDir },
       same_source: { result_refs: ["quality/reviews/standards.md", "quality/reviews/spec.md"] },
     }, { taskDir, cwd: taskDir, hostConfigPath: hostPath });
@@ -447,7 +454,7 @@ describe("wh-review 异源 provider 按 wh_review.stages.<合同名> 选择", ()
     const taskDir = tempTask();
     const outDir = join(taskDir, "out");
     writeTaskFile(taskDir, "tools/cli/stage-runtime.mjs", ocrEntry(["ghost/max"]));
-    writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: "phase" } }));
+    writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: "phase", materials: CODE_MATERIALS } }));
     writeTaskFile(taskDir, "quality/reviews/standards.md", "Standards 原件\n");
     writeTaskFile(taskDir, "quality/reviews/spec.md", "Spec 原件\n");
     const hostPath = writeHostReviewConfig(taskDir, CONTRACT_PROVIDERS);
@@ -464,5 +471,108 @@ describe("wh-review 异源 provider 按 wh_review.stages.<合同名> 选择", ()
     expect(result.hetero.provider_source).toBe("wh_review.stages.code-phase");
     const receipt = JSON.parse(readFileSync(join(outDir, "hetero-result.json"), "utf8"));
     expect(receipt.provider_selection.conforms).toBe(false);
+  });
+});
+
+describe("P2 fix-window: 派发对象与冻结输入绑定", () => {
+  const directionInput = () => "{\"request\":{\"stage\":\"make-decision\",\"review_track\":\"direction\",\"materials\":{}}}\n";
+
+  it("代码面 hetero.task_path 相对路径按 taskDir 解析后传给 OCR 入口", async () => {
+    const taskDir = tempTask();
+    const providers = CONTRACT_PROVIDERS["code-phase"];
+    const argsOut = join(taskDir, "args.json");
+    const script = `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(argsOut)}, JSON.stringify(process.argv.slice(2)));\n`
+      + `process.stdout.write(JSON.stringify({status:"recorded", result_ref:"quality/reviews/ocr.json", provider_results:[`
+      + providers.map((provider) => `{provider:${JSON.stringify(provider)},status:"completed"}`).join(",")
+      + `]})+"\\n");\n`;
+    writeTaskFile(taskDir, "tools/cli/stage-runtime.mjs", script);
+    writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: "phase", materials: CODE_MATERIALS } }));
+    writeTaskFile(taskDir, "quality/reviews/standards.md", "Standards 原件\n");
+    writeTaskFile(taskDir, "quality/reviews/spec.md", "Spec 原件\n");
+    const hostPath = writeHostReviewConfig(taskDir, CONTRACT_PROVIDERS);
+    const result = await dispatchReview({
+      review_point: "run-phase",
+      materials: CODE_MATERIALS,
+      hetero: { input: "input.json", project: "workflowhub", task: "t1", task_path: "relative-task-root" },
+      same_source: { result_refs: ["quality/reviews/standards.md", "quality/reviews/spec.md"] },
+    }, { taskDir, cwd: taskDir, hostConfigPath: hostPath });
+    expect(result.status).toBe("complete");
+    const args = JSON.parse(readFileSync(argsOut, "utf8"));
+    expect(args[args.indexOf("--task-path") + 1]).toBe(join(taskDir, "relative-task-root"));
+  });
+
+  it("recorded_ref 绑定同一请求、材料与冻结输入；错版、改字节或未绑定回件不冒覆盖", async () => {
+    const taskDir = tempTask();
+    const outDir = join(taskDir, "out");
+    const sameSource = { result_refs: ["quality/reviews/same-source-r1.md"] };
+    writeTaskFile(taskDir, "quality/reviews/same-source-r1.md", "同源回件\n");
+    writeTaskFile(taskDir, "packet/request.json", directionInput());
+    const first = await dispatchReview(
+      { review_point: "direction", materials: DOC_MATERIALS, hetero: { request: "packet/request.json" } },
+      { taskDir, outDir, runHetero: mockHetero([]) },
+    );
+    expect(first.status).toBe("blocked");
+    const recordedPath = join(outDir, "hetero-result.json");
+    const mustNotRerun = async () => { throw new Error("recorded hetero must not be rerun"); };
+
+    const wrongMaterials = await dispatchReview({
+      review_point: "direction",
+      materials: { ...DOC_MATERIALS, raw_requirement: "different request" },
+      hetero: { recorded_ref: recordedPath },
+      same_source: sameSource,
+    }, { taskDir, runHetero: mustNotRerun });
+    expect(wrongMaterials.status).toBe("blocked");
+    expect(wrongMaterials.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+
+    writeTaskFile(taskDir, "packet/request.json", `${directionInput()}changed\n`);
+    const changedInput = await dispatchReview({
+      review_point: "direction",
+      materials: DOC_MATERIALS,
+      hetero: { recorded_ref: recordedPath },
+      same_source: sameSource,
+    }, { taskDir, runHetero: mustNotRerun });
+    expect(changedInput.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+
+    const legacy = JSON.parse(readFileSync(recordedPath, "utf8"));
+    delete legacy.request_binding;
+    writeTaskFile(taskDir, "out/legacy-hetero.json", JSON.stringify(legacy));
+    const unbound = await dispatchReview({
+      review_point: "direction",
+      materials: DOC_MATERIALS,
+      hetero: { recorded_ref: "out/legacy-hetero.json" },
+      same_source: sameSource,
+    }, { taskDir, runHetero: mustNotRerun });
+    expect(unbound.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+
+    writeTaskFile(taskDir, "packet/request.json", directionInput());
+    const closing = await dispatchReview({
+      review_point: "direction",
+      materials: DOC_MATERIALS,
+      hetero: { recorded_ref: recordedPath },
+      same_source: sameSource,
+    }, { taskDir, runHetero: mustNotRerun });
+    expect(closing.status).toBe("complete");
+    expect(closing.hetero.recorded).toBe(true);
+  });
+
+  it("代码面外层预检与 hetero.input 材料不一致时不派 provider", async () => {
+    for (const innerMaterials of [
+      (({ execution_files: _drop, ...rest }) => rest)(CODE_MATERIALS),
+      { ...CODE_MATERIALS, execution_files: { ref: "quality/evidence/other.json", sha256: "b".repeat(64) } },
+      (({ consumers: _drop, ...rest }) => rest)(CODE_MATERIALS),
+    ]) {
+      const taskDir = tempTask();
+      const calls = [];
+      writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: "phase", materials: innerMaterials } }));
+      const result = await dispatchReview({
+        review_point: "run-phase",
+        materials: CODE_MATERIALS,
+        hetero: { input: "input.json", project: "workflowhub", task: "t1", task_path: "task" },
+        same_source: { result_refs: ["quality/reviews/standards.md", "quality/reviews/spec.md"] },
+      }, { taskDir, runHetero: mockHetero(calls) });
+      expect(result.status).toBe("blocked");
+      expect(result.code).toBe("HETERO_INPUT_MISMATCH");
+      expect(calls).toHaveLength(0);
+    }
   });
 });

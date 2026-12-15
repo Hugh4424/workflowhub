@@ -61,7 +61,7 @@ export const REVIEW_POINTS = Object.freeze({
     face: "code",
     contract: "contracts/build-code-phase.md",
     hetero: "OCR",
-    requiredMaterials: ["diff", "approved_spec", "acceptance_criteria", "test_evidence", "consumers", "execution_files"],
+    requiredMaterials: ["approved_spec", "acceptance_criteria", "test_evidence", "consumers", "execution_files"],
     sameSourceAxes: 2,
   }),
   terminal: Object.freeze({
@@ -69,7 +69,7 @@ export const REVIEW_POINTS = Object.freeze({
     face: "code",
     contract: "contracts/build-code-terminal.md",
     hetero: "OCR",
-    requiredMaterials: ["delivery_diff", "acceptance_criteria", "implementation_assessment", "test_context", "open_risks"],
+    requiredMaterials: ["acceptance_criteria", "changed_files", "implementation_assessment", "test_context", "open_risks", "risk_acceptances", "authorized_risk_finding_ids"],
     sameSourceAxes: 2,
   }),
 });
@@ -171,11 +171,6 @@ function isPresent(value) {
 // shapes are refused before any provider is spawned; the packet entry resolves
 // the descriptor into the actual bytes, not into a JSON echo of the pointer.
 function isSingleExecutionFilesRef(value) {
-  // A non-empty string is the already-resolved actual result text (the public
-  // review owner replaces the descriptor before dispatch). Arrays and nested
-  // objects are still refused here; a bare path string is not distinguishable
-  // from resolved text at this preflight and is resolved/refused by the owner.
-  if (typeof value === "string") return value.trim() !== "";
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   if (Object.getPrototypeOf(value) !== Object.prototype) return false;
   if (Object.keys(value).sort().join("\0") !== "ref\0sha256") return false;
@@ -566,7 +561,7 @@ async function runOcr(request, { taskDir, cwd, outDir, hostConfigPath = null }) 
     "--stage", hetero.stage ?? "build-code",
     "--project", hetero.project,
     "--task", hetero.task,
-    "--task-path", hetero.task_path,
+    "--task-path", resolveFrom(taskDir, hetero.task_path),
     "--input", input,
   ];
   const spawned = spawnSync(process.execPath, args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -613,6 +608,22 @@ function recordedHetero(request, { taskDir }) {
   }
   try {
     const parsed = JSON.parse(readFileSync(absolute, "utf8"));
+    const bindingError = verifyRecordedBinding(request, parsed, { taskDir });
+    if (bindingError) {
+      return {
+        status: "unavailable",
+        ok: false,
+        exit_code: null,
+        declared_status: parsed.status ?? null,
+        providers: [],
+        originals: [{ source: "recorded_hetero_unbound", status: parsed.status ?? "unknown", ref: recorded }],
+        result_ref: parsed.result_ref ?? recorded,
+        ...(parsed.provider_selection && typeof parsed.provider_selection === "object" ? { provider_selection: parsed.provider_selection } : {}),
+        error: `recorded heterologous result is not bound to this dispatch request/S0: ${bindingError}`,
+        code: "HETERO_RECORD_UNBOUND",
+        recorded: true,
+      };
+    }
     const providers = [...parseProviderList(parsed.providers), ...parseProviderList(parsed.provider_results)];
     const terminal = ["available", "available-with-failures", "unavailable", "incomplete"].includes(parsed.status);
     return {
@@ -623,6 +634,7 @@ function recordedHetero(request, { taskDir }) {
       providers,
       originals: [{ source: "recorded_hetero", status: parsed.status ?? "unknown", ref: recorded }],
       result_ref: parsed.result_ref ?? recorded,
+      request_binding: parsed.request_binding,
       // Preserve the provider provenance recorded by the run that produced this
       // result; a closing call must not lose which stage route selected them.
       ...(parsed.provider_selection && typeof parsed.provider_selection === "object" ? { provider_selection: parsed.provider_selection } : {}),
@@ -632,6 +644,98 @@ function recordedHetero(request, { taskDir }) {
   } catch {
     return { status: "unavailable", ok: false, originals: [], providers: [], error: `hetero.recorded_ref is not readable JSON: ${recorded}`, code: "HETERO_RECORD_INVALID" };
   }
+}
+
+function canonicalBindingValue(value) {
+  if (Array.isArray(value)) return value.map(canonicalBindingValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonicalBindingValue(value[key])]));
+  }
+  return value;
+}
+
+function bindingForRequest(request, taskDir) {
+  const point = REVIEW_POINTS[request.review_point] ?? null;
+  const face = point?.face ?? null;
+  const field = face === "document" ? "request" : "input";
+  const inputRef = typeof request.hetero?.[field] === "string" ? request.hetero[field] : null;
+  let inputSha = null;
+  if (inputRef !== null) {
+    try {
+      const inputPath = resolveFrom(taskDir, inputRef);
+      if (existsSync(inputPath)) inputSha = createHash("sha256").update(readFileSync(inputPath)).digest("hex");
+    } catch { inputSha = null; }
+  }
+  return {
+    review_point: request.review_point ?? null,
+    face,
+    contract: point?.contract ?? null,
+    materials_sha256: createHash("sha256").update(JSON.stringify(canonicalBindingValue(request.materials ?? {}))).digest("hex"),
+    input_field: field,
+    input_ref: inputRef,
+    input_sha256: inputSha,
+  };
+}
+
+// A recorded hetero result is the optional closing shortcut, not licence to
+// carry an earlier S0 into a new review. Bind it to the same review point,
+// materials and frozen input bytes; otherwise keep the original as rejected.
+function verifyRecordedBinding(request, parsed, { taskDir }) {
+  const recordedBinding = parsed?.request_binding;
+  if (!recordedBinding || typeof recordedBinding !== "object" || Array.isArray(recordedBinding)) {
+    return "the recorded result carries no request_binding";
+  }
+  const current = bindingForRequest(request, taskDir);
+  for (const field of ["review_point", "face", "contract", "materials_sha256"]) {
+    if (recordedBinding[field] !== current[field]) return `${field} differs from the recorded dispatch`;
+  }
+  if (typeof recordedBinding.input_ref !== "string" || !recordedBinding.input_ref
+      || typeof recordedBinding.input_sha256 !== "string" || !/^[a-f0-9]{64}$/.test(recordedBinding.input_sha256)) {
+    return "the recorded result has no frozen input identity";
+  }
+  let inputSha = current.input_sha256;
+  if (inputSha === null) {
+    try {
+      const recordedInput = resolveFrom(taskDir, recordedBinding.input_ref);
+      if (!existsSync(recordedInput)) return "the frozen input is not readable";
+      inputSha = createHash("sha256").update(readFileSync(recordedInput)).digest("hex");
+    } catch {
+      return "the frozen input is not readable";
+    }
+  }
+  if (inputSha !== recordedBinding.input_sha256) return "the frozen input bytes changed";
+  return null;
+}
+
+// The caller prechecks request.materials, but the OCR entry consumes
+// hetero.input.request.materials. Require the same required-key precheck and
+// the same execution_files descriptor on both sides before any provider runs.
+function inspectCodeFaceInnerMaterials(request, point, taskDir) {
+  const inputRef = request.hetero?.input;
+  if (typeof inputRef !== "string" || inputRef.trim() === "") return null;
+  const inputPath = resolveFrom(taskDir, inputRef);
+  if (!existsSync(inputPath)) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(inputPath, "utf8"));
+  } catch (error) {
+    return { code: "HETERO_INPUT_INVALID", message: `hetero.input is not readable JSON: ${error.message}` };
+  }
+  const innerMaterials = parsed?.request?.materials;
+  if (!innerMaterials || typeof innerMaterials !== "object" || Array.isArray(innerMaterials)) {
+    return { code: "HETERO_INPUT_MISMATCH", message: "hetero.input.request.materials must be an object" };
+  }
+  const innerPrecheck = precheckMaterials(request.review_point, innerMaterials);
+  if (!innerPrecheck.ok) {
+    return { code: "HETERO_INPUT_MISMATCH", message: `hetero.input materials fail the same precheck: ${innerPrecheck.code}: ${innerPrecheck.message}`, missing: innerPrecheck.missing };
+  }
+  const outerMaterials = request.materials ?? {};
+  if (Object.hasOwn(outerMaterials, "execution_files")
+      && (!Object.hasOwn(innerMaterials, "execution_files")
+        || JSON.stringify(canonicalBindingValue(outerMaterials.execution_files)) !== JSON.stringify(canonicalBindingValue(innerMaterials.execution_files)))) {
+    return { code: "HETERO_INPUT_MISMATCH", message: "hetero.input.request.materials.execution_files must match the outer precheck descriptor", missing: ["execution_files"] };
+  }
+  return null;
 }
 
 async function defaultRunHetero(request, context) {
@@ -695,6 +799,31 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
   const heteroInput = point.face === "document" ? request.hetero?.request : request.hetero?.input;
   const recordedRef = typeof request.hetero?.recorded_ref === "string" && request.hetero.recorded_ref.trim() !== "";
   const heteroInputMissing = (typeof heteroInput !== "string" || heteroInput.trim() === "") && !recordedRef;
+  if (!recordedRef && point.face === "code") {
+    const innerGap = inspectCodeFaceInnerMaterials(request, point, taskDir);
+    if (innerGap) {
+      const blocked = {
+        status: "blocked",
+        code: innerGap.code,
+        message: innerGap.message,
+        review_point: request.review_point,
+        face: point.face,
+        hetero_path: point.hetero,
+        missing: (innerGap.missing ?? []).map((key) => `material:${key}`),
+        reviewed: false,
+        same_source: sameSource,
+        hetero: { status: "not_run", ok: false, originals: [], providers: [], error: innerGap.message, code: innerGap.code },
+        brief_template: briefTemplate,
+        next_action: "让 hetero.input.request.materials 与外层预检使用同一份材料（含同一 execution_files 描述符），再重跑本动作",
+      };
+      if (outDir) {
+        mkdirSync(outDir, { recursive: true });
+        saveRaw(outDir, "same-source-brief.md", briefTemplate);
+        writeFileSync(join(outDir, "dispatch-result.json"), `${JSON.stringify({ ...blocked, brief_template: undefined }, null, 2)}\n`, { flag: "w" });
+      }
+      return blocked;
+    }
+  }
   const recorded = recordedHetero(request, { taskDir });
   const runner = runHetero ?? ((value, context) => defaultRunHetero(value, context));
   try {
@@ -771,6 +900,7 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
       provider_source: result.hetero.provider_source ?? null,
       provider_selection: result.hetero.provider_selection ?? null,
       error: result.hetero.error ?? null,
+      request_binding: recorded?.request_binding ?? bindingForRequest(request, taskDir),
     }, null, 2)}\n`, { flag: "w" });
     writeFileSync(join(outDir, "dispatch-result.json"), `${JSON.stringify({ ...result, brief_template: undefined }, null, 2)}\n`, { flag: "w" });
   }

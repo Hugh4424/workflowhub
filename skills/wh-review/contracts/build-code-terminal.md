@@ -8,7 +8,7 @@
 
 ## 材料边界：声明/判据与结果通道
 
-文档/方案审不读测试结果；本面是终末代码审。终末的 `implementation_assessment`、`open_risks`、`test_context`、`acceptance_evidence` 与 `execution_files` 分别承载实现评估、开放风险、逐 Phase 测试声明与覆盖限制的汇总、AC 判据/验收对象声明/预期证据类型、实际结果通道；`test_context` 与 `acceptance_evidence` 不装退出码、原始输出或 typed result。实际结果只经 `execution_files`（可选；单个顶层 `{ref, sha256}`，指向测试/运行 owner 生产的合并实际结果文件）；省略时审查可以运行，但必须写明「结果未读」，不能据此签行为通过。终末保持 `single_round`，不新增测试先行门，不重新派最后 Phase 审查；代码审只交 findings、不签验收。
+文档/方案审不读测试结果；本面是终末代码审。终末的 `implementation_assessment`、`open_risks`、`test_context`、`acceptance_evidence` 与 `execution_files` 分别承载实现评估、开放风险、逐 Phase 测试声明与覆盖限制的汇总、AC 判据/验收对象声明/预期证据类型、实际结果通道；`test_context` 与 `acceptance_evidence` 不装退出码、原始输出或 typed result。三字段均在本面 allowlist（`test_context` 必填，`test_evidence`/`acceptance_evidence` 可选）；`test_evidence` 也只装声明/判据。实际结果只经 `execution_files`（可选；单个顶层 `{ref, sha256}`，指向测试/运行 owner 生产的合并实际结果文件）；省略时审查可以运行，但必须写明「结果未读」，不能据此签行为通过。终末保持 `single_round`，不新增测试先行门，不重新派最后 Phase 审查；代码审只交 findings、不签验收。
 
 ## 审查顺序和重点
 

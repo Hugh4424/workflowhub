@@ -776,12 +776,12 @@ function preflightMaterialPresent(value) {
   return value !== null && typeof value === "object" && Object.keys(value).length > 0;
 }
 
-// The actual-results channel has one accepted caller shape: a single top-level
-// `{ref, sha256}` descriptor (relative POSIX ref + 64 lowercase hex sha256).
-// The public review owner resolves that descriptor to the real result bytes
-// before this preflight, so already-resolved non-empty text is also accepted.
-// Arrays and nested refs are refused instead of being serialized as JSON
-// material and silently delivered as if they were the actual results.
+// Internal resolved-material preflight: the public author entries
+// (dispatch-review's precheck and stage-runtime's raw review request check)
+// accept only a single top-level `{ref, sha256}` descriptor. This preflight
+// runs after the public owner resolves that descriptor, so non-empty result
+// text is accepted here as the internal channel. Arrays and nested refs are
+// still refused instead of being serialized as JSON material.
 function executionFilesShapeValid(value) {
   if (typeof value === "string") return value.trim() !== "";
   if (Buffer.isBuffer(value) || value instanceof Uint8Array) return value.length > 0;

@@ -35,8 +35,10 @@ node {skill-root}/scripts/dispatch-review.mjs --request <request.json> [--task-d
 
 - 请求里的相对路径按 `--task-dir`（缺省执行 cwd）解析。
 - 文档面（方向、细节、spec-maker、task-maker）必填 `hetero.request`；代码面（run-phase、终末）必填 `hetero.input`、`hetero.project`、`hetero.task`、`hetero.task_path`，`hetero.stage` 缺省 `build-code`。
+- 代码面 `execution_files` 的公开原始请求只接受单个顶层 `{ref, sha256}` 描述符（恰好两个键、非空字符串、安全相对 POSIX ref、64 位小写 sha256）；已解析文本只限公共入口之后的内部预检通道，不是 caller 可填形状。
+- 外层 `request.materials` 与 `hetero.input` 里的 `request.materials` 必须是同一份（必备键与 `execution_files` 描述符一致）；不一致在派发前阻塞。
 - 同源原件数按合同：文档面至少 1 路，代码面至少 2 路（Standards 与 Spec 各一）；`result_refs` 指向已收回的真实回件，缺文件按缺同源记。
-- `hetero.recorded_ref` 只在第二轮闭路时给：异源原件已在手就不再重跑，动作按该原件里的 `status` 与 `provider_results` 判终态。
+- `hetero.recorded_ref` 只在第二轮闭路时给：异源原件已在手就不再重跑，动作按该原件里的 `status` 与 `provider_results` 判终态；同时必须绑定同一审查点、同一 `materials` 摘要与同一冻结输入（`hetero.request`/`hetero.input` 字节）。未绑定、材料不同或冻结输入字节改变的旧回件保留为原始记录，当前调用返回覆盖缺口（`HETERO_RECORD_UNBOUND`），不按回件自报状态记 complete。
 - 退出码：`0` 两路齐；`1` 阻塞（逐项看 `missing` 与 `next_action`）；`2` 请求不可读或参数非法。`--out-dir` 另存 `dispatch-result.json`、`same-source-brief.md`、`hetero-result.json` 与异源 stdout/stderr 原件。
 - 动作只判「两路原件到没到」，不写第一段结论、方案结论或 `delivery_surface`；那些仍归主审记录作者。
 

@@ -382,7 +382,10 @@
             "intent_translation",
             "principle_check",
             "intent_reconciliation",
-            "execution_files"
+            "execution_files",
+            "test_context",
+            "acceptance_evidence",
+            "consumers"
           ],
           "generated": [
             "review_instructions",
@@ -416,7 +419,8 @@
             "intent_translation",
             "principle_check",
             "intent_reconciliation",
-            "execution_files"
+            "execution_files",
+            "test_evidence"
           ],
           "generated": [
             "review_instructions"
@@ -639,7 +643,10 @@
         "raw_requirement",
         "intent_translation",
         "intent_reconciliation",
-        "execution_files"
+        "execution_files",
+        "test_context",
+        "acceptance_evidence",
+        "consumers"
       ],
       "generated": [
         "review_instructions",

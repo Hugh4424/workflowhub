@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createHash, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { accessSync, constants as fsConstants, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants as fsConstants, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { precheckMaterials, REVIEW_POINTS } from "../../skills/wh-review/scripts/dispatch-review.mjs";
@@ -48,14 +48,18 @@ const phaseMaterials = () => ({
   approved_spec: "AC-RTB-001: code review reads declarations and the result channel.",
   acceptance_criteria: "AC-RTB-001: documented boundary.",
   test_evidence: "Declaration only: files, cases, literal commands, inputs, oracle, AC map, declared coverage limits.",
+  test_context: "Declaration only: phase test context with declared coverage limits.",
+  acceptance_evidence: "Criteria only: AC-RTB-001 acceptance object and expected evidence type.",
 });
 const terminalMaterials = () => ({
   changed_files: ["src/app.mjs"],
   implementation_assessment: "Controlled terminal implementation assessment.",
   test_context: "Declaration only: per-Phase declared test faces and coverage limits.",
+  test_evidence: "Declaration only: phase test evidence summary for the terminal review.",
   open_risks: "Controlled open risk.",
   risk_acceptances: ["none"],
   authorized_risk_finding_ids: ["none"],
+  acceptance_criteria: "AC-RTB-001: documented terminal boundary.",
   acceptance_evidence: "Criteria only: AC-RTB-001 acceptance object and expected evidence type.",
   execution_files: EXECUTION,
 });
@@ -63,6 +67,8 @@ const unitMaterials = () => ({
   approved_spec: "AC-RTB-001: run-phase declaration and result channel.",
   acceptance_criteria: "AC-RTB-001: documented boundary.",
   test_evidence: "Declaration only: run-phase test face and oracle.",
+  test_context: "Declaration only: run-phase test context and coverage limits.",
+  acceptance_evidence: "Criteria only: run-phase acceptance criteria.",
   principle_source: PRINCIPLE,
   principle_check: "P-004 → declaration-only material is checked by the real preflight → keep actual results in execution_files.",
 });
@@ -110,40 +116,45 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
     }
   });
 
-  it("code faces accept declaration fields and a single top-level execution_files {ref,sha256}", () => {
-    expect(validateReviewCallerMaterials({ stage: "build-code", review_scope: "phase", materials: phaseMaterials() })).toBeNull();
+  it("code faces accept all declaration fields, consumers and a single top-level execution_files {ref,sha256}", () => {
+    const runPayload = { ...phaseMaterials(), consumers: "controlled consumer", execution_files: EXECUTION };
+    expect(precheckMaterials("run-phase", runPayload).ok, JSON.stringify(precheckMaterials("run-phase", runPayload))).toBe(true);
+    expect(validateReviewCallerMaterials({ stage: "build-code", review_scope: "phase", materials: runPayload })).toBeNull();
     expect(validateReviewCallerMaterials({ stage: "build-code", review_scope: "terminal", materials: terminalMaterials() })).toBeNull();
-    for (const [label, materials] of [["phase", { ...phaseMaterials(), execution_files: EXECUTION }], ["terminal", terminalMaterials()]]) {
-      expect(validateReviewCallerMaterials({ stage: "build-code", review_scope: label, materials }), label).toBeNull();
-    }
-    const dispatchOk = precheckMaterials("run-phase", {
-      diff: "controlled diff", approved_spec: "controlled spec", acceptance_criteria: "AC-1",
-      test_evidence: "declaration only", consumers: "controlled consumer", execution_files: EXECUTION,
-    });
-    expect(dispatchOk.ok, JSON.stringify(dispatchOk)).toBe(true);
-    const terminalOk = precheckMaterials("terminal", {
-      delivery_diff: "controlled diff", acceptance_criteria: "AC-1", implementation_assessment: "controlled",
-      test_context: "declaration only", open_risks: "controlled", execution_files: EXECUTION,
-    });
+    const terminalOk = precheckMaterials("terminal", terminalMaterials());
     expect(terminalOk.ok, JSON.stringify(terminalOk)).toBe(true);
-    // The channel is a single top-level {ref,sha256}: arrays and nested refs are refused before dispatch.
-    for (const bad of [[EXECUTION], { ref: { ref: EXECUTION.ref }, sha256: HASH }, { ref: EXECUTION.ref }]) {
-      expect(precheckMaterials("run-phase", {
-        diff: "d", approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration",
-        consumers: "c", execution_files: bad,
-      }).ok, `dispatch accepted ${JSON.stringify(bad)}`).toBe(false);
+    // The three declaration fields are accepted on every code face; the unit
+    // rule's allowlist is the same published contract.
+    const runRule = materialAllowlistForRule(unitMaterialRule("run-phase"));
+    for (const key of ["test_evidence", "test_context", "acceptance_evidence", "execution_files", "consumers"]) {
+      expect(runRule.legal, `run-phase allowlist missing ${key}`).toContain(key);
+    }
+    // The public author precheck refuses a bare string, arrays, nested refs,
+    // empty values and extra keys. Only the owner-resolved internal text
+    // preflight accepts resolved bytes.
+    const badValues = [
+      RESULT_BYTES,
+      [EXECUTION],
+      { ref: { ref: EXECUTION.ref }, sha256: HASH },
+      { ref: EXECUTION.ref },
+      { ref: EXECUTION.ref, sha256: "" },
+      { ref: EXECUTION.ref, sha256: HASH, extra: "nested" },
+      { ref: EXECUTION.ref, sha256: HASH, nested: { ref: EXECUTION.ref, sha256: HASH } },
+      null,
+    ];
+    for (const bad of badValues) {
+      expect(precheckMaterials("run-phase", { ...runPayload, execution_files: bad }).ok,
+        `dispatch accepted ${JSON.stringify(bad)}`).toBe(false);
       const blocked = validateReviewCallerMaterials({
         stage: "build-code", review_scope: "phase",
-        materials: { ...phaseMaterials(), execution_files: bad },
+        materials: { ...phaseMaterials(), consumers: "controlled consumer", execution_files: bad },
       });
-      expect(blocked?.error?.code, `preflight accepted ${JSON.stringify(bad)}`).toBe("MATERIAL_INCOMPLETE");
+      if (bad === RESULT_BYTES) {
+        expect(blocked, "internal resolved-text preflight must continue to accept owner-resolved bytes").toBeNull();
+      } else {
+        expect(blocked?.error?.code, `preflight accepted ${JSON.stringify(bad)}`).toBe("MATERIAL_INCOMPLETE");
+      }
     }
-    // A non-empty string is already-resolved result text (the public owner
-    // replaces the descriptor before dispatch); arrays/nested refs stay refused.
-    expect(precheckMaterials("run-phase", {
-      diff: "d", approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration",
-      consumers: "c", execution_files: RESULT_BYTES,
-    }).ok).toBe(true);
   });
 
   it("missing required declarations and missing run-phase execution_files remain material failures", () => {
@@ -152,7 +163,10 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
       materials: { approved_spec: "s", acceptance_criteria: "AC-1" },
     })?.error?.code).toBe("MATERIAL_INCOMPLETE");
     expect(precheckMaterials("run-phase", {
-      diff: "d", approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration", consumers: "c",
+      approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration", consumers: "c",
+    })).toMatchObject({ ok: false, code: "MATERIAL_INCOMPLETE" });
+    expect(precheckMaterials("run-phase", {
+      approved_spec: "s", acceptance_criteria: "AC-1", test_evidence: "declaration", execution_files: EXECUTION,
     })).toMatchObject({ ok: false, code: "MATERIAL_INCOMPLETE" });
     expect(validateReviewCallerMaterials({
       stage: "build-code", review_scope: "terminal",
@@ -286,6 +300,29 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
         execution_files: RESULT_DESCRIPTOR,
       },
     };
+    // Public raw requests accept only one top-level {ref, sha256} descriptor.
+    // A bare string, array, nested ref, empty value, missing key or extra key
+    // is refused before the owner resolves materials or any provider runs.
+    const badExecutionValues = [
+      "bare execution text", [RESULT_DESCRIPTOR], { ref: { ref: RESULT_DESCRIPTOR.ref }, sha256: RESULT_DESCRIPTOR.sha256 },
+      { ref: RESULT_DESCRIPTOR.ref }, { ref: RESULT_DESCRIPTOR.ref, sha256: "" },
+      { ref: RESULT_DESCRIPTOR.ref, sha256: RESULT_DESCRIPTOR.sha256, extra: "x" },
+      { ref: "/absolute/result.md", sha256: RESULT_DESCRIPTOR.sha256 },
+    ];
+    let invalidProviderCalls = 0;
+    for (const [index, bad] of badExecutionValues.entries()) {
+      const badInput = join(taskDir, "quality", "evidence", `invalid-request-${index}.json`);
+      writeFileSync(badInput, JSON.stringify({ request: { ...request, materials: { ...request.materials, execution_files: bad } } }));
+      await expect(stageRuntimeCliMain([
+        "review", "--action=record", "--stage=build-code", "--project=workflowhub",
+        `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${badInput}`,
+      ], { cwd: work, services: { runOcrDelegationRound: async () => {
+        invalidProviderCalls += 1;
+        throw new Error("provider must not run for an invalid public execution_files");
+      } } })).rejects.toThrow(/MATERIAL_INCOMPLETE/);
+    }
+    expect(invalidProviderCalls).toBe(0);
+    expect(existsSync(join(taskDir, "quality", "reviews")) ? readdirSync(join(taskDir, "quality", "reviews")).length : 0).toBe(0);
     const inputPath = join(taskDir, "quality", "evidence", "request.json");
     writeFileSync(inputPath, JSON.stringify({ request }));
     let captured = null;
@@ -406,5 +443,25 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
     expect(matrix.units["run-phase"].optional).toContain("execution_files");
     expect(matrix.stages["build-code"].profiles.phase.required).toContain("test_evidence");
     expect(matrix.stages["build-code"].profiles.phase.generated).toContain("test_summary");
+    for (const key of ["test_evidence", "test_context", "acceptance_evidence", "execution_files"]) {
+      expect(matrix.stages["build-code"].profiles.phase.optional.includes(key) || matrix.stages["build-code"].profiles.phase.required.includes(key), `phase missing ${key}`).toBe(true);
+      expect(matrix.stages["build-code"].profiles.terminal.optional.includes(key) || matrix.stages["build-code"].profiles.terminal.required.includes(key), `terminal missing ${key}`).toBe(true);
+      expect(matrix.units["run-phase"].optional.includes(key) || matrix.units["run-phase"].required.includes(key), `run-phase missing ${key}`).toBe(true);
+    }
+    for (const [label, rule] of [["phase", matrix.stages["build-code"].profiles.phase], ["run-phase", matrix.units["run-phase"]]]) {
+      expect(rule.optional.includes("consumers") || rule.required.includes("consumers"), `${label} dispatch-required consumers missing from allowlist`).toBe(true);
+    }
+  });
+
+  it("external OCR reference documents execution_files and stays aligned with the code-face allowlist", () => {
+    const doc = read("skills/run-phase/references/external-ocr.md");
+    const marker = "的键只能取这些：";
+    const start = doc.indexOf(marker) + marker.length;
+    const end = doc.indexOf("自造键", start);
+    const documented = [...doc.slice(start, end).matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+    const expected = materialAllowlistForRule(reviewRuleFor("build-code", null, "phase")).legal;
+    expect([...new Set(documented)].sort()).toEqual([...new Set([...expected, "unit"])].sort());
+    expect(doc).toContain('"execution_files":{');
+    expect(doc).toContain("单个顶层 `{ref, sha256}`");
   });
 });
