@@ -407,7 +407,7 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
       writeFileSync(join(work, "other.mjs"), "export const other = 1;\n");
       const unlisted = await round2Review("unlisted", baseS0);
       expect(unlisted.error?.code).toBe("MATERIAL_INCOMPLETE");
-      expect(String(unlisted.error?.message)).toMatch(/S0 file set differs from the current review changed set/);
+      expect(String(unlisted.error?.message)).toMatch(/S0 file_sha256 must cover exactly the captured non-deleted changed files/);
       rmSync(join(work, "other.mjs"));
       const wrongHead = await round2Review("wrong-head", { ...baseS0, head_commit: "a".repeat(40) });
       expect(wrongHead.error?.code).toBe("MATERIAL_INCOMPLETE");
@@ -417,11 +417,33 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
       expect(String(wrongBase.error?.message)).toMatch(/S0 baseline commit differs/);
       const extra = await round2Review("extra", { ...baseS0, files: ["account.mjs", "ghost.mjs"], file_sha256: { ...baseS0.file_sha256, "ghost.mjs": "c".repeat(64) } });
       expect(extra.error?.code).toBe("MATERIAL_INCOMPLETE");
-      expect(String(extra.error?.message)).toMatch(/S0 file set differs/);
+      expect(String(extra.error?.message)).toMatch(/S0 file_sha256 must cover exactly/);
       const falseDeletion = await round2Review("false-deletion", { ...baseS0, deleted_files: ["account.mjs"] });
       expect(falseDeletion.error?.code).toBe("MATERIAL_INCOMPLETE");
-      expect(String(falseDeletion.error?.message)).toMatch(/deleted_files lists a file that still exists/);
+      expect(String(falseDeletion.error?.message)).toMatch(/deleted_files differs|deleted_files lists a file that still exists/);
+      const emptyHash = await round2Review("empty-hash", { head_commit: workHead, base_commit: workHead, files: ["account.mjs"], file_sha256: {} });
+      expect(emptyHash.error?.code).toBe("MATERIAL_INCOMPLETE");
+      expect(String(emptyHash.error?.message)).toMatch(/file_sha256 must cover exactly/);
       expect(invalidProviderCalls).toBe(0);
+      // A pure deletion is a legitimate delivery: an empty hash map is accepted
+      // only when every changed path is in the captured deleted set.
+      rmSync(join(work, "account.mjs"));
+      const deletionS0 = { head_commit: workHead, base_commit: workHead, files: ["account.mjs"], changed_files: ["account.mjs"], deleted_files: ["account.mjs"], file_sha256: {} };
+      const deletionBytes = JSON.stringify({ schema_version: "p2-execution-result.v1", fixed_s0: deletionS0 });
+      writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), deletionBytes);
+      const deletionInput = join(taskDir, "quality", "evidence", "round3-pure-deletion.json");
+      writeFileSync(deletionInput, JSON.stringify({ request: { ...request, materials: { ...request.materials, changed_files: ["account.mjs"], execution_files: { ref: "quality/evidence/execution-result.md", sha256: sha256(deletionBytes) } } } }));
+      let deletionBoundary = 0;
+      await stageRuntimeCliMain([
+        "review", "--action=record", "--stage=build-code", "--project=workflowhub",
+        `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${deletionInput}`,
+      ], { cwd: work, services: { runOcrDelegationRound: async () => {
+        deletionBoundary += 1;
+        return { status: "unavailable", outcome: "unavailable", dispatch_state: "blocked_before_dispatch",
+          provider_results: [], findings: [], error: { code: "OWNED_FIXTURE", message: "synthetic observation only" } };
+      } } });
+      expect(deletionBoundary, "pure deletion must pass S0 reconciliation and reach the OCR boundary").toBe(1);
+      writeFileSync(join(work, "account.mjs"), accountBytes);
       writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), executionBytes);
     } finally {
       for (const [key, value] of Object.entries(previous)) {

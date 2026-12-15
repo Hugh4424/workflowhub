@@ -115,20 +115,30 @@ function validateReplay(base) {
       assert(value.status !== "pass", `${name} empty findings must not be recorded as pass`);
     }
   }
+  const A_DEFECT = /test-result key/i;
+  const B_DEFECT = /signed acceptance/i;
+  const describes = (finding, pattern) => pattern.test(`${finding.issue ?? ""}${finding.problem ?? ""}`);
   for (const name of ["A-bad", "B-bad"]) {
     const value = readVerdict(base, name);
+    const expected = name.startsWith("A-") ? A_DEFECT : B_DEFECT;
     assert(value.findings.length > 0, `${name} bad sample must have at least one finding`);
     for (const finding of value.findings) {
       assert(finding && typeof finding === "object", `${name} finding must be an object`);
       assert(`${finding.issue ?? ""}${finding.problem ?? ""}`.trim().length > 0, `${name} finding must describe the issue`);
     }
+    assert(value.findings.some((finding) => describes(finding, expected)), `${name} bad sample must hit its controlled defect`);
   }
   for (const name of ["A-health", "B-health"]) {
-    assert(readVerdict(base, name).empty_findings_is_pass === false, `${name} health sample must keep empty_findings_is_pass=false`);
+    const value = readVerdict(base, name);
+    assert(value.empty_findings_is_pass === false, `${name} health sample must keep empty_findings_is_pass=false`);
+    const controlled = name.startsWith("A-") ? A_DEFECT : B_DEFECT;
+    assert(!value.findings.some((finding) => describes(finding, controlled)), `${name} health sample must not report the controlled defect`);
   }
   for (const name of ["A-health", "A-bad"]) {
     assert(readVerdict(base, name).input_has_test_result_keys === false, `${name} input must not read test-result keys`);
   }
+  const cOriginals = readdirSync(join(base, "C-downstream")).filter((entry) => entry !== "verdict.json" && statSync(join(base, "C-downstream", entry)).isFile());
+  assert(cOriginals.length > 0, "C-downstream needs at least one non-verdict original");
   const c = readVerdict(base, "C-downstream");
   const owners = Array.isArray(c.owner) ? c.owner : [c.owner];
   assert(owners.some((owner) => typeof owner === "string" && owner.includes("P1")), "C owner must include P1");
@@ -191,6 +201,20 @@ describe("ORACLE-RTB-REPLAY A/B replay contract", () => {
     symlinkSync(outside, join(base, "A-health", "linked"));
     mutateVerdict(base, "A-health", (value) => { value.review_ref = "A-health/linked/review.md"; });
     expect(() => validateReplay(base)).toThrow(/escapes its sample directory|must not be a symlink|resolved path escapes/);
+  });
+
+  it("rejects a bad sample with an unrelated finding, a health false positive and a missing C original", () => {
+    const unrelated = buildFixture().base;
+    mutateVerdict(unrelated, "A-bad", (value) => { value.findings = [{ issue: "unrelated style comment" }]; });
+    expect(() => validateReplay(unrelated)).toThrow(/must hit its controlled defect/);
+
+    const falsePositive = buildFixture().base;
+    mutateVerdict(falsePositive, "B-health", (value) => { value.findings = [{ issue: "code review signed acceptance" }]; });
+    expect(() => validateReplay(falsePositive)).toThrow(/health sample must not report the controlled defect/);
+
+    const missingC = buildFixture().base;
+    rmSync(join(missingC, "C-downstream", "evidence.md"));
+    expect(() => validateReplay(missingC)).toThrow(/C-downstream needs at least one non-verdict original/);
   });
 
   it("C is only a named downstream gap and is never counted as P2 pass", () => {

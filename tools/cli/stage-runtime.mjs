@@ -1361,23 +1361,31 @@ export function prepareTaskBoundBuildCodeReviewBundle(context, request, {
     source = unavailablePhaseReviewSource(context, changeScope, error);
   }
   try {
-    // With execution_files present, freeze the captured changed-file bytes so
-    // the S0 check compares against the frozen bytes, never a later live reread.
-    // This private map is only consumed by assertExecutionFilesS0Binding; the
-    // packet builder keeps its own source/alias handling.
+    // With execution_files present, freeze the captured changed-file bytes once
+    // and let S0 reconciliation, OCR projection and closure consume this same
+    // snapshot. Alias/read failures fail closed with the existing named errors.
     if (typeof request.materials?.execution_files === "string" && request.materials.execution_files.trim() !== ""
         && Array.isArray(source.changedPaths) && typeof source.sourceRoot === "string"
-        && !(source.sourceBytes && Object.keys(source.sourceBytes).length > 0)) {
+        && !(source.sourceBytes && typeof source.sourceBytes === "object")) {
       const frozen = {};
       for (const ref of source.changedPaths) {
+        let cursor = source.sourceRoot;
+        let missing = false;
         try {
-          const absolute = join(source.sourceRoot, ref);
-          const stat = lstatSync(absolute);
-          if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) continue;
-          frozen[ref] = readFileSync(absolute);
-        } catch { /* deleted or absent in the snapshot */ }
+          for (const part of ref.split('/')) {
+            cursor = join(cursor, part);
+            const stat = lstatSync(cursor);
+            if (stat.isSymbolicLink() || realpathSync(cursor) !== cursor) throw new Error(`OCR source path alias: ${ref}`);
+          }
+        } catch (error) {
+          if (error.code === 'ENOENT') { missing = true; } else { throw error; }
+        }
+        if (missing) continue;
+        const named = lstatSync(join(source.sourceRoot, ref));
+        if (!named.isFile() || named.nlink !== 1) throw new Error(`OCR source is not a single-link regular file: ${ref}`);
+        frozen[ref] = readFileSync(join(source.sourceRoot, ref));
       }
-      source = { ...source, s0FrozenBytes: frozen };
+      source = { ...source, sourceBytes: frozen };
     }
     const changedPaths = reviewScope === 'terminal' ? source.changedPaths : undefined;
     const compacted = compactVerifyCodeMaterials(request.materials, { changedPaths });
@@ -1577,17 +1585,32 @@ function assertExecutionFilesS0Binding({ materials, source, request }) {
     fail("must include a frozen S0 identity (fixed_s0/frozen_s0)");
   }
   const fileHashes = s0.file_sha256;
-  if (!fileHashes || typeof fileHashes !== "object" || Array.isArray(fileHashes) || Object.keys(fileHashes).length === 0) {
-    fail("S0 identity has no file_sha256 hashes");
+  if (!fileHashes || typeof fileHashes !== "object" || Array.isArray(fileHashes)) {
+    fail("S0 identity must carry a file_sha256 object");
   }
   const changedPaths = Array.isArray(source?.changedPaths) ? source.changedPaths : null;
   if (changedPaths === null) fail("current review change set is unavailable");
   const normalize = (ref) => typeof ref === "string" ? ref.replace(/^repos\/[^/]+\//, "") : ref;
+  // The captured change set is the only source of truth. A caller's
+  // changed_files list is checked against it, never merged into it.
   const changed = new Set(changedPaths.map(normalize));
-  if (Array.isArray(materials?.changed_files)) for (const ref of materials.changed_files) changed.add(normalize(ref));
+  if (changed.size !== new Set(changedPaths).size) {
+    fail("the current review changes the same relative path in more than one repository; repository identity is required for S0 reconciliation");
+  }
+  if (changed.size === 0) fail("current review change set is empty; S0 cannot be reconciled");
+  if (Array.isArray(materials?.changed_files)) {
+    for (const ref of materials.changed_files) {
+      if (typeof ref !== "string" || !changed.has(normalize(ref))) fail(`declared changed_files contains a path outside the captured change set: ${String(ref)}`);
+    }
+  }
+  const frozen = source?.sourceBytes && typeof source.sourceBytes === "object" ? source.sourceBytes : null;
+  if (frozen === null) fail("frozen source bytes are unavailable for S0 reconciliation");
+  const frozenByNormalized = new Map();
+  for (const key of Object.keys(frozen)) frozenByNormalized.set(normalize(key), frozen[key]);
+  const capturedDeleted = new Set([...changed].filter((ref) => !frozenByNormalized.has(ref)));
   const deletedDeclared = Array.isArray(s0.deleted_files) ? s0.deleted_files.map(normalize) : [];
   for (const ref of deletedDeclared) if (typeof ref !== "string" || ref === "") fail("S0 deleted_files is invalid");
-  if (changed.size === 0) fail("current review change set is empty; S0 cannot be reconciled");
+  const deleted = new Set(deletedDeclared);
   const hashMap = new Map();
   for (const [ref, expected] of Object.entries(fileHashes)) {
     if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) fail(`S0 hash is invalid for ${String(ref)}`);
@@ -1595,15 +1618,28 @@ function assertExecutionFilesS0Binding({ materials, source, request }) {
     if (hashMap.has(key)) fail(`S0 lists a duplicate file identity for ${key}`);
     hashMap.set(key, expected);
   }
-  const deleted = new Set(deletedDeclared);
-  const covered = new Set([...hashMap.keys(), ...deleted]);
   const sameSet = (left, right) => left.size === right.size && [...left].every((item) => right.has(item));
-  if (!sameSet(covered, changed)) {
-    fail(`S0 file set differs from the current review changed set (S0=${[...covered].sort().join(",")}; changed=${[...changed].sort().join(",")})`);
+  const expectedHashes = new Set([...changed].filter((ref) => !capturedDeleted.has(ref)));
+  if (!sameSet(new Set(hashMap.keys()), expectedHashes)) {
+    fail(`S0 file_sha256 must cover exactly the captured non-deleted changed files (S0=${[...hashMap.keys()].sort().join(",")}; expected=${[...expectedHashes].sort().join(",")})`);
+  }
+  if (!sameSet(deleted, capturedDeleted)) {
+    fail(`S0 deleted_files differs from the captured deleted set (S0=${[...deleted].sort().join(",")}; captured=${[...capturedDeleted].sort().join(",")})`);
   }
   for (const list of [s0.files, s0.changed_files]) {
     if (!Array.isArray(list)) continue;
     if (!sameSet(new Set(list.map(normalize)), changed)) fail("S0 declared file list differs from the current review changed set");
+  }
+  if (Array.isArray(source?.repositories) && source.repositories.length > 1) {
+    if (!s0.repositories || typeof s0.repositories !== "object" || Array.isArray(s0.repositories)) {
+      fail("multi-repository review requires per-repository head/base identity in S0");
+    }
+    for (const repo of source.repositories) {
+      const declared = s0.repositories[repo.id];
+      if (!declared || declared.head_commit !== repo.captured_head || declared.base_commit !== repo.baseline_commit) {
+        fail(`S0 per-repository identity differs for ${repo.id}`);
+      }
+    }
   }
   const s0Head = s0.head_commit ?? s0.commit ?? s0.commit_sha ?? s0.fixed_commit ?? null;
   const s0Base = s0.base_commit ?? s0.baseline_commit ?? s0.base ?? null;
@@ -1618,15 +1654,8 @@ function assertExecutionFilesS0Binding({ materials, source, request }) {
     const actualDiff = createHash("sha256").update(readFileSync(source.diffPath)).digest("hex");
     if (actualDiff !== declaredDiff) fail("S0 diff identity differs from the captured review diff");
   }
-  const frozen = source?.s0FrozenBytes && typeof source.s0FrozenBytes === "object"
-    ? source.s0FrozenBytes
-    : source?.sourceBytes && typeof source.sourceBytes === "object" && Object.keys(source.sourceBytes).length > 0
-      ? source.sourceBytes
-      : null;
-  const frozenByNormalized = new Map();
-  if (frozen) for (const key of Object.keys(frozen)) frozenByNormalized.set(normalize(key), frozen[key]);
   for (const ref of deleted) {
-    if (frozen !== null ? frozenByNormalized.has(ref) : existsSync(join(source?.sourceRoot ?? "", ref))) {
+    if (frozenByNormalized.has(ref) || existsSync(join(source?.sourceRoot ?? "", ref))) {
       fail(`S0 deleted_files lists a file that still exists in the review snapshot: ${ref}`);
     }
   }

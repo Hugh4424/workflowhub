@@ -691,17 +691,32 @@ function taskWorktreeRoot(taskDir) {
     const manifest = JSON.parse(readFileSync(join(taskDir, "task.json"), "utf8"));
     const target = manifest.target_repo_root;
     if (typeof target !== "string" || target.trim() === "") return null;
-    let candidate = null;
-    if (manifest.workspace_mode === "existing" || (typeof manifest.workspace_root === "string" && manifest.workspace_root !== "")) {
-      candidate = manifest.workspace_root ?? target;
-    } else {
+    const nonEmpty = (value) => typeof value === "string" && value.trim() !== "";
+    // Mirror the authenticated workspace derivation: an "existing" task must
+    // carry a real workspace_root; an empty/whitespace value is not a root and
+    // must never resolve against the caller's launch directory.
+    let existing = manifest.workspace_mode === "existing";
+    let existingRoot = existing ? manifest.workspace_root : null;
+    if (!existing && manifest.workspace_mode === undefined) {
       const dotGit = lstatSync(join(target, ".git"));
-      // A linked target worktree (registered branch) is itself the workspace;
-      // a normal target repository gets the deterministic sibling worktree.
-      candidate = dotGit.isFile() && !dotGit.isSymbolicLink() && dotGit.nlink === 1
-        ? target
-        : resolve(dirname(target), `${basename(target)}-${manifest.task_id}`);
+      if (dotGit.isFile() && !dotGit.isSymbolicLink() && dotGit.nlink === 1) {
+        existing = true;
+        existingRoot = target;
+      } else if (!dotGit.isDirectory() || dotGit.isSymbolicLink()) {
+        return null;
+      }
     }
+    let candidate;
+    if (existing) {
+      if (!nonEmpty(existingRoot)) return null;
+      candidate = existingRoot;
+    } else if (manifest.workspace_mode === undefined) {
+      candidate = resolve(dirname(target), `${basename(target)}-${manifest.task_id}`);
+    } else {
+      // Unknown workspace_mode is not a licence to guess a workspace.
+      return null;
+    }
+    if (!nonEmpty(candidate)) return null;
     const resolved = resolve(candidate);
     return existsSync(resolved) ? realpathSync(resolved) : null;
   } catch {
@@ -728,13 +743,17 @@ function worktreeIdentity(worktreeRoot, { exclude = [] } = {}) {
   const excludeRoots = exclude.filter((item) => typeof item === "string" && item !== "").map((item) => {
     try { return realpathSync(item); } catch { return resolve(item); }
   });
-  const isExcluded = (absolute) => excludeRoots.some((excluded) => absolute === excluded || absolute.startsWith(`${excluded}/`));
+  const isExcluded = (absolute) => excludeRoots.some((excluded) => absolute === excluded || absolute.startsWith(`${excluded}/`) || (existsSync(excluded) && lstatSync(excluded).isFile() && absolute === excluded));
   const hash = createHash("sha256").update(head.stdout.trim()).update("\0").update(diff.stdout ?? Buffer.alloc(0));
   for (const rel of untracked.stdout.split("\0").filter(Boolean).sort()) {
     const absolute = join(root, rel);
     if (isExcluded(absolute)) continue;
     hash.update("\0").update(rel).update("\0");
-    try { hash.update(readFileSync(absolute)); } catch { hash.update("unreadable"); }
+    let bytes;
+    try { bytes = readFileSync(absolute); } catch (error) {
+      return { available: false, reason: `untracked file is unreadable: ${rel} (${error.code ?? error.message})` };
+    }
+    hash.update(bytes);
   }
   return { available: true, head: head.stdout.trim(), sha256: hash.digest("hex") };
 }
@@ -909,10 +928,11 @@ function verifyRecordedBinding(request, parsed, { taskDir, worktreeRoot = null, 
         || typeof recordedBinding.worktree_identity.sha256 !== "string") {
       return "the recorded review carries no usable worktree S0/diff identity";
     }
-    if (recordedBinding.worktree_identity_after
-        && (recordedBinding.worktree_identity_after === null
-          || recordedBinding.worktree_identity_after.sha256 !== recordedBinding.worktree_identity.sha256)) {
-      return "the code snapshot changed while the heterologous review ran";
+    if (recordedBinding.worktree_unavailable_after
+        || (Object.hasOwn(recordedBinding, "worktree_identity_after")
+          && (recordedBinding.worktree_identity_after === null
+            || recordedBinding.worktree_identity_after.sha256 !== recordedBinding.worktree_identity.sha256))) {
+      return "the code snapshot changed or became unavailable while the heterologous review ran";
     }
     if (current.worktree_identity === null) {
       return `the current worktree S0/diff is unavailable${current.worktree_unavailable ? `: ${current.worktree_unavailable}` : ""}`;
@@ -1101,7 +1121,12 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
   // after the run would let a request edited mid-flight be treated as the
   // input the review actually consumed.
   const taskWorktree = taskWorktreeRoot(taskDir);
-  const excludeReviewArtifacts = [taskDir, outDir].filter((item) => typeof item === "string" && item !== "");
+  // Exclude the task root and only the exact files this action writes; a
+  // caller-supplied out-dir may contain real untracked implementation files.
+  const OUT_ARTIFACTS = ["hetero-result.json", "dispatch-result.json", "same-source-brief.md",
+    "hetero-third-review.config.json", "hetero-third-review.request.json", "hetero-third-review.stdout.txt", "hetero-third-review.stderr.txt",
+    "hetero-ocr.stdout.txt", "hetero-ocr.stderr.txt"];
+  const excludeReviewArtifacts = [taskDir, ...(typeof outDir === "string" && outDir !== "" ? OUT_ARTIFACTS.map((name) => join(outDir, name)) : [])].filter(Boolean);
   const preRunBinding = recordedRef ? null : bindingForRequest(request, taskDir, { worktreeRoot: taskWorktree, exclude: excludeReviewArtifacts });
   const recorded = recordedHetero(request, { taskDir, worktreeRoot: taskWorktree, exclude: excludeReviewArtifacts });
   const runner = runHetero ?? ((value, context) => defaultRunHetero(value, context));

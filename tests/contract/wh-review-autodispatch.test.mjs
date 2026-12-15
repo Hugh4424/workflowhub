@@ -9,7 +9,7 @@
 // 每个正向断言都配坏例，证明它不是恒真。
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -979,6 +979,67 @@ describe("P2 第二轮: 路径包含、来源与身份绑定", () => {
     const closing = await dispatchReview(closeRequest(fixture, materials), { taskDir: fixture.taskDir, cwd: launchDir, runHetero: async () => { throw new Error("must not rerun"); } });
     expect(closing.status).toBe("complete");
     expect(closing.hetero.recorded).toBe(true);
+  });
+
+  it("existing 任务空 workspace_root 不退回启动目录；未跟踪不可读即 unavailable", async () => {
+    const emptyRoot = bindingFixture();
+    emptyRoot.writeSourceAndRecord();
+    writeTaskFile(emptyRoot.taskDir, "task.json", JSON.stringify({
+      schema_version: "1.0.0", project_name: "workflowhub", task_id: "t1", target_repo_root: emptyRoot.work,
+      workspace_mode: "existing", workspace_root: "", activation_cohort: "post", record_model: "vnext-single-write", issue_ids: [], inputs: {},
+    }));
+    const materials = emptyRoot.makeMaterials();
+    await runFirst(emptyRoot, materials);
+    const savedEmpty = JSON.parse(readFileSync(join(emptyRoot.outDir, "hetero-result.json"), "utf8"));
+    expect(savedEmpty.request_binding.worktree_identity).toBeNull();
+    expect(savedEmpty.request_binding.worktree_unavailable).toMatch(/task worktree root is unavailable/);
+    const emptyClose = await dispatchReview(closeRequest(emptyRoot, materials), { taskDir: emptyRoot.taskDir, cwd: emptyRoot.root, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(emptyClose.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+
+    const unreadable = bindingFixture();
+    unreadable.writeSourceAndRecord();
+    symlinkSync(join(unreadable.work, "absent-target"), join(unreadable.work, "dangling-untracked.mjs"));
+    const materials2 = unreadable.makeMaterials();
+    await runFirst(unreadable, materials2);
+    const savedUnreadable = JSON.parse(readFileSync(join(unreadable.outDir, "hetero-result.json"), "utf8"));
+    expect(savedUnreadable.request_binding.worktree_identity).toBeNull();
+    expect(savedUnreadable.request_binding.worktree_unavailable).toMatch(/untracked file is unreadable: dangling-untracked\.mjs/);
+    const unreadableClose = await dispatchReview(closeRequest(unreadable, materials2), { taskDir: unreadable.taskDir, cwd: unreadable.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(unreadableClose.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+  });
+
+  it("审查后 Git 不可用记显式 null 并拒绝闭路", async () => {
+    const after = bindingFixture();
+    after.writeSourceAndRecord();
+    const shimDir = join(after.root, "git-shim");
+    mkdirSync(shimDir, { recursive: true });
+    const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+    writeFileSync(join(shimDir, "git"), `#!/bin/sh\nfor arg in "$@"; do\n  if [ "$arg" = "ls-files" ]; then exit 1; fi\ndone\nexec ${realGit} "$@"\n`, { mode: 0o755 });
+    const materials2 = after.makeMaterials();
+    after.writeInput(materials2);
+    const previousPath = process.env.PATH;
+    let firstAfter;
+    try {
+      firstAfter = await dispatchReview({
+        review_point: "run-phase", materials: materials2,
+        hetero: { input: "input.json", project: "workflowhub", task: "t1", task_path: after.taskDir },
+      }, { taskDir: after.taskDir, cwd: after.work, outDir: after.outDir, runHetero: async () => {
+        process.env.PATH = `${shimDir}:${previousPath}`;
+        return { status: "available", ok: true, result_ref: "quality/reviews/ocr-review.json",
+          providers: [{ source: "kimi/flash", status: "completed", ref: "raw/x" }],
+          originals: [{ source: "kimi/flash", status: "completed", ref: "raw/x" }] };
+      } });
+    } finally {
+      process.env.PATH = previousPath;
+    }
+    expect(firstAfter.status).toBe("blocked");
+    const savedAfter = JSON.parse(readFileSync(join(after.outDir, "hetero-result.json"), "utf8"));
+    expect(Object.hasOwn(savedAfter.request_binding, "worktree_identity_after")).toBe(true);
+    expect(savedAfter.request_binding.worktree_identity_after).toBeNull();
+    expect(savedAfter.request_binding.worktree_unavailable_after).toMatch(/untracked file inventory is unavailable/);
+    const afterClose = await dispatchReview(closeRequest(after, materials2), { taskDir: after.taskDir, cwd: after.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(afterClose.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+    expect(afterClose.hetero.error).toMatch(/changed or became unavailable while the heterologous review ran/);
   });
 
   it("闭路材料按 task 根与工作树各自根解析；同名副本不替代实际材料", async () => {
