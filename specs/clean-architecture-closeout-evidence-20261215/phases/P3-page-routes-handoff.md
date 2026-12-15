@@ -86,10 +86,10 @@
 | `git rev-parse --show-toplevel` | 0 | `quality/evidence/build-code/P3/readiness.md` | 机器 | 计划负责人 |
 | `node --version` | 0 | `quality/evidence/build-code/P3/readiness.md` | 机器 | 计划负责人 |
 | `shasum -a 256 skills/answer-as-page/scripts/build-page-data.mjs skills/answer-as-page/templates/overview-template.html skills/answer-as-page/SKILL.md workflows/make-decision/flows/planning/SKILL.md workflows/make-decision/flows/normal/SKILL.md workflows/make-decision/flows/small/SKILL.md skills/stage-handoff/SKILL.md` | 0 | `quality/evidence/build-code/P3/readiness.md` | 机器 | 计划负责人 |
-| `git status --short` | 0 | `quality/evidence/build-code/P3/readiness.md` | 机器 | 计划负责人 |
-| 人工核对 P1/P2 规格与 Phase 的冻结接口可读、当前代码尚未出现 `current_close`/`execution_files` | 规格可读；代码未实施；P3 实施前等 P1/P2 交付并重读当前字节 | `quality/evidence/build-code/P3/readiness.md` | 人 | lead / P1、P2 作者 |
+| 人工核对当前工作树状态（`git status --short`；该 git 子命令不在就绪只读探针白名单，不能用机器探针执行） | 与基线一致、无未跟踪残留，读数写入 `quality/evidence/build-code/P3/readiness.md` | `quality/evidence/build-code/P3/readiness.md` | 人 | 计划负责人 |
+| 人工核对 P1/P2 冻结接口可读、P3 实施前重读当前字节 | P1/P2 已交付（P1 提交 `6d7140b7`、P2 提交 `a80c5a25`），接口可读；P3 按当前字节开工 | `quality/evidence/build-code/P3/readiness.md` | 人 | lead / P1、P2 作者 |
 
-- 期望列只填整数退出码；基线提交 `2c13947809e664eb2be483f981693ca81879d823`、本工作树、Node 版本 `v24.14.0`、七份基线摘要与写前工作树状态（只有本任务 `specs/...` 未跟踪）由机器行执行者写入 `quality/evidence/build-code/P3/readiness.md` 作证据说明。
+- 期望列只填整数退出码（人判行按人读期望）；基线提交 `2c13947809e664eb2be483f981693ca81879d823`、本工作树、Node 版本 `v24.14.0`、七份基线摘要由机器行执行者写入 `quality/evidence/build-code/P3/readiness.md` 作证据说明；当前工作树状态与 P1/P2 接口可读由人判行核对并写入同一原件。
 
 ## 这一 Phase 给谁用，什么时候用？
 
