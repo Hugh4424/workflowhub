@@ -599,7 +599,7 @@ async function runOcr(request, { taskDir, cwd, outDir, hostConfigPath = null }) 
   return { ...outcome, provider_selection: providerSelection };
 }
 
-function recordedHetero(request, { taskDir }) {
+function recordedHetero(request, { taskDir, cwd = null }) {
   const recorded = request.hetero?.recorded_ref;
   if (typeof recorded !== "string" || recorded.trim() === "") return null;
   const absolute = resolveFrom(taskDir, recorded);
@@ -608,7 +608,7 @@ function recordedHetero(request, { taskDir }) {
   }
   try {
     const parsed = JSON.parse(readFileSync(absolute, "utf8"));
-    const bindingError = verifyRecordedBinding(request, parsed, { taskDir });
+    const bindingError = verifyRecordedBinding(request, parsed, { taskDir, cwd });
     if (bindingError) {
       return {
         status: "unavailable",
@@ -654,7 +654,24 @@ function canonicalBindingValue(value) {
   return value;
 }
 
-function bindingForRequest(request, taskDir) {
+function worktreeIdentity(cwd) {
+  if (typeof cwd !== "string" || cwd === "") return null;
+  const head = spawnSync("git", ["-C", cwd, "rev-parse", "--verify", "HEAD"], { encoding: "utf8" });
+  if (head.status !== 0) return null;
+  const diff = spawnSync("git", ["-C", cwd, "diff", "--binary", "HEAD", "--"], { maxBuffer: 64 * 1024 * 1024 });
+  if (diff.status !== 0) return null;
+  const hash = createHash("sha256").update(head.stdout.trim()).update("\0").update(diff.stdout ?? Buffer.alloc(0));
+  const untracked = spawnSync("git", ["-C", cwd, "ls-files", "--others", "--exclude-standard", "-z"], { encoding: "utf8" });
+  if (untracked.status === 0) {
+    for (const rel of untracked.stdout.split("\0").filter(Boolean).sort()) {
+      hash.update("\0").update(rel).update("\0");
+      try { hash.update(readFileSync(join(cwd, rel))); } catch { hash.update("unreadable"); }
+    }
+  }
+  return { head: head.stdout.trim(), sha256: hash.digest("hex") };
+}
+
+function bindingForRequest(request, taskDir, { cwd = null } = {}) {
   const point = REVIEW_POINTS[request.review_point] ?? null;
   const face = point?.face ?? null;
   const field = face === "document" ? "request" : "input";
@@ -674,18 +691,89 @@ function bindingForRequest(request, taskDir) {
     input_field: field,
     input_ref: inputRef,
     input_sha256: inputSha,
+    worktree_identity: worktreeIdentity(cwd),
   };
+}
+
+function resultIdentityFor(hetero, taskDir) {
+  const ref = typeof hetero?.result_ref === "string" ? hetero.result_ref : null;
+  if (ref === null || ref.trim() === "") return null;
+  let absolute;
+  try { absolute = resolveFrom(taskDir, ref); } catch { return null; }
+  if (!existsSync(absolute)) return null;
+  const bytes = readFileSync(absolute);
+  let record = null;
+  try { record = JSON.parse(bytes); } catch { record = null; }
+  let source = null;
+  if (record?.source_ref && typeof record.source_ref.ref === "string") {
+    try {
+      const sourcePath = resolveFrom(taskDir, record.source_ref.ref);
+      if (existsSync(sourcePath)) {
+        const sourceBytes = readFileSync(sourcePath);
+        const parsedSource = JSON.parse(sourceBytes);
+        source = {
+          ref: record.source_ref.ref,
+          sha256: createHash("sha256").update(sourceBytes).digest("hex"),
+          captured_head: parsedSource?.captured_head ?? null,
+          baseline_commit: parsedSource?.baseline_commit ?? null,
+        };
+      }
+    } catch { source = null; }
+  }
+  return {
+    result_ref: ref,
+    result_sha256: createHash("sha256").update(bytes).digest("hex"),
+    task_id: record?.task_id ?? null,
+    stage: record?.stage ?? record?.request?.stage ?? null,
+    review_scope: record?.review_scope ?? record?.request?.review_scope ?? null,
+    phase_id: record?.phase_id ?? record?.request?.phase_id ?? null,
+    material_id: record?.request?.material_id ?? null,
+    material_keys: record?.request?.material_keys ?? null,
+    source,
+  };
+}
+
+function enrichBinding(binding, hetero, { taskDir, cwd, request }) {
+  const enriched = { ...binding };
+  const resultIdentity = resultIdentityFor(hetero, taskDir);
+  if (resultIdentity !== null) enriched.result_identity = resultIdentity;
+  const current = bindingForRequest(request, taskDir, { cwd });
+  if (current.input_sha256 !== binding.input_sha256) enriched.input_sha256_after = current.input_sha256;
+  if ((current.worktree_identity?.sha256 ?? null) !== (binding.worktree_identity?.sha256 ?? null)) {
+    enriched.worktree_identity_after = current.worktree_identity;
+  }
+  return enriched;
+}
+
+function materialTargetGap(materials, { taskDir, cwd }) {
+  for (const [key, value] of Object.entries(materials ?? {})) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+    if (Object.keys(value).sort().join("\0") !== "ref\0sha256") continue;
+    if (typeof value.ref !== "string" || typeof value.sha256 !== "string") continue;
+    let target;
+    try { target = resolveFrom(taskDir, value.ref); } catch { target = null; }
+    if (target === null || !existsSync(target)) {
+      try { target = resolveFrom(cwd, value.ref); } catch { target = null; }
+    }
+    if (target === null || !existsSync(target)) return `${key} target is not readable: ${value.ref}`;
+    try {
+      const observed = createHash("sha256").update(readFileSync(target)).digest("hex");
+      if (observed !== value.sha256) return `${key} target bytes changed: ${value.ref}`;
+    } catch { return `${key} target is not readable: ${value.ref}`; }
+  }
+  return null;
 }
 
 // A recorded hetero result is the optional closing shortcut, not licence to
 // carry an earlier S0 into a new review. Bind it to the same review point,
-// materials and frozen input bytes; otherwise keep the original as rejected.
-function verifyRecordedBinding(request, parsed, { taskDir }) {
+// materials, frozen input bytes, reviewed result identity and current code
+// snapshot; otherwise keep the original as rejected.
+function verifyRecordedBinding(request, parsed, { taskDir, cwd = null }) {
   const recordedBinding = parsed?.request_binding;
   if (!recordedBinding || typeof recordedBinding !== "object" || Array.isArray(recordedBinding)) {
     return "the recorded result carries no request_binding";
   }
-  const current = bindingForRequest(request, taskDir);
+  const current = bindingForRequest(request, taskDir, { cwd });
   for (const field of ["review_point", "face", "contract", "materials_sha256"]) {
     if (recordedBinding[field] !== current[field]) return `${field} differs from the recorded dispatch`;
   }
@@ -704,6 +792,49 @@ function verifyRecordedBinding(request, parsed, { taskDir }) {
     }
   }
   if (inputSha !== recordedBinding.input_sha256) return "the frozen input bytes changed";
+  if (recordedBinding.input_sha256_after !== undefined
+      && recordedBinding.input_sha256_after !== recordedBinding.input_sha256) {
+    return "the frozen input changed while the heterologous review ran";
+  }
+  if (recordedBinding.worktree_identity) {
+    if (recordedBinding.worktree_identity_after
+        && recordedBinding.worktree_identity_after.sha256 !== recordedBinding.worktree_identity.sha256) {
+      return "the code snapshot changed while the heterologous review ran";
+    }
+    if (current.worktree_identity === null) return "the current worktree S0/diff is unavailable";
+    if (current.worktree_identity.head !== recordedBinding.worktree_identity.head
+        || current.worktree_identity.sha256 !== recordedBinding.worktree_identity.sha256) {
+      return "the current worktree S0/diff differs from the recorded review";
+    }
+  } else if (recordedBinding.face === "code") {
+    return "the recorded review carries no worktree S0/diff identity";
+  }
+  const targetGap = materialTargetGap(request.materials, { taskDir, cwd });
+  if (targetGap !== null) return targetGap;
+  if (recordedBinding.face === "code") {
+    const recordedResult = recordedBinding.result_identity;
+    if (!recordedResult || typeof recordedResult.result_sha256 !== "string"
+        || typeof recordedResult.material_id !== "string" || recordedResult.material_id === "") {
+      return "the recorded review carries no result_ref material identity";
+    }
+    const currentResult = resultIdentityFor({ result_ref: recordedResult.result_ref }, taskDir);
+    if (!currentResult) return "the recorded result_ref is not readable";
+    if (currentResult.result_sha256 !== recordedResult.result_sha256) return "the recorded result_ref bytes changed";
+    for (const field of ["task_id", "stage", "review_scope", "phase_id", "material_id"]) {
+      if (recordedResult[field] !== null && currentResult[field] !== recordedResult[field]) {
+        return `the recorded result ${field} changed`;
+      }
+    }
+    if (recordedResult.source) {
+      if (!currentResult.source || currentResult.source.sha256 !== recordedResult.source.sha256) {
+        return "the recorded review source_ref changed";
+      }
+      if (currentResult.source.captured_head && current.worktree_identity
+          && currentResult.source.captured_head !== current.worktree_identity.head) {
+        return "the recorded review source head differs from the current worktree HEAD";
+      }
+    }
+  }
   return null;
 }
 
@@ -730,17 +861,34 @@ function inspectCodeFaceInnerMaterials(request, point, taskDir) {
     return { code: "HETERO_INPUT_MISMATCH", message: `hetero.input materials fail the same precheck: ${innerPrecheck.code}: ${innerPrecheck.message}`, missing: innerPrecheck.missing };
   }
   const outerMaterials = request.materials ?? {};
-  if (Object.hasOwn(outerMaterials, "execution_files")
-      && (!Object.hasOwn(innerMaterials, "execution_files")
-        || JSON.stringify(canonicalBindingValue(outerMaterials.execution_files)) !== JSON.stringify(canonicalBindingValue(innerMaterials.execution_files)))) {
-    return { code: "HETERO_INPUT_MISMATCH", message: "hetero.input.request.materials.execution_files must match the outer precheck descriptor", missing: ["execution_files"] };
+  if (JSON.stringify(canonicalBindingValue(outerMaterials)) !== JSON.stringify(canonicalBindingValue(innerMaterials))) {
+    const outerKeys = Object.keys(outerMaterials).sort();
+    const innerKeys = Object.keys(innerMaterials).sort();
+    const differing = [...new Set([...outerKeys, ...innerKeys])]
+      .filter((key) => JSON.stringify(canonicalBindingValue(outerMaterials[key])) !== JSON.stringify(canonicalBindingValue(innerMaterials[key])));
+    return { code: "HETERO_INPUT_MISMATCH", message: `hetero.input.request.materials must equal outer request.materials (keys and values); differing: ${differing.join(", ")}`, missing: differing };
+  }
+  const expectedStage = request.hetero?.stage ?? "build-code";
+  if (parsed?.request?.stage !== expectedStage) {
+    return { code: "HETERO_INPUT_MISMATCH", message: `hetero.input.request.stage must be ${expectedStage}` };
+  }
+  const expectedScope = REVIEW_POINT_CONTRACTS[request.review_point]?.review_scope ?? null;
+  const actualScope = parsed?.request?.review_scope ?? parsed?.request?.reviewScope ?? null;
+  if (expectedScope !== null && actualScope !== expectedScope) {
+    return { code: "HETERO_INPUT_MISMATCH", message: `hetero.input.request.review_scope must be ${expectedScope} for ${request.review_point}` };
+  }
+  if (expectedScope === "terminal" && parsed?.request?.phase_id != null) {
+    return { code: "HETERO_INPUT_MISMATCH", message: "hetero.input.request.phase_id must be absent for terminal review" };
+  }
+  if (parsed?.request?.surface !== undefined && parsed.request.surface !== "code") {
+    return { code: "HETERO_INPUT_MISMATCH", message: "hetero.input.request.surface must be code for a code-face review" };
   }
   return null;
 }
 
 async function defaultRunHetero(request, context) {
   const point = REVIEW_POINTS[request.review_point];
-  const recorded = recordedHetero(request, context);
+  const recorded = recordedHetero(request, { taskDir: context.taskDir, cwd: context.cwd });
   if (recorded) return recorded;
   return point.face === "document" ? runThirdReview(request, context) : runOcr(request, context);
 }
@@ -824,7 +972,11 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
       return blocked;
     }
   }
-  const recorded = recordedHetero(request, { taskDir });
+  // Capture the frozen request identity before the provider runs; binding it
+  // after the run would let a request edited mid-flight be treated as the
+  // input the review actually consumed.
+  const preRunBinding = recordedRef ? null : bindingForRequest(request, taskDir, { cwd });
+  const recorded = recordedHetero(request, { taskDir, cwd });
   const runner = runHetero ?? ((value, context) => defaultRunHetero(value, context));
   try {
     hetero = recorded ?? (heteroInputMissing
@@ -892,16 +1044,23 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
     // Keep the heterologous result as a standalone original so the closing
     // call can pass it back as hetero.recorded_ref instead of paying for a
     // second provider run.
-    writeFileSync(join(outDir, "hetero-result.json"), `${JSON.stringify({
-      status: result.hetero.status,
-      result_ref: result.hetero.result_ref ?? null,
-      providers: result.hetero.providers,
-      originals: result.hetero.originals,
-      provider_source: result.hetero.provider_source ?? null,
-      provider_selection: result.hetero.provider_selection ?? null,
-      error: result.hetero.error ?? null,
-      request_binding: recorded?.request_binding ?? bindingForRequest(request, taskDir),
-    }, null, 2)}\n`, { flag: "w" });
+    // A failed recorded_ref retry must not overwrite a still-usable
+    // hetero-result.json; only a fresh run or a successful recorded close may
+    // replace that original.
+    const preserveRecordedFailure = recordedRef && result.hetero.ok !== true;
+    if (!preserveRecordedFailure) {
+      writeFileSync(join(outDir, "hetero-result.json"), `${JSON.stringify({
+        status: result.hetero.status,
+        result_ref: result.hetero.result_ref ?? null,
+        providers: result.hetero.providers,
+        originals: result.hetero.originals,
+        provider_source: result.hetero.provider_source ?? null,
+        provider_selection: result.hetero.provider_selection ?? null,
+        error: result.hetero.error ?? null,
+        request_binding: recorded?.request_binding
+          ?? enrichBinding(preRunBinding, hetero, { taskDir, cwd, request }),
+      }, null, 2)}\n`, { flag: "w" });
+    }
     writeFileSync(join(outDir, "dispatch-result.json"), `${JSON.stringify({ ...result, brief_template: undefined }, null, 2)}\n`, { flag: "w" });
   }
   return result;

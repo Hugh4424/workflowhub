@@ -1364,6 +1364,7 @@ export function prepareTaskBoundBuildCodeReviewBundle(context, request, {
     const changedPaths = reviewScope === 'terminal' ? source.changedPaths : undefined;
     const compacted = compactVerifyCodeMaterials(request.materials, { changedPaths });
     const selectedSource = phaseReviewSourceProjection(context, request, source, trusted.attachmentRoot,scope,changeScope);
+    assertExecutionFilesS0Binding({ materials: request.materials, source: selectedSource, request });
     const built = buildMaterials({
       reviewDataRoot: trusted.attachmentRoot,
       attachmentRoot: trusted.attachmentRoot,
@@ -1531,6 +1532,52 @@ function assertRawExecutionFilesDescriptor(request) {
   }
   if (typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256)) {
     fail("sha256 must be a 64-character lowercase hex digest");
+  }
+}
+
+// The execution result is only evidence for the review when it names the same
+// frozen S0 the reviewer is about to receive. Compare the result's declared
+// file hashes with the current captured source bytes; missing or changed
+// identity is a named material gap, never a silently reused older result.
+function assertExecutionFilesS0Binding({ materials, source, request }) {
+  if (request?.surface === "document") return;
+  const value = materials?.execution_files;
+  if (typeof value !== "string" || value.trim() === "") return;
+  let parsed;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: execution_files must include a JSON frozen S0 identity (fixed_s0/frozen_s0)"), { code: "MATERIAL_INCOMPLETE" });
+  }
+  const s0 = parsed?.fixed_s0 ?? parsed?.frozen_s0 ?? parsed?.s0 ?? parsed?.S0 ?? null;
+  if (!s0 || typeof s0 !== "object" || Array.isArray(s0)) {
+    throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: execution_files must include a frozen S0 identity (fixed_s0/frozen_s0)"), { code: "MATERIAL_INCOMPLETE" });
+  }
+  const fileHashes = s0.file_sha256;
+  if (!fileHashes || typeof fileHashes !== "object" || Array.isArray(fileHashes) || Object.keys(fileHashes).length === 0) {
+    throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: execution_files S0 identity has no file_sha256 hashes"), { code: "MATERIAL_INCOMPLETE" });
+  }
+  const declaredFiles = Array.isArray(s0.files) ? s0.files : Array.isArray(s0.changed_files) ? s0.changed_files : null;
+  if (declaredFiles !== null) {
+    for (const ref of declaredFiles) {
+      if (typeof ref !== "string" || !Object.hasOwn(fileHashes, ref)) {
+        throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files S0 has no file_sha256 for declared file ${String(ref)}`), { code: "MATERIAL_INCOMPLETE" });
+      }
+    }
+  }
+  const sourceRoot = source?.sourceRoot;
+  if (typeof sourceRoot !== "string" || sourceRoot === "") {
+    throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: current code snapshot is unavailable for execution_files S0 binding"), { code: "MATERIAL_INCOMPLETE" });
+  }
+  for (const [ref, expected] of Object.entries(fileHashes)) {
+    if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) {
+      throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files S0 hash is invalid for ${ref}`), { code: "MATERIAL_INCOMPLETE" });
+    }
+    try {
+      readScopedReviewMaterial({ sourceRoot, ref, sha256: expected });
+    } catch (error) {
+      throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files S0 does not match current code snapshot for ${ref}: ${error.message}`), { code: "MATERIAL_INCOMPLETE", cause: error });
+    }
   }
 }
 

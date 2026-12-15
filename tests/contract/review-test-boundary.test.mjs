@@ -255,7 +255,13 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
     git("init", "-q", "-b", "main"); git("config", "user.name", "RTB terminal fixture"); git("config", "user.email", "rtb@example.invalid");
     writeFileSync(join(repo, "account.mjs"), "export const rate = 1;\n"); git("add", "."); git("commit", "-qm", "baseline");
     git("worktree", "add", "-q", "-b", `task/workflowhub/${taskId}`, work, "main");
-    writeFileSync(join(work, "account.mjs"), "export const rate = 2;\n");
+    const accountBytes = "export const rate = 2;\n";
+    writeFileSync(join(work, "account.mjs"), accountBytes);
+    const executionBytes = JSON.stringify({
+      schema_version: "p2-execution-result.v1",
+      fixed_s0: { files: ["account.mjs"], file_sha256: { "account.mjs": sha256(accountBytes) } },
+    });
+    const executionDescriptor = { ref: "quality/evidence/execution-result.md", sha256: sha256(executionBytes) };
     writeFileSync(join(taskDir, "task.json"), JSON.stringify({
       schema_version: "1.0.0", project_name: "workflowhub", task_id: taskId, target_repo_root: work,
       workspace_mode: "existing", workspace_root: work, activation_cohort: "post",
@@ -263,7 +269,7 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
     }));
     writeFileSync(join(taskDir, "facts.jsonl"), "");
     mkdirSync(join(taskDir, "quality", "evidence"), { recursive: true });
-    writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), RESULT_BYTES);
+    writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), executionBytes);
     // Hermetic host config: only the terminal code-face route exists; the
     // runner is injected below so no provider can be spawned.
     const home = join(root, "home"), hostDir = join(home, ".config", "workflowhub"), attachments = join(root, "attachments");
@@ -297,17 +303,17 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
         test_context: "Declaration only: one rate assertion case.", open_risks: "Controlled.",
         risk_acceptances: ["none"], authorized_risk_finding_ids: ["none"],
         acceptance_criteria: "AC-RTB-TERM-001: rate is 2.",
-        execution_files: RESULT_DESCRIPTOR,
+        execution_files: executionDescriptor,
       },
     };
     // Public raw requests accept only one top-level {ref, sha256} descriptor.
     // A bare string, array, nested ref, empty value, missing key or extra key
     // is refused before the owner resolves materials or any provider runs.
     const badExecutionValues = [
-      "bare execution text", [RESULT_DESCRIPTOR], { ref: { ref: RESULT_DESCRIPTOR.ref }, sha256: RESULT_DESCRIPTOR.sha256 },
-      { ref: RESULT_DESCRIPTOR.ref }, { ref: RESULT_DESCRIPTOR.ref, sha256: "" },
-      { ref: RESULT_DESCRIPTOR.ref, sha256: RESULT_DESCRIPTOR.sha256, extra: "x" },
-      { ref: "/absolute/result.md", sha256: RESULT_DESCRIPTOR.sha256 },
+      "bare execution text", [executionDescriptor], { ref: { ref: executionDescriptor.ref }, sha256: executionDescriptor.sha256 },
+      { ref: executionDescriptor.ref }, { ref: executionDescriptor.ref, sha256: "" },
+      { ref: executionDescriptor.ref, sha256: executionDescriptor.sha256, extra: "x" },
+      { ref: "/absolute/result.md", sha256: executionDescriptor.sha256 },
     ];
     let invalidProviderCalls = 0;
     for (const [index, bad] of badExecutionValues.entries()) {
@@ -323,6 +329,41 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
     }
     expect(invalidProviderCalls).toBe(0);
     expect(existsSync(join(taskDir, "quality", "reviews")) ? readdirSync(join(taskDir, "quality", "reviews")).length : 0).toBe(0);
+    // A code review execution result must carry a frozen S0 identity. Plain
+    // text without S0 hashes is a named material gap, not an accepted result.
+    writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), RESULT_BYTES);
+    const missingS0Input = join(taskDir, "quality", "evidence", "missing-s0-request.json");
+    writeFileSync(missingS0Input, JSON.stringify({ request: { ...request, materials: { ...request.materials, execution_files: RESULT_DESCRIPTOR } } }));
+    const missingS0Result = await stageRuntimeCliMain([
+      "review", "--action=record", "--stage=build-code", "--project=workflowhub",
+      `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${missingS0Input}`,
+    ], { cwd: work, services: { runOcrDelegationRound: async () => {
+      invalidProviderCalls += 1;
+      throw new Error("provider must not run when execution_files has no S0 identity");
+    } } });
+    const missingS0Review = JSON.parse(readFileSync(join(taskDir, missingS0Result.result_ref), "utf8"));
+    expect(missingS0Result.status).toBe("unavailable");
+    expect(missingS0Review.error?.code).toBe("MATERIAL_INCOMPLETE");
+    expect(String(missingS0Review.error?.message)).toMatch(/execution_files/);
+    writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), executionBytes);
+    // The S0 identity must match the current worktree, including uncommitted
+    // changes; a later edit after testing is a named material conflict.
+    writeFileSync(join(work, "account.mjs"), "export const rate = 3;\n");
+    const mismatchedInput = join(taskDir, "quality", "evidence", "s0-mismatch-request.json");
+    writeFileSync(mismatchedInput, JSON.stringify({ request }));
+    const mismatchResult = await stageRuntimeCliMain([
+      "review", "--action=record", "--stage=build-code", "--project=workflowhub",
+      `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${mismatchedInput}`,
+    ], { cwd: work, services: { runOcrDelegationRound: async () => {
+      invalidProviderCalls += 1;
+      throw new Error("provider must not run when the execution S0 differs from the worktree");
+    } } });
+    const mismatchReview = JSON.parse(readFileSync(join(taskDir, mismatchResult.result_ref), "utf8"));
+    expect(mismatchResult.status).toBe("unavailable");
+    expect(mismatchReview.error?.code).toBe("MATERIAL_INCOMPLETE");
+    expect(String(mismatchReview.error?.message)).toMatch(/execution_files S0/);
+    writeFileSync(join(work, "account.mjs"), accountBytes);
+    expect(invalidProviderCalls).toBe(0);
     const inputPath = join(taskDir, "quality", "evidence", "request.json");
     writeFileSync(inputPath, JSON.stringify({ request }));
     let captured = null;
@@ -345,9 +386,9 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
         if (value === undefined) delete process.env[key]; else process.env[key] = value;
       }
     }
-    expect(captured?.materials?.execution_files).toBe(RESULT_BYTES);
+    expect(captured?.materials?.execution_files).toBe(executionBytes);
     expect(captured?.entryPath, "terminal packet omitted execution_files").not.toBeNull();
-    expect(captured?.bytes).toBe(RESULT_BYTES);
+    expect(captured?.bytes).toBe(executionBytes);
   });
 
   it("legacy review records stay readable at their original bytes", () => {

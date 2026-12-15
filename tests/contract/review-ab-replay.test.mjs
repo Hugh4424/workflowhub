@@ -3,7 +3,8 @@
 // downstream gap record. The specific finding quality is judged by
 // p2-acceptance-reader; this test never treats empty findings as a pass.
 import { describe, expect, it } from "vitest";
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 
 const DEFAULT_TASK_ROOT = "/Users/Hugh/Hugh/Knowledge/Projects/workflowhub/tasks/clean-architecture-closeout-evidence-20261215";
@@ -23,6 +24,12 @@ function verdict(name) {
   }
   expect(value && typeof value === "object" && !Array.isArray(value), `${name}/verdict.json must be an object`).toBe(true);
   return value;
+}
+function sampleContains(sampleDir, candidate) {
+  const root = realpathSync(sampleDir);
+  const real = realpathSync(candidate);
+  const within = relative(root, real);
+  return within !== "" && !within.startsWith("..") && !isAbsolute(within);
 }
 function originals(name) {
   const dir = join(BASE, name);
@@ -73,7 +80,9 @@ describe("ORACLE-RTB-REPLAY A/B replay evidence", () => {
         expect(stat.isSymbolicLink(), `${name} reference must not be a symlink: ${ref}`).toBe(false);
         expect(stat.isFile(), `${name} reference must be a regular file: ${ref}`).toBe(true);
         expect(stat.nlink, `${name} reference must be a single-link file: ${ref}`).toBe(1);
-        return realpathSync(candidate);
+        const resolved = realpathSync(candidate);
+        expect(sampleContains(join(BASE, name), candidate), `${name} resolved path escapes its sample directory: ${ref}`).toBe(true);
+        return resolved;
       });
       expect(new Set(resolvedRefs).size, `${name} review roles must use distinct originals`).toBe(resolvedRefs.length);
       if (value.findings.length === 0) {
@@ -97,6 +106,21 @@ describe("ORACLE-RTB-REPLAY A/B replay evidence", () => {
     }
     for (const name of ["A-health", "A-bad"]) {
       expect(verdict(name).input_has_test_result_keys, `${name} input must not read test-result keys`).toBe(false);
+    }
+  });
+
+  it("rejects a parent-directory symlink whose real path leaves the sample", () => {
+    const root = mkdtempSync(join(tmpdir(), "rtb-replay-symlink-"));
+    try {
+      const sample = join(root, "sample"), outside = join(root, "outside");
+      mkdirSync(sample); mkdirSync(outside);
+      writeFileSync(join(outside, "verdict.json"), "{}");
+      symlinkSync(outside, join(sample, "linked"));
+      expect(sampleContains(sample, join(sample, "linked", "verdict.json"))).toBe(false);
+      writeFileSync(join(sample, "real.json"), "{}");
+      expect(sampleContains(sample, join(sample, "real.json"))).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
     }
   });
 
