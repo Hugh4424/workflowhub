@@ -389,6 +389,15 @@
 - **审查轮次**：一个 Phase 一次代码审周期；普通修复不重派；阻塞 finding 按内核 R1 一次定向复验；不因空 findings 追加轮次。
 - **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md#回读契约` 单列。
 
+## 本 Phase 自带判据小结
+
+- **自己验了什么**：P2 提交 `a80c5a25857019d6837f1b8434ebad78ac9a1de6`（20 路径）；最终 gate `quality/tests/2026-12-15-059-p2-phase-gate-green-final.*` 5 files / 139 tests / exit 0；既有 wh-review 脚本测试 2 files / 145 tests / exit 0（`060`）；独立验收 `quality/evidence/build-code/P2/acceptance/index.json`：AC-RTB-001 `incomplete`（通道签核人 lead 为角色 handle，用户 012 要求真实个人；owner=lead/用户）、AC-RTB-002 `pass`（原判词 incomplete；lead 裁定 R1 定向复验后，同一验收读者 `AC-RTB-002/verdict-R1-reread.md` 判 same-S0 与 provider 实际读取 diff/execution_files 满足，原 `verdict.md` 保留）、AC-RTB-003 `pass`、AC-RTB-004 `pass`（A/B 坏样本各命中具体 finding、健康样本 0、空 findings 不作通过；C 仅下游缺口、owner=P1/T009、counts_as_p2_pass=false）；代码审两轴（Standards/Spec）+ OCR 015（kimi/flash、codex/medium 均 completed/parse_outcome=ok）+ R1 定向复验（同 provider、015→最终 S0 delta，4 findings 无 blocking）汇合；主结果卡 `quality/reviews/2026-12-15-p2-build-code-phase-review.md` 记 `delivery_surface: pass`（第 2 项按终末统一写 N/A）。
+- **没验什么 / 未验项**（类别、条件、owner）：AC-RTB-001 签核人身份（用户/角色 owner 认可 lead 或另点个人；owner=lead/用户，未签前 incomplete）；R1 4 条 finding（R1-1/2/3 既有机制/入口缺口，2 major+1 minor，owner=wh-review owner/T008 原写主；R1-4 minor 测试强度，owner=p2-dev 下一授权写窗口）；`skills/run-phase/references/external-ocr.md` 缺 `execution_files` 键/示例（owner=run-phase/wh-review owner）；`consumers` 在 dispatch 必填与 allowlist 的既有不一致（owner=wh-review owner+T008 原写主）；OCR 结构化 coverage 少报（raw 原输出证两路实际读取；owner=p2-dev/OCR coverage parser）；C 的 P1 status/closeout 与 T009 真实整链/并发与消费（owner=P1/T009）；T002/T007 上游、L369 延后；均保留 `incomplete`/`unknown`/`unavailable` + owner。
+- **审查与处置**：独立测试、同源 Standards/Spec、OCR 015、R1 定向复验、独立验收四份判词与 `verdict-R1-reread.md` 齐备；findings 处置在 `quality/reviews/2026-12-15-p2-findings-disposition.md` 与 `2026-12-15-p2-r1-findings-disposition.md`；lead 裁定 `quality/evidence/build-code/P2/lead-rulings-2026-12-15.md` 与执行回件 `lead-rulings-execution.md`；不重开整轮、不重发 OCR#3、不重派两轴；无新代码提交（`a80c5a25` 保持）。
+- **规范同步**：norm-sync 已执行，delta `quality/evidence/norm-deltas/2026-12-15-001-2026-12-15-p2-norm-sync.json`，20 路径读回 0 mismatch（`quality/evidence/build-code/P2/norm-sync.md`）；本 Phase 改到方法/合同文本（wh-review/run-phase/workflows/build-code），按 write set 内写入并读回。
+- **硬限制/已知取舍**：`execution_files` 裸字符串放宽接受为兼容边界（owner=lead/wh-review owner，退出条件=旧占位字符串退役且调用方全部用 `{ref,sha256}`）；P2 步骤证据 8 条为 readback 降级（capture 被 manifest 无 workspace_root 的 cwd 校验拒绝；owner=任务 manifest/阶段写主，真实 argv/exit/原输出仍在 `quality/tests`）；既有 19 条基线失败与 markdownlint 既有错误为 pre-existing，不计 P2；P1/P2 步骤证据路径冲突已解（P1 标准路径原字节还原并 sha 8/8 match；P2 用 `quality/evidence/step-evidence/P2/` 并重新登记，owner=lead，方法层后续迁移）。
+- **规则锚**：`quality/evidence/build-code/P2/version-anchors.md`；材料变更影响：本小结只记 P2 收口判据与缺口，不改 spec/AC/写集；当前绑定见 decision-log「规格合并与 Phase 合同（当前唯一绑定）」。
+
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**：`spec.md#实现设计全局权威`
@@ -400,7 +409,7 @@
 - **evidence_path**：planned: `quality/evidence/build-code/P2/acceptance/index.json`
 - **STOP**：通道签核未取得或具体签核人未具名、allowlist/preflight 不一致、旧记录不可读、流程仍写并行或终末被改出测试先行门、A/B 证据缺失/格式不合或空 findings 被当通过时停对应任务；回原 owner；保失败原件；不通过删测试或放宽断言求绿；不借 scripts 修改 provider 终态、记录字段或第二控制面。
 - **覆盖 AC**：AC-RTB-001、AC-RTB-002、AC-RTB-003、AC-RTB-004
-- **Done**：前置（不作完成条件）：九个基线摘要可读；改 scripts 时另录两脚本修改前 sha；测试命令实际跑过并留 `argv`、`cwd`、退出码与原始输出。完成条件（只写效果）：AC-RTB-001 材料边界（含实际 bytes 进 packet、通道签核原件在场且签核人具名）、AC-RTB-002 顺序与终末、AC-RTB-003 可执行规则与旧读法、AC-RTB-004 的 A/B 健康+坏样本各由未参与实现的 `p2-acceptance-reader` 按原判据判；T003 的 `review-ab-replay` 合同测试在证据产出前红、产出后绿；各 AC 的 face-1/consumer-run 原件在场；C 不列 P2 pass，只记 owner=P1/T009 的缺口；未交的 P1 status/T009 整链与真实 provider 输出按 `incomplete`/`unavailable` 写 owner 与恢复条件，不写成 pass。
+- **Done**：2026-12-15 交付（带具名缺口）：P2 提交 `a80c5a25857019d6837f1b8434ebad78ac9a1de6`（20 路径）；最终 gate 5 files / 139 tests / exit 0（`059`），既有 wh-review 脚本测试 2 files / 145 tests / exit 0（`060`）；独立验收 `quality/evidence/build-code/P2/acceptance/index.json`：AC-RTB-001 `incomplete`（通道签核人 lead 为角色 handle，用户 012 要求真实个人；owner=lead/用户，恢复=认可或另点个人重出签核）、AC-RTB-002 `pass`（R1 定向复验后同一验收读者 `verdict-R1-reread.md` 判 same-S0 与 provider 读取满足；原 `verdict.md` 保留 incomplete）、AC-RTB-003 `pass`、AC-RTB-004 `pass`（C 仅下游缺口，owner=P1/T009、不计 P2 pass）；主结果卡 `quality/reviews/2026-12-15-p2-build-code-phase-review.md` 记 `delivery_surface: pass`（第 2 项按终末统一写 N/A）；R1 4 条 finding（2 major+2 minor，无 blocking；R1-1/2/3 owner=wh-review owner/T008 原写主，R1-4 owner=p2-dev 下一授权写窗口）与 external-ocr/consumers/OCR coverage 少报/C 下游/T002/T007 上游/L369 等按具名缺口保留；不写成全部通过，不重开整轮，详见下「本 Phase 自带判据小结」。
 
 ## 补充材料
 
