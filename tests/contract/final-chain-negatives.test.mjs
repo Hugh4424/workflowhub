@@ -173,8 +173,6 @@ describe('P3 Review518 on-demand skill source and denominator first acceptance',
 });
 
 // OCR057/independent707: appended behavior slices; former assertions remain unchanged.
-import {runPortableWorkflow} from '../../runtime/task/portable-workflow-run.mjs';
-import {writeStageRow} from '../../runtime/task/task-store.mjs';
 import {summarizeWorkflow} from '../../runtime/task/final-chain.mjs';
 function currentOwnerFixture(level){
  const f=fixture(level==='planning'?'planning-no-code-pr':`level-${level}`);choice(f,level);const keys=routes(f,level),stages=level==='complex'?['make-decision','build-plan','build-code']:['make-decision'];
@@ -208,22 +206,6 @@ describe('P3 OCR707 four-level current owner and human/program boundaries',()=>{
   const wrong=owned(bind(completeEvidence));expect(wrong).toMatchObject({owner_ref:null,state:'unavailable'});put(f.repo,first.source,manifestRaw);expect(owned(bind(completeEvidence)).state).toBe('completed');
   expect(owned(bind([success])).state).toBe('unavailable');expect(owned(bind([success])).program).toHaveLength(1);
   put(f.repo,'observe-owned-program.mjs',"throw Error('actual controlled program failure');\n");const failed={...await command(f,'current-owner-program-failure',[process.execPath,script]),source:first.source,step_slug:first.step_slug};expect(failed.exit_code).toBe(1);expect(owned(bind([failed])).state).toBe('incomplete');expect(owned(bind(completeEvidence)).state).toBe('completed');
- });
-});
-describe('P3 OCR707 actual portable build-prd invocation branch',()=>{
- it.each(['complex','planning'])('%s only actual canonical terminal invocation adds the build-prd declaration and stage denominator',async level=>{
-  const f=currentOwnerFixture(level),source='workflows/build-prd/steps.json',declared=JSON.parse(get(ROOT,source)).steps,prdKeys=declared.map(row=>({source,step_slug:row.step_slug}));
-  put(f.repo,source,get(ROOT,source));put(f.repo,'workflows/build-prd/SKILL.md',get(ROOT,'workflows/build-prd/SKILL.md'));
-  const manifest=JSON.parse(get(f.taskPath,'task.json'));put(f.taskPath,'task.json',{...manifest,project_name:'workflowhub',activation_cohort:'post'});
-  const task={taskPath:f.taskPath,identity:{taskId:f.id}};const none=await runPortableWorkflow({task,worktreeRoot:f.repo});expect(none).toEqual({state:'not-started',ref:null,terminal:null});
-  const before=report(f);expect(before.workflow_steps.filter(row=>row.source===source)).toEqual([]);expect(before.workflow_metrics.declared_stages).toEqual(f.stages);expect(before.workflow_metrics.stage_skip_numerator).toBe(0);expect(before.workflow_metrics.stage_skip_denominator).toBe(f.stages.length);expect(before.workflow_metrics.stage_skip_rate).toBe(0);
-  const actual=await runPortableWorkflow({task,worktreeRoot:f.repo,input:{task_id:f.id,workflow:'build-prd',step_results:[]}});expect(actual.state).toBe('failed');expect(actual.terminal.workflow).toBe('build-prd');
-  await writeStageRow(f.taskPath,{stage:'make-decision',source:actual.ref,evidence:{value:null,reason:'Actual portable call returned this failed canonical terminal; no human completion or shell command is claimed.'}});
-  const branch=report(f),branchRows=branch.workflow_steps.filter(row=>row.source===source);expect(branchRows.map(({source,step_slug})=>({source,step_slug}))).toEqual(prdKeys);expect(branchRows).toHaveLength(declared.length);expect(branchRows.every(row=>row.state==='unavailable')).toBe(true);
-  expect(branch.workflow_steps).toHaveLength(f.expected.length+declared.length);expect(branch.workflow_metrics.declared_stages).toEqual([...f.stages,'build-prd']);expect(branch.workflow_metrics.stage_skip_numerator).toBe(0);expect(branch.workflow_metrics.stage_skip_denominator).toBe(f.stages.length+1);expect(branch.workflow_metrics.stage_skip_rate).toBe(0);expect(branch.workflow_metrics.stage_source_refs).toContain(actual.ref);
-  const terminalRaw=get(f.taskPath,actual.ref);console.log('P3 OCR707 ACTUAL PORTABLE TERMINAL',terminalRaw);rmSync(join(f.taskPath,actual.ref));const missing=report(f);expect(missing.workflow_steps.filter(row=>row.source===source)).toEqual([]);expect(missing.workflow_metrics.stage_skip_rate).toBeNull();expect(missing.limits.join(' ')).toContain(actual.ref);
-  put(f.taskPath,actual.ref,terminalRaw);const restored=report(f);expect(restored.workflow_steps.filter(row=>row.source===source).map(({source,step_slug})=>({source,step_slug}))).toEqual(prdKeys);expect(restored.workflow_metrics.stage_skip_denominator).toBe(f.stages.length+1);
-  const wrongIdentity={...JSON.parse(terminalRaw),task_id:'unrelated-task'};put(f.taskPath,actual.ref,wrongIdentity);expect(report(f).workflow_metrics.stage_skip_rate).toBeNull();put(f.taskPath,actual.ref,terminalRaw);expect(report(f).workflow_metrics.stage_skip_denominator).toBe(f.stages.length+1);
  });
 });
 describe('P3 OCR707 independent metric arithmetic',()=>{

@@ -24,7 +24,7 @@
  *    - `升版顺序`：出现「内核」和「版本」（先升内核版本再改接线）。
  * 5. 登记与调用边：
  *    - `skills/catalog.yaml`：skills 条目 `name: unit-kernel`、`path: skills/unit-kernel/SKILL.md`，
- *      `used_by_stages` 含 build-code/build-plan/build-prd/make-decision；
+ *      `used_by_stages` 含 build-code/build-plan/make-decision；
  *    - `skills/reuse-registry.md`：一行同时含 `unit-kernel` 与 `unit-kernel/SKILL.md` 链接；
  *    - `repo-skills.manifest.json`：skills 投影含同名同路径条目；
  *    - 四个 `workflows/<stage>/skill-deps.yaml`：`- name: unit-kernel` 且 path 指向内核；
@@ -48,7 +48,6 @@ const KERNEL_VERSION_LINE = "内核版本：vX.Y.Z";
 const STAGES = [
   { slug: "make-decision", file: "workflows/make-decision/SKILL.md", deps: "workflows/make-decision/skill-deps.yaml", steps: "workflows/make-decision/steps.json" },
   { slug: "build-plan", file: "workflows/build-plan/SKILL.md", deps: "workflows/build-plan/skill-deps.yaml", steps: "workflows/build-plan/steps.json" },
-  { slug: "build-prd", file: "workflows/build-prd/SKILL.md", deps: "workflows/build-prd/skill-deps.yaml", steps: "workflows/build-prd/steps.json" },
   { slug: "build-code", file: "workflows/build-code/SKILL.md", deps: "workflows/build-code/skill-deps.yaml", steps: "workflows/build-code/steps.json" },
 ];
 

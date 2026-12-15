@@ -6,7 +6,7 @@ function dependencies(r,group,call){return{loadConfig:()=>({whReview:{},attachme
 const member=(status,output,error)=>({provider:"owned",identity:{provider:"owned",adapter:"owned",source_id:"owned-source",config_id:"owned-config",model:"owned-model"},status,error,output,timing:null,usage:null});
 const EVIDENCE_SHAPE=["phase_task_facts:facts.jsonl","phase_task_facts:facts.jsonl","phase_task_facts:facts.jsonl","phase_task_facts:facts.jsonl","phase_task_facts:facts.jsonl|review:quality/reviews/","phase_task_facts:facts.jsonl"];
 const evidenceShape=manifest=>(manifest.steps??[]).map(step=>(step.completion_evidence??[]).map(entry=>`${entry.kind}:${entry.uri_or_path}`).join("|"));
-function registrationIssues(entry,bundle){const issues=[];if(entry?.local_version!=="1.2.0")issues.push("catalog local_version");if(entry?.last_reviewed_at!=="2026-11-05")issues.push("catalog last_reviewed_at");if(JSON.stringify(bundle?.files)!==JSON.stringify(["SKILL.md","templates/prd-template.md"]))issues.push("bundle files");return issues;}
+function registrationIssues(entry,bundle){const issues=[];if(entry?.local_version!=="1.5.0")issues.push("catalog local_version");if(entry?.last_reviewed_at!=="2026-12-14")issues.push("catalog last_reviewed_at");if(JSON.stringify(bundle?.files)!==JSON.stringify(["SKILL.md","templates/prd-template.md","templates/planning-prd-template.md"]))issues.push("bundle files");return issues;}
 describe("build-prd ordinary report-only document review",()=>{
  it("keeps the hyphenated sentinel and rejects a formal-stage/nonstage identity conflict",()=>{expect(reviewRuleFor("build-prd")).toMatchObject({source_bundle:"none"});expect(Object.keys(reviewRuleFor("build-prd")).sort()).toEqual(["forbidden","generated","optional","required","source_bundle"]);expect(()=>reviewRuleFor("build_prd")).toThrow();expect(assertReviewIdentity({stage:"build-prd",review_kind:"build_prd"})).toMatchObject({stage:"build-prd",reviewKind:"build_prd"});expect(()=>assertReviewIdentity({stage:"build-code",review_kind:"build_prd"})).toThrow("build_prd review_kind requires stage build-prd");});
  it("registers real build-prd contract/lens without a formal-stage entry",()=>{const plan=JSON.parse(readFileSync(join(ROOT,"skills/wh-review/stage-skill-plan.json"),"utf8")),matrix=JSON.parse(readFileSync(join(ROOT,"runtime/review/stage-materials.json"),"utf8"));expect(matrix.stages).not.toHaveProperty("build-prd");expect(plan.non_stage.build_prd).toMatchObject({review_kind:"build_prd",delivery_mode:"report_only"});expect(plan.non_stage.build_prd.required_skills).toEqual(expect.arrayContaining(["review","simplicity-guard"]));});
@@ -18,69 +18,8 @@ describe("build-prd ordinary report-only document review",()=>{
  it("records a completed readable suggestion as advisory rather than product approval",async()=>{const r=root();let calls=0;const result=await runSimpleReview({stage:"build-prd",review_kind:"build_prd",materials:materials()},dependencies(r,{runtimeId:"owned-runtime",outcome:"completed",providers:[member("completed",JSON.stringify({findings:[]}),null)]},()=>calls++));expect(calls).toBe(1);expect(result.status).toBe("available");expect(result.findings).toEqual([]);expect(result).not.toHaveProperty("passed");expect(result).not.toHaveProperty("result_ref");});
 });
 
-describe("planning-hardening portable reflection contracts", () => {
-  it("planning-hardening AC-REFLECT-001/AC-META-001 declares one save-read handoff with bound payload fields", () => {
-    const workflow = readFileSync(join(ROOT, "workflows/build-prd/SKILL.md"), "utf8");
-    expect(workflow).toContain("report-facts-and-handoff");
-    expect(workflow).toContain("reportFactsAndHandoff");
-    expect(workflow).toContain("readReflectionForReport");
-    expect(workflow).toContain("publishCanonicalRecord");
-    expect(workflow).toContain("raw");
-    expect(workflow).toContain("SHA");
-    expect(workflow).toContain("task_id");
-    expect(workflow).toContain("workflow");
-    expect(workflow).toContain("material_refs");
-    expect(workflow).toContain("reply_text");
-    expect(workflow).toContain("step_results");
-    expect(workflow).toContain("reflection_facts");
-    expect(workflow).toContain("仅 task_id、workflow、material_refs、reply_text、step_results、reflection_facts");
-
-  });
-
-  it("planning-hardening AC-CHECK-001/AC-CLOSE-002 keeps portable reflection separate from formal stage and close approval", () => {
-    const text = `${readFileSync(join(ROOT, "workflows/build-prd/SKILL.md"), "utf8")}\n${readFileSync(join(ROOT, "workflows/build-prd/steps.json"), "utf8")}`;
-    expect(text).toMatch(/不是正式stage|not a formal stage/);
-    expect(text).toMatch(/不.*(?:stage-reflection|正式stage).*(?:复盘|reflection)|reflection.*(?:not|不).*(?:formal stage|正式stage)/i);
-    expect(text).toMatch(/不.*(?:close|操作确认|approval)/i);
-    expect(text).toMatch(/不增加第三次.*内容调用|not.*third content call/i);
-  });
-});
-
-describe("planning-hardening PRD content model flow contracts", () => {
-  it("ORACLE-PRD-FLOW keeps six build-prd steps with the decision list, 5-column map, coverage table and five review items", () => {
-    const skill = readFileSync(join(ROOT, "workflows/build-prd/SKILL.md"), "utf8");
-    const manifest = JSON.parse(readFileSync(join(ROOT, "workflows/build-prd/steps.json"), "utf8"));
-    expect(manifest.steps).toHaveLength(6);
-    expect(manifest.steps.at(-1).step_slug).toBe("closeout");
-    expect(evidenceShape(manifest)).toEqual(EVIDENCE_SHAPE);
-    const injected = JSON.parse(JSON.stringify(manifest));
-    injected.steps[0].completion_evidence.push({ kind: "review", uri_or_path: "quality/reviews/" });
-    expect(evidenceShape(injected)).not.toEqual(EVIDENCE_SHAPE);
-    expect(skill).toContain("决定清单");
-    expect(skill).toMatch(/任务、结果、依赖、波次、主承接需求/);
-    expect(skill).toContain("决策覆盖表");
-    expect(skill).toContain("落点为空即未完成");
-    expect(skill).toMatch(/拆卡、实现可行性、范围、验收、旧件保真/);
-    expect(skill).toMatch(/缺旧件/);
-    const steps = manifest.steps.map(step => JSON.stringify(step)).join("\n");
-    expect(steps).toContain("决定清单");
-    expect(steps).toContain("主承接需求");
-    expect(steps).toContain("决策覆盖表");
-    expect(steps).toContain("落点为空即未完成");
-    expect(steps).toContain("旧件");
-    expect(steps).toMatch(/拆卡.*实现可行性.*范围.*验收.*旧件保真/);
-  });
-});
-
-describe("planning-hardening PRD content model review contract", () => {
-  it("ORACLE-PRD-REGISTER keeps old-file fidelity and coverage readback without a new required packet item", () => {
-    const contract = readFileSync(join(ROOT, "skills/wh-review/contracts/build-prd.md"), "utf8");
-    expect(contract).toContain("旧件保真");
-    expect(contract).toMatch(/覆盖抽读|抽核/);
-    expect(contract).toContain("source_facts");
-    expect(contract).toMatch(/缺旧件/);
-    expect(contract).toContain("incomplete");
-    expect(contract).toMatch(/附录 B/);
+describe("retired build-prd workflow keeps the PRD review registration live", () => {
+  it("keeps the build_prd review rule and spec-prd registration without reading retired workflow bytes", () => {
     const rule = reviewRuleFor("build-prd");
     expect(rule.required).toEqual(["decision_log", "prd", "task_map", "design_facts", "quality_facts", "review_instructions"]);
     expect(rule.optional).toContain("raw_requirement");

@@ -539,7 +539,18 @@
       "original_path": "workflows/build-prd",
       "archived_path": "skills/legacy/2026-12-14-original/workflows/build-prd",
       "file_count": 3,
-      "replaced_by": null
+      "replaced_by": null,
+      "retired": true,
+      "retired_level": "workflow",
+      "retired_reason": "规划路线已并入 make-decision planning flow；本工作流无当前阶段或任务类型实名引用，目录与运行入口整体退役",
+      "retired_date": "2026-12-15",
+      "retired_archived_path": "skills/legacy/2026-12-14-original/workflows/retired/build-prd",
+      "sha256": {
+        "SKILL.md": "064df1b06b855e61da26f85493c21b2ee3558e31e7baf7422bee9b500da84ea7",
+        "skill-deps.yaml": "7e0005e02228092d7232ef01bf6259511acbe01dcafdea93750afa1e6b90e61e",
+        "steps.json": "f904f2ce4c9c827d0c6a243c12adc1e23da46781f54a7bb6ca4d87ad29221350"
+      },
+      "retained_active": false
     },
     {
       "name": "build-task",

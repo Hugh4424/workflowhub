@@ -12,7 +12,7 @@ import { checkSkillConsistency } from "../tools/cli/check-skill-consistency.mjs"
 // are outside this file's write set. Human source attribution, license review,
 // upstream network checks, and whole-catalog dependency semantics remain manual.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const STAGES = ["make-decision", "build-plan", "build-code", "build-prd"];
+const STAGES = ["make-decision", "build-plan", "build-code"];
 const SAMPLES = ["project-norm-init", "stage-reflection", "spec-specify"];
 // P2-TCR-001: fixture paths are independent contract expectations, not an
 // implementation export. Missing templates must stay observable, including in
@@ -59,6 +59,7 @@ function healthyFixture() {
     contracts: {
       "make-decision": { required_skills_by_track: { direction: required, detail: required } },
       ...Object.fromEntries(STAGES.filter(stage => stage !== "make-decision").map(stage => [stage, { required_skills: required }])),
+      "build-prd": { required_skills: required },
     },
   });
   put(root, "skills/wh-review/stage-skill-plan.json", {

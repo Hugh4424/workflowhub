@@ -558,14 +558,14 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     ...rows.map(row => `| ${row.task} | ${row.purpose} | ${row.file} |`), '',
   ].join('\n');
 
-  it('before any confirmation both save entries are refused and the target bytes stay absent', async () => {
+  it('before any confirmation the current save entry is refused and the target bytes stay absent', async () => {
     const c = runtimeCase();
     const { rows } = mapPayload(c);
     // 没有证据区地图、没有确认原件：两个入口都必须被唯一保存判定拒绝（P26 起不是旧首写门的 PLANNING-FIRST-WRITE-DENIED）。
     // 另放一份空 prd.md 再试一次：拒绝后字节必须原样（不是「文件不存在」这一种证明）。
     await expect(runtime(c, 'make-decision', { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
     expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
-    await expect(runtime(c, 'build-prd', { bytes: prdBytes(rows) })).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
+    await expect(runtime(c, 'build-prd', { bytes: prdBytes(rows) })).rejects.toThrow(/a current workflow --stage is required/);
     expect(existsSync(join(c.specs, 'prd.md'))).toBe(false);
     // 已存在一份空 prd.md 时，覆盖前先被既有自核门挡住（P3 的 SELFCHECK_MISSING），
     // 仍然必须「拒绝且字节原样」：这里断言的是字节不变量，不抢自核门的判词。
@@ -575,7 +575,8 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     expect(sha256(readFileSync(join(c.specs, 'prd.md')))).toBe(emptySha);
   });
 
-  it.each(['make-decision', 'build-prd'])('after a same-version confirmation the %s entry writes its own first prd.md', async stage => {
+  it('after a same-version confirmation the current make-decision entry writes its first prd.md', async () => {
+    const stage = 'make-decision';
     const c = runtimeCase();
     const { rows, mapSha, display } = mapPayload(c);
     const { answeredVersion } = mapPayload(c);

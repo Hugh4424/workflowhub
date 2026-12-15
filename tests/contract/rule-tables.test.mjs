@@ -188,9 +188,6 @@ describe("T002 没有归属结构时退 3，读点给具名结论", () => {
     expect(buildCode).toContain("lookup --domain");
     expect(buildCode).toContain("no_registered_rule");
 
-    const buildPrd = readFileSync(join(repoRoot, "workflows/build-prd/SKILL.md"), "utf8");
-    expect(buildPrd).toContain("rule_table absent");
-    expect(buildPrd).toContain("先登记表行");
   });
 });
 

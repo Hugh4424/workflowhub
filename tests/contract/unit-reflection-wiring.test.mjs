@@ -66,20 +66,19 @@ describe('ORACLE-UNIT-REFLECTION 单元复盘接线', () => {
 });
 
 const STEP_TABLES = [
-  { stage: 'build-prd', count: 6 },
   { stage: 'build-plan', count: 12 },
   { stage: 'build-code', count: 12 },
   { stage: 'make-decision', count: 15 },
 ];
 
-describe('ORACLE-UNIT-REFLECTION 四份步骤表的关闭步口径', () => {
+describe('ORACLE-UNIT-REFLECTION 三份步骤表的关闭步口径', () => {
   it.each(STEP_TABLES)('workflows/$stage/steps.json 关闭步说「单元复盘是Phase内动作」', ({ stage }) => {
     const path = `workflows/${stage}/steps.json`;
     const manifest = JSON.parse(read(path));
     expect(manifest.steps.at(-1).observable_result, `${path} 的关闭步缺「单元复盘是Phase内动作」`).toContain('单元复盘是Phase内动作');
   });
 
-  it('四份步骤表的步骤数与末步 step_slug 不变', () => {
+  it('三份步骤表的步骤数与末步 step_slug 不变', () => {
     const counts = {};
     for (const { stage, count } of STEP_TABLES) {
       const path = `workflows/${stage}/steps.json`;
@@ -88,6 +87,6 @@ describe('ORACLE-UNIT-REFLECTION 四份步骤表的关闭步口径', () => {
       expect(manifest.steps.at(-1).step_slug, `${path} 末步 step_slug 应保持 closeout`).toBe('closeout');
       counts[stage] = manifest.steps.length;
     }
-    expect(counts).toEqual({ 'build-prd': 6, 'build-plan': 12, 'build-code': 12, 'make-decision': 15 });
+    expect(counts).toEqual({ 'build-plan': 12, 'build-code': 12, 'make-decision': 15 });
   });
 });

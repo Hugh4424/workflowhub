@@ -15,7 +15,7 @@ import { dirname, join, resolve } from "node:path";
 
 const CLI = resolve("tools/cli/check-stage-steps.mjs");
 const SOURCE = "workflows/build-code/steps.json";
-const OTHER_STAGES = ["make-decision", "build-plan", "build-prd"];
+const OTHER_STAGES = ["make-decision", "build-plan"];
 const DESIGNATED = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
 const SLUGS = [
   "read-current-task-documents", "write-red-tests", "implement-change",

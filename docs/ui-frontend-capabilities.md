@@ -32,7 +32,7 @@
 - C02 部分：`skills/knowledge-graph/SKILL.md` 在定方向、写需求、排阶段、写代码都有读取。与决定 9（`decision-log.md`「决定 9 — 能力台账逐项有消费者与验收」）的偏差：决定 9 把阶段消费者写作「定方向调研、台账」，本行按仓内读取事实另列写需求、排阶段、写代码开工，其中「台账」就是本表；承接仍记部分承接：调研使用。缺「两次具名真实任务」的再用闭环证据；P9 对账后：已完成一次真实采用（`quality/evidence/rehearsal/2026-11-13-followup/c02-adoption.md`），仍缺第二次。
 - C03 部分：`skills/frontend-component-quality/SKILL.md` 在写代码与排阶段有读取；`skills/wh-review/SKILL.md` 没有读到该方法，缺审查段。
 - C04 部分：`skills/design-source-readiness/SKILL.md` 在定方向（`workflows/make-decision/SKILL.md` 的「使用技能与执行分工」表，按需）与排阶段（`workflows/build-plan/SKILL.md` 的「方法」第 5 步）有读取；`skills/design-source-extraction/SKILL.md` 只在排阶段（`workflows/build-plan/SKILL.md` 的「方法」第 5 步）与写代码（`workflows/build-code/SKILL.md` 的「方法」第 7 步）有读取，定方向 `workflows/make-decision/` 无该技能引用，缺定方向提炼段。
-- C05 部分：`skills/frontend-prototype-render/SKILL.md` 与 `skills/plan-design-review/SKILL.md` 在定方向与排阶段有读取；`workflows/build-prd/SKILL.md` 没有读到，缺写需求段。
+- C05 部分：`skills/frontend-prototype-render/SKILL.md` 与 `skills/plan-design-review/SKILL.md` 在定方向与排阶段有读取；原 `workflows/build-prd/SKILL.md`（2026-12-15 退役）当时没有读到，缺写需求段。
 - C06 已接线：写代码阶段同时读 `skills/project-norm-init/SKILL.md` 与 `skills/frontend-component-quality/SKILL.md`。
 - C07 部分：`skills/frontend-testing/SKILL.md` 在写代码与终末有读取；审查段没有读到，缺审查段。
 - C08 部分：`skills/norm-sync/SKILL.md` 在写代码与排阶段有读取；台账本段才建。P9 对账后：已完成一次真实读取（`quality/evidence/rehearsal/2026-11-13-followup/c08-read.md`），仍缺下一个真实任务采用新版。

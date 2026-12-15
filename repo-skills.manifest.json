@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "6bca3500dcc4b1d2611a9336640cb8677659ca16c92e6d958b3316bea31df46e",
+    "catalog_sha256": "67fa97ff71449d478d56e49fe038f850f782a2aa1b279dcae45d55fdc6e60aff",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "aebd1a2d7df1ed2bd2abf17eabe6709dda2c44ddd86705a221ae61c0043f51ff"
+    "reuse_registry_sha256": "8483e0267b5be6630e33a73e1678a41cf690bba05cbf7fcd432893d745b6fc4e"
   },
   "skills": [
     {
@@ -228,8 +228,7 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-plan",
-        "build-prd"
+        "build-plan"
       ],
       "dependency_closure": [
         "skills/design-source-readiness",
@@ -524,7 +523,6 @@
       "used_by_stages": [
         "build-code",
         "build-plan",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [
@@ -697,7 +695,6 @@
       "used_by_stages": [
         "build-code",
         "build-plan",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [
@@ -749,7 +746,6 @@
       "used_by_stages": [
         "build-code",
         "build-plan",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [
@@ -935,7 +931,7 @@
       "local_version": "1.5.0",
       "status": "native",
       "used_by_stages": [
-        "build-prd"
+        "make-decision"
       ],
       "dependency_closure": [
         "skills/material-writing",
@@ -1022,7 +1018,6 @@
       "local_version": "0.2.0",
       "status": "native",
       "used_by_stages": [
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1067,7 +1062,6 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1087,7 +1081,6 @@
       "used_by_stages": [
         "build-code",
         "build-plan",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1104,7 +1097,6 @@
       "used_by_stages": [
         "build-code",
         "build-plan",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1179,7 +1171,6 @@
       "status": "native",
       "used_by_stages": [
         "build-plan",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [],
@@ -1191,9 +1182,7 @@
       "path": "skills/task-maker/SKILL.md",
       "local_version": "0.4.0",
       "status": "native",
-      "used_by_stages": [
-        "build-prd"
-      ],
+      "used_by_stages": [],
       "dependency_closure": [
         "skills/spec-prd"
       ],
@@ -1280,7 +1269,6 @@
       "used_by_stages": [
         "build-code",
         "build-plan",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [],
@@ -1295,7 +1283,6 @@
       "used_by_stages": [
         "build-code",
         "build-plan",
-        "build-prd",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1357,10 +1344,6 @@
     {
       "name": "build-plan",
       "entry": "workflows/build-plan/SKILL.md"
-    },
-    {
-      "name": "build-prd",
-      "entry": "workflows/build-prd/SKILL.md"
     },
     {
       "name": "decision-log",

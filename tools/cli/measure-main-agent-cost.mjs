@@ -467,9 +467,6 @@ function taskSourceFacts(args, result) {
  const fail=(code,message)=>result.issues.push({code,message,expected:false});
  try {
   const root=authenticatedWorkspace(task);
-  // Portable build-prd owns human-readable decision/PRD/attachment refs, not
-  // formal post Phase materials. No authoritative machine refs are supplied.
-  if(args.stage==='build-prd')throw Object.assign(new Error('build-prd decision/PRD/attachment references are not supplied to this measurement'),{code:'build_prd_material_refs_not_supplied'});
   const materialRoot=join(root,'specs',args.task),map={},sampled=new Map();
   {const path=join(materialRoot,'phases/index.md'),bytes=safeReadBytes(path);sampled.set(path,bytes);map['phases/index.md']=new TextDecoder('utf-8',{fatal:true}).decode(bytes);}
   const names=materialFilesForCohort(task.manifest.activation_cohort,map,{stage:args.stage});

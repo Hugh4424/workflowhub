@@ -134,7 +134,7 @@ describe('ORACLE-STAGE-ID-REMOVAL',()=>{
   }));
   it('rejects retired and unknown public, portable, packet and configured-route identities',async()=>fixture(async dir=>{
     expect(FORMAL_DEVELOPMENT_STAGES).toEqual(['make-decision','build-plan','build-code']);
-    expect(WORKFLOW_STAGES).toEqual([...FORMAL_DEVELOPMENT_STAGES,'build-prd']);
+    expect(WORKFLOW_STAGES).toEqual([...FORMAL_DEVELOPMENT_STAGES]);
     for(const stage of [retired,'unknown-stage']) {
       expect(()=>resolvePortableStageFiles({packageRoot:root,stage})).toThrow(/stage/);
       await expect(stageRuntimeCliMain(['run','--action=execute','--stage='+stage,'--project=workflowhub','--task=p11-owned'],{cwd:root})).rejects.toThrow(/stage/);

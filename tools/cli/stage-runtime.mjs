@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
+import { RETIRED_STAGE_BUILD_PRD, STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
 import { breakdownArtifactCheck, firstCardInput, installedSkillBytes, formalIntentChanges, requirementsDiscoveryGateGaps } from "./check-stage-steps.mjs";
 
 import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -16,7 +16,6 @@ import { openTask } from "../../runtime/task/task-handle.mjs";
 import { invokeRuntimeCommand, RUNTIME_BEHAVIORS } from "../../runtime/interface/runtime-facade.mjs";
 import { LOCAL_RUNNER_CONTRACT, LOCAL_SKILL_BUNDLE_CONTRACT } from "../../runtime/interface/runner-contract.mjs";
 import { readTaskTypeFromDecisionLog, validatePostPhaseContract, phaseTaskCards, phaseTaskProseGaps, phaseTaskPlaceholderGaps, phaseReadinessRows, readinessMode, readinessProbeArgv, readinessDeclaredTargets, materialFingerprint, readinessFingerprint, checkEvidencePath } from "../../runtime/stage/stage-content-contracts.mjs";
-import { projectPortableWorkflowStatus, runPortableWorkflow } from "../../runtime/task/portable-workflow-run.mjs";
 import { CURRENT_MATERIAL_FILES, materialFilesForCohort, phaseFilesFromIndex, isPhaseMaterialFile } from "../../runtime/task/material-workspace.mjs";
 import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
 import { validateBoundStepEvidenceInvocation } from "../../runtime/interface/record-step-evidence.mjs";
@@ -135,11 +134,11 @@ function verifyDraftSelfcheck({ taskPath, stage, relativeName, targetPath, bytes
 }
 
 // ─── R20–R22：规划 prd 的唯一保存判定与确认核件 ─────────────────────────────
-// Both save entry names (`make-decision`'s planning route and `build-prd`'s prd
-// branch) reach `writeAtomic` through one save judgment, and `confirm` runs the
-// same supply reading before `recordConfirmation`. Both consume P24's first-write
-// judgment and the P24 `prd-map.v1` shape: this phase
-// adds no second map file, no second ledger and no record field.
+// The planning route's save entry reaches `writeAtomic` through one save
+// judgment, and `confirm` runs the same supply reading before
+// `recordConfirmation`. Both consume P24's first-write judgment and the P24
+// `prd-map.v1` shape: this phase adds no second map file, no second ledger and
+// no record field.
 
 // One approval vocabulary for `authorize` and the planning save judgment: a
 // non-approval answer is recorded (the verbatim answer is kept) but never
@@ -639,8 +638,6 @@ function planningSaveGaps({ taskPath, materialRoot, targetName = "prd.md", bytes
 }
 
 const GIT_OID = /^[a-f0-9]{40,64}$/;
-
-const PORTABLE_WORKFLOW_STAGE = "build-prd";
 
 export function reviewRecordTimeoutForRunner({ managed = false } = {}) {
   if (typeof managed !== "boolean") throw new TypeError("managed review runner flag must be boolean");
@@ -2534,9 +2531,9 @@ function doctorStorage(context, { env = process.env, home = homedir() } = {}) {
   });
 }
 
-async function thinTaskContext(values, cwd, { readOnly = false } = {}) {
+async function thinTaskContext(values, cwd, { readOnly = false, allowRetiredReview = false } = {}) {
   const identity = resolveWorkflowHubIdentity(values, cwd);
-  const context = await bootstrapStage(values.stage, { projectName: identity.project, taskId: identity.task, taskPath: identity.taskPath, readOnly });
+  const context = await bootstrapStage(values.stage, { projectName: identity.project, taskId: identity.task, taskPath: identity.taskPath, readOnly, ...(allowRetiredReview ? { allowRetiredReview: true } : {}) });
   if (!context.workspace) throw Object.assign(new Error(context.workspace_unavailable?.message ?? "current task workspace is unavailable"), { code: context.workspace_unavailable?.code ?? "CURRENT_WORKTREE_UNAVAILABLE" });
   const target = gitWorktreeRoot(cwd);
   if (!target || target !== context.workspace.worktreeRoot) throw Object.assign(new Error("CURRENT_WORKTREE_MISMATCH: declared task workspace differs from cwd"), { code: "WRITE_IDENTITY_PREFLIGHT_FAILED" });
@@ -3371,7 +3368,8 @@ async function recordTaskReview(context, input, values, services = {}) {
 
 export async function stageRuntimeMain(argv = process.argv.slice(2), { services = {}, cwd = process.cwd() } = {}) {
   const { command, values } = parseArgs(argv);
-  if (!WORKFLOW_STAGES.includes(values.stage)) throw new TypeError("a current workflow --stage is required");
+  const retiredReviewIdentity = values.stage === RETIRED_STAGE_BUILD_PRD && command === "review-record";
+  if (!WORKFLOW_STAGES.includes(values.stage) && !retiredReviewIdentity) throw new TypeError("a current workflow --stage is required");
   const common = ["stage", "project", "task", "task-path"];
   const options = {
     doctor: common, status: [...common, "reason"], artifact: [...common, "name", "input"],
@@ -3379,22 +3377,20 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     "authorize-operation": [...common, "operation", "subject-ref"], "review-record": [...common, "input"], run: [...common, "input"],
   };
   requireOptions(values, options[command] ?? [], command);
-  if (["artifact", "capture-tests", "review-record", "run"].includes(command) && !values.input
-      && !(command === "run" && values.stage === PORTABLE_WORKFLOW_STAGE)) throw new TypeError(`${command} requires --input`);
-  let context = await thinTaskContext(values, cwd, { readOnly: command === "doctor" || command === "status" });
+  if (["artifact", "capture-tests", "review-record", "run"].includes(command) && !values.input) throw new TypeError(`${command} requires --input`);
+  let context = await thinTaskContext(values, cwd, { readOnly: command === "doctor" || command === "status", allowRetiredReview: retiredReviewIdentity });
   const input = values.input === undefined || command === "artifact" ? undefined : readTaskBoundInput(context, values.input);
   if (command === "doctor") return {
     stage: values.stage, task_id: context.task.identity.taskId, worktree_root: context.workspace.worktreeRoot,
     baseline_commit: context.workspace.baselineCommit, workspace: context.physical,
     storage: doctorStorage(context), materials: thinMaterials(context), ocr: detectOcr(), target_workspace: context.targetStatus,
-    ...(values.stage === PORTABLE_WORKFLOW_STAGE ? { portable_workflow: projectPortableWorkflowStatus({ task: context.task }) } : {}),
   };
   if (command === "status") {
     const rows = readTaskFacts(context.task.taskPath); // malformed JSON and permissions are real errors
     const materials = thinMaterials(context);
     const cohort = context.manifest.activation_cohort ?? "pre";
     const needed = values.stage === "make-decision" ? [] : values.stage === "build-plan" ? ["decision-log.md"]
-      : values.stage === "build-prd" ? ["decision-log.md"] : cohort === "post" ? materialFilesForCohort(cohort, materials) : ["decision-log.md", "spec.md", "plan.md", "tasks.md"];
+      : cohort === "post" ? materialFilesForCohort(cohort, materials) : ["decision-log.md", "spec.md", "plan.md", "tasks.md"];
     const missing = needed.filter((file) => materials[file] === null || !String(materials[file] ?? "").trim());
     const row = values.stage === "build-code" ? currentBuildCodeRow(rows)
       : rows.find((value) => value.record_kind === "stage" && value.stage === values.stage) ?? null;
@@ -3408,11 +3404,9 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       materials: Object.fromEntries(Object.entries(materials).map(([file, value]) => [file, value !== null])),
       ...(values.stage === "build-code" ? { phase_progress: derivePhaseProgressStatus({ cursor: currentCursor, currentPhasesHead: phasesHead }) } : {}),
       facts: rows, workspace: context.physical, target_workspace: context.targetStatus,
-      ...(values.stage === PORTABLE_WORKFLOW_STAGE ? { portable_workflow: projectPortableWorkflowStatus({ task: context.task }) } : {}),
     };
   }
   if (command === "artifact") {
-    const prd = values.stage === "build-prd" && values.name === "prd.md";
     // P10/T002: a declared-normal post make-decision author drafts its first
     // named Phase before the index exists. This is decided before the index is
     // read; every other route keeps its original allow/reject judgement.
@@ -3423,15 +3417,13 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       && typeof values.name === "string" && values.name.startsWith("phases/") && values.name !== "phases/index.md" && !normalFirstPhase
       ? { "phases/index.md": context.artifacts.read("phases/index.md") } : {};
     // P9/T004: a post planning task may save its own `prd.md` and its named
-    // `tasks/T<n>-<name>.md`. Both necessary conditions are read from the real
-    // sources above; a missing choice, a `complex`/`normal`/`small` level, an
-    // unreadable ref or a conflicting level all keep the original rejection.
-    // P26/R22 splits the one old name test into two named conditions and reads
-    // the task type once: `prd.md` is owned by the unique save judgment below,
-    // while the named task-file rule keeps its original behaviour unchanged.
+    // `tasks/T<n>-<name>.md` through the current make-decision planning route.
+    // Both necessary conditions are read from the real sources above; a missing
+    // choice, a `complex`/`normal`/`small` level, an unreadable ref or a
+    // conflicting level all keep the original rejection.
     const planningRoute = values.stage === "make-decision" && context.manifest.activation_cohort === "post"
       && (planningPrdName(values.name) || planningTaskFileName(values.name));
-    const planningType = (prd || planningRoute)
+    const planningType = planningRoute
       ? readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) : null;
     const planningLevel = planningRoute
       ? declaredLevel({ taskPath: context.task.taskPath,
@@ -3440,13 +3432,7 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       && planningType === "规划任务" && planningLevel === "planning";
     const planningTaskFileSave = planningRoute && planningTaskFileName(values.name)
       && planningType === "规划任务" && planningLevel === "planning";
-    if (!prd && !normalFirstPhase && !planningTaskFileSave && !planningPrdSave && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
-    // The non-planning refusal keeps its original wording; it is decided before
-    // the unique save judgment so a `build-prd` write on a non-planning task
-    // never reaches it.
-    if (prd && planningType !== "规划任务") {
-      throw new TypeError("portable build-prd writes require an explicit planning task type in the current decision-log");
-    }
+    if (!normalFirstPhase && !planningTaskFileSave && !planningPrdSave && !isDesignArtifact(values.stage, values.name, context.manifest.activation_cohort ?? "pre", indexedMaterials)) throw new TypeError(`unsupported ${values.stage} artifact: ${values.name}`);
     const relativeName = values.name;
     const bytes = readFileSync(values.input);
     if (context.manifest.activation_cohort === "post" && isPhaseMaterialFile(relativeName)) {
@@ -3488,19 +3474,19 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
         }
       }
     }
-    // R20/R22 — the unique save judgment, before any byte lands. Both stage names
-    // (`make-decision`'s planning route and `build-prd`'s prd branch) reach this
-    // one call; first write and rewrite are judged by the same four pieces and
-    // `mode` only says which one it was. The self-check and research refusals
-    // above keep their own wording first, and a refused save leaves the published
-    // bytes untouched because nothing is written before this returns.
-    if (planningPrdSave || prd || planningTaskFileSave) {
+    // R20/R22 — the unique save judgment, before any byte lands. The current
+    // make-decision planning route reaches this one call; first write and rewrite
+    // are judged by the same four pieces and `mode` only says which one it was.
+    // The self-check and research refusals above keep their own wording first,
+    // and a refused save leaves the published bytes untouched because nothing is
+    // written before this returns.
+    if (planningPrdSave || planningTaskFileSave) {
       const target = context.artifacts.path(relativeName);
       let existing = null;
       try { existing = readFileSync(target); } catch { existing = null; }
       const firstWrite = existing === null || existing.length === 0;
       const mode = existing !== null && existing.length > 0 && !existing.equals(bytes) ? "rewrite" : "first";
-      const taskFile = !planningPrdSave && !prd;
+      const taskFile = !planningPrdSave;
       // A named task file keeps P24's first-write rule and is judged only on its
       // first write, exactly as before; `prd.md` is judged on every write.
       if (!taskFile || firstWrite) {
@@ -3581,7 +3567,7 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     const isClosePlanRef = ref => typeof ref === "string"
       && dirname(resolve(context.workspace.worktreeRoot, ref)) === closeDir
       && /^\d{4}-\d{2}-\d{2}-\d{3}-close-plan\.json(?:#.*)?$/.test(basename(ref));
-    if ([STAGE.BUILD_CODE, STAGE.BUILD_PRD, STAGE.MAKE_DECISION].includes(values.stage) && Array.isArray(refs) && refs.some(isClosePlanRef)) {
+    if ([STAGE.BUILD_CODE, STAGE.MAKE_DECISION].includes(values.stage) && Array.isArray(refs) && refs.some(isClosePlanRef)) {
       if (refs.length !== 1) throw new TypeError("close confirmation requires exactly one plan reference");
       if (refs[0].includes("#") || !isAbsolute(refs[0]) || resolve(refs[0]) !== refs[0]) throw new TypeError("close confirmation requires a canonical plain plan path without fragments");
       if (Object.keys(fields).some(key => !["stage", "decision", "reply", "materialRefs"].includes(key))) throw new TypeError("close confirmation contains unsupported fields");
@@ -3713,13 +3699,6 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     return { status: "recorded", ...grant };
   }
   if (command === "run") {
-    if (values.stage === PORTABLE_WORKFLOW_STAGE) {
-      if (input !== undefined && readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")) !== "规划任务") {
-        throw new TypeError("portable build-prd writes require an explicit planning task type in the current decision-log");
-      }
-      const result = await runPortableWorkflow({ task: context.task, worktreeRoot: context.workspace.worktreeRoot, input });
-      return { ...result, exit_code: result.state === "failed" ? 1 : 0 };
-    }
     if(input && values.stage === "build-code" && Object.keys(input).join("\0") === "terminal_assessment_ref") return writeTerminalAssessmentReference(context,input.terminal_assessment_ref);
     if(input && values.stage === "build-code" && Object.keys(input).join("\0") === "replay_cases_ref") return writeReplayCasesBinding(context,input.replay_cases_ref);
     if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).join("\0") !== "phase_progress" || values.stage !== "build-code") {
@@ -3771,7 +3750,7 @@ export async function stageRuntimeCliMain(argv = process.argv.slice(2), {
   if (behavior === "--help" || behavior === "help") {
     return {
       behaviors: ["doctor", "status", "run", "review", "verify", "confirm", "authorize"],
-      run_execute: "build-code: mutually exclusive phase_progress cursor or terminal_assessment_ref ordinary original reference only; build-prd: supplied step outcomes require an explicit planning task type for writes; no input returns not-started/ref=null without writing; records do not certify business or quality success; no official stage execution",
+      run_execute: "build-code: mutually exclusive phase_progress cursor or terminal_assessment_ref ordinary original reference only; no official stage execution; the retired build-prd portable workflow route is unavailable",
       actions: {
         doctor: ["workspace"],
         status: ["begin"],

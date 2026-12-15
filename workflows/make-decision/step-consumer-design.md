@@ -1,7 +1,7 @@
 # 步骤消费者与完成判据声明（canonical）
 
 来源 N9：`specs/archive/n9-final-chain-verification-20261020/step-consumer-design.md`（归档只读）；按当前 steps.json 复核，source 路径见各表。
-当前共 72 步，make-decision 普通 9、小改动 7、规划 11、复杂 15、build-plan 12、build-code 12、build-prd 6。
+当前共 66 步，make-decision 普通 9、小改动 7、规划 11、复杂 15、build-plan 12、build-code 12。
 旧版「覆盖全部 74 步」包含普通路线已转交 build-code 的实施与审查，旧数不用于当前对账。
 任务开工时复制到材料根（`specs/<task-id>/step-consumer-design.md`）；缺它完成通道不可用，各步方法标志未知，`completed` 不可达。
 以各表的 `steps.json` 路径和 `step_slug` 定位，判定消费使用对应声明的完整节锚。
@@ -102,14 +102,3 @@
 | [build-code steps:168](<../../workflows/build-code/steps.json#run-final-aggregate-and-ac-trace>) `run-final-aggregate-and-ac-trace`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：末聚合消费沿途首次AC结论，补必要未闭环而非无疑点重跑。失败：末Phase首次判所有AC、汇总读回称端到端。 | 既有AC证据、必要串演/未测条件；human＋program | build-code |
 | [build-code steps:185](<../../workflows/build-code/steps.json#stage-end-spec-analyze>) `stage-end-spec-analyze`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：对照原需/材料/实现/测试/处置，事实缺口同task修、作者问题归owner。失败：只以测试绿判全需求或擅改已定方向。 | spec-analyze原件与分界处置；human | build-code |
 | [build-code steps:202](<../../workflows/build-code/steps.json#closeout>) `closeout`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：整个stage末反思/归口/成本/交接按原方法一次且读回。失败：每Phase都stage-end、未执行填成功、成本填假0。 | stage-reflection原件、handoff、实际阶段facts；human＋program | build-code |
-
-## build-prd（6 步）
-
-| source／方法锚与真实consumer | 本步可判完成；失败反例 | 事实原件／判定方式 | 回填 owner |
-| --- | --- | --- | --- |
-| [build-prd steps:7](<../../workflows/build-prd/steps.json#load-confirmed-inputs>) `load-confirmed-inputs`；入口主会话读 [build-prd 方法](<../../workflows/build-prd/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：父确认与原需完整旅程/排除/未知逐项可回源。失败：父确认缺失被推断、summary代完整来源。 | decision确认ref、原始要求与只读输入原件；human | build-prd |
-| [build-prd steps:18](<../../workflows/build-prd/steps.json#generate-outline-and-task-map>) `generate-outline-and-task-map`；入口主会话读 [build-prd 方法](<../../workflows/build-prd/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：首次同一spec-prd作者产结果导向任务地图，每需有负责卡或排除。失败：只有技术层列表、独立交付切一半、无消费者。 | prd地图实际稿、作者调用事实、来源覆盖；human | build-prd |
-| [build-prd steps:29](<../../workflows/build-prd/steps.json#confirm-map-and-conditional-design>) `confirm-map-and-conditional-design`；入口主会话读 [build-prd 方法](<../../workflows/build-prd/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：对实际展示地图及条件设计取得真实答复；非UI有证据。失败：旧稿/未答冒批准、静态图冒交互观察。 | 真实问题/答复、设计来源/预览限制；human | build-prd |
-| [build-prd steps:40](<../../workflows/build-prd/steps.json#expand-single-prd>) `expand-single-prd`；入口主会话读 [build-prd 方法](<../../workflows/build-prd/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：地图答复后第二次同作者扩完整PRD，来源/范围同义且未知保留。失败：第三内容调用隐藏为第二次、caller代写另稿。 | 作者真实调用事实、同一prd与确认输入；human＋program | build-prd |
-| [build-prd steps:51](<../../workflows/build-prd/steps.json#review-and-confirm-final-draft>) `review-and-confirm-final-draft`；入口主会话读 [build-prd 方法](<../../workflows/build-prd/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：完整稿文档建议逐项处置后展示当前稿，真实confirm可读。失败：地图答复代最终确认、provider失败冒建议通过。 | wh-review原件/处置、最终稿、confirm ref；human＋program | build-prd |
-| [build-prd steps:66](<../../workflows/build-prd/steps.json#closeout>) `closeout`；入口主会话读 [build-prd 方法](<../../workflows/build-prd/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：收口六类handoff原信息真实，规划成本标签/失败分列且独立读回。失败：恢复旧terminal许可、未执行物理动作写已做。 | 原hand-off、成本27列原读数、真实交付原ref；human＋program | build-prd |

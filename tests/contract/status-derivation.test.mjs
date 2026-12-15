@@ -409,7 +409,8 @@ describe('source-only task-start stage declaration integrity',()=>{
   {name:'object stage',stage:{},expected:'incomplete'},
   {name:'array stage',stage:[],expected:'incomplete'},
   {name:'unknown stage',stage:'unregistered-stage',expected:'incomplete'},
-  ...['make-decision','build-plan','build-prd'].flatMap(stage=>[
+  {name:'retired build-prd stage',stage:'build-prd',expected:'incomplete'},
+  ...['make-decision','build-plan'].flatMap(stage=>[
    {name:`other legal stage ${stage}`,stage,expected:'pass'},
    {name:`named other legal stage ${stage}`,stage,expected:'pass',canonical:true},
   ]),

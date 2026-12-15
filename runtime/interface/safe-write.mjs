@@ -259,7 +259,7 @@ export async function createFileOnce(root, relPath, bytes, options) {
 function handoffPathTarget(path) {
   const parts = resolve(path).split(sep);
   if (parts.slice(-4, -1).join("/") !== "quality/evidence/handoff") return null;
-  const match = /-((?:make-decision|build-plan|build-code|build-prd))-handoff\.[a-z0-9]+$/.exec(parts.at(-1) ?? "");
+  const match = /-((?:make-decision|build-plan|build-code))-handoff\.[a-z0-9]+$/.exec(parts.at(-1) ?? "");
   if (!match || !WORKFLOW_STAGE_SET.has(match[1])) return null;
   let taskRoot = parts.slice(0, -4).join(sep) || sep;
   try { taskRoot = realpathSync(taskRoot); } catch { /* a missing task root keeps the resolved path */ }

@@ -5,8 +5,8 @@
 // 但那样就把「抓复述」的检测面丢了——判者要求补一条，让「复述 0 处」不只靠人工 grep。
 //
 // 本门两条：
-// ① 九处（五支 + 四阶段）都必须有指向内核权威节 `#谁写谁判谁签` 的指针；
-// ② 九处正文都不得出现内核那句口径的复述（含同义写法）。
+// ① 八处（五支 + 四阶段）都必须有指向内核权威节 `#谁写谁判谁签` 的指针；
+// ② 八处正文都不得出现内核那句口径的复述（含同义写法）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -19,12 +19,11 @@ const NINE = [
   'skills/run-phase/SKILL.md',
   'workflows/make-decision/SKILL.md',
   'workflows/build-plan/SKILL.md',
-  'workflows/build-prd/SKILL.md',
   'workflows/build-code/SKILL.md',
 ];
 const AUTHORITY = 'skills/unit-kernel/SKILL.md#谁写谁判谁签';
 
-// 复述的同义写法。每加一条都要同时确认「权威节本身不算」（本门只扫九处，不扫内核）。
+// 复述的同义写法。每加一条都要同时确认「权威节本身不算」（本门只扫八处，不扫内核）。
 const RESTATE = [
   /主会话不得/u,          // 「主会话不得自己写 X」
   /不得自己/u,            // 「不得自己跑测试」「不得自己判」
@@ -36,13 +35,13 @@ const RESTATE = [
 
 const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), 'utf8');
 
-test('九处都有指向内核权威节 #谁写谁判谁签 的指针', () => {
+test('八处都有指向内核权威节 #谁写谁判谁签 的指针', () => {
   for (const rel of NINE) {
     assert.ok(read(rel).includes(AUTHORITY), `${rel} 没有指向 ${AUTHORITY} 的指针——按 N-045 应留指针而不是复述`);
   }
 });
 
-test('九处正文都不复述内核那句口径（含同义写法）', () => {
+test('八处正文都不复述内核那句口径（含同义写法）', () => {
   const hits = [];
   for (const rel of NINE) {
     const lines = read(rel).split('\n');

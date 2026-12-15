@@ -17,7 +17,6 @@ const STAGES = [
   { stage: 'make-decision', count: 15 },
   { stage: 'build-plan', count: 12 },
   { stage: 'build-code', count: 12 },
-  { stage: 'build-prd', count: 6 },
 ];
 
 describe('ORACLE-P1-CLOSEOUT-STEP stage closeout step and method contract', () => {
@@ -27,11 +26,11 @@ describe('ORACLE-P1-CLOSEOUT-STEP stage closeout step and method contract', () =
       expect(manifest.steps.length, `${stage} step count stays ${count}`).toBe(count);
       expect(manifest.steps.map(step => step.step_id)).toEqual(Array.from({ length: count }, (_, index) => index + 1));
       expect(manifest.steps.at(-1).step_slug, `${stage} last step is the closeout step`).toBe('closeout');
-      expect(manifest.steps.at(-1).completion_evidence).toEqual({ 'make-decision': [{'kind': 'handoff', 'uri_or_path': 'quality/evidence/handoff/'}, {'kind': 'cost_ledger', 'uri_or_path': 'main-agent-cost.md'}, {'kind': 'phase_task_facts', 'uri_or_path': 'facts.jsonl'}], 'build-plan': [{ kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' }], 'build-code': [{ kind: 'task_original_ref', uri_or_path: 'facts.jsonl#handoff' }, { kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' }], 'build-prd': [{ kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' }] }[stage]);
+      expect(manifest.steps.at(-1).completion_evidence).toEqual({ 'make-decision': [{'kind': 'handoff', 'uri_or_path': 'quality/evidence/handoff/'}, {'kind': 'cost_ledger', 'uri_or_path': 'main-agent-cost.md'}, {'kind': 'phase_task_facts', 'uri_or_path': 'facts.jsonl'}], 'build-plan': [{ kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' }], 'build-code': [{ kind: 'task_original_ref', uri_or_path: 'facts.jsonl#handoff' }, { kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' }] }[stage]);
     }
   });
 
-  it('records one stage cost inside every last-step description including build-prd', () => {
+  it('records one stage cost inside every current last-step description', () => {
     for (const { stage } of STAGES) {
       const manifest = readJson(`workflows/${stage}/steps.json`);
       const last = JSON.stringify(manifest.steps.at(-1));
@@ -68,12 +67,12 @@ describe('ORACLE-P1-CLOSEOUT-STEP stage closeout step and method contract', () =
     const skills = yaml.load(catalog).skills;
     const byName = name => skills.find(entry => entry.name === name);
     expect(new Set(byName('stage-reflection').used_by_stages)).toEqual(
-      new Set(['build-code', 'build-plan', 'build-prd', 'make-decision']),
+      new Set(['build-code', 'build-plan', 'make-decision']),
     );
     expect(new Set(byName('stage-handoff').used_by_stages)).toEqual(
-      new Set(['make-decision', 'build-prd', 'build-plan', 'build-code']),
+      new Set(['make-decision', 'build-plan', 'build-code']),
     );
-    expect(new Set(byName('stage-close').used_by_stages)).toEqual(new Set(['build-prd', 'make-decision', 'build-code']));
+    expect(new Set(byName('stage-close').used_by_stages)).toEqual(new Set(['make-decision', 'build-code']));
     expect(byName('stage-reflection').dependency_closure).toContain('skills/stage-handoff');
     expect(byName('stage-close').dependency_closure.slice().sort()).toEqual([
       'skills/knowledge-graph', 'skills/norm-sync', 'skills/resolving-merge-conflicts', 'skills/spec-specify',

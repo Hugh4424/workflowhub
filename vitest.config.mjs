@@ -43,7 +43,6 @@ export default defineConfig({
       "tests/contract/four-skill-wiring.test.mjs",
       "tests/contract/phase-index-write-authority.test.mjs",
       "tests/contract/prd-task-section-consumption.test.mjs",
-      "tests/contract/prd-sectional-review.test.mjs",
       "tests/contract/phase-public-demo.test.mjs",
       "tests/contract/phase-independent-convergence.test.mjs",
       // P10 的 node:test 契约文件（证据命令用 node --test 直接调用），同样排除，

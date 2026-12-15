@@ -15,7 +15,6 @@ const workflowStages = [
   "make-decision",
   "build-plan",
   "build-code",
-  "build-prd",
 ];
 
 function listFiles(directory, predicate) {

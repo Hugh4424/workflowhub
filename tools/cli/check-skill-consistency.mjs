@@ -244,7 +244,7 @@ export function checkSkillConsistency(root) {
     paths.add(entry.path);
   }
   const payloads = new Set();
-  function consume(name, locator, source, stage, dependency = null) {
+  function consume(name, locator, source, stage, dependency = null, recordStage = true) {
     if (dependency?.bundle === `skills/external/${name}/skill-bundle.json`) {
       try { resolveSkillPackage({ packageRoot: root, manifestPath: source, dependency }); }
       catch (error) { fail(source, error.message); return; }
@@ -253,8 +253,10 @@ export function checkSkillConsistency(root) {
       if (matches.length !== 1) { fail(source, `${CATALOG} requires one original registration for ${name}: ${locator}`); return; }
       const registration = matches[0];
       if (registration.status === "retired") { fail(source, `active reference to retired ${name}: ${locator}`); return; }
-      if (!actualStages.has(registration.name)) actualStages.set(registration.name, new Set());
-      actualStages.get(registration.name).add(stage);
+      if (recordStage) {
+        if (!actualStages.has(registration.name)) actualStages.set(registration.name, new Set());
+        actualStages.get(registration.name).add(stage);
+      }
       return;
     }
     const expected = `skills/${name}/SKILL.md`;
@@ -265,8 +267,10 @@ export function checkSkillConsistency(root) {
     if (!registration) { fail(source, `${CATALOG} has no current registration for ${name}: ${locator}`); return; }
     if (registration.status === "retired") { fail(source, `active reference to retired ${name}: ${locator}`); return; }
     if (registration.path !== locator) fail(source, `${CATALOG} path mismatch ${name}: ${registration.path}; expected ${locator}`);
-    if (!actualStages.has(name)) actualStages.set(name, new Set());
-    actualStages.get(name).add(stage);
+    if (recordStage) {
+      if (!actualStages.has(name)) actualStages.set(name, new Set());
+      actualStages.get(name).add(stage);
+    }
     if (payloads.has(name)) return;
     payloads.add(name);
     const bundle = `skills/${name}/skill-bundle.json`;
@@ -293,20 +297,20 @@ export function checkSkillConsistency(root) {
     plan = read(planLocator, JSON.parse);
   } catch (error) { fail(`${MANIFEST} / ${planLocator ?? "stage_skill_plan"}`, error.message); }
   if (manifest && plan) {
-    function required(value, source, label) {
+    function required(value, source, label, { recordStage = true } = {}) {
       if (!Array.isArray(value) || (!emptySource && value.length === 0)) { fail(source, `${label} mandatory required_skills missing`); return null; }
       const seen = new Set();
       for (const name of value) {
         if (seen.has(name)) fail(source, `${label} duplicate required skill ${name}`);
         seen.add(name);
-        consume(name, `skills/${name}/SKILL.md`, source, label.split("/")[0]);
+        consume(name, `skills/${name}/SKILL.md`, source, label.split("/")[0], null, recordStage);
       }
       return seen;
     }
-    function compare(stage, track, left, right) {
+    function compare(stage, track, left, right, { recordStage = true } = {}) {
       const label = track ? `${stage}/${track}` : stage;
-      const a = required(left, MANIFEST, label);
-      const b = required(right, planLocator, label);
+      const a = required(left, MANIFEST, label, { recordStage });
+      const b = required(right, planLocator, label, { recordStage });
       if (!a || !b) return;
       for (const name of new Set([...a, ...b])) {
         if (a.has(name) !== b.has(name)) fail(`${MANIFEST} / ${planLocator}`, `${label} mandatory mismatch ${name}`);
@@ -317,8 +321,10 @@ export function checkSkillConsistency(root) {
       plan.stages?.["make-decision"]?.tracks?.[track]?.required_skills);
     for (const stage of [STAGE.BUILD_PLAN, STAGE.BUILD_CODE]) compare(stage, null,
       manifest.contracts?.[stage]?.required_skills, plan.stages?.[stage]?.required_skills);
+    // build-prd remains a live review identity for planning-task review, not a
+    // current workflow stage; its skills must not inflate stage usage.
     compare("build-prd", null, manifest.contracts?.["build-prd"]?.required_skills,
-      plan.non_stage?.build_prd?.required_skills);
+      plan.non_stage?.build_prd?.required_skills, { recordStage: false });
   }
   for (const name of registrations.keys()) {
     const stages = actualStages.get(name) ?? new Set();

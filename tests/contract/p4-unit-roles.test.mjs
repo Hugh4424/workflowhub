@@ -38,12 +38,11 @@ const UNIT_BRIEF = "派遣子代理执行 decision-maker 技能进行逐包收�
 
 test("B5 根步骤表的结果首句写出执行者与技能", () => {
   // 2026-12-14 转正后：make-decision 的根表与三条 flows 改写首句，执行者改成「每包一个 <单元>」
-  // 的写法；build-plan/build-prd/build-code 仍用「派遣子代理执行 <单元> 技能」。两套都写出
+  // 的写法；build-plan/build-code 仍用「派遣子代理执行 <单元> 技能」。两套都写出
   // 执行者与技能，按各自当前首句断言。
   const cases = [
     ["workflows/make-decision/steps.json", "module-convergence", "每包一个 decision-maker"],
     ["workflows/build-plan/steps.json", "spec-plan", "派遣子代理执行 phase-maker 技能进行 Phase 设计"],
-    ["workflows/build-prd/steps.json", "expand-single-prd", "派遣子代理执行 task-maker 技能进行任务设计"],
     ["workflows/build-code/steps.json", "write-red-tests", "派遣子代理执行 run-phase 技能进行 Phase 执行"],
     ["workflows/build-code/steps.json", "implement-change", "派遣子代理执行 run-phase 技能进行 Phase 执行"],
     ["workflows/build-code/steps.json", "run-tests", "派遣子代理执行 run-phase 技能进行 Phase 执行"],
@@ -168,8 +167,6 @@ test("B9 开工先读所属包需求与意图翻译表", () => {
   assert.match(runPhase, /开工[^。\n]{0,20}先读[^。\n]{0,30}(包需求|需求与意图)/u, "run-phase 没写执行者开工先读所属包需求与意图");
   const taskMaker = read("skills/task-maker/SKILL.md");
   assert.match(taskMaker, /开工[^。\n]{0,20}先读[^。\n]{0,30}(包需求|需求与意图)/u, "task-maker 没写开工先读所属包需求与意图");
-  const buildPrd = read("workflows/build-prd/steps.json");
-  assert.match(buildPrd, /需求与意图翻译表/u, "build-prd 第 4 步没写执行者开工先读所属包需求与意图翻译表");
 });
 
 test("关联归属：主会话仍问用户与发总结卡，卡形状指 R9 并注明依赖 P5", () => {
@@ -226,7 +223,6 @@ test("四个阶段技能写清上下文与派发：给什么、先读什么、�
   for (const [file, name] of [
     ["workflows/make-decision/SKILL.md", "make-decision"],
     ["workflows/build-plan/SKILL.md", "build-plan"],
-    ["workflows/build-prd/SKILL.md", "build-prd"],
     ["workflows/build-code/SKILL.md", "build-code"],
   ]) {
     const text = read(file);
@@ -246,12 +242,11 @@ const ENTRY_SIX = [
   "workflows/make-decision/SKILL.md",
   "workflows/make-decision/flows/normal/SKILL.md",
   "workflows/build-plan/SKILL.md",
-  "workflows/build-prd/SKILL.md",
   "workflows/build-code/SKILL.md",
 ];
 const SIX_CLASSES = ["派几个", "什么时候派", "能不能并行", "上下文谁准备", "审查谁触发", "谁向用户提问"];
 
-test("入口六类口径缺失即红：五处入口逐类答得出", () => {
+test("入口六类口径缺失即红：四处入口逐类答得出", () => {
   const hasAll = (text) => SIX_CLASSES.every((word) => text.includes(word));
   // 负控：同一判定在删掉一个被查词后必须报缺失，否则判据是空的。
   assert.ok(!hasAll(read(ENTRY_SIX[0]).replaceAll("派几个", "")),
@@ -262,9 +257,6 @@ test("入口六类口径缺失即红：五处入口逐类答得出", () => {
       assert.ok(text.includes(word), `${file} 缺六类口径「${word}」——入口没补，主会话仍读不到`);
     }
   }
-  // T013：身份易读错的入口，第 1 类必须写清谁写，不许被读成两层。
-  assert.ok(read("workflows/build-prd/SKILL.md").includes("同一 PRD 作者"),
-    "build-prd 第 1 类没写「执行者即本阶段同一 PRD 作者，不另加第二作者」");
   const normalSix = read("workflows/make-decision/flows/normal/SKILL.md");
   assert.ok(normalSix.includes("同一实例写"),
     "普通路线第 1 类没写规格、Phase 与索引由同一实例写");

@@ -11,12 +11,6 @@ import { resolveStageSkillPackages } from "../stage/stage-skill-runtime.mjs";
 
 const STAGES = FORMAL_DEVELOPMENT_STAGES;
 const PORTABLE_WORKFLOW_KIND = "portable_workflow";
-const REQUIRED_PORTABLE_WORKFLOW = Object.freeze({
-  component_id: "build-prd",
-  workflow: "build-prd",
-  kind: PORTABLE_WORKFLOW_KIND,
-  path: "workflows/build-prd/SKILL.md",
-});
 const PORTABLE_WORKFLOW_FILES = Object.freeze(["SKILL.md", "skill-deps.yaml", "steps.json"]);
 const FORBIDDEN = /(?:^|\/)(?:node_modules|tests?|__tests__|specs?|evidence|archive|history|historical)(?:\/|$)|(?:^|\/)[^/]*\.test\.[^/]+$/;
 const RELEASE_MANIFEST_LOCATOR = "skill-bundle.json";
@@ -29,14 +23,6 @@ function promptSkillReferences(prompt) {
   return [...new Set(prompt.split("\n").filter(line => !line.includes("原组件路径"))
     .flatMap(line => [...line.matchAll(/skills\/([a-z][a-z0-9-]*)\/SKILL\.md/g)].map(match => match[1])))];
 }
-function workflowDeclarations(root) {
-  // The retired M2 config registry is not a publishing input. This existing
-  // portable workflow declaration has one real package reader and must have
-  // readable source bytes; missing source is a publication failure.
-  readStableFile(root, REQUIRED_PORTABLE_WORKFLOW.path, "portable workflow declaration");
-  return { portable: [REQUIRED_PORTABLE_WORKFLOW] };
-}
-
 function assertRoot(candidate, label) {
   if (!path.isAbsolute(candidate)) throw new TypeError(`${label} must be absolute`);
   return fs.realpathSync(candidate);
@@ -199,9 +185,6 @@ function validatePortableReleaseDeclarations(manifest, seen, root) {
   if (!Array.isArray(manifest.portable_workflows)) {
     throw new Error("skill bundle portable workflow declarations are missing");
   }
-  if (manifest.portable_workflows.length !== 1) {
-    throw new Error("skill bundle portable workflow declarations are invalid");
-  }
   const declarations = new Map();
   for (const declaration of manifest.portable_workflows) {
     if (!declaration || typeof declaration !== "object" || Array.isArray(declaration)
@@ -219,12 +202,6 @@ function validatePortableReleaseDeclarations(manifest, seen, root) {
       throw new Error("skill bundle portable workflow declaration is invalid");
     }
     if (declarations.has(declaration.workflow)) throw new Error(`duplicate portable workflow declaration: ${declaration.workflow}`);
-    if (declaration.workflow === REQUIRED_PORTABLE_WORKFLOW.workflow
-        && (declaration.component_id !== REQUIRED_PORTABLE_WORKFLOW.component_id
-          || declaration.kind !== REQUIRED_PORTABLE_WORKFLOW.kind
-          || declaration.path !== REQUIRED_PORTABLE_WORKFLOW.path)) {
-      throw new Error("required portable workflow declaration is invalid: build-prd");
-    }
     declarations.set(declaration.workflow, declaration);
     for (const locator of declaration.files) {
       assertLocator(locator);
@@ -237,9 +214,6 @@ function validatePortableReleaseDeclarations(manifest, seen, root) {
     if (JSON.stringify(declaration.files) !== JSON.stringify(expectedFiles)) {
       throw new Error(`portable workflow file closure is invalid: ${workflow}`);
     }
-  }
-  if (!declarations.has(REQUIRED_PORTABLE_WORKFLOW.workflow)) {
-    throw new Error(`required portable workflow declaration is missing: ${REQUIRED_PORTABLE_WORKFLOW.workflow}`);
   }
   return [...declarations.values()];
 }
@@ -370,9 +344,10 @@ function collectDeclaredClosure(root, {
       .filter(entry => typeof entry.path === "string").map(entry => [entry.path, entry]));
     locators.add("skills/catalog.yaml");
   }
-  const declaredPortableWorkflows = workflowDeclarations(root).portable
-    .filter((entry) => entry.kind === PORTABLE_WORKFLOW_KIND)
-    .map(({ workflow }) => workflow);
+  // No portable workflow is active after the build-prd retirement. The release
+  // manifest keeps an empty declaration list so previously released packages
+  // with one declaration remain readable by the same validator.
+  const declaredPortableWorkflows = [];
   const workflows = [...new Set([...stages, ...(includePortableWorkflows ? declaredPortableWorkflows : [])])];
   for (const workflow of workflows) {
     const base = `workflows/${workflow}`;
@@ -554,15 +529,7 @@ export async function buildSkillBundleRelease({
       schema_version: 1,
       skill: "workflowhub",
       ...contract,
-      portable_workflows: workflowDeclarations(root).portable
-        .filter((entry) => entry.kind === PORTABLE_WORKFLOW_KIND)
-        .map((entry) => ({
-          component_id: entry.component_id,
-          workflow: entry.workflow,
-          kind: entry.kind,
-          path: entry.path,
-          files: PORTABLE_WORKFLOW_FILES.map((file) => `workflows/${entry.workflow}/${file}`),
-        })),
+      portable_workflows: [],
       files,
     };
     ensureDestinationParent(stagingDir, RELEASE_MANIFEST_LOCATOR);

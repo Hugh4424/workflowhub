@@ -1,4 +1,4 @@
-import { FORMAL_DEVELOPMENT_STAGES, STAGE } from "../stage/stage-registry.mjs";
+import { FORMAL_DEVELOPMENT_STAGES, RETIRED_STAGE_BUILD_PRD, STAGE } from "../stage/stage-registry.mjs";
 import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createHash } from "node:crypto";
@@ -923,8 +923,10 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
     let terminal;
     try { terminal=source.verified ? JSON.parse(source.raw) : null; } catch { terminal=null; }
     const start=Date.parse(terminal?.started_at),end=Date.parse(terminal?.completed_at);
-    if (!terminal || terminal.record_kind !== "portable_workflow_terminal" || terminal.task_id !== facts[0]?.task_id || terminal.workflow !== "build-prd" || !["in-progress","succeeded","failed","unverified","blocked","abandoned"].includes(terminal.state) || !text(terminal.reason) || !Number.isFinite(start) || !Number.isFinite(end) || end < start || !Array.isArray(terminal.step_result_refs) || !terminal.step_result_refs.every(result=>read(result).verified)) { portableUnknown=true; limits.push(`${ref}: actual build-prd terminal invocation source is unavailable or identity invalid`); continue; }
-    actualStages.push({stage:"build-prd",ref});
+    if (!terminal || terminal.record_kind !== "portable_workflow_terminal" || terminal.task_id !== facts[0]?.task_id || terminal.workflow !== RETIRED_STAGE_BUILD_PRD || !["in-progress","succeeded","failed","unverified","blocked","abandoned"].includes(terminal.state) || !text(terminal.reason) || !Number.isFinite(start) || !Number.isFinite(end) || end < start || !Array.isArray(terminal.step_result_refs) || !terminal.step_result_refs.every(result=>read(result).verified)) { portableUnknown=true; limits.push(`${ref}: historical build-prd terminal invocation source is unavailable or identity invalid`); continue; }
+    // A historical build-prd terminal remains readable evidence, but the retired
+    // planning workflow is no longer a current stage candidate or denominator.
+    limits.push(`${ref}: historical build-prd terminal record; retired workflow is not counted as a current stage`);
   }
   const stageScope = {actual:actualStages,verified:false,source_refs:["facts.jsonl"]};
   const loadedStages = new Set();
@@ -934,7 +936,6 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
   // only once its own stage row exists, never from a handoff promise.
   const declaredStages = level.value === "complex" ? [...FORMAL_DEVELOPMENT_STAGES] : [STAGE.MAKE_DECISION];
   if (level.value === "normal" && knownActual.has(STAGE.BUILD_CODE)) declaredStages.push(STAGE.BUILD_CODE);
-  if (knownActual.has(STAGE.BUILD_PRD)) declaredStages.push(STAGE.BUILD_PRD);
   for (const stage of declaredStages) {
     const rootSource = `workflows/${stage}/steps.json`;
     let root, source = rootSource;

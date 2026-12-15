@@ -322,7 +322,7 @@ description: 一个任务怎么切与怎么写：接手前核三件、六字段�
 ## 角色：执行者、审查者
 
 规划按[本包接手条件](#expand-task-section)分工。
-旧同稿主会话按阶段入口的六类派发节派执行者（`workflows/build-prd/SKILL.md#six-class-dispatch` 第 1 类）：一个单元一个执行父代理，给一份 brief、原文指针与意图翻译表，
+旧同稿主会话按退役阶段入口的六类派发节派执行者（历史件 `skills/legacy/2026-12-14-original/workflows/retired/build-prd/SKILL.md#six-class-dispatch` 第 1 类）：一个单元一个执行父代理，给一份 brief、原文指针与意图翻译表，
 不自己写任务卡、不自己兼审。执行者开工先读所属包的需求与意图翻译表，再动笔。
 旧同稿执行者是第 4 步内容作者本人，并**自派**互不看对方意见的独立审查者（**本支特有**：互不看意见；份数读阶段入口六类第 5 类）。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
 

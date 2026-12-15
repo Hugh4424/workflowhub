@@ -177,7 +177,7 @@ test("execution-time-capture-only: 历史事实原字节不动，步骤表声明
   const plan = fixture();
   const before = sha(readFileSync(join(plan.root, "facts.jsonl")));
   await appendStepEvidence(plan.root, base(plan));
-  for (const stage of ["make-decision", "build-plan", "build-prd", "build-code"]) {
+  for (const stage of ["make-decision", "build-plan", "build-code"]) {
     const steps = JSON.parse(readFileSync(join(ROOT, `workflows/${stage}/steps.json`), "utf8")).steps;
     const step = steps.find((item) => item.step_slug === "closeout") ?? steps.at(-1);
     const fields = step.required_evidence ?? [];

@@ -411,12 +411,12 @@ describe('ORACLE-PLAN-ORACLES 期限与两种合法装配仍是缺条件', () =>
 });
 
 describe('ORACLE-PLAN-ORACLES 公共行为不变', () => {
-  it('公共运行时仍是七个词，阶段身份仍是四个，未新增公共命令或阶段', () => {
+  it('公共运行时仍是七个词，当前阶段身份三个，未新增公共命令或阶段', () => {
     assert.deepEqual([...RUNTIME_BEHAVIORS], ['doctor', 'status', 'run', 'review', 'verify', 'confirm', 'authorize'],
       'runtime-facade 公共词表变化即新增/删除公共命令');
     assert.deepEqual([...FORMAL_DEVELOPMENT_STAGES], ['make-decision', 'build-plan', 'build-code'],
       '正式阶段身份变化即新增/删除阶段');
-    assert.deepEqual([...WORKFLOW_STAGES], ['make-decision', 'build-plan', 'build-code', 'build-prd'],
+    assert.deepEqual([...WORKFLOW_STAGES], ['make-decision', 'build-plan', 'build-code'],
       '工作流阶段集合变化即新增/删除阶段');
     for (const behavior of RUNTIME_BEHAVIORS) {
       assert.ok(!/^(?:prepare|start-run|publish-|record-|recover-|rebind-|phase-)/.test(behavior),

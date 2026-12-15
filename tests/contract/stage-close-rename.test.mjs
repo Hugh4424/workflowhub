@@ -62,7 +62,7 @@ describe('ORACLE-CLOSE-RENAME', () => {
     const entries = yaml.load(read('skills/catalog.yaml')).skills;
     expect(entries.filter(e => e.name === 'stage-close')).toHaveLength(1);
     expect(entries.some(e => e.name === old)).toBe(false);
-    for (const stage of ['make-decision', 'build-prd', 'verify-code']) {
+    for (const stage of ['make-decision', 'build-code']) {
       const result = resolveStageSkillPackages({packageRoot:root, stage});
       expect(result.payloads.has(old)).toBe(false);
       const payload = result.payloads.get('stage-close');

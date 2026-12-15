@@ -1,6 +1,6 @@
-// 四技能接线契约（任务无关）：decision-maker / task-maker / phase-maker / run-phase。
+// 三技能接线契约（任务无关）：decision-maker / phase-maker / run-phase。原 build-prd 的 task-maker 接线随该工作流退役。
 //
-// 这四个技能各自声明在阶段步骤表的 `skill` 字段上，但没有任何能跑的东西验证它们
+// 这三个技能各自声明在阶段步骤表的 `skill` 字段上，但没有任何能跑的东西验证它们
 // 真的接上：读取入口能不能读到同一份文件、完成证据形态会不会让步骤永远判不了完成、
 // 不读技能还能不能判完成。本文件就是这条接线契约的唯一测试。
 //
@@ -12,7 +12,7 @@
 //    只为满足入口「--commit 必须等于工作区 HEAD」的身份检查，用完递归删除。
 //
 // 五条断言（全部任务无关）：
-//  1. 声明齐：四个技能文件存在，各自至少在一个阶段步骤表被 skill 声明，锚是 <a id> 形式；
+//  1. 声明齐：三个技能文件存在，各自至少在一个阶段步骤表被 skill 声明，锚是 <a id> 形式；
 //  2. 证据形态合法：声明 skill 的步骤有具名可取得的完成形态（task_original_ref 的
 //     facts.jsonl#逻辑槽，或已登记 kind 的文件路径 / path#anchor）；test/review 不用裸目录；
 //     任何条目都不绑具体任务 id、不落 specs/archive；
@@ -34,11 +34,10 @@ import { fileURLToPath } from "node:url";
 const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 const CLI = join(ROOT, "tools", "cli", "check-stage-steps.mjs");
 const NODE = process.execPath;
-// 四个阶段的规范步骤表是这四个技能唯一允许的声明位置。
-const STAGES = ["make-decision", "build-prd", "build-plan", "build-code"];
+// 三个当前阶段的规范步骤表是这三个技能唯一允许的声明位置。
+const STAGES = ["make-decision", "build-plan", "build-code"];
 const SKILL_FILES = [
   "skills/decision-maker/SKILL.md",
-  "skills/task-maker/SKILL.md",
   "skills/phase-maker/SKILL.md",
   "skills/run-phase/SKILL.md",
 ];
@@ -158,7 +157,7 @@ const readArgs = row => [
   `--commit=${FIXTURE.head}`,
 ];
 
-test("声明齐：四个技能文件存在，各自在阶段步骤表被 skill 声明，锚可跳转", () => {
+test("声明齐：三个技能文件存在，各自在阶段步骤表被 skill 声明，锚可跳转", () => {
   for (const file of SKILL_FILES) {
     assert.ok(existsSync(join(ROOT, file)), `声明齐：技能文件不存在 ${file}`);
   }
@@ -292,7 +291,6 @@ test("强制读取有效（负例）：不带 --current-read-receipt 时报告�
 // P9/T058 新增三条：动态槽真实两态、阶段正文技能串、删索引后第 6 步不完成。
 const STAGE_SKILL = {
   "make-decision": "skills/decision-maker/SKILL.md",
-  "build-prd": "skills/task-maker/SKILL.md",
   "build-plan": "skills/phase-maker/SKILL.md",
   "build-code": "skills/run-phase/SKILL.md",
 };
@@ -351,7 +349,7 @@ test("动态槽：写入一条质量证据后 present=true，删除该条后 pre
   }
 });
 
-test("阶段正文含技能串：四份阶段 SKILL.md 的「方法」节点名对应技能文件", () => {
+test("阶段正文含技能串：三份阶段 SKILL.md 的「方法」节点名对应技能文件", () => {
   for (const [stage, skill] of Object.entries(STAGE_SKILL)) {
     const root = readFileSync(join(ROOT, "workflows", stage, "SKILL.md"), "utf8");
     const body = stage === "make-decision" && root.includes("(flows/complex/SKILL.md)")

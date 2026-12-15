@@ -129,7 +129,7 @@ function costFixture(ledger) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, typeof value === "string" ? value : `${JSON.stringify(value, null, 2)}\n`);
   };
-  for (const stage of ["make-decision", "build-plan", "build-code", "build-prd"]) {
+  for (const stage of ["make-decision", "build-plan", "build-code"]) {
     put(repo, `workflows/${stage}/steps.json`, readFileSync(`workflows/${stage}/steps.json`, "utf8"));
   }
   put(materials, "decision-log.md", "# Controlled\n");

@@ -1,4 +1,4 @@
-import { STAGE, RETIRED_STAGE_VERIFY_CODE } from "../runtime/stage/stage-registry.mjs";
+import { RETIRED_STAGE_BUILD_PRD, RETIRED_STAGE_VERIFY_CODE, STAGE } from "../runtime/stage/stage-registry.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync } from "node:fs";
@@ -643,7 +643,7 @@ export async function prepareDeliveryClosePlan({ taskDir, delivery = {}, closeMo
     if (prior.mode !== "planning") throw failure("ARCHIVE_MODE", "post-cleanup archive requires a planning task's four-action close");
     realDirectory(dirname(resolve(archiveDeclarationRef)));
     const declaration = JSON.parse(readFile(dirname(resolve(archiveDeclarationRef)), basename(resolve(archiveDeclarationRef))));
-    if (declaration.task_id !== c.manifest.task_id || declaration.workflow !== "build-prd" || typeof declaration.reply_text !== "string" || !/归档|\barchive\b/i.test(declaration.reply_text) || /不(?:要|得|能|应)?归档|禁止\s*归档|拒绝\s*归档|暂缓\s*归档|别\s*归档|暂不|do not|not yet/i.test(declaration.reply_text)) throw failure("ARCHIVE_DECLARATION", "a real explicit archive instruction for this planning task is required");
+    if (declaration.task_id !== c.manifest.task_id || declaration.workflow !== STAGE.MAKE_DECISION || typeof declaration.reply_text !== "string" || !/归档|\barchive\b/i.test(declaration.reply_text) || /不(?:要|得|能|应)?归档|禁止\s*归档|拒绝\s*归档|暂缓\s*归档|别\s*归档|暂不|do not|not yet/i.test(declaration.reply_text)) throw failure("ARCHIVE_DECLARATION", "a real explicit archive instruction for this planning task is required");
     if (Array.isArray(declaration.step_results) && declaration.step_results.some(row => ["incomplete", "unavailable", "failed", "error", "in_progress", "unknown", "blocked", "cancelled", "pending", "running", "not_started"].includes(row.status))) throw failure("ARCHIVE_DECLARATION_INCOMPLETE", "the declared planning result still reports unfinished work");
     const physical = await inspectDeliveryCloseState({ taskDir, planRef: priorPlanRef });
     if (!physical.facts.merge || !physical.facts.push || !physical.facts.cleanup?.removed) throw failure("ARCHIVE_PHYSICAL_STATE", "planning delivery and owned cleanup must actually precede post-cleanup archive");
@@ -709,7 +709,7 @@ export async function prepareDeliveryClosePlan({ taskDir, delivery = {}, closeMo
 // Facts are passive historical input: only actual stage rows determine close identity.
 export function closeConfirmationStage(taskDir) {
   const stages = new Set(readTaskFacts(taskDir).filter(row => row.record_kind === "stage").map(row => row.stage));
-  for (const stage of [STAGE.BUILD_CODE, STAGE.BUILD_PRD, STAGE.BUILD_PLAN, STAGE.MAKE_DECISION]) if (stages.has(stage)) return stage;
+  for (const stage of [STAGE.BUILD_CODE, RETIRED_STAGE_BUILD_PRD, STAGE.BUILD_PLAN, STAGE.MAKE_DECISION]) if (stages.has(stage)) return stage;
   // Historical stage labels remain passive input; a terminal-only old task belongs to the current implementation route.
   if (stages.has(RETIRED_STAGE_VERIFY_CODE)) return STAGE.BUILD_CODE;
   throw failure("CLOSE_CONFIRMATION_STAGE_UNAVAILABLE", "close confirmation requires an actual task stage fact");

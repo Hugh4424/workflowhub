@@ -199,9 +199,11 @@ describe('ORACLE-STAGE-MECHANISM',()=>{
     rmSync(latest.path);symlinkSync(p2.path,latest.path);expect.soft(actual().state).toBe('unavailable');
     rmSync(latest.path);writeFileSync(latest.path,latestBytes);expect(actual().state).toBe('completed');
   });
-  it('writes exactly three formal stages while retaining the independent planning route',()=>{
+  it('writes exactly three current workflow stages and keeps the retired build-prd identity passive',()=>{
     expect(FORMAL_DEVELOPMENT_STAGES).toEqual(['make-decision','build-plan','build-code']);
-    expect(WORKFLOW_STAGES).toEqual(['make-decision','build-plan','build-code','build-prd']);
+    expect(WORKFLOW_STAGES).toEqual(['make-decision','build-plan','build-code']);
+    expect(registry.RETIRED_STAGE_BUILD_PRD).toBe('build-prd');
+    expect(WORKFLOW_STAGES).not.toContain(registry.RETIRED_STAGE_BUILD_PRD);
     expect(()=>assertReviewIdentity({stage:'verify-code'})).toThrow();
     expect(registry.RETIRED_STAGE_VERIFY_CODE).toBe('verify-code');
     expect(WORKFLOW_STAGES).not.toContain(registry.RETIRED_STAGE_VERIFY_CODE);

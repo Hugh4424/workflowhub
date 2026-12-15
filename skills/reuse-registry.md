@@ -9,7 +9,6 @@
 | make-decision | 调研并确认方向。 | [读取正文](../workflows/make-decision/SKILL.md) |
 | build-plan | 把已确认方向写成规格与独立Phase计划。 | [读取正文](../workflows/build-plan/SKILL.md) |
 | build-code | 按当前Phase实施、验证和修复，最后Phase独立核实际效果与剩余缺口。 | [读取正文](../workflows/build-code/SKILL.md) |
-| build-prd | 整理已确认方向的产品表达与任务组PRD。 | [读取正文](../workflows/build-prd/SKILL.md) |
 
 ## 已退役入口（历史记录）
 
@@ -19,6 +18,7 @@
 | --- | --- | --- | --- |
 | start-task | 2026-12-14 | make-decision 的精简候选；无运行入口/测试依赖，缺 `steps.json`/`flows`。 | `skills/legacy/2026-12-14-original/workflows/retired/start-task/` |
 | build-task | 2026-12-14 | build-code 的精简候选；无运行入口/测试依赖，缺 `steps.json`。 | `skills/legacy/2026-12-14-original/workflows/retired/build-task/` |
+| build-prd | 2026-12-15 | 规划路线已并入 make-decision planning flow；本工作流无当前阶段或任务类型实名引用，运行入口与 6 步声明一并退役。 | `skills/legacy/2026-12-14-original/workflows/retired/build-prd/` |
 
 ## 技能入口
 
@@ -49,7 +49,7 @@
 | spec-plan | 把实现设计写入规格，拆成各自可交付的Phase。 | [读取正文](spec-plan/SKILL.md) |
 | spec-maker | 普通路线第四步逐包收敛并当场交 spec 增量、独立 Phase 与索引行；主文件留 11 步触发词与完成条件，详细步骤在 references/。 | [读取正文](spec-maker/SKILL.md) |
 | phase-maker | build-plan 第 6 步的拆卡与回读契约；完整写作方法复用 spec-plan。 | [读取正文](phase-maker/SKILL.md) |
-| task-maker | build-prd 第 4 步的同作者任务分节与地图供件契约；完整 PRD 方法复用 spec-prd。 | [读取正文](task-maker/SKILL.md) |
+| task-maker | 任务分节与地图供件契约；旧 build-prd 同稿入口已退役，保留规划任务审查与历史材料读取口径；完整 PRD 方法复用 spec-prd。 | [读取正文](task-maker/SKILL.md) |
 | spec-task | 一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收与前置供件四件；旧同稿任务节与规划 tasks/ 两处消费。 | [读取正文](spec-task/SKILL.md) |
 | run-phase | build-code 第 2–9 步的窄执行契约；主文件留 8 步与边界串，角色/证据/并行等参考在 references/。 | [读取正文](run-phase/SKILL.md) |
 | module-split | 给模块定边界、判断两个功能该拆该并或写例外时；先出拆并卡，缺卡不写规格增量也不选落点。 | [读取正文](module-split/SKILL.md) |

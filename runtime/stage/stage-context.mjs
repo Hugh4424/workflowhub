@@ -1,4 +1,4 @@
-import { WORKFLOW_STAGE_SET } from "./stage-registry.mjs";
+import { RETIRED_STAGE_BUILD_PRD, WORKFLOW_STAGE_SET } from "./stage-registry.mjs";
 import { ArtifactDir } from "../evidence/artifact-dir.mjs";
 import { resolveCanonicalTaskPath } from "../task/load-config.mjs";
 import { openTask } from "../task/task-handle.mjs";
@@ -16,11 +16,13 @@ async function bindWorkspace(context, workspace) {
 
 /** Ordinary task identity and current physical workspace; no execution/outcome object graph. */
 export async function bootstrapStage(stage, options = {}) {
-  if (typeof stage !== "string" || !stage.trim() || !STAGES.has(stage) && options.readOnly !== true) throw new TypeError(`unsupported stage: ${stage}`);
-  const allowed = new Set(["projectName", "taskId", "taskPath", "env", "home", "readOnly"]);
+  const retiredReview = stage === RETIRED_STAGE_BUILD_PRD && options.allowRetiredReview === true;
+  if (typeof stage !== "string" || !stage.trim() || !STAGES.has(stage) && options.readOnly !== true && !retiredReview) throw new TypeError(`unsupported stage: ${stage}`);
+  const allowed = new Set(["projectName", "taskId", "taskPath", "env", "home", "readOnly", "allowRetiredReview"]);
   if (Object.keys(options).some(key => !allowed.has(key))) throw new TypeError("unsupported stage context option");
-  const { projectName, taskId, taskPath, env, home, readOnly = false } = options;
-  if (typeof readOnly !== "boolean") throw new TypeError("readOnly must be boolean");
+  const { projectName, taskId, taskPath, env, home, readOnly = false, allowRetiredReview = false } = options;
+  if (typeof readOnly !== "boolean" || typeof allowRetiredReview !== "boolean") throw new TypeError("readOnly and allowRetiredReview must be boolean");
+  if (allowRetiredReview && stage !== RETIRED_STAGE_BUILD_PRD) throw new TypeError("allowRetiredReview only accepts the retired build-prd review identity");
   const resolution = resolveCanonicalTaskPath({ project: projectName, task: taskId, ...(taskPath === undefined ? {} : { taskPath }), env, home });
   const task = openTask(resolution.taskPath, resolution.project, resolution.task);
   if (!readOnly && task.manifest.activation_cohort !== "post") throw new Error("pre/history stage writes are read-only");

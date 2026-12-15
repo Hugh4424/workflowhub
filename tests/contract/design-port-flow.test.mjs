@@ -118,7 +118,7 @@ const PRD = "# 受控 PRD\n\n有稿前置：判断正文见 judgment.md，本 PR
 async function prepareDraftTask(f) {
   const prepared = await createPostTask(f, {draft: true});
   const drafts = {};
-  for (const [name, body, stage] of [["spec.md", SPEC, "build-plan"], ["phases/index.md", INDEX, "build-plan"], ["phases/P1.md", PHASE, "build-plan"], ["prd.md", PRD, "build-prd"]]) {
+  for (const [name, body, stage] of [["spec.md", SPEC, "build-plan"], ["phases/index.md", INDEX, "build-plan"], ["phases/P1.md", PHASE, "build-plan"]]) {
     const result = publish(f, stage, name, body, f.root, prepared.task.taskPath);
     if (result.status !== 0) throw new Error(`draft ${name} failed: ${result.stdout}${result.stderr}`);
     drafts[name] = result;
@@ -215,8 +215,8 @@ function consume(protocol, {f, taskPath, materials}) {
         expect(result.status, `${command}: ${result.stdout}${result.stderr}`).toBe(0);
       }
     });
-    it("the three design-port workflows reach the method, update-sync and anti-pattern entries", () => {
-      for (const stage of ["build-plan", "build-prd", "build-code"]) {
+    it("the two current design-port workflows reach the method, update-sync and anti-pattern entries", () => {
+      for (const stage of ["build-plan", "build-code"]) {
         const body = read(`workflows/${stage}/SKILL.md`);
         expect(body, stage).toContain("skills/design-source-extraction/SKILL.md");
         expect(body, stage).toContain("新页面八步流程");
@@ -243,11 +243,11 @@ function consume(protocol, {f, taskPath, materials}) {
     it("a draft task consumes judgment and port products only through the actions its workflow text names", async () => {
       const f = makeFixture(); fixtures.push(f.root);
       const {task, materials, drafts} = await prepareDraftTask(f);
-      // build-prd really publishes through the public draft action, not just a pointer.
-      expect(drafts["prd.md"].status, drafts["prd.md"].stderr).toBe(0);
-      expect(JSON.parse(drafts["prd.md"].stdout).artifact_ref).toBe(`specs/${f.taskId}/prd.md`);
-      expect(existsSync(join(materials, "prd.md"))).toBe(true);
-      saveRaw("build-prd-draft.stdout", drafts["prd.md"]);
+      // The retired build-prd route is rejected; current drafts still publish through the public action.
+      const retired = publish(f, "build-prd", "prd.md", PRD, f.root, task.taskPath);
+      expect(retired.status).not.toBe(0);
+      expect(existsSync(join(materials, "prd.md"))).toBe(false);
+      expect(drafts["spec.md"].status, drafts["spec.md"].stderr).toBe(0);
       saveRaw("build-plan-draft.stdout", drafts["spec.md"]);
       const protocol = discoverProtocol();
       expect(protocol.statusCommand, "build-code step 1 must name status:begin").toBeTruthy();

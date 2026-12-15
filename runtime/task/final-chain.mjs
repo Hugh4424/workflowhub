@@ -1,4 +1,4 @@
-import { STAGE } from "../stage/stage-registry.mjs";
+import { STAGE, RETIRED_STAGE_BUILD_PRD } from "../stage/stage-registry.mjs";
 const RINGS = Object.freeze(["\u539F\u59CB\u9700\u6C42", "decision-log", "\u8C03\u7814\u65B9\u6848", "\u65B9\u6848", "spec", "phase", "\u4EE3\u7801\u5B9E\u73B0", "\u6D4B\u8BD5\u9A8C\u8BC1", "\u6700\u7EC8\u5BA1\u67E5", "\u63D0\u4EA4 PR"].map((name, i) => Object.freeze({ ring: i + 1, name })));
 const RING_STATES = Object.freeze(["completed", "skipped", "not_applicable", "incomplete", "unavailable"]);
 const LEVELS = Object.freeze(["small", "normal", "complex", "planning"]);
@@ -276,7 +276,9 @@ function evaluateWorkflowSteps({ steps, evidence = [], level, stageScope } = {})
     if (step.source === rootSource) return level.value === "complex";
     const flow = step.source.match(/^workflows\/make-decision\/flows\/([^/]+)\/steps\.json$/);
     if (flow) return flow[1] === level.value && !(level.value === "complex" && hasRoot);
-    if (step.stage === STAGE.BUILD_PRD && level.value === "planning") return stageScope?.actual?.some((stage) => (stage?.stage ?? stage) === "build-prd") === true;
+    // The build-prd planning workflow is retired; its historical steps never
+    // join a current workflow denominator, even when old facts name the stage.
+    if (step.stage === RETIRED_STAGE_BUILD_PRD) return false;
     return !step.route || step.route === level.value;
   });
   const seen = /* @__PURE__ */ new Set();

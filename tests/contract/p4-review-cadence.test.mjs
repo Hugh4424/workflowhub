@@ -24,10 +24,9 @@ const KERNEL = "skills/unit-kernel/SKILL.md";
 // 同一句指针现行有两种写法：阶段入口与模板写「见」，单元技能写「只读」。
 // 两者都只指向内核 R1 那一处，不构成第二个数字来源。
 const POINTER = /审查周期与实例预算(?:见|只读)内核 R1/u;
-const EIGHT = [
+const SEVEN = [
   ["workflows/make-decision/SKILL.md", "make-decision 阶段入口"],
   ["workflows/build-plan/SKILL.md", "build-plan 阶段入口"],
-  ["workflows/build-prd/SKILL.md", "build-prd 阶段入口"],
   ["workflows/build-code/SKILL.md", "build-code 阶段入口"],
   ["skills/decision-maker/SKILL.md", "decision-maker 单元技能"],
   ["skills/phase-maker/SKILL.md", "phase-maker 单元技能"],
@@ -42,7 +41,6 @@ const LIGHT = [
 const STEPS = [
   "workflows/make-decision/steps.json",
   "workflows/build-plan/steps.json",
-  "workflows/build-prd/steps.json",
   "workflows/build-code/steps.json",
   "workflows/make-decision/flows/normal/steps.json",
   "workflows/make-decision/flows/small/steps.json",
@@ -109,13 +107,13 @@ test("A4 常规不派第二位同源；只有阻塞级才加一次同源复验",
   assert.match(blocking, /五(?:个|类)/u, "A4 没写阻塞按 decision-maker 的五类定义");
 });
 
-test("A5 八处、轻档、brief、模板与步骤表只留指针，不写第二个上限", () => {
-  for (const [file, name] of EIGHT) {
+test("A5 七处、轻档、brief、模板与步骤表只留指针，不写第二个上限", () => {
+  for (const [file, name] of SEVEN) {
     const text = read(file);
     const hits = (text.match(new RegExp(POINTER.source, "gu")) ?? []).length;
     assert.equal(hits, 1, `${name}（${file}）的「审查周期与实例预算…内核 R1」指针应恰好 1 处，实为 ${hits}`);
     for (const phrase of OLD_BUDGET) {
-      assert.ok(!text.includes(phrase), `${name}（${file}）仍有旧预算口径「${phrase}」：八处只留指针`);
+      assert.ok(!text.includes(phrase), `${name}（${file}）仍有旧预算口径「${phrase}」：七处只留指针`);
     }
   }
   // 轻档步骤表按路线只写步骤与产物，现行正文把审查动作交给所属单元步骤
@@ -141,7 +139,7 @@ test("A5 八处、轻档、brief、模板与步骤表只留指针，不写第二
   for (const phrase of OLD_BUDGET) assert.ok(!dispatch.includes(phrase), `dispatch brief 仍有旧预算口径「${phrase}」`);
 });
 
-test("A5b 七份步骤表不再写「最多两轮」，机器槽 1|2 只作遍次枚举", () => {
+test("A5b 六份步骤表不再写「最多两轮」，机器槽 1|2 只作遍次枚举", () => {
   for (const file of STEPS) {
     const text = read(file);
     assert.ok(!text.includes("最多两轮"), `${file} 仍写「最多两轮」：次数上限只能在 R1`);
@@ -234,7 +232,7 @@ test("版本：内核升一版，四入口与内核同版", () => {
   assert.ok(version, "内核缺少「内核版本：vX.Y.Z」行");
   const numeric = Number(version[1]) * 10000 + Number(version[2]) * 100 + Number(version[3]);
   assert.ok(numeric >= 10200, `内核版本没有升过（当前 v${version[1]}.${version[2]}.${version[3]}，本 Phase 至少 v1.2.0）`);
-  for (const [file] of EIGHT.slice(0, 4)) {
+  for (const [file] of SEVEN.slice(0, 3)) {
     const text = read(file);
     assert.ok(text.includes("内核版本") || text.includes("入口版本"), `${file} 缺入口版本行`);
   }

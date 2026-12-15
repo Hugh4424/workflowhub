@@ -50,7 +50,6 @@ const ACTIONS = ["机械自检", "贴卡要点", "同源＋异源两路审", "�
 const STAGES = [
   ["workflows/make-decision/SKILL.md", "make-decision"],
   ["workflows/build-plan/SKILL.md", "build-plan"],
-  ["workflows/build-prd/SKILL.md", "build-prd"],
   ["workflows/build-code/SKILL.md", "build-code"],
 ];
 const UNIT_SKILLS = [

@@ -13,7 +13,6 @@ const SCRIPT=join(ROOT,"skills/design-source-extraction/scripts/check-judgment.m
 const FIXTURE=join(ROOT,"tests/fixtures/design-port-sample/judgment");
 const BUILD_CODE=join(ROOT,"workflows/build-code/SKILL.md");
 const BUILD_PLAN=join(ROOT,"workflows/build-plan/SKILL.md");
-const BUILD_PRD=join(ROOT,"workflows/build-prd/SKILL.md");
 const EXTRACTION=join(ROOT,"skills/design-source-extraction/SKILL.md");
 const UNTOUCHED='{"state":"untouched"}\n';
 
@@ -304,13 +303,6 @@ describe("ORACLE-JUDGMENT real workflow consumption actions",()=>{
     const text=readFileSync(BUILD_PLAN,"utf8");
     expect(text).toMatch(/## 有稿判断/);
     for(const token of ["三链","六项判断","硬条件","三档","两条去向","负责人","check-judgment"])expect(text,`build-plan must carry ${token}`).toContain(token);
-  });
-  it("build-prd records the judgment original without creating a second PRD authority",()=>{
-    const text=readFileSync(BUILD_PRD,"utf8");
-    expect(text).toContain("有稿");
-    expect(text).toContain("判断");
-    expect(text).toContain("不另建");
-    expect(text).toContain("judgment.md");
   });
   it("extraction skill carries the port consumption entry without changing old fields",()=>{
     const text=readFileSync(EXTRACTION,"utf8");

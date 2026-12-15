@@ -1,5 +1,5 @@
 // ORACLE-P2-CHAIN: N9 P2 T003/T004/T005, spec §7.1–7.3 and Appendix A.
-// Independent test owner; frozen build-prd/PLAN tests remain read-only.
+// Independent test owner; the retired build-prd workflow is no longer an active fixture.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mkdtempSync, realpathSync, readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,10 +25,11 @@ const manifest = workflow => ({ schema_version:'2.0.0', stage_slug:workflow, ste
 function outcomes(workflow, ref) { return { task_id:'owned-task', workflow, step_results:[{task_id:'owned-task', workflow, step_id:1, step_slug:'owned-check', status:'completed', result_ref:ref}] }; }
 
 describe('final-chain kernel', () => {
-  it('preserves the actual default build-prd declaration and accepts an injected final-chain declaration at its own path', () => {
-    const actual = kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT});
-    expect(actual.stage_slug).toBe('build-prd');
-    expect(actual.steps).toEqual(JSON.parse(readFileSync(join(ROOT,'workflows/build-prd/steps.json'),'utf8')).steps);
+  it('loads a declared current workflow manifest and accepts an injected final-chain declaration at its own path', () => {
+    const actual = kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT,workflow:'build-plan'});
+    expect(actual.stage_slug).toBe('build-plan');
+    expect(actual.steps).toEqual(JSON.parse(readFileSync(join(ROOT,'workflows/build-plan/steps.json'),'utf8')).steps);
+    expect(() => kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT})).toThrow(/namespace is invalid/);
     let observed;
     const injected = kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT, workflow:'final-chain', read:(path) => { observed=path; return JSON.stringify(manifest('final-chain')); }});
     expect(observed).toBe(join(ROOT,'workflows/final-chain/steps.json'));
@@ -41,14 +42,14 @@ describe('final-chain kernel', () => {
   });
   it('retains default attestation semantics and rejects final-chain references in the default namespace', () => {
     const taskPath=temporary(), task={taskPath};
-    const ref='quality/evidence/portable-workflow-outcomes/build-prd/owned.json';
-    const input=outcomes('build-prd',ref);
-    put(taskPath,ref,{task_id:'owned-task',workflow:'build-prd',step_results:input.step_results});
-    expect(kernel.validateStepResults(input,'owned-task',[step],task)).toEqual({results:input.step_results,refs:[ref]});
-    const cross=outcomes('build-prd','quality/evidence/portable-workflow-outcomes/final-chain/owned.json');
-    expect(kernel.validateStepResults(cross,'owned-task',[step],task).error).toContain('outside the canonical outcome namespace');
-    put(taskPath,ref,{task_id:'owned-task',workflow:'build-prd',step_results:[{...input.step_results[0],status:'failed'}]});
-    expect(kernel.validateStepResults(input,'owned-task',[step],task).error).toContain('does not attest');
+    const ref='quality/evidence/portable-workflow-outcomes/build-plan/owned.json';
+    const input=outcomes('build-plan',ref);
+    put(taskPath,ref,{task_id:'owned-task',workflow:'build-plan',step_results:input.step_results});
+    expect(kernel.validateStepResults(input,'owned-task',[step],task,{workflow:'build-plan'})).toEqual({results:input.step_results,refs:[ref]});
+    const cross=outcomes('build-plan','quality/evidence/portable-workflow-outcomes/final-chain/owned.json');
+    expect(kernel.validateStepResults(cross,'owned-task',[step],task,{workflow:'build-plan'}).error).toContain('outside the canonical outcome namespace');
+    put(taskPath,ref,{task_id:'owned-task',workflow:'build-plan',step_results:[{...input.step_results[0],status:'failed'}]});
+    expect(kernel.validateStepResults(input,'owned-task',[step],task,{workflow:'build-plan'}).error).toContain('does not attest');
   });
   it('uses injected original verification for final-chain and preserves its concrete failure', () => {
     const task={taskPath:temporary()}, ref='quality/evidence/portable-workflow-outcomes/final-chain/owned.json';
@@ -59,7 +60,7 @@ describe('final-chain kernel', () => {
     expect(failed.error).toBe('original sha256 mismatch');
   });
   it('does not allow an injected verifier to bypass the selected namespace or input identity', () => {
-    const task={taskPath:temporary()}, ref='quality/evidence/portable-workflow-outcomes/build-prd/owned.json';
+    const task={taskPath:temporary()}, ref='quality/evidence/portable-workflow-outcomes/build-plan/owned.json';
     const input=outcomes('final-chain',ref);
     expect(kernel.validateStepResults(input,'owned-task',[step],task,{workflow:'final-chain',verifyEvidence:()=>null}).error).toContain('outside the canonical outcome namespace');
     expect(kernel.validateStepResults({...input,task_id:'other'},'owned-task',[step],task,{workflow:'final-chain',verifyEvidence:()=>null}).error).toContain('task_id is invalid');
@@ -73,7 +74,7 @@ describe('final-chain kernel', () => {
     expect(read).toBe(false);
   });
   it('retains concrete unreadable-manifest failure and state projection shape', () => {
-    expect(()=>kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT,read:()=>{throw Error('owned missing');}})).toThrow('portable build-prd steps manifest is unreadable: owned missing');
+    expect(()=>kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT,workflow:'build-plan',read:()=>{throw Error('owned missing');}})).toThrow('portable build-plan steps manifest is unreadable: owned missing');
     expect(kernel.stateForStepResults([{step_slug:'owned-check',status:'completed'}])).toEqual({state:'succeeded',failedStep:null,reason:'all supplied portable step outcomes are completed'});
     expect(kernel.stateForStepResults([{step_slug:'owned-check',status:'unverified'}])).toEqual({state:'unverified',failedStep:'owned-check',reason:'portable step requires verification: owned-check'});
   });
@@ -123,7 +124,7 @@ function choice(f,level,{choiceRef='quality/evidence/choice.md',entryRef='qualit
   return {choiceRef,entryRef};
 }
 function controlledWorkflow(f) {
-  const names=['make-decision','build-plan','build-code','build-prd'];
+  const names=['make-decision','build-plan','build-code'];
   const make = (stage,slug)=>({schema_version:'2.0.0',stage_slug:stage,steps:[{step_id:1,step_slug:slug,observable_result:`Human reads the owned observation. 判定消费：workflows/${stage}/SKILL.md#方法；原件：当前stage evidence`,completion_evidence:[{kind:'phase_task_facts',uri_or_path:'facts.jsonl'}]}]});
   for(const name of names) { put(f.repo,`workflows/${name}/steps.json`,make(name,'shared-slug')); put(f.repo,`workflows/${name}/SKILL.md`,'# Owned method\n## 方法\n独立读者核实际输入及输出；缺输入不能通过。\n'); put(f.repo,`workflows/${name}/skill-deps.yaml`,'skills: []\n'); }
   const root=make('make-decision','root-only'); root.flows={};
@@ -212,7 +213,6 @@ describe('final-chain report',()=>{
     const makeRows=value.workflow_steps.filter(row=>row.stage==='make-decision');
     expect(makeRows.map(row=>[row.source,row.step_slug])).toEqual(level==='complex'?[['workflows/make-decision/steps.json','root-only']]:[[`workflows/make-decision/flows/${level}/steps.json`,`${level}-only`]]);
     for(const row of makeRows) expect(row.state).not.toBe('completed');
-    expect(value.workflow_steps.filter(row=>row.source==='workflows/build-prd/steps.json')).toEqual([]);
     if(level==='planning') for(const n of [5,6,7,8,9]) expect(ringAt(value,n).state).toBe('not_applicable');
     if(level==='small') expect(ringAt(value,9)).toMatchObject({applicability:'required',state:'unavailable',counted_in_denominator:true});
   });
@@ -534,15 +534,15 @@ describe('final-chain kernel real consumer',()=>{
     else {rmSync(join(f.taskPath,'quality/tests'),{recursive:true});const external=temporary();put(external,'owned-original.json',f.raw);symlinkSync(external,join(f.taskPath,'quality/tests'),'dir');}
     expect(kernel.validateStepResults(f.input,'owned-task',[step],f.task,{workflow:'final-chain',verifyEvidence:f.verifyEvidence}).error).toContain('alias/symlink');
   });
-  it('does not use an injected callback to replace build-prd attestation content validation',()=>{
-    const f=ordinaryOriginal(), ref='quality/evidence/portable-workflow-outcomes/build-prd/owned.json', input=outcomes('build-prd',ref);
-    put(f.taskPath,ref,{task_id:'owned-task',workflow:'build-prd',step_results:[{...input.step_results[0],status:'failed'}]});
-    expect(kernel.validateStepResults(input,'owned-task',[step],f.task,{verifyEvidence:()=>null}).error).toContain('does not attest');
+  it('does not use an injected callback to replace current workflow attestation content validation',()=>{
+    const f=ordinaryOriginal(), ref='quality/evidence/portable-workflow-outcomes/build-plan/owned.json', input=outcomes('build-plan',ref);
+    put(f.taskPath,ref,{task_id:'owned-task',workflow:'build-plan',step_results:[{...input.step_results[0],status:'failed'}]});
+    expect(kernel.validateStepResults(input,'owned-task',[step],f.task,{workflow:'build-plan',verifyEvidence:()=>null}).error).toContain('does not attest');
   });
   it.each(['wrong-task','wrong-workflow','duplicate-step','unknown-step'])('keeps structural %s guards with real source verification',kind=>{
     const f=ordinaryOriginal(), input=structuredClone(f.input);
     if(kind==='wrong-task')input.task_id='foreign-task';
-    if(kind==='wrong-workflow')input.workflow='build-prd';
+    if(kind==='wrong-workflow')input.workflow='build-plan';
     if(kind==='duplicate-step')input.step_results.push({...input.step_results[0]});
     if(kind==='unknown-step')input.step_results.push({...input.step_results[0],step_id:2,step_slug:'unknown'});
     expect(kernel.validateStepResults(input,'owned-task',[step],f.task,{workflow:'final-chain',verifyEvidence:f.verifyEvidence}).error).toBeTypeOf('string');
@@ -730,12 +730,11 @@ describe('final-chain report real stage denominator sources',()=>{
     expect(await state('make-decision')).not.toBe('completed');
     expect(await state('build-code')).toBe('completed');
   });
-  it('uses three confirmed complex formal sources and actual rows, without turning flows or unstarted build-prd into stages',async()=>{
+  it('uses three confirmed complex formal sources and actual rows, without turning flows or unstarted routes into stages',async()=>{
     const f=taskFixture();writerIdentity(f);choice(f,'complex');actualWorkflowSources(f,'complex');
     const expected=['make-decision','build-plan','build-code'];
     for(const stage of expected)await writeStageRow(f.taskPath,{stage,source:'quality/evidence/choice.md'});
     const value=await report(f),m=value.workflow_metrics;expect([...m.declared_stages].sort()).toEqual([...expected].sort());expect(m.stage_skip_denominator).toBe(3);expect(m.stage_skip_rate).toBe(0);
-    expect(m.declared_stages).not.toContain('build-prd');
   });
   it('keeps absent route/actual identity unknown without a persisted candidate or skip field',async()=>{
     const f=taskFixture();writerIdentity(f);choice(f,'normal');actualWorkflowSources(f,'normal');
@@ -1526,33 +1525,6 @@ describe('final-chain report ordinary contract actual execution source',()=>{
     }
     const ring=ringAt(await report(f),5);expect(ring.state,JSON.stringify(ring)).not.toBe('completed');
     writeFileSync(path,factsRaw);writeFileSync(sourcePath,sourceRaw);expect(ringAt(await report(f),5).state).toBe('completed');
-  });
-});
-
-async function actualPortableBranchFixture(level='complex',{invoke=true}={}) {
-  const f=taskFixture();writerIdentity(f);choice(f,level);actualWorkflowSources(f,level);
-  put(f.repo,'workflows/build-prd/steps.json',readFileSync(join(ROOT,'workflows/build-prd/steps.json'),'utf8'));
-  const stages=level==='complex'?['make-decision','build-plan','build-code']:['make-decision'];
-  for(const stage of stages)await writeStageRow(f.taskPath,{stage,source:'quality/evidence/choice.md'});
-  const task={taskPath:f.taskPath,identity:{taskId:'owned-task'}};
-  const result=await kernel.runPortableWorkflow({task,worktreeRoot:f.repo,...(invoke?{input:{task_id:'owned-task',workflow:'build-prd',step_results:[]}}:{})});
-  if(invoke){expect(result.ref).toBeTypeOf('string');expect(result.terminal.workflow).toBe('build-prd');expect(result.state).toBe('failed');await writeStageRow(f.taskPath,{stage:'make-decision',source:result.ref,evidence:{value:null,reason:'Actual portable invocation returned the exact terminal source; no shell command executed.'}});}
-  return {...f,portable:result,formalStages:stages};
-}
-describe('final-chain report actual portable branch stage denominator',()=>{
-  it.each(['complex','planning'])('counts the actual %s portable invocation as a branch, without turning its failed terminal into human completion',async(level)=>{
-    const f=await actualPortableBranchFixture(level),value=await report(f),metric=value.workflow_metrics,source='workflows/build-prd/steps.json',declared=JSON.parse(readFileSync(join(f.repo,source),'utf8')).steps;
-    expect(value.workflow_steps.filter(r=>r.source===source).map(r=>r.step_slug)).toEqual(declared.map(r=>r.step_slug));
-    expect(metric.actual_stages.map(r=>typeof r==='string'?r:r.stage)).toContain('build-prd');expect(metric.declared_stages).toEqual(expect.arrayContaining([...f.formalStages,'build-prd']));expect(metric.stage_skip_denominator).toBe(f.formalStages.length+1);
-    expect(metric.stage_source_refs).toContain(f.portable.ref);expect(value.workflow_steps.filter(r=>r.source===source).every(r=>r.state!=='completed')).toBe(true);
-    const path=join(f.taskPath,f.portable.ref),raw=readFileSync(path,'utf8');rmSync(path);const bad=await report(f);expect(bad.workflow_metrics.stage_skip_denominator).toBeNull();writeFileSync(path,raw);expect((await report(f)).workflow_metrics.stage_skip_denominator).toBe(f.formalStages.length+1);
-  });
-  it('does not count undefined portable input or a manifest merely being present as an actual branch',async()=>{
-    const f=await actualPortableBranchFixture('planning',{invoke:false});expect(f.portable).toEqual({state:'not-started',ref:null,terminal:null});const value=await report(f);expect(value.workflow_metrics.stage_skip_denominator).toBe(1);expect(value.workflow_metrics.actual_stages.map(r=>typeof r==='string'?r:r.stage)).not.toContain('build-prd');
-  });
-  it('keeps a missing formal stage unknown even when a real portable terminal is linked',async()=>{
-    const f=await actualPortableBranchFixture(),path=join(f.taskPath,'facts.jsonl'),raw=readFileSync(path,'utf8');writeFileSync(path,raw.trim().split('\n').map(JSON.parse).filter(row=>row.stage!=='build-code').map(JSON.stringify).join('\n')+'\n');
-    expect((await report(f)).workflow_metrics.stage_skip_denominator).toBeNull();writeFileSync(path,raw);expect((await report(f)).workflow_metrics.stage_skip_denominator).toBe(f.formalStages.length+1);
   });
 });
 

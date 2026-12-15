@@ -69,7 +69,6 @@ const FIVE_STANDARDS = ['对抗', '异源', 'OCR', '证据落盘', '结果卡'];
 const FACES = [
   'make-decision',
   'build-plan',
-  'build-prd',
   'build-code',
   'decision-maker',
   'task-maker',

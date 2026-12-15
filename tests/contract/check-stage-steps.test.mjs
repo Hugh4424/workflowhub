@@ -48,7 +48,7 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       put(task, 'facts.jsonl', '');
       put(materials, 'decision-log.md', '# Complete decision body\n## 级别与路线\n- 推荐级别：复杂\n## 工作包与决定\n' + firstDecision + '清单：`quality/evidence/decision-log-refs/controlled-convergence-checklist.md`\n');
       put(materials, 'phases/index.md', '# Pure pointer index\n');
-      for (const stage of ['make-decision', 'build-plan', 'build-code', 'build-prd']) {
+      for (const stage of ['make-decision', 'build-plan', 'build-code']) {
         put(repo, `workflows/${stage}/steps.json`, readFileSync(resolve(`workflows/${stage}/steps.json`), 'utf8'));
       }
       put(task, 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md', validOne);
@@ -96,9 +96,9 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       const projectionAfterRestore = JSON.parse(invoke(1).stdout).stages[0].steps[7];
       expect(projectionAfterRestore).toMatchObject({ judgment: '未判定', state: 'unavailable' });
       expect(projectionAfterRestore.gap).toContain('当次技能读取');
-      const manifest = JSON.parse(readFileSync(join(repo, 'workflows/build-prd/steps.json'), 'utf8'));
+      const manifest = JSON.parse(readFileSync(join(repo, 'workflows/build-code/steps.json'), 'utf8'));
       manifest.steps[0].observable_result = 'Controlled missing mapping marker';
-      put(repo, 'workflows/build-prd/steps.json', manifest);
+      put(repo, 'workflows/build-code/steps.json', manifest);
       put(task, 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md', validOne.replace('D-001 不做什么', '').replace('已收敛', '待收敛'));
       const second = invoke(1);
       expect(second.status).toBe(1);
@@ -110,8 +110,8 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       expect(incompleteText).toContain('1 controlled：待收敛');
       expect(incompleteText).toContain('  边界：缺项；present=false');
       expect(incompleteText).toContain('未收敛：1 controlled');
-      expect(JSON.parse(second.stdout).stages[3]).toMatchObject({ mapping: '未配置' });
-      expect(JSON.parse(second.stdout).stages[3].steps[0]).toMatchObject({ judgment: '映射未配置', evidence_location: null });
+      expect(JSON.parse(second.stdout).stages[2]).toMatchObject({ mapping: '未配置' });
+      expect(JSON.parse(second.stdout).stages[2].steps[0]).toMatchObject({ judgment: '映射未配置', evidence_location: null });
       const decisionPath = join(materials, 'decision-log.md');
       const decision = readFileSync(decisionPath, 'utf8');
       const ref = 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md';
@@ -137,12 +137,12 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       expect(JSON.parse(invoke(1).stdout).convergence.complete).toBe(false);
     } finally { rmSync(root, { recursive: true }); }
   });
-  it('reports the actual four mapping manifests independently of evidence availability', () => {
+  it('reports the actual three mapping manifests independently of evidence availability', () => {
     expect(checker.runStageStepsCheck, 'report checker public entry is available').toBeTypeOf('function');
     const report = checker.runStageStepsCheck({ taskPath: resolve('/nonexistent/p1-controlled-task'), repoRoot: resolve('.') });
     expect(report.stages.map(row => [row.stage, row.mapping, row.steps.length])).toEqual([
       ['make-decision', '已配置', 15], ['build-plan', '已配置', 12],
-      ['build-code', '已配置', 12], ['build-prd', '已配置', 6],
+      ['build-code', '已配置', 12],
     ]);
     expect(report.stages.every(row => row.definition === 'available')).toBe(true);
     expect(report.errors.join('\n')).toContain('task.json');
@@ -698,11 +698,11 @@ describe('P1 execution discipline text contract', () => {
 describe('U-025 step-consumer declaration coverage', () => {
   const tables = [
     ['make-decision', 15], ['make-decision/flows/small', 7], ['make-decision/flows/normal', 9],
-    ['make-decision/flows/planning', 11], ['build-plan', 12], ['build-code', 12], ['build-prd', 6],
+    ['make-decision/flows/planning', 11], ['build-plan', 12], ['build-code', 12],
   ];
   const roots = ['workflows'];
   if (existsSync(resolve('workflows/changed/make-decision'))) roots.push('workflows/changed');
-  it.each(roots)('covers exactly the seven current source and step_slug sets in %s', root => {
+  it.each(roots)('covers exactly the six current source and step_slug sets in %s', root => {
     const canonical = readFileSync(resolve(root, 'make-decision/step-consumer-design.md'), 'utf8');
     expect(canonical).toContain('来源 N9');
     expect(canonical).toContain('按当前 steps.json 复核');
@@ -715,15 +715,15 @@ describe('U-025 step-consumer declaration coverage', () => {
     const expected = tables.flatMap(([table, count]) => {
       const source = `workflows/${table}/steps.json`;
       const candidate = resolve(root, table, 'steps.json');
-      const path = ['build-plan', 'build-prd'].includes(table) && !existsSync(candidate) ? resolve(source) : candidate;
+      const path = ['build-plan'].includes(table) && !existsSync(candidate) ? resolve(source) : candidate;
       const { steps } = JSON.parse(readFileSync(path, 'utf8'));
       expect(steps, source).toHaveLength(count);
       return steps.map(step => `${source}\0${step.step_slug}`);
     });
-    expect(expected).toHaveLength(72);
+    expect(expected).toHaveLength(66);
     expect(new Set(expected).size).toBe(expected.length);
     expect(declared.sort()).toEqual(expected.sort());
-    expect(canonical).toMatch(/^(?:当前共|覆盖全部) 72 步/m);
+    expect(canonical).toMatch(/^(?:当前共|覆盖全部) 66 步/m);
   });
 });
 
@@ -1215,7 +1215,7 @@ describe('light route reads its declared step table', () => {
 // three workflow method/step contracts; expected values come from D-026/D-032,
 // FR-C06-012 and AC-C06-7, not from the current implementation.
 // DO NOT TOUCH in this prewrite task: checker, steps, SKILL, spec/Phase/index,
-// final-chain-runner, task-store, run-checks, build-prd and every other test.
+// final-chain-runner, task-store, run-checks and every other test.
 // Read and check the same controlled installation. The real CLI resolves
 // methods from its own package, never from a business repository or --repo-root.
 function fixtureChecker(repo) {
@@ -2629,7 +2629,7 @@ describe('invalidated line fields — archived line, new responsibility fields a
     const repo = join(root, 'repo'), task = join(root, 'task'), materials = join(root, 'materials');
     try {
       const evidence = [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, { kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' }];
-      const counts = { 'make-decision': 15, 'build-plan': 1, 'build-code': 2, 'build-prd': 1 };
+      const counts = { 'make-decision': 15, 'build-plan': 1, 'build-code': 2 };
       const slugOf = (stage, index) => `${stage === 'make-decision' ? 'step' : `${stage}-step`}-${index + 1}`;
       const manifest = (stage, count) => ({ schema_version: '2.0.0', stage_slug: stage, steps: Array.from({ length: count }, (_, index) => ({ step_id: index + 1, step_slug: slugOf(stage, index), method_anchor: '方法', requires_user_reply: false, observable_result: 'Controlled. 判定消费：workflows/' + stage + '/SKILL.md#方法；原件：decision-log.md#级别与路线', completion_evidence: evidence })) });
       for (const stage of Object.keys(counts)) {
@@ -2733,7 +2733,7 @@ describe('CLI space-separated flags — gate commands are not silently ignored',
     const put = (base, path, value) => { const file = join(base, path); mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value)); };
     const repo = join(root, 'repo'), task = join(root, 'task'), materials = join(root, 'materials');
     const evidence = [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, { kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' }];
-    const counts = { 'make-decision': 15, 'build-plan': 1, 'build-code': 1, 'build-prd': 1 };
+    const counts = { 'make-decision': 15, 'build-plan': 1, 'build-code': 1 };
     const slugOf = (stage, index) => `${stage === 'make-decision' ? 'step' : `${stage}-step`}-${index + 1}`;
     for (const [stage, count] of Object.entries(counts)) {
       put(repo, `workflows/${stage}/SKILL.md`, '# C\n## 方法\nOwned.\n');
@@ -2801,85 +2801,6 @@ describe('P3 AC-P3-009 gapFailureCode and convergenceExitCode', () => {
     expect(gapFailureCode('未收敛：1 controlled')).toBe('PACKAGE_UNCONVERGED');
     expect(convergenceExitCode({ stage: 'make-decision', gap_codes: ['未收敛：1 controlled'].map(gapFailureCode) })).toBe(1);
     expect(convergenceExitCode({ stage: 'make-decision', gap_codes: ['跨包合批：批次 b1 被包 1、2 共用'].map(gapFailureCode) })).toBe(0);
-  });
-});
-
-// P8 ORACLE-READER-COMPAT (task 4): the build-prd step-4 card projection reads a
-// real task body. The old same-document section must carry its six fields and
-// per-result four rows; the current three-column map must resolve a material
-// `tasks/*.md` file, its provider and its coverage row; a titled but empty body
-// is a named gap with the actual path, never present=true.
-describe('P8 PRD task layout compatibility', () => {
-  const six = ['为什么做', '交付什么', '不做什么', '前置／依赖', '怎么验收', '风险与没定'].map(name => `- **${name}**：受控内容 ${name}。`).join('\n');
-  const four = ['目标', '怎么操作', '什么条件', '怎样算通过'].map(name => `- ${name}：受控 ${name}。`).join('\n');
-  function prdCase({ prd, files = [] }) {
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'p8-prd-')));
-    const put = (base, path, value) => { const file = join(base, path); mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, value); };
-    const task = join(root, 'task'), materials = join(root, 'materials');
-    try {
-      put(task, 'task.json', JSON.stringify({ schema_version: '1.0.0', task_id: 'p8-prd', baseline_commit: 'HEAD', target_repo_root: resolve('.'), activation_cohort: 'post' }));
-      put(task, 'facts.jsonl', '');
-      put(materials, 'decision-log.md', '# D\n## 原始需求\nR-001。\n');
-      put(materials, 'phases/index.md', '# Index\n');
-      put(materials, 'spec.md', '# Spec\n');
-      put(materials, 'prd.md', prd);
-      for (const [path, value] of files) put(materials, path, value);
-      return checker.runStageStepsCheck({ taskPath: task, materialRoot: materials, repoRoot: resolve('.'), stage: 'build-prd', step: 4, card: true }).card?.task_section ?? null;
-    } finally { rmSync(root, { recursive: true, force: true }); }
-  }
-  const oldPrd = `# PRD\n> 写入者：prd-author\n## 任务卡\n### CARD-001 — 配置位置\n${six}\n#### 结果 1\n${four}\n## 附录 B\n| 任务 | 落点 |\n| --- | --- |\n| CARD-001 | prd.md#CARD-001 |\n`;
-  const twoResults = oldPrd.replace(`#### 结果 1\n${four}\n`, `#### 结果 1\n${four}\n#### 结果 2\n${four}\n`).replace(`#### 结果 2\n${four}`, `#### 结果 2\n- 目标：受控 目标。\n`);
-  const mapPrd = `# PRD\n> 写入者：prd-author\n## 任务地图\n| 任务名 | 一句话目的 | task 文件路径 |\n| --- | --- | --- |\n| CARD-001 | 配置位置可读 | tasks/CARD-001-config-location.md |\n## 附录 B\n| 任务 | 落点 |\n| --- | --- |\n| CARD-001 | tasks/CARD-001-config-location.md |\n`;
-  const taskBody = `# CARD-001 配置位置\n${six}\n- **具体改动点**：改一处。\n${four}\n`;
-  it('ORACLE-READER-COMPAT: the old same-document section needs its six fields and four rows', () => {
-    expect(prdCase({ prd: oldPrd })).toMatchObject({ present: true, path: 'prd.md', task_id: 'CARD-001', provider: 'prd-author' });
-    const missing = prdCase({ prd: oldPrd.replace('- **交付什么**：受控内容 交付什么。\n', '') });
-    expect(missing.present).toBe(false);
-    expect(missing.reason).toContain('交付什么');
-  });
-  it('ORACLE-READER-COMPAT: each result segment must carry its own four rows', () => {
-    const fact = prdCase({ prd: twoResults });
-    expect(fact.present).toBe(false);
-    expect(fact.reason).toContain('第 2 个结果缺四行');
-  });
-  it('ORACLE-READER-COMPAT: the three-column map reads the real task body, provider and coverage', () => {
-    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', taskBody]] });
-    expect(fact).toMatchObject({ present: true, path: 'tasks/CARD-001-config-location.md', task_id: 'CARD-001', heading: 'CARD-001 配置位置', line: 1, provider: 'prd-author', provider_ref: 'prd.md:2', coverage_ref: 'prd.md:10' });
-  });
-  it('ORACLE-READER-COMPAT: coverage only comes from the appendix row, never the map row', () => {
-    const noRow = mapPrd.replace('| CARD-001 | tasks/CARD-001-config-location.md |\n', '');
-    const fact = prdCase({ prd: noRow, files: [['tasks/CARD-001-config-location.md', taskBody]] });
-    expect(fact.present).toBe(true);
-    expect(fact.coverage_ref).toBe(null);
-  });
-  it('ORACLE-READER-COMPAT: the map task body also needs the four result rows', () => {
-    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', `# CARD-001 配置位置\n${six}\n- **具体改动点**：改一处。\n`]] });
-    expect(fact.present).toBe(false);
-    expect(fact.reason).toContain('缺结果四行');
-  });
-  it('ORACLE-READER-COMPAT: a bad first map row is named and later rows are not used', () => {
-    const prd = mapPrd.replace('| CARD-001 | 配置位置可读 | tasks/CARD-001-config-location.md |', '| CARD-001 |  | tasks/CARD-001-config-location.md |\n| CARD-002 | 合法第二行 | tasks/CARD-002.md |');
-    const fact = prdCase({ prd, files: [['tasks/CARD-001-config-location.md', taskBody], ['tasks/CARD-002.md', taskBody.replaceAll('CARD-001', 'CARD-002')]] });
-    expect(fact.present).toBe(false);
-    expect(fact.reason).toContain('第 6 行');
-    expect(fact.reason).toContain('空目的');
-    expect(fact.task_id).toBe('CARD-001');
-  });
-  it('ORACLE-READER-COMPAT: an empty map is a named gap, not a fallback to the old section', () => {
-    const empty = '# PRD\n> 写入者：prd-author\n## 任务地图\n| 任务名 | 一句话目的 | task 文件路径 |\n| --- | --- | --- |\n## 任务卡\n### CARD-001 — 配置位置\n' + six + '\n' + four + '\n';
-    const fact = prdCase({ prd: empty });
-    expect(fact.present).toBe(false);
-    expect(fact.reason).toContain('任务地图为空');
-  });
-  it('ORACLE-READER-COMPAT: a conflicting identity (CARD-001 vs CARD-0010) is rejected', () => {
-    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', `# CARD-0010 配置位置\n${six}\n- **具体改动点**：改一处。\n${four}\n`]] });
-    expect(fact.present).toBe(false);
-    expect(fact.reason).toContain('冲突身份');
-  });
-  it('ORACLE-READER-COMPAT: a titled but empty task file stays present=false with the real path', () => {
-    const fact = prdCase({ prd: mapPrd, files: [['tasks/CARD-001-config-location.md', '# CARD-001 配置位置\n']] });
-    expect(fact).toMatchObject({ present: false, path: 'tasks/CARD-001-config-location.md', task_id: 'CARD-001' });
-    expect(fact.reason).toContain('为什么做');
   });
 });
 

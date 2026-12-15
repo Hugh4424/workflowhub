@@ -6,8 +6,8 @@ import { withLock } from "../interface/record-lock.mjs";
 import { createFileOnce, writeFileAtomic } from "../interface/safe-write.mjs";
 
 const STAGES = FORMAL_DEVELOPMENT_STAGE_SET;
-// P9 reads the four declared stages: the closeout pointer is declared for the
-// portable build-prd stage as well as the three formal ones.
+// Current workflows are the three formal stages; retired build-prd rows remain
+// historical read-only facts.
 const WORKFLOW_STAGES = WORKFLOW_STAGE_SET;
 export const TASK_RECORD_KINDS = Object.freeze(["stage", "close_action"]);
 export const STAGE_ROW_KEYS = Object.freeze([

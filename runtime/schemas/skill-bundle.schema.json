@@ -48,21 +48,20 @@
         "type": "object",
         "required": ["component_id", "workflow", "kind", "path", "files"],
         "properties": {
-          "component_id": { "const": "build-prd" },
-          "workflow": { "const": "build-prd" },
+          "component_id": { "type": "string", "minLength": 1 },
+          "workflow": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
           "kind": { "const": "portable_workflow" },
-          "path": { "const": "workflows/build-prd/SKILL.md" },
+          "path": { "type": "string", "pattern": "^workflows/[a-z][a-z0-9-]*/SKILL\\.md$" },
           "files": {
-            "const": [
-              "workflows/build-prd/SKILL.md",
-              "workflows/build-prd/skill-deps.yaml",
-              "workflows/build-prd/steps.json"
-            ]
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 },
+            "minItems": 3,
+            "maxItems": 3
           }
         },
         "additionalProperties": false
       },
-      "minItems": 1,
+      "minItems": 0,
       "maxItems": 1
     },
     "sources": {

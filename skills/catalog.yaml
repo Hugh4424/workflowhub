@@ -139,7 +139,7 @@ skills:
     metrics_enabled: true
     purpose: 每阶段结束由主会话发起收口，归纳归口、记成本后内部发布并读回交接
     design_idea: 以可见事实收口；机械候选走结构检查，经验与待办归业务仓specs，成本同窗口一次，失败与未知如实交接，不生成质量裁决或推进门
-    used_by_stages: &stages_code_plan_prd_decision_verify ["build-code","build-plan","build-prd","make-decision"]
+    used_by_stages: &stages_code_plan_decision ["build-code", "build-plan", "make-decision"]
     upstream:
       - <<: &matt_b061_review_20261016
           github_url: &matt_repo https://github.com/mattpocock/skills
@@ -185,7 +185,7 @@ skills:
     metrics_enabled: false
     purpose: 收口内部发布的人读派生视图，仍可按原件路径单独读取续接
     design_idea: 保13区块和appendRecord create-only发布读回；核心方案含改动/故意未改/风险，用户动作项只列用户独占事项，缺口与硬缺陷分别披露
-    used_by_stages: &stages_decision_prd_plan_code_verify ["make-decision","build-prd","build-plan","build-code"]
+    used_by_stages: &stages_decision_plan_code ["make-decision", "build-plan", "build-code"]
     upstream: []
     local_changes: 复用原发布owner、四类来源和七阶段值；收口调用者提供结果，交接独立读取；不新增writer、facts字段、schema、公共命令或持久对象；2026-12-14 转正升 1.1.0（minor）：由 skills/changed/stage-handoff 整包覆盖 skills/stage-handoff（改 4 文件、新增 2 文件；SKILL.md 210→169 行、30167→22146 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: &deps_spec_specify ["skills/spec-specify"]
@@ -200,12 +200,12 @@ skills:
     standalone: true
     purpose: 三阶段caller及独立宿主共用当前授权范围内的Git与物理收尾方法
     design_idea: 先委派知识更新，逐动作record/consume，PR先回真实URL同流续跑；先核目标分支独有变化并判断是否同步及处理冲突，合并隐含的源分支删除纳入一次最终范围确认
-    used_by_stages: [build-prd, make-decision, build-code]
+    used_by_stages: [make-decision, build-code]
     upstream: []
     local_changes: C10 P3 起 build-code 终末 caller 经同一方法实际执行收尾，used_by_stages 随真实调用登记。抽取既有安全收口方法；保质量与事实caller owner、普通Git和workspace窄工具，不恢复close-plan或新增执行器；按用户指出的缺口新增目标分支独有提交/路径核对，按任务依赖决定是否同步，冲突复用既有解决方法；PR合并可能自动删除源分支时纳入同一物理范围确认；来源为本仓原verify-code（历史）授权/安全收口、docs/standard-workflow.md和resolving-merge-conflicts方法；本仓方法抽取，不伪造GitHub外源。；2026-12-14 转正升 1.2.0（minor）：由 skills/changed/stage-close 整包覆盖 skills/stage-close（改 1 文件、新增 0 文件；SKILL.md 259→244 行、48499→42385 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: ["skills/knowledge-graph","skills/spec-specify","skills/resolving-merge-conflicts","skills/norm-sync"]
 
-    update_policy: 随授权/工作区owner、知识方法、目标基线差异判断、PR合并副作用和三个真实caller（build-prd/make-decision/build-code）消费一并审查；内容确认不冒Git授权，未知字节保留
+    update_policy: 随授权/工作区owner、知识方法、目标基线差异判断、PR合并副作用和两个真实caller（make-decision/build-code）消费一并审查；内容确认不冒Git授权，未知字节保留
   - name: knowledge-graph
     path: skills/knowledge-graph/SKILL.md
     local_version: 1.1.0
@@ -215,7 +215,7 @@ skills:
     standalone: true
     purpose: 阶段调研与收口消费图知识；任务开工及设计准备以合法全文形成采用判断
     design_idea: 图只发现；任务问题经全文比较与四判回当前材料；版本/权利/原始失败各自保真
-    used_by_stages: *stages_decision_prd_plan_code_verify
+    used_by_stages: *stages_decision_plan_code
     upstream: []
     # Design-wiki is a ModelScope source, not GitHub or a user-provided local source.
     # Existing bundle source variants cannot truthfully encode it; retain the exact
@@ -319,7 +319,7 @@ skills:
     metrics_enabled: true
     purpose: 三阶段开头把需求按类型拆成可核单元的必读方法：一手来源、覆盖分母双向重算、逐需求五问、三型切片、每包人话卡
     design_idea: 方法只写一份放可搬运技能；入口只放一句指针；轻档用子流程步骤表的技能字段当机器缝；覆盖按「源−覆盖」与「覆盖−源」双向重算，任一方向非空即判未覆盖、不写完整，不靠把表填满
-    used_by_stages: [make-decision, build-prd, build-plan]
+    used_by_stages: [make-decision, build-plan]
     upstream: []
     local_changes: workflowhub 原生；方法正文第 0 条到第 9 条加五份中文 references（2026-12-03 新增逐条正反例附件）；本技能不进 skill-deps.yaml，dependency_closure 留空以免扩大三阶段 portable payload，但入口句会被 promptSkillReferences 扫进三阶段发布闭包；2026-11-26 首建 0.1.0。2026-12-03 P2 升 0.2.0（minor）：第 0 条改指 package-context.md 的「原件指针与一句意图」并留旧名括注、意图落点改第 4 段、补默认约束/命中原则/推翻条件与四行展示；加三型拆法表与五个子锚 intent-translation、breakdown-phase、breakdown-package、breakdown-task、frontmatter-consumption；第 1 至 9 条各补做完状态与漏做信号；前置编排唯一正文进 frontmatter-consumption，包级拆并判据只在 breakdown-package。used_by_stages 写三阶段是声明面；机器消费者三处——三个根 steps.json 的 skill 字段（make-decision 第 2 步、build-plan 第 1 步、build-prd 第 1 步）、三份子流程 steps.json 的 skill 字段、三处入口前言。check-skill-consistency 的 actual=[] 由 skill-deps.yaml 推导，与本技能 skill 字段无关，该 report-only 行照旧存在、不据此改挂载。；2026-12-14 转正升 0.3.0（minor）：由 skills/changed/task-breakdown 整包覆盖 skills/task-breakdown（改 6 文件、新增 0 文件；SKILL.md 322→307 行、31230→21733 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: []
@@ -333,7 +333,7 @@ skills:
     standalone: true
     purpose: 四阶段共用的规则内核：十二条规则、设计与执行两条流水线、八类影响面、单元交付三件、十一格卡与五段逐包格式、单元总结卡的唯一权威归口、审查角色与终审分界及版本
     design_idea: 独立内核加薄接线；四阶段只引自己消费的条号并保留阶段专属动作，冲突以内核为准，升版先改正文再核四个真实读者
-    used_by_stages: [build-code, build-plan, build-prd, make-decision]
+    used_by_stages: [build-code, build-plan, make-decision]
     upstream: []
     local_changes: workflowhub 原生；规则正文只在 skills/unit-kernel/SKILL.md 改，四阶段各留一处「内核接线」五行（入口版本、消费条款、阶段输出、冲突回报、升版顺序）＋R11 收窄后的第六行「阶段口径四项」，条号 R1–R99 唯一；十一格与五段只在此定归口，字段语义正文由 P2 的 references/unit-fields.json 承接；P3 增 R8 审查角色与终审分界及 references/review-protocol.md；2026-11-28 P4/T007 新增「审查周期与实例预算」唯一数字段（R1 指向它：同源首审一次、异源至多一次、阻塞加一次同源复验、常规三个二级连执行者四个上下文、异源不可用固定两节），内核升 v1.2.0 并与四入口同批核条号；2026-11-28 P5/T009 新增 R9 单元总结卡与「单元总结卡的权威归口」节（七节固定、四类取值、五类旧写法、发送追责句），四支技能只留同一句指针，内核升 v1.3.0 并与四入口同批核条号；不新增 stage、gate、公共命令或 runtime 行为，也不接管阶段步骤编号与角色分工。2026-12-03 P3 收口：条号扩到 R1–R12（新增 R10 单元交付三件、R11 收窄阶段正文、R12 审查即通过；R1–R9 条号与语义未改，本批新增只在表后标明，版本字面仍 v1.4.0），新增「八类影响面」「单元交付三件」「收窄阶段正文」三节与四条流水线每步的完成状态/失败信号/下一步，新增 references/pointer-index.md（四列概念导航，只在 references 内导航、不复制正文）；2026-12-01 单元审查标准修复升 v1.4.0：R1 区分二级执行角色与配置全 pool 的 provider 模型上下文，作者同批自派同源与外 bundle，完整动作只在 wh-review；四入口同版接线，历史 v1.2/v1.3 计数不再作当前预算。；2026-12-14 转正（版本保持 1.4.0，规则条号与四阶段入口版本未变）：由 skills/changed/unit-kernel 整包覆盖 skills/unit-kernel（改 2 文件、新增 4 文件；SKILL.md 508→405 行、55589→48608 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: []
@@ -433,7 +433,7 @@ skills:
     metrics_enabled: true
     purpose: 审查方案是否遵守四阶梯最小路径
     design_idea: 只读 lens 识别范围膨胀并优先删除或复用
-    used_by_stages: [build-code, build-plan, build-prd, make-decision]
+    used_by_stages: [build-code, build-plan, make-decision]
     upstream: []
     local_changes: workflowhub 原生 review-only lens；不参与 stage 生成；正文参考ponytail七阶梯YAGNI与andrej-karpathy-skills三纪律，来源仓/版本/许可未核；owner来源维护者补原出处和grant前不扩大采用。；2026-12-14 转正升 1.1.0（minor）：由 skills/changed/simplicity-guard 整包覆盖 skills/simplicity-guard（改 1 文件、新增 0 文件；SKILL.md 87→68 行、7166→6103 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: *deps_spec_specify
@@ -472,10 +472,10 @@ skills:
     last_reviewed_at: "2026-12-14"
     status: native
     metrics_enabled: true
-    purpose: build-prd 唯一正式 PRD 内容 owner
+    purpose: 规划路线（make-decision planning flow）唯一正式 PRD 内容 owner
     design_idea: 同一版本先产大纲/任务地图，再经真实核对展开单一 PRD 正文
     standalone: true
-    used_by_stages: [build-prd]
+    used_by_stages: [make-decision]
     upstream:
       - <<: *matt_b061_review_20261016
         path: &matt_to_spec_path skills/engineering/to-spec/SKILL.md
@@ -484,7 +484,7 @@ skills:
           - skills/engineering/to-spec/SKILL.md#user-stories — 以真实角色、诉求、收益组织本技能User Stories；本地两步地图/详情和真实确认合同保留
     local_changes: workflowhub 原生可搬运内容技能；只写显式提供的单一 PRD 目标，不伪造平台、确认或交付事实；来源为本仓build-prd与prd-template.md职责/确认合同，既有User Stories方法吸收Matt to-spec#user-stories，完整来源在本条upstream；本次未新增第三方字节复制。2026-11-05 升 1.2.0：PRD 改为头部 + 7 节 + 附录 B/C，每卡六字段逐字段内容要求，五列地图，四行写对照物与独立复算，决策覆盖表进附录 B，验收不写比例、计数或零值；bundle 文件清单不变。2026-11-25 升 1.3.0（minor）：本任务 P6/P7 增任务卡/子任务六字段与四行验收、地图唯一索引及分节审查指针，分节方法与卡节摘要算法仍留 task-maker；不复制方法或新增第三次内容调用。2026-12-03 P9/T001–T002 升 1.4.0（minor）：旧模板的六字段表只留「字段名｜写作预算」两列，逐格「写什么／不写什么」判据正文移到 skills/spec-task/SKILL.md 唯一家，四要素只留名字与指针；新增 planning-prd-template.md（三列地图、任务卡节只导航、附录 B 逐包回填）并入 bundle 并加模板选择一句；旧模板七节、五列地图、附录 B/C、UI 三段与空卡/样例形状保原样，不新增第三次内容调用、不建第二份索引。；2026-12-14 转正升 1.5.0（minor）：由 skills/changed/spec-prd 整包覆盖 skills/spec-prd（改 2 文件、新增 0 文件；SKILL.md 141→198 行、15497→19808 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: ["skills/spec-specify","skills/stage-handoff","skills/project-norm-init","skills/material-writing"]
-    update_policy: 随 PRD 模板、两步内容合同和 build-prd consumer 变更审查
+    update_policy: 随 PRD 模板、两步内容合同和规划路线 consumer 变更审查
   - name: spec-research
     local_version: 1.0.0
     last_reviewed_at: '2026-07-14'
@@ -657,13 +657,13 @@ skills:
     status: native
     metrics_enabled: false
     standalone: true
-    purpose: 一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收、前置供件四件；供旧 build-prd 第 4 步同稿任务节与新规划 tasks/ 具名任务文件两处真实消费
+    purpose: 一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收、前置供件四件；供 make-decision 规划路线 tasks/ 具名任务文件真实消费（旧 build-prd 同稿入口已退役）
     design_idea: 判据只在任务层写一份，prd 只留整体与导航；旧模板与规划模板只留字段名、形状与指针，不复制逐格判据
-    used_by_stages: [build-prd, make-decision]
+    used_by_stages: [make-decision]
     upstream: []
     local_changes: workflowhub 原生；P9/T001 交付，两个真实 consumer 是 build-prd 第 4 步（同稿任务节，经 skills/task-maker/SKILL.md#expand-task-section 与 skills/spec-prd/templates/prd-template.md#task-section-fields 指进来）与 make-decision 规划路线（逐包 tasks/T<数字>-<任务名>.md，经 skills/task-maker/SKILL.md 规划分支与 skills/spec-prd/templates/planning-prd-template.md 指进来）；本技能不是第二作者、不建任务索引、不派发审查、不新增任务卡字段；目录与已退役的复数 spec-tasks 无关，不复活其索引职责，历史条目只读；删除条件为两处 consumer 都迁到经独立验证的等价承接后，由原 owner 同批退正文、bundle、模板与四处登记。；2026-12-14 转正升 0.2.0（minor）：由 skills/changed/spec-task 整包覆盖 skills/spec-task（改 2 文件、新增 1 文件；SKILL.md 182→115 行、12340→9885 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: ["skills/unit-kernel","skills/spec-prd","skills/task-maker"]
-    update_policy: 随 build-prd 第 4 步、规划逐包任务落法、任务模板或四行验收判据变更一并审查；无真实消费者且经独立验证替代完整承接后删除。
+    update_policy: 随规划逐包任务落法、任务模板或四行验收判据变更一并审查；无真实消费者且经独立验证替代完整承接后删除。
   - name: spec-tasks
     local_version: 2.2.0
     last_reviewed_at: '2026-07-14'
@@ -786,7 +786,7 @@ skills:
     metrics_enabled: true
     purpose: make-decision/build-spec/build-plan 的 authoring review；普通 build-code 代码审查由 OCR delegation 执行
     design_idea: frozen materials、一次新的 3rd-review public run、attempt/result、verify-final
-    used_by_stages: *stages_code_plan_prd_decision_verify
+    used_by_stages: *stages_code_plan_decision
     upstream: []
     local_changes: authoring review 保留既有 public run；正常 build-code 每 Phase 一次 OCR，最终 aggregate 与逐 AC 结果后由 build-code 终末对最终 worktree 做一次 OCR；历史 integration 事实只读；两次代码审查由现有 review/run receipt 消费；保留路径安全与原始 provenance；来源为本仓既有review-record-route及provider协议，本文不将宿主工具声明当外部文本来源。2026-11-14 升 4.2.0（minor）：P7 新增 UI 任务三阶段通用六问块（UI 适用性、设计稿、视觉证据、前端质量、组件复用、真接线），并明确各问通过/失败信号与未读口径；行为变化，manifest 形状不变。2026-12-14 升 4.3.0（minor）：managed 等待加宿主有界预算（单路默认 10 分钟、总预算默认 15 分钟，`managedProviderTimeoutMs`/`managedTotalBudgetMs` 可覆盖）；到点请求 broker 取消、未终态路按最后观察记 cancelled 并写 unavailable，已完成路与原始 ref 保留；行为变化，manifest 形状不变。；2026-12-14 转正升 4.4.0（minor）：由 skills/changed/wh-review 整包覆盖 skills/wh-review（改 14 文件、新增 11 文件；SKILL.md 374→107 行、56431→8491 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: ["skills/intake-decision-review","skills/plan-ceo-review","skills/plan-design-review","skills/plan-eng-review","skills/review","skills/simplicity-guard","skills/spec-specify"]
@@ -859,7 +859,7 @@ skills:
     metrics_enabled: true
     purpose: 正确性、范围、证据和未决风险通用 lens
     design_idea: 独立 report-only review
-    used_by_stages: *stages_code_plan_prd_decision_verify
+    used_by_stages: *stages_code_plan_decision
     upstream:
       - <<: *gstack_7c9d_review_20260714
         path: review
@@ -1161,7 +1161,7 @@ skills:
     purpose: 设计源准备后提炼单份机器JSON，并承载移植、数据与状态、既有功能接线、四类机器校验与目视审查的消费入口
     design_idea: 五类输入定向阻断、八类规范四态对账、渲染与声明分开、失败保真；移植登记与样式闭合、样例与真实值分层、三链接回、四类机器校验、固定视口目视与工作区协作写入
     standalone: true
-    used_by_stages: [build-prd, build-plan, build-code]
+    used_by_stages: [build-plan, build-code]
     upstream: []
     local_changes: WorkflowHub原生字段与方法契约；owner为设计源提炼方法维护者，consumer为build-prd有稿前置记录、build-plan设计源准备读者、build-code实施者与终末独立检查者、独立测试者与独立设计审查者；P1只交契约，采集/对账/消费/三阶段接线由后续Phase承接，不以登记冒真实执行；不替代readiness、不自动晋升规范；delete-condition为经独立审查的替代者完整承接真实consumer。后续Phase新增references/port-method.md、data-and-state.md、wiring.md、verification.md、visual-review.md、collaboration.md、anti-patterns.md及scripts/check-judgment、check-port-manifest、check-data-discipline、check-wiring、check-geometry、check-dom-parity、check-port-parity、check-feature-keep、check-visual-review、check-write-set；均私有入口或方法正文，真实consumer与删除条件见move-map与skill-bundle。外部工具只沿isolated-browser-qa既有入口，固定参考ego lite 0.6.0.16与agent-browser 0.36.0，许可和归档绑定未核部分unknown；style-ref-gen因许可未声明不采用，不复制外部内容。；2026-12-14 转正升 1.1.0（minor）：由 skills/changed/design-source-extraction 整包覆盖 skills/design-source-extraction（改 2 文件、新增 0 文件；SKILL.md 176→155 行、21747→15709 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: ["skills/project-norm-init", "skills/design-source-readiness", "skills/isolated-browser-qa", "skills/spec-specify"]
@@ -1341,13 +1341,13 @@ skills:
     status: native
     metrics_enabled: false
     standalone: true
-    purpose: build-prd 第 4 步的同作者任务分节与地图供件契约；复用 spec-prd 的完整 PRD 方法
+    purpose: 任务分节与地图供件契约；旧 build-prd 同稿入口已退役，保留规划任务审查与历史材料读取口径；复用 spec-prd 的完整 PRD 方法
     design_idea: 同一作者在真实地图答复后展开同一稿任务分节，6 字段加四行验收；只有地图或无分节不能交，覆盖表只指向不复制决定正文
-    used_by_stages: [build-prd]
+    used_by_stages: []
     upstream: []
     local_changes: workflowhub 原生；P3 交付，consumer=build-prd 第 4 步与沿 PRD 任务分节接手的下游读者；完整 PRD 方法仍归 skills/spec-prd/SKILL.md，本技能不复制全文，不新增任务卡字段、第二作者或第四检查器。2026-11-25 升 0.2.0（minor）：本任务 P6/P7 增规划稿门槛、同作者展开与地图即唯一索引、供件拒认，及同节两路+同一卡节摘要+一次处置的分节审查；不复制 spec-prd 全文或新增字段。2026-11-28 P5/T009–T010 升 0.3.0（minor）：收尾节只留内核 R9 一句指针，并加复盘另答一问；七节卡正文只在 R9。2026-12-13 v6 渐进披露升 0.4.0：主文件 449→331 行，5 类 P-ref 移 references/，5 个点名测试逐字消费的串留正文；受控对照 2 轮返工 vs 原版 3 轮。；2026-12-14 转正升 0.4.0（minor）：由 skills/changed/task-maker 整包覆盖 skills/task-maker（改 2 文件、新增 0 文件；SKILL.md 472→446 行、34326→33641 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。
     dependency_closure: ["skills/spec-prd"]
-    update_policy: 随 build-prd 第 4 步入口或 spec-prd 方法变更审查；无真实消费者且经独立验证替代后删除。
+    update_policy: 随退役后留存用途或 spec-prd 方法变更审查；无真实消费者且经独立验证替代后删除。
 
   - name: run-phase
     path: skills/run-phase/SKILL.md
@@ -2903,7 +2903,7 @@ capability_decisions:
     status: absorbed
     purpose: N7既有消费者的来源登记修复，不新增技能或方法行为
     design_idea: "Change Summaries — 改动、故意未改及理由、潜在风险与影响面"
-    used_by_stages: [make-decision, build-prd, build-plan, build-code]
+    used_by_stages: [make-decision, build-plan, build-code]
     local_path: skills/stage-handoff/SKILL.md; AGENTS.md
     upstream:
       - github_url: https://github.com/addyosmani/agent-skills
@@ -2923,7 +2923,7 @@ capability_decisions:
     status: absorbed
     purpose: N7既有消费者的来源登记修复，不新增技能或方法行为
     design_idea: "Steps 2/4/5 — 报告与实施分权；机制承接后删覆盖散文；未覆盖规则保留"
-    used_by_stages: [make-decision, build-prd, build-plan, build-code]
+    used_by_stages: [make-decision, build-plan, build-code]
     local_path: skills/stage-reflection/SKILL.md
     upstream:
       - github_url: https://github.com/backnotprop/pstack
@@ -2941,7 +2941,7 @@ capability_decisions:
     status: absorbed
     purpose: N7既有消费者的来源登记修复，不新增技能或方法行为
     design_idea: "Gather what changed / Write the reply — 用户独占动作、推荐理由不答后果、unknown、真实链接及事实不重复"
-    used_by_stages: [make-decision, build-prd, build-plan, build-code]
+    used_by_stages: [make-decision, build-plan, build-code]
     local_path: skills/stage-handoff/SKILL.md; AGENTS.md
     upstream:
       - github_url: https://github.com/backnotprop/pstack
@@ -2959,7 +2959,7 @@ capability_decisions:
     status: absorbed
     purpose: N7既有消费者的来源登记修复，不新增技能或方法行为
     design_idea: "Structural enforcement check / Apply；references/synthesizer.md接受判据 — 结构优先、批准与落账分开、改变下次行动且未被覆盖才收"
-    used_by_stages: [make-decision, build-prd, build-plan, build-code]
+    used_by_stages: [make-decision, build-plan, build-code]
     local_path: skills/stage-reflection/SKILL.md; specs/Improvements.md
     upstream:
       - github_url: https://github.com/backnotprop/pstack
@@ -2977,7 +2977,7 @@ capability_decisions:
     status: absorbed
     purpose: N7既有消费者的来源登记修复，不新增技能或方法行为
     design_idea: "Before you start or resume / Sweep the shared record / Output contract — 默认回读相关经验与原源；闭合状态普通文字明确"
-    used_by_stages: [make-decision, build-prd, build-plan, build-code]
+    used_by_stages: [make-decision, build-plan, build-code]
     local_path: skills/stage-reflection/SKILL.md; specs/Improvements.md
     upstream:
       - github_url: https://github.com/backnotprop/pstack
@@ -2995,7 +2995,7 @@ capability_decisions:
     status: absorbed
     purpose: N7既有消费者的来源登记修复，不新增技能或方法行为
     design_idea: "Descriptions — Scope含故意不做；Blast Radius含相关已知红代价；Verification每条真实路径与结果"
-    used_by_stages: [build-prd]
+    used_by_stages: []
     local_path: skills/stage-close/SKILL.md
     upstream:
       - github_url: https://github.com/backnotprop/pstack

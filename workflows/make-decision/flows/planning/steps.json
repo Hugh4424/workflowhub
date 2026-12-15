@@ -238,7 +238,7 @@
       "step_slug": "closeout",
       "method_anchor": "step-closeout",
       "requires_user_reply": false,
-      "observable_result": "交完整 PRD、具名任务、附录 B 与两答原件，保风险缺口。无规格、实施或物理交付，不强制补跑 build-prd。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-closeout；原件：handoff实际路径、prd.md、tasks/、覆盖行与两次答复原件。",
+      "observable_result": "交完整 PRD、具名任务、附录 B 与两答原件，保风险缺口。无规格、实施或物理交付，旧 build-prd 工作流已退役；本路线直接交付，无需补跑。 判定消费：workflows/make-decision/flows/planning/SKILL.md#step-closeout；原件：handoff实际路径、prd.md、tasks/、覆盖行与两次答复原件。",
       "completion_evidence": [
         {
           "kind": "handoff",

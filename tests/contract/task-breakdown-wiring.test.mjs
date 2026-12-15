@@ -30,7 +30,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ENTRY_FILES = [
   "workflows/make-decision/SKILL.md",
   "workflows/build-plan/SKILL.md",
-  "workflows/build-prd/SKILL.md",
 ];
 const FLOW_FILES = {
   small: {
@@ -65,15 +64,6 @@ const ROOT_SKILL_STEPS = [
     researchSlug: "conditional-light-research",
     order: "breakdown-before-research",
     designated: "build-plan:1",
-  },
-  {
-    stage: "build-prd",
-    file: "workflows/build-prd/steps.json",
-    translationSlug: "load-confirmed-inputs",
-    // build-prd 的真实开工调研与翻译同在方法第 1 步，步骤表没有独立调研步；
-    // 本阶段不判顺序，记具名覆盖限制（不拿任务地图步冒充调研步）。
-    researchSlug: null,
-    designated: "build-prd:1",
   },
 ];
 const SKILL_DIR = "skills/task-breakdown";
@@ -200,7 +190,7 @@ test("A5 三个根表翻译步都挂上 task-breakdown、正文同指针、位�
     if (researchSlug) {
       const researchIndex = steps.findIndex(step => step.step_slug === researchSlug);
       // P3 只推翻 make-decision 的顺序：四档先调研再拆包。build-plan 的原期望
-      // 保持「先读当前材料（拆包方法）再按需轻调研」，build-prd 没有独立调研步。
+      // 保持「先读当前材料（拆包方法）再按需轻调研」。
       const ordered = order === "research-before-breakdown"
         ? researchIndex >= 0 && researchIndex < translationIndex
         : researchIndex >= 0 && translationIndex < researchIndex;
@@ -266,7 +256,7 @@ test("A6 catalog／reuse／bundle 三处登记合规", () => {
   const block = catalog.slice(start, next < 0 ? undefined : next);
   assert.match(block, /^    path: skills\/task-breakdown\/SKILL\.md$/mu, "catalog path 必须是 skills/task-breakdown/SKILL.md");
   assert.match(block, /^    status: native$/mu, "catalog status 必须是 native");
-  assert.match(block, /^    used_by_stages: \[make-decision, build-prd, build-plan\]$/mu, "catalog used_by_stages 必须是三阶段字面量数组");
+  assert.match(block, /^    used_by_stages: \[make-decision, build-plan\]$/mu, "catalog used_by_stages 必须是现役阶段数组");
   assert.match(block, /^    dependency_closure: \[\]$/mu, "catalog dependency_closure 必须是数组（此处空）");
 
   const reuse = read("skills/reuse-registry.md");

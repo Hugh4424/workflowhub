@@ -247,7 +247,7 @@ function confirmationFiles(c) {
 const RUNTIME_SOURCE = readFileSync(join(ROOT, "tools/cli/stage-runtime.mjs"), "utf8");
 const countOf = (needle) => RUNTIME_SOURCE.split(needle).length - 1;
 
-describe("ORACLE-P26-SAVE-ONE-GATE 保存判定只有一处，两路阶段名同一判据", () => {
+describe("ORACLE-P26-SAVE-ONE-GATE 保存判定只有一处，当前与退役入口各守边界", () => {
   it("the old wide authorization is gone and the unique judgment is called exactly once", () => {
     // Literal-free needle: a name search must not pass by finding the assertion itself.
     expect(RUNTIME_SOURCE.includes("isPlanning" + "SaveName")).toBe(false);
@@ -264,14 +264,14 @@ describe("ORACLE-P26-SAVE-ONE-GATE 保存判定只有一处，两路阶段名同
     expect(countOf("judgePrdFirstWrite(")).toBe(0);
   });
 
-  it("both stage names refuse the same bad input with the same named code", async () => {
+  it("the current save entry refuses bad input with the named code while the retired entry is rejected before save", async () => {
     const c = makeCase();
     writeSupplies(c); // supplies and map exist, but no confirmation was ever recorded
     const bytes = prdBytes(MAP_ROWS);
     const makeDecision = await draft(c, "make-decision", bytes).then(() => null, (error) => error.message);
     const buildPrd = await draft(c, "build-prd", bytes).then(() => null, (error) => error.message);
     expect(makeDecision, "make-decision 一路没有走到保存判定").toContain("PLANNING_SAVE_CONFIRMATION_MISSING");
-    expect(buildPrd, "build-prd 一路没有走到保存判定").toContain("PLANNING_SAVE_CONFIRMATION_MISSING");
+    expect(buildPrd, "build-prd 入口已退役").toContain("a current workflow --stage is required");
     expect(existsSync(targetOf(c)), "无确认仍写出了 prd.md").toBe(false);
   });
 });
@@ -287,11 +287,11 @@ describe("ORACLE-P26-FIRST-WRITE 没有同版确认，第一版也写不出去",
       workflow_state: "succeeded", result_ref: "quality/evidence/decision-log-refs/talk/2026-12-14-001-prd-map.json",
     })}\n`);
     await expect(draft(c, "make-decision", prdBytes(MAP_ROWS))).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
-    await expect(draft(c, "build-prd", prdBytes(MAP_ROWS))).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
+    await expect(draft(c, "build-prd", prdBytes(MAP_ROWS))).rejects.toThrow(/a current workflow --stage is required/);
     expect(targetSha(c)).toBeNull();
   });
 
-  it("writes the first prd.md on both stage names once the five supplies are confirmed", async () => {
+  it("writes the first prd.md through the current entry once the five supplies are confirmed", async () => {
     const makeDecisionCase = makeCase();
     const makeDecisionSupply = writeSupplies(makeDecisionCase);
     await confirm(makeDecisionCase, { refs: makeDecisionSupply.refs });
@@ -299,14 +299,6 @@ describe("ORACLE-P26-FIRST-WRITE 没有同版确认，第一版也写不出去",
     const written = await draft(makeDecisionCase, "make-decision", makeDecisionBytes);
     expect(written.artifact_ref).toBeTruthy();
     expect(readFileSync(targetOf(makeDecisionCase), "utf8")).toBe(makeDecisionBytes);
-
-    const buildPrdCase = makeCase();
-    const buildPrdSupply = writeSupplies(buildPrdCase);
-    await confirm(buildPrdCase, { refs: buildPrdSupply.refs });
-    const buildPrdBytes = prdBytes(MAP_ROWS);
-    const buildPrdWritten = await draft(buildPrdCase, "build-prd", buildPrdBytes);
-    expect(buildPrdWritten.artifact_ref).toBeTruthy();
-    expect(readFileSync(targetOf(buildPrdCase), "utf8")).toBe(buildPrdBytes);
   });
 });
 
@@ -645,7 +637,7 @@ describe("ORACLE-P26-PORTABLE-NOT-AUTHORITY 便携 terminal 记录不是保存�
       record_kind: "stage", task_id: c.id, stage: "build-prd", source: "portable-workflow",
       workflow_state: "succeeded", result_ref: "quality/evidence/decision-log-refs/talk/2026-12-14-001-prd-map.json",
     })}\n`);
-    await expect(draft(c, "build-prd", prdBytes(MAP_ROWS))).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
+    await expect(draft(c, "make-decision", prdBytes(MAP_ROWS))).rejects.toThrow(/PLANNING_SAVE_CONFIRMATION_MISSING/);
     expect(existsSync(targetOf(c)), "便携 terminal 记录被当成保存授权").toBe(false);
   });
 });

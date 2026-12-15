@@ -478,7 +478,7 @@ cp "<config>.bak-<UTC 时间戳>-<8 位随机>" "<config>"
 
 ## 五段流程
 
-「五段」是历史标签（旧映射 make-decision/intake、build-spec/design、build-plan/plan、build-code/apply、verify-code/test-acceptance）；**当前 post 三类型主线为 small／normal／planning**（小改动在 make-decision 内交付、普通交 build-code、规划交 PRD 与具名任务），复杂交 build-plan；`build-prd` 是独立的规划工作流，`build-spec` 属 pre/history 只读留存。术语原文在源码检出 `GLOSSARY.md`（发布包不带该文件）。
+「五段」是历史标签（旧映射 make-decision/intake、build-spec/design、build-plan/plan、build-code/apply、verify-code/test-acceptance）；**当前 post 三类型主线为 small／normal／planning**（小改动在 make-decision 内交付、普通交 build-code、规划交 PRD 与具名任务），复杂交 build-plan；`build-prd` 已于 2026-12-15 退役（规划路线由 make-decision 的 planning flow 承担），`build-spec` 属 pre/history 只读留存。术语原文在源码检出 `GLOSSARY.md`（发布包不带该文件）。
 
 | 当前主线 | 使用方式 |
 | --- | --- |
@@ -487,7 +487,7 @@ cp "<config>.bak-<UTC 时间戳>-<8 位随机>" "<config>"
 | planning（规划） | make-decision 交整体 PRD、具名任务与附录 B，不实施 |
 | complex（复杂） | make-decision 交方向，规格与 Phase 交 build-plan |
 
-`build-prd`：独立规划工作流，消费已确认方向并形成任务地图与产品需求，不新增正式开发阶段。`build-spec`：pre/history 的设计方法，只读留存。
+`build-prd`：已退役的独立规划工作流（原件归档），其任务地图与产品需求职责现由 make-decision 的 planning flow 承担。`build-spec`：pre/history 的设计方法，只读留存。
 
 post 主线按上面的三类型走（small／normal／planning，复杂走 build-plan）。三审查点保留，按 wh-review 的六个合同名选路：`direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal`（配置的 `wh_review.stages` 也只认这六个名字）。文档审查走 wh-review 的 third-review，代码审查走 OCR，两族不互换；OCR 不可用（命令不存在，或版本低于 1.12.9）如实记 `unavailable`/`unknown`，不换执行者，保留检测输出与原始失败；`architect-code-review` 是同源补充轴，独立执行，与 OCR 可用性无关。
 

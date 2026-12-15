@@ -363,7 +363,6 @@ function reviewUnitForStage(stage, { materialRoot, recordRoot } = {}) {
     return phase ? ["run-phase", `p${phase}`] : ["run-phase"];
   }
   if (stage === "build-plan") return ["phase-maker", "spec-plan", "spec-specify"];
-  if (stage === "build-prd") return ["task-maker", "spec-prd"];
   if (stage === "make-decision") return ["decision-maker", "spec-maker"];
   return null;
 }

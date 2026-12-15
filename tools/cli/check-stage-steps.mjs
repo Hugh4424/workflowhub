@@ -1703,9 +1703,7 @@ const BREAKDOWN_METHOD_REF = Object.freeze({ file: 'skills/task-breakdown/SKILL.
 const DESIGNATED_STEP_SKILLS = new Map([
   ['make-decision:4', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
   ['build-plan:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
-  ['build-prd:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
   ['make-decision:9', { file: 'skills/decision-maker/SKILL.md', anchor: 'package-convergence' }],
-  ['build-prd:4', { file: 'skills/task-maker/SKILL.md', anchor: 'expand-task-section' }],
   ['build-plan:6', { file: 'skills/phase-maker/SKILL.md', anchor: '八步' }],
   ['build-code:2', { file: 'skills/run-phase/SKILL.md', anchor: 'step-write-red-tests' }],
   ['build-code:3', { file: 'skills/run-phase/SKILL.md', anchor: 'step-implement-change' }],
@@ -1722,8 +1720,8 @@ const DESIGNATED_STEP_SKILLS = new Map([
 // the guard below keys on the exact canonical source, not on the level name.
 // P2/T003: the root, normal and planning tables each carry one translation step.
 // Its missing skill declaration and its missing current read are named separately
-// in both reading modes (whole stage and --card). The light flow, build-plan,
-// build-prd and every other step keep the previous report semantics; this map is
+// in both reading modes (whole stage and --card). The light flow, build-plan
+// and every other current step keep the previous report semantics; this map is
 // not a second P3 designated table and does not feed designatedSkillFor.
 const TRANSLATION_STEP_SOURCES = new Map([
   ['workflows/make-decision/steps.json', { step_id: 4, step_slug: 'outline-revision-check' }],
@@ -4317,143 +4315,10 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       if (!resolved) skipGaps.push({ ...gap, evidence_ref: ref });
     }
   } catch (error) { errors.push(`跳过缺口不可读：${error.message}`); }
-// PRD step 4: locate the current PRD's actual task section and its provider
-// from the same doc. This is a narrow read of an existing material, not a new
-// checker; other stages/steps keep the old card output unchanged.
-const PRD_TASK_FIELDS = Object.freeze(['为什么做', '交付什么', '不做什么', '前置／依赖', '怎么验收', '风险与没定']);
-const PRD_RESULT_ROWS = Object.freeze(['目标', '怎么操作', '什么条件', '怎样算通过']);
-const PRD_TASK_SECTIONS = Object.freeze([...PRD_TASK_FIELDS, '具体改动点']);
-const prdPlaceholder = value => !String(value ?? '').trim() || /^(?:无|没有|待定|待补|待第\s*\d+\s*步|TBD|todo|—|-{1,2})[。；;！!]?$/i.test(String(value ?? '').trim());
-const prdCells = line => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim().replace(/\*\*|`/g, ''));
-const prdVisible = lines => { const out = []; let fence = null; lines.forEach((text, index) => { const marker = /^\s*(`{3,}|~{3,})/.exec(text); if (fence) { if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length) fence = null; return; } if (marker) { fence = marker[1]; return; } out.push({ text, index }); }); return out; };
-// The task-file face accepts the downstream `前置依赖` spelling beside the PRD
-// card's `前置／依赖`: P9/P13 already write the former in their own cards, and a
-// material task file must not be judged missing for that literal. The PRD card
-// face stays literal to skills/spec-prd/templates/prd-template.md.
-const prdFieldValue = (lines, name) => prdLabelValue(lines, name) ?? (name === '前置／依赖' ? prdLabelValue(lines, '前置依赖') : null);
-const prdLabelValue = (body, label) => { for (const line of body) { const index = line.indexOf(label); if (index < 0) continue; const value = line.slice(index + label.length).replace(/^[\s*:：|]+/, '').trim(); if (!prdPlaceholder(value)) return value; } return null; };
-const prdCoverageAt = (lines, taskId) => { if (!taskId) return -1; const visible = prdVisible(lines); const section = visible.find(item => /^##\s+.*(?:附录 B|决策覆盖表)/.test(item.text)); if (!section) return -1; let end = lines.length; for (let index = section.index + 1; index < lines.length; index += 1) if (/^##\s+/.test(lines[index])) { end = index; break; } for (let index = section.index + 1; index < end; index += 1) { if (!/^\s*\|/.test(lines[index])) continue; const cells = prdCells(lines[index]); if (cells.some(cell => cell.split(/[\s，,、;；:：/|（）()]+/).filter(Boolean).includes(taskId))) return index; } return -1; };
-// P8 T004: two already-decided PRD layouts. The old same-document section is
-// read from `## 任务卡`; the current map is the three-column `## 任务地图`
-// (任务名 / 一句话目的 / task 文件路径) whose third cell points at a material
-// task file. A titled but empty section or a titled but empty task file is a
-// named gap, never present=true. The map is only recognised when its header
-// carries the task-file column, so the older five-column map keeps the old path.
-function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, taskPath } = {}) {
-  if (cardStage !== 'build-prd' || stepId !== 4 || !root) return null;
-  const file = 'prd.md';
-  let text;
-  try { text = readFileSync(join(root, file), 'utf8'); }
-  catch (error) { return { present: false, path: file, reason: `${file} 不可读：${error.code ?? error.message}` }; }
-  const lines = text.split(/\r?\n/);
-  const providerAt = prdVisible(lines).find(item => /^>\s*写入者[：:]/.test(item.text))?.index ?? -1;
-  const provider = providerAt >= 0
-    ? (/^>\s*写入者[：:]\s*([^|\n]+)/.exec(lines[providerAt])?.[1]?.trim().replace(/`/g, '') ?? null)
-    : null;
-  const common = taskId => ({ provider, provider_ref: providerAt >= 0 ? `${file}:${providerAt + 1}` : null, coverage_ref: (at => at >= 0 ? `${file}:${at + 1}` : null)(prdCoverageAt(lines, taskId)) });
-  const visible = prdVisible(lines);
-  // New layout: six sections of a real material task file.
-  const mapAt = visible.find(item => /^##\s+任务地图\s*$/.test(item.text))?.index ?? -1;
-  if (mapAt >= 0) {
-    let end = lines.length;
-    for (let index = mapAt + 1; index < lines.length; index += 1) if (/^##\s+/.test(lines[index])) { end = index; break; }
-    const headerLine = (() => { for (let index = mapAt + 1; index < end - 1; index += 1) if (/^\s*\|/.test(lines[index]) && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1] ?? '')) return index; return -1; })();
-    const header = headerLine < 0 ? [] : prdCells(lines[headerLine]);
-    const rows = [];
-    for (let index = headerLine < 0 ? mapAt + 1 : headerLine + 2; index < end; index += 1) {
-      if (!/^\s*\|/.test(lines[index])) continue;
-      const cells = prdCells(lines[index]);
-      if (!cells.length || cells.every(cell => /^:?-{3,}:?$/.test(cell))) continue;
-      rows.push({ index, cells });
-    }
-    const currentMap = header.length === 3 && /task/i.test(header[2] ?? '') && /文件|路径/.test(header[2] ?? '');
-    if (currentMap && !rows.length) return { present: false, path: file, reason: '任务地图为空：没有数据行' };
-    if (rows.length) {
-      if (currentMap) {
-        const first = rows[0];
-        const [taskId, purpose, declared] = first.cells;
-        const defect = !taskId ? '空任务名'
-          : prdPlaceholder(purpose) ? '空目的'
-          : prdPlaceholder(declared) ? '无 task 文件路径'
-          : !/^tasks\/[^/\\]+\.md$/.test(declared) ? 'task 文件路径必须是材料根内 tasks/*.md'
-          : null;
-        if (defect) return { present: false, path: file, reason: `任务地图第 ${first.index + 1} 行：${defect}`, task_id: taskId || null };
-        const checked = readDeclaredEvidence({ kind: 'material', uri_or_path: declared }, { taskPath, materialRoot: root });
-        if (!checked.present) return { present: false, path: declared, reason: `任务地图第 ${first.index + 1} 行指向的 task 文件不可读：${checked.reason ?? '未取得'}` };
-        let body = '';
-        try { body = readFileSync(resolve(root, declared), 'utf8'); } catch (error) { return { present: false, path: declared, reason: `task 文件不可读：${error.code ?? error.message}` }; }
-        const bodyLines = body.split(/\r?\n/);
-        const headingAt = bodyLines.findIndex(line => /^#{1,3}\s+/.test(line));
-        const heading = headingAt < 0 ? null : bodyLines[headingAt].replace(/^#{1,3}\s+/, '').trim();
-        const tokens = value => String(value ?? '').split(/[^A-Za-z0-9\u4e00-\u9fff-]+/).filter(Boolean);
-        const idShaped = /^(?:CARD-\d+|T\d{3,})$/;
-        const headingId = tokens(heading).find(token => idShaped.test(token));
-        const declaredHasTask = tokens(declared).some(token => token === taskId || token.startsWith(`${taskId}-`));
-        if (heading && headingId ? headingId !== taskId : !declaredHasTask) return { present: false, path: declared, reason: `冲突身份：地图任务 ${taskId} 与 ${declared} 的标题「${heading ?? ''}」不一致`, task_id: taskId };
-        const bodyVisible = prdVisible(bodyLines).map(item => item.text);
-        const missing = PRD_TASK_SECTIONS.find(name => !prdFieldValue(bodyVisible, name));
-        if (missing) return { present: false, path: declared, reason: `task 正文缺实质：${missing}`, task_id: taskId, ...common(taskId) };
-        const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(bodyVisible, name));
-        if (missingRow) return { present: false, path: declared, reason: `task 正文缺结果四行：${missingRow}`, task_id: taskId, ...common(taskId) };
-        return {
-          present: true, path: declared, line: headingAt < 0 ? null : headingAt + 1, heading, task_id: taskId,
-          ...common(taskId), reason: '任务地图与 task 正文可读',
-        };
-      }
-    }
-  }
-  // Old same-document layout: `## 任务卡` with H3/H4 task sections.
-  const sectionAt = visible.find(item => /^##\s+任务卡\s*$/.test(item.text))?.index ?? -1;
-  if (sectionAt < 0) return { present: false, path: file, reason: '缺「## 任务卡」节' };
-  let headingAt = -1, heading = null, taskId = null;
-  for (const item of visible) {
-    if (item.index <= sectionAt) continue;
-    if (/^##\s+/.test(item.text)) break;
-    const match = /^#{3,4}\s+(.+?)\s*$/.exec(item.text);
-    if (!match || /空卡模板|四行验收/.test(match[1])) continue;
-    const id = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(match[1])?.[0] ?? null;
-    if (id) { headingAt = item.index; heading = match[1]; taskId = id; break; }
-    if (headingAt < 0) { headingAt = item.index; heading = match[1]; }
-  }
-  if (headingAt < 0) return { present: false, path: file, reason: '「任务卡」节没有任务分节' };
-  if (!taskId) taskId = /(?:CARD-[A-Z0-9-]+|\bT\d{3,}\b|任务\s*\d+)/.exec(heading)?.[0] ?? null;
-  const level = /^(#{1,6})/.exec(lines[headingAt])?.[1]?.length ?? 3;
-  const body = [];
-  for (const item of visible) {
-    if (item.index <= headingAt) continue;
-    const next = /^(#{1,6})\s+/.exec(item.text);
-    if (next && next[1].length <= level) break;
-    body.push(item.text);
-  }
-  const missingField = PRD_TASK_FIELDS.find(name => !prdLabelValue(body, name));
-  if (missingField) return { present: false, path: file, reason: `任务分节缺字段或正文：${missingField}`, task_id: taskId, ...common(taskId) };
-  const resultBlocks = [];
-  let block = null;
-  for (const line of body) {
-    const heading = /^#{3,6}\s+(.+)$/.exec(line);
-    if (heading && /结果|验收/.test(heading[1])) { block = []; resultBlocks.push(block); continue; }
-    if (block) block.push(line);
-  }
-  if (resultBlocks.length) {
-    for (const [index, lines] of resultBlocks.entries()) {
-      const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(lines, name));
-      if (missingRow) return { present: false, path: file, reason: `第 ${index + 1} 个结果缺四行：${missingRow}`, task_id: taskId, ...common(taskId) };
-    }
-  } else {
-    const missingRow = PRD_RESULT_ROWS.find(name => !prdLabelValue(body, name));
-    if (missingRow) return { present: false, path: file, reason: `任务分节缺结果四行：${missingRow}`, task_id: taskId, ...common(taskId) };
-  }
-  return {
-    present: true, path: file, line: headingAt + 1, heading, task_id: taskId,
-    ...common(taskId), reason: provider ? '同稿任务分节与提供者可读' : '同稿任务分节可读；PRD 头缺「> 写入者：」行，提供者未取得',
-  };
-}
-
   const currentStage = reports.find(row => row.stage === stage);
   const current = selectedStep !== undefined
     ? currentStage?.steps.find(row => row.step_id === selectedStep)
     : currentStage?.steps.find(row => !['completed', 'not_applicable'].includes(row.state));
-  const prdTask = card && current ? prdTaskSectionFact({ stage, stepId: current.step_id, materialRoot, taskPath }) : null;
   const autoTranslation = card && selectedStep === undefined && current
     && TRANSLATION_STEP_SOURCES.get(current.source)?.step_slug === current.step_slug;
   // An automatic cursor has not evaluated the step-specific approval or
@@ -4470,18 +4335,10 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
         : '需要真实用户答复；未答停在本步。'
       : '缺少本步必需输入时停止该路径，保留原因、负责人和恢复条件。'}可读或 exit 0 不代表完成；按本步判据独立核对。`,
     paths: [...new Set([...current.skill_refs.map(ref => `${ref.file}#${ref.anchor}`), current.source,
-      ...(prdTask?.present ? [prdTask.path] : []),
       (current.evidence.find(item => item.present === true) ?? current.evidence.find(item => item.ref && !item.ref.endsWith('/') && item.kind !== 'task_original_ref'))?.ref].filter(Boolean))],
     evidence: [
       ...(current.evidence.length ? current.evidence : [{ ref: current.evidence_location, present: false, reason: '尚未取得具名原件' }]),
-      ...(prdTask ? [{
-        kind: 'prd_task_section',
-        ref: prdTask.present ? `${prdTask.path}:${prdTask.line}` : prdTask.path,
-        present: prdTask.present === true,
-        reason: prdTask.reason,
-      }] : []),
     ],
-    ...(prdTask ? { task_section: prdTask } : {}),
     self_check: `node tools/cli/check-stage-steps.mjs --stage=${stage} --step=${current.step_id} --card --task-path=${taskPath}${materialRoot ? ` --material-root=${materialRoot}` : ''}${runId ? ` --run-id=${runId}` : ''}${phase ? ` --phase=${phase}` : ''}${commit ? ` --commit=${commit}` : ''}`,
     requires_user_reply: current.requires_user_reply,
   } : null;

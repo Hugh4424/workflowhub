@@ -102,7 +102,6 @@ const MATERIAL_CWD = process.env.WORKFLOWHUB_P3_MATERIAL_ROOT
 // P3 卡第 166–178 行：真实步骤入口 → 声明的文件及目标锚。
 const DESIGNATED = [
   { stage: "make-decision", step: 9, slug: "module-convergence", file: "skills/decision-maker/SKILL.md", anchor: "package-convergence" },
-  { stage: "build-prd", step: 4, slug: "expand-single-prd", file: "skills/task-maker/SKILL.md", anchor: "expand-task-section" },
   { stage: "build-plan", step: 6, slug: "spec-plan", file: "skills/phase-maker/SKILL.md", anchor: "八步" },
   { stage: "build-code", step: 2, slug: "write-red-tests", file: "skills/run-phase/SKILL.md", anchor: "step-write-red-tests" },
   { stage: "build-code", step: 3, slug: "implement-change", file: "skills/run-phase/SKILL.md", anchor: "step-implement-change" },
@@ -114,7 +113,7 @@ const DESIGNATED = [
   { stage: "build-code", step: 9, slug: "analyze-review-findings", file: "skills/run-phase/SKILL.md", anchor: "step-analyze-review-findings" },
 ];
 const NEW_SKILLS = ["task-maker", "phase-maker", "run-phase"];
-const NEW_SKILL_CONSUMER = { "task-maker": "build-prd", "phase-maker": "build-plan", "run-phase": "build-code" };
+const NEW_SKILL_CONSUMER = { "phase-maker": "build-plan", "run-phase": "build-code" };
 const NEW_SKILL_BUNDLES = NEW_SKILLS.map(name => `skills/${name}/skill-bundle.json`);
 
 const strip = value => String(value ?? "").trim();
@@ -565,7 +564,7 @@ function parseInlineList(value) {
   return inner.split(",").map(item => strip(item).replace(/^["']|["']$/g, "")).filter(Boolean);
 }
 
-test("ORACLE-SKILL-USE 登记：catalog.yaml 与四个 skill-deps.yaml 指向真实消费者", () => {
+test("ORACLE-SKILL-USE 登记：catalog.yaml 与三个 skill-deps.yaml 指向真实消费者", () => {
   const catalog = catalogEntries(readText("skills/catalog.yaml"));
   assert.ok(catalog.length > 0, "skills/catalog.yaml 未解析出任何 skills 条目");
   const decision = catalog.find(entry => entry.name === "decision-maker");
@@ -578,15 +577,18 @@ test("ORACLE-SKILL-USE 登记：catalog.yaml 与四个 skill-deps.yaml 指向真
     assert.ok(entry, `skills/catalog.yaml 缺新技能 ${name} 的登记条目`);
     assert.equal(entry.path, `skills/${name}/SKILL.md`, `catalog 的 ${name} path 不是 skills/${name}/SKILL.md`);
     const consumer = NEW_SKILL_CONSUMER[name];
-    assert.ok((entry.stages ?? []).includes(consumer),
-      `catalog 的 ${name} used_by_stages 未指向真实消费者 ${consumer}：${JSON.stringify(entry.stages)}`);
-    const unknown = (entry.stages ?? []).filter(stage => !["make-decision", "build-prd", "build-plan", "build-code"].includes(stage));
+    if (consumer === undefined) {
+      assert.deepEqual(entry.stages ?? [], [], `catalog 的 ${name} 只保留规划任务审查，不再挂到退役 build-prd 阶段`);
+    } else {
+      assert.ok((entry.stages ?? []).includes(consumer),
+        `catalog 的 ${name} used_by_stages 未指向真实消费者 ${consumer}：${JSON.stringify(entry.stages)}`);
+    }
+    const unknown = (entry.stages ?? []).filter(stage => !["make-decision", "build-plan", "build-code"].includes(stage));
     assert.equal(unknown.length, 0, `catalog 的 ${name} used_by_stages 含不存在的阶段：${unknown.join("、")}`);
   }
 
   const deps = [
     { stage: "make-decision", skill: "decision-maker" },
-    { stage: "build-prd", skill: "task-maker" },
     { stage: "build-plan", skill: "phase-maker" },
     { stage: "build-code", skill: "run-phase" },
   ];
@@ -596,14 +598,14 @@ test("ORACLE-SKILL-USE 登记：catalog.yaml 与四个 skill-deps.yaml 指向真
     assert.ok(existsSync(path), `缺 ${ref}`);
     const text = readText(ref);
     const registered = text.split(/\r?\n/).some(line => new RegExp(`^\\s*- name:\\s*${escapeRegExp(skill)}\\s*$`).test(line));
-    assert.ok(registered, `${ref} 没有登记 ${skill}（P3 要求四个阶段依赖表登记真实消费者）`);
+    assert.ok(registered, `${ref} 没有登记 ${skill}（P3 要求当前阶段依赖表登记真实消费者）`);
     assert.ok(new RegExp(`path:\\s*skills/${escapeRegExp(skill)}/SKILL\\.md`).test(text),
       `${ref} 登记 ${skill} 的 path 不是 skills/${skill}/SKILL.md`);
     assert.ok(existsSync(join(ROOT, "skills", skill, "SKILL.md")), `skills/${skill}/SKILL.md 不存在，登记指向失效路径`);
   }
 });
 
-test("ORACLE-SKILL-USE 内核升版：内核版本与四个入口「入口版本」逐字一致且已升版", () => {
+test("ORACLE-SKILL-USE 内核升版：内核版本与三个入口「入口版本」逐字一致且已升版", () => {
   const kernelRef = "skills/unit-kernel/SKILL.md";
   const kernel = readText(kernelRef);
   const front = /^---\n([\s\S]*?)\n---/.exec(kernel)?.[1] ?? "";
@@ -617,7 +619,7 @@ test("ORACLE-SKILL-USE 内核升版：内核版本与四个入口「入口版本
   assert.notEqual(version, "1.0.0",
     `${kernelRef} 仍是 v1.0.0：内核正文自己写明本阶段内容增量须与四入口同批升版（P2 留下的缺口由 P3 收），` +
     `只把四处入口对齐 v1.0.0 不算生效`);
-  for (const stage of ["make-decision", "build-prd", "build-plan", "build-code"]) {
+  for (const stage of ["make-decision", "build-plan", "build-code"]) {
     const ref = `workflows/${stage}/SKILL.md`;
     const entryVersion = /入口版本[：:]\s*`?v?(\d+\.\d+\.\d+)/.exec(readText(ref))?.[1] ?? null;
     assert.ok(entryVersion, `${ref} 缺「入口版本：vX.Y.Z」行`);
@@ -635,8 +637,12 @@ test("ORACLE-SKILL-USE 清单一致：build-skill-manifests --check 退出 0，m
     const entry = (manifest.skills ?? []).find(item => item.name === name);
     assert.ok(entry, `repo-skills.manifest.json 缺新技能 ${name}，与 catalog 不一致`);
     assert.equal(entry.path, `skills/${name}/SKILL.md`, `manifest 的 ${name} path 不是 skills/${name}/SKILL.md`);
-    assert.ok((entry.used_by_stages ?? []).includes(NEW_SKILL_CONSUMER[name]),
-      `manifest 的 ${name} used_by_stages 未指向真实消费者 ${NEW_SKILL_CONSUMER[name]}：${JSON.stringify(entry.used_by_stages)}`);
+    if (NEW_SKILL_CONSUMER[name] === undefined) {
+      assert.deepEqual(entry.used_by_stages ?? [], [], `manifest 的 ${name} 不再挂到退役 build-prd 阶段`);
+    } else {
+      assert.ok((entry.used_by_stages ?? []).includes(NEW_SKILL_CONSUMER[name]),
+        `manifest 的 ${name} used_by_stages 未指向真实消费者 ${NEW_SKILL_CONSUMER[name]}：${JSON.stringify(entry.used_by_stages)}`);
+    }
   }
   // 三个技能包的文件都应真实存在（bundle 与 manifest 指同一批原字节）。
   for (const name of NEW_SKILLS) {
