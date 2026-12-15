@@ -60,6 +60,7 @@
 | U-09 | 明确选项采纳 | F-04 补为 P3 验收；G-04/G-05/G-06 补齐；wh-review scripts 加回 P2 写集并指定签核人 | 允许 | `quality/evidence/decision-log-refs/talk/2026-12-15-011-detail-review-dispositions.json` | 2026-12-15 | 全部 |
 | U-10 | 明确选项采纳 | P2 execution_files 通道签核人=wh-review owner + T008 原写主（角色；具体个人未点名） | 允许 | `quality/evidence/decision-log-refs/talk/2026-12-15-012-p2-signer.json` | 2026-12-15 | P2 |
 | U-11 | 真实答复 | 确认，可以收口当前任务的make-decision阶段了，不应该直接开始build-code！请按照make-decision流程完成收口 | 允许 | `quality/evidence/human-confirmations/2026-12-15-001-make-decision-confirm.json` | 2026-12-15 | 全部 |
+| U-12 | 真实答复 | 别让我决定，你仔细看看怎么办，最终使用talk-with-zhipeng技能和我沟通 | 允许 | `quality/evidence/decision-log-refs/talk/2026-12-15-013-user-delegation.json` | 2026-12-15 | 全部 |
 
 #### 需求确认答复行
 
@@ -182,6 +183,7 @@
 - 历史快照（已被本轮 detail/whole/用户 011 处置替代，只读，不作当前输入）：`spec.md` `343a9297…`、`phases/index.md` `d2e39863…`、P1 Phase `a569e0f6…`、P2 Phase `8ba128a1…`、P3 Phase `34dc9c68…`、P3 spec-delta `37170418…`；P2 Phase `5d1490b7…`（build-code 启动时就绪探针修正前，被 `cc0a61a4…` 替代）；P1 Phase `502dceeb…`（写入集行标签修正前，被 `c5732596…` 替代）。
 - build-code 启动材料事实（2026-12-15）：用户授权原件 `quality/evidence/human-confirmations/2026-12-15-002-build-code-authorized.json`（真实答复“现在授权启动 build-code”）；committed 基线 `48717f7c…`；P1 就绪入口通过（facts `P1/T001`）；P2 就绪入口首次运行报 `ORACLE-PHASE-READINESS`：`git status --short` 不在只读探针白名单，已按 Phase 的停止/恢复把该行改为人判行并保留 old ref，AC/范围/验收未变；`spec.md` 未改，其来源清单 sha 是 spec 写入时快照，当前绑定以上一条为准。
 - P1 代码审材料缺陷（2026-12-15）：OCR 入口读 P1 写入集为空（`write_set=[]`）→ review packet 的 `diff/changes.md` 0 字节、2 条 blocking「diff 块为空」。根因：P1 Phase 机器字段写成 `- **写入集**（推荐，不校验）：`，validator 解析不到；P2/P3 为 `- **写入集**：`。已按 Phase 写主职责改为 `- **写入集**：`（7 路径原样，新 sha `c5732596…`；旧 `502dceeb…` 入历史快照），由原 OCR 入口重发；AC/范围/验收未变。OCR 原件 `quality/reviews/2026-12-15-005-build-code-phase-p1.json` 保留，不改写。
+- build-code 期 lead 决定（2026-12-15，按用户 U-12 委任；不是用户逐项确认，用户可否决）：`quality/evidence/build-code/lead-decisions-2026-12-15-closeout.md`：D-01 P2 `execution_files` 通道签核（签核人点名 wh-review owner/T008 原写主为 lead 承接，签核原件 `quality/evidence/build-code/P2/channel-calibration.md`；批准 allowlist 与两 scripts 的单个顶层 `{ref,sha256}` 解析/派发，schema 仍 DO NOT TOUCH；未验证前通道项 incomplete）；D-02 成本三项按 O1 具名例外不设；D-03 P1 无 SCN 表例外确认；D-04 接受 T008 卡 18 条映射（O11 追溯补充）；D-05 WHOLE-F-11 保持具名缺口不阻塞。以上不改 spec/Phase 的 AC、范围或验收。
 - 校验：`validatePostPhaseContract` ok=true/errors=0；`run-checks --material-root` PASS/ALL CHECKS PASSED；markdownlint 0 error；验收对象 producer 检查 `ok=true`；15 条 AC 有模板标签、证据计划七项、测试计划四要素。
 - detail 同源（needs_revision，F-01..F-07）：F-01 记录缺口已补 009/010；其余已按 `quality/evidence/detail-review/disposition.md` 处置（含 P3 独立接手、P1/P3 指针、包表 sha、scripts）。全套文件审（11 findings）：G-04/G-05/G-06 结构已补；P1 绑定、P2 T003 测试、来源 sha、P2 消费者、P1 词表、P1/P2 待并入已修；F-11 长行仍未整理。
 - 异源 detail：3 completed（kimi/pro、codex/medium、pi/flash）、1 failed（antigravity/flash），共 HD-01..HD-08；原件 `quality/evidence/detail-review/hetero-out/hetero-third-review.stdout.txt`；处置见下节。
