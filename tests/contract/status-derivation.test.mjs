@@ -666,7 +666,55 @@ describe('T004 public status current_close by route', () => {
     const headClose = await taskCloseMain(['status', '--project=workflowhub', `--task=${id}`, `--task-path=${taskDir}`], { cwd: worktree });
     expect(headClose.physical_delivery.action).toMatchObject({ state: 'waiting' });
     expect(headClose.physical_delivery.action.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'AUTHORIZATION_HEAD_MISMATCH' })]));
+    // OCR-032-12 / STD-R-09: the derived task-branch push grant (push-task) is
+    // its own scope. Removing it must leave L-04 and the physical action
+    // waiting; folding it into target push would hide the missing grant.
+    const pushGrants = saved.filter(([path]) => JSON.parse(readFileSync(path, 'utf8')).operation === 'push');
+    expect(pushGrants.length).toBe(2);
+    const taskPush = pushGrants.find(([path]) => JSON.parse(readFileSync(path, 'utf8')).branch === prepared.plan.task_branch);
+    expect(taskPush).toBeTruthy();
+    rmSync(taskPush[0]);
+    const narrowed = t004Status(f, 'make-decision');
+    expect(narrowed.ok, JSON.stringify(narrowed)).toBe(true);
+    const narrowedClose = narrowed.value.current_close;
+    const narrowedL04 = narrowedClose.route_state.items.find((item) => item.id === 'L-04');
+    expect(narrowedL04.result).not.toBe('complete');
+    expect(narrowedL04.action.state).toBe('waiting');
+    expect(narrowedL04.action.state).toBe(narrowedClose.domains.physical_delivery.action.state);
+    expect(narrowedClose.domains.physical_delivery.action.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: 'AUTHORIZATION_NARROWED', message: expect.stringContaining('push-task') })]));
+    writeFileSync(taskPush[0], taskPush[1]);
+    // SPEC-R-06 P1 side: source_refs are portable relative originals/symbol refs.
+    for (const item of restored.value.current_close.route_state.items) for (const ref of item.source_refs) {
+      expect(ref.startsWith('/'), ref).toBe(false);
+      expect(ref.endsWith('/'), ref).toBe(false);
+    }
+    for (const ref of restored.value.current_close.route_state.source_refs) {
+      expect(ref.startsWith('/'), ref).toBe(false);
+      expect(ref.endsWith('/'), ref).toBe(false);
+    }
     for (const [path, body] of saved) writeFileSync(path, body);
     expect(readFileSync(join(taskDir, 'task.json'))).toEqual(taskJsonBefore);
+  });
+
+  it('ORACLE-STATUS-SURFACE: C-02 compares the published terminal review sha256, not only its ref', async () => {
+    const x = await terminalFixture();
+    expect(x.run(x.publish()).ok).toBe(true);
+    const factsPath = join(x.f.task.taskPath, 'facts.jsonl');
+    const lines = readFileSync(factsPath, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+    const row = lines.find((entry) => entry.record_kind === 'stage' && entry.stage === 'build-code' && entry.terminal_assessment_ref);
+    expect(row).toBeTruthy();
+    row.review_origin = 'conducted';
+    row.review_result_ref = { ref: x.review.ref, sha256: '0'.repeat(64) };
+    writeFileSync(factsPath, lines.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+    const r = status(x.f);
+    expect(r.ok, JSON.stringify(r)).toBe(true);
+    const c02 = r.value.current_close.route_state.items.find((entry) => entry.id === 'C-02');
+    expect(c02).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'TERMINAL_REVIEW_SHA_MISMATCH', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(c02.review_ref).toEqual({ ref: x.review.ref, sha256: x.review.sha256 });
+    row.review_result_ref = { ref: x.review.ref };
+    writeFileSync(factsPath, lines.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+    const missing = status(x.f);
+    expect(missing.ok).toBe(true);
+    expect(missing.value.current_close.route_state.items.find((entry) => entry.id === 'C-02')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'TERMINAL_REVIEW_SHA_MISSING' })] });
   });
 });

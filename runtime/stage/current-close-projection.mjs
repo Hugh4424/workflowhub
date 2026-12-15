@@ -64,7 +64,7 @@ function actionGap(code, message, owner = CLOSE_OWNER, recovery_condition = CLOS
  * `originals` carries the already-read originals plus the current `plan_ref`
  * and the action's required `operations`.
  */
-function resolveActionAuthorization(action, originals = {}) {
+export function resolveActionAuthorization(action, originals = {}) {
   if (!action || typeof action !== "object" || Array.isArray(action)) {
     return { state: "unknown", gaps: [actionGap("ACTION_UNKNOWN", "动作对象不可读；不能判为可执行", "动作来源 owner", "补齐动作对象后重读")] };
   }
@@ -148,7 +148,13 @@ function resolveActionAuthorization(action, originals = {}) {
     if (planInfo) {
       const allowedHeads = headsFor(rawOperation);
       if (!allowedHeads.length) { headUnverified.push(rawOperation); continue; }
-      if (!candidates.some((grant) => allowedHeads.includes(grant.head))) { headMismatches.push(rawOperation); continue; }
+      // Align with the execution entry: it takes the latest matching grant
+      // (filename order in this task's authorization directory) and rejects
+      // when that grant's HEAD does not cover the transaction. An older grant
+      // with a valid HEAD must not mask the newer one.
+      const latest = [...candidates].sort((left, right) =>
+        String(left.ref ?? left.path ?? "").localeCompare(String(right.ref ?? right.path ?? ""))).at(-1);
+      if (!allowedHeads.includes(latest.head)) { headMismatches.push(rawOperation); continue; }
     }
   }
   if (missingOperations.length || headMismatches.length || headUnverified.length) {
@@ -193,7 +199,12 @@ function physicalInputOf(close) {
 
 function operationsOf(plan) {
   if (!Array.isArray(plan?.steps)) return [];
-  return [...new Set(plan.steps.map((step) => (typeof step === "string" ? step : known(step?.operation) ? step.operation : known(step?.step_id) ? step.step_id : null)).filter(known))];
+  const base = [...new Set(plan.steps.map((step) => (typeof step === "string" ? step : known(step?.operation) ? step.operation : known(step?.step_id) ? step.step_id : null)).filter(known))];
+  // The execution entry derives the task-branch publication grant from
+  // merge/push when the plan declares `task_branch_push`; the read face must
+  // check that same derived scope instead of ignoring it.
+  if (plan?.task_branch_push && (base.includes("merge") || base.includes("push")) && !base.includes("push-task")) base.push("push-task");
+  return base;
 }
 
 function physicalAction(close, input, plan, fields) {

@@ -434,3 +434,38 @@ describe("T002 additional named authorization failures (STD-T-03)", () => {
     expect(physical.action.gaps[0].message).toContain(confirmed.confirmation_ref);
   });
 });
+
+describe("T002 latest matching grant and push-task scope (OCR-032-12/13, STD-R-09/R-10)", () => {
+  const action = { state: "unknown", kind: "external", actor: "close-operator", object: "close plan", source_ref: PLAN_REF, recovery_condition: "resume", required: true, gaps: [] };
+  const confirmation = { ref: "quality/evidence/human-confirmations/2026-10-03-001-close-confirmed.json", stage: "build-code", decision: "confirmed", reply: "approve", material_refs: [PLAN_REF], covers_plan: true };
+  const planInfo = {
+    plan_ref: PLAN_REF,
+    plan: { task_branch: "task/workflowhub/task", target_branch: "main", source_head: "1".repeat(40), target_head: "2".repeat(40) },
+    confirmations: [confirmation], unreadable: [],
+  };
+  const grant = (name, operation, branch, head) => ({ ref: `quality/evidence/git-authorizations/${name}.json`, operation, branch, head, confirmation_ref: confirmation.ref });
+
+  it("ORACLE-CLOSE-ACTION: the latest matching grant decides HEAD coverage instead of any older valid grant", () => {
+    const oldValid = grant("2026-10-03-001-authorize-commit", "commit", "task/workflowhub/task", "1".repeat(40));
+    const newInvalid = grant("2026-10-03-002-authorize-commit", "commit", "task/workflowhub/task", "f".repeat(40));
+    expect(closeProjection.resolveActionState(action, { ...planInfo, operations: ["commit"], authorizations: [oldValid, newInvalid] })).toBe("waiting");
+    const judged = closeProjection.resolveActionAuthorization(action, { ...planInfo, operations: ["commit"], authorizations: [oldValid, newInvalid] });
+    expect(judged.gaps.map((gap) => gap.code)).toContain("AUTHORIZATION_HEAD_MISMATCH");
+    const oldInvalid = grant("2026-10-03-001-authorize-commit", "commit", "task/workflowhub/task", "f".repeat(40));
+    const newValid = grant("2026-10-03-002-authorize-commit", "commit", "task/workflowhub/task", "1".repeat(40));
+    expect(closeProjection.resolveActionState(action, { ...planInfo, operations: ["commit"], authorizations: [oldInvalid, newValid] })).toBe("allowed");
+  });
+
+  it("ORACLE-CLOSE-ACTION: push-task keeps its own task-branch scope distinct from target-branch push", () => {
+    const pushTask = grant("2026-10-03-001-authorize-push", "push", "task/workflowhub/task", "1".repeat(40));
+    const pushTarget = grant("2026-10-03-002-authorize-push", "push", "main", "2".repeat(40));
+    expect(closeProjection.resolveActionState(action, { ...planInfo, operations: ["push-task", "push"], authorizations: [pushTask, pushTarget] })).toBe("allowed");
+    const noTaskPush = closeProjection.resolveActionAuthorization(action, { ...planInfo, operations: ["push-task", "push"], authorizations: [pushTarget] });
+    expect(noTaskPush.state).toBe("waiting");
+    expect(noTaskPush.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: "AUTHORIZATION_NARROWED", message: expect.stringContaining("push-task") })]));
+    const wrongHead = grant("2026-10-03-001-authorize-push", "push", "task/workflowhub/task", "f".repeat(40));
+    const headMismatch = closeProjection.resolveActionAuthorization(action, { ...planInfo, operations: ["push-task", "push"], authorizations: [wrongHead, pushTarget] });
+    expect(headMismatch.state).toBe("waiting");
+    expect(headMismatch.gaps.map((gap) => gap.code)).toContain("AUTHORIZATION_HEAD_MISMATCH");
+  });
+});

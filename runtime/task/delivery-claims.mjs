@@ -24,12 +24,13 @@
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { phaseFilesFromIndex } from "./material-workspace.mjs";
 import { acCardStatuses, applyRefVerdicts, checkEvidencePath, materialFingerprint } from "../stage/stage-content-contracts.mjs";
 import { judgePlanningSteps, planningGateConfig } from "../stage/planning-evidence.mjs";
 import { readTaskFacts } from "./task-store.mjs";
+import { resolveActionAuthorization } from "../stage/current-close-projection.mjs";
 
 export const GATE_RESULTS_DIR = "quality/evidence/gate-results";
 export const REPLAY_CASES_DIR = "quality/evidence/replay-cases";
@@ -1428,8 +1429,11 @@ function planningItems(input, classification, shared) {
       const planningMaterial = (ref) => typeof ref === "string" && (ref === "prd.md" || ref === "decision-log.md" || ref.startsWith("tasks/") || ref.startsWith("specs/") || (taskId !== null && ref.includes(taskId)));
       const rows = (Array.isArray(originals.confirmations) ? originals.confirmations : [])
         .filter((row) => row?.stage === "make-decision"
-          && (row?.decision !== "confirmed" || (Array.isArray(row?.material_refs) && row.material_refs.some(planningMaterial))));
+          && Array.isArray(row?.material_refs) && row.material_refs.some(planningMaterial)
+          && ["confirmed", "rejected", "timeout"].includes(row?.decision));
       const confirmed = rows.filter((row) => row?.decision === "confirmed" && text(row?.reply) && Array.isArray(row?.material_refs) && row.material_refs.some(planningMaterial));
+      // Only rejections for the current planning materials count; historical
+      // confirmations for other materials/stages never keep P-06 partial.
       const rejected = rows.filter((row) => row?.decision === "rejected");
       if (!confirmed.length) { result = "missing"; coverage = "covered"; gaps = [{ code: "PLANNING_CONFIRMATION_MISSING", message: rows.length ? "既有确认原件只有被拒绝或未确认的答复" : "缺该路线需要的既有规划确认/决定原件（或原件不在规划 stage/材料范围）", owner, recovery_condition: "按既有入口记录对该规划步骤的 confirmed 答复后重读；不自动确认。" }]; }
       else if (rejected.length) { result = "partial"; coverage = "covered"; gaps = [{ code: "PLANNING_CONFIRMATION_PARTIAL", message: `${rejected.length} 份既有确认原件被拒绝；部分原件未覆盖`, owner, recovery_condition: "按既有入口重新取得未覆盖步骤的确认答复后重读。" }]; }
@@ -1506,6 +1510,48 @@ function lightTestCommand(argv) {
   if (/(?:^|\/)(npx|pnpm|yarn|npm)$/.test(exe) && args.some((arg) => /(?:^|\/)(vitest|jest|pytest|mocha)$/.test(arg))) return true;
   return false;
 }
+// Stage window for the light route: receipts are only current evidence for
+// the stage that produced them. A stage with its own facts row runs from its
+// last recorded creation time until the next stage row; a make-decision read
+// with no make-decision row is bounded by the first implementation-stage row.
+function lightStageWindow(rows, stage) {
+  const entries = (Array.isArray(rows) ? rows : [])
+    .filter((row) => row?.record_kind === "stage" && text(row.stage))
+    .map((row) => ({ stage: row.stage, at: Date.parse(String(row.created_at ?? "")) }))
+    .filter((row) => Number.isFinite(row.at))
+    .sort((left, right) => left.at - right.at || String(left.stage).localeCompare(String(right.stage)));
+  if (!entries.length) return { start: null, end: null };
+  const target = entries.filter((row) => row.stage === stage);
+  if (target.length) {
+    const start = target.at(-1).at;
+    const next = entries.find((row) => row.at > start && row.stage !== stage);
+    return { start, end: next ? next.at : null };
+  }
+  if (stage === "make-decision") {
+    const other = entries.find((row) => row.stage !== stage);
+    if (other) return { start: null, end: other.at };
+  }
+  return { start: null, end: null };
+}
+function lightTestTargets(receipt) {
+  const argv = Array.isArray(receipt?.argv) ? receipt.argv : [];
+  const targets = new Set();
+  let skipNext = false;
+  for (const arg of argv) {
+    if (skipNext) { skipNext = false; continue; }
+    if (arg === "--exclude" || arg === "--config" || arg === "-c" || arg === "--reporter" || arg === "--outputFile") { skipNext = true; continue; }
+    if (/^--(?:exclude|config|reporter|outputFile)=/.test(arg)) continue;
+    if (typeof arg === "string" && /(?:^|\/)[^/\s]+\.(?:test|spec)\.(?:[cm]?jsx?|mjs)$/.test(arg)) targets.add(arg);
+  }
+  return [...targets];
+}
+// Applicable light-route native receipts. Selection is explicit: task identity
+// (task_id when present, cwd and output inside this task), a test/verification
+// command shape, the current stage window (lower and upper bounds), and the
+// latest receipt per command surface. Older failures stay as history; a RED or
+// superseded failure covered by a later green receipt is history, not the
+// current result. Malformed receipt-shaped JSON is recorded as invalid with
+// its ref instead of silently dropping the evidence fault.
 function readLightExecutionReceipts({ taskPath, stage } = {}) {
   if (!text(taskPath)) return { receipts: null, reason: "taskPath is unavailable" };
   const root = resolve(taskPath);
@@ -1513,40 +1559,41 @@ function readLightExecutionReceipts({ taskPath, stage } = {}) {
   try { manifest = JSON.parse(readFileSync(join(root, "task.json"), "utf8")); }
   catch { manifest = null; }
   const taskId = text(manifest?.task_id) ? manifest.task_id : basename(root);
-  let windowStart = null;
-  try {
-    const rows = readTaskFacts(root);
-    const stageRow = [...rows].reverse().find((row) => row?.record_kind === "stage" && row.stage === (text(stage) ? stage : "make-decision"));
-    const created = Date.parse(String(stageRow?.created_at ?? ""));
-    if (Number.isFinite(created)) windowStart = created;
-  } catch { /* no facts: no stage window to apply */ }
+  let window = { start: null, end: null };
+  try { window = lightStageWindow(readTaskFacts(root), text(stage) ? stage : "make-decision"); }
+  catch { /* no facts: no stage window to apply */ }
   const allowedCwds = new Set([root, manifest?.target_repo_root, manifest?.workspace_root, manifest?.target_repo_root ? resolve(dirname(manifest.target_repo_root), `${basename(manifest.target_repo_root)}-${manifest.task_id ?? basename(root)}`) : null].filter((value) => typeof value === "string" && value));
   let names;
   try { names = readdirSync(join(root, "quality", "tests")).filter((name) => name.endsWith(".json")).sort(); }
-  catch (error) { if (error.code === "ENOENT") return { receipts: [] }; return { receipts: null, reason: error.message }; }
-  const receipts = [], history = [], ignored = [];
+  catch (error) { if (error.code === "ENOENT") return { receipts: [], invalid: [], history: [], ignored: [] }; return { receipts: null, reason: error.message }; }
+  const receipts = [], history = [], ignored = [], invalid = [];
   for (const name of names) {
     const ref = `quality/tests/${name}`;
     let value;
     try { value = JSON.parse(readFileSync(join(root, "quality", "tests", name), "utf8")); }
-    catch { continue; }
-    if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-    if (!Array.isArray(value.argv) || !value.argv.length || !value.argv.every((entry) => typeof entry === "string")) continue;
-    if (!Number.isInteger(value.exit_code) || !text(value.cwd)) continue;
+    catch (error) { invalid.push({ ref, reason: "invalid-json", message: error.message }); continue; }
+    if (!value || typeof value !== "object" || Array.isArray(value)) { invalid.push({ ref, reason: "not-an-object" }); continue; }
+    // `cwd` alone is common to non-command reports (e.g. readiness summaries);
+    // a command receipt carries at least one execution field.
+    const receiptShaped = ["argv", "exit_code", "output_ref", "started_at", "ended_at", "signal", "timed_out", "cancelled", "truncated"].some((key) => key in value);
+    if (!receiptShaped) { ignored.push({ ref, reason: "not-a-command-receipt" }); continue; }
+    if (!Array.isArray(value.argv) || !value.argv.length || !value.argv.every((entry) => typeof entry === "string")) { invalid.push({ ref, reason: "missing-argv" }); continue; }
+    if (!Number.isInteger(value.exit_code)) { invalid.push({ ref, reason: "missing-exit-code" }); continue; }
+    if (!text(value.cwd)) { invalid.push({ ref, reason: "missing-cwd" }); continue; }
     if (value.task_id !== undefined && value.task_id !== taskId) { ignored.push({ ref, reason: "foreign-task-id" }); continue; }
     const cwd = resolve(value.cwd);
     if (!allowedCwds.has(cwd)) continue;
     if (!lightTestCommand(value.argv)) { ignored.push({ ref, reason: "not-a-test-verification-command" }); continue; }
     const start = Date.parse(String(value.started_at ?? "")), end = Date.parse(String(value.ended_at ?? ""));
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) { receipts.push({ ref, invalid: "timing" }); continue; }
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) { invalid.push({ ref, reason: "invalid-timing" }); continue; }
     const outputPath = text(value.output_ref) ? resolve(root, value.output_ref) : null;
     if (!outputPath || !outputPath.startsWith(`${root}${sep}`)) { ignored.push({ ref, reason: "output-outside-this-task" }); continue; }
-    if (windowStart !== null && start < windowStart) { history.push({ ref, receipt: value, reason: "before-stage-window" }); continue; }
+    if (window.start !== null && start < window.start) { history.push({ ref, receipt: value, reason: "before-stage-window" }); continue; }
+    if (window.end !== null && start >= window.end) { history.push({ ref, receipt: value, reason: "after-stage-window" }); continue; }
     receipts.push({ ref, receipt: value, output_readable: Boolean(outputPath && existsSync(outputPath)) });
   }
-  const grouped = new Map(), current = [];
+  const grouped = new Map(), latest = [];
   for (const entry of receipts) {
-    if (!entry.receipt) { current.push(entry); continue; }
     const key = entry.receipt.argv.join("\0");
     const list = grouped.get(key) ?? [];
     list.push(entry);
@@ -1554,10 +1601,29 @@ function readLightExecutionReceipts({ taskPath, stage } = {}) {
   }
   for (const list of grouped.values()) {
     list.sort((left, right) => Date.parse(left.receipt.started_at) - Date.parse(right.receipt.started_at) || left.ref.localeCompare(right.ref));
-    current.push(list.at(-1));
+    latest.push(list.at(-1));
     for (const older of list.slice(0, -1)) history.push({ ref: older.ref, receipt: older.receipt, reason: "superseded-by-later-command-receipt" });
   }
-  return { receipts: current, history, ignored, allowedCwds: [...allowedCwds], taskId, windowStart };
+  // A failed run whose test targets are all covered by a later green run (one
+  // superset command or the union of later green commands) is a RED/superseded
+  // history item. Uncovered failures stay current.
+  const green = latest.filter((entry) => entry.receipt.exit_code === 0 && Date.parse(entry.receipt.started_at) >= 0)
+    .map((entry) => ({ at: Date.parse(entry.receipt.started_at), targets: lightTestTargets(entry.receipt) }));
+  const current = [];
+  for (const entry of latest) {
+    if (entry.receipt.exit_code === 0) { current.push(entry); continue; }
+    const targets = lightTestTargets(entry.receipt);
+    if (!targets.length) { current.push(entry); continue; }
+    const covered = new Set();
+    for (const later of green.filter((greenEntry) => greenEntry.at >= Date.parse(entry.receipt.started_at))) for (const target of later.targets) covered.add(target);
+    if (targets.every((target) => covered.has(target))) history.push({ ref: entry.ref, receipt: entry.receipt, reason: "superseded-by-covering-green-receipt" });
+    else current.push(entry);
+  }
+  return {
+    receipts: current, history, ignored, invalid,
+    allowedCwds: [...allowedCwds], taskId,
+    window: { start: window.start, end: window.end },
+  };
 }
 
 function lightStepRows(input, subroute, requiredIds) {
@@ -1597,27 +1663,24 @@ function lightItems(input, classification, shared) {
     let result = "unknown", coverage = "uncovered", gaps = [], raw_result;
     let evidenceDimensions = view.dimensions;
     const nativeReceipts = Array.isArray(light.receipts) ? light.receipts : [];
+    const invalidReceipts = Array.isArray(light.invalid) ? light.invalid : [];
     if (nativeReceipts.length) {
       sourceRefs.unshift(...nativeReceipts.map((entry) => entry.ref));
       const valid = nativeReceipts.filter((entry) => entry.receipt && entry.receipt.exit_code === 0);
-      const invalid = nativeReceipts.filter((entry) => !entry.receipt);
       const failed = nativeReceipts.filter((entry) => entry.receipt && entry.receipt.exit_code !== 0);
       const unreadable = nativeReceipts.filter((entry) => entry.receipt && !entry.output_readable);
-      const latest = (valid.at(-1) ?? nativeReceipts.filter((entry) => entry.receipt).at(-1))?.receipt ?? null;
-      if (latest) {
+      const latestReceipt = (valid.at(-1) ?? nativeReceipts.filter((entry) => entry.receipt).at(-1))?.receipt ?? null;
+      if (latestReceipt) {
         evidenceDimensions = {
-          identity: { task_id: latest.task_id ?? null, ref: nativeReceipts.find((entry) => entry.receipt === latest)?.ref ?? null },
-          location: { cwd: latest.cwd ?? null },
-          time: { started_at: latest.started_at ?? null, ended_at: latest.ended_at ?? null },
-          input: { argv: Array.isArray(latest.argv) ? latest.argv : null },
-          output: { output_ref: latest.output_ref ?? null, readable: Boolean(nativeReceipts.find((entry) => entry.receipt === latest)?.output_readable) },
+          identity: { task_id: latestReceipt.task_id ?? null, ref: nativeReceipts.find((entry) => entry.receipt === latestReceipt)?.ref ?? null },
+          location: { cwd: latestReceipt.cwd ?? null },
+          time: { started_at: latestReceipt.started_at ?? null, ended_at: latestReceipt.ended_at ?? null },
+          input: { argv: Array.isArray(latestReceipt.argv) ? latestReceipt.argv : null },
+          output: { output_ref: latestReceipt.output_ref ?? null, readable: Boolean(nativeReceipts.find((entry) => entry.receipt === latestReceipt)?.output_readable) },
           real_user_action: null, concurrency: null,
         };
       }
-      if (invalid.length) {
-        result = "missing"; coverage = "covered";
-        gaps = [{ code: "LIGHT_RECEIPT_INVALID", message: `轻档原生回执缺 argv/cwd/exit_code/时刻：${invalid.map((entry) => entry.ref).join(", ")}`, owner: ROUTE_OWNERS.runner, recovery_condition: "按既有 capture 入口重新执行并留下原生回执后重读。" }];
-      } else if (failed.length) {
+      if (failed.length) {
         result = "missing"; coverage = "covered";
         gaps = [{ code: "LIGHT_RECEIPT_FAILED", message: `轻档原生回执失败：${failed.map((entry) => `${entry.ref} exit=${entry.receipt.exit_code}`).join(", ")}`, owner: ROUTE_OWNERS.runner, recovery_condition: "按既有命令入口修复后重跑并保留原生回执与输出后重读。" }];
       } else if (unreadable.length) {
@@ -1626,12 +1689,18 @@ function lightItems(input, classification, shared) {
       } else {
         result = "unknown"; coverage = "uncovered";
         gaps = [{ code: "CONCURRENCY_CARRIER_UNCOVERED", message: "当次轻档执行回执通过但没有统一的既有并发/资源域载体；执行类项不判成立", owner: ROUTE_OWNERS.runner, recovery_condition: "由 T009/运行 owner 确认同一时窗与资源域的既有载体或交真实并发原件后重读；P1 不构造正例。" }];
-        if (!latest?.task_id) gaps.push({ code: "EVIDENCE_DIMENSION_MISSING", message: "执行证据缺既有维度：identity（原生回执没有 task_id 身份字段）", owner: ROUTE_OWNERS.runner, recovery_condition: "使用带任务身份绑定的既有回执原件后重读；不新增留证字段。" });
+        if (!latestReceipt?.task_id) gaps.push({ code: "EVIDENCE_DIMENSION_MISSING", message: "执行证据缺既有维度：identity（原生回执没有 task_id 身份字段）", owner: ROUTE_OWNERS.runner, recovery_condition: "使用带任务身份绑定的既有回执原件后重读；不新增留证字段。" });
       }
     } else if (light.receipts === null) {
       gaps = [{ code: "LIGHT_RECEIPT_READER_UNAVAILABLE", message: `轻档原生回执目录不可读：${light.reason ?? "unknown"}`, owner: ROUTE_OWNERS.runner, recovery_condition: "恢复 quality/tests 可读性后重读。" }];
     }
-    if (!nativeReceipts.length && light.receipts !== null && !claims) gaps = [{ code: "LIGHT_RUN_EVIDENCE_UNAVAILABLE", message: "未取得既有 readDeliveryClaims 结果；不显示为已验", owner: ROUTE_OWNERS.runner, recovery_condition: "由既有 readDeliveryClaims 读取当前任务后重读。" }];
+    if (invalidReceipts.length) {
+      // A damaged or incomplete receipt-shaped original is an evidence fault,
+      // not "no receipt": it must not silently fall through to not_applicable.
+      result = "unknown"; coverage = "uncovered";
+      gaps = [{ code: "LIGHT_RECEIPT_INVALID", message: `轻档原生回执损坏或缺必需字段：${invalidReceipts.map((entry) => `${entry.ref}（${entry.reason}）`).join(", ")}`, owner: ROUTE_OWNERS.runner, recovery_condition: "按既有 capture 入口重新执行并留下可读原生回执后重读。" }];
+      raw_result = undefined;
+    } else if (!nativeReceipts.length && light.receipts !== null && !claims) gaps = [{ code: "LIGHT_RUN_EVIDENCE_UNAVAILABLE", message: "未取得既有 readDeliveryClaims 结果；不显示为已验", owner: ROUTE_OWNERS.runner, recovery_condition: "由既有 readDeliveryClaims 读取当前任务后重读。" }];
     else if (!nativeReceipts.length && light.receipts !== null && claims.status === "unavailable") { result = "unavailable"; gaps = [{ code: "LIGHT_RUN_EVIDENCE_UNAVAILABLE", message: `既有交付 claims 读取失败：${claims.reason ?? "unknown"}`, owner: ROUTE_OWNERS.runner, recovery_condition: "恢复既有交付 claims 读面后重读；读取失败不是完成。" }]; }
     else if (!nativeReceipts.length && light.receipts !== null && claims.status === "not_required") { result = "not_applicable"; coverage = "not_applicable"; raw_result = "not_required"; }
     else if (!nativeReceipts.length && light.receipts !== null && claims.status === "pass") {
@@ -1646,15 +1715,16 @@ function lightItems(input, classification, shared) {
       }
       if (claims.closeout?.status === "fail") gaps.push({ code: "CLOSEOUT_FAILED", message: `closeout: ${claims.closeout.gaps?.[0] ?? "fail"}`, owner: ROUTE_OWNERS.close, recovery_condition: "按既有 closeout 原件入口补齐终末证据/四类事实/真实使用者/成本/风险后重读。" });
     }
-    if (!nativeReceipts.length && result === "unknown" && claims?.status === "pass") {
+    if (!nativeReceipts.length && !invalidReceipts.length && result === "unknown" && claims?.status === "pass") {
       for (const dimension of view.missing) gaps.push({ code: "EVIDENCE_DIMENSION_MISSING", message: `执行证据缺既有维度：${dimension}`, owner: ROUTE_OWNERS.runner, recovery_condition: `补齐既有 gate 原件的 ${dimension} 字段后重读；不新增留证字段。` });
     }
     const itemExtra = {};
     if (raw_result) itemExtra.raw_result = raw_result;
-    if ((light.history ?? []).length || (light.ignored ?? []).length) {
+    if ((light.history ?? []).length || (light.ignored ?? []).length || invalidReceipts.length) {
       itemExtra.receipt_selection = {
         history: (light.history ?? []).map((entry) => ({ ref: entry.ref, reason: entry.reason, exit_code: entry.receipt?.exit_code ?? null, started_at: entry.receipt?.started_at ?? null })),
         ignored: light.ignored ?? [],
+        ...(invalidReceipts.length ? { invalid: invalidReceipts.map((entry) => ({ ref: entry.ref, reason: entry.reason })) } : {}),
       };
     }
     items.push(routeItem({
@@ -1664,38 +1734,68 @@ function lightItems(input, classification, shared) {
       action: routeAction({ actor: ROUTE_OWNERS.runner, object: "L-02 实际验证/运行回执", source_ref: firstOpenRef(sourceRefs, "runtime/task/delivery-claims.mjs#readDeliveryClaims"), recovery_condition: gaps[0]?.recovery_condition ?? null }),
     }));
   }
-  // L-03: a review fact, never verification. Read the existing record's own status.
+  // L-03: a review fact, never verification. The existing review record is
+  // only an applicable code-review fact for this task/stage when its version,
+  // identity, code surface, phase scope and (when supplied) reference SHA hold.
+  // A direction/document review or a replaced original never completes it.
   {
     const quality = input.quality ?? null;
     const rawReviewRef = quality?.review_result_ref;
-    // Existing facts rows can carry a string or the older { value, reason }
-    // shape; terminal assessment references use { ref, sha256 }. Accept the two
-    // row shapes without treating a plain object as a path.
-    const ref = typeof rawReviewRef === "string"
-      ? rawReviewRef
-      : (rawReviewRef && typeof rawReviewRef === "object"
-        ? (typeof rawReviewRef.value === "string" ? rawReviewRef.value : typeof rawReviewRef.ref === "string" ? rawReviewRef.ref : null)
-        : null);
+    // Existing facts rows can carry a string, the older { value, reason }
+    // shape, or { ref, sha256 }. Accept all without treating an object as a path.
+    let ref = null, expectedSha = null;
+    if (typeof rawReviewRef === "string") ref = rawReviewRef;
+    else if (rawReviewRef && typeof rawReviewRef === "object" && !Array.isArray(rawReviewRef)) {
+      ref = typeof rawReviewRef.value === "string" ? rawReviewRef.value : typeof rawReviewRef.ref === "string" ? rawReviewRef.ref : null;
+      if (typeof rawReviewRef.sha256 === "string") expectedSha = rawReviewRef.sha256;
+    }
     const sourceRefs = ["tools/cli/stage-runtime.mjs#thinQuality", ref];
+    const stage = text(input.stage) ? input.stage : "make-decision";
+    const taskId = (() => {
+      try { const manifest = JSON.parse(readFileSync(join(resolve(input.taskPath), "task.json"), "utf8")); return text(manifest?.task_id) ? manifest.task_id : null; }
+      catch { return text(input.taskPath) ? basename(resolve(input.taskPath)) : null; }
+    })();
     let result = "unknown", coverage = "uncovered", gaps = [];
-    let record = null, readFailure = null;
+    let record = null, readFailure = null, bytes = null;
     if (text(input.taskPath) && text(ref) && ref.startsWith("quality/reviews/") && !ref.includes("..")) {
-      try { record = JSON.parse(readFileSync(join(resolve(input.taskPath), ref), "utf8")); }
+      try { bytes = readFileSync(join(resolve(input.taskPath), ref)); }
       catch (error) { readFailure = error.code === "ENOENT" ? "missing" : "unreadable"; }
     } else if (text(ref)) readFailure = "invalid";
-    if (!quality) gaps = [{ code: "LIGHT_REVIEW_READER_UNAVAILABLE", message: "未取得既有审查质量读法；不显示为已验", owner: ROUTE_OWNERS.review, recovery_condition: "由既有 thinQuality 读法读取当前 row 后重读。" }];
+    if (quality === null) gaps = [{ code: "LIGHT_REVIEW_READER_UNAVAILABLE", message: "未取得既有审查质量读法；不显示为已验", owner: ROUTE_OWNERS.review, recovery_condition: "由既有 thinQuality 读法读取当前 row 后重读。" }];
     else if (quality.review_origin === "not_run") gaps = [{ code: "REVIEW_NOT_RUN", message: "当前 row 的 review_origin=not_run；既有审查事实未运行", owner: ROUTE_OWNERS.review, recovery_condition: "按既有独立审查入口产出审查事实后重读。" }];
     else if (quality.review_origin === "unavailable") { result = "unavailable"; gaps = [{ code: "REVIEW_UNAVAILABLE", message: "既有审查来源不可用", owner: ROUTE_OWNERS.review, recovery_condition: "恢复既有审查来源后重读；不可用不是通过。" }]; }
     else if (!text(ref)) gaps = [{ code: "REVIEW_FACT_MISSING", message: "审查已运行但缺可打开的质量原件引用", owner: ROUTE_OWNERS.review, recovery_condition: "补齐既有审查原件引用后重读。" }];
     else if (readFailure === "missing") gaps = [{ code: "REVIEW_FACT_MISSING", message: `既有审查原件读不到：${ref}`, owner: ROUTE_OWNERS.review, recovery_condition: "恢复既有审查原件可读性后重读。" }];
     else if (readFailure) { result = "unavailable"; gaps = [{ code: "REVIEW_FACT_UNREADABLE", message: `既有审查原件不可读：${ref}`, owner: ROUTE_OWNERS.review, recovery_condition: "恢复既有审查原件可读性后重读。" }]; }
-    else if (record?.status === "available") { result = "complete"; coverage = "covered"; }
-    else if (["available-with-failures", "incomplete"].includes(record?.status)) { result = "partial"; coverage = "covered"; gaps = [{ code: "REVIEW_FACT_PARTIAL", message: `既有审查记录含失败/未覆盖来源：status=${record.status}`, owner: ROUTE_OWNERS.review, recovery_condition: "补齐失败/未覆盖来源或重跑该审查后重读；只显示事实，不证明行为通过。" }]; }
-    else if (record?.status === "unavailable") { result = "unavailable"; gaps = [{ code: "REVIEW_UNAVAILABLE", message: "既有审查记录 status=unavailable", owner: ROUTE_OWNERS.review, recovery_condition: "恢复既有审查来源后重读。" }]; }
-    else gaps = [{ code: "REVIEW_FACT_UNKNOWN", message: `既有审查记录 status=${record?.status ?? "unknown"}；不能判为已验`, owner: ROUTE_OWNERS.review, recovery_condition: "核对既有审查记录后重读。" }];
+    else {
+      if (expectedSha && sha256(bytes) !== expectedSha) {
+        result = "missing"; coverage = "covered";
+        gaps = [{ code: "REVIEW_FACT_SHA_MISMATCH", message: `既有审查原件字节与引用 sha256 不符（替换引用）：${ref}`, owner: ROUTE_OWNERS.review, recovery_condition: "重新取得原审查原件或按真实 sha256 重读；不把替换件当审查事实。" }];
+      } else {
+        try { record = JSON.parse(bytes.toString("utf8")); } catch { record = null; }
+        const lightImplementation = stage === "make-decision" && record?.stage === "build-code"
+          && record?.review_scope === "phase" && record?.subject_kind === "phase"
+          && (record?.review_kind ?? null) === null;
+        const invalid = !record ? "不是可解析 JSON"
+          : record.version !== "wh-review-result.v1" ? `version 不是 wh-review-result.v1（${record.version ?? "缺"}）`
+            : record.authoritative !== false ? "authoritative 不是 false"
+              : !taskId || record.task_id !== taskId ? `task_id 不是当前任务（${record.task_id ?? "缺"}）`
+                : record.stage !== stage && !lightImplementation ? `stage 不是 ${stage}（${record.stage ?? "缺"}）`
+                  : record.review_scope !== "phase" ? `review_scope 不是 phase（${record.review_scope ?? "缺"}；方向/文档审查不适用）`
+                    : record.subject_kind !== "phase" ? `subject_kind 不是 phase（${record.subject_kind ?? "缺"}）`
+                      : record.surface !== "code" ? `surface 不是 code（${record.surface ?? "缺"}；不是代码审查面）` : null;
+        if (invalid) {
+          result = "missing"; coverage = "covered";
+          gaps = [{ code: "REVIEW_FACT_INVALID", message: `既有审查原件身份/版本/审查面校验失败：${invalid}；ref=${ref}`, owner: ROUTE_OWNERS.review, recovery_condition: "按既有独立审查入口产出当前任务适用代码审查原件后重读；不把方向审或替换件当审查完成。" }];
+        } else if (record.status === "available") { result = "complete"; coverage = "covered"; }
+        else if (["available-with-failures", "incomplete"].includes(record.status)) { result = "partial"; coverage = "covered"; gaps = [{ code: "REVIEW_FACT_PARTIAL", message: `既有审查记录含失败/未覆盖来源：status=${record.status}`, owner: ROUTE_OWNERS.review, recovery_condition: "补齐失败/未覆盖来源或重跑该审查后重读；只显示事实，不证明行为通过。" }]; }
+        else if (record.status === "unavailable") { result = "unavailable"; gaps = [{ code: "REVIEW_UNAVAILABLE", message: "既有审查记录 status=unavailable", owner: ROUTE_OWNERS.review, recovery_condition: "恢复既有审查来源后重读。" }]; }
+        else gaps = [{ code: "REVIEW_FACT_UNKNOWN", message: `既有审查记录 status=${record?.status ?? "unknown"}；不能判为已验`, owner: ROUTE_OWNERS.review, recovery_condition: "核对既有审查记录后重读。" }];
+      }
+    }
     items.push(routeItem({
       id: "L-03", title: "适用独立审查事实", result, coverage, source_refs: sourceRefs, gaps,
-      evidence_dimensions: { identity: record ? { task_id: record.task_id ?? null, stage: record.stage ?? null, ref } : null, location: null, time: null, input: null, output: null, real_user_action: null, concurrency: null },
+      evidence_dimensions: { identity: record ? { task_id: record.task_id ?? null, stage: record.stage ?? null, ref, sha256: expectedSha } : null, location: null, time: null, input: null, output: null, real_user_action: null, concurrency: null },
       action: routeAction({ actor: ROUTE_OWNERS.review, object: "L-03 适用独立审查事实", source_ref: firstOpenRef(sourceRefs, "tools/cli/stage-runtime.mjs#thinQuality"), recovery_condition: gaps[0]?.recovery_condition ?? null }),
     }));
   }
@@ -1717,50 +1817,37 @@ function lightItems(input, classification, shared) {
       // make-decision confirmation with unrelated materials is not an
       // authorization for a close.
       const confirmed = rows.filter((row) => row?.decision === "confirmed" && text(row?.reply) && row?.covers_plan === true && Array.isArray(row?.material_refs) && row.material_refs.includes(planRef));
-      const rejected = rows.filter((row) => row?.decision === "rejected");
+      // A rejected confirmation only belongs to the current item when it
+      // references this same plan; older/other-plan rejections stay history.
+      const rejected = rows.filter((row) => row?.decision === "rejected" && Array.isArray(row?.material_refs) && row.material_refs.includes(planRef));
       const confirmationFailures = (Array.isArray(originals.failures) ? originals.failures : []).filter((failure) => failure && failure.kind === "confirmation" && text(failure.code));
       if (!confirmed.length) {
         result = "missing"; coverage = "covered";
         gaps = confirmationFailures.length
           ? confirmationFailures.slice(0, 8).map((failure) => ({ code: failure.code, message: `既有确认原件未覆盖当前 plan：${failure.reason ?? failure.code}（ref=${failure.ref ?? "unknown"}）`, owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口恢复/重做该确认原件后重读；不自动确认。" }))
-          : [{ code: "CONFIRMATION_MISSING", message: rows.length ? "既有确认原件只有被拒绝或未确认的答复" : "缺该路线收口需要的既有确认原件", owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口记录对该计划的 confirmed 答复后重读；不自动确认。" }];
+          : [{ code: "CONFIRMATION_MISSING", message: rejected.length ? "既有确认原件被拒绝；当前 plan 缺有效确认" : "缺该路线收口需要的既有确认原件", owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口记录对该计划的 confirmed 答复后重读；不自动确认。" }];
       }
-      else if (rejected.length) { result = "partial"; coverage = "covered"; gaps = [{ code: "CONFIRMATION_MISSING", message: `${rejected.length} 份既有确认原件被拒绝；部分原件未覆盖`, owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口重新取得未覆盖部分的确认答复后重读。" }]; }
+      else if (rejected.length) { result = "partial"; coverage = "covered"; gaps = [{ code: "CONFIRMATION_MISSING", message: `${rejected.length} 份当前 plan 的确认原件被拒绝；部分原件未覆盖`, owner: ROUTE_OWNERS.close, recovery_condition: "按既有入口重新取得未覆盖部分的确认答复后重读。" }]; }
       else if (!rawOperations.length) gaps = [{ code: "AUTHORIZATION_SCOPE_UNKNOWN", message: "存在 close plan 但没有既有动作范围；不能证明授权覆盖", owner: ROUTE_OWNERS.close, recovery_condition: "由既有 close plan 读出动作范围后重读。" }];
       else {
         const confirmationRefs = new Set(confirmed.map((row) => row?.ref).filter(text));
         const grants = (originals.authorizations ?? []).filter((row) => confirmationRefs.has(row?.confirmation_ref));
-        const planInfo = originals.plan && typeof originals.plan === "object" ? originals.plan : null;
-        const branchFor = (rawOperation) => {
-          if (!planInfo) return null;
-          if (["commit", "pr", "push-task"].includes(rawOperation)) return text(planInfo.task_branch) ? planInfo.task_branch : null;
-          if (["merge", "archive", "push", "cleanup"].includes(rawOperation)) return text(planInfo.target_branch) ? planInfo.target_branch : null;
-          return null;
-        };
-        const headsFor = (rawOperation) => {
-          if (!planInfo) return [];
-          const taskAction = ["commit", "pr", "push-task"].includes(rawOperation);
-          const initial = taskAction ? planInfo.source_head : planInfo.target_head;
-          const stepHeads = taskAction ? originals.step_heads?.task : originals.step_heads?.target;
-          return [initial, ...(Array.isArray(stepHeads) ? stepHeads : [])].filter(text);
-        };
-        const missingOperations = [], headMismatches = [], headUnverified = [];
+        // One authorization owner: reuse the same pure judge as the projection's
+        // physical/route actions, once per raw operation scope (push-task stays
+        // distinct from target push). L-04 only maps the judge's outcome to the
+        // item result and gaps.
+        const actionTemplate = { kind: "external", actor: ROUTE_OWNERS.close, object: "L-04 实际收口/确认授权原件", source_ref: planRef, recovery_condition: "按既有入口完成确认/授权后重读。", required: true };
+        const unresolved = [], gapRows = [];
         for (const rawOperation of rawOperations) {
-          const operation = rawOperation === "push-task" ? "push" : rawOperation;
-          const branch = branchFor(rawOperation);
-          const candidates = grants.filter((grant) => grant.operation === operation && (branch === null || grant.branch === branch));
-          if (!candidates.length) { missingOperations.push(rawOperation); continue; }
-          if (planInfo) {
-            const allowedHeads = headsFor(rawOperation);
-            if (!allowedHeads.length) { headUnverified.push(rawOperation); continue; }
-            if (!candidates.some((grant) => allowedHeads.includes(grant.head))) { headMismatches.push(rawOperation); continue; }
-          }
+          const judged = resolveActionAuthorization(actionTemplate, { ...originals, plan_ref: planRef, operations: [rawOperation] });
+          if (judged.state === "allowed") continue;
+          unresolved.push(rawOperation);
+          gapRows.push(...judged.gaps);
         }
-        if (missingOperations.length || headMismatches.length || headUnverified.length) {
+        if (unresolved.length) {
           result = grants.length ? "partial" : "missing"; coverage = "covered";
-          gaps = missingOperations.map((operation) => ({ code: grants.length ? "AUTHORIZATION_NARROWED" : "AUTHORIZATION_MISSING", message: `${grants.length ? "既有授权原件未覆盖动作范围" : "缺该动作范围的既有授权原件"}：${operation}`, owner: ROUTE_OWNERS.close, recovery_condition: "用既有入口补齐或收窄该动作授权后重读；不自动授权。" }));
-          for (const operation of headMismatches) gaps.push({ code: "AUTHORIZATION_HEAD_MISMATCH", message: `既有授权原件 HEAD 不覆盖当前事务已知 HEAD：${operation}；执行路径会以 AUTHORIZATION_HEAD_MISMATCH 拒绝`, owner: ROUTE_OWNERS.close, recovery_condition: "按当前事务 HEAD 重新记录该动作授权后重读；不自动授权。" });
-          for (const operation of headUnverified) gaps.push({ code: "AUTHORIZATION_HEAD_UNVERIFIED", message: `缺当前事务已知 HEAD（plan source/target head 或已完成动作记录），不能证明授权 HEAD 覆盖：${operation}`, owner: ROUTE_OWNERS.close, recovery_condition: "补齐 plan head 或已完成动作记录后重读。" });
+          const seenGap = new Set();
+          gaps = gapRows.filter((gap) => { const key = `${gap?.code ?? ""}\0${gap?.message ?? ""}`; if (seenGap.has(key)) return false; seenGap.add(key); return true; });
         } else { result = "complete"; coverage = "covered"; }
       }
     }
@@ -1844,12 +1931,38 @@ export function readRouteCompletion(input = {}) {
     seen.add(key);
     deduped.push(gapsText(gap));
   }
+  const publicItems = items.map((item) => ({ ...item, source_refs: publicSourceRefs(item.source_refs, input.taskPath) }));
   return {
     ...base,
-    state: aggregateRouteState({ route, items, actions, gaps: deduped }),
-    items,
+    state: aggregateRouteState({ route, items: publicItems, actions, gaps: deduped }),
+    items: publicItems,
     gaps: deduped,
     actions,
-    source_refs: [...new Set([...base.source_refs, ...items.flatMap((item) => item.source_refs ?? [])])],
+    source_refs: publicSourceRefs([...base.source_refs, ...publicItems.flatMap((item) => item.source_refs ?? [])], input.taskPath),
   };
+}
+
+/**
+ * Read-face source refs must be portable, openable original references or
+ * reader symbol refs: task-root absolute paths become task-relative, directory
+ * refs (not originals) and host paths outside this task are filtered out.
+ * Display owners (P3) may still filter further; this is the P1-side shape.
+ */
+export function publicSourceRefs(refs = [], taskPath = null) {
+  const out = [];
+  for (const ref of Array.isArray(refs) ? refs : []) {
+    if (!text(ref)) continue;
+    if (isAbsolute(ref)) {
+      if (!text(taskPath)) continue;
+      const rel = relative(resolve(taskPath), resolve(ref));
+      if (!rel || rel.startsWith("..") || isAbsolute(rel)) continue;
+      const normalized = rel.split(sep).join("/");
+      if (!normalized || normalized.endsWith("/")) continue;
+      out.push(normalized);
+      continue;
+    }
+    if (ref.endsWith("/")) continue;
+    out.push(ref);
+  }
+  return [...new Set(out)];
 }

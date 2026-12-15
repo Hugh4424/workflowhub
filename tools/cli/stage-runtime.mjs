@@ -29,7 +29,7 @@ import { createSettleCaptureOutput } from "../../src/capture-settlement/usecases
 import { withLock } from "../../runtime/interface/record-lock.mjs";
 import { recordConfirmation, requirePlanningMaterialRefs, resolveMaterialRefPath } from "../../runtime/interface/human-confirm.mjs";
 import { confirmClosePlan, inspectDeliveryCloseState, latestDeliveryClosePlanRef, readActionAuthorization } from "../../core/task-close.mjs";
-import { environmentFingerprint, gateIdentityFromCapture, graphifyIdentity, workspaceIdentity, pendingSummary, currentBuildCodeStageRow, classifyRoute, readRouteCompletion, aggregateRouteState, readDeliveryClaims } from "../../runtime/task/delivery-claims.mjs";
+import { environmentFingerprint, gateIdentityFromCapture, graphifyIdentity, workspaceIdentity, pendingSummary, currentBuildCodeStageRow, classifyRoute, readRouteCompletion, aggregateRouteState, readDeliveryClaims, publicSourceRefs } from "../../runtime/task/delivery-claims.mjs";
 import { deriveCurrentCloseProjection, resolveActionState } from "../../runtime/stage/current-close-projection.mjs";
 import { validateTaskId } from "../../runtime/task/task-identity.mjs";
 import { resolveStorageRoot, resolveStorageRootDetails, workflowHubConfigPath } from "../../runtime/evidence/storage-root.mjs";
@@ -3226,10 +3226,15 @@ function statusRouteAction({ actor, object, source_ref, kind = "read", recovery_
 }
 function statusOperations(plan) {
   if (!Array.isArray(plan?.steps)) return [];
-  return [...new Set(plan.steps
+  const base = [...new Set(plan.steps
     .map((step) => (typeof step === "string" ? step : (typeof step?.operation === "string" ? step.operation : step?.step_id)))
-    .filter((value) => typeof value === "string" && value.trim() !== "")
-    .map((operation) => operation === "push-task" ? "push" : operation))];
+    .filter((value) => typeof value === "string" && value.trim() !== ""))];
+  // Keep `push-task` as its own scope (task-branch push, operation "push"
+  // bound to task_branch) instead of folding it into the target-branch
+  // `push`. Also include the grant the execution entry derives for ordinary
+  // plans that declare task_branch_push.
+  if (plan?.task_branch_push && (base.includes("merge") || base.includes("push")) && !base.includes("push-task")) base.push("push-task");
+  return base;
 }
 function statusResolveAction(action, { actionOriginals, planRef, operations }) {
   const originals = { ...(actionOriginals ?? {}), plan_ref: planRef ?? null, operations };
@@ -3238,7 +3243,7 @@ function statusResolveAction(action, { actionOriginals, planRef, operations }) {
 function statusReviewRef(value) {
   if (typeof value === "string") return { ref: value, sha256: null };
   if (value && typeof value === "object" && !Array.isArray(value)) {
-    if (typeof value.ref === "string") return { ref: value.ref, sha256: typeof value.sha256 === "string" ? value.sha256 : null };
+    if (typeof value.ref === "string") return { ref: value.ref, sha256: typeof value.sha256 === "string" ? value.sha256 : null, object_shape: true };
     if (typeof value.value === "string") return { ref: value.value, sha256: null };
   }
   return null;
@@ -3282,6 +3287,8 @@ function statusReviewItem({ taskPath, assessment, quality, taskId, stage }) {
                   : record.subject_kind !== "worktree" ? `subject_kind 不是 worktree（${record.subject_kind ?? "缺"}）` : null;
       if (invalid) setFailure("missing", "TERMINAL_REVIEW_INVALID", `终末审查身份/版本校验失败：${invalid}；ref=${reviewRef.ref} sha256=${reviewRef.sha256}`, "按既有终末审查入口重出当前任务 terminal 审查后重读；不把 Phase 审查当终末。");
       else if (quality?.review_origin !== "conducted" || !currentRef || currentRef.ref !== reviewRef.ref) setFailure("missing", "TERMINAL_REVIEW_INVALID", `当前发布的 review_result_ref 不是本终末审查原件（当前=${currentRef?.ref ?? "缺"}，原件=${reviewRef.ref}）`, "按既有入口发布当前终末审查后重读。");
+      else if (currentRef.object_shape && !currentRef.sha256) setFailure("missing", "TERMINAL_REVIEW_SHA_MISSING", `当前发布的 review_result_ref 对象缺 sha256（ref=${currentRef.ref}）；不能确认发布的是同一版本`, "由既有入口发布带 ref+sha256 的当前终末审查引用后重读。");
+      else if (currentRef.sha256 && currentRef.sha256 !== reviewRef.sha256) setFailure("missing", "TERMINAL_REVIEW_SHA_MISMATCH", `当前发布的 review_result_ref sha256 与终末审查原件不一致（当前=${currentRef.sha256}，原件=${reviewRef.sha256}）；同路径错误摘要不作为当前版本`, "重新取得当前终末审查原件或按其真实 sha256 重读；不把错误摘要当已验版本。");
       else {
         const reviewGaps = (assessment.gaps ?? []).filter((gap) => /^(terminal review:|providers:|provider |review:|coverage:)/.test(String(gap)));
         if (reviewGaps.length) { result = "partial"; coverage = "covered"; gaps = [statusGap("REVIEW_FACT_PARTIAL", `终末审查记录含失败/未覆盖来源：${reviewGaps.slice(0, 3).join("；")}`, owner, "补齐失败/未覆盖来源或重跑该审查后重读；只显示事实，不证明行为通过。")]; }
@@ -3295,7 +3302,7 @@ function statusReviewItem({ taskPath, assessment, quality, taskId, stage }) {
   const finalRef = reviewRef ?? currentRef;
   return {
     id: "C-02", title: "终末审查事实", result, coverage, source_refs: [...new Set(sourceRefs)], gaps,
-    ...(reviewRef ? { review_ref: { ...reviewRef } } : {}),
+    ...(reviewRef ? { review_ref: { ref: reviewRef.ref, sha256: reviewRef.sha256 } } : {}),
     evidence_dimensions: { identity: record ? { task_id: record.task_id ?? null, stage: record.stage ?? null, ref: finalRef?.ref ?? null, sha256: finalRef?.sha256 ?? null, review_scope: record.review_scope ?? null } : null, location: null, time: null, input: null, output: null, real_user_action: null, concurrency: null },
     action: statusRouteAction({ actor: "审查 owner/审查记录 owner", object: "C-02 终末审查事实", source_ref: sourceRefs[0], recovery_condition: gaps[0]?.recovery_condition ?? null }),
   };
@@ -3525,7 +3532,15 @@ async function statusCurrentClose({ context, rows, explicitStage, row, assessmen
       items: [], gaps: statusDedupeGaps(routeGaps), actions: [], source_refs: baseRefs,
     };
   }
-  return { ...projection, route_state: routeState };
+  // Route-level source_refs must be portable openable refs: relativize task
+  // paths and drop directory/host refs for both the light/planning reader and
+  // the complex inline items (P3 may filter further on display).
+  const publicRouteState = {
+    ...routeState,
+    items: (routeState.items ?? []).map((item) => ({ ...item, source_refs: publicSourceRefs(item.source_refs, taskPath) })),
+    source_refs: publicSourceRefs(routeState.source_refs, taskPath),
+  };
+  return { ...projection, route_state: publicRouteState };
 }
 
 function requireOptions(values, names, operation) {

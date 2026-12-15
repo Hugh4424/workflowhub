@@ -127,7 +127,7 @@ function lightFixture({ gate = true, reviewStatus = 'available' } = {}) {
   const artifact = { task_id: 'route-items', stage: 'build-code', argv: ['npx', 'vitest', 'run'], cwd: taskPath, exit_code: 0, started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z', output_ref: refs.outputRef, baseline: '0'.repeat(40), head: '1'.repeat(40) };
   if (gate) writeFileSync(join(taskPath, refs.gateRef), JSON.stringify(artifact));
   writeFileSync(join(taskPath, refs.outputRef), 'ok\n');
-  writeFileSync(join(taskPath, refs.reviewRef), JSON.stringify({ task_id: 'route-items', stage: 'make-decision', status: reviewStatus }));
+  writeFileSync(join(taskPath, refs.reviewRef), JSON.stringify({ version: 'wh-review-result.v1', authoritative: false, task_id: 'task', stage: 'make-decision', review_scope: 'phase', subject_kind: 'phase', surface: 'code', review_kind: null, phase_id: 'P1', status: reviewStatus }));
   const claims = gate ? {
     task_id: 'route-items', required: true, status: 'pass',
     claims: { implemented: { status: 'pass', reasons: [], code: null }, verified: { status: 'pass', reasons: [], code: null } },
@@ -189,7 +189,7 @@ describe('T003 light item table reads existing light readers only', () => {
     const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' } };
     expect(read({ ...base, quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef } })?.items.find((item) => item.id === 'L-03')).toMatchObject({ result: 'complete' });
     expect(read({ ...base, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } })?.items.find((item) => item.id === 'L-03')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
-    writeFileSync(join(f.taskPath, f.refs.reviewRef), JSON.stringify({ task_id: 'route-items', stage: 'make-decision', status: 'available-with-failures' }));
+    writeFileSync(join(f.taskPath, f.refs.reviewRef), JSON.stringify({ version: 'wh-review-result.v1', authoritative: false, task_id: 'task', stage: 'make-decision', review_scope: 'phase', subject_kind: 'phase', surface: 'code', review_kind: null, phase_id: 'P1', status: 'available-with-failures' }));
     expect(read({ ...base, quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef } })?.items.find((item) => item.id === 'L-03')).toMatchObject({ result: 'partial', gaps: [expect.objectContaining({ owner: expect.any(String), recovery_condition: expect.any(String) })] });
     rmSync(join(f.taskPath, f.refs.reviewRef));
     expect(read({ ...base, quality: { status: 'unknown', review_origin: 'conducted', review_result_ref: f.refs.reviewRef } })?.items.find((item) => item.id === 'L-03')).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
@@ -331,5 +331,126 @@ describe('T003 light item table reads existing light readers only', () => {
     expect(complete?.route).toBe('light');
     expect(complete?.items.map((item) => item.id)).toEqual(['L-01', 'L-02', 'L-03', 'L-04', 'L-05']);
     expect(complete?.state).toBe('partial');
+  });
+});
+
+describe('T003 round2 L-02/L-03/L-04 receipt and review validation', () => {
+  it('ORACLE-ROUTE-ITEMS: a damaged or incomplete light receipt is invalid, not not_applicable', () => {
+    const f = lightFixture();
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } };
+    writeFileSync(join(f.taskPath, 'quality/tests/broken.json'), '{broken');
+    const broken = read(base)?.items.find((entry) => entry.id === 'L-02');
+    expect(broken).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'LIGHT_RECEIPT_INVALID', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(broken.result).not.toBe('not_applicable');
+    expect(broken.receipt_selection.invalid).toEqual([expect.objectContaining({ ref: 'quality/tests/broken.json', reason: 'invalid-json' })]);
+    rmSync(join(f.taskPath, 'quality/tests/broken.json'));
+    writeFileSync(join(f.taskPath, 'quality/tests/missing-cwd.json'), JSON.stringify({ argv: ['node', '--test'], exit_code: 0, started_at: '2026-10-03T01:00:00Z', ended_at: '2026-10-03T01:01:00Z', output_ref: 'quality/tests/native.output', task_id: 'task' }));
+    const missing = read(base)?.items.find((entry) => entry.id === 'L-02');
+    expect(missing).toMatchObject({ result: 'unknown', gaps: [expect.objectContaining({ code: 'LIGHT_RECEIPT_INVALID' })] });
+    expect(missing.result).not.toBe('not_applicable');
+  });
+
+  it('ORACLE-ROUTE-ITEMS: direction/document or replaced review originals never complete L-03', () => {
+    const f = lightFixture();
+    const record = JSON.parse(readFileSync(join(f.taskPath, f.refs.reviewRef), 'utf8'));
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef } };
+    expect(read(base)?.items.find((entry) => entry.id === 'L-03')).toMatchObject({ result: 'complete' });
+    writeFileSync(join(f.taskPath, f.refs.reviewRef), JSON.stringify({ ...record, surface: 'document' }));
+    expect(read(base)?.items.find((entry) => entry.id === 'L-03')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'REVIEW_FACT_INVALID' })] });
+    writeFileSync(join(f.taskPath, f.refs.reviewRef), JSON.stringify({ ...record, review_scope: null }));
+    expect(read(base)?.items.find((entry) => entry.id === 'L-03')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'REVIEW_FACT_INVALID' })] });
+    writeFileSync(join(f.taskPath, f.refs.reviewRef), JSON.stringify({ ...record, task_id: 'another-task' }));
+    expect(read(base)?.items.find((entry) => entry.id === 'L-03')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'REVIEW_FACT_INVALID' })] });
+    writeFileSync(join(f.taskPath, f.refs.reviewRef), JSON.stringify(record));
+    const wrongSha = { ...base, quality: { ...base.quality, review_result_ref: { ref: f.refs.reviewRef, sha256: '0'.repeat(64) } } };
+    expect(read(wrongSha)?.items.find((entry) => entry.id === 'L-03')).toMatchObject({ result: 'missing', gaps: [expect.objectContaining({ code: 'REVIEW_FACT_SHA_MISMATCH' })] });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: a historical rejected confirmation for another plan does not keep L-04 partial', () => {
+    const f = lightFixture();
+    const planRef = join(f.taskPath, 'quality/evidence/close/2026-10-03-001-close-plan.json');
+    const originals = {
+      confirmations: [
+        { ref: 'current', stage: 'make-decision', decision: 'confirmed', reply: 'approve', material_refs: [planRef], covers_plan: true },
+        { ref: 'old', stage: 'make-decision', decision: 'rejected', reply: 'no', material_refs: ['/tmp/other-plan.json'] },
+      ],
+      authorizations: [
+        { ref: 'a1', operation: 'commit', branch: 'task/workflowhub/task', head: '1'.repeat(40), confirmation_ref: 'current' },
+        { ref: 'a2', operation: 'merge', branch: 'main', head: '2'.repeat(40), confirmation_ref: 'current' },
+      ],
+      unreadable: [],
+    };
+    const base = {
+      route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(),
+      claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null },
+      planRef, operations: ['commit', 'merge'], originals: { ...originals, plan: { task_branch: 'task/workflowhub/task', target_branch: 'main', source_head: '1'.repeat(40), target_head: '2'.repeat(40) } },
+    };
+    expect(read(base)?.items.find((entry) => entry.id === 'L-04')).toMatchObject({ result: 'complete' });
+    const samePlanRejected = { ...base, originals: { ...base.originals, confirmations: [...originals.confirmations, { ref: 'rej', decision: 'rejected', reply: 'no', material_refs: [planRef] }] } };
+    expect(read(samePlanRejected)?.items.find((entry) => entry.id === 'L-04')).toMatchObject({ result: 'partial' });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: only rejected planning confirmations for current planning materials make P-06 partial', () => {
+    const f = lightFixture();
+    const base = { route: 'planning', subroute: 'planning', stage: 'make-decision', taskPath: f.taskPath, planningSteps: planningStepsFixture(), steps: [] };
+    const confirmed = { ref: 'c', stage: 'make-decision', decision: 'confirmed', reply: 'approve', material_refs: ['prd.md'] };
+    const unrelatedRejected = { ref: 'old', stage: 'make-decision', decision: 'rejected', reply: 'no', material_refs: ['quality/reviews/old-direction.json'] };
+    expect(read({ ...base, originals: { confirmations: [confirmed, unrelatedRejected], unreadable: [] } })?.items.find((entry) => entry.id === 'P-06')).toMatchObject({ result: 'complete' });
+    const sameMaterialRejected = { ref: 'rej', stage: 'make-decision', decision: 'rejected', reply: 'no', material_refs: ['prd.md'] };
+    expect(read({ ...base, originals: { confirmations: [confirmed, sameMaterialRejected], unreadable: [] } })?.items.find((entry) => entry.id === 'P-06')).toMatchObject({ result: 'partial' });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: stage window upper bound and covering green receipts separate RED/history from current failures', () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'workflowhub-route-window2-')));
+    roots.push(root);
+    const taskPath = join(root, 'Projects', 'workflowhub', 'tasks', 'window2-task');
+    mkdirSync(join(taskPath, 'quality', 'tests'), { recursive: true });
+    writeFileSync(join(taskPath, 'task.json'), JSON.stringify({ schema_version: '1.0.0', project_name: 'workflowhub', task_id: 'window2-task', created_at: '2026-10-03T00:00:00Z', target_repo_root: root, record_model: 'vnext-single-write', activation_cohort: 'post' }) + '\n');
+    writeFileSync(join(taskPath, 'quality/tests/native.output'), 'ok\n');
+    writeFileSync(join(taskPath, 'facts.jsonl'), [
+      { task_id: 'window2-task', record_kind: 'stage', stage: 'make-decision', source: 'owned-test', created_at: '2026-10-03T02:00:00Z' },
+      { task_id: 'window2-task', record_kind: 'stage', stage: 'build-code', source: 'owned-test', created_at: '2026-10-03T05:00:00Z' },
+    ].map((row) => JSON.stringify(row)).join('\n') + '\n');
+    const receipt = (argv, exit, started) => ({ argv, cwd: taskPath, exit_code: exit, started_at: started, ended_at: new Date(Date.parse(started) + 60000).toISOString().replace('.000Z', 'Z'), output_ref: 'quality/tests/native.output', task_id: 'window2-task' });
+    writeFileSync(join(taskPath, 'quality/tests/red.json'), JSON.stringify(receipt(['npx', '--no-install', 'vitest', 'run', 'tests/contract/a.test.mjs'], 1, '2026-10-03T03:00:00Z')));
+    writeFileSync(join(taskPath, 'quality/tests/green.json'), JSON.stringify(receipt(['npx', '--no-install', 'vitest', 'run', 'tests/contract/a.test.mjs', 'tests/contract/b.test.mjs'], 0, '2026-10-03T04:00:00Z')));
+    writeFileSync(join(taskPath, 'quality/tests/late.json'), JSON.stringify(receipt(['npx', '--no-install', 'vitest', 'run', 'tests/contract/c.test.mjs'], 1, '2026-10-03T06:00:00Z')));
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath, steps: lightSteps(), claims: { status: 'not_required', required: false, claims: {}, claim_codes: {}, gate: null, material: {}, closeout: { status: 'not_started' } }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null } };
+    const item = read(base)?.items.find((entry) => entry.id === 'L-02');
+    expect(item).toMatchObject({ result: 'unknown', coverage: 'uncovered' });
+    expect(codes(item.gaps)).toEqual(expect.arrayContaining(['CONCURRENCY_CARRIER_UNCOVERED']));
+    expect(item.receipt_selection.history).toEqual(expect.arrayContaining([
+      expect.objectContaining({ ref: 'quality/tests/red.json', reason: 'superseded-by-covering-green-receipt' }),
+      expect.objectContaining({ ref: 'quality/tests/late.json', reason: 'after-stage-window' }),
+    ]));
+    writeFileSync(join(taskPath, 'quality/tests/current-fail.json'), JSON.stringify(receipt(['npx', '--no-install', 'vitest', 'run', 'tests/contract/d.test.mjs'], 1, '2026-10-03T04:30:00Z')));
+    const failed = read(base)?.items.find((entry) => entry.id === 'L-02');
+    expect(failed).toMatchObject({ result: 'missing', coverage: 'covered' });
+    const failedGap = failed.gaps.find((gap) => gap.code === 'LIGHT_RECEIPT_FAILED');
+    expect(failedGap.message).toContain('current-fail.json');
+    expect(failedGap.message).not.toContain('red.json');
+    expect(failedGap.message).not.toContain('late.json');
+  });
+
+  it('ORACLE-ROUTE-ITEMS: source_refs are portable relative originals, not host absolute paths or directories', () => {
+    const f = lightFixture();
+    const planRef = join(f.taskPath, 'quality/evidence/close/2026-10-03-001-close-plan.json');
+    const result = read({
+      route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(),
+      claims: { ...f.claims, required: false, status: 'not_required' },
+      quality: { status: 'incomplete', review_origin: 'conducted', review_result_ref: f.refs.reviewRef },
+      planRef, operations: ['commit'], originals: { confirmations: [{ ref: 'c', decision: 'confirmed', reply: 'ok', material_refs: [planRef], covers_plan: true }], authorizations: [{ ref: 'a', operation: 'commit', confirmation_ref: 'c' }], unreadable: [] },
+    });
+    expect(result).toBeTruthy();
+    const l04 = result.items.find((entry) => entry.id === 'L-04');
+    expect(l04.source_refs).toContain('quality/evidence/close/2026-10-03-001-close-plan.json');
+    for (const item of result.items) for (const ref of item.source_refs) {
+      expect(ref.startsWith('/'), ref).toBe(false);
+      expect(ref.endsWith('/'), ref).toBe(false);
+    }
+    for (const ref of result.source_refs) {
+      expect(ref.startsWith('/'), ref).toBe(false);
+      expect(ref.endsWith('/'), ref).toBe(false);
+    }
   });
 });
