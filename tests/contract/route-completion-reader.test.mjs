@@ -454,3 +454,35 @@ describe('T003 round2 L-02/L-03/L-04 receipt and review validation', () => {
     }
   });
 });
+
+describe('T003 round3 L-04 reader failure and whole-confirmation coverage', () => {
+  it('ORACLE-ROUTE-ITEMS: reader failure/absence is unknown, never not_applicable; only a successful empty read is not_applicable (OCR-037-09)', () => {
+    const f = lightFixture();
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null }, planRef: null, operations: [] };
+    const noOriginals = read({ ...base, originals: null })?.items.find((entry) => entry.id === 'L-04');
+    expect(noOriginals).toMatchObject({ result: 'unknown', coverage: 'uncovered', gaps: [expect.objectContaining({ code: 'CONFIRMATION_READER_UNAVAILABLE', owner: expect.any(String), recovery_condition: expect.any(String) })] });
+    expect(noOriginals.result).not.toBe('not_applicable');
+    const emptyOriginals = read({ ...base, originals: {} })?.items.find((entry) => entry.id === 'L-04');
+    expect(emptyOriginals).toMatchObject({ result: 'unknown', gaps: [expect.objectContaining({ code: 'CONFIRMATION_READER_UNAVAILABLE' })] });
+    const noPlanOrAuth = read({ ...base, originals: { confirmations: [], authorizations: [], unreadable: [] } })?.items.find((entry) => entry.id === 'L-04');
+    expect(noPlanOrAuth).toMatchObject({ result: 'not_applicable', coverage: 'not_applicable' });
+    const unreadable = read({ ...base, originals: { confirmations: [], authorizations: [], unreadable: [{ ref: 'quality/evidence/human-confirmations/broken.json', reason: 'invalid JSON' }] } })?.items.find((entry) => entry.id === 'L-04');
+    expect(unreadable).toMatchObject({ result: 'unavailable', coverage: 'uncovered' });
+  });
+
+  it('ORACLE-ROUTE-ITEMS: two confirmations each covering part of the set never complete the group; one full confirmation does (OCR-037-13)', () => {
+    const f = lightFixture();
+    const planRef = join(f.taskPath, 'quality/evidence/close/2026-10-03-001-close-plan.json');
+    const planInfo = { task_branch: 'task/workflowhub/task', target_branch: 'main', source_head: '1'.repeat(40), target_head: '2'.repeat(40) };
+    const base = { route: 'light', subroute: 'normal', stage: 'make-decision', taskPath: f.taskPath, steps: lightSteps(), claims: { ...f.claims, required: false, status: 'not_required' }, quality: { status: 'unknown', review_origin: 'not_run', review_result_ref: null }, planRef, operations: ['commit', 'merge'], originals: { plan: planInfo, unreadable: [] } };
+    const confirmation = (ref) => ({ ref, decision: 'confirmed', reply: 'approve', material_refs: [planRef], covers_plan: true });
+    const commitGrant = { ref: 'a1', operation: 'commit', branch: 'task/workflowhub/task', head: '1'.repeat(40), confirmation_ref: 'c1' };
+    const mergeGrant = { ref: 'a2', operation: 'merge', branch: 'main', head: '2'.repeat(40), confirmation_ref: 'c2' };
+    const split = read({ ...base, originals: { ...base.originals, confirmations: [confirmation('c1'), confirmation('c2')], authorizations: [commitGrant, mergeGrant] } })?.items.find((entry) => entry.id === 'L-04');
+    expect(split.result).not.toBe('complete');
+    expect(split.gaps.map((gap) => gap.code)).toEqual(expect.arrayContaining(['AUTHORIZATION_NARROWED']));
+    expect(split.gaps.every((gap) => /同一确认/.test(gap.message))).toBe(true);
+    const full = read({ ...base, originals: { ...base.originals, confirmations: [confirmation('c1')], authorizations: [commitGrant, { ...mergeGrant, confirmation_ref: 'c1' }] } })?.items.find((entry) => entry.id === 'L-04');
+    expect(full).toMatchObject({ result: 'complete', coverage: 'covered' });
+  });
+});

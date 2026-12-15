@@ -1807,11 +1807,15 @@ function lightItems(input, classification, shared) {
     const rows = originals?.confirmations ?? [];
     const sourceRefs = ["core/task-close.mjs#readActionAuthorization", "quality/evidence/human-confirmations/", "quality/evidence/git-authorizations/", ...rows.map((row) => row?.ref), ...(originals?.authorizations ?? []).map((row) => row?.ref), planRef];
     let result = "unknown", coverage = "uncovered", gaps = [];
-    if (!planRef && (originals?.authorizations ?? []).length === 0) { result = "not_applicable"; coverage = "not_applicable"; }
-    else if (!planRef) gaps = [{ code: "CONFIRMATION_PLAN_MISSING", message: "存在既有授权原件但没有当前 close plan；不能证明收口范围", owner: ROUTE_OWNERS.close, recovery_condition: "先按原入口取得该任务的 close plan 后重读。" }];
-    else if (!originals) gaps = [{ code: "CONFIRMATION_READER_UNAVAILABLE", message: "未取得既有确认/授权原件读法；不能判为已授权", owner: ROUTE_OWNERS.close, recovery_condition: "由既有 readActionAuthorization 读取原件后重读。" }];
+    // Reader failure is not "no applicable authorization": only a successful
+    // read that really has no plan/authorization may be not_applicable.
+    const readerOk = Boolean(originals) && typeof originals === "object"
+      && Array.isArray(originals.confirmations) && Array.isArray(originals.authorizations) && Array.isArray(originals.unreadable);
+    if (!readerOk) gaps = [{ code: "CONFIRMATION_READER_UNAVAILABLE", message: "未取得既有确认/授权原件读法（reader 不可用或缺结果）；不能把读取失败当作无需授权", owner: ROUTE_OWNERS.close, recovery_condition: "由既有 readActionAuthorization 成功读取原件后重读。" }];
     else if (originals.plan_read?.status === "failed") { result = "unavailable"; coverage = "uncovered"; gaps = [{ code: originals.plan_read.code ?? "AUTHORIZATION_PLAN_UNAVAILABLE", message: `当前 close plan 读取或校验失败：${originals.plan_read.reason ?? "unknown"}（ref=${originals.plan_read.ref ?? planRef}）`, owner: "关闭 owner/plan 原件 owner", recovery_condition: "修复 plan 原件或读取后重读；不自动授权。" }]; }
     else if ((originals.unreadable ?? []).length) { result = "unavailable"; gaps = [{ code: "AUTHORIZATION_UNREADABLE", message: `既有确认/授权原件读不到：${originals.unreadable.map((row) => row?.ref ?? "unknown").join(", ")}`, owner: ROUTE_OWNERS.close, recovery_condition: "恢复既有确认/授权原件可读性后重读；读不到不是已授权。" }]; }
+    else if (!planRef && (originals.authorizations ?? []).length === 0) { result = "not_applicable"; coverage = "not_applicable"; }
+    else if (!planRef) gaps = [{ code: "CONFIRMATION_PLAN_MISSING", message: "存在既有授权原件但没有当前 close plan；不能证明收口范围", owner: ROUTE_OWNERS.close, recovery_condition: "先按原入口取得该任务的 close plan 后重读。" }];
     else {
       // A close confirmation must cover this exact plan; any ordinary
       // make-decision confirmation with unrelated materials is not an
@@ -1833,21 +1837,16 @@ function lightItems(input, classification, shared) {
         const confirmationRefs = new Set(confirmed.map((row) => row?.ref).filter(text));
         const grants = (originals.authorizations ?? []).filter((row) => confirmationRefs.has(row?.confirmation_ref));
         // One authorization owner: reuse the same pure judge as the projection's
-        // physical/route actions, once per raw operation scope (push-task stays
-        // distinct from target push). L-04 only maps the judge's outcome to the
-        // item result and gaps.
+        // physical/route actions for the WHOLE action set of one confirmation
+        // (push-task stays distinct from target push). L-04 only maps the
+        // judge's outcome to the item result and gaps, so item and action
+        // cannot disagree about a partially-confirmed group.
         const actionTemplate = { kind: "external", actor: ROUTE_OWNERS.close, object: "L-04 实际收口/确认授权原件", source_ref: planRef, recovery_condition: "按既有入口完成确认/授权后重读。", required: true };
-        const unresolved = [], gapRows = [];
-        for (const rawOperation of rawOperations) {
-          const judged = resolveActionAuthorization(actionTemplate, { ...originals, plan_ref: planRef, operations: [rawOperation] });
-          if (judged.state === "allowed") continue;
-          unresolved.push(rawOperation);
-          gapRows.push(...judged.gaps);
-        }
-        if (unresolved.length) {
+        const judged = resolveActionAuthorization(actionTemplate, { ...originals, plan_ref: planRef, operations: rawOperations });
+        if (judged.state !== "allowed") {
           result = grants.length ? "partial" : "missing"; coverage = "covered";
           const seenGap = new Set();
-          gaps = gapRows.filter((gap) => { const key = `${gap?.code ?? ""}\0${gap?.message ?? ""}`; if (seenGap.has(key)) return false; seenGap.add(key); return true; });
+          gaps = judged.gaps.filter((gap) => { const key = `${gap?.code ?? ""}\0${gap?.message ?? ""}`; if (seenGap.has(key)) return false; seenGap.add(key); return true; });
         } else { result = "complete"; coverage = "covered"; }
       }
     }

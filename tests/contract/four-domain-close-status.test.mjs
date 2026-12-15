@@ -508,3 +508,51 @@ describe("T002 portable action source_ref (SPEC-R-06)", () => {
     expect(symbolRef.source_ref).toBe("runtime/task/delivery-claims.mjs#readRouteCompletion");
   });
 });
+
+describe("T002 round3 whole-confirmation coverage and verified step heads", () => {
+  const action = { state: "unknown", kind: "external", actor: "close-operator", object: "close plan", source_ref: PLAN_REF, recovery_condition: "resume", required: true, gaps: [] };
+  const planInfo = {
+    plan_ref: PLAN_REF,
+    plan: { task_branch: "task/workflowhub/task", target_branch: "main", source_head: "1".repeat(40), target_head: "2".repeat(40) },
+    unreadable: [],
+  };
+  const confirmation = (ref) => ({ ref, stage: "build-code", decision: "confirmed", reply: "approve", material_refs: [PLAN_REF], covers_plan: true });
+  const grant = (name, operation, branch, head, confirmationRef) => ({ ref: `quality/evidence/git-authorizations/${name}.json`, operation, branch, head, confirmation_ref: confirmationRef });
+
+  it("ORACLE-CLOSE-ACTION: two confirmations each covering part of the group never make the group executable (OCR-037-13)", () => {
+    const commitGrant = grant("2026-10-03-001-authorize-commit", "commit", "task/workflowhub/task", "1".repeat(40), "c1");
+    const mergeGrant = grant("2026-10-03-001-authorize-merge", "merge", "main", "2".repeat(40), "c2");
+    const originals = { ...planInfo, confirmations: [confirmation("c1"), confirmation("c2")], authorizations: [commitGrant, mergeGrant], operations: ["commit", "merge"] };
+    expect(closeProjection.resolveActionState(action, originals)).toBe("waiting");
+    const judged = closeProjection.resolveActionAuthorization(action, originals);
+    expect(judged.state).toBe("waiting");
+    expect(judged.gaps.map((gap) => gap.code)).toEqual(expect.arrayContaining(["AUTHORIZATION_NARROWED"]));
+    expect(judged.gaps.every((gap) => /同一确认/.test(gap.message))).toBe(true);
+    const full = { ...originals, confirmations: [confirmation("c1")], authorizations: [commitGrant, { ...mergeGrant, confirmation_ref: "c1" }] };
+    expect(closeProjection.resolveActionState(action, full)).toBe("allowed");
+  });
+
+  it("ORACLE-CLOSE-ACTION: an unverified stale step HEAD is not a valid authorization head, at both reading entries (OCR-037-14)", async () => {
+    const f = closeFixture();
+    const prepared = await closeCore.prepareDeliveryClosePlan({ taskDir: f.taskDir, delivery: f.delivery });
+    const confirmed = await closeCore.confirmClosePlan({ taskDir: f.taskDir, planRef: prepared.plan_ref, replyText: "Owned human: approve displayed close scope" });
+    await closeCore.authorizeClosePlan({ taskDir: f.taskDir, planRef: prepared.plan_ref, confirmationRef: confirmed.confirmation_ref });
+    const staleHead = "f".repeat(40);
+    const authDir = join(f.taskDir, "quality", "evidence", "git-authorizations");
+    const commitGrants = readdirSync(authDir).filter((name) => /-authorize-commit\.json$/.test(name)).map((name) => join(authDir, name));
+    expect(commitGrants.length).toBeGreaterThan(0);
+    for (const path of commitGrants) writeFileSync(path, readFileSync(path, "utf8").replace(/"head": "[a-f0-9]+"/, `"head": "${staleHead}"`));
+    // A completed step row whose HEAD was not verified by the execution chain
+    // (object absent / readback fails) must not contribute a step head.
+    writeFileSync(join(f.taskDir, "quality", "evidence", "close", "2026-10-03-001-close-action.json"), JSON.stringify({
+      task_id: f.id, plan_ref: prepared.plan_ref, operation: "commit", status: "completed",
+      source_head: staleHead, target_head: prepared.plan.target_head,
+    }));
+    const inspected = await closeCore.inspectDeliveryCloseState({ taskDir: f.taskDir, planRef: prepared.plan_ref, actor: "close-operator" });
+    expect(inspected.physical_delivery.action).toMatchObject({ state: "waiting" });
+    expect(inspected.physical_delivery.action.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: "AUTHORIZATION_HEAD_MISMATCH", owner: expect.any(String), recovery_condition: expect.any(String) })]));
+    const passthrough = await taskCloseMain(["status", "--project=workflowhub", `--task=${f.id}`, `--task-path=${f.taskDir}`, `--plan-ref=${prepared.plan_ref}`], { cwd: f.worktree });
+    expect(passthrough.physical_delivery.action).toMatchObject({ state: "waiting" });
+    expect(passthrough.physical_delivery.action.gaps).toEqual(expect.arrayContaining([expect.objectContaining({ code: "AUTHORIZATION_HEAD_MISMATCH" })]));
+  });
+});

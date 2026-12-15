@@ -952,17 +952,6 @@ export async function inspectDeliveryCloseState({ taskDir, planRef, actor } = {}
   const actions = actionFacts(c, planRef);
   const commitAction = actions.find(row => row.operation === "commit" && row.status === "completed");
   const validOid = value => typeof value === "string" && /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(value);
-  // One read-only snapshot feeds both the projection's physical action and the
-  // route actions. Head bindings come from the same action records the
-  // execution path's knownHeads uses, so an authorization for another HEAD is
-  // never displayed as executable.
-  const actionSnapshot = {
-    ...actionOriginals,
-    step_heads: {
-      task: actions.filter(row => row.status === "completed").map(row => row.source_head).filter(validOid),
-      target: actions.filter(row => row.status === "completed").map(row => row.target_head).filter(validOid),
-    },
-  };
   const existingHead = row => validOid(row.source_head) && git(c.root, ["cat-file", "-e", `${row.source_head}^{commit}`], { optional: true }).status === 0;
   let sourceCommit = task ?? actions.filter(row => row.status === "completed" && existingHead(row)).at(-1)?.source_head ?? commitAction?.source_head ?? plan.source.head;
   let sourceAnchor = task ?? (remoteTask.status === "available" ? remoteTask.oid : null);
@@ -1122,6 +1111,18 @@ export async function inspectDeliveryCloseState({ taskDir, planRef, actor } = {}
     }
     verifiedActions = actions.filter(row => row.status !== "completed" || selected.includes(row));
   }
+  // Head bindings come from the same transaction chain the execution path
+  // checks: only completed steps that passed this chain readback
+  // (verifiedActions) contribute step heads. Stale, unverified or superseded
+  // step rows never authorize an action. One snapshot feeds the projection's
+  // physical action and the route actions alike.
+  const actionSnapshot = {
+    ...actionOriginals,
+    step_heads: {
+      task: verifiedActions.filter(row => row.status === "completed").map(row => row.source_head).filter(validOid),
+      target: verifiedActions.filter(row => row.status === "completed").map(row => row.target_head).filter(validOid),
+    },
+  };
   const physicalInput = {
     task_id: plan.task_id, plan, plan_ref: planRef, source_ref: planRef, actor: actionActor,
     facts, step_records: verifiedActions, workspace_mode: c.manifest.workspace_mode,

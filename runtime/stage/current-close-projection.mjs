@@ -161,8 +161,6 @@ export function resolveActionAuthorization(action, originals = {}) {
     }
     return { state: "waiting", gaps: [actionGap("CONFIRMATION_MISSING", `既有已确认原件未覆盖当前 plan：${planRef}`)] };
   }
-  const confirmationRefs = new Set(coveringRows.map((row) => row?.ref ?? row?.path).filter(known));
-  const grants = authorizations.map(valueOf).filter((value) => value && typeof value === "object" && confirmationRefs.has(value.confirmation_ref));
   const planInfo = source.plan && typeof source.plan === "object" && !Array.isArray(source.plan) ? source.plan : null;
   const branchFor = (rawOperation) => {
     if (!planInfo) return null;
@@ -177,44 +175,48 @@ export function resolveActionAuthorization(action, originals = {}) {
     const stepHeads = taskAction ? source.step_heads?.task : source.step_heads?.target;
     return [initial, ...(Array.isArray(stepHeads) ? stepHeads : [])].filter(known);
   };
-  const missingOperations = [], headMismatches = [], headUnverified = [];
-  for (const rawOperation of operations) {
-    const operation = rawOperation === "push-task" ? "push" : rawOperation;
-    const branch = branchFor(rawOperation);
-    const candidates = grants.filter((grant) => grant.operation === operation && (branch === null || grant.branch === branch));
-    if (!candidates.length) { missingOperations.push(rawOperation); continue; }
-    if (planInfo) {
-      const allowedHeads = headsFor(rawOperation);
-      if (!allowedHeads.length) { headUnverified.push(rawOperation); continue; }
-      // Align with the execution entry: it takes the latest matching grant
-      // (filename order in this task's authorization directory) and rejects
-      // when that grant's HEAD does not cover the transaction. An older grant
-      // with a valid HEAD must not mask the newer one.
-      const latest = [...candidates].sort((left, right) =>
-        String(left.ref ?? left.path ?? "").localeCompare(String(right.ref ?? right.path ?? ""))).at(-1);
-      if (!allowedHeads.includes(latest.head)) { headMismatches.push(rawOperation); continue; }
+  // The execution entry takes ONE confirmed reply for the whole close action
+  // set: every required operation must be covered by that same confirmation
+  // (operation + branch + latest grant HEAD). Two confirmations that each cover
+  // only part of the set never make the group executable.
+  const evaluateConfirmation = (row) => {
+    const ref = row?.ref ?? row?.path;
+    if (!known(ref)) return { ref: null, gaps: [actionGap("CONFIRMATION_MISSING", `既有确认原件缺可核对引用；不能证明对 ${planRef} 的覆盖`)] };
+    const grants = authorizations.map(valueOf).filter((value) => value && typeof value === "object" && value.confirmation_ref === ref);
+    const gapsOut = [];
+    for (const rawOperation of operations) {
+      const operation = rawOperation === "push-task" ? "push" : rawOperation;
+      const branch = branchFor(rawOperation);
+      const candidates = grants.filter((grant) => grant.operation === operation && (branch === null || grant.branch === branch));
+      if (!candidates.length) {
+        gapsOut.push(actionGap(
+          grants.length > 0 ? "AUTHORIZATION_NARROWED" : "AUTHORIZATION_MISSING",
+          `${grants.length > 0 ? "既有授权原件未覆盖动作范围" : "缺该动作范围的授权原件"}：${rawOperation}（同一确认 ${ref}）`,
+        ));
+        continue;
+      }
+      if (planInfo) {
+        const allowedHeads = headsFor(rawOperation);
+        if (!allowedHeads.length) {
+          gapsOut.push(actionGap("AUTHORIZATION_HEAD_UNVERIFIED", `缺当前事务已知 HEAD（plan source/target head 或已完成动作记录），不能证明授权 HEAD 覆盖：${rawOperation}（同一确认 ${ref}）`));
+          continue;
+        }
+        // Align with the execution entry: it takes the latest matching grant
+        // (filename order in this task's authorization directory) and rejects
+        // when that grant's HEAD does not cover the transaction. An older grant
+        // with a valid HEAD must not mask the newer one.
+        const latest = [...candidates].sort((left, right) =>
+          String(left.ref ?? left.path ?? "").localeCompare(String(right.ref ?? right.path ?? ""))).at(-1);
+        if (!allowedHeads.includes(latest.head)) gapsOut.push(actionGap("AUTHORIZATION_HEAD_MISMATCH", `既有授权原件 HEAD 不覆盖当前事务已知 HEAD：${rawOperation}（同一确认 ${ref}）；执行路径会以 AUTHORIZATION_HEAD_MISMATCH 拒绝`));
+      }
     }
-  }
-  if (missingOperations.length || headMismatches.length || headUnverified.length) {
-    const narrowed = grants.length > 0;
-    const gapsOut = missingOperations.map((operation) => actionGap(
-      narrowed ? "AUTHORIZATION_NARROWED" : "AUTHORIZATION_MISSING",
-      `${narrowed ? "既有授权原件未覆盖动作范围" : "缺该动作范围的授权原件"}：${operation}`,
-    ));
-    for (const operation of headMismatches) gapsOut.push(actionGap(
-      "AUTHORIZATION_HEAD_MISMATCH",
-      `既有授权原件 HEAD 不覆盖当前事务已知 HEAD：${operation}；执行路径会以 AUTHORIZATION_HEAD_MISMATCH 拒绝`,
-    ));
-    for (const operation of headUnverified) gapsOut.push(actionGap(
-      "AUTHORIZATION_HEAD_UNVERIFIED",
-      `缺当前事务已知 HEAD（plan source/target head 或已完成动作记录），不能证明授权 HEAD 覆盖：${operation}`,
-    ));
-    return {
-      state: "waiting",
-      gaps: gapsOut,
-    };
-  }
-  return { state: "allowed", gaps: [] };
+    return { ref, gaps: gapsOut };
+  };
+  const evaluations = coveringRows.map(evaluateConfirmation);
+  if (evaluations.some((evaluation) => evaluation.gaps.length === 0)) return { state: "allowed", gaps: [] };
+  const best = [...evaluations].sort((left, right) =>
+    left.gaps.length - right.gaps.length || String(right.ref ?? "").localeCompare(String(left.ref ?? "")))[0];
+  return { state: "waiting", gaps: best.gaps };
 }
 
 export function resolveActionState(action, originals = {}) {
