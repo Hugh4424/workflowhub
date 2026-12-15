@@ -412,7 +412,7 @@
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**：`spec.md#实现设计（全局权威）`
-- **写入集**：`skills/answer-as-page/scripts/build-page-data.mjs`；`skills/answer-as-page/templates/overview-template.html`；`skills/answer-as-page/SKILL.md`；`workflows/make-decision/flows/planning/SKILL.md`；`workflows/make-decision/flows/normal/SKILL.md`；`workflows/make-decision/flows/small/SKILL.md`；`skills/stage-handoff/SKILL.md`；`tests/contract/page-display-surface.test.mjs`；`tests/contract/route-display-surface.test.mjs`；`tests/contract/handoff-display-surface.test.mjs`；`tests/contract/answer-as-page-skill.test.mjs`
+- **写入集**：`skills/answer-as-page/scripts/build-page-data.mjs`；`skills/answer-as-page/templates/overview-template.html`；`skills/answer-as-page/SKILL.md`；`workflows/make-decision/flows/planning/SKILL.md`；`workflows/make-decision/flows/normal/SKILL.md`；`workflows/make-decision/flows/small/SKILL.md`；`skills/stage-handoff/SKILL.md`；`tests/contract/page-display-surface.test.mjs`；`tests/contract/route-display-surface.test.mjs`；`tests/contract/handoff-display-surface.test.mjs`；`tests/contract/answer-as-page-skill.test.mjs`；`tests/contract/cockpit-autogen.test.mjs`
 - **依赖**：P1、P2
 - **消费者**：页面/路线/handoff 读者、用户、T009/T010
 - **gate_cmd**：`npx --no-install vitest run tests/contract/page-display-surface.test.mjs tests/contract/route-display-surface.test.mjs tests/contract/handoff-display-surface.test.mjs`
