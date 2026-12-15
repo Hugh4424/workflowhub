@@ -65,7 +65,11 @@ function issuesFor(doc = read()) {
   if (stepHeadings.length !== 7) issues.push(`step count ${stepHeadings.length} differs from 7`);
   const full = stepBody(doc, 2);
   if (!full) issues.push('missing step 2');
-  else for (const [name, pattern] of markers) if (!pattern.test(full)) issues.push(`step 2 missing ${name}`);
+  else {
+    for (const [name, pattern] of markers) if (!pattern.test(full)) issues.push(`step 2 missing ${name}`);
+    for (const field of ['items[].id/title/result/coverage/source_refs/gaps/action', 'actions[].state/kind/actor/object/source_ref/recovery_condition/required/gaps', 'gaps[].code/message/owner/recovery_condition/source_refs', 'domains.stage_quality.status/review_origin/review_result_ref/terminal_assessment_ref/terminal_assessment/gaps']) if (!full.includes(field)) issues.push(`step 2 missing structured field list ${field}`);
+    for (const phrase of ['动作执行主体/对象/来源/恢复条件逐项显示', '缺口逐项显示 source_refs/影响/owner/恢复条件', '审查与测试分列各带 result/owner/gaps/source_refs']) if (!full.includes(phrase)) issues.push(`step 2 missing structured readback rule: ${phrase}`);
+  }
   const stepMarkers = [
     ['current_close', /current_close/], ['explicit stage', /--stage/], ['route_state', /route_state/],
     ['domains.stage_quality', /domains\.stage_quality/], ['STATUS_STAGE_CONFLICT', /STATUS_STAGE_CONFLICT/],

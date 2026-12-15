@@ -81,7 +81,7 @@ description: 普通路线交付已确认的规格、独立 Phase 和索引。实
 按[交卡](../../references/context.md#package-answer)在聊天展示人话卡，不另取整稿答复。
 按[页面条件](../../references/step-update-timing.md#page)更新。
 最后一包也要先审并合入，不能拿草案或只含日志的材料根进入展示。
-Phase 交 build-code 后，开发者在每个 Phase 开发完成时按 `skills/run-phase/SKILL.md` 第 8 步做一次代码审：同批派同源 Standards 与 Spec（各由不同上下文完成）、异源 OCR（当前 stage 全源并行）与独立测试；三件缺一记本 Phase 未完成，不进下一 Phase；最后 Phase 合并后按 build-code 终末承接（review_scope=terminal）做一次终末审，缺一记未完成。
+Phase 交 build-code 后，开发者在每个 Phase 开发完成时按 `skills/run-phase/SKILL.md` 第 8 步做一次代码审：先收独立测试回报，再派同源 Standards 与 Spec（各由不同上下文完成）与异源 OCR（当前 stage 全源并行）；三件缺一记本 Phase 未完成，不进下一 Phase；最后 Phase 合并后按 build-code 终末承接（review_scope=terminal）做一次终末审（single_round），缺一记未完成。
 
 ### 6. <a id="step-detail-review"></a>`detail-review` — 一次方案审
 
@@ -125,5 +125,5 @@ Phase 交 build-code 后，开发者在每个 Phase 开发完成时按 `skills/r
 缺适用回执或四行摘要与当前输入不符，回[材料检查](../../references/materials.md#display)处理。
 后继首写由 build-code 的 `run --action=execute` 消费同版输入，拒绝时不推进 `phase_progress`，不写业务文件。
 本步不实施、不测试、不提交、不自动启动后继。
-交接时同步这条完成判据：每个 Phase 完成按 run-phase 第 8 步同批派同源 + 异源 OCR + 独立测试，最后 Phase 合并后做终末审，缺一记未完成，不能被 stage 行或退出码顶替。
-收口读回同一状态：用当前任务身份与显式 `--stage=make-decision` 读公开 status 的 `current_close`（`route_state` 与 `domains.stage_quality`），按既有读回写出三态、项表逐项结果、质量摘要（只取 `domains.stage_quality`）、动作与缺口；动作按 P1 实际字段带执行主体、对象、来源、恢复条件，缺字段显示 unknown + owner，等待/未知不显示为可执行；缺口带 source_refs、影响、owner、恢复条件与红交付信号。同任务同阶段只是必要条件，是否同源以 `STATUS_STAGE_CONFLICT` 缺口为准；`stage_source` 只显示来源、不单独自证，出现冲突不判完成。审查与测试分列按 `route_state` 项 L-02/L-03/C-01/C-02 分列；应有项缺失写 unavailable/incomplete/unknown 与 owner，不冒 not_applicable；规划路线按 P1 规划项表标 not_applicable（无 L-02/L-03/C-01/C-02）并引 `specs/clean-architecture-closeout-evidence-20261215/spec.md#规划项表routeplanning`（P1 规划项表）。旧顶层 `quality`/`quality_status` 与旧标签原值保留，只在只读历史/兼容块显示，不当当前输入。无页路线沿公开 CLI 与 `stage-handoff` 读回，不新增页面；已有页面按原发布命令由原发布者刷新页面。缺件把 owner、恢复条件与下一步写进现有交接/读回，不写完成；本步只读回公开状态，不新增步骤、角色、机器门或页面。
+交接时同步这条完成判据：每个 Phase 完成按 run-phase 第 8 步先收独立测试回报、再派同源 + 异源 OCR 代码审，最后 Phase 合并后做终末审（single_round），缺一记未完成，不能被 stage 行或退出码顶替。
+收口读回同一状态：用当前任务身份与显式 `--stage=make-decision` 读公开 status 的 `current_close`（`route_state` 与 `domains.stage_quality`），按既有读回写出三态、项表逐项结果、质量摘要（只取 `domains.stage_quality`）、动作与缺口；动作按 P1 实际字段带执行主体、对象、来源、恢复条件，缺字段显示 unknown + owner，等待/未知不显示为可执行；缺口带 source_refs、影响、owner、恢复条件与红交付信号。同任务同阶段只是必要条件，是否同源以 `STATUS_STAGE_CONFLICT` 缺口为准；`stage_source` 只显示来源、不单独自证，出现冲突不判完成。审查与测试分列按 `route_state` 项 L-02/L-03/C-01/C-02 分列；应有项缺失写 unavailable/incomplete/unknown 与 owner，不冒 not_applicable；规划路线按 P1 规划项表标 not_applicable（无 L-02/L-03/C-01/C-02）并引 `spec.md#规划项表routeplanning`（P1 规划项表）。旧顶层 `quality`/`quality_status` 与旧标签原值保留，只在只读历史/兼容块显示，不当当前输入。无页路线沿公开 CLI 与 `stage-handoff` 读回，不新增页面；已有页面按原发布命令由原发布者刷新页面。缺件把 owner、恢复条件与下一步写进现有交接/读回，不写完成；本步只读回公开状态，不新增步骤、角色、机器门或页面。读回结构（字段清单）：`route_state.state/route/subroute/stage/stage_source/source_refs`；`items[].id/title/result/coverage/source_refs/gaps/action`；`actions[].state/kind/actor/object/source_ref/recovery_condition/required/gaps`；`gaps[].code/message/owner/recovery_condition/source_refs`；`domains.stage_quality.status/review_origin/review_result_ref/terminal_assessment_ref/terminal_assessment/gaps`。动作执行主体/对象/来源/恢复条件逐项显示；缺口逐项显示 source_refs/影响/owner/恢复条件；审查与测试分列各带 result/owner/gaps/source_refs。

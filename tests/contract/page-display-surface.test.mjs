@@ -3,8 +3,9 @@
 // Every new-state assertion below drives the real page derivation; the pure
 // `routeStatusView` mapping is only a supplement, never the sole gate.
 import { afterEach, expect, test, vi } from 'vitest';
-import { mkdtempSync, realpathSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdtempSync, realpathSync, mkdirSync, writeFileSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -432,16 +433,28 @@ test('ORACLE-DISP-PAGE split: light/complex required items with P1 result not_ap
   expect(status.test.owner).toBeTruthy();
 });
 
-test('ORACLE-DISP-PAGE terminal trigger: a build-code terminal_assessment_ref still reads status with --stage=build-code even when positionRow lands on another stage', async () => {
+test('ORACLE-DISP-PAGE status stage: a historical build-code terminal_assessment_ref does not override the page own stage; current uses the page stage and old terminal stays in history', async () => {
   const f = await fixture();
   await writeStageRow(f.taskPath, { stage: 'build-code', source: 'p3 page terminal trigger', terminal_assessment_ref: f.terminalRef });
   await writeStageRow(f.taskPath, { stage: 'make-decision', source: 'p3 page later handoff', handoff: { value: 'published' } });
-  statusBox.responder = (argv) => { expect(argv).toContain('--stage=build-code'); return { task_id: 'p3page', stage: 'build-code', work_status: 'ready', quality_status: 'incomplete', quality: { status: 'incomplete', review_origin: 'not_run', review_result_ref: null }, current_close: { task_id: 'p3page', domains: { stage_quality: { status: 'incomplete', review_origin: 'not_run', review_result_ref: null } }, route_state: { schema_version: 'route-state.v1', producer: 'status', route: 'complex', subroute: 'complex', stage: 'build-code', stage_source: 'status --stage', state: 'unknown', items: [], actions: [], gaps: [], source_refs: [] } } }; };
-  const status = (await buildPageData(f)).pageData.stageStatus;
+  const compat = { task_id: 'p3page', stage: 'build-code', work_status: 'ready', quality_status: 'pass', quality: { status: 'pass', review_origin: 'conducted', review_result_ref: null, terminal_assessment: { status: 'pass', acceptance: [], evidence_refs: [], gaps: [] }, terminal_assessment_ref: { ref: 'quality/evidence/terminal-old.json', sha256: 'a'.repeat(64) } } };
+  statusBox.responder = (argv) => {
+    if (argv.includes('--stage=make-decision')) return statusOf('p3page', 'make-decision', lightClose('p3page'));
+    if (argv.includes('--stage=build-code')) return compat;
+    throw new Error('unexpected stage call');
+  };
+  const built = await buildPageData(f);
+  const status = built.pageData.stageStatus;
   expect(status.task_id).toBe('p3page');
-  expect(status.stage).toBe('build-code');
-  expect(status.label).toBe('最终复验有缺口');
-  expect(status.route_state.route).toBe('complex');
+  expect(status.stage).toBe('make-decision');
+  expect(status.route_state.route).toBe('light');
+  expect(status.label).toBe('部分完成');
+  expect(status.history.legacy_label).toBe('最终复验通过');
+  expect(statusBox.calls.map(call => call.argv.find(arg => arg.startsWith('--stage=')))).toEqual(expect.arrayContaining(['--stage=make-decision', '--stage=build-code']));
+  const buildStage = built.pageData.stages.find(stage => stage.id === 'build-code');
+  expect(buildStage.state).not.toBe('now');
+  expect(buildStage.state).not.toBe('done');
+  expect(buildStage.label).not.toContain('最终复验');
 });
 
 
@@ -505,4 +518,77 @@ test('ORACLE-DISP-PAGE gap refs: a route-level gap without its own source_refs s
   const merged = status.gap_details.find(x => x.code === 'DUP_GAP');
   expect(merged.source_refs).toContain('quality/evidence/item-ref.json');
   expect(merged.source_refs_unknown).toBe(false);
+});
+
+
+test('ORACLE-DISP-PAGE action fields: an allowed action with any missing actor/object/source_ref/recovery_condition is not executable, while a fully specified allowed action is', async () => {
+  const f = await fixture();
+  await writeStageRow(f.taskPath, { stage: 'make-decision', source: 'p3 page action-fields', handoff: { value: 'published' } });
+  const close = lightClose('p3page');
+  close.route_state.actions = [
+    { state: 'allowed', kind: 'read', actor: 'A', object: '完整动作', source_ref: 's', recovery_condition: 'r', gaps: [] },
+    { state: 'allowed', kind: 'read', actor: 'A', object: '缺恢复', source_ref: 's', gaps: [] },
+    { state: 'allowed', kind: 'read', actor: 'A', object: '缺来源', recovery_condition: 'r', gaps: [] },
+    { state: 'allowed', kind: 'read', actor: 'A', source_ref: 's', recovery_condition: 'r', gaps: [] },
+    { state: 'allowed', kind: 'read', object: '缺主体', source_ref: 's', recovery_condition: 'r', gaps: [] },
+  ];
+  statusBox.responder = () => statusOf('p3page', 'make-decision', close);
+  const status = (await buildPageData(f)).pageData.stageStatus;
+  expect(status.actions[0].executable).toBe(true);
+  expect(status.actions[0].state).toBe('allowed');
+  expect(status.actions[0].state_label).toBe('可执行');
+  for (const [index, field] of [[1, 'recovery_condition'], [2, 'source_ref'], [3, 'object'], [4, 'actor']]) {
+    const action = status.actions[index];
+    expect(action.executable).toBe(false);
+    expect(action.state).not.toBe('allowed');
+    expect(action.state).toBe('unknown');
+    expect(action.state_label).toBe('未知（不可执行）');
+    expect(action.missing_fields).toContain(field);
+    expect(action[field]).toBe('unknown');
+    expect(action.gaps.some(gap => gap.code === 'ACTION_INPUT_UNKNOWN' && gap.owner && gap.recovery_condition)).toBe(true);
+  }
+});
+
+test('ORACLE-DISP-PAGE portable files: page builder, page skill, route skills and handoff skill do not hardcode this task spec path', () => {
+  const root = resolve(import.meta.dirname, '../..');
+  const portable = [
+    'skills/answer-as-page/scripts/build-page-data.mjs',
+    'skills/answer-as-page/templates/overview-template.html',
+    'skills/answer-as-page/SKILL.md',
+    'workflows/make-decision/flows/planning/SKILL.md',
+    'workflows/make-decision/flows/normal/SKILL.md',
+    'workflows/make-decision/flows/small/SKILL.md',
+    'skills/stage-handoff/SKILL.md',
+  ];
+  for (const file of portable) {
+    const text = readFileSync(join(root, file), 'utf8');
+    expect(text, file).not.toContain('clean-architecture-closeout-evidence-20261215');
+  }
+  expect(readFileSync(join(root, 'skills/answer-as-page/scripts/build-page-data.mjs'), 'utf8')).toContain('spec.md#规划项表routeplanning');
+});
+
+test('ORACLE-DISP-PAGE negative control: breaking buildPageData current_close mapping makes the same planning page assertion red in an isolated copy', async () => {
+  const f = await fixture();
+  await writeStageRow(f.taskPath, { stage: 'make-decision', source: 'p3 page negative control', handoff: { value: 'published' } });
+  statusBox.responder = () => statusOf('p3page', 'make-decision', planningClose('p3page'));
+  const root = resolve(import.meta.dirname, '../..');
+  const source = readFileSync(join(root, 'skills/answer-as-page/scripts/build-page-data.mjs'), 'utf8');
+  const marker = 'const routeView=routeStatusView(current?.current_close,legacy);';
+  expect(source).toContain(marker);
+  const tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'p3-negative-')));
+  roots.push(tempRoot);
+  mkdirSync(join(tempRoot, 'skills/answer-as-page/scripts'), { recursive: true });
+  symlinkSync(join(root, 'runtime'), join(tempRoot, 'runtime'), 'dir');
+  symlinkSync(join(root, 'tools'), join(tempRoot, 'tools'), 'dir');
+  const copied = join(tempRoot, 'skills/answer-as-page/scripts/build-page-data.mjs');
+  writeFileSync(copied, source.replace(marker, 'const routeView=routeStatusView(null,legacy);'));
+  const broken = (await import(pathToFileURL(copied).href)).buildPageData;
+  const assertPlanningPage = async build => {
+    const built = await build({ taskPath: f.taskPath, reportPath: f.reportPath });
+    const status = built.pageData.stageStatus;
+    expect(status.route_label).toBe('完成');
+    expect(status.items.map(item => item.id)).toContain('P-01');
+  };
+  await assertPlanningPage(buildPageData);
+  await expect(assertPlanningPage(broken)).rejects.toThrow();
 });

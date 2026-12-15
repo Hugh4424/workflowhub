@@ -22,7 +22,7 @@ const ROUTE_STATE_LABELS = Object.freeze({ complete: '完成', partial: '部分�
 const ROUTE_STATE_TONES = Object.freeze({ complete: 'ok', partial: 'unk', blocked: 'fail', unknown: 'unk', in_progress: 'unk' });
 const ROUTE_ITEM_RESULTS = Object.freeze(['complete', 'partial', 'missing', 'unavailable', 'blocked', 'unknown', 'not_applicable']);
 const ROUTE_ITEM_LABELS = Object.freeze({ complete: '完成', partial: '部分完成', missing: '缺失', unavailable: '不可用', blocked: '阻塞', unknown: '未证明', not_applicable: '不适用' });
-const PLANNING_ITEM_TABLE_REF = 'specs/clean-architecture-closeout-evidence-20261215/spec.md#规划项表routeplanning';
+const PLANNING_ITEM_TABLE_REF = 'spec.md#规划项表routeplanning';
 const PAGE_DISPLAY_OWNER = 'P1 公开 status 读面';
 
 function knownText(value) {
@@ -57,17 +57,21 @@ function pageActionView(action) {
   recovery_condition: 'unknown', required: null, executable: false, state_label: '未知（不可执行）',
   owner: '动作来源 owner', gaps: [], missing_fields: [],
  };
+ let declaredState = 'unknown';
  if (source) {
-  view.state = typeof source.state === 'string' && ['allowed', 'waiting', 'unknown'].includes(source.state) ? source.state : 'unknown';
+  declaredState = typeof source.state === 'string' && ['allowed', 'waiting', 'unknown'].includes(source.state) ? source.state : 'unknown';
   view.kind = typeof source.kind === 'string' && source.kind ? source.kind : 'unknown';
   for (const key of ['actor', 'object', 'source_ref', 'recovery_condition']) view[key] = knownText(source[key]);
   view.required = source.required ?? null;
-  view.executable = view.state === 'allowed';
-  view.state_label = view.state === 'allowed' ? '可执行' : view.state === 'waiting' ? '等待（不可执行）' : '未知（不可执行）';
   const fallback = view.source_ref === 'unknown' ? [] : [view.source_ref];
   for (const gap of Array.isArray(source.gaps) ? source.gaps : []) view.gaps.push(pageGapDetail(gap, fallback));
  }
  view.missing_fields = ['actor', 'object', 'source_ref', 'recovery_condition'].filter(key => view[key] === 'unknown');
+ // OCR-T-03/08: fields are validated before state/executable; an allowed
+ // action with a missing required field is neither allowed nor executable.
+ view.state = view.missing_fields.length ? (declaredState === 'waiting' ? 'waiting' : 'unknown') : declaredState;
+ view.executable = view.state === 'allowed';
+ view.state_label = view.state === 'allowed' ? '可执行' : view.state === 'waiting' ? '等待（不可执行）' : '未知（不可执行）';
  if (view.missing_fields.length && !view.gaps.some(gap => gap.code === 'ACTION_INPUT_UNKNOWN')) {
   view.gaps.push({
    code: 'ACTION_INPUT_UNKNOWN',
@@ -994,14 +998,16 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
  // P3/T001: an existing page with a stage context reads the same public status
  // the route readers use. No stage context keeps the old P5 projection with no new call.
  const terminalRefPresent=rows.some(row=>row.stage==='build-code'&&row.terminal_assessment_ref);
- const pageStage=terminalRefPresent?'build-code':(typeof positionRow?.stage==='string'&&positionRow.stage?positionRow.stage:null);
+ // OCR-T-09: the page's own stage selects the current status call; the old
+ // build-code terminal read is only a compatibility read when the page has moved on.
+ const pageStage=typeof positionRow?.stage==='string'&&positionRow.stage?positionRow.stage:(terminalRefPresent?'build-code':null);
  let terminalStageLabel=false;
  if(pageStage){
   let current=null,statusError=null;
   try{current=await stageRuntimeCliMain(['status','--action=begin',`--stage=${pageStage}`,`--project=${manifest.project_name}`,`--task=${manifest.task_id}`,`--task-path=${task.taskPath}`],{cwd:root});}
   catch(error){statusError=error;}
-  const terminalMode=terminalRefPresent;
-  let oldLabel=null,oldTone=null,oldSources=[],oldGaps=[],oldClosed=false;
+  const terminalMode=terminalRefPresent&&pageStage==='build-code';
+  let oldLabel=null,oldTone=null,oldSources=[],oldGaps=[],oldClosed=false,compat=null;
   if(terminalMode){
    if(statusError)throw statusError;
    if(current.task_id!==manifest.task_id||current.stage!=='build-code')throw Error('public status task/stage differs from page identity');
@@ -1013,12 +1019,23 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
    oldTone=oldClosed?'ok':'unk';
    oldSources=assessment?.evidence_refs??[];
    oldGaps=assessment?.gaps??[];
-  }else if(current&&(current.task_id!==manifest.task_id||current.stage!==pageStage)){
-   // Non-terminal identity mismatch is a named gap, not a broken old page.
-   statusError=new Error('public status task/stage differs from page identity');
-   current=null;
+  }else{
+   if(terminalRefPresent){
+    try{compat=await stageRuntimeCliMain(['status','--action=begin','--stage=build-code',`--project=${manifest.project_name}`,`--task=${manifest.task_id}`,`--task-path=${task.taskPath}`],{cwd:root});}
+    catch(error){compat=null;}
+   }
+   if(current&&(current.task_id!==manifest.task_id||current.stage!==pageStage)){
+    // Non-terminal identity mismatch is a named gap, not a broken old page.
+    statusError=new Error('public status task/stage differs from page identity');
+    current=null;
+   }
   }
-  const legacy={label:oldLabel,quality_status:current?.quality_status??null,quality:current?.quality??null,task_id:manifest.task_id,stage_context:pageStage,status_error:statusError?String(statusError.message??statusError):null};
+  const compatQuality=terminalMode?null:compat?.quality;
+  const compatQ=terminalMode?null:compat?.quality_status;
+  const compatLabel=compatQ==='pass'&&compatQuality?.terminal_assessment_ref?'最终复验通过':compatQ==='unavailable'?'最终复验不可用':['incomplete','unknown'].includes(compatQ)?'最终复验有缺口':null;
+  const legacyQuality=terminalMode?current?.quality:(compat?.quality??current?.quality);
+  const legacyStatus=terminalMode?current?.quality_status??null:(compat?.quality_status??current?.quality_status??null);
+  const legacy={label:terminalMode?oldLabel:compatLabel,quality_status:legacyStatus,quality:legacyQuality??null,task_id:manifest.task_id,stage_context:pageStage,status_error:statusError?String(statusError.message??statusError):null};
   const routeView=routeStatusView(current?.current_close,legacy);
   stageStatus={
    ...routeView,
@@ -1032,6 +1049,11 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
    sources:terminalMode?oldSources:(routeView.quality_summary?.terminal_assessment?.evidence_refs??[]),
    gaps:terminalMode?oldGaps:routeView.gaps,
   };
+  if(!terminalMode&&compat){
+   const compatAssessment=compat.quality?.terminal_assessment;
+   stageStatus.history.legacy_gaps=Array.isArray(compatAssessment?.gaps)?compatAssessment.gaps:[];
+   stageStatus.history.legacy_sources=Array.isArray(compatAssessment?.evidence_refs)?compatAssessment.evidence_refs:[];
+  }
   if(terminalMode){
    stageStatus.history.legacy_gaps=oldGaps;
    stageStatus.history.legacy_sources=oldSources;
