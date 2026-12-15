@@ -1361,6 +1361,24 @@ export function prepareTaskBoundBuildCodeReviewBundle(context, request, {
     source = unavailablePhaseReviewSource(context, changeScope, error);
   }
   try {
+    // With execution_files present, freeze the captured changed-file bytes so
+    // the S0 check compares against the frozen bytes, never a later live reread.
+    // This private map is only consumed by assertExecutionFilesS0Binding; the
+    // packet builder keeps its own source/alias handling.
+    if (typeof request.materials?.execution_files === "string" && request.materials.execution_files.trim() !== ""
+        && Array.isArray(source.changedPaths) && typeof source.sourceRoot === "string"
+        && !(source.sourceBytes && Object.keys(source.sourceBytes).length > 0)) {
+      const frozen = {};
+      for (const ref of source.changedPaths) {
+        try {
+          const absolute = join(source.sourceRoot, ref);
+          const stat = lstatSync(absolute);
+          if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) continue;
+          frozen[ref] = readFileSync(absolute);
+        } catch { /* deleted or absent in the snapshot */ }
+      }
+      source = { ...source, s0FrozenBytes: frozen };
+    }
     const changedPaths = reviewScope === 'terminal' ? source.changedPaths : undefined;
     const compacted = compactVerifyCodeMaterials(request.materials, { changedPaths });
     const selectedSource = phaseReviewSourceProjection(context, request, source, trusted.attachmentRoot,scope,changeScope);
@@ -1536,47 +1554,97 @@ function assertRawExecutionFilesDescriptor(request) {
 }
 
 // The execution result is only evidence for the review when it names the same
-// frozen S0 the reviewer is about to receive. Compare the result's declared
-// file hashes with the current captured source bytes; missing or changed
-// identity is a named material gap, never a silently reused older result.
+// frozen S0 the reviewer is about to receive. The check is owned by the
+// build-code surface and by the execution_files consumer, never by a caller's
+// `surface` label. It compares the result's S0 identity with the captured
+// change set, base/head commits, optional declared diff and the frozen source
+// bytes (or the captured change scope when no frozen byte map exists).
 function assertExecutionFilesS0Binding({ materials, source, request }) {
-  if (request?.surface === "document") return;
+  if (request?.stage !== "build-code") return;
   const value = materials?.execution_files;
   if (typeof value !== "string" || value.trim() === "") return;
+  const fail = (reason, cause) => {
+    throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files ${reason}`), { code: "MATERIAL_INCOMPLETE", ...(cause ? { cause } : {}) });
+  };
   let parsed;
   try {
     parsed = JSON.parse(value);
   } catch {
-    throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: execution_files must include a JSON frozen S0 identity (fixed_s0/frozen_s0)"), { code: "MATERIAL_INCOMPLETE" });
+    fail("must include a JSON frozen S0 identity (fixed_s0/frozen_s0)");
   }
   const s0 = parsed?.fixed_s0 ?? parsed?.frozen_s0 ?? parsed?.s0 ?? parsed?.S0 ?? null;
   if (!s0 || typeof s0 !== "object" || Array.isArray(s0)) {
-    throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: execution_files must include a frozen S0 identity (fixed_s0/frozen_s0)"), { code: "MATERIAL_INCOMPLETE" });
+    fail("must include a frozen S0 identity (fixed_s0/frozen_s0)");
   }
   const fileHashes = s0.file_sha256;
   if (!fileHashes || typeof fileHashes !== "object" || Array.isArray(fileHashes) || Object.keys(fileHashes).length === 0) {
-    throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: execution_files S0 identity has no file_sha256 hashes"), { code: "MATERIAL_INCOMPLETE" });
+    fail("S0 identity has no file_sha256 hashes");
   }
-  const declaredFiles = Array.isArray(s0.files) ? s0.files : Array.isArray(s0.changed_files) ? s0.changed_files : null;
-  if (declaredFiles !== null) {
-    for (const ref of declaredFiles) {
-      if (typeof ref !== "string" || !Object.hasOwn(fileHashes, ref)) {
-        throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files S0 has no file_sha256 for declared file ${String(ref)}`), { code: "MATERIAL_INCOMPLETE" });
-      }
-    }
-  }
-  const sourceRoot = source?.sourceRoot;
-  if (typeof sourceRoot !== "string" || sourceRoot === "") {
-    throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: current code snapshot is unavailable for execution_files S0 binding"), { code: "MATERIAL_INCOMPLETE" });
-  }
+  const changedPaths = Array.isArray(source?.changedPaths) ? source.changedPaths : null;
+  if (changedPaths === null) fail("current review change set is unavailable");
+  const normalize = (ref) => typeof ref === "string" ? ref.replace(/^repos\/[^/]+\//, "") : ref;
+  const changed = new Set(changedPaths.map(normalize));
+  if (Array.isArray(materials?.changed_files)) for (const ref of materials.changed_files) changed.add(normalize(ref));
+  const deletedDeclared = Array.isArray(s0.deleted_files) ? s0.deleted_files.map(normalize) : [];
+  for (const ref of deletedDeclared) if (typeof ref !== "string" || ref === "") fail("S0 deleted_files is invalid");
+  if (changed.size === 0) fail("current review change set is empty; S0 cannot be reconciled");
+  const hashMap = new Map();
   for (const [ref, expected] of Object.entries(fileHashes)) {
-    if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) {
-      throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files S0 hash is invalid for ${ref}`), { code: "MATERIAL_INCOMPLETE" });
+    if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) fail(`S0 hash is invalid for ${String(ref)}`);
+    const key = normalize(ref);
+    if (hashMap.has(key)) fail(`S0 lists a duplicate file identity for ${key}`);
+    hashMap.set(key, expected);
+  }
+  const deleted = new Set(deletedDeclared);
+  const covered = new Set([...hashMap.keys(), ...deleted]);
+  const sameSet = (left, right) => left.size === right.size && [...left].every((item) => right.has(item));
+  if (!sameSet(covered, changed)) {
+    fail(`S0 file set differs from the current review changed set (S0=${[...covered].sort().join(",")}; changed=${[...changed].sort().join(",")})`);
+  }
+  for (const list of [s0.files, s0.changed_files]) {
+    if (!Array.isArray(list)) continue;
+    if (!sameSet(new Set(list.map(normalize)), changed)) fail("S0 declared file list differs from the current review changed set");
+  }
+  const s0Head = s0.head_commit ?? s0.commit ?? s0.commit_sha ?? s0.fixed_commit ?? null;
+  const s0Base = s0.base_commit ?? s0.baseline_commit ?? s0.base ?? null;
+  if (typeof s0Head !== "string" || s0Head === "") fail("S0 identity has no head commit");
+  if (source?.capturedHead !== s0Head) fail("S0 head commit differs from the captured review source");
+  if (typeof s0Base !== "string" || s0Base === "") fail("S0 identity has no baseline commit");
+  if (source?.baseCommit !== s0Base) fail("S0 baseline commit differs from the captured review source");
+  const declaredDiff = s0.diff_identity?.sha256 ?? s0.diff_sha256 ?? null;
+  if (declaredDiff !== null) {
+    if (typeof declaredDiff !== "string" || !/^[a-f0-9]{64}$/.test(declaredDiff)) fail("S0 diff identity is invalid");
+    if (typeof source?.diffPath !== "string" || !existsSync(source.diffPath)) fail("captured review diff is unavailable");
+    const actualDiff = createHash("sha256").update(readFileSync(source.diffPath)).digest("hex");
+    if (actualDiff !== declaredDiff) fail("S0 diff identity differs from the captured review diff");
+  }
+  const frozen = source?.s0FrozenBytes && typeof source.s0FrozenBytes === "object"
+    ? source.s0FrozenBytes
+    : source?.sourceBytes && typeof source.sourceBytes === "object" && Object.keys(source.sourceBytes).length > 0
+      ? source.sourceBytes
+      : null;
+  const frozenByNormalized = new Map();
+  if (frozen) for (const key of Object.keys(frozen)) frozenByNormalized.set(normalize(key), frozen[key]);
+  for (const ref of deleted) {
+    if (frozen !== null ? frozenByNormalized.has(ref) : existsSync(join(source?.sourceRoot ?? "", ref))) {
+      fail(`S0 deleted_files lists a file that still exists in the review snapshot: ${ref}`);
     }
+  }
+  for (const [ref, expected] of hashMap) {
+    if (frozen !== null) {
+      const bytes = frozenByNormalized.get(ref);
+      if (bytes === undefined) fail(`S0 file is outside the frozen approved snapshot: ${ref}`);
+      const observed = createHash("sha256").update(bytes).digest("hex");
+      if (observed !== expected) fail(`S0 hash does not match the frozen captured bytes for ${ref}`);
+      continue;
+    }
+    // Plain capture without a frozen byte map may only read paths in the
+    // captured change scope; an out-of-scope path is never re-read.
+    if (!changed.has(ref)) fail(`S0 file is outside the captured change set: ${ref}`);
     try {
-      readScopedReviewMaterial({ sourceRoot, ref, sha256: expected });
+      readScopedReviewMaterial({ sourceRoot: source.sourceRoot, ref, sha256: expected });
     } catch (error) {
-      throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files S0 does not match current code snapshot for ${ref}: ${error.message}`), { code: "MATERIAL_INCOMPLETE", cause: error });
+      fail(`S0 does not match the current captured code snapshot for ${ref}: ${error.message}`, error);
     }
   }
 }
@@ -3697,6 +3765,11 @@ async function recordTaskReview(context, input, values, services = {}) {
     const codeSurface=request.stage === STAGE.BUILD_CODE
       && (request.review_kind ?? request.reviewKind ?? null)===null && request.surface!=="document";
     if(codeSurface)request.surface="code";
+    // A caller-provided surface label must not let a build-code request with
+    // execution_files skip the code-surface S0 binding.
+    if(!codeSurface && request.stage === STAGE.BUILD_CODE && request.materials && typeof request.materials === "object" && Object.hasOwn(request.materials, "execution_files")){
+      throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: execution_files on a build-code review requires the code surface; a caller surface label cannot bypass the frozen S0 binding"),{code:"MATERIAL_INCOMPLETE"});
+    }
     // Reader-only storage-root adaptation: the authenticated workspace is never mutated or published as this root.
     // Reuses P1's unchanged stable reader; only this task's ordinary review JSON is admitted.
     const readSupplementRecord=({record_ref,record_sha256})=>{

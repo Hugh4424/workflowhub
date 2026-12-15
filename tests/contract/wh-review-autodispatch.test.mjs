@@ -182,7 +182,7 @@ describe("wh-review 一次派发动作：自动异源与阻塞", () => {
       {
         review_point: "direction",
         materials: DOC_MATERIALS,
-        hetero: { recorded_ref: join(outDir, "hetero-result.json") },
+        hetero: { recorded_ref: "out/hetero-result.json" },
         same_source: { result_refs: ["quality/reviews/same-source-r1.md"] },
       },
       { taskDir, runHetero: async () => { throw new Error("recorded hetero must not be rerun"); } },
@@ -190,7 +190,7 @@ describe("wh-review 一次派发动作：自动异源与阻塞", () => {
     expect(calls).toHaveLength(1);
     expect(closing.status).toBe("complete");
     expect(closing.hetero.recorded).toBe(true);
-    expect(closing.hetero.originals).toEqual([{ source: "recorded_hetero", status: "available", ref: join(outDir, "hetero-result.json") }]);
+    expect(closing.hetero.originals).toEqual([{ source: "recorded_hetero", status: "available", ref: "out/hetero-result.json" }]);
   });
 
   it("默认代码面真跑子进程：假 OCR 入口的 result_ref 回传为原件", async () => {
@@ -521,7 +521,7 @@ describe("P2 fix-window: 派发对象与冻结输入绑定", () => {
     const wrongMaterials = await dispatchReview({
       review_point: "direction",
       materials: { ...DOC_MATERIALS, raw_requirement: "different request" },
-      hetero: { recorded_ref: recordedPath },
+      hetero: { recorded_ref: "out/hetero-result.json" },
       same_source: sameSource,
     }, { taskDir, runHetero: mustNotRerun });
     expect(wrongMaterials.status).toBe("blocked");
@@ -531,7 +531,7 @@ describe("P2 fix-window: 派发对象与冻结输入绑定", () => {
     const changedInput = await dispatchReview({
       review_point: "direction",
       materials: DOC_MATERIALS,
-      hetero: { recorded_ref: recordedPath },
+      hetero: { recorded_ref: "out/hetero-result.json" },
       same_source: sameSource,
     }, { taskDir, runHetero: mustNotRerun });
     expect(changedInput.hetero.code).toBe("HETERO_RECORD_UNBOUND");
@@ -551,7 +551,7 @@ describe("P2 fix-window: 派发对象与冻结输入绑定", () => {
     const closing = await dispatchReview({
       review_point: "direction",
       materials: DOC_MATERIALS,
-      hetero: { recorded_ref: recordedPath },
+      hetero: { recorded_ref: "out/hetero-result.json" },
       same_source: sameSource,
     }, { taskDir, runHetero: mustNotRerun });
     expect(closing.status).toBe("complete");
@@ -626,6 +626,10 @@ describe("P2 R1-fix: 内外材料、S0 与结果身份绑定", () => {
     const head = git("rev-parse", "HEAD");
     const executionBytes = JSON.stringify({ schema_version: "p2-execution-result.v1", fixed_s0: { file_sha256: { "app.mjs": sha256(appBytes) } } });
     writeTaskFile(taskDir, "quality/evidence/execution-result.json", executionBytes);
+    writeTaskFile(taskDir, "task.json", JSON.stringify({
+      schema_version: "1.0.0", project_name: "workflowhub", task_id: "t1", target_repo_root: work,
+      workspace_mode: "existing", workspace_root: work, activation_cohort: "post", record_model: "vnext-single-write", issue_ids: [], inputs: {},
+    }));
     const materials = { ...CODE_MATERIALS, execution_files: { ref: "quality/evidence/execution-result.json", sha256: sha256(executionBytes) } };
     writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: "phase", phase_id: "P1", surface: "code", materials } }));
     const sourceBytes = JSON.stringify({ captured_head: head, baseline_commit: head });
@@ -658,7 +662,7 @@ describe("P2 R1-fix: 内外材料、S0 与结果身份绑定", () => {
     const mustNotRerun = async () => { throw new Error("recorded hetero must not be rerun"); };
     const closeRequest = {
       review_point: "run-phase", materials,
-      hetero: { recorded_ref: recordedPath },
+      hetero: { recorded_ref: "out/hetero-result.json" },
       same_source: { result_refs: ["quality/reviews/same-source.md", "quality/reviews/same-source-spec.md"] },
     };
     const closing = await dispatchReview(closeRequest, { taskDir, cwd: work, runHetero: mustNotRerun });
@@ -702,10 +706,293 @@ describe("P2 R1-fix: 内外材料、S0 与结果身份绑定", () => {
     expect(first.status).toBe("blocked");
     const closing = await dispatchReview({
       review_point: "direction", materials: DOC_MATERIALS,
-      hetero: { recorded_ref: join(outDir, "hetero-result.json") },
+      hetero: { recorded_ref: "out/hetero-result.json" },
       same_source: { result_refs: ["quality/reviews/same-source-r1.md"] },
     }, { taskDir, runHetero: async () => { throw new Error("recorded hetero must not be rerun"); } });
     expect(closing.hetero.code).toBe("HETERO_RECORD_UNBOUND");
   });
 
+});
+
+describe("P2 第二轮: 路径包含、来源与身份绑定", () => {
+  function bindingFixture({ taskInsideWork = false } = {}) {
+    const root = join(tempTask(), "root");
+    const work = join(root, "worktree");
+    mkdirSync(work, { recursive: true });
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+    const git = (...args) => execFileSync("git", args, { cwd: work, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    git("init", "-q", "-b", "main");
+    git("config", "user.name", "p2 round2 fixture");
+    git("config", "user.email", "p2-r2@example.invalid");
+    const appBytes = "export const value = 1;\n";
+    writeFileSync(join(work, "app.mjs"), appBytes);
+    git("add", ".");
+    git("commit", "-qm", "baseline");
+    const head = git("rev-parse", "HEAD");
+    writeFileSync(join(work, "app.mjs"), "export const value = 2;\n");
+    const taskDir = taskInsideWork ? join(work, ".p2-task") : join(root, "task");
+    mkdirSync(taskDir, { recursive: true });
+    const executionBytes = JSON.stringify({
+      schema_version: "p2-execution-result.v1",
+      fixed_s0: { head_commit: head, base_commit: head, files: ["app.mjs"], file_sha256: { "app.mjs": sha256("export const value = 2;\n") } },
+    });
+    writeTaskFile(taskDir, "task.json", JSON.stringify({
+      schema_version: "1.0.0", project_name: "workflowhub", task_id: "t1", target_repo_root: work,
+      workspace_mode: "existing", workspace_root: work, activation_cohort: "post", record_model: "vnext-single-write", issue_ids: [], inputs: {},
+    }));
+    writeTaskFile(taskDir, "quality/evidence/execution-result.json", executionBytes);
+    const executionFiles = { ref: "quality/evidence/execution-result.json", sha256: sha256(executionBytes) };
+    writeTaskFile(taskDir, "quality/reviews/same-source.md", "同源回件\n");
+    writeTaskFile(taskDir, "quality/reviews/same-source-spec.md", "同源回件 Spec\n");
+    const writeSourceAndRecord = (recordOverrides = {}, sourceOverrides = {}) => {
+      const sourceBytes = JSON.stringify({ captured_head: head, baseline_commit: head, ...sourceOverrides });
+      writeTaskFile(taskDir, "quality/evidence/review-source.json", sourceBytes);
+      const record = {
+        version: "wh-review-result.v1", status: "available", stage: "build-code", review_scope: "phase", phase_id: "P1", task_id: "t1",
+        request: { material_id: "m1", material_keys: [] },
+        source_ref: { ref: "quality/evidence/review-source.json", sha256: sha256(sourceBytes) },
+        provider_results: [{ provider: "kimi/flash", status: "completed", parse_outcome: "ok" }],
+        findings: [],
+        ...recordOverrides,
+      };
+      writeTaskFile(taskDir, "quality/reviews/ocr-review.json", JSON.stringify(record));
+      return record;
+    };
+    const makeMaterials = (extra = {}) => {
+      const materials = { ...CODE_MATERIALS, execution_files: executionFiles, ...extra };
+      return materials;
+    };
+    const writeInput = (materials) => writeTaskFile(taskDir, "input.json", JSON.stringify({
+      request: { stage: "build-code", review_scope: "phase", phase_id: "P1", surface: "code", materials },
+    }));
+    const outDir = join(taskDir, "out");
+    return { root, work, taskDir, head, appBytes, executionFiles, writeSourceAndRecord, makeMaterials, writeInput, outDir, git };
+  }
+
+  function runFirst(fixture, materials, { resultRef = "quality/reviews/ocr-review.json", extraContext = {} } = {}) {
+    fixture.writeInput(materials);
+    return dispatchReview({
+      review_point: "run-phase", materials,
+      hetero: { input: "input.json", project: "workflowhub", task: "t1", task_path: fixture.taskDir },
+    }, { taskDir: fixture.taskDir, cwd: fixture.work, outDir: fixture.outDir, runHetero: async () => ({
+      status: "available", ok: true, result_ref: resultRef,
+      providers: [{ source: "kimi/flash", status: "completed", ref: "raw/x" }],
+      originals: [{ source: "kimi/flash", status: "completed", ref: "raw/x" }],
+    }), ...extraContext });
+  }
+
+  function closeRequest(fixture, materials, recordedRef = "out/hetero-result.json") {
+    return {
+      review_point: "run-phase", materials,
+      hetero: { recorded_ref: recordedRef },
+      same_source: { result_refs: ["quality/reviews/same-source.md", "quality/reviews/same-source-spec.md"] },
+    };
+  }
+
+  it("recorded_ref 必须是任务根内相对路径；result_ref/source_ref 越界与 source_ref 缺失、错摘要被拒", async () => {
+    const fixture = bindingFixture();
+    fixture.writeSourceAndRecord();
+    const materials = fixture.makeMaterials();
+    const first = await runFirst(fixture, materials);
+    expect(first.status).toBe("blocked");
+    const escape = await dispatchReview(
+      { review_point: "run-phase", materials, hetero: { recorded_ref: "../outside.json" },
+        same_source: { result_refs: ["quality/reviews/same-source.md", "quality/reviews/same-source-spec.md"] } },
+      { taskDir: fixture.taskDir, cwd: fixture.work, runHetero: async () => { throw new Error("must not rerun"); } },
+    );
+    expect(escape.hetero.code).toBe("HETERO_RECORD_INVALID");
+
+    // result_ref escapes the task root: identity is rejected at save time.
+    const escaped = bindingFixture();
+    escaped.writeSourceAndRecord();
+    const materials2 = escaped.makeMaterials();
+    await runFirst(escaped, materials2, { resultRef: "../outside-review.json" });
+    const saved = JSON.parse(readFileSync(join(escaped.outDir, "hetero-result.json"), "utf8"));
+    expect(saved.request_binding.result_identity_error).toMatch(/task-relative|escapes|not readable/);
+    const escapedClose = await dispatchReview(closeRequest(escaped, materials2), { taskDir: escaped.taskDir, cwd: escaped.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(escapedClose.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+
+    // source_ref missing or digest-mismatched: closure refuses.
+    const noSource = bindingFixture();
+    noSource.writeSourceAndRecord({ source_ref: undefined });
+    const materials3 = noSource.makeMaterials();
+    await runFirst(noSource, materials3);
+    const noSourceClose = await dispatchReview(closeRequest(noSource, materials3), { taskDir: noSource.taskDir, cwd: noSource.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(noSourceClose.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+    expect(noSourceClose.hetero.error).toMatch(/no source_ref|source_ref/);
+
+    const badSource = bindingFixture();
+    badSource.writeSourceAndRecord({ source_ref: { ref: "quality/evidence/review-source.json", sha256: "c".repeat(64) } });
+    const materials4 = badSource.makeMaterials();
+    await runFirst(badSource, materials4);
+    const badSourceClose = await dispatchReview(closeRequest(badSource, materials4), { taskDir: badSource.taskDir, cwd: badSource.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(badSourceClose.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+    expect(badSourceClose.hetero.error).toMatch(/source_ref sha256 does not match/);
+  });
+
+  it("结果身份字段缺失或不匹配请求、且校验与回传 result_ref 不一致时拒绝闭路", async () => {
+    const cases = [
+      ["task_id", { task_id: "other-task" }, /task_id does not match/],
+      ["stage", { stage: "build-plan" }, /stage does not match/],
+      ["review_scope", { review_scope: "terminal" }, /review_scope does not match/],
+      ["phase_id", { phase_id: "P2" }, /phase_id does not match/],
+    ];
+    for (const [label, override, expected] of cases) {
+      const fixture = bindingFixture();
+      fixture.writeSourceAndRecord(override);
+      const materials = fixture.makeMaterials();
+      await runFirst(fixture, materials);
+      const closing = await dispatchReview(closeRequest(fixture, materials), { taskDir: fixture.taskDir, cwd: fixture.work, runHetero: async () => { throw new Error("must not rerun"); } });
+      expect(closing.hetero.code, label).toBe("HETERO_RECORD_UNBOUND");
+      expect(closing.hetero.error, label).toMatch(expected);
+    }
+    const mismatch = bindingFixture();
+    mismatch.writeSourceAndRecord();
+    const materials = mismatch.makeMaterials();
+    await runFirst(mismatch, materials);
+    const heteroPath = join(mismatch.outDir, "hetero-result.json");
+    const saved = JSON.parse(readFileSync(heteroPath, "utf8"));
+    saved.result_ref = "quality/reviews/other-review.json";
+    writeFileSync(heteroPath, JSON.stringify(saved, null, 2));
+    const closing = await dispatchReview(closeRequest(mismatch, materials), { taskDir: mismatch.taskDir, cwd: mismatch.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(closing.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+    expect(closing.hetero.error).toMatch(/verified result_ref differs|result_ref/);
+  });
+
+  it("taskDir/outDir 位于受审工作树内时不污染 S0；未跟踪实现文件仍会改变 S0", async () => {
+    const fixture = bindingFixture({ taskInsideWork: true });
+    fixture.writeSourceAndRecord();
+    const materials = fixture.makeMaterials();
+    await runFirst(fixture, materials);
+    const saved = JSON.parse(readFileSync(join(fixture.outDir, "hetero-result.json"), "utf8"));
+    expect(saved.request_binding.worktree_identity?.head).toBe(fixture.head);
+    const closing = await dispatchReview(closeRequest(fixture, materials), { taskDir: fixture.taskDir, cwd: fixture.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(closing.status).toBe("complete");
+
+    writeFileSync(join(fixture.work, "untracked-impl.mjs"), "export const leaked = 1;\n");
+    const changed = await dispatchReview(closeRequest(fixture, materials), { taskDir: fixture.taskDir, cwd: fixture.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(changed.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+    expect(changed.hetero.error).toMatch(/worktree S0\/diff differs|code snapshot changed/);
+  });
+
+  it("git untracked 清单不可用时保存的 S0 身份为不可用，闭路不冒可用", async () => {
+    const fixture = bindingFixture();
+    fixture.writeSourceAndRecord();
+    const materials = fixture.makeMaterials();
+    const shimDir = join(fixture.root, "git-shim");
+    mkdirSync(shimDir, { recursive: true });
+    const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+    writeFileSync(join(shimDir, "git"), `#!/bin/sh\nfor arg in "$@"; do\n  if [ "$arg" = "ls-files" ]; then exit 1; fi\ndone\nexec ${realGit} "$@"\n`, { mode: 0o755 });
+    const previousPath = process.env.PATH;
+    process.env.PATH = `${shimDir}:${previousPath}`;
+    try {
+      const first = await runFirst(fixture, materials);
+      expect(first.status).toBe("blocked");
+    } finally {
+      process.env.PATH = previousPath;
+    }
+    const saved = JSON.parse(readFileSync(join(fixture.outDir, "hetero-result.json"), "utf8"));
+    expect(saved.request_binding.worktree_identity).toBeNull();
+    expect(saved.request_binding.worktree_unavailable).toMatch(/untracked file inventory is unavailable/);
+    const closing = await dispatchReview(closeRequest(fixture, materials), { taskDir: fixture.taskDir, cwd: fixture.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(closing.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+    expect(closing.hetero.error).toMatch(/no usable S0 identity/);
+  });
+
+  it("任务未声明 workspace_mode 时由 target_repo_root + task_id 解析受审工作树", async () => {
+    const root = join(tempTask(), "deterministic"), repo = join(root, "repo");
+    mkdirSync(repo, { recursive: true });
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+    const git = (...args) => execFileSync("git", args, { cwd: repo, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    git("init", "-q", "-b", "main");
+    git("config", "user.name", "p2 deterministic fixture");
+    git("config", "user.email", "p2-det@example.invalid");
+    writeFileSync(join(repo, "app.mjs"), "export const value = 1;\n");
+    git("add", ".");
+    git("commit", "-qm", "baseline");
+    const taskId = "deterministic-task";
+    const work = join(root, `repo-${taskId}`);
+    git("worktree", "add", "-q", "-b", `task/workflowhub/${taskId}`, work, "main");
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: work, env, encoding: "utf8" }).trim();
+    writeFileSync(join(work, "app.mjs"), "export const value = 2;\n");
+    const taskDir = join(root, "task");
+    writeTaskFile(taskDir, "task.json", JSON.stringify({
+      schema_version: "1.0.0", project_name: "workflowhub", task_id: taskId, target_repo_root: repo,
+      activation_cohort: "post", record_model: "vnext-single-write", issue_ids: [], inputs: {},
+    }));
+    const executionBytes = JSON.stringify({
+      schema_version: "p2-execution-result.v1",
+      fixed_s0: { head_commit: head, base_commit: head, files: ["app.mjs"], file_sha256: { "app.mjs": sha256("export const value = 2;\n") } },
+    });
+    writeTaskFile(taskDir, "quality/evidence/execution-result.json", executionBytes);
+    const materials = { ...CODE_MATERIALS, execution_files: { ref: "quality/evidence/execution-result.json", sha256: sha256(executionBytes) } };
+    writeTaskFile(taskDir, "input.json", JSON.stringify({ request: { stage: "build-code", review_scope: "phase", phase_id: "P1", surface: "code", materials } }));
+    const sourceBytes = JSON.stringify({ captured_head: head, baseline_commit: head });
+    writeTaskFile(taskDir, "quality/evidence/review-source.json", sourceBytes);
+    writeTaskFile(taskDir, "quality/reviews/ocr-review.json", JSON.stringify({
+      version: "wh-review-result.v1", status: "available", stage: "build-code", review_scope: "phase", phase_id: "P1", task_id: taskId,
+      request: { material_id: "m1", material_keys: [] },
+      source_ref: { ref: "quality/evidence/review-source.json", sha256: sha256(sourceBytes) },
+      provider_results: [{ provider: "kimi/flash", status: "completed", parse_outcome: "ok" }], findings: [],
+    }));
+    writeTaskFile(taskDir, "quality/reviews/same-source.md", "同源回件\n");
+    writeTaskFile(taskDir, "quality/reviews/same-source-spec.md", "同源回件 Spec\n");
+    const outDir = join(taskDir, "out");
+    const first = await dispatchReview({
+      review_point: "run-phase", materials,
+      hetero: { input: "input.json", project: "workflowhub", task: taskId, task_path: taskDir },
+    }, { taskDir, cwd: root, outDir, runHetero: async () => ({
+      status: "available", ok: true, result_ref: "quality/reviews/ocr-review.json",
+      providers: [{ source: "kimi/flash", status: "completed", ref: "raw/x" }],
+      originals: [{ source: "kimi/flash", status: "completed", ref: "raw/x" }],
+    }) });
+    expect(first.status).toBe("blocked");
+    const saved = JSON.parse(readFileSync(join(outDir, "hetero-result.json"), "utf8"));
+    expect(saved.request_binding.worktree_identity?.head).toBe(head);
+    const closing = await dispatchReview({
+      review_point: "run-phase", materials,
+      hetero: { recorded_ref: "out/hetero-result.json" },
+      same_source: { result_refs: ["quality/reviews/same-source.md", "quality/reviews/same-source-spec.md"] },
+    }, { taskDir, cwd: root, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(closing.status).toBe("complete");
+  });
+
+  it("闭路绑定任务解析出的受审工作树，不用调用方启动目录", async () => {
+    const fixture = bindingFixture();
+    fixture.writeSourceAndRecord();
+    const materials = fixture.makeMaterials();
+    fixture.writeInput(materials);
+    const launchDir = fixture.root; // not a git repository: a launch-cwd binding would fail
+    const first = await dispatchReview({
+      review_point: "run-phase", materials,
+      hetero: { input: "input.json", project: "workflowhub", task: "t1", task_path: fixture.taskDir },
+    }, { taskDir: fixture.taskDir, cwd: launchDir, outDir: fixture.outDir, runHetero: async () => ({
+      status: "available", ok: true, result_ref: "quality/reviews/ocr-review.json",
+      providers: [{ source: "kimi/flash", status: "completed", ref: "raw/x" }],
+      originals: [{ source: "kimi/flash", status: "completed", ref: "raw/x" }],
+    }) });
+    expect(first.status).toBe("blocked");
+    const saved = JSON.parse(readFileSync(join(fixture.outDir, "hetero-result.json"), "utf8"));
+    expect(saved.request_binding.worktree_identity?.head).toBe(fixture.head);
+    const closing = await dispatchReview(closeRequest(fixture, materials), { taskDir: fixture.taskDir, cwd: launchDir, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(closing.status).toBe("complete");
+    expect(closing.hetero.recorded).toBe(true);
+  });
+
+  it("闭路材料按 task 根与工作树各自根解析；同名副本不替代实际材料", async () => {
+    const fixture = bindingFixture();
+    const taskCopy = "task-root spec copy\n";
+    const workCopy = "worktree spec copy\n";
+    writeTaskFile(fixture.taskDir, "quality/evidence/shared-spec.md", taskCopy);
+    writeTaskFile(fixture.work, "quality/evidence/shared-spec.md", workCopy);
+    const sharedSpec = { ref: "quality/evidence/shared-spec.md", sha256: sha256(workCopy) };
+    fixture.writeSourceAndRecord();
+    const materials = fixture.makeMaterials({ approved_spec: sharedSpec });
+    await runFirst(fixture, materials);
+    const closing = await dispatchReview(closeRequest(fixture, materials), { taskDir: fixture.taskDir, cwd: fixture.work, runHetero: async () => { throw new Error("must not rerun"); } });
+    expect(closing.hetero.code).toBe("HETERO_RECORD_UNBOUND");
+    expect(closing.hetero.error).toMatch(/approved_spec target bytes changed|approved_spec target/);
+  });
 });

@@ -194,7 +194,7 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
     })).toThrow(/MATERIAL_MISSING/);
   });
 
-  it("public review owner resolves the single top-level execution_files descriptor into actual bytes", async () => {
+  it("build-code execution_files cannot bypass the code surface with a caller surface=document label", async () => {
     const root = tempRoot("review-test-boundary-owner-");
     const repo = join(root, "repo"), work = join(root, "worktree"), taskId = "rtb-owner-fixture";
     const taskDir = join(root, "Projects", "workflowhub", "tasks", taskId);
@@ -226,24 +226,25 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
     };
     const input = join(taskDir, "quality", "evidence", "request.json");
     writeFileSync(input, JSON.stringify({ request }));
-    let observed = null;
+    let documentCalls = 0, ocrCalls = 0;
     const previousTaskDir = process.env.WORKFLOWHUB_TASK_DIR;
     process.env.WORKFLOWHUB_TASK_DIR = root;
     try {
-      await stageRuntimeCliMain([
+      await expect(stageRuntimeCliMain([
         "review", "--action=record", "--stage=build-code", "--project=workflowhub",
         `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${input}`,
-      ], { cwd: work, services: { runReviewRound: async (received) => {
-        observed = received;
-        return { status: "unavailable", stage: received.stage, review_track: null, review_kind: null,
-          review_scope: received.review_scope, subject_kind: "phase", phase_id: "P1",
-          provider_results: [], findings: [], error: { code: "OWNED_FIXTURE", message: "synthetic observation only" } };
-      } } });
+      ], { cwd: work, services: {
+        runReviewRound: async () => { documentCalls += 1; throw new Error("document runner must not run"); },
+        runOcrDelegationRound: async () => { ocrCalls += 1; throw new Error("provider must not run"); },
+      } })).rejects.toThrow(/MATERIAL_INCOMPLETE: execution_files on a build-code review requires the code surface/);
     } finally {
       if (previousTaskDir === undefined) delete process.env.WORKFLOWHUB_TASK_DIR;
       else process.env.WORKFLOWHUB_TASK_DIR = previousTaskDir;
     }
-    expect(observed?.materials?.execution_files).toBe(RESULT_BYTES);
+    expect(documentCalls).toBe(0);
+    expect(ocrCalls).toBe(0);
+    const reviewsDir = join(taskDir, "quality", "reviews");
+    expect(existsSync(reviewsDir) ? readdirSync(reviewsDir).length : 0).toBe(0);
   });
 
   it("resolves the descriptor through the public code-review owner into the terminal provider packet", async () => {
@@ -255,11 +256,15 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
     git("init", "-q", "-b", "main"); git("config", "user.name", "RTB terminal fixture"); git("config", "user.email", "rtb@example.invalid");
     writeFileSync(join(repo, "account.mjs"), "export const rate = 1;\n"); git("add", "."); git("commit", "-qm", "baseline");
     git("worktree", "add", "-q", "-b", `task/workflowhub/${taskId}`, work, "main");
+    const workHead = git("rev-parse", "HEAD");
     const accountBytes = "export const rate = 2;\n";
     writeFileSync(join(work, "account.mjs"), accountBytes);
     const executionBytes = JSON.stringify({
       schema_version: "p2-execution-result.v1",
-      fixed_s0: { files: ["account.mjs"], file_sha256: { "account.mjs": sha256(accountBytes) } },
+      fixed_s0: {
+        head_commit: workHead, base_commit: workHead,
+        files: ["account.mjs"], file_sha256: { "account.mjs": sha256(accountBytes) },
+      },
     });
     const executionDescriptor = { ref: "quality/evidence/execution-result.md", sha256: sha256(executionBytes) };
     writeFileSync(join(taskDir, "task.json"), JSON.stringify({
@@ -381,6 +386,43 @@ describe("ORACLE-RTB-BOUNDARY material boundary", () => {
         return { status: "unavailable", outcome: "unavailable", dispatch_state: "blocked_before_dispatch",
           provider_results: [], findings: [], error: { code: "OWNED_FIXTURE", message: "synthetic observation only" } };
       } } });
+      // Round-2 S0 negatives: changed-set coverage, base/head mismatch and a
+      // deleted-file claim that is false must all be named material gaps.
+      const round2Review = async (label, fixedS0) => {
+        const bytes = JSON.stringify({ schema_version: "p2-execution-result.v1", fixed_s0: fixedS0 });
+        writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), bytes);
+        const descriptor = { ref: "quality/evidence/execution-result.md", sha256: sha256(bytes) };
+        const variant = join(taskDir, "quality", "evidence", `round2-${label}.json`);
+        writeFileSync(variant, JSON.stringify({ request: { ...request, materials: { ...request.materials, execution_files: descriptor } } }));
+        const result = await stageRuntimeCliMain([
+          "review", "--action=record", "--stage=build-code", "--project=workflowhub",
+          `--task=${taskId}`, `--task-path=${taskDir}`, `--input=${variant}`,
+        ], { cwd: work, services: { runOcrDelegationRound: async () => {
+          invalidProviderCalls += 1;
+          throw new Error("provider must not run for a mismatched S0");
+        } } });
+        return JSON.parse(readFileSync(join(taskDir, result.result_ref), "utf8"));
+      };
+      const baseS0 = { head_commit: workHead, base_commit: workHead, files: ["account.mjs"], file_sha256: { "account.mjs": sha256(accountBytes) } };
+      writeFileSync(join(work, "other.mjs"), "export const other = 1;\n");
+      const unlisted = await round2Review("unlisted", baseS0);
+      expect(unlisted.error?.code).toBe("MATERIAL_INCOMPLETE");
+      expect(String(unlisted.error?.message)).toMatch(/S0 file set differs from the current review changed set/);
+      rmSync(join(work, "other.mjs"));
+      const wrongHead = await round2Review("wrong-head", { ...baseS0, head_commit: "a".repeat(40) });
+      expect(wrongHead.error?.code).toBe("MATERIAL_INCOMPLETE");
+      expect(String(wrongHead.error?.message)).toMatch(/S0 head commit differs/);
+      const wrongBase = await round2Review("wrong-base", { ...baseS0, base_commit: "b".repeat(40) });
+      expect(wrongBase.error?.code).toBe("MATERIAL_INCOMPLETE");
+      expect(String(wrongBase.error?.message)).toMatch(/S0 baseline commit differs/);
+      const extra = await round2Review("extra", { ...baseS0, files: ["account.mjs", "ghost.mjs"], file_sha256: { ...baseS0.file_sha256, "ghost.mjs": "c".repeat(64) } });
+      expect(extra.error?.code).toBe("MATERIAL_INCOMPLETE");
+      expect(String(extra.error?.message)).toMatch(/S0 file set differs/);
+      const falseDeletion = await round2Review("false-deletion", { ...baseS0, deleted_files: ["account.mjs"] });
+      expect(falseDeletion.error?.code).toBe("MATERIAL_INCOMPLETE");
+      expect(String(falseDeletion.error?.message)).toMatch(/deleted_files lists a file that still exists/);
+      expect(invalidProviderCalls).toBe(0);
+      writeFileSync(join(taskDir, "quality", "evidence", "execution-result.md"), executionBytes);
     } finally {
       for (const [key, value] of Object.entries(previous)) {
         if (value === undefined) delete process.env[key]; else process.env[key] = value;
