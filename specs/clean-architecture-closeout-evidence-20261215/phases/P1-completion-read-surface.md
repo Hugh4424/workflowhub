@@ -644,6 +644,14 @@ AC、PFACT 与路线场景的绑定见包 1 规格增量「P1 FR/PFACT/场景绑
   Phase 代码审一次，终末 single_round；不因缺 findings 重开整审。
   回读不计入派发预算。
 
+## 本 Phase 自带判据小结
+
+- **自己验了什么**：P1 提交 `6d7140b7a7a6d0ca9862b4d3fc999144054c51d6`（7 路径）的最终 gate `quality/evidence/build-code/P1/evidence/phase-gate-final.txt` 3 files / 278 tests / exit 0；独立测试 `p1-test` 在最终字节复跑同一 gate（`quality/tests/2026-12-15-025-p1-phase-gate.txt`）、声明回归的 vnext+close-gate 组合 35 passed（`2026-12-15-026-p1-regression.txt`）与 p8 的 `node --test` 11 passed（`2026-12-15-039-p1-p8-closeout-consumers-node-test.json`）；独立验收 `quality/evidence/build-code/P1/acceptance/index.json`：AC-STATUS-001 `pass`、AC-STATUS-002 `incomplete`（仅 route_state=complete leg；owner=T007/T009/运行 owner/lead）、AC-STATUS-003 `pass`、AC-STATUS-004 `pass`、AC-STATUS-005 `pass`、AC-STATUS-006 `pass`（P1 负例范围；并发正例 incomplete，owner=T009/运行 owner）。两轴（Standards/Spec）与两轮 OCR 已收束，主审 `quality/reviews/2026-12-15-p1-build-code-phase-review.md` 记 `delivery_surface: pass`（第 3/4 项同周期补件复核），不签 AC 验收。
+- **没验什么 / 未验项**（类别、条件、owner）：T002 五要素合同（上游/资源，owner=T002 作者）；T007 真实规划级供件与冷读（上游/资源，owner=T007 作者）；T009 真实整链/故障/并发正例（下游/资源，owner=T009/运行 owner）；T010 规范落点与下一轮读取（下游，owner=T010）；L-02 验收证据字段接入（实现，owner=T003/T004）；C-04 无 closeout envelope 时的真实使用者/时刻/输出维度（下游，owner=T009/关闭 owner）；P3 页面显示（下游，owner=P3）。均保持 `incomplete`/`unknown`/`uncovered` + 具名 owner 与恢复条件，未写成通过。
+- **审查与处置**：Standards 11、Spec 8、OCR #1 材料 2、OCR #2 9 与独立测试发现逐条处置于 `quality/reviews/2026-12-15-p1-findings-disposition.md`；lead 11 项裁定见 `quality/evidence/build-code/P1/lead-rulings-2026-12-15.md`（F7/F10/F11、pass set、normal 10/11 漂移、aggregateRouteState、L-02、C-04、AC-006 非执行项、p8 node:test 跑法）；原两轴/OCR、首审缺项、交付面补件与 step 9 capture 拒绝原件均保留，不重开审查周期、不追签。
+- **规范同步**：P1 提交只含代码与测试文件（`tools/cli/stage-runtime.mjs`、`runtime/task/delivery-claims.mjs`、`runtime/stage/current-close-projection.mjs`、`core/task-close.mjs`、`tests/contract/*.test.mjs`），无 AGENTS/GLOSSARY/模块索引/域规则表/技能文档/图变更；按 norm-sync「无适用新变化写具名无变化与来源」记无变化，未写专业源/索引/经验。执行者未单独留 norm-sync 记录，本行由 lead 在 P1 收口按 `git show --name-only 6d7140b7` 核；如后续要求独立记录，由 p1-dev 按原规约补。
+- **规则锚**：`quality/evidence/build-code/P1/version-anchors.md`；材料变更影响：本小结只记 P1 收口结论与判据，不改 spec/AC/写集；当前绑定见 decision-log「规格合并与 Phase 合同（当前唯一绑定）」。
+
 ## 机器字段（校验器用，人可跳过）
 
 - **全局规格**: `spec.md#实现设计（全局权威）`（已并入共享 spec；合并时快照 sha256 `343a9297…`，当前字节以 spec 定稿为准）。
@@ -655,4 +663,4 @@ AC、PFACT 与路线场景的绑定见包 1 规格增量「P1 FR/PFACT/场景绑
 - **evidence_path**: planned: `quality/evidence/build-code/P1/phase-evidence.json`。
 - **STOP**: 当公开 status 读面把缺证据、旧路或部分完成显示为完成，或新增公共命令、持久字段、完成账时，停该路径并回 P1 设计作者/lead；修好后只定向复验受影响 AC；T002/T007 供件缺失保持未覆盖，不停其它路径。
 - **覆盖 AC**: AC-STATUS-001、AC-STATUS-002、AC-STATUS-003、AC-STATUS-004、AC-STATUS-005、AC-STATUS-006。
-- **Done**: 前置（不作完成条件）：gate_cmd 可执行、结构可读。完成条件（只写效果）：六条 AC 各在 `quality/evidence/build-code/P1/acceptance/<AC-id>/` 有本次运行原件、独立子代理 verdict 通过、下游读回接受、需求反查无断链；当前未执行，全部 AC 记 `incomplete`，判定者与观察协议见各验收节；缺执行原件或退出 0 但无原输出不得记 Done。
+- **Done**: 2026-12-15 按 lead-rulings 带缺口交付：P1 提交 `6d7140b7a7a6d0ca9862b4d3fc999144054c51d6`；最终 gate `quality/evidence/build-code/P1/evidence/phase-gate-final.txt`（3 files / 278 tests / exit 0）；独立验收 `quality/evidence/build-code/P1/acceptance/index.json`：AC-STATUS-001 `pass`、002 `incomplete`（仅 route_state=complete leg；owner=T007/T009/运行 owner/lead）、003 `pass`、004 `pass`、005 `pass`、006 `pass`（P1 负例范围；并发正例 incomplete，owner=T009/运行 owner）；主审 `quality/reviews/2026-12-15-p1-build-code-phase-review.md` 记 `delivery_surface: pass`（第 3/4 项同周期补件复核）且不签 AC；T002/T007/T009/T010/P3 与 L-02/C-04 等按 lead-rulings 保留 incomplete/未覆盖，详见下「本 Phase 自带判据小结」；未写 pass 的项不得被下游或终末补签。
