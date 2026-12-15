@@ -1,8 +1,10 @@
 # 任务节审查合同（unit/section）
 
+**历史兼容说明**：本文件只作历史兼容，不作 task-maker 任务审的主合同；主合同是 `contracts/task.md` 的 task-maker 单元分支。节面身份、材料形状与本面四条判法保留为历史口径，不被新请求引用。
+
 这一面收 `task-maker` 的任务节。
 它只声明本面差异与取意图位置；共用十二问、五项通用标准与结果卡只读
-`skills/wh-review/SKILL.md`，本文件不复制第二套问句。
+`skills/wh-review/references/questions-and-faces.md`，本文件不复制第二套问句。
 调用处在 `skills/task-maker/SKILL.md`，只写 `unit=task-maker` 与本文指针。
 
 ## 节面身份
@@ -10,7 +12,7 @@
 - 面名：`unit/section`；一张任务节归一个 `task-maker` 单元。
 - 审查对象是这一节独立交付的结果与它的当前材料，不是所属 Phase 的计划或代码。
 
-作者先在产物就绪动作执行 `skills/wh-review/SKILL.md#author-review-dispatch`；
+作者先在产物就绪动作执行 `skills/wh-review/references/dispatch-and-records.md#author-review-dispatch`；
 真实单元、stage 配置与实际结果 surface 读取该处映射，本文的 unit/card 或 unit/section
 是语义合同名，不取代真实作者身份。
 
@@ -20,12 +22,12 @@
 - `intent_translation`：所属包的意图翻译，逐字取自 `decision-log.md#p3` 或 `#p11` 的包表右列；由交付方在派发前写，审查者只读。
 - `source_refs`：原文三件与六列的指针，逐条一行；不是作者推演；必要原文字节须在包内声明路径可读，不以孤立 ref 冒已送达。
 - `context_packet`：派发者填的上下文包及其包内可读原件路径；裸指针不能冒已读。
-- `principle_source`（**必填**）：原则原文的位置指针加摘要，形态固定为 `specs/Principles/README.md#<锚> sha256=<64 位小写十六进制>`。只装位置、不装正文；**派发者填这一个**。
-- `principle_text`（**必填、入口生成，派发者不填**）：入口按 `principle_source` 的三段解析链切出来的**那一条**原则正文——按锚在 README 定位到 `P-00X` 那一行 → 从该行取出组文件名与子锚 → 去组文件按子锚切出该条（标题、一句判真假、什么算违反）。**只送命中的那一条**，不送十五条，不送整份组文件。派发者填它按 `MATERIAL_FORBIDDEN` 拒；给 `principle_source` 时入口自动生成。
-- `principle_check`（**必填**）：**作者**按 `principle_source` 指针打开原文核对后的结论，三段齐：命中哪条原则（给 `P-` 编号）→ 为什么撞上 → 怎么改或为什么不该改。不是十五条的抄本；缺它按缺材料记，不记通过。
+- `principle_source`（**必填**）：原则原文的位置指针（`specs/Principles/README.md#<锚> sha256=<64 位小写十六进制>`），只装位置不装正文，**派发者填这一个**。
+- `principle_text`（**必填、入口生成，派发者不填**）：入口切出的**那一条**原则正文，只送命中的那一条；派发者填它按 `MATERIAL_FORBIDDEN` 拒。
+- `principle_check`（**必填**）：**作者**按指针核对后的三段结论（命中哪条编号 → 为什么撞上 → 怎么改或为什么不该改）；缺它按缺材料记，不记通过。
 - 可选：`intent_reconciliation`（四列加「删掉哪条会红」）。
 
-**`principle_text` 的边界——没有第二份权威**：正本仍是 `specs/Principles/` 下五份组文件（`intent.md`／`enforcement.md`／`acceptance.md`／`judgment.md`／`upkeep.md`）。切片**只读、不回写**：它记录自己从哪一行切来（README sha256、组文件 sha256、行号），不复制十五条、不改任何原则正文。**入口校验链**：README 的 sha256 对不上 → `PRINCIPLE_SOURCE_DIGEST_MISMATCH`；锚不是 README 里真实存在的行 → `PRINCIPLE_ANCHOR_NOT_FOUND`；该行组文件在子锚处切不出正文 → `PRINCIPLE_BODY_NOT_FOUND`。三者都在入口直接拒，请求到不了审查者面前。放开这一份切片**不等于**放开 `spec`／`research`／`design`：那三样继续禁，出现仍按 `MATERIAL_FORBIDDEN` 拒绝。
+三槽语义、入口三段解析链与 `PRINCIPLE_*` 三种派发前拒绝只读 `skills/wh-review/references/materials-and-failure.md#material-slots` 的「原则材料三槽（唯一口径）」；切片缺失记 `unavailable`。放开这一份切片不等于放开 `spec`／`research`／`design`，那三样继续禁。
 
 不给：整份 decision-log、整份 spec、六卡全文、全量需求索引、执行者的调研/设计/自评与卡末推演。
 未声明键与整份文档内联直接报 `MATERIAL_FORBIDDEN`，不建包，不静默丢弃。
@@ -47,7 +49,7 @@
 
 ### 方案层问题域（本面适用三个域，具体问句留填空位）
 
-六个问题域定义与逐单元适用表读 `skills/wh-review/SKILL.md`（方案层单轮一节）；
+六个问题域定义与逐单元适用表读 `skills/wh-review/references/dispatch-and-records.md`（方案层单轮一节）；
 本面只列 `task-maker` 一个单元的适用域、可判形态与填空位。**具体问句不在本合同写死**。
 
 | 单元 | 适用问题域 | 可判形态（答案必须长什么样） | 问句填空位 |
@@ -78,4 +80,4 @@
 每次审查出一张结果卡（状态、实际执行者与来源、按来源分组的发现数、读到与未读到的材料、失败路与错误码、原件位置）；修完再出一张修复卡（关键缺陷、实际修法、影响、未闭环）。
 两份卡都是人读件，不新增 schema、字段或第二套记录；主会话原样发给用户，不改写、不加通过结论。
 
-**方案结论一节由主审记录作者写**：审查记录 `.md` 里紧跟既有首段结论之后要有 `## 方案结论` 一节，四槽固定（意图能否实现｜更简做法与代价｜隐藏假设｜规范偏离）。四槽正文与「谁写、写在哪、与 findings 互不替代」三句只读 `skills/wh-review/SKILL.md` 的「方案结论：四槽、谁写、写在哪」一节，本文件不复述第二份。provider 只交 findings，不写这一节。
+**方案结论一节由主审记录作者写**：四槽形状、写者与位置只读 `skills/wh-review/references/dispatch-and-records.md#plan-conclusion`；provider 只交 findings，不写这一节。

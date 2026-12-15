@@ -142,7 +142,7 @@ describe('ORACLE-STAGE-ID-REMOVAL',()=>{
       const configured={stages:{[stage]:{mode:'single_round',initial:['codex/owned']}}};
       expect(resolveTrustedOcrRoute(configured,stage,null,null,null)).toBeNull();
     }
-    const configured={stages:{'build-code':{mode:'full_only',initial:['codex/owned']},[retired]:{mode:'single_round',initial:['codex/retired']}}};
+    const configured={stages:{'code-phase':{initial:['codex/owned']},terminal:{initial:['codex/retired']}}};
     expect(resolveTrustedOcrRoute(configured,'build-code',null,null,'phase')).toMatchObject({mode:'full_only'});
     expect(resolveTrustedOcrRoute(configured,'build-code',null,null,'terminal')).toMatchObject({mode:'single_round'});
   }));

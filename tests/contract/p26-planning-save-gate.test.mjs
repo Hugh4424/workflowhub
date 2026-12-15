@@ -143,7 +143,7 @@ function writeSupplies(c, { rows = MAP_ROWS, displayAt = "2026-12-01T00:00:00+08
   const mapSha = sha256(Buffer.from(canonical, "utf8"));
   const display = {
     id: "display-001", version: "v1", displayed_at: displayAt, host: "p26-controlled-host",
-    sha256: mapSha, rows: [["任务", "一句话目的", "task 文件"]], ...displayExtra,
+    map_sha256: mapSha, rows: [["任务", "一句话目的", "task 文件"]], ...displayExtra,
   };
   const map = {
     schema_version: "prd-map.v1", task_id: c.id, version: "v1", rows,
@@ -626,7 +626,7 @@ describe("ORACLE-P26-CONFIRM-VERSION 同一版的展示、地图与答复才对�
 
   it("refuses a display receipt that hashes another map", async () => {
     const c = makeCase();
-    const supply = writeSupplies(c, { displayExtra: { sha256: "b".repeat(64) } });
+    const supply = writeSupplies(c, { displayExtra: { map_sha256: "b".repeat(64) } });
     await expect(confirm(c, { refs: supply.refs })).rejects.toThrow(/PLANNING_CONFIRM_VERSION_MISMATCH/);
   });
 

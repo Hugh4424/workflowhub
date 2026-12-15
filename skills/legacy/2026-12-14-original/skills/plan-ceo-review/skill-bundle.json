@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "skill": "plan-ceo-review",
+  "files": [
+    "SKILL.md",
+    "review-bundle.json"
+  ],
+  "sources": [
+    {
+      "path": "../catalog.yaml#skills.plan-ceo-review"
+    }
+  ]
+}

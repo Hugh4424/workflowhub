@@ -506,7 +506,7 @@ describe("unit card and unit section material contracts", () => {
   });
 
   it("builds both unit faces with their own contract and identity", () => {
-    for (const [unit, materials, contract] of [["card", cardMaterials(), "contracts/unit-card.md"], ["section", sectionMaterials(), "contracts/unit-section.md"]]) {
+    for (const [unit, materials, contract] of [["card", cardMaterials(), "contracts/unit-card.md"], ["section", sectionMaterials(), "contracts/task.md"]]) {
       const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials });
       try {
         expect(b.deliveryManifest.some(entry => entry.path === contract), `${unit} contract`).toBe(true);
@@ -712,7 +712,7 @@ describe("packet byte budget and unit identities", () => {
     for (const unit of ["decision-maker", "phase-maker", "task-maker"]) {
       const rule = unitMaterialRule(unit);
       expect(rule.surface).toBe(`unit/${unit}`);
-      expect(rule.contract).toMatch(/contracts\/unit-(card|section)\.md/);
+      expect(rule.contract).toBe(unit === "task-maker" ? "contracts/task.md" : "contracts/unit-card.md");
       const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials: { ...card } });
       try { expect(b.deliveryManifest.some(entry => entry.path === rule.contract)).toBe(true); }
       finally { b.dispose(); }

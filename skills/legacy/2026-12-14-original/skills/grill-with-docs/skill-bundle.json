@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill": "grill-with-docs",
+  "files": [
+    "SKILL.md",
+    "ADR-FORMAT.md",
+    "GLOSSARY-FORMAT.md"
+  ],
+  "sources": [
+    {
+      "path": "../catalog.yaml#skills.grill-with-docs"
+    }
+  ]
+}

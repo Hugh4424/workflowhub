@@ -123,9 +123,30 @@ describe("ORACLE-P7-GATE-EXIT step declaration gate", () => {
   });
 
   it("passes a fully traced stage with an empty blocking set (V1-3)", () => {
-    const f = fixture({ traced: SLUGS, stageGate: {} });
+    const f = fixture({ traced: SLUGS });
     try {
-      const result = f.run(`--stage=build-code`, `--task-path=${f.task}`, `--material-root=${f.materials}`, `--repo-root=${f.repo}`, `--stage-gate-ref=${join(f.task, "quality/tests/stage-gate.json")}`, "--json");
+      const args = ["--stage=build-code", `--task-path=${f.task}`, `--material-root=${f.materials}`, `--repo-root=${f.repo}`, "--json"];
+      const first = f.run(...args);
+      expect(first.status, first.stderr).toBe(0);
+      expect(jsonOf(first).step_gate.stage_gate_ref.verified).toBe(false);
+      const missing = f.run(...args, "--step=12");
+      expect(jsonOf(missing).step_gate.blocking.some(row => row.gate_ref_reason === "missing-stage-gate")).toBe(true);
+      const output_ref = "quality/tests/stage-gate.output";
+      const file = "quality/tests/stage-gate.json";
+      put(f.task, output_ref, jsonOf(first));
+      const captured = { argv:[process.execPath, CLI, ...args], cwd:f.repo, exit_code:first.status, output_ref };
+      put(f.task, file, captured);
+      const bound = [...args, "--stage-gate-ref=" + join(f.task,file)];
+      const result = f.run(...bound);
+      expect(jsonOf(f.run(...bound, "--step=12")).step_gate.stage_gate_ref.verified).toBe(true);
+      for (const change of [{exit_code:1}, {argv:[...captured.argv, "--step=11"]},
+        {argv:captured.argv.map(arg=>arg === "--stage=build-code" ? "--stage=build-plan" : arg)}]) {
+        put(f.task, file, {...captured,...change});
+        expect(f.run(...bound).status).not.toBe(0);
+      }
+      put(f.task, file, captured);
+      put(f.materials, "decision-log.md", "# New materials");
+      expect(f.run(...bound).status).not.toBe(0);
       const report = jsonOf(result);
       expect(report).not.toBeNull();
       expect(result.stderr).toBe("");

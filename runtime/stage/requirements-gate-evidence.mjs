@@ -10,8 +10,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, isAbsolute, resolve } from 'node:path';
 import {
   declaredCounts, expandConstraintKeys, exclusionRowCount, formatGateGap,
-  judgeIntentConfirmations, judgeRequirementsGateContent, requirementRowCount,
-  sectionBody,
+  describeIntentConfirmationRoute, judgeIntentConfirmations, judgeRequirementsGateContent,
+  requirementRowCount, sectionBody,
 } from '../../src/requirements-gate/domain/requirements-gate-rule.mjs';
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -278,6 +278,9 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
   const evidenceRoot = taskPath ? resolve(taskPath, 'quality/evidence') : null;
   evidence.readablePaths = listFiles(evidenceRoot).map(path => relTo(taskPath, path)).filter(Boolean);
 
+  // 测试路线标记：批次里出现 test_simulated/test_e2e 时在结果里留下只读记号，
+  // 不产生缺口，也不把测试路线当真实交付。
+  evidence.intentConfirmationRoute = describeIntentConfirmationRoute(evidence);
   return evidence;
 }
 
@@ -313,6 +316,15 @@ export function intentConfirmationGaps({ taskPath = null, materialRoot = null, r
 // 已构造 model 的调用方（solution gate）复用同一次扫描，不再重读一遍证据树。
 export function intentConfirmationGapsFromModel(model) {
   return judgeIntentConfirmations(model).map(formatGateGap);
+}
+
+// 测试路线标记：不判红，只告诉调用方「这批逐条确认走的是 E2E 测试路线」。
+export function intentConfirmationTestRoute({ taskPath = null, materialRoot = null, repoRoot = null } = {}) {
+  return intentConfirmationTestRouteFromModel(requirementsGateEvidence({ taskPath, materialRoot, repoRoot }));
+}
+
+export function intentConfirmationTestRouteFromModel(model) {
+  return model?.intentConfirmationRoute ?? describeIntentConfirmationRoute(model);
 }
 
 // 全部内容判据的具名缺口；旧四件由检查器自己保留。

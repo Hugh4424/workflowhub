@@ -1,0 +1,778 @@
+#!/usr/bin/env node
+// One-call wh-review dispatch.
+//
+// The author calls this once per review point. The call pre-checks the
+// materials required by that point, runs the heterologous path automatically
+// (document face -> third-review; code face -> the OCR record entry
+// `stage-runtime review --action=record`), emits the fixed same-source brief
+// template, and returns every path's status and originals. If the same-source
+// evidence or the heterologous evidence is missing, the call returns
+// `blocked` and names the gap: it never reports a review as done.
+//
+// The executor fills only `same_source.brief`; the template body is fixed.
+// Same-source subagents are hosted by the caller, so this action cannot spawn
+// them, but it does own both the template and the completion gate.
+
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { homedir, tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+// Each point is route metadata only. The judging body stays in the contract
+// and references; this table says which face, which heterologous entry, and
+// which top-level material keys are mandatory before anything is dispatched.
+export const REVIEW_POINTS = Object.freeze({
+  direction: Object.freeze({
+    label: "方向审",
+    face: "document",
+    contract: "contracts/make-decision-direction.md",
+    hetero: "third-review",
+    requiredMaterials: ["raw_requirement", "research_context", "objective_facts", "current_selection", "alternatives", "selection_rationale", "key_assumptions"],
+    sameSourceAxes: 1,
+  }),
+  detail: Object.freeze({
+    label: "细节审",
+    face: "document",
+    contract: "contracts/make-decision-detail.md",
+    hetero: "third-review",
+    requiredMaterials: ["decision_log"],
+    sameSourceAxes: 1,
+  }),
+  "spec-maker": Object.freeze({
+    label: "spec-maker 规格审",
+    face: "document",
+    contract: "contracts/phase.md",
+    hetero: "third-review",
+    requiredMaterials: ["unit_material", "intent_translation", "source_refs", "context_packet", "principle_source", "principle_check"],
+    sameSourceAxes: 1,
+  }),
+  "task-maker": Object.freeze({
+    label: "task-maker 任务审",
+    face: "document",
+    contract: "contracts/task.md",
+    hetero: "third-review",
+    requiredMaterials: ["task_section", "map_row", "reply_text"],
+    sameSourceAxes: 1,
+  }),
+  "run-phase": Object.freeze({
+    label: "run-phase 代码审",
+    face: "code",
+    contract: "contracts/build-code-phase.md",
+    hetero: "OCR",
+    requiredMaterials: ["diff", "approved_spec", "acceptance_criteria", "test_evidence", "consumers", "execution_files"],
+    sameSourceAxes: 2,
+  }),
+  terminal: Object.freeze({
+    label: "终末审",
+    face: "code",
+    contract: "contracts/build-code-terminal.md",
+    hetero: "OCR",
+    requiredMaterials: ["delivery_diff", "acceptance_criteria", "implementation_assessment", "test_context", "open_risks"],
+    sameSourceAxes: 2,
+  }),
+});
+
+const SAME_SOURCE_TEMPLATE = `# 同源独立审查派发（{{label}}）
+
+你与作者不是同一上下文；只读本次材料，不读作者自评、胜利摘要或整段父会话，不运行测试。
+
+- 目标：{{goal}}
+- 边界：{{boundary}}
+- 输入引用：{{input_refs}}
+- 可检查结果：{{checkable_result}}
+
+固定要求：
+1. 先读 \`{{contract}}\` 与 \`contracts/provider-protocol.md\`，再读本审查点声明的镜头全文。
+2. 按合同判断本次对象；材料不足写清未覆盖范围，不猜、不拿旧审查或上游结论代替本次对象。
+3. 只交一个 findings JSON；空 findings 只表示本轮没提出具体问题，不是质量通过。
+4. 不代跑测试：测试由 run-phase 单独派测试子代理，wh-review 不代跑、不重复。
+5. 回传固定六项：任务；结论与状态；已做与未做；产物或原件引用；失败与限制；下一消费者动作。
+`;
+
+// Provider selection is a host-config decision, not a third-review decision.
+// Each document-face review point names the `wh_review` route that owns its
+// provider list; the dispatch action hands that list to third-review instead of
+// letting the broker pick from its own `tiers`. Code-face points keep using OCR
+// and therefore have no `wh_review` route here.
+//
+// Host-config provider routes are keyed by review contract, not by workflow
+// stage. Each review point names exactly one contract; the reviewer list is
+// read from `wh_review.stages.<contract>.initial` and handed to the executor,
+// so neither third-review nor the OCR entry chooses providers on its own.
+//
+// The code face stays a code review (OCR) even though its route comes from the
+// same table: `run-phase` owns the Phase code contract, `terminal` the final
+// delivery contract.
+export const REVIEW_POINT_CONTRACTS = Object.freeze({
+  direction: Object.freeze({ contract: "direction", face: "document" }),
+  detail: Object.freeze({ contract: "detail", face: "document" }),
+  "spec-maker": Object.freeze({ contract: "spec-maker", face: "document" }),
+  "task-maker": Object.freeze({ contract: "task-maker", face: "document" }),
+  "run-phase": Object.freeze({ contract: "code-phase", face: "code", review_scope: "phase" }),
+  terminal: Object.freeze({ contract: "terminal", face: "code", review_scope: "terminal" }),
+});
+
+const RESULT_PROTOCOLS_WITH_ALLOWLIST = new Set(["workflowhub-result.v2", "workflowhub-result.v3"]);
+
+/**
+ * Read the `initial` provider list that owns one review point. Returns `null`
+ * when the host config declares no route for that contract, so the caller can
+ * record `STAGE_ROUTE_MISSING` instead of falling back to an executor's own
+ * provider list.
+ */
+export function resolveStageProviderRoute(whReview, reviewPoint) {
+  const descriptor = REVIEW_POINT_CONTRACTS[reviewPoint] ?? null;
+  if (!descriptor) return null;
+  const route = whReview?.stages?.[descriptor.contract];
+  const initial = Array.isArray(route?.initial) ? route.initial.filter((provider) => typeof provider === "string" && provider !== "") : [];
+  if (initial.length === 0) return null;
+  const providerSource = `wh_review.stages.${descriptor.contract}`;
+  return {
+    review_point: reviewPoint,
+    contract: descriptor.contract,
+    face: descriptor.face,
+    review_scope: descriptor.review_scope ?? null,
+    source: `${providerSource}.initial`,
+    provider_source: providerSource,
+    mode: typeof route.mode === "string" ? route.mode : null,
+    providers: [...initial],
+  };
+}
+
+/** A returned provider outside the stage list is a selection failure, not a review. */
+export function checkStageProviderConformance(expected, returned) {
+  const allowed = new Set(expected);
+  const actual = [...new Set(returned)];
+  return {
+    conforms: actual.every((provider) => allowed.has(provider)),
+    unexpected: actual.filter((provider) => !allowed.has(provider)),
+    missing: expected.filter((provider) => !actual.includes(provider)),
+  };
+}
+
+function isPresent(value) {
+  if (value === null || value === undefined) return false;
+  if (typeof value === "string") return value.trim() !== "";
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.keys(value).length > 0;
+  return true;
+}
+
+function resolveFrom(baseDir, path) {
+  return isAbsolute(path) ? path : resolve(baseDir, path);
+}
+
+function readJsonFile(path, label) {
+  try {
+    return JSON.parse(readFileSync(path, "utf8"));
+  } catch (error) {
+    throw Object.assign(new Error(`${label} is not readable JSON: ${error.message}`), { code: "DISPATCH_INPUT_INVALID" });
+  }
+}
+
+// Materials are the dispatch gate: a missing mandatory key stops the call
+// before any provider process is spawned.
+export function precheckMaterials(reviewPoint, materials) {
+  const point = REVIEW_POINTS[reviewPoint];
+  if (!point) return { ok: false, code: "REVIEW_POINT_INVALID", message: `unknown review_point: ${String(reviewPoint)}`, missing: [] };
+  if (!materials || typeof materials !== "object" || Array.isArray(materials)) {
+    return { ok: false, code: "MATERIAL_INCOMPLETE", message: "materials must be an object", missing: ["materials"] };
+  }
+  const missing = point.requiredMaterials.filter((key) => !isPresent(materials[key]));
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      code: "MATERIAL_INCOMPLETE",
+      message: `missing mandatory material keys for ${reviewPoint}: ${missing.join(", ")}`,
+      missing,
+    };
+  }
+  return { ok: true, code: null, message: null, missing: [] };
+}
+
+function normalizeSameSource(sameSource) {
+  if (!sameSource || typeof sameSource !== "object" || Array.isArray(sameSource)) return { refs: [], brief: {}, axes: [] };
+  const raw = sameSource.result_refs ?? sameSource.result_ref ?? [];
+  const refs = (Array.isArray(raw) ? raw : [raw]).filter((value) => typeof value === "string" && value.trim() !== "");
+  const axes = Array.isArray(sameSource.axes) ? sameSource.axes.filter((value) => typeof value === "string" && value.trim() !== "") : [];
+  const brief = sameSource.brief && typeof sameSource.brief === "object" && !Array.isArray(sameSource.brief) ? sameSource.brief : {};
+  return { refs, brief, axes };
+}
+
+function inspectSameSource(sameSource, taskDir, requiredAxes) {
+  const { refs, brief, axes } = normalizeSameSource(sameSource);
+  const originals = refs.map((ref) => {
+    const absolute = resolveFrom(taskDir, ref);
+    let present = false;
+    try {
+      present = existsSync(absolute) && statSync(absolute).isFile() && statSync(absolute).size > 0;
+    } catch {
+      present = false;
+    }
+    return { ref, status: present ? "present" : "missing" };
+  });
+  const presentCount = originals.filter((original) => original.status === "present").length;
+  const axisGap = axes.length > 0 && axes.length < requiredAxes;
+  return {
+    status: presentCount >= requiredAxes && !axisGap ? "present" : "missing",
+    required_axes: requiredAxes,
+    present_axes: presentCount,
+    ...(axes.length > 0 ? { axes } : {}),
+    originals,
+    brief,
+  };
+}
+
+function renderBrief(reviewPoint, brief) {
+  const point = REVIEW_POINTS[reviewPoint];
+  const slot = (key, fallback) => (typeof brief[key] === "string" && brief[key].trim() !== "" ? brief[key].trim() : fallback);
+  return SAME_SOURCE_TEMPLATE
+    .replaceAll("{{label}}", point.label)
+    .replaceAll("{{contract}}", point.contract)
+    .replaceAll("{{goal}}", slot("goal", "〔执行者填：本次要判的产物与用户结果〕"))
+    .replaceAll("{{boundary}}", slot("boundary", "〔执行者填：读什么、不读什么、允许范围〕"))
+    .replaceAll("{{input_refs}}", slot("input_refs", "〔执行者填：本次材料的真实引用〕"))
+    .replaceAll("{{checkable_result}}", slot("checkable_result", "〔执行者填：回件形状与完成判据〕"));
+}
+
+function parseProviderList(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => ({
+    // workflowhub-result.v3 members carry their provider id under
+    // `identity.provider`; v1/v2 results carry a top-level `provider`.
+    source: item?.provider ?? item?.identity?.provider ?? item?.source ?? "unknown",
+    status: item?.status ?? null,
+    ref: item?.raw_output_ref ?? item?.output_ref ?? item?.result_ref ?? item?.evidence_refs?.[0] ?? null,
+  }));
+}
+
+function heteroOutcome({ exitCode, stdout, stderr, stdoutSaved, stderrSaved }) {
+  let parsed = null;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    parsed = null;
+  }
+  const providers = [...parseProviderList(parsed?.providers), ...parseProviderList(parsed?.provider_results)];
+  const claimed = parsed?.status ?? parsed?.outcome ?? null;
+  const originals = [
+    ...providers.filter((provider) => typeof provider.ref === "string" && provider.ref !== "").map((provider) => ({ source: provider.source, status: provider.status, ref: provider.ref })),
+    ...(typeof parsed?.result_ref === "string" ? [{ source: "result", status: claimed ?? "recorded", ref: parsed.result_ref }] : []),
+    ...(stdoutSaved ? [{ source: "stdout", status: "saved", ref: stdoutSaved }] : []),
+    ...(stderrSaved ? [{ source: "stderr", status: "saved", ref: stderrSaved }] : []),
+  ];
+  const ok = exitCode === 0 && (claimed === null || ["available", "available-with-failures", "completed", "recorded"].includes(claimed));
+  return {
+    status: ok ? "available" : "unavailable",
+    ok,
+    exit_code: exitCode,
+    declared_status: claimed,
+    providers,
+    originals,
+    result_ref: typeof parsed?.result_ref === "string" ? parsed.result_ref : null,
+    error: ok ? null : (stderr.trim() || (typeof parsed?.message === "string" ? parsed.message : `heterologous entry exited ${exitCode}`)),
+    parsed,
+  };
+}
+
+function saveRaw(outDir, name, bytes) {
+  if (!outDir) return null;
+  mkdirSync(outDir, { recursive: true });
+  const path = join(outDir, name);
+  writeFileSync(path, bytes, { flag: "w" });
+  return path;
+}
+
+function selectionFailure({ code, message, selection = null }) {
+  return {
+    status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [],
+    error: message,
+    code,
+    ...(selection ? { provider_selection: selection } : {}),
+  };
+}
+
+// Write the exact provider list handed to third-review into the run directory so
+// the receipt can point at the bytes that selected providers, not just at the
+// host config that produced them.
+function writeSelectionArtifact(dir, name, value) {
+  mkdirSync(dir, { recursive: true });
+  const bytes = Buffer.from(`${JSON.stringify(value, null, 2)}\n`, "utf8");
+  const path = join(dir, name);
+  writeFileSync(path, bytes, { flag: "w" });
+  return { path, sha256: createHash("sha256").update(bytes).digest("hex") };
+}
+
+async function runThirdReview(request, { taskDir, cwd, outDir, hostConfigPath = null, trustedConfig = null }) {
+  const descriptor = REVIEW_POINT_CONTRACTS[request.review_point] ?? null;
+  let trusted;
+  try {
+    if (trustedConfig) trusted = trustedConfig;
+    else {
+      // Candidate packages live under `skills/changed/<skill>/`, one directory
+      // deeper than the installed skill, so their sibling copy of the host
+      // loader cannot reach `runtime/`. Try the sibling first and, only when
+      // its runtime imports are not resolvable from here, use the installed
+      // loader (same bytes). Promotion makes the sibling path correct and the
+      // fallback unused.
+      const scriptDir = dirname(fileURLToPath(import.meta.url));
+      const sibling = "./third-review-host-config.mjs";
+      const localRuntime = join(scriptDir, "../../../runtime/review/review-policy.mjs");
+      const loaderPath = existsSync(localRuntime) ? sibling : "../../../wh-review/scripts/third-review-host-config.mjs";
+      const { loadTrustedThirdReviewConfig } = await import(loaderPath);
+      trusted = loadTrustedThirdReviewConfig(hostConfigPath === null ? {} : { hostConfigPath });
+    }
+  } catch (error) {
+    return selectionFailure({
+      code: "HETERO_CONFIG_UNAVAILABLE",
+      message: `third-review trusted config unavailable: ${error.message}`,
+    });
+  }
+  // The contract route is the only valid provider source for a document
+  // review: a review point without a configured `initial` list stops here
+  // instead of silently inheriting the broker's own tier order.
+  const stageRoute = resolveStageProviderRoute(trusted.whReview, request.review_point);
+  if (!stageRoute) {
+    return selectionFailure({
+      code: "STAGE_ROUTE_MISSING",
+      message: descriptor === null
+        ? `${String(request.review_point)} has no wh_review route; provider selection is host-config owned`
+        : `workflowhub host config wh_review.stages.${descriptor.contract} has no provider list for ${request.review_point}`,
+    });
+  }
+  const requestFile = request.hetero?.request;
+  if (typeof requestFile !== "string" || requestFile.trim() === "") {
+    return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: "document face needs hetero.request (the 3rd-review request JSON)", code: "HETERO_INPUT_MISSING" };
+  }
+  const absoluteRequest = resolveFrom(taskDir, requestFile);
+  if (!existsSync(absoluteRequest)) {
+    return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: `3rd-review request not found: ${requestFile}`, code: "HETERO_INPUT_MISSING" };
+  }
+  // 3rd-review has no provider-filter argument. Its provider selection comes
+  // from `config.tiers`, and for v2/v3 result protocols from the request's
+  // `provider_allowlist`. Both inputs are handed the stage list so neither can
+  // fall back to a different order:
+  //   - a derived config whose only tier is the route's `initial` list;
+  //   - a derived request whose `provider_allowlist` is the same list when the
+  //     request already uses a protocol that reads it.
+  let brokerConfig = null;
+  try {
+    brokerConfig = JSON.parse(readFileSync(trusted.config, "utf8"));
+  } catch (error) {
+    return selectionFailure({
+      code: "HETERO_CONFIG_UNAVAILABLE",
+      message: `3rd-review config unavailable: ${error.message}`,
+      selection: stageRoute,
+    });
+  }
+  const unconfigured = stageRoute.providers.filter((provider) => !brokerConfig?.providers || typeof brokerConfig.providers[provider] !== "object");
+  if (unconfigured.length > 0) {
+    return selectionFailure({
+      code: "STAGE_PROVIDER_NOT_CONFIGURED",
+      message: `${stageRoute.source} lists provider(s) that 3rd-review config does not define: ${unconfigured.join(", ")}`,
+      selection: stageRoute,
+    });
+  }
+  let originalRequest = null;
+  try {
+    originalRequest = JSON.parse(readFileSync(absoluteRequest, "utf8"));
+  } catch {
+    originalRequest = null;
+  }
+  const carriesAllowlist = RESULT_PROTOCOLS_WITH_ALLOWLIST.has(originalRequest?.required_result_protocol);
+  const derivedRequest = carriesAllowlist && originalRequest
+    ? { ...originalRequest, provider_allowlist: [...stageRoute.providers] }
+    : null;
+  const selectionDir = outDir ?? mkdtempSync(join(tmpdir(), "wh-review-selection-"));
+  const configArtifact = writeSelectionArtifact(selectionDir, "hetero-third-review.config.json", {
+    ...brokerConfig,
+    tiers: [stageRoute.providers],
+  });
+  const requestArtifact = derivedRequest === null
+    ? null
+    : writeSelectionArtifact(selectionDir, "hetero-third-review.request.json", derivedRequest);
+  const requestPath = requestArtifact?.path ?? absoluteRequest;
+  const args = [...trusted.command.slice(1), "run", `--request=${requestPath}`, `--config=${configArtifact.path}`];
+  if (request.hetero.attachments) {
+    args.push(`--attachments=${resolveFrom(taskDir, request.hetero.attachments)}`);
+    args.push(`--attachments-root=${request.hetero.attachments_root ?? trusted.attachmentRoot}`);
+    args.push("--attachment-delivery=file_only");
+  }
+  let spawned;
+  try {
+    spawned = spawnSync(trusted.command[0], args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  } finally {
+    // The broker reads its config before spawning providers, so a temporary
+    // selection directory can be removed as soon as the process exits. A run
+    // directory (`--out-dir`) keeps both artifacts as provenance.
+    if (outDir === null) rmSync(selectionDir, { recursive: true, force: true });
+  }
+  const stdout = spawned.stdout ?? "";
+  const stderr = spawned.stderr ?? "";
+  if (spawned.error) {
+    return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: `third-review could not start: ${spawned.error.message}`, code: "HETERO_SPAWN_FAILED" };
+  }
+  const stdoutSaved = saveRaw(outDir, "hetero-third-review.stdout.txt", stdout);
+  const stderrSaved = saveRaw(outDir, "hetero-third-review.stderr.txt", stderr);
+  const outcome = heteroOutcome({ exitCode: spawned.status, stdout, stderr, stdoutSaved, stderrSaved });
+  const returned = [...new Set(outcome.providers.map((provider) => provider.source).filter((source) => source !== "unknown"))];
+  const conformance = checkStageProviderConformance(stageRoute.providers, returned);
+  const providerSelection = {
+    ...stageRoute,
+    dispatched: [...stageRoute.providers],
+    returned,
+    ...conformance,
+    // Which third-review inputs carried the list, so the receipt shows how the
+    // selection was transported rather than only what it contained.
+    transport: [
+      "config.tiers",
+      ...(derivedRequest === null ? [] : ["request.provider_allowlist"]),
+    ],
+    config_ref: outDir === null ? null : configArtifact.path,
+    config_sha256: configArtifact.sha256,
+    request_ref: requestArtifact?.path ?? null,
+    request_sha256: requestArtifact?.sha256 ?? null,
+  };
+  if (!conformance.conforms) {
+    return {
+      ...outcome,
+      // An out-of-list provider means the run did not answer as the declared
+      // review surface, so it cannot stand as heterologous evidence.
+      ok: false,
+      status: "unavailable",
+      code: "provider_not_in_stage_config",
+      error: `third-review returned provider(s) outside ${stageRoute.source}: ${conformance.unexpected.join(", ")}`,
+      provider_selection: providerSelection,
+    };
+  }
+  return { ...outcome, provider_selection: providerSelection };
+}
+
+function workflowHubConfigPath(hostConfigPath) {
+  return hostConfigPath ?? join(process.env.HOME || homedir(), ".config", "workflowhub", "config.json");
+}
+
+// Read the declared code-face provider list for one review point from the same
+// host config the OCR entry reads. The contract owns the list: Phase reviews
+// read `code-phase`, the terminal review reads `terminal`.
+function resolveCodeFaceProviderRoute(hostConfigPath, reviewPoint) {
+  const descriptor = REVIEW_POINT_CONTRACTS[reviewPoint] ?? null;
+  if (!descriptor || descriptor.face !== "code") return { error: { code: "STAGE_ROUTE_MISSING", message: `${String(reviewPoint)} has no OCR code route` } };
+  let host;
+  try {
+    host = JSON.parse(readFileSync(workflowHubConfigPath(hostConfigPath), "utf8"));
+  } catch (error) {
+    return { error: { code: "HETERO_CONFIG_UNAVAILABLE", message: `workflowhub host config unavailable: ${error.message}` } };
+  }
+  const whReview = host?.wh_review;
+  if (!whReview || typeof whReview !== "object" || whReview.version !== 2 || !whReview.stages || typeof whReview.stages !== "object") {
+    return { error: { code: "STAGE_ROUTE_MISSING", message: "workflowhub host wh_review must be version 2 with stages" } };
+  }
+  const route = whReview.stages[descriptor.contract];
+  const initial = Array.isArray(route?.initial)
+    ? route.initial.filter((provider) => typeof provider === "string" && provider !== "")
+    : [];
+  if (initial.length === 0) {
+    return { error: { code: "STAGE_ROUTE_MISSING", message: `workflowhub host wh_review.stages.${descriptor.contract} has no provider list for ${reviewPoint}` } };
+  }
+  return {
+    review_point: reviewPoint,
+    contract: descriptor.contract,
+    face: descriptor.face,
+    provider_source: `wh_review.stages.${descriptor.contract}`,
+    source: `wh_review.stages.${descriptor.contract}.initial`,
+    review_scope: descriptor.review_scope,
+    mode: typeof route.mode === "string" ? route.mode : null,
+    providers: [...initial],
+  };
+}
+
+async function runOcr(request, { taskDir, cwd, outDir, hostConfigPath = null }) {
+  const hetero = request.hetero ?? {};
+  if (typeof hetero.input !== "string" || hetero.input.trim() === "") {
+    return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: "code face needs hetero.input (the stage-runtime review input JSON)", code: "HETERO_INPUT_MISSING" };
+  }
+  const input = resolveFrom(taskDir, hetero.input);
+  if (!existsSync(input)) {
+    return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: `review input not found: ${hetero.input}`, code: "HETERO_INPUT_MISSING" };
+  }
+  const entry = resolve(cwd, "tools/cli/stage-runtime.mjs");
+  if (!existsSync(entry)) {
+    return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: `stage-runtime entry not found: ${entry}`, code: "HETERO_ENTRY_MISSING" };
+  }
+  const missingArgs = ["project", "task", "task_path"].filter((key) => typeof hetero[key] !== "string" || hetero[key].trim() === "");
+  if (missingArgs.length > 0) {
+    return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: `code face needs hetero.${missingArgs.join(", hetero.")}`, code: "HETERO_ARGS_MISSING" };
+  }
+  // The OCR entry selects providers from the host-owned code route. The
+  // receipt needs that declared list so an out-of-route provider cannot pass as
+  // a valid code review.
+  const declaredRoute = resolveCodeFaceProviderRoute(hostConfigPath, request.review_point);
+  if (!declaredRoute || declaredRoute.error) {
+    return selectionFailure({
+      code: declaredRoute?.error?.code ?? "STAGE_ROUTE_MISSING",
+      message: declaredRoute?.error?.message ?? `${String(request.review_point)} has no wh_review code route`,
+    });
+  }
+  const args = [
+    entry, "review", "--action=record",
+    "--stage", hetero.stage ?? "build-code",
+    "--project", hetero.project,
+    "--task", hetero.task,
+    "--task-path", hetero.task_path,
+    "--input", input,
+  ];
+  const spawned = spawnSync(process.execPath, args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const stdout = spawned.stdout ?? "";
+  const stderr = spawned.stderr ?? "";
+  if (spawned.error) {
+    return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: `stage-runtime could not start: ${spawned.error.message}`, code: "HETERO_SPAWN_FAILED" };
+  }
+  const stdoutSaved = saveRaw(outDir, "hetero-ocr.stdout.txt", stdout);
+  const stderrSaved = saveRaw(outDir, "hetero-ocr.stderr.txt", stderr);
+  const outcome = heteroOutcome({ exitCode: spawned.status, stdout, stderr, stdoutSaved, stderrSaved });
+  const returned = [...new Set(outcome.providers.map((provider) => provider.source).filter((source) => source !== "unknown"))];
+  const conformance = checkStageProviderConformance(declaredRoute.providers, returned);
+  const providerSelection = {
+    ...declaredRoute,
+    dispatched: [...declaredRoute.providers],
+    returned,
+    ...conformance,
+    transport: ["ocr.trusted-route"],
+    config_ref: null,
+    config_sha256: null,
+    request_ref: null,
+    request_sha256: null,
+  };
+  if (!conformance.conforms) {
+    return {
+      ...outcome,
+      ok: false,
+      status: "unavailable",
+      code: "provider_not_in_stage_config",
+      error: `OCR returned provider(s) outside ${declaredRoute.provider_source}: ${conformance.unexpected.join(", ")}`,
+      provider_selection: providerSelection,
+    };
+  }
+  return { ...outcome, provider_selection: providerSelection };
+}
+
+function recordedHetero(request, { taskDir }) {
+  const recorded = request.hetero?.recorded_ref;
+  if (typeof recorded !== "string" || recorded.trim() === "") return null;
+  const absolute = resolveFrom(taskDir, recorded);
+  if (!existsSync(absolute)) {
+    return { status: "unavailable", ok: false, originals: [], providers: [], error: `hetero.recorded_ref not found: ${recorded}`, code: "HETERO_RECORD_INVALID" };
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(absolute, "utf8"));
+    const providers = [...parseProviderList(parsed.providers), ...parseProviderList(parsed.provider_results)];
+    const terminal = ["available", "available-with-failures", "unavailable", "incomplete"].includes(parsed.status);
+    return {
+      status: terminal ? parsed.status : "incomplete",
+      ok: ["available", "available-with-failures"].includes(parsed.status),
+      exit_code: null,
+      declared_status: parsed.status ?? null,
+      providers,
+      originals: [{ source: "recorded_hetero", status: parsed.status ?? "unknown", ref: recorded }],
+      result_ref: parsed.result_ref ?? recorded,
+      // Preserve the provider provenance recorded by the run that produced this
+      // result; a closing call must not lose which stage route selected them.
+      ...(parsed.provider_selection && typeof parsed.provider_selection === "object" ? { provider_selection: parsed.provider_selection } : {}),
+      error: ["available", "available-with-failures"].includes(parsed.status) ? null : "recorded heterologous result is not a terminal success",
+      recorded: true,
+    };
+  } catch {
+    return { status: "unavailable", ok: false, originals: [], providers: [], error: `hetero.recorded_ref is not readable JSON: ${recorded}`, code: "HETERO_RECORD_INVALID" };
+  }
+}
+
+async function defaultRunHetero(request, context) {
+  const point = REVIEW_POINTS[request.review_point];
+  const recorded = recordedHetero(request, context);
+  if (recorded) return recorded;
+  return point.face === "document" ? runThirdReview(request, context) : runOcr(request, context);
+}
+
+export async function dispatchReview(request, { taskDir = process.cwd(), cwd = process.cwd(), outDir = null, runHetero = null, hostConfigPath = null, trustedConfig = null } = {}) {
+  if (!request || typeof request !== "object" || Array.isArray(request)) throw new TypeError("dispatch request must be an object");
+  const point = REVIEW_POINTS[request.review_point];
+  const briefTemplate = (point ? renderBrief(request.review_point, normalizeSameSource(request.same_source).brief) : null);
+
+  if (!point) {
+    return {
+      status: "blocked",
+      code: "REVIEW_POINT_INVALID",
+      message: `unknown review_point: ${String(request.review_point)}`,
+      missing: ["review_point"],
+      reviewed: false,
+      same_source: { status: "missing", originals: [], required_axes: 0, present_axes: 0 },
+      hetero: { status: "not_run", originals: [], providers: [] },
+      brief_template: null,
+    };
+  }
+
+  const precheck = precheckMaterials(request.review_point, request.materials);
+  const sameSource = inspectSameSource(request.same_source, taskDir, point.sameSourceAxes);
+  const missing = [];
+  let hetero;
+
+  if (!precheck.ok) {
+    // A missing mandatory key blocks before any provider is spawned. The
+    // same-source inspection is still reported so the caller sees both gaps.
+    hetero = { status: "not_run", ok: false, originals: [], providers: [], error: precheck.message, code: precheck.code };
+    missing.push(...precheck.missing.map((key) => `material:${key}`));
+    if (sameSource.status !== "present") missing.push("same_source");
+    const blocked = {
+      status: "blocked",
+      code: precheck.code,
+      message: precheck.message,
+      review_point: request.review_point,
+      face: point.face,
+      hetero_path: point.hetero,
+      missing,
+      reviewed: false,
+      same_source: sameSource,
+      hetero,
+      brief_template: briefTemplate,
+      next_action: "补必填材料键后重跑本动作；未补前不建包、不派异源",
+    };
+    if (outDir) {
+      mkdirSync(outDir, { recursive: true });
+      saveRaw(outDir, "same-source-brief.md", briefTemplate);
+      writeFileSync(join(outDir, "dispatch-result.json"), `${JSON.stringify({ ...blocked, brief_template: undefined }, null, 2)}\n`, { flag: "w" });
+    }
+    return blocked;
+  }
+
+  const heteroInput = point.face === "document" ? request.hetero?.request : request.hetero?.input;
+  const recordedRef = typeof request.hetero?.recorded_ref === "string" && request.hetero.recorded_ref.trim() !== "";
+  const heteroInputMissing = (typeof heteroInput !== "string" || heteroInput.trim() === "") && !recordedRef;
+  const recorded = recordedHetero(request, { taskDir });
+  const runner = runHetero ?? ((value, context) => defaultRunHetero(value, context));
+  try {
+    hetero = recorded ?? (heteroInputMissing
+      ? { status: "missing", ok: false, originals: [], providers: [], error: point.face === "document" ? "document face needs hetero.request" : "code face needs hetero.input", code: "HETERO_INPUT_MISSING" }
+      : await runner(request, { taskDir, cwd, outDir, hostConfigPath, trustedConfig }));
+  } catch (error) {
+    hetero = { status: "unavailable", ok: false, originals: [], providers: [], error: error?.message ?? String(error), code: error?.code ?? "HETERO_FAILED" };
+  }
+  if (!hetero || typeof hetero !== "object" || typeof hetero.status !== "string") {
+    hetero = { status: "incomplete", ok: false, originals: [], providers: [], error: "heterologous runner returned no status" };
+  }
+
+  const heteroOriginals = Array.isArray(hetero.originals) ? hetero.originals : [];
+  // Raw stdout alone proves a process ran, not which source answered. A real
+  // heterologous path needs at least one provider/source original.
+  const heteroEvidence = (Array.isArray(hetero.providers) && hetero.providers.length > 0)
+    || heteroOriginals.some((original) => original?.source !== "stdout" && original?.source !== "stderr");
+  const heteroOk = hetero.ok === true
+    && ["available", "available-with-failures"].includes(hetero.status)
+    && heteroOriginals.length > 0 && heteroEvidence;
+  if (sameSource.status !== "present") missing.push("same_source");
+  if (!heteroOk) missing.push("hetero");
+
+  const status = missing.length === 0 ? "complete" : "blocked";
+  const briefPath = outDir ? saveRaw(outDir, "same-source-brief.md", briefTemplate) : null;
+  const result = {
+    status,
+    code: status === "complete" ? null : (heteroOk ? "SAME_SOURCE_MISSING" : "HETERO_EVIDENCE_MISSING"),
+    message: status === "complete"
+      ? "same-source originals and heterologous originals are both present"
+      : `dispatch blocked: ${missing.join(", ")}`,
+    review_point: request.review_point,
+    face: point.face,
+    hetero_path: point.hetero,
+    missing,
+    reviewed: status === "complete",
+    same_source: sameSource,
+    hetero: {
+      status: hetero.status,
+      ok: heteroOk,
+      ...(hetero.exit_code === undefined ? {} : { exit_code: hetero.exit_code }),
+      ...(hetero.declared_status === undefined ? {} : { declared_status: hetero.declared_status }),
+      ...(hetero.result_ref ? { result_ref: hetero.result_ref } : {}),
+      ...(hetero.error ? { error: hetero.error } : {}),
+      ...(hetero.code ? { code: hetero.code } : {}),
+      ...(hetero.recorded ? { recorded: true } : {}),
+      ...(hetero.provider_selection ? {
+        provider_selection: hetero.provider_selection,
+        provider_source: hetero.provider_selection.provider_source ?? hetero.provider_selection.source ?? null,
+      } : {}),
+      originals: hetero.originals ?? [],
+      providers: hetero.providers ?? [],
+    },
+    brief_template: briefTemplate,
+    ...(briefPath ? { brief_template_path: briefPath } : {}),
+    next_action: status === "complete"
+      ? "两者原件都在；由主审记录作者按合同消费并写第一段结论与方案结论"
+      : sameSource.status !== "present"
+        ? "把 brief_template 连同 brief 交给同源子代理，收回原件后带 same_source.result_refs 再调一次本动作"
+        : "异源未成立：按返回 error／code 修通 third-review 或 OCR 后重跑；不要把状态改成通过",
+  };
+
+  if (outDir) {
+    mkdirSync(outDir, { recursive: true });
+    // Keep the heterologous result as a standalone original so the closing
+    // call can pass it back as hetero.recorded_ref instead of paying for a
+    // second provider run.
+    writeFileSync(join(outDir, "hetero-result.json"), `${JSON.stringify({
+      status: result.hetero.status,
+      result_ref: result.hetero.result_ref ?? null,
+      providers: result.hetero.providers,
+      originals: result.hetero.originals,
+      provider_source: result.hetero.provider_source ?? null,
+      provider_selection: result.hetero.provider_selection ?? null,
+      error: result.hetero.error ?? null,
+    }, null, 2)}\n`, { flag: "w" });
+    writeFileSync(join(outDir, "dispatch-result.json"), `${JSON.stringify({ ...result, brief_template: undefined }, null, 2)}\n`, { flag: "w" });
+  }
+  return result;
+}
+
+function parseCli(argv) {
+  const values = {};
+  for (let index = 0; index < argv.length; index += 1) {
+    const item = argv[index];
+    if (!item.startsWith("--")) throw new TypeError(`unsupported argument: ${item}`);
+    const [key, inline] = item.slice(2).split("=", 2);
+    if (!key) throw new TypeError(`unsupported argument: ${item}`);
+    if (inline !== undefined) values[key] = inline;
+    else if (index + 1 < argv.length && !argv[index + 1].startsWith("--")) values[key] = argv[(index += 1)];
+    else values[key] = true;
+  }
+  return values;
+}
+
+function main() {
+  const values = parseCli(process.argv.slice(2));
+  if (!values.request || values.request === true) {
+    process.stderr.write(JSON.stringify({ code: "DISPATCH_INPUT_INVALID", message: "usage: dispatch-review.mjs --request <request.json> [--task-dir <dir>] [--out-dir <dir>]" }) + "\n");
+    process.exitCode = 2;
+    return;
+  }
+  const requestPath = resolve(values.request);
+  let request;
+  try {
+    request = readJsonFile(requestPath, "dispatch request");
+  } catch (error) {
+    process.stderr.write(JSON.stringify({ code: error.code ?? "DISPATCH_INPUT_INVALID", message: error.message }) + "\n");
+    process.exitCode = 2;
+    return;
+  }
+  const taskDir = resolve(values["task-dir"] ?? process.cwd());
+  const outDir = values["out-dir"] ? resolve(values["out-dir"]) : null;
+  dispatchReview(request, { taskDir, cwd: process.cwd(), outDir })
+    .then((result) => {
+      process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+      process.exitCode = result.status === "complete" ? 0 : 1;
+    })
+    .catch((error) => {
+      process.stderr.write(JSON.stringify({ code: error?.code ?? "DISPATCH_FAILED", message: error?.message ?? String(error) }) + "\n");
+      process.exitCode = 2;
+    });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

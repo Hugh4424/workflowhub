@@ -62,15 +62,20 @@ test("AC-P5-007 卡草稿按 R10 写四件 + 3–5 句白话复述，不再只�
   expect(body, "白话复述缺「改什么／为什么／怎么算成／什么算失败／还有什么没定」").toMatch(
     /改什么、为什么、怎么算成、什么算失败、还有什么没定/,
   );
-  expect(body, "卡末两行审查原件没写").toContain("同源审查原件");
-  expect(body, "卡末两行审查原件缺异源").toContain("异源审查原件");
+  // 2026-12-14 转正后：卡面不再写审查原件（卡上不出现内部编号与机器字段）；
+  // 两路原件的路径只入内部回件。provenance 要求换位置断言，仍要求两路原件可追。
+  expect(body, "第 10 步没有交代两路审查原件的去向").toContain("两路原件");
+  expect(body, "两路原件没有落到内部回件").toContain("内部回件");
   expect(body, "第 10 步仍把读数当方案").not.toMatch(/验证读数（命令与数字）[^。]*交了什么/);
 });
 
 test("AC-P5-007 派发入口不再出现 12 步；内核贴卡要点与 R10 人话卡同一形状", () => {
   const normal = read("workflows/make-decision/flows/normal/SKILL.md");
   expect(normal, "普通路线派发入口仍写 12 步").not.toContain("12 步");
-  expect(normal, "普通路线派发入口没有 11 步").toContain("11 步");
+  // 2026-12-14 转正后：步数只在包作者正文里声明一次，普通路线入口只留单元指针，
+  // 故「11 步」的断言改为断入口指到的那份单元正文仍写 11 步。
+  expect(normal, "普通路线派发入口没把包作者指到 spec-maker 正文").toContain("skills/spec-maker/SKILL.md#ordinary-package-work");
+  expect(read("skills/spec-maker/SKILL.md"), "包作者正文的步骤标题不是 11 步").toContain("普通包怎样走完 11 步");
   const kernel = read("skills/unit-kernel/SKILL.md");
   const row = kernel.split("\n").find((line) => line.startsWith("| 贴卡要点 |"));
   expect(row, "内核读不到「贴卡要点」行").toBeTruthy();

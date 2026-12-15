@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "skill": "answer-as-page",
+  "files": [
+    "SKILL.md",
+    "references/renderer-rollback.md",
+    "templates/overview-template.html",
+    "scripts/render-answer-page.mjs",
+    "scripts/build-page-data.mjs",
+    "scripts/open-page.mjs",
+    "scripts/check-page-content.mjs"
+  ],
+  "sources": [
+    {
+      "path": "../catalog.yaml#skills.answer-as-page"
+    }
+  ]
+}

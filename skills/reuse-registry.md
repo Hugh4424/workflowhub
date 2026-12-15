@@ -10,8 +10,15 @@
 | build-plan | 把已确认方向写成规格与独立Phase计划。 | [读取正文](../workflows/build-plan/SKILL.md) |
 | build-code | 按当前Phase实施、验证和修复，最后Phase独立核实际效果与剩余缺口。 | [读取正文](../workflows/build-code/SKILL.md) |
 | build-prd | 整理已确认方向的产品表达与任务组PRD。 | [读取正文](../workflows/build-prd/SKILL.md) |
-| start-task | make-decision 的精简候选入口（明确试用时选择；承接 make-decision）：先调研与同版答复，再意图翻译与拆包。 | [读取正文](../workflows/start-task/SKILL.md) |
-| build-task | build-code 的精简候选入口（明确试用时选择；承接 build-code）：按 Phase 实施、验证、独立审查与收口。 | [读取正文](../workflows/build-task/SKILL.md) |
+
+## 已退役入口（历史记录）
+
+2026-12-14 退役，不再作为现役入口；原字节归档于 `skills/legacy/2026-12-14-original/workflows/retired/`。退役依据与回执见 `quality/evidence/retirement-audit.md`、`quality/evidence/retirement-exec.md`。
+
+| 名字 | 退役日期 | 说明 | 归档路径 |
+| --- | --- | --- | --- |
+| start-task | 2026-12-14 | make-decision 的精简候选；无运行入口/测试依赖，缺 `steps.json`/`flows`。 | `skills/legacy/2026-12-14-original/workflows/retired/start-task/` |
+| build-task | 2026-12-14 | build-code 的精简候选；无运行入口/测试依赖，缺 `steps.json`。 | `skills/legacy/2026-12-14-original/workflows/retired/build-task/` |
 
 ## 技能入口
 

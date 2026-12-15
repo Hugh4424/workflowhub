@@ -1,0 +1,594 @@
+import { RETIRED_STAGE_VERIFY_CODE } from "../../../runtime/stage/stage-registry.mjs";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { REVIEW_CONTRACTS, reviewContractFor, reviewIdentityFromInput, reviewModeForContract } from "../../../runtime/review/review-policy.mjs";
+const SHA256_HEX = /^[a-f0-9]{64}$/;
+
+export const PACKET_SOURCE_PREFIX = ".wh-review-packets";
+
+const FIXED_SYSTEM_ALIASES = new Map([
+  ["/tmp", "/private/tmp"],
+  ["/var", "/private/var"],
+  ["/etc", "/private/etc"],
+]);
+
+function assertNoSymlinkChain(path, label) {
+  const parts = path.split("/").filter(Boolean);
+  let cursor = "/";
+  for (const part of parts) {
+    if (part === ".") continue;
+    if (part === "..") {
+      cursor = dirname(cursor);
+      continue;
+    }
+    cursor = join(cursor, part);
+    const stat = lstatSync(cursor);
+    if (stat.isSymbolicLink()) {
+      if (FIXED_SYSTEM_ALIASES.get(cursor) === realpathSync(cursor)) continue;
+      throw new Error(`${label} contains a symlink: ${cursor}`);
+    }
+  }
+}
+
+function regularFile(path, label) {
+  if (!isAbsolute(path)) throw new Error(`${label} must be an absolute path`);
+  assertNoSymlinkChain(path, label);
+  const stat = lstatSync(path);
+  if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) throw new Error(`${label} must be a real single-link regular file`);
+  return realpathSync(path);
+}
+
+function realDirectory(path, label) {
+  if (!isAbsolute(path)) throw new Error(`${label} must be an absolute path`);
+  assertNoSymlinkChain(path, label);
+  const stat = lstatSync(path);
+  if (stat.isSymbolicLink() || !stat.isDirectory()) throw new Error(`${label} must be a real directory`);
+  return realpathSync(path);
+}
+
+function hostConfigPath() { return join(process.env.HOME || homedir(), ".config", "workflowhub", "config.json"); }
+export const THIRD_REVIEW_BROKER_ENGINE = ">=1.2.0";
+
+function sha256(value) {
+  return createHash("sha256").update(value).digest("hex");
+}
+
+function absoluteRegularPath(value, label) {
+  if (typeof value !== "string" || !isAbsolute(value)) throw new TypeError(`${label} must be an absolute path`);
+  return value;
+}
+
+function createAtomicTemp(target, bytes) {
+  const parent = dirname(target);
+  const directory = mkdtempSync(join(parent, ".workflowhub-config-"));
+  const temporary = join(directory, "payload.json");
+  try {
+    writeFileSync(temporary, bytes, { flag: "wx", mode: 0o600 });
+    return { directory, temporary };
+  } catch (error) {
+    rmSync(directory, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+function atomicReplace(target, bytes) {
+  const { directory, temporary } = createAtomicTemp(target, bytes);
+  try {
+    renameSync(temporary, target);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function conflictError(message) {
+  const error = new Error(`CONFIG_RESTORE_CONFLICT: ${message}`);
+  error.code = "CONFIG_RESTORE_CONFLICT";
+  return error;
+}
+
+/**
+ * Remove the duplicate WorkflowHub-side provider declarations while keeping
+ * route order and every unrelated setting byte-addressable through the backup.
+ * This is an explicit private operation seam; it is not a public CLI action.
+ */
+export function migrateWhReviewConfig({ configPath, backupPath, expectedHash = null } = {}) {
+  const target = regularFile(absoluteRegularPath(configPath, "configPath"), "workflowhub host config");
+  const backup = absoluteRegularPath(backupPath, "backupPath");
+  if (existsSync(backup)) throw new Error("backupPath already exists; migration will not overwrite it");
+  const before = readFileSync(target);
+  const beforeHash = sha256(before);
+  if (expectedHash !== null && beforeHash !== expectedHash) throw conflictError("current config changed before migration");
+  let parsed;
+  try { parsed = JSON.parse(before.toString("utf8")); }
+  catch (error) { throw new Error(`workflowhub host config is invalid JSON: ${error.message}`); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("workflowhub host config must be an object");
+  const migrated = structuredClone(parsed);
+  if (migrated.wh_review && typeof migrated.wh_review === "object" && !Array.isArray(migrated.wh_review)) {
+    delete migrated.wh_review.profiles;
+    delete migrated.wh_review.priority;
+  }
+  const after = Buffer.from(`${JSON.stringify(migrated, null, 2)}\n`, "utf8");
+  const afterHash = sha256(after);
+  // Create the backup with wx so a prior backup can never be silently replaced.
+  writeFileSync(backup, before, { flag: "wx", mode: 0o600 });
+  try {
+    const reread = readFileSync(target);
+    if (sha256(reread) !== beforeHash) throw conflictError("current config drifted during migration");
+    if (afterHash !== beforeHash) atomicReplace(target, after);
+    const finalBytes = readFileSync(target);
+    const finalHash = sha256(finalBytes);
+    if (finalHash !== afterHash) throw new Error("migration write verification failed");
+    return Object.freeze({
+      configPath: target,
+      backupPath: backup,
+      beforeHash,
+      afterHash,
+      backupHash: sha256(readFileSync(backup)),
+      changed: afterHash !== beforeHash,
+    });
+  } catch (error) {
+    // Preserve the original backup and surface the conflict; callers can use
+    // the guarded restore seam after inspecting the current bytes.
+    throw error;
+  }
+}
+
+/** Restore a migration backup only when both current and backup bytes match. */
+export function restoreWhReviewConfig({ configPath, backupPath, expectedCurrentHash, expectedBackupHash } = {}) {
+  const target = regularFile(absoluteRegularPath(configPath, "configPath"), "workflowhub host config");
+  const backup = regularFile(absoluteRegularPath(backupPath, "backupPath"), "workflowhub config backup");
+  if (typeof expectedCurrentHash !== "string" || !SHA256_HEX.test(expectedCurrentHash)) throw new TypeError("expectedCurrentHash must be a SHA-256 hash");
+  if (typeof expectedBackupHash !== "string" || !SHA256_HEX.test(expectedBackupHash)) throw new TypeError("expectedBackupHash must be a SHA-256 hash");
+  const backupBytes = readFileSync(backup);
+  const backupHash = sha256(backupBytes);
+  if (backupHash !== expectedBackupHash) throw conflictError("backup bytes do not match expectedBackupHash");
+  const currentBytes = readFileSync(target);
+  const currentHash = sha256(currentBytes);
+  if (currentHash !== expectedCurrentHash) throw conflictError("current config bytes do not match expectedCurrentHash");
+  const reread = readFileSync(target);
+  if (sha256(reread) !== expectedCurrentHash) throw conflictError("current config drifted before restore");
+  atomicReplace(target, backupBytes);
+  const afterBytes = readFileSync(target);
+  const afterHash = sha256(afterBytes);
+  if (afterHash !== backupHash) throw new Error("restore write verification failed");
+  return Object.freeze({ configPath: target, backupPath: backup, beforeHash: expectedCurrentHash, afterHash, restored: true });
+}
+
+function parseSemver(value) {
+  const match = typeof value === "string" && /^(\d+)\.(\d+)\.(\d+)$/.exec(value);
+  return match ? match.slice(1).map(Number) : null;
+}
+
+function compareSemver(left, right) {
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return left[index] - right[index];
+  }
+  return 0;
+}
+
+export function probeThirdReviewBroker(config) {
+  const detectedVersion = config?.engine_version;
+  const detected = parseSemver(detectedVersion);
+  if (!detected) {
+    return {
+      status: "unknown",
+      required_engine: THIRD_REVIEW_BROKER_ENGINE,
+      reason: "3rd-review broker does not expose a semver engine_version",
+    };
+  }
+  const required = parseSemver(THIRD_REVIEW_BROKER_ENGINE.slice(2));
+  return {
+    status: compareSemver(detected, required) >= 0 ? "compatible" : "incompatible",
+    required_engine: THIRD_REVIEW_BROKER_ENGINE,
+    detected_version: detectedVersion,
+  };
+}
+
+function readJson(path, label) {
+  try { return JSON.parse(readFileSync(path, "utf8")); }
+  catch (error) { throw new Error(`${label} is invalid JSON: ${error.message}`); }
+}
+
+function command(value) {
+  if (typeof value === "string" && value.trim()) return value;
+  if (Array.isArray(value) && value.length > 0 && value.every((item) => typeof item === "string" && item)) return [...value];
+  throw new Error("workflowhub host third_review.command must be a command string or non-empty argv array");
+}
+
+// Contract names are the only supported `wh_review.stages` keys. Provider
+// routes belong to review points, so no stage/track/kind indirection remains.
+const REVIEW_STAGES = new Set(REVIEW_CONTRACTS);
+const SUPPORTED_PROVIDER_IDS = new Set([
+  "claude-code", "codex", "cursor", "dsh", "grok", "kimi", "opencode", "antigravity", "pi",
+]);
+
+function adapterOf(provider, label) {
+  if (typeof provider !== "string" || !/^[a-z][a-z0-9-]*(?:\/[a-z0-9](?:[a-z0-9-]|\.(?=[a-z0-9]))*)?$/.test(provider)) throw new Error(label + " must be a provider id");
+  const adapter = provider.split("/", 1)[0];
+  if (!SUPPORTED_PROVIDER_IDS.has(adapter)) throw new Error(label + " must be a supported 3rd-review provider");
+  return adapter;
+}
+
+function nullableString(value, label) {
+  if (value !== null && typeof value !== "string") throw new Error(label + " must be a string or null");
+  return value;
+}
+
+function profileList(value, label) {
+  if (!Array.isArray(value) || value.length === 0) throw new Error(label + " must be a non-empty provider list");
+  if (new Set(value).size !== value.length) throw new Error(label + " must not repeat a provider");
+  value.forEach((provider) => adapterOf(provider, label));
+  return [...value];
+}
+
+function profileDeclarations(value, label, allowedProfiles = null) {
+  if (value === undefined) return {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(label + " must be an object");
+  return Object.fromEntries(Object.entries(value)
+    .filter(([provider]) => allowedProfiles === null || allowedProfiles.has(provider))
+    .map(([provider, profile]) => {
+    adapterOf(provider, `${label}.${provider}`);
+    if (!profile || typeof profile !== "object" || Array.isArray(profile)) throw new Error(`${label}.${provider} must be an object`);
+    const keys = Object.keys(profile).sort(); const expected = ["effort", "model", "priority", "thinking"];
+    if (keys.length !== expected.length || keys.some((key, index) => key !== expected[index])) throw new Error(`${label}.${provider} must contain model, effort, thinking, and priority only`);
+    if (!Number.isSafeInteger(profile.priority) || profile.priority < 0) throw new Error(`${label}.${provider}.priority must be a non-negative safe integer`);
+    if (profile.thinking !== null && typeof profile.thinking !== "boolean") throw new Error(`${label}.${provider}.thinking must be a boolean or null`);
+    return [provider, {
+      model: nullableString(profile.model, `${label}.${provider}.model`),
+      effort: nullableString(profile.effort, `${label}.${provider}.effort`),
+      thinking: profile.thinking,
+      priority: profile.priority,
+    }];
+    }));
+}
+
+function referencedProfileNames(value) {
+  const names = new Set();
+  for (const routeValue of Object.values(value?.stages ?? {})) {
+    for (const provider of routeValue?.initial ?? []) names.add(provider);
+  }
+  return names;
+}
+
+function augmentFocusedProfiles(value, profiles, allowedProfiles) {
+  if (allowedProfiles === null) return profiles;
+  // Keep valid declarations available for diagnostics of other routes, but do
+  // not let a malformed unrelated declaration break the focused route.
+  const referenced = referencedProfileNames(value);
+  for (const [provider, declaration] of Object.entries(value?.profiles ?? {})) {
+    if (!referenced.has(provider)) continue;
+    if (Object.hasOwn(profiles, provider)) continue;
+    try {
+      Object.assign(profiles, profileDeclarations({ [provider]: declaration }, "workflowhub host wh_review.profiles", new Set([provider])));
+    } catch {
+      // The route that actually selects this profile will report its own
+      // missing/invalid declaration when it is requested.
+    }
+  }
+  return profiles;
+}
+
+function requestedProfileNames(value, { requestedStage = null, requestedTrack = null, requestedReviewKind = null } = {}) {
+  if (requestedStage === null && requestedReviewKind === null) return null;
+  const contract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind });
+  if (contract === null) return new Set();
+  const configured = value.stages?.[contract];
+  return new Set(Array.isArray(configured?.initial) ? configured.initial : []);
+}
+
+function requestedContractFor({ requestedStage = null, requestedTrack = null, requestedReviewKind = null, requestedReviewScope = null } = {}) {
+  if (requestedStage === null && requestedReviewKind === null) return null;
+  return reviewContractFor({
+    stage: requestedReviewKind !== null ? "build-prd" : requestedStage,
+    review_track: requestedTrack,
+    review_kind: requestedReviewKind,
+    review_scope: requestedReviewScope,
+  });
+}
+
+function route(value, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(label + " must be an object");
+  if (Object.hasOwn(value, "minimum_heterologous")) throw new Error(label + ".minimum_heterologous is retired; remove it from the active route configuration");
+  // `mode` is accepted as inert residue only: every review point is performed
+  // once, so the round policy is derived from the contract and never read from
+  // configuration. `closure` belonged to the removed adaptive strategy.
+  for (const key of Object.keys(value)) if (!["initial", "mode"].includes(key)) throw new Error(label + "." + key + " is not supported");
+  const initial = profileList(value.initial, label + ".initial");
+  return { initial };
+}
+
+function validateRouteProfiles(route, profiles, label) {
+  if (!profiles || Object.keys(profiles).length === 0) return;
+  let previousPriority = -1;
+  for (const provider of route.initial ?? []) {
+    const profile = profiles[provider];
+    if (!profile) throw new Error(`${label}.initial profile ${provider} must be declared in wh_review.profiles`);
+    if (profile.priority < previousPriority) throw new Error(`${label}.initial must be ordered by ascending wh_review.profiles priority`);
+    previousPriority = profile.priority;
+  }
+}
+
+function routeEntries(stages) {
+  return Object.entries(stages ?? {}).map(([stage, route]) => ({ stage, track: null, route }));
+}
+
+function validateRouteWarning(value, stage) {
+  const routeValue = value.stages?.[stage];
+  if (routeValue === undefined) return;
+  const label = `workflowhub host wh_review.stages.${stage}`;
+  const normalized = route(routeValue, label);
+  validateRouteProfiles(normalized, value.profiles, label);
+}
+
+export function validateWhReviewRoute(whReview, stage, reviewTrack = null, reviewKind = null, reviewScope = null) {
+  if (!whReview) return null;
+  const identity = reviewIdentityFromInput({ stage, review_track: reviewTrack, review_kind: reviewKind, review_scope: reviewScope });
+  const contract = reviewContractFor(identity);
+  const configured = whReview.stages?.[contract];
+  if (!configured) return null;
+  const label = `workflowhub host wh_review.stages.${contract}`;
+  const normalized = route(configured, label);
+  validateRouteProfiles(normalized, whReview.profiles, label);
+  return normalized;
+}
+
+export function validateAllWhReviewRoutes(whReview) {
+  if (!whReview) return [];
+  for (const contract of REVIEW_CONTRACTS) {
+    const configured = whReview.stages?.[contract];
+    if (configured === undefined) continue;
+    const label = `workflowhub host wh_review.stages.${contract}`;
+    route(configured, label);
+    validateRouteProfiles(configured, whReview.profiles, label);
+  }
+  return [];
+}
+
+function whReviewPolicy(value, { requestedStage = null, requestedTrack = null, requestedReviewKind = null, requestedReviewScope = null } = {}) {
+  if (requestedStage === RETIRED_STAGE_VERIFY_CODE) throw new Error("workflowhub host review stage is retired and cannot be requested");
+  if (value === undefined) return null;
+  if (!value || typeof value !== "object" || Array.isArray(value) || value.version !== 2 || !value.stages || typeof value.stages !== "object" || Array.isArray(value.stages)) throw new Error("workflowhub host wh_review must be version 2 with stages");
+  if (Object.hasOwn(value, "profiles")) throw new Error("workflowhub host wh_review.profiles is not supported; migrate provider definitions to 3rd-review config");
+  if (Object.hasOwn(value, "priority")) throw new Error("workflowhub host wh_review.priority is not supported; migrate provider definitions to 3rd-review config");
+  if (Object.hasOwn(value, "non_stage")) throw new Error("workflowhub host wh_review.non_stage is retired; declare the task-maker contract under wh_review.stages.task-maker");
+  for (const key of Object.keys(value)) if (!["version", "stages"].includes(key)) throw new Error("workflowhub host wh_review." + key + " is not supported");
+  const requestedContract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind, requestedReviewScope });
+  const stages = {};
+  for (const [contract, configured] of Object.entries(value.stages)) {
+    if (!REVIEW_STAGES.has(contract)) throw new Error("workflowhub host wh_review.stages." + contract + " is unsupported; use one of " + [...REVIEW_STAGES].join(", "));
+    try { stages[contract] = route(configured, "workflowhub host wh_review.stages." + contract); }
+    catch (error) {
+      if (requestedContract === null || requestedContract === contract) throw error;
+      stages[contract] = { __invalid_route: error.message };
+    }
+  }
+  const policy = { version: 2, stages };
+  if (requestedContract === null) validateAllWhReviewRoutes(policy);
+  return policy;
+}
+
+function verifyPacketAllowlist(configPath, attachmentRoot) {
+  const config = readJson(configPath, "3rd-review config");
+  const entry = Array.isArray(config?.attachment_roots)
+    ? config.attachment_roots.find((item) => typeof item?.root === "string" && (() => {
+      try { return realDirectory(item.root, "3rd-review attachment_roots.root") === attachmentRoot; } catch { return false; }
+    })())
+    : null;
+  if (!entry || !Array.isArray(entry.sources) || !entry.sources.includes(PACKET_SOURCE_PREFIX)) throw new Error(`fixed packet source ${PACKET_SOURCE_PREFIX} is not allowlisted for the configured attachment root`);
+}
+
+function validateProfileDeclaration(provider, declaration, config) {
+  const configured = config.providers[provider];
+  if (!configured) throw new Error(`workflowhub host wh_review.profiles.${provider} is not configured by 3rd-review`);
+  for (const field of ["model", "effort", "thinking"]) {
+    const expected = configured[field] ?? null;
+    if (declaration[field] !== expected) throw new Error(`workflowhub host wh_review.profiles.${provider}.${field} must match 3rd-review config`);
+  }
+}
+
+function validateWhReviewProfileDeclarations(whReview, config, { requestedStage = null, requestedTrack = null, requestedReviewKind = null } = {}) {
+  if (!whReview || !whReview.profiles) return;
+  const contract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind });
+  const routes = contract === null ? Object.values(whReview.stages ?? {}) : [whReview.stages?.[contract]].filter(Boolean);
+  const providers = [...new Set(routes.flatMap((route) => route.initial ?? []))];
+  for (const provider of providers) validateProfileDeclaration(provider, whReview.profiles[provider], config);
+}
+
+/**
+ * Resolve broker execution data from the host-owned WorkflowHub config only.
+ * CLI/workflow input has no authority to replace command, broker config, or
+ * the fixed packet root.
+ */
+export function loadTrustedThirdReviewConfig({ hostConfigPath: configuredPath = hostConfigPath(), requestedStage = null, requestedTrack = null, requestedReviewKind = null } = {}) {
+  const path = regularFile(configuredPath, "workflowhub host config");
+  const config = readJson(path, "workflowhub host config");
+  const thirdReview = config?.third_review;
+  if (!thirdReview || typeof thirdReview !== "object" || Array.isArray(thirdReview)) throw new Error("workflowhub host config requires third_review");
+  const configPath = regularFile(thirdReview.config, "workflowhub host third_review.config");
+  const attachmentRoot = realDirectory(thirdReview.attachment_root, "workflowhub host third_review.attachment_root");
+  verifyPacketAllowlist(configPath, attachmentRoot);
+  const broker = brokerConfig(configPath);
+  const whReview = whReviewPolicy(config.wh_review, { requestedStage, requestedTrack, requestedReviewKind });
+  const requestedContract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind });
+  const routeWarnings = whReview && requestedStage !== null
+    ? Object.keys(config.wh_review.stages).filter((contract) => REVIEW_STAGES.has(contract) && contract !== requestedContract).flatMap((contract) => {
+      try { validateRouteWarning(config.wh_review, contract); return []; }
+      catch (error) { return [{ stage: contract, message: error.message }]; }
+    })
+    : [];
+  return {
+    command: command(thirdReview.command),
+    config: configPath,
+    attachmentRoot,
+    attachmentSource: PACKET_SOURCE_PREFIX,
+    brokerProbe: probeThirdReviewBroker(broker),
+    ...(whReview ? { whReview } : {}),
+    ...(requestedStage !== null ? { routeWarnings } : {}),
+  };
+}
+
+function routeWithProfilePriorities(route, profiles) {
+  if (!profiles || Object.keys(profiles).length === 0) return route;
+  const profileSpecs = Object.fromEntries([...route.initial]
+    .filter((provider) => profiles[provider] !== undefined)
+    .map((provider) => [provider, { provider, ...profiles[provider] }]));
+  const priorities = Object.fromEntries(Object.entries(profileSpecs).map(([provider, profile]) => [provider, profile.priority]));
+  return Object.keys(profileSpecs).length === 0 ? route : { ...route, profile_priorities: priorities, profile_specs: profileSpecs };
+}
+
+export function resolveTrustedReviewRoute(whReview, stage, reviewTrack = null, reviewKind = null, reviewScope = null) {
+  const identity = reviewIdentityFromInput({ stage, review_track: reviewTrack, review_kind: reviewKind, review_scope: reviewScope });
+  if (!whReview) return null;
+  const contract = reviewContractFor(identity);
+  const configured = whReview.stages?.[contract];
+  if (!configured) return null;
+  const label = `workflowhub host wh_review.stages.${contract}`;
+  const normalized = route(configured, label);
+  validateRouteProfiles(normalized, whReview.profiles, label);
+  return routeWithProfilePriorities({ ...normalized, mode: reviewModeForContract(contract) }, whReview.profiles);
+}
+
+
+/**
+ * Select the complete first usable review tier from the host-owned broker
+ * config. Workflow input has no authority to name providers or models.
+ */
+function brokerConfig(configuredPath) {
+  const path = regularFile(configuredPath, "3rd-review config");
+  const config = readJson(path, "3rd-review config");
+  if (!Array.isArray(config.tiers) || !config.providers || typeof config.providers !== "object" || Array.isArray(config.providers)) {
+    throw new Error("3rd-review config requires tiers and providers");
+  }
+  return config;
+}
+
+function effectiveProfile(config, provider) {
+  const configured = config.providers[provider];
+  return {
+    provider, adapter: adapterOf(provider, "3rd-review provider"),
+    model: configured.model ?? null, effort: configured.effort ?? null, thinking: configured.thinking ?? null,
+  };
+}
+
+// Match 3rd-review v4 source normalization before attesting broker results.
+// Only omission defaults to the full profile key; invalid explicit values fail.
+function brokerSourceId(provider, configured) {
+  const source = configured.source_id === undefined ? provider : configured.source_id;
+  if (typeof source !== "string" || source.length === 0 || /[\u0000-\u001f]/.test(source)) {
+    throw new TypeError(`providers.${provider}.source_id must be a safe non-empty string`);
+  }
+  return source;
+}
+
+function brokerConfigId(provider, configured) {
+  return createHash("sha256").update(JSON.stringify({
+    id: provider,
+    source_id: brokerSourceId(provider, configured),
+    model: configured.model ?? null,
+    effort: configured.effort ?? null,
+    thinking: configured.thinking ?? null,
+    deadline_ms: null,
+  }), "utf8").digest("hex");
+}
+
+// FR-C4-006: the heterologous comparison key is the underlying model that
+// 3rd-review attests as `identity.model` (broker `providers[provider].model`,
+// the same value normalized into the broker identity `config_id` by
+// brokerConfigId), never the WorkflowHub provider/profile key string. Two
+// profile keys on one model are one reviewer, and two models under one adapter
+// family are two reviewers.
+function brokerModelIdentity(config, provider) {
+  const model = config.providers[provider]?.model ?? null;
+  return typeof model === "string" && model.length > 0 ? model : null;
+}
+
+function highestPriorityProfilesByAdapter(providers) {
+  // Legacy fallback tier only: the already ranked tier order chooses the
+  // first enabled profile for each adapter as the one dispatched reviewer.
+  const adapters = new Set();
+  return providers.filter((provider) => {
+    const adapter = adapterOf(provider, "3rd-review provider");
+    if (adapters.has(adapter)) return false;
+    adapters.add(adapter);
+    return true;
+  });
+}
+
+function rankRouteProfiles(route, profileSet) {
+  const providers = profileSet === "closure" ? route.closure : route.initial;
+  const priorities = route.profile_priorities ?? {};
+  return providers.map((provider, index) => ({ provider, index, priority: priorities[provider] ?? Number.MAX_SAFE_INTEGER }))
+    .sort((left, right) => left.priority - right.priority || left.index - right.index)
+    .map(({ provider }) => provider);
+}
+
+function selectionArguments(args) {
+  // Historical callers passed (configuredPath, hostProvider, route, profileSet).
+  // host_provider is no longer read: a string in that slot is dropped.
+  const rest = typeof args[0] === "string" ? args.slice(1) : args;
+  return { configuredRoute: rest[0] ?? null, profileSet: rest[1] ?? "initial" };
+}
+
+// Reviewer selection needs no host identity: an explicit route dispatches
+// every configured profile, and there is no same-source exclusion and no
+// minimum heterologous headcount (card-03, mirroring the OCR path).
+export function selectTrustedReviewProviderSelection(configuredPath, ...args) {
+  const { configuredRoute, profileSet } = selectionArguments(args);
+  if (!new Set(["initial", "closure"]).has(profileSet)) throw new TypeError("profileSet is invalid");
+  const config = brokerConfig(configuredPath);
+  const selectedRoute = configuredRoute
+    ? (profileSet === "closure" ? configuredRoute.closure : configuredRoute.initial)
+    : null;
+  if (configuredRoute && !selectedRoute) throw new Error("wh_review route has no configured closure provider set");
+  const candidates = configuredRoute ? [rankRouteProfiles(configuredRoute, profileSet)] : config.tiers;
+  for (const tier of candidates) {
+    if (!Array.isArray(tier)) throw new Error("3rd-review config tier must be an array");
+    const skippedProviders = [];
+    for (const provider of tier) {
+      const configured = config.providers[provider];
+      if (!configuredRoute) {
+        if (!configured) throw new Error("3rd-review config tier references unknown provider " + provider);
+        continue;
+      }
+      const code = !configured ? "PROVIDER_NOT_CONFIGURED"
+        : configured.enabled !== true ? "PROVIDER_DISABLED"
+        : brokerModelIdentity(config, provider) === null ? "PROVIDER_MODEL_UNKNOWN" : null;
+      if (code !== null) skippedProviders.push({ provider, status: "failed", error: {
+        code, message: `${code}: wh_review route provider ${provider} is unavailable`,
+      } });
+    }
+    const skipped = new Set(skippedProviders.map(({ provider }) => provider));
+    const enabled = tier.filter((provider) => config.providers[provider]?.enabled === true && !skipped.has(provider));
+    if (configuredRoute && enabled.length === 0) {
+      const error = new Error(`wh_review route has no enabled provider: ${skippedProviders.map(({ error }) => error.code).join(", ")}`);
+      error.skipped_providers = skippedProviders;
+      throw error;
+    }
+    // An explicit WorkflowHub route is an operator decision: dispatch every
+    // configured profile. Adapter-level deduplication is only retained for
+    // the legacy fallback tier, never for a declared review surface.
+    const selected = configuredRoute ? enabled : highestPriorityProfilesByAdapter(enabled);
+    const dispatchProfiles = selected;
+    const providerModels = Object.fromEntries(dispatchProfiles.map((provider) => [provider, brokerModelIdentity(config, provider)]));
+    if (selected.length > 0) return {
+      providers: dispatchProfiles,
+      eligibleProfiles: selected,
+      requestedProfiles: dispatchProfiles,
+      requestedProfileSpecs: dispatchProfiles.flatMap((provider) => configuredRoute?.profile_specs?.[provider] ? [configuredRoute.profile_specs[provider]] : []),
+      ...(configuredRoute ? { skipped_providers: skippedProviders } : {}),
+      provider_identities: Object.freeze(Object.fromEntries(dispatchProfiles.map((provider) => [provider, Object.freeze({
+        source_id: brokerSourceId(provider, config.providers[provider]),
+        config_id: brokerConfigId(provider, config.providers[provider]),
+      })]))),
+      provider_models: Object.freeze(providerModels),
+      effectiveProfiles: selected.map((provider) => effectiveProfile(config, provider)),
+    };
+  }
+  throw new Error(configuredRoute ? "wh_review route has no enabled provider" : "3rd-review config has no enabled provider tier");
+}
+
+export function selectTrustedReviewProviders(configuredPath, ...args) {
+  return selectTrustedReviewProviderSelection(configuredPath, ...args).providers;
+}

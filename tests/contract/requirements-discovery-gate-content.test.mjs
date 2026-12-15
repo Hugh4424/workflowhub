@@ -229,6 +229,26 @@ describe('ORACLE-P29-ACTIONS 八动作逐项读取、声明步出口与具名缺
     } finally { site.cleanup(); }
   });
 
+  test('a small-route task is not forced through the fixed 17-row table or the 13 C constraints', () => {
+    const site = makeGoodSite();
+    try {
+      // v2 template shape: the level is a `###` subsection inside `## 1. 入口`.
+      site.editMaterial('decision-log.md', text => text.replace('## 级别与路线', '## 1. 入口\n\n### 级别与路线'));
+      site.editMaterial('decision-log.md', text => text.replace('- 用户选择：复杂', '- 用户选择：小改动'));
+      rmSync(join(site.task, 'quality/evidence/requirements/fixture-requirements-coverage-check.md'));
+      site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text
+        .replace('- constraint_source: quality/evidence/constraints.md\n', '')
+        .replace('- 13 条执行约束 C-01–C-13 全部进入分母。\n', ''));
+      site.editTask('quality/evidence/requirements/fixture-requirements-denominator.md', text => text
+        .replace('- 13 条执行约束 C-01–C-13 全部独立重算。\n', ''));
+      expect(gate(site), 'small 档不再要求固定 17 行表或 C 集合').toEqual([]);
+      // The relaxation is level-scoped: the same materials on the complex route
+      // must still stop at the missing coverage report.
+      site.editMaterial('decision-log.md', text => text.replace('- 用户选择：小改动', '- 用户选择：复杂'));
+      expect(joined(gate(site)), '复杂档仍要求覆盖核对').toContain('没有 *-coverage-check.md（覆盖核对）');
+    } finally { site.cleanup(); }
+  });
+
   test('deleting any of actions 1–6 names that action', () => {
     const cases = [
       ['action-1', site => site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace(/## §1 来源表[\s\S]*?## §2/, '## §2')), 1],
@@ -482,6 +502,44 @@ describe('ORACLE-P29-CONFIRMATION 逐条确认、四件意图、档位四档与�
       const gaps = checker.solutionResearchGateGaps({ taskPath: site.task, materialRoot: site.materials });
       expect(joined(gaps), '逐条确认未完成不得认可草图').toContain('先意图后草图');
     } finally { site.cleanup(); }
+  });
+
+  test('test_simulated and test_e2e are marked E2E routes while unknown sources stay red', () => {
+    for (const source of ['test_simulated', 'test_e2e']) {
+      const site = makeGoodSite();
+      try {
+        site.editTask('quality/evidence/decision-log-refs/talk/p29-intent-confirmations.json', text => {
+          const parsed = JSON.parse(text);
+          parsed.requirements = parsed.requirements.map(entry => ({ ...entry, source }));
+          return JSON.stringify(parsed);
+        });
+        expect(gate(site), `source=${source} 是测试路线，不判红`).toEqual([]);
+        const route = reader.intentConfirmationTestRoute({ taskPath: site.task, materialRoot: site.materials });
+        expect(route.testRoute).toBe(true);
+        expect(route.testSources).toEqual([source]);
+        expect(route.requirements).toHaveLength(42);
+        expect(route.limit).toContain('E2E');
+      } finally { site.cleanup(); }
+    }
+
+    const real = makeGoodSite();
+    try {
+      expect(gate(real), 'ask_user_question 行为不变').toEqual([]);
+      expect(reader.intentConfirmationTestRoute({ taskPath: real.task, materialRoot: real.materials }).testRoute).toBe(false);
+    } finally { real.cleanup(); }
+
+    const fake = makeGoodSite();
+    try {
+      fake.editTask('quality/evidence/decision-log-refs/talk/p29-intent-confirmations.json', text => {
+        const parsed = JSON.parse(text);
+        parsed.requirements[0].source = 'fake_source';
+        return JSON.stringify(parsed);
+      });
+      const gaps = joined(gate(fake));
+      expect(gaps, 'fake_source 仍红并点名').toContain('source');
+      expect(gaps).toContain('fake_source');
+      expect(reader.intentConfirmationTestRoute({ taskPath: fake.task, materialRoot: fake.materials }).testRoute).toBe(false);
+    } finally { fake.cleanup(); }
   });
 });
 

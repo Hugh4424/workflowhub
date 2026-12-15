@@ -467,7 +467,7 @@ function prdContext({ taskPath, materialRoot = null }) {
     if (!shown) contentGaps.push('planning_step5_prd_map: 展示回执 ref 不是可解析对象');
     else if (object(map) && object(map.display)) {
       if (shown.id !== map.display.id) contentGaps.push(`planning_step5_prd_map: 展示回执 id「${shown.id ?? '缺'}」与地图记录的「${map.display.id ?? '缺'}」不同`);
-      if (shown.sha256 !== map.display.sha256) contentGaps.push('planning_step5_prd_map: 展示回执 sha256 与地图记录的展示字节不同');
+      if (shown.map_sha256 !== map.display.map_sha256) contentGaps.push('planning_step5_prd_map: 展示回执 map_sha256 与地图记录的三列行摘要不同');
     }
   }
   if (refs.recompute.readable) {

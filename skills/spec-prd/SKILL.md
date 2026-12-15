@@ -5,9 +5,10 @@ description: 根据已确认方向分两步形成可维护的任务组 PRD，展
 
 # Spec PRD
 
-读者：build-prd 协调者与 PRD 内容作者；读完要能定位本文件的责任、写作动作、来源与失败边界。
+make-decision 规划第 5、7 步，主会话按[规划两步](#planning-prd)亲自编写整体 PRD。
+旧 build-prd 由原协调者和同稿作者按[正常两步内容方法](#正常两步内容方法)执行。
 
-spec-prd 是规划 prd.md 的唯一正文作者。build-prd 协调条件工作、展示与真实答复；其它阶段/子任务只读该 PRD，不代写它。独立调用可仅返回正文，尚未落盘就不能声称写盘、发布、归档或物理授权。
+spec-prd 是规划 prd.md 的唯一正文作者。其他单元只读这份 PRD。独立调用可仅返回正文，尚未落盘就不能声称写盘、发布、归档或物理授权。
 
 **模板选择一句**：规划包（`make-decision` 规划路线，逐包交整体与具名任务）用
 [planning-prd-template.md](templates/planning-prd-template.md)；
@@ -21,7 +22,53 @@ spec-prd 是规划 prd.md 的唯一正文作者。build-prd 协调条件工作�
 
 读取当前已明确确认的决定及必要原始来源。逐条读，一条不漏；取不到的写具名缺口。引用外部来源时写清版本与回原文的直达链接；版本/签名类事实须实读依赖文件并写出处，取不到写 `unverified` 与具体来源缺口。写大纲/地图或按既有模板展开详情时，推断就地紧跟一句“这是推断”及依据，不分小节、不加新符号约定；不要求所有断言都外部引用。来源的文件路径、人读版本/节定位用于说明依据，不作四 revision/hash 认证；缺母决定、冲突来源或真实确认就返回具体缺口。只写已授权的一个 `specs/<task-id>/prd.md`，不写当前 spec/Phase/index、任务状态、review verdict 或 Git 事实。
 
+<a id="planning-prd"></a>
+
+## make-decision 规划两步
+
+主会话是 `prd.md` 唯一写主。
+同一主会话第一次写整体骨架，第二次汇总各包任务，期间由每包一个 task-maker 负责独立任务文件。
+只有旧 build-prd 同稿路线由一个作者展开全部任务详情。
+
+### 第 5 步，第一次整体调用
+
+读[输入和写面](#输入和写面)、`skills/material-writing/SKILL.md` 的材料写作标准和 `skills/spec-specify/SKILL.md` 的 Q01–Q13。
+从原话、意图翻译、真实问答、同版研究与拆包复算追到用户旅程、范围、共享定义与依赖。
+按[规划模板](templates/planning-prd-template.md)编写整体骨架和三列地图。
+逐行列任务、一句话目的、`tasks/T<数字>-<任务名>.md` 的精确预留路径。
+待建状态写在导航，别用占位词替代路径，首次保存任务时程序会核它是否属于确认地图。
+
+按 `workflows/make-decision/flows/planning/SKILL.md#step-approve-outline` 先在证据区展示，取本稿真实确认后才保存骨架。
+未答、拒绝、取消或答复不对应展品，保留草稿，不写任务详情。
+主会话安排第 6 步同版方向审，原件与处置齐备后才交任务作者。
+已确认的旧地图若没有任务路径，先展示补齐路径的版本并取得对应确认。
+
+### 第 7 步，第二次整体调用
+
+按 `workflows/make-decision/references/context.md#package-brief` 先备全包背景，再按该路线的并行与确认规则逐包派发。
+每包由 `skills/task-maker/SKILL.md#expand-task-section` 的执行者收敛、写自己的任务文件、自派同版分节审并处理问题。
+主会话汇总各包真歧义，按 `skills/talk-with-zhipeng/SKILL.md` 用提问工具取得答复，交回原执行者。
+只在歧义消除后展示清楚说明改法、验法和风险的人话卡，聊天中不带内部编号，术语当场解释。
+
+按 `skills/task-maker/SKILL.md#per-package-landing` 收本包任务路径、地图与覆盖行数据。
+每次合入前重读当前 PRD，按已确认地图顺序串行更新导航、三列地图及附录 B。
+任务名、目的、路径和已确认范围不得悄悄漂移。
+变更承诺先处理差异，取得受影响版本的真实确认。
+主会话只写共享事实和导航，任务细节与修复交原任务作者。
+每次覆盖先用待写字节完成自检，沿 make-decision 的 `run --action=draft` 保存并读回，失败保留旧件与错误。
+把新行位置交原作者核对，按 `workflows/make-decision/references/review.md#package-review` 复用同版独立判断，只补核后写入的行与未覆盖的衔接。
+主会话确认本包实物、行数据与审查件均合格后才释放设计名额。
+本次调用持续到全部详情交齐，逐包合入不另起整体内容调用。
+
+按[完整 PRD 审查](#完整-prd-就绪后作者做什么)核整稿、三列地图、任务链接、覆盖和旧件保真，不能替任务作者补签。
+按 `workflows/make-decision/flows/planning/SKILL.md#step-detail-review` 核整体细节与跨包衔接。
+第 9 步展示当前 PRD、全部具名任务、实际审查与差异，取真实第二次确认，绑定各件原文。
+未确认保持 draft，骨架认可不代替详情确认。
+保留原展示字节，确认后的状态沿确认原件读取，不为补签改动已绑定的展品。
+
 ## 正常两步内容方法
+
+以下两步用于旧 build-prd 同稿与独立同稿调用。
 
 写 PRD 的大纲/地图或详情前，先读取 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」。
 再读 `skills/spec-specify/SKILL.md` 的 Q01–Q13 唯一正文，然后按下列两步写作。
@@ -44,9 +91,14 @@ spec-prd 是规划 prd.md 的唯一正文作者。build-prd 协调条件工作�
 
 本技能独立承担完整产物时，作者在交最终件前实际执行
 `skills/wh-review/SKILL.md#author-review-dispatch`，以 `materials.unit=spec-prd`、`stage=build-prd`、`review_kind=build_prd` 选择本作者的单元。
-合同为 `skills/wh-review/contracts/build-prd.md 的作者单元分支`；输入是完整 PRD（含地图、任务节与覆盖表）、所属意图、父决定和原始来源、真实地图答复及适用设计事实；替换旧件时给旧件全文。
+合同为 `skills/wh-review/contracts/task.md` 的作者单元分支。
+`unit_material` 是完整 PRD，含地图、任务卡节与覆盖表。
+规划的任务卡节只导航，另由审查者按上下文指针读对应的具名任务全文。
+同版输入包括所属意图、父决定和原始来源、真实地图答复及适用设计事实，替换旧件时给旧件全文。
+按 `runtime/review/stage-materials.json` 的单元声明组包，外源执行者从认证工作树调用 `node tools/cli/stage-runtime.mjs review --action=record`。
 作者先按共用步骤同批发出审查，再逐来源打开原件、修复并交六项摘要，
-主会话只收件；不可用与未覆盖照实披露，字段齐备、自查或阶段审查均不替单元审。
+规划由主会话以整体作者身份派独立审查，旧同稿由内容作者派审，协调者只收件。
+不可用与未覆盖照实披露，字段齐备、自查或阶段审查均不替单元审。
 本技能仅为所属单元提供写法／局部增量时，交原作者随同一对象审查，不递归新开周期。
 本次实际产物及调用身份须与共用映射相符，不能改名 task-maker 或 section，用单个任务节审查冒完整 PRD 已审。
 
@@ -55,7 +107,8 @@ spec-prd 是规划 prd.md 的唯一正文作者。build-prd 协调条件工作�
 头部与导航是文首区块，不计入七节；正文七节与附录 B/C 各一件，不设附录 A。
 
 正文七节：背景与目标、已定决策与边界、共享定义、任务地图、任务卡、覆盖、风险与没定、变更说明；附录 B 决策覆盖表、附录 C 旧 AC 承接。
-各节写法与读法见 [prd-template.md](templates/prd-template.md)。
+旧同稿见 [prd-template.md](templates/prd-template.md)。
+规划按[规划模板](templates/planning-prd-template.md)写，任务卡节只导航，附录 B 逐包回填，替换旧验收时附录 C 仍需逐条承接。
 
 删附录 A：旧件在同一目录，头部 `Supersedes:` 直接引用并保留 sha256，不再复制全文。
 
@@ -79,17 +132,21 @@ spec-prd 是规划 prd.md 的唯一正文作者。build-prd 协调条件工作�
 
 ## 任务卡与子任务
 
+以下写法用于旧同稿作者。
+规划由每包 task-maker 在具名任务里执行，主会话读回对应行时核对，不把这些字段复制进整体 PRD。
+
 非 UI 任务卡用模板的 6 个 plain 字段，写满一页；UI 任务卡在 6 个字段之外另按模板的接线、视觉、组件三段填写，属于同一模板的 UI 段，不新开卡种；除四行验收第 4 行的证据落点与真跑/替代外，不另写证据清单、命令与判定器，不新增字段；AC／FR 编号只进附录 C 对照表。
 
 任务节四要素（独立结果、用户可见、前置供件、四行验收）与地图唯一索引的展开方法、检查项见 [prd-template.md](templates/prd-template.md)；**任务内容的逐条判据不在这里，也不在旧模板**：唯一家是 `skills/spec-task/SKILL.md`（「一个任务要交出什么」「六字段写什么、不写什么」「四行验收」三节），本文件只保 PRD 写作方法与结构，不复制分节方法与检查项。四行验收的第 4 行同句写：`证据落点：<原件路径+行位>；真跑或替代：<命令与退出码／读者动作／替代理由>。替代只限真跑不可能，并写原因、owner、不能证明什么与残余。`
 
-6 个字段是：为什么做、交付什么、不做什么、前置／依赖、怎么验收、风险与没定；逐字段的内容要求与写作预算见 [prd-template.md](templates/prd-template.md) 与 [spec-task](spec-task/SKILL.md#six-fields)（后者是逐格判据正文的唯一家，旧模板只留字段名与写作预算）。每张卡写清一条用户能观察到的结果、范围与失败边界；任务级验收按每个独立结果写一段四行（目标、怎么操作、什么条件、怎样算通过）：第 3、4 行写对照物、独立复算者、故意弄坏，一张卡承接几个可独立观察的结果就写几组四行。超页与删阈值见模板。shared definitions 只写一次，用稳定标题/anchor 引用。
+6 个字段是：为什么做、交付什么、不做什么、前置／依赖、怎么验收、风险与没定；逐字段的内容要求与写作预算见 [prd-template.md](templates/prd-template.md) 与 [spec-task](../spec-task/SKILL.md#six-fields)（后者是逐格判据正文的唯一家，旧模板只留字段名与写作预算）。每张卡写清一条用户能观察到的结果、范围与失败边界；任务级验收按每个独立结果写一段四行（目标、怎么操作、什么条件、怎样算通过）：第 3、4 行写对照物、独立复算者、故意弄坏，一张卡承接几个可独立观察的结果就写几组四行。超页与删阈值见模板。shared definitions 只写一次，用稳定标题/anchor 引用。
 
 子任务只消费自身最小读取集和必要共享定义；母任务、兄弟材料/workspace 为只读。子任务不触发母任务 close、不移动或删除他人文件；边界偏离在自己的材料说明原边界、实际偏离和理由。结构齐全不证明子任务语义验收或质量通过。
 
 ## 决策覆盖表（替换旧件时必交）
 
-写面含 `Supersedes:` 或承接旧卡内容时，必须交 PRD 的附录 B 决策覆盖表。
+规划始终逐包交附录 B，按[规划模板](templates/planning-prd-template.md)引用具名任务文件。
+旧同稿写面含 `Supersedes:` 或承接旧卡内容时，必须按以下规则交 PRD 的附录 B 决策覆盖表。
 
 - **触发**：PRD 声明替代旧件，或正文承接旧卡内容。
 - **产物**：PRD 的附录 B，四列：编号、一句话、落点卡、处置。

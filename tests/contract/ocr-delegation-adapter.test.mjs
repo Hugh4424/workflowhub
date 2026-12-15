@@ -167,7 +167,7 @@ describe("configured OCR direct host execution", () => {
     }));
     writeFileSync(join(hostDir, "config.json"), JSON.stringify({
       third_review: { command: ["/unused/3rd-review"], config: configPath, attachment_root: attachmentRoot },
-      wh_review: { version: 2, stages: { "build-code": {
+      wh_review: { version: 2, stages: { "code-phase": {
         initial: ["codex/luna", "kimi/coding"], mode: "full_only",
       } } },
     }));
@@ -176,10 +176,10 @@ describe("configured OCR direct host execution", () => {
     try {
       const input = { ...request };
       const activeHost=JSON.parse(readFileSync(join(hostDir,"config.json"),"utf8"));
-      activeHost.wh_review.stages["build-code"].minimum_heterologous=2;
+      activeHost.wh_review.stages["code-phase"].minimum_heterologous=2;
       writeFileSync(join(hostDir,"config.json"),JSON.stringify(activeHost));
       expect(()=>prepareConfiguredOcrHostContext(input)).toThrow("minimum_heterologous is retired");
-      delete activeHost.wh_review.stages["build-code"].minimum_heterologous;
+      delete activeHost.wh_review.stages["code-phase"].minimum_heterologous;
       writeFileSync(join(hostDir,"config.json"),JSON.stringify(activeHost));
       const context = prepareConfiguredOcrHostContext(input);
       expect(context.selection.eligibleProfiles).toEqual(["codex/luna", "kimi/coding"]);
@@ -218,7 +218,7 @@ describe("configured OCR direct host execution", () => {
     }));
     writeFileSync(join(hostDir, "config.json"), JSON.stringify({
       third_review: { command: ["/unused/3rd-review"], config: configPath, attachment_root: attachmentRoot },
-      wh_review: { version: 2, stages: { "build-code": {
+      wh_review: { version: 2, stages: { "code-phase": {
         initial: ["codex/luna", "kimi/coding"], mode: "full_only",
       } } },
     }));

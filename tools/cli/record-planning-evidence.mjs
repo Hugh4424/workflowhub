@@ -72,10 +72,14 @@ function validate(slug, value) {
     if (!Array.isArray(value.replies)) fail('PLANNING_EVIDENCE_INPUT', '缺 replies 数组');
     if (!text(value.source_index_ref) || !digest(value.source_index_sha256)) fail('PLANNING_EVIDENCE_INPUT', '缺 source_index_ref 或 source_index_sha256');
     if (!value.display || typeof value.display !== 'object') fail('PLANNING_EVIDENCE_INPUT', '缺 display 展示回执');
+    // 第 2 步展示回执绑定的是「来源｜原话｜意图｜判据」展示字节。
+    if (!digest(value.display.sha256)) fail('PLANNING_EVIDENCE_INPUT', 'display.sha256 不是 64 位十六进制（第 2 步展示字节）');
   }
   if (slug === 'prd-map') {
     if (!Array.isArray(value.rows) || !value.rows.length) fail('PLANNING_EVIDENCE_INPUT', '缺 rows 三列地图');
     if (!value.display || typeof value.display !== 'object') fail('PLANNING_EVIDENCE_INPUT', '缺 display 展示回执');
+    // 第 5 步展示回执绑定的是三列行规范字节；与第 2 步的展示字节分开命名。
+    if (!digest(value.display.map_sha256)) fail('PLANNING_EVIDENCE_INPUT', 'display.map_sha256 不是 64 位十六进制（第 5 步三列行摘要）');
     // The map is bound to the reply version it was built from; the first-write
     // gate compares it with the cited step-2 batch. Declared here so the documented
     // shape and the gate read the same field.

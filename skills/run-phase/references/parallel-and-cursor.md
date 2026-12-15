@@ -1,18 +1,39 @@
-# 多 Phase 并行、三角色派发回执与游标（P-ref）
+# 多 Phase 并行、三角色派发回执与游标
 
-linked 正本：从 `skills/run-phase/SKILL.md` 逐行搬移（原文行 199–204、432–432、436–442），未改写。
+## 何时补位
 
-多张 Phase 卡可同批开工，判据只有写集：**写集不相交即可并行，最多三包在途；写集相交才串行**，后写者开工前重读前写者当前字节（内核 R2）。不按「一次只派一个」限流，也不按 Phase 数或工时改判。
+make-decision 的设计并行和开发并行分开计。
+设计侧最多 5 个包收敛，确认一包补一个就绪包。
+普通与小改动由主会话维护 `spec.md` 与 `phases/index.md`，作者交本包 Phase 和审查记录。
+开发侧按[并行条件](../SKILL.md#multi-phase-parallel)最多 3 个 Phase 同时在途，提交一项才补一项，审测和修复期间不补位。
+共享工作树或资源未隔离时按原写主串行，不为凑满名额开工。
 
-- **沿用现有写集成对检查**：能否并行读 `tools/cli/stage-runtime.mjs` 的 `P2/T009 — the one pair check`；同一写集的 Phase 成对拒绝，不另建机器门、不放宽写集检查。
-- **每包起止与总墙钟**：每包在证据区记实际开始、结束与总墙钟读数；读数只作观察，不设硬门、不据此改验收。
-- **不砍质量面**：并行不减少同源/异源审查、独立测试与陌生人回放；每包仍按第 8 步自派，按内核 `#单元最低流程件` 交原答。
-- **设计侧草案制**：`spec.md` 与 `phases/index.md` 是单写文件；每包只写自己的 `spec-delta-<包>.md` 与索引行草案，由主会话单写主串行合并，并行包不抢写同一文件。
-本 Phase 的 dev、review、test 三次派发每次带 `--role` 与 `--target-commit`，brief 与 `dispatch-receipt.json` 落在 `quality/evidence/phase-dispatch/<P>/<role>/`；阶段收口读三份回执，缺一份就不收口。
-`phase_progress` 游标已按 phase 分键、按 `phase_id` 读：宪法 `CONSTITUTION.md:174` 要求「进度位置按阶段分键……同一阶段内多个 Phase 并行时各按自己的 Phase 分开存、读时按自己那一份读」，代码侧（`tools/cli/stage-runtime.mjs` 与 `tools/cli/check-stage-steps.mjs`）现在就是按这一条落地的——同一 stage 内一个 Phase 一条行，写入只覆盖自己那条，读侧只取自己那条。多 Phase 并存时读侧不按行位置取：没给 `--phase` 就是具名缺口（检查器报「当前 Phase unavailable…」，收口步报 `DISPATCH_PHASE_UNBOUND`），补上 `--phase=<P#>` 才判。按下面三句执行：
+## 实际派发
 
-1. **只记最近一次**：它定位**本 Phase** 最近一次执行落点，不证明完成、不形成历史序列；同一 Phase 重写只覆盖自己那条行，不覆盖别的 Phase。既不许当成完成事实，也不表示可以拿它判先后。
-2. **收口读回执**：阶段收口读本次的派发回执与证据原件——每份回执带自己的 `phase_id` 与实际 base commit（同一次写入的 `phase_progress.base_head` 字段，不是游标的位置值），游标值不当结论。
-3. **不得当基线**：并行时每张卡用自己的 base commit 与回执；游标的位置值不进任何回执的「基线」一栏，也不用来证明谁先谁后。**不要求各卡基线互不相同**——合法的并行 Phase 完全可以从同一 HEAD 开工。
+主会话只派 dev。
+该 Phase 开发者通知就绪后，同批派 review 与 test，两者只读、独立，结果直接回原开发。
+各次派发沿 `skills/decision-maker/templates/package-context.md` 填当前角色的一页输入。
+上下文对象 `ctx.stage` 取 `build-code`，`ctx.phase_id` 取物理卡的实际编号，如 `P2`。
+小改动调用本执行单元也用这个角色路由，阶段交付仍归 make-decision。
 
-分键已在代码侧落地，本技能不私自改宪法或加字段；多 Phase 并用时的读写口径就是上面三句。
+- **dev**　按 `workflows/build-code/references/phase-roles.md#开发上下文` 交背景、改动、不做、依赖、验收和回报约定，含本轮写集、上游提交、原件指针与逐条意图。
+- **review**　按[第 8 步](../SKILL.md#step-review-change)交真实差异、来源、涉及模块与消费者、承接验收、执行原件、审查范围和交付四项。
+- **test**　按[角色](../SKILL.md#phase-roles)交受影响文件与用例、字面命令、真实输入、验收条目和回执位置，不给开发者的判断。
+
+先按模板对该份上下文单独 `--check`，非零退原派发者补，不带角色或输出参数。
+通过后走同一 `skills/decision-maker/scripts/dispatch.mjs` 生成入口，去掉 `--check`，带 `--role=<dev|review|test>`、`--target-commit=<实际目标提交>` 和 `--out <任务根>/quality/evidence/phase-dispatch/<P>/<role>/`。
+角色目录独立，实际发出的宿主消息附该角色的 `executor-brief.md`，回传引用同一 origin 与 `dispatch-receipt.json`。
+收件人先核阶段、Phase、角色、权限和所用技能，拒收旧设计指令、错包或别的角色的任务书。
+按实际派发留宿主调用、执行者、时间与收到的指令，生成文件不能证明已派发。
+补测直接回原测试者，阻塞复验按内核 R1 回原首审者，不覆盖首派回执、不再生成普通审查任务。
+
+## 读回本次身份
+
+按 `workflows/build-code/references/terminal-detail.md#收口读回` 核提交身份。
+只有未提交差异时保留工作树现状、真实差异与提交身份缺口，不提前提交、覆盖旧件或把开工基线记成实现提交。
+收口逐份读三角色回执和证据原件，按 `phase_id` 与实际 base commit 定位。
+多 Phase 并存时缺 `--phase` 会报「当前 Phase unavailable…」或 `DISPATCH_PHASE_UNBOUND`，补 `--phase=<P#>` 再判，不按行号猜。
+
+`phase_progress` 按 `phase_id` 分键，只覆盖本 Phase 最近落点，不证明完成或执行顺序。
+每张卡以该次写入的 `phase_progress.base_head` 为基线，游标位置不得当基线。
+并行卡可以从同一 HEAD 开工。

@@ -296,6 +296,20 @@ describe('ORACLE-P30-RESEARCH-QUALITY 研究原件四节、草图 schema、答�
       reply.sketch_ref = 'quality/evidence/solution-research/other-display.json';
       putJson(site, REPLY_REL, reply);
     }, /sketch_ref/],
+    ['答复 sketch_ref 多一个下划线，不能指向同字节的另一份展示', site => {
+      const reply = readJson(site, REPLY_REL);
+      reply.sketch_ref = DISPLAY_REL.replace('sketch-display', 'sketch-_display');
+      site.put(site.taskPath, reply.sketch_ref, readFileSync(join(site.taskPath, DISPLAY_REL)));
+      putJson(site, REPLY_REL, reply);
+    }, /sketch_ref/],
+    ['答复哈希匹配展示字节，但展示 version 与答复不同', site => {
+      const display = readJson(site, DISPLAY_REL);
+      display.version = 'v10';
+      putJson(site, DISPLAY_REL, display);
+      const reply = readJson(site, REPLY_REL);
+      reply.sketch_sha256 = sha256(readFileSync(join(site.taskPath, DISPLAY_REL)));
+      putJson(site, REPLY_REL, reply);
+    }, /草图展示 version/],
     ['答复 version 与当稿不符', site => {
       const reply = readJson(site, REPLY_REL);
       reply.version = 'v2';

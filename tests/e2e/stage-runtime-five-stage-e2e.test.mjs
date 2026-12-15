@@ -748,7 +748,7 @@ async function planningSaveFixture() {
   const mapSha = createHash("sha256").update(Buffer.from(canonical, "utf8")).digest("hex");
   const controlledDisplay = {
     id: "controlled-display-001", version: "v1",
-    displayed_at: "2026-01-01T00:00:00+08:00", host: "controlled-fixture-host", sha256: mapSha,
+    displayed_at: "2026-01-01T00:00:00+08:00", host: "controlled-fixture-host", map_sha256: mapSha,
   };
   const mapRef = fixtureWrite("quality/evidence/decision-log-refs/talk/2026-01-01-001-prd-map.json", {
     schema_version: "prd-map.v1", task_id: PLANNING_SAVE_TASK, version: "v1",

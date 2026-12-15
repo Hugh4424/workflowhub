@@ -182,10 +182,16 @@ test("P21 不追签与节锚：审查入口写清不追签与 target_commit，�
     assert.match(text, /不追签/, `${name} 没写「不追签」`);
     assert.match(text, /target_commit/, `${name} 没写 target_commit 口径`);
   }
-  const start = whReview.indexOf('<a id="author-review-dispatch"></a>');
-  const end = whReview.indexOf('<a id="unit-artifact-routing"></a>');
+  // 2026-12-14 转正后：审查入口正文迁到 references/dispatch-and-records.md 的
+  // #author-review-dispatch 节，根文件只留「派审与回收」一段并指该锚。
+  // 入口仍必须唯一可达，故根文件先断指针在，正文再从参考节的锚读到下一锚之前。
+  const whDispatch = skill("skills/wh-review/references/dispatch-and-records.md");
+  assert.match(whReview, /references\/dispatch-and-records\.md#author-review-dispatch/,
+    "wh-review 根文件的派审入口没有指到 references/dispatch-and-records.md#author-review-dispatch");
+  const start = whDispatch.indexOf('<a id="author-review-dispatch"></a>');
+  const end = whDispatch.indexOf('<a id="plan-conclusion"></a>');
   assert.ok(start >= 0 && end > start, "wh-review 的审查入口节读不到");
-  const entry = whReview.slice(start, end);
+  const entry = whDispatch.slice(start, end);
   assert.doesNotMatch(entry, /第 ?[0-9]+ ?[问条]/, "审查入口里又出现了「第 N 问／第 N 条」这类编号引用");
   assert.match(entry, /不追签/, "审查入口本身没写「不追签」，只写在别处的句子不算接进入口");
   assert.match(entry, /target_commit/, "审查入口本身没写 target_commit 口径");
@@ -337,7 +343,9 @@ const skill = (path) => readFileSync(resolve(ROOT, path), "utf8");
 
 test("P21 产物行带路径：五支每步都有产物行且写清仓内路径，自核正文只在 material-writing", () => {
   for (const [file, steps] of Object.entries(P21_STEP_PRODUCTS)) {
-    const rows = skill(file).split("\n").filter((line) => line.startsWith("- **产物**："));
+    // 2026-12-14 转正后：产物行分隔符有两种写法（「：」与全角空格），都算产物行；
+    // 条数仍须等于该技能的步数，且每条都要带仓内路径。
+    const rows = skill(file).split("\n").filter((line) => /^- \*\*产物\*\*[：　]/.test(line));
     assert.equal(rows.length, steps, `${file} 的产物行 ${rows.length} 条 ≠ 步数 ${steps}`);
     for (const row of rows) {
       assert.match(row, P21_PATH, `${file} 有产物行没写仓内路径：${row}`);
@@ -349,7 +357,8 @@ test("P21 产物行带路径：五支每步都有产物行且写清仓内路径�
   for (const file of Object.keys(P21_STEP_PRODUCTS)) {
     const mentions = skill(file).split("\n").filter((line) => line.includes("交付前自核") && !line.startsWith("#"));
     for (const line of mentions) {
-      assert.ok(line.includes("skills/material-writing/SKILL.md#交付前自核"),
+      // 2026-12-14 转正后：指到 material-writing 的两种写法都算指针（带锚或带文件名）。
+      assert.ok(/skills\/material-writing\/SKILL\.md(#交付前自核)?/.test(line),
         `${file} 出现了第二份自核正文而不是指针：${line}`);
     }
   }
@@ -381,8 +390,9 @@ test("P22 多行合成：按面取最新／多面 worst／冲突记 inconsistent
 
 test("P21 无专职写者之后：spec-maker 的 Phase 步骤只引 phase-maker 的两节，卡面六项逐字在场", () => {
   const spec = skill("skills/spec-maker/SKILL.md");
-  const phase = spec.slice(spec.indexOf("### 7. 独立 Phase"), spec.indexOf("### 8. 机械自检"));
-  assert.ok(phase.length > 0, "spec-maker 第 7 步（独立 Phase）读不到");
+  // 2026-12-14 转正后：独立 Phase 是第 6 步，其后是第 7 步双路审查。
+  const phase = spec.slice(spec.indexOf("### 6. 独立 Phase"), spec.indexOf("### 7. 同源 + 异源双路审查"));
+  assert.ok(phase.length > 0, "spec-maker 第 6 步（独立 Phase）读不到");
   assert.match(phase, /skills\/phase-maker\/SKILL\.md#首卡纵切/, "Phase 步骤没指 phase-maker 的首卡纵切");
   assert.match(phase, /skills\/phase-maker\/SKILL\.md#首卡回读六项与三账/, "Phase 步骤没指 phase-maker 的首卡回读六项与三账");
   for (const item of ["目标", "操作", "成立条件", "成败信号", "真跑或替代边界", "执行者与原件"]) {

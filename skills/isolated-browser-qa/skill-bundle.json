@@ -5,6 +5,7 @@
     "SKILL.md",
     "references/agent-browser.md",
     "references/auth.md",
+    "references/browser-use.md",
     "references/fallback.md",
     "scripts/browser-qa-cleanup.sh",
     "scripts/browser-qa-context.sh",

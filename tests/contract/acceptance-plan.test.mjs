@@ -375,9 +375,21 @@ function readEvidenceReuse(records, currentRun) {
   return { stored: groups.size, groups: [...groups.values()] };
 }
 
+import {buildCodePackages} from '../support/workflow-methods.mjs';
+import {projectReading} from '../../tools/cli/check-stage-steps.mjs';
+
+const codePackages=buildCodePackages();
+function longTaskMethod(pkg, entry=pkg.method) {
+  const anchor='长任务怎么控制', file='references/long-task.md';
+  const route=projectReading(Buffer.from(entry),anchor).body;
+  return pkg.split ? pkg.linked(route,file,anchor) : route;
+}
 describe('ORACLE-P3-CONTROL', () => {
-  it('exposes execution budget, stop, heartbeat and evidence rules at their method seams', () => {
-    const buildCode = read('workflows/build-code/SKILL.md');
+  for (const pkg of codePackages.filter(p=>p.split)) it(pkg.dir+' requires a working route from the original long task anchor', () => {
+    expect(()=>longTaskMethod(pkg,pkg.method.replaceAll('long-task.md#长任务怎么控制','long-task.md#absent'))).toThrow('missing link');
+  });
+  for (const pkg of codePackages) it(pkg.dir+' exposes execution budget, stop, heartbeat and evidence rules at their method seams', () => {
+    const buildCode = longTaskMethod(pkg);
     for (const term of ['window_minutes', 'command_cap', 'wait_cap', '1.5', 'awaiting_user', '空心跳', 'provenance']) {
       expect(buildCode, term).toContain(term);
     }
@@ -476,8 +488,8 @@ function reviewWindow(observed) {
  return 'continue';
 }
 describe('ORACLE-P3-CONTROL actual method negative controls', () => {
- it('consumes the real method, rejects each removed clause, and accepts restored bytes', () => {
-  const source=read('workflows/build-code/SKILL.md');
+ for (const pkg of codePackages) it(pkg.dir+' consumes the real method, rejects each removed clause, and accepts restored bytes', () => {
+  const source=longTaskMethod(pkg);
   expect(readControlMethod(source)).toBe('usable');
   for (const [key,clause] of Object.entries(controlClauses)) {
    const missing=source.replace(clause,'');
@@ -487,15 +499,15 @@ describe('ORACLE-P3-CONTROL actual method negative controls', () => {
   }
  });
  it('observes twice the plan or no new acceptance facts without declaring product failure', () => {
-  expect(readControlMethod(read('workflows/build-code/SKILL.md'))).toBe('usable');
+  for (const pkg of codePackages) expect(readControlMethod(longTaskMethod(pkg))).toBe('usable');
   expect(reviewWindow({elapsed:240,planned:120,newAcceptanceFacts:1})).toBe('review-current-path');
   expect(reviewWindow({elapsed:30,planned:120,newAcceptanceFacts:0})).toBe('review-current-path');
   expect(reviewWindow({elapsed:180,planned:120,newAcceptanceFacts:1})).toBe('continue');
  });
- it('wires the shared template, step evidence and standard back to the original method', () => {
+ for (const pkg of codePackages) it(pkg.dir+' wires the shared template, step evidence and standard back to the original method', () => {
   const template=read('skills/spec-plan/templates/phase-template.md');
   expect(template).toContain('workflows/build-code/SKILL.md#长任务怎么控制');
-  const steps=JSON.parse(read('workflows/build-code/steps.json')).steps;
+  const steps=pkg.steps.steps;
   expect(steps.find(step=>step.step_id===1).observable_result).toContain('等待分账');
   expect(steps.find(step=>step.step_id===9).observable_result).toContain('独立oracle面并行只读测试');
   expect(steps.find(step=>step.step_id===9).observable_result).toContain('provider/broker排除域');
@@ -510,19 +522,22 @@ function readPhaseSequence(method, steps) {
  const step5 = steps.find(step => step.step_id === 5).observable_result;
  const step9 = steps.find(step => step.step_id === 9).observable_result;
  if (!step5.includes('开发期定向测试') || step5.includes('派发独立测试')) throw new Error('developer tests');
- if (!method.includes('主会话再派审查与测试；两者可并行，不得早于实现就绪并明确通知')) throw new Error('ready and parallel dispatch');
- if (!method.includes('首次派发不等待审查或第9步完成')) throw new Error('parallel dispatch without review wait');
- if (!method.includes('开发在两方明确回报后，最后确认无待改项')) throw new Error('final confirmation');
+ const sequence = projectReading(Buffer.from(method),'phase-三角色与七步顺序').body;
+ if (!/^3\. 执行者(?:自派审查与测试，两者可并行|在 .*实现就绪动作执行共用派发，适用同源／外源角色与独立测试同批发出)，不得早于实现就绪并明确通知/m.test(sequence)) throw new Error('ready and parallel dispatch');
+ const dispatch = sequence.includes('id="six-class-dispatch"') ? projectReading(Buffer.from(method),'长任务怎么控制').body : sequence;
+ if (!dispatch.includes('首次派发不等待审查或第9步完成')) throw new Error('parallel dispatch without review wait');
+ if (!sequence.includes('开发在两方明确回报后，最后确认无待改项')) throw new Error('final confirmation');
  if (!step9.includes('两方实际回报汇合与受影响复验') || !step9.includes('不作首次派发前置')) throw new Error('convergence');
  if (step9.includes('第9步完成后才派发独立测试')) throw new Error('delayed dispatch');
  return 'usable';
 }
 describe('ORACLE-P3-CONTROL sequence actual method negative controls', () => {
- it('accepts actual order, rejects premature or delayed dispatch and missing convergence, then accepts restored input', () => {
-  const method = read('workflows/build-code/SKILL.md');
-  const steps = JSON.parse(read('workflows/build-code/steps.json')).steps;
+ for (const pkg of codePackages) it(pkg.dir+' accepts actual order, rejects premature or delayed dispatch and missing convergence, then accepts restored input', () => {
+  const method = pkg.method;
+  const steps = pkg.steps.steps;
   expect(readPhaseSequence(method, steps)).toBe('usable');
   const variants = [
+   [method.replace(/^3\. 执行者/m, '3. 主会话'), steps, 'ready and parallel dispatch'],
    [method.replace('不得早于实现就绪并明确通知', '可以早于实现就绪'), steps, 'ready and parallel dispatch'],
    [method.replace('首次派发不等待审查或第9步完成', '首次派发等待审查或第9步完成'), steps, 'parallel dispatch without review wait'],
    [method.replace('开发在两方明确回报后，最后确认无待改项', '开发直接确认无待改项'), steps, 'final confirmation'],

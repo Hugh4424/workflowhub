@@ -67,7 +67,7 @@ case "$ENGINE" in
     ;;
   *)
     echo "unsupported_engine=$ENGINE"
-    echo "supported_engines=agent-browser,browser-use"
+    echo "supported_engines=ego-lite,agent-browser,browser-use"
     status=1
     ;;
 esac

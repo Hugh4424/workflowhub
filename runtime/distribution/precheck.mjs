@@ -6,7 +6,8 @@ import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { workflowHubConfigPath } from "../evidence/storage-root.mjs";
-import { inspectHostConfig, planHostConfigBootstrap, routeModeProblem, routeShapeProblem } from "./config-bootstrap.mjs";
+import { inspectHostConfig, planHostConfigBootstrap, routeShapeProblem } from "./config-bootstrap.mjs";
+import { reviewContractFor } from "../review/review-policy.mjs";
 import { detectOcr } from "../review/ocr-delegation-adapter.mjs";
 import { loadTrustedThirdReviewConfig } from "../../skills/wh-review/scripts/third-review-host-config.mjs";
 
@@ -229,11 +230,13 @@ function providerCheck({ inspection, requestedStage, requestedTrack, requestedRe
 }
 
 function selectedProviders(trusted, requestedStage, requestedTrack, requestedReviewKind) {
-  if (requestedReviewKind !== null) return [...new Set(trusted.whReview?.non_stage?.[requestedReviewKind]?.initial ?? [])];
-  if (requestedStage === null) return [];
-  const stages = trusted.whReview?.stages ?? {};
-  let route = stages[requestedStage];
-  if (requestedTrack !== null && plain(route)) route = route[requestedTrack];
+  if (requestedStage === null && requestedReviewKind === null) return [];
+  const contract = reviewContractFor({
+    stage: requestedReviewKind !== null ? "build-prd" : requestedStage,
+    review_track: requestedTrack,
+    review_kind: requestedReviewKind,
+  });
+  const route = trusted.whReview?.stages?.[contract];
   return [...new Set(route?.initial ?? [])];
 }
 
@@ -241,8 +244,8 @@ function routeReady(route) {
   return plain(route) && Array.isArray(route.initial) && route.initial.length > 0;
 }
 
-function routeInvalid(route, label, requiredMode, { path, inspectionPath, source }) {
-  const problem = routeShapeProblem(route, label) ?? routeModeProblem(route, label, requiredMode);
+function routeInvalid(route, label, { path, inspectionPath, source }) {
+  const problem = routeShapeProblem(route, label);
   if (!problem) return null;
   return check("route", "invalid", { code: "ROUTE_INVALID", path: path ?? inspectionPath, source,
     message: `${problem}; the original file is preserved`, next_action: "repair the reported wh_review route, then rerun" });
@@ -262,37 +265,30 @@ function routeCheck({ inspection, requestedStage, requestedTrack, requestedRevie
     return check("route", "invalid", { code: "ROUTE_VERSION_UNSUPPORTED", path: inspection.path, source: "wh_review",
       message: "wh_review must be version 2; the original file is preserved", next_action: "repair wh_review; no v1 migration is performed" });
   }
-  if (requestedReviewKind !== null) {
-    const route = whReview.non_stage?.[requestedReviewKind];
-    if (!routeReady(route)) {
-      return check("route", "missing", { code: "ROUTE_KIND_ABSENT", path: inspection.path, source: "wh_review.non_stage",
-        message: `no wh_review.non_stage.${requestedReviewKind} route with providers is configured`, next_action: `add a current provider route for non_stage.${requestedReviewKind}` });
-    }
-    const invalid = routeInvalid(route, `workflowhub host wh_review.non_stage.${requestedReviewKind}`, "single_round",
-      { path: inspection.path, source: "wh_review.non_stage" });
-    if (invalid) return invalid;
-    return check("route", "ok", { path: inspection.path, source: "wh_review.non_stage", message: `route: non_stage.${requestedReviewKind}` });
-  }
-  if (requestedStage === null) {
+  if (requestedStage === null && requestedReviewKind === null) {
     return check("route", "unknown", { path: inspection.path, source: "wh_review", message: "no review stage requested" });
   }
-  let stageRoute = whReview.stages?.[requestedStage];
-  if (requestedTrack !== null && plain(stageRoute)) stageRoute = stageRoute[requestedTrack];
-  if (!routeReady(stageRoute)) {
-    const nestedTrack = requestedTrack === null && plain(stageRoute)
-      && Object.values(stageRoute).some((item) => plain(item));
-    return check("route", "missing", { code: nestedTrack ? "ROUTE_TRACK_REQUIRED" : "ROUTE_STAGE_ABSENT",
-      path: inspection.path, source: `wh_review.stages.${requestedStage}`,
-      message: nestedTrack
-        ? `wh_review.stages.${requestedStage} needs an explicit review track`
-        : `no wh_review.stages.${requestedStage}${requestedTrack ? `.${requestedTrack}` : ""} route with providers is configured`,
-      next_action: `add a current provider route for ${requestedStage}${requestedTrack ? ` / ${requestedTrack}` : ""}` });
+  let contract;
+  try {
+    contract = reviewContractFor({
+      stage: requestedReviewKind !== null ? "build-prd" : requestedStage,
+      review_track: requestedTrack,
+      review_kind: requestedReviewKind,
+    });
+  } catch (error) {
+    return check("route", "invalid", { code: "ROUTE_IDENTITY_INVALID", path: inspection.path, source: "wh_review",
+      message: String(error.message ?? error), next_action: "request a current review identity, then rerun" });
   }
-  const label = `workflowhub host wh_review.stages.${requestedStage}${requestedTrack ? `.${requestedTrack}` : ""}`;
-  const invalid = routeInvalid(stageRoute, label, requestedStage === "build-code" ? "full_only" : "single_round",
-    { path: inspection.path, source: `wh_review.stages.${requestedStage}` });
+  const route = whReview.stages?.[contract];
+  if (!routeReady(route)) {
+    return check("route", "missing", { code: "ROUTE_STAGE_ABSENT", path: inspection.path, source: `wh_review.stages.${contract}`,
+      message: `no wh_review.stages.${contract} route with providers is configured`,
+      next_action: `add a current provider route for the ${contract} review contract` });
+  }
+  const label = `workflowhub host wh_review.stages.${contract}`;
+  const invalid = routeInvalid(route, label, { path: inspection.path, source: `wh_review.stages.${contract}` });
   if (invalid) return invalid;
-  return check("route", "ok", { path: inspection.path, source: `wh_review.stages.${requestedStage}`, message: `route: ${requestedStage}${requestedTrack ? ` / ${requestedTrack}` : ""}` });
+  return check("route", "ok", { path: inspection.path, source: `wh_review.stages.${contract}`, message: `route: ${contract}` });
 }
 
 function ocrCheck({ env, probe }) {

@@ -16,7 +16,7 @@
 //  2. 证据形态合法：声明 skill 的步骤有具名可取得的完成形态（task_original_ref 的
 //     facts.jsonl#逻辑槽，或已登记 kind 的文件路径 / path#anchor）；test/review 不用裸目录；
 //     任何条目都不绑具体任务 id、不落 specs/archive；
-//  3. 公开入口能读到同一份技能：--read-step-skill 退出 0，正文 >2000 字节，
+//  3. 公开入口能读到同一份技能：--read-step-skill 退出 0，正文精确对应目标锚点，
 //     sha256 等于当前文件字节；
 //  4. 强制读取有效（负例）：不带 --current-read-receipt 时报告当前读取回执无效；
 //  5. 没有第二处声明：某技能实际挂载的阶段集合必须等于 catalog 同名条目的
@@ -185,6 +185,9 @@ test("声明齐：四个技能文件存在，各自在阶段步骤表被 skill �
 test("证据形态合法：skill 步骤有具名可取得的完成形态（逻辑槽或具体原件），test/review 不用裸目录，且不绑任务与归档", () => {
   const violations = [];
   for (const row of SKILL_STEPS) {
+    // Local workflow sections use the stage's existing evidence vocabulary.
+    // Their route, anchor and evidence are exercised by the release contract.
+    if (declaredSkill(row.step.skill)?.file.startsWith("workflows/")) continue;
     const label = labelOf(row);
     const evidence = Array.isArray(row.step.completion_evidence) ? row.step.completion_evidence : [];
     if (!evidence.length) violations.push(`${label} 声明了 skill 但 completion_evidence 为空`);
@@ -229,8 +232,9 @@ test("证据形态合法：skill 步骤有具名可取得的完成形态（逻�
     `证据形态：发现 ${violations.length} 处会让步骤永远判不了的声明：\n${violations.join("\n")}`);
 });
 
-test("公开入口能读到同一份技能：退出 0、正文 >2000 字节、sha256 等于当前文件字节", () => {
+test("公开入口能读到同一份技能：退出 0、正文精确对应目标锚点、sha256 等于当前文件字节", () => {
   for (const row of DECLARATIONS) {
+    if (row.file.startsWith("workflows/")) continue;
     const label = labelOf(row);
     const result = runCli(readArgs(row));
     assert.equal(result.status, 0,
@@ -244,9 +248,24 @@ test("公开入口能读到同一份技能：退出 0、正文 >2000 字节、sh
     const body = payload?.encoding === "base64"
       ? Buffer.from(payload?.body_base64 ?? "", "base64")
       : Buffer.from(payload?.body ?? "", "utf8");
-    assert.ok(body.length > 2000,
-      `公开读取：${label} 返回正文只有 ${body.length} 字节，未读到整份技能（要求 >2000）`);
-    const digest = createHash("sha256").update(readFileSync(join(ROOT, row.file))).digest("hex");
+    const original = readFileSync(join(ROOT, row.file));
+    const digest = createHash("sha256").update(original).digest("hex");
+    assert.equal(payload.event.bytes, original.length, label);
+    assert.equal(payload.section.anchor, row.anchor, label);
+    assert.equal(payload.section.bytes, body.length, label);
+    assert.equal(payload.section.sha256, createHash("sha256").update(body).digest("hex"), label);
+    assert.ok(body.length > 0 && original.includes(body), `${label} 正文必须是同一原件的连续片段`);
+    if (SKILL_FILES.includes(row.file)) {
+      const anchor = `<a id="${row.anchor}"></a>`;
+      assert.ok(body.toString().includes(anchor), `${label} 未返回所选锚`);
+      assert.ok(body.toString().split(anchor).at(-1).trim(), `${label} 只返回空锚`);
+      assert.ok(body.length < original.length, `${label} 不应重复返回整包正文`);
+      if (row.stage === "build-code") {
+        for (const other of DECLARATIONS.filter(item => item.file === row.file && item.anchor !== row.anchor)) {
+          assert.ok(!body.includes(`<a id="${other.anchor}"></a>`), `${label} 泄漏相邻步骤 ${other.anchor}`);
+        }
+      }
+    }
     assert.equal(payload?.event?.sha256, digest,
       `公开读取：${label} 返回的 sha256 与 ${row.file} 当前字节不一致`);
   }
@@ -254,6 +273,7 @@ test("公开入口能读到同一份技能：退出 0、正文 >2000 字节、sh
 
 test("强制读取有效（负例）：不带 --current-read-receipt 时报告当前读取回执无效", () => {
   for (const row of DECLARATIONS) {
+    if (row.file.startsWith("workflows/")) continue;
     const label = labelOf(row);
     const result = runCli([
       `--stage=${row.stage}`,
@@ -333,7 +353,9 @@ test("动态槽：写入一条质量证据后 present=true，删除该条后 pre
 
 test("阶段正文含技能串：四份阶段 SKILL.md 的「方法」节点名对应技能文件", () => {
   for (const [stage, skill] of Object.entries(STAGE_SKILL)) {
-    const body = readFileSync(join(ROOT, "workflows", stage, "SKILL.md"), "utf8");
+    const root = readFileSync(join(ROOT, "workflows", stage, "SKILL.md"), "utf8");
+    const body = stage === "make-decision" && root.includes("(flows/complex/SKILL.md)")
+      ? readFileSync(join(ROOT, "workflows", stage, "flows/complex/SKILL.md"), "utf8") : root;
     assert.ok(body.includes(skill),
       `workflows/${stage}/SKILL.md 正文没有点名 ${skill}：阶段正文与声明脱钩`);
   }
@@ -364,9 +386,18 @@ test("没有第二处声明：挂载阶段与 catalog used_by_stages 一致", ()
     const next = catalog.indexOf("\n  - name:", start + 1);
     return catalog.slice(start, next < 0 ? undefined : next);
   };
-  // 被检集合只取根 manifest.steps 里实际声明过的技能文件，加 task-breakdown；
+  // 同一步的主方法和前置方法均按真实声明计入挂载集合。
   // 根表的 flows.*.skill 导航指针不是步骤声明面，不参与本判据。
-  const checked = new Set(DECLARATIONS.map(row => row.file));
+  // A route method is owned by the workflow, not by the skill catalog.
+  const mounts = TABLES.flatMap(({ stage, steps }) => steps.flatMap(step =>
+    [step.skill, ...(step.method_refs ?? [])].filter(Boolean).map(value => ({ stage, step, ...declaredSkill(value) }))));
+  const checked = new Set(mounts.filter(row => {
+    if (!row.file.startsWith("workflows/")) return true;
+    assert.ok(row.file.startsWith(`workflows/${row.stage}/`), labelOf(row));
+    const manifest = readFileSync(join(ROOT, "workflows", row.stage, "skill-deps.yaml"), "utf8");
+    assert.ok(manifest.includes(row.file.slice(`workflows/${row.stage}/`.length)), labelOf(row));
+    return false;
+  }).map(row => row.file));
   checked.add("skills/task-breakdown/SKILL.md");
   for (const file of checked) {
     const name = /^skills\/([^/]+)\/SKILL\.md$/.exec(file)?.[1];
@@ -377,7 +408,7 @@ test("没有第二处声明：挂载阶段与 catalog used_by_stages 一致", ()
     const raw = /^\s+used_by_stages:\s*\[([^\]]*)\]/m.exec(block)?.[1];
     assert.ok(typeof raw === "string", `catalog.yaml 的 ${name} 缺 used_by_stages 数组`);
     const expected = raw.split(",").map(item => item.trim()).filter(Boolean).sort();
-    const actual = [...new Set(DECLARATIONS.filter(row => row.file === file).map(row => row.stage))].sort();
+    const actual = [...new Set(mounts.filter(row => row.file === file).map(row => row.stage))].sort();
     assert.deepEqual(actual, expected,
       `${file} 的挂载阶段 ${JSON.stringify(actual)} 与 catalog ${JSON.stringify(expected)} 不一致：改一处必须同批改另一处`);
   }

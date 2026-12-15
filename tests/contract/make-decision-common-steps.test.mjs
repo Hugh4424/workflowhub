@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { describe, test, expect } from 'vitest';
+import { decisionPackages } from '../support/workflow-methods.mjs';
 
 // 动态导入同一模块：目标符号尚未导出时是断言失败（真 RED），不是导入装置失败。
 const checker = await import('../../tools/cli/check-stage-steps.mjs');
@@ -270,7 +271,42 @@ describe('ORACLE-P1-SHARED-STEPS ⑪ 拆包三节齐但闸证据缺，第 2 步�
   });
 });
 
-describe('ORACLE-P1-SHARED-STEPS ⑫ 四类矛盾已修并被锁住', () => {
+for (const pkg of decisionPackages()) describe('ORACLE-P1-SHARED-STEPS ⑫ ' + pkg.dir, () => {
+  if (pkg.split) {
+    test('普通九步、小改动七步，四档使用同一份发现方法', () => {
+      const root = pkg.read('SKILL.md').toString();
+      const normal = pkg.route('normal').steps;
+      expect(root).toContain('(flows/normal/SKILL.md)');
+      expect(root).not.toMatch(/普通[^|\n]*11\s*步/);
+      expect(normal).toHaveLength(9);
+      expect(normal.at(-1)).toMatchObject({step_id:9,step_slug:'reflect-and-handoff'});
+      expect(pkg.step('normal',9)).toContain('build-code');
+      expect(pkg.read(pkg.route('normal').method).toString() + JSON.stringify(normal)).not.toMatch(/11\s*步|第\s*10\s*步/);
+      for (const id of [1,3]) expect(normal[id-1].requires_user_reply).toBe(true);
+      const gate = gateOf(pkg.entry);
+      expect(gate.section).toBe('workflows/make-decision/references/requirements.md#'+GATE);
+      const body = pkg.read('references/requirements.md').toString();
+      for (const marker of ['交接包','独立分母','S1–S8','命中任一 S 项','**S1 ','**S2 ','**S3 ','**S4 ']) expect(body).toContain(marker);
+      for (const level of LEVELS) {
+        const definitions = pkg.route(level).steps;
+        const {merged,gaps} = checker.resolveCommonSteps({rootManifest:pkg.entry,level,definitions});
+        expect(gaps).toEqual([]);
+        const index = level === 'complex' ? 0 : 1;
+        expect(gate.attach_to[level]).toBe(definitions[index].step_slug);
+        expect(pkg.step(level,index+1)).toContain('(../../references/requirements.md#'+GATE+')');
+        expect(merged[index].completion_evidence.filter(e=>e.uri_or_path===GATE_EVIDENCE)).toHaveLength(1);
+        expect(merged[index].method_refs).toContain(gate.section);
+        expect(merged[2].method_refs).toContain('skills/solution-research/SKILL.md#solution-research-gate');
+        expect(merged[3].method_refs).not.toContain(gate.section);
+      }
+      const small = pkg.route('small').steps;
+      expect(small).toHaveLength(7);
+      expect(pkg.step('small',2)).toMatch(/保留.*独立分母.*停点/);
+      expect(small[1].observable_result).toContain(GATE);
+      for (const row of small) expect(row.observable_result).not.toMatch(/正文产物：|正文进入下一步条件：|缺件停在哪：|谁补：/);
+    });
+    return;
+  }
   test('route table says ordinary 9 steps and no stale step number survives', () => {
     const route = read('workflows/make-decision/SKILL.md');
     expect(route, '四路线表不许再写「普通 11 步」').not.toMatch(/\|\s*普通\s*\|\s*11\s*步/);

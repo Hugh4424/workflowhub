@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "stages": {
+    "make-decision": {
+      "tracks": {
+        "direction": {
+          "logical_skill_id": "wh-review/make-decision-direction",
+          "required_skills": [
+            "intake-decision-review",
+            "plan-ceo-review",
+            "review"
+          ],
+          "review_mode": "lens-only",
+          "lens_owner": "wh-review",
+          "lens_dispatch": "delegated",
+          "delivery_mode": "file_only"
+        },
+        "detail": {
+          "logical_skill_id": "wh-review/make-decision-detail",
+          "required_skills": [
+            "simplicity-guard",
+            "plan-ceo-review",
+            "review",
+            "plan-eng-review"
+          ],
+          "optional_skills": [
+            {
+              "name": "plan-design-review",
+              "when": "ui"
+            }
+          ],
+          "review_mode": "lens-only",
+          "lens_owner": "wh-review",
+          "lens_dispatch": "delegated",
+          "delivery_mode": "file_only"
+        }
+      }
+    },
+    "build-plan": {
+      "logical_skill_id": "wh-review/build-plan",
+      "required_skills": [
+        "review",
+        "simplicity-guard",
+        "plan-eng-review"
+      ],
+      "optional_skills": [
+        {
+          "name": "plan-design-review",
+          "when": "ui"
+        }
+      ],
+      "review_mode": "lens-only",
+      "lens_owner": "wh-review",
+      "lens_dispatch": "delegated",
+      "delivery_mode": "file_only"
+    },
+    "build-code": {
+      "logical_skill_id": "wh-review/build-code",
+      "required_skills": [
+        "simplicity-guard",
+        "review"
+      ],
+      "review_mode": "lens-only",
+      "lens_owner": "wh-review",
+      "lens_dispatch": "delegated",
+      "delivery_mode": "file_only"
+    },
+    "build-code/terminal": {
+      "logical_skill_id": "wh-review/build-code/terminal",
+      "required_skills": [
+        "review"
+      ],
+      "review_mode": "lens-only",
+      "lens_owner": "wh-review",
+      "lens_dispatch": "delegated",
+      "delivery_mode": "file_only"
+    }
+  },
+  "non_stage": {
+    "build_prd": {
+      "review_kind": "build_prd",
+      "logical_skill_id": "wh-review/build-prd",
+      "required_skills": [
+        "review",
+        "simplicity-guard"
+      ],
+      "review_mode": "lens-only",
+      "lens_owner": "wh-review",
+      "lens_dispatch": "delegated",
+      "delivery_mode": "report_only"
+    }
+  }
+}

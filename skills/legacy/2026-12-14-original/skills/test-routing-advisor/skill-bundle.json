@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "skill": "test-routing-advisor",
+  "files": [
+    "SKILL.md",
+    "scripts/route.mjs"
+  ],
+  "sources": [
+    {
+      "path": "../catalog.yaml#skills.test-routing-advisor"
+    }
+  ]
+}

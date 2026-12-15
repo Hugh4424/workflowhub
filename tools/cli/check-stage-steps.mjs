@@ -19,6 +19,8 @@ import {
   requirementsGateEvidence as requirementsGateEvidenceFromReader,
   requirementsGateContentGaps,
 } from '../../runtime/stage/requirements-gate-evidence.mjs';
+// 档位裁剪的读法只有一份：小改动档不要求固定覆盖核对件，其余档位照旧。
+import { levelFromSection } from '../../src/requirements-gate/domain/requirements-gate-rule.mjs';
 // P30 — 方案调研出口的启用日分档：读取器只读配置与 task.json，不写任何文件。
 import { solutionResearchProtocol, solutionResearchQualityGaps } from '../../runtime/stage/solution-research-evidence.mjs';
 // P30 — 标签与 ref 的解析只有一份（纯判断模块导出），CLI 与读取器不再各写一条正则。
@@ -142,20 +144,34 @@ function currentHead(materialRoot) {
 // (`quality/tests/<id>-stage-gate.json` + its `.output`). It is readable, its
 // argv carries no `--step`, and the report it captured is itself a stage-level
 // `step_gate` bound to the same head and material bytes. Anything else is named.
-function stageGateRefGap(ref, { materialRoot, taskPath, head, material_sha256 }) {
+function sameRealPath(left, right) {
+  try { return realpathSync(resolve(left)) === realpathSync(resolve(right)); } catch { return false; }
+}
+
+function stageGateRefGap(ref, { stage, materialRoot, taskPath, head, material_sha256 }) {
   if (!ref) return { reason: 'missing-stage-gate', detail: 'closeout 步缺本阶段无 --step 的 step_gate 回执；用 --stage-gate-ref=<capture.json> 传入（既有 capture 写法，不新增账本）' };
-  const locate = (path) => {
-    if (isAbsolute(path)) return path;
-    if (taskPath && existsSync(resolve(taskPath, path))) return resolve(taskPath, path);
-    return resolve(materialRoot, path);
+  const readJson = path => {
+    const source = taskRelativeBytes(taskPath, path);
+    if (!source.ref.startsWith('quality/tests/')) throw Error('回执及原输出必须是本任务命令捕获原件');
+    return JSON.parse(source.bytes.toString('utf8'));
   };
-  const readJson = (path) => JSON.parse(readFileSync(locate(path), 'utf8'));
   let receipt;
   try { receipt = readJson(ref); }
   catch (error) { return { reason: 'stage-gate-unreadable', detail: `stage_gate_ref 不可读：${ref}（${error.code ?? error.message}）` }; }
-  const argv = Array.isArray(receipt?.argv) ? receipt.argv.filter(value => typeof value === 'string') : [];
+  const argv = Array.isArray(receipt?.argv) && receipt.argv.every(value => typeof value === 'string') ? receipt.argv : [];
   if (argv.some(value => value === '--step' || value.startsWith('--step='))) {
     return { reason: 'stage-gate-stepped', detail: `stage_gate_ref 的 argv 含 --step：${ref}；只收无 --step 的全阶段回执` };
+  }
+  const option = flag => {
+    const arg = argv.find(value => value === flag || value.startsWith(flag + '='));
+    return arg === flag ? argv[argv.indexOf(arg) + 1] : arg?.slice(flag.length + 1);
+  };
+  if (receipt.exit_code !== 0 || receipt.error || receipt.timed_out || receipt.cancelled || receipt.signal
+      || !/^node(?:\.exe)?$/.test(basename(argv[0] ?? '')) || basename(argv[1] ?? '') !== 'check-stage-steps.mjs'
+      || !argv.includes('--json') || argv.includes('--card')
+      || option('--stage') !== stage || !option('--task-path') || !option('--material-root')
+      || !sameRealPath(option('--task-path'), taskPath) || !sameRealPath(option('--material-root'), materialRoot)) {
+    return { reason: 'stage-gate-identity', detail: '回执须绑定本任务、本材料根、本阶段成功的全阶段检查命令' };
   }
   if (typeof receipt?.output_ref !== 'string') return { reason: 'stage-gate-output-missing', detail: `stage_gate_ref 缺 output_ref：${ref}` };
   let captured;
@@ -165,18 +181,18 @@ function stageGateRefGap(ref, { materialRoot, taskPath, head, material_sha256 })
   if (!gate || typeof gate !== 'object' || Array.isArray(gate)) {
     return { reason: 'missing-step-gate', detail: `stage_gate_ref 的捕获里没有 step_gate 字段：${receipt.output_ref}` };
   }
-  if (gate.stage_level_judged === false) return { reason: 'stage-gate-stepped', detail: 'stage_gate_ref 的捕获本身只判了部分步骤' };
-  if (head && gate.head && gate.head !== head) {
+  if (gate.stage_level_judged !== true || gate.scope?.length !== 1 || gate.scope[0] !== stage) return { reason: 'stage-gate-stepped', detail: 'stage_gate_ref 的捕获本身只判了部分步骤' };
+  if (!head || gate.head !== head) {
     return { reason: 'stage-gate-stale', detail: `stage_gate_ref 的 head ${gate.head} 与当前 ${head} 不一致` };
   }
-  if (material_sha256 && gate.material_sha256 && gate.material_sha256 !== material_sha256) {
+  if (!material_sha256 || gate.material_sha256 !== material_sha256) {
     return { reason: 'stage-gate-stale', detail: 'stage_gate_ref 的材料摘要与当前材料不一致' };
   }
   if (gate.exit_code !== 0) return { reason: 'stage-gate-failed', detail: `stage_gate_ref 捕获的 step_gate.exit_code=${gate.exit_code}` };
   return null;
 }
 
-function buildStepGate({ reports = [], selectedStep, stageGateRef = null, materialRoot, taskPath, cost = null }) {
+function buildStepGate({ reports = [], selectedStep, producingStageReport = false, stageGateRef = null, materialRoot, taskPath, cost = null }) {
   const pass = new Set(STEP_GATE_PASS_SET);
   const blocking = [], not_applicable = [], not_applicable_stage = [], definition_unavailable = [], empty_scope = [];
   const inScope = [];
@@ -190,11 +206,11 @@ function buildStepGate({ reports = [], selectedStep, stageGateRef = null, materi
   const closeout = reports.flatMap(report => (report.steps ?? [])
     .filter(step => step.step_slug === STEP_GATE_CLOSEOUT)
     .map(step => ({ stage: report.stage, step })))[0] ?? null;
-  // The closeout step is only in `reports` when the scope reaches it; if it is in
-  // scope the whole-stage receipt is required, even for a `--step` run that ends
-  // at closeout. A `--step` run that stops earlier never sees the step.
-  const gateRef = closeout
-    ? stageGateRefGap(stageGateRef, { materialRoot, taskPath, head, material_sha256 }) : null;
+  // The stage report is the source of the receipt. It judges all original
+  // evidence (including closeout), but cannot consume its own future capture.
+  // A closeout step/card must also consume that independent, current capture.
+  const gateRef = closeout && (!producingStageReport || stageGateRef)
+    ? stageGateRefGap(stageGateRef, { stage: closeout.stage, materialRoot, taskPath, head, material_sha256 }) : null;
   for (const report of reports) {
     if (report.definition === 'unavailable') {
       definition_unavailable.push({ stage: report.stage, source: report.source, definition_error: report.definition_error ?? null });
@@ -1669,11 +1685,9 @@ export function directionMaterialApi() {
   return { convergencePointerRefs, convergenceChecklistGaps, coldReadGaps, fiveMaterialDeclarationGaps, isDirectionMaterialFailure, isConvergenceEvidenceFailure, gapFailureCode, convergenceExitCode, GAP_CODES, fiveMaterialHeading: FIVE_MATERIAL_HEADING, lightPackageGaps };
 }
 // A skill read is evidence only when the host opened the declared file in the
-// current call and the authenticated capture kept the original bytes. The
-// checker never re-reads to certify the read: it recomputes the fingerprint
-// from the captured original and additionally proves that fingerprint still
-// equals the current declared file, so an internally consistent tampered body
-// cannot pass as the current bytes.
+// current call. The host keeps the returned section. The event still binds
+// the whole installed original. Reopening it can disprove a receipt, never
+// replace a missing receipt or supply a missing section in the capture.
 const SKILL_LOAD_EVENT_KEYS = ['at', 'bytes', 'sha256', 'skill_path', 'stage', 'step'];
 const skillLoadFailure = reason => ({ ok: false, reason });
 function skillRefParts(value) {
@@ -2164,15 +2178,78 @@ function headingSlugs(heading) {
   const slug = cleaned.replace(/\s+/g, '-').replace(/[^\p{L}\p{N}_-]/gu, '');
   return [...new Set([slug, slug.replace(/-+/g, '-').replace(/^-|-$/g, '')])];
 }
-function anchorJumpProblem(text, anchor) {
-  const escaped = String(anchor).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  if (new RegExp(`<a\\s[^>]*\\b(?:id|name)\\s*=\\s*["']${escaped}["']`, 'i').test(text)) return null;
-  if (new RegExp(`\\{#${escaped}\\}`, 'i').test(text)) return null;
-  for (const line of text.split(/\r?\n/)) {
-    const heading = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
-    if (heading && headingSlugs(heading[1]).includes(String(anchor).toLowerCase())) return null;
+// Only actual Markdown targets participate. Keep offsets in the original text
+// so internal line endings and indentation survive the projection verbatim.
+function methodSection(text, anchor) {
+  if (!anchor) throw Error('步骤方法缺锚，不能以整件代替');
+  const targets = [];
+  let fence = null, pending = null;
+  for (const match of text.matchAll(/^.*$/gm)) {
+    const line = match[0];
+    if (!line.trim()) continue;
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence) {
+      if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
+      continue;
+    }
+    if (marker) { fence = marker[1]; pending = null; continue; }
+    const heading = /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+    const numbered = /^\d+[.)]\s+(.+)$/.exec(line);
+    const label = heading?.[2].replace(/^\d+[.)]\s+/, '') ?? numbered?.[1] ?? line;
+    const tagText = label.replace(/`+[^`]*`+/g, token => '_'.repeat(token.length));
+    const tag = /<a\s+[^>]*?\b(?:id|name)\s*=\s*["']([^"']+)["'][^>]*>[ \t]*(?:<\/a>)?/i.exec(tagText);
+    const suffix = /\s*\{#([^}]+)\}\s*$/.exec(tagText);
+    if (!heading && !numbered && tag && !/^ {0,3}$/.test(label.slice(0, tag.index))) { pending = null; continue; }
+    if (!heading && !numbered && !tag && !suffix) { pending = null; continue; }
+    const ids = [tag?.[1], suffix?.[1]].filter(Boolean);
+    const standalone = tag && !heading && !numbered && !line.replace(tag[0], '').trim();
+    if (pending && (heading || numbered || standalone)) {
+      ids.push(...pending.ids);
+      targets.pop();
+    } else pending = null;
+    const title = label.replace(tag?.[0] ?? '', '').trim();
+    const names = heading
+      ? [heading[2], heading[2].replace(tag?.[0] ?? '', ''), title, ...headingSlugs(heading[2])]
+      : numbered ? [line, line.replace(tag?.[0] ?? '', '').replace(/：$/, '').trim()] : [];
+    const target = { start: pending?.start ?? match.index, level: heading?.[1].length, numbered: Boolean(numbered), ids, names };
+    targets.push(target);
+    pending = standalone ? target : null;
   }
-  return `锚 #${anchor} 在该文件里没有可跳转目标（既无 <a id="${anchor}">，也无匹配标题或 {#id}）`;
+  const key = anchor.toLowerCase();
+  const matches = values => values.some(value => value.toLowerCase() === key);
+  const explicit = targets.filter(item => matches(item.ids));
+  const found = explicit.length ? explicit : targets.filter(item => matches(item.names));
+  if (!found.length) throw Error(`锚 #${anchor} 在该文件里没有可跳转目标`);
+  if (found.length !== 1) throw Error(`锚 #${anchor} 在该文件里有多个目标，无法确定本步节`);
+  const [start] = found;
+  const next = targets.find(item => {
+    if (item.start <= start.start) return false;
+    if (start.level) return item.level <= start.level;
+    if (start.numbered) return item.level || (item.numbered && (!start.ids.length || item.ids.length));
+    return item.level || item.ids.length;
+  });
+  const body = text.slice(start.start, next?.start).replace(/(?:\r?\n)+$/, '');
+  if (!body.replace(/<a\b[^>]*>\s*<\/a>/gi, '').trim()) throw Error(`锚 #${anchor} 只有空标记，缺本步正文`);
+  return body;
+}
+const skillDigest = bytes => createHash('sha256').update(bytes).digest('hex');
+export function projectReading(bytes, anchor) {
+  const file_sha256 = skillDigest(bytes);
+  if (!anchor) return { bytes: bytes.length, sha256: file_sha256, file_bytes: bytes.length, file_sha256 };
+  const text = bytes.toString('utf8');
+  if (!Buffer.from(text).equals(bytes)) throw Error('步骤原件不是可逆 UTF-8，无法定位正文');
+  const body = methodSection(text, anchor);
+  return { body, bytes: Buffer.byteLength(body), sha256: skillDigest(body), file_bytes: bytes.length, file_sha256 };
+}
+export function installedSkillBytes(root, file) {
+  if (typeof file !== 'string' || !/^(?:skills|workflows)\/.+\.md$/.test(file) || file.includes('\\')
+      || file.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw Error(`技能文件路径越界：${file}`);
+  }
+  const path = resolve(root, file);
+  const named = lstatSync(path);
+  if (!named.isFile() || named.isSymbolicLink() || realpathSync(path) !== resolve(realpathSync(root), file)) throw Error(`${file} 不是安装根内的普通文件`);
+  return readFileSync(path);
 }
 // Validate the declarations of the selected stage/step projection. Only the
 // card and per-step exits enforce this: a whole-stage report keeps its existing
@@ -2209,13 +2286,13 @@ function skillDeclarationGaps({ definitions, name, source, repoRoot }) {
         continue;
       }
       let body;
-      try { body = readFileSync(resolve(repoRoot, ref.file), 'utf8'); }
+      try { body = installedSkillBytes(repoRoot, ref.file); }
       catch (error) {
         fail(`技能文件不可读：${ref.file}（${name} 第 ${step.step_id} 步 ${step.step_slug}：${error.code ?? error.message}）`);
         continue;
       }
-      const problem = anchorJumpProblem(body, ref.anchor);
-      if (problem) {
+      try { projectReading(body, ref.anchor); }
+      catch ({ message: problem }) {
         fail(`技能锚不可跳转：${ref.file}#${ref.anchor}（${problem}；${name} 第 ${step.step_id} 步 ${step.step_slug}）`);
         if (designated && ref.file === designated.file && ref.anchor === designated.anchor) brokenDesignation = true;
       }
@@ -2227,50 +2304,34 @@ function skillDeclarationGaps({ definitions, name, source, repoRoot }) {
   }
   return { gaps };
 }
+function stepSkillRefs(source, name, step) {
+  const primary = declaredSkillRef(source, name, step);
+  return [primary, ...declaredSkillRefs(source, name, step).filter(ref => ref.file !== primary.file || ref.anchor !== primary.anchor)];
+}
 const isBreakdownMethod = ref => ref?.file === BREAKDOWN_METHOD_REF.file && ref?.anchor === BREAKDOWN_METHOD_REF.anchor;
-function cardSkillRef({ taskPath, materialRoot, repoRoot, name, stepId, commit, requested = null }) {
-  const report = runStageStepsCheck({ taskPath, materialRoot, repoRoot, stage: name, step: stepId, card: true, commit });
+function cardSkillRef({ taskPath, materialRoot, name, stepId, commit, requested, currentReadReceipt }) {
+  const report = runStageStepsCheck({ taskPath, materialRoot, stage: name, step: stepId, card: true, commit, currentReadReceipt });
   const row = report.stages?.find(item => item.stage === name)?.steps?.find(item => item.step_id === stepId);
-  const refs = Array.isArray(row?.skill_refs) && row.skill_refs.length ? row.skill_refs : (row?.skill?.file ? [row.skill] : []);
-  if (!refs.length) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置`);
-  const paths = Array.isArray(report.card?.paths) ? report.card.paths : [];
-  // P3: the step-4 entry answers two requests with different preconditions. The
-  // breakdown method (declared by this step, or inherited from the shared
-  // research exit) is the first read: it is allowed before any breakdown output
-  // exists, but only after the current draft was accepted. The route's original
-  // author method keeps the historical "the card must name it" guard, and its
-  // card is additionally withheld until the breakdown is formed (dispatch gate).
-  const flow = /^workflows\/([^/]+)\/(?:flows\/([^/]+)\/)?steps\.json$/.exec(String(row?.source ?? ''));
-  const translationSource = flow && flow[1] === 'make-decision'
-    ? (flow[2] ? `workflows/make-decision/flows/${flow[2]}/steps.json` : 'workflows/make-decision/steps.json')
-    : null;
-  const isTranslationStep = Boolean(translationSource) && TRANSLATION_STEP_SOURCES.get(translationSource)?.step_id === stepId;
-  const requestedParts = requested ? skillRefParts(requested) : null;
-  if (requestedParts) {
-    const declared = refs.find(ref => ref.file === requestedParts.file
-      && (!requestedParts.anchor || requestedParts.anchor === ref.anchor));
-    if (!declared) {
-      throw Error(`技能位置不在当前卡声明内：${requestedParts.file || '（空）'}${requestedParts.anchor ? `#${requestedParts.anchor}` : ''}；${name} 第 ${stepId} 步声明为 ${refs.map(ref => `${ref.file}#${ref.anchor ?? ''}`).join('、')}`);
-    }
-    if (isTranslationStep && isBreakdownMethod(declared)) {
-      const approved = solutionResearchGateGaps({ taskPath, materialRoot, repoRoot });
-      if (approved.length) {
-        throw Error(`方案调研出口未过：${approved.join('；')}；当稿未获认可前不返回拆包正文（首次读拆包须在本出口之后）`);
-      }
+  const refs = row?.skill_refs ?? [];
+  // A file-only request means the card's primary section when another
+  // method of that same file is mounted. Auxiliary reads use explicit anchors.
+  const target = !requested.anchor && requested.file === row?.skill?.file ? row.skill : requested;
+  const candidates = refs.filter(ref => ref.file === target.file && (!target.anchor || ref.anchor === target.anchor));
+  if (candidates.length !== 1) {
+    throw Error(`技能位置不在当前卡声明内或不唯一：${requested.file}#${requested.anchor ?? ''}；${name} 第 ${stepId} 步声明为 ${refs.map(ref => `${ref.file}#${ref.anchor ?? ''}`).join('、')}`);
+  }
+  const [declared] = candidates;
+  const translation = TRANSLATION_STEP_SOURCES.get(row.source);
+  if (translation?.step_id === stepId) {
+    if (translation.step_slug !== row.step_slug) throw Error('第 4 步拆包身份与当前路线不符');
+    if (isBreakdownMethod(declared) && currentReadReceipt) throw Error('首次读取拆包方法不接受 --current-read-receipt');
+    if (!isBreakdownMethod(declared) && !currentReadReceipt) throw Error('第 4 步读取主方法须传 --current-read-receipt=<拆包回执>');
+    if (report.reading_skill?.file === declared.file && report.reading_skill.anchor === declared.anchor) {
+      if (currentReadReceipt && report.reading_prerequisite !== currentReadReceipt) throw Error('第 4 步主方法只接受直接拆包回执');
       return declared;
     }
-    const path = paths.find(value => {
-      const parts = skillRefParts(value);
-      return parts.file === declared.file && (parts.anchor ?? null) === (declared.anchor ?? null);
-    });
-    if (!path) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${declared.file}#${declared.anchor ?? ''}`);
-    return declared;
-  }
-  const primary = refs[0];
-  const path = paths.find(value => value.startsWith(`${primary.file}#`));
-  if (!path && isTranslationStep) return primary;
-  if (!path) throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${primary.file}#${primary.anchor ?? ''}`);
-  return skillRefParts(path);
+  } else if (!currentReadReceipt && report.card?.paths.includes(`${declared.file}#${declared.anchor}`)) return declared;
+  throw Error(`当前卡未给出 ${name} 第 ${stepId} 步声明的技能位置：${declared.file}#${declared.anchor ?? ''}；${report.skill_binding?.errors.join('；') ?? ''}`);
 }
 // A passed receipt is stale when a later capture for the same stage/step exists.
 // The later record is never selected as the current identity; it only proves the
@@ -2345,18 +2406,19 @@ function taskRelativeBytes(taskPath, ref) {
   const raw = typeof ref === 'string' ? ref.trim() : '';
   if (!raw) throw Error('路径为空');
   const root = realpathSync(taskPath);
-  const path = realpathSync(isAbsolute(raw) ? raw : resolve(taskPath, raw));
+  const path = resolve(root, raw);
   const relativeRef = relative(root, path);
   if (!relativeRef || relativeRef === '..' || relativeRef.startsWith('../') || isAbsolute(relativeRef)) throw Error('路径越出任务根');
-  const named = lstatSync(path);
-  if (!named.isFile() || named.isSymbolicLink()) throw Error(`${relativeRef} 不是单链接普通文件`);
-  return { ref: relativeRef, bytes: readFileSync(path) };
+  if (!relativeRef.startsWith('quality/tests/')) throw Error('只接受本任务 quality/tests/ 下的命令捕获原件');
+  const manifest = JSON.parse(readFileSync(resolve(root, 'task.json'), 'utf8'));
+  const task = openTask(root, { projectName: manifest.project_name, taskId: manifest.task_id });
+  return { ref: relativeRef, bytes: task.readRecordBytes(relativeRef) };
 }
 // The only writer of a current skill read: authenticate the task and step, open
 // exactly the file the current card declares, and emit the six-field event plus
-// the reversible body read from those same bytes. Nothing is written here; the
+// the exact section cut from those same bytes. Nothing is written here; the
 // host runs it through the authenticated capture, which keeps the receipt.
-function readStepSkill({ skillPath, stage: name, step: stepId, taskPath, materialRoot, commit } = {}) {
+function readStepSkill({ skillPath, stage: name, step: stepId, taskPath, materialRoot, commit, currentReadReceipt } = {}) {
   if (!stages.includes(name)) throw Error('--stage 必须是当前阶段');
   if (!Number.isSafeInteger(stepId) || stepId < 1) throw Error('--step 必须为正整数');
   if (typeof taskPath !== 'string' || !isAbsolute(taskPath)) throw Error('--task-path 必须是绝对路径');
@@ -2371,21 +2433,17 @@ function readStepSkill({ skillPath, stage: name, step: stepId, taskPath, materia
   // The card/ref check is the same one the step's own card must pass: an
   // undeclared file or anchor is refused here, and the P3 research exit is
   // consumed before the step-4 breakdown body is returned.
-  const cardDeclared = cardSkillRef({ taskPath, materialRoot, repoRoot: repository, name, stepId, commit, requested: skillPath });
-  const declared = { file: cardDeclared.file, anchor: cardDeclared.anchor };
-  const path = resolve(repository, declared.file);
-  const named = lstatSync(path);
-  if (!named.isFile() || named.isSymbolicLink()) throw Error(`${declared.file} 不是单链接普通文件`);
-  const bytes = readFileSync(path);
-  const text = bytes.toString('utf8');
-  const encoding = Buffer.from(text, 'utf8').equals(bytes) ? 'utf8' : 'base64';
+  const declared = cardSkillRef({ taskPath, materialRoot, name, stepId, commit, requested, currentReadReceipt });
+  if (!declared.anchor || skillPath.endsWith('#')) throw Error('步骤方法缺锚');
+  const view = projectReading(installedSkillBytes(repository, declared.file), declared.anchor);
   return {
-    event: { stage: name, step: stepId, skill_path: declared.file, sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length, at: new Date().toISOString() },
-    encoding,
-    ...(encoding === 'utf8' ? { body: text } : { body_base64: bytes.toString('base64') }),
+    event: { stage: name, step: stepId, skill_path: declared.file, sha256: view.file_sha256, bytes: view.file_bytes, at: new Date().toISOString() },
+    original_ref: declared.file,
+    section: { anchor: declared.anchor, bytes: view.bytes, sha256: view.sha256 },
+    encoding: 'utf8', body: view.body,
   };
 }
-function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: stepId, declared, materialRoot, workspace }) {
+function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: stepId, declared, materialRoot, workspace, needsBreakdown = false }) {
   let record, recordRef;
   try { const read = taskRelativeBytes(taskPath, receiptRef); recordRef = read.ref; record = JSON.parse(read.bytes.toString('utf8')); }
   catch (error) { return skillLoadFailure(`当前读取回执不可读：${error.message}`); }
@@ -2408,19 +2466,19 @@ function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: ste
     flags.set(match[1], match[2]);
   }
   const fixed = ['read-step-skill', 'stage', 'step', 'task-path', 'material-root', 'commit'];
+  if (needsBreakdown) fixed.push('current-read-receipt');
   if (flags.size !== fixed.length || fixed.some(key => !flags.has(key))) return skillLoadFailure(`捕获不是固定 argv：${[...flags.keys()].join('、') || '（空）'}`);
   const requested = skillRefParts(flags.get('read-step-skill'));
   if (requested.file !== declared.file) return skillLoadFailure(`捕获技能路径不是当前卡声明：${requested.file || '（空）'}`);
   if (requested.anchor && requested.anchor !== declared.anchor) return skillLoadFailure(`捕获技能锚不是当前步声明：${requested.anchor}`);
   if (flags.get('stage') !== name || flags.get('step') !== String(stepId)) return skillLoadFailure(`捕获阶段/步骤不是当前步骤：${flags.get('stage')} 第 ${flags.get('step')} 步`);
-  const same = (left, right) => { try { return realpathSync(resolve(left)) === realpathSync(resolve(right)); } catch { return false; } };
-  if (!same(flags.get('task-path'), taskPath)) return skillLoadFailure('捕获任务根不是当前任务');
-  if (!same(flags.get('material-root'), materialRoot)) return skillLoadFailure('捕获材料根不是当前材料根');
+  if (!sameRealPath(flags.get('task-path'), taskPath)) return skillLoadFailure('捕获任务根不是当前任务');
+  if (!sameRealPath(flags.get('material-root'), materialRoot)) return skillLoadFailure('捕获材料根不是当前材料根');
   // The receipt binds the skill bytes plus the task/stage/step identity. The
   // captured --commit is provenance only and is deliberately NOT compared with
   // the live HEAD: a later code snapshot does not make this read stale.
   if (!/^[a-f0-9]{40,64}$/.test(flags.get('commit'))) return skillLoadFailure(`捕获提交 ${flags.get('commit')} 不是提交标识`);
-  if (!same(record.cwd, workspace.root)) return skillLoadFailure(`捕获工作目录 ${record.cwd ?? '未取得'} 必须是当前工作树根 ${workspace.root}；在子目录执行会得到这条明确错误`);
+  if (!sameRealPath(record.cwd, workspace.root)) return skillLoadFailure(`捕获工作目录 ${record.cwd ?? '未取得'} 必须是当前工作树根 ${workspace.root}；在子目录执行会得到这条明确错误`);
   if (typeof record.output_ref !== 'string') return skillLoadFailure('捕获没有 output_ref；只认现有命令捕获结构，不接受内联输出');
   const outputRead = (() => { try { return taskRelativeBytes(taskPath, record.output_ref); } catch (error) { throw Error(`捕获原输出不可读：${error.message}`); } })();
   if (!outputRead.ref.startsWith('quality/tests/')) return skillLoadFailure(`捕获原输出不是本任务 quality/tests 原件：${outputRead.ref}`);
@@ -2441,21 +2499,29 @@ function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: ste
     if (typeof payload.body !== 'string') return skillLoadFailure('读取事件的原正文缺失');
     bytes = Buffer.from(payload.body, 'utf8');
   }
-  const digest = createHash('sha256').update(bytes).digest('hex');
-  if (digest !== event.sha256) return skillLoadFailure(`原正文重算哈希 ${digest} 与事件 ${event.sha256} 不符`);
-  if (bytes.length !== event.bytes) return skillLoadFailure(`原正文重算字节 ${bytes.length} 与事件 ${event.bytes} 不符`);
   const at = Date.parse(event.at);
   if (!Number.isFinite(at) || at < started || at > ended) return skillLoadFailure('读取时点不在该捕获区间');
   let current;
-  try {
-    const skillPath = resolve(repository, declared.file);
-    const named = lstatSync(skillPath);
-    if (!named.isFile() || named.isSymbolicLink()) return skillLoadFailure(`${declared.file} 不是单链接普通文件`);
-    current = readFileSync(skillPath);
-  } catch (error) { return skillLoadFailure(`当前实际技能不可读：${error.message}`); }
-  const currentDigest = createHash('sha256').update(current).digest('hex');
+  try { current = installedSkillBytes(repository, declared.file); }
+  catch (error) { return skillLoadFailure(`当前实际技能不可读：${error.message}`); }
+  const currentDigest = skillDigest(current);
   if (currentDigest !== event.sha256) return skillLoadFailure(`当前实际技能哈希 ${currentDigest} 与事件 ${event.sha256} 不符；旧字节或改自洽的正文都不算本次读取`);
-  return { ok: true, ref: recordRef, event, ended };
+  if (current.length !== event.bytes) return skillLoadFailure('当前实际技能字节与事件不符');
+  if (Object.hasOwn(payload, 'section') || Object.hasOwn(payload, 'original_ref')) {
+    if (payload.original_ref !== declared.file || payload.section?.anchor !== declared.anchor
+        || !declared.anchor || payload.encoding !== 'utf8' || Object.hasOwn(payload, 'body_base64')) {
+      return skillLoadFailure('捕获原件路径、节锚或编码与当前步不符');
+    }
+    const view = projectReading(current, declared.anchor);
+    if (payload.body !== view.body || payload.section.bytes !== view.bytes || payload.section.sha256 !== view.sha256) {
+      return skillLoadFailure('捕获正文或节摘要与当前声明的技能节不符');
+    }
+  } else if (!bytes.equals(current)) {
+    // Historical receipts contained the whole original, including base64 for
+    // non-UTF8. Removing the section metadata must never validate a partial body.
+    return skillLoadFailure('原正文重算哈希或字节与整件事件不符');
+  }
+  return { ok: true, ref: recordRef, event, started, ended, section: payload.section, prerequisite: flags.get('current-read-receipt') };
 }
 // ---------------------------------------------------------------------------
 // P1/T001–T003 共用步骤：根 steps.json 的 `common_steps` 是唯一声明权威。
@@ -2598,6 +2664,12 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
       const duplicate = mounted.completion_evidence.some(item => item.kind === (evidence.kind ?? null)
         && item.uri_or_path === evidence.uri_or_path);
       if (!duplicate) mounted.completion_evidence.push({ kind: evidence.kind, uri_or_path: evidence.uri_or_path });
+      // Reuse the card’s existing method_refs projection. A mounted section is
+      // readable by its executor only at this step, never a primary receipt.
+      const methods = Array.isArray(mounted.method_refs) ? mounted.method_refs : [];
+      if (typeof entry.section === 'string' && entry.section && ![mounted.skill, ...methods].includes(entry.section)) {
+        mounted.method_refs = [...methods, entry.section];
+      }
       record.mounted = true;
       entries.push(record);
       continue;
@@ -2676,7 +2748,10 @@ export function requirementsDiscoveryGateGaps({ taskPath = null, materialRoot = 
   if (!denominators.some(item => statusOf(item.head) === 'active')) {
     gaps.push('拆包前的需求发现闸证据不全：quality/evidence/requirements/ 没有 status: active 的 *-denominator.md（独立分母）；分母缺失或非 active 按 S4 停，不是放行');
   }
-  if (!names.some(name => /-coverage-check\.md$/.test(name))) {
+  // 小改动档只要求来源清单、歧义、范围答复、需求全集与 N=M+K 覆盖，
+  // 不要求固定 17 行表的 coverage-check 文件；档位读不到按复杂档判。
+  const smallRoute = levelFromSection(anchoredSection(decision, '级别与路线')) === 'small';
+  if (!smallRoute && !names.some(name => /-coverage-check\.md$/.test(name))) {
     gaps.push('拆包前的需求发现闸证据不全：quality/evidence/requirements/ 没有 *-coverage-check.md（覆盖核对）；S1–S8 的比对结果没有落点');
   }
   // 旧四件都过之后才跑内容判据：文件在场不等于闸真的执行过。
@@ -2983,6 +3058,18 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   const explicitKinds = new Map();
   const gapOf = (kind, text) => { explicitKinds.set(text, kind); return text; };
   errors.push(...inputErrors);
+  // The authentic-original readers below (the final-chain producer) reject any
+  // symlinked path segment. A caller may pass the material root through a
+  // platform alias (macOS /tmp -> /private/tmp) or another symlink; canonicalize
+  // once here so the route declaration is read from the same real bytes instead
+  // of silently falling back to the complex step table. Unknown/unreadable
+  // paths stay as-is so the existing named errors still fire.
+  const canonicalInputPath = value => {
+    if (typeof value !== 'string' || !value) return value;
+    try { return realpathSync(value); } catch { return value; }
+  };
+  taskPath = canonicalInputPath(taskPath);
+  materialRoot = canonicalInputPath(materialRoot);
   const executionIdentity = { ...(runId ? { run_id: runId } : {}), ...(phase ? { phase } : {}), ...(commit ? { commit } : {}) };
   let manifest = {}, factRows = [];
   try {
@@ -3133,6 +3220,15 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     } else if (recommendationLevels.length === 1) {
       levelValue = recommendationLevels[0];
       levelDisplay = levelInfo.recommendations.at(-1).line;
+    } else if (choiceLevels.length === 1) {
+      // A producer that cannot verify the choice's original ref withholds the
+      // level *declaration*, not the user's written choice. The authority
+      // section's single outside-fence choice still names the route the task is
+      // run under; project that route's step table and say the choice is
+      // unverified. Completion is still judged per step from its own originals,
+      // so this never declares a step complete and never hides the missing ref.
+      levelValue = choiceLevels[0];
+      levelDisplay = `决策日志用户选择：${levelInfo.choices.at(-1).line}（选择原件未核；按该路线取步骤表，完成仍逐步按原件判）`;
     } else {
       levelValue = (declaredLevel && choiceLevels.length === 0) ? 'complex' : (producerLevel?.value ?? 'complex');
       levelDisplay = '未读到级别事实，按完整材料检查';
@@ -3146,41 +3242,65 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       const root = JSON.parse(readFileSync(resolve(repoRoot, `workflows/${name}/steps.json`), 'utf8'));
       const flow = root.flows?.[levelValue];
       const source = typeof flow === 'string' ? flow : flow?.steps;
-      return typeof source === 'string' && source.startsWith(`workflows/make-decision/flows/${levelValue}/`) ? source : null;
+      return source === `workflows/make-decision/flows/${levelValue}/steps.json` ? source : null;
     } catch { return null; }
   };
   const readReceiptCache = new Map();
-  // Every completed step needs this call's own read receipt. A task with no
-  // loading record is unknown, not a legacy completion: the explicit binding is
-  // the only identity, and history is never selected as the current read.
+  // A stage report can cover several completed steps. Group only the explicit
+  // captures by their own argv, never search history or reuse a sibling's read.
+  const bindings = new Map();
+  let receiptError = null;
+  if (Array.isArray(currentReadReceipt)) {
+    for (const ref of currentReadReceipt) {
+      try {
+        const read = taskRelativeBytes(taskPath, ref);
+        if (!read.ref.startsWith('quality/tests/')) throw Error('读取回执不在命令捕获目录');
+        const { argv } = JSON.parse(read.bytes.toString('utf8'));
+        const id = argv.find(arg => /^--step=[1-9]\d*$/.test(arg))?.slice(7);
+        if (!id || !stage || !argv.includes(`--stage=${stage}`) || (selectedStep && Number(id) > selectedStep)
+            || bindings.has(Number(id))) throw Error('逐步读取回执必须同阶段、在范围内且每步唯一');
+        bindings.set(Number(id), ref);
+      } catch (error) {
+        receiptError = `--current-read-receipt ${ref}：${error.message}`;
+        errors.push(receiptError);
+        break;
+      }
+    }
+  }
+  const bindingFor = id => Array.isArray(currentReadReceipt)
+    ? bindings.get(id) : typeof currentReadReceipt === 'string' ? currentReadReceipt.trim() : null;
   const skillLoadFor = (name, step, source, preferred = null) => {
-    const binding = typeof currentReadReceipt === 'string' && currentReadReceipt.trim() ? currentReadReceipt.trim() : null;
+    const binding = bindingFor(step.step_id);
     if (!binding) return skillLoadFailure('本次调用缺 --current-read-receipt；缺当次技能读取不能支持本步完成');
-    // A step may declare more than one real method (P3 step-4 keeps the route's
-    // author method and adds the breakdown method). Each caller that needs one
-    // specific method passes `preferred`; a receipt for the author method never
-    // satisfies the breakdown-method read and vice versa.
-    const key = `${name}#${step.step_id}#${preferred ? `${preferred.file}#${preferred.anchor ?? ''}` : '*'}`;
+    const key = `${source}#${step.step_id}#${preferred ? 'breakdown' : 'primary'}`;
     if (readReceiptCache.has(key)) return readReceiptCache.get(key);
-    const declaredRefs = declaredSkillRefs(source, name, step);
-    const attempts = preferred
-      ? [preferred]
-      : (declaredRefs.length ? declaredRefs : [declaredSkillRef(source, name, step)]);
-    let result = null;
+    const primary = declaredSkillRef(source, name, step);
+    const translation = TRANSLATION_STEP_SOURCES.get(source);
+    const paired = translation?.step_id === step.step_id && translation.step_slug === step.step_slug
+      && !isBreakdownMethod(primary) && declaredSkillRefs(source, name, step).some(isBreakdownMethod);
+    let result;
     try {
       const workspace = worktreeIdentity(materialRoot);
-      for (const declared of attempts) {
-        // The live HEAD is only read to locate the worktree the capture ran in;
-        // it is no longer compared with the captured commit (see the limits).
-        let attempt = validateSkillReadReceipt({ taskPath, receiptRef: binding, stage: name, step: step.step_id,
-          declared, materialRoot, workspace });
-        if (attempt.ok) {
-          const later = laterSkillReadReceipt(taskPath, attempt.ref, name, step.step_id,
-            declared.file, declared.anchor, attempt.ended);
-          if (later) attempt = skillLoadFailure(later);
+      const validate = (receiptRef, declared, needsBreakdown = false) => {
+        const attempt = validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: step.step_id,
+          declared, materialRoot, workspace, needsBreakdown });
+        if (!attempt.ok) return attempt;
+        const later = laterSkillReadReceipt(taskPath, attempt.ref, name, step.step_id,
+          declared.file, declared.anchor, attempt.ended);
+        return later ? skillLoadFailure(later) : attempt;
+      };
+      // The first receipt opens the author card. Only a main-method receipt
+      // with a validated, earlier breakdown read can complete a paired step.
+      // Follow one fixed edge only: the breakdown command has no parent flag.
+      result = validate(binding, preferred ?? primary, paired && !preferred);
+      if (paired && (!preferred || !result.ok)) {
+        const main = preferred ? validate(binding, primary, true) : result;
+        if (main.ok) {
+          const first = validate(main.prerequisite, BREAKDOWN_METHOD_REF);
+          if (!first.ok) result = skillLoadFailure(`主方法所引拆包回执无效：${first.reason}`);
+          else if (first.ended > main.started) result = skillLoadFailure('拆包读取必须在主方法读取开始前完成');
+          else result = preferred ? first : main;
         }
-        if (attempt.ok) { result = attempt; break; }
-        if (!result) result = attempt;
       }
     } catch (error) { result = skillLoadFailure(`当前读取回执不可校验：${error.message}`); }
     readReceiptCache.set(key, result);
@@ -3192,16 +3312,22 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   };
   const reports = [];
   const commonStepGaps = [];
-  const skillBindingErrors = [];
+  const skillBindingErrors = receiptError ? [receiptError] : [];
   let translationBindingActive = false;
   let breakdownReport = null;
+  let firstReadingSkill = null;
+  let readingPrerequisite = null;
   for (const name of stages.filter(name => !stage || name === stage)) {
+    const flowSource = flowSourceFor(name);
+    if (name === 'make-decision' && !levelUnjudged && levelValue !== 'complex' && !flowSource) {
+      levelUnjudged = `已选 ${levelValue} 的流程声明缺失或路径不符，不能改读复杂路线`;
+    }
     if (name === 'make-decision' && levelUnjudged) {
       errors.push(`读不到步骤定义：make-decision（${levelUnjudged}）；步骤是否完成未判定，不按「未留痕」报告`);
       reports.push({ stage: name, source: 'workflows/make-decision/steps.json', definition: 'unavailable', definition_error: levelUnjudged, mapping: '未配置', steps: [] });
       continue;
     }
-    const source = flowSourceFor(name) ?? `workflows/${name}/steps.json`;
+    const source = flowSource ?? `workflows/${name}/steps.json`;
     const manifestPath = resolve(repoRoot, source);
     let definitions;
     let stageCommonEntries = [];
@@ -3254,12 +3380,10 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
     // in scope. A whole-stage run (no --step/--card) now names both gaps too, but
     // the old enforceSkillBinding switch stays off for every other step.
     const translationTarget = name === 'make-decision' ? TRANSLATION_STEP_SOURCES.get(source) : null;
-    // Only the two reading modes this card names: a whole-stage report and this
-    // step's own card. Any other --step/--card projection keeps the old report
-    // semantics, so an earlier translation step cannot fail a later step's card.
+    // Only this step and the whole-stage report consume the translation
+    // receipt. Unrelated later cards must not inherit an earlier read identity.
     const translationReadingMode = Boolean(translationTarget)
-      && ((selectedStep === undefined && !card)
-        || (card && selectedStep === translationTarget.step_id));
+      && ((selectedStep === undefined && !card) || selectedStep === translationTarget.step_id);
     const translationGapsBySlug = new Map();
     if (translationReadingMode) {
       const translationStep = definitions.find(step => step.step_id === translationTarget.step_id
@@ -3279,7 +3403,16 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         // stage method would make every retained receipt look mismatched and
         // report a second cause that the step does not actually have.
         if (breakdownDeclared) {
+          const stepReceipt = bindingFor(translationStep.step_id);
+          if (!declarationNamed && (card || selectedStep !== undefined || stepReceipt)) {
+            const approval = solutionResearchGateGaps({ taskPath, materialRoot, repoRoot });
+            if (approval.length) gaps.push(`方案调研出口未过：${approval.join('；')}；当稿未获认可前不返回拆包正文`);
+            else if (card && !stepReceipt) firstReadingSkill = BREAKDOWN_METHOD_REF;
+          }
           const load = skillLoadFor(name, translationStep, source, BREAKDOWN_METHOD_REF);
+          if (card && load.ok && !isBreakdownMethod(declaredSkillRef(source, name, translationStep))) {
+            readingPrerequisite = resolve(taskPath, load.ref) === resolve(taskPath, stepReceipt) ? stepReceipt : load.ref;
+          }
           if (!load.ok) gaps.push(`三来源翻译步缺本次读取：${name} 第 ${translationStep.step_id} 步（${translationStep.step_slug}）来自 ${source} 的拆包方法读取回执无效：${load.reason}`);
         }
         // P3/T010–T011: a receipt can prove the method was read; only the
@@ -3537,7 +3670,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       const stepSkill = declaredSkillRef(source, name, step);
       const identity = { stage: name, step_id: step.step_id, step_slug: step.step_slug, source,
         skill: { file: stepSkill.file, anchor: stepSkill.anchor },
-        skill_refs: declaredSkillRefs(source, name, step),
+        skill_refs: stepSkillRefs(source, name, step),
         evidence_location: mapping?.[2] ?? null, consumer: mapping?.[1] ?? null,
         evidence: checks, result: step.observable_result, method_anchor: step.method_anchor, requires_user_reply: step.requires_user_reply };
       const definitionGap = definitionFieldGaps.get(step.step_slug);
@@ -3593,7 +3726,8 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           gap: `既有 producer 判完成；声明面缺原件（${checks.filter(check => check.present !== true).map(check => `${check.ref || '（缺路径）'}（${check.reason}）`).join('；') || '步骤表未声明'}）；声明缺口阻止完成` };
         return { ...identity,
           judgment: '已完成', state: 'completed', basis: row?.basis ?? [],
-          skill_load: { ref: skillLoad.ref, sha256: skillLoad.event.sha256, bytes: skillLoad.event.bytes, at: skillLoad.event.at },
+          skill_load: { ref: skillLoad.ref, sha256: skillLoad.event.sha256, bytes: skillLoad.event.bytes, at: skillLoad.event.at,
+            ...(skillLoad.section ? { section: skillLoad.section } : {}) },
           gap: original && !declaredPhysicalMissing ? '' : `既有 producer 判完成；声明原件未取得：${checks.filter(check => check.present !== true).map(check => `${check.ref || '（缺路径）'}（${check.reason}）`).join('；') || '步骤表未声明'}${original ? `；已沿实际 ref 读取 ${original.ref}` : ''}；完成事实来自 producer，不证明本步语义` };
       }
       if (producerState === 'not_applicable' && producerCurrent) return { ...identity,
@@ -3657,7 +3791,8 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   if (stage && !stages.includes(stage)) errors.push(`未知阶段：${stage}`);
   // P7/T016: one machine projection of the same judgments; the process exit
   // reads this and nothing else about steps.
-  const stepGate = buildStepGate({ reports, selectedStep, stageGateRef, materialRoot, taskPath, cost: stageCost });
+  const stepGate = buildStepGate({ reports, selectedStep, stageGateRef, materialRoot, taskPath, cost: stageCost,
+    producingStageReport: Boolean(stage) && selectedStep === undefined && !card && reports.length === 1 });
   let modules = [];
   let batchGaps = [];
   let deferralGaps = [];
@@ -4319,9 +4454,14 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
     ? currentStage?.steps.find(row => row.step_id === selectedStep)
     : currentStage?.steps.find(row => !['completed', 'not_applicable'].includes(row.state));
   const prdTask = card && current ? prdTaskSectionFact({ stage, stepId: current.step_id, materialRoot, taskPath }) : null;
-  const currentCard = card && current && !skillBindingErrors.length ? {
+  const autoTranslation = card && selectedStep === undefined && current
+    && TRANSLATION_STEP_SOURCES.get(current.source)?.step_slug === current.step_slug;
+  // An automatic cursor has not evaluated the step-specific approval or
+  // dispatch conditions. Only expose methods after selecting the actual step.
+  if (autoTranslation) skillBindingErrors.push('当前为拆包入口，请指定 --step=4 --card 核同版认可与拆包回执');
+  const currentCard = card && current?.skill && !skillBindingErrors.length ? {
     stage, step_id: current.step_id, step_slug: current.step_slug,
-    skill: current.skill,
+    skill: current.skill, skill_refs: current.skill_refs,
     result: current.result ?? '按本步方法留下具名原件；未取得不能冒完成。',
     entry: `先读本步方法；核对前置步骤具名原件与当前 ${runId ? `run ${runId}` : phase ? `Phase ${phase}` : commit ? `commit ${commit}` : '身份（尚未提供）'}，缺项如实记录。`,
     stop: `${current.requires_user_reply
@@ -4329,7 +4469,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
         ? 'UI 任务需要真实用户答复；未答停在本步。非 UI 任务在本步写不适用＋理由后继续。'
         : '需要真实用户答复；未答停在本步。'
       : '缺少本步必需输入时停止该路径，保留原因、负责人和恢复条件。'}可读或 exit 0 不代表完成；按本步判据独立核对。`,
-    paths: [...new Set([`${current.skill.file}#${current.skill.anchor}`, current.source,
+    paths: [...new Set([...current.skill_refs.map(ref => `${ref.file}#${ref.anchor}`), current.source,
       ...(prdTask?.present ? [prdTask.path] : []),
       (current.evidence.find(item => item.present === true) ?? current.evidence.find(item => item.ref && !item.ref.endsWith('/') && item.kind !== 'task_original_ref'))?.ref].filter(Boolean))],
     evidence: [
@@ -4348,37 +4488,31 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
   if (currentCard) {
     const readings = currentCard.paths.map(ref => {
       const [file, anchor] = ref.split('#');
-      const root = file.startsWith('workflows/') || file.startsWith('skills/') ? repoRoot : evidenceRootFor(file, taskPath, materialRoot).root;
+      const installed = file.startsWith('workflows/') || file.startsWith('skills/');
+      const root = installed ? repoRoot : evidenceRootFor(file, taskPath, materialRoot).root;
       const checked = readDeclaredEvidence({ kind: 'reading_input', uri_or_path: file }, { taskPath, materialRoot: root, namedOnly: true });
-      if (!checked.present) return { ref, observed: false, bytes: null, sha256: null, reason: checked.reason };
+      if (!checked.present) return { ref, observed: false, bytes: null, sha256: null, file_bytes: null, file_sha256: null, reason: checked.reason };
       try {
-        let body = readFileSync(resolve(root, file), 'utf8');
-        if (anchor) {
-          const lines = body.split(/\r?\n/);
-          const start = lines.findIndex(line => line.includes(`id="${anchor}"`));
-          if (start >= 0) {
-            const next = lines.findIndex((line, index) => index > start && /^(?:[0-9]+\. |#{1,6} )/.test(line));
-            body = lines.slice(start, next < 0 ? lines.length : next).join('\n');
-          } else {
-            body = sectionAfterHeading(body, anchor);
-            if (!body) throw Error('当前节不可读');
-          }
-        }
-        return { ref, observed: true, bytes: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex'), scope: anchor ? '本步节原文' : '所列文件原文' };
-      } catch (error) { return { ref, observed: false, bytes: null, sha256: null, reason: error.message }; }
+        const original = anchor && installed
+          ? installedSkillBytes(root, file)
+          : readFileSync(resolve(root, file));
+        const { body, ...sizes } = projectReading(original, anchor);
+        return { ref, observed: true, ...sizes, scope: anchor ? '本步节原文' : '所列文件原文' };
+      } catch (error) { return { ref, observed: false, bytes: null, sha256: null, file_bytes: null, file_sha256: null, reason: error.message }; }
     });
     currentCard.reading_baseline = {
       paths: readings, path_count: readings.length, bytes: readings.reduce((sum, item) => sum + (item.bytes ?? 0), 0),
+      file_bytes: readings.reduce((sum, item) => sum + (item.file_bytes ?? 0), 0),
       complete: readings.every(item => item.observed),
       skips: { value: null, reason: '卡只能读到缺口原件，未观测任务全部实际跳步；由 Phase 执行原件提供' },
       rework: { value: null, reason: '返工不是步骤持久状态；由本 Phase 实际失败与修复原件提供' },
       phase_duration: { value: null, reason: 'Phase 尚未终结；由最终开工/结束事实计算，当前不造时长' },
-      limits: '本次实际读取的卡所列文件或节字节；不代表人类阅读耗时、全部前置或改善幅度。',
+      limits: 'bytes 为卡所列原文或节的可见字节，file_bytes 为逐项原件字节。卡只计量可读范围，实际方法读取另核捕获，不代表模型消耗或改善幅度。',
     };
   }
   if (card && current && selectedStep === undefined) currentStage.steps = currentStage.steps.filter(row => row.step_id <= current.step_id);
-  return { stages: reports, step_gate: stepGate, ...(card ? { card: currentCard } : {}), skip_gap: skipGap,
-    ...(card || selectedStep !== undefined || translationBindingActive ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
+  return { stages: reports, step_gate: stepGate, ...(card ? { card: currentCard, reading_skill: currentCard?.skill ?? firstReadingSkill, ...(currentCard && readingPrerequisite ? { reading_prerequisite: readingPrerequisite } : {}) } : {}), skip_gap: skipGap,
+    ...(card || selectedStep !== undefined || translationBindingActive || receiptError ? { skill_binding: { ok: skillBindingErrors.length === 0, errors: skillBindingErrors } } : {}),
     ...(breakdownReport ? { breakdown: breakdownReport } : {}),
     closeout: { state: skipGaps.length || errors.some(error => error.startsWith('跳过缺口不可读')) ? 'incomplete' : 'unavailable', gaps: skipGaps,
       reason: '收口必须逐项消费未清缺口；无跳过缺口也不证明步骤或阶段完成。' },
@@ -4387,7 +4521,7 @@ function prdTaskSectionFact({ stage: cardStage, stepId, materialRoot: root, task
     // 共用步骤漏接必须在退出码上具名生效，所以另立一个与 skill_binding 同形的面。
     common_steps: { ok: commonStepGaps.length === 0, gaps: commonStepGaps },
     supersede: { source: 'decision-log.md', invalidated: invalidatedList, records: invalidatedRecords, gaps: invalidationGaps }, errors,
-    limits: [`收敛清单版本：${convergenceRef ? `当前声明的唯一指针是 ${convergenceRef}` : '当前没有取得唯一清单指针'}；${!convergenceRef ? '未取得唯一清单指针，未判版本' : checklistDerivation === null ? '清单不可读，未判版本' : checklistDerivation.declared ? `清单自述派生来源，已把其声明的 decision-log sha256 与本次读到的字节比对，不一致即「引用旧清单」具名 gap；自述里的日期与批次只记录、不当判据（清单没有机器可读的版本时间线）` : '清单未自述派生来源，本检查判不出旧版：AC 需收窄为「清单自述派生来源 sha256 与当前 decision-log 字节一致」。可选方案：A 清单头部写派生来源（工作树提交＋decision-log sha256），检查器机检（已实现）；B 清单头登记版本号并由日志指针命名该版本；C 接受不判旧版并把 AC 文字收窄。裁决前该边界保持公开，不静默保留。'}。`, '只报告映射、声明原件的可读性、既有 producer 判定与模块结构；不证明步骤完成或模块语义。未留痕只表示机检未读到声明原件，不证明步骤未执行；无持久原件的方法交既有 decision/GLOSSARY/ADR 原件由独立读者判断。失效步骤只按当前 decision-log 行读取，删行不重建历史。每步完成都要求本次 --current-read-receipt 绑定的命令捕获原件：缺当次回执、无任何加载记录、旧回执或内联输出均记未判定；校验重算原输出并与当前声明技能字节三方比对，改自洽的正文也不能通过。回执只绑技能字节 sha256 与任务/阶段/步骤身份；捕获里的 --commit 只记录，不与实时 HEAD 比较，代码快照变化本身不使回执 stale。同 task/stage/step/技能字节的多份回执，本检查在存在更晚同步骤捕获时拒绝传入的更早件，不按时间挑最新；没有更晚件也没有会话标识时，单份旧回执与本次读取物理不可区分，记该能力边界。每步必需子技能清单未在本卡声明，本检查只覆盖该步声明的技能文件。读取动作按当前卡投影定位声明技能，依赖同一次只读检查报告；该依赖不写状态，影响是读取成本与同一路由，不建新抽象。', ...(invalidationLimit ? [invalidationLimit] : []), ...producerLimits] };
+    limits: [`收敛清单版本：${convergenceRef ? `当前声明的唯一指针是 ${convergenceRef}` : '当前没有取得唯一清单指针'}；${!convergenceRef ? '未取得唯一清单指针，未判版本' : checklistDerivation === null ? '清单不可读，未判版本' : checklistDerivation.declared ? `清单自述派生来源，已把其声明的 decision-log sha256 与本次读到的字节比对，不一致即「引用旧清单」具名 gap；自述里的日期与批次只记录、不当判据（清单没有机器可读的版本时间线）` : '清单未自述派生来源，本检查判不出旧版：AC 需收窄为「清单自述派生来源 sha256 与当前 decision-log 字节一致」。可选方案：A 清单头部写派生来源（工作树提交＋decision-log sha256），检查器机检（已实现）；B 清单头登记版本号并由日志指针命名该版本；C 接受不判旧版并把 AC 文字收窄。裁决前该边界保持公开，不静默保留。'}。`, '只报告映射、声明原件的可读性、既有 producer 判定与模块结构；不证明步骤完成或模块语义。未留痕只表示机检未读到声明原件，不证明步骤未执行；无持久原件的方法交既有 decision/GLOSSARY/ADR 原件由独立读者判断。失效步骤只按当前 decision-log 行读取，删行不重建历史。每步完成都要求本次 --current-read-receipt 绑定的命令捕获原件：缺当次回执、无任何加载记录、旧回执或内联输出均记未判定；捕获保存本节，原件按安装根相对路径回读。校验整件哈希、字节和重切节原文，历史整件回执按原文比对，原件变更后旧回执不能证明当前读取。回执只绑技能字节 sha256 与任务/阶段/步骤身份；捕获里的 --commit 只记录，不与实时 HEAD 比较，代码快照变化本身不使回执 stale。同 task/stage/step/技能字节的多份回执，本检查在存在更晚同步骤捕获时拒绝传入的更早件，不按时间挑最新；没有更晚件也没有会话标识时，单份旧回执与本次读取物理不可区分，记该能力边界。每步必需子技能清单未在本卡声明，本检查只覆盖该步声明的技能文件。读取动作按当前卡投影定位声明技能，依赖同一次只读检查报告；该依赖不写状态，影响是读取成本与同一路由，不建新抽象。', ...(invalidationLimit ? [invalidationLimit] : []), ...producerLimits] };
 }
 
 function validateSkipIdentity(options, task) {
@@ -4944,7 +5078,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     else if (key === 'owner') owner = value.trim();
     else if (key === 'recovery') recovery = value.trim();
     else if (key === 'read-step-skill') readStepSkillRef = value;
-    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'current-read-receipt': 'currentReadReceipt', 'stage-gate-ref': 'stageGateRef', 'cost-decision-ref': 'costDecisionRef', 'cost-reason-ref': 'costReasonRef', consumer: 'consumer', package: 'packageId', 'receipts-dir': 'receiptsDir', 'stage-card': 'stageCard', 'session-ledger': 'sessionLedger', 'decision-log': 'decisionLog', 'baseline-commit': 'baselineCommit', 'implementation-commit': 'implementationCommit', 'dispatch-window-start': 'dispatchWindowStart', 'gaps-out': 'gapsOut', product: 'product', 'dispatch-brief': 'dispatchBrief', 'output-dir': 'outputDir', context: 'context' }[key]] = ['step', 'package'].includes(key) ? Number(value) : value;
+    else if (key === 'current-read-receipt') options.currentReadReceipt = options.currentReadReceipt
+      ? [].concat(options.currentReadReceipt, value) : value;
+    else options[{ 'task-path': 'taskPath', 'material-root': 'materialRoot', 'repo-root': 'repoRoot', stage: 'stage', step: 'step', 'run-id': 'runId', phase: 'phase', commit: 'commit', 'stage-gate-ref': 'stageGateRef', 'cost-decision-ref': 'costDecisionRef', 'cost-reason-ref': 'costReasonRef', consumer: 'consumer', package: 'packageId', 'receipts-dir': 'receiptsDir', 'stage-card': 'stageCard', 'session-ledger': 'sessionLedger', 'decision-log': 'decisionLog', 'baseline-commit': 'baselineCommit', 'implementation-commit': 'implementationCommit', 'dispatch-window-start': 'dispatchWindowStart', 'gaps-out': 'gapsOut', product: 'product', 'dispatch-brief': 'dispatchBrief', 'output-dir': 'outputDir', context: 'context' }[key]] = ['step', 'package'].includes(key) ? Number(value) : value;
   }
   if (options.consumer !== undefined) {
     if (readStepSkillRef !== undefined || options.card || skipStep !== undefined) inputErrors.push('--consumer 只读验收位，不与 --card／--read-step-skill／--skip-with-gap 同用');
@@ -4978,7 +5114,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!options.stage || !stages.includes(options.stage)) inputErrors.push('读取动作需要有效 --stage');
     if (!Number.isSafeInteger(options.step) || options.step < 1) inputErrors.push('读取动作需要正整数 --step');
     if (!options.taskPath || !options.materialRoot || !options.commit) inputErrors.push('读取动作需要 --task-path、--material-root 与真实 --commit');
-    if (options.currentReadReceipt) inputErrors.push('读取动作不接受 --current-read-receipt');
+    if (Array.isArray(options.currentReadReceipt)) inputErrors.push('读取主方法只接受一份拆包回执');
+    if (options.currentReadReceipt && (options.stage !== 'make-decision' || options.step !== BREAKDOWN_STEP_ID)) inputErrors.push('只有 make-decision 第 4 步读主方法时接受 --current-read-receipt=<拆包回执>');
     if (inputErrors.length) { console.error(`技能读取未执行：${inputErrors.join('；')}`); process.exitCode = 2; }
     else {
       try { console.log(JSON.stringify(readStepSkill({ skillPath: readStepSkillRef, ...options }))); }
@@ -5082,6 +5219,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   else if (gateExit === 1) process.exitCode = 1;
   if (json) console.log(JSON.stringify(report, null, 2));
   else {
+    if (report.reading_prerequisite) console.log(`读取主方法时附带 --current-read-receipt=${report.reading_prerequisite}`);
+    if (report.reading_skill) console.log(`当前可读方法：${report.reading_skill.file}#${report.reading_skill.anchor}`);
     if (report.card) console.log(JSON.stringify(report.card, null, 2));
     console.log(`未清跳过缺口：${JSON.stringify(report.closeout)}`);
     const gate = report.step_gate ?? { blocking: [{ reason: 'missing-step-gate' }], exit_code: 1, scope: [], in_scope: [] };

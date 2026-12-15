@@ -1,5 +1,10 @@
 // ORACLE-PRUNE-COLUMNS / ORACLE-PRUNE-COORD — skill-prune contract.
 //
+// Size (line/byte count) is a reading only, never a gate: by the user's
+// 2026-12-14 decision, commit c909a3e1 removed ORACLE-PRUNE-SIZE and its two
+// negative controls. Keep the reading in the G1/P33 evidence; do not re-add
+// a size assertion here.
+//
 // The subject is the real repository: `skills/skill-prune/SKILL.md`, its two
 // `references/*.md` templates, and every `path:line` / `path#anchor` coordinate
 // those files carry. Every positive assertion reads production bytes. Each

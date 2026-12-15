@@ -365,3 +365,27 @@ test('ORACLE-P32-USE-F two status reads reconcile the facts row, the receipt poi
   writeFileSync(factsPath, `${stripped.join('\n')}\n`);
   expect(() => reconcile(f, receipt), 'ORACLE-P32-USE-F 抽掉 receipt_ref 后对账必须失败：证明不是字符串在场检查').toThrow();
 }, 30000);
+
+test('step capture shows only the selected method and archives one immutable copy of its full source', () => {
+  const f = fixture();
+  const source = 'skills/run-phase/SKILL.md';
+  const original = readFileSync(new URL(source, rootUrl));
+  const checker = fileURLToPath(new URL('tools/cli/check-stage-steps.mjs', rootUrl));
+  const snapshots = [];
+  for (const [id, anchor, adjacent] of [[2,'step-write-red-tests','step-implement-change'],[3,'step-implement-change','step-write-red-tests']]) {
+    const result = invoke(f, 'verify', {slug:'read-step-'+id,argv:[process.execPath, checker,
+      '--stage=build-code','--step='+id,'--read-step-skill='+source+'#'+anchor,
+      '--task-path='+f.taskDir,'--material-root='+f.materialRoot,'--commit='+git(f.wt,'rev-parse','HEAD')]});
+    expect(result.status, result.stderr).toBe(0);
+    const receipt = JSON.parse(result.stdout);
+    const { body, event, section } = JSON.parse(readFileSync(receipt.output_ref,'utf8'));
+    expect(section.anchor).toBe(anchor);
+    expect(body).toContain('id="'+anchor+'"');
+    expect(body).not.toContain('id="'+adjacent+'"');
+    expect(receipt.skill_original_ref).toBe('quality/evidence/step-skills/'+event.sha256+'.md');
+    const saved = join(f.taskDir, receipt.skill_original_ref);
+    expect(readFileSync(saved)).toEqual(original);
+    snapshots.push([saved,lstatSync(saved).ino]);
+  }
+  expect(snapshots[0]).toEqual(snapshots[1]);
+});

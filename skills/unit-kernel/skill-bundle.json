@@ -6,6 +6,10 @@
     "references/unit-fields.json",
     "references/review-protocol.md",
     "references/pointer-index.md",
-    "references/field-purposes.md"
+    "references/field-purposes.md",
+    "references/wiring.md",
+    "references/migration.md",
+    "references/review-budget.md",
+    "scripts/check-unit-kernel.mjs"
   ]
 }

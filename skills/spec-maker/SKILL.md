@@ -1,113 +1,67 @@
 ---
 name: spec-maker
-description: 本包内的逐包作者方法：同一实例串行走完 11 步——意图门、接包、调研收敛、澄清（交派发者问）、写规格增量并核交付、双路审并处置、独立 Phase、机械自检、陌生人首步回放、索引行与交卡、落正本并对账过期；规格与阶段写法仍归 spec-specify、spec-plan，澄清仍归 spec-clarify。
+description: 普通与小改动每包一名设计者，按共享规格收敛、澄清、编写独立 Phase，自派双路审查。
 ---
 
 # Spec Maker
 
-读者：本包内的 `spec-maker` 实例，以及要接手当包三物的下一位作者。
-读完要能在同一上下文里走完一包 11 步，并说清每一步拿到什么、交出什么、
-**产物落在哪个可打开的路径**、什么算完成、**不过长什么样**。
+本技能只服务普通路线与小改动路线。
+两条路线在第 4 步拆包、方向审后派包作者，第 5 步由同一实例续写。
+小改动直做，不派 decision-maker，不等上游交十一格卡。
+派发者按各路线取得当稿认可和适用授权，交齐 `skills/task-breakdown/SKILL.md#frontmatter-consumption` 的输入。
+接包时沿用本次派发所附原件，缺项退给提供者，记影响与恢复条件。
 
 ## 开工前备齐哪些件（N-037）
 
-本技能**不是自足的**：正文会把该写的格式推到别的文件里（这是 P-001 要求的，写法只留一处）。
-所以开工前先把下面这些**一次备齐**，不要写到一半才发现少文件。
+按本包范围备齐下表依赖，在使用处读对应节，同版已读内容沿用。
+打不开就停在依赖它的步骤，交给该件负责人补。
 
-| 件 | 什么时候用 | 不读会怎样 |
-| --- | --- | --- |
-| `skills/unit-kernel/SKILL.md` | 每一步：R1／R2／R5／R9 与四个必做动作、十一格卡 | 那一步会停在「不知道格式」上 |
-| `skills/spec-specify/SKILL.md` | 第 5 步本实例写规格增量时（唯一写法在那里） | 那一步会停在「不知道格式」上 |
-| `skills/spec-clarify/SKILL.md` | 第 4 步澄清：真问题怎么问、什么不算问题 | 会把「该问的」写成「假设」混过去 |
-| `skills/spec-plan/SKILL.md` | 第 7 步写独立 Phase、第 10 步写索引行（模板与节序） | 那一步会停在「不知道格式」上 |
-| `skills/material-writing/SKILL.md` | 每步的自核正文与产物形状 | 那一步会停在「不知道格式」上 |
-| `skills/task-breakdown/SKILL.md` | 意图门四件判据（第 1 步） | 那一步会停在「不知道格式」上 |
-| `skills/wh-review/SKILL.md` | 第 6 步双路审的请求形状 | 那一步会停在「不知道格式」上 |
-| `skills/backend-testing/SKILL.md` | 测试层级与自动作业口径 | 那一步会停在「不知道格式」上 |
-
-**只备齐还不够**：每份都要能打开、能读到该节；打不开就停在该步并回该件的写主，
-不要凭印象补格式。
-
-**除了技能正文，还有这些模板／合同／参考**：
-
-| 件 | 什么时候用 | 不读会怎样 |
-| --- | --- | --- |
-| `skills/wh-review/contracts/spec-maker.md` | 本单元审查合同（规格增量＋十一格卡＋意图的判据来源） | 写到那一步才发现没有合同，得回头找 |
-
-## 这个技能管什么、不管什么
-
-- 本技能只排时序与交接：谁在哪一步拿什么、交出什么、交给谁。
-- 三处正本（规格、阶段、澄清）见本节「开工前备齐」表。
-- **规格增量由第 5 步本实例自己写，并当场自核交付**；不把写作转给第二个实例，也不把「核别人的文件」当写作。
-  写作方法读 `skills/spec-specify/SKILL.md` 的唯一正文；派发与回传格式仍见
-  `workflows/build-code/SKILL.md#task-graph-与-context-pointers` 的四要素（目标、边界、输入引用、可检查结果），本技能不另造形状。
-- 共用规则按同一版本引用 `skills/unit-kernel/SKILL.md` 的 R1、R2、R5、R9；
-  条文只在核心里改，本技能只留指针。
-- 不重做已定决策；不写 Phase 之外的实施代码；不替 P11 做文件审；
-  不新增第二套顺序、阶段或进度对象。
-- **路线适用范围与接入条件**：`references/section-details.md#routes`（逐字原文）。
+| 何时用 | 方法与合同 |
+| --- | --- |
+| 接包与核意图 | `skills/unit-kernel/SKILL.md`、`skills/task-breakdown/SKILL.md` |
+| 首次写材料前与交付自核 | `skills/material-writing/SKILL.md` |
+| 澄清与规格增量写作 | `skills/spec-clarify/SKILL.md`、`skills/spec-specify/SKILL.md`（第 5 步唯一写法） |
+| 新功能拆并 | `skills/module-split/SKILL.md` |
+| 测试分层与派审 | `skills/backend-testing/SKILL.md`、`skills/wh-review/SKILL.md`、`skills/wh-review/contracts/spec-maker.md` |
+| Phase 写作、回读与索引 | `skills/spec-plan/SKILL.md`、`skills/spec-plan/templates/phase-template.md`、`skills/phase-maker/SKILL.md` |
 
 ## 角色：执行者、审查者
 
-主会话按阶段入口的六类派发节派执行者（`workflows/make-decision/flows/normal/SKILL.md#six-class-dispatch` 第 1 类），本包由它派来的一个 spec-maker 实例持笔；这个实例就是本包的唯一持笔人。
-本包内串行走完 11 步，当次交三物；第 5 步由本实例自己写规格增量，不另派写者，
-也不把「写完」当「核过」。
-**它自派二级质量**：同源独立审查与外源 bundle 同批发出，
-有测试面时才另派独立测试（**本支特有**：互不看对方发现）；本支要几个读阶段入口六类第 5 类，口径不在此复写。**谁写、谁判、谁签只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`。
+**你现在是执行子代理。**
+主会话按 `workflows/make-decision/SKILL.md#six-class-dispatch` 派本包唯一执行者。
+执行者自派二级审查，有测试面才另派独立测试，findings 回执行者。
+派发沿用 `workflows/build-code/SKILL.md#task-graph-与-context-pointers` 的四要素。
+**你不许**自己签审查或测试、拿一路冒两路、替用户决定或写实施代码。
+职责按 `skills/unit-kernel/SKILL.md#谁写谁判谁签`，周期与预算按内核 R1。
 
-**你现在是执行子代理。**你负责本包 11 步的规格增量、独立 Phase 与索引行；**你必须派**同源对抗一份（冷读与对抗两栏并排）与外源一份（走 `skills/wh-review` 的异源路径），有测试面时才另派独立测试一份；**你不许**：自己签审查、拿一路冒两路、直接找用户（真歧义交主会话用 talk 问）、把「产物齐」当完成。
-**异源归属（本单元）**：异源走 `skills/wh-review` 的异源路径（不同来源家族、各自独立上下文）；同族子代理只记 `same_source_degraded`、不算异源；同源回传与异源原件属同一周期。异源不可用记 `unavailable` 并继续，不因异源缺失停单元。硬指标只读 `skills/phase-maker/SKILL.md#three-part`，本单元不复述。三段式判据正文只读 `skills/unit-kernel/SKILL.md#三段式判据`，本技能不复述。
-
-- 审查走唯一入口 `skills/wh-review/SKILL.md#author-review-dispatch`，
-  两路读同一版完整产物、互不看对方发现。
-- findings 直接回本实例；本实例自判自改，有效问题修完只复验受影响面。
-- 真歧义交原主会话用 talk 问一次，答复回本实例同一上下文。
-  本实例不直接找用户，不把聊天卡当最终确认，不代人答。
-- 单元身份：`materials.unit=spec-maker`、`stage=make-decision`、
-  `review_track=detail`（即 `make-decision/detail`）、`surface=unit/spec-maker`。
-  合同读 `skills/wh-review/contracts/spec-maker.md`；审查对象是规格增量、十一格卡与意图翻译。
-- `unit_material` 的形状、顶层禁项与旧计划兼容：`references/section-details.md#unit-material`。
-- 审查周期与实例预算只读内核 R1；本技能不另写数字。
+**异源归属（本单元）** 走 `skills/wh-review` 的异源路径，与同源分属不同来源家族。
+审查入口见 `skills/wh-review/SKILL.md#author-review-dispatch`，同族子代理只记 `same_source_degraded`。
+硬指标见 `skills/phase-maker/SKILL.md#three-part`，判据见 `skills/unit-kernel/SKILL.md#三段式判据`。
 
 单元四个必做动作：机械自检、贴卡要点、同源＋异源两路审、落正本；正文与产物路径见 `skills/unit-kernel/SKILL.md#四个必做动作`，本技能不另写一份。
-执行单元把方案卡随回传交出，主会话在收到收口通知后原样贴到聊天；发布不是本单元的动作。只写文件、只给链接、只给摘要都不算交付；用户有意见会自己说。五支单元技能共用本句，见 `skills/unit-kernel/SKILL.md#单元交付三件`。
-单元交付固定三件：聊天方案卡、审查原件、业务产物；定义与各自第三件见 `skills/unit-kernel/SKILL.md#单元交付三件`。普通路线与小改动路线本技能按内核 R6 产出十一格卡并写规格与 Phase，日志十项不写。
-方案卡人话标准与主会话发出前检查只读 `skills/unit-kernel/SKILL.md#方案卡人话标准`；本技能不复述。
-共享文件写主与骨架/合并只读 `skills/unit-kernel/SKILL.md#共享文件写主`；本技能不改 `spec.md` 或 `phases/index.md`。
-
-谁写谁判谁签：**口径只读** `skills/unit-kernel/SKILL.md#谁写谁判谁签`，本技能不另写。
+单元交付固定三件：聊天方案卡、审查原件、业务产物；定义与各自第三件见 `skills/unit-kernel/SKILL.md#单元交付三件`。
+普通路线与小改动路线本技能按内核 R6 产出十一格卡并写本包规格增量与 Phase，日志十项不写。
+按内核 R2 与 `skills/unit-kernel/SKILL.md#共享文件写主`，本实例在第 5 步自己写本包规格增量草案（`spec-delta`），共享 `spec.md` 与 `phases/index.md` 由主会话按包序合入；本实例不改 `spec.md` 或 `phases/index.md`。
 
 <a id="ordinary-package-work"></a>
 
 ## 普通包怎样走完 11 步？
 
-**产物路径：技能只给默认形状，「这个实例到底放哪」由实例自己声明一次。**
-
-1. **默认形状**：`<证据根><P#>/<inst>/<两位序号>-<产物名>.md`。序号是**产物序号**（按本表从上到下编，
-   不等于步骤号，因为有的步骤合并产出），不是步骤号的别名。
-2. **实例可以不用默认形状**，但必须**在一个地方一次声明它的实际布局**（`use.json` 的 `artifact_layout`，
-   或该包目录下的 `layout.md`），写清每步的实际相对路径。
-3. **判「路径打不开」时按实例声明的布局核**，不按本表的默认形状核；**实例没声明布局即判不合规**
-   （那是唯一真正的硬要求——不是「必须用某种命名」，而是「必须说清自己用了哪种」）。
-
-**本表以下 11 条 `产物` 行都是「模板行」**（`skills/material-writing/SKILL.md#产物行与落点` 要求模板行标出「模板」并给实例化路径）：
-
-- 模板行的四条判据：`references/section-details.md#template-rows`。
-
-以下 11 步由同一实例串行走完，不换人、不跳步；第 10 步把索引与交卡合成一步。
-每步先读输入，再做动作，再交产物到**具名路径**，再用完成信号自检；
-出现失败信号就停在原步按该步恢复。**没有可打开产物的步，算没走。**
-
-下文的 `<P#>` 指本包所属 Phase 编号，`<inst>` 指本次派发实例 id，
-`<证据根>` 指任务证据根（`quality/evidence/build-code/`）。
-产物路径照此模式写实际值，不写「见上文」。
-
-**其余各步的「本步细节」同形**：读 `references/steps.md` 的 `#step-<步骤号>`（把 `<步骤号>` 换成真实步号，如 `#step-2`），以该文件该步原文为准，不在此重述（第 1 步留一行样例）。
+每包一个独立实例，先打开 `workflows/make-decision/references/context.md#package-brief` 对应的本包背景，全文读本节并执行 11 步。
+本实例只写本包规格增量草案、分配的一个 Phase 和本包证据，不改共享 `spec.md`、共享索引或决策日志。
+按 `workflows/make-decision/references/skill-routes.md#design` 取本包需要的技能，采用内核 R1 审查周期。
+本节完成后按下方「交回时说什么」交付。
+按 `skills/material-writing/SKILL.md#产物行与落点`，以下产物行均为模板。
+在 `use.json` 的 `artifact_layout` 或本包 `layout.md` 一处声明每步实际相对路径。
+`<证据根>` 默认取任务的 `quality/evidence/build-code/`，`<P#>` 是所属 Phase 编号，`<inst>` 是本次派发实例标识。
+交付按声明打开具体产物，没声明布局或打不开就算该步没走。
+使用序号或其他命名时见[布局规则](references/section-details.md#template-rows)。
 
 ### 1. 意图门 — 先核手上意图合不合格（N-030）
 
-- **输入**：派发时给的全部意图原件路径（不是摘要、不是链接列表）、本包覆盖的需求编号。
-- **本步细节**：`references/steps.md#step-1`（动作与「不过长什么样」逐字原文）。
+- **输入**：按本包需求编号逐条读意图原件，核四件说的是同一件事、解决与否能由第三方判定、预期方案口径一致。
+  把实数与派发声明对账，标题命中不能证明内容成立。
+
 - **不合格即停**：手上意图按 `skills/task-breakdown/SKILL.md#intent-translation` 的四件判；缺件、空件或只有占位词就停在本步、退回写需求的人，拿不合格意图不开工。
 
 - **产物**：`<证据根><P#>/<inst>-intent-gate.md`。
@@ -116,159 +70,135 @@ description: 本包内的逐包作者方法：同一实例串行走完 11 步—
 
 ### 2. 接包 — 这一步拿到什么、核到什么
 
-- **输入**：普通第四步交来的该包原需、已答方向与未答轴、当前 spec、
-  当前 `phases/index.md`、已登记调研与当前接口事实。
+- **输入**：沿用第 1 步原件，核本包边界、原需、已答方向与未答问题、当前 spec、`phases/index.md`、已登记调研和接口事实。
+  摘要或链接列表不能替代原文。
+
 - **产物**：`<证据根><P#>/<inst>-intake.md`，逐条写输入、提供者、到达点与缺项。
 - **完成信号**：每个承重输入都能指到内容、提供者与到达点。
 
 ### 3. 调研收敛 — 只核真未知，收敛出已定判断
 
-- **输入**：已登记调研、当前 `decision-log.md` 的该包决定段、当前接口与代码事实。
-- **产物**：`<证据根><P#>/<inst>-converge.md`，已定判断与未定轴清单，各带来源与推翻条件；
-  完整十一格卡与「格→FR→AC」映射表 11 行。
-- **完成信号**：已定轴不再重比，未定轴有具名 owner 与恢复条件；映射表 11 行且每格有 FR/AC。
+- **输入**：沿用接包记录，对照 `decision-log.md` 本包决定段与当前接口和代码，先还原原始用途，再沿调用链检查能力是否已有、漏接或误用，提出反证。
+  按 `workflows/make-decision/references/context.md#design-work` 核本包内外部调研与缺口、发散比较、整洁架构、上下游、退役和回退。
+  针对真实未决按内核决策流水线比较不同做法，把改动位置、执行次序、风险、验法与反例写进本包 Phase。
+- **产物**：`<证据根><P#>/<inst>-converge.md`，记已定与未定、来源原文与推翻条件，附完整十一格卡和「格→FR→AC」映射表。
+- **完成信号**：已定方向不重比，未定问题有负责人和恢复条件。
+  功能需求（FR）与验收条件（AC）按 11 格每格至少一行对应，缺映射回原决定或规格作者。
 
 ### 4. 澄清 — 交派发者问，自己不找用户（N-032）
 
-- **输入**：未定轴，`skills/spec-clarify/SKILL.md` 的原方法。
-- **产物**：`<证据根><P#>/<inst>-clarify.md`：待问清单（或 `trigger=false` 加具名原因与零开放方向问题）。
-- **完成信号**：无歧义写 `trigger=false` 与具名原因；有歧义只交当前 frontier
-  里已具前提的独立轴，发卡即归还控制，等真实答复回本实例同一上下文。
+- **输入**：按 `skills/spec-clarify/SKILL.md` 做读取、分类、十维核对、分支与续步，区分已答、明确未决和草稿新歧义。
+- **产物**：`<证据根><P#>/<inst>-clarify.md`，无开放方向问题写 `trigger=false` 和具体原因。
+- **完成信号**：执行者不直接找用户，真歧义交主会话用 talk 问一次。
+  只交当前前提已齐、彼此独立的问题，保留原选项与顺序，给推荐、理由和不答后果。
+  按 `workflows/make-decision/references/context.md#package-answer` 集中交主会话去重提问，其余可独立设计的部分继续。收到真实答复回同一实例续写。
 
 ### 5. 写规格增量并核交付（N-035）
 
-- **输入**：唯一写法 `skills/spec-specify/SKILL.md`；本包要补的 FR／AC／Appendix A 增量；
-  第 3 步的完整十一格卡与「格→FR→AC」映射表；意图正本、该包决定段、当前 spec 与四张（或若干）Phase 卡全文。
-- **动作**：
-  1. **本实例自己写**：按 `skills/spec-specify/SKILL.md` 把 11 格逐格落成 FR/AC，补 Appendix A
-     的通过、失败、至少一个反例与证据路径四件。不把写作派给第二个实例，也不把写作叫成「核文件」。
-     新功能规格增量里每个模块块先出拆并卡（`skills/module-split/SKILL.md#split-method`）；缺卡不写规格增量。
-     **多包并行时只写本包的 `spec-delta-<包>.md` 草案**（本实例产物已是逐包文件），由主会话单写主串行并入 `spec.md`；不并行写同一 `spec.md`。
-  2. 写完当场自核三件：**身份**（增量出自本实例、不夹带 Phase 或自评）、
-     **交付**（文件能打开、正文有内容、每条 AC 四件齐且有具体反例）、
-     **边界**（`git status --short` 实核只新增或改了允许的规格文件；越权记原文，不回滚别人的活）。
-  3. 自核不合格就留在本步补同一件，不交给下一步；不另起写者，不改由别人写。
-- **产物**：本实例的规格增量 `<证据根><P#>/<inst>-spec-delta.md`
-  ＋ 本实例的核对记录 `<证据根><P#>/<inst>-spec-check.md`（本实例身份、读了什么、我核了什么、越权检查命令与输出）。
-- **完成信号**：增量可原文粘贴；11 格都有 FR/AC；每条 AC 有通过／失败／反例／证据路径；
-  **下游可开工实证**：一个没参与写规格的读者只读增量与意图，能说出首个实现动作、首条验法与一处未定；原答落证据根，答不出补规格；
-  `git status --short` 显示只改了允许的规格文件。
-- **不过长什么样**：`references/steps.md#step-5`（逐字原文）。
+- **输入**：唯一写法 `skills/spec-specify/SKILL.md`；本包要补的 FR／AC／Appendix A 增量；第 3 步的完整十一格卡与「格→FR→AC」映射表；意图正本、该包决定段、当前 spec 与本次实际答复。
+- **动作**：**本实例自己写规格增量**，按 `skills/spec-specify/SKILL.md` 把 11 格逐格落成 FR/AC，补 Appendix A 的通过、失败、至少一个反例与证据路径四件；不把写作派给第二个实例，也不把「核文件」当写作。逐模块核拆并依据，涉及新功能先用 `skills/module-split/SKILL.md#split-method`，每个模块块先出拆并卡，缺卡不写规格增量。**多包并行只写本包的 `spec-delta-<包>.md` 草案**，由主会话单写主按包序并入共享 `spec.md`；本实例不改 `spec.md` 或 `phases/index.md`。写完当场自核身份、交付与边界；不合格留在本步补，不交给下一步。
+- **产物**：本实例的规格增量 `<证据根><P#>/<inst>-spec-delta.md` 与本实例的核对记录 `<证据根><P#>/<inst>-spec-check.md`。
+- **完成信号**：增量可原文粘贴，11 格逐格可追；每条 AC 有通过／失败／具体反例／证据路径；**下游可开工实证**：独立读者只读对应原文与意图能说出首个实现动作、首条验法与未定处，原答留证，缺口回原作者；越权检查只报实际改动的文件。
 
-### 6. 同源 + 异源双路审查，收原件并处置（N-036）
+### 6. 独立 Phase — 写具名卡，不写空任务
 
-**审查在规格增量定稿后、Phase 设计前发生**：本步审的是「规格增量 + 十一格卡 + 意图翻译」，
-不是等 Phase 与索引都写完再整卡审。合同读 `skills/wh-review/contracts/spec-maker.md`。
+按拆包结果一个包对应一个 Phase，若需合并，先回拆包者重定边界，不跨包代写。
+一个包不能拆成多个 Phase，包内差异切任务，切分有疑问读[拆并边界](references/steps.md#step-6)。
+按 `skills/spec-plan/SKILL.md` 和 `skills/spec-plan/templates/phase-template.md` 写具名卡、完整任务和五列开工就绪表。
+使用主会话预分配的编号和唯一路径，从卡头备好本包索引行草案，供第 8 步核数与第 10 步交付。
 
-**本步必须派同源一份与外源一份**：交同源对抗原件与外源 bundle 逐路原件两件；走 `skills/wh-review/SKILL.md#author-review-dispatch` 的真实入口（身份 `unit=spec-maker`、`surface=unit/spec-maker`、`stage=make-decision`、`review_track=detail`）；原件写 `agent:`／`dispatched_at:` 与 `origin:`（本轮 brief 路径）；两路结论由各自审查者写，findings 由本实例判并逐条处置。这两路由**本实例自派**，不等主会话代派；没派齐两路即本单元未完成。
+每张卡写目标、操作、成立条件、成败信号（含一条必须失败的坏例）、真跑或替代边界、执行者与原件。
+按 `skills/phase-maker/SKILL.md#首卡纵切` 写清「公开入口 → 装配点 → 调用者 → 可见结果 → 失败信号」。
+要求必须拦截时，坏例按调用者平常的命令写明默认触发条件、错误和退出码，兼容选项不能成为触发前提。
+若兼容旧行为会改变已定验收，回第 4 步处理分歧。
+请没参与写卡的独立读者按 `skills/phase-maker/SKILL.md#首卡回读六项与三账` 回读，答不出首读符号、首改路径或判错动作就补卡。
 
-- **产物**：`<证据根><P#>/<inst>/review/`：两路原件（逐路引用）、逐条处置表、窄复验的原 ref。
-- **完成信号**：两路各有真实结果或真实不可用；每条 finding 有四态处置；
-  修复只复验受影响面并保住旧原件（不覆盖旧报告）。
+- **产物**：`specs/<task>/phases/<P#>-<slug>.md` 与原答 `<证据根><P#>/<inst>-readback.md`。
+- **完成信号**：首改、输入、验法、恢复可读，各任务有真实编号和内容，卡面六项与回读原答齐。
+  就绪表命令写入前真跑，每个数字带重算命令和成立前提（提交或对应字节）。
+  每个 `ORACLE-*` 标签都能在声明文件里查到，行号带时点或查法。
+- **小改动路线下逐卡交卡**：每张卡审查、处置与回读齐后即交主会话，不等整批。
+  交设计稿与正式展示的时点见[逐卡交接](references/section-details.md#routes)。
 
-### 7. 独立 Phase — 写具名卡，不写空任务
+### 7. 同源 + 异源双路审查，收原件并处置（N-036）
 
-**本步用 phase-maker 的方法，但正文只在 phase-maker 一处**：首卡纵切与回读六项只读
-`skills/phase-maker/SKILL.md#首卡纵切` 与 `skills/phase-maker/SKILL.md#首卡回读六项与三账`，
-本技能不复制方法正文。
+**本包设计与 Phase 全文就绪后，由本实例自派两名二级执行者**。
+按 `workflows/make-decision/references/review.md#unit-review` 对同版原件审一次。
+按 `skills/backend-testing/SKILL.md#自动作业与对外传输` 在派发说明中带该指针，只读且不外发时写未触发理由。
+按 `skills/wh-review/SKILL.md#author-review-dispatch` 和 `skills/wh-review/contracts/spec-maker.md`，本实例自派两路，不等主会话代派，没派齐即本单元未完成。
+两路同批读同版全文，各用独立新上下文，提交前互不看对方发现。
 
-**Phase 数量由拆包结果决定，不由本实例决定。**
-拆包（task-breakdown）已经切好包：**包就是交付与验收的单位，一个包对应一个 Phase**；
-多个包能共用同一条验收判据时，可以并成一个 Phase。**一个包绝不允许拆成多个 Phase。**
-
-- **不许问、也不许自定「切几个 Phase」**：本步没有这个自由度。
-  包已在拆包阶段按「交付范围 + 验收范围」切定；这里只把包落成卡。
-- **包内不够切就切任务**：同一个包里判据不同、消费者不同、风险不同的部分，
-  拆成该 Phase 内的多个任务，**不是拆成多个 Phase**。
-  判据正文只读 `skills/spec-plan/SKILL.md` 的「切分的唯一判据」与
-  `skills/spec-plan/templates/phase-template.md` 的 S1–S4，本技能不复写第二份。
-- **一处包要并、一处包不许并**：多个包共享同一条验收判据（S1）或必须一起交给同一消费者（S3）时，
-  并成一个 Phase；否则一个包一个 Phase。既有裁决与实例见 `skills/spec-plan/templates/phase-template.md` 的「应并／应分对照」。
-- **不因为执行辛苦而增加 Phase**：一个 Phase 工作量大就切任务，或回拆包重切包；
-  先查包切分，再谈 Phase。
-
-**每张 Phase 卡必须含六项**：目标、操作、成立条件、成败信号（含一条必须失败的坏例）、
-真跑或替代边界、执行者与原件。首卡按「公开入口 → 装配点 → 调用者 → 可见结果 → 失败信号」写，
-读者要能说出首读符号、首改路径与判错动作；卡写完后交一个没参与写卡的独立读者按六项回读，
-答不出就补卡，原答落 `<证据根><P#>/<inst>-readback.md`。
-
-- **产物**：`specs/<task>/phases/<P#>-<slug>.md`（卡在 `phases/`，不放证据目录）。
-- **小改动路线下逐卡交卡**：每写完一张 Phase 卡就交主会话，不等整包写完；把它展示给用户，
-  用户确认后立刻派 run-phase 开工这个 Phase，本实例继续写下一张卡。先交编号最小的那张卡。
-- **完成信号**：首改、输入、验法、恢复可读；每张 Task 有真实编号与内容；卡面六项齐；
-  独立读者按六项回读有原答；就绪表的命令真跑过（N-040）；**卡里每个数字都带一条能重算的命令与成立前提（哪个 commit／哪份字节）**；
-  **每个 `ORACLE-*` 标签都能在它声明的那个文件里 `grep` 到**；**行号要么带时点、要么给查法**（A-12）。
+- 同源一份并排交冷读与对抗结论，小改动按[当前冷读](references/steps.md#step-7)回填。
+- 异源走 `node tools/cli/stage-runtime.mjs review --action=record`，交逐路原件。
+  输入 `{request: {stage, review_track, surface, materials}}`，取 `stage=make-decision`、`review_track=detail`、单元名 `materials.unit=spec-maker`、面名 `surface=unit/spec-maker`。
+  `materials.unit_material` 交 `{spec_increment, convergence_card, intent_translation, route}`，其中 spec_increment 是本实例写出的本包规格增量，convergence_card 在十一格卡与映射之后附完整 Phase 正文，另两项分别是意图翻译与实际路线。
+  顶层材料按合同「材料形状」填，字段被拒见[材料形状](references/section-details.md#unit-material)。
+  续跑有旧原件时先按[复用条件](references/section-details.md#review-reuse)接回同一周期。
+- **产物**：`<证据根><P#>/<inst>/review/`，收各路原件引用、逐条处置、受影响面复验原件，外源正式 JSON 留在 `quality/reviews/`。
+  原件写 `agent:`、`dispatched_at:` 与 `origin:`（本轮派发说明路径），缺件或不属于本轮派发即停收。
+- **完成信号**：两路结论由各自审查者写，逐路有真实结果或不可用原件。
+  异源不可用记 `unavailable` 并继续，写原因、覆盖缺口、负责人和恢复条件，其余安全工作继续，缺审只交受阻情况。
+  空发现或发送成功不能证明质量通过。
+  本实例按内核 R5 四态逐条处置并写理由，有效问题自己修，只复验受影响面，保留旧原件。
 
 ### 8. 机械自检 — 跑现成的机器命令，保原输出（N-036）
 
-- **输入**：刚写的卡、索引行、spec 增量；仓内现成命令（本技能不自造检查器）。
-- **动作**：至少真跑三条，逐条留命令原文、退出码与关键输出行：
-  1. `node tools/cli/run-checks.mjs --material-root <材料根>`——期望出现
-     `[run-checks][material] PASS … phase_count=<n> task_count=<n> errors=0`；
-  2. `npx --no-install markdownlint-cli2 "<本次改的每个 .md>"`——期望 `0 error(s)`，
-     并核这些文件没有被 lint 排除（被排除的「0 error」不算通过）；
-  3. 本包与索引的一致性读数：本包索引行、卡数、Task 数各给 `grep -c`／`wc -l` 的实际值。
-  红的就记红，写归因与 owner；不复跑同一参数刷绿。
+**自检不是门**，主会话展示前按对应路线检查并入后的材料。
+从工作树根对当前卡、索引行草案与对应规格原文实跑三项，保原始输出。
 
-- **产物**：`<证据根><P#>/<inst>-selfcheck.txt`（逐条命令＋退出码＋输出摘录＋归因＋**本步的不过长什么样与已知红的来源**）。
-- **完成信号**：三条都有命令原文与退出码；期望与实际并列；红项有 owner。
-- **不过长什么样**：`references/steps.md#step-8`（逐字原文）。
+1. `node tools/cli/run-checks.mjs --material-root "<材料根绝对路径>"`，期望退出 0 且出现 `[run-checks][material] PASS … phase_count=<n> task_count=<n> errors=0`。
+2. `npx --no-install markdownlint-cli2 "<本次改的每个 .md>"`，逐件确认没有被排除，期望 `0 error(s)`。
+3. 用 `grep -c` 或 `wc -l` 核本包索引行、卡数、任务数，区分草案与已并入的行。
 
-**自检不是门**：本步晚于第 7 步「每写完一张卡就交主会话」，交卡前的材料门在小改动流程第 5 步「怎么流水」；本步读数只作自检，不代替展示前门，也不写成通过。
+- **产物**：`<证据根><P#>/<inst>-selfcheck.txt`，逐项记命令、退出码、期望、关键输出和已知失败来源。
+- **完成信号**：三项都有本次读数，警告和错误分开，失败有归因和负责人。
+  材料未并入、覆盖不全或报红时见[自检边界](references/steps.md#step-8)。
 
 ### 9. 陌生人首步回放 — 让没读过卡的人真走出第一步（N-038）
 
-- **产物**：`<证据根><P#>/<inst>-stranger-replay/`：陌生人原答逐字（不改写）、
-  本实例记的卡住原句与判定、它读了哪些卡外文件。
-- **完成信号**：原答能指到具体文件与可复制命令；卡住处有原文；
-  「读了哪些卡外文件」有清单。
+派未参与写作、没读过这些卡或本包证据的新读者，只给成卡与真实输入（用户原答、基线提交等）。
+只允许沿卡内指针读外部文件，禁读证据目录和其他卡，不追问、不提示、不补材料。
+
+- **产物**：`<证据根><P#>/<inst>-stranger-replay/`，留逐字原答、本实例判定、卡住原句与卡外实读文件清单。
+- **完成信号**：读者能指出首改文件与符号、首条可复制命令及预期、卡在哪一句、能否开工、读了哪些文件。
+  只答「能开工」不算，回放受干扰见[回放失效](references/steps.md#step-9)。
 
 ### 10. 索引行与交卡 — 一次交齐索引行与卡草稿
 
-- **卡面四件**：卡面必须有「方案与取舍、代价、不做什么、验收」四件，另加 3–5 句白话复述（改什么、为什么、怎么算成、什么算失败、还有什么没定）；卡末两行写「同源审查原件」与「异源审查原件」；完整写法见 `references/steps.md#step-10`。
-- **卡与索引行同批交**：卡草稿与索引行草案同批交给主会话；先交卡、后补索引行会让展示早于并入，展示前门读到的材料根缺本包行，禁止。
-- **产物**：本包索引行草案 `<证据根><P#>/<inst>-index-row.md` ＋ 卡草稿 `<证据根><P#>/<inst>-chat-card.md`
-  （主会话单写主按包顺序串行并入 `phases/index.md`；发布由主会话在收口后做，本实例不贴）。
-- **完成信号**：草案行可解析，前包路径未丢，写入集列与 Phase 头一致；卡草稿四件齐、
-  白话 3–5 句、卡末两行是审查原件、有一行专门写「没做／未验／不可用」；读数只进证据指针或未验行。
+沿用第 6 步索引行草案，对照现有 `phases/index.md` 全行和本包全文，只向主会话交本包行及导航数据。
+按内核 R10 与 `skills/unit-kernel/SKILL.md#方案卡人话标准` 写聊天方案卡，覆盖本包需求、取舍与未验项。
+
+- **卡面四件**：方案与取舍、代价、不做什么、验收，另加 3–5 句白话复述（改什么、为什么、怎么算成、什么算失败、还有什么没定）。
+  卡上不出现内部编号、机器字段或未解释的术语，单列「没做／未验／不可用」，读数只进证据指针或未验行。
+  两路原件的路径只列入内部回件。
+- **产物**：本包索引行草案 `<证据根><P#>/<inst>-index-row.md` ＋ 方案卡草稿 `<证据根><P#>/<inst>-chat-card.md`。
+- **完成信号**：索引行可解析，前包路径未丢，依赖、写入集和消费者与 Phase 头逐字一致。
+  **卡与索引行同批交**主会话，先并入再展示，无未解问题后主会话在聊天中原样贴卡，执行者不发布。
 
 ### 11. 落正本 + 对账过期（N-036/N-044）
 
-- **产物**：`specs/<task>/decision-log.md` 的追加段 ＋ `<证据根><P#>/<inst>-reconcile.md`。
-- **完成信号**：每条共享字面都有命令、读数与差异结论；过期项有 owner；
-  追加段没动旧正文（`git diff` 只有新增行）。
+将卡与需求的对应关系和新 AC 的登记情况交主会话更新 `decision-log.md` 的证据索引，本实例只读回结果。
+本包引用的处数、行数、路径数和条数逐条对账。
+同版同范围复用前面实测的命令与输出，缺读数或输入有变才用 `grep`／`wc` 重算。
+
+- **产物**：主会话所需的日志数据与 `<证据根><P#>/<inst>-reconcile.md`。
+- **完成信号**：每条引用都有引用值、实测值、命令与差异结论，日志追加段的 `git diff` 只有新增行。
+  过期项在写集内同批改，其余记录负责人和修正位置，未修项保留未完成状态。
 
 ## 一步做完往哪走
 
-- 第 1 至 11 步各自有完成信号；任一失败只停本步，恢复后回同一步继续，
-  不跳到下一步，也不重开已过的步。
-- 第 1 步不合格的意图：记 owner 后继续，但**不冒充「意图已全部合格」**。
-- 第 5 步自核不合格：留在本步补同一件，不交给下一步、不另派写者。
-- 第 8、9 步红或卡住：保原输出与卡住原句，改卡后只重跑受影响的那一条。
-- 第 6 步异源真实不可用：记 `unavailable` 并继续，不因异源缺失停单元。
-- 第 11 步发现过期：能改的同批改，改不了的写 owner；不把「发现」当「已修」。
-- 规格未定稿不送审；三物未齐不交给下一依赖包作者；半写只保已写 draft 与原错误。
-- 索引坏行与 Phase 保存失败的恢复：`references/section-details.md#recovery-branches`。
+每步按完成信号自核，交付前按 `skills/material-writing/SKILL.md` 做写完自检。
+失败保留草稿、原始错误与卡住原句，从原步恢复，只重做输入变化影响的部分。
+索引坏行或 Phase 保存失败见[恢复分支](references/section-details.md#recovery-branches)。
 
 ## 交回时说什么
 
-- 三件各指到具体字节：spec 增量、独立 Phase 文件、索引行。
-- 11 步走到哪一步、哪一步停过、恢复条件与 owner。
-- 两路审查的原件路径与结论；异源真实不可用写原原因、owner 与覆盖缺口。
-- 第 8 步的机器读数（逐条命令与退出码）、第 9 步陌生人卡在哪一句、第 11 步的对账差异。
-- 不自签质量通过；文件审是否收敛由 P11 的独立读者判。
-- 单元收尾按内核 R9 交一张七节卡，随本包回传交出。
+第 10 步人话方案卡按内核 R9 七节组织，只交一张。
+逐项引用已有原件，不重抄记录。
 
-### 本包产物谁审、审完谁接？
+- 本包 Phase 文件、审查记录及共享规格原文指针，附索引行数据。
+- 11 步进度、停过的位置、负责人和恢复条件。
+- 两路审查原件、结论与覆盖缺口，独立回读原答，自检命令与退出码、陌生人卡住原句及对账差异。
 
-**本包不再另开一次整包审**：规格增量的两路审就是第 6 步，合同是 `skills/wh-review/contracts/spec-maker.md`；
-Phase 与 index 落盘后只做第 7 步的首卡六项回读，不在同一对象上再开第二轮整卡审（内核 R1）。
-第 6 步的审查原件与第 7 步的回读原答随三物一起交下一依赖包作者；本包未收敛不启动下一包、不先落下一包文件。
-
-- 何时接旧原件、本实例接回什么、缺件停手：`references/section-details.md#review-reuse`。
-
-## 派发前必读
-
-- 派发审查前读 `skills/backend-testing/SKILL.md#自动作业与对外传输`，
-  brief 里带这个指针；只读审查不外发时写清未触发理由。
-- 写任何材料前读 `skills/material-writing/SKILL.md`，交付前按写完自检逐条核。
+本包问题解决且两路审查与回读成立后，交主会话确认，由主会话安排后继。未解时只报阻塞和恢复条件，不提前启动依赖包。
+Phase 和索引落盘后不另开同一对象的整包审，独立读者判实际覆盖与未验范围。

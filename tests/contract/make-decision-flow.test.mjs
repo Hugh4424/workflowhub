@@ -1,6 +1,7 @@
 // ORACLE-P6-MAKE-DECISION-FLOW — P6/T015–T017, Phase card is the oracle.
 // DO NOT TOUCH frozen assertions after RED; changes require an independently reviewed TCR.
 // Material contract only: these checks do not prove real Talk, review, glossary or handoff execution.
+import { decisionPackages } from '../support/workflow-methods.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, test, expect } from 'vitest';
@@ -12,6 +13,7 @@ const section = (text, title) => {
   expect(found, `section ${title}`).toBeDefined();
   return found;
 };
+const packages = decisionPackages();
 const method = section(skill, '方法');
 const stepBody = id => {
   const found = method.split(/^(?=\d+\. (?:<a id="[^"]+"><\/a>)?`)/m).find(chunk => chunk.startsWith(`${id}. `) || chunk.startsWith(`${id}. <a id="`));
@@ -180,6 +182,9 @@ const checkManifest = manifest => {
   }
 };
 
+// The old reader consumes a single numbered file. The replacement below
+// checks each declared method with the same real source/step identities.
+if (!packages[0].split) {
 describe('TCR evidence compatibility counterexamples', () => {
   test('legal manifest satisfies the same independent contract', () => checkManifest(steps));
   for (const [label, mutate] of [
@@ -419,6 +424,83 @@ describe('review fixes', () => {
       checkModuleResearch(skill, steps);
     }
   });
+});
+}
+
+for (const pkg of packages.filter(p => p.split)) describe(`ORACLE-P6-MAKE-DECISION-FLOW / ${pkg.dir}`, () => {
+  const route = pkg.route('complex');
+  const slugs = ['load-context','outline-hypothesis-talk','research-and-diverge','outline-revision-check',
+    'outline-talk','adversarial-direction-check','direction-advice','module-breadth-confirm','module-convergence',
+    'detail-advice','grill-with-docs','write-decision-draft','stage-end-spec-analyze','approve-decision','closeout'];
+  const step = id => pkg.step('complex',id);
+  const checkRoute = manifest => {
+    expect(manifest.stage_slug).toBe('make-decision');
+    expect(manifest.steps.map(row => row.step_slug)).toEqual(slugs);
+    manifest.steps.forEach((row,i) => {
+      const id = i+1, anchor = 'step-'+slugs[i];
+      expect(row.step_id).toBe(id);
+      expect(row.method_anchor).toBe(anchor);
+      const location = 'workflows/make-decision/flows/complex/SKILL.md#'+anchor;
+      expect(row.observable_result).toContain('判定消费：'+location+'；原件：');
+      expect(row.observable_result.split('；原件：')[1]?.trim()).toMatch(/[^。\s]/u);
+      expect(step(id)).toContain('`'+row.step_slug+'`');
+      expect(row.skill).toBe(id === 9 ? 'skills/decision-maker/SKILL.md#package-convergence' : location);
+      if (id === 9) {
+        expect(row.completion_evidence).toEqual([syncEvidence[9][0], {kind:'task_original_ref',uri_or_path:'facts.jsonl#package-convergence'}]);
+        expect(row.required_inputs).toEqual([{kind:'unit_reflection',uri_or_path:'quality/evidence/reflection/'}]);
+      } else if (syncEvidence[id]) expect(row.completion_evidence).toEqual(syncEvidence[id]);
+      expect(row.required_evidence).toEqual(['receipt_ref','receipt_kind','dispatch_id','argv','cwd','exit_code','started_at']);
+      expect(row.completion_evidence.length).toBeGreaterThan(0);
+      expect(Object.keys(row).filter(key => !['step_id','step_slug','observable_result','completion_evidence',
+        'method_anchor','requires_user_reply','required_evidence','required_inputs','method_refs','skill','closeout_handoff_ref'].includes(key))).toEqual([]);
+    });
+  };
+  test('the root exposes selection and the complex owner remains reachable without inserting another step', () => {
+    const entry = pkg.read('SKILL.md').toString();
+    expect(entry).toContain('(flows/complex/SKILL.md)');
+    expect(entry).not.toContain('id="step-module-convergence"');
+    expect(entry).toMatch(/普通[\s\S]*小改动[\s\S]*规划/);
+    expect(entry).toMatch(/用户选择：<档位>.*\n- 原 ref：/);
+    expect(entry).toMatch(/未答.*未选/);
+    expect(route.method).toBe('flows/complex/SKILL.md');
+    checkRoute(pkg.entry);
+    for (const mutate of [
+      m=>m.steps.splice(1,1), m=>m.steps.push(m.steps[0]), m=>m.steps.reverse(),
+      m=>m.stage_slug='build-code', m=>m.steps[1].gate=true,
+      m=>m.steps[0].completion_evidence[0].kind='review',
+      m=>m.steps[0].completion_evidence[0].uri_or_path='other.jsonl',
+      m=>m.steps[0].completion_evidence.push({kind:'review',uri_or_path:'quality/reviews/'}),
+      m=>m.steps[2].observable_result=m.steps[1].observable_result,
+      m=>m.steps[9].observable_result=m.steps[9].observable_result.replace('原件：','来源：'),
+      m=>m.steps[8].skill=m.steps[7].skill,
+    ]) {
+      const copy=structuredClone(pkg.entry); mutate(copy);
+      expect(()=>checkRoute(copy)).toThrow();
+    }
+  });
+  test('research, review, decision and handoff keep separate actions and evidence', () => {
+    expect(step(2)).toMatch(/大纲前.*内部.*外部.*跳过.*理由/);
+    expect(step(2)).toMatch(/档位答复.*调研答复.*未答不出大纲/);
+    expect(step(3)).toMatch(/第二步.*真实答复/);
+    expect(step(4)).toContain('task-breakdown/SKILL.md#breakdown-method');
+    expect(step(5)).toContain('骨架');
+    expect(step(7)).toMatch(/review_track=direction[\s\S]*questions-only[\s\S]*不可用/);
+    expect(step(8)).toMatch(/未处置.*未答.*不进入/);
+    expect(step(9)).toContain('references/convergence.md#package');
+    const ledger=pkg.read('references/convergence.md').toString();
+    expect(ledger).toMatch(/开局答复.*内部.*外部.*差异.*谁决定/);
+    expect(ledger).toMatch(/调研、发散、收敛、就地讨论、定验收.*原件.*批次/);
+    expect(ledger).toMatch(/每包一行.*状态[\s\S]*已答.*事实可定.*待你定.*不能填到状态列/);
+    expect(step(10)).toMatch(/未收敛.*补后再核[\s\S]*review_track=detail/);
+    expect(step(11)).toMatch(/词表写入读回.*不变理由/);
+    expect(step(13)).toContain('spec-analyze');
+    expect(step(14)).toMatch(/confirm --action=decision[\s\S]*未答.*草稿/);
+    expect(step(15)).toMatch(/词表[\s\S]*交接绝对路径[\s\S]*不实施.*不提交[\s\S]*用户决定/);
+    expect(pkg.read('references/step-reader.md').toString()).toContain('独立读回绝对路径');
+  });
+});
+
+describe('ordinary and split methods use the same convergence consumer', () => {
   test('real convergence consumer accepts completed packages, rejects analysis values in package state, then restores', async () => {
     const { mkdtempSync, realpathSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');

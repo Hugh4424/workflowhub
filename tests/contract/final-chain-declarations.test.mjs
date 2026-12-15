@@ -164,11 +164,11 @@ describe('ORACLE-P1-PREDICATE complete evidence cases',()=>{
     expect(chain.evaluateRing({},10,COMPLEX).state).toBe('unavailable');
   });
   test('normal review needs same task whole implementation and real provider original',()=>{
-    const review={...cmd,task_id:'controlled',stage:'build-code',review_scope:'phase',subject_kind:'phase',review_kind:null,phase_id:null,surface:'code',current_scope:true,independent:true,provider:{provider:'controlled-provider',status:'completed',parse_outcome:'ok',raw_ref:'quality/reviews/raw.json',readable:true},material_coverage:{provider:'controlled-provider',read:[],unread:[],undetermined:['real provider semantic coverage']}};
+    const review={...cmd,task_id:'controlled',stage:'build-code',review_scope:'terminal',subject_kind:'worktree',review_kind:null,phase_id:null,final:true,phase_reviews_verified:true,surface:'code',current_scope:true,independent:true,provider:{provider:'controlled-provider',status:'completed',parse_outcome:'ok',raw_ref:'quality/reviews/raw.json',readable:true},material_coverage:{provider:'controlled-provider',read:[],unread:[],undetermined:['real provider semantic coverage']}};
     const input={task_id:'controlled',rings:{9:review}};
     const normal={value:'normal',declared:true,source:'level-declaration'};
     expect(chain.evaluateRing(input,9,normal).state).toBe('completed');
-    for(const invalid of [{task_id:'other'},{phase_id:'P1'},{surface:'document'},{independent:false},{provider:{status:'failed',parse_outcome:'error'}}]){
+    for(const invalid of [{task_id:'other'},{stage:'make-decision'},{review_scope:'phase',subject_kind:'phase'},{phase_reviews_verified:false},{phase_id:'P1'},{surface:'document'},{independent:false},{provider:{status:'failed',parse_outcome:'error'}}]){
       expect(chain.evaluateRing({...input,rings:{9:{...review,...invalid}}},9,normal).state).not.toBe('completed');
     }
   });
@@ -342,7 +342,7 @@ describe('ORACLE-P1-DECLARATION latest sourced selection',()=>{
 describe('ORACLE-P1-PREDICATE real provider coverage contract',()=>{
  test('complete coverage accepts uncertainty while missing or mismatched coverage stays unavailable',()=>{
   const coverage={provider:'controlled-provider',read:[],unread:[],undetermined:['real provider semantic coverage']};
-  const review={...cmd,task_id:'controlled',stage:'build-code',review_scope:'phase',subject_kind:'phase',review_kind:null,phase_id:null,surface:'code',current_scope:true,independent:true,provider:{provider:'controlled-provider',status:'completed',parse_outcome:'ok',raw_ref:'quality/reviews/raw.json',readable:true},material_coverage:coverage};
+  const review={...cmd,task_id:'controlled',stage:'build-code',review_scope:'terminal',subject_kind:'worktree',review_kind:null,phase_id:null,final:true,phase_reviews_verified:true,surface:'code',current_scope:true,independent:true,provider:{provider:'controlled-provider',status:'completed',parse_outcome:'ok',raw_ref:'quality/reviews/raw.json',readable:true},material_coverage:coverage};
   const evaluate=material_coverage=>chain.evaluateRing({task_id:'controlled',rings:{9:{...review,material_coverage}}},9,{value:'normal',declared:true,source:'level-declaration'});
   expect(evaluate(coverage).state).toBe('completed');
   const invalid=[{},...['read','unread','undetermined'].map(key=>{const copy={...coverage};delete copy[key];return copy;}),{...coverage,provider:'different-provider'}];

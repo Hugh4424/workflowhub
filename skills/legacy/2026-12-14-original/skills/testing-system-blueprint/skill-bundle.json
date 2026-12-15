@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "skill": "testing-system-blueprint",
+  "files": [
+    "SKILL.md"
+  ],
+  "sources": [
+    {
+      "path": "../catalog.yaml#skills.testing-system-blueprint"
+    }
+  ]
+}

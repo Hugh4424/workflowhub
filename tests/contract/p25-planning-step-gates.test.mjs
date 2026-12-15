@@ -89,9 +89,9 @@ function makeCase({ taskType = '规划任务', withTasks = false, withPrd = true
     schema_version: 'prd-map.v1', task_id: ID, version: 'v1',
     rows: [{ task: 'T001', purpose: '第一件事', file: 'tasks/T001-a.md' }],
     map_sha256: mapSha, sha256: mapSha, answered_version: 'v1',
-    display: { id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host', sha256: mapSha },
+    display: { id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host', map_sha256: mapSha },
   });
-  put(taskDir, DISPLAY_REF, { id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host', sha256: mapSha });
+  put(taskDir, DISPLAY_REF, { id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host', map_sha256: mapSha });
   put(taskDir, STEP2_REF, { schema_version: 'step2-replies.v1', answered_version: 'v1' });
   put(taskDir, RECOMPUTE_REF, { schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader' });
   put(taskDir, CHAIN_REF, { argv: ['node', '--version'], cwd: worktree, exit_code: 0, signal: null });

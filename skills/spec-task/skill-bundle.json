@@ -3,6 +3,7 @@
   "skill": "spec-task",
   "files": [
     "SKILL.md",
-    "templates/task-template.md"
+    "templates/task-template.md",
+    "references/ui-three-sections.md"
   ]
 }

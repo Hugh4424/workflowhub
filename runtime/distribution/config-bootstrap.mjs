@@ -5,7 +5,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { constants, closeSync, existsSync, fsyncSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { workflowHubConfigPath } from "../evidence/storage-root.mjs";
-import { FORMAL_DEVELOPMENT_STAGES, RETIRED_STAGE_BUILD_SPEC, RETIRED_STAGE_VERIFY_CODE } from "../stage/stage-registry.mjs";
+import { REVIEW_CONTRACTS } from "../review/review-policy.mjs";
 import { withLock } from "../interface/record-lock.mjs";
 
 const plain = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -15,7 +15,7 @@ const CONFIG_TEMPLATE_REFERENCE = "config/workflowhub.config.template.json";
 
 // Structural keys that may be completed without guessing any user value or
 // external path. Empty routes are explicitly not a configured review.
-const EMPTY_WH_REVIEW = Object.freeze({ version: 2, stages: {}, non_stage: {} });
+const EMPTY_WH_REVIEW = Object.freeze({ version: 2, stages: {} });
 
 function sourceOf({ env = process.env } = {}) {
   const xdg = env?.XDG_CONFIG_HOME;
@@ -64,14 +64,10 @@ function requiredProblems(value, path) {
   return problems;
 }
 
-// Mirrors the current wh-review loader contract for structural checks. The
-// loader treats verify-code as a known passive route (it never validates or
-// dispatches it) and tolerates malformed routes for stages other than the
-// requested one; the same split is kept here so both verdicts agree.
-const REVIEW_STAGES = new Set([FORMAL_DEVELOPMENT_STAGES[0], RETIRED_STAGE_BUILD_SPEC, ...FORMAL_DEVELOPMENT_STAGES.slice(1), RETIRED_STAGE_VERIFY_CODE]);
-const DECISION_TRACKS = new Set(["direction", "detail"]);
-const NON_STAGE_REVIEW_KINDS = new Set(["build_prd"]);
-const REVIEW_MODES = new Set(["single_round", "adaptive", "full_only", "full_on_structural_rework"]);
+// Contract names are the only supported `wh_review.stages` keys: provider
+// routes are selected per review point, never per workflow stage, so no
+// second stage->route mapping exists in the host configuration.
+const REVIEW_STAGES = new Set(REVIEW_CONTRACTS);
 const PROVIDER_ID = /^[a-z][a-z0-9-]*(?:\/[a-z0-9](?:[a-z0-9-]|\.(?=[a-z0-9]))*)?$/;
 
 function routeProviderList(value) {
@@ -83,20 +79,12 @@ function routeProviderList(value) {
 export function routeShapeProblem(route, label) {
   if (!plain(route)) return `${label} must be an object`;
   if (Object.hasOwn(route, "minimum_heterologous")) return `${label}.minimum_heterologous is retired`;
-  const unknown = Object.keys(route).filter((key) => !["initial", "closure", "mode"].includes(key));
+  // `mode` was the per-review round strategy. Every review point is now
+  // performed once, so the field is accepted as inert residue and never read.
+  const unknown = Object.keys(route).filter((key) => !["initial", "mode"].includes(key));
   if (unknown.length) return `${label}.${unknown[0]} is not supported`;
-  const mode = route.mode ?? "adaptive";
-  if (!REVIEW_MODES.has(mode)) return `${label}.mode is invalid`;
   if (!routeProviderList(route.initial)) return `${label}.initial must be a non-empty provider list`;
-  const closure = route.closure;
-  if (closure !== undefined && !routeProviderList(closure)) return `${label}.closure must be a non-empty provider list`;
-  if (mode !== "adaptive" && closure !== undefined) return `${label}.closure is supported only for adaptive`;
   return null;
-}
-
-export function routeModeProblem(route, label, required) {
-  const mode = route.mode ?? "adaptive";
-  return mode === required ? null : `${label}.mode must be ${required}`;
 }
 
 function whReviewTopLevelProblems(value, path) {
@@ -113,7 +101,10 @@ function whReviewTopLevelProblems(value, path) {
       return [configProblem("CONFIG_WH_REVIEW_RETIRED_FIELD", `workflowhub host wh_review.${retired} is not supported; provider definitions belong to the 3rd-review config: ${path}`, path)];
     }
   }
-  const unknown = Object.keys(whReview).filter((key) => !["version", "stages", "non_stage"].includes(key));
+  if (Object.hasOwn(whReview, "non_stage")) {
+    return [configProblem("CONFIG_WH_REVIEW_RETIRED_FIELD", `workflowhub host wh_review.non_stage is retired; declare the task-maker contract under wh_review.stages.task-maker: ${path}`, path)];
+  }
+  const unknown = Object.keys(whReview).filter((key) => !["version", "stages"].includes(key));
   if (unknown.length) {
     return [configProblem("CONFIG_WH_REVIEW_UNKNOWN_KEY", `workflowhub host wh_review.${unknown[0]} is not supported: ${path}`, path)];
   }
@@ -122,15 +113,7 @@ function whReviewTopLevelProblems(value, path) {
   }
   for (const stage of Object.keys(whReview.stages ?? {})) {
     if (!REVIEW_STAGES.has(stage)) {
-      return [configProblem("CONFIG_WH_REVIEW_ROUTE_INVALID", `workflowhub host wh_review.stages.${stage} is unsupported: ${path}`, path)];
-    }
-  }
-  if (whReview.non_stage !== undefined && !plain(whReview.non_stage)) {
-    return [configProblem("CONFIG_WH_REVIEW_ROUTE_INVALID", `workflowhub host wh_review.non_stage must be an object: ${path}`, path)];
-  }
-  for (const reviewKind of Object.keys(whReview.non_stage ?? {})) {
-    if (!NON_STAGE_REVIEW_KINDS.has(reviewKind)) {
-      return [configProblem("CONFIG_WH_REVIEW_ROUTE_INVALID", `workflowhub host wh_review.non_stage.${reviewKind} is unsupported: ${path}`, path)];
+      return [configProblem("CONFIG_WH_REVIEW_ROUTE_INVALID", `workflowhub host wh_review.stages.${stage} is unsupported; use one of ${[...REVIEW_STAGES].join(", ")}: ${path}`, path)];
     }
   }
   return [];
@@ -138,33 +121,16 @@ function whReviewTopLevelProblems(value, path) {
 
 /**
  * Route-shape problems for the current configuration. The loader accepts these
- * for stages other than the requested one, so they block only an automatic
- * rewrite; the per-request check in precheck still rejects the requested stage.
+ * for contracts other than the requested one, so they block only an automatic
+ * rewrite; the per-request check in precheck still rejects the requested route.
  */
 export function whReviewRouteProblems(value, path) {
   const problems = [];
   const whReview = value?.wh_review;
   if (!plain(whReview) || whReview.version !== 2) return problems;
   for (const [stage, configured] of Object.entries(plain(whReview.stages) ? whReview.stages : {})) {
-    if (!REVIEW_STAGES.has(stage) || stage === RETIRED_STAGE_VERIFY_CODE) continue;
-    const label = `workflowhub host wh_review.stages.${stage}`;
-    if (stage === "make-decision") {
-      if (!plain(configured)) { problems.push(`${label} must be an object of review tracks`); continue; }
-      for (const [track, trackRoute] of Object.entries(configured)) {
-        const trackLabel = `${label}.${track}`;
-        if (!DECISION_TRACKS.has(track)) { problems.push(`${trackLabel} is unsupported`); continue; }
-        const problem = routeShapeProblem(trackRoute, trackLabel) ?? routeModeProblem(trackRoute, trackLabel, "single_round");
-        if (problem) problems.push(problem);
-      }
-    } else {
-      const problem = routeShapeProblem(configured, label) ?? routeModeProblem(configured, label, stage === "build-code" ? "full_only" : "single_round");
-      if (problem) problems.push(problem);
-    }
-  }
-  for (const [reviewKind, configured] of Object.entries(plain(whReview.non_stage) ? whReview.non_stage : {})) {
-    if (!NON_STAGE_REVIEW_KINDS.has(reviewKind)) continue;
-    const label = `workflowhub host wh_review.non_stage.${reviewKind}`;
-    const problem = routeShapeProblem(configured, label) ?? routeModeProblem(configured, label, "single_round");
+    if (!REVIEW_STAGES.has(stage)) continue;
+    const problem = routeShapeProblem(configured, `workflowhub host wh_review.stages.${stage}`);
     if (problem) problems.push(problem);
   }
   return problems;
@@ -179,7 +145,6 @@ function mergePatch(value) {
   if (!plain(value.wh_review)) return {};
   const patch = {};
   if (value.wh_review.stages === undefined) patch.stages = {};
-  if (value.wh_review.non_stage === undefined) patch.non_stage = {};
   return Object.keys(patch).length === 0 ? {} : { wh_review: { ...value.wh_review, ...patch } };
 }
 

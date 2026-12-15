@@ -13,7 +13,7 @@
  *     all readable;
  *   · the map is exactly three columns (任务｜一句话目的｜task 文件) and its own
  *     sha256 matches the canonical bytes of those rows;
- *   · the display receipt hashes the same map bytes (display.sha256 === map.sha256)
+ *   · the display receipt hashes the same map rows (display.map_sha256 === map.map_sha256)
  *     and was displayed by a named host with a parseable time and version;
  *   · the confirmation original is the newest `approve-outline` original, not
  *     older than the display, and its reply quotes the display id and the map
@@ -128,12 +128,14 @@ export function judgePrdFirstWrite({ map = null, canonicalSha = null, display = 
   if (!object(display)) gaps.push(`${DENIED}: 地图没有 display 展示回执；未展示不得首写`);
   else {
     if (!text(display.id)) gaps.push(`${DENIED}: display 缺批次 id`);
-    if (!digest(display.sha256)) gaps.push(`${DENIED}: display.sha256 不是 64 位十六进制`);
+    // 第 5 步展示回执绑定的是三列行规范字节；字段名与第 2 步的展示字节
+    // `display.sha256` 分开，避免同名字段被两种语义复用。
+    if (!digest(display.map_sha256)) gaps.push(`${DENIED}: display.map_sha256 不是 64 位十六进制`);
     if (!Number.isFinite(Date.parse(display.displayed_at ?? ''))) gaps.push(`${DENIED}: display.displayed_at 不是可解析时间`);
     if (!text(display.host)) gaps.push(`${DENIED}: display 缺主持人`);
     if (!text(display.version)) gaps.push(`${DENIED}: display 缺版本`);
-    if (digest(display.sha256) && digest(map.sha256) && display.sha256 !== map.sha256) {
-      gaps.push(`${DENIED}: display.sha256 与 map.sha256 不相等；确认指向的是另一版展示`);
+    if (digest(display.map_sha256) && digest(map.map_sha256) && display.map_sha256 !== map.map_sha256) {
+      gaps.push(`${DENIED}: display.map_sha256 与 map.map_sha256 不相等；确认指向的是另一版展示`);
     }
   }
   if (!digest(map.sha256)) gaps.push(`${DENIED}: 地图缺 sha256；展示与确认无法绑定同一版`);

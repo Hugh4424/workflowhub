@@ -31,20 +31,34 @@ node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --pr
 
 ## checker 与 runtime 的共享事实
 
-`tools/cli/check-stage-steps.mjs` 有 29 个 `export`；运行时真正调用的是下面 13 个符号：6 个顶层导出，加 `directionMaterialApi()` 的 7 个成员。名单口径是「非测试的生产调用」：测试缝与只在本文件内部使用的导出不列；新增运行时 import 同批登记本节，删改名单内符号同批改调用点。
+`tools/cli/check-stage-steps.mjs` 的生产调用共用下列 8 个顶层导出和 `directionMaterialApi()` 的 7 个成员。名单口径是「非测试的生产调用」：测试缝与只在本文件内部使用的导出不列；新增运行时 import 同批登记本节，删改名单内符号同批改调用点。
 
-### 顶层导出（6）
+### 顶层导出（8）
 
 | 导出 | 真实调用点 | 返回与失败 |
 | --- | --- | --- |
-| `solutionResearchGateGaps` | `tools/cli/stage-runtime.mjs#stageRuntimeMain`（正式意图变更前）、`skills/decision-maker/scripts/dispatch.mjs:860`（派包前） | 返回 `string[]`：空数组＝没发现缺口。两类句子的前缀不同：早退类（材料根未取得、归属不合规（不属于当前任务／形状不符／遗留任务缺 target_repo_root／Git common dir 不可比／另一仓库 worktree）、任务身份不可读、decision-log 读不到或没有「方案调研与确认」一节）以「方案调研出口：」或「方案调研出口未留痕：」开头；内容缺口（四件缺项、研究原件不可读、版本不一致、答复与当稿不对版等）是无前缀人读句，如「题面」空缺，调用方不得用前缀分类。不抛。 |
-| `breakdownArtifactCheck` | `tools/cli/stage-runtime.mjs#planningBreakdownGaps`、`skills/decision-maker/scripts/dispatch.mjs:861` | 返回 `{ gaps, sections, readout }`：`gaps` 是 `string[]`，空＝三节齐；`sections` 是命中的节，`readout` 只作人读、不作判据。不抛。 |
+| `solutionResearchGateGaps` | `tools/cli/check-stage-steps.mjs#runStageStepsCheck`（调研出口和拆包前）、`skills/decision-maker/scripts/dispatch.mjs:863`（派包前） | 返回 `string[]`：空数组＝没发现缺口。两类句子的前缀不同：早退类（材料根未取得、归属不合规（不属于当前任务／形状不符／遗留任务缺 target_repo_root／Git common dir 不可比／另一仓库 worktree）、任务身份不可读、decision-log 读不到或没有「方案调研与确认」一节）以「方案调研出口：」或「方案调研出口未留痕：」开头；内容缺口（四件缺项、研究原件不可读、版本不一致、答复与当稿不对版等）是无前缀人读句，如「题面」空缺，调用方不得用前缀分类。不抛。 |
+| `breakdownArtifactCheck` | `tools/cli/stage-runtime.mjs#planningBreakdownGaps`、`skills/decision-maker/scripts/dispatch.mjs:864` | 返回 `{ gaps, sections, readout }`：`gaps` 是 `string[]`，空＝三节齐；`sections` 是命中的节，`readout` 只作人读、不作判据。不抛。 |
+| `requirementsDiscoveryGateGaps` | `tools/cli/stage-runtime.mjs#stageRuntimeMain` | 在同一拟写稿上核正式意图变更所需的交接、独立分母、覆盖与确认，返回逐项缺口。草图认可不能替代这组原件。 |
+| `installedSkillBytes` | `tools/cli/stage-runtime.mjs#archiveStepSource` | 只从安装根内读取已声明方法的 Markdown 原件，返回 Buffer。路径越界、链接或源不可读均抛错，归档时整件哈希须与读取事件一致。 |
 | `formalIntentChanges` | `tools/cli/stage-runtime.mjs#stageRuntimeMain` | 返回 `string[]` 变化描述：空＝四件正式值没变。不抛。 |
 | `firstCardInput` | `tools/cli/stage-runtime.mjs#preDispatchFirstCard` | 返回 `{ present, gaps, facts }`：首卡读不到或没给任务根 → `present:false`、`gaps` 为空、原因在 `facts`；首卡在场 → `present:true`，`gaps` 给出首卡缺口。不抛。 |
 | `runStageStepsCheck` | `tools/cli/run-checks.mjs:1339`；本文件 CLI 的 `--card`／`--step` 主路径 | 返回报告对象：`errors`（`string[]`，缺证据记 gap、不抛）、`step_gate`（步门判词；缺投影按未过）、`convergence.gap_codes`、`skill_binding.ok`、`common_steps.ok`、`level`。步骤定义读不到时该阶段记 `definition:'unavailable'` 并进 `errors`，不按「未留痕」报。 |
 | `directionMaterialApi` | `tools/cli/run-checks.mjs:440`、`:1342`、`:1367`；`skills/spec-plan/scripts/build-decision-baseline.mjs:369` | 返回成员对象，下表 7 个成员是运行时合同面；对象里另有 checker 内部使用的成员，不在名单内。不抛。 |
 
-`tools/cli/stage-runtime.mjs` 正被 P24/P25 改写，行号会漂，所以它的调用点用「文件#函数名」定位（打开该函数即见调用）；其余调用点给「文件:行」，行号是交付时复开的真实行。
+### 方法读取与回执
+
+步骤卡给出 `reading_skill`，显式选中的方法按原件中的锚读取。
+`resolveCommonSteps` 只在挂载步将共用的 `section` 纳入 `method_refs`。执行者可从 `card.skill_refs` 读取，不能拿共用方法的回执替代主方法。
+`--read-step-skill` 返回的小节正文和 `section` 绑定片段，`event` 的六字段继续绑定整份原件。
+`original_ref` 相对安装根，宿主 verify 将同一哈希的原件只保存一次，`skill_original_ref` 相对任务根。
+读取命令本身只读，历史整件回执按原字节验证。当前安装源已变化时不能用旧快照证明当前读取。
+卡片列出的可见字节与整件字节分开计量，均不代表实际模型 token。
+
+同一步需先拆包再读作者方法时，主方法的读取命令绑定先前的拆包回执。
+核多步时可逐步重复传 `--current-read-receipt`，同一步只传一份，主方法回执沿原命令核对拆包原件。
+单一阶段不带 `--step`、`--card` 的全阶段报告核实际留痕，不能把自己判为已核回执。
+收口单步另以 `--stage-gate-ref` 消费该次成功捕获，缺件、错阶段、部分范围或过期都不能通过。
 
 ### `directionMaterialApi()` 的生产成员（7）
 

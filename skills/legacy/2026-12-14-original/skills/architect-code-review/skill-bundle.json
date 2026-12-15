@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "skill": "architect-code-review",
+  "files": [
+    "SKILL.md"
+  ],
+  "sources": [
+    {
+      "path": "../catalog.yaml#skills.architect-code-review"
+    }
+  ]
+}

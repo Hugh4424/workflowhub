@@ -971,7 +971,8 @@ const LEVEL_WORD = "(轻档|小改动|单点小改动|普通|复杂|规划|small
 const LEGACY_LEVEL_LINE = new RegExp(`^\\s*-?\\s*(?:\\*\\*)?推荐级别(?:\\*\\*)?[:：]\\s*${LEVEL_WORD}(?:任务)?(?=$|[\\s。．；;（(、，,.*])`);
 const ANSWER_LEVEL_LINE = new RegExp(`^\\s*-?\\s*(?:\\*\\*)?(?:级别选择与用户答复|用户选择|真实用户选择|用户已确认级别|确认级别)(?:\\*\\*)?[:：]\\s*(.+)$`);
 const ANSWER_NEW_FORM = new RegExp(`^\\s*-?\\s*(?:\\*\\*)?级别选择与用户答复(?:\\*\\*)?[:：]\\s*(.+)$`);
-const LEVEL_SECTION = /^## 级别与路线\s*$/m;
+// 级别区域允许 `##`（旧模板）与 `###`（v2 模板在「1. 入口」内的子节）两种标题深度。
+const LEVEL_SECTION = /^#{2,3} 级别与路线\s*$/m;
 const LEVEL_DECLARATION_LINE = /^\s*-?\s*(?:\*\*)?(?:推荐级别|级别选择与用户答复|用户选择|真实用户选择|用户已确认级别|确认级别)(?:\*\*)?[:：]/m;
 // 只有日志自己声明过级别区域时，“读不到”才是失败；没有级别区域的旧材料保持诊断行为。
 const declaresLevelArea = (text) => LEVEL_SECTION.test(String(text ?? "")) || LEVEL_DECLARATION_LINE.test(String(text ?? ""));
@@ -1005,8 +1006,8 @@ function scanLevelLines(lines, offset, { newFormOnly = false } = {}) {
 function readLevelLine(text) {
   const raw = String(text ?? "");
   const lines = raw.split(/\r?\n/);
-  const section = raw.match(/^## 级别与路线\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m);
-  // 先按 `## 级别与路线` 节读；节内读不到才回退全文，且回退只认声明行
+  const section = raw.match(/^#{2,3} 级别与路线\s*\n([\s\S]*?)(?=^#{1,3} |$(?![\s\S]))/m);
+  // 先按「级别与路线」节读；节内读不到才回退全文，且回退只认声明行
   // （`推荐级别`、`级别选择与用户答复`），不把散文里的“用户选择：…”当声明。
   let scope = "none";
   let hits = [];
@@ -1381,7 +1382,7 @@ async function main() {
           }
           return null;
         }
-        if (reading.scope === "document") reportGaps.push(`level.scope-fallback ${source}：级别行不在「## 级别与路线」节内（行 ${reading.line}），按声明行读出`);
+        if (reading.scope === "document") reportGaps.push(`level.scope-fallback ${source}：级别行不在「级别与路线」节内（行 ${reading.line}），按声明行读出`);
         return reading.level;
       };
       // Pointer first: the task material owns the single current checklist

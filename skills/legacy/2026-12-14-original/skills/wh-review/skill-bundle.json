@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "skill": "wh-review",
+  "files": [
+    "SKILL.md",
+    "contracts/build-code.md",
+    "contracts/build-plan.md",
+    "contracts/build-prd.md",
+    "contracts/make-decision.md",
+    "contracts/phase.md",
+    "contracts/provider-protocol.md",
+    "contracts/task.md",
+    "contracts/workflowhub-result.v1.json",
+    "contracts/workflowhub-result.v2.json",
+    "contracts/workflowhub-result.v3.json",
+    "manifest.json",
+    "references/helper-integration.md",
+    "references/known-diseases.md",
+    "scripts/review-materials.mjs",
+    "scripts/review-provider-client.mjs",
+    "scripts/review-result.mjs",
+    "scripts/review-runner.mjs",
+    "scripts/review-semantic-projection.mjs",
+    "scripts/review-source.mjs",
+    "scripts/simple-review-runner.mjs",
+    "scripts/third-review-host-config.mjs",
+    "scripts/wh-review-cli.mjs",
+    "stage-skill-plan.json"
+  ]
+}

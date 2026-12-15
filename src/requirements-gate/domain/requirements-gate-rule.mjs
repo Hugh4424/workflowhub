@@ -80,6 +80,18 @@ export function sectionBody(source, matcher) {
 const normalizeNo = value => /^(?:no|false|否)$/i.test(trimmed(value).replace(/[`*。；;]/g, ''));
 const normalizeVersion = value => trimmed(value).replace(/[`*_\s]/g, '');
 
+// 档位只认「用户选择」行；读不到就按复杂档判（不因缺节放宽）。
+// 小改动档只裁掉固定 17 行表与 13 条 C 约束双向账，其余动作照旧。
+export function levelFromSection(section) {
+  const match = /^\s*-?\s*(?:\*\*)?(?:用户选择|真实用户选择|用户已确认级别|确认级别)(?:\*\*)?\s*[:：]\s*(轻档|小改动|单点小改动|普通|复杂|规划|small|normal|complex|planning)/m.exec(text(section));
+  const word = match?.[1] ?? '';
+  if (/^(?:轻档|小改动|单点小改动|small)$/.test(word)) return 'small';
+  if (/^(?:普通|normal)$/.test(word)) return 'normal';
+  if (/^(?:规划|planning)$/.test(word)) return 'planning';
+  if (/^(?:复杂|complex)$/.test(word)) return 'complex';
+  return null;
+}
+
 // 三数：全局分母 N、本包切片 M、引用或不承接 K。先读显式标签，再读当前正文的
 // 「<N> 条源意图（<M> 主承接 / <K> 引用前置 / …）」句式。
 export function declaredCounts(source) {
@@ -272,7 +284,7 @@ export function judgeGateActions(model) {
 }
 
 // 动作 7、S5–S8：分母身份、版本、预算、约束双向账、切片三数。
-export function judgeDenominatorIdentity(model) {
+export function judgeDenominatorIdentity(model, { small = false } = {}) {
   const gaps = [];
   const handoff = model?.handoff ?? {};
   const denominator = model?.denominator ?? {};
@@ -315,26 +327,9 @@ export function judgeDenominatorIdentity(model) {
     }
   }
 
-  // S8 约束双向账：交接包与分母的 C 集合都必须等于权威清单展开后的集合。
-  const authority = model?.constraintSource ?? {};
-  const keys = Array.isArray(authority.keys) ? [...new Set(authority.keys)] : [];
-  if (!authority.present || !keys.length) {
-    gaps.push(codeGap('S8', 'constraint_source 不可读或展开不出 C 编号；13 条执行约束没有权威源，双向账无法判'));
-  } else {
-    const expected = new Set(keys);
-    const packet = new Set(expandConstraintKeys(handoff.text));
-    const denominatorKeys = new Set(expandConstraintKeys(denominator.text));
-    const missingInPacket = [...expected].filter(key => !packet.has(key));
-    const missingInDenominator = [...expected].filter(key => !denominatorKeys.has(key));
-    const extraInPacket = [...packet].filter(key => !expected.has(key));
-    const extraInDenominator = [...denominatorKeys].filter(key => !expected.has(key));
-    if (missingInPacket.length || extraInPacket.length) {
-      gaps.push(codeGap('S8', `交接包的 C 集合与 constraint_source 不相等（缺 ${missingInPacket.join('、') || '无'}；多 ${extraInPacket.join('、') || '无'}）；只查交接包出现过的编号是单向的，两份同时漏一条仍会过`));
-    }
-    if (missingInDenominator.length || extraInDenominator.length) {
-      gaps.push(codeGap('S8', `分母的 C 集合与 constraint_source 不相等（缺 ${missingInDenominator.join('、') || '无'}；多 ${extraInDenominator.join('、') || '无'}）；约束必须双向进分母`));
-    }
-  }
+  // S8 约束双向账：小改动档不强制固定 13 条 C 集合；只有交接包显式声明
+  // `constraint_source` 时才判（见 judgeRequirementsGateContent）。
+  if (!small) gaps.push(...constraintSetGaps(model));
 
   // 动作 7 切片账：三数与实际条目相等。
   const declared = declaredCounts(handoff.text);
@@ -360,8 +355,36 @@ export function judgeDenominatorIdentity(model) {
   if (sliceRows !== null && declared.slice !== null && sliceRows === 0) {
     gaps.push(actionGap(7, '交接包 §4 没有逐条需求行；把一组写成「共 N 条」不算需求全集'));
   }
-  if (coverage.present === false) {
+  if (!small && coverage.present === false) {
     gaps.push(actionGap(7, '没有读到覆盖核对（*-coverage-check.md）；动作 8 没有比对落点'));
+  }
+  return gaps;
+}
+
+// S8 的唯一一份判据：交接包与分母的 C 集合都必须等于权威清单展开后的集合。
+// 小改动档只在 `constraint_source` 显式存在时调用，复杂/规划档始终调用。
+export function constraintSetGaps(model) {
+  const gaps = [];
+  const handoff = model?.handoff ?? {};
+  const denominator = model?.denominator ?? {};
+  const authority = model?.constraintSource ?? {};
+  const keys = Array.isArray(authority.keys) ? [...new Set(authority.keys)] : [];
+  if (!authority.present || !keys.length) {
+    gaps.push(codeGap('S8', 'constraint_source 不可读或展开不出 C 编号；13 条执行约束没有权威源，双向账无法判'));
+    return gaps;
+  }
+  const expected = new Set(keys);
+  const packet = new Set(expandConstraintKeys(handoff.text));
+  const denominatorKeys = new Set(expandConstraintKeys(denominator.text));
+  const missingInPacket = [...expected].filter(key => !packet.has(key));
+  const missingInDenominator = [...expected].filter(key => !denominatorKeys.has(key));
+  const extraInPacket = [...packet].filter(key => !expected.has(key));
+  const extraInDenominator = [...denominatorKeys].filter(key => !expected.has(key));
+  if (missingInPacket.length || extraInPacket.length) {
+    gaps.push(codeGap('S8', `交接包的 C 集合与 constraint_source 不相等（缺 ${missingInPacket.join('、') || '无'}；多 ${extraInPacket.join('、') || '无'}）；只查交接包出现过的编号是单向的，两份同时漏一条仍会过`));
+  }
+  if (missingInDenominator.length || extraInDenominator.length) {
+    gaps.push(codeGap('S8', `分母的 C 集合与 constraint_source 不相等（缺 ${missingInDenominator.join('、') || '无'}；多 ${extraInDenominator.join('、') || '无'}）；约束必须双向进分母`));
   }
   return gaps;
 }
@@ -460,6 +483,26 @@ export function judgeCoverageReport(model) {
   return gaps;
 }
 
+// 逐条确认的来源：真实用户提问是交付来源；`test_simulated`/`test_e2e` 是
+// 显式的 E2E 测试路线，只用于夹具，不得当真实交付。
+export const INTENT_CONFIRMATION_SOURCE = 'ask_user_question';
+export const INTENT_CONFIRMATION_TEST_SOURCES = Object.freeze(['test_simulated', 'test_e2e']);
+export const isTestRouteSource = value => INTENT_CONFIRMATION_TEST_SOURCES.includes(value);
+
+// 测试路线的只读标记：不产生缺口，只把「这是测试路线」与命中的需求号带出去。
+export function describeIntentConfirmationRoute(model) {
+  const entries = Array.isArray(model?.confirmations?.data?.requirements)
+    ? model.confirmations.data.requirements : [];
+  const testEntries = entries.filter(entry => isTestRouteSource(entry?.source));
+  const testSources = [...new Set(testEntries.map(entry => entry.source))];
+  return {
+    testRoute: testEntries.length > 0,
+    testSources,
+    requirements: testEntries.map(entry => entry.requirement).filter(value => Number.isSafeInteger(value)),
+    limit: testEntries.length ? '测试路线只用于 E2E，不作为真实交付；交付必须逐条使用 ask_user_question' : null,
+  };
+}
+
 // 逐条确认、四件意图、档位四档与“调研→确认→拆包”顺序。
 export function judgeIntentConfirmations(model) {
   const gaps = [];
@@ -497,7 +540,9 @@ export function judgeIntentConfirmations(model) {
         }
         if (seen.has(requirement)) badGroup.push(`需求 ${requirement} 出现两次`);
         seen.set(requirement, entry);
-        if (entry.source !== 'ask_user_question') badSource.push(`需求 ${requirement} 的 source 是「${entry.source ?? '缺'}」`);
+        if (entry.source !== INTENT_CONFIRMATION_SOURCE && !isTestRouteSource(entry.source)) {
+          badSource.push(`需求 ${requirement} 的 source 是「${entry.source ?? '缺'}」`);
+        }
         if (!trimmed(entry.questionItemId)) badQuestion.push(`需求 ${requirement} 缺 questionItemId`);
         if (!trimmed(entry.question_ref)) badQuestion.push(`需求 ${requirement} 缺 question_ref`);
         if (!trimmed(entry.answer_ref)) badAnswer.push(`需求 ${requirement} 缺 answer_ref`);
@@ -510,7 +555,9 @@ export function judgeIntentConfirmations(model) {
       if (badGroup.length) {
         gaps.push(codeGap('intent_confirmation', `组级答复不能推进：${[...new Set(badGroup)].join('；')}；必须一条需求一个问答`));
       }
-      if (badSource.length) gaps.push(codeGap('intent_confirmation', `逐条确认必须来自真实提问（source=ask_user_question）：${badSource.join('；')}`));
+      if (badSource.length) {
+        gaps.push(codeGap('intent_confirmation', `逐条确认来源不可用（source 只接受 ask_user_question 或测试路线 test_simulated/test_e2e）：${badSource.join('；')}`));
+      }
       if (badQuestion.length) gaps.push(codeGap('intent_confirmation', `提问绑定不完整：${badQuestion.join('；')}`));
       if (badBinding.length) gaps.push(codeGap('intent_confirmation', `答复缺时点：${badBinding.join('；')}`));
 
@@ -625,12 +672,18 @@ export function judgeIntentConfirmations(model) {
 }
 
 // 闸的全部内容判据；调用方负责去重与格式化。
+// 小改动档裁掉固定 17 行表与 13 条 C 集合双向账；C 集合仅在交接包显式
+// 声明 `constraint_source` 时仍判。档位读不到按复杂档判，不放宽。
 export function judgeRequirementsGateContent(model) {
+  const small = levelFromSection(model?.decision?.levelSection) === 'small';
+  const declaredConstraint = Boolean(trimmed(model?.handoff?.head?.constraint_source));
   return [
     ...judgeGateActions(model),
-    ...judgeDenominatorIdentity(model),
+    ...judgeDenominatorIdentity(model, { small }),
     ...judgeIntentConfirmations(model),
-    ...judgeCoverageReport(model),
+    ...(small
+      ? (declaredConstraint ? constraintSetGaps(model) : [])
+      : judgeCoverageReport(model)),
   ];
 }
 

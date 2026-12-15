@@ -308,26 +308,38 @@ function implementation(f) {
 function reviewFixture(f, mutate=x=>x) {
   const rawRef='quality/reviews/owned-provider.output';put(f.taskPath,rawRef,JSON.stringify({findings:[],explanation:'Owned independent implementation readback.'}));
   const coverage={provider:'owned-independent',read:['actual_diff'],unread:[],undetermined:['business semantics not fully observed']};
-  const rec=mutate({version:'wh-review-result.v1',status:'available',outcome:'completed',task_id:'owned-task',stage:'build-code',review_scope:'phase',subject_kind:'phase',review_kind:null,phase_id:null,surface:'code',authoritative:false,
-    request:{stage:'build-code',review_scope:'phase',subject_kind:'phase',review_kind:null,phase_id:null,surface:'code',material_keys:['actual_diff'],material_id:'controlled-id',subject:{changed_files:['owned.mjs'],scope:'whole implementation'}},
+  const review = identity => ({version:'wh-review-result.v1',status:'available',outcome:'completed',task_id:'owned-task',...identity,authoritative:false,
+    request:{...identity,material_keys:['actual_diff'],material_id:'controlled-id',subject:{changed_files:['owned.mjs'],scope:'whole implementation'}},
     provider_results:[{provider:'owned-independent',status:'completed',execution:{parse_outcome:'ok'},raw_output_ref:rawRef}],material_coverage:[coverage],findings:[],discarded_facts:[{fact_kind:'provider_output_reused',reason:'same bytes retained by original owner'}]});
-  const ref='quality/reviews/owned-review.json';put(f.taskPath,ref,rec);
+  const shared={stage:'build-code',review_kind:null,surface:'code'};
+  const phase='quality/reviews/2026-12-14-001-build-code-phase-p1.json';
+  put(f.taskPath,phase,review({...shared,review_scope:'phase',subject_kind:'phase',phase_id:'P1'}));
+  const ref='quality/reviews/2026-12-14-002-build-code-terminal.json';
+  put(f.taskPath,ref,mutate(review({...shared,review_scope:'terminal',subject_kind:'worktree',phase_id:null})));
   const test=commandEvidence(f,'implementation','node --test owned.test.mjs',0);
   put(f.taskPath,test.output_ref,'TAP version 13\n# Controlled Node test output; not real external task acceptance.\nok 1 - owned behavioral observation\n1..1\n# tests 1\n# pass 1\n# fail 0\n');
-  put(f.taskPath,'facts.jsonl',JSON.stringify({record_kind:'stage',task_id:'owned-task',stage:'make-decision',source:'controlled actual make-decision implementation',evidence:{value:[test]},review_origin:'conducted',review_result_ref:{value:ref,reason:'Whole implementation independent review, actual raw provider source.'}})+'\n');
-  return {ref,rawRef};
+  put(f.taskPath,'facts.jsonl',JSON.stringify({record_kind:'stage',task_id:'owned-task',stage:'build-code',source:'controlled build-code implementation',evidence:{value:[test]},review_origin:'conducted',review_result_ref:ref})+'\n');
+  return {ref,rawRef,phase};
 }
 
 describe('final-chain report real consumer boundaries',()=>{
-  it('reads normal implementation/tests/review from a make-decision-only stage and real producer provider fields',async()=>{
-    const f=taskFixture();choice(f,'normal');implementation(f);reviewFixture(f);
+  it('reads normal tests and terminal review from build-code with indexed Phase coverage',async()=>{
+    const f=taskFixture();choice(f,'normal');implementation(f);const {phase}=reviewFixture(f);
     const value=await report(f);
     expect(value.level).toMatchObject({value:'normal',declared:true});
     expect(ringAt(value,7).state).toBe('completed');expect(ringAt(value,8).state).toBe('completed');expect(ringAt(value,9).state).toBe('completed');
     const basis=JSON.stringify(ringAt(value,9).basis);
     expect(basis).toContain('owned-provider.output');expect(basis).toContain('business semantics not fully observed');
     expect(basis).toContain('same bytes retained by original owner');
-    expect(readFileSync(join(f.taskPath,'facts.jsonl'),'utf8')).not.toContain('"stage":"build-code"');
+    rmSync(join(f.taskPath,phase));
+    expect(ringAt(await report(f),9).state).not.toBe('completed');
+  });
+  it('does not use decision-stage evidence to complete normal implementation testing or terminal review',async()=>{
+    const f=taskFixture();choice(f,'normal');implementation(f);reviewFixture(f);
+    const row=JSON.parse(readFileSync(join(f.taskPath,'facts.jsonl'),'utf8'));
+    put(f.taskPath,'facts.jsonl',JSON.stringify({...row,stage:'make-decision'})+'\n');
+    const value=await report(f);
+    for (const ring of [8,9]) expect(ringAt(value,ring).state).not.toBe('completed');
   });
   it.each([
     ['foreign task',r=>({...r,task_id:'other-task'})],
@@ -358,6 +370,13 @@ describe('final-chain report real consumer boundaries',()=>{
   it('declares a real selection without seven-source facts instead of demanding them',async()=>{
     const f=taskFixture();const refs=choice(f,'small');
     put(f.materialRoot,'decision-log.md',`## 级别与路线\n用户选择：small\n原 ref：${refs.choiceRef}\n`);
+    expect((await report(f)).level).toMatchObject({value:'small',declared:true,source:'level-declaration'});
+  });
+  // The v2 template records the level as `### 级别与路线` inside `## 1. 入口`.
+  // A reader that only accepts `##` would silently fall back to complex.
+  it('declares a real selection written under the v2 template subsection',async()=>{
+    const f=taskFixture();const refs=choice(f,'small');
+    put(f.materialRoot,'decision-log.md',`## 1. 入口\n### 级别与路线\n- 用户选择：small\n- 原 ref：${refs.choiceRef}\n`);
     expect((await report(f)).level).toMatchObject({value:'small',declared:true,source:'level-declaration'});
   });
   it('still keeps a selection without its own original ref undeclared',async()=>{
@@ -536,7 +555,7 @@ function runnerOriginalFixture() {
   put(f.taskPath,evidence.output_ref,output);
   const receiptRaw=readFileSync(join(f.taskPath,evidence.receipt_ref),'utf8');
   evidence.sha256=hash(receiptRaw);evidence.output_sha256=hash(output);
-  stageEvidence(f,'make-decision',[evidence]);
+  stageEvidence(f,'build-code',[evidence]);
   return {...f,evidence,receiptRaw,output};
 }
 describe('final-chain report real validator consumer',()=>{
@@ -570,7 +589,7 @@ describe('final-chain report real validator consumer',()=>{
   it('does not promote a non-test exit 0 and preserves a real failing test as failure',async()=>{
     const f=taskFixture();choice(f,'normal');stageEvidence(f,'make-decision',[commandEvidence(f,'not-test','node generate-document.mjs',0)]);
     expect(ringAt(await report(f),8).state).not.toBe('completed');
-    stageEvidence(f,'make-decision',[commandEvidence(f,'failing-test','node --test owned.test.mjs',1)]);
+    stageEvidence(f,'build-code',[commandEvidence(f,'failing-test','node --test owned.test.mjs',1)]);
     const failed=await report(f);expect(ringAt(failed,8).state).toBe('incomplete');expect(JSON.stringify(ringAt(failed,8).basis)).toContain('failing-test');
   });
   it('does not create virtual result references or outcomes for absent sources',async()=>{
@@ -682,6 +701,34 @@ describe('final-chain report real stage denominator sources',()=>{
     expect(m.stage_skip_rate).toBe(0);expect(m.stage_skip_denominator).toBe(1);expect(m.stage_skip_numerator).toBe(0);
     expect(m.declared_stages).toEqual(['make-decision']);expect(m.actual_stages.map(r=>typeof r==='string'?r:r.stage)).toEqual(['make-decision']);
     expect(m.stage_source_refs).toContain('facts.jsonl');
+  });
+  it('adds the installed build-code definition only on normal handoff, keeping the decision flow and excluding build-plan',async()=>{
+    const f=taskFixture();writerIdentity(f);choice(f,'normal');
+    const source='workflows/build-code/steps.json';
+    const decision='workflows/make-decision/flows/normal/steps.json';
+    await writeStageRow(f.taskPath,{stage:'make-decision',source:'quality/evidence/choice.md'});
+    await writeStageRow(f.taskPath,{stage:'build-code',source:'phase-progress-cursor'});
+    const value=await report({...f,workflowRoot:ROOT});
+    expect(value.workflow_metrics.declared_stages).toEqual(['make-decision','build-code']);
+    expect(value.workflow_metrics.stage_skip_denominator).toBe(2);
+    expect([...new Set(value.workflow_steps.map(step=>step.source))]).toEqual([decision,source]);
+    const steps=value.workflow_steps.filter(step=>step.stage==='build-code');
+    expect(steps.map(step=>step.step_slug)).toEqual(JSON.parse(readFileSync(join(ROOT,source),'utf8')).steps.map(step=>step.step_slug));
+    expect(steps.every(step=>step.state!=='completed')).toBe(true);
+  });
+  it('keeps a normal implementation readback bound to its own stage even with the right source and slug',async()=>{
+    const f=taskFixture();choice(f,'normal');controlledWorkflow(f);
+    const source='workflows/build-code/steps.json',slug='shared-slug';
+    const ref=humanEvent(f,{source,slug});
+    put(f.taskPath,ref,readFileSync(join(f.taskPath,ref),'utf8').replace('workflows/make-decision/flows/normal/SKILL.md#方法','workflows/build-code/SKILL.md#方法'));
+    const state=async owner=>{
+      put(f.taskPath,'facts.jsonl',['make-decision','build-code'].map(stage=>JSON.stringify({
+        record_kind:'stage',task_id:'owned-task',stage,evidence:{value:stage===owner?[{ref}]:[]}
+      })).join('\n')+'\n');
+      return (await report(f)).workflow_steps.find(item=>item.source===source&&item.step_slug===slug).state;
+    };
+    expect(await state('make-decision')).not.toBe('completed');
+    expect(await state('build-code')).toBe('completed');
   });
   it('uses three confirmed complex formal sources and actual rows, without turning flows or unstarted build-prd into stages',async()=>{
     const f=taskFixture();writerIdentity(f);choice(f,'complex');actualWorkflowSources(f,'complex');

@@ -4,6 +4,8 @@
   "files": [
     "SKILL.md",
     "references/graph-receipt.md",
-    "references/refusal-codes.md"
+    "references/refusal-codes.md",
+    "references/takeover-readback.md",
+    "references/workflow-consumers.md"
   ]
 }

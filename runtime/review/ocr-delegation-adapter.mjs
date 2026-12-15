@@ -1,4 +1,4 @@
-import { requiredReviewMode, TERMINAL_REVIEW_SCOPE } from "./review-policy.mjs";
+import { reviewContractFor, reviewModeForContract, TERMINAL_REVIEW_SCOPE } from "./review-policy.mjs";
 import { StringDecoder } from "node:string_decoder";
 import agNativeAdapter from "../../skills/third-review/lib/adapters/antigravity.mjs";
 import { createHealthRunner } from "../../skills/third-review/lib/health-runner.mjs";
@@ -604,8 +604,11 @@ function loadTrustedOcrConfig({ requestedStage = null } = {}) {
       || whReview.version !== 2 || !whReview.stages || typeof whReview.stages !== "object" || Array.isArray(whReview.stages))) {
     throw new Error("workflowhub host wh_review must be version 2 with stages");
   }
+  if (whReview && Object.hasOwn(whReview, "non_stage")) {
+    throw new Error("workflowhub host wh_review.non_stage is retired; declare the task-maker contract under wh_review.stages.task-maker");
+  }
   if (whReview && (Object.hasOwn(whReview, "profiles") || Object.hasOwn(whReview, "priority")
-      || Object.keys(whReview).some((key) => !["version", "stages", "non_stage"].includes(key)))) {
+      || Object.keys(whReview).some((key) => !["version", "stages"].includes(key)))) {
     throw new Error("workflowhub host wh_review contains unsupported provider declarations or fields");
   }
   return { config, attachmentRoot, whReview, requestedStage };
@@ -614,28 +617,31 @@ function loadTrustedOcrConfig({ requestedStage = null } = {}) {
 export function resolveTrustedOcrRoute(whReview, stage, reviewTrack, reviewKind, reviewScope) {
   if (!whReview || stage !== "build-code" || reviewTrack !== null || reviewKind !== null
       || !["phase", TERMINAL_REVIEW_SCOPE, "integration"].includes(reviewScope)) return null;
-  const configured = whReview.stages[stage];
+  // The code face has two contract routes: `code-phase` owns every Phase review
+  // and `terminal` owns the terminal review. The OCR entry keeps the
+  // `build-code` stage identity (terminal is expressed by `review_scope`), so
+  // the contract — not the callable stage id — chooses the provider list. The
+  // isolated integration candidate borrows the code-phase route.
+  const contract = reviewContractFor({ stage, review_track: null, review_kind: null,
+    review_scope: reviewScope === "integration" ? "phase" : reviewScope });
+  const configured = whReview.stages?.[contract];
   if (!configured) return null;
-  const label = `workflowhub host wh_review.stages.${stage}`;
+  const label = `workflowhub host wh_review.stages.${contract}`;
   if (Object.hasOwn(configured, "minimum_heterologous")) {
     throw new Error(`${label}.minimum_heterologous is retired; remove it from the active route configuration`);
   }
   if (typeof configured !== "object" || Array.isArray(configured)
-      || Object.keys(configured).some((key) => !["initial", "closure", "mode"].includes(key))) {
+      || Object.keys(configured).some((key) => !["initial", "mode"].includes(key))) {
     throw new Error(`${label} is invalid`);
-  }
-  const requiredMode = stage === "build-code" && reviewScope === "integration"
-    ? "full_only" // Preserve the existing isolated candidate route; no active integration identity is added.
-    : requiredReviewMode({stage, review_scope: reviewScope});
-  if (!["full_only", "single_round"].includes(configured.mode) || configured.closure !== undefined) {
-    throw new Error(`${label}.mode must be ${requiredMode}`);
   }
   if (!Array.isArray(configured.initial) || configured.initial.length === 0
       || new Set(configured.initial).size !== configured.initial.length
       || configured.initial.some((provider) => typeof provider !== "string" || !OCR_PROVIDER_ID.test(provider))) {
     throw new Error(`${label}.initial must be a non-empty unique supported provider list`);
   }
-  return { initial: [...configured.initial], mode: requiredMode };
+  // The round policy is derived from the contract, never read from config.
+  const mode = reviewScope === "integration" ? "full_only" : reviewModeForContract(contract);
+  return { initial: [...configured.initial], mode };
 }
 
 function selectTrustedOcrProviders(configPath, route) {

@@ -546,7 +546,7 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     const mapSha = sha256(Buffer.from(canonical, 'utf8'));
     const display = {
       id: 'display-001', version: 'v1', displayed_at: '2026-12-13T12:00:00+08:00', host: 'controlled-host',
-      sha256: mapSha, rows: [['任务', '一句话目的', 'task 文件']],
+      map_sha256: mapSha, rows: [['任务', '一句话目的', 'task 文件']],
     };
     // The map binds to the same reply version the confirmation cites.
     const answeredVersion = 'v1';
@@ -583,14 +583,14 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     // 首写门现在读第 2 步批次与复算回执的内容：空 replies／空 mapping 的批次不能解锁首写。
     writeBatch(c, 'step2-replies', {
       schema_version: 'step2-replies.v1', answered_version: answeredVersion,
-      display: { id: 'batch-001', version: answeredVersion, sha256: display.sha256, displayed_at: display.displayed_at, host: display.host, rows: [['来源', '原话', '意图', '判据']] },
+      display: { id: 'batch-001', version: answeredVersion, sha256: display.map_sha256, displayed_at: display.displayed_at, host: display.host, rows: [['来源', '原话', '意图', '判据']] },
       source_set: ['R01', 'R02'], source_index_ref: 'quality/evidence/decision-log-refs/requirement-index.md',
       source_index_sha256: sha256(readFileSync(join(c.taskDir, 'quality/evidence/decision-log-refs/requirement-index.md'))),
       replies: ['R01', 'R02'].map(id => {
         const bytes = `answer ${id}\n`;
         c.put(`quality/evidence/decision-log-refs/talk/reply-batch-001-${id}.md`, bytes);
         return { id, answer: `answer ${id}`, version: answeredVersion,
-          display_sha256: display.sha256, reply_ref: `quality/evidence/decision-log-refs/talk/reply-batch-001-${id}.md`, reply_sha256: sha256(Buffer.from(bytes, 'utf8')) };
+          display_sha256: display.map_sha256, reply_ref: `quality/evidence/decision-log-refs/talk/reply-batch-001-${id}.md`, reply_sha256: sha256(Buffer.from(bytes, 'utf8')) };
       }),
     });
     writeBatch(c, 'breakdown-recompute', { schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader', source_sha256: 'a'.repeat(64),
@@ -616,14 +616,14 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     writeBatch(c, 'prd-map', { schema_version: 'prd-map.v1', task_id: c.id, version: 'v1', rows, map_sha256: mapSha, sha256: mapSha, display, answered_version: answeredVersion });
     writeBatch(c, 'step2-replies', {
       schema_version: 'step2-replies.v1', answered_version: answeredVersion,
-      display: { id: 'batch-001', version: answeredVersion, sha256: display.sha256, displayed_at: display.displayed_at, host: display.host, rows: [['来源', '原话', '意图', '判据']] },
+      display: { id: 'batch-001', version: answeredVersion, sha256: display.map_sha256, displayed_at: display.displayed_at, host: display.host, rows: [['来源', '原话', '意图', '判据']] },
       source_set: ['R01', 'R02'], source_index_ref: 'quality/evidence/decision-log-refs/requirement-index.md',
       source_index_sha256: sha256(readFileSync(join(c.taskDir, 'quality/evidence/decision-log-refs/requirement-index.md'))),
       replies: ['R01', 'R02'].map(id => {
         const bytes = `answer ${id}\n`;
         c.put(`quality/evidence/decision-log-refs/talk/reply-batch-001-${id}.md`, bytes);
         return { id, answer: `answer ${id}`, version: answeredVersion,
-          display_sha256: display.sha256, reply_ref: `quality/evidence/decision-log-refs/talk/reply-batch-001-${id}.md`, reply_sha256: sha256(Buffer.from(bytes, 'utf8')) };
+          display_sha256: display.map_sha256, reply_ref: `quality/evidence/decision-log-refs/talk/reply-batch-001-${id}.md`, reply_sha256: sha256(Buffer.from(bytes, 'utf8')) };
       }),
     });
     writeBatch(c, 'breakdown-recompute', { schema_version: 'breakdown-recompute.v1', reader_id: 'independent-reader', source_sha256: 'a'.repeat(64),
@@ -651,7 +651,7 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
     // 只有 {id,answer,version}、没有 reply_ref/sha 的「答复」不是同版真答原件。
     writeBatch(c, 'step2-replies', {
       schema_version: 'step2-replies.v1', answered_version: answeredVersion,
-      display: { id: 'batch-001', version: answeredVersion, sha256: display.sha256, displayed_at: display.displayed_at, host: display.host, rows: [['来源', '原话', '意图', '判据']] },
+      display: { id: 'batch-001', version: answeredVersion, sha256: display.map_sha256, displayed_at: display.displayed_at, host: display.host, rows: [['来源', '原话', '意图', '判据']] },
       source_set: ['R01', 'R02'], source_index_ref: 'quality/evidence/decision-log-refs/requirement-index.md',
       source_index_sha256: sha256(readFileSync(join(c.taskDir, 'quality/evidence/decision-log-refs/requirement-index.md'))),
       replies: ['R01', 'R02'].map(id => ({ id, answer: `answer ${id}`, version: answeredVersion })),
@@ -693,7 +693,7 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
   });
 
   it('the pure judgment refuses a display that hashes another map and a confirmation older than the display', () => {
-    const { rows, mapSha, display } = { rows: [{ task: 'T01', purpose: 'p', file: 'tasks/T01.md' }], mapSha: sha256('map'), display: { id: 'd1', version: 'v1', displayed_at: '2026-12-14T00:00:00+08:00', host: 'h', sha256: 'b'.repeat(64) } };
+    const { rows, mapSha, display } = { rows: [{ task: 'T01', purpose: 'p', file: 'tasks/T01.md' }], mapSha: sha256('map'), display: { id: 'd1', version: 'v1', displayed_at: '2026-12-14T00:00:00+08:00', host: 'h', map_sha256: 'b'.repeat(64) } };
     const refs = {
       map: { ref: 'm', readable: true }, display: { ref: 'd', readable: true },
       step2: { ref: 's', readable: true }, recompute: { ref: 'r', readable: true },
@@ -706,22 +706,22 @@ describe('ORACLE-P24-FIRST-WRITE 确认前两个保存入口都写不出，确�
       refs,
     };
     const mismatched = judgePrdFirstWrite(base).gaps.join('\n');
-    expect(mismatched).toContain('display.sha256 与 map.sha256 不相等');
-    const older = judgePrdFirstWrite({ ...base, display: { ...display, sha256: mapSha } }).gaps.join('\n');
+    expect(mismatched).toContain('display.map_sha256 与 map.map_sha256 不相等');
+    const older = judgePrdFirstWrite({ ...base, display: { ...display, map_sha256: mapSha } }).gaps.join('\n');
     expect(older).toContain('早于本次展示');
-    const rejected = judgePrdFirstWrite({ ...base, display: { ...display, sha256: mapSha }, decisionText: '## 方案调研与确认\n- 结论：否决当稿\n' }).gaps.join('\n');
+    const rejected = judgePrdFirstWrite({ ...base, display: { ...display, map_sha256: mapSha }, decisionText: '## 方案调研与确认\n- 结论：否决当稿\n' }).gaps.join('\n');
     expect(rejected).toContain('不是「认可当稿」');
-    const good = judgePrdFirstWrite({ ...base, display: { ...display, sha256: mapSha },
+    const good = judgePrdFirstWrite({ ...base, display: { ...display, map_sha256: mapSha },
       confirmations: [{ ref: 'c', value: { created_at: '2026-12-14T00:00:01+08:00', reply: '确认 d1 版 v1 骨架' } }] });
     expect(good.gaps).toEqual([]);
     // 负例：四列地图、缺展示回执、任务文件不在地图里。
-    const fourColumns = judgePrdFirstWrite({ ...base, display: { ...display, sha256: mapSha },
+    const fourColumns = judgePrdFirstWrite({ ...base, display: { ...display, map_sha256: mapSha },
       map: { ...base.map, rows: [{ task: 'T01', purpose: 'p', file: 'tasks/T01.md', owner: 'x' }] },
       confirmations: [{ ref: 'c', value: { created_at: '2026-12-14T00:00:01+08:00', reply: '确认 d1 版 v1' } }] }).gaps.join('\n');
     expect(fourColumns).toContain('不是恰三列');
     const noDisplay = judgePrdFirstWrite({ ...base, display: null, confirmations: [] }).gaps.join('\n');
     expect(noDisplay).toContain('没有 display 展示回执');
-    const outsideMap = judgePrdFirstWrite({ ...base, display: { ...display, sha256: mapSha }, targetName: 'tasks/T09-other.md',
+    const outsideMap = judgePrdFirstWrite({ ...base, display: { ...display, map_sha256: mapSha }, targetName: 'tasks/T09-other.md',
       targetText: 'x', confirmations: [{ ref: 'c', value: { created_at: '2026-12-14T00:00:01+08:00', reply: '确认 d1 版 v1' } }] }).gaps.join('\n');
     expect(outsideMap).toContain('不在证据区地图');
   });

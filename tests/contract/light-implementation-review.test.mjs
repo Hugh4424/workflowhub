@@ -106,7 +106,7 @@ async function fixture() {
   writeFileSync(join(hostDir, "config.json"), JSON.stringify({
     task_dir: root,
     third_review: { command: [process.execPath], config: configPath, attachment_root: attachmentRoot },
-    wh_review: { version: 2, stages: { "build-code": { initial: ["codex/luna"], mode: "full_only" } } },
+    wh_review: { version: 2, stages: { "code-phase": { initial: ["codex/luna"], mode: "full_only" } } },
   }));
   const task = openTask(taskDir, { projectName: "workflowhub", taskId });
   const workspace = await openCurrentTaskWorkspace(task);

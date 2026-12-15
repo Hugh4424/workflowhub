@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
-import { breakdownArtifactCheck, firstCardInput, formalIntentChanges, requirementsDiscoveryGateGaps } from "./check-stage-steps.mjs";
+import { breakdownArtifactCheck, firstCardInput, installedSkillBytes, formalIntentChanges, requirementsDiscoveryGateGaps } from "./check-stage-steps.mjs";
 
 import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -65,7 +65,6 @@ function declaredLevel({ taskPath, materialRoot }) {
   const level = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: WORKFLOW_ROOT })?.level ?? null;
   return level?.declared === true ? level.value : null;
 }
-
 
 // P9/T004: a planning task's own PRD and its named task files. This is the
 // narrow producer surface the decision log's planning type authorises; it is
@@ -396,7 +395,7 @@ function selectPlanningConfirmation({ taskPath }) {
 
 // One reading for both the confirm branch and the save judgment: classify each
 // cited ref by the P24 name contract, read the bytes and keep the first readable
-// ref of each class. A display receipt is preferred when its id and sha256 agree
+// ref of each class. A display receipt is preferred when its id and map_sha256 agree
 // with the map's embedded `display`; the map may also name its own ref.
 function readPlanningSupplies({ taskPath, confirmation }) {
   const refs = Array.isArray(confirmation?.value?.material_refs)
@@ -419,7 +418,7 @@ function readPlanningSupplies({ taskPath, confirmation }) {
     displayReads.unshift(read);
   }
   byKind.display = displayReads.find((read) => read.ok && wanted && isPlainObject(read.value)
-      && read.value.id === wanted.id && read.value.sha256 === wanted.sha256)
+      && read.value.id === wanted.id && read.value.map_sha256 === wanted.map_sha256)
     ?? displayReads.find((read) => read.ok)
     ?? displayReads[0];
   return { byKind, unreadable };
@@ -476,10 +475,10 @@ function planningConfirmGaps({ taskPath, materialRoot, materialRefs, reply, deci
   }
   if (display) {
     if (!isText(display.id)) versionGaps.push("display 缺批次 id");
-    if (!isDigest(display.sha256)) versionGaps.push("display.sha256 不是 64 位十六进制");
+    if (!isDigest(display.map_sha256)) versionGaps.push("display.map_sha256 不是 64 位十六进制");
     const canonicalSha = rows?.length ? sha256(Buffer.from(canonicalMapText(rows), "utf8")) : null;
     if (canonicalSha && map.map_sha256 !== canonicalSha) versionGaps.push("地图 map_sha256 与当前三列行规范字节不相等（地图被改过，展示与地图不再是同一版）");
-    if (canonicalSha && display.sha256 !== canonicalSha) versionGaps.push("display.sha256 与地图件当前三列行摘要不相等（确认指向的是另一版展示）");
+    if (canonicalSha && display.map_sha256 !== canonicalSha) versionGaps.push("display.map_sha256 与地图件当前三列行摘要不相等（确认指向的是另一版展示）");
     if (isText(display.id) && !String(reply ?? "").includes(display.id)) versionGaps.push(`答复没有引用本次展示 id「${display.id}」；答的是另一版`);
     if (isText(map.version) && !wholeWordIn(reply, map.version)) versionGaps.push(`答复没有引用地图版本「${map.version}」`);
   }
@@ -604,11 +603,11 @@ function planningSaveGaps({ taskPath, materialRoot, targetName = "prd.md", bytes
       + "要求修改／拒绝的原答照存，但不得授权保存"];
   }
   // Exhibit: the map file, its display and the current three-column rows must be
-  // one version (P24's `map_sha256` and `display.sha256` binding).
+  // one version (P24's `map_sha256` and `display.map_sha256` binding).
   if (display && Array.isArray(candidate.map.rows) && candidate.map.rows.length) {
     const canonicalSha = sha256(Buffer.from(canonicalMapText(candidate.map.rows), "utf8"));
-    if (candidate.map.map_sha256 !== canonicalSha || display.sha256 !== canonicalSha) {
-      return [`PLANNING_SAVE_EXHIBIT_DRIFT: 展品与当前三列行不是同一版（display.sha256=${display.sha256 ?? "缺"}，`
+    if (candidate.map.map_sha256 !== canonicalSha || display.map_sha256 !== canonicalSha) {
+      return [`PLANNING_SAVE_EXHIBIT_DRIFT: 展品与当前三列行不是同一版（display.map_sha256=${display.map_sha256 ?? "缺"}，`
         + `map.map_sha256=${candidate.map.map_sha256 ?? "缺"}，当前三列行=${canonicalSha}）`];
     }
   }
@@ -1801,6 +1800,33 @@ export function buildGateResultArtifact({ taskId, taskPath, worktreeRoot, receip
   };
 }
 
+// The reader stays read-only. The authenticated capture owns the immutable
+// source snapshot, shared across steps by digest. Its command output remains
+// the requested section, and the receipt continues to name those exact bytes.
+async function archiveStepSource(context, stage, captured) {
+  const { argv, cwd, exit_code: exit } = captured;
+  if (exit !== 0 || !Array.isArray(argv) || !argv.some(arg => arg.startsWith("--read-step-skill="))
+      || !/^node(?:\.exe)?$/.test(basename(argv[0]))
+      || resolve(cwd, argv[1]) !== join(WORKFLOW_ROOT, "tools/cli/check-stage-steps.mjs")) return null;
+  const task = context.task;
+  const ref = relative(task.taskPath, resolve(task.taskPath, captured.output_ref)).split(sep).join("/");
+  if (!ref.startsWith("quality/tests/")) throw new Error("step read output outside task captures");
+  const { event, section } = JSON.parse(task.readRecord(ref));
+  if (event?.stage !== stage || !argv.includes(`--step=${event.step}`)
+      || !argv.some(arg => arg.startsWith("--task-path=") && realpathSync(arg.slice("--task-path=".length)) === realpathSync(task.taskPath)) || !section?.anchor
+      || !(argv.includes(`--read-step-skill=${event.skill_path}#${section.anchor}`)
+        || argv.includes(`--read-step-skill=${event.skill_path}`))) {
+    throw new Error("step read identity differs from the captured command");
+  }
+  const original = installedSkillBytes(WORKFLOW_ROOT, event.skill_path);
+  if (original.length !== event.bytes || sha256(original) !== event.sha256) {
+    throw new Error(`step source changed during capture: ${event.skill_path}`);
+  }
+  const snapshot = `quality/evidence/step-skills/${event.sha256}.md`;
+  await task.createRecord(snapshot, original);
+  return snapshot;
+}
+
 async function recordBuildCodeCommandEvidence(context, receipt) {
   return withLock(context.task.taskPath, "workflowhub-build-code-row", async () => {
     const current = currentBuildCodeRow(readTaskFacts(context.task.taskPath));
@@ -1960,12 +1986,9 @@ function newFeatureContextFor(context, decisionLog) {
   return { decision_log: typeof decisionLog === "string" ? decisionLog : null, ...readNewFeatureAnchorTable(context.workspace?.worktreeRoot) };
 }
 
-// T004 P4 gap: the small route has no dispatch-time readiness entry of its own.
-// It reuses this same build-code first-write entry (`run --action=execute`), which
-// already refuses bad materials before the phase_progress cursor is written. The
-// extra check below only reads the display/confirm host-gate receipts the small
-// route produced before confirmation, and refuses the cursor when they are absent
-// or no longer bind the current materials. No new command, flag or ledger.
+// Both handoffs bind the displayed and confirmed bytes. The small route owns
+// its existing dispatch check. Ordinary work uses the current Phase's feature
+// determination in readiness, before a cached pass or a first cursor write.
 const HOST_GATE_RECEIPT_POINTS = Object.freeze(["display", "confirm"]);
 function hostGateReceiptPath(taskPath, phaseId, point) {
   return join(taskPath, "quality", "tests", `host-gate-${phaseId}-${point}.output`);
@@ -1977,30 +2000,47 @@ function readHostGateReceipt(path) {
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error(`receipt 不是单一普通文件: ${path}`);
   return readFileSync(path, "utf8");
 }
-function hostGateReceiptProblems({ taskPath, materialRoot, phaseId, phaseRef }) {
+function hostGateReceiptProblems({ taskPath, materialRoot, phaseId, phaseRef, normal = false }) {
   const inputs = ["spec.md", "phases/index.md", phaseRef, "decision-log.md"];
   const current = Object.fromEntries(inputs.map((rel) => {
     try { return [rel, sha256(readFileSync(join(materialRoot, rel)))]; }
     catch { return [rel, null]; }
   }));
   const problems = [];
+  let displayTime;
   for (const point of HOST_GATE_RECEIPT_POINTS) {
     const ref = hostGateReceiptPath(taskPath, phaseId, point);
     let text;
     try { text = readHostGateReceipt(ref); }
     catch (error) { problems.push(`${point} receipt 不可读（${error.message}）: ${ref}`); continue; }
     if (text === null) { problems.push(`${point} receipt 不存在: ${ref}`); continue; }
-    const lines = text.split("\n");
+    const lines = text.split(/\r?\n/);
     // An exact line only: the precondition lines also end in `: exit=0`, so an
     // `includes("exit=0")` would accept a display that only proves a probe ran.
     if (!lines.some((line) => line.trim() === "exit=0")) problems.push(`${point} receipt 缺独立 exit=0 行: ${ref}`);
     const cwd = /^cwd:\s*(.+)$/m.exec(text)?.[1]?.trim();
     if (cwd !== materialRoot) problems.push(`${point} receipt cwd 不是声明材料根 ${materialRoot}（实为 ${cwd ?? "无"}）: ${ref}`);
     const argv = /^argv:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? "";
-    // The confirm receipt may record the shasum comparison instead of the gate
-    // command (the P4 receipt contract allows that); only the display receipt is
-    // the gate run, so only it must carry the declared material root in argv.
-    if (point === "display") {
+    if (normal) {
+      const stamp = Date.parse(/^started_at:[ \t]*(.+)$/m.exec(text)?.[1] ?? "");
+      if (!Number.isFinite(stamp) || (point === "confirm" && stamp < displayTime)) {
+        problems.push(`${point} receipt started_at 缺失、无效或早于展示: ${ref}`);
+      }
+      if (point === "display") displayTime = stamp;
+      for (const field of ["argv:", "cwd:", "exit=", "material_sha256:", "started_at:"]) {
+        if (lines.filter(line => line.trim().startsWith(field)).length !== 1) problems.push(`${point} receipt ${field} 必须唯一: ${ref}`);
+      }
+      const comparison = point === "confirm" && argv === `shasum -a 256 ${inputs.join(" ")}`;
+      if (!comparison) {
+        const suffix = ` --material-root ${materialRoot} --stage=make-decision`;
+        if (!argv.endsWith(suffix) || !/^(?:\/.*\/)?node \/.*\/tools\/cli\/run-checks\.mjs$/.test(argv.slice(0, -suffix.length))) {
+          problems.push(`${point} receipt argv 非本材料根的门命令或确认比对命令: ${ref}`);
+        }
+        for (const rel of inputs.slice(0, 3)) {
+          if (!lines.includes(`test -f ${rel}: exit=0`)) problems.push(`${point} receipt 缺前置检查 ${rel}: ${ref}`);
+        }
+      }
+    } else if (point === "display") {
       const root = /--material-root\s+(\S+)/.exec(argv)?.[1];
       if (root !== materialRoot) problems.push(`display receipt argv --material-root 与声明材料根逐字不等 ${materialRoot}（实为 ${root ?? "无"}）: ${ref}`);
       // A 0 from the diagnostic reader (no `--stage`) is not a pass; require the
@@ -2035,13 +2075,12 @@ function hostGateReceiptProblems({ taskPath, materialRoot, phaseId, phaseRef }) 
 // task went through the small gate, so a receipt-bearing task is still gated.
 // Named limit: a task with no readable level and no receipt is not identifiable as
 // the small route here; the P4 card records that gap with its owner/recovery.
-function assertHostGateReceiptsForSmallChange(context, materials, phaseId) {
+function assertHostGateReceiptsForSmallChange(context, materials, phaseId, level) {
   const materialRoot = context.artifacts?.root;
   if (typeof materialRoot !== "string") throw new Error("HOST-GATE-RECEIPT-INVALID: 读不到本次材料根");
   const phaseRef = phaseFilesFromIndex(materials["phases/index.md"])
     .find((ref) => ref.match(/^phases\/(P[1-9][0-9]*)(?:-|\.md$)/)?.[1] === phaseId);
   if (!phaseRef) throw new Error(`HOST-GATE-RECEIPT-INVALID: 索引里读不到 ${phaseId} 的 Phase 卡`);
-  const level = declaredLevel({ taskPath: context.task.taskPath, materialRoot });
   if (level !== "small") {
     const receiptPresent = ["display", "confirm"].some((point) => {
       try { lstatSync(hostGateReceiptPath(context.task.taskPath, phaseId, point)); return true; }
@@ -2055,7 +2094,7 @@ function assertHostGateReceiptsForSmallChange(context, materials, phaseId) {
     { code: "HOST_GATE_RECEIPT_INVALID" });
 }
 
-async function evaluateBuildCodeReadiness(context, materials, phaseId, changeScope) {
+async function evaluateBuildCodeReadiness(context, materials, phaseId, changeScope, firstNormalDispatch) {
   const spec = materials["spec.md"], index = materials["phases/index.md"];
   const phases = Object.fromEntries(Object.entries(materials).filter(([file]) =>
     file.startsWith("phases/") && file !== "phases/index.md"));
@@ -2073,6 +2112,15 @@ async function evaluateBuildCodeReadiness(context, materials, phaseId, changeSco
     require_new_feature: true, new_feature_context: newFeatureContextFor(context, materials["decision-log.md"]),
     phase_id: phaseId, changeScope });
   if (!parsed.ok) throw new Error(`ORACLE-PHASE-READINESS: ${parsed.errors.join("; ")}`);
+  const feature = parsed.facts.new_feature;
+  if (firstNormalDispatch && feature.applies && !feature.pure_query.declared
+      && (feature.basis.phase_scope.includes(phaseId) || feature.blocks.some(block => block.phase === phaseId))) {
+    const problems = hostGateReceiptProblems({ taskPath: context.task.taskPath, materialRoot: context.artifacts.root,
+      phaseId, phaseRef: phaseFile, normal: true });
+    if (problems.length) throw Object.assign(
+      new Error(`HOST-GATE-RECEIPT-INVALID: 普通新功能 ${phaseId} 交接回执无效：${problems.join("；")}`),
+      { code: "HOST_GATE_RECEIPT_INVALID" });
+  }
   if (table.error) throw new Error(`ORACLE-PHASE-READINESS: ${phaseFile} readiness ${table.error}`);
   if (!table.rows.length) throw new Error(`ORACLE-PHASE-READINESS: ${phaseFile} readiness table has no probe rows (missing probe; owner=计划负责人)`);
   const readinessRows = table.rows.map((row) => Object.freeze({ ...row, kind: readinessMode(row.mode) }));
@@ -2371,7 +2419,8 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     // The small route's first-write gate reuses this entry: the receipt check runs
     // before the readiness original and before the cursor row, so a refusal leaves
     // facts.jsonl byte-identical and writes no business file.
-    assertHostGateReceiptsForSmallChange(context, materials, inputCursor.phase_id);
+    const level = declaredLevel({ taskPath: context.task.taskPath, materialRoot: context.artifacts.root });
+    assertHostGateReceiptsForSmallChange(context, materials, inputCursor.phase_id, level);
     const currentRow = buildCodeRowForPhase(readTaskFacts(context.task.taskPath), inputCursor.phase_id);
     const cursor = currentRow?.phase_progress;
     const samePhaseBase = cursor?.phase_id === inputCursor.phase_id && typeof cursor.base_head === "string" && GIT_OID.test(cursor.base_head)
@@ -2384,7 +2433,8 @@ async function writeBuildCodePhaseProgressCursor(context, inputCursor) {
     // become this Phase's start; the cursor below reuses it, never re-reads HEAD.
     const changeScope = await capturePreExecutionTaskChangeScope({ workspace: context.workspace,
       baseline: baseHead, taskId: context.identity.taskId });
-    const readiness = await evaluateBuildCodeReadiness(context, materials, inputCursor.phase_id, changeScope);
+    const readiness = await evaluateBuildCodeReadiness(context, materials, inputCursor.phase_id, changeScope,
+      level === "normal" && !cursor);
     // P2/T009: the pair write-set decision sits at the start gate, between the
     // readiness original (an existing product) and the cursor row. A refused start
     // therefore leaves facts.jsonl byte-identical.
@@ -3516,7 +3566,12 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
       throw error;
     }
     if (values.stage === "build-code") await recordBuildCodeCommandEvidence(context, captured);
-    return captured;
+    try {
+      const snapshot = await archiveStepSource(context, values.stage, captured);
+      return snapshot ? { ...captured, skill_original_ref: snapshot } : captured;
+    } catch (error) {
+      throw Object.assign(error, { output_ref: captured.output_ref, receipt_ref: captured.receipt_ref });
+    }
   }
   if (command === "confirm") {
     const fields = input ?? { stage: values.stage, decision: values.decision, reply: values["reply-text"], materialRefs: values["material-ref"] === undefined ? [] : [values["material-ref"]] };

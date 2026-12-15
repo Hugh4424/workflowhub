@@ -8,9 +8,11 @@
     "scripts/check-reader-record.mjs",
     "scripts/check-authoring-budget.mjs",
     "scripts/build-decision-baseline.mjs",
+    "references/steps.md",
     "references/authoring-contract.md",
     "references/card-executable-properties.md",
-    "references/merge-rule-history.md"
+    "references/merge-rule-history.md",
+    "references/source-and-deviations.md"
   ],
   "sources": [
     {

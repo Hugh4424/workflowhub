@@ -20,7 +20,7 @@
 
 spec-maker 的接入身份为 `materials.unit=spec-maker`、`surface=unit/spec-maker`，
 真实发生地为 `stage=make-decision`、`review_track=detail`，仍用该地配置选源。
-合同内容读本单元自己的 `contracts/spec-maker.md`，`unit_material` 为
+合同内容读本单元自己的 `contracts/phase.md`（spec-maker 单元分支），`unit_material` 为
 `{spec_increment, convergence_card, intent_translation, route}`；审查在规格定稿后、Phase 前发生。
 身份与 stage 不互换；本普通作者不产 PRD，不能混入规划 PRD 或要求额外产物。
 旧 `{spec, phase_authorities, phase_index}` 只作历史兼容；代码登记未就绪时只停该调用回原接线 owner，

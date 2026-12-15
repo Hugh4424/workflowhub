@@ -49,10 +49,13 @@ test("AC-P6-004 task-breakdown 四段标为唯一派发准备契约并指回内�
 
 test("AC-P6-004 spec-maker 第 5 步完成信号含下游可开工实证", () => {
   const text = read("skills/spec-maker/SKILL.md");
-  const step = between(text, "### 5. 写规格增量并核交付（N-035）", "### 6. 同源 + 异源双路审查");
+  // 正本回 AC-P5-002：第 5 步自己写规格增量并核交付，其后是第 6 步独立 Phase；
+  // 完成信号仍要求「下游可开工实证」。
+  const step = between(text, "### 5. 写规格增量并核交付（N-035）", "### 6. 独立 Phase");
   expect(step, "第 5 步完成信号缺「下游可开工实证」").toContain("下游可开工实证");
-  for (const token of ["首个实现动作", "首条验法", "一处未定", "原答落证据根"]) {
+  for (const token of ["首个实现动作", "首条验法", "未定处", "原答留证"]) {
     expect(step, `下游可开工实证缺「${token}」`).toContain(token);
   }
-  expect(step, "第 5 步仍只到文件能打开").toContain("增量可原文粘贴");
+  // 同一位置仍要求逐格可追，即完成信号不止于「文件能打开」。
+  expect(step, "第 5 步仍只到文件能打开").toContain("11 格逐格可追");
 });

@@ -3,6 +3,7 @@
   "skill": "stage-reflection",
   "files": [
     "SKILL.md",
+    "references/cost-ledger.md",
     "references/experience-landing.md"
   ]
 }

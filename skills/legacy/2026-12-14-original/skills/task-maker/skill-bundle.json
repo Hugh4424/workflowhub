@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "skill": "task-maker",
+  "files": [
+    "SKILL.md",
+    "references/role-and-dispatch.md"
+  ]
+}

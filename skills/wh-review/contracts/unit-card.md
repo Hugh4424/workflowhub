@@ -2,7 +2,7 @@
 
 这一面收两张卡：`decision-maker` 的决策包卡与 `phase-maker` 的 Phase 卡。
 它只声明本面差异与取意图位置；共用十二问、五项通用标准与结果卡只读
-`skills/wh-review/SKILL.md`，本文件不复制第二套问句。
+`skills/wh-review/references/questions-and-faces.md`，本文件不复制第二套问句。
 调用处在 `skills/decision-maker/SKILL.md` 与 `skills/phase-maker/SKILL.md`，
 两处只写 `unit=decision-maker`／`unit=phase-maker` 与本文指针。
 
@@ -11,7 +11,7 @@
 - 面名：`unit/card`；实际单元由调用处声明，一张卡只归一个单元。
 - 审查对象是卡本身（决策包卡或 Phase 卡）与它的当前材料，不是代码、不是运行结果。
 
-作者先在产物就绪动作执行 `skills/wh-review/SKILL.md#author-review-dispatch`；
+作者先在产物就绪动作执行 `skills/wh-review/references/dispatch-and-records.md#author-review-dispatch`；
 真实单元、stage 配置与实际结果 surface 读取该处映射，本文的 unit/card 或 unit/section
 是语义合同名，不取代真实作者身份。
 
@@ -21,12 +21,12 @@
 - `intent_translation`：所属包的意图翻译，逐字取自 `decision-log.md#p3` 或 `#p11` 的包表右列；由交付方在派发前写，审查者只读。
 - `source_refs`：原文三件与六列的指针（`文件.md#标题` 或任务原件路径），逐条一行；不是作者推演；必要原文字节须在包内声明路径可读，不以孤立 ref 冒已送达。
 - `context_packet`：派发者填的上下文包及其包内可读原件路径；裸指针不能冒已读。
-- `principle_source`（**必填**）：原则原文的位置指针加摘要，形态固定为 `specs/Principles/README.md#<锚> sha256=<64 位小写十六进制>`。它只装位置、不装正文；**派发者填这一个**。
-- `principle_text`（**必填、入口生成，派发者不填**）：入口按 `principle_source` 的三段解析链切出来的**那一条**原则正文——按锚在 README 定位到 `P-00X` 那一行 → 从该行取出组文件名与子锚 → 去组文件按子锚切出该条（标题、一句判真假、什么算违反）。**只送命中的那一条**，不送十五条，不送整份组文件。它由入口生成，所以派发者填它会被 `MATERIAL_FORBIDDEN` 拒；传入 `principle_source` 时入口自动生成。
-- `principle_check`（**必填**）：**作者**按 `principle_source` 指针打开原文核对后的结论，三段齐：命中哪条原则（给 `P-` 编号）→ 这条意图或设计为什么撞上它 → 怎么改或为什么不该改。它不是十五条的抄本，也不是审查者自己的判断；缺它按缺材料记，不记通过。
+- `principle_source`（**必填**）：原则原文的位置指针（`specs/Principles/README.md#<锚> sha256=<64 位小写十六进制>`），只装位置不装正文，**派发者填这一个**。
+- `principle_text`（**必填、入口生成，派发者不填**）：入口切出的**那一条**原则正文，只送命中的那一条；派发者填它按 `MATERIAL_FORBIDDEN` 拒。
+- `principle_check`（**必填**）：**作者**按指针核对后的三段结论（命中哪条编号 → 为什么撞上 → 怎么改或为什么不该改）；缺它按缺材料记，不记通过。
 - 可选：`intent_reconciliation`（意图→交付→证据→谁看 四列加「删掉哪条会红」）。
 
-**`principle_text` 的边界——没有第二份权威**：这份切片的正本仍是 `specs/Principles/` 下按类别分的五份组文件（`intent.md`／`enforcement.md`／`acceptance.md`／`judgment.md`／`upkeep.md`）。切片**只读、不回写**：它记录自己从哪一行切来（README 的 sha256、组文件的 sha256、行号），派发时不复制十五条、不改任何原则正文。**入口校验链**：README 的 sha256 必须与指针声明一致（否则 `PRINCIPLE_SOURCE_DIGEST_MISMATCH`）→ 锚必须是 README 里真实存在的一行（否则 `PRINCIPLE_ANCHOR_NOT_FOUND`）→ 该行的组文件必须能在子锚处切出正文（否则 `PRINCIPLE_BODY_NOT_FOUND`）。**这三种情况在入口直接拒，请求到不了审查者面前**，所以审查者不必再去打开 README。放开这一份切片**不等于**放开 `spec`／`research`／`design`：那三样在本面继续禁。
+三槽语义、入口三段解析链与 `PRINCIPLE_*` 三种派发前拒绝只读 `skills/wh-review/references/materials-and-failure.md#material-slots` 的「原则材料三槽（唯一口径）」；切片缺失记 `unavailable`。放开这一份切片不等于放开 `spec`／`research`／`design`，那三样在本面继续禁。
 
 不给：整份 decision-log、整份 spec、六卡全文、全量需求索引、执行者的调研/设计/自评与卡末推演。
 未声明键与整份文档内联直接报 `MATERIAL_FORBIDDEN`，不建包，不静默丢弃。
@@ -65,7 +65,7 @@ Phase 卡另看：目标是否对齐意图；验法与反例是否成立；写�
 
 ### 方案层问题域（本面适用四个域，具体问句留填空位）
 
-六个问题域定义与逐单元适用表读 `skills/wh-review/SKILL.md`（方案层单轮一节）与
+六个问题域定义与逐单元适用表读 `skills/wh-review/references/dispatch-and-records.md`（方案层单轮一节）与
 `skills/spec-plan/templates/phase-template.md` 的 G-2 披露姿势；本面只列**本卡两个单元**的适用域、
 可判形态与填空位。**具体问句不在本合同写死**：那要拿真实卡产出逐个定，写死等于拿猜想充当判据。
 本合同只保证「每一域有落点、有可判形态、答不出怎么记」。
@@ -122,4 +122,4 @@ Phase 卡另看：目标是否对齐意图；验法与反例是否成立；写�
 **没有锚的 finding 判不合格**（不是不严重，是不可反查）——要么补锚，要么写清它为什么不属于任何一条已承接需求并交原决定人。
 这一行加在结果卡里，不新增公共命令、不新增 schema。
 
-**方案结论一节由主审记录作者写**：审查记录 `.md` 里紧跟既有首段结论之后要有 `## 方案结论` 一节，四槽固定（意图能否实现｜更简做法与代价｜隐藏假设｜规范偏离）。四槽正文与「谁写、写在哪、与 findings 互不替代」三句只读 `skills/wh-review/SKILL.md` 的「方案结论：四槽、谁写、写在哪」一节，本文件不复述第二份。provider 只交 findings，不写这一节。
+**方案结论一节由主审记录作者写**：四槽形状、写者与位置只读 `skills/wh-review/references/dispatch-and-records.md#plan-conclusion`；provider 只交 findings，不写这一节。

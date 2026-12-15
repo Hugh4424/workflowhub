@@ -32,20 +32,22 @@ function request(unitMaterial) {
   };
 }
 
-test("AC-P5-006 步骤顺序 5 写规格 → 6 两路审 → 7 Phase，旧第 11 步整卡审已删", () => {
+test("AC-P5-006 步骤顺序 5 核规格输入 → 6 独立 Phase → 7 两路审，旧第 11 步整卡审已删", () => {
   const list = steps();
   expect(list.map((step) => step.ordinal), "spec-maker 的步骤编号不是 1..11 连号").toEqual(
     Array.from({ length: 11 }, (_, index) => index + 1),
   );
-  expect(list[4].title, "第 5 步不是写规格增量").toMatch(/写规格增量/);
-  expect(list[5].title, "第 6 步不是两路审").toMatch(/同源 \+ 异源双路审/);
-  expect(list[6].title, "第 7 步不是独立 Phase").toMatch(/独立 Phase/);
+  // 正本回 AC-P5-002：同一实例第 5 步自己写规格增量；独立 Phase 在第 6 步，
+  // 双路审查（本包设计与 Phase 全文就绪后）在第 7 步。
+  expect(list[4].title, "第 5 步不是写规格增量并核交付").toMatch(/写规格增量并核交付/);
+  expect(list[5].title, "第 6 步不是独立 Phase").toMatch(/独立 Phase/);
+  expect(list[6].title, "第 7 步不是两路审").toMatch(/同源 \+ 异源双路审/);
   const review = read("skills/spec-maker/SKILL.md").slice(
-    read("skills/spec-maker/SKILL.md").indexOf("### 6. 同源 + 异源双路审查"),
-    read("skills/spec-maker/SKILL.md").indexOf("### 7. 独立 Phase"),
+    read("skills/spec-maker/SKILL.md").indexOf("### 7. 同源 + 异源双路审查"),
+    read("skills/spec-maker/SKILL.md").indexOf("### 8. 机械自检"),
   );
-  expect(review, "第 6 步没有写审查在规格定稿后、Phase 前").toMatch(/规格增量定稿后、Phase 设计前/);
-  expect(review, "第 6 步没有指向自己的合同").toContain("contracts/spec-maker.md");
+  expect(review, "第 7 步没有写审查在本包设计与 Phase 全文就绪后").toMatch(/本包设计与 Phase 全文就绪后/);
+  expect(review, "第 7 步没有指向自己的合同").toContain("contracts/spec-maker.md");
   expect(read("skills/spec-maker/SKILL.md"), "旧的整卡审仍是第 11 步").not.toMatch(/^### 11\. 同源 \+ 异源双路审/m);
 });
 
@@ -57,11 +59,16 @@ test("AC-P5-006 合同文件存在，映射与 stage-materials 都改指它", ()
     expect(body, `合同缺「${phrase}」`).toContain(phrase);
   }
   const review = read("skills/wh-review/SKILL.md");
-  const row = review.split("\n").find((line) => line.startsWith("| spec-maker："));
-  expect(row, "wh-review 读不到 spec-maker 的映射行").toBeTruthy();
-  expect(row, "wh-review 的 spec-maker 映射仍指 build-plan 合同").toContain("contracts/spec-maker.md");
+  // 2026-12-14 转正后：合同选择表按审查点列行，spec-maker 规格审的主合同是
+  // `contracts/phase.md`（spec-maker 单元分支）；`contracts/spec-maker.md` 只作历史兼容。
+  const row = review.split("\n").find((line) => line.startsWith("| spec-maker 规格审"));
+  expect(row, "wh-review 读不到 spec-maker 规格审的映射行").toBeTruthy();
+  expect(row, "wh-review 的 spec-maker 映射没指主合同 contracts/phase.md").toContain("contracts/phase.md");
+  expect(row, "wh-review 的 spec-maker 映射行没点名 spec-maker").toContain("spec-maker");
+  expect(review, "wh-review 没写 contracts/spec-maker.md 只作历史兼容")
+    .toMatch(/contracts\/spec-maker\.md[^\n]{0,40}只作历史兼容/);
   const materials = JSON.parse(read("runtime/review/stage-materials.json"));
-  expect(materials.units["spec-maker"].contract, "stage-materials 的 spec-maker 合同没改").toBe("contracts/spec-maker.md");
+  expect(materials.units["spec-maker"].contract, "stage-materials 的 spec-maker 合同没改").toBe("contracts/phase.md");
   expect(materials.units["spec-maker"].artifact_shape, "artifact_shape 不应改").toBe("plan");
 });
 

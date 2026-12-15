@@ -92,7 +92,7 @@ function fakeTrustedTransport(f, receive, member = {}, groupFields = {}) {
   const config = join(f.root, 'fake-broker.json');
   writeFileSync(config, JSON.stringify({ version: 4, tiers: [providers], providers: Object.fromEntries(providers.map((p, i) => [p, { enabled: true, source_id: `fake-source-${i}`, model: `fake-model-${i}` }])) }));
   const attachmentRoot = join(f.root, 'packets'); mkdirSync(attachmentRoot);
-  fakeHost.trusted = { config, attachmentRoot, command: ['FAKE-NEVER-SPAWN'], whReview: { version: 2, stages: { 'build-plan': { initial: providers, mode: 'single_round' } } } };
+  fakeHost.trusted = { config, attachmentRoot, command: ['FAKE-NEVER-SPAWN'], whReview: { version: 2, stages: { 'spec-maker': { initial: providers, mode: 'single_round' } } } };
   vi.spyOn(ReviewProviderClient.prototype, 'startManaged').mockImplementation(async function(request) {
     receive(request);
     return { state: 'terminal', runtime_id: 'fake-runtime', group: { runtime_id: 'fake-runtime', material_id: request.materials.materialId, outcome: 'completed', ...groupFields, providers: request.providers.map(provider => ({ provider, status: 'completed', output: '{"findings":[]}', error: null, usage: null, timing: null, ...member })) } };
@@ -104,7 +104,7 @@ test.each(['decision-maker', 'spec-maker'])('UNIT-FINDING %s keeps a real nonemp
   const body=unit==='spec-maker'?{spec:'No recovery owner is declared.',phase_authorities:{'phases/P1.md':'# Phase P1\nComplete current phase'},phase_index:'## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n'}:'# Package boundary\nNo recovery owner is declared.';
   f.request.materials={...unitMaterials(),unit,unit_material:body};f.save();
   const finding={severity:'minor',path:`materials/01-unit_material.${typeof body==='string'?'md':'json'}`,line:2,issue:'A failed dependency has no recovery owner.',recommendation:'Name the consumer and recovery condition.',evidence_kind:'direct',evidence:'`No recovery owner is declared.`'};
-  const {providers}=fakeTrustedTransport(f,()=>{},{output:JSON.stringify({findings:[finding]})});fakeHost.trusted.whReview.stages['make-decision']={detail:{initial:providers,mode:'single_round'}};
+  const {providers}=fakeTrustedTransport(f,()=>{},{output:JSON.stringify({findings:[finding]})});fakeHost.trusted.whReview.stages['detail']={initial:providers,mode:'single_round'};
   const saved=await stageRuntimeCliMain(f.argv.map(a=>a==='--stage=build-plan'?'--stage=make-decision':a),{cwd:f.work});const result=JSON.parse(readFileSync(saved.path,'utf8'));
   expect(result.status,JSON.stringify(result.error)).toBe('available');expect(result.findings).toHaveLength(5);expect(result.provider_results.every(p=>p.parse_outcome==='ok')).toBe(true);expect(readFileSync(join(f.task,'facts.jsonl'),'utf8')).toBe('');
 });
@@ -134,8 +134,8 @@ test.each(['spec-specify', 'spec-plan', 'spec-prd', 'spec-maker'])('UNIT-GLOBAL 
     const row = request.materials.deliveryManifest.find(row => row.path.includes('-unit_material.'));
     seen.push({ providers: [...request.providers], body: readFileSync(join(request.materials.bundleRoot, row.path), 'utf8'), instructions: readFileSync(join(request.materials.bundleRoot, 'review-instructions.md'), 'utf8'), hasAuthoring: request.materials.deliveryManifest.some(e=>e.path==='contracts/authoring-contract.md') });
   });
-  fakeHost.trusted.whReview.non_stage = { build_prd: { initial: providers, mode: 'single_round' } };
-  fakeHost.trusted.whReview.stages['make-decision'] = { detail: { initial: providers, mode: 'single_round' } };
+  fakeHost.trusted.whReview.stages['task-maker'] = { initial: providers, mode: 'single_round' };
+  fakeHost.trusted.whReview.stages['detail'] = { initial: providers, mode: 'single_round' };
   const saved = await stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=build-plan' ? `--stage=${stage}` : arg), { cwd: f.work });
   const result = JSON.parse(readFileSync(saved.path, 'utf8'));
   expect(seen).toHaveLength(1); expect(seen[0].providers).toEqual(providers);
@@ -290,15 +290,17 @@ test.each([
   expect(readFileSync(join(f.task, 'facts.jsonl'), 'utf8')).toBe(priorFacts);
   expect((result.discarded_facts ?? []).filter(row => row.fact_kind === 'unit_provider_not_selected')).toEqual([]);
 });
-test('UNIT-ROUTE chooses the existing trusted priority before configuration order', async () => {
+test('UNIT-ROUTE keeps the configured contract order and rejects the retired priority override', async () => {
   const f = fixture(); f.request.materials = unitMaterials(); f.request.role = 'red'; f.request.pair_id = 'caller-pair'; f.save(); const received = [];
-  fakeTrustedTransport(f, r => received.push([...r.providers]));
-  fakeHost.trusted.whReview.stages['build-plan'].profile_priorities = { 'pi/second': 1, 'kimi/first': 2 };
+  const { providers: configured } = fakeTrustedTransport(f, r => received.push([...r.providers]));
   const saved = await stageRuntimeCliMain(f.argv, { cwd: f.work }); const result = JSON.parse(readFileSync(saved.path, 'utf8'));
-  const ranked = ['pi/second', 'kimi/first', 'antigravity/third', 'codex/fourth', 'antigravity/fifth'];
-  expect(received).toEqual([ranked]); expect(result.provider_selection.providers).toEqual(ranked);
-  expect(Object.keys(result.provider_selection.provider_identities)).toEqual(ranked);
-  expect(result.provider_selection.eligible_profiles).toEqual(ranked);
+  expect(received).toEqual([configured]); expect(result.provider_selection.providers).toEqual(configured);
+  expect(Object.keys(result.provider_selection.provider_identities)).toEqual(configured);
+  expect(result.provider_selection.eligible_profiles).toEqual(configured);
+  // The retired priority override is not a route key; it cannot reorder dispatch.
+  fakeHost.trusted.whReview.stages['spec-maker'].profile_priorities = { 'pi/second': 1, 'kimi/first': 2 };
+  const blocked = await stageRuntimeCliMain(f.argv, { cwd: f.work }); const blockedResult = JSON.parse(readFileSync(blocked.path, 'utf8'));
+  expect(blockedResult.status).toBe('unavailable'); expect(blockedResult.error.code).toBe('ROUTE_UNAVAILABLE');
   expect(result.pair_id).toBeUndefined(); expect(result.role).toBeUndefined(); expect(result.role_results).toBeUndefined();
 });
 test('UNIT-ROUTE no eligible member records unavailable without dispatch', async () => {

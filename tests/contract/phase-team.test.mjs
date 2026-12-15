@@ -11,6 +11,8 @@ import {openTask} from '../../runtime/task/task-handle.mjs';
 import {validatePostPhaseContract} from '../../runtime/stage/stage-content-contracts.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
+import {buildCodePackages} from '../support/workflow-methods.mjs';
+const phasePackages=buildCodePackages();
 const methodPath='workflows/build-code/SKILL.md';
 const docs=[methodPath,'docs/standard-workflow.md','AGENTS.md','skills/wh-review/SKILL.md','skills/stage-handoff/SKILL.md'];
 const roots=[];
@@ -23,11 +25,22 @@ const read=path=>readFileSync(join(root,path),'utf8');
 function readContract(body=read(methodPath)) {
   const section=body.split('### Phase 三角色与七步顺序\n')[1]?.split(/^#{1,3} /m)[0];
   if(!section)throw new Error('missing Phase method');
-  const steps=[...section.matchAll(/^([1-7])\. (.+)$/gm)];
+  // In the inline layout a separate six-item dispatch list precedes the
+  // execution sequence. It is not part of the seven Phase actions.
+  const inline = section.includes('id="six-class-dispatch"');
+  const actions = inline ? section.slice(section.indexOf('1. 主会话备 Phase packet')) : section;
+  const steps=[...actions.matchAll(/^([1-7])\. (.+)$/gm)];
   if(steps.length!==7||steps.some((s,i)=>Number(s[1])!==i+1))throw new Error('seven ordered steps required');
-  const meanings=[/Phase packet/,/开发.*目标测试.*通知/,/再派审查.*测试/,/finding.*开发.*受影响/,/开发.*最后确认/,/四项.*open finding.*测试失败.*Done.*AC/,/AC.*方向.*用户独占.*严重风险/];
+  const meanings=[/Phase packet/,/开发.*目标测试.*通知/,/^执行者(?:自派审查与测试|在 .*实现就绪动作执行共用派发，适用同源／外源角色与独立测试同批发出).*不得早于实现就绪并明确通知/,/finding.*开发.*受影响/,/开发.*最后确认/,/四项.*open finding.*测试失败.*Done.*AC/,/AC.*方向.*用户独占.*严重风险/];
   meanings.forEach((pattern,i)=>{if(!pattern.test(steps[i][2]))throw new Error(`step ${i+1} meaning missing`);});
-  for(const text of ['1 开发、1 审查、1 测试','开发是唯一 writer','审查与测试不改代码、测试或材料','审查回报列 finding 与未解决项','测试回报列命令、退出码、失败归因与覆盖限制','开发最后确认之前','受影响方重新明确回报','每轮审后一次提交','同一开发子代理'])if(!section.includes(text))throw new Error(`missing rule: ${text}`);
+  for(const text of ['开发是唯一 writer','独立审查者与独立测试者不改代码、测试或材料','审查回报列 finding 与未解决项','测试回报列命令、退出码、失败归因与覆盖限制','开发最后确认之前','同一开发子代理'])if(!section.includes(text))throw new Error('missing rule: '+text);
+  if (inline) {
+    if (!section.includes('每个 Phase 派一个执行父代理') || !section.includes('独立审查者与独立测试者由开发者自派，各一个')) throw new Error('missing role allocation');
+    if (!section.includes('`references/phase-roles.md`') || !read('workflows/build-code/references/phase-roles.md').includes('测试者重报受影响验收')) throw new Error('missing retest rule');
+    if (!body.split('### Phase 交付完成')[1]?.split(/^## /m)[0].includes('每轮审后一次提交')) throw new Error('missing commit rule');
+  } else {
+    for (const text of ['1 开发、1 审查、1 测试','受影响方重新明确回报','每轮审后一次提交']) if(!section.includes(text))throw new Error('missing rule: '+text);
+  }
   return {steps:steps.map(s=>s[2])};
 }
 
@@ -156,12 +169,25 @@ function showProof(r) {
 
 describe('ORACLE-PHASE-TEAM',()=>{
   it('consumes the actual seven-step body and all five consumer documents',()=>{
-    expect(readContract().steps).toHaveLength(7);
+    for(const pkg of phasePackages) expect(readContract(pkg.method).steps,pkg.dir).toHaveLength(7);
     for(const path of docs.slice(1)){const body=read(path);expect(body,path).toContain('三角色');expect(body,path).toContain('build-code');}
     const entry=JSON.parse(read('docs/architecture/move-map.json')).entries.find(e=>e.source==='tests/contract/phase-team.test.mjs');expect(entry?.consumer).toContain('P2');expect(entry?.delete_condition).toBeTruthy();
   });
-  it('rejects absent or reordered method actions instead of accepting labels alone',()=>{
-    const body=read(methodPath);expect(()=>readContract(body.replace('3. 主会话再派审查','3. 省略审查'))).toThrow();expect(()=>readContract(body.replace('开发最后确认之前','开发最后确认之后'))).toThrow();
+  for(const pkg of phasePackages) it(pkg.dir+' rejects absent or reordered method actions instead of accepting labels alone',()=>{
+    const body=pkg.method;
+    const dispatch = pkg.split ? '3. 执行者自派审查与测试' : '3. 执行者在';
+    for (const [before, after, reason] of [
+      [dispatch, '3. 省略审查', 'step 3 meaning missing'],
+      [dispatch, '3. 主会话再派审查与测试', 'step 3 meaning missing'],
+      ['开发最后确认之前', '开发最后确认之后', 'missing rule'],
+    ]) {
+      const altered=body.replace(before,after);
+      expect(altered).not.toBe(body);
+      expect(()=>readContract(altered)).toThrow(reason);
+    }
+    const swapped=body.replace(/^(2\. 开发.*)\n(3\. 执行者.*)$/m, '$2\n$1');
+    expect(swapped).not.toBe(body);
+    expect(()=>readContract(swapped)).toThrow('seven ordered steps required');
   });
   it('uses a complete 17-field task card accepted by the real material parser',()=>{
     const f=buildControlledPhase(),p=join(f.wt,'specs','phase-team-fixture');

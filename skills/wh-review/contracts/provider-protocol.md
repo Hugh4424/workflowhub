@@ -17,14 +17,14 @@
 材料缺失、不可读或传输失败保持 unavailable/incomplete，不能生成“没有问题”的结果。
 大差异可分为完整 shard 和索引；所有判断只基于本次提供的内容，不能截断必要合同或源码证据。
 
-派发内容为 ARTIFACT + CONTRACT；实施者 CLAIM、胜利摘要与推理不作为 reviewer 判断输入。按实际 adapter/source/model 展示身份，未知保持 unknown；同模型族的不同 provider 键不算异源。覆盖三键及三条件结论唯一读取 `skills/wh-review/SKILL.md`「输出和失败边界」，不得由送达推已读。
+派发内容为 ARTIFACT + CONTRACT；实施者 CLAIM、胜利摘要与推理不作为 reviewer 判断输入。按实际 adapter/source/model 展示身份，未知保持 unknown；同模型族的不同 provider 键不算异源。覆盖三键及三条件结论唯一读取 `skills/wh-review/references/materials-and-failure.md#output-boundaries` 的「输出和失败边界」，不得由送达推已读。
 
 仅已有真实候选生成→judge比较consumer时用arena：候选同任务且不见rubric/模型名/他者；judge按同一已定rubric核匿名A/B逐标准证据，分歧回证据。泄露rubric/身份、标准不同或只有意见分歧均不成立。候选生成前，调用者沿现普通原件分别固定可读任务输入与 judge 标准；候选只取得同一任务输入原件的路径/版本，不取得标准或他者。worker 必须实际打开该输入并留下原命令、读到的 hash 与必要返回，judge 同样实际读取固定标准；主会话据真实读取原件核与派发版本一致，而非靠事后补写 brief 或 worker 自报。原件不可回取或读取不明时记 source unknown，不能冒输入同一或已匿名验证；hash 只证所读字节，不证理解与效果。候选完成再比较，选可维护基底，说明有源保留/舍弃/合入，最终合成按原合同验证并保失败。消费链条据实际打开/改过的文件与执行原件核对，不以候选或judge自报已读替代；看不到实际记录时明确unknown。reconstruct/reveal/challenge、普通findings合并不属此consumer；无入口记“只落文字/未生效”，适用不明记unknown；不为首验建候选框架、cross-judge、评分表或新轮。
 
 ## 一次调用的真实过程事实
 
 WorkflowHub 的 wh-review / ReviewProviderClient 保留 reviewer group 的输入、路由、身份及过程事实职责；一次审查只发一个公共 group 请求。实际使用 broker 协议时按其协议校验；现客户端的原生 Codex、Antigravity 和 Kimi transport 按各自真实原生会话、进程及工具边界记事实，不伪称旧 broker 已执行。
-作者派发和直接回件的唯一共用动作读 `skills/wh-review/SKILL.md#author-review-dispatch`，预算只读内核 R1。
+作者派发和直接回件的唯一共用动作读 `skills/wh-review/references/dispatch-and-records.md#author-review-dispatch`，预算只读内核 R1。
 执行者解析本 stage 的 initial 全部启用 profile，同一 group 内独立上下文并行启动；
 不只选首项、不因共用 adapter 或二级角色预算裁掉其它 profile。
 请求中配置的 profile 各自保留 attribution、实际结果或原规则跳过原因；
@@ -60,12 +60,12 @@ broker 内部实际重试只属于同一次请求的过程事实，次数、代�
 
 ### 第一段结论与 findings 的分工
 
-本节是这条判据的唯一出处；`skills/wh-review/SKILL.md` 只留指针与阶段面必答，不复述第二份。
+本节是这条判据的唯一出处；入口只留指针与阶段面必答，不复述第二份。
 载体：阶段审查记录 `quality/reviews/<phase>-review.md` 的首段，由审查记录作者（主审）写。
 它对着阶段材料开头的目标句答：到了／没到／差在哪、谁吃亏。该段不是 finding，不进 findings 数组。
 目标没到时，缺口另写一条 finding；目标到了不必造 finding。
 provider 只交 findings，不写第一段；也不要求 verdict、summary 或 pass/fail 字段。
-第一段沿用 `skills/wh-review/SKILL.md`「审查结论的第一句」规则，不另立第二套。
+第一段沿用 `skills/wh-review/references/questions-and-faces.md`「审查结论的第一句」规则，不另立第二套。
 finding 示例：
 
 ```json

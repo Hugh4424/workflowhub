@@ -7,6 +7,12 @@ const REVIEW_TRACKS = new Set(["direction", "detail"]);
 export const TERMINAL_REVIEW_SCOPE = "terminal";
 const REVIEW_SCOPES = new Set(["phase", TERMINAL_REVIEW_SCOPE]);
 
+// Contract names own provider routes. The stage/track/kind/scope identity maps
+// to exactly one contract; the map is data (stage-materials.json) so the
+// config allow-list, route readers, and dispatch receipts cannot drift.
+export const REVIEW_CONTRACTS = Object.freeze(Object.keys(matrix.contracts ?? {}));
+const REVIEW_CONTRACT_SET = new Set(REVIEW_CONTRACTS);
+
 // Shared matrix identity for the existing material/packet/public consumers.
 // Delete with the unit faces; never infer a unit from caller surface or truthiness.
 export function reviewUnitFromMaterials(materials) {
@@ -19,7 +25,7 @@ export function reviewUnitFromMaterials(materials) {
   const rule = typeof unit === "string" && unit.trim() !== ""
     && Object.hasOwn(matrix.units ?? {}, unit) ? matrix.units[unit] : null;
   if (!rule) throw new TypeError(`MATERIAL_INCOMPLETE: unknown unit ${String(unit)}`);
-  return Object.freeze({ unit, rule, surface: rule.surface });
+  return Object.freeze({ unit, rule, surface: rule.surface, contract: rule.review_contract ?? null });
 }
 
 // A material label never grants a different stage, scope, or code executor.
@@ -39,6 +45,38 @@ export function reviewUnitFromInput(input) {
 export function requiredReviewMode(input) {
   const identity = reviewIdentityFromInput(input);
   return identity.reviewScope === TERMINAL_REVIEW_SCOPE ? "single_round" : "full_only";
+}
+
+/**
+ * Map one review identity to its contract name. `mode` is not part of the
+ * identity: every review point is performed once, so no round strategy is
+ * selected from configuration.
+ */
+export function reviewContractFor(input) {
+  const identity = reviewIdentityFromInput(input);
+  const scope = identity.reviewScope ?? "phase";
+  for (const [contract, rule] of Object.entries(matrix.contracts ?? {})) {
+    if (rule.stage !== identity.stage) continue;
+    if (rule.track !== undefined && rule.track !== identity.reviewTrack) continue;
+    if (rule.review_kind !== undefined && rule.review_kind !== identity.reviewKind) continue;
+    if (rule.scope !== undefined && rule.scope !== scope) continue;
+    return contract;
+  }
+  throw new TypeError(`MATERIAL_INCOMPLETE: no review contract for ${identity.stage}${identity.reviewTrack ? `/${identity.reviewTrack}` : ""}`);
+}
+
+export function reviewContractNames() {
+  return [...REVIEW_CONTRACTS];
+}
+
+/**
+ * The recorded round policy is derived from the contract, never configured:
+ * a code-phase review runs its full single round, every other point runs one
+ * round. No additional round or closure strategy exists.
+ */
+export function reviewModeForContract(contract) {
+  if (!REVIEW_CONTRACT_SET.has(contract)) throw new TypeError(`unknown review contract ${contract}`);
+  return contract === "code-phase" ? "full_only" : "single_round";
 }
 
 function coalesceReviewField(input, snake, camel) {

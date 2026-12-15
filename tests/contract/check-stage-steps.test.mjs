@@ -671,7 +671,12 @@ function assertP1TextContract(methods, template) {
 // P1-TEXT-GUARD-END
 
 describe('P1 execution discipline text contract', () => {
-  const methods=Object.fromEntries(['make-decision','build-plan','build-code'].map(stage=>[stage,readFileSync(resolve(`workflows/${stage}/SKILL.md`),'utf8')]));
+  const methods=Object.fromEntries(['make-decision','build-plan','build-code'].map(stage=>{
+    const body = readFileSync(resolve(`workflows/${stage}/SKILL.md`), 'utf8');
+    if (stage !== 'make-decision' || !body.includes('(references/step-reader.md#read-current)')) return [stage, body];
+    const reader = readFileSync(resolve('workflows/make-decision/references/step-reader.md'), 'utf8');
+    return [stage, body + '\n' + reader];
+  }));
   const template=readFileSync(resolve('skills/decision-log/templates/decision-log-template.md'),'utf8');
   it('reads the real three methods and the single table-external template pointer', () => {
     expect(()=>assertP1TextContract(methods,template)).not.toThrow();
@@ -691,37 +696,34 @@ describe('P1 execution discipline text contract', () => {
 });
 
 describe('U-025 step-consumer declaration coverage', () => {
-  const canonical=readFileSync(resolve('workflows/make-decision/step-consumer-design.md'),'utf8');
-  const steps=JSON.parse(readFileSync(resolve('workflows/make-decision/steps.json'),'utf8')).steps;
-  it('covers every current stage step_slug in the canonical declaration', () => {
+  const tables = [
+    ['make-decision', 15], ['make-decision/flows/small', 7], ['make-decision/flows/normal', 9],
+    ['make-decision/flows/planning', 11], ['build-plan', 12], ['build-code', 12], ['build-prd', 6],
+  ];
+  const roots = ['workflows'];
+  if (existsSync(resolve('workflows/changed/make-decision'))) roots.push('workflows/changed');
+  it.each(roots)('covers exactly the seven current source and step_slug sets in %s', root => {
+    const canonical = readFileSync(resolve(root, 'make-decision/step-consumer-design.md'), 'utf8');
     expect(canonical).toContain('来源 N9');
     expect(canonical).toContain('按当前 steps.json 复核');
-    expect(canonical).toContain('覆盖全部 74 步');
     expect(canonical).toContain('任务开工时复制到材料根');
-    const declared=new Set(canonical.split(/\r?\n/).filter(line=>line.startsWith('| [')).map(line=>{
-      const source=line.match(/((?:workflows)\/[^#>]+)#/)?.[1];
-      const slug=line.match(/\]\([^)]*\)\s*`([^`]+)`/)?.[1];
-      return source&&slug?`${source}\0${slug}`:null;
-    }).filter(Boolean));
-    expect(declared.size).toBe(74);
-    const manifests=[
-      ['workflows/make-decision/steps.json',15],
-      ['workflows/make-decision/flows/small/steps.json',7],
-      ['workflows/make-decision/flows/normal/steps.json',11],
-      ['workflows/make-decision/flows/planning/steps.json',11],
-      ['workflows/build-plan/steps.json',12],
-      ['workflows/build-code/steps.json',12],
-      ['workflows/build-prd/steps.json',6],
-    ];
-    let total=0;
-    for(const [source,count] of manifests){
-      const manifest=JSON.parse(readFileSync(resolve(source),'utf8')).steps;
-      expect(manifest).toHaveLength(count);
-      total+=manifest.length;
-      for(const step of manifest) expect(declared.has(`${source}\0${step.step_slug}`),`${source} ${step.step_slug}`).toBe(true);
-    }
-    expect(total).toBe(74);
-    expect(steps).toHaveLength(15);
+    const declared = canonical.split(/\r?\n/).filter(line => line.startsWith('| [')).map(line => {
+      const source = line.match(/(workflows\/[^#>]+steps\.json)#/)?.[1];
+      const slug = line.match(/\]\([^)]*\)\s*`([^`]+)`/)?.[1];
+      return `${source}\0${slug}`;
+    });
+    const expected = tables.flatMap(([table, count]) => {
+      const source = `workflows/${table}/steps.json`;
+      const candidate = resolve(root, table, 'steps.json');
+      const path = ['build-plan', 'build-prd'].includes(table) && !existsSync(candidate) ? resolve(source) : candidate;
+      const { steps } = JSON.parse(readFileSync(path, 'utf8'));
+      expect(steps, source).toHaveLength(count);
+      return steps.map(step => `${source}\0${step.step_slug}`);
+    });
+    expect(expected).toHaveLength(72);
+    expect(new Set(expected).size).toBe(expected.length);
+    expect(declared.sort()).toEqual(expected.sort());
+    expect(canonical).toMatch(/^(?:当前共|覆盖全部) 72 步/m);
   });
 });
 
@@ -1019,6 +1021,12 @@ describe('declared originals are trace only', () => {
     // P1/T003: the small route is seven steps now (九步改七步).
     expect(report.stages[0].steps).toHaveLength(7);
   });
+  // The v2 template writes `### 级别与路线` inside `## 1. 入口`; a reader that
+  // only accepts `##` silently takes the complex table instead.
+  it('reads the v2 template subsection form as the current 级别与路线 area', () => {
+    const report = levelCase('# C\n## 1. 入口\n### 级别与路线\n- 推荐级别：小改动\n');
+    expect(report.stages[0].source).toContain('/flows/small/');
+  });
   it('keeps the complex fallback when no level is recorded', () => {
     const report = levelCase('# C\n');
     expect(report.stages[0].source).toBe('workflows/make-decision/steps.json');
@@ -1032,6 +1040,38 @@ describe('declared originals are trace only', () => {
     const report = levelCase('# C\n## 级别与路线\n- 推荐级别：复杂\n- 用户选择：轻档\n- 用户选择：复杂\n');
     expect(report.stages[0].definition).toBe('unavailable');
     expect(report.errors.join('\n')).toContain('多个不同用户选择');
+  });
+  // ORACLE-PLANNING-ROUTE-PROJECTION: the planning flow table is selected by the
+  // decision log's own route, independent of a symlinked material root and of
+  // whether the producer could verify the choice's original ref.
+  function planningRouteCase({ linkRoot = false, choiceRef = true } = {}) {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'p1-planning-route-')));
+    const put = (base, path, value) => { const file = join(base, path); mkdirSync(join(file, '..'), { recursive: true }); writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value)); };
+    const task = join(root, 'task'), materials = join(root, 'materials');
+    try {
+      put(task, 'task.json', { schema_version: '1.0.0', task_id: 'planning-route', baseline_commit: 'HEAD', target_repo_root: root, activation_cohort: 'post' });
+      put(task, 'facts.jsonl', '');
+      if (choiceRef) put(task, 'quality/evidence/choice.md', '规划；受控夹具选择。\n');
+      put(materials, 'decision-log.md', '# C\n## 级别与路线\n- 用户选择：规划\n- 原 ref：quality/evidence/choice.md\n');
+      const materialRoot = linkRoot ? join(root, 'materials-link') : materials;
+      if (linkRoot) symlinkSync(materials, materialRoot, 'dir');
+      return checker.runStageStepsCheck({ taskPath: task, materialRoot, repoRoot: resolve('.'), stage: 'make-decision', step: 2, card: true });
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }
+  it('projects the planning step table from the decision log user choice', () => {
+    const report = planningRouteCase();
+    expect(report.stages[0].source).toBe('workflows/make-decision/flows/planning/steps.json');
+    expect(report.card?.step_slug).toBe('direction-outline');
+  });
+  it('keeps the planning projection when the material root is reached through a symlink', () => {
+    const report = planningRouteCase({ linkRoot: true });
+    expect(report.stages[0].source, JSON.stringify(report.level)).toBe('workflows/make-decision/flows/planning/steps.json');
+    expect(report.card?.step_slug).toBe('direction-outline');
+  });
+  it('projects the single written choice and names it unverified when the producer cannot confirm the ref', () => {
+    const report = planningRouteCase({ choiceRef: false });
+    expect(report.stages[0].source).toBe('workflows/make-decision/flows/planning/steps.json');
+    expect(report.level).toContain('选择原件未核');
   });
   function sharedTraceCase() {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'p1-shared-')));
@@ -1086,6 +1126,7 @@ describe('declared originals are trace only', () => {
     expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线历史\n旧方向\n' })).toMatchObject({ judgment: '未留痕' });
     expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线（历史）\n旧方向\n' })).toMatchObject({ judgment: '未留痕' });
     expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线：走哪条路线？\n真实记录。\n' })).toMatchObject({ judgment: '已留痕' });
+    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 1. 入口\n### 级别与路线\n真实记录。\n' })).toMatchObject({ judgment: '已留痕' });
   });
   it('only the existing producer with the current skill read can establish completion', () => {
     const row = traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线\n真实记录。\n', files: [['quality/evidence/case.json', human]], facts: humanFacts });
@@ -1175,6 +1216,15 @@ describe('light route reads its declared step table', () => {
 // FR-C06-012 and AC-C06-7, not from the current implementation.
 // DO NOT TOUCH in this prewrite task: checker, steps, SKILL, spec/Phase/index,
 // final-chain-runner, task-store, run-checks, build-prd and every other test.
+// Read and check the same controlled installation. The real CLI resolves
+// methods from its own package, never from a business repository or --repo-root.
+function fixtureChecker(repo) {
+  const tool = join(repo, 'tools/cli/check-stage-steps.mjs');
+  mkdirSync(dirnameOf(tool), { recursive: true });
+  writeFileSync(tool, readFileSync(entry));
+  for (const dir of ['runtime', 'src', 'config']) symlinkSync(resolve(dir), join(repo, dir), 'dir');
+  return tool;
+}
 function p1CurrentCardFixture({ singleStep = false } = {}) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'p1-current-card-')));
   const task = join(root, 'Projects/controlled/tasks/card-case');
@@ -1191,13 +1241,15 @@ function p1CurrentCardFixture({ singleStep = false } = {}) {
     put(repo, `workflows/${stage}/steps.json`, stepsText);
     // 夹具服从真实声明面：steps.json 里声明过的技能文件也复制进来，
     // 否则挂载后「技能文件不存在」会让本夹具假红。
-    for (const match of stepsText.matchAll(/"skill"\s*:\s*"([^"#]+)(?:#[^"]*)?"/g)) {
-      const skillFile = match[1].trim();
-      if (!skillFile.startsWith('skills/')) continue;
-      put(repo, skillFile, readFileSync(resolve(skillFile), 'utf8'));
+    for (const step of JSON.parse(stepsText).steps) {
+      for (const ref of [step.skill, ...(step.method_refs ?? [])]) {
+        const file = typeof ref === 'string' ? ref.split('#')[0] : ref?.file;
+        if (file) put(repo, file, readFileSync(resolve(file), 'utf8'));
+      }
     }
   }
   if (singleStep) {
+    put(repo, 'workflows/make-decision/SKILL.md', '# Controlled\n## 方法\nOwned observation.\n## End\nOther bytes.\n');
     put(repo, 'workflows/make-decision/steps.json', {
       schema_version: '2.0.0', stage_slug: 'make-decision', steps: [{
         step_id: 1, step_slug: 'current-step', method_anchor: '方法', requires_user_reply: false,
@@ -1238,13 +1290,14 @@ function p1CurrentCardFixture({ singleStep = false } = {}) {
     phase_id: 'P1', task_id: 'T001', phases_head: head, base_head: head, recorded_at: new Date().toISOString(),
   } };
   put(task, 'facts.jsonl', JSON.stringify(cursor) + '\n');
+  const tool = singleStep ? fixtureChecker(repo) : entry;
   const invoke = args => {
     const result = spawnSync(process.execPath, [
-      entry, `--task-path=${task}`, `--material-root=${materials}`, `--repo-root=${repo}`, ...args, '--json',
+      tool, `--task-path=${task}`, `--material-root=${materials}`, `--repo-root=${repo}`, ...args, '--json',
     ], { cwd: repo, encoding: 'utf8' });
     return { ...result, report: JSON.parse(result.stdout) };
   };
-  return { root, task, repo, materials, put, invoke, head, cursor };
+  return { root, task, repo, materials, put, invoke, head, cursor, tool };
 }
 
 describe('ORACLE-P1-CARD current step public CLI contract', () => {
@@ -1508,7 +1561,7 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
       f.put(f.repo, 'workflows/make-decision/steps.json', manifest);
       const { openTask } = await import('../../runtime/task/task-handle.mjs');
       const task = openTask(f.task, { projectName: 'controlled', taskId: 'card-case' });
-      const read = await task.captureCommand({ cwd: f.repo, slug: 'p1-missing-peer-skill-read', argv: [process.execPath, entry,
+      const read = await task.captureCommand({ cwd: f.repo, slug: 'p1-missing-peer-skill-read', argv: [process.execPath, f.tool,
         '--read-step-skill=workflows/make-decision/SKILL.md', '--stage=make-decision', '--step=1',
         `--task-path=${f.task}`, `--material-root=${f.materials}`, `--commit=${f.head}`] });
       expect(read.exit_code).toBe(0);
@@ -1525,7 +1578,7 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
       const ref = completion(f);
       const { openTask } = await import('../../runtime/task/task-handle.mjs');
       const task = openTask(f.task, { projectName: 'controlled', taskId: 'card-case' });
-      const read = await task.captureCommand({ cwd: f.repo, slug: 'p1-gap-skill-read', argv: [process.execPath, entry,
+      const read = await task.captureCommand({ cwd: f.repo, slug: 'p1-gap-skill-read', argv: [process.execPath, f.tool,
         '--read-step-skill=workflows/make-decision/SKILL.md', '--stage=make-decision', '--step=1',
         `--task-path=${f.task}`, `--material-root=${f.materials}`, `--commit=${f.head}`] });
       expect(read.exit_code).toBe(0);
@@ -1614,6 +1667,42 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
 });
 
 describe('ORACLE-P1-BASELINE TCR-P1-001 actual current reading denominator', () => {
+  it.each([
+    ['selected', '<a name="selected"></a>\r\n\r\n## 选中\r\n1. 输入\r\n2. 输出\r\n### 子节\r\n保留', '<a id="next"></a>\n## 下节'],
+    ['selected', '## 正文 <a id="selected"></a>\n保留', '## 下节'],
+    ['selected', '### 4. <a id="selected"></a>`read` — 选中\n保留', '### 5. 下节'],
+    ['selected', '4. <a id="selected"></a>选中\n1. 清单\n2. 保留', '5. <a id="next"></a>下节'],
+    ['selected', '## 选中 {#selected}\n~~~md\n## 假标题\n<a id="selected"></a>\n~~~\n保留', '# 下节'],
+    ['15. `closeout` — 反思与交接（不提交）', '15. <a id="step-closeout"></a>`closeout` — 反思与交接（不提交）：\n保留', '## 下节'],
+    ['选中章节', '## 选中章节\n```md\n## 选中章节\n```\n### 子节\n保留', '## 下节'],
+  ])('keeps the declared section and excludes its peer %s', (anchor, section, sibling) => {
+    const bytes = Buffer.from(`# 文档\n忽略\n${section}\n\n${sibling}\n不要读\n`);
+    expect(checker.projectReading(bytes, anchor)).toEqual({
+      body: section, bytes: Buffer.byteLength(section), sha256: createHash('sha256').update(section).digest('hex'),
+      file_bytes: bytes.length, file_sha256: createHash('sha256').update(bytes).digest('hex'),
+    });
+  });
+
+  it('refuses code-only, ambiguous and empty targets', () => {
+    for (const text of ['```\n## 目标\n```', '## 目标\n一\n## 目标\n二', '<a id="目标"></a>\n']) {
+      expect(() => checker.projectReading(Buffer.from(text), '目标')).toThrow(/目标/);
+    }
+  });
+
+  it('keeps normal build-code on its own manifest after the route choice', () => {
+    const f = p1CurrentCardFixture();
+    try {
+      f.put(f.materials, 'decision-log.md', '# 任务\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n');
+      f.put(f.task, 'quality/evidence/choice.md', '普通\n');
+      const result = f.invoke(['--stage=build-code', '--step=2', '--phase=P1', '--card']);
+      expect(result.report.level).toContain('普通');
+      expect(result.report.step_gate.scope).toEqual(['build-code']);
+      expect(result.report.step_gate.in_scope).toEqual([1, 2]);
+      expect(result.report.stages[0].source).toBe('workflows/build-code/steps.json');
+      expect(result.report.reading_skill).toEqual({ file: 'skills/run-phase/SKILL.md', anchor: 'step-write-red-tests' });
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+
   it.each([5, 6, 8])('measures actual step%i method sections and marks unobserved duration explicitly', stepId => {
     const f = p1CurrentCardFixture();
     try {
@@ -1622,7 +1711,9 @@ describe('ORACLE-P1-BASELINE TCR-P1-001 actual current reading denominator', () 
         [6, '6. <a id="step-adversarial-direction-check"></a>Read the sixth controlled input.'],
         [8, '8. <a id="step-module-breadth-confirm"></a>Read the eighth controlled input.'],
       ]);
-      f.put(f.repo, 'workflows/make-decision/SKILL.md', '# Controlled reader\n## 方法\n' + [...inputs.values()].join('\n') + '\n## End\n');
+      const step = JSON.parse(readFileSync(join(f.repo, 'workflows/make-decision/steps.json'), 'utf8')).steps.find(row => row.step_id === stepId);
+      const methodFile = (typeof step.skill === 'string' ? step.skill.split('#')[0] : step.skill?.file) ?? 'workflows/make-decision/SKILL.md';
+      f.put(f.repo, methodFile, '# Controlled reader\n## 方法\n' + [...inputs.values()].join('\n') + '\n## End\n');
       const result = f.invoke(['--stage=make-decision', `--step=${stepId}`, '--card', '--phase=P1']);
       const baseline = result.report.card.reading_baseline;
       expect(baseline).toMatchObject({ paths: expect.any(Array), path_count: expect.any(Number), bytes: expect.any(Number) });
@@ -1633,7 +1724,8 @@ describe('ORACLE-P1-BASELINE TCR-P1-001 actual current reading denominator', () 
       expect(method).toMatchObject({ observed: true, bytes: expect.any(Number) });
       expect(method.bytes).toBe(Buffer.byteLength(inputs.get(stepId)));
       expect(baseline.bytes).toBe(Buffer.byteLength(inputs.get(stepId)) + Buffer.byteLength(readFileSync(join(f.repo, 'workflows/make-decision/steps.json'))));
-      expect(method.bytes).toBeLessThan(Buffer.byteLength(readFileSync(join(f.repo, 'workflows/make-decision/SKILL.md'))));
+      expect(method.file_bytes).toBe(readFileSync(join(f.repo, methodFile)).length);
+      expect(method.bytes).toBeLessThan(method.file_bytes);
       expect(baseline.phase_duration).toMatchObject({ value: null, reason: expect.any(String) });
       expect(baseline.skips).toMatchObject({ value: null, reason: expect.any(String) });
       expect(baseline.rework).toMatchObject({ value: null, reason: expect.any(String) });
@@ -1691,7 +1783,7 @@ describe('P7 terminal current-proof regression', () => {
       original(f, { markdown });
       const { openTask } = await import('../../runtime/task/task-handle.mjs');
       const task = openTask(f.task, { projectName: 'controlled', taskId: 'card-case' });
-      const read = await task.captureCommand({ cwd: f.repo, slug: `p7-skill-read-${markdown ? 'md' : 'json'}`, argv: [process.execPath, entry,
+      const read = await task.captureCommand({ cwd: f.repo, slug: `p7-skill-read-${markdown ? 'md' : 'json'}`, argv: [process.execPath, f.tool,
         '--read-step-skill=workflows/make-decision/SKILL.md', '--stage=make-decision', '--step=1',
         `--task-path=${f.task}`, `--material-root=${f.materials}`, `--commit=${f.head}`] });
       expect(read.exit_code).toBe(0);
@@ -1705,7 +1797,7 @@ describe('P7 terminal current-proof regression', () => {
       original(f, { markdown: false });
       const { openTask } = await import('../../runtime/task/task-handle.mjs');
       const task = openTask(f.task, { projectName: 'controlled', taskId: 'card-case' });
-      const read = await task.captureCommand({ cwd: f.repo, slug: 'p7-skill-read-large', argv: [process.execPath, entry,
+      const read = await task.captureCommand({ cwd: f.repo, slug: 'p7-skill-read-large', argv: [process.execPath, f.tool,
         '--read-step-skill=workflows/make-decision/SKILL.md', '--stage=make-decision', '--step=1',
         `--task-path=${f.task}`, `--material-root=${f.materials}`, `--commit=${f.head}`] });
       expect(read.exit_code).toBe(0);
@@ -2048,7 +2140,7 @@ describe('ORACLE-P1-RECEIPT-BYTES receipt binds bytes and identity, not HEAD', (
       source: 'controlled', evidence: { value: [{ ref, source: 'workflows/make-decision/steps.json', step_slug: 'current-step' }] } }]
       .map(row => JSON.stringify(row)).join('\n') + '\n');
   };
-  const capture = async (f, slug, argv1 = entry) => {
+  const capture = async (f, slug, argv1 = f.tool) => {
     const { openTask } = await import('../../runtime/task/task-handle.mjs');
     const task = openTask(f.task, { projectName: 'controlled', taskId: 'card-case' });
     const read = await task.captureCommand({ cwd: f.repo, slug, argv: [process.execPath, argv1,
@@ -2057,26 +2149,45 @@ describe('ORACLE-P1-RECEIPT-BYTES receipt binds bytes and identity, not HEAD', (
     expect(read.exit_code, '受控前置：真实捕获必须成功').toBe(0);
     return read;
   };
-  // A declared skill read resolves workflows/<stage>/SKILL.md from the package
-  // root the checker itself lives in. To change those bytes without touching the
-  // real checkout, run a byte copy of the checker from the controlled package
-  // root with the runtime linked in.
-  const fixtureChecker = f => {
-    const tool = join(f.repo, 'tools/cli/check-stage-steps.mjs');
-    mkdirSync(dirnameOf(tool), { recursive: true });
-    writeFileSync(tool, readFileSync(entry));
-    if (!existsSync(join(f.repo, 'runtime'))) symlinkSync(resolve('runtime'), join(f.repo, 'runtime'), 'dir');
-    writeFileSync(join(f.repo, 'runtime-link.txt'), 'runtime is linked from the real checkout\n');
-    return tool;
-  };
-  const invokeWith = (tool, f, args) => {
-    const result = spawnSync(process.execPath, [
-      tool, `--task-path=${f.task}`, `--material-root=${f.materials}`, `--repo-root=${f.repo}`, ...args, '--json',
-    ], { cwd: f.repo, encoding: 'utf8' });
-    return { ...result, report: JSON.parse(result.stdout) };
-  };
   const flags = receiptRef => ['--stage=make-decision', '--step=1', '--phase=P1', `--current-read-receipt=${receiptRef}`];
   const stepOf = result => result.report.stages[0].steps[0];
+
+  it('binds visible bytes to the card, rejects a self-consistent substitution and accepts a historical whole-file receipt', async () => {
+    const f = p1CurrentCardFixture({ singleStep: true });
+    try {
+      seedCompletedStep(f);
+      const read = await capture(f, 'receipt-visible-section');
+      const original = readFileSync(join(f.repo, skill));
+      const payload = JSON.parse(readFileSync(read.output_ref, 'utf8'));
+      const digest = value => createHash('sha256').update(value).digest('hex');
+      const body = '## 方法\nOwned observation.';
+      const result = f.invoke([...flags(read.receipt_ref), '--card']);
+      expect(stepOf(result).state).toBe('completed');
+      expect(payload.body).toBe(body);
+      expect(payload.original_ref).toBe(skill);
+      expect(JSON.stringify(payload)).not.toContain('Other bytes.');
+      expect(payload.event).toMatchObject({ bytes: original.length, sha256: digest(original) });
+      expect(payload.section).toEqual({ anchor: '方法', bytes: Buffer.byteLength(body), sha256: digest(body) });
+      expect(result.report.card.reading_baseline.paths[0]).toMatchObject({
+        ref: `${skill}#方法`, bytes: payload.section.bytes, sha256: payload.section.sha256,
+        file_bytes: payload.event.bytes, file_sha256: payload.event.sha256,
+      });
+      const replace = value => {
+        writeFileSync(read.output_ref, JSON.stringify(value));
+        return stepOf(f.invoke(flags(read.receipt_ref)));
+      };
+      const fake = '## 方法\nMade up.';
+      expect(replace({ ...payload, body: fake, section: { ...payload.section, bytes: Buffer.byteLength(fake), sha256: digest(fake) } }).state).not.toBe('completed');
+      expect(replace({ ...payload, section: { ...payload.section, anchor: 'End' } }).state).not.toBe('completed');
+      expect(replace({ ...payload, original_ref: '../other.md' }).state).not.toBe('completed');
+      const legacy = { event: payload.event, encoding: 'utf8', body };
+      expect(replace(legacy).state).not.toBe('completed');
+      expect(replace({ ...legacy, body: original.toString('utf8') }).state).toBe('completed');
+      expect(replace(payload).state).toBe('completed');
+      f.put(f.repo, skill, original.toString('utf8').replace('Other bytes.', 'Other changed bytes.'));
+      expect(stepOf(f.invoke(flags(read.receipt_ref))).gap).toContain('当前实际技能哈希');
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
 
   it('keeps the receipt valid after the code snapshot advances', async () => {
     const f = p1CurrentCardFixture({ singleStep: true });
@@ -2105,12 +2216,11 @@ describe('ORACLE-P1-RECEIPT-BYTES receipt binds bytes and identity, not HEAD', (
     const f = p1CurrentCardFixture({ singleStep: true });
     try {
       seedCompletedStep(f);
-      const tool = fixtureChecker(f);
-      const read = await capture(f, 'receipt-bytes-change', tool);
-      expect(stepOf(invokeWith(tool, f, flags(read.receipt_ref))).state, '受控前置：同字节下回执应完成本步').toBe('completed');
+      const read = await capture(f, 'receipt-bytes-change');
+      expect(stepOf(f.invoke(flags(read.receipt_ref))).state, '受控前置：同字节下回执应完成本步').toBe('completed');
       // The declared skill file changes after the read: the receipt is stale.
       f.put(f.repo, skill, '# Controlled\n## 方法\nChanged skill bytes after the read.\n');
-      const stale = invokeWith(tool, f, flags(read.receipt_ref));
+      const stale = f.invoke(flags(read.receipt_ref));
       expect(stepOf(stale).state, '技能字节变化后回执必须 stale').not.toBe('completed');
       expect(JSON.stringify(stepOf(stale))).toContain('当前实际技能哈希');
     } finally { rmSync(f.root, { recursive: true, force: true }); }
@@ -2930,7 +3040,8 @@ function p3BreakdownFixture({ intent = P3_INTENT, coverage = P3_COVERAGE, cards 
       completion_evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }],
     }],
   });
-  put(task, 'task.json', { schema_version: '1.0.0', project_name: 'controlled', task_id: 'breakdown-case',
+  const tool = fixtureChecker(repo);
+  put(task, 'task.json', { schema_version: '1.0.0', project_name: 'controlled', task_id: 'breakdown-case', created_at: '2026-01-01T00:00:00.000Z',
     baseline_commit: 'HEAD', target_repo_root: repo, activation_cohort: 'post', workspace_mode: 'existing', workspace_root: repo });
   put(task, 'facts.jsonl', '');
   if (intent !== null) put(task, 'quality/evidence/breakdown/2026-12-05-001-intent-translation.md', intent);
@@ -2946,22 +3057,97 @@ function p3BreakdownFixture({ intent = P3_INTENT, coverage = P3_COVERAGE, cards 
   }
   const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).stdout.trim();
   const invoke = args => {
-    const result = spawnSync(process.execPath, [entry, `--task-path=${task}`, `--material-root=${materials}`,
+    const result = spawnSync(process.execPath, [tool, `--task-path=${task}`, `--material-root=${materials}`,
       `--repo-root=${repo}`, ...args, '--json'], { cwd: repo, encoding: 'utf8' });
     return { ...result, report: result.stdout ? JSON.parse(result.stdout) : null };
   };
   const captureReceipt = async () => {
     const { openTask } = await import('../../runtime/task/task-handle.mjs');
     const handle = openTask(task, { projectName: 'controlled', taskId: 'breakdown-case' });
-    return handle.captureCommand({ cwd: repo, slug: 'p3-breakdown-skill-read', argv: [process.execPath, entry,
+    return handle.captureCommand({ cwd: repo, slug: 'p3-breakdown-skill-read', argv: [process.execPath, tool,
       '--read-step-skill=skills/task-breakdown/SKILL.md#breakdown-method', '--stage=make-decision', '--step=4',
       `--task-path=${task}`, `--material-root=${materials}`, `--commit=${head}`] });
   };
-  return { root, task, repo, materials, put, invoke, head, captureReceipt };
+  return { root, task, repo, materials, put, invoke, head, captureReceipt, tool };
 }
 const p3BreakdownStep = report => report.stages.find(row => row.stage === 'make-decision')?.steps.find(row => row.step_id === 4);
 
 describe('ORACLE-BREAKDOWN-GATE 第 4 步读拆包产物：缺目录或缺节即退非零并点名', () => {
+  it('reads the shared research method only on its mounted step, without leaking the next section', () => {
+    const f = p3BreakdownFixture();
+    try {
+      const path = 'workflows/make-decision/steps.json';
+      const root = JSON.parse(readFileSync(join(f.repo,path),'utf8'));
+      const method = 'skills/solution-research/SKILL.md';
+      const section = method+'#solution-research-gate';
+      root.common_steps = [{common_id:'solution-research-gate', section, required:true, excludes:[],
+        attach_to:{complex:'research-and-diverge'},
+        evidence:{kind:'decision_log_section',uri_or_path:'decision-log.md#方案调研与确认'}}];
+      f.put(f.repo,path,root);
+      f.put(f.repo,'workflows/make-decision/SKILL.md','## 拆包 {#breakdown-method}\n当前步的主方法。\n');
+      const candidate = resolve('skills/changed', 'solution-research/SKILL.md');
+      f.put(f.repo,method,readFileSync(existsSync(candidate) ? candidate : resolve(method),'utf8'));
+      const read = id => spawnSync(process.execPath,[f.tool,'--stage=make-decision','--step='+id,
+        '--read-step-skill='+section,'--task-path='+f.task,'--material-root='+f.materials,'--commit='+f.head],
+        {cwd:f.repo,encoding:'utf8'});
+      expect(read(2).status).not.toBe(0);
+      const result = read(3);
+      expect(result.status,result.stderr).toBe(0);
+      const payload = JSON.parse(result.stdout);
+      expect(payload.section.anchor).toBe('solution-research-gate');
+      expect(payload.body).toContain('方案调研出口');
+      expect(payload.body).not.toContain('id="solution-research-limits"');
+      const {card} = f.invoke(['--stage=make-decision','--step=3','--card','--commit='+f.head]).report;
+      expect(card.skill.file).toBe('workflows/make-decision/SKILL.md');
+      expect(card.skill_refs).toContainEqual({file:method,anchor:'solution-research-gate'});
+    } finally { rmSync(f.root,{recursive:true,force:true}); }
+  });
+
+  it('exposes the first read without a dispatch card, then authenticates the two ordered method receipts', async () => {
+    const f = p3BreakdownFixture();
+    try {
+      const source = 'workflows/make-decision/steps.json';
+      const manifest = JSON.parse(readFileSync(join(f.repo, source), 'utf8'));
+      const step = manifest.steps.find(row => row.step_id === 4);
+      const primary = { file: 'workflows/make-decision/flows/complex/SKILL.md', anchor: 'step-outline-revision-check' };
+      const breakdown = { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' };
+      step.method_refs = [step.skill];
+      step.skill = primary;
+      f.put(f.repo, source, manifest);
+      f.put(f.repo, primary.file, '## 方向\n### 4. <a id="step-outline-revision-check"></a>主方法\n交付本步。\n### 5. 下一步\n');
+      const args = ['--stage=make-decision', '--step=4', '--card', `--commit=${f.head}`];
+      const card = ref => f.invoke([...args, ...(ref ? [`--current-read-receipt=${ref}`] : [])]).report;
+      const first = card();
+      expect(first.card).toBeNull();
+      expect(first.reading_skill).toEqual(breakdown);
+      const { openTask } = await import('../../runtime/task/task-handle.mjs');
+      const handle = openTask(f.task, { projectName: 'controlled', taskId: 'breakdown-case' });
+      const readMain = ref => handle.captureCommand({ cwd: f.repo, slug: 'read-main', argv: [process.execPath, f.tool,
+        `--read-step-skill=${primary.file}#${primary.anchor}`, '--stage=make-decision', '--step=4',
+        `--task-path=${f.task}`, `--material-root=${f.materials}`, `--commit=${f.head}`,
+        ...(ref ? [`--current-read-receipt=${ref}`] : [])] });
+      expect((await readMain()).exit_code).not.toBe(0);
+      const before = await f.captureReceipt();
+      expect(before.exit_code).toBe(0);
+      const opened = card(before.receipt_ref);
+      expect(opened.reading_skill).toEqual(primary);
+      expect(opened.card.skill_refs).toEqual([primary, breakdown]);
+      expect(opened.card.paths).toContain(`${breakdown.file}#${breakdown.anchor}`);
+      const after = await readMain(before.receipt_ref);
+      expect(after.exit_code).toBe(0);
+      expect(JSON.parse(readFileSync(after.output_ref, 'utf8')).body).not.toContain('下一步');
+      expect(card(after.receipt_ref).skill_binding.ok).toBe(true);
+      expect((await readMain(after.receipt_ref)).exit_code).not.toBe(0);
+      const record = JSON.parse(readFileSync(after.receipt_ref, 'utf8'));
+      record.argv[record.argv.length - 1] = `--current-read-receipt=${after.receipt_ref}`;
+      writeFileSync(after.receipt_ref, JSON.stringify(record));
+      expect(card(after.receipt_ref).skill_binding.ok).toBe(false);
+      f.put(f.materials, 'decision-log.md', P3_DECISION.replace('结论**：认可当稿', '结论**：待答'));
+      expect(card().reading_skill).toBeNull();
+      expect((await f.captureReceipt()).exit_code).not.toBe(0);
+    } finally { rmSync(f.root, { recursive: true, force: true }); }
+  });
+
   it('names the whole directory and the three required sections when quality/evidence/breakdown/ is absent', async () => {
     const f = p3BreakdownFixture({ intent: null, coverage: null, cards: null });
     try {

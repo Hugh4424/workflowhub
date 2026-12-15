@@ -23,12 +23,13 @@ const SIX = ["目标", "操作", "成立条件", "成败信号", "真跑或替�
 
 function phaseStep() {
   const text = read("skills/spec-maker/SKILL.md");
-  return text.slice(text.indexOf("### 7. 独立 Phase"), text.indexOf("### 8. 机械自检"));
+  // 2026-12-14 转正后：独立 Phase 是第 6 步，其后是第 7 步双路审查。
+  return text.slice(text.indexOf("### 6. 独立 Phase"), text.indexOf("### 7. 同源 + 异源双路审查"));
 }
 
 test("AC-P5-005 spec-maker 只留 phase-maker 两节指针，不复制方法正文", () => {
   const step = phaseStep();
-  expect(step, "第 7 步读不到").toBeTruthy();
+  expect(step, "第 6 步读不到").toBeTruthy();
   expect(step, "没指首卡纵切").toContain("skills/phase-maker/SKILL.md#首卡纵切");
   expect(step, "没指首卡回读六项与三账").toContain("skills/phase-maker/SKILL.md#首卡回读六项与三账");
   for (const copied of ["写集账", "测试面账", "决策账", "三账逐条落到同一张卡"]) {
@@ -48,7 +49,8 @@ test("AC-P5-005 Phase 卡面六项逐字在场，成败信号要求一条必须�
 });
 
 test("AC-P5-005 样例 Phase 卡（P5 卡）的首卡六项齐，可被独立读者逐项核对", () => {
-  const card = read("specs/delivery-quality-closeout-20261206/phases/P5-spec-maker-fusion.md");
+  // 2026-12-14：旧任务材料已移入 `specs/archive/`，路径前缀随归档更新，断言不变。
+  const card = read("specs/archive/delivery-quality-closeout-20261206/phases/P5-spec-maker-fusion.md");
   const start = card.indexOf("首卡六项：");
   expect(start, "P5 卡读不到「首卡六项」节").toBeGreaterThan(-1);
   const section = card.slice(start, card.indexOf("## 回读契约", start));

@@ -1,7 +1,7 @@
 // P38 contract test — the checker's runtime-facing list, its failure semantics
 // and the planning step 5/7 material-root judgment.
 //
-// ORACLE-P38-LIST:   the contract's 13 runtime symbols and the production call
+// ORACLE-P38-LIST:   the contract's 15 runtime symbols and the production call
 //                    set are equal in both directions; the other 23 exports have
 //                    no production import.
 // ORACLE-P38-HEADER: the checker header keeps one contract pointer only.
@@ -228,14 +228,14 @@ describe("P38 checker/runtime shared facts", () => {
     expect(section, `${CONTRACT_HEADING} must exist in specs/api/contract.md`).not.toBeNull();
     const listed = [...section.matchAll(/^\| `([^`]+)`/gm)].map(match => match[1]);
     expect(new Set(listed).size).toBe(listed.length);
-    expect(listed.length).toBe(13);
+    expect(listed.length).toBe(15);
     // Each row's second cell is its call-point cell: every one must open.
     const rows = section.split("\n").filter(line => /^\| `/.test(line))
       .map(line => line.split("|").slice(1, -1).map(cell => cell.trim()));
-    expect(rows.length).toBe(13);
+    expect(rows.length).toBe(15);
     let anchorCount = 0;
     for (const [rawName, callCell] of rows) anchorCount += assertCallAnchors(rawName.replace(/`/g, ""), callCell);
-    expect(anchorCount).toBeGreaterThanOrEqual(13);
+    expect(anchorCount).toBeGreaterThanOrEqual(15);
     const { importLines, consumerFiles, top, members } = productionSymbols();
     expect(consumerFiles.length).toBe(4);
     expect(importLines.length).toBe(7);
@@ -243,7 +243,7 @@ describe("P38 checker/runtime shared facts", () => {
     const allMembers = memberNames(source);
     const productionTop = [...top].filter(name => allExports.includes(name)).sort();
     const productionMembers = [...members].filter(name => allMembers.includes(name)).sort();
-    expect(productionTop.length).toBe(6);
+    expect(productionTop.length).toBe(8);
     expect(productionMembers.length).toBe(7);
     expect([...listed].sort()).toEqual([...productionTop, ...productionMembers].sort());
     // No hand-copied or test-seam symbol: every other export has zero production
@@ -270,7 +270,7 @@ describe("P38 checker/runtime shared facts", () => {
     expect(pointers.length).toBe(1);
     const section = contractSection();
     const listed = [...section.matchAll(/^\| `([^`]+)`/gm)].map(match => match[1]);
-    expect(listed.length).toBe(13);
+    expect(listed.length).toBe(15);
     for (const name of listed) expect(head.includes(name), `${name} must not be copied into the header`).toBe(false);
     expect(head).toMatch(/Step-gate judgment plus report/);
     expect(readFileSync(CONTRACT, "utf8")).toContain(CONTRACT_HEADING);

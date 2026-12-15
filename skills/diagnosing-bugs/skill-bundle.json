@@ -5,6 +5,7 @@
     "LICENSE",
     "SKILL.md",
     "hitl-loop.template.sh",
+    "references/performance.md",
     "scripts/validate-diagnosis.mjs"
   ],
   "sources": [

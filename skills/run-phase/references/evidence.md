@@ -1,30 +1,18 @@
-# 证据：放哪、叫什么、证明什么（P-ref）
+# 验收目录与索引
 
-linked 正本：从 `skills/run-phase/SKILL.md` 逐行搬移（原文行 350–400），未改写。
-
-**目录**：一个 AC 一个目录，类型做子目录，末段带 AC 编号与类型，不带日期、不带执行者名字。
+`<phase>` 是阶段名与 P 编号两段，例如 `build-code/P7`。
+按[正文目录规则](../SKILL.md#evidence-where-and-what)给每条 AC 分类型留证，目录示例如下。
 
 ```text
-quality/evidence/<phase>/acceptance/<AC-id>/
-  doc-1/    flow-2/    command-1/    …
-
-`<phase>` 是阶段名与 P 编号两段（`build-plan/P7`）；丢了 `<AC-id>` 这一段，索引就点不回原件，按没落算。
+quality/evidence/build-code/P7/acceptance/<AC-id>/
+  doc-1/    flow-2/    command-1/
 ```
 
-**只此一种写法：目录式**。卡里、回填里、索引行里给证据只给到目录（`.../acceptance/<AC-id>/<类型>/`），
-不给单个文件路径。**给文件路径按没落算**：读器 `node tools/cli/check-phase-acceptance.mjs --phase=<卡>`
-读「证据是哪一份」时只认目录形状；**文件式**指针（`.../face-1/report.md` 这种）在仓内找不到就判缺件，
-不因为「它是一条计划中的产物」放行。**迁移只在下次重跑该 AC 时做**：历史材料里已有的文件式写法不批量改，
-历史缺件写 owner 与恢复条件，不为了变绿改读器让它同时支持两种。
-
-**两类证据分目录，不混写在同一个子目录**：
-
-- **真跑过的痕迹**：命令回执 `receipt.json`／`stdout.txt`／`stderr.txt`、流程 `trace.jsonl`、截图与 `console.txt`——
-  由本次运行产生，`use.json` 里的 commit 与时间对得上本次。
-- **步骤说明**：`before.md`／`after.md`／`diff.md` 这一类写下来的说明文字。
-
-「写清步骤」不等于「真做一次」：只有**步骤说明**没有**真跑过的痕迹**的证据，`verdict.md` 记「只证明形式」，
-不算通过；两类放在同一个子目录里也同样判不合格。
+缺 `<AC-id>` 无法反查，按没落算。
+`node tools/cli/check-phase-acceptance.mjs --phase=<卡>` 遇到仓内找不到的文件式指针会判缺件，计划产物也不例外。
+历史件不批量改写，不改读器求通过。
+命令回执、流程轨迹、截图与控制台记录须与本次 `use.json` 的 commit 和时间相符。
+只有步骤说明时，`verdict.md` 记「只证明形式」。
 
 **一份索引**：`quality/evidence/<phase>/acceptance/index.json`（不是每条 AC 一份），一条 AC 的每一类证据各一行：
 `{ac, type, requirements:[], intent_refs:[], evidence_dir, verdict, run_at, commit}`。
@@ -34,7 +22,7 @@ quality/evidence/<phase>/acceptance/<AC-id>/
 
 - `use.json`：谁、何时、拿了什么真实输入（ref ＋ sha256）、做了什么动作、起止时间、commit。
 - `verdict.md`：判者 id、独立性声明（未参与实现与写卡）、判了什么、结论、限制、未覆盖。
-- 命令类另加 `receipt.json`（argv、cwd、exit、signal、timeout、运行身份）与 `stdout.txt`、`stderr.txt`。
+- 命令类的 `receipt.json` 写 argv、cwd、exit、signal、timeout、运行身份。
 
 **按类型另要什么**（卡里只说类型，件名在这里查）：
 

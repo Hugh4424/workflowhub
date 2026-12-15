@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "skill": "diagnosing-bugs",
+  "files": [
+    "LICENSE",
+    "SKILL.md",
+    "hitl-loop.template.sh",
+    "scripts/validate-diagnosis.mjs"
+  ],
+  "sources": [
+    {
+      "path": "../catalog.yaml#skills.diagnosing-bugs"
+    }
+  ]
+}

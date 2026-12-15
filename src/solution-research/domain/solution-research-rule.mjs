@@ -125,11 +125,16 @@ function replyGaps(reply, { display, fields, displaySha256 }) {
   if (!isBlank(reply.sketch_sha256) && normalizeToken(reply.sketch_sha256) !== normalizeToken(displaySha256)) {
     gaps.push('答复 sketch_sha256 与展示文件字节不符');
   }
-  if (!isBlank(reply.sketch_ref) && normalizeToken(reply.sketch_ref) !== normalizeToken(fields?.['草图展示'])) {
+  // 与读取器提取的原路径比较。路径内的下划线和空格属于文件名。
+  if (!isBlank(reply.sketch_ref) && reply.sketch_ref !== solutionResearchRefValue(fields?.['草图展示'])) {
     gaps.push(`答复 sketch_ref（${reply.sketch_ref}）与「草图展示」（${fields?.['草图展示'] ?? '缺'}）不是同一路径`);
   }
   if (!isBlank(reply.version) && normalizeToken(reply.version) !== normalizeToken(fields?.['当稿版本'])) {
     gaps.push(`答复 version（${reply.version}）与当稿版本（${fields?.['当稿版本'] ?? '缺'}）不符`);
+  }
+  if (!isBlank(display?.version) && !isBlank(reply.version)
+      && String(display.version).trim() !== String(reply.version).trim()) {
+    gaps.push(`草图展示 version（${display.version}）与答复 version（${reply.version}）不符`);
   }
   if (!isBlank(reply.question_id) && display && typeof display === 'object' && !isBlank(display.question_id)
       && String(reply.question_id).trim() !== String(display.question_id).trim()) {
