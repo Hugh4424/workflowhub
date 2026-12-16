@@ -169,6 +169,18 @@ _Avoid_: 把推断写成已核、把未知写成不适用；状态含义见[spec
 - **状态**：changed（旧返回键名与提案合同已改为业务层定义与只读指针）
 _Avoid_: 把状态读取当完成证明、把质量状态当阶段通过、把归档提案当现行接口；合同与七段卡见只读历史样本，不据此推断当前 API。
 
+<a id="current-close-projection"></a>
+**当前收口投影（current_close）**（`current-close-projection`）：公开 `status` 为当前路线给出的只读收口读面，含 `route_state`（路线、三态、项表逐项结果、缺口、具名动作与来源）和 `domains.stage_quality` 质量摘要。
+- **作用域**：`status` 读回与页面、三条路线、`stage-handoff` 的当前状态消费；不判通过、不签验收、不新增控制面。
+- **边界**：只读投影，不写 facts 也不回写材料；缺字段给 unknown/owner/恢复条件，不凭材料存在自行重算完成；旧顶层 `quality`/`terminal_assessment` 只作历史/兼容。
+- **关系**：P3 页面、三条路线与 `stage-handoff` 消费同一投影；项表来自 P1 完成读面；审查与测试分列见 `L-03/C-02` 与 `L-02/C-01`。
+- **业务不变量**：同任务同阶段、显式 `--stage` 且无 `STATUS_STAGE_CONFLICT` 才同源；`route_state=complete` 要求无缺口，上游缺件时保持 incomplete/unknown 是预期。
+- **指向**：[build-code 终末承接](<workflows/build-code/SKILL.md#最后-phase终末承接>)、[状态读取](#status-read)。
+- **owner**：任务状态读取的模块 owner。
+- **最近核对**：2026-12-16，依据本任务 P1 的 `current_close` 读面与 P3 消费契约。
+- **状态**：added（本轮新增词条）
+_Avoid_: 把 current_close 当完成证明、把旧顶层 quality 当当前输入、缺字段仍显示可执行、把上游缺件当成本任务实现缺陷。
+
 <a id="capture-output-reuse"></a>
 **捕获输出复用**（`capture-output-reuse`）：同一调用再次执行时，可以沿用上一次已核实相同的输出原件；每次执行仍有自己的回执，失败、超时或取消不能算成复用成功。
 - **作用域**：捕获输出复用（capture-settlement 模块）；只管「能不能沿用」，不管怎么读回执、怎么落盘。
@@ -333,6 +345,30 @@ _Avoid_: 实施者自判、同源补充冒异源、review pass 充操作授权�
 - **状态**：changed（本轮新增词条）
 
 _Avoid_: 按阶段名配置、写 mode 重试、拿同族 provider 冒异源、把测试并进 wh-review。
+
+<a id="same-frozen-s0"></a>
+**同一冻结点（S0）**（`same-s0`）：一次独立测试与同源/异源代码审查共同读取的实现状态，由同一 HEAD、基线、diff 与材料字节（文件哈希/删除集）构成。
+- **作用域**：Phase 测试与代码审的时序、证据绑定与 R1 定向复验；不替代验收或发布门。
+- **边界**：同一实现字节在测试与审查之间变化时须重新冻结；修复后只复测受影响面；不得用旧 S0 的证据配新 HEAD 的 diff。
+- **关系**：测试由 run-phase 单派；代码审读三字段声明与 `execution_files`；终末/重绑同以冻结 S0 对账。
+- **业务不变量**：测试收件早于代码审开始；同一 S0 的判定来自实际文件/字节与原件；结构自报覆盖不证明读全。
+- **指向**：[run-phase](<skills/run-phase/SKILL.md>)、[build-code-phase 合同](<skills/wh-review/contracts/build-code-phase.md>)。
+- **owner**：run-phase/wh-review owner。
+- **最近核对**：2026-12-16，依据本任务 P2 审查/测试边界与两轮 R1 复验。
+- **状态**：added（本轮新增词条）
+_Avoid_: 用同路径/同标题冒充同 S0、旧测试结果配新 diff、修复后重审整轮、只凭 provider completed 说覆盖。
+
+<a id="execution-files-declaration"></a>
+**执行结果声明（execution_files）**（`execution-files-declaration`）：代码审中把测试/运行的实际结果交回审查者的单个顶层 `{ref, sha256}` 描述符，指向实际执行结果文件；实际结果是声明之外唯一通道。
+- **作用域**：build-code 代码审和 run-phase 审查的输入；文档/方案审不读测试结果，`execution_files` 不在文档面 allowlist。
+- **边界**：公开请求只收单个顶层 `{ref,sha256}`；解析后的文本只走内部通道；不得用数组、嵌套或裸字符串；三字段声明/判据只装测试面、命令、输入、oracle、AC 映射与覆盖限制，不装退出码、原始输出或 pass/fail。
+- **关系**：指向的结果文件须带冻结 S0 身份（`fixed_s0`/`frozen_s0` 的 head/base/files/deleted 等）；入口在组包前与捕获变更集双向对账。
+- **业务不变量**：读不到、漏列、不一致即 `MATERIAL_INCOMPLETE` 或具名缺口；审查只交 findings、不签验收/行为通过；覆盖读取须有 raw 证据，结构化少报不当已读。
+- **指向**：[build-code-phase 合同](<skills/wh-review/contracts/build-code-phase.md>)、[provider-protocol](<skills/wh-review/contracts/provider-protocol.md>)。
+- **owner**：wh-review owner / run-phase owner。
+- **最近核对**：2026-12-16，依据本任务 P2 execution_files 边界与独立验收。
+- **状态**：added（本轮新增词条）
+_Avoid_: 裸字符串/字符串类型通配、把测试退出码塞进三字段、把 provider completed 当覆盖、用 summary 覆盖原件。
 
 **finding（发现）**：有原始来源、具体依据和影响的审查发现；有效单源问题不会因独立来源数量不足而失去意义。
 _Avoid_: 覆盖未知伪造问题、空 findings 证明全部正确。
