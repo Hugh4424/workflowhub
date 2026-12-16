@@ -51,6 +51,7 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 阶段值只用 not-started、in-progress、succeeded、failed、blocked、unverified、abandoned 七值。build-code 的 `succeeded` 须同时满足 user case 全部执行完、宿主侧结论已算出、证据指针已写；验收 phase 未完成不得写 `succeeded`，只能写 `unverified` 或 `blocked` 并说明原因；此约束只管完成陈述，不阻断同 task 修复。missing、unavailable、incomplete 等质量缺口另述，不转成 succeeded、blocked 或第八状态；游标、ready 值或 exit 0 不能推定阶段成功。succeeded 须由当前 stage 合同下的实际交付、适用质量与现有事实支持；有既定方向或计划确认步骤的 stage 还须引用该 stage 的真实确认，上游确认不能单独推定当前 stage succeeded。依据不足写无法确定；源值非法保留原值与来源作为问题，不作合法阶段值，也不反写源 stage。
 
 做完：四类信息各有实际 source 指针，阶段值只取七个合法值之一，并写出它由哪些当前事实支持。
+公开状态读回：用既有任务身份与本次交接阶段（显式 `--stage=<本次交接阶段>`）读公开 status 的 `current_close`（`route_state` 与 `domains.stage_quality`）；步骤 2/3/4/7 都把三态、质量摘要（只取 `domains.stage_quality`）、项表逐项结果、动作（执行主体、对象、来源、恢复条件；缺字段显示 unknown + owner，等待/未知不显示为可执行）、缺口（source_refs、影响、owner、恢复条件）与红交付失败信号写入既有四类信息或区块，审查与测试分列（route_state 项 L-02/L-03/C-01/C-02；规划路线按 P1 规划项表标 not_applicable（无 L-02/L-03/C-01/C-02）并引 `spec.md#规划项表routeplanning`（P1 规划项表））。同任务同阶段只是必要条件，是否同源以 `STATUS_STAGE_CONFLICT` 缺口为准，`stage_source` 只显示来源、不单独自证。旧顶层 `quality`/`quality_status` 与旧标签原值保留，只在只读历史/兼容块显示，不当当前输入。状态不可读、任务或阶段上下文缺失、阶段不符、缺 `current_close` 或缺 owner/source_refs 时写 `incomplete`/`unavailable` 与 owner、恢复条件。交接发布者把发布时投影快照（`task_id`、`stage`、`route_state.state`、item 的 id/result、gap 的 code/owner/source_refs、`route_state.source_refs`、发布时 status 的 ref/sha）写入既有区块或同批只读原件；ref/sha 未捕获写 unknown + owner=交接发布者（publisher），不编造；快照缺失或读不到写 `HANDOFF_SNAPSHOT_MISSING` + owner=交接发布者（publisher）+ 恢复条件。发布前只保留一份公开 status 输出作为当次读数：交接正文与发布时投影快照都从这一份输出派生；若发布前重新读取状态，正文与快照同时重取，不得正文用旧读数、快照用新读数。步骤 7 以发布时快照为基准：当前同任务同阶段状态只作「发布后进展」对照，变化标「发布后进展」、不判不一致，不覆盖旧交接。本技能仍是派生视图、非质量门，不新增 facts 字段、写入器、schema、公共命令或门；发布令牌、写后确认与接手三句边界不变；不写规范落点或下一轮读取（T010）。读回结构（字段清单）：`route_state.state/route/subroute/stage/stage_source/source_refs`；`items[].id/title/result/coverage/source_refs/gaps/action`；`actions[].state/kind/actor/object/source_ref/recovery_condition/required/gaps`；`gaps[].code/message/owner/recovery_condition/source_refs`；`domains.stage_quality.status/review_origin/review_result_ref/terminal_assessment_ref/terminal_assessment/gaps`。动作执行主体/对象/来源/恢复条件逐项显示；缺口逐项显示 source_refs/影响/owner/恢复条件；审查与测试分列各带 result/owner/gaps/source_refs。
 
 ### 步骤 3：发布前回读并保存检查原件
 
@@ -59,6 +60,7 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 交接边界按 `references/graph-receipt.md`：本阶段 owner 用 `appendRecord(handoffDir, "knowledge-graph-handoff", "json", bytes)` 产出文档图回执（字节含 `payload_paths`），正文只引用其绝对路径；读者按同一路径读回同一字节，不重跑代码图，不写每工作树副本；缺件或字节不符退 `HANDOFF_GRAPH_RECEIPT_MISSING`。
 
 做完：本次回读的原始检查输出已保存为当前 task 的 `quality/tests` 唯一原件且确认可读；报告里有输入范围、具体路径与原始错误。
+步骤 3 的发布前回读沿用步骤 2 的公开状态读回与发布时投影快照：用当前任务身份与显式 `--stage=<本次交接阶段>` 读公开 status 的 `current_close`（`route_state`、`domains.stage_quality`）；同源以 `STATUS_STAGE_CONFLICT` 为准，旧顶层只作只读历史/兼容；快照缺失或读不到写 `HANDOFF_SNAPSHOT_MISSING` + owner=交接发布者（publisher）+ 恢复条件；三态、质量摘要、项表逐项结果、动作四字段、缺口与审查/测试分列按步骤 2 同一规则，不新增 facts 字段、写入器、schema、公共命令或门。
 
 ### 步骤 4：按 13 区块内容合同组织正文
 
@@ -71,6 +73,7 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 关键事实只引用已经存在且可读的发布前检查原件及其真实结果，不预填未来写后检查。引用已冻结原件时写它的 `commit:path`、Git 对象 id 与相对行位，并指向既有确认原件里同一对象的时点；交接本身不存摘要、不另建第二份哈希账本。开放问题写真实 owner 与恢复条件。包含最终 close 或 worktree/任务分支保留事项时，先读 `docs/standard-workflow.md` 默认安全收口，正文列实际归档/删除目标、具名例外与待最终范围确认的动作，不把保留整个 worktree 当惯例。
 
 做完：13 区块正文成型，关键事实只引已存在的发布前检查原件，四类信息逐类有源，未决项带 owner。
+步骤 4 的正文沿用步骤 2 的公开状态读回与发布时投影快照：用当前任务身份与显式 `--stage=<本次交接阶段>` 读公开 status 的 `current_close`（`route_state`、`domains.stage_quality`）；同源以 `STATUS_STAGE_CONFLICT` 为准，旧顶层只作只读历史/兼容；发布时投影快照写入既有区块或同批只读原件，快照缺失或读不到写 `HANDOFF_SNAPSHOT_MISSING` + owner=交接发布者（publisher）+ 恢复条件；三态、质量摘要、项表逐项结果、动作四字段、缺口与审查/测试分列按步骤 2 同一规则，不新增 facts 字段、写入器、schema、公共命令或门。
 
 ### 步骤 5：取同一断言令牌并 create-only 发布
 
@@ -95,6 +98,7 @@ description: 阶段收口内部发布当前、可复制的人读交接，保留�
 按同一方法回读 source、四类与问题，说清三句：做到哪、还差什么、下一步等谁；每句指到交接正文的具体段与行位，并覆盖「以后改哪里」「坏了怎么退」，至少打开一个两问或原件指针，读到与记录相同的字节。**只拿交接、不翻旧会话**：答不出某句时停在该句并写缺什么，不提示、不追问、不用旧聊天补答案。续做对象只取交接「未决项与风险」里的一条，做一次授权内只读核对并交出读数或原错；三句口径、缺件停点与授权边界见 `references/takeover-readback.md`。已有任务授权的 build-code 直接接续，含两技能规定的必要 Git 动作，不因新会话或读取交接重新确认；接续至最终 close 时按 `docs/standard-workflow.md` 默认安全收口回读交付与具名例外，取得一次实际范围确认后执行并回读；旧交接中的保留建议不是永久保留指令，交接读取本身也不是删除授权。
 
 做完：说得出做到哪、还差什么、下一步等谁三句，每句指到交接正文具体段；并按交接「未决项与风险」的一条做了只读核对，交出读数或原错。
+步骤 7 沿用步骤 2 的公开状态读回：用当前任务身份与显式 `--stage=<本次交接阶段>` 读公开 status 的 `current_close`（`route_state`、`domains.stage_quality`），同源以 `STATUS_STAGE_CONFLICT` 为准；步骤 7 以发布时快照为基准：当前同任务同阶段状态只作「发布后进展」对照，变化标「发布后进展」、不判不一致，不覆盖旧交接；快照缺失或读不到写 `HANDOFF_SNAPSHOT_MISSING` + owner=交接发布者（publisher）+ 恢复条件；三态、质量摘要、项表逐项结果、动作四字段、缺口与审查/测试分列按步骤 2 同一规则，不新增 facts 字段、写入器、schema、公共命令或门。
 
 ## 交接文档图回执
 

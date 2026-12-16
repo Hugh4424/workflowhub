@@ -51,6 +51,10 @@ description: 作者产物就绪时自派同源独立审查与异源执行者，�
 测试不在这两条路径里：**由 run-phase 单独派测试子代理，wh-review 不代跑、不重复**。
 不得用 OCR 冒充文档审，不得用 third-review 冒充代码审；同族来源只记 `same_source_degraded`，不计异源。判 provider 不可用只看返回的逐路真实终态，不看自己那侧能起几个子代理。
 
+## 材料分面：声明/判据与结果通道
+
+文档/方案审（方向、细节、spec-maker、task-maker）不读测试结果：测试结果键与 `execution_files` 不在其材料 allowlist，入口返回 `MATERIAL_FORBIDDEN`。build-code 代码审（run-phase、终末）的三字段 `test_evidence`、`test_context`、`acceptance_evidence` 只装声明/判据；实际命令回执、原始输出与验收结果只经 `execution_files` 的单个顶层 `{ref, sha256}`，解析后的实际 bytes 进入 provider packet；结果文件须带冻结 S0 身份（`fixed_s0`/`frozen_s0`：`head_commit`、`base_commit`、`files`/`changed_files`、`file_sha256`），入口组包前与捕获的变更集双向对账并核对基线、HEAD、声明 diff 与冻结源字节，缺失或不一致按 `MATERIAL_INCOMPLETE` 具名缺口。公开原始请求只接受单个顶层 `{ref, sha256}`（裸字符串、数组、嵌套 ref、空值或缺键在解析前 `MATERIAL_INCOMPLETE`）；已解析文本只走内部预检，不是 caller 可填形状。代码审读这些结果只作判断上下文，只交 findings、不签验收；记录字段、`providerCoverage` 与审查结论四值不因该通道扩展。build-code 的 phase 代码审在测试回件交回后开始；终末保持 `single_round`。
+
 ## 每审一次
 
 每个审查点只做一次：异源是取建议，不是清 finding。不为清 finding 重审，不因 findings 数量或严重度追加同源/异源轮次，也不把「重审到没有 finding」当完成判据。

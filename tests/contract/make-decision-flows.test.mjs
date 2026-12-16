@@ -1068,3 +1068,13 @@ for (const pkg of packages.filter(item => item.split)) describe(`ORACLE-FLOW-STE
     expect(yaml.load(read('skills/catalog.yaml')).skills.find(item => item.name === 'answer-as-page').used_by_stages).toContain('make-decision');
   });
 });
+
+test('P3 fix-window OCR-T-02: normal/small routes receive the independent test report before dispatching code review, never same-batch review and test', () => {
+  for (const level of ['normal', 'small']) {
+    const doc = text(level);
+    expect(doc, `${level} must not keep same-batch review/test wording`).not.toMatch(/同批(?:派|三件)[^\n]*(?:代码审|独立测试)/);
+    expect(doc, `${level} must not keep same-batch source+test wording`).not.toMatch(/同批派同源[^\n]*独立测试/);
+    expect(doc, `${level} must state test report first then code review`).toMatch(/先收独立测试回报[，、]?再派/);
+    expect(doc, `${level} must keep the independent test report as a real consumer expression`).toMatch(/先收独立测试回报/);
+  }
+});

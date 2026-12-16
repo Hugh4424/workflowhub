@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { resolveCanonicalTaskPath } from "../../runtime/task/load-config.mjs";
-import { prepareDeliveryClosePlan, confirmClosePlan, authorizeClosePlan, executeClosePlan, inspectDeliveryCloseState, closeDelivery } from "../../core/task-close.mjs";
+import { prepareDeliveryClosePlan, confirmClosePlan, authorizeClosePlan, executeClosePlan, inspectDeliveryCloseState, latestDeliveryClosePlanRef, closeDelivery } from "../../core/task-close.mjs";
 
 function args(argv) {
   const [command,...rest]=argv;const values={};
@@ -37,7 +37,13 @@ export async function taskCloseMain(argv=process.argv.slice(2),{cwd=process.cwd(
   const closeMode=values.mode??values["close-mode"];
   if(command==="prepare")return prepareDeliveryClosePlan({taskDir,delivery,closeMode,...(values.archive?{archiveDeclarationRef:values.archive,priorPlanRef:required(values,"plan-ref")}:{})});
   if(command==="close")return closeDelivery({taskDir,delivery,closeMode,replyText:required(values,"reply-text"),signal,...(values.archive?{archiveDeclarationRef:values.archive,priorPlanRef:required(values,"plan-ref")}:{})});
-  if(command==="status")return inspectDeliveryCloseState({taskDir,planRef:values["plan-ref"]});
+  if(command==="status"){
+    // Same default as public status: an explicit --plan-ref wins, otherwise the
+    // shared latest task-owned close-plan selector is used. Both entries must
+    // read the same plan when the caller passes none.
+    const planRef=values["plan-ref"]??latestDeliveryClosePlanRef({taskDir});
+    return inspectDeliveryCloseState({taskDir,...(planRef?{planRef}:{})});
+  }
   const planRef=required(values,"plan-ref");
   if(command==="confirm")return confirmClosePlan({taskDir,planRef,outcome:required(values,"decision"),replyText:values["reply-text"]});
   if(command==="complete")return inspectDeliveryCloseState({taskDir,planRef});

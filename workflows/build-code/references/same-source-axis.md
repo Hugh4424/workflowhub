@@ -14,7 +14,7 @@
 文档用 wh-review，正式主审与补充来源分列。
 Phase 用 `stage=build-code`、`review_scope=phase` 与实际 Phase，终末按[终末身份](terminal-detail.md#最后-phase终末承接)。
 
-同一批共享当前范围、基线、真实 diff、承接 AC 和声明测试面、执行原件、仓库规范、合同及 provider 协议。
+同一批共享当前范围、基线、真实 diff、承接 AC、三字段声明/判据、`execution_files` 实际结果通道、仓库规范、合同及 provider 协议。
 按 `renderReviewInstructionsFor` 与 stageReviewFocus 送审查指令和所需 lens 全文，十二问只读 wh-review。
 外发前核路径、范围和脱敏，无真实只读边界记不可用。
 原始路由、执行者、覆盖、发现或失败逐路留存。

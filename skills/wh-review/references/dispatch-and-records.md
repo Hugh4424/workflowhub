@@ -35,8 +35,13 @@ node {skill-root}/scripts/dispatch-review.mjs --request <request.json> [--task-d
 
 - 请求里的相对路径按 `--task-dir`（缺省执行 cwd）解析。
 - 文档面（方向、细节、spec-maker、task-maker）必填 `hetero.request`；代码面（run-phase、终末）必填 `hetero.input`、`hetero.project`、`hetero.task`、`hetero.task_path`，`hetero.stage` 缺省 `build-code`。
+- 代码面 `execution_files` 的公开原始请求只接受单个顶层 `{ref, sha256}` 描述符（恰好两个键、非空字符串、安全相对 POSIX ref、64 位小写 sha256）；已解析文本只限公共入口之后的内部预检通道，不是 caller 可填形状。
+- 外层 `request.materials` 与 `hetero.input` 里的 `request.materials` 必须是同一份（必备键与 `execution_files` 描述符一致）；不一致在派发前阻塞。
+- 代码面 `execution_files` 实际结果文件须带冻结 S0 身份（`fixed_s0`/`frozen_s0`：`head_commit`、`base_commit`、`files`/`changed_files`、`file_sha256`；纯删除可用 `file_sha256:{}`+`deleted_files`；多仓另给逐仓 base/head）；入口用捕获时冻结的同一份快照对账：变更/删除集只由捕获决定，调用方 `changed_files` 不得增补，逐文件哈希匹配冻结字节，跨仓同名冲突拒绝；缺失/不符按 `MATERIAL_INCOMPLETE` 具名缺口。调用方 `surface` 标签不能跳过。
 - 同源原件数按合同：文档面至少 1 路，代码面至少 2 路（Standards 与 Spec 各一）；`result_refs` 指向已收回的真实回件，缺文件按缺同源记。
-- `hetero.recorded_ref` 只在第二轮闭路时给：异源原件已在手就不再重跑，动作按该原件里的 `status` 与 `provider_results` 判终态。
+- `hetero.recorded_ref`、`result_ref` 与 `source_ref` 都按任务根内相对 POSIX 路径解析（拒绝绝对路径、`..`、符号链接与越界），`source_ref` 必须可读且摘要与真实字节一致，`result_ref`/`source_ref` 在记录与绑定中须是同一份；代码面还要求结果里的 `task_id`、`stage`、`review_scope`、`phase_id` 存在且匹配当前任务与审查点。代码面工作树取任务清单解析（`workspace_mode:existing` 的空/空白 `workspace_root` 即不可用，不退回启动 cwd）；审查期间或结束时 Git/未跟踪清单不可读记显式 unavailable，闭路返回 `HETERO_RECORD_UNBOUND`。
+- `hetero.recorded_ref` 只在第二轮闭路时给：异源原件已在手就不再重跑，动作按该原件里的 `status` 与 `provider_results` 判终态；同时必须绑定同一审查点、同一 `materials` 摘要、同一冻结输入（`hetero.request`/`hetero.input` 字节）、同一被审结果身份（`result_ref` 的 material_id/source_ref）与当前任务工作树 S0/diff（取任务清单的 `workspace_root`，不是调用方启动 cwd）；`git ls-files` 失败或工作树不可读时 S0 记不可用，不能闭路。未绑定、材料不同、结果/来源变化、输入字节改变或工作树 S0 不同的旧回件保留为原始记录，当前调用返回覆盖缺口（`HETERO_RECORD_UNBOUND`），不按回件自报状态记 complete。
+- 材料描述符按同一材料根规则解析：`quality/tests|evidence/` 下在任务根，其余在任务工作树；同名副本不跨根回退阅读。
 - 退出码：`0` 两路齐；`1` 阻塞（逐项看 `missing` 与 `next_action`）；`2` 请求不可读或参数非法。`--out-dir` 另存 `dispatch-result.json`、`same-source-brief.md`、`hetero-result.json` 与异源 stdout/stderr 原件。
 - 动作只判「两路原件到没到」，不写第一段结论、方案结论或 `delivery_surface`；那些仍归主审记录作者。
 

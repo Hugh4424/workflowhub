@@ -9,6 +9,11 @@
 审查重点按顺序展开：实现与需求一致性 → 真实入口与消费者 → 接口、状态和生命周期 →
 测试断言与失败边界 → 实际结果 → 弱 oracle 与假绿 → 交付面四项。不得用只看局部文件的结论代表完整实现。
 
+## 材料边界：声明/判据与结果通道
+
+文档/方案审不读测试结果：测试结果键与 `execution_files` 不在文档面 allowlist，由现有材料预检返回 `MATERIAL_FORBIDDEN`。本面是 build-code 代码审：`test_evidence`、`test_context`、`acceptance_evidence` 三字段只装声明/判据（测试面、命令、输入、oracle、AC 映射、声明的覆盖限制、验收判据与预期证据类型），不装退出码、原始输出、pass/fail 或覆盖率结果；三字段均在本面 allowlist（`test_evidence` 必填，`test_context`/`acceptance_evidence` 可选），`consumers` 作为直接消费者声明同样可传。
+实际结果只经 `execution_files`：值是单个顶层 `{ref, sha256}`，指向测试/运行 owner 生产的合并实际结果文件（真实命令回执/原始输出/验收结果）；文件须带冻结 S0 身份（`fixed_s0`/`frozen_s0`：`head_commit`、`base_commit`、`files`/`changed_files`、`file_sha256`；删文件记 `deleted_files`），入口组包前与捕获的变更集双向对账并核对基线、HEAD、声明的 diff 摘要与冻结源字节，不一致、漏列或缺失按 `MATERIAL_INCOMPLETE` 具名缺口；不得用数组或嵌套 ref，解析后的实际 bytes 进入 provider packet。代码审在测试回件交回后开始，读同一实现冻结点（S0）的 diff、三字段声明与 `execution_files` 实际结果作判断上下文，只交 findings、不签验收，不写行为/验收通过或运行/并发结论；行为通过只由测试、验收、status/closeout 与可执行读面产生，记录字段与 `providerCoverage` 不因该通道扩展。
+
 ## 必需正文
 
 读取 contracts/build-code-phase.md、contracts/provider-protocol.md、
@@ -80,11 +85,11 @@ review-instructions.md 中的当前审查重点，以及包内声明的 lens 技
 
 实现就绪的开发者实际执行 `skills/wh-review/references/dispatch-and-records.md#author-review-dispatch` 的代码分支，
 声明 run-phase 与真实 phase scope，沿原代码 adapter 提交当前 diff、
-approved_spec、acceptance_criteria、test_evidence、消费者和原执行件。
+approved_spec、acceptance_criteria、三字段声明/判据、`execution_files` 实际结果通道（单个顶层 `{ref, sha256}`）、消费者和原执行件。
 适用外部 OCR 时读取代码 stage 的真实全 pool；依法低风险走独立子代理时保原分级依据，
 不伪造 OCR 或异族，不把材料 unit 身份改成文档请求来绕过本合同。
 同源专业镜头保各自原件，直接回开发者；主会话不代派。
-测试不在本合同：由 run-phase 单独派测试子代理执行，wh-review 不代跑、不重复；审查只读 `test_evidence` 与测试原件。
+测试不在本合同：由 run-phase 单独派测试子代理执行，wh-review 不代跑、不重复；代码审在测试回件交回后开始，只读三字段声明/判据与 `execution_files` 实际结果（或原执行件引用），只交 findings、不签验收。
 
 ## 审查执行者与来源
 

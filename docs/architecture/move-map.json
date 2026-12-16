@@ -1817,16 +1817,20 @@
       "destination": "core/task-close.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "本文件减薄后继续承接 close 执行器 + 窄工具①④⑤ 消费者",
-      "owner": "B4/P5 / MT-1-013",
-      "consumer": "当前直接模块消费者：tests/close/close-contract.test.mjs, tests/contract/close-remote-branch-cleanup.test.mjs, tools/cli/task-close.mjs",
+      "responsibility": "本文件减薄后继续承接 close 执行器 + 窄工具①④⑤ 消费者；并承接 P1 只读收口输入：inspectDeliveryCloseState 的 physical_delivery/physical_input（含唯一 action_originals 快照与 step_heads）、latestDeliveryClosePlanRef 及 readActionAuthorization（复用既有 acceptedConfirmation 的只读覆盖判定与具名失败）。只读，不新增授权制度/持久字段；写路径仍只在原 close 执行器。",
+      "owner": "B4/P5 / MT-1-013；P1 只读输入 owner=runtime/task",
+      "consumer": "当前直接模块消费者：tests/close/close-contract.test.mjs, tests/contract/close-remote-branch-cleanup.test.mjs, tools/cli/task-close.mjs, tools/cli/stage-runtime.mjs（public status 的 physical_input/plan 选择）, tests/contract/status-derivation.test.mjs, tests/contract/four-domain-close-status.test.mjs, tests/contract/route-completion-reader.test.mjs",
       "module_consumers": [
         "tests/close/close-contract.test.mjs",
         "tests/contract/close-remote-branch-cleanup.test.mjs",
-        "tools/cli/task-close.mjs"
+        "tools/cli/task-close.mjs",
+        "tools/cli/stage-runtime.mjs",
+        "tests/contract/status-derivation.test.mjs",
+        "tests/contract/four-domain-close-status.test.mjs",
+        "tests/contract/route-completion-reader.test.mjs"
       ],
       "named_data_readers": [],
-      "delete_condition": "remove planning mode when no planning material has a physical delivery consumer",
+      "delete_condition": "remove planning mode when no planning material has a physical delivery consumer；P1 只读输入随 status/投影迁接后由 runtime/task owner 删除或并回唯一读面，原测试与原件保留",
       "retention_basis": "MT-1-013 / NARROW"
     },
     {
@@ -2648,14 +2652,19 @@
       "destination": "runtime/stage/current-close-projection.mjs",
       "status": "retain",
       "role": "production",
-      "responsibility": "close 只读四域状态展示（Card-08 回读，本文件）",
-      "owner": "B6/P7 / MT-1-059",
-      "consumer": "当前直接模块消费者：tests/contract/four-domain-close-status.test.mjs",
+      "responsibility": "close 只读四域状态展示（Card-08 回读，本文件）；并承接 P1 当前收口读面的只读物理六态与结构化动作、三域 current_close 投影及授权动作状态纯判断（derivePhysicalDeliveryStatus/deriveCurrentCloseProjection/resolveActionState，含 HEAD/分支/确认覆盖与具名缺口）。只读组合既有原件与 physical_input/action_originals 快照，不写状态、不建第二完成账，不把审查/测试判词合成通过。",
+      "owner": "runtime/stage 投影 owner（P1/T002–T004 当前收口读面）；原 B6/P7 / MT-1-059",
+      "consumer": "当前直接模块消费者：core/task-close.mjs（inspect 的 physical_delivery/physical_input/动作）、tools/cli/stage-runtime.mjs（public status 的 current_close/route_state 动作）、tests/contract/four-domain-close-status.test.mjs、tests/contract/route-completion-reader.test.mjs、tests/contract/status-derivation.test.mjs、tests/contract/current-close-projection-readback.test.mjs",
       "module_consumers": [
-        "tests/contract/four-domain-close-status.test.mjs"
+        "core/task-close.mjs",
+        "tools/cli/stage-runtime.mjs",
+        "tests/contract/four-domain-close-status.test.mjs",
+        "tests/contract/route-completion-reader.test.mjs",
+        "tests/contract/status-derivation.test.mjs",
+        "tests/contract/current-close-projection-readback.test.mjs"
       ],
       "named_data_readers": [],
-      "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
+      "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；P1 读面在等价只读投影/单一路线聚合接管且 status、core/task-close 与测试消费者全部迁接后，由 runtime/stage owner 删除；旧读面、原件与测试保留；不因本表产生许可或未来消费",
       "retention_basis": "MT-1-059 / SURVIVOR"
     },
     {
@@ -5118,19 +5127,23 @@
       "destination": "runtime/task/delivery-claims.mjs",
       "status": "add",
       "role": "production",
-      "responsibility": "P9/T009 单一只读声明证据读者：从单一 facts build-code source 的 gate 指针、gate-results 原件输出/回执哈希、实施提交 diff、当前材料指纹与独立 verdict 读出 implemented/verified/accepted 三声明；收口只在本读者拒绝时留失败原件并写一次 close-claims-readback，让 accepted 声明有真实下游读回；不签、不写第二账本、不重跑门、不从同名文件猜最新。",
-      "owner": "P9/T009 实施者；声明证据读取职责退役时随入口移除",
-      "consumer": "core/task-close.mjs 的 executeClosePlan 在已批准计划执行前消费并在 close 证据区写读回；tools/cli/check-delivery-claims.mjs 与 inspectDeliveryCloseState/check-specs-archive 只读诊断；skills/stage-close/SKILL.md 与 P10 终末按本读者结果对账。",
+      "responsibility": "P9/T009 单一只读声明证据读者：从单一 facts build-code source 的 gate 指针、gate-results 原件输出/回执哈希、实施提交 diff、当前材料指纹与独立 verdict 读出 implemented/verified/accepted 三声明；收口只在本读者拒绝时留失败原件并写一次 close-claims-readback，让 accepted 声明有真实下游读回；不签、不写第二账本、不重跑门、不从同名文件猜最新。并承接 P1/T001 当前 build-code 行单源导出 currentBuildCodeStageRow 与 P1/T003 路线读面（classifyRoute、readRouteCompletion、aggregateRouteState、L-01/L-02 与规划/轻档项表、L-02 适用原生回执选择）：只读组合既有 reader 字段，不判复杂终末、不把审查结论当行为通过、不写 facts/第二账本。",
+      "owner": "P9/T009 实施者；声明证据读取职责退役时随入口移除；P1 路线读面 owner=runtime/task（T008 完成读面 owner），两类职责各按自身删除条件退役",
+      "consumer": "core/task-close.mjs 的 executeClosePlan 在已批准计划执行前消费并在 close 证据区写读回；tools/cli/check-delivery-claims.mjs 与 inspectDeliveryCloseState/check-specs-archive 只读诊断；tools/cli/stage-runtime.mjs（public status 的 route_state/current_close）；skills/stage-close/SKILL.md 与 P10 终末按本读者结果对账。",
       "module_consumers": [
         "core/task-close.mjs",
         "tools/cli/check-delivery-claims.mjs",
         "tools/cli/check-replay.mjs",
-        "tests/integration/vnext-delivery-close.test.mjs"
+        "tools/cli/stage-runtime.mjs",
+        "tests/integration/vnext-delivery-close.test.mjs",
+        "tests/contract/route-completion-reader.test.mjs",
+        "tests/contract/status-derivation.test.mjs",
+        "tests/contract/four-domain-close-status.test.mjs"
       ],
       "named_data_readers": [
         "specs/execution-quality-build-code-hardening-20261119/phases/P9-evidence-signoff.md"
       ],
-      "delete_condition": "当三声明读取与 close 读回职责由经独立验证的现有终末等价入口完整承接、且 stage-close/P10 消费者迁移后，由原 owner 删除；gate-results、verdict 与读回原件保留。",
+      "delete_condition": "当三声明读取与 close 读回职责由经独立验证的现有终末等价入口完整承接、且 stage-close/P10 消费者迁移后，由原 owner 删除；gate-results、verdict 与读回原件保留。P1 路线读面在 public status 迁接到经独立验证的单一路线/完成读面后由原 owner 删除，旧测试/原件保留。",
       "retention_basis": "P9/T009 写集与 AC-P7-001；只读声明与原件，真实签字身份和实际 Git 动作仍由独立验收与用户授权。"
     },
     {

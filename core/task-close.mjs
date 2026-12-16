@@ -12,7 +12,7 @@ import { recordConfirmation } from "../runtime/interface/human-confirm.mjs";
 import { readTaskFacts } from "../runtime/task/task-store.mjs";
 import { openTask } from "../runtime/task/task-handle.mjs";
 import { createTaskWorktreeRemoval, inspectWorktreeCleanup } from "../runtime/task/workspace.mjs";
-import { derivePhysicalDeliveryStatus } from "../runtime/stage/current-close-projection.mjs";
+import { derivePhysicalDeliveryStatus, portableActionSourceRef } from "../runtime/stage/current-close-projection.mjs";
 import { deliveryCommit, readDeliveryClaims } from "../runtime/task/delivery-claims.mjs";
 import { readTaskTypeFromDecisionLog } from "../runtime/stage/stage-content-contracts.mjs";
 
@@ -26,6 +26,7 @@ const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 // that carries a class is explicitly allowed through.
 const GAP_CLASSES = new Set(["设计", "实现", "验收标准", "资源"]);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const known = (value) => typeof value === "string" && value.trim() !== "";
 function failure(code, message) { return Object.assign(new Error(message), { code }); }
 function gitEnv() {
   const env = { ...process.env };
@@ -86,6 +87,104 @@ function authorizationDirectory(taskDir) {
     cursor = join(cursor, part); if (!existsSync(cursor)) mkdirSync(cursor); realDirectory(cursor);
   }
   return cursor;
+}
+// Read-only newest-plan selector. The old `check-specs-archive` keeps its own
+// copy until its consumer migrates; this export is the P1 reader entry and
+// never creates or rewrites a plan.
+export function latestDeliveryClosePlanRef({ taskDir } = {}) {
+  if (typeof taskDir !== "string" || !taskDir) throw new TypeError("latestDeliveryClosePlanRef requires a task directory");
+  const directory = join(resolve(taskDir), "quality", "evidence", "close");
+  let names;
+  try { names = readdirSync(directory).filter((name) => /^\d{4}-\d{2}-\d{2}-\d{3}-close-plan\.json$/.test(name)).sort(); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  return names.length ? join(directory, names.at(-1)) : null;
+}
+// Read-only plain values of the existing confirmation and git-authorization
+// originals. The action judge stays pure in the projection owner; this export
+// only reads bytes and never creates a directory, record or permission.
+export function readActionAuthorization({ taskDir, planRef = null } = {}) {
+  if (typeof taskDir !== "string" || !taskDir) throw new TypeError("readActionAuthorization requires a task directory");
+  const root = resolve(taskDir);
+  // Reuse the existing acceptedConfirmation gate instead of keeping a second,
+  // weaker coverage predicate. A confirmation is "covering" only when the same
+  // stage, exact plan bytes, sha/remote fragments and current remote identity
+  // all hold; a failure stays not-covering but keeps its real reason/ref so a
+  // reader never flattens plan/remote/rejection failures into "missing".
+  let acceptedContext = null, acceptedPlan = null;
+  let planReadFailure = null;
+  if (known(planRef)) {
+    try {
+      acceptedContext = contextForPlan(taskDir, planRef);
+      acceptedPlan = readPlan(acceptedContext, planRef);
+    } catch (error) {
+      acceptedContext = null; acceptedPlan = null;
+      planReadFailure = { code: error.code ?? "PLAN_UNREADABLE", reason: error.message, ref: planRef };
+    }
+  }
+  const confirmations = [], authorizations = [], unreadable = [], failures = [];
+  if (planReadFailure) failures.push({ kind: "plan", ...planReadFailure });
+  const coverageOf = (ref) => {
+    if (!acceptedContext || !acceptedPlan) return { covers: false, failure: planReadFailure ? { code: planReadFailure.code, reason: planReadFailure.reason, ref: planRef } : null };
+    try { acceptedConfirmation(acceptedContext, planRef, ref, acceptedPlan); return { covers: true, failure: null }; }
+    catch (error) {
+      return { covers: false, failure: { code: error.code ?? "CONFIRMATION_COVERAGE_FAILED", reason: error.message, ref } };
+    }
+  };
+  for (const directory of [join(root, "quality", "evidence", "human-confirmations"), join(root, "quality", "confirmations")]) {
+    let names;
+    try { names = readdirSync(directory).filter((name) => name.endsWith(".json")).sort(); }
+    catch (error) { if (error.code === "ENOENT") continue; unreadable.push({ ref: directory, reason: error.message }); continue; }
+    for (const name of names) {
+      const ref = join(directory, name);
+      try {
+        const value = JSON.parse(readFileSync(ref, "utf8"));
+        if (!value || typeof value !== "object" || Array.isArray(value)) { unreadable.push({ ref, reason: "confirmation record is not an object" }); continue; }
+        const coverage = planRef ? coverageOf(ref) : { covers: undefined, failure: null };
+        const relevantToPlan = Boolean(planRef && Array.isArray(value.material_refs) && value.material_refs.includes(planRef));
+        if (planRef && !coverage.covers && coverage.failure && relevantToPlan && !planReadFailure) failures.push({ kind: "confirmation", ...coverage.failure });
+        confirmations.push({
+          ref,
+          stage: value.stage ?? null,
+          decision: value.decision ?? null,
+          reply: typeof value.reply === "string" ? value.reply : null,
+          material_refs: Array.isArray(value.material_refs) ? [...value.material_refs] : null,
+          head: value.head ?? null,
+          created_at: value.created_at ?? null,
+          ...(planRef ? { covers_plan: coverage.covers, ...(coverage.failure ? { cover_failure: coverage.failure } : {}) } : {}),
+        });
+      } catch (error) { unreadable.push({ ref, reason: error.message }); }
+    }
+  }
+  const directory = join(root, "quality", "evidence", "git-authorizations");
+  let names = [];
+  try { names = readdirSync(directory).filter((name) => /^\d{4}-\d{2}-\d{2}-\d{3}-authorize-[a-z-]+\.json$/.test(name)).sort(); }
+  catch (error) { if (error.code !== "ENOENT") unreadable.push({ ref: directory, reason: error.message }); }
+  for (const name of names) {
+    const ref = join(directory, name);
+    try {
+      const value = JSON.parse(readFileSync(ref, "utf8"));
+      if (!value || typeof value !== "object" || Array.isArray(value)) { unreadable.push({ ref, reason: "authorization record is not an object" }); continue; }
+      authorizations.push({
+        ref,
+        operation: value.operation ?? null,
+        branch: value.branch ?? null,
+        head: value.head ?? null,
+        confirmation_ref: value.confirmation_ref ?? null,
+        created_at: value.created_at ?? null,
+      });
+    } catch (error) { unreadable.push({ ref, reason: error.message }); }
+  }
+  return {
+    taskDir: root, plan_ref: known(planRef) ? planRef : null,
+    plan: acceptedPlan ? {
+      task_branch: acceptedPlan.task_branch ?? null, target_branch: acceptedPlan.target_branch ?? null,
+      source_head: acceptedPlan.source?.head ?? null, target_head: acceptedPlan.target_head ?? null,
+      remote: acceptedPlan.remote ?? null,
+    } : null,
+    plan_read: planReadFailure ? { status: "failed", ...planReadFailure } : { status: "ok" },
+    failures,
+    confirmations, authorizations, unreadable,
+  };
 }
 function context(taskDir, { worktreeRequired = true, targetBranch = "main" } = {}) {
   const directory = realDirectory(taskDir);
@@ -814,9 +913,25 @@ function cleanupWasSent(c, plan, planRef, targetHead) {
     return true;
   });
 }
-export async function inspectDeliveryCloseState({ taskDir, planRef } = {}) {
+export async function inspectDeliveryCloseState({ taskDir, planRef, actor } = {}) {
   const c = planRef ? contextForPlan(taskDir, planRef) : context(taskDir, { worktreeRequired: false });
-  if (!planRef) return { status: "not_started", task_id: c.manifest.task_id, quality_status: "unknown", facts: {}, physical_delivery_status: derivePhysicalDeliveryStatus({ plan: null, facts: {}, step_records: [] }).status };
+  // The close-reading entry's existing role is the close owner (a role, not a
+  // person name). Both `task-close status` and public `status` consume this
+  // same entry, so the same action must read the same actor; the pure
+  // projection still keeps actor=unknown when a caller supplies none.
+  const actionActor = known(actor) ? actor : "关闭 owner";
+  const actionOriginals = readActionAuthorization({ taskDir: c.taskDir, ...(planRef ? { planRef } : {}) });
+  if (!planRef) {
+    const physicalInput = {
+      task_id: c.manifest.task_id, plan: null, plan_ref: null, source_ref: null,
+      actor: actionActor, facts: {}, step_records: [], action_originals: actionOriginals,
+    };
+    const physical = derivePhysicalDeliveryStatus(physicalInput);
+    return {
+      status: "not_started", task_id: c.manifest.task_id, quality_status: "unknown", facts: {},
+      physical_delivery_status: physical.status, physical_delivery: physical, physical_input: physicalInput,
+    };
+  }
   const plan = readPlan(c, planRef);
   const readErrors = [];
   const check = (result, label, absentStatus) => {
@@ -996,8 +1111,26 @@ export async function inspectDeliveryCloseState({ taskDir, planRef } = {}) {
     }
     verifiedActions = actions.filter(row => row.status !== "completed" || selected.includes(row));
   }
-  const physical = derivePhysicalDeliveryStatus({ task_id: plan.task_id, plan, facts, step_records: verifiedActions, workspace_mode: c.manifest.workspace_mode,
-    ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}) });
+  // Head bindings come from the same transaction chain the execution path
+  // checks: only completed steps that passed this chain readback
+  // (verifiedActions) contribute step heads. Stale, unverified or superseded
+  // step rows never authorize an action. One snapshot feeds the projection's
+  // physical action and the route actions alike.
+  const actionSnapshot = {
+    ...actionOriginals,
+    step_heads: {
+      task: verifiedActions.filter(row => row.status === "completed").map(row => row.source_head).filter(validOid),
+      target: verifiedActions.filter(row => row.status === "completed").map(row => row.target_head).filter(validOid),
+    },
+  };
+  const physicalInput = {
+    task_id: plan.task_id, plan, plan_ref: planRef, source_ref: planRef, actor: actionActor,
+    facts, step_records: verifiedActions, workspace_mode: c.manifest.workspace_mode,
+    action_originals: actionSnapshot,
+    ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}),
+  };
+  const physical = derivePhysicalDeliveryStatus(physicalInput);
+  const publicPhysical = { ...physical, action: portableActionSourceRef(physical.action, c.taskDir) };
   // Read-only projection of the two delivery claims. Quality stays "unknown"
   // as before; this field never becomes a close or Git permit by itself.
   let deliveryClaims;
@@ -1006,7 +1139,7 @@ export async function inspectDeliveryCloseState({ taskDir, planRef } = {}) {
   // A step-evidence gap recorded by this plan's close is a known gap, not a
   // rejection: status reads the original so a reader can name what is missing.
   const stepGap = stepEvidenceReceipt(c, planRef);
-  return { task_id: plan.task_id, plan_ref: planRef, facts, remote, pushes, graph: graphReadback(), archive_readback: archiveReadback, step_records: actions, quality_status: "unknown", delivery_claims: deliveryClaims, known_gaps: plan.known_gaps, ...(stepGap ? { step_evidence_gap: { ...stepGap.row, receipt_ref: stepGap.path } } : {}), ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}), ...(pr ? { pr } : {}), physical_delivery_status: physical.status };
+  return { task_id: plan.task_id, plan_ref: planRef, facts, remote, pushes, graph: graphReadback(), archive_readback: archiveReadback, step_records: actions, quality_status: "unknown", delivery_claims: deliveryClaims, known_gaps: plan.known_gaps, ...(stepGap ? { step_evidence_gap: { ...stepGap.row, receipt_ref: stepGap.path } } : {}), ...(readErrors.length ? { read_error: readErrors.join("; ") } : {}), ...(pr ? { pr } : {}), physical_delivery_status: physical.status, physical_delivery: publicPhysical, physical_input: physicalInput };
 }
 // `graphTimeoutMs` remains in the signature for existing callers; close no
 // longer runs a graph, so the value is intentionally unused.

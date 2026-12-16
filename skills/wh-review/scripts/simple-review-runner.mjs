@@ -776,6 +776,24 @@ function preflightMaterialPresent(value) {
   return value !== null && typeof value === "object" && Object.keys(value).length > 0;
 }
 
+// Internal resolved-material preflight: the public author entries
+// (dispatch-review's precheck and stage-runtime's raw review request check)
+// accept only a single top-level `{ref, sha256}` descriptor. This preflight
+// runs after the public owner resolves that descriptor, so non-empty result
+// text is accepted here as the internal channel. Arrays and nested refs are
+// still refused instead of being serialized as JSON material.
+function executionFilesShapeValid(value) {
+  if (typeof value === "string") return value.trim() !== "";
+  if (Buffer.isBuffer(value) || value instanceof Uint8Array) return value.length > 0;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (Object.getPrototypeOf(value) !== Object.prototype) return false;
+  if (Object.keys(value).sort().join("\0") !== "ref\0sha256") return false;
+  if (typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256)) return false;
+  if (typeof value.ref !== "string" || value.ref === "" || value.ref.startsWith("/")
+      || value.ref.includes("\\") || value.ref.includes("\0")) return false;
+  return !value.ref.split("/").some((part) => part === "" || part === "." || part === "..");
+}
+
 // One missing-required-material contract for both preflight sites: the detail
 // branch below and runMaterialAllowlistPreflight must name the same first
 // missing key and return the same blocked shape. The task-bound integration
@@ -867,6 +885,16 @@ function runMaterialAllowlistPreflight(input, rule, pair = null, { rejectGenerat
     // reviewActivationCohort(input)==="post" condition left make-decision
     // (whose cohort is null) with a computed id for blocked detail results.
     return blockedMissingRequiredMaterial(input, missing, pair);
+  }
+  if (Object.hasOwn(materials, "execution_files") && !executionFilesShapeValid(materials.execution_files)) {
+    return blockedPreflight(input, "MATERIAL_INCOMPLETE",
+      "execution_files must be a single top-level {ref, sha256} descriptor with a relative POSIX ref and a 64-char lowercase hex sha256, or the resolved result bytes",
+      preflightDiagnostic({
+        field: "execution_files",
+        expected: "single top-level {ref, sha256} descriptor or resolved actual result bytes",
+        actual: Array.isArray(materials.execution_files) ? "array" : typeof materials.execution_files,
+        nextAction: "supply one merged actual result file as a single top-level {ref, sha256}; arrays and nested refs are refused",
+      }), pair);
   }
   if (reviewActivationCohort(input) === "post") {
     try { providerMaterialEntries(input); }

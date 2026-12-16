@@ -17,9 +17,10 @@
 | spec-plan：全局设计与 Phase/index 整体 | spec-plan；unit/spec-plan | build-plan | 同合同的整体计划单元分支；unit_material 为 {spec, phase_authorities, phase_index}，spec 为完整当前正文，Phase map 每个路径给全文，index 为纯指针正文 |
 | spec-prd：完整 PRD | spec-prd；unit/spec-prd | build-prd，review_kind=build_prd | contracts/task.md 的作者单元分支；unit_material 为完整 PRD，含地图、卡节及覆盖表 |
 | spec-maker：普通包规格增量、十一格卡与意图翻译 | spec-maker；unit/spec-maker | make-decision，review_track=detail | contracts/phase.md 的 spec-maker 单元分支；材料按本包取（本包增量、本次 Phase 全文、index 本包行）；`contracts/spec-maker.md` 只作历史兼容 |
-| run-phase：当前实现 diff 与承接 AC | run-phase；代码原 surface/phase 元组 | build-code，review_scope=phase；最后 Phase 合并终末时为 terminal | contracts/build-code-phase.md／contracts/build-code-terminal.md；approved_spec、acceptance_criteria、test_evidence、真实 diff/消费者与原执行件 |
+| run-phase：当前实现 diff 与承接 AC | run-phase；代码原 surface/phase 元组 | build-code，review_scope=phase；最后 Phase 合并终末时为 terminal | contracts/build-code-phase.md／contracts/build-code-terminal.md；approved_spec、acceptance_criteria、test_evidence/test_context/acceptance_evidence（只装声明/判据）、`consumers`（直接消费者声明）、`execution_files`（单个顶层 `{ref, sha256}` 实际结果通道）、真实 diff/原执行件 |
 
 **归属边界（一行）**：`unit=spec-maker` 的主合同是 `contracts/phase.md` 的 spec-maker 单元分支，材料按本包取；旧四键规格增量包与 `contracts/spec-maker.md` 只作历史兼容，不换 surface、不把身份与 stage 互换；规格／计划写法是它的内部 helper，不拆第二个审查周期。
+run-phase 材料边界：三字段只装声明/判据；实际结果只经 `execution_files`；文档/方案审不读测试结果；代码审只交 findings、不签验收。
 同一作者只辅助所属单元写作时，把产物直接交该单元作者，随同一对象的周期消费；独立承担表中的整体交付时，才以自己的真实 unit 调用。spec-plan 的整体审查只核全局设计与跨卡连接，不补签各 phase-maker 的单卡审；spec-prd 的整体审查只核整稿关系，不补签 task-maker 的任务节审。各 unit 原件不覆盖阶段 row，不套整阶段 red/blue pair，也不宣称整个 stage 已审。
 
 ## 辅助方法和计划新增作者在哪里接入？

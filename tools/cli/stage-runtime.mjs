@@ -28,8 +28,9 @@ import { createReceiptFilePort } from "../../runtime/interface/capture-settlemen
 import { createSettleCaptureOutput } from "../../src/capture-settlement/usecases/settle-capture-output.mjs";
 import { withLock } from "../../runtime/interface/record-lock.mjs";
 import { recordConfirmation, requirePlanningMaterialRefs, resolveMaterialRefPath } from "../../runtime/interface/human-confirm.mjs";
-import { confirmClosePlan } from "../../core/task-close.mjs";
-import { environmentFingerprint, gateIdentityFromCapture, graphifyIdentity, workspaceIdentity, pendingSummary } from "../../runtime/task/delivery-claims.mjs";
+import { confirmClosePlan, inspectDeliveryCloseState, latestDeliveryClosePlanRef, readActionAuthorization } from "../../core/task-close.mjs";
+import { environmentFingerprint, gateIdentityFromCapture, graphifyIdentity, workspaceIdentity, pendingSummary, currentBuildCodeStageRow, classifyRoute, readRouteCompletion, aggregateRouteState, readDeliveryClaims, publicSourceRefs } from "../../runtime/task/delivery-claims.mjs";
+import { deriveCurrentCloseProjection, portableActionSourceRef, resolveActionState } from "../../runtime/stage/current-close-projection.mjs";
 import { validateTaskId } from "../../runtime/task/task-identity.mjs";
 import { resolveStorageRoot, resolveStorageRootDetails, workflowHubConfigPath } from "../../runtime/evidence/storage-root.mjs";
 import { precheckForActions } from "../../runtime/distribution/precheck.mjs";
@@ -60,8 +61,8 @@ const BOUND_STEP_WRITER = resolve(WORKFLOW_ROOT, "runtime/interface/record-step-
 // is the existing chain check; we consume its `level` only and never let another
 // ring's state gate a save. An undeclared, unreadable or conflicting level is
 // null here, so the caller keeps its original rejection instead of a default.
-function declaredLevel({ taskPath, materialRoot }) {
-  const level = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: WORKFLOW_ROOT })?.level ?? null;
+function declaredLevel({ taskPath, materialRoot, report = null }) {
+  const level = (report ?? runFinalChainCheck({ taskPath, materialRoot, workflowRoot: WORKFLOW_ROOT }))?.level ?? null;
   return level?.declared === true ? level.value : null;
 }
 
@@ -1274,16 +1275,6 @@ function buildCodeStageRows(rows) {
 function buildCodeRowForPhase(rows, phaseId) {
   return buildCodeStageRows(rows).find(row => row.phase_progress?.phase_id === phaseId) ?? null;
 }
-function currentBuildCodeRow(rows) {
-  // Replacing a row keeps its position, so "last line" is not "last recorded".
-  // The current row is the one whose own cursor was recorded most recently.
-  const candidates = buildCodeStageRows(rows);
-  if (!candidates.length) return null;
-  const recorded = (row) => Date.parse(row.phase_progress?.recorded_at ?? "");
-  const timed = candidates.filter(row => Number.isFinite(recorded(row)));
-  if (!timed.length) return candidates.at(-1);
-  return timed.reduce((best, row) => recorded(row) >= recorded(best) ? row : best);
-}
 
 function phaseReviewDiffBase(context, request) {
   if (request.stage !== "build-code" || (request.review_kind ?? request.reviewKind ?? null) !== null || (request.review_scope ?? request.reviewScope) !== "phase") return null;
@@ -1370,9 +1361,36 @@ export function prepareTaskBoundBuildCodeReviewBundle(context, request, {
     source = unavailablePhaseReviewSource(context, changeScope, error);
   }
   try {
+    // With execution_files present, freeze the captured changed-file bytes once
+    // and let S0 reconciliation, OCR projection and closure consume this same
+    // snapshot. Alias/read failures fail closed with the existing named errors.
+    if (typeof request.materials?.execution_files === "string" && request.materials.execution_files.trim() !== ""
+        && Array.isArray(source.changedPaths) && typeof source.sourceRoot === "string"
+        && !(source.sourceBytes && typeof source.sourceBytes === "object")) {
+      const frozen = {};
+      for (const ref of source.changedPaths) {
+        let cursor = source.sourceRoot;
+        let missing = false;
+        try {
+          for (const part of ref.split('/')) {
+            cursor = join(cursor, part);
+            const stat = lstatSync(cursor);
+            if (stat.isSymbolicLink() || realpathSync(cursor) !== cursor) throw new Error(`OCR source path alias: ${ref}`);
+          }
+        } catch (error) {
+          if (error.code === 'ENOENT') { missing = true; } else { throw error; }
+        }
+        if (missing) continue;
+        const named = lstatSync(join(source.sourceRoot, ref));
+        if (!named.isFile() || named.nlink !== 1) throw new Error(`OCR source is not a single-link regular file: ${ref}`);
+        frozen[ref] = readFileSync(join(source.sourceRoot, ref));
+      }
+      source = { ...source, sourceBytes: frozen };
+    }
     const changedPaths = reviewScope === 'terminal' ? source.changedPaths : undefined;
     const compacted = compactVerifyCodeMaterials(request.materials, { changedPaths });
     const selectedSource = phaseReviewSourceProjection(context, request, source, trusted.attachmentRoot,scope,changeScope);
+    assertExecutionFilesS0Binding({ materials: request.materials, source: selectedSource, request });
     const built = buildMaterials({
       reviewDataRoot: trusted.attachmentRoot,
       attachmentRoot: trusted.attachmentRoot,
@@ -1511,6 +1529,152 @@ async function observeReviewMaterials(bundle, observer, signal) {
   } finally {
     active = false;
     if (onAbort) signal.removeEventListener("abort", onAbort);
+  }
+}
+
+// Public review --action=record callers may pass execution_files only as one
+// top-level {ref, sha256} descriptor. The resolver turns it into internal text
+// for the runner; rejecting any other raw shape here closes the public bypass
+// without changing the internal resolved-text preflight or provider records.
+function assertRawExecutionFilesDescriptor(request) {
+  const materials = request?.materials;
+  if (!materials || typeof materials !== "object" || Array.isArray(materials)) return;
+  if (!Object.hasOwn(materials, "execution_files")) return;
+  const value = materials.execution_files;
+  const fail = (reason) => {
+    throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files ${reason}`), { code: "MATERIAL_INCOMPLETE" });
+  };
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.getPrototypeOf(value) !== Object.prototype) {
+    fail("must be a single top-level {ref, sha256} object");
+  }
+  const keys = Object.keys(value);
+  if (keys.length !== 2 || !Object.hasOwn(value, "ref") || !Object.hasOwn(value, "sha256")) {
+    fail("must have exactly the top-level ref and sha256 keys");
+  }
+  if (typeof value.ref !== "string" || value.ref.trim() === "" || isAbsolute(value.ref)
+      || value.ref.includes("\\") || value.ref.includes("\0")
+      || value.ref.split("/").some((part) => !part || part === "." || part === "..")) {
+    fail("ref must be a relative POSIX path with no empty, dot or parent segment");
+  }
+  if (typeof value.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(value.sha256)) {
+    fail("sha256 must be a 64-character lowercase hex digest");
+  }
+}
+
+// The execution result is only evidence for the review when it names the same
+// frozen S0 the reviewer is about to receive. The check is owned by the
+// build-code surface and by the execution_files consumer, never by a caller's
+// `surface` label. It compares the result's S0 identity with the captured
+// change set, base/head commits, optional declared diff and the frozen source
+// bytes (or the captured change scope when no frozen byte map exists).
+function assertExecutionFilesS0Binding({ materials, source, request }) {
+  if (request?.stage !== "build-code") return;
+  const value = materials?.execution_files;
+  if (typeof value !== "string" || value.trim() === "") return;
+  const fail = (reason, cause) => {
+    throw Object.assign(new TypeError(`MATERIAL_INCOMPLETE: execution_files ${reason}`), { code: "MATERIAL_INCOMPLETE", ...(cause ? { cause } : {}) });
+  };
+  let parsed;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    fail("must include a JSON frozen S0 identity (fixed_s0/frozen_s0)");
+  }
+  const s0 = parsed?.fixed_s0 ?? parsed?.frozen_s0 ?? parsed?.s0 ?? parsed?.S0 ?? null;
+  if (!s0 || typeof s0 !== "object" || Array.isArray(s0)) {
+    fail("must include a frozen S0 identity (fixed_s0/frozen_s0)");
+  }
+  const fileHashes = s0.file_sha256;
+  if (!fileHashes || typeof fileHashes !== "object" || Array.isArray(fileHashes)) {
+    fail("S0 identity must carry a file_sha256 object");
+  }
+  const changedPaths = Array.isArray(source?.changedPaths) ? source.changedPaths : null;
+  if (changedPaths === null) fail("current review change set is unavailable");
+  const normalize = (ref) => typeof ref === "string" ? ref.replace(/^repos\/[^/]+\//, "") : ref;
+  // The captured change set is the only source of truth. A caller's
+  // changed_files list is checked against it, never merged into it.
+  const changed = new Set(changedPaths.map(normalize));
+  if (changed.size !== new Set(changedPaths).size) {
+    fail("the current review changes the same relative path in more than one repository; repository identity is required for S0 reconciliation");
+  }
+  if (changed.size === 0) fail("current review change set is empty; S0 cannot be reconciled");
+  if (Array.isArray(materials?.changed_files)) {
+    for (const ref of materials.changed_files) {
+      if (typeof ref !== "string" || !changed.has(normalize(ref))) fail(`declared changed_files contains a path outside the captured change set: ${String(ref)}`);
+    }
+  }
+  const frozen = source?.sourceBytes && typeof source.sourceBytes === "object" ? source.sourceBytes : null;
+  if (frozen === null) fail("frozen source bytes are unavailable for S0 reconciliation");
+  const frozenByNormalized = new Map();
+  for (const key of Object.keys(frozen)) frozenByNormalized.set(normalize(key), frozen[key]);
+  const capturedDeleted = new Set([...changed].filter((ref) => !frozenByNormalized.has(ref)));
+  const deletedDeclared = Array.isArray(s0.deleted_files) ? s0.deleted_files.map(normalize) : [];
+  for (const ref of deletedDeclared) if (typeof ref !== "string" || ref === "") fail("S0 deleted_files is invalid");
+  const deleted = new Set(deletedDeclared);
+  const hashMap = new Map();
+  for (const [ref, expected] of Object.entries(fileHashes)) {
+    if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) fail(`S0 hash is invalid for ${String(ref)}`);
+    const key = normalize(ref);
+    if (hashMap.has(key)) fail(`S0 lists a duplicate file identity for ${key}`);
+    hashMap.set(key, expected);
+  }
+  const sameSet = (left, right) => left.size === right.size && [...left].every((item) => right.has(item));
+  const expectedHashes = new Set([...changed].filter((ref) => !capturedDeleted.has(ref)));
+  if (!sameSet(new Set(hashMap.keys()), expectedHashes)) {
+    fail(`S0 file_sha256 must cover exactly the captured non-deleted changed files (S0=${[...hashMap.keys()].sort().join(",")}; expected=${[...expectedHashes].sort().join(",")})`);
+  }
+  if (!sameSet(deleted, capturedDeleted)) {
+    fail(`S0 deleted_files differs from the captured deleted set (S0=${[...deleted].sort().join(",")}; captured=${[...capturedDeleted].sort().join(",")})`);
+  }
+  for (const list of [s0.files, s0.changed_files]) {
+    if (!Array.isArray(list)) continue;
+    if (!sameSet(new Set(list.map(normalize)), changed)) fail("S0 declared file list differs from the current review changed set");
+  }
+  if (Array.isArray(source?.repositories) && source.repositories.length > 1) {
+    if (!s0.repositories || typeof s0.repositories !== "object" || Array.isArray(s0.repositories)) {
+      fail("multi-repository review requires per-repository head/base identity in S0");
+    }
+    for (const repo of source.repositories) {
+      const declared = s0.repositories[repo.id];
+      if (!declared || declared.head_commit !== repo.captured_head || declared.base_commit !== repo.baseline_commit) {
+        fail(`S0 per-repository identity differs for ${repo.id}`);
+      }
+    }
+  }
+  const s0Head = s0.head_commit ?? s0.commit ?? s0.commit_sha ?? s0.fixed_commit ?? null;
+  const s0Base = s0.base_commit ?? s0.baseline_commit ?? s0.base ?? null;
+  if (typeof s0Head !== "string" || s0Head === "") fail("S0 identity has no head commit");
+  if (source?.capturedHead !== s0Head) fail("S0 head commit differs from the captured review source");
+  if (typeof s0Base !== "string" || s0Base === "") fail("S0 identity has no baseline commit");
+  if (source?.baseCommit !== s0Base) fail("S0 baseline commit differs from the captured review source");
+  const declaredDiff = s0.diff_identity?.sha256 ?? s0.diff_sha256 ?? null;
+  if (declaredDiff !== null) {
+    if (typeof declaredDiff !== "string" || !/^[a-f0-9]{64}$/.test(declaredDiff)) fail("S0 diff identity is invalid");
+    if (typeof source?.diffPath !== "string" || !existsSync(source.diffPath)) fail("captured review diff is unavailable");
+    const actualDiff = createHash("sha256").update(readFileSync(source.diffPath)).digest("hex");
+    if (actualDiff !== declaredDiff) fail("S0 diff identity differs from the captured review diff");
+  }
+  for (const ref of deleted) {
+    if (frozenByNormalized.has(ref) || existsSync(join(source?.sourceRoot ?? "", ref))) {
+      fail(`S0 deleted_files lists a file that still exists in the review snapshot: ${ref}`);
+    }
+  }
+  for (const [ref, expected] of hashMap) {
+    if (frozen !== null) {
+      const bytes = frozenByNormalized.get(ref);
+      if (bytes === undefined) fail(`S0 file is outside the frozen approved snapshot: ${ref}`);
+      const observed = createHash("sha256").update(bytes).digest("hex");
+      if (observed !== expected) fail(`S0 hash does not match the frozen captured bytes for ${ref}`);
+      continue;
+    }
+    // Plain capture without a frozen byte map may only read paths in the
+    // captured change scope; an out-of-scope path is never re-read.
+    if (!changed.has(ref)) fail(`S0 file is outside the captured change set: ${ref}`);
+    try {
+      readScopedReviewMaterial({ sourceRoot: source.sourceRoot, ref, sha256: expected });
+    } catch (error) {
+      fail(`S0 does not match the current captured code snapshot for ${ref}: ${error.message}`, error);
+    }
   }
 }
 
@@ -1826,7 +1990,7 @@ async function archiveStepSource(context, stage, captured) {
 
 async function recordBuildCodeCommandEvidence(context, receipt) {
   return withLock(context.task.taskPath, "workflowhub-build-code-row", async () => {
-    const current = currentBuildCodeRow(readTaskFacts(context.task.taskPath));
+    const current = currentBuildCodeStageRow(readTaskFacts(context.task.taskPath));
     const prior = current ? Object.fromEntries([...STAGE_ROW_KEYS, "phase_progress"].filter(key => Object.hasOwn(current, key)).map(key => [key, current[key]])) : {};
     const evidence = [...(current?.evidence?.value ?? [])];
     if (Number.isInteger(receipt.exit_code)) {
@@ -3084,7 +3248,7 @@ async function writeReplayCasesBinding(context, reference) {
     // P24: the binding is read from the row that already carries it, so a later
     // Phase row cannot turn a bound replay into "unbound".
     const current = rows.filter(row => row?.record_kind === "stage" && row.stage === "build-code")
-      .find(row => String(row.source ?? "").includes("; replay-cases: ")) ?? currentBuildCodeRow(rows);
+      .find(row => String(row.source ?? "").includes("; replay-cases: ")) ?? currentBuildCodeStageRow(rows);
     if (!current) throw new Error("replay case binding requires an existing build-code facts row");
     const prior = Object.fromEntries([...STAGE_ROW_KEYS, "phase_progress"].filter(key => Object.hasOwn(current, key)).map(key => [key, current[key]]));
     const marker = `; replay-cases: ${reference.ref}#sha256=${reference.sha256}`;
@@ -3092,7 +3256,7 @@ async function writeReplayCasesBinding(context, reference) {
     const saved = await writeStageRow(context.task.taskPath, { ...prior, source });
     const readbackRows = readTaskFacts(context.task.taskPath);
     const row = readbackRows.filter(value => value?.record_kind === "stage" && value.stage === "build-code")
-      .find(value => String(value.source ?? "").includes("; replay-cases: ")) ?? currentBuildCodeRow(readbackRows);
+      .find(value => String(value.source ?? "").includes("; replay-cases: ")) ?? currentBuildCodeStageRow(readbackRows);
     if (!String(row?.source ?? "").includes(marker)) throw new Error("replay case binding readback differs");
     return { status: "recorded", task_id: context.identity.taskId, stage: "build-code", replay_cases_ref: { ref: reference.ref, sha256: reference.sha256 }, ref: saved.ref };
   });
@@ -3108,7 +3272,7 @@ async function writeTerminalAssessmentReference(context, reference) {
     const rows=readTaskFacts(context.task.taskPath);
     // P24: the terminal reference stays on the row that already carries it; a
     // later Phase row must not make the terminal fact unreadable.
-    const old=rows.filter(r=>r.record_kind==="stage"&&r.stage==="build-code").find(r=>r.terminal_assessment_ref)??currentBuildCodeRow(rows);
+    const old=rows.filter(r=>r.record_kind==="stage"&&r.stage==="build-code").find(r=>r.terminal_assessment_ref)??currentBuildCodeStageRow(rows);
     const fields=old?Object.fromEntries([...STAGE_ROW_KEYS,"phase_progress"].filter(k=>Object.hasOwn(old,k)).map(k=>[k,old[k]])):{stage:"build-code",source:"terminal-assessment-reference"};
     const saved=await writeStageRow(context.task.taskPath,{...fields,terminal_assessment_ref:reference});
     return {status:"recorded",task_id:context.identity.taskId,stage:"build-code",terminal_assessment_ref:reference,ref:saved.ref,authoritative:false};
@@ -3130,6 +3294,376 @@ function thinQuality(context, row) {
   if (result.status === "unavailable") return "unavailable";
   // A review is one quality fact; it cannot certify stage completion.
   return ["available", "available-with-failures", "incomplete"].includes(result.status) ? "incomplete" : "unknown";
+}
+
+// P1/T004: one read-only composition of the route tables, the physical
+// projection and the existing authorization originals. It writes nothing and
+// leaves every old status field exactly as it was.
+function statusGap(code, message, owner, recovery_condition) {
+  return { code, message, owner, recovery_condition };
+}
+function statusDedupeGaps(rows) {
+  const seen = new Set(), out = [];
+  for (const gap of rows ?? []) {
+    if (!gap) continue;
+    const key = `${gap.code ?? ""}\0${gap.message ?? ""}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(gap);
+  }
+  return out;
+}
+function statusRouteAction({ actor, object, source_ref, kind = "read", recovery_condition = null, required = false }) {
+  return {
+    state: "unknown", kind, actor, object,
+    source_ref: typeof source_ref === "string" && source_ref ? source_ref : "runtime/task/delivery-claims.mjs#readRouteCompletion",
+    recovery_condition: typeof recovery_condition === "string" && recovery_condition ? recovery_condition : "按既有入口补齐该项原件后重读。",
+    required, gaps: [],
+  };
+}
+function statusOperations(plan) {
+  if (!Array.isArray(plan?.steps)) return [];
+  const base = [...new Set(plan.steps
+    .map((step) => (typeof step === "string" ? step : (typeof step?.operation === "string" ? step.operation : step?.step_id)))
+    .filter((value) => typeof value === "string" && value.trim() !== ""))];
+  // Keep `push-task` as its own scope (task-branch push, operation "push"
+  // bound to task_branch) instead of folding it into the target-branch
+  // `push`. Also include the grant the execution entry derives for ordinary
+  // plans that declare task_branch_push.
+  if (plan?.task_branch_push && (base.includes("merge") || base.includes("push")) && !base.includes("push-task")) base.push("push-task");
+  return base;
+}
+function statusResolveAction(action, { actionOriginals, planRef, operations }) {
+  const originals = { ...(actionOriginals ?? {}), plan_ref: planRef ?? null, operations };
+  return { ...action, state: resolveActionState(action, originals) };
+}
+function statusReviewRef(value) {
+  if (typeof value === "string") return { ref: value, sha256: null };
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (typeof value.ref === "string") return { ref: value.ref, sha256: typeof value.sha256 === "string" ? value.sha256 : null, object_shape: true };
+    if (typeof value.value === "string") return { ref: value.value, sha256: null };
+  }
+  return null;
+}
+// C-02 only accepts the current task's terminal review original. It reuses the
+// same identity/version/scope/current-publication checks the terminal
+// assessment applies and keeps the original ref+sha256 instead of degrading it
+// to a bare path. A Phase-only review never stands in for the terminal one.
+function statusReviewItem({ taskPath, assessment, quality, taskId, stage }) {
+  const owner = "审查 owner/审查记录 owner";
+  const currentRef = statusReviewRef(quality?.review_result_ref);
+  const reviewRef = statusReviewRef(assessment?.review_result_ref);
+  const sourceRefs = ["tools/cli/stage-runtime.mjs#terminalAssessmentQuality", reviewRef?.ref, currentRef && currentRef.ref !== reviewRef?.ref ? currentRef.ref : null].filter(Boolean);
+  let result = "unknown", coverage = "uncovered", gaps = [], record = null;
+  const setFailure = (resultValue, code, message, recovery, ownerValue = owner) => {
+    result = resultValue;
+    coverage = resultValue === "unavailable" ? "uncovered" : "covered";
+    gaps = [statusGap(code, message, ownerValue, recovery)];
+  };
+  if (!assessment) {
+    if (quality?.review_origin === "not_run") setFailure("unknown", "REVIEW_NOT_RUN", "当前行 review_origin=not_run；终末审查事实未运行", "按既有独立审查入口产出终末审查事实后重读。");
+    else if (quality?.review_origin === "unavailable") setFailure("unavailable", "REVIEW_UNAVAILABLE", "既有审查来源不可用", "恢复既有审查来源后重读；不可用不是通过。");
+    else setFailure("missing", "TERMINAL_REVIEW_MISSING", "无终末审查原件；仅 Phase/其它 review_result_ref 不作为 C-02 终末事实", "按既有终末审查入口产出当前任务 terminal 审查后重读。");
+  } else if (!reviewRef) setFailure("missing", "TERMINAL_REVIEW_MISSING", "终末验收原件缺终末审查引用；终末要求审查而无有效原件", "按既有终末审查入口补当前任务 terminal 审查原件后重读。");
+  else if (!reviewRef.sha256) setFailure("missing", "TERMINAL_REVIEW_SHA_MISSING", `终末审查引用缺 sha256：${reviewRef.ref}；不能核对版本`, "补带 sha256 的原终末 review ref 后重读。");
+  else if (typeof reviewRef.ref !== "string" || !reviewRef.ref.startsWith("quality/reviews/") || reviewRef.ref.includes("..") || typeof taskPath !== "string" || !taskPath) setFailure("unavailable", "TERMINAL_REVIEW_UNREADABLE", `终末审查原件引用不可读或越界：${reviewRef.ref ?? "unknown"}`, "恢复原终末审查原件可读性后重读。");
+  else {
+    let bytes = null, readFailure = null;
+    try { bytes = readFileSync(join(taskPath, reviewRef.ref)); }
+    catch (error) { readFailure = error.code === "ENOENT" ? "missing" : "unreadable"; }
+    if (readFailure) setFailure("unavailable", "TERMINAL_REVIEW_UNREADABLE", `终末审查原件读不到：${reviewRef.ref}（${readFailure}）`, "恢复原终末审查原件可读性后重读。");
+    else if (sha256(bytes) !== reviewRef.sha256) setFailure("missing", "TERMINAL_REVIEW_SHA_MISMATCH", `终末审查原件字节与 ref.sha256 不符（替换引用）：${reviewRef.ref}`, "重新取得原终末审查原件或按其真实 sha256 重读；不把替换件当终末事实。");
+    else {
+      try { record = JSON.parse(bytes.toString("utf8")); } catch { record = null; }
+      const invalid = !record ? "不是可解析 JSON"
+        : record.version !== "wh-review-result.v1" ? `version 不是 wh-review-result.v1（${record.version ?? "缺"}）`
+          : record.authoritative !== false ? "authoritative 不是 false"
+            : record.task_id !== taskId ? `task_id 不是当前任务（${record.task_id ?? "缺"}）`
+              : stage && record.stage !== stage ? `stage 不是 ${stage}（${record.stage ?? "缺"}）`
+                : record.review_scope !== "terminal" ? `review_scope 不是 terminal（${record.review_scope ?? "缺"}）`
+                  : record.subject_kind !== "worktree" ? `subject_kind 不是 worktree（${record.subject_kind ?? "缺"}）` : null;
+      if (invalid) setFailure("missing", "TERMINAL_REVIEW_INVALID", `终末审查身份/版本校验失败：${invalid}；ref=${reviewRef.ref} sha256=${reviewRef.sha256}`, "按既有终末审查入口重出当前任务 terminal 审查后重读；不把 Phase 审查当终末。");
+      else if (quality?.review_origin !== "conducted" || !currentRef || currentRef.ref !== reviewRef.ref) setFailure("missing", "TERMINAL_REVIEW_INVALID", `当前发布的 review_result_ref 不是本终末审查原件（当前=${currentRef?.ref ?? "缺"}，原件=${reviewRef.ref}）`, "按既有入口发布当前终末审查后重读。");
+      else if (currentRef.object_shape && !currentRef.sha256) setFailure("missing", "TERMINAL_REVIEW_SHA_MISSING", `当前发布的 review_result_ref 对象缺 sha256（ref=${currentRef.ref}）；不能确认发布的是同一版本`, "由既有入口发布带 ref+sha256 的当前终末审查引用后重读。");
+      else if (currentRef.sha256 && currentRef.sha256 !== reviewRef.sha256) setFailure("missing", "TERMINAL_REVIEW_SHA_MISMATCH", `当前发布的 review_result_ref sha256 与终末审查原件不一致（当前=${currentRef.sha256}，原件=${reviewRef.sha256}）；同路径错误摘要不作为当前版本`, "重新取得当前终末审查原件或按其真实 sha256 重读；不把错误摘要当已验版本。");
+      else {
+        const reviewGaps = (assessment.gaps ?? []).filter((gap) => /^(terminal review:|providers:|provider |review:|coverage:)/.test(String(gap)));
+        if (reviewGaps.length) { result = "partial"; coverage = "covered"; gaps = [statusGap("REVIEW_FACT_PARTIAL", `终末审查记录含失败/未覆盖来源：${reviewGaps.slice(0, 3).join("；")}`, owner, "补齐失败/未覆盖来源或重跑该审查后重读；只显示事实，不证明行为通过。")]; }
+        else if (record.status === "available") { result = "complete"; coverage = "covered"; }
+        else if (["available-with-failures", "incomplete"].includes(record.status)) { result = "partial"; coverage = "covered"; gaps = [statusGap("REVIEW_FACT_PARTIAL", `既有终末审查记录含失败/未覆盖来源：status=${record.status}`, owner, "补齐失败/未覆盖来源或重跑该审查后重读；只显示事实，不证明行为通过。")]; }
+        else if (record.status === "unavailable") { result = "unavailable"; gaps = [statusGap("REVIEW_UNAVAILABLE", "既有终末审查记录 status=unavailable", owner, "恢复既有终末审查来源后重读。")]; }
+        else { result = "unknown"; coverage = "uncovered"; gaps = [statusGap("REVIEW_FACT_UNKNOWN", `既有终末审查记录 status=${record.status ?? "unknown"}；不能判为已验`, owner, "核对既有终末审查记录后重读。")]; }
+      }
+    }
+  }
+  const finalRef = reviewRef ?? currentRef;
+  return {
+    id: "C-02", title: "终末审查事实", result, coverage, source_refs: [...new Set(sourceRefs)], gaps,
+    ...(reviewRef ? { review_ref: { ref: reviewRef.ref, sha256: reviewRef.sha256 } } : {}),
+    evidence_dimensions: { identity: record ? { task_id: record.task_id ?? null, stage: record.stage ?? null, ref: finalRef?.ref ?? null, sha256: finalRef?.sha256 ?? null, review_scope: record.review_scope ?? null } : null, location: null, time: null, input: null, output: null, real_user_action: null, concurrency: null },
+    action: statusRouteAction({ actor: "审查 owner/审查记录 owner", object: "C-02 终末审查事实", source_ref: sourceRefs[0], recovery_condition: gaps[0]?.recovery_condition ?? null }),
+  };
+}
+async function statusCurrentClose({ context, rows, explicitStage, row, assessment, quality, qualityStatus, workStatus, missing, phaseProgress }) {
+  const taskPath = context.task.taskPath;
+  const materialRoot = join(context.workspace.worktreeRoot, "specs", context.identity.taskId);
+  let taskType = "unknown";
+  try { taskType = readTaskTypeFromDecisionLog(context.artifacts.read("decision-log.md")); } catch { taskType = "unknown"; }
+  let chain = null, chainError = null;
+  try { chain = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: WORKFLOW_ROOT }); }
+  catch (error) { chainError = error.message; }
+  const reportedLevel = chain ? declaredLevel({ taskPath, materialRoot, report: chain }) : null;
+  const steps = Array.isArray(chain?.workflow_steps) ? chain.workflow_steps : null;
+  const classification = explicitStage === null
+    ? { route: "unknown", subroute: "unknown", stage: null, gaps: [statusGap("STATUS_STAGE_MISSING", "status 缺显式 --stage；路线不可判", "status 调用者", "带显式 --stage 重读")] }
+    : classifyRoute({ taskType, declaredLevel: reportedLevel, stage: explicitStage });
+  const routeGaps = [...(classification.gaps ?? [])];
+  if (chainError) routeGaps.push(statusGap("ROUTE_READER_UNAVAILABLE", `既有路线读取不可用：${chainError}`, "路线读取 owner/运行 owner", "恢复既有路线报告可读性后重读；不默认轻档或完成。"));
+  const lastStageRow = [...rows].reverse().find((value) => value?.record_kind === "stage" && typeof value.stage === "string");
+  let stageConflict = false;
+  if (explicitStage && lastStageRow && lastStageRow.stage !== explicitStage) {
+    stageConflict = true;
+    routeGaps.push(statusGap("STATUS_STAGE_CONFLICT", `--stage=${explicitStage} 与 facts 最后 stage 行 ${lastStageRow.stage} 不一致`, "任务事实写主/调用者", "核对任务事实与显式 --stage 后重读；不判完成。"));
+  }
+  routeGaps.push(statusGap("T002_CONTRACT_UNCOVERED", "T002 合同与旧行为基线仍未交付；引用合同与纯判断归属只能按当前入口基线", "T002 作者/合同 owner", "T002 交付五要素合同与旧行为基线后重读；本 Phase 不把 T002 主张写成完成。"));
+  let planRef = null, inspected = null, inspectError = null;
+  try { planRef = latestDeliveryClosePlanRef({ taskDir: taskPath }); } catch (error) { inspectError = error.message; }
+  if (!inspectError) {
+    try { inspected = await inspectDeliveryCloseState({ taskDir: taskPath, ...(planRef ? { planRef } : {}) }); }
+    catch (error) { inspectError = error.message; }
+  }
+  // Normal path: inspectDeliveryCloseState already read one originals snapshot
+  // into physical_input. If inspect itself failed, read that snapshot exactly
+  // once here and hand it to both the projection and the route layer.
+  let fallbackActionOriginals = null;
+  if (!inspected?.physical_input) {
+    try { fallbackActionOriginals = readActionAuthorization({ taskDir: taskPath, ...(planRef ? { planRef } : {}) }); }
+    catch { fallbackActionOriginals = null; }
+  }
+  const physicalInput = inspected?.physical_input ?? {
+    task_id: context.identity.taskId, plan: null, plan_ref: null, source_ref: null, actor: "关闭 owner",
+    facts: {}, step_records: [], action_originals: fallbackActionOriginals, ...(inspectError ? { read_error: inspectError } : {}),
+  };
+  const operations = statusOperations(physicalInput?.plan);
+  // One snapshot only: the same physical_input.action_originals that fed the
+  // projection's physical action also feeds the route items/actions.
+  const actionOriginals = physicalInput?.action_originals ?? null;
+  let claims = null;
+  if (classification.route === "complex" || classification.route === "light" || explicitStage === "build-code") {
+    try { claims = readDeliveryClaims({ taskPath }); }
+    catch (error) { claims = { status: "unavailable", reason: error.message }; }
+  }
+  const qualitySlice = { status: qualityStatus, review_origin: quality.review_origin, review_result_ref: quality.review_result_ref };
+  const stageQuality = { ...qualitySlice };
+  if (assessment) {
+    stageQuality.terminal_assessment = assessment;
+    stageQuality.terminal_assessment_ref = quality.terminal_assessment_ref ?? null;
+    stageQuality.gaps = Array.isArray(assessment.gaps) ? [...assessment.gaps] : [];
+  }
+  const workProgress = { status: workStatus, stage: explicitStage, missing_materials: missing, ...(phaseProgress ? { phase_progress: phaseProgress } : {}) };
+  const projection = deriveCurrentCloseProjection({ task_id: context.identity.taskId, work_progress: workProgress, stage_quality: stageQuality, close: physicalInput });
+  const physical = projection.domains.physical_delivery;
+  const baseRefs = [
+    "runtime/task/delivery-claims.mjs#readRouteCompletion",
+    "runtime/stage/stage-content-contracts.mjs#readTaskTypeFromDecisionLog",
+    "runtime/stage/current-close-projection.mjs#deriveCurrentCloseProjection",
+  ];
+  let routeState;
+  if (classification.route === "planning" || classification.route === "light") {
+    routeState = readRouteCompletion({
+      route: classification.route, subroute: classification.subroute, stage: explicitStage, gaps: routeGaps,
+      taskPath, materialRoot, repoRoot: WORKFLOW_ROOT, taskType, declaredLevel: reportedLevel,
+      steps, claims, quality: qualitySlice, originals: actionOriginals, planRef, operations,
+    });
+    const resolvedItems = routeState.items.map((item) => ({
+      ...item,
+      action: (() => {
+        const resolved = statusResolveAction(item.action, { actionOriginals, planRef, operations });
+        return resolved.kind === "external" && resolved.state === "waiting"
+          ? { ...resolved, gaps: [...(resolved.gaps ?? []), ...(item.gaps ?? [])] }
+          : resolved;
+      })(),
+    }));
+    const itemActions = resolvedItems.map((item) => item.action);
+    const actions = [...itemActions, ...(physical.action ? [physical.action] : [])];
+    const gaps = statusDedupeGaps([...(routeState.gaps ?? []), ...actions.flatMap((action) => action.gaps ?? [])]);
+    routeState = { ...routeState, producer: "status", stage: explicitStage, stage_source: "status --stage", items: resolvedItems, actions, gaps };
+    routeState.state = stageConflict ? "unknown" : aggregateRouteState({ route: classification.route, items: resolvedItems, actions, gaps });
+  } else if (classification.route === "complex" && explicitStage !== "build-code") {
+    routeState = {
+      schema_version: "route-state.v1", producer: "status", route: "complex", subroute: "complex",
+      stage: explicitStage, stage_source: "status --stage", state: stageConflict ? "unknown" : "in_progress",
+      items: [], gaps: statusDedupeGaps(routeGaps), actions: [], source_refs: baseRefs,
+    };
+  } else if (classification.route === "complex") {
+    const owner = "build-code 路线 owner";
+    const items = [];
+    // C-01: the existing terminal assessment; the missing concurrency carrier
+    // means an otherwise-passing terminal is still unknown/uncovered.
+    if (!assessment) {
+      const gaps = [statusGap("TERMINAL_ASSESSMENT_MISSING", "build-code 当前行没有可读终末原件；物理或材料就绪不能替代终末", "build-code 路线 owner/T008 终末读者", "补当前终末验收原件后重读；不得用物理或材料就绪替代。")];
+      items.push({
+        id: "C-01", title: "复杂终末验收项", result: "unknown", coverage: "uncovered",
+        source_refs: ["tools/cli/stage-runtime.mjs#terminalAssessmentQuality"], gaps,
+        evidence_dimensions: { identity: null, location: null, time: null, input: null, output: null, real_user_action: null, concurrency: null },
+        action: statusRouteAction({ actor: owner, object: "C-01 复杂终末验收项", source_ref: "tools/cli/stage-runtime.mjs#terminalAssessmentQuality", recovery_condition: gaps[0].recovery_condition }),
+      });
+    } else {
+      const acceptance = Array.isArray(assessment.acceptance) ? assessment.acceptance : [];
+      const passed = acceptance.filter((entry) => entry?.result === "pass").length;
+      const assessmentGaps = (assessment.gaps ?? []).map((message) => statusGap("TERMINAL_ACCEPTANCE_GAP", String(message), owner, "按既有终末验收入口补齐缺件或复核后重读。"));
+      let result = "missing", coverage = "covered", gaps = assessmentGaps;
+      if (assessment.status === "pass") {
+        result = "unknown"; coverage = "uncovered";
+        gaps = [statusGap("CONCURRENCY_CARRIER_UNCOVERED", "当次终末验收没有统一的既有并发/资源域载体；终末验收项不判成立", "T009/运行 owner", "由 T009/运行 owner 确认同一时窗与资源域的既有载体或交真实并发原件后重读；P1 不构造正例。")];
+      } else if (passed > 0) {
+        result = "partial";
+        if (!gaps.length) gaps = [statusGap("TERMINAL_ACCEPTANCE_PARTIAL", "终末验收仅部分 AC 成立", owner, "按既有终末验收入口补齐其余 AC 后重读。")];
+      } else if (!gaps.length) gaps = [statusGap("TERMINAL_ACCEPTANCE_MISSING", "终末验收 AC 不成立", owner, "按既有终末验收入口补齐缺件或复核后重读。")];
+      const evidenceRefs = Array.isArray(assessment.evidence_refs) ? assessment.evidence_refs.map((entry) => entry?.ref).filter(Boolean) : [];
+      items.push({
+        id: "C-01", title: "复杂终末验收项", result, coverage,
+        source_refs: [...new Set(["tools/cli/stage-runtime.mjs#terminalAssessmentQuality", quality.terminal_assessment_ref, ...evidenceRefs].filter(Boolean))],
+        gaps,
+        evidence_dimensions: {
+          identity: { task_id: context.identity.taskId, terminal_assessment_ref: quality.terminal_assessment_ref ?? null },
+          location: null, time: null,
+          input: { acceptance_denominator: assessment.acceptance_denominator ?? null },
+          output: { acceptance: acceptance.length, passed }, real_user_action: null, concurrency: null,
+        },
+        action: statusRouteAction({ actor: owner, object: "C-01 复杂终末验收项", source_ref: "tools/cli/stage-runtime.mjs#terminalAssessmentQuality", recovery_condition: gaps[0]?.recovery_condition ?? null }),
+      });
+    }
+    items.push(statusReviewItem({ taskPath, assessment, quality, taskId: context.identity.taskId, stage: explicitStage }));
+    // C-03: the physical domain from the same projection input, action kept in
+    // the projection's single branch.
+    {
+      const sourceRefs = ["runtime/stage/current-close-projection.mjs#derivePhysicalDeliveryStatus", "core/task-close.mjs#inspectDeliveryCloseState", physicalInput?.plan_ref, physicalInput?.source_ref].filter(Boolean);
+      const completedSteps = Array.isArray(physicalInput?.step_records) ? physicalInput.step_records.filter((step) => step?.status === "completed").length : 0;
+      const failed = Array.isArray(physical.failed_steps) ? physical.failed_steps : [];
+      let result = "missing", coverage = "covered", gaps = [];
+      if (physical.status === "removed") result = "complete";
+      else if (physical.status === "not_applicable_recorded") { result = "not_applicable"; coverage = "not_applicable"; }
+      else if (physical.status === "incomplete") {
+        result = completedSteps > 0 ? "partial" : "missing";
+        if (failed.length) gaps = [statusGap("CLOSE_STEP_FAILED", `物理步骤失败：${failed.map((step) => step.operation ?? step.step_id ?? "unknown").join(", ")}`, "关闭 owner/实施者", physical.action?.recovery_condition ?? "先读回失败步骤现场并补做未完成动作。")];
+        else if ((physical.missing_facts ?? []).length) gaps = [statusGap("CLOSE_FACT_MISSING", `物理事实缺失：${physical.missing_facts.join(", ")}`, "关闭 owner/实施者", physical.action?.recovery_condition ?? "补齐未完成物理动作并现场读回。")];
+        else if ((physical.missing_actions ?? []).length) gaps = [statusGap("CLOSE_ACTION_MISSING", `物理动作缺失：${physical.missing_actions.join(", ")}`, "关闭 owner/实施者", physical.action?.recovery_condition ?? "补齐未完成物理动作并现场读回。")];
+        else gaps = [statusGap("CLOSE_INCOMPLETE", "物理交付未完成", "关闭 owner/实施者", physical.action?.recovery_condition ?? "补齐未完成动作并现场读回。")];
+      } else if (physical.status === "unknown") { result = "unknown"; coverage = "uncovered"; gaps = [statusGap("CLOSE_STATE_UNKNOWN", physical.reason ?? "物理状态身份不足或冲突", "关闭 owner", "补齐任务身份或冲突原件后重读。")]; }
+      else if (physical.status === "unavailable") { result = "unavailable"; coverage = "uncovered"; gaps = [statusGap("CLOSE_READ_UNAVAILABLE", physical.reason ?? "物理现场读取失败", "关闭 owner/运行 owner", "恢复物理现场与 close 原件读取后重读。")]; }
+      else gaps = [statusGap("CLOSE_NOT_STARTED", "没有 close plan；物理交付未开始", "关闭 owner", physical.action?.recovery_condition ?? "先按原入口准备并确认 close plan 后再读回。")];
+      const action = physical.action ?? statusRouteAction({ actor: "关闭 owner", object: "C-03 物理交付六态与动作", source_ref: sourceRefs[0], recovery_condition: gaps[0]?.recovery_condition ?? null });
+      items.push({
+        id: "C-03", title: "物理交付六态与动作", result, coverage, source_refs: sourceRefs, gaps, action,
+        evidence_dimensions: {
+          identity: physicalInput?.plan ? { task_id: physicalInput.task_id ?? context.identity.taskId, plan_ref: physicalInput.plan_ref ?? null } : null,
+          location: null, time: null,
+          input: { plan_hash: physical.plan_hash ?? null },
+          output: { status: physical.status, failed_steps: failed }, real_user_action: null, concurrency: null,
+        },
+      });
+    }
+    // C-04: claims, closeout and red-delivery signals.
+    {
+      const sourceRefs = ["runtime/task/delivery-claims.mjs#readDeliveryClaims", "runtime/task/delivery-claims.mjs#readCloseoutConsumers", claims?.gate?.ref, claims?.closeout?.envelope_ref, "quality/evidence/handoff/build-code-handoff-envelope.json"].filter(Boolean);
+      let result = "unknown", coverage = "uncovered", gaps = [], raw_result;
+      if (!claims) gaps = [statusGap("DELIVERY_CLAIMS_UNAVAILABLE", "未取得既有 readDeliveryClaims 结果；不显示为已验", "运行 owner", "由既有 readDeliveryClaims 读取当前任务后重读。")];
+      else if (claims.status === "unavailable") { result = "unavailable"; gaps = [statusGap("DELIVERY_CLAIMS_UNAVAILABLE", `既有交付 claims 读取失败：${claims.reason ?? "unknown"}`, "运行 owner", "恢复既有交付 claims 读面后重读。")]; }
+      else if (claims.status === "not_required") { result = "not_applicable"; coverage = "not_applicable"; raw_result = "not_required"; }
+      else if (claims.status === "pass" && claims.closeout?.status === "pass") {
+        gaps = [statusGap("CONCURRENCY_CARRIER_UNCOVERED", "当次交付 claims/closeout 通过但缺统一的既有并发/资源域载体；不判成立", "T009/运行 owner", "由 T009/运行 owner 确认同一时窗与资源域的既有载体或交真实并发原件后重读；P1 不构造正例。")];
+      } else if (claims.status === "pass") {
+        result = "partial"; coverage = "covered";
+        gaps = (claims.closeout?.gaps ?? []).map((message) => statusGap("CLOSEOUT_FAILED", String(message), "关闭 owner", "按既有 closeout 原件入口补齐终末证据/四类事实/真实使用者/成本/风险后重读。"));
+        if (!gaps.length) gaps = [statusGap("CLOSEOUT_NOT_PASSED", `closeout status=${claims.closeout?.status ?? "unknown"}；不判完成`, "关闭 owner", "按既有 closeout 原件入口补齐后重读。")];
+      } else {
+        const entries = [
+          ["implemented", claims.claims?.implemented, claims.claim_codes?.implemented],
+          ["verified", claims.claims?.verified, claims.claim_codes?.verified],
+        ];
+        const passed = entries.filter(([, entry]) => entry?.status === "pass").length;
+        result = passed > 0 ? "partial" : "missing"; coverage = "covered";
+        for (const [name, entry, code] of entries) {
+          if (entry?.status === "pass") continue;
+          gaps.push(statusGap(code ?? `CLAIM_${name.toUpperCase()}_FAILED`, `${name}: ${entry?.reasons?.[0] ?? entry?.status ?? "未取得"}`, "交付 claims owner/运行 owner", "按既有 verify --action=execute 或声明 gate 入口重跑并留真实原件后重读。"));
+        }
+        if (claims.closeout?.status === "fail") gaps.push(statusGap("CLOSEOUT_FAILED", `closeout: ${claims.closeout.gaps?.[0] ?? "fail"}`, "关闭 owner", "按既有 closeout 原件入口补齐后重读。"));
+      }
+      items.push({
+        id: "C-04", title: "交付 claims、closeout 与红交付信号", result, coverage, source_refs: sourceRefs, gaps,
+        ...(raw_result ? { raw_result } : {}),
+        evidence_dimensions: (() => {
+          const closeout = claims?.closeout ?? null;
+          const finalEvidence = closeout?.final_evidence ?? null;
+          return {
+          identity: claims?.gate ? { task_id: claims.task_id ?? null, head: claims.gate.head ?? null, ref: claims.gate.ref ?? null, sha256: claims.gate.sha256 ?? null } : null,
+          location: { workspace: claims?.gate?.workspace ?? null, worktree: claims?.worktree?.path ?? null, cwd: finalEvidence?.cwd ?? null },
+          time: finalEvidence?.executed_at ? { executed_at: finalEvidence.executed_at } : null,
+          input: { baseline: claims?.gate?.baseline ?? null, material_sha256: claims?.material?.sha256 ?? null, argv: finalEvidence?.argv ?? null },
+          output: finalEvidence?.stdout_ref ? { ref: finalEvidence.stdout_ref, readable: Boolean(taskPath && existsSync(join(taskPath, finalEvidence.stdout_ref))) } : null,
+          real_user_action: closeout?.real_user_action ?? null,
+          concurrency: null,
+          };
+        })(),
+        action: statusRouteAction({ actor: "运行 owner/T009/关闭 owner", object: "C-04 交付 claims、closeout 与红交付信号", source_ref: sourceRefs[0], recovery_condition: gaps[0]?.recovery_condition ?? null }),
+      });
+    }
+    const resolvedItems = items.map((item) => (item.id === "C-03" ? item : {
+      ...item,
+      action: statusResolveAction(item.action, { actionOriginals, planRef, operations }),
+    }));
+    const itemActions = resolvedItems.map((item) => item.action);
+    const actions = [...new Set(itemActions)];
+    const gaps = statusDedupeGaps([...routeGaps, ...resolvedItems.flatMap((item) => item.gaps ?? []), ...actions.flatMap((action) => action.gaps ?? [])]);
+    const derivedState = stageConflict || !assessment ? "unknown" : aggregateRouteState({ route: "complex", items: resolvedItems, actions, gaps });
+    routeState = {
+      schema_version: "route-state.v1", producer: "status", route: "complex", subroute: "complex",
+      stage: explicitStage, stage_source: "status --stage", state: derivedState,
+      items: resolvedItems, gaps, actions, source_refs: baseRefs,
+    };
+  } else {
+    routeState = {
+      schema_version: "route-state.v1", producer: "status", route: "unknown", subroute: "unknown",
+      stage: explicitStage, stage_source: "status --stage", state: "unknown",
+      items: [], gaps: statusDedupeGaps(routeGaps), actions: [], source_refs: baseRefs,
+    };
+  }
+  // Route-level source_refs and action source_ref values must be portable
+  // openable refs: relativize task paths and drop directory/host refs for both
+  // the light/planning reader and the complex inline items (P3 may filter
+  // further on display). An action source outside the task root becomes null
+  // plus a named gap, never a fabricated path.
+  const normalizeRouteAction = (action) => (action ? portableActionSourceRef(action, taskPath) : action);
+  const actionAddedGaps = [];
+  const publicItems = (routeState.items ?? []).map((item) => {
+    const action = normalizeRouteAction(item.action);
+    if (action !== item.action) {
+      const added = (action.gaps ?? []).slice((item.action?.gaps ?? []).length);
+      if (added.length) {
+        actionAddedGaps.push(...added);
+        return { ...item, source_refs: publicSourceRefs(item.source_refs, taskPath), action, gaps: [...(item.gaps ?? []), ...added] };
+      }
+    }
+    return { ...item, source_refs: publicSourceRefs(item.source_refs, taskPath), action };
+  });
+  const publicActions = (routeState.actions ?? []).map((action) => {
+    const normalized = normalizeRouteAction(action);
+    if (normalized !== action) actionAddedGaps.push(...(normalized.gaps ?? []).slice((action.gaps ?? []).length));
+    return normalized;
+  });
+  const publicRouteState = {
+    ...routeState,
+    items: publicItems,
+    actions: publicActions,
+    gaps: statusDedupeGaps([...(routeState.gaps ?? []), ...actionAddedGaps.map((gap) => ({ ...gap }))]),
+    source_refs: publicSourceRefs(routeState.source_refs, taskPath),
+  };
+  const publicPhysicalAction = portableActionSourceRef(physical.action, taskPath);
+  const publicProjection = publicPhysicalAction !== physical.action
+    ? { ...projection, domains: { ...projection.domains, physical_delivery: { ...physical, action: publicPhysicalAction } } }
+    : projection;
+  return { ...publicProjection, route_state: publicRouteState };
 }
 
 function requireOptions(values, names, operation) {
@@ -3176,6 +3710,7 @@ async function recordTaskReview(context, input, values, services = {}) {
       + `先跑该 Phase 的开工（stage-runtime run --action=execute --input 带 phase_id=${earlyPhase} 的游标），再提交这次审查`),
     {code:"REVIEW_PHASE_ROW_MISSING",phase_id:earlyPhase});
     const reviewReadScope=trustedReviewReadScope(context,request,typeof services.resolveReviewReadScope==='function' ? services.resolveReviewReadScope({task:context.task,workspace:context.workspace,stage:request.stage,phaseId:request.phase_id??null}) : undefined);
+    assertRawExecutionFilesDescriptor(request);
     request.materials = resolveMaterialRefs(context, request.materials,reviewReadScope);
     // R16/P25 — a planning direction review may only judge the outline version
     // the user actually confirmed. The request declares the confirmation and the
@@ -3259,6 +3794,11 @@ async function recordTaskReview(context, input, values, services = {}) {
     const codeSurface=request.stage === STAGE.BUILD_CODE
       && (request.review_kind ?? request.reviewKind ?? null)===null && request.surface!=="document";
     if(codeSurface)request.surface="code";
+    // A caller-provided surface label must not let a build-code request with
+    // execution_files skip the code-surface S0 binding.
+    if(!codeSurface && request.stage === STAGE.BUILD_CODE && request.materials && typeof request.materials === "object" && Object.hasOwn(request.materials, "execution_files")){
+      throw Object.assign(new TypeError("MATERIAL_INCOMPLETE: execution_files on a build-code review requires the code surface; a caller surface label cannot bypass the frozen S0 binding"),{code:"MATERIAL_INCOMPLETE"});
+    }
     // Reader-only storage-root adaptation: the authenticated workspace is never mutated or published as this root.
     // Reuses P1's unchanged stable reader; only this task's ordinary review JSON is admitted.
     const readSupplementRecord=({record_ref,record_sha256})=>{
@@ -3351,7 +3891,7 @@ async function recordTaskReview(context, input, values, services = {}) {
       // nowhere else. Falling back to the current row (the P24 shape this replaces)
       // attached a Phase that had not run its entry yet to whichever Phase wrote
       // last, so the conclusion landed on the wrong Phase with no signal at all.
-      const buildCodeRow=(source)=>wantedPhase===null?(currentBuildCodeRow(source)??null):buildCodeRowForPhase(source,wantedPhase);
+      const buildCodeRow=(source)=>wantedPhase===null?(currentBuildCodeStageRow(source)??null):buildCodeRowForPhase(source,wantedPhase);
       const old=values.stage==="build-code"?buildCodeRow(rows):rows.find(row=>row.record_kind==="stage"&&row.stage===values.stage);
       if(values.stage==="build-code"&&wantedPhase!==null&&old===null)throw Object.assign(new Error(
         `REVIEW_PHASE_ROW_MISSING: 没有 Phase ${wantedPhase} 的 build-code 行，审查记录不挂到任何别的 Phase 行；`
@@ -3369,7 +3909,11 @@ async function recordTaskReview(context, input, values, services = {}) {
 export async function stageRuntimeMain(argv = process.argv.slice(2), { services = {}, cwd = process.cwd() } = {}) {
   const { command, values } = parseArgs(argv);
   const retiredReviewIdentity = values.stage === RETIRED_STAGE_BUILD_PRD && command === "review-record";
-  if (!WORKFLOW_STAGES.includes(values.stage) && !retiredReviewIdentity) throw new TypeError("a current workflow --stage is required");
+  // status may be read without an explicit stage: the route is then unknown
+  // and carries STATUS_STAGE_MISSING, never a guessed light route. Every other
+  // command keeps the original required-stage rejection.
+  const statusStageMissing = command === "status" && (values.stage === undefined || (typeof values.stage === "string" && values.stage.trim() === ""));
+  if (!statusStageMissing && !WORKFLOW_STAGES.includes(values.stage) && !retiredReviewIdentity) throw new TypeError("a current workflow --stage is required");
   const common = ["stage", "project", "task", "task-path"];
   const options = {
     doctor: common, status: [...common, "reason"], artifact: [...common, "name", "input"],
@@ -3378,7 +3922,7 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
   };
   requireOptions(values, options[command] ?? [], command);
   if (["artifact", "capture-tests", "review-record", "run"].includes(command) && !values.input) throw new TypeError(`${command} requires --input`);
-  let context = await thinTaskContext(values, cwd, { readOnly: command === "doctor" || command === "status", allowRetiredReview: retiredReviewIdentity });
+  let context = await thinTaskContext({ ...values, ...(statusStageMissing ? { stage: "make-decision" } : {}) }, cwd, { readOnly: command === "doctor" || command === "status", allowRetiredReview: retiredReviewIdentity });
   const input = values.input === undefined || command === "artifact" ? undefined : readTaskBoundInput(context, values.input);
   if (command === "doctor") return {
     stage: values.stage, task_id: context.task.identity.taskId, worktree_root: context.workspace.worktreeRoot,
@@ -3389,21 +3933,27 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
     const rows = readTaskFacts(context.task.taskPath); // malformed JSON and permissions are real errors
     const materials = thinMaterials(context);
     const cohort = context.manifest.activation_cohort ?? "pre";
-    const needed = values.stage === "make-decision" ? [] : values.stage === "build-plan" ? ["decision-log.md"]
+    const explicitStage = typeof values.stage === "string" && values.stage.trim() !== "" ? values.stage.trim() : null;
+    const needed = explicitStage === "make-decision" ? [] : explicitStage === "build-plan" ? ["decision-log.md"]
       : cohort === "post" ? materialFilesForCohort(cohort, materials) : ["decision-log.md", "spec.md", "plan.md", "tasks.md"];
     const missing = needed.filter((file) => materials[file] === null || !String(materials[file] ?? "").trim());
-    const row = values.stage === "build-code" ? currentBuildCodeRow(rows)
-      : rows.find((value) => value.record_kind === "stage" && value.stage === values.stage) ?? null;
-    const currentCursor = currentBuildCodeRow(rows)?.phase_progress ?? null;
+    const row = explicitStage === "build-code" ? currentBuildCodeStageRow(rows)
+      : rows.find((value) => value.record_kind === "stage" && value.stage === explicitStage) ?? null;
+    const currentCursor = currentBuildCodeStageRow(rows)?.phase_progress ?? null;
     const phasesHead = cohort === "post" ? currentPhaseMaterialsHead(context) : null;
-    const assessment = values.stage === "build-code" ? terminalAssessmentQuality(context, row) : null;
+    const assessment = explicitStage === "build-code" ? terminalAssessmentQuality(context, row) : null;
     const qualityStatus = assessment?.status ?? thinQuality(context, row);
-    return { task_id: context.task.identity.taskId, stage: values.stage, work_status: missing.length ? "not_ready" : "ready",
+    const quality = { status: qualityStatus, review_origin: row?.review_origin ?? "not_run", review_result_ref: row?.review_result_ref ?? null, ...(assessment ? { terminal_assessment: assessment, terminal_assessment_ref: row.terminal_assessment_ref } : {}) };
+    const workStatus = missing.length ? "not_ready" : "ready";
+    const phaseProgress = explicitStage === "build-code" ? derivePhaseProgressStatus({ cursor: currentCursor, currentPhasesHead: phasesHead }) : null;
+    const currentClose = await statusCurrentClose({ context, rows, explicitStage, row, assessment, quality, qualityStatus, workStatus, missing, phaseProgress });
+    return { task_id: context.task.identity.taskId, stage: explicitStage ?? values.stage, work_status: workStatus,
       readiness_source: "current-material-presence", missing_materials: missing, quality_status: qualityStatus,
-      quality: { status: qualityStatus, review_origin: row?.review_origin ?? "not_run", review_result_ref: row?.review_result_ref ?? null, ...(assessment ? {terminal_assessment:assessment,terminal_assessment_ref:row.terminal_assessment_ref} : {}) },
+      quality,
       materials: Object.fromEntries(Object.entries(materials).map(([file, value]) => [file, value !== null])),
-      ...(values.stage === "build-code" ? { phase_progress: derivePhaseProgressStatus({ cursor: currentCursor, currentPhasesHead: phasesHead }) } : {}),
+      ...(explicitStage === "build-code" ? { phase_progress: phaseProgress } : {}),
       facts: rows, workspace: context.physical, target_workspace: context.targetStatus,
+      current_close: currentClose,
     };
   }
   if (command === "artifact") {

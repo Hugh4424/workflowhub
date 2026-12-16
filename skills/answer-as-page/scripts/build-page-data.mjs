@@ -16,6 +16,392 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const short = text => text.replace(/^[#*\s-]+/u,'').replace(/\*\*/g,'').trim().slice(0,140);
 const qualityRefs = text => [...new Set(((text??'').match(/quality\/evidence\/[^\s`"'<>|；:：，。)\]]+/g)??[]).map(ref=>ref.split('#')[0].replace(/[.;]+$/u,'')))];
 
+// P3/T001: page-only read-only display mapping over the public current_close.
+// It never invents current values or writes back to facts, review or acceptance.
+const ROUTE_STATE_LABELS = Object.freeze({ complete: '完成', partial: '部分完成', blocked: '阻塞', unknown: '未证明', in_progress: '进行中' });
+const ROUTE_STATE_TONES = Object.freeze({ complete: 'ok', partial: 'unk', blocked: 'fail', unknown: 'unk', in_progress: 'unk' });
+const ROUTE_ITEM_RESULTS = Object.freeze(['complete', 'partial', 'missing', 'unavailable', 'blocked', 'unknown', 'not_applicable']);
+const ROUTE_ITEM_LABELS = Object.freeze({ complete: '完成', partial: '部分完成', missing: '缺失', unavailable: '不可用', blocked: '阻塞', unknown: '未证明', not_applicable: '不适用' });
+const PLANNING_ITEM_TABLE_REF = 'spec.md#规划项表routeplanning';
+const PAGE_DISPLAY_OWNER = 'P1 公开 status 读面';
+
+function knownText(value) {
+ return typeof value === 'string' && value.trim() !== '' && value.trim() !== 'unknown' ? value.trim() : 'unknown';
+}
+
+function pageGapDetail(gap, fallbackRefs = []) {
+ const source = gap && typeof gap === 'object' && !Array.isArray(gap) ? gap : {};
+ const message = typeof source.message === 'string' && source.message
+  ? source.message : typeof gap === 'string' && gap ? gap : '缺口说明未取得';
+ const refs = [...new Set([
+  ...(Array.isArray(source.source_refs) ? source.source_refs : []).filter(ref => typeof ref === 'string' && ref),
+  ...(typeof source.source_ref === 'string' && source.source_ref ? [source.source_ref] : []),
+  ...fallbackRefs,
+ ].filter(ref => typeof ref === 'string' && ref))];
+ return {
+  code: typeof source.code === 'string' && source.code ? source.code : 'GAP_CODE_UNKNOWN',
+  message,
+  impact: typeof source.impact === 'string' && source.impact ? source.impact : message,
+  owner: typeof source.owner === 'string' && source.owner.trim() ? source.owner : 'unknown',
+  recovery_condition: typeof source.recovery_condition === 'string' && source.recovery_condition.trim() ? source.recovery_condition : 'unknown',
+  source_refs: refs,
+  source_refs_unknown: refs.length === 0,
+  source_refs_code: refs.length === 0 ? 'GAP_SOURCE_UNKNOWN' : null,
+ };
+}
+
+function pageActionView(action, normalizeSource = value => value) {
+ const source = action && typeof action === 'object' && !Array.isArray(action) ? action : null;
+ const view = {
+  state: 'unknown', kind: 'unknown', actor: 'unknown', object: 'unknown', source_ref: 'unknown',
+  recovery_condition: 'unknown', required: null, executable: false, state_label: '未知（不可执行）',
+  owner: '动作来源 owner', gaps: [], missing_fields: [],
+ };
+ let declaredState = 'unknown';
+ if (source) {
+  declaredState = typeof source.state === 'string' && ['allowed', 'waiting', 'unknown'].includes(source.state) ? source.state : 'unknown';
+  view.kind = typeof source.kind === 'string' && source.kind ? source.kind : 'unknown';
+  for (const key of ['actor', 'object', 'source_ref', 'recovery_condition']) view[key] = knownText(key === 'source_ref' ? normalizeSource(source[key]) : source[key]);
+  view.required = source.required ?? null;
+  const fallback = view.source_ref === 'unknown' ? [] : [view.source_ref];
+  for (const gap of Array.isArray(source.gaps) ? source.gaps : []) view.gaps.push(pageGapDetail(gap, fallback));
+ }
+ view.missing_fields = ['actor', 'object', 'source_ref', 'recovery_condition'].filter(key => view[key] === 'unknown');
+ // OCR-T-03/08: fields are validated before state/executable; an allowed
+ // action with a missing required field is neither allowed nor executable.
+ view.state = view.missing_fields.length ? (declaredState === 'waiting' ? 'waiting' : 'unknown') : declaredState;
+ view.executable = view.state === 'allowed';
+ view.state_label = view.state === 'allowed' ? '可执行' : view.state === 'waiting' ? '等待（不可执行）' : '未知（不可执行）';
+ if (view.missing_fields.length && !view.gaps.some(gap => gap.code === 'ACTION_INPUT_UNKNOWN')) {
+  view.gaps.push({
+   code: 'ACTION_INPUT_UNKNOWN',
+   message: `动作缺 ${view.missing_fields.join('/')}；未知字段不编造`,
+   impact: `动作缺 ${view.missing_fields.join('/')}`,
+   owner: '动作来源 owner',
+   recovery_condition: '由调用入口传入既有角色与原件引用后重读',
+   source_refs: view.source_ref === 'unknown' ? [] : [view.source_ref],
+   source_refs_unknown: view.source_ref === 'unknown',
+   source_refs_code: view.source_ref === 'unknown' ? 'GAP_SOURCE_UNKNOWN' : null,
+  });
+ }
+ const owner = view.gaps.map(gap => gap.owner).find(value => value && value !== 'unknown');
+ view.owner = owner ?? '动作来源 owner';
+ return view;
+}
+
+function pageItemView(raw, normalizeSource = value => value) {
+ const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
+ const refs = source && Array.isArray(source.source_refs) ? source.source_refs.filter(ref => typeof ref === 'string' && ref) : [];
+ const resultOk = Boolean(source && typeof source.result === 'string' && ROUTE_ITEM_RESULTS.includes(source.result));
+ const result = resultOk ? source.result : 'unknown';
+ const coverageOk = Boolean(source && typeof source.coverage === 'string' && ['covered', 'uncovered', 'not_applicable'].includes(source.coverage));
+ const gaps = [];
+ if (source && Array.isArray(source.gaps)) for (const gap of source.gaps) gaps.push(pageGapDetail(gap, refs));
+ if (!resultOk) gaps.push({
+  code: 'ITEM_RESULT_MISSING',
+  message: `路线项 ${source?.id ?? 'unknown'} 的逐项结果缺失或不在结果词表内；不显示完成`,
+  impact: `路线项 ${source?.id ?? 'unknown'} 的逐项结果不可用`,
+  owner: PAGE_DISPLAY_OWNER,
+  recovery_condition: '公开 status 补齐该路线项 result 后重读',
+  source_refs: refs, source_refs_unknown: refs.length === 0,
+  source_refs_code: refs.length === 0 ? 'GAP_SOURCE_UNKNOWN' : null,
+ });
+ if (!coverageOk) gaps.push({
+  code: 'ITEM_COVERAGE_MISSING',
+  message: `路线项 ${source?.id ?? 'unknown'} 的 coverage 缺失或形状不符；不编造覆盖`,
+  impact: `路线项 ${source?.id ?? 'unknown'} 的覆盖范围未知`,
+  owner: PAGE_DISPLAY_OWNER,
+  recovery_condition: '公开 status 补齐该路线项的 coverage 后重读',
+  source_refs: refs, source_refs_unknown: refs.length === 0,
+  source_refs_code: refs.length === 0 ? 'GAP_SOURCE_UNKNOWN' : null,
+ });
+ return {
+  id: source && typeof source.id === 'string' && source.id ? source.id : 'unknown',
+  title: source && typeof source.title === 'string' && source.title ? source.title : '未知路线项',
+  result, result_label: ROUTE_ITEM_LABELS[result],
+  coverage: coverageOk ? source.coverage : 'unknown',
+  source_refs: refs, gaps, action: pageActionView(source?.action, normalizeSource),
+ };
+}
+
+function pickKnownFields(value, keys) {
+ if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+ const picked = {};
+ for (const key of keys) if (Object.hasOwn(value, key)) picked[key] = value[key];
+ return picked;
+}
+
+// SPEC-R-06 (display side): page display never shows a host-absolute path or a
+// directory reference in source_refs; task-root/workspace paths are shown
+// task-relative, other host paths and directories are filtered out.
+function portablePageRef(ref, roots) {
+ if (typeof ref !== 'string' || ref.trim() === '') return null;
+ const value = ref.trim();
+ if (/[\\/]$/.test(value)) return null;
+ if (!isAbsolute(value)) return value;
+ for (const root of roots ?? []) {
+  if (typeof root !== 'string' || !root) continue;
+  const rel = relative(resolve(root), resolve(value));
+  if (rel && !rel.startsWith('..') && !isAbsolute(rel) && !rel.endsWith('/')) return rel.split(sep).join('/');
+ }
+ return null;
+}
+function makePageRefNormalizer(roots) {
+ return ref => {
+  const value = portablePageRef(ref, roots);
+  if (typeof value !== 'string' || value === '') return value === '' ? null : value;
+  if (value.split(/[\\/]/).includes('..')) return null;
+  if (!isAbsolute(value)) {
+   for (const root of roots ?? []) {
+    if (typeof root !== 'string' || !root) continue;
+    try { if (lstatSync(resolve(root, value)).isDirectory()) return null; } catch { /* not an existing path; symbol refs stay */ }
+   }
+  }
+  return value;
+ };
+}
+function portableRefList(refs, roots) {
+ return (Array.isArray(refs) ? refs : []).map(ref => portablePageRef(ref, roots)).filter(Boolean);
+}
+function sanitizeGapRefs(gap, roots) {
+ if (!gap || typeof gap !== 'object') return gap;
+ const refs = portableRefList(gap.source_refs, roots);
+ return { ...gap, source_refs: refs, source_refs_unknown: refs.length === 0, source_refs_code: refs.length === 0 ? 'GAP_SOURCE_UNKNOWN' : null };
+}
+function portableSourceList(list, roots) {
+ return (Array.isArray(list) ? list : []).map(entry => {
+  if (typeof entry === 'string') return portablePageRef(entry, roots);
+  if (entry && typeof entry === 'object' && typeof entry.ref === 'string') {
+   const portable = portablePageRef(entry.ref, roots);
+   return portable ? { ...entry, ref: portable } : null;
+  }
+  return entry;
+ }).filter(Boolean);
+}
+function sanitizeRouteViewRefs(view, roots) {
+ if (!view || typeof view !== 'object') return view;
+ const sanitizeAction = action => {
+  if (!action || typeof action !== 'object') return action;
+  const sourceRef = portablePageRef(action.source_ref, roots);
+  const missing = action.source_ref === 'unknown' || sourceRef === null ? (action.source_ref === 'unknown' ? action.missing_fields : [...new Set([...(action.missing_fields ?? []), 'source_ref'])]) : action.missing_fields;
+  return { ...action, source_ref: sourceRef ?? 'unknown', missing_fields: missing, gaps: (action.gaps ?? []).map(gap => sanitizeGapRefs(gap, roots)) };
+ };
+ const sanitizeItem = item => ({ ...item, source_refs: portableRefList(item.source_refs, roots), gaps: (item.gaps ?? []).map(gap => sanitizeGapRefs(gap, roots)), action: sanitizeAction(item.action) });
+ const items = (view.items ?? []).map(sanitizeItem);
+ const actions = (view.actions ?? []).map(sanitizeAction);
+ const gapDetails = (view.gap_details ?? []).map(gap => sanitizeGapRefs(gap, roots));
+ const sanitizeColumn = column => column && typeof column === 'object' ? { ...column, items: (column.items ?? []).map(sanitizeItem), source_refs: portableRefList(column.source_refs, roots), gaps: (column.gaps ?? []).map(gap => sanitizeGapRefs(gap, roots)) } : column;
+ const qualitySummary = view.quality_summary && typeof view.quality_summary === 'object' ? { ...view.quality_summary } : view.quality_summary;
+ const ref = refValue => { if (typeof refValue === 'string') return portablePageRef(refValue, roots) ?? '未取得'; if (refValue && typeof refValue === 'object' && typeof refValue.ref === 'string') { const portable = portablePageRef(refValue.ref, roots); return portable ? { ...refValue, ref: portable } : { ...refValue, ref: '未取得' }; } return refValue; };
+ if (qualitySummary && typeof qualitySummary === 'object') { qualitySummary.review_result_ref = ref(qualitySummary.review_result_ref); qualitySummary.terminal_assessment_ref = ref(qualitySummary.terminal_assessment_ref); }
+ return {
+  ...view,
+  route_state: view.route_state && typeof view.route_state === 'object' ? { ...view.route_state, source_refs: portableRefList(view.route_state.source_refs, roots) } : view.route_state,
+  items, actions, gap_details: gapDetails,
+  review: sanitizeColumn(view.review), test: sanitizeColumn(view.test),
+  quality_summary: qualitySummary,
+ };
+}
+
+/**
+ * Pure page display mapping over the P1 public `current_close`.
+ * Only `current_close.route_state` and `current_close.domains.stage_quality`
+ * feed current values; `legacy` only labels read-only history/compat.
+ */
+export function routeStatusView(currentClose, legacy = {}, options = {}) {
+ const normalizeSource = typeof options?.sourceRef === 'function' ? options.sourceRef : value => value;
+ const closePresent = Boolean(currentClose && typeof currentClose === 'object' && !Array.isArray(currentClose));
+ const rawRoute = closePresent ? currentClose.route_state : undefined;
+ const routeObject = Boolean(rawRoute && typeof rawRoute === 'object' && !Array.isArray(rawRoute));
+ const validShape = routeObject
+  && typeof rawRoute.state === 'string' && Object.hasOwn(ROUTE_STATE_LABELS, rawRoute.state)
+  && Array.isArray(rawRoute.items) && Array.isArray(rawRoute.actions) && Array.isArray(rawRoute.gaps) && Array.isArray(rawRoute.source_refs);
+ const routeUsable = routeObject && validShape;
+ const state = routeUsable ? rawRoute.state : 'unknown';
+ const routeName = routeUsable && typeof rawRoute.route === 'string' && rawRoute.route ? rawRoute.route : 'unknown';
+ const rawSourceRefs = routeUsable && Array.isArray(rawRoute.source_refs) ? rawRoute.source_refs.filter(ref => typeof ref === 'string' && ref) : [];
+ const statusError = typeof legacy.status_error === 'string' && legacy.status_error.trim() ? legacy.status_error.trim() : null;
+
+ const structuralGaps = [];
+ if (statusError) {
+  structuralGaps.push(pageGapDetail({ code: 'STATUS_UNAVAILABLE', message: `公开 status 读取失败或身份不符：${statusError}；当前状态不可用，不显示完成`, owner: `${PAGE_DISPLAY_OWNER}/调用者`, recovery_condition: '恢复公开 status 读取与任务身份匹配后重读；旧投影只作只读历史' }));
+ } else if (!closePresent) {
+  structuralGaps.push(pageGapDetail({ code: 'STATUS_CURRENT_CLOSE_MISSING', message: '公开 status 可读但缺 current_close；当前状态不可用', owner: PAGE_DISPLAY_OWNER, recovery_condition: '按公开 status 同一次输出补齐 current_close 后重读；旧投影只作只读历史' }));
+ } else if (!routeObject) {
+  structuralGaps.push(pageGapDetail({ code: 'ROUTE_READER_UNAVAILABLE', message: 'current_close 缺可读 route_state；路线读面不可用', owner: PAGE_DISPLAY_OWNER, recovery_condition: '让公开 status 返回可读 route_state 后重读' }));
+ } else if (!validShape) {
+  structuralGaps.push(pageGapDetail({ code: 'ROUTE_UNKNOWN', message: 'current_close.route_state 形状畸形；路线状态未知', owner: PAGE_DISPLAY_OWNER, recovery_condition: '核对 P1 route_state 的 state/items/actions/gaps 形状后重读' }));
+ }
+
+ const itemViews = routeUsable ? rawRoute.items.map(item => pageItemView(item, normalizeSource)) : [];
+ const actions = routeUsable ? rawRoute.actions.map(action => pageActionView(action, normalizeSource)) : [];
+ const actionIdentity = action => JSON.stringify([action.state, action.kind, action.actor, action.object, action.source_ref, action.recovery_condition]);
+ for (const item of itemViews) if (item.action && !actions.some(action => actionIdentity(action) === actionIdentity(item.action))) actions.push(item.action);
+ const routeGapDetails = routeUsable ? rawRoute.gaps.map(gap => pageGapDetail(gap, [])) : [];
+ const expectedItemIds = routeName === 'planning' ? ['P-01', 'P-02', 'P-03', 'P-04', 'P-05', 'P-06', 'P-07', 'P-08']
+  : routeName === 'light' ? ['L-01', 'L-02', 'L-03', 'L-04', 'L-05']
+   : routeName === 'complex' ? ['C-01', 'C-02', 'C-03', 'C-04'] : [];
+ const missingExpectedIds = routeUsable ? expectedItemIds.filter(id => !itemViews.some(item => item.id === id)) : [];
+ if (routeUsable && missingExpectedIds.length) {
+  structuralGaps.push(pageGapDetail({ code: 'ROUTE_ITEMS_MISSING', message: `路线 ${routeName} 的项表缺 ${missingExpectedIds.join('/')}；不显示完成`, owner: PAGE_DISPLAY_OWNER, recovery_condition: '公开 status 补齐缺失路线项后重读' }, rawSourceRefs));
+ }
+
+ const splitColumn = role => {
+  const label = role === 'review' ? '审查' : '测试/验收';
+  if (routeName === 'planning') {
+   return { result: 'not_applicable', result_label: '不适用', label, owner: null, gaps: [], items: [], missing_item_ids: [], source_refs: [PLANNING_ITEM_TABLE_REF], reason: 'P1 规划项表无 L-02/L-03/C-01/C-02（P-01–P-08 无分列项）' };
+  }
+  const expected = routeName === 'light' ? (role === 'review' ? ['L-03'] : ['L-02'])
+   : routeName === 'complex' ? (role === 'review' ? ['C-02'] : ['C-01']) : null;
+  if (!expected) {
+   const gaps = routeUsable ? [pageGapDetail({ code: 'DISPLAY_SPLIT_ROUTE_UNKNOWN', message: `路线 ${routeName} 无既有${label}分列项；不默认轻档`, owner: PAGE_DISPLAY_OWNER, recovery_condition: '公开 status 返回可判路线后重读' }, rawSourceRefs)] : [];
+   return { result: 'unknown', result_label: '未证明', label, owner: PAGE_DISPLAY_OWNER, gaps, items: [], missing_item_ids: [], source_refs: [], reason: `路线 ${routeName} 的${label}分列不可判` };
+  }
+  const found = expected.map(id => itemViews.find(item => item.id === id)).filter(Boolean);
+  const missing = expected.filter(id => !found.some(item => item.id === id));
+  const gaps = [];
+  if (missing.length) gaps.push(pageGapDetail({ code: 'DISPLAY_SPLIT_ITEM_MISSING', message: `缺失${label}分列项 ${missing.join('/')}；不用另一类替代`, owner: PAGE_DISPLAY_OWNER, recovery_condition: '公开 status 补齐该分列项后重读' }, rawSourceRefs));
+  const results = found.map(item => item.result);
+  let result = 'unknown';
+  if (found.length && !missing.length) {
+   if (results.every(value => value === 'complete')) result = 'complete';
+   else if (results.includes('blocked')) result = 'blocked';
+   else if (results.includes('unavailable')) result = 'unavailable';
+   else if (results.includes('missing')) result = 'missing';
+   else if (results.includes('partial')) result = 'partial';
+   else result = 'unknown';
+  }
+  if (results.includes('not_applicable')) gaps.push(pageGapDetail({
+   code: 'DISPLAY_SPLIT_ITEM_NOT_APPLICABLE',
+   message: `P1 项结果为 not_applicable，但轻档/复杂路线应有${label}分列项；列不显示为不适用`,
+   owner: PAGE_DISPLAY_OWNER,
+   recovery_condition: '由公开 status 补齐该分列项的适用结果后重读',
+  }, rawSourceRefs));
+  const itemGaps = found.flatMap(item => item.gaps);
+  const owner = [...gaps, ...itemGaps].map(gap => gap.owner).find(value => value && value !== 'unknown')
+   ?? (result === 'complete' || result === 'not_applicable' ? null : PAGE_DISPLAY_OWNER);
+  return {
+   result, result_label: ROUTE_ITEM_LABELS[result], label, owner, gaps: [...gaps, ...itemGaps], items: found,
+   missing_item_ids: missing, source_refs: [...new Set(found.flatMap(item => item.source_refs))],
+   ...(missing.length ? { reason: `缺失分列项 ${missing.join('/')}` } : {}),
+   ...(result !== 'complete' && result !== 'not_applicable' ? { recovery_condition: gaps[0]?.recovery_condition ?? '补齐公开 status 分列项后重读' } : {}),
+  };
+ };
+ const review = splitColumn('review');
+ const test = splitColumn('test');
+
+ const stageQuality = closePresent && currentClose.domains && typeof currentClose.domains === 'object' && !Array.isArray(currentClose.domains) ? currentClose.domains.stage_quality : null;
+ const stageQualityValid = Boolean(stageQuality && typeof stageQuality === 'object' && !Array.isArray(stageQuality));
+ const terminal = stageQualityValid ? pickKnownFields(stageQuality.terminal_assessment, ['status', 'terminal_assessment_ref', 'acceptance', 'acceptance_denominator', 'final_report', 'review_conclusion', 'review_result_ref', 'coverage_limits', 'gaps', 'evidence_refs']) : null;
+ const qualitySummary = stageQualityValid ? {
+  status: typeof stageQuality.status === 'string' ? stageQuality.status : 'unknown',
+  review_origin: typeof stageQuality.review_origin === 'string' ? stageQuality.review_origin : 'unknown',
+  review_result_ref: stageQuality.review_result_ref ?? null,
+ } : { status: 'unknown', review_origin: 'unknown', review_result_ref: null, missing: true };
+ if (terminal) {
+  qualitySummary.terminal_assessment = terminal;
+  qualitySummary.terminal_assessment_ref = stageQuality.terminal_assessment_ref ?? null;
+ } else if (stageQualityValid && stageQuality.terminal_assessment_ref !== undefined) {
+  qualitySummary.terminal_assessment_ref = stageQuality.terminal_assessment_ref ?? null;
+ }
+ if (stageQualityValid && Array.isArray(stageQuality.gaps)) qualitySummary.gaps = [...stageQuality.gaps];
+ const qualityGaps = [];
+ if (closePresent && !stageQualityValid) qualityGaps.push(pageGapDetail({ code: 'STAGE_QUALITY_UNKNOWN', message: 'current_close.domains.stage_quality 不可读；质量摘要未知', owner: PAGE_DISPLAY_OWNER, recovery_condition: '按公开 status 的 current_close.domains.stage_quality 重读' }, rawSourceRefs));
+ const qualityFieldsOk = stageQualityValid && typeof stageQuality.status === 'string' && typeof stageQuality.review_origin === 'string' && Object.hasOwn(stageQuality, 'review_result_ref');
+ if (stageQualityValid && !qualityFieldsOk) qualityGaps.push(pageGapDetail({ code: 'STAGE_QUALITY_FIELDS_MISSING', message: 'current_close.domains.stage_quality 缺冻结字段 status/review_origin/review_result_ref；质量摘要不完整', owner: PAGE_DISPLAY_OWNER, recovery_condition: '按 P1 冻结子字段补齐后重读' }, rawSourceRefs));
+
+ const legacyQualityStatus = typeof legacy.quality_status === 'string' ? legacy.quality_status : (legacy.quality && typeof legacy.quality.status === 'string' ? legacy.quality.status : null);
+ const legacyPass = legacyQualityStatus === 'pass' || Boolean(legacy.quality?.terminal_assessment && legacy.quality.terminal_assessment.status === 'pass');
+ const legacyHasTerminal = Boolean((typeof legacy.label === 'string' && legacy.label) || legacy.quality?.terminal_assessment);
+ const history = {
+  readonly: true,
+  legacy_label: typeof legacy.label === 'string' ? legacy.label : null,
+  legacy_quality_status: legacyQualityStatus,
+  note: legacyHasTerminal ? '旧终末（历史/兼容）' : '历史/兼容（只读）：旧顶层 quality/quality_status 不是当前输入',
+ };
+
+ const gapDetails = [];
+ const addDetail = detail => {
+  const key = JSON.stringify([detail.code, detail.message, detail.owner, detail.recovery_condition]);
+  const existing = gapDetails.find(value => JSON.stringify([value.code, value.message, value.owner, value.recovery_condition]) === key);
+  if (existing) {
+   const refs = [...new Set([...(existing.source_refs ?? []), ...(detail.source_refs ?? [])])];
+   existing.source_refs = refs;
+   existing.source_refs_unknown = refs.length === 0;
+   existing.source_refs_code = refs.length === 0 ? 'GAP_SOURCE_UNKNOWN' : null;
+   return existing;
+  }
+  gapDetails.push(detail);
+  return detail;
+ };
+ const identityMatch = closePresent && routeUsable && typeof currentClose.task_id === 'string' && currentClose.task_id === legacy.task_id;
+ const stageMatch = routeUsable && typeof rawRoute.stage === 'string' && rawRoute.stage === legacy.stage_context;
+ const identityMismatch = closePresent && routeUsable && typeof legacy.task_id === 'string' && typeof currentClose.task_id === 'string' && !identityMatch;
+ const stageMismatch = routeUsable && typeof legacy.stage_context === 'string' && typeof rawRoute.stage === 'string' && !stageMatch;
+ const mismatchGaps = [];
+ if (identityMismatch) mismatchGaps.push(pageGapDetail({ code: 'STATUS_UNAVAILABLE', message: `current_close.task_id=${currentClose.task_id} 与页面任务身份 ${legacy.task_id} 不一致；不判同源或完成`, owner: `${PAGE_DISPLAY_OWNER}/调用者`, recovery_condition: '用同任务公开 status 重读；旧投影只作只读历史' }, rawSourceRefs));
+ if (stageMismatch) mismatchGaps.push(pageGapDetail({ code: 'DISPLAY_STAGE_MISMATCH', message: `route_state.stage=${rawRoute.stage} 与页面显式 --stage=${legacy.stage_context} 不一致；同源未证，不判完成`, owner: `${PAGE_DISPLAY_OWNER}/任务事实写主`, recovery_condition: '核对显式 --stage 与任务事实后重读' }, rawSourceRefs));
+ const addAll = list => { for (const detail of list) addDetail(detail); };
+ addAll(structuralGaps);
+ addAll(mismatchGaps);
+ addAll(routeGapDetails);
+ for (const item of itemViews) addAll(item.gaps);
+ for (const action of actions) addAll(action.gaps);
+ addAll(qualityGaps);
+ addAll(review.gaps);
+ addAll(test.gaps);
+
+ const splitIncomplete = (routeName === 'light' || routeName === 'complex') && (review.result !== 'complete' || test.result !== 'complete');
+ const itemIncomplete = itemViews.some(item => ['missing', 'partial', 'unavailable', 'blocked', 'unknown'].includes(item.result));
+ const routeCompleteSplitIssue = routeUsable && state === 'complete' && routeName !== 'unknown' && routeName !== 'planning' && (review.result !== 'complete' || test.result !== 'complete');
+ const routeCompleteItemsIssue = routeUsable && state === 'complete' && (itemIncomplete || missingExpectedIds.length > 0);
+ const legacyConflict = routeUsable && legacyPass && routeName !== 'planning' && (state !== 'complete' || rawRoute.gaps.length > 0 || splitIncomplete);
+ const stageConflict = gapDetails.some(detail => detail.code === 'STATUS_STAGE_CONFLICT');
+ if (routeCompleteSplitIssue || routeCompleteItemsIssue || legacyConflict) {
+  const completeIssue = routeCompleteSplitIssue || routeCompleteItemsIssue;
+  const conflict = addDetail(pageGapDetail({
+   code: 'DISPLAY_INPUT_CONFLICT',
+   message: completeIssue
+    ? 'route_state=complete 但必需分列/分项结果缺失或未完成；显示为未证明，不改判 route_state'
+    : '旧终末通过记录与当前路线状态/缺口并存；当前按缺口显示，旧值只作只读历史',
+   owner: '页面显示 owner/旧原件 owner',
+   recovery_condition: '以当前公开 status 的 route_state 与项表结果为准；旧终末原件归档保留',
+  }, rawSourceRefs));
+  for (const column of [review, test]) {
+   if (column.result !== 'complete' && column.result !== 'not_applicable') {
+    column.result = 'unknown'; column.result_label = '未证明';
+    if (!column.gaps.includes(conflict)) column.gaps.push(conflict);
+    column.owner = column.owner ?? '页面显示 owner/旧原件 owner';
+    column.recovery_condition = column.recovery_condition ?? conflict.recovery_condition;
+   }
+  }
+ }
+
+ const sameSource = Boolean(closePresent && routeUsable && identityMatch && stageMatch && !stageConflict && !statusError);
+ const routeNotComplete = routeCompleteSplitIssue || routeCompleteItemsIssue || stageConflict || identityMismatch || stageMismatch;
+ const routeLabel = routeNotComplete ? '未证明' : (state === 'unknown' && !routeUsable ? '未证明' : ROUTE_STATE_LABELS[state]);
+ const routeTone = routeNotComplete ? 'unk' : ROUTE_STATE_TONES[state];
+ const legacyGaps = gapDetails.map(detail => `${detail.code}：${detail.message}（owner=${detail.owner}；恢复=${detail.recovery_condition}）`);
+
+ return {
+  route_state: routeUsable ? pickKnownFields(rawRoute, ['schema_version', 'producer', 'route', 'subroute', 'stage', 'stage_source', 'state', 'source_refs']) : null,
+  route_label: routeLabel,
+  route_tone: routeTone,
+  same_source: sameSource,
+  stage_conflict: stageConflict,
+  stage_source: routeUsable && typeof rawRoute.stage_source === 'string' ? rawRoute.stage_source : null,
+  items: itemViews,
+  actions,
+  gap_details: gapDetails,
+  quality_summary: qualitySummary,
+  review,
+  test,
+  history,
+  legacy: history,
+  gaps: legacyGaps,
+ };
+}
+
 // Presentation-only readers for the existing documents, not a public material parser.
 function sections(text, level) {
  const rows=(text??'').split('\n'),result=[];let active=null,fenced=false;
@@ -682,35 +1068,96 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
  // Preserve ordinary P5 projections when no terminal original was supplied.
  // Only the public runtime derives quality; this adapter maps its DTO to view text.
  let stageStatus=null;
- if(rows.some(row=>row.stage==='build-code'&&row.terminal_assessment_ref)){
-  const current=await stageRuntimeCliMain(['status','--action=begin','--stage=build-code',`--project=${manifest.project_name}`,`--task=${manifest.task_id}`,`--task-path=${task.taskPath}`],{cwd:root});
-  if(current.task_id!==manifest.task_id||current.stage!=='build-code')throw Error('public status task/stage differs from page identity');
-  const q=current.quality_status,assessment=current.quality?.terminal_assessment;
-  if(!['pass','unknown','incomplete','unavailable'].includes(q))throw Error('public status quality is unavailable or invalid');
-  const closed=q==='pass'&&current.quality?.terminal_assessment_ref;
-  stageStatus={task_id:current.task_id,stage:current.stage,work_status:current.work_status,quality_status:q,quality:current.quality,label:closed?'最终复验通过':q==='unavailable'?'最终复验不可用':'最终复验有缺口',tone:closed?'ok':'unk',sources:assessment?.evidence_refs??[],gaps:assessment?.gaps??[]};
-  const build=stages.find(stage=>stage.id==='build-code');build.state=closed?'done':'now';build.label=stageStatus.label;build.hint=[cursor?.phase_id,cursor?.task_id].filter(Boolean).join(' / ');
-  for(const stage of stages)if(stage.id!=='build-code'&&stage.state==='now')stage.state='todo';
-  // Explicit AC relations consume the already verified runtime DTO. Stage
-  // aggregates never fill an object's missing or foreign AC association.
-  const acs=new Map((assessment?.acceptance??[]).map(value=>[value.id,value]));
-  function acceptanceView(declared){
-   if(!Array.isArray(declared)||declared.length===0)return {text:'未关联验收',tone:'unk',claims:[]};
-   const claims=declared.map(id=>acs.get(id));
-   if(claims.some(value=>!value))return {text:'关联验收不在当前分母',tone:'unk',claims:claims.filter(Boolean)};
-   const passed=claims.filter(value=>value.result==='pass').length;
-   return {text:passed===claims.length?'验收已通过':claims.some(value=>value.result==='fail')?'验收未通过':passed?'部分通过 · 仍有缺口':'验收未完成',tone:passed===claims.length?'ok':claims.some(value=>value.result==='fail')?'fail':'unk',claims};
+ // P3/T001: an existing page with a stage context reads the same public status
+ // the route readers use. No stage context keeps the old P5 projection with no new call.
+ const terminalRefPresent=rows.some(row=>row.stage==='build-code'&&row.terminal_assessment_ref);
+ // OCR-T-09: the page's own stage selects the current status call; the old
+ // build-code terminal read is only a compatibility read when the page has moved on.
+ const pageStage=typeof positionRow?.stage==='string'&&positionRow.stage?positionRow.stage:(terminalRefPresent?'build-code':null);
+ let terminalStageLabel=false;
+ if(pageStage){
+  let current=null,statusError=null;
+  try{current=await stageRuntimeCliMain(['status','--action=begin',`--stage=${pageStage}`,`--project=${manifest.project_name}`,`--task=${manifest.task_id}`,`--task-path=${task.taskPath}`],{cwd:root});}
+  catch(error){statusError=error;}
+  // OCR-032-15: a historical terminal reference must not turn a status read
+  // failure into a broken page; degrade to a named STATUS_UNAVAILABLE gap so
+  // the old P5 fallback stays readable.
+  const terminalMode=terminalRefPresent&&pageStage==='build-code'&&!statusError;
+  let oldLabel=null,oldTone=null,oldSources=[],oldGaps=[],oldClosed=false,compat=null;
+  if(terminalMode){
+   if(current.task_id!==manifest.task_id||current.stage!=='build-code')throw Error('public status task/stage differs from page identity');
+   const q=current.quality_status,assessment=current.quality?.terminal_assessment;
+   if(!['pass','unknown','incomplete','unavailable'].includes(q))throw Error('public status quality is unavailable or invalid');
+   oldClosed=q==='pass'&&current.quality?.terminal_assessment_ref;
+   terminalStageLabel=true;
+   oldLabel=oldClosed?'最终复验通过':q==='unavailable'?'最终复验不可用':'最终复验有缺口';
+   oldTone=oldClosed?'ok':'unk';
+   oldSources=portableSourceList(assessment?.evidence_refs??[],[task.taskPath,root]);
+   oldGaps=assessment?.gaps??[];
+  }else{
+   if(terminalRefPresent&&!statusError){
+    try{compat=await stageRuntimeCliMain(['status','--action=begin','--stage=build-code',`--project=${manifest.project_name}`,`--task=${manifest.task_id}`,`--task-path=${task.taskPath}`],{cwd:root});}
+    catch(error){compat=null;}
+   }
+   if(current&&(current.task_id!==manifest.task_id||current.stage!==pageStage)){
+    // Non-terminal identity mismatch is a named gap, not a broken old page.
+    statusError=new Error('public status task/stage differs from page identity');
+    current=null;
+   }
   }
-  for(const t of objects.filter(o=>o.kind==='task'&&o.status.text!=='缺')){const a=acceptanceView(t.ac_ids);t.acceptance={text:a.text,results:a.claims};t.status={text:t.implementation.text+' · '+a.text,tone:a.tone};}
-  for(const wp of packages.filter(wp=>wp.status.text!=='缺')){const a=acceptanceView(wp.ac_ids);wp.acceptance={text:a.text,results:a.claims};wp.status={text:(wp.planSummary?'方案已定':'工作包已记录')+' · '+a.text,tone:a.tone};}
-  for(const req of objects.filter(o=>o.kind==='req'&&o.status.text!=='缺')){
-   const mapping=requirementMapping(req);setRequirementAcceptance(req,acceptanceView(mapping.ids),mapping);
+  const compatQuality=terminalMode?null:compat?.quality;
+  const compatQ=terminalMode?null:compat?.quality_status;
+  const compatLabel=compatQ==='pass'&&compatQuality?.terminal_assessment_ref?'最终复验通过':compatQ==='unavailable'?'最终复验不可用':['incomplete','unknown'].includes(compatQ)?'最终复验有缺口':null;
+  const legacyQuality=terminalMode?current?.quality:(compat?.quality??current?.quality);
+  const legacyStatus=terminalMode?current?.quality_status??null:(compat?.quality_status??current?.quality_status??null);
+  const legacy={label:terminalMode?oldLabel:compatLabel,quality_status:legacyStatus,quality:legacyQuality??null,task_id:manifest.task_id,stage_context:pageStage,status_error:statusError?String(statusError.message??statusError):null};
+  const pageRefNormalizer=makePageRefNormalizer([task.taskPath,root]);
+  const routeView=sanitizeRouteViewRefs(routeStatusView(current?.current_close,legacy,{sourceRef:pageRefNormalizer}),[task.taskPath,root]);
+  stageStatus={
+   ...routeView,
+   task_id:current?.task_id??manifest.task_id,
+   stage:current?.stage??pageStage,
+   work_status:current?.work_status??'unknown',
+   quality_status:current?.quality_status??'unavailable',
+   quality:current?.quality??{},
+   label:terminalMode?oldLabel:routeView.route_label,
+   tone:terminalMode?oldTone:routeView.route_tone,
+   sources:terminalMode?oldSources:portableSourceList(routeView.quality_summary?.terminal_assessment?.evidence_refs??[],[task.taskPath,root]),
+   gaps:terminalMode?oldGaps:routeView.gaps,
+  };
+  if(!terminalMode&&compat){
+   const compatAssessment=compat.quality?.terminal_assessment;
+   stageStatus.history.legacy_gaps=Array.isArray(compatAssessment?.gaps)?compatAssessment.gaps:[];
+   stageStatus.history.legacy_sources=portableSourceList(Array.isArray(compatAssessment?.evidence_refs)?compatAssessment.evidence_refs:[],[task.taskPath,root]);
   }
-  for(const o of objects.filter(o=>o.kind==='acc')){const claim=acs.get(o.source_id);if(claim)o.status={text:claim.result==='pass'?'验收已通过':claim.result==='fail'?'验收未通过':'验收未完成',tone:claim.result==='pass'?'ok':claim.result==='fail'?'fail':'unk'};}
-  for(const o of objects.filter(o=>['req','wp','task'].includes(o.kind)))for(const claim of o.acceptance?.results??[])for(const ref of claim.refs??[])o.src.push(source(join(task.taskPath,ref.ref),'public status 已核AC原件 '+claim.id));
-  fingerprints.terminal_status_sha256=hash(JSON.stringify(stageStatus));
+  if(terminalMode){
+   stageStatus.history.legacy_gaps=oldGaps;
+   stageStatus.history.legacy_sources=oldSources;
+   const assessment=current.quality?.terminal_assessment;
+   const currentComplete=routeView.route_label==='完成';
+   const build=stages.find(stage=>stage.id==='build-code');build.state=currentComplete?'done':'now';build.label=routeView.route_label||oldLabel;build.hint=[cursor?.phase_id,cursor?.task_id].filter(Boolean).join(' / ');
+   for(const stage of stages)if(stage.id!=='build-code'&&stage.state==='now')stage.state='todo';
+   // Explicit AC relations consume the already verified runtime DTO. Stage
+   // aggregates never fill an object's missing or foreign AC association.
+   const acs=new Map((assessment?.acceptance??[]).map(value=>[value.id,value]));
+   function acceptanceView(declared){
+    if(!Array.isArray(declared)||declared.length===0)return {text:'未关联验收',tone:'unk',claims:[]};
+    const claims=declared.map(id=>acs.get(id));
+    if(claims.some(value=>!value))return {text:'关联验收不在当前分母',tone:'unk',claims:claims.filter(Boolean)};
+    const passed=claims.filter(value=>value.result==='pass').length;
+    return {text:passed===claims.length?'验收已通过':claims.some(value=>value.result==='fail')?'验收未通过':passed?'部分通过 · 仍有缺口':'验收未完成',tone:passed===claims.length?'ok':claims.some(value=>value.result==='fail')?'fail':'unk',claims};
+   }
+   for(const t of objects.filter(o=>o.kind==='task'&&o.status.text!=='缺')){const a=acceptanceView(t.ac_ids);t.acceptance={text:a.text,results:a.claims};t.status={text:t.implementation.text+' · '+a.text,tone:a.tone};}
+   for(const wp of packages.filter(wp=>wp.status.text!=='缺')){const a=acceptanceView(wp.ac_ids);wp.acceptance={text:a.text,results:a.claims};wp.status={text:(wp.planSummary?'方案已定':'工作包已记录')+' · '+a.text,tone:a.tone};}
+   for(const req of objects.filter(o=>o.kind==='req'&&o.status.text!=='缺')){
+    const mapping=requirementMapping(req);setRequirementAcceptance(req,acceptanceView(mapping.ids),mapping);
+   }
+   for(const o of objects.filter(o=>o.kind==='acc')){const claim=acs.get(o.source_id);if(claim)o.status={text:claim.result==='pass'?'验收已通过':claim.result==='fail'?'验收未通过':'验收未完成',tone:claim.result==='pass'?'ok':claim.result==='fail'?'fail':'unk'};}
+   for(const o of objects.filter(o=>['req','wp','task'].includes(o.kind)))for(const claim of o.acceptance?.results??[])for(const ref of claim.refs??[])o.src.push(source(join(task.taskPath,ref.ref),'public status 已核AC原件 '+claim.id));
+   fingerprints.terminal_status_sha256=hash(JSON.stringify(stageStatus));
+  }
  }
- const pageData={task:businessTitle,generatedAt:new Date().toISOString(),taskIdentity:`${manifest.project_name}/${manifest.task_id}`,stageLabel:stageStatus?stageStatus.stage+' · '+stageNames[stageStatus.stage]:stageLabel,...(stageStatus?{stageStatus}:{}),...(packageReconciliation?{packageReconciliation}:{}),sourceDir:material,stages,currentObjectId:objects.find(o=>o.kind==='task'&&o.source_id===cursor?.task_id)?.id??null,initialSelection:objects.find(o=>o.kind==='task'&&o.source_id===cursor?.task_id)?.id??'progress',hasPhase:objects.some(o=>o.kind==='phase'),objects,edges,sideEdges,phaseTasks,progress:{reqIds:objects.filter(o=>o.kind==='req').map(o=>o.id),unlinkedTaskIds:objects.filter(o=>o.kind==='task'&&!o.phase).map(o=>o.id)},changedChips:[],initialChanged:[]};
+ const pageData={task:businessTitle,generatedAt:new Date().toISOString(),taskIdentity:`${manifest.project_name}/${manifest.task_id}`,stageLabel:stageStatus&&terminalStageLabel?stageStatus.stage+' · '+stageNames[stageStatus.stage]:stageLabel,...(stageStatus?{stageStatus}:{}),...(packageReconciliation?{packageReconciliation}:{}),sourceDir:material,stages,currentObjectId:objects.find(o=>o.kind==='task'&&o.source_id===cursor?.task_id)?.id??null,initialSelection:objects.find(o=>o.kind==='task'&&o.source_id===cursor?.task_id)?.id??'progress',hasPhase:objects.some(o=>o.kind==='phase'),objects,edges,sideEdges,phaseTasks,progress:{reqIds:objects.filter(o=>o.kind==='req').map(o=>o.id),unlinkedTaskIds:objects.filter(o=>o.kind==='task'&&!o.phase).map(o=>o.id)},changedChips:[],initialChanged:[]};
  return {pageData,report,decisionLogPath:decisionPath,decisionMissing:decision===null,workspaceRoot:root,taskIdentity:task.identity,sourceFingerprint:fingerprints,factsProvenance:{ref:factsPath,sha256:factsHash},excludedCommandRefs,gaps:objects.filter(o=>o.status.text==='缺').map(o=>({kind:o.kind,reason:o.summary||o.title})),factsRows:rows.length,contractFacts:contract.facts,contractErrors:contract.errors};
 }
 export async function main(argv=process.argv.slice(2)){if(argv.length!==4||argv[0]!=='--task-path'||argv[2]!=='--report')throw Error('usage: --task-path <absolute root> --report <report>');return buildPageData({taskPath:argv[1],reportPath:argv[3]});}

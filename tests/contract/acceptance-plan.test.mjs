@@ -523,9 +523,11 @@ function readPhaseSequence(method, steps) {
  const step9 = steps.find(step => step.step_id === 9).observable_result;
  if (!step5.includes('开发期定向测试') || step5.includes('派发独立测试')) throw new Error('developer tests');
  const sequence = projectReading(Buffer.from(method),'phase-三角色与七步顺序').body;
- if (!/^3\. 执行者(?:自派审查与测试，两者可并行|在 .*实现就绪动作执行共用派发，适用同源／外源角色与独立测试同批发出)，不得早于实现就绪并明确通知/m.test(sequence)) throw new Error('ready and parallel dispatch');
+ if (!/^3\. 执行者[^\n]*不得早于实现就绪并明确通知/m.test(sequence)) throw new Error('ready dispatch');
+ if (!sequence.includes('先派独立测试，测试回件明确回报后再派独立审查')) throw new Error('test before review');
+ if (sequence.includes('两者可并行') || sequence.includes('同批自派')) throw new Error('parallel review and test');
  const dispatch = sequence.includes('id="six-class-dispatch"') ? projectReading(Buffer.from(method),'长任务怎么控制').body : sequence;
- if (!dispatch.includes('首次派发不等待审查或第9步完成')) throw new Error('parallel dispatch without review wait');
+ if (!dispatch.includes('首次派发不等待审查或第9步完成')) throw new Error('first dispatch wait');
  if (!sequence.includes('开发在两方明确回报后，最后确认无待改项')) throw new Error('final confirmation');
  if (!step9.includes('两方实际回报汇合与受影响复验') || !step9.includes('不作首次派发前置')) throw new Error('convergence');
  if (step9.includes('第9步完成后才派发独立测试')) throw new Error('delayed dispatch');
@@ -537,9 +539,10 @@ describe('ORACLE-P3-CONTROL sequence actual method negative controls', () => {
   const steps = pkg.steps.steps;
   expect(readPhaseSequence(method, steps)).toBe('usable');
   const variants = [
-   [method.replace(/^3\. 执行者/m, '3. 主会话'), steps, 'ready and parallel dispatch'],
-   [method.replace('不得早于实现就绪并明确通知', '可以早于实现就绪'), steps, 'ready and parallel dispatch'],
-   [method.replace('首次派发不等待审查或第9步完成', '首次派发等待审查或第9步完成'), steps, 'parallel dispatch without review wait'],
+   [method.replace(/^3\. 执行者/m, '3. 主会话'), steps, 'ready dispatch'],
+   [method.replace('不得早于实现就绪并明确通知', '可以早于实现就绪'), steps, 'ready dispatch'],
+   [method.replace('先派独立测试，测试回件明确回报后再派独立审查', '同批自派独立测试与独立审查'), steps, 'test before review'],
+   [method.replace('首次派发不等待审查或第9步完成', '首次派发等待审查或第9步完成'), steps, 'first dispatch wait'],
    [method.replace('开发在两方明确回报后，最后确认无待改项', '开发直接确认无待改项'), steps, 'final confirmation'],
    [method, steps.map(s => s.step_id === 5 ? {...s, observable_result: s.observable_result + '派发独立测试'} : s), 'developer tests'],
    [method, steps.map(s => s.step_id === 9 ? {...s, observable_result: s.observable_result.replace('两方实际回报汇合与受影响复验', '')} : s), 'convergence'],

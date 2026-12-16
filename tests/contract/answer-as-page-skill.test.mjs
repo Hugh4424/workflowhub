@@ -40,7 +40,7 @@ test('core: N6 page skill: bundle distributes portable skill metadata without bu
   expect(bundle.schema_version).toBe(1);
   expect(bundle.skill).toBe('answer-as-page');
   expect(files).toContain('SKILL.md');
-  const allowedScripts = ['scripts/render-answer-page.mjs', 'scripts/build-page-data.mjs', 'scripts/open-page.mjs'];
+  const allowedScripts = ['scripts/render-answer-page.mjs', 'scripts/build-page-data.mjs', 'scripts/open-page.mjs', 'scripts/check-page-content.mjs'];
   expect(files.filter(path => /\.(?:mjs|cjs|js)$/u.test(path)).sort()).toEqual([...allowedScripts].sort());
   for (const file of files) {
     expect(file).not.toMatch(/^(?:[A-Za-z]:|\/)|(?:^|\/)\.\.(?:\/|$)/u);
@@ -189,7 +189,10 @@ test('N9 P5 one page owner declares report input, provenance and preserved outpu
   for (const text of ['node tools/cli/run-checks.mjs --task-path','报告 sha256','decision-log sha256','ring:1','15','同名','保旧件']) expect(owner).toContain(text);
   for (const route of ['small','normal','planning']) expect(read('workflows/make-decision/flows/'+route+'/SKILL.md')).not.toContain('owner 的7环');
   const normal = read('workflows/make-decision/flows/normal/SKILL.md');
-  for (const slug of ['reflect-and-handoff','closeout']) {
+  const normalSteps = JSON.parse(read('workflows/make-decision/flows/normal/steps.json')).steps;
+  const handoffSlugs = normalSteps.filter(step => ['reflect-and-handoff','closeout'].includes(step.step_slug)).map(step => step.step_slug);
+  expect(handoffSlugs).toContain('reflect-and-handoff');
+  for (const slug of handoffSlugs) {
     const block = normal.split('`'+slug+'`')[1].split(/^### |^## /m)[0];
     expect(block).toContain('skills/answer-as-page/SKILL.md'); expect(block).toMatch(/刷新.*(?:页面|驾驶舱)/);
   }
