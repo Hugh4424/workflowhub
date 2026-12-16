@@ -50,7 +50,7 @@ function pageGapDetail(gap, fallbackRefs = []) {
  };
 }
 
-function pageActionView(action) {
+function pageActionView(action, normalizeSource = value => value) {
  const source = action && typeof action === 'object' && !Array.isArray(action) ? action : null;
  const view = {
   state: 'unknown', kind: 'unknown', actor: 'unknown', object: 'unknown', source_ref: 'unknown',
@@ -61,7 +61,7 @@ function pageActionView(action) {
  if (source) {
   declaredState = typeof source.state === 'string' && ['allowed', 'waiting', 'unknown'].includes(source.state) ? source.state : 'unknown';
   view.kind = typeof source.kind === 'string' && source.kind ? source.kind : 'unknown';
-  for (const key of ['actor', 'object', 'source_ref', 'recovery_condition']) view[key] = knownText(source[key]);
+  for (const key of ['actor', 'object', 'source_ref', 'recovery_condition']) view[key] = knownText(key === 'source_ref' ? normalizeSource(source[key]) : source[key]);
   view.required = source.required ?? null;
   const fallback = view.source_ref === 'unknown' ? [] : [view.source_ref];
   for (const gap of Array.isArray(source.gaps) ? source.gaps : []) view.gaps.push(pageGapDetail(gap, fallback));
@@ -89,7 +89,7 @@ function pageActionView(action) {
  return view;
 }
 
-function pageItemView(raw) {
+function pageItemView(raw, normalizeSource = value => value) {
  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : null;
  const refs = source && Array.isArray(source.source_refs) ? source.source_refs.filter(ref => typeof ref === 'string' && ref) : [];
  const resultOk = Boolean(source && typeof source.result === 'string' && ROUTE_ITEM_RESULTS.includes(source.result));
@@ -120,7 +120,7 @@ function pageItemView(raw) {
   title: source && typeof source.title === 'string' && source.title ? source.title : '未知路线项',
   result, result_label: ROUTE_ITEM_LABELS[result],
   coverage: coverageOk ? source.coverage : 'unknown',
-  source_refs: refs, gaps, action: pageActionView(source?.action),
+  source_refs: refs, gaps, action: pageActionView(source?.action, normalizeSource),
  };
 }
 
@@ -145,6 +145,20 @@ function portablePageRef(ref, roots) {
   if (rel && !rel.startsWith('..') && !isAbsolute(rel) && !rel.endsWith('/')) return rel.split(sep).join('/');
  }
  return null;
+}
+function makePageRefNormalizer(roots) {
+ return ref => {
+  const value = portablePageRef(ref, roots);
+  if (typeof value !== 'string' || value === '') return value === '' ? null : value;
+  if (value.split(/[\\/]/).includes('..')) return null;
+  if (!isAbsolute(value)) {
+   for (const root of roots ?? []) {
+    if (typeof root !== 'string' || !root) continue;
+    try { if (lstatSync(resolve(root, value)).isDirectory()) return null; } catch { /* not an existing path; symbol refs stay */ }
+   }
+  }
+  return value;
+ };
 }
 function portableRefList(refs, roots) {
  return (Array.isArray(refs) ? refs : []).map(ref => portablePageRef(ref, roots)).filter(Boolean);
@@ -194,7 +208,8 @@ function sanitizeRouteViewRefs(view, roots) {
  * Only `current_close.route_state` and `current_close.domains.stage_quality`
  * feed current values; `legacy` only labels read-only history/compat.
  */
-export function routeStatusView(currentClose, legacy = {}) {
+export function routeStatusView(currentClose, legacy = {}, options = {}) {
+ const normalizeSource = typeof options?.sourceRef === 'function' ? options.sourceRef : value => value;
  const closePresent = Boolean(currentClose && typeof currentClose === 'object' && !Array.isArray(currentClose));
  const rawRoute = closePresent ? currentClose.route_state : undefined;
  const routeObject = Boolean(rawRoute && typeof rawRoute === 'object' && !Array.isArray(rawRoute));
@@ -218,8 +233,8 @@ export function routeStatusView(currentClose, legacy = {}) {
   structuralGaps.push(pageGapDetail({ code: 'ROUTE_UNKNOWN', message: 'current_close.route_state 形状畸形；路线状态未知', owner: PAGE_DISPLAY_OWNER, recovery_condition: '核对 P1 route_state 的 state/items/actions/gaps 形状后重读' }));
  }
 
- const itemViews = routeUsable ? rawRoute.items.map(pageItemView) : [];
- const actions = routeUsable ? rawRoute.actions.map(pageActionView) : [];
+ const itemViews = routeUsable ? rawRoute.items.map(item => pageItemView(item, normalizeSource)) : [];
+ const actions = routeUsable ? rawRoute.actions.map(action => pageActionView(action, normalizeSource)) : [];
  const actionIdentity = action => JSON.stringify([action.state, action.kind, action.actor, action.object, action.source_ref, action.recovery_condition]);
  for (const item of itemViews) if (item.action && !actions.some(action => actionIdentity(action) === actionIdentity(item.action))) actions.push(item.action);
  const routeGapDetails = routeUsable ? rawRoute.gaps.map(gap => pageGapDetail(gap, [])) : [];
@@ -1096,7 +1111,8 @@ export async function buildPageData({ taskPath, reportPath } = {}) {
   const legacyQuality=terminalMode?current?.quality:(compat?.quality??current?.quality);
   const legacyStatus=terminalMode?current?.quality_status??null:(compat?.quality_status??current?.quality_status??null);
   const legacy={label:terminalMode?oldLabel:compatLabel,quality_status:legacyStatus,quality:legacyQuality??null,task_id:manifest.task_id,stage_context:pageStage,status_error:statusError?String(statusError.message??statusError):null};
-  const routeView=sanitizeRouteViewRefs(routeStatusView(current?.current_close,legacy),[task.taskPath,root]);
+  const pageRefNormalizer=makePageRefNormalizer([task.taskPath,root]);
+  const routeView=sanitizeRouteViewRefs(routeStatusView(current?.current_close,legacy,{sourceRef:pageRefNormalizer}),[task.taskPath,root]);
   stageStatus={
    ...routeView,
    task_id:current?.task_id??manifest.task_id,

@@ -583,7 +583,7 @@ test('ORACLE-DISP-PAGE negative control: breaking buildPageData current_close ma
   statusBox.responder = () => statusOf('p3page', 'make-decision', planningClose('p3page'));
   const root = resolve(import.meta.dirname, '../..');
   const source = readFileSync(join(root, 'skills/answer-as-page/scripts/build-page-data.mjs'), 'utf8');
-  const marker = 'const routeView=sanitizeRouteViewRefs(routeStatusView(current?.current_close,legacy),[task.taskPath,root]);';
+  const marker = 'const routeView=sanitizeRouteViewRefs(routeStatusView(current?.current_close,legacy,{sourceRef:pageRefNormalizer}),[task.taskPath,root]);';
   expect(source).toContain(marker);
   const tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'p3-negative-')));
   roots.push(tempRoot);
@@ -591,7 +591,7 @@ test('ORACLE-DISP-PAGE negative control: breaking buildPageData current_close ma
   symlinkSync(join(root, 'runtime'), join(tempRoot, 'runtime'), 'dir');
   symlinkSync(join(root, 'tools'), join(tempRoot, 'tools'), 'dir');
   const copied = join(tempRoot, 'skills/answer-as-page/scripts/build-page-data.mjs');
-  writeFileSync(copied, source.replace(marker, 'const routeView=sanitizeRouteViewRefs(routeStatusView(null,legacy),[task.taskPath,root]);'));
+  writeFileSync(copied, source.replace(marker, 'const routeView=sanitizeRouteViewRefs(routeStatusView(null,legacy,{sourceRef:pageRefNormalizer}),[task.taskPath,root]);'));
   const broken = (await import(pathToFileURL(copied).href)).buildPageData;
   const assertPlanningPage = async build => {
     const built = await build({ taskPath: f.taskPath, reportPath: f.reportPath });
@@ -661,4 +661,37 @@ test('ORACLE-DISP-PAGE refs: page display makes task-root absolute source_refs t
   expect(html).not.toContain('"/etc/hosts"');
   expect(html).not.toContain(f.taskPath + '/quality/evidence');
   expect(templateView(result.htmlPath, 'progressHtml()')).toContain('quality/evidence/item.json');
+});
+
+
+test('ORACLE-DISP-PAGE action source: a directory or host-outside source_ref is normalized before state, so it is never executable, while relative and task-root refs stay executable', async () => {
+  const f = await fixture();
+  await writeStageRow(f.taskPath, { stage: 'make-decision', source: 'p3 page action-source', handoff: { value: 'published' } });
+  mkdirSync(join(f.taskPath, 'quality/evidence/research'), { recursive: true });
+  const close = lightClose('p3page');
+  close.route_state.actions = [
+    { state: 'allowed', kind: 'read', actor: 'A', object: '目录来源', source_ref: 'quality/evidence/research', recovery_condition: 'r', gaps: [] },
+    { state: 'allowed', kind: 'read', actor: 'A', object: '站外绝对来源', source_ref: '/etc/hosts', recovery_condition: 'r', gaps: [] },
+    { state: 'allowed', kind: 'read', actor: 'A', object: '越界相对来源', source_ref: '../outside.json', recovery_condition: 'r', gaps: [] },
+    { state: 'allowed', kind: 'read', actor: 'A', object: '正常相对来源', source_ref: 'tools/cli/stage-runtime.mjs#statusCurrentClose', recovery_condition: 'r', gaps: [] },
+    { state: 'allowed', kind: 'read', actor: 'A', object: '任务根绝对来源', source_ref: join(f.taskPath, 'quality/evidence/action.json'), recovery_condition: 'r', gaps: [] },
+  ];
+  statusBox.responder = () => statusOf('p3page', 'make-decision', close);
+  const status = (await buildPageData(f)).pageData.stageStatus;
+  for (const [index, object] of [[0, '目录来源'], [1, '站外绝对来源'], [2, '越界相对来源']]) {
+    const action = status.actions[index];
+    expect(action.object).toBe(object);
+    expect(action.source_ref).toBe('unknown');
+    expect(action.executable).toBe(false);
+    expect(action.state).not.toBe('allowed');
+    expect(action.state_label).not.toBe('可执行');
+    expect(action.missing_fields).toContain('source_ref');
+    expect(action.gaps.some(gap => gap.code === 'ACTION_INPUT_UNKNOWN' && gap.owner && gap.recovery_condition)).toBe(true);
+    expect(status.gap_details.some(gap => gap.code === 'ACTION_INPUT_UNKNOWN' && gap.impact.includes('source_ref'))).toBe(true);
+  }
+  expect(status.actions[3].source_ref).toBe('tools/cli/stage-runtime.mjs#statusCurrentClose');
+  expect(status.actions[3].executable).toBe(true);
+  expect(status.actions[3].state_label).toBe('可执行');
+  expect(status.actions[4].source_ref).toBe('quality/evidence/action.json');
+  expect(status.actions[4].executable).toBe(true);
 });
