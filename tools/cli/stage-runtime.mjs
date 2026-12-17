@@ -45,7 +45,7 @@ import { buildReviewMaterials, canonicalMaterialManifest, reviewMaterialBytes, r
 import { reviewUnitFromInput } from "../../runtime/review/review-policy.mjs";
 import { loadTrustedThirdReviewConfig } from "../../skills/wh-review/scripts/third-review-host-config.mjs";
 import { validateAcceptanceEvidence } from "../../runtime/evidence/acceptance-evidence-validator.mjs";
-import { buildRiskAcceptance, deriveSeriousReviewPause, validateRiskAcceptance } from "../../runtime/review/stage-review-disposition.mjs";
+import { findingLocatorMatches, validateReviewFindingDispositions } from "../../runtime/review/stage-review-disposition.mjs";
 
 const DESIGN_ARTIFACTS = Object.freeze({
   "make-decision": new Set(["decision-log.md"]),
@@ -3111,7 +3111,6 @@ function terminalAssessmentQuality(context, row) {
       requireFact(closure?.result==="pass"&&sameReference(closure?.review_ref,a.review)&&typeof closure?.basis==="string"&&closure.basis.trim().length>0&&JSON.stringify(expected)===JSON.stringify(covered)&&receipts.length>=2&&receipts.every(ref=>closureRefs.some(v=>sameReference(v.ref,ref)))&&closureRefs.every(v=>receipts.some(ref=>sameReference(v.ref,ref))),"terminal review: unconfirmed coverage lacks independent current scope closure");
     }
     const dispositions=list(a.finding_dispositions,"finding dispositions");
-    requireFact(dispositions.length===findings.length,"findings: disposition denominator differs");
     const sourceRef=review.source_ref??a.review_source_ref;
     let reviewedSource=null,sourceBound=false;
     if(sourceRef){
@@ -3134,12 +3133,6 @@ function terminalAssessmentQuality(context, row) {
         if(review.source_ref&&a.review_source_ref)requireFact(sameReference(review.source_ref,a.review_source_ref),"terminal review: raw source override differs from canonical");
       }catch(error){sourceBound=false;gaps.push(`terminal review: source binding unavailable: ${error.message}`);}
     }
-    const originalSnapshot=f=>Object.fromEntries(["provider","path","line","issue"].map(k=>[k,f[k]??null]));
-    const locatorMatches=(value,f,index)=>{
-      const explicit=f.finding_id??f.id,pointer=`/findings/${index}`;
-      if(value.finding_pointer!==undefined)return value.finding_pointer===pointer&&plain(value.original_finding)&&Object.keys(value.original_finding).sort().join("\0")==="issue\0line\0path\0provider"&&Object.entries(originalSnapshot(f)).every(([key,item])=>value.original_finding[key]===item)&&(value.finding_id===undefined||value.finding_id===explicit);
-      return typeof explicit==="string"&&value.finding_id===explicit;
-    };
     const originalPath=path=>{
       if(!path.startsWith("repos/"))return path;
       if(!sourceBound)return null;
@@ -3148,73 +3141,20 @@ function terminalAssessmentQuality(context, row) {
       const entries=(review.ocr?.manifest??[]).filter(v=>v.path===path);
       return repos.length===1&&entries.length===1&&(!Object.hasOwn(review.request?.subject??{},"changed_files")||review.request.subject.changed_files.includes(file))&&implementationPaths.has(file)?file:null;
     };
-    const riskReplyRefs=new Map();
-    for(const [index,f] of findings.entries()){
-      const id=f.finding_id??f.id??`/findings/${index}`,ds=dispositions.filter(d=>locatorMatches(d,f,index));
-      if(!requireFact(typeof id==="string"&&ds.length===1,`finding ${id}: missing unique disposition`))continue;
-      const d=ds[0];requireFact(sameReference(d.original_review_ref,a.review),`finding ${id}: original review mismatch`);
-      const rejected=d.status==="rejected_invalid";
-      const accepted=d.status==="accepted_risk";
-      let acceptedResolved=false;
-      if(accepted){
-        // accepted_risk is consumed from the authoritative terminal input field
-        // risk_acceptances. Each entry is the existing risk-acceptance shape
-        // (finding_id, selected_option, reply, reply_ref, accepted_at,
-        // authorized_risk_finding_ids); the reply_ref must be a current task
-        // confirmation original whose verbatim reply contains this reply.
-        const acceptances=Array.isArray(a.risk_acceptances)?a.risk_acceptances:null;
-        if(!acceptances){
-          gaps.push(`finding ${id}: missing risk_acceptances; a serious risk cannot be accepted by declaration alone`);
-        }else{
-          const matches=acceptances.filter(v=>v?.finding_id===id);
-          if(matches.length!==1){gaps.push(`finding ${id}: risk acceptance denominator differs (${matches.length})`);}
-          else{
-            const acceptance=matches[0];
-            try{
-              const pause=deriveSeriousReviewPause({taskId:context.identity.taskId,stage:"build-code",reviewRef:a.review.ref,result:review});
-              buildRiskAcceptance({pause,findingId:id,selectedOption:acceptance.selected_option,replyRef:acceptance.reply_ref,reply:acceptance.reply,acceptedAt:acceptance.accepted_at});
-              validateRiskAcceptance({acceptance,pause});
-              const authorized=Array.isArray(acceptance.authorized_risk_finding_ids)?acceptance.authorized_risk_finding_ids:[];
-              requireFact(authorized.includes(id),`finding ${id}: risk acceptance is not authorized by the current decision`);
-              requireFact(typeof acceptance.reply==="string"&&acceptance.reply.trim().length>0,`finding ${id}: risk acceptance reply is empty`);
-              const replyRef=acceptance.reply_ref;
-              requireFact(typeof replyRef==="string"&&replyRef.startsWith("quality/evidence/human-confirmations/")&&!replyRef.includes("\\")&&!replyRef.split("/").some(part=>!part||part==="."||part===".."),`finding ${id}: risk acceptance reply_ref must name a task confirmation original`);
-              const original=JSON.parse(context.task.readRecordBytes(replyRef).toString("utf8"));
-              requireFact(original?.stage==="build-code"&&typeof original.reply==="string"&&original.reply.includes(acceptance.reply),`finding ${id}: risk acceptance reply differs from the actual user original`);
-              // P7/T019: the reply must be an accept-risk decision whose located
-              // material reference names *this* review original and *this* finding.
-              // A readable reply that authorizes another risk never closes this one.
-              const decision=typeof original?.decision==="string"?original.decision:null;
-              requireFact(decision==="accept-risk",`finding ${id}: risk acceptance reply authorizes another risk (decision=${JSON.stringify(decision)}；缺 decision 或不是 accept-risk)`);
-              const materialRefs=Array.isArray(original?.material_refs)?original.material_refs.filter(v=>typeof v==="string"):[];
-              // P7/T019: the locator is the string "<review original ref>#<finding id>",
-              // so compare its reference part with the review ref (not with a
-              // {ref, sha256} object, which could never match a string).
-              const located=materialRefs.some(value=>{const at=value.lastIndexOf("#");if(at<=0)return false;
-                const locatorRef=value.slice(0,at).trim(), locatorFinding=value.slice(at+1).trim();
-                return locatorFinding===id&&typeof a.review?.ref==="string"&&locatorRef===a.review.ref;});
-              requireFact(located,`finding ${id}: risk acceptance reply authorizes another risk (material_refs 没有「本次审查原件 + #${id}」定位项)`);
-              const replyOwner=riskReplyRefs.get(replyRef);
-              requireFact(!replyOwner||replyOwner===id,`finding ${id}: risk acceptance reply shared across risks (${replyRef} 已授权 ${replyOwner})`);
-              riskReplyRefs.set(replyRef,id);
-              acceptedResolved=true;
-            }catch(error){gaps.push(`finding ${id}: ${error.message}`);}
-          }
-        }
-      }
-      requireFact(d.status==="fixed"||rejected||acceptedResolved,`finding ${id}: unresolved; risk acceptance not inferred`);
-      if(!rejected&&!accepted)readRefs(d.fix_refs,`finding ${id} fix`);
-      const verifications=accepted?[]:readRefs(d.verification_refs,`finding ${id} independent verification`);
-      const paths=list(d.affected_paths,`finding ${id} affected paths`);
-      const originalPaths=Array.isArray(f.affected_paths)?f.affected_paths:typeof f.file==="string"?[f.file]:typeof f.path==="string"?[f.path]:typeof f.location?.path==="string"?[f.location.path]:[];
-      requireFact(originalPaths.length>0&&originalPaths.every(p=>paths.includes(originalPath(p)))&&(rejected||accepted||paths.every(p=>implementationPaths.has(p))),`finding ${id}: affected scope missing/foreign or differs from original finding`);
-      if(!accepted)requireFact(verifications.some(({raw,ref})=>{if(raw===null)return false;let proof;try{proof=JSON.parse(raw);}catch{return false;}
-        if(!identity(proof)||!locatorMatches(proof,f,index)||proof.result!=="pass"||!sameReference(proof.original_review_ref,a.review)||!independent(proof.reader,`finding ${id} verifier`,ref,id))return false;
-        if(rejected&&!requireFact(proof.disposition==="rejected_invalid"&&typeof proof.reason==="string"&&proof.reason.trim().length>0,`finding ${id}: invalidity not independently explained`))return false;
+    const dispositionCheck=validateReviewFindingDispositions({
+      taskId:context.identity.taskId,stage:"build-code",review,reviewRef:a.review,
+      findings,dispositions,riskAcceptances:a.risk_acceptances,
+      sameReviewRef:actual=>sameReference(actual,a.review),
+      readConfirmation:replyRef=>JSON.parse(context.task.readRecordBytes(replyRef).toString("utf8")),
+      readRefs,checkPaths,resolveOriginalPath:originalPath,implementationPaths,
+      verifyFindingProof:({ref,proof,finding,index,id,rejected,paths},{require})=>{
+        if(!identity(proof)||!findingLocatorMatches(proof,finding,index)||proof.result!=="pass"||!sameReference(proof.original_review_ref,a.review)||!independent(proof.reader,`finding ${id} verifier`,ref,id))return false;
+        if(rejected&&!require(proof.disposition==="rejected_invalid"&&typeof proof.reason==="string"&&proof.reason.trim().length>0,`finding ${id}: invalidity not independently explained`))return false;
         readRefs(proof.refs,`finding ${id} proof execution`);checkPaths(proof.implementation,`finding ${id} proof`,paths);return true;
-      }),`finding ${id}: no bound independent current-byte verification`);
-      requireFact(Array.isArray(d.coverage_limits),`finding ${id}: coverage unknown`);coverage.push(...(d.coverage_limits??[]));
-    }
+      },
+    });
+    gaps.push(...dispositionCheck.gaps);
+    coverage.push(...dispositionCheck.coverage_limits);
     for(const member of Array.isArray(review.material_coverage)?review.material_coverage:[])coverage.push(...(member.unread??[]),...(member.undetermined??[]));
   }
   for(const id of ["AC-BOUND-001","AC-BOUND-002"]){
