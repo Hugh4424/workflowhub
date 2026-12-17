@@ -220,6 +220,11 @@ function evaluateRing(bundle = {}, ring, level) {
       notes.push("\u5355\u5143\u8FFD\u8E2A\u7F3A\u6765\u6E90/FR\u6216AC/Phase\u6216Task/oracle");
       return result();
     }
+    const consumerGaps = consumerTraceGaps(item.rows, item.expected_phases);
+    if (consumerGaps.length) {
+      notes.push(...consumerGaps);
+      return result();
+    }
   }
   if (ring === 7 && (item.diff_verified !== true || !Array.isArray(item.changed_files) || !item.changed_files.length)) {
     notes.push("\u5F53\u524D\u5B9E\u73B0 diff \u672A\u6838\u5B9E\u6216\u4E3A\u7A7A");
@@ -235,8 +240,12 @@ function evaluateRing(bundle = {}, ring, level) {
     const identityOK = text(bundle.task_id) && item.task_id === bundle.task_id && item.independent === true && item.current_scope === true && ["code", "implementation", "delivery"].includes(item.surface);
     const terminal = item.stage === STAGE.BUILD_CODE && item.review_scope === "terminal"
       && item.subject_kind === "worktree" && item.phase_id === null && item.review_kind === null;
+    const phaseAggregate = (level.value === "normal" || level.value === "small")
+      && item.stage === STAGE.BUILD_CODE && item.review_scope === "phase-aggregate"
+      && item.phase_id === null && item.review_kind === null;
     const scopeOK = item.final === true && item.phase_reviews_verified === true
-      && (terminal || (level.value !== "normal" && ["task", "delivery", "stage"].includes(item.review_scope)));
+      && (terminal || phaseAggregate || (level.value !== "normal" && ["task", "delivery", "stage"].includes(item.review_scope)));
+    if (Array.isArray(item.gaps)) notes.push(...item.gaps);
     if (!identityOK || !scopeOK || !providerOK) {
       state = "unavailable";
       notes.push("\u73AF 9 \u4E0D\u53EF\u673A\u5224\uFF1A\u5B8C\u6574\u8EAB\u4EFD\u3001\u5F53\u524D\u8303\u56F4\u3001\u539F\u59CB\u610F\u89C1\u6216\u8986\u76D6\u4E8B\u5B9E\u672A\u53D6\u5F97");
@@ -262,6 +271,48 @@ function summarize(results) {
   if (!applicable) fail("ZERO_DENOMINATOR", "No applicable ring");
   const completed = results.filter((row) => row.state === "completed").length;
   return { completion: { applicable, completed, rate: completed / applicable }, metrics: { skip_rate: (results.length - applicable) / results.length, attestation_coverage: results.filter((row) => EVIDENCE_TYPES.includes(row.evidence_type)).length / results.length } };
+}
+function consumerTraceGaps(rows, expectedPhases = []) {
+  if (!Array.isArray(rows)) return [];
+  const known = new Set(Array.isArray(expectedPhases) ? expectedPhases : []);
+  const groups = new Map();
+  for (const row of rows) {
+    if (!object(row)) continue;
+    const rawFrAc = String(row.fr_ac ?? "").trim();
+    const acIds = [...rawFrAc.matchAll(/\bAC-[A-Za-z0-9_-]+\b/g)].map((match) => match[0]);
+    const keys = acIds.length ? [...new Set(acIds)] : rawFrAc ? [rawFrAc] : [];
+    for (const key of keys) {
+      if (!groups.has(key)) groups.set(key, { phases: [], consumers: [] });
+      const group = groups.get(key);
+      const phaseTask = String(row.phase_task ?? "");
+      for (const match of phaseTask.matchAll(/\bP[1-9][0-9]*\b/gi)) {
+        const phase = match[0].toUpperCase();
+        if (!group.phases.includes(phase)) group.phases.push(phase);
+      }
+      if (typeof row.consumer === "string") {
+        for (const match of row.consumer.matchAll(/\bP[1-9][0-9]*\b/gi)) group.consumers.push(match[0].toUpperCase());
+      }
+      for (const match of phaseTask.matchAll(/(?:\bconsumer\s*[=:：]\s*(P[1-9][0-9]*)\b|消费者\s*[=:：]\s*(P[1-9][0-9]*)\b|(P[1-9][0-9]*)(?:\s*\/\s*[A-Za-z0-9._-]+|\s+T\d+)?\s*[（(\[]\s*(?:真实消费者|消费者|consumer)\s*[）)\]])/gi)) {
+        group.consumers.push((match[1] ?? match[2] ?? match[3]).toUpperCase());
+      }
+    }
+  }
+  const gaps = [];
+  for (const [frAc, group] of groups) {
+    const unknown = known.size ? group.phases.filter((phase) => !known.has(phase)) : [];
+    if (unknown.length) gaps.push(`无消费者承接: ${frAc} 引用了期望之外的 Phase ${[...new Set(unknown)].join(", ")}`);
+    if (group.phases.length <= 1 && group.consumers.length === 0) continue;
+    if (group.consumers.length === 0) {
+      gaps.push(`无消费者承接: ${frAc} 跨 ${group.phases.join(", ")} 未显式指定最后真实消费者 Phase`);
+      continue;
+    }
+    const designated = [...new Set(group.consumers)];
+    const last = group.phases.at(-1);
+    if (designated.length > 1 || designated[0] !== last || (known.size > 0 && !known.has(designated[0]))) {
+      gaps.push(`无消费者承接: ${frAc} 指定消费者 ${designated.join("/")} 与链尾 ${last ?? "未知"} 或期望 Phase 不一致`);
+    }
+  }
+  return gaps;
 }
 const stepKey = (row) => `${row.source}\0${row.step_slug}\0${row.phase ?? null}\0${row.card_task_id ?? null}`;
 const noteBasis = (ref, note) => ({ evidence_level: null, ref, note });
@@ -465,6 +516,7 @@ export {
   LEVEL_APPLICABILITY,
   RINGS,
   RING_STATES,
+  consumerTraceGaps,
   declaredRedOracles,
   evaluateRing,
   evaluateWorkflowSteps,
