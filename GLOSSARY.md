@@ -319,7 +319,7 @@ _Avoid_: 用页面可点通过业务、在 mock 上造真实成功。
 ### 独立质量判断
 
 <a id="independent-review-and-three-points"></a>
-**独立审查与三审查点**（`independent-review-and-three-points`）：独立审查是由独立来源和上下文观察交付质量的工作；开发保留计划合并、每 Phase 代码审查和终末代码审查三个审查点，当前各路线审查点与合同见 [wh-review 审查点矩阵](<skills/wh-review/SKILL.md#审查点矩阵唯一权威>)。
+**独立审查与三审查点**（`independent-review-and-three-points`）：独立审查是由独立来源和上下文观察交付质量的工作；普通与小改动保留每 Phase 代码审查，跨包需求由末个真实消费者 Phase 做集成首验与最终字节首验，不再跑整树终末代码审查；历史复杂路线的计划合并与终末审原件只读保留，当前各路线审查点与合同见 [wh-review 审查点矩阵](<skills/wh-review/SKILL.md#审查点矩阵唯一权威>)。
 
 - **作用域**：质量判断的来源、观察对象与保留审查点。
 - **边界**：不管工作许可、任务行动授权和业务验收；审查通过不授权实施或删除。
@@ -327,7 +327,7 @@ _Avoid_: 用页面可点通过业务、在 mock 上造真实成功。
 - **业务不变量**：独立来源、独立上下文；同一审查点只做一次，不因 findings 数量追加轮次。
 - **指向**：[wh-review 五问一屏](<skills/wh-review/SKILL.md#五问一屏>)、[build-code 终末](<workflows/build-code/SKILL.md#最后-phase终末承接>)。
 - **owner**：wh-review 维护者。
-- **最近核对**：2026-12-15，wh-review 审查点矩阵与两条异源路径。
+- **最近核对**：2026-12-18，普通/小改动取消整树终末审并绑定末个真实消费者 Phase；历史复杂终末只读。
 - **状态**：changed（来源指针与原审查点口径更新）
 
 _Avoid_: 实施者自判、同源补充冒异源、review pass 充操作授权；执行分工见 [wh-review 五问一屏](<skills/wh-review/SKILL.md#五问一屏>) 与 [build-code 终末](<workflows/build-code/SKILL.md#最后-phase终末承接>)。

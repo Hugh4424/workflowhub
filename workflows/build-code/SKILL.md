@@ -7,7 +7,7 @@ version: 2.3.0
 # Build Code
 
 按当前任务已确认的方向和授权，选出依赖已满足的 Phase，交开发者执行。
-普通任务由 make-decision 直接交入，复杂任务沿 build-plan 交入，两者都走到终末。
+普通与小改动由 make-decision 直接交入，走到末 Phase 集成首验与终末收口；复杂路线不再作为新任务入口，历史终末原件只读。
 主会话收结论、限制与原件指针，安排修复、用户选择与交接。
 质量结论只取独立来源，沿途缺口留在验收分母里。
 
@@ -44,7 +44,7 @@ version: 2.3.0
 
 从当前决策、spec、索引指向的物理 Phase 和任务事实选择下一 Task。
 只取依赖已满足的任务，生产者先于消费者，同一交付的连续动作留在一张 Task 卡。
-游标只供定位，接续按 `skills/stage-handoff/SKILL.md` 回读真实交接、材料、证据和未完事项。
+游标只供定位，接续按上游 make-decision 的 `skills/stage-handoff/SKILL.md` 交接与本阶段任务事实回读材料、证据和未完事项。
 同任务沿原授权，缺件或错任务先说明，旧对象只读。
 
 主会话先为索引内**每个 Phase**分别设计[开发上下文](references/phase-roles.md#开发上下文)，不从大纲或全局 spec 猜本包方案。
@@ -92,7 +92,7 @@ version: 2.3.0
 审查回报列 finding 与未解决项，测试回报列命令、退出码、失败归因与覆盖限制。
 回传固定六项直接回执行者，产物落 `quality/reviews/`、`quality/tests/` 与 `quality/evidence/build-code/<P#>/`。
 未回报、仍有问题或复验未完不提交，实现就绪不能当开发完成。
-四项成立由开发者每轮审后一次提交，最终提交等终末审查与修复结束。
+四项成立由开发者每轮审后一次提交，最终提交等末 Phase 集成首验、`AC-BOUND-001/002` 最终字节首验与修复结束。
 迟到有效 finding 回同一 Phase、同一开发子代理查因修复，按受影响范围复测、补提交，不重开审查周期。
 原会话不可用先披露并重核影响，保原失败与作者身份。
 
@@ -127,20 +127,20 @@ Phase Done 同时要求代码面与交付面成立，代码面按本 Phase 承�
 6. <a id="step-inspect-acceptance-and-ui"></a>`skills/run-phase/SKILL.md#step-inspect-acceptance-and-ui` 交逐条功能验收及适用 UI 证据。
 7. <a id="step-scan-diff"></a>`skills/run-phase/SKILL.md#step-scan-diff` 交整体差异与边界，浏览器可见面冻结前必须做[页面审计](references/ui.md#页面审计)，缺能力记 unavailable，无适用面具名记 N/A。
    UI 任务另复核第 6 步对照结论并交组件沉淀记录，非 UI 跳过。
-8. <a id="step-review-change"></a>`skills/run-phase/SKILL.md#step-review-change` 开发者按[审测分工](#phase-三角色与七步顺序)和[审查入口](references/same-source-axis.md#分级与材料)交独立结论、交付面与各路原件，复杂任务最后 Phase 改走[终末承接](#最后-phase终末承接)。
+8. <a id="step-review-change"></a>`skills/run-phase/SKILL.md#step-review-change` 开发者按[审测分工](#phase-三角色与七步顺序)和[审查入口](references/same-source-axis.md#分级与材料)交独立结论、交付面与各路原件，最后真实消费者 Phase 按[终末承接](#最后-phase终末承接)做集成首验与 `AC-BOUND-001/002` 最终字节首验。
 9. <a id="step-analyze-review-findings"></a>`skills/run-phase/SKILL.md#step-analyze-review-findings` 只消费本段真 RED、演示、写入与读回，不重复实现。
    修复沿[原审查周期](#phase-三角色与七步顺序)，保留原发现和受影响项的复测，不因修 bug 重派审查。
-   开发者按内核 R5 存逐条处置，`accepted_risk` 必须有绑定该 finding 的真实用户决定。
+   开发者按内核 R5 存逐条处置，`accepted_risk` 必须有绑定该 finding 的真实用户决定，`needs_human` 不得关闭。
    在 Done 写本 Phase 自带判据小结，逐 AC 列编号、8 值档位和具名原件，不替别的 Phase 补签。
    审后提交前按[交付四项](references/phase-roles.md#交付四项)核同一 verdict 并执行 norm-sync，push/merge/归档/删除归 stage-close。
-10. <a id="step-run-final-aggregate-and-ac-trace"></a>独立执行者按[终末九段](references/terminal-detail.md#最后-phase终末承接)做一次最终聚合，完整端到端串演只复核已有首判、补未闭环 case。
+10. <a id="step-run-final-aggregate-and-ac-trace"></a>独立执行者按[终末九段](references/terminal-detail.md#最后-phase终末承接)最终聚合各 Phase 结论，并在最后真实消费者 Phase 对真实组合结果做集成首验与 `AC-BOUND-001/002` 最终字节首验，不跑整树终末代码审查；完整端到端串演只复核已有首判、补未闭环 case。
     判断不了影响面时取最小可证伪集合，按决策日志「根因与影响面」给未知影响面记具名缺口。
     全局重跑仅在改动对象是流程本身且局部无法证明时执行一次，事先说明范围与理由。
     末段捕获 `node tools/cli/run-checks.mjs --task-path <当前认证任务根>`，读 stdout 的 `missing_steps` 和环 1–9，环 10 在关闭前记 skipped。
 11. <a id="step-stage-end-spec-analyze"></a>独立判者按 `skills/spec-analyze/SKILL.md` 的真实效果回读和意图链核对，消费原始需求全文、材料、实际 diff、测试与质量原件。
     复用[终末九段](references/terminal-detail.md#最后-phase终末承接)第 2 段同版判定，逐环交成立、部分成立或不成立及缺口。
     实施问题回原开发，计划或方向问题回原作者，缺件标明未执行、不可用或未知。
-12. <a id="step-closeout"></a>主会话按[终末承接](#最后-phase终末承接)取报告和后置结果，按[收口读回](references/terminal-detail.md#收口读回)核步骤、三角色回执与交接。
+12. <a id="step-closeout"></a>主会话按[终末承接](#最后-phase终末承接)取报告和后置结果，按[收口读回](references/terminal-detail.md#收口读回)核步骤、三角色回执与各 Phase 结论聚合，不发布 build-code 对外 stage-handoff。
     整阶段只按 `skills/stage-reflection/SKILL.md` 记一次 `measure-main-agent-cost --record`，首笔带 `--start-ref` 指向真实开工事件。
     第 12 步检查传 `--stage-gate-ref=<全阶段回执>`，多步的读取回执逐步重复传 `--current-read-receipt`。
     逐项列缺口「类别｜真实尝试 ref｜阻塞｜提供者｜恢复条件」，设计、实现、验收标准、资源分列，一项多类拆行，无项说明依据。
@@ -148,7 +148,7 @@ Phase Done 同时要求代码面与交付面成立，代码面按本 Phase 承�
 
 ## OCR 能力与缺省记录
 
-Phase 与终末主审按同一具名风险事实调用 `reviewTierFor` 选择独立子代理或外部 OCR，用 `assertReviewTierRecord` 核原记录。
+各 Phase 与最后真实消费者 Phase 的主审按同一具名风险事实调用 `reviewTierFor` 选择独立子代理或外部 OCR，用 `assertReviewTierRecord` 核原记录；历史复杂路线的终末整卡审查也曾按同一具名风险事实选执行者，现仅只读兼容。
 开发者按[分级与材料](references/same-source-axis.md#分级与材料)同批发全部启用外源，低风险也发，同对象同版已有 OCR 不重发。
 `ocr --version` 报 ENOENT 或版本低于 1.12.9 记 unavailable/unknown，不换执行者，保留检测输出与原始失败，版本检测其它错误不推断未安装。
 保留各路真实 `provider_results`，architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关。
@@ -171,10 +171,10 @@ norm-sync 和审后提交后，主会话按 `skills/answer-as-page/SKILL.md` 传
 
 ## 最后 Phase：终末承接
 
-普通任务按[终末九段](references/terminal-detail.md#最后-phase终末承接)交各 Phase 覆盖和整份交付的终末独立审查，身份为 `build-code/terminal`、`subject_kind=worktree`、`phase_id=null`。
-复杂任务最后 Phase 在第 8 步前切入同一终末方法，将本 Phase 审查与终末审查合为一轮。
+普通与小改动按[终末九段](references/terminal-detail.md#最后-phase终末承接)聚合各 Phase 覆盖与处置，由绑定跨包 AC 的最后真实消费者 Phase 在真实组合结果上做集成首验与 `AC-BOUND-001/002` 最终字节首验，不再跑整树终末代码审查（`review_scope=terminal`）。
+复杂路线不再作为新任务入口；历史复杂终末身份 `build-code/terminal`、`subject_kind=worktree`、`phase_id=null` 及原件只读兼容。
 spec-analyze 只聚合各 Phase 结论，交付面缺失回原 Phase 与原审查者。
-主会话读回唯一 final-report 及独立判定，正式 facts、反思与 stage-handoff 仍归 caller。
+主会话读回唯一 final-report（经认证 `task.appendRecord` 保存一个不可变普通 final-report 原件）及独立判定；make-decision 路线与只读历史复杂任务的 stage-handoff 仍归 caller，build-code 收口不发布对外 stage-handoff。
 第 8 段报告与第 9 段反思收口后，沿报告实际 ref 和 sha256 加载并执行 `skills/stage-close/SKILL.md` 全部七节。
 close 只发布，只读核代码图与文档图已在该 Phase 提交，不跑图、不写回执、不新增付费抽取，缺件回原作者。
 逐动作按 `runtime/interface/git-authorize.mjs` 核真实授权与分支 HEAD。

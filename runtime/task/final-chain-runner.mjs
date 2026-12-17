@@ -10,6 +10,7 @@ import { loadPortableWorkflowManifest, stateForStepResults, validateStepResults 
 import { RINGS, resolveLevel, evaluateRing, summarize, evaluateWorkflowSteps, summarizeWorkflow, declaredRedOracles } from "./final-chain.mjs";
 import { acCardStatuses, applyRefVerdicts, checkEvidencePath } from "../stage/stage-content-contracts.mjs";
 import { currentBuildCodeStageRow, reportReconciliation } from "./delivery-claims.mjs";
+import { findingLocatorMatches, validateReviewFindingDispositions } from "../review/stage-review-disposition.mjs";
 
 const text = value => typeof value === "string" && value.trim() !== "";
 const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -551,8 +552,11 @@ function tracking(spec) {
   const header = cells(lines[0]);
   const col = patterns => header.findIndex(value=>patterns.some(pattern=>pattern.test(value)));
   const indexes = [col([/source|来源|需求/i]),col([/FR|AC/i]),col([/Phase|Task/i]),col([/oracle|判据|测试/i])];
+  const consumerIndex = col([/^(?:真实|最后真实)?消费者(?:\s*Phase)?$|^consumer(?:\s*phase)?$/i]);
   return lines.slice(1).filter(line=>!/^\|\s*:?-{2,}/.test(line)).map(line => {
-    const values = cells(line); return Object.fromEntries(["source","fr_ac","phase_task","oracle"].map((key,index)=>[key,indexes[index] < 0 ? "" : values[indexes[index]]]));
+    const values = cells(line), row = Object.fromEntries(["source","fr_ac","phase_task","oracle"].map((key,index)=>[key,indexes[index] < 0 ? "" : values[indexes[index]]]));
+    if (consumerIndex >= 0) row.consumer = values[consumerIndex] ?? "";
+    return row;
   });
 }
 function currentReview(facts, taskPath, materialRoot, taskId, level, changed, limits, expectedPhases, phaseBodies, sourceRepo) {
@@ -576,7 +580,7 @@ function currentReview(facts, taskPath, materialRoot, taskId, level, changed, li
   }));
   const refs = text(selectedRef) && !phaseRefs.includes(selectedRef) ? [...phaseRefs,selectedRef] : phaseRefs;
   let candidate, candidateSuccessful = false;
-  const phaseReviews = new Map();
+  const phaseReviews = new Map(), phaseReviewDetails = new Map(), aggregateGaps = [];
   for (const ref of refs) {
     // Selection itself supersedes the old observation, including unreadable or malformed latest originals.
     if (phaseRefs.includes(ref)) phaseReviews.set(/-phase-(p[1-9][0-9]*)\.json$/.exec(ref)[1].toUpperCase(),false);
@@ -600,14 +604,46 @@ function currentReview(facts, taskPath, materialRoot, taskId, level, changed, li
       const allowed = phaseScopes.get(filenamePhase) ?? [];
       const declaredScope = Array.isArray(declared) && declared.length > 0 && allowed.length > 0
         && declared.every(path=>text(path) && !isAbsolute(path) && allowed.some(pattern=>scopeContains(pattern,path)));
+      const findings = Array.isArray(value.findings) ? value.findings : value.findings === undefined ? [] : null;
       // Later originals replace only this phase's observation; failed/unknown latest facts never fall back to older success.
-      phaseReviews.set(filenamePhase, value.version === "wh-review-result.v1" && identity && successful && declaredScope
+      const phaseVerified = value.version === "wh-review-result.v1" && identity && successful && declaredScope && findings !== null
         && ["available","available-with-failures"].includes(value.status)
         && value.stage === "build-code" && value.review_scope === "phase" && value.subject_kind === "phase"
-        && value.review_kind === null && value.phase_id === filenamePhase);
+        && value.review_kind === null && value.phase_id === filenamePhase;
+      const reviewRef = {ref,sha256:source.sha256}, proofGaps = [];
+      const stageDispositions = facts.filter(row=>row.record_kind === "stage" && row.stage === "build-code")
+        .flatMap(row=>Array.isArray(row.finding_dispositions) ? row.finding_dispositions : [])
+        .filter(row=>row?.original_review_ref?.ref === ref || row?.original_review_ref === ref);
+      const dispositions = Array.isArray(value.finding_dispositions) ? value.finding_dispositions : stageDispositions;
+      const dispositionCheck = phaseVerified ? validateReviewFindingDispositions({
+        taskId,stage:"build-code",review:value,reviewRef,
+        findings,dispositions,
+        sameReviewRef:actual=>actual===ref||actual?.ref===ref,
+        riskAcceptances:value.risk_acceptances,implementationPaths:new Set(changed),
+        readConfirmation:replyRef=>JSON.parse(readOriginal(taskPath,replyRef)),
+        readRefs:(refs,label)=>{
+          if(!Array.isArray(refs)||!refs.length){proofGaps.push(`${label}: no original evidence`);return [];}
+          return refs.flatMap(item=>{
+            const proofSource=readSource(item?.ref,taskPath,materialRoot,limits,item?.sha256);
+            if(!proofSource.verified){proofGaps.push(`${label}: missing or unverified ${item?.ref}`);return [];}
+            return [{ref:item.ref,raw:proofSource.raw}];
+          });
+        },
+        verifyFindingProof:({proof,finding,index,rejected})=>{
+          if(!object(proof)||proof.task_id!==taskId||proof.stage!=="build-code"||!findingLocatorMatches(proof,finding,index)||proof.result!=="pass")return false;
+          if(proof.original_review_ref?.ref!==reviewRef.ref)return false;
+          if(rejected&&!(proof.disposition==="rejected_invalid"&&text(proof.reason)))return false;
+          return Array.isArray(proof.refs)&&proof.refs.length>0&&Array.isArray(proof.implementation)&&proof.implementation.length>0;
+        },
+      }) : null;
+      if (dispositionCheck && (!dispositionCheck.resolved || proofGaps.length)) {
+        aggregateGaps.push(`${filenamePhase}: ${[...dispositionCheck.gaps,...proofGaps].join("；")}`);
+      }
+      phaseReviews.set(filenamePhase, phaseVerified && dispositionCheck?.resolved === true && proofGaps.length === 0);
+      if (phaseReviews.get(filenamePhase)) phaseReviewDetails.set(filenamePhase,{ref,raw:source.raw,value,providers,materialCoverage});
     }
     if (ref !== selectedRef) continue;
-    if (level.value === "normal" && value.review_scope !== "terminal") continue;
+    if ((level.value === "normal" || level.value === "small") && value.review_scope !== "terminal") continue;
     candidateSuccessful = successful && ["available","available-with-failures"].includes(value.status);
     candidate = {...fileEvidence(ref,source.raw),...value,providers,material_coverage:materialCoverage,independent:identity,current_scope:current,final:value.stage === "build-code" && value.review_scope === "terminal" && value.subject_kind === "worktree" && value.phase_id === null && value.review_kind === null,phase_reviews_verified:false};
     if (candidate.final && (!identity || !current || !candidateSuccessful)) candidate.unavailable = true;
@@ -628,6 +664,28 @@ function currentReview(facts, taskPath, materialRoot, taskId, level, changed, li
         } catch (error) { limits.push(`${path}: combined last-Phase source input unavailable: ${error.message}`); return false; }
       });
     candidate.phase_reviews_verified = expectedPhases.length > 0 && expectedPhases.every(phase=>phaseReviews.get(phase) === true || phase === last && terminalLast);
+  }
+  if (!candidate && (level.value === "normal" || level.value === "small")) {
+    const missing = expectedPhases.filter(phase=>phaseReviews.get(phase) !== true);
+    for (const phase of missing) if (!aggregateGaps.some(gap=>gap.startsWith(`${phase}:`))) aggregateGaps.push(`${phase}: 当前 Phase 审查原件或已关闭处置未取得`);
+    const verifiedDetails = expectedPhases.map(phase=>phaseReviewDetails.get(phase)).filter(Boolean);
+    const anchor = [...verifiedDetails].at(-1);
+    const providers = [...new Map(verifiedDetails.flatMap(item=>item.providers).map(provider=>[`${provider.provider}\0${provider.raw_ref}`,provider])).values()];
+    const coverage = verifiedDetails.flatMap(item=>item.materialCoverage);
+    const discardedFacts = verifiedDetails.flatMap(item=>Array.isArray(item.value.discarded_facts) ? item.value.discarded_facts : []);
+    const phaseReviewsVerified = expectedPhases.length > 0 && missing.length === 0;
+    candidate = {
+      ...(anchor ? fileEvidence(anchor.ref,anchor.raw) : {readable:false,unavailable:true}),
+      task_id:taskId,stage:"build-code",review_scope:"phase-aggregate",phase_id:null,review_kind:null,surface:"code",
+      independent:true,current_scope:missing.length === 0,final:phaseReviewsVerified && aggregateGaps.length === 0,
+      phase_reviews_verified:phaseReviewsVerified,consumer_phase:expectedPhases.at(-1) ?? null,
+      providers,material_coverage:coverage,discarded_facts:discardedFacts,gaps:aggregateGaps,
+    };
+    candidate.basis = [{
+      ...(anchor ? fileEvidence(anchor.ref,anchor.raw) : {evidence_level:null}),review_scope:"phase-aggregate",
+      phase_reviews:expectedPhases.map(phase=>({phase,verified:phaseReviews.get(phase) === true,ref:phaseReviewDetails.get(phase)?.ref ?? null})),
+      provider_results:providers,material_coverage:coverage,discarded_facts:discardedFacts,gaps:aggregateGaps,
+    }];
   }
   return candidate ?? {readable:false,unavailable:true};
 }
@@ -1152,7 +1210,8 @@ export function runFinalChainCheck({taskPath,materialRoot,workflowRoot} = {}) {
   const rawEvidence = exactRaw ? [exactRaw.evidence].filter(item=>item.verified) : rawRefs.map(({root,ref})=>fileEvidence(ref,optional(root,ref,limits))).filter(item=>item.verified);
   const decisionCheck = decisionOriginal(actualCommands,materialRoot,decisionLog,limits,[materialRepo,manifest.target_repo_root],taskPath);
   const ordinaryContract = contractOriginal(facts,read,materialRoot,spec,phaseIndex,phases,limits,actualCommands,taskPath);
-  const review = currentReview(facts,taskPath,materialRoot,taskId,level,changed,limits,phaseRefs.map(ref=>ref.match(/\/P(\d+)/)?.[1]).filter(Boolean).map(id=>`P${id}`),phases,repo);
+  const expectedPhases = phaseRefs.map(ref=>ref.match(/\/P(\d+)/)?.[1]).filter(Boolean).map(id=>`P${id}`);
+  const review = currentReview(facts,taskPath,materialRoot,taskId,level,changed,limits,expectedPhases,phases,repo);
   const explicitResearchRefs = decisionLog.split("\n").filter(line=>/研究|调研|research/i.test(line)).flatMap(line=>[...line.matchAll(/`([^`\n]+\.md)`/g)].map(match=>plainRef(match[1]))).filter(ref=>ref.startsWith("quality/evidence/") || isAbsolute(ref) && inside(taskPath,ref));
   const researchRefs = [...new Set(explicitResearchRefs)];
   const researchSources = researchRefs.map(ref=>read(ref)).filter(source=>source.verified);
@@ -1172,7 +1231,7 @@ export function runFinalChainCheck({taskPath,materialRoot,workflowRoot} = {}) {
     1:rawEvidence[0] ? {...rawEvidence[0],basis:rawEvidence} : {readable:false,unavailable:true},
     2:decisionCheck,
     3:research,
-    4:spec === null ? {readable:false,unavailable:true} : {...fileEvidence("spec.md",spec),rows:table,rows_readable:true},
+    4:spec === null ? {readable:false,unavailable:true} : {...fileEvidence("spec.md",spec),rows:table,expected_phases:expectedPhases,rows_readable:true},
     5:spec === null || !ordinaryContract || ordinaryContract.unavailable ? {readable:false,unavailable:true} : {...fileEvidence("spec.md",spec),nonempty:spec.trim().length>0,scan_count:ordinaryContract.scan_count,required_sections_present:requiredHeadingsPresent(spec,SPEC_REQUIRED_HEADINGS),contract_ok:ordinaryContract.contract_ok,basis:[fileEvidence("spec.md",spec),ordinaryContract]},
     6:phaseIndex === null ? {readable:false,unavailable:true} : {...fileEvidence("phases/index.md",phaseIndex),phase_refs:phaseRefs,nonempty:Boolean((sets.phaseWriteSet??[]).length),write_set:sets.phaseWriteSet,spec_write_set:sets.specWriteSet,write_set_conflict:sets.writeSetConflict ?? null,write_set_unknown:sets.writeSetUnknown ?? null,...(sets.writeSetConflict ? {verified:false,conflict:sets.writeSetConflict} : {})},
     7:diff ?? {readable:false,unavailable:true},8:test ?? {readable:false,unavailable:true},9:review,

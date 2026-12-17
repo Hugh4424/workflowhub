@@ -31,3 +31,12 @@
 ## 依据
 
 当前任务 decision-log 的已确认方向及 spec 的 FR-MERGE-001…005、FR-CLOSE-001；P8 终末职责与 P9 身份实现；P10 当前方法及其首次消费者。历史原件不因本 ADR 改写，独立质量仍由真实审查与验收原件说明。
+
+## 2026-12-18 补充：普通与小改动取消整树终末审与 build-code 对外交接（PR-8）
+
+上文为 2026-10-27 历史决定原文，保留不改。经任务负责人与项目机器人确认，自 PR-8 起：
+
+1. 普通与小改动不再进入整树终末代码审查（`review_scope=terminal`），build-code 收口也不再发布对外 `stage-handoff`。
+2. 跨包需求绑定到最后一个真实消费者 Phase，由该 Phase 在真实组合结果上执行集成首验与 `AC-BOUND-001/002` 最终字节首验；严重发现（`accepted_risk`）必须绑定该 finding 的真实用户决定，`needs_human` 不得关闭。
+3. `stage-close` 直接聚合各 Phase 结论与唯一不可变 final-report，不要求 `terminal` 审查报告。
+4. 复杂路线不再作为新任务入口；历史复杂终末身份（`build-code/terminal`）、`wh_review.stages.terminal` 配置与历史审查原件保持只读兼容。

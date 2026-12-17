@@ -261,7 +261,7 @@
     {
       "step_id": 10,
       "step_slug": "run-final-aggregate-and-ac-trace",
-      "observable_result": "普通与复杂任务均按终末九段对账，整份交付审查与各 Phase 结论可定位。仅复杂任务最后 Phase 合并审查。串演补未闭环 case，保留未测、实际结果与业务限制。判定消费：workflows/build-code/SKILL.md#方法 第10步；原件：逐 AC 证据与十环检查报告。",
+      "observable_result": "普通与小改动按终末九段最终聚合各 Phase 结论，并在最后真实消费者 Phase 对真实组合结果做集成首验与 AC-BOUND-001/002 最终字节首验，不跑整树终末代码审查；复杂路线历史终末只读。串演补未闭环 case，保留未测、实际结果与业务限制。判定消费：workflows/build-code/SKILL.md#方法 第10步；原件：逐 AC 证据与十环检查报告。",
       "completion_evidence": [
         {
           "kind": "task_original_ref",
@@ -313,7 +313,7 @@
     {
       "step_id": 12,
       "step_slug": "closeout",
-      "observable_result": "主会话汇总沿途复盘，按 stage-reflection 归纳、分类归口、记录阶段成本、发布、报告，内部发布并独立读回 stage-handoff。measure-main-agent-cost 同窗口一次，缺项留原因。判定消费：workflows/build-code/SKILL.md#方法 第12步；原件：final-report、真实阶段 facts、反思交接与交付回执。发布前沿 closeout_handoff_ref 取 quality/evidence/p9/build-code-handoff.json，缺复盘或指针不符拒发。按收口读回核三角色回执及全阶段捕获。第8段报告和第9段收口后执行 stage-close，读回代码图、文档图与实际 Git 动作，最终范围确认后归档、清理或执行合并隐含删除。重入复用既有结果，关闭后由原调用方刷新 stage-closed、环 10 和页面侧车。",
+      "observable_result": "主会话汇总沿途复盘与各 Phase 结论，按 stage-reflection 归纳、分类归口、记录阶段成本并保存不可变 final-report；build-code 不发布对外 stage-handoff，不生成或校验 quality/evidence/p9/build-code-handoff.json，也不要求 terminal 审查报告。measure-main-agent-cost 同窗口一次，缺项留原因。判定消费：workflows/build-code/SKILL.md#方法 第12步；原件：final-report、真实阶段 facts、复盘记录与交付回执。按收口读回核三角色回执、各 Phase 结论聚合及全阶段捕获。第8段报告和第9段收口后直接执行 stage-close，只读核代码图、文档图与实际 Git 动作，最终范围确认后归档、清理或执行合并隐含删除。重入复用既有结果，关闭后由原调用方刷新 stage-closed、环 10 和页面侧车。",
       "completion_evidence": [
         {
           "kind": "task_original_ref",
@@ -335,10 +335,6 @@
         "exit_code",
         "started_at"
       ],
-      "closeout_handoff_ref": {
-        "kind": "handoff_pointer",
-        "uri_or_path": "quality/evidence/p9/build-code-handoff.json"
-      },
       "closeout_phase_dispatch_ref": "quality/evidence/phase-dispatch/"
     }
   ]

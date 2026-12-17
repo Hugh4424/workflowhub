@@ -105,7 +105,10 @@ export function stepSkillIssues(docs) {
       if (!lines(doc).some(line => line.includes('代码审') && line.includes('run-phase') && line.includes('Phase'))) {
         issues.push(`${level}: 缺 run-phase 每 Phase 代码审`);
       }
-      if (!lines(doc).some(line => line.includes('终末审'))) issues.push(`${level}: 缺 build-code 终末审`);
+      const consumerLines = lines(doc).filter(line => /取消整树终末代码审查|不跑整树终末审/.test(line));
+      if (!consumerLines.some(line => line.includes('消费者 Phase') && line.includes('集成首验') && line.includes('AC-BOUND-001/002'))) {
+        issues.push(`${level}: 缺末个真实消费者 Phase 集成首验或仍要求整树终末审`);
+      }
     }
     for (const line of lines(doc).filter(item => /方向审/.test(item) && /third-review/.test(item))) {
       if (/OCR/.test(line)) issues.push(`${level}: 方向审行混入 OCR`);
@@ -207,12 +210,14 @@ describe('ORACLE-STEP-SKILLS-REVIEW-GATES 当前步骤卡', () => {
     }
   });
 
-  test('小改动/普通的 build-code 写每 Phase 代码审 + 终末审', () => {
+  test('小改动/普通的 build-code 写每 Phase 代码审 + 末个消费者 Phase 集成首验（取消整树终末审）', () => {
     const docs = changed();
     for (const level of ['small', 'normal']) {
       const code = lines(docs[level]).find(line => line.includes('代码审') && line.includes('run-phase') && line.includes('Phase'));
       expect(code, `${level} 每 Phase 代码审`).toBeTruthy();
-      expect(lines(docs[level]).some(line => line.includes('终末审')), `${level} 终末审`).toBe(true);
+      const consumer = lines(docs[level]).find(line => /取消整树终末代码审查|不跑整树终末审/.test(line) && line.includes('集成首验'));
+      expect(consumer, `${level} 末个消费者 Phase 集成首验并取消整树终末审`).toBeTruthy();
+      expect(consumer).toContain('AC-BOUND-001/002');
     }
   });
 });
@@ -252,7 +257,7 @@ describe('ORACLE-STEP-SKILLS-REVIEW-GATES 负对照', () => {
     expect(stepSkillIssues(substitute)).toContain('planning: 仍写「子代理替代」');
   });
 
-  test('缺细节审、单元审写到 spec-plan 或 spec-prd、缺终末审都判红', () => {
+  test('缺细节审、单元审写到 spec-plan 或 spec-prd、缺消费者集成首验或仍派整树终末审都判红', () => {
     const base = changed();
     const noDetail = { ...base, normal: base.normal.replaceAll('细节审', '复核') };
     expect(stepSkillIssues(noDetail)).toContain('normal: 缺细节审的 wh-review 同源 + 异源审查点');
@@ -260,8 +265,10 @@ describe('ORACLE-STEP-SKILLS-REVIEW-GATES 负对照', () => {
     expect(stepSkillIssues(wrongUnit)).toContain('small: 单元审误写成 spec-plan');
     const prdUnit = { ...base, planning: base.planning.replace('做 task-maker 任务单元审', '做 spec-prd 任务单元审') };
     expect(stepSkillIssues(prdUnit)).toContain('planning: 单元审误写成 spec-prd');
-    const noTerminal = { ...base, small: base.small.replaceAll('终末审', '末次审') };
-    expect(stepSkillIssues(noTerminal)).toContain('small: 缺 build-code 终末审');
+    const noConsumerCheck = { ...base, small: base.small.replaceAll('集成首验', '末次审') };
+    expect(stepSkillIssues(noConsumerCheck)).toContain('small: 缺末个真实消费者 Phase 集成首验或仍要求整树终末审');
+    const mandatoryTerminal = { ...base, normal: base.normal.replace('取消整树终末代码审查', '必须执行整树终末代码审查').replace('不跑整树终末审', '必须跑整树终末审') };
+    expect(stepSkillIssues(mandatoryTerminal)).toContain('normal: 缺末个真实消费者 Phase 集成首验或仍要求整树终末审');
     expect(stepSkillIssues(base)).toEqual([]);
   });
 

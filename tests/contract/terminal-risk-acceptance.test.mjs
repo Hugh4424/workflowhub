@@ -8,7 +8,7 @@ import { createTask } from "../../runtime/task/task-handle.mjs";
 import { initializeTaskStore, writeStageRow } from "../../runtime/task/task-store.mjs";
 import { recordSimpleReviewRequest } from "../../runtime/review/review-record-route.mjs";
 import { validateAcceptanceEvidence } from "../../runtime/evidence/acceptance-evidence-validator.mjs";
-import { buildRiskAcceptance, deriveSeriousReviewPause } from "../../runtime/review/stage-review-disposition.mjs";
+import { buildRiskAcceptance, deriveSeriousReviewPause, validateReviewFindingDispositions } from "../../runtime/review/stage-review-disposition.mjs";
 
 const roots = [], taskId = "terminal-risk-oracle";
 const git = (cwd, args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -198,16 +198,6 @@ describe("ORACLE-TERMINAL-EVIDENCE validator and real terminal consumer", () => 
     expect(result.value.quality_status, "an AC-shaped original without schema_version must not bypass validation").toBe("incomplete");
   });
 
-  // Historical lineage: this skip was removed on 2026-11-23 when the user
-  // decided to add the accepted_risk binding field. It is kept verbatim only as
-  // history, not as an executable skip:
-  //   it.skip("fail: the public terminal contract has no accepted_risk binding field, so a valid risk acceptance cannot be driven without inventing one", () => {
-  //     // terminalAssessmentQuality now calls deriveSeriousReviewPause/validateRiskAcceptance
-  //     // when a.risk_acceptances, a.authorized_risk_finding_ids and a.user_reply exist,
-  //     // but the public terminal contract names none of them. This is a standard defect
-  //     // (owner: review/contract owner), not an environment-unavailable fact.
-  //     // AC-EVID-001 is recorded as fail until the contract defines the binding.
-  //   });
   it("accepts a risk acceptance bound to the current review and the real user original", async () => {
     const { x } = await acceptedRiskFixture();
     const published = x.publish();
@@ -248,4 +238,66 @@ describe("ORACLE-TERMINAL-EVIDENCE validator and real terminal consumer", () => 
       expect(result.value.quality_status, name).toBe("incomplete");
     }
   }, 30000);
+});
+
+describe("shared strong finding-disposition validator", () => {
+  const reviewRef = { ref: "quality/reviews/2026-12-18-001-build-code-phase-p1.json", sha256: "a".repeat(64) };
+  const finding = { id: "F1", provider: "owned", severity: "major", path: "src/a.mjs", line: 3, issue: "Serious defect", evidence_kind: "direct" };
+  const base = () => ({
+    taskId: "owned-task",
+    stage: "build-code",
+    reviewRef,
+    review: { task_id: "owned-task", stage: "build-code", status: "available", findings: [finding] },
+    findings: [finding],
+    sameReviewRef: value => value?.ref === reviewRef.ref && value?.sha256 === reviewRef.sha256,
+    dispositions: [{ finding_id: "F1", original_review_ref: reviewRef, status: "accepted_risk", affected_paths: ["src/a.mjs"], coverage_limits: [] }],
+  });
+  const confirmationRef = "quality/evidence/human-confirmations/2026-12-18-001-risk.json";
+  const acceptance = overrides => ({
+    task_id: "owned-task", stage: "build-code", review_ref: reviewRef.ref, finding_id: "F1",
+    issue: finding.issue, impact_scope: ["src/a.mjs"], consequences: ["该问题可能影响 src/a.mjs；真实安全保护必须保留。"],
+    selected_option: "accept-risk", reply_ref: confirmationRef, reply: "接受 F1 的具体风险", accepted_at: "2026-12-18T00:00:00.000Z",
+    authorized_risk_finding_ids: ["F1"], ...overrides,
+  });
+
+  it("rejects a serious finding accepted by a bare reply or a non-accept-risk confirmation", () => {
+    const bare = validateReviewFindingDispositions({
+      ...base(), riskAcceptances: [acceptance({})],
+      readConfirmation: () => { throw Object.assign(new Error("missing"), { code: "ENOENT" }); },
+    });
+    expect(bare.resolved).toBe(false);
+    expect(bare.gaps.join("\n")).toContain("finding F1: missing");
+
+    const wrongDecision = validateReviewFindingDispositions({
+      ...base(), riskAcceptances: [acceptance({})],
+      readConfirmation: () => ({ stage: "build-code", decision: "approved", reply: "同意：接受 F1 的具体风险", material_refs: [`${reviewRef.ref}#F1`] }),
+    });
+    expect(wrongDecision.resolved).toBe(false);
+    expect(wrongDecision.gaps.join("\n")).toContain("risk acceptance reply authorizes another risk");
+
+    const noAcceptances = validateReviewFindingDispositions({ ...base() });
+    expect(noAcceptances.resolved).toBe(false);
+    expect(noAcceptances.gaps.join("\n")).toContain("missing risk_acceptances");
+  });
+
+  it("never closes a needs_human finding", () => {
+    const result = validateReviewFindingDispositions({
+      ...base(),
+      dispositions: [{ finding_id: "F1", original_review_ref: reviewRef, status: "needs_human", affected_paths: ["src/a.mjs"], coverage_limits: [] }],
+    });
+    expect(result.resolved).toBe(false);
+    expect(result.gaps.join("\n")).toContain("finding F1: unresolved");
+  });
+
+  it("accepts a real bound user accept-risk confirmation original without any fs dependency", () => {
+    const original = { stage: "build-code", decision: "accept-risk", reply: "用户原话：接受 F1 的具体风险，后果已知。", material_refs: [`${reviewRef.ref}#F1`] };
+    const result = validateReviewFindingDispositions({
+      ...base(), riskAcceptances: [acceptance({})],
+      readConfirmation: ref => {
+        expect(ref).toBe(confirmationRef);
+        return original;
+      },
+    });
+    expect(result, JSON.stringify(result.gaps)).toMatchObject({ resolved: true, gaps: [] });
+  });
 });
