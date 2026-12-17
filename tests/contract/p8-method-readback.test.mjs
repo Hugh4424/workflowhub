@@ -221,6 +221,8 @@ test("P21 无专职写者：spec-maker 第 5 步由本实例写规格并自核�
   assert.doesNotMatch(normal, /专职 spec 写者/, "normal 路线仍有专职 spec 写者");
   assert.match(normal, /同一实例[^\n]{0,30}自己写规格增量|它自己读 `skills\/spec-specify\/SKILL\.md` 写规格增量/, "normal 路线没写同一实例自己写规格增量");
   assert.doesNotMatch(normal, /两层不是一个人/, "normal 路线仍把规格与 Phase 写成两层两个人");
+  assert.match(normal, /受托共享稿编写者[^\n]{0,80}spec\.md/, "normal 路线没把共享 spec.md 交给受托共享稿编写者");
+  assert.doesNotMatch(normal, /主会话独写共享/, "normal 路线仍让主会话独写共享稿");
   const planning = skill("workflows/make-decision/flows/planning/SKILL.md");
   assert.match(planning, /专职 prd 写者/, "planning 路线没写本路线派专职 prd 写者");
   assert.match(planning, /之前派|派[^\n]{0,20}之前/, "planning 路线没写清何时派 prd 写者");

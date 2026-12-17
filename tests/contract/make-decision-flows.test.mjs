@@ -1416,3 +1416,63 @@ describe('PR-7 normal approve-solution confirmation binding', () => {
     expect(Object.keys(record).sort()).toEqual(['created_at', 'decision', 'head', 'material_refs', 'reply', 'stage'].sort());
   });
 });
+
+describe('PR-7 single delegated shared-draft writer', () => {
+  const pkg = decisionPackages().find(item => item.dir === 'make-decision');
+  const ref = (file, anchor) => projectReading(pkg.read(`references/${file}.md`), anchor).body;
+  const kernelShared = () => section(read('skills/unit-kernel/SKILL.md'), '共享文件写主');
+
+  test('kernel, root and spec-maker assign shared files to one delegated writer and forbid package-author edits', () => {
+    const shared = kernelShared();
+    for (const file of ['decision-log.md', 'spec.md', 'phases/index.md']) {
+      expect(shared).toContain(file);
+    }
+    has(shared, /受托共享稿编写者[^\n]{0,80}唯一写主|唯一写主[^\n]{0,80}受托共享稿编写者/, 'kernel names the delegated shared writer as sole writer');
+    has(shared, /主会话[^\n]{0,80}不持[^\n]{0,10}笔/, 'kernel keeps the main session off the shared pen');
+    has(shared, /重读[^\n]{0,80}当前字节/, 'kernel requires rereading current bytes before merge');
+    has(shared, /保留前包索引行/, 'kernel preserves earlier package index rows');
+    has(shared, /不加锁文件|不加锁代写/, 'kernel adds no lockfile');
+    has(shared, /规划[^\n]{0,80}spec-prd/, 'planning stays with main session and spec-prd');
+
+    const rootDoc = pkg.read('SKILL.md').toString();
+    const dispatch = section(rootDoc, '派谁，什么时候派？');
+    has(dispatch, /受托共享稿编写者[^\n]{0,80}decision-log\.md[^\n]{0,40}spec\.md[^\n]{0,40}phases\/index\.md/, 'root dispatch assigns all three shared files to one delegated writer');
+    has(dispatch, /主会话[^\n]{0,80}不[^\n]{0,10}(?:写|持)[^\n]{0,10}共享/, 'root keeps main session off shared writes');
+    has(dispatch, /skills\/unit-kernel\/SKILL\.md#共享文件写主/, 'root points to the kernel anchor');
+
+    const specMaker = read('skills/spec-maker/SKILL.md');
+    has(specMaker, /不改共享[^\n]{0,80}decision-log\.md[^\n]{0,40}spec\.md[^\n]{0,40}phases\/index\.md/, 'spec-maker forbids editing shared files');
+    has(specMaker, /skills\/unit-kernel\/SKILL\.md#共享文件写主/, 'spec-maker points to the kernel anchor');
+    const specSpecify = read('skills/spec-specify/SKILL.md');
+    has(specSpecify, /受托共享稿编写者/, 'spec-specify names the delegated shared writer for normal/small merges');
+  });
+
+  for (const level of ['normal', 'small']) {
+    test(`${level} steps 4-5 hand shared merges to the delegated writer while spec-maker only delivers package increments`, () => {
+      const step4 = pkg.step(level, 4);
+      const step5 = pkg.step(level, 5);
+      has(step4, /受托共享稿编写者/, `${level} step 4 dispatches the delegated shared writer`);
+      expect(step4).not.toMatch(/主会话用 spec-specify 准备共享骨架|主会话用 `skills\/spec-specify\/SKILL\.md` 写共享/);
+      has(step5, /受托共享稿编写者[^\n]{0,80}(?:并入|合并|维护)/, `${level} step 5 merges shared deltas through the delegated writer`);
+      has(step5, /重读[^\n]{0,60}当前字节/, `${level} step 5 rereads current bytes`);
+      expect(step5).not.toMatch(/主会话独写共享/);
+      has(ref('materials', 'spec-work'), /受托共享稿编写者/, 'materials#spec-work names the delegated shared writer');
+      has(ref('context', 'package-brief'), /受托共享稿编写者/, 'context#package-brief names the delegated shared writer');
+      has(ref('review', 'business-document-review'), /受托共享稿编写者/, 'review#business-document-review names the delegated shared writer');
+      const consumer = read('workflows/make-decision/step-consumer-design.md');
+      expect(consumer).not.toContain('主会话用 spec-specify 独写规格与索引');
+    });
+  }
+
+  test('normal step 7 and materials#confirm bind Phase digests and recheck only the affected Phase after confirmation', () => {
+    const step7 = pkg.step('normal', 7);
+    for (const needle of ['spec.md', 'phases/index.md', 'material_bindings', 'CONFIRMATION_REVIEW_MISSING', 'diffMaterialBindings', 'phases/P3.md', 'P1', 'P2']) {
+      expect(step7).toContain(needle);
+    }
+    const confirm = ref('materials', 'confirm');
+    for (const needle of ['material_bindings', 'diffMaterialBindings', 'phases/P3.md', '同源', '异源', 'CONFIRMATION_REVIEW_VERSION_MISMATCH']) {
+      expect(confirm).toContain(needle);
+    }
+    has(confirm, /不触发整稿重审|不重开整轮审查/, 'confirm rechecks only the affected Phase');
+  });
+});
