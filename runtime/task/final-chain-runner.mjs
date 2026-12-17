@@ -327,7 +327,7 @@ function commands(facts, taskPath, materialRoot, limits, taskId, allowedCwds, hi
     const output = readSource(receipt.output_ref ?? entry.output_ref,taskPath,materialRoot,limits,receipt.output_sha256 ?? entry.output_sha256);
     if (!Number.isInteger(receipt.exit_code) || !output.verified || receipt.signal || receipt.timed_out || receipt.cancelled || receipt.truncated) { limits.push(`${ref}: native receipt/output is unavailable, cancelled, timed out or truncated`); continue; }
     const command = receipt.argv.join(" ");
-    const candidate = {...entry,stage:row.record_kind === "stage" ? row.stage : null,phase:text(row.phase_progress?.phase_id) ? row.phase_progress.phase_id : null,ref,command,exit_code:receipt.exit_code,evidence_type:"command_exit",readable:true,verified:true,receipt,output:output.raw,original_sha256:source.sha256};
+    const candidate = {...entry,stage:row.record_kind === "stage" ? row.stage : null,phase:text(row.phase_progress?.phase_id) ? row.phase_progress.phase_id : null,card_task_id:text(row.phase_progress?.task_id) ? row.phase_progress.task_id : null,ref,command,exit_code:receipt.exit_code,evidence_type:"command_exit",readable:true,verified:true,receipt,output:output.raw,original_sha256:source.sha256};
     result.push(checkedOriginal(candidate,taskId,taskPath,materialRoot,limits,entry.step_slug ?? "recorded-command"));
   }
   return result;
@@ -1013,7 +1013,7 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
       continue;
     }
     const command = actualCommands.find(item=>item.stage === row.stage && item.ref === (entry.receipt_ref ?? entry.ref));
-    if (command && text(entry.source) && text(entry.step_slug)) evidence.push({source:entry.source,step_slug:entry.step_slug,phase:command.phase ?? null,program:command});
+    if (command && text(entry.source) && text(entry.step_slug)) evidence.push({source:entry.source,step_slug:entry.step_slug,phase:command.phase ?? null,card_task_id:command.card_task_id ?? null,program:command});
     // A `test`/`command_receipt` entry is only evidence as an authenticated command
     // capture. A human original that merely renames its kind cannot satisfy it, so
     // a broken kind never completes the step through the human channel.
@@ -1028,12 +1028,18 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
     const declaredSource = entry.source ?? original.source, slug = entry.step_slug ?? original.step_slug;
     if (text(declaredSource) && stageMatches(declaredSource) && text(slug) && original.source === declaredSource && original.step_slug === slug && selected.some(step=>step.source === declaredSource && step.step_slug === slug)) {
       const claimPhase = text(original.phase) ? original.phase : text(original.phase_id) ? original.phase_id : text(row.phase_progress?.phase_id) ? row.phase_progress.phase_id : null;
-      evidence.push({source:declaredSource,step_slug:slug,phase:claimPhase,human:{...original,phase:claimPhase,ref:entry.ref,readable:true,verified:true}});
+      const claimTask = text(row.phase_progress?.task_id) ? row.phase_progress.task_id : null;
+      evidence.push({source:declaredSource,step_slug:slug,phase:claimPhase,card_task_id:claimTask,human:{...original,phase:claimPhase,card_task_id:claimTask,ref:entry.ref,readable:true,verified:true}});
     } else limits.push(`${entry.ref}: human source/slug identity not established; original ref retained`);
   }
-  const buildCodePhases = [...new Set(facts.filter(row=>row.record_kind === "stage" && row.stage === "build-code" && text(row.phase_progress?.phase_id)).map(row=>row.phase_progress.phase_id))].sort((left,right)=>Number(left.slice(1))-Number(right.slice(1)));
-  const phaseOracles = new Map(phases.map(({ref,raw})=>[ref.match(/\/P([1-9][0-9]*)/)?.[1],declaredRedOracles(raw)]));
-  const scopedSteps = buildCodePhases.length ? selected.flatMap(step=>step.stage === "build-code" ? buildCodePhases.map(phase=>({...step,phase,declared_oracles:phaseOracles.get(phase.slice(1)) ?? []})) : [step]) : selected;
+  const buildCodeCursors = [...new Map(facts
+    .filter(row=>row.record_kind === "stage" && row.stage === "build-code" && text(row.phase_progress?.phase_id))
+    .map(row=>{
+      const cardTaskId = text(row.phase_progress?.task_id) ? row.phase_progress.task_id : null;
+      return [`${row.phase_progress.phase_id}\0${cardTaskId ?? ""}`,{phase:row.phase_progress.phase_id,card_task_id:cardTaskId}];
+    })).values()].sort((left,right)=>Number(left.phase.slice(1))-Number(right.phase.slice(1)) || String(left.card_task_id ?? "").localeCompare(String(right.card_task_id ?? "")));
+  const phaseRaws = new Map(phases.map(({ref,raw})=>[ref.match(/\/P([1-9][0-9]*)/)?.[1],raw]));
+  const scopedSteps = buildCodeCursors.length ? selected.flatMap(step=>step.stage === "build-code" ? buildCodeCursors.map(cursor=>({...step,phase:cursor.phase,card_task_id:cursor.card_task_id,declared_oracles:declaredRedOracles(phaseRaws.get(cursor.phase.slice(1)),cursor.card_task_id)})) : [step]) : selected;
   // Definition failures stay outside the evaluated step denominator: an unknown
   // manifest cannot declare steps, so counting its sentinel as one step would
   // invent a fact. The sentinel row above carries the undetermined status.

@@ -1,6 +1,3 @@
-// P6 / AC-P6-008 — ORACLE-P6-METHOD-FLAGS。
-// producer 从安装根 workflowRoot 读 step-consumer-design.md，七步
-// method_flags_unknown=false；缺件/重复冲突/非法形状仍 unavailable。
 import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
