@@ -29,8 +29,8 @@ const step = (path, slug) => {
 };
 
 const UNITS = [
-  ["skills/decision-maker/SKILL.md", "decision-maker"],
-  ["skills/phase-maker/SKILL.md", "phase-maker"],
+  ["skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md", "decision-maker"],
+  ["skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md", "phase-maker"],
   ["skills/task-maker/SKILL.md", "task-maker"],
   ["skills/run-phase/SKILL.md", "run-phase"],
 ];
@@ -42,7 +42,7 @@ test("B5 根步骤表的结果首句写出执行者与技能", () => {
   // 执行者与技能，按各自当前首句断言。
   const cases = [
     ["workflows/make-decision/steps.json", "module-convergence", "每包一个 decision-maker"],
-    ["workflows/build-plan/steps.json", "spec-plan", "派遣子代理执行 phase-maker 技能进行 Phase 设计"],
+    ["skills/legacy/2026-12-14-original/workflows/build-plan/steps.json", "spec-plan", "派遣子代理执行 phase-maker 技能进行 Phase 设计"],
     ["workflows/build-code/steps.json", "write-red-tests", "派遣子代理执行 run-phase 技能进行 Phase 执行"],
     ["workflows/build-code/steps.json", "implement-change", "派遣子代理执行 run-phase 技能进行 Phase 执行"],
     ["workflows/build-code/steps.json", "run-tests", "派遣子代理执行 run-phase 技能进行 Phase 执行"],
@@ -148,7 +148,7 @@ test("B4 审查与测试回传直接回执行者；主会话口径只留指针�
 test("B6 一包一个执行子代理，二级预算由执行者自己定", () => {
   const text = read("skills/run-phase/SKILL.md");
   assert.match(text, /谁测试谁审查[^。\n]{0,40}执行者|执行者[^。\n]{0,40}(自己定|自行决定)[^。\n]{0,20}(测试|审查)/u, "run-phase 没写谁测试谁审查由执行者自己定");
-  const decision = read("skills/decision-maker/SKILL.md");
+  const decision = read("skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md");
   assert.match(decision, /主会话不替[^。\n]{0,20}定|不替执行者定应派几个/u, "decision-maker 没写主会话不替执行者定二级个数");
 });
 
@@ -222,7 +222,7 @@ test("B12 异源归属分路：run-phase 用外部 OCR，另三支走 wh-review 
 test("四个阶段技能写清上下文与派发：给什么、先读什么、派谁、落哪、回给谁", () => {
   for (const [file, name] of [
     ["workflows/make-decision/SKILL.md", "make-decision"],
-    ["workflows/build-plan/SKILL.md", "build-plan"],
+    ["skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md", "build-plan"],
     ["workflows/build-code/SKILL.md", "build-code"],
   ]) {
     const text = read(file);
@@ -241,7 +241,7 @@ test("四个阶段技能写清上下文与派发：给什么、先读什么、�
 const ENTRY_SIX = [
   "workflows/make-decision/SKILL.md",
   "workflows/make-decision/flows/normal/SKILL.md",
-  "workflows/build-plan/SKILL.md",
+  "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
   "workflows/build-code/SKILL.md",
 ];
 const SIX_CLASSES = ["派几个", "什么时候派", "能不能并行", "上下文谁准备", "审查谁触发", "谁向用户提问"];
@@ -267,8 +267,8 @@ test("入口六类口径缺失即红：四处入口逐类答得出", () => {
 });
 
 const P21_FIVE = [
-  "skills/decision-maker/SKILL.md",
-  "skills/phase-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md",
   "skills/task-maker/SKILL.md",
   "skills/spec-maker/SKILL.md",
   "skills/run-phase/SKILL.md",
@@ -316,9 +316,9 @@ test("规则按读者归位：四条路线同一位置各一句本路线派谁�
     assert.ok(dispatch.includes(unit), `${file} 的派发句没点名本路线单元 ${unit}：${dispatch}`);
     assert.ok(exists(unitSkillFor(unit)), `${file} 点名的本路线单元技能 ${unitSkillFor(unit)} 不存在`);
   }
-  for (const file of ["skills/decision-maker/SKILL.md", "skills/phase-maker/SKILL.md",
+  for (const file of ["skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md", "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md",
     "skills/task-maker/SKILL.md", "skills/spec-maker/SKILL.md", "skills/run-phase/SKILL.md",
-    "workflows/make-decision/SKILL.md", "workflows/build-plan/SKILL.md"]) {
+    "workflows/make-decision/SKILL.md", "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md"]) {
     assert.ok(read(file).includes("skills/unit-kernel/SKILL.md#谁写谁判谁签"),
       `${file} 没把谁写谁判口径指到内核一处`);
   }

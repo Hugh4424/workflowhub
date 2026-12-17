@@ -36,24 +36,6 @@
         }
       }
     },
-    "build-plan": {
-      "logical_skill_id": "wh-review/build-plan",
-      "required_skills": [
-        "review",
-        "simplicity-guard",
-        "plan-eng-review"
-      ],
-      "optional_skills": [
-        {
-          "name": "plan-design-review",
-          "when": "ui"
-        }
-      ],
-      "review_mode": "lens-only",
-      "lens_owner": "wh-review",
-      "lens_dispatch": "delegated",
-      "delivery_mode": "file_only"
-    },
     "build-code": {
       "logical_skill_id": "wh-review/build-code",
       "required_skills": [
@@ -73,7 +55,8 @@
       "review_mode": "lens-only",
       "lens_owner": "wh-review",
       "lens_dispatch": "delegated",
-      "delivery_mode": "file_only"
+      "delivery_mode": "file_only",
+      "note": "read-only legacy complex terminal compatibility; normal and small routes do not dispatch review_scope=terminal"
     }
   },
   "non_stage": {

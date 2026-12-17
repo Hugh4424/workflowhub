@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const registryPath = join(root, 'runtime/stage/stage-registry.mjs');
 // Independent pre-migration contract values, never derived from the registry under test.
-const formal = ['make-decision', 'build-plan', 'build-code'];
-const workflow = ['make-decision', 'build-plan', 'build-code'];
+const formal = ['make-decision', 'build-code'];
+const workflow = ['make-decision', 'build-code'];
 // 17 static importers; run-checks.mjs loads the same registry through a dynamic
 // import at :831, so it is asserted separately instead of weakening this static check.
 const readers = [
@@ -39,7 +39,7 @@ async function registry() {
 }
 test('ORACLE-STAGE-REGISTRY: one registry preserves its current collections plus passive retired identities and all 18 readers import it (17 static + 1 dynamic)', async () => {
  const values = await registry();
- expect(Object.keys(values).sort()).toEqual(['STAGE','FORMAL_DEVELOPMENT_STAGES','WORKFLOW_STAGES','FORMAL_DEVELOPMENT_STAGE_SET','WORKFLOW_STAGE_SET','RETIRED_STAGE_BUILD_SPEC','RETIRED_STAGE_VERIFY_CODE','RETIRED_STAGE_BUILD_PRD'].sort());
+ expect(Object.keys(values).sort()).toEqual(['STAGE','FORMAL_DEVELOPMENT_STAGES','WORKFLOW_STAGES','FORMAL_DEVELOPMENT_STAGE_SET','WORKFLOW_STAGE_SET','RETIRED_STAGE_BUILD_SPEC','RETIRED_STAGE_BUILD_PLAN','RETIRED_STAGE_VERIFY_CODE','RETIRED_STAGE_BUILD_PRD'].sort());
  expect(source('runtime/stage/stage-registry.mjs')).not.toMatch(/\b(?:import|export)\s[^;]*\bfrom\s|\bimport\s*\(/);
  for (const reader of readers) {
   expect(source(reader), `${reader}: registry import`).toMatch(/import\s*\{[^}]+\}\s*from\s*["'][^"']*stage-registry\.mjs["']/);
@@ -49,15 +49,18 @@ test('ORACLE-STAGE-REGISTRY: one registry preserves its current collections plus
  }
  for (const reader of [...readers, ...dynamicReaders]) assertNoStageCopies(source(reader), reader);
 });
-test('formal three, workflow three and retired identities preserve current write and historical-read boundaries', async () => {
+test('formal two, workflow two and retired identities preserve current write and historical-read boundaries', async () => {
  const values = await registry();
- expect(values.STAGE).toEqual({MAKE_DECISION:'make-decision',BUILD_PLAN:'build-plan',BUILD_CODE:'build-code'});
+ expect(values.STAGE).toEqual({MAKE_DECISION:'make-decision',BUILD_CODE:'build-code'});
  expect(values.FORMAL_DEVELOPMENT_STAGES).toEqual(formal);
  expect(values.WORKFLOW_STAGES).toEqual(workflow);
  expect([...values.FORMAL_DEVELOPMENT_STAGE_SET]).toEqual(formal);
  expect([...values.WORKFLOW_STAGE_SET]).toEqual(workflow);
  expect(values.FORMAL_DEVELOPMENT_STAGE_SET.has('build-prd')).toBe(false);
  expect(values.WORKFLOW_STAGE_SET.has('build-prd')).toBe(false);
+ expect(values.FORMAL_DEVELOPMENT_STAGE_SET.has('build-plan')).toBe(false);
+ expect(values.WORKFLOW_STAGE_SET.has('build-plan')).toBe(false);
+ expect(values.RETIRED_STAGE_BUILD_PLAN).toBe('build-plan');
  expect(values.RETIRED_STAGE_BUILD_PRD).toBe('build-prd');
  expect(values.WORKFLOW_STAGE_SET.has(values.RETIRED_STAGE_BUILD_PRD)).toBe(false);
  expect(values.RETIRED_STAGE_BUILD_SPEC).toBe('build-spec');
@@ -85,7 +88,7 @@ test('five public behavior comparisons preserve accept/reject results', async ()
  expect(assertReviewIdentity({stage:'build-code',review_scope:'phase'})).toEqual({stage:'build-code',reviewTrack:null,reviewScope:'phase',reviewKind:null});
  expect(() => assertReviewIdentity({stage:'not-a-stage'})).toThrow(/unknown review stage/);
  const {deriveSeriousReviewPause} = await import('../../runtime/review/stage-review-disposition.mjs');
- expect(deriveSeriousReviewPause({taskId:'p6',stage:'build-plan',reviewAttempt:{}})).toEqual({status:'unavailable',task_id:'p6',stage:'build-plan',findings:[]});
+ expect(deriveSeriousReviewPause({taskId:'p6',stage:'build-code',reviewAttempt:{}})).toEqual({status:'unavailable',task_id:'p6',stage:'build-code',findings:[]});
  expect(() => deriveSeriousReviewPause({taskId:'p6',stage:'not-a-stage',reviewAttempt:{}})).toThrow(/unsupported stage/);
  const {STAGES} = await import('../../tools/cli/n11-pairwise-judge.mjs');
  expect(STAGES).toEqual(formal);

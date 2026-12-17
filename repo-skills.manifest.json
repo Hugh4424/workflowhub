@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "67fa97ff71449d478d56e49fe038f850f782a2aa1b279dcae45d55fdc6e60aff",
+    "catalog_sha256": "02be876f3a5ba4bc1df8652a78b386ec130deed1ab484d1259227ada4ca74629",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "8483e0267b5be6630e33a73e1678a41cf690bba05cbf7fcd432893d745b6fc4e"
+    "reuse_registry_sha256": "da8b644a9a64bb97a756b458d1fe9e0ad0415271da3ad283749aa9247a06a9e9"
   },
   "skills": [
     {
@@ -69,14 +69,12 @@
       "path": "skills/architect-code-review/SKILL.md",
       "local_version": "1.2.0",
       "status": "adapted",
-      "used_by_stages": [
-        "build-code"
-      ],
+      "used_by_stages": [],
       "dependency_closure": [
         "skills/review",
         "skills/spec-specify"
       ],
-      "local_changes": "保留合并代码审查、简化、文档、prose 和过程叙述的独立 skill；历史 AC-REVIEW-011 已归档于 specs/archive/workflowhub-thin-core-card-05-20260919/spec.md:30/:78/:94；该历史任务的 Architect 替代、recordDshCodeReviewResult、receipts.quality_review、dsh-code-review provider 与原 OCR attempt 为旧审查来源，不据此声明当前执行者或验收通过；当前 architect-code-review 是与 OCR 可用性无关的独立同源补充轴，实际范围按当前 workflow；显式诊断仅作诊断事实，不新增 dispatch/provider/控制面；2026-12-14 转正升 1.2.0（minor）：由 skills/changed/architect-code-review 整包覆盖 skills/architect-code-review（改 1 文件、新增 0 文件；SKILL.md 85→72 行、8824→5868 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。",
+      "local_changes": "保留合并代码审查、简化、文档、prose 和过程叙述的独立 skill；历史 AC-REVIEW-011 已归档于 specs/archive/workflowhub-thin-core-card-05-20260919/spec.md:30/:78/:94；该历史任务的 Architect 替代、recordDshCodeReviewResult、receipts.quality_review、dsh-code-review provider 与原 OCR attempt 为旧审查来源，不据此声明当前执行者或验收通过；2026-12-18 PR-9：现役 build-code 同源审查由 review + simplicity-guard 在同一冻结 packet 一次完成；architect-code-review 仅保留显式诊断与历史结果解读，不再作活动阶段依赖或同源补充轴，显式诊断仅作诊断事实，不新增 dispatch/provider/控制面；2026-12-14 转正升 1.2.0（minor）：由 skills/changed/architect-code-review 整包覆盖 skills/architect-code-review（改 1 文件、新增 0 文件；SKILL.md 85→72 行、8824→5868 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。",
       "upstream": [
         {
           "github_url": "https://github.com/deepseek-ai/deepseek-harness",
@@ -180,12 +178,10 @@
     },
     {
       "name": "decision-maker",
-      "path": "skills/decision-maker/SKILL.md",
+      "path": null,
       "local_version": "0.4.0",
-      "status": "native",
-      "used_by_stages": [
-        "make-decision"
-      ],
+      "status": "retired",
+      "used_by_stages": [],
       "dependency_closure": [
         "skills/decision-log",
         "skills/material-writing",
@@ -202,7 +198,6 @@
       "local_version": "1.0.0",
       "status": "native",
       "used_by_stages": [
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -227,8 +222,7 @@
       "local_version": "1.1.0",
       "status": "native",
       "used_by_stages": [
-        "build-code",
-        "build-plan"
+        "build-code"
       ],
       "dependency_closure": [
         "skills/design-source-readiness",
@@ -245,7 +239,6 @@
       "local_version": "1.0.0",
       "status": "native",
       "used_by_stages": [
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -312,8 +305,7 @@
       "local_version": "1.0.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-code",
-        "build-plan"
+        "build-code"
       ],
       "dependency_closure": [
         "skills/project-norm-init",
@@ -353,7 +345,6 @@
       "local_version": "1.0.0",
       "status": "native",
       "used_by_stages": [
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -361,7 +352,7 @@
         "skills/project-norm-init",
         "skills/spec-specify"
       ],
-      "local_changes": "WorkflowHub 原生渲染入口；owner 是 UI 方法当前调用主会话，consumer 是 workflows/build-plan/SKILL.md:19 与 frontend-prototype-render/SKILL.md:9 的 build-prd 条件设计分支；test=tests/contract/ui-skill-contract.test.mjs；不改产品源码；delete-condition 两个当前方法 consumer 退役或由已审替代方法承接后",
+      "local_changes": "WorkflowHub 原生渲染入口；owner 是 UI 方法当前调用主会话，consumer 是 make-decision 第一步无稿原型交接与 frontend-prototype-render/SKILL.md；原 build-plan/build-prd 条件设计分支已分别于 2026-12-18、2026-12-15 退役，历史只读见 skills/legacy/2026-12-14-original/；test=tests/contract/ui-skill-contract.test.mjs；不改产品源码；delete-condition 当前方法 consumer 退役或由已审替代方法承接后",
       "upstream": []
     },
     {
@@ -522,7 +513,6 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -549,8 +539,7 @@
       "local_version": "1.1.0",
       "status": "native",
       "used_by_stages": [
-        "build-code",
-        "build-plan"
+        "build-code"
       ],
       "dependency_closure": [
         "skills/backend-testing",
@@ -576,12 +565,10 @@
     },
     {
       "name": "phase-maker",
-      "path": "skills/phase-maker/SKILL.md",
+      "path": null,
       "local_version": "0.3.0",
-      "status": "native",
-      "used_by_stages": [
-        "build-plan"
-      ],
+      "status": "retired",
+      "used_by_stages": [],
       "dependency_closure": [
         "skills/spec-plan"
       ],
@@ -616,9 +603,7 @@
       "path": "skills/plan-design-review/SKILL.md",
       "local_version": "1.1.0",
       "status": "adapted",
-      "used_by_stages": [
-        "build-plan"
-      ],
+      "used_by_stages": [],
       "dependency_closure": [
         "skills/spec-specify"
       ],
@@ -640,7 +625,6 @@
       "local_version": "1.0.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -664,9 +648,7 @@
       "path": "skills/project-norm-init/SKILL.md",
       "local_version": "2.1.0",
       "status": "native",
-      "used_by_stages": [
-        "build-plan"
-      ],
+      "used_by_stages": [],
       "dependency_closure": [
         "skills/frontend-component-quality",
         "skills/frontend-testing",
@@ -674,7 +656,7 @@
         "skills/isolated-browser-qa",
         "skills/spec-specify"
       ],
-      "local_changes": "WorkflowHub 原生薄入口；owner 是五类专业规范接线维护者，各类规则仍归原专业owner。local_version沿既有2.0.0，不把本次审查日期冒新发行版本。2026-11-25 补 rule-tables 规则表的建与读：先 init 后 lookup，缺表记 rule_table absent、0 行记 no_registered_rule；结构只写最小集合。\nconsumer 为 workflows/build-plan/SKILL.md 的既有UI trigger及设计/测试蓝图前非UI显式读取、workflows/build-code/SKILL.md每Phase接口/测试选择前、workflows/build-code/SKILL.md终末验收准备；build-prd经readiness/render间接读同一来源指针，不据此增加直接运行路由。\n五类规范、原八UI子类职责及三起点只引用 skills/project-norm-init/SKILL.md「规范职责/非UI规范与索引/方法」，各正文仍归原专业 owner；\ndelete-condition 为所有上述真实直接与间接consumer均由已审替代方法承接后。SDD、markdown 材料子技能及 design-tokens\n已由 C01 复制入库，登记见 catalog 同名 absorbed 条目与 skills/external/README.md；\n许可未声明的事实仍保留，脚本入库不执行。其余下列能力仍为在线参考，不是已导入的可运行 skill；\nupstream=[] 保无外源代码导入，dependency_closure 只包含现仓内入口，不加入任何未安装资源。\n\n以下保留旧任务的阅读/执行provenance，不作三份复制件的当前登记；当前来源以同名absorbed条目为准。\nSDD：原 owner WenjiaWang/spec-driven-production，Source=ModelScope，SourceURL 空；\n固定 commit 000b04a2a3553bddcf991b3dc42f9a5a2746fa6f，\n原方法 https://modelscope.cn/skills/WenjiaWang/spec-driven-production/resolve/000b04a2a3553bddcf991b3dc42f9a5a2746fa6f/SKILL.md；\n同固定根 references/execution.md 在⑥分责或更新动作到达时完整读。\n声明必需闭包为 SKILL.md、assets/templates/【模板】SDD 首轮需求输入文档.md、\nassets/templates/【模板】Spec 评审文档.md、references/design-spec.md、experience-spec.md、\nengineering-spec.md、collaborative-review.md、execution.md、sources.md（references/ 同目录）。\n完整存在/身份核对见本任务061原输出；本次选用SKILL/execution全文已读，其余本次仅身份核验。\n当前 consumer 为 P6真实分责/影响应用和 project-norm-init 的⑥前端工程 owner；P7正文应用尚未执行。\n保现 spec/Phase/facts 分责，不迁六材料双写/reopen；无终端依赖的Markdown人读分支已实际应用134。\n元数据 License 空，固定闭包无可核grant；复制/分发权限 unknown，由实际权利 owner 提供，\n上述旧任务未复制；当前 C01 U-008/U-009 已明确选择复制，仓内副本与许可事实以同名 absorbed 条目为准。\n\n材料：原 owner WenjiaWang/material-agent-readiness-eval，Source=ModelScope，SourceURL 空；\n固定 commit b62e87f3f91868033106b21f6398f0fd6d3d2043，\n原方法 https://modelscope.cn/skills/WenjiaWang/material-agent-readiness-eval/resolve/b62e87f3f91868033106b21f6398f0fd6d3d2043/skills/material-agent-readiness-eval-markdown/SKILL.md。\n同固定根 skills/material-agent-readiness-eval-markdown/ 下必需十一资源为 SKILL.md；\nreferences/layer-model.md、assessment-profiles.md、audit-method.md、report-format.md；\nscripts/scan_markdown.py、build-report.mjs、validate-report.mjs、readiness-model.mjs；\nassets/material-agent-readiness-eval-markdown-report-template.html、report-locales.json。\nGUIDE需全文原方法/layer-model/assessment-profiles；AUDIT另需原脚本、report方法和assets，\n旧任务完整存在/身份核对见061，当时只全文读取GUIDE必读三件；当前 C01 已复制 scripts/assets，不执行。\nconsumer 为现材料准备执行者；本次134完成用途解释和PB旧规范输入盘点，\n源方法要求用户先确认纯视觉组合还是完整交互组件实现：具名原答复未找到可复用选择，\n定制GUIDE当前未完成，由用户/产品owner给真实选择后GUIDE执行者按原法继续，不从代码推用途。\nAUDIT当前 unavailable：未取得获准执行入口/资源操作范围，无builder/validator/HTML或评分输出；\n元数据 License 空且固定闭包无可核grant，复制/分发权限 unknown，由实际权利owner提供，\n执行者须核具体操作授权和所用资源许可后执行固定原方法，不以空license断言所有阅读/执行违法。\nGUIDE盘点不冒AUDIT；不自建评分器、validator、gate或替代原能力。P7新正文未交付不称已消费。\n\nUI Designer：原 owner WenjiaWang/ui-designer，固定 commit c7317a841b6427360bc1b94151a03cf023e6643e，\n共同原根 https://modelscope.cn/skills/WenjiaWang/ui-designer/resolve/c7317a841b6427360bc1b94151a03cf023e6643e/。\n②原方法 skills/design-tokens/SKILL.md、④skills/information-architecture/SKILL.md、\n⑦skills/design-brief/SKILL.md 各为单文件Markdown闭包，通知THIRD_PARTY_NOTICES.md说明来自\njulianoczkowski/designer-skills@c259656c76d9758d7ead46b0d2f125cbe84f8665原样复制；\n正确原根 https://raw.githubusercontent.com/julianoczkowski/designer-skills/c259656c76d9758d7ead46b0d2f125cbe84f8665/\n下 design-tokens/SKILL.md、information-architecture/SKILL.md、design-brief/SKILL.md 与ModelScope字节一致，\n原根 LICENSE 为Apache-2.0。固定skills/frontend-design/SKILL.md和同目录LICENSE.txt构成其闭包，\n自带Apache-2.0；在②方向需要或⑦文案动作时读取，不以宿主同名技能代固定原件。\n⑤skills/ui-interaction-states/SKILL.md为单文件方法，optional agents/openai.yaml仅展示metadata；\n此项为原包本地原创，无可核单独grant，副本/分发权限unknown，不能套其他子项Apache。\n逐类实际许可/原文字节依据为本任务工程研究186–204与P3现入口45行；原件不镜像。\nconsumer/适用输入和本地偏离逐类在project-norm-init「四类固定在线方法」：\n②token owner、④IA owner、⑤交互owner、⑦内容owner；值留CSS，任务状态/权限恢复留task spec，\n不强双主题/默认数值、新.design输出、重复访谈或机械全状态。各专业expert实际应用归P7，当前计划未执行。\n维护者为当前采用登记owner，各权利owner补grant；本段除 design-tokens 已由 C01 复制入库外，其余仍只在线参考，未copy/install/vendor。\n\n本次S3查新：061实际固定/current API各返回上述SDD/材料固定commit，仅在该UTC查询范围未显示更新，\n不宣全市场无更新/最优；受控不存在路径HTTP400是查询失败反例，非上游事故或AUDIT失败。\n实际原件在 task quality/tests/2026-10-14-061-c01-p6-source-check.output 及同名.json；\n真实SDD应用/有界候选比较、GUIDE前置输入与具体未做项在 task\nquality/evidence/2026-10-14-134-c01-p6-method-application.md。登记/可读/字面GREEN不能替实际采用或全AC。\n2026-12-14 转正升 2.1.0（minor）：由 skills/changed/project-norm-init 整包覆盖 skills/project-norm-init（改 14 文件、新增 2 文件；SKILL.md 114→81 行、20740→14461 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。\n",
+      "local_changes": "WorkflowHub 原生薄入口；owner 是五类专业规范接线维护者，各类规则仍归原专业owner。local_version沿既有2.0.0，不把本次审查日期冒新发行版本。2026-11-25 补 rule-tables 规则表的建与读：先 init 后 lookup，缺表记 rule_table absent、0 行记 no_registered_rule；结构只写最小集合。\nconsumer 为 workflows/build-code/SKILL.md 每 Phase 接口/测试选择前与终末验收准备、workflows/make-decision 规划路线的 UI 与规范读取；原 workflows/build-plan/SKILL.md 已于 2026-12-18 退役，历史只读存于 skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md。\n五类规范、原八UI子类职责及三起点只引用 skills/project-norm-init/SKILL.md「规范职责/非UI规范与索引/方法」，各正文仍归原专业 owner；\ndelete-condition 为所有上述真实直接与间接consumer均由已审替代方法承接后。SDD、markdown 材料子技能及 design-tokens\n已由 C01 复制入库，登记见 catalog 同名 absorbed 条目与 skills/external/README.md；\n许可未声明的事实仍保留，脚本入库不执行。其余下列能力仍为在线参考，不是已导入的可运行 skill；\nupstream=[] 保无外源代码导入，dependency_closure 只包含现仓内入口，不加入任何未安装资源。\n\n以下保留旧任务的阅读/执行provenance，不作三份复制件的当前登记；当前来源以同名absorbed条目为准。\nSDD：原 owner WenjiaWang/spec-driven-production，Source=ModelScope，SourceURL 空；\n固定 commit 000b04a2a3553bddcf991b3dc42f9a5a2746fa6f，\n原方法 https://modelscope.cn/skills/WenjiaWang/spec-driven-production/resolve/000b04a2a3553bddcf991b3dc42f9a5a2746fa6f/SKILL.md；\n同固定根 references/execution.md 在⑥分责或更新动作到达时完整读。\n声明必需闭包为 SKILL.md、assets/templates/【模板】SDD 首轮需求输入文档.md、\nassets/templates/【模板】Spec 评审文档.md、references/design-spec.md、experience-spec.md、\nengineering-spec.md、collaborative-review.md、execution.md、sources.md（references/ 同目录）。\n完整存在/身份核对见本任务061原输出；本次选用SKILL/execution全文已读，其余本次仅身份核验。\n当前 consumer 为 P6真实分责/影响应用和 project-norm-init 的⑥前端工程 owner；P7正文应用尚未执行。\n保现 spec/Phase/facts 分责，不迁六材料双写/reopen；无终端依赖的Markdown人读分支已实际应用134。\n元数据 License 空，固定闭包无可核grant；复制/分发权限 unknown，由实际权利 owner 提供，\n上述旧任务未复制；当前 C01 U-008/U-009 已明确选择复制，仓内副本与许可事实以同名 absorbed 条目为准。\n\n材料：原 owner WenjiaWang/material-agent-readiness-eval，Source=ModelScope，SourceURL 空；\n固定 commit b62e87f3f91868033106b21f6398f0fd6d3d2043，\n原方法 https://modelscope.cn/skills/WenjiaWang/material-agent-readiness-eval/resolve/b62e87f3f91868033106b21f6398f0fd6d3d2043/skills/material-agent-readiness-eval-markdown/SKILL.md。\n同固定根 skills/material-agent-readiness-eval-markdown/ 下必需十一资源为 SKILL.md；\nreferences/layer-model.md、assessment-profiles.md、audit-method.md、report-format.md；\nscripts/scan_markdown.py、build-report.mjs、validate-report.mjs、readiness-model.mjs；\nassets/material-agent-readiness-eval-markdown-report-template.html、report-locales.json。\nGUIDE需全文原方法/layer-model/assessment-profiles；AUDIT另需原脚本、report方法和assets，\n旧任务完整存在/身份核对见061，当时只全文读取GUIDE必读三件；当前 C01 已复制 scripts/assets，不执行。\nconsumer 为现材料准备执行者；本次134完成用途解释和PB旧规范输入盘点，\n源方法要求用户先确认纯视觉组合还是完整交互组件实现：具名原答复未找到可复用选择，\n定制GUIDE当前未完成，由用户/产品owner给真实选择后GUIDE执行者按原法继续，不从代码推用途。\nAUDIT当前 unavailable：未取得获准执行入口/资源操作范围，无builder/validator/HTML或评分输出；\n元数据 License 空且固定闭包无可核grant，复制/分发权限 unknown，由实际权利owner提供，\n执行者须核具体操作授权和所用资源许可后执行固定原方法，不以空license断言所有阅读/执行违法。\nGUIDE盘点不冒AUDIT；不自建评分器、validator、gate或替代原能力。P7新正文未交付不称已消费。\n\nUI Designer：原 owner WenjiaWang/ui-designer，固定 commit c7317a841b6427360bc1b94151a03cf023e6643e，\n共同原根 https://modelscope.cn/skills/WenjiaWang/ui-designer/resolve/c7317a841b6427360bc1b94151a03cf023e6643e/。\n②原方法 skills/design-tokens/SKILL.md、④skills/information-architecture/SKILL.md、\n⑦skills/design-brief/SKILL.md 各为单文件Markdown闭包，通知THIRD_PARTY_NOTICES.md说明来自\njulianoczkowski/designer-skills@c259656c76d9758d7ead46b0d2f125cbe84f8665原样复制；\n正确原根 https://raw.githubusercontent.com/julianoczkowski/designer-skills/c259656c76d9758d7ead46b0d2f125cbe84f8665/\n下 design-tokens/SKILL.md、information-architecture/SKILL.md、design-brief/SKILL.md 与ModelScope字节一致，\n原根 LICENSE 为Apache-2.0。固定skills/frontend-design/SKILL.md和同目录LICENSE.txt构成其闭包，\n自带Apache-2.0；在②方向需要或⑦文案动作时读取，不以宿主同名技能代固定原件。\n⑤skills/ui-interaction-states/SKILL.md为单文件方法，optional agents/openai.yaml仅展示metadata；\n此项为原包本地原创，无可核单独grant，副本/分发权限unknown，不能套其他子项Apache。\n逐类实际许可/原文字节依据为本任务工程研究186–204与P3现入口45行；原件不镜像。\nconsumer/适用输入和本地偏离逐类在project-norm-init「四类固定在线方法」：\n②token owner、④IA owner、⑤交互owner、⑦内容owner；值留CSS，任务状态/权限恢复留task spec，\n不强双主题/默认数值、新.design输出、重复访谈或机械全状态。各专业expert实际应用归P7，当前计划未执行。\n维护者为当前采用登记owner，各权利owner补grant；本段除 design-tokens 已由 C01 复制入库外，其余仍只在线参考，未copy/install/vendor。\n\n本次S3查新：061实际固定/current API各返回上述SDD/材料固定commit，仅在该UTC查询范围未显示更新，\n不宣全市场无更新/最优；受控不存在路径HTTP400是查询失败反例，非上游事故或AUDIT失败。\n实际原件在 task quality/tests/2026-10-14-061-c01-p6-source-check.output 及同名.json；\n真实SDD应用/有界候选比较、GUIDE前置输入与具体未做项在 task\nquality/evidence/2026-10-14-134-c01-p6-method-application.md。登记/可读/字面GREEN不能替实际采用或全AC。\n2026-12-14 转正升 2.1.0（minor）：由 skills/changed/project-norm-init 整包覆盖 skills/project-norm-init（改 14 文件、新增 2 文件；SKILL.md 114→81 行、20740→14461 字节）；证据见 quality/evidence/promotion/report.md 与 quality/evidence/skills/；本轮只改方法正文、引用与边界说明，不新增阶段、公共命令、provider 路由或质量裁决。\n",
       "upstream": []
     },
     {
@@ -694,7 +676,6 @@
       "status": "adapted",
       "used_by_stages": [
         "build-code",
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -745,7 +726,6 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -792,7 +772,6 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -807,7 +786,6 @@
       "local_version": "1.2.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -857,7 +835,6 @@
       "local_version": "1.5.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -967,7 +944,6 @@
       "local_version": "1.3.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1080,7 +1056,6 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1096,7 +1071,6 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1170,7 +1144,6 @@
       "local_version": "0.3.0",
       "status": "native",
       "used_by_stages": [
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [],
@@ -1182,7 +1155,9 @@
       "path": "skills/task-maker/SKILL.md",
       "local_version": "0.4.0",
       "status": "native",
-      "used_by_stages": [],
+      "used_by_stages": [
+        "make-decision"
+      ],
       "dependency_closure": [
         "skills/spec-prd"
       ],
@@ -1195,8 +1170,7 @@
       "local_version": "1.1.0",
       "status": "adapted",
       "used_by_stages": [
-        "build-code",
-        "build-plan"
+        "build-code"
       ],
       "dependency_closure": [
         "skills/spec-specify"
@@ -1218,9 +1192,7 @@
       "path": "skills/testing-system-blueprint/SKILL.md",
       "local_version": "1.1.0",
       "status": "adapted",
-      "used_by_stages": [
-        "build-plan"
-      ],
+      "used_by_stages": [],
       "dependency_closure": [
         "skills/backend-testing",
         "skills/spec-specify"
@@ -1254,9 +1226,7 @@
       "path": "skills/ui-copy-discipline/SKILL.md",
       "local_version": "1.0.0",
       "status": "native",
-      "used_by_stages": [
-        "build-plan"
-      ],
+      "used_by_stages": [],
       "dependency_closure": [],
       "local_changes": "owner=T003方法维护者；consumer=frontend-prototype-render、plan-design-review及后续UI作者；实际输入/产物和缺口留当前任务原件；无新增stage或许可链。",
       "upstream": []
@@ -1268,7 +1238,6 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [],
@@ -1282,7 +1251,6 @@
       "status": "native",
       "used_by_stages": [
         "build-code",
-        "build-plan",
         "make-decision"
       ],
       "dependency_closure": [
@@ -1304,7 +1272,6 @@
       "status": "native",
       "used_by_stages": [],
       "dependency_closure": [
-        "skills/architect-code-review",
         "skills/stage-handoff",
         "skills/wh-review"
       ],
@@ -1342,16 +1309,8 @@
       "entry": "workflows/build-code/SKILL.md"
     },
     {
-      "name": "build-plan",
-      "entry": "workflows/build-plan/SKILL.md"
-    },
-    {
       "name": "decision-log",
       "entry": "skills/decision-log/SKILL.md"
-    },
-    {
-      "name": "decision-maker",
-      "entry": "skills/decision-maker/SKILL.md"
     },
     {
       "name": "deep-research",
@@ -1416,10 +1375,6 @@
     {
       "name": "norm-sync",
       "entry": "skills/norm-sync/SKILL.md"
-    },
-    {
-      "name": "phase-maker",
-      "entry": "skills/phase-maker/SKILL.md"
     },
     {
       "name": "plan-ceo-review",

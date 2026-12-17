@@ -23,9 +23,9 @@
 
 ## 目录怎么分
 
-`src/` 业务模块三层（domain/ports/usecases）；`runtime/` 生产运行时与适配器；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口（make-decision、build-code、build-plan）；`skills/` 可搬运技能。
+`src/` 业务模块三层（domain/ports/usecases）；`runtime/` 生产运行时与适配器；`tools/cli/` 人工/CI 入口；`workflows/` 阶段入口（make-decision、build-code）；`skills/` 可搬运技能。
 `specs/` 七域规则与合同；`docs/` 方法、ADR 与架构登记；`tests/` 跨模块测试；`config/` 配置模板；`contracts/` 记录字段合同；`fixtures/` 检查器坏样例；`metrics/` 旧指标 schema。
-`core/`、`scripts/` 是历史兼容区，保持原位；`graphify-out/` 是生成物不手改；`skills/legacy/` 是只读历史归档，不是活动技能；`skills/legacy/2026-12-14-original/` 保存转正前全量原件与逐文件 manifest，`workflows/start-task`、`workflows/build-task`、`workflows/build-prd` 已退役、原件在 `skills/legacy/2026-12-14-original/workflows/retired/` 下；目录职责唯一事实是 [move-map](docs/architecture/move-map.json)，新增文件先登记。
+`core/`、`scripts/` 是历史兼容区，保持原位；`graphify-out/` 是生成物不手改；`skills/legacy/` 是只读历史归档，不是活动技能；`skills/legacy/2026-12-14-original/` 保存转正前全量原件与逐文件 manifest，`workflows/start-task`、`workflows/build-task`、`workflows/build-prd` 已退役、原件在 `skills/legacy/2026-12-14-original/workflows/retired/` 下，`workflows/build-plan`、`skills/decision-maker`、`skills/phase-maker` 已于 2026-12-18 退役、原件在 `skills/legacy/2026-12-14-original/` 下；目录职责唯一事实是 [move-map](docs/architecture/move-map.json)，新增文件先登记。
 
 ### 核心模块
 
@@ -113,9 +113,10 @@
 - **public runtime 只有七类**：`doctor`、`status`、`run`、`review`、`verify`、`confirm`、`authorize`。其余只能是私有实现，不当公共流程节点。
 - **新增机制先登记**：职责、真实 consumer、owner、测试、删除条件。没有当前消费者的重复控制面不新增。
 - **报告不可变**：保留 provenance 与失败原件；摘要不覆盖来源，provider 失败不冒质量通过。
-- **post 的 make-decision 可写读** `decision-log.md`、`spec.md`、`prd.md`、`tasks/T*.md`、纯指针 `phases/index.md` 与索引内独立 Phase；路线终点：小改动在 make-decision 内交付，普通交 build-code，规划交 PRD 与具名任务，复杂交 build-plan。
-- **转正与退役**：2026-12-14 转正 33 个技能与 make-decision、build-code 两个工作流；`start-task`、`build-task` 退役；2026-12-15 `build-prd` 退役，规划路线走 make-decision 的 planning flow；`decision-maker`、`phase-maker` 归档原件标 retired、现役保留（未转正）。
-- **审查配置按合同名**：`wh_review.stages` 只认 `direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal` 六个合同名，不接受阶段名、`mode` 或 `non_stage`。
+- **post 的 make-decision 可写读** `decision-log.md`、`spec.md`、`prd.md`、`tasks/T*.md`、纯指针 `phases/index.md` 与索引内独立 Phase；路线终点：小改动在 make-decision 内交付，普通由 make-decision 写规格与 Phase 后交 build-code，规划交 PRD 与具名任务；复杂路线不再接受新选档，历史复杂任务只读接管。
+- **转正与退役**：2026-12-14 转正 33 个技能与 make-decision、build-code 两个工作流；`start-task`、`build-task` 退役；2026-12-15 `build-prd` 退役，规划路线走 make-decision 的 planning flow；2026-12-18 `build-plan`、`decision-maker`、`phase-maker` 退役，现役规格/Phase 归 spec-maker 与 spec-plan，派发/冷读模板归 unit-kernel；现役代码 Phase 同源审查合并为一位独立审查者在同一冻结 packet 读 `review` + `simplicity-guard`（含 Standards、Spec、正确性、生命周期、安全、消费者与测试强度），`architect-code-review` 仅供显式诊断与历史结果解读。
+- **审查配置按合同名**：`wh_review.stages` 只认 `direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal` 六个合同名，不接受阶段名、`mode` 或 `non_stage`；其中 `terminal` 仅供只读历史复杂任务兼容。
+- **普通与小改动无整树终末审**：取消 `review_scope=terminal` 与 build-code 对外 `stage-handoff`；跨包需求绑定最后真实消费者 Phase 做集成首验与 `AC-BOUND-001/002` 最终字节首验，build-code 收口聚合各 Phase 结论后直接进 `stage-close`。
 - **task 目录只留** `task.json`、`facts.jsonl`、`quality/reviews/`、`quality/tests/`、`index.json` 与必要证据；不建第二套进度权威。
 - **版本、归档与权利**：引用版本、归档绑定、权利或失败证据前，先读 [KR-EVID-001](specs/acceptance/evidence.md#kr-evid-001--分开版本事实归档绑定与权利)；经验规则退役或完成声明前，先读 [KR-DONE-001](specs/acceptance/done.md#kr-done-001--只退出已承接的对应规则)。
 

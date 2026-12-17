@@ -6,6 +6,7 @@ import * as materials from '../../skills/wh-review/scripts/review-materials.mjs'
 const read=p=>readFileSync(new URL('../../'+p,import.meta.url),'utf8');
 const json=p=>JSON.parse(read(p));
 import {buildCodePackages} from '../support/workflow-methods.mjs';
+import {consumerTraceGaps,evaluateRing} from '../../runtime/task/final-chain.mjs';
 const packages=buildCodePackages();
 
 describe('terminal chain',()=>{
@@ -27,7 +28,7 @@ describe('terminal chain',()=>{
 import {mkdtempSync,mkdirSync,realpathSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {randomUUID} from 'node:crypto';
+import {createHash,randomUUID} from 'node:crypto';
 import {afterEach} from 'vitest';
 import Ajv2020 from 'ajv/dist/2020.js';
 import {createTask} from '../../runtime/task/task-handle.mjs';
@@ -45,11 +46,12 @@ describe('terminal production seams',()=>{
  it('UNIT-SCHEMA real author declarations and runtime identities agree while unknown and malformed units remain closed',()=>{
     const validate=new Ajv2020({allErrors:true,strict:false}).compile(json('runtime/review/schemas/stage-materials.schema.json')),matrix=json('runtime/review/stage-materials.json');
     expect(validate(matrix),JSON.stringify(validate.errors)).toBe(true);
-    for(const [unit,stage,kind,track]of [['spec-specify','build-plan',null,null],['spec-plan','build-plan',null,null],['spec-prd','build-prd','build_prd',null],['spec-maker','make-decision',null,'detail']]){
+    for(const [unit,stage,kind,track]of [['card','make-decision',null,'detail'],['task-maker','build-prd','build_prd',null],['spec-prd','build-prd','build_prd',null],['spec-maker','make-decision',null,'detail']]){
       const resolved=policy.reviewUnitFromInput({stage,review_kind:kind,review_track:track,materials:{unit}});
       expect(resolved.surface).toBe(matrix.units[unit].surface);expect(resolved.rule).toEqual(matrix.units[unit]);
     }
-    const mutations=[m=>{m.units.unknown=structuredClone(m.units.card)},m=>{delete m.units['spec-maker']},m=>{m.units['spec-plan'].undeclared_resume=true},m=>{delete m.units['phase-maker'].stages},m=>{m.units['spec-plan'].stages=['future-stage']},m=>{m.units['spec-maker'].stages=['build-plan']},m=>{m.units['spec-specify'].artifact_shape='card'},m=>{m.units['spec-plan'].bulk_materials=['phase_authorities']},m=>{delete m.units['spec-prd'].artifact_shape}];
+    for(const retired of ['decision-maker','phase-maker','spec-specify','spec-plan'])expect(matrix.units).not.toHaveProperty(retired);
+    const mutations=[m=>{m.units.unknown=structuredClone(m.units.card)},m=>{delete m.units['spec-maker']},m=>{m.units['card'].undeclared_resume=true},m=>{delete m.units['run-phase'].stages},m=>{m.units['card'].stages=['future-stage']},m=>{m.units['spec-maker'].stages=['build-plan']},m=>{m.units['spec-maker'].artifact_shape='card'},m=>{m.units['run-phase'].bulk_materials=['phase_authorities']},m=>{delete m.units['spec-prd'].artifact_shape}];
     for(const mutate of mutations){const bad=structuredClone(matrix);mutate(bad);expect(validate(bad),JSON.stringify(bad.units)).toBe(false);}
   });
  it('validates matrix pairing and terminal attempt identity using real schema',()=>{const ajv=new Ajv2020({strict:false,formats:{'date-time':true}}),matrix=ajv.compile(json('runtime/review/schemas/stage-materials.schema.json')),attempt=ajv.compile(json('runtime/review/schemas/attempt.schema.json'));const m=json('runtime/review/stage-materials.json');expect(matrix(m)).toBe(true);for(const target of ['surface','profile']){const bad=structuredClone(m);if(target==='surface')delete bad.surfaces['build-code/terminal'];else delete bad.stages['build-code'].profiles.terminal;expect(matrix(bad)).toBe(false);}const fixture={version:'wh-review-attempt.v1',attempt_id:'owned',task_id:'owned',stage:'build-code',review_track:null,review_scope:'terminal',subject_kind:'worktree',phase_id:null,source:{target_commit:'a'.repeat(40),base_commit:'b'.repeat(40),base_tree:'c'.repeat(40),captured_head:'d'.repeat(40)},snapshot_tree:'c'.repeat(40),material_id:'e'.repeat(64),provider_attempts:[],terminal_status:'unavailable',error:{code:'OWNED_OFFLINE',message:'Owned offline failure'}};expect(attempt(fixture),JSON.stringify(attempt.errors)).toBe(true);for(const patch of [{subject_kind:'phase'},{phase_id:'P8'},{stage:'verify-code'}])expect(attempt({...fixture,...patch})).toBe(false);});
@@ -135,6 +137,28 @@ describe('P8 four known review roots',()=>{
   const risky=lowRiskReview();risky.risks.publicContractCriticalPath='present';
   expect(policy.reviewTierFor(risky)).toBe(policy.REVIEW_EXECUTORS.external);
  });
+ it('binds normal/small cross-package ACs to the last real consumer Phase and aggregates Phase reviews without a tree-wide terminal',()=>{
+  for(const pkg of packages){
+    const body=pkg.terminal();
+    expect(body).toContain('不再跑整树终末代码审查');
+    expect(body).toContain('最后真实消费者 Phase');
+    expect(body).toContain('集成首验');
+    expect(body).toContain('AC-BOUND-001/002');
+    expect(body).toContain('各 Phase 四态处置聚合');
+    expect(body).toContain('accepted_risk 须绑定该 finding 的真实用户决定');
+    expect(body).toContain('needs_human 不得关闭');
+  }
+  for(const file of ['workflows/build-code/SKILL.md','docs/standard-workflow.md']){
+    const text=read(file);
+    expect(text,file).toMatch(/不再跑整树终末(?:代码)?审查|取消整树终末审|不跑整树终末代码审查/);
+    expect(text,file).toContain('最后真实消费者 Phase');
+    expect(text,file).toContain('AC-BOUND-001/002');
+  }
+  const step10=packages[0].steps.steps.find(step=>step.step_id===10).observable_result;
+  expect(step10).toContain('聚合各 Phase 结论');
+  expect(step10).toContain('最后真实消费者 Phase');
+  expect(step10).toContain('不跑整树终末代码审查');
+ });
  it('accepts the required independent terminal narrative and rejects an external substitute',()=>{
   const record={input:lowRiskReview(),executor:policy.REVIEW_EXECUTORS.independent,status:'completed',source:{dispatch_identity:'owned-agent',context_isolation:'none'}};
   expect(policy.assertReviewTierRecord(record)).toBe(record);
@@ -143,5 +167,102 @@ describe('P8 four known review roots',()=>{
  it('does not put a path-selection filter in complete diff presentation',()=>{
   const source=read('skills/wh-review/scripts/review-materials.mjs'),start=source.indexOf('function writeReviewDiff('),end=source.indexOf('export function buildReviewMaterials',start);
   const presentation=source.slice(start,end);expect(presentation).not.toContain('terminalPaths');expect(presentation).not.toMatch(/selectTerminalDiffPaths\(/);
+ });
+});
+
+describe('consumer-Phase binding and per-Phase aggregate ring 9',()=>{
+ it('requires an explicit consumer marker for cross-package ACs and rejects a non-last or unknown consumer Phase',()=>{
+  const row=phase_task=>({source:'R-1',fr_ac:'AC-1',phase_task,oracle:'ORACLE-1'});
+  expect(consumerTraceGaps([row('P1/T001, P2/T002')],['P1','P2']).join('\n')).toContain('无消费者承接');
+  expect(consumerTraceGaps([row('p1/T001, p2/T002')],['P1','P2']).join('\n')).toContain('无消费者承接');
+  expect(consumerTraceGaps([row('p1/T001, p2/T002（消费者）')],['P1','P2'])).toEqual([]);
+  expect(consumerTraceGaps([{...row('P1/T001, P2/T002'),consumer:'p2'}],['P1','P2'])).toEqual([]);
+  for(const phase_task of ['P1/T001, P2/T002（消费者）','P1/T001, P2/T002 (consumer)','P1/T001, P2/T002 [consumer]','P1/T001, P2/T002 consumer=P2','P1/T001, P2/T002 消费者=P2']){
+   expect(consumerTraceGaps([row(phase_task)],['P1','P2']),phase_task).toEqual([]);
+  }
+  expect(consumerTraceGaps([{...row('P1/T001, P2/T002'),consumer:'P2'}],['P1','P2'])).toEqual([]);
+  expect(consumerTraceGaps([row('P1/T001（消费者）, P2/T002')],['P1','P2']).length).toBeGreaterThan(0);
+  expect(consumerTraceGaps([row('P1/T001, P3/T003（消费者）')],['P1','P2']).length).toBeGreaterThan(0);
+  expect(consumerTraceGaps([row('P1/T001')],['P1','P2'])).toEqual([]);
+ });
+ const aggregateRing=extra=>({ref:'quality/reviews/2026-12-18-002-build-code-phase-p2.json',evidence_type:'file_sha256',sha256:'b'.repeat(64),verified:true,readable:true,
+  task_id:'owned-p9',stage:'build-code',review_scope:'phase-aggregate',phase_id:null,review_kind:null,surface:'code',
+  independent:true,current_scope:true,final:true,phase_reviews_verified:true,
+  providers:[{provider:'codex/owned',status:'completed',parse_outcome:'ok',raw_ref:'owned.output',readable:true}],
+  material_coverage:[{provider:'codex/owned',read:['owned.mjs'],unread:[],undetermined:[]}],...extra});
+ it.each(['normal','small'])('completes %s ring 9 from verified Phase reviews without a terminal review, and blocks missing Phase reviews',level=>{
+  const evaluate=extra=>evaluateRing({task_id:'owned-p9',rings:{9:aggregateRing(extra)}},9,{value:level,declared:true});
+  expect(evaluate({}).state).toBe('completed');
+  expect(evaluate({final:false,phase_reviews_verified:false,gaps:['P2 Phase 审查未取得']}).state).not.toBe('completed');
+  expect(evaluate({phase_reviews_verified:false}).state).not.toBe('completed');
+  expect(evaluate({final:false}).state).not.toBe('completed');
+ });
+ it('aggregates real two-Phase normal reviews through runFinalChainCheck and blocks missing consumer binding or unclosed findings',async()=>{
+  const {runFinalChainCheck}=await import('../../runtime/task/final-chain-runner.mjs');
+  const root=temporaryRoot(),repo=join(root,'repo'),taskPath=join(root,'task'),materialRoot=join(repo,'specs','owned-normal');
+  mkdirSync(materialRoot,{recursive:true});
+  const put=(base,ref,value)=>{const path=join(base,ref);mkdirSync(join(path,'..'),{recursive:true});writeFileSync(path,typeof value==='string'?value:JSON.stringify(value));return path;};
+  put(taskPath,'task.json',{schema_version:'1.0.0',task_id:'owned-normal',baseline_commit:'HEAD',target_repo_root:repo,activation_cohort:'post'});
+  put(taskPath,'facts.jsonl','');
+  const git=(...args)=>execFileSync('git',args,{cwd:repo,encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
+  git('init','-q','-b','main');git('config','user.name','Owned');git('config','user.email','owned@test.invalid');
+  put(repo,'first.mjs','export const first = 1;\n');put(repo,'last.mjs','export const last = 1;\n');git('add','.');git('commit','-qm','base');
+  const baseline=git('rev-parse','HEAD');
+  put(taskPath,'task.json',{...JSON.parse(readFileSync(join(taskPath,'task.json'),'utf8')),baseline_commit:baseline});
+  put(repo,'first.mjs','export const first = 2;\n');put(repo,'last.mjs','export const last = 3;\n');git('add','.');git('commit','-qm','two phases');
+  const choiceRef='quality/evidence/choice.md';
+  put(taskPath,choiceRef,'用户选择 normal。\n');
+  put(materialRoot,'decision-log.md',`# Decision\n## 任务身份\n任务：owned-normal\n## 原始需求\nR-001\n## 工作包与决定\n### D-001 — 普通路线\n## 未决项\n无真实未知。\n## 级别与路线\n用户选择：normal\n原 ref：${choiceRef}\n`);
+  const writeSpec=consumerMarker=>{
+    put(materialRoot,'spec.md','# Spec\n## 功能需求\n- **FR-001**：cross-package result.\n## 验收流程\nRead output.\n## 测试标准\nNode test.\n## 实现设计（全局权威）\n- **修改**：`first.mjs`、`last.mjs`\n### 需求到阶段追踪\n| source | FR/AC | Phase/Task | oracle |\n| --- | --- | --- | --- |\n| R-001 | AC-1 | P1/T001, P2/T002'+consumerMarker+' | ORACLE-1 |\n## Appendix A\n- [ ] AC-1: cross-package result\n');
+  };
+  writeSpec('（消费者）');
+  put(materialRoot,'phases/index.md','| phase | authority ref |\n| --- | --- |\n| `P1` | `phases/P1.md` |\n| `P2` | `phases/P2.md` |\n');
+  for(const [id,file] of [['P1','first.mjs'],['P2','last.mjs']]) put(materialRoot,`phases/${id}.md`,'# '+id+'\n- **Write set**：`'+file+'`\n');
+  const rawRef='quality/reviews/owned-provider.output';
+  put(taskPath,rawRef,JSON.stringify({findings:[]}));
+  const writePhase=(phase,file,extra={})=>{
+    const identity={stage:'build-code',review_kind:null,surface:'code',review_scope:'phase',subject_kind:'phase',phase_id:phase};
+    return put(taskPath,`quality/reviews/2026-12-18-001-build-code-phase-${phase.toLowerCase()}.json`,{
+      version:'wh-review-result.v1',status:'available',task_id:'owned-normal',...identity,authoritative:false,
+      request:{...identity,material_keys:['actual_diff'],subject:{changed_files:[file]}},
+      provider_results:[{provider:'owned',status:'completed',parse_outcome:'ok',raw_output_ref:rawRef}],
+      material_coverage:[{provider:'owned',read:['actual_diff'],unread:[],undetermined:[]}],findings:[],...extra,
+    });
+  };
+  writePhase('P1','first.mjs');const p2Path=writePhase('P2','last.mjs');
+  const ring=(report,n)=>report.rings.find(row=>row.ring===n);
+  const good=runFinalChainCheck({taskPath,materialRoot});
+  expect(ring(good,4).state,JSON.stringify(ring(good,4))).toBe('completed');
+  expect(ring(good,9).state,JSON.stringify(ring(good,9))).toBe('completed');
+  expect(ring(good,9).basis[0].review_scope).toBe('phase-aggregate');
+  writeSpec('');
+  expect(ring(runFinalChainCheck({taskPath,materialRoot}),4).state).toBe('incomplete');
+  writeSpec('（消费者）');
+  const p2Original=readFileSync(p2Path,'utf8');
+  rmSync(p2Path);
+  expect(ring(runFinalChainCheck({taskPath,materialRoot}),9).state).not.toBe('completed');
+  writeFileSync(p2Path,p2Original);
+  const finding={id:'F1',provider:'owned',severity:'major',path:'last.mjs',line:1,issue:'Unclosed defect',evidence_kind:'direct'};
+  const p2Ref='quality/reviews/2026-12-18-001-build-code-phase-p2.json';
+  writeFileSync(p2Path,JSON.stringify({...JSON.parse(p2Original),findings:[finding]}));
+  const p2Sha=createHash('sha256').update(readFileSync(p2Path)).digest('hex');
+  const setStageDispositions=items=>put(taskPath,'facts.jsonl',JSON.stringify({record_kind:'stage',task_id:'owned-normal',stage:'build-code',source:'test',finding_dispositions:items})+'\n');
+  setStageDispositions([{finding_id:'F1',original_review_ref:{ref:p2Ref,sha256:p2Sha},status:'needs_human',affected_paths:['last.mjs'],coverage_limits:[]}]);
+  const unclosed=runFinalChainCheck({taskPath,materialRoot});
+  expect(ring(unclosed,9).state).not.toBe('completed');
+  expect(JSON.stringify(ring(unclosed,9).basis)).toContain('unresolved');
+  setStageDispositions([{finding_id:'F1',original_review_ref:{ref:p2Ref,sha256:p2Sha},status:'fixed',fix_refs:[{ref:'quality/tests/fix.output',sha256:'c'.repeat(64)}],affected_paths:['last.mjs'],coverage_limits:[]}]);
+  const unverifiedFixed=runFinalChainCheck({taskPath,materialRoot});
+  expect(ring(unverifiedFixed,9).state).not.toBe('completed');
+  expect(JSON.stringify(ring(unverifiedFixed,9).basis)).toContain('verification');
+  const proofRef='quality/evidence/p2-fix-verification.json';
+  put(taskPath,'quality/tests/fix.output','fixed output\n');
+  const fixSha=createHash('sha256').update('fixed output\n').digest('hex');
+  const proof={task_id:'owned-normal',stage:'build-code',finding_id:'F1',result:'pass',original_review_ref:{ref:p2Ref,sha256:p2Sha},refs:[{ref:'quality/tests/fix.output',sha256:fixSha}],implementation:[{path:'last.mjs',sha256:fixSha}]};
+  put(taskPath,proofRef,proof);
+  const proofSha=createHash('sha256').update(JSON.stringify(proof)).digest('hex');
+  setStageDispositions([{finding_id:'F1',original_review_ref:{ref:p2Ref,sha256:p2Sha},status:'fixed',fix_refs:[{ref:'quality/tests/fix.output',sha256:fixSha}],verification_refs:[{ref:proofRef,sha256:proofSha}],affected_paths:['last.mjs'],coverage_limits:[]}]);
+  expect(ring(runFinalChainCheck({taskPath,materialRoot}),9).state).toBe('completed');
  });
 });

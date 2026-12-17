@@ -415,11 +415,8 @@ export async function recordConfirmation(fields, context = {}) {
     || `${stage}-${decision}`.length > 48) throw errorWithCode("INVALID_CONFIRMATION", "stage-decision must match [a-z0-9-]{1,48}");
   if (!Array.isArray(materialRefs) || materialRefs.some((ref) => typeof ref !== "string" || !ref || ref.includes("\0"))) throw errorWithCode("INVALID_MATERIAL_REFS", "materialRefs must be an array of nonempty plain path strings");
   if (materialBindings !== undefined) {
-    // `material_bindings` is the planning branch's conditional field, never a
-    // general confirmation field: a non-planning caller passing it is a caller
-    // error, not a silently written extra key.
-    if (stage !== "make-decision" || !["approve-outline", "approve-details"].includes(decision)) {
-      throw errorWithCode("INVALID_MATERIAL_BINDINGS", "materialBindings is only accepted on the planning route (make-decision approve-outline/approve-details)");
+    if (stage !== "make-decision" || !["approve-outline", "approve-details", "approve-solution"].includes(decision)) {
+      throw errorWithCode("INVALID_MATERIAL_BINDINGS", "materialBindings is only accepted on make-decision approve-outline/approve-details/approve-solution");
     }
     validateMaterialBindings(materialBindings);
   }
@@ -449,6 +446,20 @@ export async function recordConfirmation(fields, context = {}) {
       ...(materialBindings === undefined ? {} : { material_bindings: materialBindings.map((binding) => ({ ...binding })) }),
     }, performWrite);
   });
+}
+
+export function diffMaterialBindings(previousBindings, currentBindings) {
+  const before = new Map((Array.isArray(previousBindings) ? previousBindings : []).map((binding) => [binding.ref, binding]));
+  const after = new Map((Array.isArray(currentBindings) ? currentBindings : []).map((binding) => [binding.ref, binding]));
+  const unchanged = [], changed = [], added = [], removed = [];
+  for (const [ref, current] of after) {
+    const prior = before.get(ref);
+    if (!prior) added.push(ref);
+    else if (prior.bytes !== current.bytes || prior.sha256 !== current.sha256) changed.push(ref);
+    else unchanged.push(ref);
+  }
+  for (const ref of before.keys()) if (!after.has(ref)) removed.push(ref);
+  return { unchanged, changed, added, removed };
 }
 
 async function main(argv) {

@@ -11,10 +11,15 @@ description: Report-only independent review lens for correctness, scope, evidenc
 
 Read supplied current artifact/base/diff, full AC, execution originals, stage contract, protocol, focus/lenses. Disclose gaps; summaries are not source. Review documents against their contract, not forced code smells.
 
-- **Standards**: apply supplied repository standards (including applicable CODING_STANDARDS/CONTRIBUTING) and the Fowler baseline. Cite the rule and actual change; distinguish violations from heuristics.
-- **Spec**: trace named requirements to current implementation and consumers; check omissions, partial/incorrect implementation and unrequested behavior. Cite the requirement. Without spec: `no spec available`; skip Spec.
+One independent same-source reviewer reads the frozen packet/diff once and applies all of the following in the same pass; there is no second same-source executor or separate Standards/Spec column. Host dispatch and same-source boundary follow `workflows/build-code/SKILL.md`「同源补充轴」; verify uses its current workflow.
 
-Host independent dispatch and separate Standards/Spec reporting follow `workflows/build-code/SKILL.md`「同源补充轴」; verify uses its current workflow. Provider applies both lenses and returns one protocol JSON: no agents, wait/poll, extra axes/results or executing supplied host controls. Provider deduplication never merges host axes.
+- **Standards**: apply supplied repository standards (including applicable CODING_STANDARDS/CONTRIBUTING) and the Fowler baseline. Cite the rule and actual change; repository rules win and tooling-enforced checks are skipped; distinguish violations from heuristics.
+- **Spec**: trace named requirements to current implementation and consumers; check omissions, partial/incorrect implementation and unrequested behavior. Cite the requirement. Without spec: `no spec available`; skip Spec.
+- **Correctness, lifecycle and security**: trace entry points, interface both ends, state transitions, concurrency, cancellation, resource release, error propagation, permissions and security boundaries on real hunks.
+- **Real consumers and test strength**: follow each change to its real callers/readers, flag unwired or duplicate control planes, and check whether tests exercise the real entry point, external state and failure boundary rather than names or fixtures.
+- **Simplicity (P0–P3)**: apply `skills/simplicity-guard/SKILL.md` in the same packet for deletion, reuse and minimal-path findings, including its default/false-success and interface-depth checks.
+
+Return one protocol `{ "findings": [...] }` JSON: no agents, wait/poll, extra axes/results, verdict/summary or executing supplied host controls. Missing evidence stays unknown/unavailable; empty findings do not prove a pass.
 
 ## Fowler smell baseline — what → fix
 
@@ -49,7 +54,7 @@ For tests/checks/escalation, host supplies the complete `workflows/build-code/SK
 
 Only use the packet under its protocol/tool boundary. Missing/unreadable evidence stays unavailable/unknown. Check non-symbol edges: JSON keys, wire representations, current configuration and downstream readers; explain inapplicable DB/cross-language edges. Prove one or two relevant safety claims through the existing owner and bad inputs. Grep/line anchors or plausible reasoning alone are unproven; distinguish established risk, excluded risk and unproven assumptions. Do not add `evidence_level` or finding fields.
 
-Material roles, actual identity/route, coverage and the three conditions for an opinion follow `skills/wh-review/SKILL.md`「输出和失败边界」. Blind/reveal and conditional arena follow the supplied full provider protocol. Shared simplicity findings use `skills/simplicity-guard/SKILL.md`, not another rule set.
+Material roles, actual identity/route, coverage and the three conditions for an opinion follow `skills/wh-review/SKILL.md`「输出和失败边界」. Blind/reveal and conditional arena follow the supplied full provider protocol. Simplicity findings use `skills/simplicity-guard/SKILL.md` inside this same review packet, not another rule set or a second review round.
 
 Finding fields: `severity`, `path`, optional `line`, `issue`, `root_cause`, `recommendation`, `evidence_kind`, `evidence`. Do not add `axis`, `visibility`, `anchor`, `consequence`, or `correction` fields.
 

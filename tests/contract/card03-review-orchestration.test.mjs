@@ -158,19 +158,19 @@ describe("ordinary current diff scope",()=>{
 });
 describe("ORACLE-SKL-003 runner reviewer skills follow stage-skill-plan.json", () => {
   const plan = JSON.parse(readRepo("skills/wh-review/stage-skill-plan.json"));
-  for (const stage of ["build-plan", "build-code", "verify-code"]) {
+  for (const stage of ["build-code"]) {
     it(`${stage} instructions name exactly the plan required_skills`, () => {
       const required = plan.stages[stage].required_skills;
       const text = reviewInstructionsFor(stage);
       for (const name of required) expect(text).toContain(`skills/${name}/SKILL.md`);
-      if (stage === "build-plan")
-        expect(required).toEqual(["review", "simplicity-guard", "plan-eng-review"]);
-      else expect(text).not.toContain("skills/plan-eng-review/SKILL.md");
+      expect(required).toEqual(["simplicity-guard", "review"]);
+      expect(text).not.toContain("skills/plan-eng-review/SKILL.md");
     });
   }
 
-  it("keeps the source-defined build-plan default reviewer lenses", () => {
-    expect(plan.stages["build-plan"].required_skills).toEqual(["review", "simplicity-guard", "plan-eng-review"]);
+  it("keeps the single same-source build-code reviewer lenses", () => {
+    expect(plan.stages).not.toHaveProperty("build-plan");
+    expect(plan.stages["build-code"].required_skills).toEqual(["simplicity-guard", "review"]);
   });
 });
 

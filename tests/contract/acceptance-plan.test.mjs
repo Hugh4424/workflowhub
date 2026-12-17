@@ -78,7 +78,7 @@ describe('ORACLE-ACCEPT-PLAN', () => {
       expect(text, path).toMatch(/无[^\n]*尝试[^\n]*ref[^\n]*不得[^\n]*incomplete/);
       expect(text, path).toContain('最终报告逐条列缺口');
     }
-    const workflow = read('workflows/build-plan/SKILL.md');
+    const workflow = read('skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md');
     expect(workflow).toMatch(/^7\.[^\n]*七字段[^\n]*缺一项不得开工/m);
     expect(workflow).toMatch(/^9\.[^\n]*七字段[^\n]*incomplete/m);
   });

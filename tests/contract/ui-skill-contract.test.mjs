@@ -177,7 +177,7 @@ test("UI support skills declare their real stage consumers without a parallel UI
     assert.ok(typeof entry.update_policy === "string" && entry.update_policy.length > 0, `${skillName}: update policy missing`);
   }
 
-  const buildPlanDependencies = yaml.load(read("workflows/build-plan/skill-deps.yaml"));
+  const buildPlanDependencies = yaml.load(read("skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"));
   assert.equal(buildPlanDependencies.stage, "build-plan");
   for (const [skillName, trigger] of [
     ["project-norm-init", "ui_scope_existing_project_baseline"],
@@ -493,7 +493,7 @@ function p5Fixture() {
 function assertP5BundleDelivery(packageRoot) {
   const resolved = resolveSkillPackage({
     packageRoot,
-    manifestPath: "workflows/build-plan/skill-deps.yaml",
+    manifestPath: "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
     dependency: { name: "frontend-component-quality", path: "skills/frontend-component-quality/SKILL.md" },
   });
   const actual = resolved.resolved_bundle_paths.map(path => relative(dirname(resolved.resolved_skill_path), path).split(sep).join("/")).sort();
@@ -526,7 +526,7 @@ test("ORACLE-P5-CLOSURE rejects the 21-line summary and missing payload, then ac
 test("ORACLE-P5-BUNDLE rejects a deleted bundle item and reads a fixed rule through the real resolver", () => {
   const fixture = p5Fixture();
   try {
-    const manifest = join(fixture, "workflows/build-plan/skill-deps.yaml");
+    const manifest = join(fixture, "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml");
     mkdirSync(dirname(manifest), { recursive: true });
     writeFileSync(manifest, "stage: build-plan\n");
     for (const file of P5_BUNDLE_FILES) {

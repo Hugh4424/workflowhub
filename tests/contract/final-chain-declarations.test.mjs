@@ -29,11 +29,17 @@ describe('ORACLE-P1-DECLARATION', () => {
       expect(chain.LEVEL_APPLICABILITY[i+1]?.[level], `${level} ring ${i+1}`).toEqual({applicability:row[i],source:i<4||i===9?'level-declaration':'step-table'});
     }
   });
-  test('historical task without level section is undeclared complex', () => {
-    expect(chain.resolveLevel({decisionLog:'# Historical task\n'})).toMatchObject({value:'complex',declared:false,source:'fallback-complex',note:'级别未取得'});
+  test('historical task without level section stays pending without entering complex', () => {
+    expect(chain.resolveLevel({decisionLog:'# Historical task\n'})).toMatchObject({value:null,declared:false,source:'level-pending',note:'级别未取得',owner:'当前 make-decision 来源 owner'});
   });
   test('recommendation alone never creates a user selection', () => {
-    expect(chain.resolveLevel({decisionLog:'## 级别与路线\n推荐级别：normal\n用户选择：未答\n'})).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+    expect(chain.resolveLevel({decisionLog:'## 级别与路线\n推荐级别：normal\n用户选择：未答\n'})).toMatchObject({value:null,declared:false,source:'level-pending'});
+  });
+  test('ambiguous choice text stays pending instead of defaulting to complex', () => {
+    for (const answer of ['复杂或普通都可以', '看情况', '未答', '普通？']) {
+      const result = chain.resolveLevel({decisionLog:`## 级别与路线\n用户选择：${answer}\n原 ref：quality/evidence/choice.md\n`});
+      expect(result).toMatchObject({value:null,declared:false,source:'level-pending'});
+    }
   });
 });
 
@@ -103,32 +109,32 @@ describe('ORACLE-P1-DECLARATION complete source cases',()=>{
   // selection original itself can still undeclare a level.
   test('missing selection source cannot become a declaration',()=>{
     const input=declared('normal');delete input.levelDeclaration.source;
-    expect(chain.resolveLevel(input)).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+    expect(chain.resolveLevel(input)).toMatchObject({value:null,declared:false,source:'level-pending'});
   });
   test.each(['entrySource','facts'])('retired precondition %s no longer undeclares a real selection',key=>{
     const input=declared('normal');delete input.levelDeclaration[key];
     expect(chain.resolveLevel(input)).toMatchObject({value:'normal',declared:true,source:'level-declaration'});
   });
-  test.each([{readable:false},{safe:false},{verified:false}])('unreadable or unsafe source falls back: %j',invalid=>{
+  test.each([{readable:false},{safe:false},{verified:false}])('unreadable or unsafe source stays pending: %j',invalid=>{
     const input=declared('normal');input.levelDeclaration.source={...verifiedSource,...invalid};
-    expect(chain.resolveLevel(input)).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+    expect(chain.resolveLevel(input)).toMatchObject({value:null,declared:false,source:'level-pending'});
   });
   test('new recommendation does not overwrite old confirmed choice',()=>{
     const input=declared('small');input.decisionLog+='推荐级别：normal\n用户新答复：未答\n';
     input.levelDeclaration.recommendation='normal';
     expect(chain.resolveLevel(input)).toMatchObject({value:'small',declared:true});
   });
-  test('new confirmed choice replaces old; conflicting choice and new risk fall back',()=>{
+  test('new confirmed choice replaces old; conflicting choice and new risk stay pending',()=>{
     const changed=declared('normal');changed.levelDeclaration.history=[{selected:'small',confirmed:true,source:verifiedSource}];
     expect(chain.resolveLevel(changed)).toMatchObject({value:'normal',declared:true});
     for(const extra of [{conflict:true},{invalidatedByRisk:true}]){
       const input=declared('normal');Object.assign(input.levelDeclaration,extra);
-      expect(chain.resolveLevel(input)).toMatchObject({value:'complex',declared:false});
+      expect(chain.resolveLevel(input)).toMatchObject({value:null,declared:false,source:'level-pending'});
     }
   });
   test('empty, unknown and task nature are not route selections',()=>{
     for(const text of ['## 级别与路线\n','## 级别与路线\n用户选择：星际\n','## 级别与路线\n任务性质：普通任务\n']){
-      expect(chain.resolveLevel({decisionLog:text})).toMatchObject({value:'complex',declared:false});
+      expect(chain.resolveLevel({decisionLog:text})).toMatchObject({value:null,declared:false,source:'level-pending'});
     }
   });
 });
@@ -172,11 +178,11 @@ describe('ORACLE-P1-PREDICATE complete evidence cases',()=>{
       expect(chain.evaluateRing({...input,rings:{9:{...review,...invalid}}},9,normal).state).not.toBe('completed');
     }
   });
-  test('conflict and undeclared fallback are preserved in observable basis',()=>{
+  test('conflict and level-pending note are preserved in observable basis',()=>{
     const conflict=chain.evaluateRing(b(1,{...sha,conflict:'mismatched original'}),1,COMPLEX);
     expect(conflict.state).toBe('incomplete');expect(conflict.conflict).toBeTruthy();
-    const fallback=chain.evaluateRing(b(1,sha),1,{value:'complex',declared:false,source:'fallback-complex',note:'级别未取得'});
-    expect(JSON.stringify(fallback.basis)).toContain('级别未取得');expect(JSON.stringify(fallback.basis)).toContain('fallback-complex');
+    const pending=chain.evaluateRing(b(1,sha),1,{value:null,declared:false,source:'level-pending',note:'级别未取得'});
+    expect(JSON.stringify(pending.basis)).toContain('级别未取得 (level-pending)');
   });
   test('duplicate basis binds first original without upgrading strength',()=>{
     const result=chain.evaluateRing(b(1,{...sha,basis:[sha,{...sha,duplicate_of:'requirements.md'}]}),1,COMPLEX);
@@ -247,31 +253,36 @@ describe('ORACLE-P1-PREDICATE workflow real readback seam',()=>{
 
 // Additive TCR 124, independently read back in 125; spec §7.3 and AC-M1-2.
 describe('ORACLE-P1-PREDICATE explanatory basis evidence boundary', () => {
-  const fallback = {value:'complex',declared:false,source:'fallback-complex',note:'级别未取得'};
-  const allRings = bundle => Array.from({length:10},(_,i)=>chain.evaluateRing(bundle,i+1,fallback));
+  const pending = {value:null,declared:false,source:'level-pending',note:'级别未取得'};
+  const allRings = bundle => Array.from({length:10},(_,i)=>chain.evaluateRing(bundle,i+1,pending));
+  test('pending level evaluates rings without INVALID_LEVEL and never enters a route branch', () => {
+    expect(()=>chain.evaluateRing({},1,pending)).not.toThrow();
+    expect(()=>chain.evaluateRing({},1,{value:'unknown',declared:true})).toThrow(/INVALID_LEVEL|Unknown level/);
+    const steps=['small','normal','complex','planning'].map(r=>row(`workflows/make-decision/flows/${r}/steps.json`,'read',{route:r}));
+    expect(chain.evaluateWorkflowSteps({steps,evidence:[],level:pending,stageScope:null})).toEqual([]);
+    expect(chain.evaluateWorkflowSteps({steps,evidence:[],level:{value:null,declared:false},stageScope:null})).toEqual([]);
+  });
   test('completely missing originals keep explanations without evidence or coverage', () => {
     const results=allRings({});
     for(const result of results){
       expect(result.state).not.toBe('completed');
       expect(result.evidence_type).toBeNull();
       expect(result.basis.length).toBeGreaterThan(0);
-      expect(JSON.stringify(result.basis)).toContain('级别未取得');
-      expect(JSON.stringify(result.basis)).toContain('fallback-complex');
+      expect(JSON.stringify(result.basis)).toContain('级别未取得 (level-pending)');
       for(const explanation of result.basis){expect(explanation.evidence_level).toBeNull();expect(explanation.duplicate_of).toBeUndefined();}
     }
     expect(chain.summarize(results).metrics.attestation_coverage).toBe(0);
     const step=row('workflows/build-code/steps.json','implement',{stage:'build-code',route:'complex'});
-    const steps=chain.evaluateWorkflowSteps({steps:[step],evidence:[],level:fallback,stageScope:null});
-    expect(steps).toHaveLength(1);expect(steps[0].state).toBe('unavailable');
-    expect(chain.summarizeWorkflow(steps,{declared:['build-code'],actual:['build-code'],skipped:[],verified:true}).step_attestation_coverage).toBe(0);
+    const steps=chain.evaluateWorkflowSteps({steps:[step],evidence:[],level:pending,stageScope:null});
+    expect(steps).toEqual([]);
   });
-  test('one real original counts once and fallback explanations cannot inflate coverage', () => {
+  test('one real original counts once and pending explanations cannot inflate coverage', () => {
     const results=allRings(b(1,sha));
     expect(results[0]).toMatchObject({state:'completed',evidence_type:'file_sha256'});
     expect(results[0].basis.some(entry=>entry.evidence_level==='file_sha256')).toBe(true);
-    expect(JSON.stringify(results[0].basis)).toContain('级别未取得');
+    expect(JSON.stringify(results[0].basis)).toContain('级别未取得 (level-pending)');
     expect(chain.summarize(results).metrics.attestation_coverage).toBe(0.1);
-    const duplicated=results.map(result=>({...result,basis:[...result.basis,{evidence_level:null,notes:['级别未取得','fallback-complex']},{evidence_level:null,notes:['级别未取得','fallback-complex']}]}));
+    const duplicated=results.map(result=>({...result,basis:[...result.basis,{evidence_level:null,notes:['级别未取得 (level-pending)']},{evidence_level:null,notes:['级别未取得 (level-pending)']}]}));
     expect(chain.summarize(duplicated).metrics.attestation_coverage).toBe(0.1);
     const removed=allRings({});
     expect(removed[0].state).not.toBe('completed');
@@ -306,14 +317,21 @@ describe('ORACLE-P1-PREDICATE reviewed regression boundaries',()=>{
 
 // TCR156 A/B/D independently accepted159; C requires separate160 review.
 describe('ORACLE-P1-PREDICATE producer route and failure boundaries',()=>{
- test.each(['small','normal','complex','planning'])('root and actual flows are mutually exclusive for %s',route=>{
+ test.each(['small','normal','planning'])('active flows select only their own flow table for %s',route=>{
   const root=row('workflows/make-decision/steps.json','load-context',{route:undefined});
   const flows=['small','normal','planning'].map(value=>row('workflows/make-decision/flows/'+value+'/steps.json','load-context',{route:value}));
-  const expected=route==='complex'?root:flows.find(step=>step.route===route);
+  const expected=flows.find(step=>step.route===route);
   const chosen=chain.evaluateWorkflowSteps({steps:[root,...flows],evidence:[],level:{value:route,declared:true},stageScope:null});
   const single=chain.evaluateWorkflowSteps({steps:[expected],evidence:[],level:{value:route,declared:true},stageScope:null});
   expect(single.map(r=>[r.source,r.step_slug])).toEqual([[expected.source,'load-context']]);
   expect(chosen.map(r=>[r.source,r.step_slug])).toEqual([[expected.source,'load-context']]);
+ });
+ test('historical declared complex still matches old root-table facts read-only, while undeclared never does',()=>{
+  const root=row('workflows/make-decision/steps.json','load-context',{route:undefined});
+  const normal=row('workflows/make-decision/flows/normal/steps.json','entry-route');
+  const chosen=chain.evaluateWorkflowSteps({steps:[root,normal],evidence:[],level:COMPLEX,stageScope:null});
+  expect(chosen.map(r=>[r.source,r.step_slug])).toEqual([['workflows/make-decision/steps.json','load-context']]);
+  expect(chain.evaluateWorkflowSteps({steps:[root,normal],evidence:[],level:{value:'complex',declared:false,source:'fallback-complex'},stageScope:null})).toEqual([]);
  });
  test('missing owner preserves verified target failure rather than discarding it',()=>{
   const step=row('workflows/build-code/steps.json','implement',{stage:'build-code',route:'complex',owner_ref:null});
@@ -333,7 +351,7 @@ describe('ORACLE-P1-DECLARATION latest sourced selection',()=>{
   input.levelDeclaration.source=newSource;input.levelDeclaration.history=[{selected:'small',confirmed:true,source:oldSource},{selected:'normal',confirmed:true,source:newSource}];
   expect(chain.resolveLevel(input)).toMatchObject({value:'normal',declared:true,source:'level-declaration'});
   const stale={...input,levelDeclaration:{...input.levelDeclaration,selected:'small',source:oldSource}};
-  expect(chain.resolveLevel(stale)).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+  expect(chain.resolveLevel(stale)).toMatchObject({value:null,declared:false,source:'level-pending'});
  });
 });
 
@@ -365,7 +383,7 @@ describe('ORACLE-P1-DECLARATION latest choice source binding',()=>{
   const unanswered=declared('small');unanswered.decisionLog+='推荐级别：normal\n用户新答复：未答\n';unanswered.levelDeclaration.recommendation='normal';
   expect(chain.resolveLevel(unanswered)).toMatchObject({value:'small',declared:true});
   const invalid=chain.resolveLevel(missing);
-  expect(invalid).toMatchObject({value:'complex',declared:false,source:'fallback-complex',note:'级别未取得'});
+  expect(invalid).toMatchObject({value:null,declared:false,source:'level-pending',note:'级别未取得'});
   expect(invalid.reasons.length).toBeGreaterThan(0);expect(invalid.owner).toBeTruthy();
  });
 });
@@ -379,39 +397,27 @@ describe('ORACLE-P1-DECLARATION minimal log without entry facts',()=>{
     expect(chain.resolveLevel(minimal(value)))
       .toMatchObject({value,declared:true,source:'level-declaration'});
   });
-  test('missing original ref falls back to complex',()=>{
+  test('missing original ref stays level-pending',()=>{
     expect(chain.resolveLevel({decisionLog:'## 级别与路线\n用户选择：small\n'}))
-      .toMatchObject({value:'complex',declared:false});
+      .toMatchObject({value:null,declared:false,source:'level-pending'});
   });
-  // Card deviation, recorded and reasoned (see P1/T001 evidence red.output + note):
-  // `resolveLevel` is a pure module with no fs access, so at THIS seam
-  // `quality/evidence/choice.md` and `quality/evidence/does-not-exist.md` are the
-  // same bytes-shape. Asserting「one readable, one not」here would be mutually
-  // exclusive with the four positive cases above. Readability is owned one layer
-  // down: `levelInput` really reads the ref and sets `source.verified`, and
-  // `resolveLevel` refuses any declaration whose selection original is not
-  // safely readable. Readability is produced one layer down (`levelInput` really
-  // reads the ref and sets `source.verified`); this pure function only enforces
-  // the declared verification flag. This is the branch that belongs here.
-  test('unreadable original ref falls back to complex',()=>{
+  // Readability is owned one layer down: `levelInput` really reads the ref and
+  // sets `source.verified`, and `resolveLevel` refuses any declaration whose
+  // selection original is not safely readable.
+  test('unreadable original ref stays level-pending',()=>{
     const unreadable={ref:'quality/evidence/does-not-exist.md',safe:false,readable:false,verified:false};
     expect(chain.resolveLevel({
       decisionLog:'## 级别与路线\n用户选择：small\n原 ref：quality/evidence/does-not-exist.md\n',
       levelDeclaration:{selected:'small',confirmed:true,source:unreadable},
-    })).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+    })).toMatchObject({value:null,declared:false,source:'level-pending'});
     for(const broken of [{safe:false},{readable:false},{verified:false}]){
       expect(chain.resolveLevel({
         decisionLog:'## 级别与路线\n用户选择：small\n原 ref：quality/evidence/choice.md\n',
         levelDeclaration:{selected:'small',confirmed:true,source:{...verifiedSource,...broken}},
-      }), JSON.stringify(broken)).toMatchObject({value:'complex',declared:false});
+      }), JSON.stringify(broken)).toMatchObject({value:null,declared:false,source:'level-pending'});
     }
   });
-  // KNOWN GAP (recorded, not asserted as desired behaviour): at this seam the
-  // pure reader cannot tell a readable ref from an unreadable one, because it has
-  // no filesystem access and both refs are absent from the repo. Readability is
-  // enforced at `levelInput`, where `final-chain-negatives` covers
-  // 「source failure unreadable-ref」. Kept as a separate test with `todo` so the
-  // gap stays visible instead of being enshrined as a passing expectation.
+  // Readability itself is enforced at `levelInput`, covered by final-chain-negatives.
   test.todo('log-only ref readability is enforced at the levelInput seam, not in resolveLevel');
   // F12: an exported pure reader must not declare a level when the log carries no
   // user-choice line at all, even if a caller hands it a plausible declaration.
@@ -420,18 +426,144 @@ describe('ORACLE-P1-DECLARATION minimal log without entry facts',()=>{
     expect(chain.resolveLevel({
       decisionLog:'## 级别与路线\n原 ref：quality/evidence/choice.md\n',
       levelDeclaration:{selected:'small',confirmed:true,source:safe},
-    })).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});
+    })).toMatchObject({value:null,declared:false,source:'level-pending'});
   });
   // F15: 「- 原 ref：」must belong to the choice line. A ref hanging under a
   // recommendation line is not this choice's provenance and must not declare.
   test('original ref under a recommendation line does not bind to the choice',()=>{
     expect(chain.resolveLevel({
       decisionLog:'## 级别与路线\n- 用户选择：small\n- 推荐级别：normal\n- 原 ref：quality/evidence/rec.md\n',
-    })).toMatchObject({value:'complex',declared:false});
+    })).toMatchObject({value:null,declared:false,source:'level-pending'});
   });
-  test('recommended line instead of choice falls back to complex',()=>{
+  test('recommended line instead of choice stays level-pending',()=>{
     expect(chain.resolveLevel({decisionLog:
       '## 级别与路线\n推荐级别：small\n原 ref：quality/evidence/choice.md\n'}))
-      .toMatchObject({value:'complex',declared:false});
+      .toMatchObject({value:null,declared:false,source:'level-pending'});
+  });
+});
+
+
+describe('ORACLE-PR5-PHASE-RED phase-scoped steps and declared target RED', () => {
+  const NORMAL = { value: 'normal', declared: true, source: 'level-declaration' };
+  const BUILD_CODE = 'workflows/build-code/steps.json';
+  const OWNER = 'workflows/build-code/SKILL.md#方法';
+  const buildStep = (slug, extra = {}) => ({
+    source: BUILD_CODE, step_slug: slug, stage: 'build-code', route: 'normal',
+    owner_ref: OWNER, applicability: 'required', human_required: true, program_required: true, ...extra,
+  });
+  const capture = (output, exit_code = 1, extra = {}) => ({
+    evidence_type: 'command_exit', command: 'npx --no-install vitest run tests/p2.test.mjs',
+    exit_code, ref: 'quality/tests/p2-red.json', readable: true, verified: true, output, ...extra,
+  });
+  const human = (phase, extra = {}) => ({
+    ref: `quality/evidence/${phase}-human.json`, readable: true, verified: true, source: BUILD_CODE,
+    step_slug: 'write-red-tests', reader: 'independent reader', inputs: `phases/${phase}.md`,
+    observation: 'read declared RED output', criteria_ref: OWNER, conclusion: 'completed', limits: [], phase, ...extra,
+  });
+  const evaluate = (evidence) => chain.evaluateWorkflowSteps({
+    steps: [buildStep('write-red-tests', { phase: 'P1', declared_oracles: ['ORACLE-PR5-P1'] }),
+      buildStep('write-red-tests', { phase: 'P2', declared_oracles: ['ORACLE-PR5-P2'] })],
+    evidence, level: NORMAL, stageScope: { declared: ['build-code'], actual: ['build-code'], verified: true },
+  });
+
+  test('P1 GREEN and P2 declared expected RED complete independently on the same source+step_slug', () => {
+    const rows = evaluate([
+      { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') },
+      { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: capture('FAIL ORACLE-PR5-P2\nAssertionError: expected output to exist'), human: human('P2') },
+    ]);
+    expect(rows.map((row) => [row.phase, row.state])).toEqual([['P1', 'completed'], ['P2', 'completed']]);
+    expect(rows[0].program[0].target_failed).not.toBe(true);
+    expect(rows[1].program[0]).toMatchObject({ target_failed: true, reason: 'expected_red' });
+    const metrics = chain.summarizeWorkflow(rows, { declared: ['build-code'], actual: ['build-code'], verified: true });
+    expect(metrics).toMatchObject({ step_attestation_denominator: 2, step_attestation_numerator: 2, step_attestation_coverage: 1 });
+  });
+
+  test('missing P2 original leaves only P2 incomplete or unavailable while P1 stays completed', () => {
+    const p1 = { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') };
+    const redOnly = evaluate([p1]);
+    expect(redOnly.map((row) => [row.phase, row.state])).toEqual([['P1', 'completed'], ['P2', 'unavailable']]);
+    const withoutHuman = evaluate([p1, { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: capture('FAIL ORACLE-PR5-P2') }]);
+    expect(withoutHuman.map((row) => [row.phase, row.state])).toEqual([['P1', 'completed'], ['P2', 'unavailable']]);
+  });
+
+  test('generic AssertionError, import/syntax crash, other steps, and unverified captures stay incomplete', () => {
+    const p1 = { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') };
+    for (const bad of [
+      capture('AssertionError: expected 1 to be 2'),
+      capture('Error [ERR_MODULE_NOT_FOUND]: Cannot find package\nORACLE-PR5-P2'),
+      capture('SyntaxError: Unexpected token\nORACLE-PR5-P2'),
+      capture('command not found: vitest\nORACLE-PR5-P2'),
+      capture('FAIL ORACLE-PR5-P2', 1, { timed_out: true }),
+      capture('FAIL ORACLE-PR5-P2', 1, { signal: 'SIGTERM' }),
+      capture('FAIL ORACLE-PR5-P2', 1, { truncated: true }),
+    ]) {
+      const rows = evaluate([p1, { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: bad, human: human('P2') }]);
+      expect(rows[0].state).toBe('completed');
+      expect(rows[1].state).toBe('incomplete');
+      expect(rows[1].program[0].target_failed).not.toBe(true);
+    }
+    const wrongStep = chain.evaluateWorkflowSteps({
+      steps: [buildStep('run-tests', { phase: 'P2', declared_oracles: ['ORACLE-PR5-P2'] })],
+      evidence: [{ source: BUILD_CODE, step_slug: 'run-tests', phase: 'P2', program: capture('FAIL ORACLE-PR5-P2'), human: human('P2', { step_slug: 'run-tests' }) }],
+      level: NORMAL, stageScope: null,
+    });
+    expect(wrongStep[0].state).toBe('incomplete');
+  });
+
+  test('steps without Phase identity keep phase:null and one row per source+step_slug', () => {
+    const rows = chain.evaluateWorkflowSteps({ steps: [buildStep('run-tests')], evidence: [], level: NORMAL, stageScope: null });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ source: BUILD_CODE, step_slug: 'run-tests', phase: null, state: 'unavailable' });
+  });
+
+  test('target AssertionError REDs mentioning ENOENT, SyntaxError, or TypeError complete as expected_red', () => {
+    const p1 = { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') };
+    for (const output of [
+      'AssertionError: expected error.code to be ENOENT, got EACCES\nORACLE-PR5-P2',
+      'AssertionError [ERR_ASSERTION]: expected SyntaxError to be thrown\nORACLE-PR5-P2',
+      'AssertionError [ERR_ASSERTION]: Missing expected exception (TypeError): ORACLE-PR5-P2 target assertion',
+    ]) {
+      const rows = evaluate([p1, { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: capture(output), human: human('P2') }]);
+      expect(rows.map((row) => row.state)).toEqual(['completed', 'completed']);
+      expect(rows[1].program[0]).toMatchObject({ target_failed: true, reason: 'expected_red', matched_oracle: 'ORACLE-PR5-P2' });
+    }
+  });
+
+  test('uncaught runtime crashes that print the ORACLE token stay command_crash and incomplete', () => {
+    const p1 = { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') };
+    for (const output of [
+      'not ok 1 - ORACLE-PR5-P2 target\n  error: TypeError: Cannot read properties of undefined (reading x)',
+      'ReferenceError: missingBinding is not defined\nORACLE-PR5-P2',
+      'Error: ENOENT: no such file or directory, open \'/missing\'\nORACLE-PR5-P2',
+      'spawnSync vitest ENOENT\nORACLE-PR5-P2',
+    ]) {
+      const rows = evaluate([p1, { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: capture(output), human: human('P2') }]);
+      expect(rows.map((row) => row.state)).toEqual(['completed', 'incomplete']);
+      expect(rows[1].program[0].target_failed).not.toBe(true);
+      expect(rows[1].limits.join(' ')).toContain('命令/环境/导入/语法崩溃');
+    }
+  });
+
+  test('card_task_id separates steps and evidence sharing one Phase while null keeps Phase-level compatibility', () => {
+    const steps = [buildStep('write-red-tests', { phase: 'P1', card_task_id: 'T001', declared_oracles: ['ORACLE-T1'] }),
+      buildStep('write-red-tests', { phase: 'P1', card_task_id: 'T002', declared_oracles: ['ORACLE-T2'] })];
+    const humanFor = (cardTaskId, oracle) => ({ ...human('P1'), card_task_id: cardTaskId, observation: `read ${oracle}` });
+    const rows = chain.evaluateWorkflowSteps({
+      steps,
+      evidence: [
+        { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', card_task_id: 'T001', program: capture('AssertionError: expected 1 to be 2\nORACLE-T1'), human: humanFor('T001', 'ORACLE-T1') },
+        { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', card_task_id: 'T002', program: capture('AssertionError: expected 1 to be 2\nORACLE-T2'), human: humanFor('T002', 'ORACLE-T2') },
+      ],
+      level: NORMAL, stageScope: null,
+    });
+    expect(rows.map((row) => [row.card_task_id, row.state])).toEqual([['T001', 'completed'], ['T002', 'completed']]);
+    const metrics = chain.summarizeWorkflow(rows, { declared: ['build-code'], actual: ['build-code'], verified: true });
+    expect(metrics.declared_steps).toEqual([
+      { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', card_task_id: 'T001' },
+      { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', card_task_id: 'T002' },
+    ]);
+    expect(metrics).toMatchObject({ step_attestation_denominator: 2, step_attestation_numerator: 2, step_attestation_coverage: 1 });
+    const legacy = chain.evaluateWorkflowSteps({ steps: [buildStep('write-red-tests', { phase: 'P1', declared_oracles: ['ORACLE-T1'] })], evidence: [], level: NORMAL, stageScope: null });
+    expect(legacy[0].card_task_id).toBeNull();
   });
 });

@@ -45,13 +45,7 @@
       "note": "三格为指向档；当前三个既有入口只读方向卡/阶段卡，任务卡这三格尚无读取入口；不在 P2 造第四校验器。"
     }
   },
-  "dependency_gaps": {
-    "decision-maker → unit-kernel": {
-      "missing": "skills/catalog.yaml 的 decision-maker 条目未登记 dependency_closure 指向 skills/unit-kernel/references/unit-fields.json",
-      "owner": "P3/P4",
-      "note": "skills/catalog.yaml 不在 P2 写集；单搬 decision-maker 目前得到具名错误并以 2 退出，不裸栈。"
-    }
-  },
+  "dependency_gaps": {},
   "command_receipt_fields": {
     "source": "runtime/interface/run-command.mjs:306-312",
     "note": "执行结果单复用 captureCommand 的现有回执，不新增结果单对象或 schema；下列名称都是回执已有字段。",
@@ -124,7 +118,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「一句话结果」格，判存在、非空，并按判据档拒整句空话"
         },
         {
@@ -136,7 +130,7 @@
           "action": "以 --report 读阶段卡复算档：查命令/退出码/证据路径与首改文件/符号，缺则点名"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -163,7 +157,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「对应需求」格，判存在、非空，并按判据档拒整句空话"
         },
         {
@@ -171,7 +165,7 @@
           "action": "检查版本化收敛包时读方案卡十一格，只核「对应需求」格是否在场"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -194,7 +188,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「现状缺口」格，判存在、非空，并按判据档拒整句空话"
         },
         {
@@ -202,7 +196,7 @@
           "action": "检查方案卡十一格时只核「现状缺口」格是否在场"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -224,7 +218,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「方案与取舍」格，判存在、非空，并按判据档拒整句空话；不判方案好坏"
         },
         {
@@ -236,7 +230,7 @@
           "action": "以 --report 读阶段卡复算档：查命令/退出码/证据路径与首改文件/符号，缺则点名"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -259,7 +253,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「边界」格，判存在、非空，并按判据档拒整句空话"
         },
         {
@@ -267,7 +261,7 @@
           "action": "检查版本化收敛包时读方案卡十一格，只核「边界」格是否在场"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -296,7 +290,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「数据与状态」格，判存在、非空，并按判据档拒整句空话"
         },
         {
@@ -308,7 +302,7 @@
           "action": "检查方案卡十一格时只核「数据与状态」格是否在场"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -335,7 +329,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「验收」格，逐项核通过条件、失败条件、反例、证据四个标签是否有内容，并按判据档拒整句空话"
         },
         {
@@ -347,7 +341,7 @@
           "action": "以 --report 读阶段卡复算档：查命令/退出码/证据路径与首改文件/符号，缺则点名"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -374,7 +368,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「风险与回退」格，判存在、非空，并按判据档拒整句空话"
         },
         {
@@ -382,7 +376,7 @@
           "action": "检查方案卡十一格时只核「风险与回退」格是否在场"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -408,7 +402,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「未决」格，判存在、非空，并按判据档拒整句空话"
         },
         {
@@ -416,7 +410,7 @@
           "action": "检查方案卡十一格时只核「未决」格是否在场"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -444,7 +438,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「配套与影响」格，逐项核配套调整、配套迁移、配套移除、影响范围四个标签是否在场，并按判据档拒整句空话"
         },
         {
@@ -456,7 +450,7 @@
           "action": "以 --report 读阶段卡复算档：查命令/退出码/证据路径与首改文件/符号，缺则点名"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         },
         {
@@ -482,7 +476,7 @@
       ],
       "readers": [
         {
-          "path": "skills/decision-maker/scripts/validate-card.mjs",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
           "action": "校验方向卡正文时读「白话复述」格，判存在、非空，并按判据档拒整句空话，且拒绝未解释的内部编号"
         },
         {
@@ -490,7 +484,7 @@
           "action": "检查方案卡十一格时只核「白话复述」格是否在场"
         },
         {
-          "path": "skills/decision-maker/templates/card.md",
+          "path": "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
           "action": "方向卡作者照模板填该格时只读到占位与字典指针；字段语义与精度回字典"
         }
       ]

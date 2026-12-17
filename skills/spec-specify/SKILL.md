@@ -5,7 +5,7 @@ description: 按一处标准交出完整 post-cohort spec：产品正文、四�
 
 # Spec Specify
 
-读者：build-plan 的规格作者、下游实施者与独立验收读者。
+读者：make-decision 普通与小改动路线的共享稿规格作者、下游实施者与独立验收读者。
 产出：一份 `spec.md`，含产品正文、四个实质节与唯一 Appendix A；第一动作是读 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」，再从本节判路线。
 
 <a id="post-cohort-specification-contract"></a>
@@ -13,7 +13,7 @@ description: 按一处标准交出完整 post-cohort spec：产品正文、四�
 
 ## 这份规格方法负责什么？
 
-post-cohort 的 `spec.md` 同时承载产品行为与全局实现设计，由 build-plan 调用本方法产出；全局设计不另交 spec-plan。
+post-cohort 的 `spec.md` 同时承载产品行为与全局实现设计，由 make-decision 普通与小改动路线的受托共享稿编写者调用本方法产出；Phase 写法归 spec-plan。
 产品目标归 PRD 与 `decision-log.md`，本方法只承接已确认的转译与设计约束。
 每个 Phase 只写自己的实现增量，`phases/index.md` 只作纯指针，执行事实留在 Phase 与 task owner；pre-cohort 的 `plan.md`、`tasks.md` 与旧材料只读，本方法不改任何旧 reader 的既有输入。
 `spec.md` 拥有的正文逐项列全，防漏也防第二份账本：问题与范围、场景与状态、PFACT、FR、AC、架构方案、已核代码锚点、接口、全局写面边界、依赖图、验证策略、影响、风险与未决问题。
@@ -32,7 +32,7 @@ post-cohort 的 `spec.md` 同时承载产品行为与全局实现设计，由 bu
 
 ### 步 2：核输入、写入目标与产出形状
 
-调用者只给材料内容与允许写的 `spec.md` 目标，不给隐式任务身份或工作区发现合同；只写授权的 `spec.md`，缺输入或目标不安全要显式失败。
+调用者只给材料内容与允许写的 `spec.md` 目标，不给隐式任务身份或工作区发现合同；只写授权的 `spec.md`，缺输入或目标不安全要显式失败。make-decision 普通与小改动路线的共享骨架与包增量合并由主会话派出的受托共享稿编写者独占写入，包作者（spec-maker）只写本包 `spec-delta-<包>.md` 草案，不改共享 `spec.md`、`decision-log.md` 或 `phases/index.md`。
 材料包是方便读取的子集，不是快照或哈希授权；承载结论的来源缺失记 `unavailable` 与具体缺口。
 `content_profile` 未知按不支持输入显式报错，这是内容错误，不是新 schema 或运行时门。
 新写 `spec.md` 带一份可再生的非权威材料导航：节、摘要与读取时点。
@@ -180,7 +180,7 @@ Phase 内未产生的 Task 明确写「待该作者」，不伪造任务号。
 
 ## 完整规格就绪后作者做什么？
 
-本技能独立承担完整产物时，作者在交最终件前执行 `skills/wh-review/SKILL.md#author-review-dispatch`：`materials.unit=spec-specify`、`stage=build-plan`，合同取 `skills/wh-review/contracts/phase.md` 的规格单元分支，输入是完整当前 spec 正文（含唯一 Appendix A）、所属意图、确认决定与原始来源、真实供件上下文。
+现役 make-decision 由包作者执行 `skills/wh-review/SKILL.md#author-review-dispatch`：`materials.unit=spec-maker`、`stage=make-decision`、`review_track=detail`，合同取 `skills/wh-review/contracts/phase.md` 的 spec-maker 单元分支，输入含本包规格增量（含 Appendix A 增量）、完整十一格卡、意图与路线；历史 `unit=spec-specify` 与 `stage=build-plan` 已退役，只读原件在 `skills/legacy/2026-12-14-original/`。
 作者先同批发出审查，再逐来源打开原件、修复并交六项摘要，主会话只收件；不可用与未覆盖照实披露，字段齐备、自查或阶段审查均不替单元审。
 仅提供写法／局部增量时交原作者随同一对象审查，不递归新开周期；实际产物与调用身份须与共用映射相符。
 

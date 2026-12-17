@@ -1660,7 +1660,7 @@
       ],
       "named_data_readers": [
         "workflows/make-decision/SKILL.md",
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md"
       ],
       "delete_condition": "五阶段主会话不再消费，或 final-chain 直接提供同等清单并改接全部消费者时删除。",
@@ -2578,15 +2578,18 @@
       "role": "production",
       "responsibility": "finding 处置值语义（本文件）",
       "owner": "B4/P5 / MT-1-057",
-      "consumer": "当前直接模块消费者：tools/cli/stage-runtime.mjs —— :40 import deriveSeriousReviewPause 与 validateRiskAcceptance，:1996 调 deriveSeriousReviewPause、:2000 调 validateRiskAcceptance（P9/P11 风险接受已接真实收口点）；其余导出 isActionableSeriousFinding、canonicalReviewFindings、validateReportableFindingDispositions、buildRiskAcceptance 按原保留职责仅可人读／显式调用，不新增未来 actor",
+      "consumer": "当前直接模块消费者：tools/cli/stage-runtime.mjs（terminalAssessmentQuality 调 validateReviewFindingDispositions）与 runtime/task/final-chain-runner.mjs（普通/小改动环 9 Phase 聚合调 validateReviewFindingDispositions 与 findingLocatorMatches）；tools/cli/dispatch-package.mjs 调 validateReportableFindingDispositions；其余导出按原保留职责仅可人读／显式调用，不新增未来 actor",
       "module_consumers": [
-        "tools/cli/stage-runtime.mjs"
+        "tools/cli/stage-runtime.mjs",
+        "runtime/task/final-chain-runner.mjs",
+        "tools/cli/dispatch-package.mjs"
       ],
       "named_data_readers": [
         "tests/stage-risk-acceptance.test.mjs",
-        "tests/contract/terminal-risk-acceptance.test.mjs"
+        "tests/contract/terminal-risk-acceptance.test.mjs",
+        "tests/contract/terminal-chain.test.mjs"
       ],
-      "delete_condition": "当场可判条件（不因本表产生许可或未来消费）：归档决定日志 specs/archive/workflowhub-review-efficiency-20261007/decision-log.md:740 的 037 决定节所列 F-003/F-006（同文件 :130）判死判活冲突由 owner 重新判死，且 tools/cli/stage-runtime.mjs 的 deriveSeriousReviewPause 与 validateRiskAcceptance 调用改接到具名替代、tests/stage-risk-acceptance.test.mjs 与 tests/contract/terminal-risk-acceptance.test.mjs 同批改断言并过独立审查后删除；7 个导出 isActionableSeriousFinding、canonicalReviewFindings、validateReportableFindingDispositions、deriveSeriousReviewPause、buildRiskAcceptance、validateRiskAcceptance、validateRiskAcceptanceSet 即随同处理，717/720 disposition 为 null 的历史事实只读保留",
+      "delete_condition": "当场可判条件（不因本表产生许可或未来消费）：归档决定日志 specs/archive/workflowhub-review-efficiency-20261007/decision-log.md:740 的 037 决定节所列 F-003/F-006（同文件 :130）判死判活冲突由 owner 重新判死，且 tools/cli/stage-runtime.mjs 与 runtime/task/final-chain-runner.mjs 的 validateReviewFindingDispositions 调用改接到具名替代、tests/stage-risk-acceptance.test.mjs、tests/contract/terminal-risk-acceptance.test.mjs 与 tests/contract/terminal-chain.test.mjs 同批改断言并过独立审查后删除；9 个导出 isActionableSeriousFinding、canonicalReviewFindings、validateReportableFindingDispositions、deriveSeriousReviewPause、buildRiskAcceptance、validateRiskAcceptance、validateRiskAcceptanceSet、findingLocatorMatches、validateReviewFindingDispositions 即随同处理，717/720 disposition 为 null 的历史事实只读保留",
       "retention_basis": "MT-1-057 / NARROW；P5/T007 已把风险接受接进收口消费者，原“零非测试消费者”判断不再成立"
     },
     {
@@ -3144,12 +3147,12 @@
       "role": "production",
       "responsibility": "同左",
       "owner": "B3/P4 / MT-3-005",
-      "consumer": "无当前直接模块消费者；按原保留职责仅可人读／显式调用，不新增未来 actor",
+      "consumer": "仅供显式诊断与历史审查结果解读的人读；现役 build-code 同源审查由 skills/review/SKILL.md 与 skills/simplicity-guard/SKILL.md 在同一冻结 packet 承接，无活动阶段依赖。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml"
       ],
-      "delete_condition": "remove when build-code终末 and all explicit callers retire the Architect-Code-Review contract",
+      "delete_condition": "当显式诊断与历史结果解读需求经独立验证的替代完整承接后，由方法维护者删除。",
       "retention_basis": "MT-3-005 / NARROW"
     },
     {
@@ -3159,10 +3162,10 @@
       "role": "production",
       "responsibility": "技能加载",
       "owner": "B5/P6 / MT-3-006",
-      "consumer": "无当前直接模块消费者；按原保留职责仅可人读／显式调用，不新增未来 actor",
+      "consumer": "仅供显式诊断与历史结果解读的便携包清单；不进入现役 build-code/make-decision 阶段依赖闭包。",
       "module_consumers": [],
       "named_data_readers": [],
-      "delete_condition": "remove with retirement of the Architect-Code-Review skill and its build-code终末 consumer",
+      "delete_condition": "随 skills/architect-code-review/SKILL.md 一同退役时删除。",
       "retention_basis": "MT-3-006 / NARROW"
     },
     {
@@ -3341,7 +3344,7 @@
         "skills/catalog.yaml",
         "skills/reuse-registry.md",
         "tests/contract/ui-skill-contract.test.mjs",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "MT-3-014 / NARROW"
@@ -3514,7 +3517,7 @@
       "named_data_readers": [
         "skills/catalog.yaml",
         "skills/reuse-registry.md",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "MT-3-017 / NARROW"
@@ -3881,7 +3884,7 @@
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "MT-3-030 / NARROW"
@@ -3924,7 +3927,7 @@
       "named_data_readers": [
         "skills/catalog.yaml",
         "tests/contract/card03-review-orchestration.test.mjs",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "MT-3-031 / NARROW"
@@ -4065,7 +4068,7 @@
         "skills/catalog.yaml",
         "tests/contract/ocr-review-contract-bundle.test.mjs",
         "tools/cli/stage-runtime.mjs",
-        "workflows/build-plan/skill-deps.yaml",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
         "skills/wh-review/scripts/review-materials.mjs",
         "skills/decision-log/SKILL.md",
         "AGENTS.md"
@@ -4111,7 +4114,7 @@
       "named_data_readers": [
         "skills/catalog.yaml",
         "workflows/build-code/skill-deps.yaml",
-        "workflows/build-plan/skill-deps.yaml",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
         "workflows/make-decision/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
@@ -4167,7 +4170,7 @@
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "MT-3-039 / NARROW"
@@ -4196,7 +4199,7 @@
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "MT-3-041 / NARROW"
@@ -4281,7 +4284,7 @@
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "MT-3-049 / NARROW"
@@ -4345,8 +4348,8 @@
         "skills/catalog.yaml",
         "workflows/build-code/SKILL.md",
         "workflows/build-code/skill-deps.yaml",
-        "workflows/build-plan/SKILL.md",
-        "workflows/build-plan/skill-deps.yaml",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
         "workflows/make-decision/SKILL.md",
         "workflows/make-decision/skill-deps.yaml"
       ],
@@ -4437,7 +4440,7 @@
         "skills/catalog.yaml",
         "skills/test-routing-advisor/skill-bundle.json",
         "workflows/build-code/skill-deps.yaml",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "既有保留生产路径；本次仅归位说明"
@@ -4482,7 +4485,7 @@
       "named_data_readers": [
         "skills/catalog.yaml",
         "skills/testing-system-blueprint/skill-bundle.json",
-        "workflows/build-plan/skill-deps.yaml"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
       "retention_basis": "既有保留生产路径；本次仅归位说明；P4方法采用既有owner，无新增runtime/schema/双写；无当前consumer且经独立审查替代后退役"
@@ -4513,8 +4516,8 @@
         "skills/catalog.yaml",
         "skills/reuse-registry.md",
         "tests/contract/ui-skill-contract.test.mjs",
-        "workflows/build-plan/skill-deps.yaml",
-        "workflows/build-plan/SKILL.md"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md"
       ],
       "delete_condition": "C02 P2迁名至对应project-norm-init路径，真实caller与bundle迁接后旧文件退出；历史来源不改。",
       "retention_basis": "MT-3-062 保留职责；当前 C01 ADR-C01-014 / spec FR-C01-001 / P3 T003 将旧双正文 producer 替换为八类定位/接线。新项目 q20 缺真实输入保持 incomplete；固定外源引用不授权 copy/install/vendor。五 UI trigger 字面原位保留，reader/catalog 全迁仍分别由 P4/P6 承接。"
@@ -4555,7 +4558,7 @@
         "skills/catalog.yaml",
         "skills/wh-review/scripts/review-materials.mjs",
         "workflows/build-code/skill-deps.yaml",
-        "workflows/build-plan/skill-deps.yaml",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
         "workflows/make-decision/skill-deps.yaml"
       ],
       "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
@@ -5353,52 +5356,6 @@
       "retention_basis": "MT-3-138 / NARROW"
     },
     {
-      "source": "workflows/build-plan/SKILL.md",
-      "destination": "workflows/build-plan/SKILL.md",
-      "status": "retain",
-      "role": "production",
-      "responsibility": "宿主读（纯方法说明）",
-      "owner": "B2/P3 / MT-3-126",
-      "consumer": "无当前直接模块消费者；按原保留职责仅可人读／显式调用，不新增未来 actor",
-      "module_consumers": [],
-      "named_data_readers": [
-        "skills/catalog.yaml"
-      ],
-      "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
-      "retention_basis": "MT-3-126 / NARROW"
-    },
-    {
-      "source": "workflows/build-plan/skill-deps.yaml",
-      "destination": "workflows/build-plan/skill-deps.yaml",
-      "status": "retain",
-      "role": "production",
-      "responsibility": "同 125；显式两family依赖承接当前SKILL经project-norm-init本地整包节读取的11方法，非新方法/新schema。",
-      "owner": "B2/P3 / MT-3-128",
-      "consumer": "无当前直接模块消费者；按原保留职责仅可人读／显式调用，不新增未来 actor；stage-skill-runtime实际按manifest解析，现publisher与localPayload沿相同完整bundle承接。",
-      "module_consumers": [],
-      "named_data_readers": [
-        "tests/contract/ui-skill-contract.test.mjs"
-      ],
-      "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
-      "retention_basis": "MT-3-128 / NARROW"
-    },
-    {
-      "source": "workflows/build-plan/steps.json",
-      "destination": "workflows/build-plan/steps.json",
-      "status": "retain",
-      "role": "production",
-      "responsibility": "同 124",
-      "owner": "B2/P3 / MT-3-127",
-      "consumer": "无当前直接模块消费者；按原保留职责仅可人读／显式调用，不新增未来 actor",
-      "module_consumers": [],
-      "named_data_readers": [
-        ".planning/2026-09-09-build-spec-and-build-plan/findings.md",
-        ".planning/2026-09-09-build-spec-and-build-plan/progress.md"
-      ],
-      "delete_condition": "原保留职责已退役且全部当前真实消费者改接后删除；不因本表产生许可或未来消费",
-      "retention_basis": "MT-3-127 / NARROW"
-    },
-    {
       "source": "workflows/make-decision/SKILL.md",
       "destination": "workflows/make-decision/SKILL.md",
       "status": "retain",
@@ -5445,9 +5402,9 @@
       "destination": "workflows/make-decision/steps.json",
       "status": "retain",
       "role": "production",
-      "responsibility": "复杂N6十五步与三套本地子flow路径的可读清单；仅第8步路由表述改变，不增步骤执行器。",
+      "responsibility": "make-decision 三档（small/normal/planning）路由与共用步骤（common_steps）薄根表；步骤清单由各 flows/<level>/steps.json 分表持有，根表不再存复杂 15 步。",
       "owner": "make-decision workflow owner；N8/P5唯一持笔，后继P6串行承接",
-      "consumer": "runtime/stage/stage-skill-runtime.mjs 的 loadStageSkillStepManifest 读取复杂清单；宿主按flows指针读对应子流程；tests/contract/make-decision-flows.test.mjs核原slug/产物与路径。",
+      "consumer": "tools/cli/check-stage-steps.mjs 与 runtime/task/final-chain-runner.mjs 先按档位选中 flows.<level>.steps 分表再合并 common_steps；runtime/task/task-store.mjs 从 common_steps 读取收口交接指针；tests/contract/make-decision-flows.test.mjs 核路由与共用声明。",
       "module_consumers": [],
       "named_data_readers": [
         ".planning/2026-09-09-build-spec-and-build-plan/build-code-P2-phase-card.md",
@@ -6297,7 +6254,7 @@
         "skills/knowledge-graph/SKILL.md",
         "skills/knowledge-graph/skill-bundle.json",
         "workflows/make-decision/SKILL.md",
-        "workflows/build-plan/SKILL.md"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md"
       ],
       "delete_condition": "同职责由经独立审查的现有方法完整承接且上述当前caller和bundle已迁接后，由知识方法owner同批删除附件及指针；历史证据保留。",
       "retention_basis": "C02 P1/T001批准新增的唯一参考方法；窄扩既有知识方法，不采用Design-wiki运行时、独立网站或候选存储。登记不证明独立语义验收已执行。"
@@ -6471,7 +6428,7 @@
       ],
       "named_data_readers": [
         "workflows/make-decision/SKILL.md",
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md"
       ],
       "delete_condition": "职责被正式替代且全部真实consumer改接后删除；历史原件保留",
@@ -6795,19 +6752,6 @@
       "responsibility": "N4 unslop：人读跨语言表面痕迹并保意义，不作评分或风格门；固定来源/许可唯一回catalog n4-unslop",
       "owner": "N4 P5 T017 / spec-specify",
       "consumer": "Read current decision D003 paragraph and propose meaning-preserving surface edit under WR001.；输出按 Reference-only counts/no gate/no scoring conditions retained; style guidance only. 核，记录真实首验/负例，登记本身不是通过。",
-      "module_consumers": [],
-      "named_data_readers": [],
-      "delete_condition": "该方法消费者由独立审查替代承接且零当前消费时由原owner退役登记；保来源与历史原件。",
-      "retention_basis": "当前目标与调用处已实读；仅既有方法增量/复用，无新技能或控制面。"
-    },
-    {
-      "source": "workflows/build-plan/SKILL.md",
-      "destination": "workflows/build-plan/SKILL.md",
-      "status": "retain",
-      "role": "production",
-      "responsibility": "N4 build-the-lever：手工独立oracle与worker产物逐项对照；worker不改自身验收契约/保留标签，标签回真实产物，不冻全树；固定来源/许可唯一回catalog n4-build-the-lever",
-      "owner": "N4 P5 T017 / build-plan",
-      "consumer": "现build-plan/Phase作者读127独立AI手工标签并比较089/093 worker输出，核127/133未改；标签错配/改标签计TP负例必须被独立判明；原件/负例逐项核，不以登记代验收。",
       "module_consumers": [],
       "named_data_readers": [],
       "delete_condition": "该方法消费者由独立审查替代承接且零当前消费时由原owner退役登记；保来源与历史原件。",
@@ -8228,7 +8172,7 @@
       "consumer": "make-decision 规划路线有稿前置记录、build-plan 设计准备、build-code 实施与终末独立验收的 UI 且合法可读设计源 reader；具体输入/产物/错误沿原技能和各当前 Phase，不新增 public 入口。",
       "module_consumers": [],
       "named_data_readers": [
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md"
       ],
       "delete_condition": "经独立审查的替代完整承接真实consumer、迁接现deps/bundle且无当前消费者后由原owner同批退役；历史task原件不删覆。",
@@ -8246,7 +8190,7 @@
         "tests/contract/design-source-extraction-collect.test.mjs"
       ],
       "named_data_readers": [
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md",
         "tests/contract/c09-design-source-actions.test.mjs"
       ],
@@ -8263,7 +8207,7 @@
       "consumer": "build-plan设计准备、build-code实施、build-code终末独立验收的UI且合法可读设计源reader；具体输入/产物/错误沿原技能和各当前Phase，不新增public入口。",
       "module_consumers": [],
       "named_data_readers": [
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md"
       ],
       "delete_condition": "经独立审查的替代完整承接真实consumer、迁接现deps/bundle且无当前消费者后由原owner同批退役；历史task原件不删覆。",
@@ -8279,7 +8223,7 @@
       "consumer": "build-plan设计准备、build-code实施、build-code终末独立验收的UI且合法可读设计源reader；具体输入/产物/错误沿原技能和各当前Phase，不新增public入口。",
       "module_consumers": [],
       "named_data_readers": [
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md"
       ],
       "delete_condition": "经独立审查的替代完整承接真实consumer、迁接现deps/bundle且无当前消费者后由原owner同批退役；历史task原件不删覆。",
@@ -9547,7 +9491,7 @@
       "consumer": "workflows/build-plan与workflows/build-code作者按新指针构造plan，collect-design-source.mjs读取；模板只作形状例不代真实任务输入",
       "module_consumers": [],
       "named_data_readers": [
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md"
       ],
       "delete_condition": "唯一职责由经独立验证的现有consumer承接且原引用迁移后由原owner删除；无永久兼容桥",
@@ -9563,7 +9507,7 @@
       "consumer": "workflows/build-plan与workflows/build-code作者按新指针构造plan，collect-design-source.mjs读取；模板只作形状例不代真实任务输入",
       "module_consumers": [],
       "named_data_readers": [
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md"
       ],
       "delete_condition": "唯一职责由经独立验证的现有consumer承接且原引用迁移后由原owner删除；无永久兼容桥",
@@ -9707,7 +9651,7 @@
         "runtime/stage/stage-skill-runtime.mjs"
       ],
       "named_data_readers": [
-        "workflows/build-plan/skill-deps.yaml",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
         "workflows/build-code/skill-deps.yaml",
         "skills/catalog.yaml"
       ],
@@ -9789,7 +9733,7 @@
       "module_consumers": [],
       "named_data_readers": [
         "skills/design-source-extraction/SKILL.md",
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md",
         "tests/contract/design-port-flow.test.mjs"
       ],
@@ -9883,7 +9827,7 @@
         "tests/contract/design-port-judgment.test.mjs"
       ],
       "named_data_readers": [
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md"
       ],
       "delete_condition": "经独立审查的替代完整承接真实consumer、迁接现deps/bundle且无当前消费者后由原owner同批退役；历史task原件不删覆。",
@@ -10057,7 +10001,7 @@
       "named_data_readers": [
         "skills/spec-plan/SKILL.md",
         "skills/spec-plan/templates/phase-template.md",
-        "workflows/build-plan/SKILL.md"
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md"
       ],
       "delete_condition": "本具名职责经独立验证由既有替代完整承接且当前消费者均改接后删除；历史原件与冻结失败保留。",
       "retention_basis": "C10 P1 T001 声明的唯一新增测试；写集见 phases/P1-scratch-lifecycle.md；不新增阶段、公共命令或持久控制面。"
@@ -10630,50 +10574,16 @@
       "role": "production",
       "responsibility": "三类单元卡的同源字段字典：十一个通用字段、方向卡/任务卡/阶段卡的判据/复算/指向精度矩阵、旧别名与真实读者；机器只查形状，字段语义正文只此一处，模板只留指针。",
       "owner": "unit-kernel 字段作者；精度映射的来源记录见 specs/delivery-quality-plan-20261123/decision-log.md:260-265，本字典自称唯一机器权威",
-      "consumer": "skills/decision-maker/scripts/validate-card.mjs 校验包卡字段并按方向卡判据档拒绝空话；tools/cli/check-stage-steps.mjs 读方案卡十一格与验收四件；tools/cli/check-stage-quality.mjs 以 --report 按阶段卡分派精度并报告形状事实。",
+      "consumer": "tools/cli/check-stage-steps.mjs 读方案卡十一格与验收四件；tools/cli/check-stage-quality.mjs 以 --report 按阶段卡分派精度并报告形状事实；历史包卡校验器 validate-card.mjs 只读存于 skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs。",
       "module_consumers": [],
       "named_data_readers": [
-        "skills/decision-maker/scripts/validate-card.mjs",
+        "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs",
         "tools/cli/check-stage-steps.mjs",
         "tools/cli/check-stage-quality.mjs"
       ],
       "replacement": "替代三张模板与三个既有入口里各自散落的字段名、旧别名与精度副本；字段语义与三卡精度此后只由本文件承接，模板与入口只留指针。",
       "delete_condition": "三张模板与三个既有检查入口的真实读者全部改读另一份经独立验证的同源字典后，才由字段作者删除本文件；不得以内联字段表、模板副本或第二份精度映射替代。",
       "retention_basis": "delivery-quality-plan-20261123 包 2 与 AC-QUAL-002；只证同源字典与形状检查，不证独立读者能据字段完成下一步。任务卡的来源/方案与取舍/配套与写集三处指向档暂无读取入口，具名缺口 owner=P3/P4；P3 已把 decision-maker 的 dependency_closure 登记到本字典。"
-    },
-    {
-      "source": "skills/phase-maker/SKILL.md",
-      "destination": "skills/phase-maker/SKILL.md",
-      "status": "add",
-      "role": "production",
-      "responsibility": "build-plan 第 6 步的拆卡与回读契约：拆 Phase 边界、每卡首读符号与首改路径、目标失败、写集前后写者与失败恢复；完整写作方法仍归 spec-plan。",
-      "owner": "phase-maker 方法维护者（P3 唯一实施者）",
-      "consumer": "workflows/build-plan/steps.json 第 6 步的 skill 声明与 tools/cli/check-stage-steps.mjs 的锚/读取校验；下游独立实施读者按卡复读。",
-      "module_consumers": [],
-      "named_data_readers": [
-        "skills/catalog.yaml",
-        "workflows/build-plan/steps.json",
-        "tools/cli/check-stage-steps.mjs"
-      ],
-      "delete_condition": "build-plan 第 6 步不再消费该入口，且经独立验证的替代完整承接其拆卡与回读契约后，由方法维护者删除。",
-      "retention_basis": "delivery-quality-plan-20261123 包 3 / AC-QUAL-003；只证真实技能入口、锚与读取回执，不证拆卡语义或下游实施效果。"
-    },
-    {
-      "source": "skills/phase-maker/skill-bundle.json",
-      "destination": "skills/phase-maker/skill-bundle.json",
-      "status": "add",
-      "role": "production",
-      "responsibility": "phase-maker 的便携包清单，列全本技能目录下随包运行的文件。",
-      "owner": "phase-maker 方法维护者（P3 唯一实施者）",
-      "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与实际调用者；只列本技能文件。",
-      "module_consumers": [
-        "runtime/adapters/local-skill-resolver.mjs"
-      ],
-      "named_data_readers": [
-        "skills/catalog.yaml"
-      ],
-      "delete_condition": "phase-maker 退役或不再随包分发时，与 SKILL.md 同批删除。",
-      "retention_basis": "delivery-quality-plan-20261123 包 3；便携包只证明文件闭包，不证方法质量。"
     },
     {
       "source": "skills/task-maker/SKILL.md",
@@ -10774,7 +10684,7 @@
       "named_data_readers": [
         "skills/project-norm-init/SKILL.md",
         "skills/norm-sync/SKILL.md",
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md",
         "tests/contract/rule-tables.test.mjs"
       ],
@@ -10822,7 +10732,7 @@
       "module_consumers": [],
       "named_data_readers": [
         "AGENTS.md",
-        "workflows/build-plan/SKILL.md",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
         "workflows/build-code/SKILL.md",
         "workflows/make-decision/SKILL.md"
       ],
@@ -10970,7 +10880,7 @@
       ],
       "named_data_readers": [
         "workflows/make-decision/steps.json",
-        "workflows/build-plan/steps.json",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json",
         "workflows/build-code/steps.json"
       ],
       "delete_condition": "声明步覆盖改由经独立验证的同一职责替代实现承接、core 与 CLI 两 consumer 迁移后由原 owner 删除；历史证据保留。",
@@ -10990,7 +10900,7 @@
       "named_data_readers": [
         "workflows/make-decision/steps.json",
         "workflows/make-decision/flows/normal/steps.json",
-        "workflows/build-plan/steps.json",
+        "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json",
         "workflows/build-code/steps.json"
       ],
       "delete_condition": "声明步证据生产者由经独立验证的同一职责替代实现承接且全部调用者迁移后删除；已写入 facts 条目保留为历史事实。",
@@ -11568,7 +11478,7 @@
       "named_data_readers": [
         "runtime/distribution/runner-release.mjs",
         "workflows/make-decision/flows/complex/SKILL.md",
-        "skills/decision-maker/templates/package-context.md",
+        "skills/unit-kernel/templates/package-context.md",
         "skills/run-phase/references/parallel-and-cursor.md",
         "tests/contract/p8-phase-dispatch.test.mjs",
         "tests/contract/p8-unit-reflection-dispatch.test.mjs",
@@ -11578,7 +11488,7 @@
         "tests/contract/role-dispatch-and-receipts.test.mjs"
       ],
       "delete_condition": "当且仅当经独立验证的替代派发入口承接全部四档设计与 Phase 三角色 brief/回执生成、且现有调用方与测试全部迁走并由原 owner 确认后删除。",
-      "retention_basis": "原 skills/decision-maker/scripts/dispatch.mjs 为跨 make-decision 与 build-code 的宿主 CLI 入口；移入 tools/cli/ 并纳入 RUNNER_ENTRYPOINTS，不再打进 decision-maker skill-bundle。"
+      "retention_basis": "原 skills/decision-maker/scripts/dispatch.mjs 为跨 make-decision 与 build-code 的宿主 CLI 入口；移入 tools/cli/ 并纳入 RUNNER_ENTRYPOINTS，不再打进 decision-maker skill-bundle。；2026-12-18 decision-maker 随 PR-9 退役，历史复杂角色模板只读指向 skills/legacy/2026-12-14-original/skills/decision-maker/。"
     },
     {
       "source": "skills/solution-research/SKILL.md",
@@ -12702,6 +12612,41 @@
       "named_data_readers": [],
       "delete_condition": "对应审查同步与分片合同退役，或经独立审查的替代合同测试完整承接全部场景后由测试 owner 删除；历史 RED 与失败原件保留",
       "retention_basis": "Task 2 已确认修复方案（2026-12-17）：同一冻结材料清单、>300 KiB 自动分片、单文件 4 MiB 上限改分片、spec-maker unit 路由、delivery_surface 只判审时可读事实；创建登记不证明通过"
+    },
+    {
+      "source": "skills/decision-maker/templates/package-context.md",
+      "destination": "skills/unit-kernel/templates/package-context.md",
+      "status": "move",
+      "role": "production",
+      "responsibility": "上下文包模板：原件指针与一句意图、供件缺件、派发输入六键与规划供件合同。",
+      "owner": "unit-kernel 维护者（PR-9 迁入）",
+      "consumer": "tools/cli/dispatch-package.mjs、tools/cli/check-stage-steps.mjs、skills/spec-maker、skills/task-maker、skills/run-phase、skills/task-breakdown 与 make-decision/build-code 参考文档。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "workflows/make-decision/references/context.md",
+        "workflows/build-code/references/phase-roles.md",
+        "skills/spec-maker/SKILL.md"
+      ],
+      "replacement": "原 skills/decision-maker/templates/package-context.md 随 decision-maker 退役迁入 unit-kernel，供现役单元继续消费。",
+      "delete_condition": "当 dispatch-package.mjs 与全部现役读者改读经独立验证的替代模板后删除。",
+      "retention_basis": "PR-9（2026-12-18）：保留现役派发与冷读合同，避免发布闭包丢失现役模板。"
+    },
+    {
+      "source": "skills/decision-maker/templates/cold-read.md",
+      "destination": "skills/unit-kernel/templates/cold-read.md",
+      "status": "move",
+      "role": "production",
+      "responsibility": "冷读记录模板：同源审者未参与写作声明、六问原文与复读栏。",
+      "owner": "unit-kernel 维护者（PR-9 迁入）",
+      "consumer": "workflows/make-decision/flows/small/SKILL.md 小改动冷读六问与 tests/contract/p4-review-cadence.test.mjs 只读回放。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "workflows/make-decision/flows/small/SKILL.md",
+        "tests/contract/p4-review-cadence.test.mjs"
+      ],
+      "replacement": "原 skills/decision-maker/templates/cold-read.md 随 decision-maker 退役迁入 unit-kernel，供现役单元继续消费。",
+      "delete_condition": "当 dispatch-package.mjs 与全部现役读者改读经独立验证的替代模板后删除。",
+      "retention_basis": "PR-9（2026-12-18）：保留现役派发与冷读合同，避免发布闭包丢失现役模板。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

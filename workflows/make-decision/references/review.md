@@ -12,7 +12,7 @@
   `convergence_card` 在完整十一格与逐格映射后附本包 Phase 全文，两路必须读同版，不拿摘要或路径冒充。
   首卡回读另留原答。
 - 规划由每包 task-maker 用 `skills/wh-review/contracts/unit-section.md` 审完整任务和对应地图行、真实答复，走 `unit=task-maker`、`surface=unit/task-maker`、`stage=build-prd`、`review_kind=build_prd`。这是审查请求身份，不另启 build-prd。
-- 复杂路线按[逐包审](convergence.md#package)和 wh-review 的 `unit/decision-maker` 合同供完整决策卡。
+- 历史复杂路线的 `unit/decision-maker` 已随 decision-maker 退役，只读历史合同见 `skills/legacy/2026-12-14-original/`。
 
 异源执行者从认证工作树执行 `node tools/cli/stage-runtime.mjs review --action=record`，工具不在工作树时脚本用安装根绝对路径。
 按真实身份传 `--stage`、`--project`、`--task`、`--task-path` 与 `--input`，输入为 `{request:{stage,surface,materials,...}}`，分轨及审查种类依所属合同。
@@ -29,7 +29,7 @@
 ## <a id="business-document-review"></a>业务文档两段审
 
 仅普通、规划。
-逐包由单元作者按[单元审查](#unit-review)执行，整套由共享文件写主组织，独立判者分开取原件。
+逐包由单元作者按[单元审查](#unit-review)执行，普通整套由受托共享稿编写者组织，规划整套由主会话组织，独立判者分开取原件。
 阶段 `direction` 和 `detail` 输入依 `skills/wh-review/contracts/make-decision.md`。
 取舍用 simplicity-guard 镜头，选中产品或设计面才取 plan-ceo-review 或 plan-design-review。
 下一消费者读真实原件，作者读回不能代替接收。

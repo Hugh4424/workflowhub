@@ -100,3 +100,11 @@ N6 已把 `make-decision` 改成三段式（立骨架→逐模块五段→收口
 
 **本记录只固化事实与代价，不替 owner 选路。**
 未定档前，不得把「环 9 已收口」写进任何完成声明。
+
+---
+
+## F4 处置记录（2026-12-18，PR-5）
+
+PR-5 按上表 **Option B** 处置：允许小改动每个 Phase 复用既有 `materials.md#small-write` 入口（`stage-runtime run --action=execute --stage=build-code`，输入 `phase_progress: {phase_id, task_id}`）写入本 Phase 的 `build-code` 游标行，实施前与记录本 Phase 审查前该行须在 `facts.jsonl` 可读。
+小改动仍在 `make-decision` 内交付，不另跑 build-code 阶段；环 9 继续读既有 `-build-code-phase-pN.json` 路径，零新增审查读取路径，未写游标行的 Phase 仍以 `REVIEW_PHASE_ROW_MISSING` 拒绝。
+本条取代原 Consequences 的「阶段事实仍只有一行 make-decision；不写 build-code 阶段行」对小改动逐 Phase 游标的限制；Option A 与 Option C 未采用。

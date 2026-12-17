@@ -49,12 +49,9 @@ const CARD_SECTIONS = [
 const ACTIONS = ["机械自检", "贴卡要点", "同源＋异源两路审", "落正本"];
 const STAGES = [
   ["workflows/make-decision/SKILL.md", "make-decision"],
-  ["workflows/build-plan/SKILL.md", "build-plan"],
   ["workflows/build-code/SKILL.md", "build-code"],
 ];
 const UNIT_SKILLS = [
-  ["skills/decision-maker/SKILL.md", "decision-maker"],
-  ["skills/phase-maker/SKILL.md", "phase-maker"],
   ["skills/task-maker/SKILL.md", "task-maker"],
   ["skills/spec-maker/SKILL.md", "spec-maker"],
   ["skills/run-phase/SKILL.md", "run-phase"],

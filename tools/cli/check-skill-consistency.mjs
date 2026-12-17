@@ -319,7 +319,7 @@ export function checkSkillConsistency(root) {
     for (const track of ["direction", "detail"]) compare("make-decision", track,
       manifest.contracts?.["make-decision"]?.required_skills_by_track?.[track],
       plan.stages?.["make-decision"]?.tracks?.[track]?.required_skills);
-    for (const stage of [STAGE.BUILD_PLAN, STAGE.BUILD_CODE]) compare(stage, null,
+    for (const stage of [STAGE.BUILD_CODE]) compare(stage, null,
       manifest.contracts?.[stage]?.required_skills, plan.stages?.[stage]?.required_skills);
     // build-prd remains a live review identity for planning-task review, not a
     // current workflow stage; its skills must not inflate stage usage.

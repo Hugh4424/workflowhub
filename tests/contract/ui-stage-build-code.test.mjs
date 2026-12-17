@@ -218,7 +218,7 @@ function checkBuildCodeUi({ method, design, terminal, phase, steps, pack, deps, 
     const keys = [...Object.keys(base), 'required_evidence'];
     if (row.step_id >= 2 && row.step_id <= 9) keys.push('skill');
     if (row.step_id === 2) keys.push('required_inputs');
-    if (row.step_id === 12) keys.push('closeout_handoff_ref', 'closeout_phase_dispatch_ref');
+    if (row.step_id === 12) keys.push('closeout_phase_dispatch_ref');
     if (JSON.stringify(Object.keys(row).sort()) !== JSON.stringify(keys.sort())) {
       gaps.push(`steps.json 第 ${row.step_id} 项键集合改变`);
     }

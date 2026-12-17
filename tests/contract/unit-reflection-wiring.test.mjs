@@ -34,7 +34,7 @@ describe('ORACLE-UNIT-REFLECTION 单元复盘接线', () => {
     expect(hasHeading(path, '## 单元模式：单元复盘记录'), `${path} 缺整行标题「## 单元模式：单元复盘记录」`).toBe(true);
   });
 
-  it.each(['task-maker', 'phase-maker', 'run-phase', 'decision-maker'])(
+  it.each(['task-maker', 'run-phase'])(
     'skills/%s/SKILL.md 有「收尾：单元复盘记录」节',
     name => {
       const path = `skills/${name}/SKILL.md`;
@@ -66,9 +66,7 @@ describe('ORACLE-UNIT-REFLECTION 单元复盘接线', () => {
 });
 
 const STEP_TABLES = [
-  { stage: 'build-plan', count: 12 },
   { stage: 'build-code', count: 12 },
-  { stage: 'make-decision', count: 15 },
 ];
 
 describe('ORACLE-UNIT-REFLECTION 三份步骤表的关闭步口径', () => {
@@ -78,7 +76,7 @@ describe('ORACLE-UNIT-REFLECTION 三份步骤表的关闭步口径', () => {
     expect(manifest.steps.at(-1).observable_result, `${path} 的关闭步缺「单元复盘是Phase内动作」`).toContain('单元复盘是Phase内动作');
   });
 
-  it('三份步骤表的步骤数与末步 step_slug 不变', () => {
+  it('现役 build-code 步骤表步骤数与末步 step_slug 不变，build-plan 已退役', () => {
     const counts = {};
     for (const { stage, count } of STEP_TABLES) {
       const path = `workflows/${stage}/steps.json`;
@@ -87,6 +85,6 @@ describe('ORACLE-UNIT-REFLECTION 三份步骤表的关闭步口径', () => {
       expect(manifest.steps.at(-1).step_slug, `${path} 末步 step_slug 应保持 closeout`).toBe('closeout');
       counts[stage] = manifest.steps.length;
     }
-    expect(counts).toEqual({ 'build-plan': 12, 'build-code': 12, 'make-decision': 15 });
+    expect(counts).toEqual({ 'build-code': 12 });
   });
 });

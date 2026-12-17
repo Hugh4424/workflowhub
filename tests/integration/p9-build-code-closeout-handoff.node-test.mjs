@@ -1,7 +1,7 @@
 // P9/T032 — ORACLE-P9-COST-READING / closeout-handoff-required.
-// Every stage closeout step declares the same handoff pointer, and the publisher
-// reads that declaration before it publishes. A declaration that is missing or
-// only names a task-original ref cannot produce a handoff.
+// Stages that publish an outbound handoff declare its pointer and the publisher
+// verifies it before writing; normal/small build-code closeout declares no
+// outbound handoff and goes straight to stage-close on per-Phase conclusions.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -11,7 +11,8 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const STAGES = ["make-decision", "build-plan", "build-prd", "build-code"];
+const POINTER_STAGES = ["build-plan"];
+const STAGES = ["make-decision", "build-plan", "build-code"];
 const roots = [];
 test.after(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -20,16 +21,25 @@ const BODY = "# 阶段交接\n\n阶段复盘｜晋升：单元复盘进派发→
 function manifest(stage) {
   return JSON.parse(readFileSync(join(ROOT, `workflows/${stage}/steps.json`), "utf8"));
 }
-function closeoutOf(stage) {
-  const steps = manifest(stage).steps;
+function closeoutOf(stage, flow = "normal") {
+  const root = manifest(stage);
+  const steps = root.steps ?? JSON.parse(readFileSync(join(ROOT, root.flows[flow].steps), "utf8")).steps;
   return steps.find((step) => step.step_slug === "closeout") ?? steps.at(-1);
+}
+function buildCodePublishManifest() {
+  const value = manifest("build-code");
+  const step = closeoutOf("build-code");
+  value.steps.find((item) => item.step_id === step.step_id).closeout_handoff_ref = {
+    kind: "handoff_pointer", uri_or_path: "quality/evidence/p9/build-code-handoff.json",
+  };
+  return value;
 }
 function write(root, ref, body) {
   const abs = join(root, ref);
   mkdirSync(join(abs, ".."), { recursive: true });
   writeFileSync(abs, body);
 }
-function fixture() {
+function fixture(stage = "build-code") {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "p9-closeout-")));
   roots.push(root);
   writeFileSync(join(root, "task.json"), `${JSON.stringify({
@@ -41,11 +51,11 @@ function fixture() {
   write(root, "main-agent-cost.md", [
     "| 记录时间(UTC) | 阶段 | from(UTC) | until(UTC) | 起点来源 | 窗口状态 | 任务墙钟(ms) | 会话跨度和(ms) | 轮次内并集(ms) | 等待(ms) | 输入(token) | 输出(token) | 缓存读(token) | 缓存写(token) | 推理(token) | DSH步骤(次) | Codex响应项(次) | 轮次(次) | 工具调用(次) | 子代理调用(次) | 命令调用(次) | 宿主实际注入(byte) | 审查provider上报(原口径) | 当前材料(byte) | 来源refs | 会话明细与累计点 | 缺报与错误 |",
     `| ${Array(27).fill("---").join(" | ")} |`,
-    "| 2026-11-29T01:10:00.000Z | build-code | 2026-11-29T00:00:00.000Z | 2026-11-29T01:05:00.000Z | quality/evidence/start.json#seq=1 | available | 3600000 | 3600000 | 3500000 | 100000 | 1000 | 200 | not_reported:none | not_reported:none | not_reported:none | 12 | not_reported:not_codex | 3 | 30 | 4 | 40 | not_reported:no_authoritative_host_injection_source | not_reported:no_new_report_in_window | not_reported:build_prd_material_refs_not_supplied | [] | [] | [] |",
+    `| 2026-11-29T01:10:00.000Z | ${stage} | 2026-11-29T00:00:00.000Z | 2026-11-29T01:05:00.000Z | quality/evidence/start.json#seq=1 | available | 3600000 | 3600000 | 3500000 | 100000 | 1000 | 200 | not_reported:none | not_reported:none | not_reported:none | 12 | not_reported:not_codex | 3 | 30 | 4 | 40 | not_reported:no_authoritative_host_injection_source | not_reported:no_new_report_in_window | not_reported:build_prd_material_refs_not_supplied | [] | [] | [] |`,
     "",
   ].join("\n"));
   const row = {
-    record_kind: "stage", task_id: "p9-closeout-task", stage: "build-code", source: "p9 fixture",
+    record_kind: "stage", task_id: "p9-closeout-task", stage, source: "p9 fixture",
     created_at: "2026-11-29T01:30:00.000Z", review_origin: "not_run",
     review_result_ref: { value: null, reason: "no review result recorded" }, finding_dispositions: [],
     spec_analyze: { value: {
@@ -64,9 +74,9 @@ function fixture() {
   };
   writeFileSync(join(root, "facts.jsonl"), `${JSON.stringify(row)}\n`);
   mkdirSync(join(root, "quality/evidence/handoff"), { recursive: true });
-  write(root, "quality/evidence/p9/build-code-handoff.json", `${JSON.stringify({
+  write(root, `quality/evidence/p9/${stage}-handoff.json`, `${JSON.stringify({
     kind: "handoff_pointer",
-    handoff_path: "quality/evidence/handoff/build-code-handoff.md",
+    handoff_path: `quality/evidence/handoff/${stage}-handoff.md`,
     handoff_sha256: sha(Buffer.from(BODY)),
     fifth_line_ref: "quality/evidence/reflection/unit-2026-11-29-001-p8-unit.md#三组只读行",
     cost_line_ref: "main-agent-cost.md#L3",
@@ -75,8 +85,11 @@ function fixture() {
   return root;
 }
 
-test("closeout-handoff-required: 四个阶段收口步骤各声明同一交接指针", () => {
-  for (const stage of STAGES) {
+test("closeout-handoff-required: 活跃规划阶段保留交接指针，build-code 第 12 步不再声明 closeout_handoff_ref", () => {
+  for (const stage of STAGES.filter((name) => !POINTER_STAGES.includes(name))) {
+    assert.equal(closeoutOf(stage).closeout_handoff_ref, undefined, `${stage} 收口步骤不再声明对外 handoff 指针`);
+  }
+  for (const stage of POINTER_STAGES) {
     const step = closeoutOf(stage);
     const pointer = step.closeout_handoff_ref;
     assert.ok(pointer, `${stage} 收口步骤（第 ${step.step_id} 步）必须在 closeout_handoff_ref 声明交接指针`);
@@ -92,10 +105,10 @@ test("closeout-handoff-required: 发布入口读到指针才放行，三负例�
   const module = await import(pathToFileURL(join(ROOT, "runtime/task/task-store.mjs")).href);
   assert.equal(typeof module.assertStageHandoffPublish, "function", "closeout-handoff-required: task-store 缺 assertStageHandoffPublish（P9/T030 未交付）");
   const root = fixture();
-  const assertion = await module.assertStageHandoffPublish({ taskRoot: root, stage: "build-code", bytes: Buffer.from(BODY) });
+  const publishManifest = buildCodePublishManifest();
+  const assertion = await module.assertStageHandoffPublish({ taskRoot: root, stage: "build-code", bytes: Buffer.from(BODY), stepsManifest: publishManifest });
   assert.equal(typeof assertion.token, "string");
-  const steps = manifest("build-code");
-  const dropPointer = JSON.parse(JSON.stringify(steps));
+  const dropPointer = structuredClone(publishManifest);
   const closeDrop = dropPointer.steps.find((step) => step.step_slug === "closeout");
   delete closeDrop.closeout_handoff_ref;
   closeDrop.completion_evidence = closeDrop.completion_evidence.filter((item) => item.kind !== "handoff_pointer");
@@ -110,11 +123,11 @@ test("closeout-handoff-required: 发布入口读到指针才放行，三负例�
     handoff_sha256: "0".repeat(64), fifth_line_ref: "quality/evidence/reflection/unit-2026-11-29-001-p8-unit.md#三组只读行",
     cost_line_ref: "main-agent-cost.md#L3", spec_analyze_ref: "facts.jsonl#1",
   }, null, 2)}\n`);
-  await assert.rejects(() => module.assertStageHandoffPublish({ taskRoot: badSha, stage: "build-code", bytes: Buffer.from(BODY) }), (error) => {
+  await assert.rejects(() => module.assertStageHandoffPublish({ taskRoot: badSha, stage: "build-code", bytes: Buffer.from(BODY), stepsManifest: publishManifest }), (error) => {
     assert.equal(error.code, "HANDOFF_POINTER_MISMATCH");
     return true;
   });
-  const onlyOriginal = JSON.parse(JSON.stringify(steps));
+  const onlyOriginal = structuredClone(publishManifest);
   const onlyStep = onlyOriginal.steps.find((step) => step.step_slug === "closeout");
   delete onlyStep.closeout_handoff_ref;
   onlyStep.completion_evidence = [{ kind: "task_original_ref", uri_or_path: "facts.jsonl#handoff" }];
@@ -127,19 +140,19 @@ test("closeout-handoff-required: 发布入口读到指针才放行，三负例�
 test("closeout-handoff-required: 第二次收口新增不可变件且旧 handoff 字节不变", async () => {
   const module = await import(pathToFileURL(join(ROOT, "runtime/task/task-store.mjs")).href);
   const { appendRecord } = await import(pathToFileURL(join(ROOT, "runtime/interface/safe-write.mjs")).href);
-  const root = fixture();
+  const root = fixture("build-plan");
   const firstBytes = Buffer.from(BODY);
-  const assertion = await module.assertStageHandoffPublish({ taskRoot: root, stage: "build-code", bytes: firstBytes });
-  const first = await appendRecord(join(root, "quality/evidence/handoff"), "build-code-handoff", "md", firstBytes, { assertion });
+  const assertion = await module.assertStageHandoffPublish({ taskRoot: root, stage: "build-plan", bytes: firstBytes });
+  const first = await appendRecord(join(root, "quality/evidence/handoff"), "build-plan-handoff", "md", firstBytes, { assertion });
   const firstHash = sha(readFileSync(first));
   const secondBody = `${BODY}\n第二次收口：新增一条真实读数。\n`;
-  write(root, "quality/evidence/p9/build-code-handoff.json", `${JSON.stringify({
-    kind: "handoff_pointer", handoff_path: "quality/evidence/handoff/build-code-handoff.md",
+  write(root, "quality/evidence/p9/build-plan-handoff.json", `${JSON.stringify({
+    kind: "handoff_pointer", handoff_path: "quality/evidence/handoff/build-plan-handoff.md",
     handoff_sha256: sha(Buffer.from(secondBody)), fifth_line_ref: "quality/evidence/reflection/unit-2026-11-29-001-p8-unit.md#三组只读行",
     cost_line_ref: "main-agent-cost.md#L3", spec_analyze_ref: "facts.jsonl#1",
   }, null, 2)}\n`);
-  const secondAssertion = await module.assertStageHandoffPublish({ taskRoot: root, stage: "build-code", bytes: Buffer.from(secondBody) });
-  const second = await appendRecord(join(root, "quality/evidence/handoff"), "build-code-handoff", "md", Buffer.from(secondBody), { assertion: secondAssertion });
+  const secondAssertion = await module.assertStageHandoffPublish({ taskRoot: root, stage: "build-plan", bytes: Buffer.from(secondBody) });
+  const second = await appendRecord(join(root, "quality/evidence/handoff"), "build-plan-handoff", "md", Buffer.from(secondBody), { assertion: secondAssertion });
   assert.notEqual(second, first, "第二次收口必须是新增不可变件");
   assert.equal(sha(readFileSync(first)), firstHash, "旧 handoff 字节不得改变");
   assert.equal(sha(readFileSync(second)), sha(Buffer.from(secondBody)));

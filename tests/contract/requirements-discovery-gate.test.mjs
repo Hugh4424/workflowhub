@@ -84,7 +84,9 @@ describe('ORACLE-REQ-001 the step-1 exit gate exists where step 2 can read it', 
     expect(gate, `missing ${ANCHOR}`).not.toBeNull();
     if (split) {
       expect(root).toContain('(references/requirements.md#requirements-discovery-gate)');
-      expect(steps.common_steps.find(item=>item.section === methodRef).attach_to.complex).toBe('load-context');
+      expect(steps.common_steps.find(item=>item.section === methodRef).attach_to).toEqual({
+        normal: 'outline-hypothesis', small: 'outline-hypothesis', planning: 'direction-outline',
+      });
       expect(methodSection.indexOf('step-load-context')).toBeLessThan(methodSection.indexOf('requirements.md#requirements-discovery-gate'));
       expect(methodSection.indexOf('requirements.md#requirements-discovery-gate')).toBeLessThan(methodSection.indexOf('step-outline-hypothesis-talk'));
       return;
@@ -98,15 +100,13 @@ describe('ORACLE-REQ-001 the step-1 exit gate exists where step 2 can read it', 
     expect(at).toBeLessThan(step2);
   });
 
-  test('the gate keeps the fifteen step identities and does not add a step number', () => {
-    expect(steps.steps.map(({ step_id, step_slug }) => [step_id, step_slug])).toEqual([
-      [1, 'load-context'], [2, 'outline-hypothesis-talk'], [3, 'research-and-diverge'],
-      [4, 'outline-revision-check'], [5, 'outline-talk'], [6, 'adversarial-direction-check'],
-      [7, 'direction-advice'], [8, 'module-breadth-confirm'], [9, 'module-convergence'],
-      [10, 'detail-advice'], [11, 'grill-with-docs'], [12, 'write-decision-draft'],
-      [13, 'stage-end-spec-analyze'], [14, 'approve-decision'], [15, 'closeout'],
-    ]);
-    expect([...methodSection.matchAll(/^(?:### )?\d+\. (?:<a id="[^"]+"><\/a>)?`/gm)]).toHaveLength(15);
+  test('the thin root table carries no complex steps and each active flow keeps its step identities', () => {
+    expect(steps.steps).toBeUndefined();
+    for (const [level, count] of [['small', 7], ['normal', 9], ['planning', 11]]) {
+      const flow = JSON.parse(read(`workflows/make-decision/flows/${level}/steps.json`));
+      expect(flow.steps).toHaveLength(count);
+      expect(flow.steps.map(({ step_id }) => step_id)).toEqual(Array.from({ length: count }, (_, i) => i + 1));
+    }
   });
 });
 
@@ -170,10 +170,10 @@ describe('ORACLE-REQ-001 the eight discovery actions are written with owner, out
     }
   });
 
-  test('the four routes are named with their real reachability, and the planning pointer is owned', () => {
+  test('the three routes are named with their real reachability, and the planning pointer is owned', () => {
     if (split) {
       const gateRow = steps.common_steps.find(row => row.section === methodRef);
-      expect(gateRow.attach_to).toEqual({complex:'load-context',normal:'outline-hypothesis',small:'outline-hypothesis',planning:'direction-outline'});
+      expect(gateRow.attach_to).toEqual({normal:'outline-hypothesis',small:'outline-hypothesis',planning:'direction-outline'});
       for (const name of Object.keys(gateRow.attach_to)) {
         const flow = read('workflows/make-decision/flows/'+name+'/SKILL.md');
         expect(flow).toContain('requirements.md#requirements-discovery-gate');
@@ -198,7 +198,7 @@ describe('ORACLE-REQ-001 the eight discovery actions are written with owner, out
     const rootManifest = JSON.parse(read('workflows/make-decision/steps.json'));
     const declaration = (rootManifest.common_steps ?? []).find(entry => entry.common_id === 'requirements-discovery-gate');
     expect(declaration, 'the gate is declared once at the root').toBeTruthy();
-    expect(Object.keys(declaration.attach_to).sort()).toEqual(['complex', 'normal', 'planning', 'small']);
+    expect(Object.keys(declaration.attach_to).sort()).toEqual(['normal', 'planning', 'small']);
     expect(read('workflows/make-decision/flows/planning/SKILL.md')).toContain('requirements-discovery-gate');
   });
 });
@@ -305,46 +305,27 @@ describe('ORACLE-REQ-001 the report coverage, the root-cause ledger and the one-
 });
 
 describe('ORACLE-REQ-001 step evidence wiring', () => {
-  const step = id => steps.steps.find(row => row.step_id === id);
-
-  test('step 1 keeps its original three completion originals and adds exactly one', () => {
-    expect(step(1).completion_evidence).toHaveLength(4);
-    expect(step(1).completion_evidence.slice(0, 3)).toEqual(ORIGINAL_EVIDENCE);
-    expect(step(1).completion_evidence[3]).toEqual({
-      kind: 'decision_log_section', uri_or_path: 'decision-log.md#需求发现与交接',
-    });
+  test('every active route mounts the discovery gate on its outline step', async () => {
+    const { resolveCommonSteps } = await import('../../tools/cli/check-stage-steps.mjs');
+    for (const level of ['small', 'normal', 'planning']) {
+      const flow = JSON.parse(read(`workflows/make-decision/flows/${level}/steps.json`));
+      const { merged, gaps } = resolveCommonSteps({ rootManifest: steps, level, definitions: flow.steps });
+      expect(gaps).toEqual([]);
+      const mounted = merged.find(row => row.step_slug === steps.common_steps.find(item => item.section === methodRef).attach_to[level]);
+      expect(mounted.completion_evidence).toContainEqual({ kind: 'decision_log_section', uri_or_path: 'decision-log.md#需求发现与交接' });
+    }
   });
 
-  test('step 1 keeps its original evidence mapping and appends the gate pointer at the end', () => {
-    if (split) {
-      expect(step(1).observable_result).toContain('flows/complex/SKILL.md#step-load-context；原件：decision级别节');
-      expect(step(1).observable_result).toContain('requirements-discovery-gate');
-      return;
-    }
-    expect(step(1).observable_result).toMatch(/判定消费[：:]\s*SKILL\.md#方法 第1步[；;]\s*原件[：:]\s*decision级别节/);
-    expect(step(1).observable_result).toMatch(/出口另见 `#requirements-discovery-gate`/);
-    expect(step(1).observable_result.trimEnd().endsWith('出口另见 `#requirements-discovery-gate`。')).toBe(true);
-  });
-
-  test('step 2 starts from the handoff and the denominator before it outlines', () => {
-    const text = step(2).observable_result;
-    if (split) {
-      expect(methodSection).toMatch(/范围未确认.*版本失效.*S1–S8.*不得进入大纲/);
-      expect(methodSection).toMatch(/先读同版交接包和分母.*出大纲前.*用户选/);
-      expect(text).toContain('未答不写');
-      expect(text).toContain('flows/complex/SKILL.md#step-outline-hypothesis-talk；原件：decision大纲与真实Talk回复');
-      return;
-    }
-    expect(text).toContain('先读包与分母');
-    expect(text).toContain('核版本');
-    expect(text).toContain('S1–S8 停');
-    // The two refusal clauses are the ones AC-REQ-001 judges; deleting them must fail here.
-    expect(text).toContain('包/分母缺失');
-    expect(text).toContain('范围未确认');
-    expect(text).toContain('就不开工本步');
-    // The original step-2 obligations survive the prefix.
-    expect(text).toContain('大纲前真实提问并等待本题调研答复，未答不产大纲');
-    expect(text).toContain('判定消费：SKILL.md#方法 第2步；原件：decision大纲与真实Talk回复');
-    expect(text.indexOf('先读包与分母')).toBeLessThan(text.indexOf('主会话产出问题与边界'));
+  test('tier question lists the three active tiers without requiring complex', async () => {
+    const { judgeIntentConfirmations } = await import('../../src/requirements-gate/domain/requirements-gate-rule.mjs');
+    const base = {
+      confirmations: { present: true, data: { schema: 'intent-confirmations.v1', requirements: [] } },
+      decision: { levelSection: '## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/decision-log-refs/talk/tier.json\n' },
+      tierQuestionFiles: [{ ref: 'quality/evidence/decision-log-refs/talk/tier.json', question: '这次是普通、小改动，还是规划？' }],
+    };
+    const codes = model => judgeIntentConfirmations(model).map(item => item.detail).join('\n');
+    expect(codes(base)).not.toContain('档位问题没有列全');
+    expect(codes({ ...base, tierQuestionFiles: [{ ref: 'quality/evidence/decision-log-refs/talk/tier.json', question: '这次是普通还是小改动？' }] }))
+      .toContain('缺 规划');
   });
 });

@@ -19,7 +19,6 @@
       "required": [
         "make-decision/direction",
         "make-decision/detail",
-        "build-plan",
         "build-code/phase",
         "build-prd",
         "build-code/terminal",
@@ -31,9 +30,6 @@
           "$ref": "#/$defs/surface"
         },
         "make-decision/detail": {
-          "$ref": "#/$defs/surface"
-        },
-        "build-plan": {
           "$ref": "#/$defs/surface"
         },
         "build-code/phase": {
@@ -58,7 +54,6 @@
       "type": "object",
       "required": [
         "make-decision",
-        "build-plan",
         "build-code"
       ],
       "properties": {
@@ -87,9 +82,6 @@
           },
           "additionalProperties": false
         },
-        "build-plan": {
-          "$ref": "#/$defs/buildPlanRule"
-        },
         "build-code": {
           "$ref": "#/$defs/buildCodeProfiles"
         }
@@ -113,12 +105,8 @@
       "required": [
         "card",
         "section",
-        "decision-maker",
-        "phase-maker",
         "task-maker",
         "run-phase",
-        "spec-specify",
-        "spec-plan",
         "spec-prd",
         "spec-maker"
       ],
@@ -129,67 +117,11 @@
         "section": {
           "$ref": "#/$defs/unitRule"
         },
-        "decision-maker": {
-          "$ref": "#/$defs/unitRule"
-        },
-        "phase-maker": {
-          "$ref": "#/$defs/unitRule"
-        },
         "task-maker": {
           "$ref": "#/$defs/unitRule"
         },
         "run-phase": {
           "$ref": "#/$defs/unitRule"
-        },
-        "spec-specify": {
-          "$ref": "#/$defs/unitRule",
-          "required": [
-            "artifact_shape",
-            "bulk_materials"
-          ],
-          "properties": {
-            "surface": {
-              "const": "unit/spec-specify"
-            },
-            "stages": {
-              "const": [
-                "build-plan"
-              ]
-            },
-            "artifact_shape": {
-              "const": "text"
-            },
-            "bulk_materials": {
-              "const": [
-                "unit_material"
-              ]
-            }
-          }
-        },
-        "spec-plan": {
-          "$ref": "#/$defs/unitRule",
-          "required": [
-            "artifact_shape",
-            "bulk_materials"
-          ],
-          "properties": {
-            "surface": {
-              "const": "unit/spec-plan"
-            },
-            "stages": {
-              "const": [
-                "build-plan"
-              ]
-            },
-            "artifact_shape": {
-              "const": "plan"
-            },
-            "bulk_materials": {
-              "const": [
-                "unit_material"
-              ]
-            }
-          }
         },
         "spec-prd": {
           "$ref": "#/$defs/unitRule",
@@ -362,147 +294,6 @@
       },
       "additionalProperties": false
     },
-    "buildPlanRule": {
-      "type": "object",
-      "required": [
-        "source_bundle",
-        "required",
-        "optional",
-        "generated",
-        "forbidden",
-        "profiles"
-      ],
-      "properties": {
-        "source_bundle": {
-          "const": "none"
-        },
-        "required": {
-          "type": "array",
-          "uniqueItems": true,
-          "contains": {
-            "const": "draft_tasks"
-          },
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "optional": {
-          "type": "array",
-          "uniqueItems": true,
-          "not": {
-            "contains": {
-              "const": "draft_tasks"
-            },
-            "type": "array"
-          },
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "generated": {
-          "type": "array",
-          "uniqueItems": true,
-          "not": {
-            "contains": {
-              "const": "draft_tasks"
-            },
-            "type": "array"
-          },
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "forbidden": {
-          "type": "array",
-          "uniqueItems": true,
-          "not": {
-            "contains": {
-              "const": "draft_tasks"
-            },
-            "type": "array"
-          },
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "profiles": {
-          "type": "object",
-          "required": [
-            "post"
-          ],
-          "properties": {
-            "post": {
-              "allOf": [
-                {
-                  "$ref": "#/$defs/rule"
-                },
-                {
-                  "properties": {
-                    "required": {
-                      "allOf": [
-                        {
-                          "contains": {
-                            "const": "decision_baseline"
-                          },
-                          "type": "array"
-                        },
-                        {
-                          "contains": {
-                            "const": "draft_spec"
-                          },
-                          "type": "array"
-                        },
-                        {
-                          "contains": {
-                            "const": "phase_authorities"
-                          },
-                          "type": "array"
-                        },
-                        {
-                          "contains": {
-                            "const": "phase_index"
-                          },
-                          "type": "array"
-                        }
-                      ]
-                    },
-                    "forbidden": {
-                      "allOf": [
-                        {
-                          "contains": {
-                            "const": "draft_plan"
-                          },
-                          "type": "array"
-                        },
-                        {
-                          "contains": {
-                            "const": "draft_tasks"
-                          },
-                          "type": "array"
-                        },
-                        {
-                          "contains": {
-                            "const": "approved_spec"
-                          },
-                          "type": "array"
-                        }
-                      ]
-                    }
-                  },
-                  "type": "object"
-                }
-              ]
-            }
-          },
-          "additionalProperties": false
-        }
-      },
-      "additionalProperties": false
-    },
     "buildCodeProfiles": {
       "type": "object",
       "required": [
@@ -615,7 +406,6 @@
           "items": {
             "enum": [
               "make-decision",
-              "build-plan",
               "build-prd",
               "build-code"
             ]
@@ -658,7 +448,6 @@
         "stage": {
           "enum": [
             "make-decision",
-            "build-plan",
             "build-prd",
             "build-code"
           ]
@@ -673,12 +462,8 @@
           "enum": [
             "card",
             "section",
-            "decision-maker",
-            "phase-maker",
             "task-maker",
             "run-phase",
-            "spec-specify",
-            "spec-plan",
             "spec-prd",
             "spec-maker"
           ]

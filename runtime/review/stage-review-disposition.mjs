@@ -46,3 +46,92 @@ export function buildRiskAcceptance({pause,findingId,selectedOption,replyRef,rep
 }
 export function validateRiskAcceptance({acceptance,pause}={}) {const value=object(acceptance,"risk reply fact");const expected=buildRiskAcceptance({pause,findingId:value.finding_id,selectedOption:value.selected_option,replyRef:value.reply_ref,reply:value.reply,acceptedAt:value.accepted_at});for(const key of ["task_id","stage","review_ref","finding_id","issue","impact_scope","consequences"])if(JSON.stringify(value[key])!==JSON.stringify(expected[key]))throw new Error(`risk reply scope mismatch: ${key}`);return value;}
 export function validateRiskAcceptanceSet({acceptances,pause}={}) {if(!Array.isArray(acceptances))throw new TypeError("risk replies must be an array");const seen=new Set();for(const value of acceptances){validateRiskAcceptance({acceptance:value,pause});if(seen.has(value.finding_id))throw new Error("duplicate risk finding");seen.add(value.finding_id);}const missing=(pause.findings ?? []).filter(f=>!seen.has(f.finding_id));if(missing.length)throw new Error("risk replies do not cover every actual serious finding");return acceptances;}
+
+const originalFindingSnapshot=finding=>Object.fromEntries(["provider","path","line","issue"].map(key=>[key,finding?.[key]??null]));
+const isTaskConfirmationRef=value=>typeof value==="string"&&value.startsWith("quality/evidence/human-confirmations/")&&!value.includes("\\")&&!value.split("/").some(part=>!part||part==="."||part==="..");
+
+export function findingLocatorMatches(value,finding,index) {
+ const explicit=finding?.finding_id??finding?.id,pointer=`/findings/${index}`;
+ if(value?.finding_pointer!==undefined){
+  const snapshot=value.original_finding;
+  return value.finding_pointer===pointer&&snapshot!==null&&typeof snapshot==="object"&&!Array.isArray(snapshot)
+   &&Object.keys(snapshot).sort().join("\0")==="issue\0line\0path\0provider"
+   &&Object.entries(originalFindingSnapshot(finding)).every(([key,item])=>snapshot[key]===item)
+   &&(value.finding_id===undefined||value.finding_id===explicit);
+ }
+ return typeof explicit==="string"&&value?.finding_id===explicit;
+}
+
+/** Strong per-finding disposition and accepted_risk rule shared by legacy terminal
+ * assessment and normal/small Phase aggregation. IO stays in injected callbacks. */
+export function validateReviewFindingDispositions({
+ taskId,stage="build-code",review,reviewRef,findings=[],dispositions=[],riskAcceptances,
+ sameReviewRef=actual=>Boolean(reviewRef&&actual&&(typeof reviewRef==="string"?actual===reviewRef||actual?.ref===reviewRef:actual.ref===reviewRef.ref&&actual.sha256===reviewRef.sha256)),
+ readConfirmation,readRefs,checkPaths,verifyFindingProof,resolveOriginalPath=path=>path,implementationPaths,
+}={}) {
+ const gaps=[],coverage=[],riskReplyRefs=new Map();
+ const require=(condition,message)=>{const ok=Boolean(condition);if(!ok)gaps.push(message);return ok;};
+ const list=(value,label)=>{if(!Array.isArray(value)){gaps.push(`${label}: missing array`);return [];}return value;};
+ const items=list(findings,"review findings");
+ const rows=list(dispositions,"finding dispositions");
+ require(rows.length===items.length,"findings: disposition denominator differs");
+ const reviewRecord=review??(reviewRef&&typeof reviewRef==="object"?reviewRef:null);
+ const reviewRefString=typeof reviewRef==="string"?reviewRef:reviewRef?.ref;
+ for(const [index,finding] of items.entries()){
+  const id=finding?.finding_id??finding?.id??`/findings/${index}`;
+  const matches=rows.filter(row=>findingLocatorMatches(row,finding,index));
+  if(!require(typeof id==="string"&&matches.length===1,`finding ${id}: missing unique disposition`))continue;
+  const disposition=matches[0];
+  require(sameReviewRef(disposition.original_review_ref),`finding ${id}: original review mismatch`);
+  const rejected=disposition.status==="rejected_invalid",accepted=disposition.status==="accepted_risk";
+  let acceptedResolved=false;
+  if(accepted){
+   const acceptances=Array.isArray(riskAcceptances)?riskAcceptances:null;
+   if(!acceptances)gaps.push(`finding ${id}: missing risk_acceptances; a serious risk cannot be accepted by declaration alone`);
+   else{
+    const candidates=acceptances.filter(value=>value?.finding_id===id);
+    if(candidates.length!==1)gaps.push(`finding ${id}: risk acceptance denominator differs (${candidates.length})`);
+    else{
+     const acceptance=candidates[0];
+     try{
+      const pause=deriveSeriousReviewPause({taskId,stage,reviewRef:reviewRefString,result:reviewRecord});
+      buildRiskAcceptance({pause,findingId:id,selectedOption:acceptance.selected_option,replyRef:acceptance.reply_ref,reply:acceptance.reply,acceptedAt:acceptance.accepted_at});
+      validateRiskAcceptance({acceptance,pause});
+      const authorized=Array.isArray(acceptance.authorized_risk_finding_ids)?acceptance.authorized_risk_finding_ids:[];
+      require(authorized.includes(id),`finding ${id}: risk acceptance is not authorized by the current decision`);
+      require(typeof acceptance.reply==="string"&&acceptance.reply.trim().length>0,`finding ${id}: risk acceptance reply is empty`);
+      const replyRef=acceptance.reply_ref;
+      require(isTaskConfirmationRef(replyRef),`finding ${id}: risk acceptance reply_ref must name a task confirmation original`);
+      const original=typeof readConfirmation==="function"?readConfirmation(replyRef):null;
+      require(original?.stage==="build-code"&&typeof original.reply==="string"&&original.reply.includes(acceptance.reply),`finding ${id}: risk acceptance reply differs from the actual user original`);
+      const decision=typeof original?.decision==="string"?original.decision:null;
+      require(decision==="accept-risk",`finding ${id}: risk acceptance reply authorizes another risk (decision=${JSON.stringify(decision)}；缺 decision 或不是 accept-risk)`);
+      const materialRefs=Array.isArray(original?.material_refs)?original.material_refs.filter(value=>typeof value==="string"):[];
+      const located=materialRefs.some(value=>{const at=value.lastIndexOf("#");if(at<=0)return false;return value.slice(at+1).trim()===id&&typeof reviewRefString==="string"&&value.slice(0,at).trim()===reviewRefString;});
+      require(located,`finding ${id}: risk acceptance reply authorizes another risk (material_refs 没有「本次审查原件 + #${id}」定位项)`);
+      const replyOwner=riskReplyRefs.get(replyRef);
+      require(!replyOwner||replyOwner===id,`finding ${id}: risk acceptance reply shared across risks (${replyRef} 已授权 ${replyOwner})`);
+      riskReplyRefs.set(replyRef,id);
+      acceptedResolved=true;
+     }catch(error){gaps.push(`finding ${id}: ${error.message}`);}
+    }
+   }
+  }
+  require(disposition.status==="fixed"||rejected||acceptedResolved,`finding ${id}: unresolved; risk acceptance not inferred`);
+  if(!rejected&&!accepted)readRefs?.(disposition.fix_refs,`finding ${id} fix`);
+  const verifications=accepted?[]:readRefs?readRefs(disposition.verification_refs,`finding ${id} independent verification`):[];
+  const paths=list(disposition.affected_paths,`finding ${id} affected paths`);
+  const originalPaths=Array.isArray(finding?.affected_paths)?finding.affected_paths:typeof finding?.file==="string"?[finding.file]:typeof finding?.path==="string"?[finding.path]:typeof finding?.location?.path==="string"?[finding.location.path]:[];
+  require(originalPaths.length>0&&originalPaths.every(path=>paths.includes(resolveOriginalPath(path)))&&(rejected||accepted||!implementationPaths||paths.every(path=>implementationPaths.has(path))),`finding ${id}: affected scope missing/foreign or differs from original finding`);
+  if(!accepted&&typeof verifyFindingProof==="function"){
+   require(verifications.some(({raw,ref})=>{
+    if(raw===null||raw===undefined)return false;
+    let proof;try{proof=JSON.parse(raw);}catch{return false;}
+    return verifyFindingProof({raw,ref,proof,finding,index,id,disposition,rejected,paths},{require});
+   }),`finding ${id}: no bound independent current-byte verification`);
+  }
+  require(Array.isArray(disposition.coverage_limits),`finding ${id}: coverage unknown`);
+  coverage.push(...(disposition.coverage_limits??[]));
+ }
+ return {resolved:gaps.length===0,gaps,coverage_limits:[...new Set(coverage)]};
+}

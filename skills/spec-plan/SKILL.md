@@ -1,11 +1,11 @@
 ---
 name: spec-plan
-description: Supplement verified global implementation design in spec.md per the single spec standard, and author independent Phase files for post-cohort build-plan.
+description: Supplement verified global implementation design in spec.md per the single spec standard, and author independent Phase files for make-decision normal and small routes.
 ---
 
 # Spec Plan
 
-读者：build-plan 的工程设计与 Phase 作者。目标是写出一张下一阶段能直接开工的独立 Phase 卡，读完能定位首改、命令、验收与失败恢复。
+读者：make-decision 普通与小改动路线的工程设计与 Phase 作者（spec-maker 包作者与受托共享稿编写者）。目标是写出一张下一阶段能直接开工的独立 Phase 卡，读完能定位首改、命令、验收与失败恢复。
 本技能只承担两件：在 `spec.md` 原地补已核全局实现设计；按一处标准写独立 Phase 卡并渲染纯指针索引。
 输入是已确认的 `decision-log.md`、当前 `spec.md` 与已核代码事实；缺源写 `unavailable` 与影响、owner 与下一动作，不复制规范、不留空内容、不拿上游摘要冒实读。
 
@@ -18,11 +18,11 @@ description: Supplement verified global implementation design in spec.md per the
 
 ## 角色：作者、独立审查者
 
-**你现在是 build-plan 的 Phase 作者。** 主会话按 build-plan 派发本次要写的 Phase 与允许写目标；你只写这一个 Phase 的卡与它的索引行，不自派第二个写者。审查由未参与写作的独立执行者做，字段齐备与作者自查都不替单元审。
+**你现在是普通或小改动路线的 Phase 作者（spec-maker）。** 主会话按 make-decision 派发本次要写的 Phase 与允许写目标；你只写这一个 Phase 的卡与它的索引行草案，不自派第二个写者。审查由未参与写作的独立执行者做，字段齐备与作者自查都不替单元审。
 
-本技能独立承担完整产物时，作者在交最终件前实际执行 `skills/wh-review/SKILL.md#author-review-dispatch`，以 `materials.unit=spec-plan`、`stage=build-plan` 选本作者的单元。合同为 `skills/wh-review/contracts/phase.md` 的整体计划单元分支；输入是完整 `{spec, phase_authorities, phase_index}`（spec 当前完整正文、Phase map 每路径本次完整卡正文、index 纯指针正文），另给所属意图、确认决定、原始来源与真实代码上下文。
+现役 make-decision 的规格与 Phase 审查由包作者以 `materials.unit=spec-maker`、`stage=make-decision`、`review_track=detail` 一次派发，合同为 `skills/wh-review/contracts/phase.md` 的 spec-maker 单元分支；历史 `unit=spec-plan` 与 `stage=build-plan` 已随 build-plan 退役，只读原件在 `skills/legacy/2026-12-14-original/`。
 外源 ≠ 起一个子代理：同族子代理只记 `same_source_degraded`，不算异源；外源必须走该节第 3 步登记的公共入口（判据只读该节，不复述）。
-作者同批发出审查，再逐来源打开原件、修复并交六项摘要，主会话只收件；不可用与未覆盖照实披露。仅为所属单元提供写法或局部增量时，交原作者随同一对象审查，不递归新开周期；产物与调用身份须与共用映射相符，不能改名 phase-maker 审完整规格或整套计划。
+作者同批发出审查，再逐来源打开原件、修复并交六项摘要，主会话只收件；不可用与未覆盖照实披露。仅为所属单元提供写法或局部增量时，交原作者随同一对象审查，不递归新开周期；产物与调用身份须与共用映射相符。
 
 ## 作者怎样走完 8 步
 
@@ -98,7 +98,7 @@ description: Supplement verified global implementation design in spec.md per the
 
 ## 阶段卡八块骨架与分工线（唯一写法）
 
-这一节是阶段写法正文的唯一归口：`skills/phase-maker/SKILL.md` 只留八步动作与指针，模板照本节排节序。一条判据先回答「谁用、什么时候用」，再回答「怎么验」；答不出谁用的设计不进卡。
+这一节是阶段写法正文的唯一归口，模板照本节排节序。一条判据先回答「谁用、什么时候用」，再回答「怎么验」；答不出谁用的设计不进卡。
 
 ### 一、分工线：什么进卡，什么进 run-phase
 
@@ -259,6 +259,53 @@ Task 卡描述 task graph：每张卡在现有依赖字段明确写 `blocked_by`
 
 在既有计划确认时展示 Task 标题、blocked_by、用户可见结果、粒度与真实接缝；已接受的计划不重复询问。每候选 seam 一行说明能抓到什么、漏掉什么，先复用现有最高行为接缝。期望值来自独立真相源，禁从实施重算期望；执行一条纵切 test → 最小实现 → 下一条，horizontal slicing 不替行为循环。refactor 属于 review 阶段。只有接缝、接口形状或产品选择确实未定时才交现 owner 确认，不自答。
 
+<a id="首卡纵切"></a>
+
+## 首卡纵切
+
+`P7-METHOD-SLICE`。本节与「首卡回读六项与三账」「未知半径与实现决策」是方法正文的唯一一处；spec-maker 第 6 步只留指针；task-maker 不复制。
+
+首卡是第一张让未参与写卡的人按真实公开入口开动的卡。
+它沿一条可观察纵切写：公开入口 → 装配点 → 调用者 → 可见结果 → 失败信号。
+首卡不只写步骤路径、文件清单或「等上卡」；卡里要能让没写卡的人写出首读符号、首改路径和判错动作。
+入口类型是仓内只读 CLI 子命令，不是内部函数或 Markdown 正文。
+覆盖本步声明的技能文件、锚与卡路径。
+不覆盖技能正文语义、命令是否真执行、其它阶段或步骤的声明；后者各由自身声明与捕获覆盖，理由是不在本步写集内。
+读取位置取该步 `skill` 声明，不回退阶段默认。
+
+### 首卡回读六项与三账
+
+`P7-METHOD-READBACK`。
+
+每张首卡按首卡回读六项写，缺一项不能交：目标、操作、成立条件、成败信号（含一条必须失败的坏例）、真跑或替代边界、执行者与原件。
+三账逐条落到同一张卡。首卡回读六项之外，另答内核五问（先改哪个文件与符号、先跑哪条命令与期望、卡在哪一句、够不够开工、读了哪些卡外文件）；本节只列问名，原文与判据只读 `skills/unit-kernel/SKILL.md#单元最低流程件`。
+写集账：核对首动作是否会动未声明的路径。
+测试面账：核对公开 CLI、供件读取与拒绝。
+决策账：核对规则归属、合法状态、默认出处、封装边界与失败退路。
+每条验收的证据落点必须由分节审／Phase 回读／独立审查者实际打开并读回；打不开记 incomplete 并写 owner；目录不算原件。
+
+回读者的最小输出：
+
+- 这一 Phase 独立交付什么结果，谁先消费；
+- 第一处要读的文件与符号，第一处要改的路径；
+- 目标测试在实现前为什么必须失败，失败的真实信号是什么；
+- 写集边界、共享路径的前后写者、越界时停在哪里；
+- 缺什么输入、谁补、恢复条件；
+- 回退时保留哪些无关工作和原始失败。
+- 真实消费者读回：<具名消费者>；<用的命令或动作>；<读回的原件与行位>；被具名消费者与记录者都不在本包写者集合（写者集合＝本包全部实现作者；记录者＝写下本条读回记录的人）；没有真实下游记 incomplete 或 unavailable 并写恢复条件，只复述卡面或只写「已说明」不算。
+
+回读者只能沿卡内指针读到同一原件；要翻会话、猜符号或自行补产品选择，按回读失败算，退回补卡。
+回读者另核卡上「为什么这条能解决」「对应原问题/FR」「残余/未闭环」三句：缺任一句按回读失败算，退回补卡，不代答。
+
+## 未知半径与实现决策
+
+`P7-METHOD-RADIUS`。
+
+开工前留下未知影响半径：写清未知影响、受影响的卡号与验收编号、退回谁、哪条验收可能失效。
+不现场猜值；影响半径变了就重开对应卡的读回。
+实现前交五项：规则归属到唯一文件或条款、合法状态、默认出处、封装边界、失败退路。
+缺默认或退路只退受影响改动，回计划作者或原 owner 补，不自行造。
+
 ## 设计边界与新增机制
 
 接口与 NEW/MODIFY/DO NOT TOUCH 的写法只按 `skills/spec-specify/SKILL.md` 的「怎样写全局实现设计？」一处，本文件不另立判据。先复用，再窄扩展，最后才新增机制，并写清 consumer、owner、测试与删除条件；被保护接口与失败语义的已核实读结果按同一标准记录。Unknown facts stay `unknown` with owner and next action。
@@ -278,7 +325,7 @@ Phase 边界按可独立交付并验收的单位，不按文件所有权或技�
 
 按原 AC 的每个适用条件安排验收：在既有验收正文或 Task 的 Inputs／Scenario 里写清结果对象、真实 producer／consumer、具体输入及其提供者、执行 owner 与取得时点。同一 AC 的技术子条件与整体效果分别给证据，全部适用条件满足才判该 AC 通过。验收判据不写比例、计数或零值。
 
-每条验收先算成本、资源与范围三笔账；写不出谁做、多久、靠什么、怎么观察的验收不进 Phase 文件，细则见 `workflows/build-plan/SKILL.md` 的「设计每个 Phase 的验收」。逐 AC 活动估算（串行相加、并行最大、共享准备、重试预留）归计划作者与独立测试组织者；`phase_budget` 的 `soft_min`／`hard_min` 走 `parsePhaseBudget` 与 `evaluateStageCost`，缺项落 `unrecorded`；`execution_budget` 保持可选人读；缺 `acceptance_cost_total` 的读回分支只在模板「验收活动预算怎么算？」一处。
+每条验收先算成本、资源与范围三笔账；写不出谁做、多久、靠什么、怎么观察的验收不进 Phase 文件，细则见 `skills/spec-plan/templates/phase-template.md` 的「这一 Phase 怎么验收？」。逐 AC 活动估算（串行相加、并行最大、共享准备、重试预留）归计划作者与独立测试组织者；`phase_budget` 的 `soft_min`／`hard_min` 走 `parsePhaseBudget` 与 `evaluateStageCost`，缺项落 `unrecorded`；`execution_budget` 保持可选人读；缺 `acceptance_cost_total` 的读回分支只在模板「验收活动预算怎么算？」一处。
 
 G-2：纯文档或探索性工作只在给出具体理由、风险、客观替代（优先可证伪检查）与验收披露时才许可 N/A，不许制造失败。可执行产物用模板既有验收节写恰好一个覆盖全部 Task AC 的末验收 Phase，输入是更早 Phase 的原件，消费一次并只执行必要未闭环项。纯文档任务可豁免该末验收 Phase，但要在实际 Phase 的既有合同或测试策略里声明豁免与具名理由，并指向全局测试设计里的风险与可证伪替代；混合或可执行产物任务不在豁免范围。这是产出义务，不是运行时门；缺事实不冻结同任务修复。
 
@@ -290,7 +337,7 @@ G-2：纯文档或探索性工作只在给出具体理由、风险、客观替�
 
 ## Scratch lifetime and original-evidence boundary
 
-This boundary applies to temporary work commands: commands or probes that create regenerable temporary paths during a Task (fixtures, one-off probes, validation runs). The shipped executable form is Node; non-Node commands must use an existing equivalent owner, or be run under the Node owner with completion awaited; when neither is possible, stop that temporary work path instead of running it unowned. Every such Task classifies each path before creating it and delivers creation, consumption and reaping as one increment. This is an author obligation; it adds no runtime gate, cleanup owner or second mechanism.
+This boundary applies to temporary work commands: commands or probes that create regenerable temporary paths during a Task (fixtures, one-off probes, validation runs). 临时工作命令先按本节分类再写成同进程创建、消费和回收，原始证据不入 scratch；方法示例由独立消费者实跑并留原件，不以方法文字或装配成功代消费。 The shipped executable form is Node; non-Node commands must use an existing equivalent owner, or be run under the Node owner with completion awaited; when neither is possible, stop that temporary work path instead of running it unowned. Every such Task classifies each path before creating it and delivers creation, consumption and reaping as one increment. This is an author obligation; it adds no runtime gate, cleanup owner or second mechanism.
 
 Classify first, then create:
 

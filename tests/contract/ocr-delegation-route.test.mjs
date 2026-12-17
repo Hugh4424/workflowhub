@@ -837,8 +837,8 @@ describe("OCR delegation public review route", () => {
     writeFileSync(path,JSON.stringify({request:{...identity,...(candidateExperiment?{candidate_experiment:true}:{}),host_provider:"codex/luna",materials}}));
     const response=runOwnedPublicReview(state,{inputPath:path,stage:identity.stage});
     Object.assign(calls,response.calls);flag=response.flag;
-    if(identity.stage==="build-spec"||identity.review_scope==="integration"||identity.review_kind?.startsWith("mini_task.")){
-      expect(response.error?.message).toMatch(identity.stage==="build-spec"?/a current workflow --stage is required/:identity.review_kind?/unsupported|unknown|review.kind/i:/integration review is retired/);
+    if(identity.stage==="build-spec"||identity.stage==="build-plan"||identity.review_scope==="integration"||identity.review_kind?.startsWith("mini_task.")){
+      expect(response.error?.message).toMatch(identity.stage==="build-spec"||identity.stage==="build-plan"?/a current workflow --stage is required/:identity.review_kind?/unsupported|unknown|review.kind/i:/integration review is retired/);
       expect(calls).toEqual({ocr:0,existing:0});expect(existsSync(join(state.taskDir,"quality","reviews"))).toBe(false);expect(state.task.readRecord("facts.jsonl")).toBe("");
     }else{
       expect(response.error).toBeUndefined();const recorded=response.recorded;expect(flag,state.task.readRecord(recorded.result_ref)).toBe(candidateExperiment);
@@ -856,12 +856,8 @@ describe("OCR delegation public review route", () => {
     if(identity.stage==="make-decision"&&identity.review_track==="direction"){
       input.materials={raw_requirement:"Need a bounded independent direction review",research_context:"Research: the fixture has one canonical registered task workspace; source runtime/review/stage-materials.json; known: one workspace; unknown: concurrent writers; conflict: none.",objective_facts:"Current fixture has a canonical registered task workspace",convergence_outline:"Compare viable bounded directions; scope expansion needs a fresh route choice",current_selection:"Keep the bounded independent direction review",alternatives:"Skip direction review and go straight to detail",selection_rationale:"The independent review exposes direction risk before detail",key_assumptions:"The registered task workspace is the current subject"};
     }
-    if(identity.stage==="build-plan"){
-      const root=join(state.worktreeRoot,"specs",state.taskId);
-      input.materials={...input.materials,draft_spec:readFileSync(join(root,"spec.md"),"utf8"),phase_index:readFileSync(join(root,"phases","index.md"),"utf8"),phase_authorities:Object.fromEntries([1,2,3].map(n=>[`phases/P${n}.md`,readFileSync(join(root,"phases",`P${n}.md`),"utf8")]))};
-    }
-    if(identity.stage==="build-spec"||identity.review_scope==="integration"||identity.review_kind?.startsWith("mini_task.")){
-      expect(()=>buildReviewMaterials(input)).toThrow(identity.stage==="build-spec"?/unknown review stage/:identity.review_kind?/unsupported|unknown|review.kind/i:/integration review is retired/);
+    if(identity.stage==="build-spec"||identity.stage==="build-plan"||identity.review_scope==="integration"||identity.review_kind?.startsWith("mini_task.")){
+      expect(()=>buildReviewMaterials(input)).toThrow(identity.stage==="build-spec"||identity.stage==="build-plan"?/unknown review stage/:identity.review_kind?/unsupported|unknown|review.kind/i:/integration review is retired/);
     }else{
       // AC-REVIEW-003: a stage face refuses an undeclared key by name instead of
       // dropping it; only the direction face keeps its own reveal-key refusal

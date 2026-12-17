@@ -17,7 +17,7 @@ const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const SMALL = "workflows/make-decision/flows/small/steps.json";
 const NORMAL = "workflows/make-decision/flows/normal/steps.json";
 const ROOT_STEPS = "workflows/make-decision/steps.json";
-const CRITERIA = "workflows/make-decision/flows/small/SKILL.md#步骤";
+const CRITERIA = "workflows/make-decision/flows/small/SKILL.md#step-entry-route";
 
 function run(args) {
   return spawnSync(process.execPath, [CLI, ...args], { cwd: ROOT, encoding: "utf8" });
@@ -47,9 +47,6 @@ function fixture() {
     created_at: "2026-12-06T00:00:00.000Z", evidence: { value: [], reason: "none" },
     close_action: { value: null, reason: "none" }, handoff: { value: null, reason: "none" },
   })}\n`);
-  // Copy the canonical declaration so the producer's method flags are readable.
-  writeFileSync(join(mat, "step-consumer-design.md"),
-    readFileSync(join(ROOT, "workflows/make-decision/step-consumer-design.md")));
   return { base, task, mat };
 }
 
@@ -103,6 +100,7 @@ test("AC-P6-006 三类破坏对照非零且 facts 不变", () => {
   const before = readFileSync(join(f.task, "facts.jsonl"));
   const cases = [
     ["root source + small stage", { source: ROOT_STEPS, step_slug: "load-context", criteria_ref: "workflows/make-decision/SKILL.md#方法" }, /不能绑定根表/],
+    ["small source + 错 criteria_ref #步骤", { source: SMALL, step_slug: "entry-route", criteria_ref: "workflows/make-decision/flows/small/SKILL.md#步骤" }, /不是本步 owner 判据/],
     ["small source + 错 slug", { source: SMALL, step_slug: "not-a-step", criteria_ref: CRITERIA }, /step_slug|不是本步/],
     ["normal 冒 small", { source: NORMAL, step_slug: "module-convergence", criteria_ref: "workflows/make-decision/flows/normal/SKILL.md#步骤" }, /级别未声明为 normal/],
   ];

@@ -26,10 +26,10 @@ const KERNEL = "skills/unit-kernel/SKILL.md";
 const POINTER = /审查周期与实例预算(?:见|只读)内核 R1/u;
 const SEVEN = [
   ["workflows/make-decision/SKILL.md", "make-decision 阶段入口"],
-  ["workflows/build-plan/SKILL.md", "build-plan 阶段入口"],
   ["workflows/build-code/SKILL.md", "build-code 阶段入口"],
-  ["skills/decision-maker/SKILL.md", "decision-maker 单元技能"],
-  ["skills/phase-maker/SKILL.md", "phase-maker 单元技能"],
+  ["skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md", "归档 build-plan 阶段入口"],
+  ["skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md", "归档 decision-maker 单元技能"],
+  ["skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md", "归档 phase-maker 单元技能"],
   ["skills/task-maker/SKILL.md", "task-maker 单元技能"],
   ["skills/run-phase/SKILL.md", "run-phase 单元技能"],
 ];
@@ -40,7 +40,7 @@ const LIGHT = [
 ];
 const STEPS = [
   "workflows/make-decision/steps.json",
-  "workflows/build-plan/steps.json",
+  "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json",
   "workflows/build-code/steps.json",
   "workflows/make-decision/flows/normal/steps.json",
   "workflows/make-decision/flows/small/steps.json",
@@ -48,7 +48,7 @@ const STEPS = [
 ];
 // 旧口径的第二个上限与派发口径；只允许出现在内核 R1 与历史件里。
 const OLD_BUDGET = ["最多两轮", "两轮封顶", "首审加复读", "两次派发", "三趟", "每包最多三个", "每个包最多派一次异源", "异源另起一次"];
-const TEMPLATES = ["skills/decision-maker/templates/cold-read.md", "skills/decision-maker/templates/adversarial.md"];
+const TEMPLATES = ["skills/unit-kernel/templates/cold-read.md", "skills/legacy/2026-12-14-original/skills/decision-maker/templates/adversarial.md"];
 
 const budgetSection = () => {
   const text = read(KERNEL);
@@ -145,8 +145,8 @@ test("A5b 六份步骤表不再写「最多两轮」，机器槽 1|2 只作遍�
     assert.ok(!text.includes("最多两轮"), `${file} 仍写「最多两轮」：次数上限只能在 R1`);
     assert.ok(!text.includes("两轮封顶"), `${file} 仍写「两轮封顶」`);
   }
-  const makeDecision = read("workflows/make-decision/steps.json");
-  assert.ok(/轮次=1\|2/u.test(makeDecision), "make-decision 步骤表丢了轮次=1|2 遍次枚举（它只作遍次，不是第二个上限）");
+  const makeDecision = read("workflows/make-decision/references/convergence.md");
+  assert.ok(/轮次=1\|2/u.test(makeDecision), "make-decision 收敛参考丢了轮次=1|2 遍次枚举（它只作遍次，不是第二个上限）");
   const checker = read("tools/cli/check-stage-steps.mjs");
   assert.ok(/currentRound > 2/u.test(checker), "check-stage-steps 的两遍阈值被改动：它是同一两遍上限，不是第二个轮次");
   assert.ok(checker.includes("第三遍超出两遍上限"), "check-stage-steps 的 >2 文案没有改成「第三遍超出两遍上限」");
@@ -190,10 +190,13 @@ test("A7 终末不再固定外部 OCR 全审，按同一具名风险事实分流
   assert.ok(!policyText.includes("Terminal full-delivery review always uses external OCR"), "review-policy 仍留「终末总是外部 OCR」的注释");
   const standard = read("docs/standard-workflow.md");
   assert.ok(!standard.includes("终末整卡固定外部 OCR 全审"), "标准工作方法仍写「终末整卡固定外部 OCR 全审」");
-  assert.match(standard, /终末[^\n。]*按[^\n。]*风险|按[^\n。]*风险[^\n。]*终末/u, "标准工作方法没有写终末按风险选执行者");
+  assert.match(standard, /各 Phase 与末 Phase 主审仍按同一具名风险事实选执行者|各 Phase[^\n。]*按[^\n。]*风险/u, "标准工作方法没有写各 Phase 与末 Phase 按具名风险选执行者");
+  assert.match(standard, /最后真实消费者 Phase[^\n。]*集成首验/u, "标准工作方法没有写最后真实消费者 Phase 做集成首验");
+  assert.match(standard, /不再跑整树终末审查|取消整树终末审/u, "标准工作方法仍要求普通/小改动跑整树终末审查");
   const buildCode = read("workflows/build-code/SKILL.md");
   assert.ok(!buildCode.includes("终末整卡固定外部 OCR 全审"), "build-code 仍写「终末整卡固定外部 OCR 全审」");
-  assert.match(buildCode, /终末[^\n。]*按[^\n。]*风险|按[^\n。]*风险[^\n。]*终末/u, "build-code 终末没有写按同一具名风险事实分流");
+  assert.match(buildCode, /各 Phase 与最后真实消费者 Phase 的主审按同一具名风险事实调用 `reviewTierFor`/u, "build-code 没有写各 Phase 与最后真实消费者 Phase 按同一具名风险事实分流");
+  assert.match(buildCode, /不再跑整树终末代码审查/u, "build-code 仍要求普通/小改动跑整树终末代码审查");
 });
 
 test("A8 测试角色独立，不并进审查；四类计数不互相换算", () => {
@@ -210,9 +213,9 @@ test("A8 测试角色独立，不并进审查；四类计数不互相换算", ()
   // 旧句是「两栏共占一个实例」，现行正文改成如实列出、不硬算成一个；
   // 「计数不互相换算」的意图不变，只是方向从「合并」改为「不得合并」。
   const codeCtx = section.split("\n").find((text) => /Standards/u.test(text) && /Spec/u.test(text));
-  assert.ok(codeCtx, "A8 预算段缺代码两栏（Standards/Spec）的计数口径");
-  assert.match(codeCtx, /两个独立专业执行者/u, "A8 没写 Standards 与 Spec 是两个独立执行者");
-  assert.match(codeCtx, /不硬算成一个/u, "A8 没写两栏实际实例如实列出、不硬算成一个");
+  assert.ok(codeCtx, "A8 预算段缺代码同包审查（Standards/Spec）的计数口径");
+  assert.match(codeCtx, /一(?:位|个)独立同源审查执行者/u, "A8 没写代码审由一位独立同源执行者同包完成");
+  assert.match(codeCtx, /不另派第二轴或 Standards\/Spec 双栏执行者/u, "A8 没写不再另派第二轴或双栏执行者");
 });
 
 test("A9 覆盖只记条件与范围，不写成已证明够用", () => {
@@ -232,7 +235,7 @@ test("版本：内核升一版，四入口与内核同版", () => {
   assert.ok(version, "内核缺少「内核版本：vX.Y.Z」行");
   const numeric = Number(version[1]) * 10000 + Number(version[2]) * 100 + Number(version[3]);
   assert.ok(numeric >= 10200, `内核版本没有升过（当前 v${version[1]}.${version[2]}.${version[3]}，本 Phase 至少 v1.2.0）`);
-  for (const [file] of SEVEN.slice(0, 3)) {
+  for (const [file] of SEVEN.filter(([file]) => file.startsWith("workflows/"))) {
     const text = read(file);
     assert.ok(text.includes("内核版本") || text.includes("入口版本"), `${file} 缺入口版本行`);
   }

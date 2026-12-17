@@ -40,12 +40,10 @@ describe("ORACLE-RETIREMENT-RECOVERY registry corrections", () => {
 
     const catalog = text("skills/catalog.yaml");
     const decisionMaker = catalog.slice(catalog.indexOf("  - name: decision-maker"), catalog.indexOf("  - name: deep-research"));
-    // P3/5f192573 wired decision-maker into make-decision's stage skill deps, so the
-    // truthful registration is [make-decision]; an empty list would contradict that
-    // manifest and re-create the drift this card removes.
-    expect(decisionMaker).toContain("used_by_stages: [make-decision]");
+    expect(decisionMaker).toContain("status: retired");
+    expect(decisionMaker).toContain("used_by_stages: []");
     expect(text("workflows/make-decision/skill-deps.yaml"))
-      .toMatch(/- name: decision-maker\s*\n\s*path: skills\/decision-maker\/SKILL\.md/);
+      .not.toMatch(/- name: decision-maker/);
   });
 });
 
@@ -74,7 +72,7 @@ describe("ORACLE-RETIREMENT-RECOVERY dead entry retirement and live-chain protec
 
 describe("ORACLE-RETIREMENT-RECOVERY budget declaration retirement", () => {
   it("keeps phase and acceptance totals while making execution policy optional", () => {
-    expect(text("workflows/build-plan/steps.json")).toContain("phase_budget");
+    expect(text("skills/legacy/2026-12-14-original/workflows/build-plan/steps.json")).toContain("phase_budget");
     expect(text("skills/spec-plan/templates/phase-template.md")).toContain("phase_budget");
     expect(text("skills/spec-plan/templates/phase-template.md")).toContain("acceptance_cost_total");
 

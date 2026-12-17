@@ -2,6 +2,7 @@
 // DO NOT TOUCH frozen assertions after RED; changes require an independently reviewed TCR.
 // Material contract only: these checks do not prove real Talk, review, glossary or handoff execution.
 import { decisionPackages } from '../support/workflow-methods.mjs';
+import { projectReading } from '../../tools/cli/check-stage-steps.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, test, expect } from 'vitest';
@@ -455,47 +456,41 @@ for (const pkg of packages.filter(p => p.split)) describe(`ORACLE-P6-MAKE-DECISI
         'method_anchor','requires_user_reply','required_evidence','required_inputs','method_refs','skill','closeout_handoff_ref'].includes(key))).toEqual([]);
     });
   };
-  test('the root exposes selection and the complex owner remains reachable without inserting another step', () => {
+  test('the root exposes three-route selection and the historical complex method remains read-only reachable', () => {
     const entry = pkg.read('SKILL.md').toString();
-    expect(entry).toContain('(flows/complex/SKILL.md)');
     expect(entry).not.toContain('id="step-module-convergence"');
     expect(entry).toMatch(/普通[\s\S]*小改动[\s\S]*规划/);
     expect(entry).toMatch(/用户选择：<档位>.*\n- 原 ref：/);
     expect(entry).toMatch(/未答.*未选/);
-    expect(route.method).toBe('flows/complex/SKILL.md');
-    checkRoute(pkg.entry);
-    for (const mutate of [
-      m=>m.steps.splice(1,1), m=>m.steps.push(m.steps[0]), m=>m.steps.reverse(),
-      m=>m.stage_slug='build-code', m=>m.steps[1].gate=true,
-      m=>m.steps[0].completion_evidence[0].kind='review',
-      m=>m.steps[0].completion_evidence[0].uri_or_path='other.jsonl',
-      m=>m.steps[0].completion_evidence.push({kind:'review',uri_or_path:'quality/reviews/'}),
-      m=>m.steps[2].observable_result=m.steps[1].observable_result,
-      m=>m.steps[9].observable_result=m.steps[9].observable_result.replace('原件：','来源：'),
-      m=>m.steps[8].skill=m.steps[7].skill,
-    ]) {
-      const copy=structuredClone(pkg.entry); mutate(copy);
-      expect(()=>checkRoute(copy)).toThrow();
+    expect(entry).toMatch(/历史复杂任务只读接管/);
+    expect(pkg.entry.steps).toBeUndefined();
+    expect(Object.keys(pkg.entry.flows).sort()).toEqual(['normal', 'planning', 'small']);
+    for (const level of ['normal', 'small', 'planning']) {
+      expect(pkg.entry.flows[level]).toEqual({
+        skill: `workflows/make-decision/flows/${level}/SKILL.md`,
+        steps: `workflows/make-decision/flows/${level}/steps.json`,
+      });
     }
   });
-  test('research, review, decision and handoff keep separate actions and evidence', () => {
-    expect(step(2)).toMatch(/大纲前.*内部.*外部.*跳过.*理由/);
-    expect(step(2)).toMatch(/档位答复.*调研答复.*未答不出大纲/);
-    expect(step(3)).toMatch(/第二步.*真实答复/);
-    expect(step(4)).toContain('task-breakdown/SKILL.md#breakdown-method');
-    expect(step(5)).toContain('骨架');
-    expect(step(7)).toMatch(/review_track=direction[\s\S]*questions-only[\s\S]*不可用/);
-    expect(step(8)).toMatch(/未处置.*未答.*不进入/);
-    expect(step(9)).toContain('references/convergence.md#package');
+  test('historical complex method keeps separate research, review, decision and handoff actions read-only', () => {
+    const historicalStep = id => projectReading(pkg.read('flows/complex/SKILL.md'), `step-${slugs[id - 1]}`).body;
+    expect(historicalStep(2)).toMatch(/大纲前.*内部.*外部.*跳过.*理由/);
+    expect(historicalStep(2)).toMatch(/档位答复.*调研答复.*未答不出大纲/);
+    expect(historicalStep(3)).toMatch(/第二步.*真实答复/);
+    expect(historicalStep(4)).toContain('task-breakdown/SKILL.md#breakdown-method');
+    expect(historicalStep(5)).toContain('骨架');
+    expect(historicalStep(7)).toMatch(/review_track=direction[\s\S]*questions-only[\s\S]*不可用/);
+    expect(historicalStep(8)).toMatch(/未处置.*未答.*不进入/);
+    expect(historicalStep(9)).toContain('references/convergence.md#package');
     const ledger=pkg.read('references/convergence.md').toString();
     expect(ledger).toMatch(/开局答复.*内部.*外部.*差异.*谁决定/);
     expect(ledger).toMatch(/调研、发散、收敛、就地讨论、定验收.*原件.*批次/);
     expect(ledger).toMatch(/每包一行.*状态[\s\S]*已答.*事实可定.*待你定.*不能填到状态列/);
-    expect(step(10)).toMatch(/未收敛.*补后再核[\s\S]*review_track=detail/);
-    expect(step(11)).toMatch(/词表写入读回.*不变理由/);
-    expect(step(13)).toContain('spec-analyze');
-    expect(step(14)).toMatch(/confirm --action=decision[\s\S]*未答.*草稿/);
-    expect(step(15)).toMatch(/词表[\s\S]*交接绝对路径[\s\S]*不实施.*不提交[\s\S]*用户决定/);
+    expect(historicalStep(10)).toMatch(/未收敛.*补后再核[\s\S]*review_track=detail/);
+    expect(historicalStep(11)).toMatch(/词表写入读回.*不变理由/);
+    expect(historicalStep(13)).toContain('spec-analyze');
+    expect(historicalStep(14)).toMatch(/confirm --action=decision[\s\S]*未答.*草稿/);
+    expect(historicalStep(15)).toMatch(/词表[\s\S]*交接绝对路径[\s\S]*不实施.*不提交[\s\S]*用户决定/);
     expect(pkg.read('references/step-reader.md').toString()).toContain('独立读回绝对路径');
   });
 });
@@ -543,6 +538,40 @@ describe('ordinary and split methods use the same convergence consumer', () => {
       expect(invoke().convergence).toMatchObject({ complete: true, gaps: [] });
       put(taskPath, ref, row.replace('D-001 不做什么', ''));
       expect(invoke().convergence).toMatchObject({ complete: false, gaps: ['1 controlled'] });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('PR-6 missing or conflicting tier stays pending across runner and CLI', () => {
+  test.each([
+    ['missing answer', '# C\n'],
+    ['conflicting choices', '# C\n## 级别与路线\n- 用户选择：普通\n- 用户选择：小改动\n'],
+    ['answer without route', '# C\n## 级别与路线\n- 用户选择：普通或复杂都可以\n'],
+  ])('%s enters no route branch', async (_label, decisionLog) => {
+    const { mkdtempSync, realpathSync, mkdirSync, writeFileSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join, dirname } = await import('node:path');
+    const { runFinalChainCheck } = await import('../../runtime/task/final-chain-runner.mjs');
+    const { runStageStepsCheck } = await import('../../tools/cli/check-stage-steps.mjs');
+    const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'pr6-pending-')));
+    const taskPath = join(root, 'task'), materialRoot = join(root, 'materials');
+    const put = (base, path, value) => { const target = join(base, path); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, value); };
+    try {
+      put(taskPath, 'task.json', JSON.stringify({ schema_version: '1.0.0', task_id: 'pr6-pending', baseline_commit: 'HEAD', target_repo_root: repoRoot, activation_cohort: 'post' }));
+      put(taskPath, 'facts.jsonl', '');
+      put(materialRoot, 'decision-log.md', decisionLog);
+      const report = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: repoRoot });
+      expect(report.level).toMatchObject({ value: null, declared: false, source: 'level-pending' });
+      expect(report.workflow_steps.map(row => row.step_slug)).toEqual(['<definition-unavailable>']);
+      expect(report.workflow_metrics).toBeNull();
+      for (const row of report.rings) expect(JSON.stringify(row.basis)).toContain('级别未取得 (level-pending)');
+
+      const cli = runStageStepsCheck({ taskPath, materialRoot, repoRoot, stage: 'make-decision' });
+      expect(cli.stages[0]).toMatchObject({ definition: 'unavailable', steps: [] });
+      expect(cli.errors.join('\n')).toMatch(/待决|未取得/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -14,16 +14,18 @@ function requireWorkflow(workflow) {
 function stepResultPattern(workflow) {
   return new RegExp(`^quality/evidence/portable-workflow-outcomes/${workflow}/[A-Za-z0-9][A-Za-z0-9._-]*\\.json$`);
 }
-function requirePortableManifest(value, workflow) {
-  if (!value || typeof value !== "object" || Array.isArray(value)
-      || value.schema_version !== "2.0.0" || value.stage_slug !== workflow || !Array.isArray(value.steps)
-      || value.steps.length === 0) {
+function isPlainObject(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function requirePortableSteps(value, workflow) {
+  if (!Array.isArray(value.steps) || value.steps.length === 0) {
     throw new Error(`portable ${workflow} steps manifest is invalid`);
   }
   const seenIds = new Set();
   const seenSlugs = new Set();
   for (const [index, step] of value.steps.entries()) {
-    if (!step || typeof step !== "object" || Array.isArray(step)
+    if (!isPlainObject(step)
         || !Number.isSafeInteger(step.step_id) || step.step_id !== index + 1 || seenIds.has(step.step_id)
         || typeof step.step_slug !== "string" || !step.step_slug.trim() || seenSlugs.has(step.step_slug)
         || typeof step.observable_result !== "string" || !step.observable_result.trim()) {
@@ -35,15 +37,55 @@ function requirePortableManifest(value, workflow) {
   return Object.freeze({ ...value, steps: Object.freeze(value.steps.map((step) => Object.freeze({ ...step }))) });
 }
 
-export function loadPortableWorkflowManifest({ worktreeRoot, workflow, read = readFileSync } = {}) {
-  requireWorkflow(workflow);
-  if (typeof worktreeRoot !== "string" || !isAbsolute(worktreeRoot)) throw new TypeError("portable workflow worktreeRoot must be absolute");
-  const path = resolve(worktreeRoot, "workflows", workflow, "steps.json");
+function requirePortableRouteTable(value, workflow) {
+  const flowEntries = Object.entries(value.flows);
+  if (!flowEntries.length || flowEntries.some(([level, flow]) => !/^[a-z][a-z0-9-]*$/.test(level) || !isPlainObject(flow)
+      || typeof flow.skill !== "string" || !flow.skill.trim() || typeof flow.steps !== "string" || !flow.steps.trim())) {
+    throw new Error(`portable ${workflow} route table flows are invalid`);
+  }
+  if (value.common_steps !== undefined && (!Array.isArray(value.common_steps) || !value.common_steps.length)) {
+    throw new Error(`portable ${workflow} route table common_steps is invalid`);
+  }
+  const flows = Object.fromEntries(flowEntries.map(([level, flow]) => [level, Object.freeze({ ...flow })]));
+  return Object.freeze({
+    ...value,
+    steps: Object.freeze([]),
+    flows: Object.freeze(flows),
+    ...(value.common_steps ? { common_steps: Object.freeze(value.common_steps.map((step) => Object.freeze({ ...step }))) } : {}),
+  });
+}
+
+function requirePortableManifest(value, workflow) {
+  if (!isPlainObject(value) || value.schema_version !== "2.0.0" || value.stage_slug !== workflow) {
+    throw new Error(`portable ${workflow} steps manifest is invalid`);
+  }
+  const isRouteTable = !Object.prototype.hasOwnProperty.call(value, "steps") && isPlainObject(value.flows) && Object.keys(value.flows).length > 0;
+  return isRouteTable ? requirePortableRouteTable(value, workflow) : requirePortableSteps(value, workflow);
+}
+
+function readPortableManifestFile({ worktreeRoot, workflow, source, read = readFileSync }) {
+  const path = resolve(worktreeRoot, source);
   if (!path.startsWith(`${resolve(worktreeRoot)}/`)) throw new Error("portable workflow manifest escapes worktree");
   let value;
   try { value = JSON.parse(read(path, "utf8")); }
   catch (error) { throw new Error(`portable ${workflow} steps manifest is unreadable: ${error.message}`); }
   return requirePortableManifest(value, workflow);
+}
+
+export function loadPortableWorkflowManifest({ worktreeRoot, workflow, read = readFileSync } = {}) {
+  requireWorkflow(workflow);
+  if (typeof worktreeRoot !== "string" || !isAbsolute(worktreeRoot)) throw new TypeError("portable workflow worktreeRoot must be absolute");
+  return readPortableManifestFile({ worktreeRoot, workflow, source: join("workflows", workflow, "steps.json"), read });
+}
+
+export function loadPortableWorkflowFlow({ worktreeRoot, workflow, level, read = readFileSync } = {}) {
+  const root = loadPortableWorkflowManifest({ worktreeRoot, workflow, read });
+  const flow = typeof level === "string" ? root.flows?.[level] : undefined;
+  const source = isPlainObject(flow) ? flow.steps : flow;
+  if (typeof source !== "string" || !source.startsWith(`workflows/${workflow}/flows/${level}/`) || source.includes("..")) {
+    throw new Error(`portable ${workflow} flow ${String(level)} is unavailable or outside the declared flow`);
+  }
+  return readPortableManifestFile({ worktreeRoot, workflow, source, read });
 }
 
 function readOriginal(path) {

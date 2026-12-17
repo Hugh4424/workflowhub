@@ -52,7 +52,7 @@ function sourceRow(index, klass) {
   return `| S${index} | ${klass} | 适用：夹具逐类在场 | ${evidence} |`;
 }
 
-// 完整好夹具：42 条需求、42 条逐条确认、四件意图、四档问题、13 条约束双向账、
+// 完整好夹具：42 条需求、42 条逐条确认、四件意图、三档问题、13 条约束双向账、
 // 17 行表、S1–S8 未命中、research 先于确认。
 function makeGoodSite({ requirements = 42 } = {}) {
   const site = makeSite();
@@ -63,7 +63,7 @@ function makeGoodSite({ requirements = 42 } = {}) {
 
   site.putTask('quality/evidence/decision-log-refs/talk/tier-question.json', {
     schema_version: '1.0.0', source: 'ask_user_question', task: TASK_ID,
-    question: '这次是普通、小改动、复杂，还是规划？', answers: [{ id: 'task_tier', selected: ['复杂'] }],
+    question: '这次是普通、小改动，还是规划？', answers: [{ id: 'task_tier', selected: ['普通'] }],
   });
   site.putTask('quality/evidence/raw-requirements/words.md', '# 用户原话\n\n- 夹具原话。\n');
   site.putTask('quality/evidence/research/fixture-research.md', '# 需求调研\n\n## 逐条结论\n\n- 结论 1：来源清单十类在场。\n- 被排除结论：旧判据只数文件。理由：本轮改为逐动作读产物。\n');
@@ -103,7 +103,7 @@ function makeGoodSite({ requirements = 42 } = {}) {
   site.putMaterial('decision-log.md', [
     '# 夹具决策日志', '',
     '## 级别与路线', '',
-    '- 用户选择：复杂',
+    '- 用户选择：普通',
     '- 原 ref：`quality/evidence/decision-log-refs/talk/tier-question.json`', '',
     '## 需求发现与交接', '',
     '| 检查点 | 状态 | 已用分钟 | 用户问答轮次 | 外部调用 | 图查询 | 放行/停手 |',
@@ -234,7 +234,7 @@ describe('ORACLE-P29-ACTIONS 八动作逐项读取、声明步出口与具名缺
     try {
       // v2 template shape: the level is a `###` subsection inside `## 1. 入口`.
       site.editMaterial('decision-log.md', text => text.replace('## 级别与路线', '## 1. 入口\n\n### 级别与路线'));
-      site.editMaterial('decision-log.md', text => text.replace('- 用户选择：复杂', '- 用户选择：小改动'));
+      site.editMaterial('decision-log.md', text => text.replace('- 用户选择：普通', '- 用户选择：小改动'));
       rmSync(join(site.task, 'quality/evidence/requirements/fixture-requirements-coverage-check.md'));
       site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text
         .replace('- constraint_source: quality/evidence/constraints.md\n', '')
@@ -242,10 +242,10 @@ describe('ORACLE-P29-ACTIONS 八动作逐项读取、声明步出口与具名缺
       site.editTask('quality/evidence/requirements/fixture-requirements-denominator.md', text => text
         .replace('- 13 条执行约束 C-01–C-13 全部独立重算。\n', ''));
       expect(gate(site), 'small 档不再要求固定 17 行表或 C 集合').toEqual([]);
-      // The relaxation is level-scoped: the same materials on the complex route
+      // The relaxation is level-scoped: the same materials on the normal route
       // must still stop at the missing coverage report.
-      site.editMaterial('decision-log.md', text => text.replace('- 用户选择：小改动', '- 用户选择：复杂'));
-      expect(joined(gate(site)), '复杂档仍要求覆盖核对').toContain('没有 *-coverage-check.md（覆盖核对）');
+      site.editMaterial('decision-log.md', text => text.replace('- 用户选择：小改动', '- 用户选择：普通'));
+      expect(joined(gate(site)), '普通档仍要求覆盖核对').toContain('没有 *-coverage-check.md（覆盖核对）');
     } finally { site.cleanup(); }
   });
 
@@ -254,7 +254,7 @@ describe('ORACLE-P29-ACTIONS 八动作逐项读取、声明步出口与具名缺
       ['action-1', site => site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace(/## §1 来源表[\s\S]*?## §2/, '## §2')), 1],
       ['action-2', site => rmSync(join(site.task, 'quality/evidence/research'), { recursive: true, force: true }), 2],
       ['action-3', site => site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace(/## §5 歧义清单[\s\S]*?## §6/, '## §6')), 3],
-      ['action-4', [site => site.editTask('quality/evidence/decision-log-refs/talk/tier-question.json', () => JSON.stringify({ schema_version: '1.0.0', source: 'ask_user_question', task: TASK_ID, question: '这次是普通、小改动、复杂，还是规划？' })),
+      ['action-4', [site => site.editTask('quality/evidence/decision-log-refs/talk/tier-question.json', () => JSON.stringify({ schema_version: '1.0.0', source: 'ask_user_question', task: TASK_ID, question: '这次是普通、小改动，还是规划？' })),
         site => site.editTask('quality/evidence/decision-log-refs/talk/scope-answer.json', () => JSON.stringify({ source: 'ask_user_question' }))], 4],
       ['action-5', site => site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace(/- scope_answer_sha256: [0-9a-f]+/, '- scope_answer_sha256: deadbeef')), 5],
       ['action-6', site => site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace('- status: active', '- status: draft')), 6],
@@ -299,19 +299,19 @@ describe('ORACLE-P29-ACTIONS 八动作逐项读取、声明步出口与具名缺
     } finally { site.cleanup(); }
   });
 
-  test('the declared step exit judges the same gate on --step=1 (complex) and --step=4', () => {
+  test('the declared step exit judges the same gate on --step=2 (normal) and --step=4', () => {
     const site = makeGoodSite();
     try {
       const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: site.work, encoding: 'utf8' }).trim();
       const run = () => checker.runStageStepsCheck({
         taskPath: site.task, materialRoot: site.materials, repoRoot: process.cwd(),
-        stage: 'make-decision', step: 1, card: true, commit,
+        stage: 'make-decision', step: 2, card: true, commit,
       });
       const good = JSON.stringify(run());
       expect(good, '完整夹具的声明步出口不新增闸缺口').not.toContain('声明步出口的需求发现闸未过');
       site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace(/## §1 来源表[\s\S]*?## §2/, '## §2'));
       const bad = JSON.stringify(run());
-      expect(bad, '第 1 步出口也判同一闸').toContain('声明步出口的需求发现闸未过');
+      expect(bad, '第 2 步出口也判同一闸').toContain('声明步出口的需求发现闸未过');
       expect(bad).toContain('闸动作 1');
       const step4 = checker.runStageStepsCheck({
         taskPath: site.task, materialRoot: site.materials, repoRoot: process.cwd(),
@@ -443,7 +443,7 @@ describe('ORACLE-P29-IDENTITY 分母身份、13 条约束双向账与退役预�
   });
 });
 
-describe('ORACLE-P29-CONFIRMATION 逐条确认、四件意图、档位四档与顺序', () => {
+describe('ORACLE-P29-CONFIRMATION 逐条确认、四件意图、档位三档与顺序', () => {
   const partial = site => {
     site.editTask('quality/evidence/decision-log-refs/talk/p29-intent-confirmations.json', () => JSON.stringify({
       schema: 'intent-confirmations.v1', task_id: TASK_ID, source: 'ask_user_question',
@@ -512,7 +512,7 @@ describe('ORACLE-P29-CONFIRMATION 逐条确认、四件意图、档位四档与�
   test('tier four options, a missing choice line and a missing research report are red', () => {
     const noChoice = makeGoodSite();
     try {
-      noChoice.editMaterial('decision-log.md', text => text.replace('- 用户选择：复杂\n', ''));
+      noChoice.editMaterial('decision-log.md', text => text.replace('- 用户选择：普通\n', ''));
       expect(joined(gate(noChoice)), '没问档位').toContain('没问档位');
     } finally { noChoice.cleanup(); }
 
@@ -524,7 +524,7 @@ describe('ORACLE-P29-CONFIRMATION 逐条确认、四件意图、档位四档与�
 
     const twoOptions = makeGoodSite();
     try {
-      twoOptions.editTask('quality/evidence/decision-log-refs/talk/tier-question.json', () => JSON.stringify({ source: 'ask_user_question', question: '这次是普通还是复杂？', answers: [{ id: 'task_tier', selected: ['复杂'] }] }));
+      twoOptions.editTask('quality/evidence/decision-log-refs/talk/tier-question.json', () => JSON.stringify({ source: 'ask_user_question', question: '这次按普通档处理，是否确认？', answers: [{ id: 'task_tier', selected: ['普通'] }] }));
       const gaps = joined(gate(twoOptions));
       expect(gaps).toContain('小改动');
       expect(gaps).toContain('规划');

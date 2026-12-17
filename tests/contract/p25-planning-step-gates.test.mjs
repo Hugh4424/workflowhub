@@ -737,6 +737,6 @@ describe('ORACLE-P25-STEP8-SENTENCE 第 8 步有一句能判的处置', () => {
 
   it('the review contract and the package-context template name the new record shapes', () => {
     expect(read('skills/wh-review/contracts/make-decision.md')).toContain('request.subject.planning_binding');
-    expect(read('skills/decision-maker/templates/package-context.md')).toContain('review_dispositions');
+    expect(read('skills/unit-kernel/templates/package-context.md')).toContain('review_dispositions');
   });
 });

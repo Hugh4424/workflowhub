@@ -22,7 +22,7 @@ _Avoid_: 主仓目录、源码副本、按日期或人名的分支名。
 _Avoid_: 把别项目的经验写回工具仓、把工具仓当默认承接者。
 
 <a id="development-stage"></a>
-**开发阶段**（`development-stage`）：组织方向、计划、实施和验证职责的开发工作窗口；当前 post 三类型主线为 small／normal／planning（小改动在 make-decision 内交付、普通交 build-code、规划交 PRD 与具名任务），复杂交 build-plan。
+**开发阶段**（`development-stage`）：组织方向、计划、实施和验证职责的开发工作窗口；正式开发阶段只有 make-decision 与 build-code，当前 post 三类型主线为 small／normal／planning（小改动在 make-decision 内交付、普通由 make-decision 写规格与 Phase 后交 build-code、规划交 PRD 与具名任务）；build-plan 已于 2026-12-18 退役，历史复杂任务只读接管。
 
 - **作用域**：任务与路线；描述开发工作窗口与阶段身份，不描述质量结论。
 - **边界**：不包含 Phase、任意工具调用或历史五段标签；不同阶段不因同一会话混称。
@@ -319,7 +319,7 @@ _Avoid_: 用页面可点通过业务、在 mock 上造真实成功。
 ### 独立质量判断
 
 <a id="independent-review-and-three-points"></a>
-**独立审查与三审查点**（`independent-review-and-three-points`）：独立审查是由独立来源和上下文观察交付质量的工作；开发保留计划合并、每 Phase 代码审查和终末代码审查三个审查点，当前各路线审查点与合同见 [wh-review 审查点矩阵](<skills/wh-review/SKILL.md#审查点矩阵唯一权威>)。
+**独立审查与三审查点**（`independent-review-and-three-points`）：独立审查是由独立来源和上下文观察交付质量的工作；普通与小改动保留每 Phase 代码审查，跨包需求由末个真实消费者 Phase 做集成首验与最终字节首验，不再跑整树终末代码审查；历史复杂路线的计划合并与终末审原件只读保留，当前各路线审查点与合同见 [wh-review 审查点矩阵](<skills/wh-review/SKILL.md#审查点矩阵唯一权威>)。
 
 - **作用域**：质量判断的来源、观察对象与保留审查点。
 - **边界**：不管工作许可、任务行动授权和业务验收；审查通过不授权实施或删除。
@@ -327,7 +327,7 @@ _Avoid_: 用页面可点通过业务、在 mock 上造真实成功。
 - **业务不变量**：独立来源、独立上下文；同一审查点只做一次，不因 findings 数量追加轮次。
 - **指向**：[wh-review 五问一屏](<skills/wh-review/SKILL.md#五问一屏>)、[build-code 终末](<workflows/build-code/SKILL.md#最后-phase终末承接>)。
 - **owner**：wh-review 维护者。
-- **最近核对**：2026-12-15，wh-review 审查点矩阵与两条异源路径。
+- **最近核对**：2026-12-18，普通/小改动取消整树终末审并绑定末个真实消费者 Phase；历史复杂终末只读。
 - **状态**：changed（来源指针与原审查点口径更新）
 
 _Avoid_: 实施者自判、同源补充冒异源、review pass 充操作授权；执行分工见 [wh-review 五问一屏](<skills/wh-review/SKILL.md#五问一屏>) 与 [build-code 终末](<workflows/build-code/SKILL.md#最后-phase终末承接>)。
@@ -407,7 +407,7 @@ _Avoid_: 工具仓回落、仓根旧位置、第二账本、机器状态、未�
 - **业务不变量**：活动字节与归档原件都可按 manifest 核对；同一路径不能同时充当现行与历史权威。
 - **指向**：[legacy manifest](<skills/legacy/2026-12-14-original/manifest.json>)、转正报告 `quality/evidence/promotion/report.md`（任务根证据，2026-12-15 侧车归档）。
 - **owner**：技能登记维护者。
-- **最近核对**：2026-12-15，manifest 603 个文件；33 个技能与 make-decision、build-code 转正；start-task、build-task、build-prd 退役；decision-maker、phase-maker 归档标 retired、现役保留。
+- **最近核对**：2026-12-18，33 个技能与 make-decision、build-code 转正；start-task、build-task、build-prd、build-plan 与 decision-maker、phase-maker 均已退役，原件只读存于 `skills/legacy/2026-12-14-original/`；architect-code-review 仅供显式诊断与历史结果解读。
 - **状态**：changed（本轮新增词条）
 
 _Avoid_: 把 legacy 当活动技能、把退役标注当已删除、拿归档原件补现状。
@@ -461,7 +461,7 @@ _Avoid_: 对仅改编或手工整理的内容算指纹、把指纹当成上游�
 
 ## Flagged ambiguities
 
-- **“五段”**：旧标签 make-decision/intake、build-spec/design、build-plan/plan、build-code/apply、verify-code/test-acceptance 的历史含义保留；当前 post 三类型主线为 small／normal／planning（小改动在 make-decision 内交付、普通交 build-code、规划交 PRD 与具名任务），复杂交 build-plan，build-spec 属 pre/history，build-prd 已退役（规划路线由 make-decision planning flow 承担）；start-task、build-task 已退役。此区分不更改全仓历史标题或重定义运行阶段。
+- **“五段”**：旧标签 make-decision/intake、build-spec/design、build-plan/plan、build-code/apply、verify-code/test-acceptance 的历史含义保留；当前 post 三类型主线为 small／normal／planning（小改动在 make-decision 内交付、普通由 make-decision 写规格与 Phase 后交 build-code、规划交 PRD 与具名任务），build-spec 属 pre/history，build-prd、build-plan 与 decision-maker、phase-maker 已退役；start-task、build-task 已退役。此区分不更改全仓历史标题或重定义运行阶段。
 - **“Task”**：本表以“任务”指业务身份，以“实施 Task”指 Phase 内交付卡；讨论归属不明时先定位所指对象。
 - **“收口”**：可能被读成每阶段末动作或物理关闭；本表区分**阶段收口**（每阶段末收尾动作，产出经验与交接）与**物理 close**（归档、删除与交付清理），两者不互相代替。
 - **“确认/授权”**：内容确认、任务行动授权与 Git 授权记录分属不同含义；是否覆盖某个新增动作需读原用户答复及范围，不从术语定义推定。

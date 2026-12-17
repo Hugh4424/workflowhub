@@ -148,8 +148,8 @@ test("method and budget readback: a card missing one of the six pieces fails the
 const P21_STEP_PRODUCTS = {
   "skills/spec-maker/SKILL.md": 11,
   "skills/task-maker/SKILL.md": 7,
-  "skills/phase-maker/SKILL.md": 8,
-  "skills/decision-maker/SKILL.md": 10,
+  "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md": 8,
+  "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md": 10,
   "skills/run-phase/SKILL.md": 8,
 };
 const P21_PATH = /(?:specs\/|quality\/|<证据根>|<任务根>|tasks\/|prd\.md)/;
@@ -221,6 +221,8 @@ test("P21 无专职写者：spec-maker 第 5 步由本实例写规格并自核�
   assert.doesNotMatch(normal, /专职 spec 写者/, "normal 路线仍有专职 spec 写者");
   assert.match(normal, /同一实例[^\n]{0,30}自己写规格增量|它自己读 `skills\/spec-specify\/SKILL\.md` 写规格增量/, "normal 路线没写同一实例自己写规格增量");
   assert.doesNotMatch(normal, /两层不是一个人/, "normal 路线仍把规格与 Phase 写成两层两个人");
+  assert.match(normal, /受托共享稿编写者[^\n]{0,80}spec\.md/, "normal 路线没把共享 spec.md 交给受托共享稿编写者");
+  assert.doesNotMatch(normal, /主会话独写共享/, "normal 路线仍让主会话独写共享稿");
   const planning = skill("workflows/make-decision/flows/planning/SKILL.md");
   assert.match(planning, /专职 prd 写者/, "planning 路线没写本路线派专职 prd 写者");
   assert.match(planning, /之前派|派[^\n]{0,20}之前/, "planning 路线没写清何时派 prd 写者");
@@ -228,7 +230,7 @@ test("P21 无专职写者：spec-maker 第 5 步由本实例写规格并自核�
 
 test("P21 一份步骤清单：phase-maker 只剩一份带编号的步骤清单，两处消费点仍可打开", () => {
   // N-017：读者不该被迫在两套带编号的步骤之间自己裁决。
-  const text = skill("skills/phase-maker/SKILL.md");
+  const text = skill("skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md");
   const stepSections = text.split(/\n(?=## )/).filter((section) =>
     /^## .*(步|流程)/.test(section.split("\n")[0])
     && (section.match(/^[0-9]+\. \*\*/gm) ?? []).length >= 3);
@@ -236,7 +238,7 @@ test("P21 一份步骤清单：phase-maker 只剩一份带编号的步骤清单�
     `phase-maker 有 ${stepSections.length} 份带编号的步骤清单：${stepSections.map((s) => s.split("\n")[0]).join(" / ")}`);
   assert.ok(stepSections[0].startsWith("## 八步"), "唯一那份带编号的步骤清单不是「## 八步」");
   assert.ok(text.includes('<a id="八步"></a>'), "phase-maker 丢了 #八步 锚");
-  const buildPlan = skill("workflows/build-plan/SKILL.md");
+  const buildPlan = skill("skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md");
   assert.equal((buildPlan.match(/skills\/phase-maker\/SKILL\.md#八步/g) ?? []).length, 2,
     "build-plan 的两处 #八步 消费点不是两处");
 });
@@ -245,8 +247,8 @@ const INTENT_ANCHOR = "skills/task-breakdown/SKILL.md#intent-translation";
 const P21_FIRST_STEPS = [
   ["skills/spec-maker/SKILL.md", "\n### 1. ", "\n### 2. "],
   ["skills/task-maker/SKILL.md", "\n### 第 1 步", "\n### 第 2 步"],
-  ["skills/decision-maker/SKILL.md", "\n1. **接包", "\n2. **定向查未知"],
-  ["skills/phase-maker/SKILL.md", "\n1. **读输入**", "\n2. **定全局设计**"],
+  ["skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md", "\n1. **接包", "\n2. **定向查未知"],
+  ["skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md", "\n1. **读输入**", "\n2. **定全局设计**"],
 ];
 
 test("P21 意图门：四个技能第一步都写「不合格即停」并指同一锚，dispatch 会退非零", () => {
@@ -393,8 +395,8 @@ test("P21 无专职写者之后：spec-maker 的 Phase 步骤只引 phase-maker 
   // 2026-12-14 转正后：独立 Phase 是第 6 步，其后是第 7 步双路审查。
   const phase = spec.slice(spec.indexOf("### 6. 独立 Phase"), spec.indexOf("### 7. 同源 + 异源双路审查"));
   assert.ok(phase.length > 0, "spec-maker 第 6 步（独立 Phase）读不到");
-  assert.match(phase, /skills\/phase-maker\/SKILL\.md#首卡纵切/, "Phase 步骤没指 phase-maker 的首卡纵切");
-  assert.match(phase, /skills\/phase-maker\/SKILL\.md#首卡回读六项与三账/, "Phase 步骤没指 phase-maker 的首卡回读六项与三账");
+  assert.match(phase, /skills\/spec-plan\/SKILL\.md#首卡纵切/, "Phase 步骤没指 spec-plan 的首卡纵切");
+  assert.match(phase, /skills\/spec-plan\/SKILL\.md#首卡回读六项与三账/, "Phase 步骤没指 spec-plan 的首卡回读六项与三账");
   for (const item of ["目标", "操作", "成立条件", "成败信号", "真跑或替代边界", "执行者与原件"]) {
     assert.ok(phase.includes(item), `Phase 步骤的卡面缺六项之一「${item}」`);
   }

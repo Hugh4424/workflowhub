@@ -90,11 +90,9 @@ Kill 建议归用户决定，Recycle 回原模块修，权限与判据缺失不�
 ### 9. <a id="step-module-convergence"></a>`module-convergence` — 逐包收敛
 
 主会话按[派发条件](../../SKILL.md#six-class-dispatch)复用同版草图与拆包原件。
-首派前按[全包上下文](../../references/context.md#package-brief)为所有包备齐 `skills/decision-maker/templates/package-context.md`，显式写 `- stage: make-decision`。
-经 `tools/cli/dispatch-package.mjs --role=decision-maker`（或省略 `--role`）核当稿认可、第四步完成卡、拆包展示与第九条审查快照和本次授权，并生成复杂路线三份 brief。
+首派前按[全包上下文](../../references/context.md#package-brief)为所有包备齐 `skills/unit-kernel/templates/package-context.md`，显式写 `- stage: make-decision`。
+历史复杂路线的 `decision-maker` 与 `build-plan` 已于 2026-12-18 退役，新任务不派这两个单元；只读回放既有复杂任务时，方法原件取 `skills/legacy/2026-12-14-original/skills/decision-maker/` 与 `skills/legacy/2026-12-14-original/workflows/build-plan/`。
 自造上下文省字段不能免检，缺宿主拦截证据交独立读者核实际派发。
-
-一个包一个 `skills/decision-maker/SKILL.md#package-convergence` 执行者。
 按[收敛方法](../../references/context.md#design-work)核已有能力与实际接线，按[逐包交付](../../references/convergence.md#package)先收敛细节，再谈可执行验收，交十一格、日志十项、五段与两路审原件。
 主会话集中收集真歧义，解答后按包展示人话草稿、记录真实答复。
 逐条处置 red/blue 争议、未决与验收分歧。
@@ -162,4 +160,4 @@ UI 引同一设计基准。
 交接「关键事实与数据状态」带「交付事实已写」指针，缺项回本阶段写主。
 报告不可变交接绝对路径、未完项和下一步。
 本步不写规格或 Phase，不实施、不提交、不发 PR、不合并或清理。
-是否进入 build-plan 由用户决定。
+历史 build-plan 已退役；后续实施按当前规格与 Phase 交 build-code 或 make-decision 受托共享稿编写者续写，由用户决定。

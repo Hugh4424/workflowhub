@@ -280,7 +280,7 @@ const ROLE_BRIEFS = {
     methods: ['skills/spec-maker/SKILL.md#ordinary-package-work', 'skills/spec-specify/SKILL.md', 'skills/wh-review/SKILL.md#author-review-dispatch'],
     duties: [
       '读本包上下文、共享 `spec.md` 与 `skills/spec-maker/SKILL.md#ordinary-package-work`，续写本包规格增量草稿（spec-delta）；共享 `spec.md` 骨架与 `phases/index.md` 由主会话独写，本实例不代改。',
-      '按 `skills/spec-plan/SKILL.md` 与 `skills/phase-maker/SKILL.md#three-part` 写独立 Phase 卡：纵切结果、声明写集、三段式判据与首卡回读指针，只声明本包可独立验收与回退的范围。',
+      '按 `skills/spec-plan/SKILL.md` 与 `skills/unit-kernel/SKILL.md#三段式判据` 写独立 Phase 卡：纵切结果、声明写集、三段式判据与首卡回读指针，只声明本包可独立验收与回退的范围。',
       '产物就绪后按 `skills/wh-review/SKILL.md#author-review-dispatch` 自派同源与异源两路审查（规格审与细节审），在本实例内修订并保留审查原件；真歧义交主会话用 talk 问一次。',
     ],
     outputs: [
@@ -304,9 +304,9 @@ const ROLE_BRIEFS = {
   },
   'phase-maker': {
     unit: 'phase-maker',
-    methods: ['skills/phase-maker/SKILL.md#three-part', 'skills/phase-maker/SKILL.md#八步', 'skills/wh-review/SKILL.md#author-review-dispatch'],
+    methods: ['skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md#three-part', 'skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md#八步', 'skills/wh-review/SKILL.md#author-review-dispatch'],
     duties: [
-      '读已确认方向、共享规格与本包上下文，按 `skills/phase-maker/SKILL.md#three-part` 写独立 Phase 卡：纵切结果、写集与接口边界、三段式判据。',
+      '读已确认方向、共享规格与本包上下文，按 `skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md#three-part` 写独立 Phase 卡：纵切结果、写集与接口边界、三段式判据。',
       '把首卡交未参与写卡的独立读者按公开入口回读，记录读到的首个指针与真实步骤名称。',
       '产物就绪后按 `skills/wh-review/SKILL.md#author-review-dispatch` 自派同源与异源两路审查，在本实例内修订并保留审查原件。',
     ],
@@ -344,7 +344,7 @@ const ROLE_BRIEFS = {
   review: {
     unit: 'review',
     readOnly: true,
-    methods: ['workflows/build-code/references/phase-roles.md', 'skills/review/SKILL.md', 'skills/architect-code-review/SKILL.md'],
+    methods: ['workflows/build-code/references/phase-roles.md', 'skills/review/SKILL.md', 'skills/simplicity-guard/SKILL.md'],
     duties: [
       '只读当前 Phase 卡、真实差异（`git diff`）、涉及模块与消费者及项目规范（目标仓 `AGENTS.md` 与 `specs/` 适用域规则），不改任何文件。',
       '独立审正确性、写集边界、真实消费者、兼容与测试强度，按阻塞与建议分级给 findings，每条带文件位置、证据与后果；不拿字段齐备当审过。',
@@ -1098,7 +1098,7 @@ ${list(ctx.boundaries)}
 1. 做调研并给候选：内部看仓库与现有材料，外部看检索结果与正式文档；每条事实写「原件标题指针 + 结论」；确实要读位置时写括号里并标明会漂；至少 3 个方向不同的候选，至少 1 个结构性方案（改技能/加脚本/并行/复用现有机制），至少 1 个被否并写代价与适用条件。
 2. 写影响面清单八类：见 \`skills/unit-kernel/SKILL.md#八类影响面\`（八项名单：直接改动、调用方与消费者、配置权限与凭据、数据合同与版本迁移、旧物移除、测试验收与监控、文档页面与交接、跨包与跨阶段依赖）；每类写改什么、迁什么、删什么、影响谁、证据、owner，不知道写 unknown 和谁补；判据与定义以该节为准，本节只给名单。
 3. 收敛：选能解决问题的最小那条，写清适用预算与来源（审查周期与实例预算见内核 R1，本 brief 不另写数字）。调研阶段不给方案，收敛与写卡在同一份上下文内接着做。
-4. 按 \`skills/decision-maker/templates/card.md\` 写十一格卡；每格第一句就是结论。
+4. 按 \`skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md\` 写十一格卡；每格第一句就是结论。
 5. 配套与影响四项各写一句结论：配套调整、配套迁移、配套移除、影响范围；没有的写「无」和依据。
 6. 验收写四件并带标签：「通过条件：」「失败条件：」「反例：」「证据：」；四项都要有真内容，失败条件要单独成条（不能只写在反例句里），不要把通过和失败塞进同一句。
 

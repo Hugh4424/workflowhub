@@ -73,13 +73,13 @@ const expectedPrecision = {
 const fieldNames = Object.keys(expectedPrecision);
 
 const checkers = [
-  { path: "skills/decision-maker/scripts/validate-card.mjs", label: "包卡入口 validate-card" },
+  { path: "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs", label: "包卡入口 validate-card" },
   { path: "tools/cli/check-stage-steps.mjs", label: "步骤入口 check-stage-steps" },
   { path: "tools/cli/check-stage-quality.mjs", label: "汇总入口 check-stage-quality" },
 ];
 
 const templates = [
-  "skills/decision-maker/templates/card.md",
+  "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md",
   "skills/spec-prd/templates/prd-template.md",
   "skills/spec-plan/templates/phase-template.md",
 ];
@@ -300,7 +300,7 @@ function renderCard(rows) {
 }
 
 function runCard(file) {
-  return spawnSync(process.execPath, [abs("skills/decision-maker/scripts/validate-card.mjs"), file], {
+  return spawnSync(process.execPath, [abs("skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs"), file], {
     cwd: root,
     encoding: "utf8",
   });

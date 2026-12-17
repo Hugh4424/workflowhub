@@ -11,10 +11,10 @@ import { createTrackedTempDir } from '../../runtime/interface/temp-dir.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const DISPATCH = path.join(ROOT, 'tools/cli/dispatch-package.mjs');
-const TEMPLATE = path.join(ROOT, 'skills/decision-maker/templates/package-context.md');
+const TEMPLATE = path.join(ROOT, 'skills/unit-kernel/templates/package-context.md');
 const SKILLS = [
-  'skills/decision-maker/SKILL.md',
-  'skills/phase-maker/SKILL.md',
+  'skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md',
+  'skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md',
   'skills/task-maker/SKILL.md',
   'skills/run-phase/SKILL.md',
 ].map((relative) => path.join(ROOT, relative));

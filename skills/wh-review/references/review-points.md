@@ -50,9 +50,7 @@
 - **派发**：测试回件交回后，同源与异源两路同批。同源＝两个独立上下文，Standards 与 Spec 各一栏、互不继承结论，不写 `ocr` 身份；异源＝OCR 唯一代码记录入口 `node tools/cli/stage-runtime.mjs review --action=record`，真实 `--stage=build-code`、`review_scope=phase`、实际 `--phase`，经 OCR adapter 读取该 stage 全部启用 initial 全源并行，不取首项、不按同 adapter 合并。测试不在本审查点：由 run-phase 单独派测试子代理，wh-review 不代跑、不重复。同批已有同任务、stage、scope、phase 与完整同版对象的 OCR 组时共用原结果，不重派。
 - **完成判据**：两栏原件各自回件、OCR 组逐 provider 真实终态与覆盖三键、有结论三条件（至少一路 `completed && parse_outcome=ok`、可回读原件、`undetermined` 与真实 `discarded_facts`）、`delivery_surface: pass|needs_revision` 四项、`## 方案结论` 四槽。缺一：缺栏或缺 OCR 组 → 不记覆盖；`delivery_surface` 缺项 → `needs_revision`、该 Phase 不 Done、不进下一 Phase；OCR 不可用四件齐（检测输出、原始失败、实际执行者、覆盖限制）记 `unavailable`，不换执行者；单测通过不当真实入口通过。
 
-## 终末审（代码面，小改动／普通）
+## 末段集成与历史终末审（代码面）
 
-- **上下文准备**：材料＝任务起点至冻结实现 HEAD 的整份交付 diff、完整适用 AC、`implementation_assessment`、`test_evidence`、`test_context`、`acceptance_evidence`（只装声明/判据，三字段均在本面允许）、`execution_files`（可选；单个顶层 `{ref, sha256}` 实际结果通道）、`open_risks`、逐 Phase 原件与覆盖限制。必读＝`contracts/build-code.md` 的 terminal 段、`contracts/provider-protocol.md`、review 镜头全文。禁读＝不再重派最后 Phase 审、旧审查或上游结论不替本次、不在终末补某 Phase 的交付面、不新建 integration 审查步骤。代码审只交 findings、不签验收。
-- **合同准备**：terminal 段取代 phase 对象；镜头＝review（`stage-skill-plan.json` 的 `build-code/terminal`）；`single_round`，按同一代码风险政策执行。
-- **派发**：两路同批。同源＝同 run-phase 的两栏；异源＝OCR 同一入口，`--stage=build-code`、`review_scope=terminal`，整卡按同一具名风险事实分流，OCR 须已安装且不低于 1.12.9。测试不在本审查点：由 run-phase 单独派测试子代理，wh-review 不代跑、不重复。
-- **完成判据**：整份 diff 与完整 AC、逐 Phase 原件已消费、`delivery_surface` 槽对象为整份交付、有结论三条件、`## 方案结论`、某 Phase 交付面缺失时记该 Phase 与写主并回原 Phase／原审查者。缺一：终末回执不替任一 Phase 结论；缺路或不可用按原规则保源并记 `unavailable`，不记覆盖全部。
+- **普通与小改动**：不派整树终末审（`review_scope=terminal`）。跨包需求在 spec 追踪表显式绑定末个真实消费者 Phase，由该 Phase 按 run-phase 第 5–8 步对真实组合结果做集成首验与 `AC-BOUND-001/002` 最终字节首验（`review_scope=phase`、实际末 Phase），合同、镜头与派发同上节代码审；stage 收口只聚合各 Phase 审查原件与四态处置（`accepted_risk` 须绑定该 finding 的真实用户决定，`needs_human` 不得关闭），缺消费者承接或缺逐包结论不判完成。
+- **只读历史复杂任务**：旧 `contracts/build-code-terminal.md`、`build-code/terminal` 镜头与 `wh_review.stages.terminal` 配置仅供历史原件解析与复验，不再作为新任务派发入口。

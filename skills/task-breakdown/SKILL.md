@@ -82,7 +82,7 @@ make-decision 缺展示或确认时退回需求发现，补齐后再取同版草
 
 成包后，一句完整意图落在 `decision-log.md` 第 4 段该包第 1 项「原始需求」，§2 需求表与第 6 段只作索引。
 意图不进翻译对照六列。
-派发两件、六列、冷读与对抗三问见 `skills/decision-maker/templates/package-context.md`「原件指针与一句意图」（旧名「原始需求翻译契约」）。
+派发两件、六列、冷读与对抗三问见 `skills/unit-kernel/templates/package-context.md`「原件指针与一句意图」（旧名「原始需求翻译契约」）。
 
 <a id="intent-translation"></a>
 

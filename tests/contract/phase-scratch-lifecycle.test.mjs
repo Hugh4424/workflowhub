@@ -176,7 +176,7 @@ describe('C10 P1 method consumption ORACLE-SCRATCH-LIFECYCLE', () => {
     }
   });
   it('build-plan routes authors through the rule and an independent consumer real run', () => {
-    const text = readDoc('workflows/build-plan/SKILL.md');
+    const text = readDoc('skills/spec-plan/SKILL.md');
     expect(text, 'ORACLE-SCRATCH-LIFECYCLE build-plan must call the author rule').toContain('Scratch lifetime and original-evidence boundary');
     expect(text, 'ORACLE-SCRATCH-LIFECYCLE build-plan must require an independent consumer run').toMatch(/独立消费者[^。]*实跑|实跑[^。]*独立消费者/);
   });

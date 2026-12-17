@@ -24,9 +24,9 @@ function criteriaChecks(text) {
  return [step(7).includes('动作＋命令＋期望'),step(7).includes('目标行为失败'),step(7).includes('本来就通过'),step(8).includes('用户真实答复'),step(8).includes('ref 与原文'),step(8).includes('方案作者不得单方放宽'),step(8).includes('都不算用户答复'),step(9).includes('三件套'),step(9).includes('红测归因'),step(10).includes('用户真实答复原件'),step(12).includes('判据改动无答复原件')];
 }
 describe('ORACLE-N11-CRITERIA-LOCK',()=>{
- it('real method requires executable triplet and real user original at all five steps',()=>{expect(criteriaChecks(readRepoText('workflows/build-plan/SKILL.md'))).toEqual(Array(11).fill(true));});
+ it('real method requires executable triplet and real user original at all five steps',()=>{expect(criteriaChecks(readRepoText('skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md'))).toEqual(Array(11).fill(true));});
  it('same assertions reject a relaxed copy without user reply evidence',()=>{
-  const text=readRepoText('workflows/build-plan/SKILL.md');
+  const text=readRepoText('skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md');
   expect(criteriaChecks(text)).toEqual(Array(11).fill(true));
   expect(criteriaChecks(text.replaceAll('用户真实答复','审查同意')).every(Boolean)).toBe(false);
  });

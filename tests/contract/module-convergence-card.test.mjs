@@ -18,7 +18,7 @@ import { describe, expect, test } from 'vitest';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const METHOD = 'workflows/make-decision/SKILL.md';
 const STEPS = 'workflows/make-decision/steps.json';
-const TEMPLATE = 'skills/decision-maker/templates/card.md';
+const TEMPLATE = 'skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md';
 const BASELINE = '998614bd'; // task baseline; the ledger shape must stay byte-identical
 
 const CELLS = ['结果', '对应需求', '现状缺口', '方案与取舍', '边界', '数据与状态', '验收', '风险与回退', '未决', '白话复述', '配套与影响'];

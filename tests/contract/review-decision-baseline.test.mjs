@@ -58,7 +58,7 @@ function transport(attachmentRoot, observe = () => {}) {
 
 describe('ORACLE-C07-REVIEW materials', () => {
   it('resolves the real author bundle and executes its portable baseline CLI with a real source-failure boundary', () => {
-    const manifestPath = 'workflows/build-plan/skill-deps.yaml';
+    const manifestPath = 'workflows/make-decision/skill-deps.yaml';
     const manifest = YAML.load(readFileSync(manifestPath, 'utf8'));
     const dependency = manifest.skills.find(entry => entry.name === 'spec-plan');
     const resolved = resolveSkillPackage({ packageRoot: process.cwd(), manifestPath, dependency });
@@ -75,7 +75,7 @@ describe('ORACLE-C07-REVIEW materials', () => {
     expect(missing.status).toBe(1); expect(missing.stderr).toContain('ENOENT'); expect(missing.stdout).toBe('');
     // Exercise the existing resolver on an incomplete deployed package. The
     // package is temporary test input, never a retained evidence snapshot.
-    const broken = root(); mkdirSync(join(broken, 'workflows/build-plan'), { recursive: true });
+    const broken = root(); mkdirSync(join(broken, 'workflows/make-decision'), { recursive: true });
     writeFileSync(join(broken, manifestPath), readFileSync(manifestPath));
     for (const source of resolved.resolved_bundle_paths.filter(path => path !== cli)) {
       const target = join(broken, source.slice(process.cwd().length + 1)); mkdirSync(dirname(target), { recursive: true }); writeFileSync(target, readFileSync(source));
@@ -555,7 +555,30 @@ U-012 最小决定：删除前须明确确认；影响决定 1；唯一原件 qu
     expect(buildDecisionBaseline({ decisionLog: source })).toContain('保留  两个空格与 \\| 管道');
   });
 
-  it('delivers a fresh four-field author baseline from the portable CLI into both actual role packets', async () => {
+  function specMakerMaterials() {
+    const body = 'A cancellation keeps the user draft until an explicit delete confirmation.\n'.repeat(24);
+    return {
+      unit: 'spec-maker',
+      unit_material: {
+        spec_increment: '# Spec increment\n' + body,
+        convergence_card: '# Card\n' + body,
+        intent_translation: 'Preserve draft until confirmed deletion',
+        route: 'normal',
+      },
+      intent_translation: 'Preserve draft until confirmed deletion',
+      source_refs: ['spec.md#draft'],
+      context_packet: { goal: 'Review this package increment' },
+    };
+  }
+  const deliveredUnit = files => JSON.parse(files['materials/01-unit_material.json']);
+
+  it('rejects the retired build-plan packet stage before any provider call', async () => {
+    const { calls, dependencies } = transport(root());
+    await expect(runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: materials() }, dependencies)).rejects.toThrow(/unknown review stage build-plan/);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('keeps the portable author baseline CLI output byte-exact for current spec-maker review', async () => {
     const portable = root();
     const source = `# 新草稿任务决策日志
 ## 原始需求
@@ -578,13 +601,14 @@ U-014 最小决定：此前把取消等同删除的建议作废，保留关闭�
     const result = spawnSync(process.execPath, [join(process.cwd(), 'skills/spec-plan/scripts/build-decision-baseline.mjs'), '--decision-log', 'decision-log.md'], { cwd: portable, encoding: 'utf8' });
     expect(result.status).toBe(0); expect(result.stdout).not.toBe('');
     expect(result.stdout).toContain('拒绝关闭时立即删除'); expect(result.stdout).toContain('先完成保存再关闭');
-    const m = materials(), { calls, dependencies } = transport(root()); m.decision_baseline = result.stdout;
-    await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: m }, dependencies);
-    expect(calls).toHaveLength(2);
-    for (const files of calls) expect(Object.entries(files).find(([path]) => path.includes('decision_baseline'))?.[1]).toBe(result.stdout);
+    const m = specMakerMaterials(), { calls, dependencies } = transport(root());
+    m.unit_material.spec_increment = result.stdout;
+    await runSimpleReview({ stage: 'make-decision', review_track: 'detail', materials: m }, dependencies);
+    expect(calls).toHaveLength(1);
+    expect(deliveredUnit(calls[0]).spec_increment).toBe(result.stdout);
   });
 
-  it('v2 log evidence through actual consumers (ORACLE-LOG-V2-TERMINAL): the current requirement blocks and their source lines reach the portable baseline CLI and both review packets', async () => {
+  it('v2 log evidence through actual consumers (ORACLE-LOG-V2-TERMINAL): the current requirement blocks and their source lines reach the portable baseline CLI and the spec-maker packet', async () => {
     const logPath = 'specs/archive/execution-quality-build-code-hardening-20261119/decision-log.md';
     const lines = readFileSync(logPath, 'utf8').split('\n');
     const records = [];
@@ -613,28 +637,19 @@ U-014 最小决定：此前把取消等同删除的建议作废，保留关闭�
     }
     expect(result.stdout).toContain('## 每包设计');
     for (const item of ['原始需求', '最初方案', '发散与被否', '调研', '最终决定', '完整方案', '验收', '风险/回退', '未决/消费者/证据', '配套与影响']) expect(result.stdout).toContain(item);
-    const m = materials(), { calls, dependencies } = transport(root());
-    m.decision_baseline = result.stdout;
-    await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: m }, dependencies);
-    expect(calls).toHaveLength(2);
-    for (const files of calls) {
-      const delivered = Object.entries(files).find(([path]) => path.includes('decision_baseline'))?.[1];
-      expect(delivered).toBe(result.stdout);
-      expect(delivered, 'ORACLE-LOG-V2-TERMINAL: both review packets must carry the v2 requirement set and per-package design').toContain(`## 原始需求（${records.length} 条）`);
-      expect(delivered).toContain('## 每包设计');
-    }
+    const m = specMakerMaterials(), { calls, dependencies } = transport(root());
+    m.unit_material.convergence_card = result.stdout;
+    await runSimpleReview({ stage: 'make-decision', review_track: 'detail', materials: m }, dependencies);
+    expect(calls).toHaveLength(1);
+    expect(deliveredUnit(calls[0]).convergence_card).toBe(result.stdout);
   });
 
-  it('accepts compact nonempty post materials without a minimum byte quota', async () => {
-    const m = materials(), { calls, dependencies } = transport(root());
-    m.decision_baseline = '# 决定\n取消保留草稿，删除须确认；来源 decision-log.md#L4。';
-    m.draft_spec = '# Spec\n取消关闭界面并保留草稿，确认删除走独立动作。';
-    m.acceptance_criteria = '# 验收\n取消后重新打开草稿仍在，未确认不得删除。';
-    m.phase_authorities = { 'phases/P1.md': '# Phase P1\n维护编辑器关闭和删除入口，并验证草稿恢复。' };
-    m.phase_index = '## Execution Index\n\n| Phase | Authority |\n| --- | --- |\n| P1 | phases/P1.md |\n';
-    await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: m }, dependencies);
-    expect(calls).toHaveLength(2);
-    for (const files of calls) expect(Object.entries(files).find(([path]) => path.includes('decision_baseline'))?.[1]).toBe(m.decision_baseline);
+  it('accepts compact nonempty spec-maker increment materials without a minimum byte quota', async () => {
+    const m = specMakerMaterials(), { calls, dependencies } = transport(root());
+    m.unit_material.spec_increment = '# 规格增量\n取消保留草稿，删除须确认；来源 decision-log.md#L4。';
+    await runSimpleReview({ stage: 'make-decision', review_track: 'detail', materials: m }, dependencies);
+    expect(calls).toHaveLength(1);
+    expect(deliveredUnit(calls[0]).spec_increment).toBe(m.unit_material.spec_increment);
   });
 
   it.each([
@@ -740,61 +755,39 @@ U-014 最小决定：此前把取消等同删除的建议作废，保留关闭�
     expect(buildDecisionBaseline({ decisionLog, spec })).toContain('A 草稿安全');
   });
 
-  it('delivers baseline bytes and makes full raw requirements optional at the real request seam', async () => {
-    const expected = materials(), { calls, dependencies } = transport(root());
-    await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: expected }, dependencies);
-    expect(calls.length).toBeGreaterThan(0);
-    for (const files of calls) {
-      expect(Object.entries(files).find(([path]) => path.includes('decision_baseline'))?.[1]).toBe(expected.decision_baseline);
-      expect(Object.keys(files).some(path => path.includes('raw_requirement'))).toBe(false);
-    }
+  it.each(['missing', 'empty'])('rejects %s intent_translation in the spec-maker increment before any provider call', async kind => {
+    const m = specMakerMaterials(), { calls, dependencies } = transport(root());
+    if (kind === 'missing') delete m.unit_material.intent_translation;
+    if (kind === 'empty') m.unit_material.intent_translation = '';
+    const result = await runSimpleReview({ stage: 'make-decision', review_track: 'detail', materials: m }, dependencies);
+    expect(result.status).toBe('unavailable');
+    expect(result.error.code).toBe('MATERIAL_INCOMPLETE');
+    expect(calls).toHaveLength(0);
   });
 
-  it.each(['missing', 'empty', 'descriptor'])('rejects %s baseline before any provider call', async kind => {
-    const m = materials(), { calls, dependencies } = transport(root());
-    if (kind === 'missing') delete m.decision_baseline;
-    if (kind === 'empty') m.decision_baseline = '';
-    if (kind === 'descriptor') m.decision_baseline = { ref: 'decision-log.md', sha256: 'a'.repeat(64) };
-    const result = await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: m }, dependencies);
-    expect(result.error.code).toBe('MATERIAL_MISSING'); expect(calls).toHaveLength(0);
+  it('rejects a whole-spec paste in spec_increment even when it exceeds 1 KiB', async () => {
+    const m = specMakerMaterials(), { calls, dependencies } = transport(root());
+    m.unit_material.spec_increment = '# 完整规格\n## 这是什么，给谁用？\nx\n## 打算怎么做？\ny\n## 阶段大纲：几个阶段，各交什么？\nz\n## 谁先谁后？\nw\n## 还有什么没定？\na\n'.repeat(4);
+    const result = await runSimpleReview({ stage: 'make-decision', review_track: 'detail', materials: m }, dependencies);
+    expect(result.error.code).toBe('MATERIAL_FORBIDDEN');
+    expect(calls).toHaveLength(0);
   });
 
-  it.each([
-    ['JSON object', { decisions: 'A descriptive-looking object still is not Markdown decision text. '.repeat(30) }],
-    ['JSON array', ['Array material cannot replace the accepted decision baseline. '.repeat(30)]],
-  ])('rejects a large %s baseline before provider dispatch', async (_label, value) => {
-    const m = materials(), { calls, dependencies } = transport(root()); m.decision_baseline = value;
-    expect(Buffer.byteLength(JSON.stringify(value))).toBeGreaterThan(1024);
-    const result = await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: m }, dependencies);
-    expect(result.error.code).toBe('MATERIAL_MISSING'); expect(calls).toHaveLength(0);
-  });
-
-  it.each(['decision_baseline', 'raw_requirement'])('delivers large %s text intact without an artificial byte quota', async key => {
-    const m = materials(), { calls, dependencies } = transport(root());
+  it.each(['spec_increment', 'convergence_card'])('delivers large %s text intact without an artificial byte quota', async key => {
+    const m = specMakerMaterials(), { calls, dependencies } = transport(root());
     const text = '# 完整原文\n' + '用户选择及其依据、否定边界与恢复责任。\n'.repeat(6000) + '完整投递尾标记';
-    m[key] = text;
-    await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: m }, dependencies);
-    expect(calls).toHaveLength(2);
-    for (const files of calls) expect(Object.entries(files).find(([path]) => path.includes(key))?.[1]).toBe(text);
+    m.unit_material[key] = text;
+    await runSimpleReview({ stage: 'make-decision', review_track: 'detail', materials: m }, dependencies);
+    expect(calls).toHaveLength(1);
+    const pointer = JSON.parse(calls[0]['materials/01-unit_material.json']);
+    const shardIndex = JSON.parse(calls[0][pointer.shard_index_ref]);
+    const reassembled = shardIndex.shards.map(shard => calls[0][shard.ref] ?? shard.text).join('');
+    expect(Buffer.byteLength(reassembled)).toBe(pointer.full_bytes);
+    expect(createHash('sha256').update(reassembled).digest('hex')).toBe(pointer.full_sha256);
+    expect(JSON.parse(reassembled)[key]).toBe(text);
   });
 
-  it('rejects required spec descriptors even when their serialized object exceeds 1 KiB', async () => {
-    const m = materials(), { calls, dependencies } = transport(root());
-    m.draft_spec = { ref: 'x'.repeat(1200), sha256: 'a'.repeat(64) };
-    const result = await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: m }, dependencies);
-    expect(result.error.code).toBe('MATERIAL_MISSING'); expect(calls).toHaveLength(0);
-  });
-
-  it.each([{ legacy: true }, { request_version: 1 }])('preserves a genuinely marked historical request and discloses its baseline gap: %j', async marker => {
-    const m = materials(), { calls, dependencies } = transport(root()); delete m.decision_baseline;
-    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', ...marker, materials: m }, dependencies);
-    expect(calls.length).toBeGreaterThan(0);
-    expect(warning.mock.calls.flat().join('\n')).toContain('LEGACY_DECISION_BASELINE_MISSING');
-    for (const files of calls) expect(files['review-instructions.md']).toContain('LEGACY_DECISION_BASELINE_MISSING');
-  });
-
-  it.each(['matching bytes', 'wrong hash', 'current matching baseline'])('resolves descriptors only through the existing public owner: %s', async mode => {
+  it.each(['matching bytes', 'wrong hash'])('resolves top-level spec refs only through the existing public owner: %s', async mode => {
     const base = root(), repo = join(base, 'repo'), work = join(base, 'worktree');
     const task = join(base, 'Projects', 'workflowhub', 'tasks', 'p10-ref-fixture');
     mkdirSync(repo); mkdirSync(task, { recursive: true }); mkdirSync(join(base, 'hooks'));
@@ -802,39 +795,30 @@ U-014 最小决定：此前把取消等同删除的建议作废，保留关闭�
     for (const key of Object.keys(env)) if (key.startsWith('GIT_') && !['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GIT_CONFIG_NOSYSTEM'].includes(key)) delete env[key];
     const git = (...args) => execFileSync('git', args, { cwd: repo, env, stdio: ['ignore', 'pipe', 'pipe'] });
     git('init', '-q', '-b', 'main'); git('config', 'user.name', 'P10 controlled fixture'); git('config', 'user.email', 'p10@example.invalid'); git('config', 'commit.gpgsign', 'false'); git('config', 'core.hooksPath', join(base, 'hooks'));
-    const m = materials(), originalBytes = Buffer.from(m.draft_spec), baselineBytes = Buffer.from(m.decision_baseline);
-    const current = mode === 'current matching baseline';
-    writeFileSync(join(repo, 'spec.md'), originalBytes);
-    if (current) writeFileSync(join(repo, 'baseline.md'), baselineBytes);
-    git('add', 'spec.md', ...(current ? ['baseline.md'] : [])); git('commit', '-qm', 'controlled fixture'); git('worktree', 'add', '-q', '-b', 'task/workflowhub/p10-ref-fixture', work, 'main');
+    const originalBytes = Buffer.from('# Spec increment\nreal spec delta\n');
+    writeFileSync(join(repo, 'spec-delta.md'), originalBytes);
+    git('add', 'spec-delta.md'); git('commit', '-qm', 'controlled fixture'); git('worktree', 'add', '-q', '-b', 'task/workflowhub/p10-ref-fixture', work, 'main');
     writeFileSync(join(task, 'task.json'), JSON.stringify({ schema_version: '1.0.0', project_name: 'workflowhub', task_id: 'p10-ref-fixture', target_repo_root: repo, workspace_mode: 'existing', workspace_root: work, activation_cohort: 'post', record_model: 'vnext-single-write', inputs: {} }));
     writeFileSync(join(task, 'facts.jsonl'), ''); mkdirSync(join(task, 'quality', 'evidence'), { recursive: true });
-    if (current) m.decision_baseline = { ref: 'baseline.md', sha256: createHash('sha256').update(baselineBytes).digest('hex') };
-    else delete m.decision_baseline;
-    m.draft_spec = { ref: 'spec.md', sha256: mode === 'wrong hash' ? '0'.repeat(64) : createHash('sha256').update(originalBytes).digest('hex') };
+    const m = specMakerMaterials();
+    m.context_packet = { ref: 'spec-delta.md', sha256: mode === 'wrong hash' ? '0'.repeat(64) : createHash('sha256').update(originalBytes).digest('hex') };
     const input = join(task, 'quality', 'evidence', 'request.json');
-    writeFileSync(input, JSON.stringify({ request: { stage: 'build-plan', surface: 'document', ...(current ? {} : { legacy: true }), materials: m } }));
+    writeFileSync(input, JSON.stringify({ request: { stage: 'make-decision', review_track: 'detail', surface: 'document', materials: m } }));
     const { calls, dependencies } = transport(base), previousStorage = process.env.WORKFLOWHUB_TASK_DIR;
     process.env.WORKFLOWHUB_TASK_DIR = base;
-    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      const promise = stageRuntimeCliMain(['review', '--action=record', '--stage=build-plan', '--project=workflowhub', '--task=p10-ref-fixture', `--task-path=${task}`, '--input=quality/evidence/request.json'], { cwd: work, services: { runReviewRound: request => runSimpleReview(request, dependencies) } });
+      const promise = stageRuntimeCliMain(['review', '--action=record', '--stage=make-decision', '--project=workflowhub', '--task=p10-ref-fixture', `--task-path=${task}`, '--input=quality/evidence/request.json'], { cwd: work, services: { runReviewRound: request => runSimpleReview(request, dependencies) } });
       if (mode === 'wrong hash') { await expect(promise).rejects.toThrow(/sha256 mismatch/); expect(calls).toHaveLength(0); }
       else {
-        await promise; expect(calls.length).toBeGreaterThan(0);
-        for (const files of calls) expect(Object.entries(files).find(([path]) => path.includes('draft_spec'))?.[1]).toBe(originalBytes.toString('utf8'));
-        if (current) {
-          for (const files of calls) expect(Object.entries(files).find(([path]) => path.includes('decision_baseline'))?.[1]).toBe(baselineBytes.toString('utf8'));
-          expect(warning.mock.calls.flat().join('\n')).not.toContain('LEGACY_DECISION_BASELINE_MISSING');
-        } else expect(warning.mock.calls.flat().join('\n')).toContain('LEGACY_DECISION_BASELINE_MISSING');
+        await promise; expect(calls).toHaveLength(1);
+        expect(calls[0]['materials/03-context_packet.md'] ?? Object.entries(calls[0]).find(([path]) => path.includes('context_packet'))?.[1]).toBe(originalBytes.toString('utf8'));
       }
     } finally { if (previousStorage === undefined) delete process.env.WORKFLOWHUB_TASK_DIR; else process.env.WORKFLOWHUB_TASK_DIR = previousStorage; }
   });
 
   it('keeps the existing low-level packet transport and its short-input warning semantics', () => {
-    const m = materials(); delete m.decision_baseline; m.draft_spec = 'Short existing transport input';
-    const packet = buildReviewMaterials({ stage: 'build-plan', activationCohort: 'post', attachmentRoot: root(), materials: m });
-    try { expect(readFileSync(join(packet.bundleRoot, 'review-instructions.md'), 'utf8')).toContain('Supplied material is incomplete: decision_baseline'); }
+    const packet = buildReviewMaterials({ stage: 'make-decision', reviewTrack: 'detail', attachmentRoot: root(), materials: { unit: 'card', unit_material: 'Short existing transport input' } });
+    try { expect(readFileSync(join(packet.bundleRoot, 'review-instructions.md'), 'utf8')).toContain('Supplied material is incomplete: intent_translation, source_refs, context_packet, principle_check, principle_source'); }
     finally { packet.dispose(); }
   });
 });

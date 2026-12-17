@@ -1,7 +1,7 @@
 import {mkdtempSync,realpathSync,readFileSync,writeFileSync,rmSync,existsSync} from "node:fs";import {createHash} from "node:crypto";import {tmpdir} from "node:os";import {join} from "node:path";
 import {afterEach,describe,expect,it} from "vitest";
 import {measureMaterialBytes,UNIT_INLINE_LIMIT_BYTES,BULK_CARRIER_LIMIT_BYTES,buildReviewMaterials,validateBuildPlanRequest,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths,assertPrincipleSourceShape,findingAnchorGaps} from "../../skills/wh-review/scripts/review-materials.mjs";
-import {assertReviewIdentity,reviewRuleFor} from "../../runtime/review/review-policy.mjs";
+import {assertReviewIdentity,reviewRuleFor,reviewUnitFromMaterials} from "../../runtime/review/review-policy.mjs";
 const roots=[];afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
 // P22/T005：原则指针在入口是必填，夹具必须真给（摘要按 README 实际字节算，
 // 不能用假 hex：切片入口会核 sha256）。
@@ -12,7 +12,7 @@ function packet(input){const r=root();const {source,...rest}=input;const supplie
 describe("current packet material contracts",()=>{
  it("delivers complete implementation material, actual diff and AC bytes",()=>{const r=root(),bytes="x".repeat(600*1024),diff="diff --git a/src/app.mjs b/src/app.mjs\n@@ -1 +1 @@\n+ACTUAL_DIFF\n";writeFileSync(join(r,"owned.diff"),diff);const b=buildReviewMaterials({attachmentRoot:r,stage:"build-code",reviewScope:"terminal",materials:{...verify(),implementation_assessment:bytes,acceptance_criteria:"AC-1: actual behavior"},source:{diffPath:join(r,"owned.diff"),capturedHead:"a".repeat(40),baseCommit:"b".repeat(40)}});try{expect(readFileSync(join(b.bundleRoot,"changes.diff"),"utf8")).toBe(diff);expect(readFileSync(join(b.bundleRoot,"requirements/acceptance_criteria.md"),"utf8")).toBe("AC-1: actual behavior");const entry=b.deliveryManifest.find(e=>e.path.includes("implementation_assessment"));expect(readFileSync(join(b.bundleRoot,entry.path),"utf8")).toBe(bytes);expect(b.deliveryManifest.some(e=>e.path==="skills/review/SKILL.md")).toBe(true);expect(b.deliveryManifest.some(e=>e.path==="contracts/provider-protocol.md")).toBe(true);}finally{b.dispose();}});
  it("refuses unknown keys by name instead of dropping them, and still rejects retired inputs",()=>{expect(()=>packet({stage:"build-code",reviewScope:"terminal",source:{},materials:{...verify(),acceptance_criterias:"near miss"}})).toThrow(/MATERIAL_UNDECLARED_KEY: acceptance_criterias/);expect(()=>packet({stage:"build-code",reviewScope:"phase",materials:{phase_coverage:"retired"}})).toThrow(/MATERIAL_FORBIDDEN/);expect(()=>packet({stage:"build-code",reviewScope:"terminal",source:{},materials:Object.create({changed_files:"inherited"})})).toThrow(/plain object/);});
- it("assembles the real post Phase body and pointer index",()=>{const materials={raw_requirement:"R-1: current behavior",acceptance_criteria:"AC-1: actual",draft_spec:"AC-1: actual",phase_authorities:{"phases/P1.md":"# Phase P1\nphysical write set: src/app.mjs\n"},phase_index:"## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/app.mjs | none | build-code |\n"};const b=packet({stage:"build-plan",activationCohort:"post",materials});try{const text=b.deliveryManifest.map(e=>readFileSync(join(b.bundleRoot,e.path),"utf8")).join("\n");expect(text).toContain("physical write set: src/app.mjs");expect(text).toContain("## Execution Index");expect(text).toContain("AC-1: actual");}finally{b.dispose();}});
+  it("assembles the real spec-maker Phase body and pointer index",()=>{const unit_material={spec:"AC-1: actual",phase_authorities:{"phases/P1.md":"# Phase P1\nphysical write set: src/app.mjs\n"},phase_index:"## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/app.mjs | none | build-code |\n"};const b=packet({stage:"make-decision",reviewTrack:"detail",materials:{unit:"spec-maker",unit_material,intent_translation:"R-1: current behavior",source_refs:["spec.md#intent"],context_packet:"ctx"}});try{const text=b.deliveryManifest.map(e=>readFileSync(join(b.bundleRoot,e.path),"utf8")).join("\n");expect(text).toContain("physical write set: src/app.mjs");expect(text).toContain("## Execution Index");expect(text).toContain("AC-1: actual");}finally{b.dispose();}});
  it("keeps the declared reviewer lenses and one shared prompt for both packets",()=>{const red=reviewInstructionsFor("make-decision","direction",false,null,null,"reconstruct","red"),blue=reviewInstructionsFor("make-decision","direction",false,null,null,"reconstruct","blue");expect(red).toBe(blue);expect(red).not.toContain("role=red");expect(blue).not.toContain("role=blue");expect(red).toContain("skills/intake-decision-review/SKILL.md");expect(red).toContain("no proposed solution");});
  it("carries the face's landing points without adding a second mandatory question set",()=>{
    const keys=["本面先看五件","不新增必答","第 1 问","第 5 问","第 10 问","只查格式、合同或退出码不算效果"];
@@ -20,16 +20,10 @@ describe("current packet material contracts",()=>{
    const detail=reviewInstructionsFor("make-decision","detail",false,null,null);
    for(const key of ["本面先看五件","不新增必答","第 7 问","第 5 问","第 4 问"]) expect(detail).toContain(key);
    expect(detail).not.toContain("answer five questions");
-   for(const role of ["red","blue"]){
-     const plan=reviewInstructionsFor("build-plan",null,false,null,null,"full",role);
-     for(const item of ["方案成立吗","验收可判吗","范围越界吗","风险覆盖吗","不新增必答"]) expect(plan).toContain(item);
-     expect(sharedQuestionsHead(plan), "生成的阶段指令读不到「共用 N 问」自称").not.toBeNull();
-     expect(plan).not.toContain("answer the four questions");
-   }
  });
 
  it("redacts host paths only in the provider view",()=>{const original={path:"/Users/owned/private/a.mjs",text:"original"};expect(redactProviderHostPaths(original).path).not.toContain("/Users/owned/private");expect(original.path).toBe("/Users/owned/private/a.mjs");});
- it("requires the new-template design record in direction, detail and build-plan lenses",()=>{const direction=reviewInstructionsFor("make-decision","direction",false,null,null,"full");expect(direction).toContain("initial proposal, who rejected it and why");for(const mode of["combined","challenge","full"])expect(reviewInstructionsFor("make-decision","direction",false,null,null,mode)).toContain("initial proposal, who rejected it and why");const detail=reviewInstructionsFor("make-decision","detail",false,null,null);expect(detail).toContain("ten template design items");expect(detail).toContain("配套与影响");for(const key of["配套调整","配套迁移","配套移除","影响范围"])expect(detail).toContain(key);const plan=reviewInstructionsFor("build-plan",null,false,null,null);expect(plan).toContain("downstream-consumption check");expect(plan).toContain("write set, acceptance and risk");});
+ it("requires the new-template design record in direction, detail and build-plan lenses",()=>{const direction=reviewInstructionsFor("make-decision","direction",false,null,null,"full");expect(direction).toContain("initial proposal, who rejected it and why");for(const mode of["combined","challenge","full"])expect(reviewInstructionsFor("make-decision","direction",false,null,null,mode)).toContain("initial proposal, who rejected it and why");const detail=reviewInstructionsFor("make-decision","detail",false,null,null);expect(detail).toContain("ten template design items");expect(detail).toContain("配套与影响");for(const key of["配套调整","配套迁移","配套移除","影响范围"])expect(detail).toContain(key);});
   it("keeps canonical manifests deterministic and rejects generic AC maps", () => {
     expect(canonicalMaterialManifest([
       { path: "b.json", bytes: 2, sha256: "b" },
@@ -158,14 +152,6 @@ describe("N3 P6 mini design lens boundary", () => {
       requirement_index: "R-1 | original ref+sha256: prd.md#R-1 @ 1-8 | user reply: 2026-11-01T09:12+08:00",
       per_package_projection: "P1 | scope: one outcome | plan: bounded change | acceptance: AC-1 | risk: none known | source_ref: decision-log.md#L3",
     }}), true],
-    ["post build-plan", () => ({stage: "build-plan", activationCohort: "post", materials: {
-      raw_requirement: "R-1: one small outcome", draft_spec: "AC-1: actual outcome", acceptance_criteria: "AC-1: actual outcome",
-      phase_authorities: {"phases/P1.md": "# Phase P1\nphysical write set: src/app.mjs\n"},
-      phase_index: "## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/app.mjs | none | build-code |\n",
-      requirement_index: "R-1 | original ref+sha256: prd.md#R-1 @ 1-8 | user reply: 2026-11-01T09:12+08:00",
-      phase_risk_index: "P1 | failure: wrong consumer | rollback: revert | external: none | irreversible: none | owner: build-code | uncovered: none",
-      decision_log: "user reply 2026-11-01T09:12+08:00; confirmed: one bounded outcome",
-    }}), true],
     ["phase build-code", () => ({stage: "build-code", reviewScope: "phase", materials: {
       approved_spec: "AC-1: actual outcome", acceptance_criteria: "AC-1: actual outcome", test_evidence: "Owned targeted output",
     }}), true],
@@ -211,21 +197,6 @@ describe("optional requirement and risk indexes", () => {
       expect(text).toContain("R-1 | original ref+sha256");
       expect(text).toContain("P1 | scope: one outcome");
     } finally { detail.dispose(); }
-    const post = packet({stage: "build-plan", activationCohort: "post", materials: {
-      ...indexMaterials(),
-      draft_spec: "AC-1: actual outcome", acceptance_criteria: "AC-1: actual outcome",
-      phase_authorities: {"phases/P1.md": "# Phase P1\nphysical write set: src/app.mjs\n"},
-      phase_index: "## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/app.mjs | none | build-code |\n",
-      phase_risk_index: "P1 | failure: wrong consumer | rollback: revert | external: none | irreversible: none | owner: build-code | uncovered: none",
-      decision_log: "user reply 2026-11-01T09:12+08:00; confirmed: one bounded outcome",
-    }});
-    try {
-      expect(post.discarded_facts).toEqual([]);
-      const text = post.deliveryManifest.map(entry => readFileSync(join(post.bundleRoot, entry.path), "utf8")).join("\n");
-      expect(text).toContain("phase_risk_index");
-      expect(text).toContain("failure: wrong consumer");
-      expect(text).toContain("decision_log");
-    } finally { post.dispose(); }
   });
 
   it("keeps the indexes optional so an index-free request still builds", () => {
@@ -304,7 +275,6 @@ describe("one standard home with eight faces", () => {
     // 只取**真实可组合**的面（其它组合本身会抛 MATERIAL_INCOMPLETE，与本题无关）：
     const combos = [
       ["build-code", null], ["build-code", "phase"], ["build-code", "terminal"],
-      ["build-plan", null],
     ];
     for (const [stage, scope] of combos) {
       const out = reviewInstructionsFor(stage, null, false, scope);
@@ -330,14 +300,13 @@ describe("one standard home with eight faces", () => {
     expect(card, "unit-card.md 缺三列表表格行：图/散文提到不算，表格被删即红")
       .toMatch(/^\|[^\n|]*意图[^\n|]*\|[^\n|]*兑现[^\n|]*\|[^\n|]*没兑现[^\n|]*\|/mu);
     const routing = readFileSync(new URL("../../skills/wh-review/references/unit-routing.md", import.meta.url), "utf8");
-    for (const face of ["make-decision", "build-plan", "build-prd", "build-code"]) expect(routing).toContain(face);
-    for (const face of ["decision-maker", "task-maker", "phase-maker", "run-phase"]) expect(routing).toContain(face);
+    for (const face of ["make-decision", "build-prd", "build-code"]) expect(routing).toContain(face);
+    for (const face of ["task-maker", "run-phase"]) expect(routing).toContain(face);
   });
 
   it("opens every generated instruction with the same first sentence and the shared questions", () => {
     for (const instruction of [
       reviewInstructionsFor("make-decision", "detail"),
-      reviewInstructionsFor("build-plan"),
       reviewInstructionsFor("build-code", null, false, "phase"),
       reviewInstructionsFor("build-code", null, false, "terminal"),
     ]) {
@@ -351,18 +320,14 @@ describe("one standard home with eight faces", () => {
 
   it("no longer splits one face into two question lanes", () => {
     for (const instruction of [
-      reviewInstructionsFor("build-plan", null, false, null, null, "full", "red"),
-      reviewInstructionsFor("build-plan", null, false, null, null, "full", "blue"),
       reviewInstructionsFor("make-decision", "detail", false, null, null, "full", "red"),
       reviewInstructionsFor("make-decision", "detail", false, null, null, "full", "blue"),
     ]) {
       expect(instruction).not.toContain("role=red");
       expect(instruction).not.toContain("role=blue");
-      expect(instruction).not.toContain("方案成立吗 —");
-      expect(instruction).not.toContain("范围越界吗 —");
     }
-    expect(reviewInstructionsFor("build-plan", null, false, null, null, "full", "red"))
-      .toBe(reviewInstructionsFor("build-plan", null, false, null, null, "full", "blue"));
+    expect(reviewInstructionsFor("make-decision", "direction", false, null, null, "full", "red"))
+      .toBe(reviewInstructionsFor("make-decision", "direction", false, null, null, "full", "blue"));
   });
 });
 
@@ -376,16 +341,6 @@ describe("eight material faces carry the original words and the intent", () => {
     ["make-decision/detail", () => ({ stage: "make-decision", reviewTrack: "detail", materials: {
       raw_requirement: "R-1: original words", approved_direction: "D-1: directed",
     } })],
-    ["build-plan", () => ({ stage: "build-plan", materials: {
-      raw_requirement: "R-1: original words", approved_spec: "AC-1: actual", acceptance_criteria: "AC-1: actual",
-      draft_plan: "P1", draft_tasks: "T1",
-    } })],
-    ["build-plan.profiles.post", () => ({ stage: "build-plan", activationCohort: "post", materials: {
-      raw_requirement: "R-1: original words", decision_baseline: "D-1: confirmed",
-      draft_spec: "AC-1: actual", acceptance_criteria: "AC-1: actual",
-      phase_authorities: { "phases/P1.md": "# Phase P1\nphysical write set: src/app.mjs\n" },
-      phase_index: "## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/app.mjs | none | build-code |\n",
-    } })],
     ["build-prd", () => ({ stage: "build-prd", reviewKind: "build_prd", materials: {
       raw_requirement: "R-1: original words", decision_log: "D-1", prd: "Current PRD", task_map: "T1",
       design_facts: "CLI", quality_facts: "packet only",
@@ -397,9 +352,7 @@ describe("eight material faces carry the original words and the intent", () => {
   ];
 
   it.each(faces)("accepts the intent slots and delivers them on %s", (_name, input) => {
-    const ruleOf = (spec) => spec.stage === "build-plan" && spec.activationCohort === "post"
-      ? reviewRuleFor("build-plan", null, null).profiles.post
-      : spec.reviewKind === "build_prd"
+    const ruleOf = (spec) => spec.reviewKind === "build_prd"
         ? reviewRuleFor("build-prd")
         : reviewRuleFor(spec.stage, spec.reviewTrack ?? null, spec.reviewScope ?? null);
     const rule = materialAllowlistForRule(ruleOf(input()));
@@ -478,12 +431,11 @@ describe("unit card and unit section material contracts", () => {
   });
 
   it("UNIT-BOUND only an own registered card unit avoids the full post stage contract", () => {
-    const request = materials => ({ stage: "build-plan", activation_cohort: "post", materials });
-    for (const unit of ["card", "phase-maker"]) expect(() => validateBuildPlanRequest(request({ unit, ...cardMaterials() }))).not.toThrow();
+    const request = materials => ({ stage: "make-decision", review_track: "detail", materials });
+    for (const unit of ["card"]) expect(() => validateBuildPlanRequest(request({ unit, ...cardMaterials() }))).not.toThrow();
     for (const unit of ["", "unknown", {}, null, false]) expect(() => validateBuildPlanRequest(request({ unit, ...cardMaterials() }))).toThrow(/unknown unit/);
-    expect(() => validateBuildPlanRequest(request(Object.assign(Object.create({ unit: "card" }), cardMaterials())))).toThrow(/plain object/);
-    expect(() => validateBuildPlanRequest(request(cardMaterials()))).toThrow(/decision_baseline/);
-    expect(() => validateBuildPlanRequest({ ...request(cardMaterials()), unit: "card", surface: "unit/card" })).toThrow(/decision_baseline/);
+    expect(() => reviewUnitFromMaterials(Object.assign(Object.create({ unit: "card" }), cardMaterials()))).toThrow(/plain/);
+    expect(() => assertReviewIdentity({ stage: "build-plan" })).toThrow(/unknown review stage/);
     expect(() => validateBuildPlanRequest(request({ unit: "section", ...sectionMaterials() }))).toThrow(/unit section.*stage review identity/);
   });
 
@@ -491,7 +443,7 @@ describe("unit card and unit section material contracts", () => {
     const source={intent_translation:"one visible result",source_refs:["spec.md#original"],context_packet:"original source",principle_source:UNIT_PRINCIPLE,principle_check:"P-004 → 这份产物自称完整 → 删掉一段必须红"};
     const plan={spec:"Complete specification including Appendix A",phase_authorities:{"phases/P1.md":"# Phase P1\nComplete Phase body"},phase_index:"## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n"};
     const request=(unit,body)=>({stage:unit==="spec-maker"?"make-decision":unit==="spec-prd"?"build-prd":"build-plan",...(unit==="spec-maker"?{review_track:"detail"}:unit==="spec-prd"?{review_kind:"build_prd"}:{}),activation_cohort:"post",materials:{unit,unit_material:body,...source}});
-    for(const unit of ["spec-specify","spec-prd"]){
+    for(const unit of ["spec-prd"]){
       expect(()=>validateBuildPlanRequest(request(unit,"x".repeat(BULK_CARRIER_LIMIT_BYTES)))).not.toThrow();
       const large=request(unit,"x\n".repeat(BULK_CARRIER_LIMIT_BYTES+1));
       expect(()=>validateBuildPlanRequest(large)).not.toThrow();
@@ -505,7 +457,7 @@ describe("unit card and unit section material contracts", () => {
       }finally{built.dispose();}
       const over=request(unit,"Complete artifact");over.materials.context_packet="x".repeat(UNIT_INLINE_LIMIT_BYTES);expect(()=>validateBuildPlanRequest(over)).not.toThrow();
     }
-    for(const unit of ["spec-plan","spec-maker"]){
+    for(const unit of ["spec-maker"]){
       expect(()=>validateBuildPlanRequest(request(unit,plan))).not.toThrow();
       expect(()=>validateBuildPlanRequest(request(unit,{...plan,phase_authorities:{}}))).toThrow(/physical files|phase_authorities/);
       expect(()=>validateBuildPlanRequest(request(unit,{...plan,phase_authorities:{"phases/P1.md":{ref:"phase.md",sha256:"a".repeat(64)}}}))).toThrow(/missing or invalid/);
@@ -534,7 +486,7 @@ describe("unit card and unit section material contracts", () => {
   // 这里按矩阵实际值判，不重抄一份名单：名单一旦重抄就成了第二份权威，
   // 加单元或移槽时两处会各说一套。
   it("puts the principle pointer and the author check in required for exactly the eight core units", () => {
-    const core = ["decision-maker", "phase-maker", "task-maker", "run-phase", "spec-specify", "spec-plan", "spec-prd", "spec-maker"];
+    const core = ["card", "section", "task-maker", "run-phase", "spec-prd", "spec-maker"];
     const matrix = JSON.parse(readFileSync(new URL("../../runtime/review/stage-materials.json", import.meta.url), "utf8"));
     for (const unit of core) {
       const rule = matrix.units[unit];
@@ -574,7 +526,7 @@ describe("unit card and unit section material contracts", () => {
     // 否则「必填」只是一格空白，作者只能凭猜填。
     // sha256 现在被真校验（P20 原则切片）：夹具不能再填假摘要，用 README 实际摘要。
     const readmeSha = createHash("sha256").update(readFileSync(new URL("../../specs/Principles/README.md", import.meta.url))).digest("hex");
-    for (const unit of ["decision-maker", "task-maker", "spec-prd"]) {
+    for (const unit of ["card", "task-maker", "spec-prd"]) {
       const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials: {
         ...cardMaterials(), ...(unit === "task-maker" ? sectionMaterials() : {}),
         principle_source: `specs/Principles/README.md#p-004-不许假绿 sha256=${readmeSha}`,
@@ -613,28 +565,28 @@ describe("unit card and unit section material contracts", () => {
 });
 
 describe('STAGE-TRANSPORT bounded complete post design documents', () => {
-  const rule = () => reviewRuleFor('build-plan', null, null).profiles.post;
-  const materials = () => ({ decision_baseline: 'Confirmed source', draft_spec: 'Whole design', acceptance_criteria: 'Whole AC', phase_authorities: { 'phases/P1.md': '# Phase P1\ncomplete body\n' }, phase_index: '## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n' });
+  const rule = () => unitMaterialRule("spec-maker");
+  const materials = () => ({ unit_material: { spec: 'Whole design', phase_authorities: { 'phases/P1.md': '# Phase P1\ncomplete body\n' }, phase_index: '## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n' } });
   const bulkBytes = value => Buffer.byteLength(JSON.stringify(value.phase_authorities, null, 2) + '\n');
   it('accepts exactly the shared phase and spec envelope', () => {
-    const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value));
+    const value = materials(); value.unit_material.spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value.unit_material));
     expect(() => measureMaterialBytes(rule(), value)).not.toThrow();
   });
   it('keeps both constants as inline/shard thresholds without raising them or hard-rejecting large bodies', () => {
-    const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value) + 1);
+    const value = materials(); value.unit_material.spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value) + 1);
     expect(UNIT_INLINE_LIMIT_BYTES).toBe(307200); expect(BULK_CARRIER_LIMIT_BYTES).toBe(4 * 1024 * 1024);
     expect(() => measureMaterialBytes(rule(), value)).not.toThrow();
   });
   it('no longer hard-rejects the nonbulk aggregate over 300 KiB because large bodies shard', () => {
-    const value = materials(); value.acceptance_criteria = 'a'.repeat(UNIT_INLINE_LIMIT_BYTES);
+    const value = materials(); value.unit_material.spec = 'a'.repeat(UNIT_INLINE_LIMIT_BYTES);
     expect(() => measureMaterialBytes(rule(), value)).not.toThrow();
   });
   it('still validates draft metadata objects without treating them as text', () => {
-    const value = materials(); value.draft_spec = { note: 'x'.repeat(UNIT_INLINE_LIMIT_BYTES) };
+    const value = materials(); value.unit_material.spec = { note: 'x'.repeat(UNIT_INLINE_LIMIT_BYTES) };
     expect(() => measureMaterialBytes(rule(), value)).not.toThrow();
   });
   it('admits a draft string over 300 KiB outside the post Phase contract for automatic sharding', () => {
-    const value = materials(); value.draft_spec = 's'.repeat(UNIT_INLINE_LIMIT_BYTES + 1);
+    const value = materials(); value.unit_material.spec = 's'.repeat(UNIT_INLINE_LIMIT_BYTES + 1);
     expect(() => measureMaterialBytes({ required: ['draft_spec'], optional: [], generated: [] }, value)).not.toThrow();
   });
 });
@@ -707,7 +659,7 @@ describe("packet byte budget and unit identities", () => {
       const b = buildReviewMaterials({ attachmentRoot: root(), unit, materials });
       try { return readFileSync(join(b.bundleRoot, "review-instructions.md"), "utf8"); } finally { b.dispose(); }
     };
-    for (const unit of ["card", "decision-maker", "phase-maker"]) {
+    for (const unit of ["card"]) {
       const text = instructionFor(unit, card);
       expect(text, unit).toContain("Review one unit card");
       expect(text, unit).not.toContain("Review one task section");
@@ -723,7 +675,7 @@ describe("packet byte budget and unit identities", () => {
   });
 
   it("accepts the four unit identities the skills declare", () => {
-    for (const unit of ["decision-maker", "phase-maker", "task-maker"]) {
+    for (const unit of ["card", "task-maker"]) {
       const rule = unitMaterialRule(unit);
       expect(rule.surface).toBe(`unit/${unit}`);
       expect(rule.contract).toBe(unit === "task-maker" ? "contracts/task.md" : "contracts/unit-card.md");

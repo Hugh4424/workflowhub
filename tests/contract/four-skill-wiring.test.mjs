@@ -35,10 +35,8 @@ const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), "..",
 const CLI = join(ROOT, "tools", "cli", "check-stage-steps.mjs");
 const NODE = process.execPath;
 // 三个当前阶段的规范步骤表是这三个技能唯一允许的声明位置。
-const STAGES = ["make-decision", "build-plan", "build-code"];
+const STAGES = ["build-code"];
 const SKILL_FILES = [
-  "skills/decision-maker/SKILL.md",
-  "skills/phase-maker/SKILL.md",
   "skills/run-phase/SKILL.md",
 ];
 
@@ -290,8 +288,6 @@ test("强制读取有效（负例）：不带 --current-read-receipt 时报告�
 
 // P9/T058 新增三条：动态槽真实两态、阶段正文技能串、删索引后第 6 步不完成。
 const STAGE_SKILL = {
-  "make-decision": "skills/decision-maker/SKILL.md",
-  "build-plan": "skills/phase-maker/SKILL.md",
   "build-code": "skills/run-phase/SKILL.md",
 };
 
@@ -359,21 +355,11 @@ test("阶段正文含技能串：三份阶段 SKILL.md 的「方法」节点名�
   }
 });
 
-test("删 phases/index.md 后 build-plan 第 6 步不判完成并点名缺件", () => {
-  const index = join(FIXTURE.materialRoot, "phases", "index.md");
-  const moved = `${index}.wiring-broken`;
-  renameSync(index, moved);
-  try {
-    const run = runCli(["--stage=build-plan", "--step=6", "--json", `--task-path=${FIXTURE.taskPath}`,
-      `--material-root=${FIXTURE.materialRoot}`, `--commit=${FIXTURE.head}`]);
-    const step = JSON.parse(run.stdout)?.stages?.find(item => item.stage === "build-plan")?.steps?.find(item => item.step_id === 6);
-    assert.notEqual(step?.judgment, "已完成",
-      `删索引后第 6 步仍判「已完成」：${JSON.stringify(step ?? null)}`);
-    assert.match(String(step?.gap ?? ""), /phases\/index\.md|索引/,
-      `第 6 步缺件没有点名 phases/index.md：${step?.gap ?? "（空）"}`);
-  } finally {
-    renameSync(moved, index);
-  }
+test("已退役的 build-plan 阶段在公开步骤检查入口被具名拒绝", () => {
+  const run = runCli(["--stage=build-plan", "--step=6", "--json", `--task-path=${FIXTURE.taskPath}`,
+    `--material-root=${FIXTURE.materialRoot}`, `--commit=${FIXTURE.head}`]);
+  assert.notEqual(run.status, 0, "退役 build-plan 仍被步骤检查入口接受");
+  assert.match(String(run.stderr ?? "") + String(run.stdout ?? ""), /build-plan|不支持|有效阶段|current workflow/);
 });
 
 test("没有第二处声明：挂载阶段与 catalog used_by_stages 一致", () => {
@@ -387,8 +373,12 @@ test("没有第二处声明：挂载阶段与 catalog used_by_stages 一致", ()
   // 同一步的主方法和前置方法均按真实声明计入挂载集合。
   // 根表的 flows.*.skill 导航指针不是步骤声明面，不参与本判据。
   // A route method is owned by the workflow, not by the skill catalog.
-  const mounts = TABLES.flatMap(({ stage, steps }) => steps.flatMap(step =>
-    [step.skill, ...(step.method_refs ?? [])].filter(Boolean).map(value => ({ stage, step, ...declaredSkill(value) }))));
+  const flowMounts = ["small", "normal", "planning"].flatMap(level => {
+    const steps = JSON.parse(readFileSync(join(ROOT, `workflows/make-decision/flows/${level}/steps.json`), "utf8")).steps;
+    return steps.flatMap(step => [step.skill, ...(step.method_refs ?? [])].filter(Boolean).map(value => ({ stage: "make-decision", step, ...declaredSkill(value) })));
+  });
+  const mounts = [...TABLES.flatMap(({ stage, steps }) => steps.flatMap(step =>
+    [step.skill, ...(step.method_refs ?? [])].filter(Boolean).map(value => ({ stage, step, ...declaredSkill(value) })))), ...flowMounts];
   const checked = new Set(mounts.filter(row => {
     if (!row.file.startsWith("workflows/")) return true;
     assert.ok(row.file.startsWith(`workflows/${row.stage}/`), labelOf(row));

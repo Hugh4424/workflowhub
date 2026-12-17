@@ -577,7 +577,7 @@ export function readCurrentStageFindingDispositionSummary(taskRoot,{taskId,stage
 // refuse by name; they never invent a record, rewrite a historical byte or act
 // as a second progress ledger. Consumers: the dispatch brief reader (P8/T023),
 // the one publish entry (safe-write.appendRecord), the declared-step evidence
-// writer and the build-plan authoring reader (P8/T022).
+// writer and the archived build-plan authoring reader (P8/T022).
 // ---------------------------------------------------------------------------
 const UNIT_REFLECTION_DIR = "quality/evidence/reflection";
 const COST_LEDGER_REF = "main-agent-cost.md";
@@ -816,24 +816,30 @@ function closeoutStepOf(manifest) {
   const steps = Array.isArray(manifest?.steps) ? manifest.steps : [];
   return steps.find((step) => step?.step_slug === "closeout") ?? steps.at(-1) ?? null;
 }
-// The pointer is declared on the closeout step's own field. It is deliberately
-// NOT appended to completion_evidence: two earlier accepted contracts freeze that
-// array byte for byte, and the pointer is read by this publish gate rather than
-// by the declared-evidence reader.
+// Step manifests declare closeout_handoff_ref on closeout; the thin route table
+// declares it in common_steps without adding it to step evidence.
 function handoffPointerEntry(manifest) {
   const step = closeoutStepOf(manifest);
-  if (!step) return { step: null, entry: null, field: null };
-  const declared = step.closeout_handoff_ref;
-  const rows = Array.isArray(declared) ? declared : declared ? [declared] : [];
-  const fromNewField = rows.find((row) => row?.kind === "handoff_pointer")
-    ?? rows.find((row) => typeof row?.uri_or_path === "string" && row.uri_or_path.startsWith("quality/evidence/p9/") && row.uri_or_path.endsWith(".json"));
-  if (fromNewField) return { step, entry: fromNewField, field: "closeout_handoff_ref" };
-  // Compatibility: a manifest that still carries the pointer inside the declared
-  // evidence list is read the same way, never silently ignored.
-  const legacy = Array.isArray(step.completion_evidence) ? step.completion_evidence : [];
-  const entry = legacy.find((row) => row?.kind === "handoff_pointer")
-    ?? legacy.find((row) => typeof row?.uri_or_path === "string" && row.uri_or_path.startsWith("quality/evidence/p9/") && row.uri_or_path.endsWith(".json"));
-  return { step, entry: entry ?? null, field: entry ? "completion_evidence" : null };
+  if (step) {
+    const declared = step.closeout_handoff_ref;
+    const rows = Array.isArray(declared) ? declared : declared ? [declared] : [];
+    const fromNewField = rows.find((row) => row?.kind === "handoff_pointer")
+      ?? rows.find((row) => typeof row?.uri_or_path === "string" && row.uri_or_path.startsWith("quality/evidence/p9/") && row.uri_or_path.endsWith(".json"));
+    if (fromNewField) return { step, entry: fromNewField, field: "closeout_handoff_ref" };
+    const legacy = Array.isArray(step.completion_evidence) ? step.completion_evidence : [];
+    const entry = legacy.find((row) => row?.kind === "handoff_pointer")
+      ?? legacy.find((row) => typeof row?.uri_or_path === "string" && row.uri_or_path.startsWith("quality/evidence/p9/") && row.uri_or_path.endsWith(".json"));
+    if (entry) return { step, entry, field: "completion_evidence" };
+  }
+  const common = (Array.isArray(manifest?.common_steps) ? manifest.common_steps : [])
+    .find((item) => item?.common_id === "closeout-handoff" || item?.closeout_handoff_ref?.kind === "handoff_pointer" || item?.evidence?.kind === "handoff_pointer");
+  const pointer = common?.closeout_handoff_ref ?? common?.evidence;
+  if (!pointer) return { step: null, entry: null, field: null };
+  const attachedSlug = Object.values(common.attach_to ?? {}).find((slug) => typeof slug === "string" && slug.trim()) ?? "closeout";
+  const commonStep = Array.isArray(manifest?.steps)
+    ? manifest.steps.find((item) => item?.step_slug === attachedSlug) ?? step
+    : { step_slug: attachedSlug };
+  return { step: commonStep ?? { step_slug: attachedSlug }, entry: pointer, field: "closeout_handoff_ref" };
 }
 /**
  * P9/T030 + T032 — the one publish gate. A handoff may only be published after
@@ -862,7 +868,7 @@ export async function assertStageHandoffPublish({ taskRoot, taskId, stage, bytes
   try { pointer = JSON.parse(p9Ref(identity.root, entry.uri_or_path).toString("utf8")); }
   catch (error) {
     if (error.code === "HANDOFF_POINTER_MISSING") throw error;
-    throw p9Error("HANDOFF_POINTER_MISSING", `${stage} 第 ${step.step_id} 步声明的指针不可读：${entry.uri_or_path}（${error.code ?? error.message}）`);
+    throw p9Error("HANDOFF_POINTER_MISSING", `${stage} ${step.step_id ? `第 ${step.step_id} 步` : `共用收口步 ${step.step_slug}`}声明的指针不可读：${entry.uri_or_path}（${error.code ?? error.message}）`);
   }
   const fields = ["handoff_path", "handoff_sha256", "fifth_line_ref", "cost_line_ref", "spec_analyze_ref"];
   const missing = fields.filter((key) => !text(pointer?.[key]));
@@ -909,12 +915,13 @@ export async function assertStageHandoffPublish({ taskRoot, taskId, stage, bytes
 
 // ---------------------------------------------------------------------------
 // P9/T034 — the authoring originals and the problem-disappearance / adjacent
-// failure pair. The declaration lives in workflows/build-plan/steps.json; these
+// failure pair. The declaration lives in the archived build-plan steps.json; these
 // readers consume that declaration, so a missing declaration is itself a named
 // refusal instead of a silent pass.
 // ---------------------------------------------------------------------------
+const ARCHIVED_BUILD_PLAN_STEPS_URL = new URL("../../skills/legacy/2026-12-14-original/workflows/build-plan/steps.json", import.meta.url);
 function buildPlanSpecStep() {
-  const manifest = JSON.parse(readFileSync(new URL("../../workflows/build-plan/steps.json", import.meta.url), "utf8"));
+  const manifest = JSON.parse(readFileSync(ARCHIVED_BUILD_PLAN_STEPS_URL, "utf8"));
   const step = (manifest.steps ?? []).find((item) => item?.step_slug === "spec-plan") ?? null;
   return { manifest, step };
 }
@@ -945,7 +952,7 @@ function cardSubmittedAt(root, cardPath) {
 export async function readAuthoringOriginals({ taskPath, taskId } = {}) {
   const identity = assertRoot(taskPath, taskId);
   const declaration = authoringDeclaration();
-  if (!declaration.step) throw p9Error("AUTHORING_EVIDENCE_MISSING", "workflows/build-plan/steps.json 没有写卡步骤（spec-plan）；缺声明即缺证据（owner＝phase9-dev）");
+  if (!declaration.step) throw p9Error("AUTHORING_EVIDENCE_MISSING", "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json 没有写卡步骤（spec-plan）；缺声明即缺证据（owner＝phase9-dev）");
   const declared = declaration.originals;
   const missingKinds = AUTHORING_ORIGINAL_KINDS.filter((kind) => !declared.some((ref) => ref.includes(kind)));
   if (!declared.length || missingKinds.length) {

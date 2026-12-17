@@ -23,7 +23,7 @@ build-plan 的 advisory 设计输入，不是通过、开始、继续或完成�
 在 Task 卡上列 scope、风险维度与层级、执行器，再写四件：正常与负例、同一 `gate_cmd` 的目标 RED→GREEN、具名失败断言、STOP 与恢复；四件属 Task，Phase 摘要不代、不另建一份设计。
 覆盖七维，每维给结论或具名「不适用」理由，不能只写单测通过：行为与状态数据流、错误／取消／恢复、权限与安全、并发与原子性、跨模块 seam、可观测性与来源、UI。
 层级按真实改动选、不凭规划标签，风险不明时把未判定的影响面写进当次记录。
-测试面与逐面理由按项目在任务「测试标准」及 [build-plan 第 7 步](../../workflows/build-plan/SKILL.md#step-testing-system-blueprint)声明，本技能不定义面、不新增 gate、不执行测试、不提前造入口；post 只写本 Phase 写集与受影响来源，旧 snapshot 只读、不建跨 Phase 绑定；实际结果与 ref 归 build-code task facts（缺失记 unknown／incomplete），不造 pass。
+测试面与逐面理由按项目在任务「测试标准」及[规划路线](<../../workflows/make-decision/flows/planning/SKILL.md>)的测试设计步骤声明（历史 build-plan 第 7 步只读存于 `skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md`），本技能不定义面、不新增 gate、不执行测试、不提前造入口；post 只写本 Phase 写集与受影响来源，旧 snapshot 只读、不建跨 Phase 绑定；实际结果与 ref 归 build-code task facts（缺失记 unknown／incomplete），不造 pass。
 
 ## 测试数据准备
 

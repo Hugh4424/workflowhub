@@ -1,10 +1,18 @@
 ---
 name: make-decision
-description: 用真实问答、调研和独立判断定方向。按用户选择交付普通方案、小改动、规划或复杂决策。
+description: 用真实问答、调研和独立判断定方向。按用户选择交付普通方案、小改动或规划。
 version: 3.3.0
 ---
 
 # Make Decision
+
+## 内核接线
+
+- 入口版本：v1.4.0（`skills/unit-kernel/SKILL.md`）
+- 消费条款：普通与小改动第 4–5 步、规划第 7 步的决策流水线、审查周期与实例预算见内核 R1，唯一写主见 R2，能定不问见 R3，十一格卡归属见 R6，单元总结卡见 R9。
+- 阶段输出：已确认决策、规格、独立 Phase 或规划 PRD 与具名任务、审查原件与交接。
+- 冲突回报：以内核为准，缺条或条号不符报内核 owner。
+- 升版顺序：先升内核版本，再同批改两处接线并核同版与条号。
 
 ## 入口路由
 
@@ -16,7 +24,7 @@ version: 3.3.0
 1. 先看原需 `raw_requirement`、项目实际页面与组件 `project_inventory`、计划或已改前端 `planned_or_changed_frontend_fact`。
    任一命中 UI，第一批首题问设计源（内部稿、外部稿、沿用现页、无稿）、谁提供、何时可用，按[设计源答复](references/context.md#ui-source)绑定问题和答复。
    三源都缺记未知与负责人，有据判非 UI 则记理由，不问设计源。
-2. 就地列全四档，只问一次「这次是普通、小改动、复杂，还是规划？」
+2. 就地列全三档，只问一次「这次是普通、小改动，还是规划？」
    不运行入口评估、不摆判级事实、不推荐档位。
    未答、拒答或取消保持未选，记录待答与负责人，停在选路。
 3. 用户原答只写入当前日志「级别与路线」，该节用 `### 级别与路线` 标题写在 `## 1. 入口` 内；两行相邻，原 ref 指向可回读的本题原件。
@@ -28,7 +36,7 @@ version: 3.3.0
 
 写回后只打开所选路线的当前步。
 接手续步、组装审查、确认后实施、逐项验收、反思与物理交付前，各消费者都读该节最新选择与它自己的原件。
-已记选择缺项、引用不通、答非所问或有 `conflict` / `invalidatedByRisk` 时，点名缺口与负责人，按复杂路线保守处理。
+已记选择缺项、引用不通、答非所问或有 `conflict` / `invalidatedByRisk` 时，点名缺口与负责人，保持待决，不进入任何路线分支，不默认复杂。
 这不能代替用户选择，未取真答不得启动依赖它的工作。
 
 | 档位 | 本阶段交到哪里 |
@@ -36,12 +44,11 @@ version: 3.3.0
 | 普通 | [普通流程](flows/normal/SKILL.md)交规格、独立 Phase 和纯指针索引，一次方向与方案确认，实施交 build-code |
 | 小改动 | [小改动流程](flows/small/SKILL.md)逐卡确认，随卡实施、验证、审查并按授权物理交付 |
 | 规划 | [规划流程](flows/planning/SKILL.md)交 PRD、具名任务与附录 B，骨架和细节各确认一次 |
-| 复杂 | [复杂流程](flows/complex/SKILL.md)交已确认方向与决策，规格和 Phase 交 build-plan |
 
 ## 当前步怎么执行？
 
-步骤顺序、证据与方法位置只取 [steps.json](steps.json)。
-复杂用根 `steps`，其余按 `flows` 取各自的表，阶段始终为 `make-decision`。
+根表 [steps.json](steps.json) 只声明普通、小改动、规划三条路由与 `common_steps` 共用步骤。
+步骤清单取自所选路线的 `flows/<档位>/steps.json`，阶段始终为 `make-decision`；缺档或冲突时不加载任何分表。
 末环 runner 直接读取安装包的 [step-consumer-design.md](step-consumer-design.md)；安装件不可读时完成判定未知。
 `post` 材料根是认证工作区 `specs/<task-id>/`，外置任务根存 `task.json`、`facts.jsonl` 与 `quality/` 原件，历史任务只读。
 
@@ -60,7 +67,7 @@ version: 3.3.0
 ## <a id="common-steps"></a>共用步骤
 
 只在根表 `common_steps.attach_to` 指定的步骤出口消费 `section` 和 `evidence`。
-除非声明明确列出豁免档位、理由与负责人，四档均执行。
+除非声明明确列出豁免档位、理由与负责人，普通、小改动、规划三路线均执行。
 缺挂载、错步骤或缺原件，报告具名缺口，回原执行者。
 
 - <a id="requirements-discovery-gate"></a>发现者和独立记录者按[需求发现与交接](references/requirements.md#requirements-discovery-gate)分别准备交接包与独立分母，覆盖核对有未解差异就停。
@@ -84,11 +91,9 @@ version: 3.3.0
 | --- | --- | --- |
 | 一份独立 Phase | 普通、小改动拆包及方向审后，每包一个 spec-maker，第四、五步同一实例 | 十一格与 FR/AC 映射、规格审原件、独立卡与首卡回读 |
 | 一份具名任务 | 规划骨架确认和方向审处置后，每包一个 task-maker | 具名任务、地图行与覆盖行数据、分节审原件 |
-| 方向卡与日志十项 | 复杂路线包清单和上下文就绪后，每包一个 decision-maker | 十一格卡、日志十项、讨论和两路审查原件 |
-| Phase 卡与索引行 | 复杂方向确认后由 build-plan 第六步按 Phase 派 phase-maker | 首卡回读与两路审原件 |
 
-主会话独写共享文件：普通与小改动用 `skills/spec-specify/SKILL.md` 预写共享骨架、合并 `spec.md` 并维护纯指针索引，按[共享材料与交卡](references/materials.md#spec-work)交接；规划用 `skills/spec-prd/SKILL.md` 写整体 PRD、地图与附录 B。
-方案细节放各自 Phase 或任务；单元作者不改共享 `spec.md`、索引、PRD 或另交共享文稿，本包规格增量只交 `spec-delta-<包>.md` 草案，由主会话按包序并入。
+共享文件写主唯一：普通与小改动由主会话派出一名**受托共享稿编写者**独写 `decision-log.md`、`spec.md` 与 `phases/index.md`，用 `skills/spec-specify/SKILL.md` 预写共享骨架、按包序合并各包增量并维护纯指针索引，按[共享材料与交卡](references/materials.md#spec-work)交接；主会话只组织、备齐包上下文、派发、用 talk 问用户、展示卡并记录用户确认，不写也不分笔共享稿。规划仍由主会话用 `skills/spec-prd/SKILL.md` 写整体 PRD、地图与附录 B。
+方案细节放各自 Phase 或任务；单元作者不改共享 `decision-log.md`、`spec.md`、索引、PRD 或另交共享文稿，spec-maker 只交 `spec-delta-<包>.md` 草案、一份独立 Phase、审查原件、索引行数据与日志数据，由受托共享稿编写者按[共享文件写主](../../skills/unit-kernel/SKILL.md#共享文件写主)在每次合并前重读磁盘当前字节、按包序并入、保留前包索引行并回读，不加锁文件或第二进度账本。
 
 执行 `skills/unit-kernel/SKILL.md` 的 R1、R2、R3、R5、R6、R8、R9、R11 和决策流水线。
 谁写、谁判、谁签只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`，本阶段不复述。
@@ -128,9 +133,10 @@ version: 3.3.0
 
 ## 升级到复杂流程与材料接管
 
+历史复杂任务只读接管，入口不再接受新的复杂选档；新任务只在普通、小改动、规划三档中选择。
 接手者读原需、方向确认、已有规格与卡、实际写集、测试审查和任务事实，规划另取 PRD、任务文件及两次答复。
 逐项交代可复用项、缺口、负责人和下一动作，只补实际缺项。
-方向前置未齐先补，build-plan 复用现稿做澄清与当前计划确认，已写代码保留，补缺失的代码审后再从 build-code 已满足依赖处续。
+方向前置未齐先补；历史 build-plan 阶段已退役，已有规格与 Phase 直接复用现稿，由 make-decision 受托共享稿编写者补齐澄清与确认，已写代码保留，补缺失的代码审后再从 build-code 已满足依赖处续。
 无游标或游标过期按当前材料与实物判断，记依据，不补造阶段行。
 规划和复杂只规划，未另获实施授权不动代码。
 

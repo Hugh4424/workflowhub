@@ -51,7 +51,7 @@ describe("review contract names own provider routes", () => {
     expect(reviewContractFor({ stage: "make-decision", review_track: "direction" })).toBe("direction");
     expect(reviewContractFor({ stage: "make-decision", review_track: "detail" })).toBe("detail");
     expect(reviewContractFor({ stage: "make-decision", unit: "spec-maker" })).toBe("spec-maker");
-    expect(reviewContractFor({ stage: "build-plan" })).toBe("spec-maker");
+    expect(() => reviewContractFor({ stage: "build-plan" })).toThrow(/unknown review stage/);
     expect(reviewContractFor({ stage: "build-prd", review_kind: "build_prd" })).toBe("task-maker");
     expect(reviewContractFor({ stage: "build-code", review_scope: "phase" })).toBe("code-phase");
     expect(reviewContractFor({ stage: "build-code" })).toBe("code-phase");
