@@ -3,7 +3,7 @@
 来源 N9：`specs/archive/n9-final-chain-verification-20261020/step-consumer-design.md`（归档只读）；按当前 steps.json 复核，source 路径见各表。
 当前共 66 步，make-decision 普通 9、小改动 7、规划 11、复杂 15、build-plan 12、build-code 12。
 旧版「覆盖全部 74 步」包含普通路线已转交 build-code 的实施与审查，旧数不用于当前对账。
-任务开工时复制到材料根（`specs/<task-id>/step-consumer-design.md`）；缺它完成通道不可用，各步方法标志未知，`completed` 不可达。
+末环 runner 直接读安装包内本文件（`workflows/make-decision/step-consumer-design.md`）；安装文件不可读时各步方法标志未知并记具名限制，`completed` 不可达。
 以各表的 `steps.json` 路径和 `step_slug` 定位，判定消费使用对应声明的完整节锚。
 回填由末列内容 owner 在同一来源替换泛句并指向原方法锚，SKILL 只引用，子流程保留原页面段。
 

@@ -840,9 +840,9 @@ export const EVIDENCE_KINDS = Object.freeze(['material', 'quality_draft', 'quali
   'task_original_ref', 'task_original', 'legacy_choice']);
 const FACT_EVIDENCE_KINDS = new Set(EVIDENCE_KINDS);
 
-function stepObligationDeclarations(materialRoot) {
+function stepObligationDeclarations(definitionRoot) {
   let raw;
-  try { raw = readOriginal(materialRoot, "step-consumer-design.md"); }
+  try { raw = readOriginal(definitionRoot, "workflows/make-decision/step-consumer-design.md"); }
   catch { return null; }
   const map = new Map(), malformed = new Set();
   for (const line of raw.split(/\r?\n/).filter(value => (value.includes("steps.json") || value.includes("skills/")) && value.trim().startsWith("|"))) {
@@ -860,7 +860,7 @@ function stepObligationDeclarations(materialRoot) {
   return {map,malformed};
 }
 
-function methodObligationFlags(materialRoot, source, step, declarations) {
+function methodObligationFlags(source, step, declarations) {
   if (source.startsWith("workflows/") || source.startsWith("skills/")) {
     const key = `${source}\0${step.step_slug}`;
     if (!declarations || declarations.malformed.has(key) || !declarations.map.has(key)) return {human_required:true,program_required:false,method_flags_unknown:true};
@@ -914,7 +914,9 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
   const selected = [];
   const definitionRows = [];
   const skillRows = new Map(), skillConflicts = new Set();
-  const declarations = stepObligationDeclarations(materialRoot);
+  const criteriaSource = "workflows/make-decision/step-consumer-design.md";
+  const declarations = stepObligationDeclarations(definitionRoot);
+  if (!declarations) limits.push(`${criteriaSource}: 读不到安装态步骤完成判据（workflowhub 安装根 ${definitionRoot ?? "未取得"}；${criteriaSource}）；各步方法 human/program 义务未判定，不按「未留痕」报告`);
   const actualStages = facts.filter(row=>row.record_kind === "stage").map(row=>({stage:row.stage,ref:"facts.jsonl"}));
   let portableUnknown=false;
   const terminalRefs=[...new Set(facts.flatMap(row=>[String(row.source??"").split(";")[0].trim(),...(row.evidence?.value??[]).map(entry=>entry.ref??entry.receipt_ref)]).filter(ref=>typeof ref === "string" && ref.startsWith("quality/evidence/portable-workflow-outcomes/build-prd/terminal/")))];
@@ -962,7 +964,7 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
     for (const step of root.steps) {
       let ownerRef = step.observable_result.match(/判定消费[：:]\s*([^；;\n]+)/)?.[1]?.trim() ?? null;
       if (ownerRef) { const originalOwner=ownerRef; ownerRef=criterionRef(definitionRoot,originalOwner,source,limits); if (!ownerRef) limits.push(`${originalOwner}: owner 判据 anchor/定位未取得；交原方法reader`); }
-      selected.push({...step,source,stage,route:level.value,owner_ref:ownerRef,...methodObligationFlags(materialRoot,source,step,declarations),applicability:"required"});
+      selected.push({...step,source,stage,route:level.value,owner_ref:ownerRef,...methodObligationFlags(source,step,declarations),applicability:"required"});
     }
     const dependencies = definitionRoot ? optional(definitionRoot,`workflows/${stage}/skill-deps.yaml`,limits) : null;
     if (dependencies !== null) {
@@ -979,7 +981,7 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
         const key = `${path.trim()}\0${name.trim()}`;
         let group = skillRows.get(key);
         if (!group) {
-          const flags = methodObligationFlags(materialRoot,path.trim(),{step_slug:name.trim()},declarations);
+          const flags = methodObligationFlags(path.trim(),{step_slug:name.trim()},declarations);
           const step = {source:path.trim(),step_slug:name.trim(),stage,route:level.value,owner_ref:path.trim(),...flags,applicability:"on_demand"};
           group = {step,observations:[]}; skillRows.set(key,group); selected.push(step);
         }

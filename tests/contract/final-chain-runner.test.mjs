@@ -1,7 +1,7 @@
 // ORACLE-P2-CHAIN: N9 P2 T003/T004/T005, spec §7.1–7.3 and Appendix A.
 // Independent test owner; the retired build-prd workflow is no longer an active fixture.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, realpathSync, readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
+import { mkdtempSync, realpathSync, readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -145,7 +145,7 @@ function controlledWorkflow(f) {
   const skillDeclarations=[
     '| [stage-handoff:10–20,22–55](<../../skills/stage-handoff/SKILL.md#L10>) | result | input | human内容＋program发布读回；stage主会话；仅引用原方法。 |',
   ].join('\n');
-  put(f.materialRoot,'step-consumer-design.md',declarations+'\n'+skillDeclarations+'\n');
+  put(f.repo,'workflows/make-decision/step-consumer-design.md',declarations+'\n'+skillDeclarations+'\n');
 }
 function ringAt(value,n) { return value.rings.find(r=>r.ring===n); }
 
@@ -253,6 +253,32 @@ describe('final-chain report',()=>{
     expect(rows.some(row=>row.definition_status)).toBe(false);
     expect(value.limits.join('\n')).not.toContain('读不到步骤定义');
     expect(value.workflow_metrics?.step_attestation_denominator).toBe(['make-decision','build-plan','build-code'].reduce((total,stage)=>total+declared(stage).length,0));
+  });
+  it('reads step method flags from the installed package when the task material root has no copy',async()=>{
+    const f=taskFixture(),api=await import('../../runtime/task/final-chain-runner.mjs');
+    const source='workflows/make-decision/steps.json',slug='outline-hypothesis-talk';
+    const ref='quality/evidence/talk-readback.json';
+    put(f.taskPath,ref,{source,step_slug:slug,reader:'independent-reader',inputs:['decision outline'],observation:'Read the real outline and Talk reply.',criteria_ref:'workflows/make-decision/flows/complex/SKILL.md#step-outline-hypothesis-talk',conclusion:'completed',limits:[]});
+    stageEvidence(f,'make-decision',[{ref,source,step_slug:slug}]);
+    expect(existsSync(join(f.materialRoot,'step-consumer-design.md'))).toBe(false);
+    const value=api.runFinalChainCheck({taskPath:f.taskPath,materialRoot:f.materialRoot});
+    const rows=value.workflow_steps.filter(row=>row.stage==='make-decision');
+    expect(rows.some(row=>row.method_flags_unknown)).toBe(false);
+    const attested=rows.find(row=>row.step_slug===slug);
+    expect(attested).toMatchObject({human_required:true,program_required:false,state:'completed'});
+    const missing=rows.find(row=>row.step_slug==='load-context');
+    expect(missing).toMatchObject({human_required:true,program_required:true,state:'unavailable'});
+    expect(missing.limits.join('\n')).toContain('缺真实 human 完成原件');
+    expect(missing.limits.join('\n')).not.toContain('义务声明 unknown');
+  });
+  it('surfaces a named limit with the install root when the installed step criteria file is missing',async()=>{
+    const f=taskFixture(),install=join(f.root,'install');cpSync(join(ROOT,'workflows'),join(install,'workflows'),{recursive:true});
+    rmSync(join(install,'workflows/make-decision/step-consumer-design.md'));
+    const api=await import('../../runtime/task/final-chain-runner.mjs');
+    const value=api.runFinalChainCheck({taskPath:f.taskPath,materialRoot:f.materialRoot,workflowRoot:install});
+    const limit=value.limits.find(line=>line.startsWith('workflows/make-decision/step-consumer-design.md:'));
+    expect(limit).toContain(install);
+    expect(value.workflow_steps.filter(row=>row.stage==='make-decision').every(row=>row.method_flags_unknown===true&&row.state==='unavailable')).toBe(true);
   });
   it('prefers an explicit workflow root over the install location',async()=>{
     const f=taskFixture();choice(f,'normal');controlledWorkflow(f);
@@ -1800,12 +1826,12 @@ describe('final-chain shared evidence and method obligations',()=>{
     expect(pure.state).toBe('completed');
   });
 
-  it('reads the existing step-consumer declaration for runner flags and keeps a bad declaration unavailable',async()=>{
+  it('reads the installed step-consumer declaration for runner flags and keeps a bad declaration unavailable',async()=>{
     const f=taskFixture();choice(f,'complex');controlledWorkflow(f);
     const source='workflows/make-decision/steps.json',slug='load-context';
     const rootManifest=JSON.parse(readFileSync(join(f.repo,source),'utf8'));rootManifest.steps[0].step_slug=slug;put(f.repo,source,rootManifest);
     const declaration='| [root](<../../workflows/make-decision/steps.json#L7>) `load-context` | result | source；human＋program | owner |';
-    put(f.materialRoot,'step-consumer-design.md',declaration+'\n');
+    put(f.repo,'workflows/make-decision/step-consumer-design.md',declaration+'\n');
     const humanRef=humanEvent(f,{source,slug});
     put(f.taskPath,humanRef,readFileSync(join(f.taskPath,humanRef),'utf8').replace('workflows/make-decision/flows/normal/SKILL.md#方法','workflows/make-decision/SKILL.md#方法'));
     const program=commandEvidence(f,'runner-obligation-program','node observe-runner-program.mjs');
@@ -1815,7 +1841,7 @@ describe('final-chain shared evidence and method obligations',()=>{
     expect(first).toMatchObject({human_required:true,program_required:true,state:'unavailable'});
     const withProgram=await bind([{ref:humanRef,source,step_slug:slug},{...program,source,step_slug:slug}]);
     expect(withProgram.workflow_steps.find(row=>row.source===source&&row.step_slug===slug).state).toBe('completed');
-    put(f.materialRoot,'step-consumer-design.md',declaration.replace('human＋program','missing-obligation-kind')+'\n');
+    put(f.repo,'workflows/make-decision/step-consumer-design.md',declaration.replace('human＋program','missing-obligation-kind')+'\n');
     const malformed=await bind([{ref:humanRef,source,step_slug:slug}]);
     const bad=malformed.workflow_steps.find(row=>row.source===source&&row.step_slug===slug);
     expect(bad).toMatchObject({method_flags_unknown:true,state:'unavailable'});
@@ -1827,7 +1853,7 @@ describe('final-chain shared evidence and method obligations',()=>{
     const source='skills/stage-handoff/SKILL.md',slug='stage-handoff';
     put(f.repo,'workflows/build-code/skill-deps.yaml',readFileSync(join(ROOT,'workflows/build-code/skill-deps.yaml'),'utf8'));
     put(f.repo,source,readFileSync(join(ROOT,source),'utf8'));
-    put(f.materialRoot,'step-consumer-design.md','| [stage-handoff:10–20,22–55](<../../skills/stage-handoff/SKILL.md#L10>) | result | input | human内容＋program发布读回；stage主会话；仅引用原方法。 |\n');
+    put(f.repo,'workflows/make-decision/step-consumer-design.md','| [stage-handoff:10–20,22–55](<../../skills/stage-handoff/SKILL.md#L10>) | result | input | human内容＋program发布读回；stage主会话；仅引用原方法。 |\n');
     await writeStageRow(f.taskPath,{stage:'build-code',source:'controlled skill observation',evidence:{value:[{command:'node controlled-skill-observation.mjs',exit_code:0,failure_signature:'controlled declaration observation',skill_name:slug,skill_path:source,trigger:'stage_end_human_handoff',triggered:true,executed:true,rule_ref:'workflows/build-code/skill-deps.yaml',observation:'controlled declaration observation'}]}});
     const active=(await report(f)).workflow_steps.find(row=>row.source===source&&row.step_slug===slug);
     expect(active).toMatchObject({human_required:true,program_required:true});

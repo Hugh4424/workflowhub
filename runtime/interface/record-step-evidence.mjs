@@ -37,6 +37,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { appendStepEvidence, argvMatchesCommand } from "../task/task-store.mjs";
 import { runFinalChainCheck } from "../task/final-chain-runner.mjs";
+import { isRegisteredTaskWorkspace } from "../task/workspace.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const text = value => typeof value === "string" && value.trim() !== "";
@@ -68,27 +69,15 @@ function taskFile(taskPath, ref, prefix, label) {
   if (!named.isFile() || named.isSymbolicLink() || named.nlink !== 1) throw fail(`${label} 不是单链接普通文件：${ref}`);
   return { ref: normalized, bytes: readFileSync(path) };
 }
-// One matcher, owned by the store: the CLI pre-check and the write-time check
-// can never disagree about whether argv and --command describe the same command.
-const argvMatches = (command, argv) => argvMatchesCommand(command, argv);
-function allowedCwds(manifest, materialRoot) {
-  const values = [manifest.target_repo_root, manifest.workspace_root].filter(text);
-  if (text(materialRoot)) {
-    const at = materialRoot.lastIndexOf(`${sep}specs${sep}`);
-    if (at > 0) values.push(materialRoot.slice(0, at));
-  }
-  return [...new Set(values.map(value => { try { return realpathSync(value); } catch { return resolve(value); } }))];
-}
-function validateReceipt({ taskPath, manifest, receiptRef, command, exitCode, materialRoot }) {
+function validateReceipt({ taskPath, manifest, receiptRef, command, exitCode }) {
   const read = taskFile(taskPath, receiptRef, "quality/tests/", "--receipt");
   const receipt = JSON.parse(read.bytes.toString("utf8"));
   if (!receipt || typeof receipt !== "object" || Array.isArray(receipt)) throw fail("--receipt 不是命令捕获对象");
-  if (!argvMatches(command, receipt.argv)) throw fail(`--receipt 的 argv 与 --command 不一致：${JSON.stringify(receipt.argv)}`);
+  if (!argvMatchesCommand(command, receipt.argv)) throw fail(`--receipt 的 argv 与 --command 不一致：${JSON.stringify(receipt.argv)}`);
   if (!Number.isInteger(receipt.exit_code)) throw fail("--receipt 缺整数 exit_code");
   if (receipt.exit_code !== exitCode) throw fail(`--receipt 的 exit_code=${receipt.exit_code} 与 --exit-code=${exitCode} 不一致`);
   if (!text(receipt.cwd)) throw fail("--receipt 缺 cwd");
-  const allowed = allowedCwds(manifest, materialRoot);
-  if (!allowed.some(cwd => resolve(cwd) === resolve(receipt.cwd))) throw fail(`--receipt 的 cwd 不在 target_repo_root/workspace_root/材料仓内：${receipt.cwd}`);
+  if (!isRegisteredTaskWorkspace(manifest, receipt.cwd)) throw fail(`--receipt 的 cwd 不在本任务注册工作区：${receipt.cwd}`);
   if (receipt.task_id !== undefined && receipt.task_id !== manifest.task_id) throw fail(`--receipt 属于另一任务：${receipt.task_id}`);
   if (receipt.signal || receipt.timed_out || receipt.cancelled || receipt.truncated) throw fail("--receipt 是取消、超时或截断的捕获，不能当作成功执行");
   const started = Date.parse(receipt.started_at), ended = Date.parse(receipt.ended_at);
@@ -367,7 +356,7 @@ async function main() {
     const expectedOwner = ownerRefFor(values.stage, step, source);
     if (claim.criteria_ref !== expectedOwner) throw fail(`--ref 的 criteria_ref=${claim.criteria_ref} 不是本步 owner 判据 ${expectedOwner}`);
     let receipt;
-    if (!degraded) receipt = validateReceipt({ taskPath, manifest, receiptRef: values.receipt, command: values.command, exitCode, materialRoot });
+    if (!degraded) receipt = validateReceipt({ taskPath, manifest, receiptRef: values.receipt, command: values.command, exitCode });
     const receiptRef = receipt?.ref;
     // The producer's `commands()` reads `entry.sha256` against the receipt when
     // `receipt_ref` is present, and against the claim otherwise. Keep the single
@@ -376,6 +365,7 @@ async function main() {
     const sha256 = createHash("sha256").update(receipt ? receipt.bytes : refRead.bytes).digest("hex");
     const result = await appendStepEvidence(taskPath, {
       taskId: manifest.task_id, stage: values.stage, source, stepSlug: step.step_slug,
+      materialRoot,
       ref: refRead.ref, sha256, command: values.command, exitCode, failureSignature: values["failure-signature"],
       ...(text(values["dispatch-id"]) ? { dispatchId: values["dispatch-id"] } : {}), receiptKind: degraded ? "readback" : "capture",
       ...(receiptRef ? { receiptRef } : {}),
