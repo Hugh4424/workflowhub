@@ -48,7 +48,7 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
       put(task, 'facts.jsonl', '');
       put(materials, 'decision-log.md', '# Complete decision body\n## 级别与路线\n- 推荐级别：复杂\n## 工作包与决定\n' + firstDecision + '清单：`quality/evidence/decision-log-refs/controlled-convergence-checklist.md`\n');
       put(materials, 'phases/index.md', '# Pure pointer index\n');
-      for (const stage of ['make-decision', 'build-plan', 'build-code']) {
+      for (const stage of ['make-decision', 'build-code']) {
         put(repo, `workflows/${stage}/steps.json`, readFileSync(resolve(`workflows/${stage}/steps.json`), 'utf8'));
       }
       put(task, 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md', validOne);
@@ -141,11 +141,11 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
     expect(checker.runStageStepsCheck, 'report checker public entry is available').toBeTypeOf('function');
     const report = checker.runStageStepsCheck({ taskPath: resolve('/nonexistent/p1-controlled-task'), repoRoot: resolve('.') });
     expect(report.stages.map(row => [row.stage, row.mapping, row.steps.length])).toEqual([
-      ['make-decision', '未配置', 0], ['build-plan', '已配置', 12],
+      ['make-decision', '未配置', 0],
       ['build-code', '已配置', 12],
     ]);
     expect(report.stages[0]).toMatchObject({ definition: 'unavailable', steps: [] });
-    expect(report.stages.slice(1).every(row => row.definition === 'available')).toBe(true);
+    expect(report.stages.find(row => row.stage === 'build-code').definition).toBe('available');
     expect(report.errors.join('\n')).toContain('task.json');
   });
 });
@@ -178,19 +178,19 @@ describe('step definition source and failure wording', () => {
   });
   it.each([
     ['a missing manifest', null],
-    ['an invalid manifest', '{"stage_slug":"build-plan","steps":[]}\n'],
+    ['an invalid manifest', '{"stage_slug":"build-code","steps":[]}\n'],
   ])('names %s as unreadable instead of judging steps 未留痕', (_label, content) => {
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'p1-definition-')));
     try {
       const source = join(root, 'repo');
-      mkdirSync(join(source, 'workflows/build-plan'), { recursive: true });
-      if (content !== null) writeFileSync(join(source, 'workflows/build-plan/steps.json'), content);
-      const args = [entry, '--stage=build-plan', `--task-path=${taskPath(root)}`, `--repo-root=${source}`];
+      mkdirSync(join(source, 'workflows/build-code'), { recursive: true });
+      if (content !== null) writeFileSync(join(source, 'workflows/build-code/steps.json'), content);
+      const args = [entry, '--stage=build-code', `--task-path=${taskPath(root)}`, `--repo-root=${source}`];
       const result = spawnSync(process.execPath, [...args, '--json'], { encoding: 'utf8' });
       expect(result.status).not.toBe(0);
       const report = JSON.parse(result.stdout);
-      expect(report.stages[0]).toMatchObject({ stage: 'build-plan', definition: 'unavailable', mapping: '未配置', steps: [] });
-      expect(report.stages[0].definition_error).toContain('build-plan/steps.json');
+      expect(report.stages[0]).toMatchObject({ stage: 'build-code', definition: 'unavailable', mapping: '未配置', steps: [] });
+      expect(report.stages[0].definition_error).toContain('build-code/steps.json');
       expect(report.errors.join('\n')).toContain('读不到步骤定义');
       const text = spawnSync(process.execPath, args, { encoding: 'utf8' }).stdout;
       expect(text).toContain('读不到步骤定义');
@@ -675,7 +675,7 @@ function assertP1TextContract(methods, template) {
 // P1-TEXT-GUARD-END
 
 describe('P1 execution discipline text contract', () => {
-  const methods=Object.fromEntries(['make-decision','build-plan','build-code'].map(stage=>{
+  const methods=Object.fromEntries(['make-decision','build-code'].map(stage=>{
     const body = readFileSync(resolve(`workflows/${stage}/SKILL.md`), 'utf8');
     if (stage !== 'make-decision' || !body.includes('(references/step-reader.md#read-current)')) return [stage, body];
     const reader = readFileSync(resolve('workflows/make-decision/references/step-reader.md'), 'utf8');
@@ -702,7 +702,7 @@ describe('P1 execution discipline text contract', () => {
 describe('U-025 step-consumer declaration coverage', () => {
   const tables = [
     ['make-decision', 15], ['make-decision/flows/small', 7], ['make-decision/flows/normal', 9],
-    ['make-decision/flows/planning', 11], ['build-plan', 12], ['build-code', 12],
+    ['make-decision/flows/planning', 11], ['build-code', 12],
   ];
   const roots = ['workflows'];
   if (existsSync(resolve('workflows/changed/make-decision'))) roots.push('workflows/changed');
@@ -719,15 +719,15 @@ describe('U-025 step-consumer declaration coverage', () => {
     const expected = tables.flatMap(([table, count]) => {
       const source = `workflows/${table}/steps.json`;
       const candidate = resolve(root, table, 'steps.json');
-      const path = ['build-plan'].includes(table) && !existsSync(candidate) ? resolve(source) : candidate;
+      const path = candidate;
       const { steps } = JSON.parse(readFileSync(path, 'utf8'));
       expect(steps, source).toHaveLength(count);
       return steps.map(step => `${source}\0${step.step_slug}`);
     });
-    expect(expected).toHaveLength(66);
+    expect(expected).toHaveLength(54);
     expect(new Set(expected).size).toBe(expected.length);
     expect(declared.sort()).toEqual(expected.sort());
-    expect(canonical).toMatch(/^(?:当前共|覆盖全部) 66 步/m);
+    expect(canonical).toMatch(/^(?:当前共|覆盖全部) 54 步/m);
   });
 });
 
@@ -1247,7 +1247,7 @@ function p1CurrentCardFixture({ singleStep = false } = {}) {
     mkdirSync(join(file, '..'), { recursive: true });
     writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value));
   };
-  const stages = ['make-decision', 'build-plan', 'build-code'];
+  const stages = ['make-decision', 'build-code'];
   for (const stage of stages) {
     put(repo, `workflows/${stage}/SKILL.md`, readFileSync(resolve(`workflows/${stage}/SKILL.md`), 'utf8'));
     const stepsText = readFileSync(resolve(`workflows/${stage}/steps.json`), 'utf8');
@@ -1345,11 +1345,11 @@ describe('ORACLE-P1-CARD current step public CLI contract', () => {
     } finally { rmSync(fixture.root, { recursive: true, force: true }); }
   });
 
-  it.each(['build-plan', 'build-code'])('%s step 1 also projects a readable current card', (stage) => {
+  it.each(['build-code'])('%s step 1 also projects a readable current card', (stage) => {
     const fixture = p1CurrentCardFixture();
     try {
       const result = fixture.invoke([`--stage=${stage}`, '--step=1', '--card', '--phase=P1']);
-      expect(result.status, 'build-plan 第 1 步未留痕应退非零；build-code 第 1 步已留痕仍退 0').toBe(stage === 'build-plan' ? 1 : 0);
+      expect(result.status, 'build-code 第 1 步已留痕仍退 0').toBe(0);
       expect(result.report.card).toMatchObject({ stage, step_id: 1 });
       expect(result.report.stages[0].steps.map(step => step.step_id),
         '--step must not expand the whole stage').toEqual([1]);
@@ -1481,7 +1481,7 @@ describe('ORACLE-P1-BASELINE material simplification and reading baseline', () =
   });
 
   it('requires five raw before/after baseline readings in every main-stage method without an improvement claim', () => {
-    for (const stage of ['make-decision', 'build-plan', 'build-code']) {
+    for (const stage of ['make-decision', 'build-code']) {
       const skill = readFileSync(resolve(`workflows/${stage}/SKILL.md`), 'utf8');
       const lines = skill.split(/\r?\n/).filter(line => line.startsWith('阅读基线：'));
       expect(lines, `${stage} needs one explicit reading-baseline contract`).toHaveLength(1);

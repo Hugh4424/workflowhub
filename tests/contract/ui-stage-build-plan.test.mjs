@@ -16,10 +16,10 @@ import yaml from 'js-yaml';
 import { describe, expect, test } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const METHOD = 'workflows/build-plan/SKILL.md';
-const STEPS = 'workflows/build-plan/steps.json';
+const METHOD = 'skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md';
+const STEPS = 'skills/legacy/2026-12-14-original/workflows/build-plan/steps.json';
 const TEMPLATE = 'skills/spec-plan/templates/phase-template.md';
-const DEPS = 'workflows/build-plan/skill-deps.yaml';
+const DEPS = 'skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml';
 const BASELINE = '998614bd'; // task baseline cited by the phase card
 
 const UI_SIX = [
@@ -54,7 +54,8 @@ const templateAnchor = '### 验收活动预算怎么算？\n';
 
 const read = path => readFileSync(resolve(root, path), 'utf8');
 const gitShow = (commit, path) => {
-  const out = spawnSync('git', ['show', `${commit}:${path}`], { cwd: root, encoding: 'utf8' });
+  const historicalPath = path.replace(/^skills\/legacy\/2026-12-14-original\//, '');
+  const out = spawnSync('git', ['show', `${commit}:${historicalPath}`], { cwd: root, encoding: 'utf8' });
   expect(out.status, `基线 ${commit} 上可读 ${path}：${out.stderr ?? ''}`).toBe(0);
   return out.stdout;
 };

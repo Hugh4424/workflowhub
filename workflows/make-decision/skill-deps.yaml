@@ -32,9 +32,6 @@ skills:
   - name: talk-with-zhipeng
     path: skills/talk-with-zhipeng/SKILL.md
     trigger: dynamic_oi_driven_talk_batches_and_outline_confirmation_and_per_package_five_segments
-  - name: decision-maker
-    path: skills/decision-maker/SKILL.md
-    trigger: complex_step9_package_convergence_one_review_cycle
   - name: spec-maker
     path: skills/spec-maker/SKILL.md
     trigger: normal_and_small_step4_after_breakdown_step5_same_author_small_per_phase_dispatch
@@ -137,9 +134,6 @@ skills:
   - name: module-split
     path: skills/module-split/SKILL.md
     trigger: affected_module_boundaries
-  - name: phase-maker
-    path: skills/phase-maker/SKILL.md
-    trigger: first_card_readback_method_only
   - name: norm-sync
     path: skills/norm-sync/SKILL.md
     trigger: applicable_professional_rule_changes
@@ -155,9 +149,6 @@ skills:
   - name: fullstack-slice-testing
     path: skills/fullstack-slice-testing/SKILL.md
     trigger: small_actual_fullstack_test
-  - name: architect-code-review
-    path: skills/architect-code-review/SKILL.md
-    trigger: small_every_phase_supplemental_review_not_heterologous
   - name: design-source-extraction
     path: skills/design-source-extraction/SKILL.md
     trigger: small_ui_scope_readable_design_source_extraction

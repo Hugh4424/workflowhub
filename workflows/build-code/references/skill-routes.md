@@ -6,7 +6,7 @@
 
 ## <a id="organize"></a>主会话与派发者
 
-- 入口按 `skills/workflowhub-host-protocol/SKILL.md` 区分方法、执行与事实，取 `skills/unit-kernel/SKILL.md` 中本角色的职责、并行和审查条款。把 `skills/decision-maker/templates/package-context.md` 的指针与一句意图送到实际任务书。
+- 入口按 `skills/workflowhub-host-protocol/SKILL.md` 区分方法、执行与事实，取 `skills/unit-kernel/SKILL.md` 中本角色的职责、并行和审查条款。把 `skills/unit-kernel/templates/package-context.md` 的指针与一句意图送到实际任务书。
 - 原需和取舍查 `skills/decision-log/SKILL.md`，有词义分歧查 `skills/grill-with-docs/SKILL.md`，只把必须由用户决定的差异合并交 `skills/talk-with-zhipeng/SKILL.md` 和提问工具。原答回同一作者。
 - 查现有能力或历史原因用 `skills/knowledge-graph/SKILL.md`，回真实入口核对。缺口会改变选择时由研究者用 `skills/deep-research/SKILL.md`，获准的外部发现经 `skills/anysearch/SKILL.md` 追到原始来源。
 - 落材料的人按 `skills/material-writing/SKILL.md` 与 `skills/spec-specify/SKILL.md` 的通用质量条款写作。缺项目规范、准备设计或更新领域规则时取 `skills/project-norm-init/SKILL.md`，沿实际 AGENTS.md 读命中的正文。
@@ -14,7 +14,7 @@
 ## <a id="design"></a>开发前回读上游
 
 - 各开发者先按[开发上下文](phase-roles.md#开发上下文)读交给本 Phase 的原话、意图、调研、条件和决定。来源有疑点再查 `skills/solution-research/SKILL.md` 的同版答复、`skills/task-breakdown/SKILL.md` 的包界。不能重启已确认的决策流程。
-- 普通方案来自 `skills/spec-maker/SKILL.md`，复杂决定来自 `skills/decision-maker/SKILL.md`，相应卡按 `skills/spec-plan/SKILL.md` 与 `skills/phase-maker/SKILL.md` 的物理 Phase、首卡规则回读。规划任务转入实施时按真实来源追 `skills/spec-prd/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/spec-task/SKILL.md` 的地图、任务与判据。缺已授权的实施输入不得靠规划稿直接开工。
+- 普通与小改动方案来自 `skills/spec-maker/SKILL.md`，相应卡按 `skills/spec-plan/SKILL.md` 的物理 Phase、首卡规则回读；历史复杂决定来自已退役的 `decision-maker` / `phase-maker`，只读原件在 `skills/legacy/2026-12-14-original/`。规划任务转入实施时按真实来源追 `skills/spec-prd/SKILL.md`、`skills/task-maker/SKILL.md`、`skills/spec-task/SKILL.md` 的地图、任务与判据。缺已授权的实施输入不得靠规划稿直接开工。
 - 规格语义歧义交原作者按 `skills/spec-clarify/SKILL.md` 处理。涉及模块边界用 `skills/module-split/SKILL.md#split-method`，涉及简化、共享写入或退役用 `skills/simplicity-guard/SKILL.md`。验收设计本身有缺口才回原作者用 `skills/testing-system-blueprint/SKILL.md`。
 
 ## <a id="develop"></a>开发与二级测试
@@ -32,7 +32,7 @@
 
 - 方向轨用 `skills/intake-decision-review/SKILL.md`、`skills/plan-ceo-review/SKILL.md`、`skills/review/SKILL.md`。细节轨用 simplicity-guard、plan-ceo-review、review 和 `skills/plan-eng-review/SKILL.md`，涉及 UI 才加 `skills/plan-design-review/SKILL.md`。
 - 整体计划、规格与任务审按其原合同取上述镜头。代码阶段只读上游已有判定，不能借用文档审代替代码审。
-- 代码 Phase 用 simplicity-guard 与 review，终末用 review。独立的 `skills/architect-code-review/SKILL.md` 做同源补充，不计异源。有效发现回原作者处置，缺审或不可用保留原件与覆盖限制。
+- 代码 Phase 由一个独立同源审查者在同一冻结 packet 中读 simplicity-guard 与 review（含 Standards、Spec、正确性、生命周期、安全、真实消费者与测试强度），历史复杂终末只读用 review。architect-code-review 仅保留显式诊断与历史结果解读，不再作为同源补充轴派发。有效发现回原作者处置，缺审或不可用保留原件与覆盖限制。
 
 ## <a id="ui"></a>界面与浏览器验收
 

@@ -47,7 +47,6 @@ const KERNEL_VERSION_LINE = "内核版本：vX.Y.Z";
 
 const STAGES = [
   { slug: "make-decision", file: "workflows/make-decision/SKILL.md", deps: "workflows/make-decision/skill-deps.yaml", steps: "workflows/make-decision/steps.json" },
-  { slug: "build-plan", file: "workflows/build-plan/SKILL.md", deps: "workflows/build-plan/skill-deps.yaml", steps: "workflows/build-plan/steps.json" },
   { slug: "build-code", file: "workflows/build-code/SKILL.md", deps: "workflows/build-code/skill-deps.yaml", steps: "workflows/build-code/steps.json" },
 ];
 
@@ -383,7 +382,7 @@ test("调用边：make-decision 第 9 步改指共用位置", () => {
 });
 
 test("调用边：skills/decision-maker/SKILL.md 引用内核", () => {
-  const path = "skills/decision-maker/SKILL.md";
+  const path = "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md";
   const text = readText(path);
   assert.ok(
     /(?:\.\.\/)?unit-kernel\/SKILL\.md/.test(text),

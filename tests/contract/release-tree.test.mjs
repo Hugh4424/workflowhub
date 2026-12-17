@@ -227,7 +227,7 @@ describe('C10 P4 ORACLE-VERSIONED-RELEASE final composer', () => {
     }
     expect(portable.root).toBe(fs.realpathSync(runnerRoot));
     expect(resolvePortableStageFiles({ packageRoot: runnerRoot, stage: 'make-decision' }).files).toContain('skills/stage-close/SKILL.md');
-    expect(resolvePortableStageFiles({ packageRoot: runnerRoot, stage: 'build-plan' }).files).toContain('workflows/build-plan/SKILL.md');
+    expect(() => resolvePortableStageFiles({ packageRoot: runnerRoot, stage: 'build-plan' })).toThrow(/unsupported portable stage/);
   });
 
   it('refuses a non-empty output and leaves the existing bytes untouched', async () => {

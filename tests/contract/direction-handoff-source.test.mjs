@@ -3,18 +3,13 @@
 //
 // 只读四份真实文件字节；不 import 产品内部实现、不跑 git、不写产品/技能/模板/
 // 规格/阶段卡/决策日志。P10 的交付是「方向交接与首读」的正文，所以 oracle 就是
-// 下游实际读到的四份材料：
-//  - skills/decision-maker/SKILL.md：方向包的交接方法（真实原答怎么写、先后怎么读）；
-//  - skills/decision-maker/templates/package-context.md：交给下游的上下文包（供件/缺件）；
-//  - workflows/make-decision/SKILL.md 第 9/12/13 步：真实交接与拒绝坏答；
+// 下游实际读到的四份材料（历史复杂原件已归档）：
+//  - skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md：历史方向包的交接方法；
+//  - skills/unit-kernel/templates/package-context.md：交给下游的上下文包（供件/缺件）；
+//  - workflows/make-decision/SKILL.md：真实交接与拒绝坏答；
 //  - skills/decision-log/templates/decision-log-template-v2.md：原话与答复索引、十一格卡。
 //
-// 为什么是本轮 RED：这些交接要求现在都还没写进目标文件——方法里没有「原答来源
-// （包号/批次/时点）+ 原话或摘要指针」、没有原答与供件的先后读法、没有实际供件与缺件
-// 三分的写法，第 9/12/13 步没有「沉默/答复指代不明/错包错批都不算真答」的明确拒绝，
-// 十一格卡仍与内核 R6 重复定义判据正文。测试按语义与具名字样定位，不要求逐字复制。
-//
-// 机器契约（实现者逐字满足；失败信息会点名缺哪个锚、在哪个文件）：
+// 机器契约（失败信息会点名缺哪个锚、在哪个文件）：
 //  A. 真实原答承接（skills/decision-maker/SKILL.md，方法里必须有这条）：
 //     同一句内出现「原答来源」，并写明「包号」「批次」「时点」及「原话」或「摘要」的
 //     「指针」；且有一句明确「不得用『已确认』代替」之类的拒绝。
@@ -40,8 +35,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 const ORACLE = "ORACLE-DIRECTION-HANDOFF";
-const DECISION_MAKER_REF = "skills/decision-maker/SKILL.md";
-const PKG_CONTEXT_REF = "skills/decision-maker/templates/package-context.md";
+const DECISION_MAKER_REF = "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md";
+const PKG_CONTEXT_REF = "skills/unit-kernel/templates/package-context.md";
 const MAKE_DECISION_REF = "workflows/make-decision/SKILL.md";
 const TEMPLATE_V2_REF = "skills/decision-log/templates/decision-log-template-v2.md";
 

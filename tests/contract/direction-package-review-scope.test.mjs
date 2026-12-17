@@ -3,20 +3,13 @@
 //
 // 只读四份真实文件字节；不 import 产品内部实现、不跑 git、不写产品/技能/模板/
 // 规格/阶段卡/决策日志。P11 的交付是方向包审与跨包审分开的方法正文，所以 oracle
-// 就是下游实际读到的四份材料：
-//  - skills/decision-maker/SKILL.md：真实包的双路、异源审、人工读与不升格机器判据；
-//  - skills/decision-maker/templates/adversarial.md：对抗原件字段与下游试读/包间接口问题；
-//  - workflows/make-decision/SKILL.md 第 10 步：只做跨包四项，不再逐包复查；
-//  - workflows/make-decision/steps.json 第 9/10 步：五件机器原件不升第六件，第 10 步同步。
+// 就是下游实际读到的四份材料（历史复杂原件已归档）：
+//  - skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md：历史真实包的双路、异源审、人工读；
+//  - skills/legacy/2026-12-14-original/skills/decision-maker/templates/adversarial.md：历史对抗原件字段；
+//  - workflows/make-decision/SKILL.md：跨包四项与逐包审边界；
+//  - workflows/make-decision/steps.json：机器原件与跨包审步骤。
 //
-// 为什么是本轮 RED：目标文件现在还没有「真实包同源冷读与对抗两件原件各带执行者、
-// 会话或来源、同一卡节摘要」「独立异源审不继承写作与同源审上下文」「一路失效不得拿
-// 另一路冒通过」「异源人工读、不做机器第六件」；第 10 步仍逐包核记录、逐包五问、
-// 逐包投影，没有收成跨包一致/写集定序/一事一值/十项齐及适用镜头；对抗模板也没有
-// 下游试读与包间接口问题。因此下面的语义断言会真实失败，失败点都是目标内容缺失，
-// 不是导入、语法或夹具错误。
-//
-// 机器契约（实现者逐项满足；失败信息会点名缺哪个锚、在哪个文件）：
+// 机器契约（失败信息会点名缺哪个锚、在哪个文件）：
 //  A. 同源两路（decision-maker SKILL）：一个真实包必须同时有冷读与对抗两件同源
 //     原件；每件写实际执行者、会话或来源，并写清读的是哪一版（R12 取消版本绑定后不再要求两路摘要一致）。
 //  B. 异源审（decision-maker SKILL）：另有独立异源审原件，不继承写作与同源审
@@ -41,8 +34,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = realpathSync(join(dirname(fileURLToPath(import.meta.url)), "..", ".."));
 const ORACLE = "ORACLE-DIRECTION-REVIEW";
-const DECISION_MAKER_REF = "skills/decision-maker/SKILL.md";
-const ADVERSARIAL_REF = "skills/decision-maker/templates/adversarial.md";
+const DECISION_MAKER_REF = "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md";
+const ADVERSARIAL_REF = "skills/legacy/2026-12-14-original/skills/decision-maker/templates/adversarial.md";
 const MAKE_DECISION_REF = "workflows/make-decision/SKILL.md";
 const STEPS_REF = "workflows/make-decision/steps.json";
 const STEP10_ANCHOR = "step-detail-advice";

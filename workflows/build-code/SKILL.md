@@ -151,15 +151,15 @@ Phase Done 同时要求代码面与交付面成立，代码面按本 Phase 承�
 各 Phase 与最后真实消费者 Phase 的主审按同一具名风险事实调用 `reviewTierFor` 选择独立子代理或外部 OCR，用 `assertReviewTierRecord` 核原记录；历史复杂路线的终末整卡审查也曾按同一具名风险事实选执行者，现仅只读兼容。
 开发者按[分级与材料](references/same-source-axis.md#分级与材料)同批发全部启用外源，低风险也发，同对象同版已有 OCR 不重发。
 `ocr --version` 报 ENOENT 或版本低于 1.12.9 记 unavailable/unknown，不换执行者，保留检测输出与原始失败，版本检测其它错误不推断未安装。
-保留各路真实 `provider_results`，architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关。
+保留各路真实 `provider_results`；同源审查者独立执行，与 OCR 可用性无关。
 
 ## 同源补充轴
 
-Standards 与 Spec 由两个互不继承对方上下文的独立执行者按[各自镜头](references/same-source-axis.md#分栏)只读判断。
+每个 Phase 由一位独立同源审查者按[同包镜头](references/same-source-axis.md#分栏)只读判断，在同一冻结 packet 中一次读 `skills/review/SKILL.md` 与 `skills/simplicity-guard/SKILL.md`，同时判 Standards、Spec、正确性、生命周期、安全、真实消费者、测试强度与 P0–P3 最小路径，返回唯一 `{ "findings": [...] }` JSON；不再派 Standards/Spec 两个执行者分栏，也不再派 architect-code-review 补充轴（其仅供显式诊断与历史结果解读）。
 开发者以认证 `appendRecord` 保存唯一原件，主会话只收摘要和 evidence 指针。
-两个执行者的结果与 OCR 并排，不合并、不重排名、不选跨轴赢家。
-`same_source_degraded` 不计异源 quorum，不替代 OCR，不覆盖 OCR identity。
-单读补充时 `review_origin` 标同源，`review_result_ref` 的值为 `null` 并写 reason。
+该同源结果与 OCR 并排，不合并、不重排名、不选跨轴赢家。
+`same_source_degraded` 不计异源 quorum，不替代 OCR，不覆盖 OCR identity 或 review_result_ref。
+单读同源结果时 `review_origin` 标同源，`review_result_ref` 的值为 `null` 并写 reason。
 失败、取消、迟到发现分别保留，空 findings 不冒成功。
 
 ## 驾驶舱刷新

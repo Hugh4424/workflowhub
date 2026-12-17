@@ -16,15 +16,15 @@ import { describe, expect, it } from "vitest";
 
 const method = readFileSync(new URL("../../workflows/make-decision/SKILL.md", import.meta.url), "utf8");
 const cardTemplate = readFileSync(
-  new URL("../../skills/decision-maker/templates/card.md", import.meta.url),
+  new URL("../../skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md", import.meta.url),
   "utf8",
 );
 const coldTemplate = readFileSync(
-  new URL("../../skills/decision-maker/templates/cold-read.md", import.meta.url),
+  new URL("../../skills/unit-kernel/templates/cold-read.md", import.meta.url),
   "utf8",
 );
 const adversarialTemplate = readFileSync(
-  new URL("../../skills/decision-maker/templates/adversarial.md", import.meta.url),
+  new URL("../../skills/legacy/2026-12-14-original/skills/decision-maker/templates/adversarial.md", import.meta.url),
   "utf8",
 );
 

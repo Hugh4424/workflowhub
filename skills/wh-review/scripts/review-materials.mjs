@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { constants, closeSync, fstatSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isUnresolvedMaterialRef, redactProviderHostPaths, providerMaterialEntries, providerMaterialPath } from "../../../runtime/review/provider-material-projection.mjs";
+import { redactProviderHostPaths, providerMaterialEntries, providerMaterialPath } from "../../../runtime/review/provider-material-projection.mjs";
 import { deliveredMaterialId } from "../../../runtime/review/review-packet-identity.mjs";
 import { gitDiffPath } from "../../../runtime/review/review-input-bounds.mjs";
 import { assertReviewIdentity, reviewIdentityFromInput, reviewRuleFor, reviewUnitFromMaterials, reviewUnitFromInput, TERMINAL_REVIEW_SCOPE } from "../../../runtime/review/review-policy.mjs";
@@ -367,36 +367,6 @@ export function validateBuildPlanRequest(input) {
     }
     measureMaterialBytes(rule, content);
     return;
-  }
-  if (input.stage !== "build-plan" || (input.activation_cohort ?? input.activationCohort ?? "pre") !== "post") return;
-  assertPlainMaterials(materials);
-  const legacy = input.legacy === true || Object.hasOwn(input, "request_version");
-  const required = stageMaterials.stages["build-plan"].profiles.post.required;
-  if (!legacy) {
-    for (const key of required) {
-      if (key === "review_instructions") continue;
-      const value = materials[key];
-      const descriptor = value && typeof value === "object" && (Object.hasOwn(value, "ref") || Object.hasOwn(value, "sha256"));
-      const nonTextBaseline = key === "decision_baseline" && typeof value !== "string";
-      if (nonTextBaseline || !materialPresent(value) || descriptor) {
-        throw Object.assign(new Error(`MATERIAL_MISSING: ${key} requires nonempty inline content`), { code: "MATERIAL_MISSING" });
-      }
-    }
-    // A required key already refuses above. An optional key must refuse by the
-    // same name: an unresolved top-level descriptor on any key would otherwise
-    // be serialized into the packet as JSON text and read as delivered bytes.
-    for (const [key, value] of Object.entries(materials)) {
-      if (isUnresolvedMaterialRef(value)) {
-        throw Object.assign(new Error(`MATERIAL_MISSING: ${key} reference must be resolved by the public review owner before packet delivery`), { code: "MATERIAL_MISSING" });
-      }
-    }
-  } else {
-    for (const [key, value] of Object.entries(materials)) {
-      if (isUnresolvedMaterialRef(value)) {
-        throw Object.assign(new Error(`MATERIAL_MISSING: ${key} reference must be resolved by the public review owner before packet delivery`), { code: "MATERIAL_MISSING" });
-      }
-    }
-    if (!materialPresent(materials.decision_baseline)) console.warn("LEGACY_DECISION_BASELINE_MISSING: supplied historical request has no decision baseline; review coverage is limited");
   }
 }
 
@@ -853,69 +823,14 @@ function stagePlanFor(stage, track, reviewKind = null, reviewScope = null) {
   return stage === "make-decision" ? stagePlan?.tracks?.[track] : stagePlan;
 }
 
-// UI facts are optional packet content, not a caller flag or a quality gate.
-// Read only own data descriptors: references never resolve host paths or invoke getters.
-function ownMaterialData(value, key) {
-  if (!value || typeof value !== "object"
-      || (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype)) return undefined;
-  if (Array.isArray(value) && !/^(?:0|[1-9][0-9]*)$/.test(key)) return undefined;
-  const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  return descriptor && Object.hasOwn(descriptor, "value") ? descriptor.value : undefined;
-}
-
-function packetSourceTarget(materials, reference, fact) {
-  if (typeof reference !== "string" || reference.trim() !== reference || !reference) return undefined;
-  const parts = reference.split("#");
-  if (parts.length > 2) return undefined;
-  const [key, pointer] = parts;
-  if (fact === "raw_requirement" && key !== "raw_requirement") return undefined;
-  if (fact === "project_inventory" && (key !== "context_map" || !pointer?.startsWith("/project_inventory"))) return undefined;
-  if (fact === "planned_or_changed_frontend_fact" && !["draft_spec", "approved_spec", "phase_authorities"].includes(key)) return undefined;
-  let target = ownMaterialData(materials, key);
-  if (pointer !== undefined) {
-    if (!pointer.startsWith("/")) return undefined;
-    const tokens = pointer.slice(1).split("/");
-    for (const [index, token] of tokens.entries()) {
-      if (/~(?:[^01]|$)/.test(token)) return undefined;
-      const name = token.replace(/~1/g, "/").replace(/~0/g, "~");
-      if (fact === "project_inventory" && index === 0 && name !== "project_inventory") return undefined;
-      target = ownMaterialData(target, name);
-      if (target === undefined) return undefined;
-    }
-  }
-  return target === null || (typeof target === "string" && !target.trim()) ? undefined : target;
-}
-
-function buildPlanUiFacts(materials) {
-  const facts = ownMaterialData(ownMaterialData(materials, "context_map"), "ui_applicability");
-  const names = ["raw_requirement", "project_inventory", "planned_or_changed_frontend_fact"];
-  const gaps = [], scopes = [];
-  for (const name of names) {
-    const record = ownMaterialData(facts, name);
-    if (!record || typeof record !== "object" || Array.isArray(record) || Object.getPrototypeOf(record) !== Object.prototype) {
-      gaps.push(`${name}: missing or malformed UI fact`);
-      continue;
-    }
-    const scope = ownMaterialData(record, "ui_scope");
-    const reason = ownMaterialData(record, "reason");
-    const reference = ownMaterialData(record, "source_ref");
-    if (scope !== true && scope !== false) gaps.push(`${name}: unknown/null or missing UI fact`);
-    else if (typeof reason !== "string" || !reason.trim()) gaps.push(`${name}: missing source reason`);
-    else if (packetSourceTarget(materials, reference, name) === undefined) gaps.push(`${name}: source_ref unavailable in supplied materials`);
-    scopes.push(scope);
-  }
-  return gaps.length ? { applicability: "unknown", gaps } : { applicability: scopes.some(value => value === true) ? "ui" : "non_ui", gaps };
-}
-
 function selectReviewerSkills(stage, track, reviewKind, uiScope, materials, codePacket = false, reviewScope = null) {
   const plan = stagePlanFor(stage, track, reviewKind, reviewScope);
   if (!plan) throw new Error(`MATERIAL_INCOMPLETE: no review skill plan for ${stage}/${track ?? "default"}`);
-  const ui = stage === "build-plan" && reviewKind === null ? buildPlanUiFacts(materials) : null;
-  const includeUi = ui ? ui.applicability === "ui" : uiScope === true;
+  const includeUi = uiScope === true;
   const plans = codePacket ? [stagePlanFor("build-code", null), stagePlanFor("build-code", null, null, TERMINAL_REVIEW_SCOPE)] : [plan];
   if(plans.some(value=>!value || !Array.isArray(value.required_skills) || value.required_skills.length===0))throw new Error("MATERIAL_INCOMPLETE: missing required phase/terminal skill plan");
   const skills = [...new Set(plans.flatMap(value => [...(value.required_skills ?? []), ...(includeUi ? (value.optional_skills ?? []).filter(({ when }) => when === "ui").map(({ name }) => name) : [])]))];
-  return { skills, ui };
+  return { skills, ui: null };
 }
 
 export function reviewSurfaceFor(stage, track, reviewScope, reviewKind) {
@@ -960,15 +875,6 @@ function stageReviewFocus(stage, track, reviewScope, reviewKind = null, directio
   }
   if (stage === "build-spec") {
     return `Focus on traceability from the approved decision to user behavior, states, boundaries, interfaces, objective acceptance, and AC 可判断性与验收盲区. Explicitly check 横向第三路、隐藏前提、防虚假共识、纵向否定. Do not re-decide product direction or plan implementation work.${ordered}`;
-  }
-  if (stage === "build-plan") {
-    if (role !== null) {
-      // Two independent reviewers answer the same four plan questions; there is
-      // no A/B lane that owns half of them.
-      const focus = "For post build-plan, judge the proposal against decision_baseline, draft_spec, acceptance_criteria and the complete physical Phase authorities. 本面先看四件（contracts/phase.md 的四问，逐条落回共用十二问，不新增必答）：方案成立吗（第 1 问）、验收可判吗（第 5 问）、范围越界吗（第 4 问）、风险覆盖吗（第 10 问）；每个 Phase 与每条 AC 都答这四件，答不出就是 finding 并点名缺哪份证据。 When requirement_index, phase_risk_index or decision_log is supplied, read it and cite it; a supplied index that lacks a required entry, and an optional index that was not supplied, are both a coverage limit (覆盖限制) recorded in evidence with a finding naming the unverifiable range — never filled by inference.";
-      return `${focus} Text alignment, identifier and shape checks belong to the existing scripts, not model findings. Alternative solutions are allowed within the accepted direction; cite the accepted decision rather than treating internal consistency as sufficiency. The Phase index remains pointers only. Review is advice, never permission to proceed.`;
-    }
-    return `For post, focus on whether the current draft spec and each independent Phase execute the accepted decision in dependency order, with real consumers and test or evidence oracles; the Phase index must remain pointers only. Check that the spec and each Phase actually consume each package's interface, write set, acceptance and risk, plus the four 配套与影响 items (配套调整、配套迁移、配套移除、影响范围); this is a downstream-consumption check, not a completeness gate. 本面先看四件（contracts/phase.md 的四问，逐条落回共用十二问，不新增必答）：方案成立吗（第 1 问）、验收可判吗（第 5 问）、范围越界吗（第 4 问）、风险覆盖吗（第 10 问）；答不出就是 finding 并点名缺哪份证据。 When requirement_index, phase_risk_index or decision_log is supplied, read it and cite it; a supplied index that lacks a required entry, and an optional index that was not supplied, are both a coverage limit (覆盖限制) recorded in evidence with a finding naming the unverifiable range — never filled by inference. For pre/history, inspect the legacy approved spec, plan and tasks. Do not add requirements or treat review as permission to proceed.${ordered}`;
   }
   if (stage === "build-code" && reviewScope === "phase") {
     return `Focus on the complete current Phase diff, its direct consumers, tests, acceptance trace, and actionable major or blocking risks. Ignore unrelated history and do not require a provider pass.${ordered}`;
@@ -1036,9 +942,7 @@ function renderReviewInstructionsFor(stage, track, uiScope, reviewScope, reviewK
   const roleBoundary = role
     ? " Two independent reviewers answer the same questions from separate contexts; record this reviewer's own advice and do not merge or rank the two packets."
     : "";
-  const findingBudget = stage === "build-plan"
-    ? "每条 finding 给五项：锚点用 path/line，问题用 issue，依据在 root_cause/evidence 引用决定基线或可核原文，替代方案写 recommendation，覆盖范围也写 evidence，说明审到与未审到的对象。这是文档面审查，finding 允许 3–5 句：issue 先写哪一问不成立、会怎样让承诺失败；root_cause 写机制；recommendation 给最小修复；evidence 引原文与行号。四问都无 finding 时不得造 finding。按根因合并，保留独立风险。合法空 findings 不代表全覆盖；不要编造发现或新增 JSON 字段，不输出 verdict、summary 或检查清单。"
-    : "按根因合并同类问题；不要把同一个问题重复写成多条 finding，也不要重复描述 provider、packet、snapshot、receipt 或审查流程。每条 finding 只写最小必要的 issue、root_cause、recommendation 和一到两句可复核 evidence；不要输出推理过程、背景复述或长篇总结。不要为了凑数量少报真正独立的交付风险。";
+  const findingBudget = "按根因合并同类问题；不要把同一个问题重复写成多条 finding，也不要重复描述 provider、packet、snapshot、receipt 或审查流程。每条 finding 只写最小必要的 issue、root_cause、recommendation 和一到两句可复核 evidence；不要输出推理过程、背景复述或长篇总结。不要为了凑数量少报真正独立的交付风险。";
   const codeToolBoundaries = stage === "build-code" && reviewKind === null
     ? " Do not invoke Agent, subagent, child-agent, or other agent tools. Do not wait for or poll agents, sessions, or processes; do not invoke wait/poll tools."
     : "";
@@ -1217,9 +1121,8 @@ function writeReviewDiff(write, writeProjected, raw) {
     captured_diff_bytes:raw.length, captured_diff_sha256:sha256(raw), changes});
 }
 
-// The face decides the lens, not the label: decision-maker and phase-maker both
-// review a card, task-maker reviews a section, run-phase reviews the build-code
-// phase face. Reading the label directly sent three of the four units the wrong lens.
+// The face decides the lens, not the label: card and spec-maker review a card or
+// increment, task-maker reviews a section, run-phase reviews the build-code phase face.
 function unitFaceOf(unit) {
   if (unit === "run-phase") return "phase-code";
   if (unit === "task-maker" || unit === "section") return "section";
@@ -1250,7 +1153,7 @@ function renderUnitInstructions(unit, rule, principleSlice = null) {
   return `Review unit ${rule.surface}. ${SHARED_INTENT_FIRST} ${SHARED_REVIEW_QUESTIONS} Read the manifest-listed relative packet paths only; begin with review-instructions.md. Read contracts/${rule.contract.replace("contracts/", "")} and contracts/provider-protocol.md first. Read the complete current unit_material, the intent translation, the source pointers it names and the context packet. If unit_material is a JSON pointer with shard_index_ref, read that shard index and concatenate its shards in offset order for the complete body. Do not read unrelated whole decision logs or specifications, other Phase card bodies, the full requirement index, or the executioner's research, design and self assessment; those unrelated documents are not this unit's review material. ${focus} ${notMine} Opening a source means following the pointer to the original file; a claim about the executioner's own reasoning is not a source. Missing material is a coverage limit, not a pass. An unavailable or non-terminal provider result is not advice and not empty findings.${principleRule} Return only one JSON object with findings using the requested findings-only reviewer schema; findings may be empty. Do not output verdict, pass/fail status, summary or checklist. ${PACKET_BOUND_CODEX_READ_EXCEPTION}\n`;
 }
 
-export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,legacy=false,unit=null,undeclaredMaterial="refuse",principleRoot=PRINCIPLE_REPOSITORY_ROOT,...requestMetadata}={}) {
+export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,reviewTrack=null,reviewScope=null,reviewKind=null,materials,source=null,role=null,uiScope=false,activationCohort="pre",authenticated_evidence=undefined,surface=null,phaseId=null,unit=null,undeclaredMaterial="refuse",principleRoot=PRINCIPLE_REPOSITORY_ROOT}={}) {
   // `unit` is an identity, not a material: accept it from the request's materials
   // map (the only place a caller can name it without a new field) and remove it
   // before key validation. An unknown unit is refused by name in unitMaterialRule.
@@ -1268,7 +1171,7 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
   // built, not in the earlier request preflight — the preflight's own refusal
   // order (a bare run-phase request stays ROUTE_UNAVAILABLE) is a frozen contract.
   if(unitRule && unitRule.source_bundle==="diff") requireReviewScope({source});
-  const rule=unitRule??(identity.stage==="build-plan"&&activationCohort==="post" ? stageMaterials.stages["build-plan"].profiles.post : ruleForIdentity(identity.stage,identity.reviewTrack,identity.reviewScope,identity.reviewKind));
+  const rule=unitRule??ruleForIdentity(identity.stage,identity.reviewTrack,identity.reviewScope,identity.reviewKind);
   assertPlainMaterials(materials);
   let filtered;
   if(unitRule){
@@ -1293,9 +1196,7 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     if(stage==="make-decision" && reviewTrack==="direction") validateDirectionReviewInput({materials});
     measureMaterialBytes(rule,materials); filtered=validateMaterialAllowlist(rule,materials,{undeclaredMaterial});
   }
-  const legacyBuildPlan=!unitRule&&stage==="build-plan"&&activationCohort==="post"&&(legacy===true||Object.hasOwn(requestMetadata,"request_version"));
-  const generated=new Set(rule.generated ?? []);const missing=(rule.required ?? []).filter(key=>!generated.has(key)&&!materialPresent(filtered.materials[key])&&!(legacyBuildPlan&&key==="decision_baseline"));
-  const legacyNote=legacyBuildPlan&&!materialPresent(filtered.materials.decision_baseline) ? "\nLEGACY_DECISION_BASELINE_MISSING: this historical request has no decision baseline; requirement coverage remains limited.\n" : "";
+  const generated=new Set(rule.generated ?? []);const missing=(rule.required ?? []).filter(key=>!generated.has(key)&&!materialPresent(filtered.materials[key]));
   const base=resolve(attachmentRoot ?? reviewDataRoot);if(realpathSync(base)!==base||!lstatSync(base).isDirectory())throw new Error("MATERIAL_INCOMPLETE: attachment root must be a real directory");
   const packetParent=join(base,".wh-review-packets");mkdirSync(packetParent,{recursive:true});if(realpathSync(packetParent)!==packetParent)throw new Error("MATERIAL_INCOMPLETE: packet path alias");
   const bundleRoot=mkdtempSync(join(packetParent,"review-"));const entries=[];
@@ -1312,19 +1213,17 @@ export function buildReviewMaterials({attachmentRoot,reviewDataRoot,stage,review
     const documentFace=unitRule===null&&surface==="document"&&stage==="build-code";
     const codePacket=unitRule===null&&(stage === "build-code")&&!documentFace;
     const baseSelection=unitRule?{skills:[],ui:null}:selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,codePacket,reviewScope);
-    const selection=stage==="build-plan"&&role!==null ? {...baseSelection,skills:[...new Set([...baseSelection.skills,"spec-specify"])]} : baseSelection;
-    const instructionSelection=stage==="build-plan" && reviewKind===null
-      ? selection : unitRule?baseSelection:selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,false,reviewScope);
+    const instructionSelection=unitRule?baseSelection:selectReviewerSkills(stage,reviewTrack,reviewKind,uiScope,filtered.materials,false,reviewScope);
     const instruction=unitRule?renderUnitInstructions(unitIdentity,unitRule,filtered.principle_slice)+(filtered.principle_slice===null?"":` ${principleProvenance(filtered.principle_slice)}`):documentFace
       ? `Review stage build-code; subject_kind=phase; review_scope=phase; phase_id=${phaseId ?? "not supplied"}; surface=document. This is the current Phase's document review, not a build-plan stage result or an OCR code review. Read the complete submitted specification, Phase material, method/contract documents and metadata. Apply contracts/phase.md as the existing document review lens: requirement-to-implementation-to-consumer-to-verification, dependencies, boundary, recovery and necessity. The actual stage remains build-code. Do not evaluate unsubmitted code or demand snapshot/hash/receipt/lineage permits. Read manifest-declared reviewer skills and contracts/provider-protocol.md. Report only concrete delivery findings with relative file/line anchors and genuine serious evidence. Findings, including empty findings, are advice only; missing quality stays unknown and provider/transport/parse failure remains unavailable/incomplete. Do not access repository files, Git, general shell, network or host paths. ${PACKET_BOUND_CODEX_READ_EXCEPTION} Return exactly one findings JSON.\n`
       : renderReviewInstructionsFor(stage,reviewTrack,uiScope,reviewScope,reviewKind,stage==="make-decision"&&reviewTrack==="direction"?"combined":"full",role,false,{entries:providerMaterialEntries({stage,review_track:reviewTrack,review_scope:reviewScope,review_kind:reviewKind,activation_cohort:activationCohort,materials:filtered.materials}),codePacket,diffBytes:source?.diffPath ? reviewMaterialBytes("changes.diff",readRegisteredFile(source.diffPath,"supplied diff")).length : null},instructionSelection);
-    write("review-instructions.md",instruction+legacyNote+(missing.length ? `\nSupplied material is incomplete: ${missing.join(", ")}. Missing quality is unknown, not a pass.\n` : ""));
-    const surfaceName=unitRule?unitRule.surface:surface==="document"&&stage==="build-code" ? "build-plan" : reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind);const contract=unitRule?unitRule.contract:stageMaterials.surfaces?.[surfaceName]?.contract;
+    write("review-instructions.md",instruction+(missing.length ? `\nSupplied material is incomplete: ${missing.join(", ")}. Missing quality is unknown, not a pass.\n` : ""));
+    const surfaceName=unitRule?unitRule.surface:documentFace ? "build-code/document" : reviewSurfaceFor(stage,reviewTrack,reviewScope,reviewKind);const contract=unitRule?unitRule.contract:documentFace ? "contracts/phase.md" : stageMaterials.surfaces?.[surfaceName]?.contract;
     if(typeof contract!=="string" || !/^contracts\/[a-z0-9-]+\.md$/.test(contract))throw new Error(`MATERIAL_INCOMPLETE: missing contract for ${surfaceName}`);
     write(contract,readRegisteredFile(resolve(here,"..",contract),contract));
-    if((stage==="build-plan"&&role!==null) || unitRule?.contract==="contracts/build-plan.md" || unitRule?.contract==="contracts/phase.md")write("contracts/authoring-contract.md",readRegisteredFile(resolve(workflowhubSkills,"spec-plan/references/authoring-contract.md"),"authoring-contract.md"));
+    if(unitRule?.contract==="contracts/build-plan.md" || unitRule?.contract==="contracts/phase.md")write("contracts/authoring-contract.md",readRegisteredFile(resolve(workflowhubSkills,"spec-plan/references/authoring-contract.md"),"authoring-contract.md"));
     write("contracts/provider-protocol.md",readRegisteredFile(resolve(here,"..","contracts","provider-protocol.md"),"provider-protocol.md"));
-    for(const name of selection.skills) {
+    for(const name of baseSelection.skills) {
       if(typeof name!=="string" || !/^[a-z0-9][a-z0-9-]*$/.test(name))throw new Error("MATERIAL_INCOMPLETE: unsafe skill name");
       write(`skills/${name}/SKILL.md`,readRegisteredFile(resolve(workflowhubSkills,name,"SKILL.md"),name));
     }

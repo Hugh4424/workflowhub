@@ -38,14 +38,14 @@ describe("trusted third-review host configuration", () => {
     const { hostConfig } = configuredRoot();
     const host = JSON.parse(readFileSync(hostConfig, "utf8"));
     host.wh_review = { version: 2, stages: {
-      "spec-maker": { initial: ["kimi"], mode: "single_round" },
+      "detail": { initial: ["kimi"], mode: "single_round" },
     } };
     writeFileSync(hostConfig, JSON.stringify(host));
-    const trusted = loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig, requestedStage: "build-plan" });
-    expect(resolveTrustedReviewRoute(trusted.whReview, "build-plan")).toEqual({ initial: ["kimi"], mode: "single_round" });
-    host.wh_review.stages["spec-maker"].minimum_heterologous = 1;
+    const trusted = loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig, requestedStage: "make-decision", requestedTrack: "detail" });
+    expect(resolveTrustedReviewRoute(trusted.whReview, "make-decision", "detail")).toEqual({ initial: ["kimi"], mode: "single_round" });
+    host.wh_review.stages["detail"].minimum_heterologous = 1;
     writeFileSync(hostConfig, JSON.stringify(host));
-    expect(() => loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig, requestedStage: "build-plan" }))
+    expect(() => loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig, requestedStage: "make-decision", requestedTrack: "detail" }))
       .toThrow(/minimum_heterologous is retired/i);
   });
 
@@ -273,10 +273,10 @@ describe("trusted third-review host configuration", () => {
     } };
     writeFileSync(hostConfig, JSON.stringify(host));
     expect(() => loadTrustedThirdReviewConfig({hostConfigPath:hostConfig})).toThrow(/mini_task.*(?:not supported|unsupported)/i);
-    host.wh_review={version:2,stages:{"spec-maker":{initial:["kimi"],mode:"single_round"}}};
+    host.wh_review={version:2,stages:{"detail":{initial:["kimi"],mode:"single_round"}}};
     writeFileSync(hostConfig,JSON.stringify(host));
     const trusted = loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig });
-    expect(resolveTrustedReviewRoute(trusted.whReview,"build-plan")).toEqual({initial:["kimi"],mode:"single_round"});
+    expect(resolveTrustedReviewRoute(trusted.whReview,"make-decision", "detail")).toEqual({initial:["kimi"],mode:"single_round"});
     expect(() => resolveTrustedReviewRoute(trusted.whReview, "build-code", null, "mini_task.design")).toThrow(/unsupported|unknown|review.kind/i);
     expect(() => resolveTrustedReviewRoute(trusted.whReview, "build-code", null, "mini_task.implementation")).toThrow(/unsupported|unknown|review.kind/i);
     expect(() => resolveTrustedReviewRoute(trusted.whReview, "build-code", null, "mini_task.unknown"))
@@ -293,10 +293,10 @@ describe("trusted third-review host configuration", () => {
     } };
     writeFileSync(hostConfig, JSON.stringify(host));
     expect(() => loadTrustedThirdReviewConfig({hostConfigPath:hostConfig})).toThrow(/mini_task.*(?:not supported|unsupported)/i);
-    host.wh_review={version:2,stages:{"spec-maker":{initial:["kimi"],mode:"single_round"}}};
+    host.wh_review={version:2,stages:{"detail":{initial:["kimi"],mode:"single_round"}}};
     writeFileSync(hostConfig,JSON.stringify(host));
     const trusted = loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig });
-    expect(resolveTrustedReviewRoute(trusted.whReview,"build-plan")).toEqual({initial:["kimi"],mode:"single_round"});
+    expect(resolveTrustedReviewRoute(trusted.whReview,"make-decision", "detail")).toEqual({initial:["kimi"],mode:"single_round"});
     expect(() => resolveTrustedReviewRoute(trusted.whReview, "build-code", null, "mini_task.design")).toThrow(/unsupported|unknown|review.kind/i);
     expect(() => resolveTrustedReviewRoute(trusted.whReview, "build-code", null, "mini_task.implementation")).toThrow(/unsupported|unknown|review.kind/i);
   });
@@ -310,10 +310,10 @@ describe("trusted third-review host configuration", () => {
     } } };
     writeFileSync(hostConfig, JSON.stringify(host));
     expect(() => loadTrustedThirdReviewConfig({hostConfigPath:hostConfig})).toThrow(/mini_task.*(?:not supported|unsupported)/i);
-    host.wh_review={version:2,stages:{"spec-maker":{initial:["kimi"],mode:"single_round"}}};
+    host.wh_review={version:2,stages:{"detail":{initial:["kimi"],mode:"single_round"}}};
     writeFileSync(hostConfig,JSON.stringify(host));
     const trusted = loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig });
-    expect(resolveTrustedReviewRoute(trusted.whReview,"build-plan")).toEqual({initial:["kimi"],mode:"single_round"});
+    expect(resolveTrustedReviewRoute(trusted.whReview,"make-decision", "detail")).toEqual({initial:["kimi"],mode:"single_round"});
     expect(() => resolveTrustedReviewRoute(trusted.whReview, "build-code", null, "mini_task.design")).toThrow(/unsupported|unknown|review.kind/i);
     expect(() => resolveTrustedReviewRoute(trusted.whReview, "build-code", null, "mini_task.implementation")).toThrow(/unsupported|unknown|review.kind/i);
     expect(Object.hasOwn(trusted.whReview.stages, "mini_task")).toBe(false);
@@ -440,16 +440,16 @@ describe("trusted third-review host configuration", () => {
     const { hostConfig } = configuredRoot();
     const host = JSON.parse(readFileSync(hostConfig, "utf8"));
     host.wh_review = { version: 2, stages: {
-      "spec-maker": { initial: ["kimi", "claude-code"], mode: "single_round" },
+      "detail": { initial: ["kimi", "claude-code"], mode: "single_round" },
     } };
     writeFileSync(hostConfig, JSON.stringify(host));
-    expect(resolveTrustedReviewRoute(loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig }).whReview, "build-plan"))
+    expect(resolveTrustedReviewRoute(loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig }).whReview, "make-decision", "detail"))
       .toEqual({ initial: ["kimi", "claude-code"], mode: "single_round" });
     // Every review point is performed once. A stale mode value cannot widen
     // dispatch or add a round; it is accepted as residue and never read.
-    host.wh_review.stages["spec-maker"].mode = "full_on_structural_rework";
+    host.wh_review.stages["detail"].mode = "full_on_structural_rework";
     writeFileSync(hostConfig, JSON.stringify(host));
-    expect(resolveTrustedReviewRoute(loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig }).whReview, "build-plan"))
+    expect(resolveTrustedReviewRoute(loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig }).whReview, "make-decision", "detail"))
       .toEqual({ initial: ["kimi", "claude-code"], mode: "single_round" });
   });
 
@@ -457,7 +457,7 @@ describe("trusted third-review host configuration", () => {
     const { hostConfig } = configuredRoot();
     const host = JSON.parse(readFileSync(hostConfig, "utf8"));
     host.wh_review = { version: 2, stages: {
-      "spec-maker": { initial: ["kimi", "claude-code"], closure: ["kimi"], mode: "adaptive" },
+      "detail": { initial: ["kimi", "claude-code"], closure: ["kimi"], mode: "adaptive" },
     } };
     writeFileSync(hostConfig, JSON.stringify(host));
     expect(() => loadTrustedThirdReviewConfig({ hostConfigPath: hostConfig }))

@@ -89,7 +89,7 @@ async function api(name) {
 }
 
 test("authoring-originals-required: build-plan 写卡步骤声明三原件与成对件", () => {
-  const steps = JSON.parse(readFileSync(join(ROOT, "workflows/build-plan/steps.json"), "utf8")).steps;
+  const steps = JSON.parse(readFileSync(join(ROOT, "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json"), "utf8")).steps;
   const step = steps.find((item) => item.step_slug === "spec-plan");
   const kinds = (step.required_inputs ?? []).map((item) => item.kind);
   for (const kind of ["authoring_original", "authoring_problem_pair"]) {

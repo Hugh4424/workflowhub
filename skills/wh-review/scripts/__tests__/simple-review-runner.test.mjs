@@ -1658,9 +1658,9 @@ describe("review flow static preflight", () => {
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const secret = "/Users/Hugh/private/review-input.md";
     const result = await runSimpleReview({
-      stage: "build-plan",
+      stage: "make-decision", review_track: "detail",
       host_provider: "codex",
-      materials: { raw_requirement: `sensitive ${secret}`, approved_spec: "decision" },
+      materials: { raw_requirement: `sensitive ${secret}` },
     }, dependencies);
 
     expect(result).toMatchObject({
@@ -1671,7 +1671,7 @@ describe("review flow static preflight", () => {
       error: {
         code: "MATERIAL_INCOMPLETE",
         diagnostic: {
-          field: "acceptance_criteria",
+          field: "approved_direction",
           expected: "non-empty caller material",
           actual: "missing",
           next_action: "supply current material and retry",
@@ -1693,9 +1693,9 @@ describe("review flow static preflight", () => {
     if (selection instanceof Error) dependencies.selectProviders = () => { throw selection; };
     else dependencies.selectProviders = () => selection;
     const result = await runSimpleReview({
-      stage: "build-plan",
+      stage: "make-decision", review_track: "detail",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1", draft_plan: "plan", draft_tasks: "tasks" },
+      materials: { raw_requirement: "requirement", approved_direction: "decision", draft_spec_or_acceptance: "AC-1 plan tasks" },
     }, dependencies);
 
     expect(result).toMatchObject({
@@ -1714,9 +1714,9 @@ describe("review flow static preflight", () => {
       broker: async () => ({ runtimeId: "runtime-unknown-health", outcome: "unavailable", providers: [] }),
     });
     const result = await runSimpleReview({
-      stage: "build-plan",
+      stage: "make-decision", review_track: "detail",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1", draft_plan: "plan", draft_tasks: "tasks" },
+      materials: { raw_requirement: "requirement", approved_direction: "decision", draft_spec_or_acceptance: "AC-1 plan tasks" },
     }, dependencies);
 
     expect(calls()).toBe(1);
@@ -1769,14 +1769,11 @@ describe("review flow static preflight", () => {
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-plan",
+      stage: "make-decision", review_track: "detail",
       host_provider: "codex",
       materials: {
         raw_requirement: "requirement",
-        approved_spec: "decision",
-        acceptance_criteria: "AC-1",
-        draft_plan: "plan",
-        draft_tasks: "tasks",
+        approved_direction: "decision",
         junk_material: "must not dispatch",
       },
     }, dependencies);
@@ -1797,7 +1794,7 @@ describe("review flow static preflight", () => {
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const result = await runSimpleReview({
-      stage: "build-plan",
+      stage: "make-decision", review_track: "detail",
       host_provider: "codex",
       preflight: true,
       materials: { mystery_material: "unrecognized" },
@@ -2445,15 +2442,12 @@ describe("neutral review instruction identity and trusted selection", () => {
       objective_facts: "facts", convergence_outline: "outline", current_selection: "choice",
       alternatives: "other choice", selection_rationale: "why", key_assumptions: "assumption",
     };
-    const planMaterials = {
-      raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1",
-      draft_plan: "plan", draft_tasks: "tasks",
-    };
+    const detailMaterials = { raw_requirement: "requirement", approved_direction: "decision", draft_spec_or_acceptance: "AC-1 plan tasks" };
     const codeMaterials = { approved_spec: "spec", acceptance_criteria: "AC-1", test_evidence: "owned test" };
     const surfaces = [
       { stage: "make-decision", review_track: "direction", materials: directionMaterials },
       { stage: "make-decision", review_track: "detail", materials: { raw_requirement: "requirement", approved_direction: "direction" } },
-      { stage: "build-plan", materials: planMaterials },
+      { stage: "make-decision", review_track: "detail", materials: detailMaterials },
       { stage: "build-code", review_scope: "phase", materials: codeMaterials },
     ];
     let lastId = null;
@@ -2530,14 +2524,11 @@ describe("neutral review instruction identity and trusted selection", () => {
     const { dependencies, calls } = trustedDependencies(attachmentRoot);
     const materials = {
       raw_requirement: "requirement",
-      approved_spec: "decision",
-      acceptance_criteria: "AC-1",
-      draft_plan: "plan",
-      draft_tasks: "tasks",
+      approved_direction: "decision",
       review_instructions: "caller spoof",
     };
     const result = await runSimpleReview({
-      stage: "build-plan",
+      stage: "make-decision", review_track: "detail",
       host_provider: "codex",
       materials,
     }, dependencies);
@@ -2547,10 +2538,10 @@ describe("neutral review instruction identity and trusted selection", () => {
       dispatch_state: "blocked_before_dispatch",
       provider_results: [],
       findings: [],
-      error: { code: "MATERIAL_FORBIDDEN", diagnostic: { field: "review_instructions", actual: "caller-supplied" } },
+      error: { code: "MATERIAL_UNDECLARED_KEY", diagnostic: { field: "review_instructions", actual: "unknown material key" } },
     });
     expect(calls()).toBe(0);
-    expect(() => createSimpleReviewPacket({ stage: "build-plan", materials })).toThrow(/MATERIAL_FORBIDDEN/);
+    expect(() => createSimpleReviewPacket({ stage: "make-decision", review_track: "detail", materials })).toThrow(/MATERIAL_FORBIDDEN/);
     expect(existsSync(join(attachmentRoot, ".wh-review-packets"))).toBe(false);
   });
 
@@ -2695,9 +2686,9 @@ describe("neutral review instruction identity and trusted selection", () => {
     roots.push(attachmentRoot);
     const { dependencies, calls } = trustedDependencies(attachmentRoot, { selection });
     const result = await runSimpleReview({
-      stage: "build-plan",
+      stage: "make-decision", review_track: "detail",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1", draft_plan: "plan", draft_tasks: "tasks" },
+      materials: { raw_requirement: "requirement", approved_direction: "decision", draft_spec_or_acceptance: "AC-1 plan tasks" },
     }, dependencies);
 
     expect(result).toMatchObject({
@@ -2716,9 +2707,9 @@ describe("neutral review instruction identity and trusted selection", () => {
       broker: async () => ({ runtimeId: "runtime-omitted-identity", outcome: "unavailable", providers: [] }),
     });
     const result = await runSimpleReview({
-      stage: "build-plan",
+      stage: "make-decision", review_track: "detail",
       host_provider: "codex",
-      materials: { raw_requirement: "requirement", approved_spec: "decision", acceptance_criteria: "AC-1", draft_plan: "plan", draft_tasks: "tasks" },
+      materials: { raw_requirement: "requirement", approved_direction: "decision", draft_spec_or_acceptance: "AC-1 plan tasks" },
     }, dependencies);
 
     expect(calls()).toBe(1);

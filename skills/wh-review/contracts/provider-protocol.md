@@ -105,7 +105,7 @@ detail 五问依次用 delivery、acceptance、scope、risk、user_effect，
 沿现owner的根因、路径、规范化 issue 规则归并。共同简洁发现处理时读 `skills/simplicity-guard/SKILL.md` Packet lens，消费三问与有源归并；保每路 attribution 和不同后果，不能以词近合并异根因。
 直接或机器证据可供逐项处理；单个 inferred 严重问题保持需核实，不能凭置信度制造裁决。
 空 findings 只表示本轮没有提出具体问题；可用传输、空发现与最终质量结论分别记事实。
-当前正式审查点为 make-decision、build-plan 和代码审查；build-code 只用当前 phase，
+当前正式审查点为 make-decision 和代码审查；build-code 只用当前 phase，
 build-code 终末 审当前最终 worktree，不新建 integration 审查或重新启用旧集成步骤。
 单元发现由原作者逐来源处置；主会话只收原件与摘要，不代审。拒绝错误 finding 应说明证据；接受风险需真实回复及具体影响/后果，
 不能凭标签代替人类决定。发现、处置和未覆盖范围是普通事实，不构成机器放行步骤。

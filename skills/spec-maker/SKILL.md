@@ -23,7 +23,7 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 | 澄清与规格增量写作 | `skills/spec-clarify/SKILL.md`、`skills/spec-specify/SKILL.md`（第 5 步唯一写法） |
 | 新功能拆并 | `skills/module-split/SKILL.md` |
 | 测试分层与派审 | `skills/backend-testing/SKILL.md`、`skills/wh-review/SKILL.md`、`skills/wh-review/contracts/phase.md`（spec-maker 单元分支） |
-| Phase 写作、回读与索引 | `skills/spec-plan/SKILL.md`、`skills/spec-plan/templates/phase-template.md`、`skills/phase-maker/SKILL.md` |
+| Phase 写作、回读与索引 | `skills/spec-plan/SKILL.md`、`skills/spec-plan/templates/phase-template.md`、`skills/unit-kernel/templates/cold-read.md` |
 
 ## 角色：执行者、审查者
 
@@ -36,7 +36,7 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 
 **异源归属（本单元）** 走 `skills/wh-review` 的异源路径，与同源分属不同来源家族。
 审查入口见 `skills/wh-review/SKILL.md#author-review-dispatch`，同族子代理只记 `same_source_degraded`。
-硬指标见 `skills/phase-maker/SKILL.md#three-part`，判据见 `skills/unit-kernel/SKILL.md#三段式判据`。
+硬指标与判据见 `skills/unit-kernel/SKILL.md#三段式判据`。
 
 单元四个必做动作：机械自检、贴卡要点、同源＋异源两路审、落正本；正文与产物路径见 `skills/unit-kernel/SKILL.md#四个必做动作`，本技能不另写一份。
 单元交付固定三件：聊天方案卡、审查原件、业务产物；定义与各自第三件见 `skills/unit-kernel/SKILL.md#单元交付三件`。
@@ -108,10 +108,10 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 使用受托共享稿编写者预分配的编号和唯一路径，从卡头备好本包索引行草案，供第 8 步核数与第 10 步交付。
 
 每张卡写目标、操作、成立条件、成败信号（含一条必须失败的坏例）、真跑或替代边界、执行者与原件。
-按 `skills/phase-maker/SKILL.md#首卡纵切` 写清「公开入口 → 装配点 → 调用者 → 可见结果 → 失败信号」。
+按 `skills/spec-plan/SKILL.md#首卡纵切` 写清「公开入口 → 装配点 → 调用者 → 可见结果 → 失败信号」。
 要求必须拦截时，坏例按调用者平常的命令写明默认触发条件、错误和退出码，兼容选项不能成为触发前提。
 若兼容旧行为会改变已定验收，回第 4 步处理分歧。
-请没参与写卡的独立读者按 `skills/phase-maker/SKILL.md#首卡回读六项与三账` 回读，答不出首读符号、首改路径或判错动作就补卡。
+请没参与写卡的独立读者按 `skills/spec-plan/SKILL.md#首卡回读六项与三账` 回读，答不出首读符号、首改路径或判错动作就补卡。
 
 - **产物**：`specs/<task>/phases/<P#>-<slug>.md` 与原答 `<证据根><P#>/<inst>-readback.md`。
 - **完成信号**：首改、输入、验法、恢复可读，各任务有真实编号和内容，卡面六项与回读原答齐。

@@ -12,7 +12,7 @@
 
 ## 原则材料三槽（唯一口径）
 
-八个核心单元（decision-maker、phase-maker、task-maker、spec-maker、spec-plan、spec-specify、spec-prd、run-phase）的三个原则槽在 `required` 里，缺任一个按缺材料记，不记通过。
+六个核心单元（card、section、task-maker、spec-maker、spec-prd、run-phase）的三个原则槽在 `required` 里，缺任一个按缺材料记，不记通过。
 
 | 槽 | 装什么 | 谁写 | 打不开时 |
 | --- | --- | --- | --- |

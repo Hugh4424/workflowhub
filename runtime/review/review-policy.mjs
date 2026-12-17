@@ -67,7 +67,6 @@ export function reviewContractFor(input) {
     if (rule.scope !== undefined && rule.scope !== scope) continue;
     return contract;
   }
-  if (identity.stage === "build-plan") return "spec-maker";
   throw new TypeError(`MATERIAL_INCOMPLETE: no review contract for ${identity.stage}${identity.reviewTrack ? `/${identity.reviewTrack}` : ""}`);
 }
 

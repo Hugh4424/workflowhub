@@ -362,8 +362,7 @@ function reviewUnitForStage(stage, { materialRoot, recordRoot } = {}) {
     const phase = recordRoot ? currentBuildPhase(materialRoot, recordRoot) : null;
     return phase ? ["run-phase", `p${phase}`] : ["run-phase"];
   }
-  if (stage === "build-plan") return ["phase-maker", "spec-plan", "spec-specify"];
-  if (stage === "make-decision") return ["decision-maker", "spec-maker"];
+  if (stage === "make-decision") return ["spec-maker", "task-maker", "spec-plan"];
   return null;
 }
 function reviewOriginalGaps(reviewsDir, { stage, gapConclusions, root, materialRoot, recordRoot, verbose }) {

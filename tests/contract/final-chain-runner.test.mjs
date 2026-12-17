@@ -26,9 +26,9 @@ function outcomes(workflow, ref) { return { task_id:'owned-task', workflow, step
 
 describe('final-chain kernel', () => {
   it('loads a declared current workflow manifest and accepts an injected final-chain declaration at its own path', () => {
-    const actual = kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT,workflow:'build-plan'});
-    expect(actual.stage_slug).toBe('build-plan');
-    expect(actual.steps).toEqual(JSON.parse(readFileSync(join(ROOT,'workflows/build-plan/steps.json'),'utf8')).steps);
+    const actual = kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT,workflow:'make-decision'});
+    expect(actual.stage_slug).toBe('make-decision');
+    expect(actual.steps).toEqual(JSON.parse(readFileSync(join(ROOT,'workflows/make-decision/steps.json'),'utf8')).steps ?? []);
     expect(() => kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT})).toThrow(/namespace is invalid/);
     let observed;
     const injected = kernel.loadPortableWorkflowManifest({worktreeRoot:ROOT, workflow:'final-chain', read:(path) => { observed=path; return JSON.stringify(manifest('final-chain')); }});
@@ -124,7 +124,7 @@ function choice(f,level,{choiceRef='quality/evidence/choice.md',entryRef='qualit
   return {choiceRef,entryRef};
 }
 function controlledWorkflow(f) {
-  const names=['make-decision','build-plan','build-code'];
+  const names=['make-decision','build-code'];
   const make = (stage,slug)=>({schema_version:'2.0.0',stage_slug:stage,steps:[{step_id:1,step_slug:slug,observable_result:`Human reads the owned observation. 判定消费：workflows/${stage}/SKILL.md#方法；原件：当前stage evidence`,completion_evidence:[{kind:'phase_task_facts',uri_or_path:'facts.jsonl'}]}]});
   for(const name of names) { put(f.repo,`workflows/${name}/steps.json`,make(name,'shared-slug')); put(f.repo,`workflows/${name}/SKILL.md`,'# Owned method\n## 方法\n独立读者核实际输入及输出；缺输入不能通过。\n'); put(f.repo,`workflows/${name}/skill-deps.yaml`,'skills: []\n'); }
   const root=make('make-decision','root-only'); root.flows={};
@@ -236,7 +236,7 @@ describe('final-chain report',()=>{
   it('reports unreadable step definitions as undetermined with their reason instead of an empty list',async()=>{
     const f=taskFixture();const value=await report(f);
     expect(value.workflow_metrics).toBeNull();
-    expect(value.workflow_steps.map(row=>row.stage)).toEqual(['make-decision','build-plan','build-code']);
+    expect(value.workflow_steps.map(row=>row.stage)).toEqual(['make-decision','build-code']);
     for(const row of value.workflow_steps){
       expect(row).toMatchObject({state:'unavailable',judgment:'未判定',definition_status:'unreadable',step_slug:'<definition-unavailable>'});
       expect(row.definition_reason).toContain('读不到步骤定义');
@@ -252,7 +252,7 @@ describe('final-chain report',()=>{
     expect(rows.map(row=>row.step_slug)).toEqual(declared('make-decision').map(step=>step.step_slug));
     expect(rows.some(row=>row.definition_status)).toBe(false);
     expect(value.limits.join('\n')).not.toContain('读不到步骤定义');
-    expect(value.workflow_metrics?.step_attestation_denominator).toBe(['make-decision','build-plan','build-code'].reduce((total,stage)=>total+declared(stage).length,0));
+    expect(value.workflow_metrics?.step_attestation_denominator).toBe(['make-decision','build-code'].reduce((total,stage)=>total+declared(stage).length,0));
   });
   it('reads step method flags from the installed package when the task material root has no copy',async()=>{
     const f=taskFixture(),api=await import('../../runtime/task/final-chain-runner.mjs');
@@ -300,9 +300,8 @@ describe('final-chain report',()=>{
     expect(unreadable.map(row=>row.stage)).toEqual(['make-decision']);
     expect(unreadable[0].definition_reason).toContain(join(install,'workflows/make-decision/steps.json'));
     const declared=stage=>JSON.parse(readFileSync(join(ROOT,`workflows/${stage}/steps.json`),'utf8')).steps.length;
-    expect(value.workflow_steps.filter(row=>row.stage==='build-plan')).toHaveLength(declared('build-plan'));
     expect(value.workflow_steps.filter(row=>row.stage==='build-code')).toHaveLength(declared('build-code'));
-    expect(value.workflow_metrics.step_attestation_denominator).toBe(declared('build-plan')+declared('build-code'));
+    expect(value.workflow_metrics.step_attestation_denominator).toBe(declared('build-code'));
     expect(value.workflow_metrics.declared_steps.some(row=>row.source==='workflows/make-decision/steps.json')).toBe(false);
   });
   it('distinguishes absent delivery declaration from a sourced no-delivery declaration',async()=>{
@@ -635,7 +634,7 @@ function actualWorkflowSources(f,level) {
   const source='workflows/make-decision/steps.json', root=JSON.parse(readFileSync(join(ROOT,source),'utf8'));
   put(f.repo,source,JSON.stringify(root));
   if(level!=='complex')put(f.repo,root.flows[level].steps,readFileSync(join(ROOT,root.flows[level].steps),'utf8'));
-  else for(const stage of ['build-plan','build-code'])put(f.repo,`workflows/${stage}/steps.json`,readFileSync(join(ROOT,`workflows/${stage}/steps.json`),'utf8'));
+  else for(const stage of ['build-code'])put(f.repo,`workflows/${stage}/steps.json`,readFileSync(join(ROOT,`workflows/${stage}/steps.json`),'utf8'));
   return level==='complex'?source:root.flows[level].steps;
 }
 async function nativeProducerFixture() {
@@ -758,9 +757,9 @@ describe('final-chain report real stage denominator sources',()=>{
   });
   it('uses three confirmed complex formal sources and actual rows, without turning flows or unstarted routes into stages',async()=>{
     const f=taskFixture();writerIdentity(f);choice(f,'complex');actualWorkflowSources(f,'complex');
-    const expected=['make-decision','build-plan','build-code'];
+    const expected=['make-decision','build-code'];
     for(const stage of expected)await writeStageRow(f.taskPath,{stage,source:'quality/evidence/choice.md'});
-    const value=await report(f),m=value.workflow_metrics;expect([...m.declared_stages].sort()).toEqual([...expected].sort());expect(m.stage_skip_denominator).toBe(3);expect(m.stage_skip_rate).toBe(0);
+    const value=await report(f),m=value.workflow_metrics;expect([...m.declared_stages].sort()).toEqual([...expected].sort());expect(m.stage_skip_denominator).toBe(2);expect(m.stage_skip_rate).toBe(0);
   });
   it('keeps absent route/actual identity unknown without a persisted candidate or skip field',async()=>{
     const f=taskFixture();writerIdentity(f);choice(f,'normal');actualWorkflowSources(f,'normal');
@@ -1769,7 +1768,7 @@ describe('final-chain multi-stage sourced skill observations and conflicts',()=>
   it('merges two actual stage observations without hiding an active obligation or conflicting originals',async()=>{
     const f=taskFixture();writerIdentity(f);choice(f,'complex');controlledWorkflow(f);
     const source='skills/stage-handoff/SKILL.md',slug='stage-handoff';
-    for(const stage of ['build-code','build-plan']) put(f.repo,`workflows/${stage}/skill-deps.yaml`,readFileSync(join(ROOT,`workflows/${stage}/skill-deps.yaml`),'utf8'));
+    for(const stage of ['build-code','make-decision']) put(f.repo,`workflows/${stage}/skill-deps.yaml`,readFileSync(join(ROOT,`workflows/${stage}/skill-deps.yaml`),'utf8'));
     put(f.repo,source,readFileSync(join(ROOT,source),'utf8'));
     const dependency='workflows/build-code/skill-deps.yaml';
     const request=put(f.repo,'review-condition.json',{requested:false});
@@ -1786,12 +1785,12 @@ describe('final-chain multi-stage sourced skill observations and conflicts',()=>
     expect(rows).toHaveLength(1);expect(rows[0].state).toBe('not_applicable');
     const observe=async requested=>{
       put(f.repo,'review-condition.json',{requested});
-      const actual=await captureCommand({cwd:f.repo,recordDir:join(f.taskPath,'quality/tests'),slug:'actual-verify-condition',argv:[process.execPath,script,join(f.repo,'workflows/build-plan/skill-deps.yaml'),request]});
+      const actual=await captureCommand({cwd:f.repo,recordDir:join(f.taskPath,'quality/tests'),slug:'actual-verify-condition',argv:[process.execPath,script,join(f.repo,'workflows/make-decision/skill-deps.yaml'),request]});
       expect(actual.exit_code).toBe(0);
-      return {command:JSON.stringify(actual.argv),exit_code:actual.exit_code,failure_signature:'Actual build-plan condition observation',receipt_ref:actual.receipt_ref,output_ref:actual.output_ref,...JSON.parse(readFileSync(actual.output_ref,'utf8'))};
+      return {command:JSON.stringify(actual.argv),exit_code:actual.exit_code,failure_signature:'Actual make-decision condition observation',receipt_ref:actual.receipt_ref,output_ref:actual.output_ref,...JSON.parse(readFileSync(actual.output_ref,'utf8'))};
     };
     const active=await observe(true);
-    const bind=async entries=>{await writeStageRow(f.taskPath,{stage:'build-plan',source:'workflows/build-plan/skill-deps.yaml; '+entries.map(item=>item.receipt_ref).join('; '),evidence:{value:entries}});return (await report(f)).workflow_steps.filter(row=>row.source===source&&row.step_slug===slug);};
+    const bind=async entries=>{await writeStageRow(f.taskPath,{stage:'make-decision',source:'workflows/make-decision/skill-deps.yaml; '+entries.map(item=>item.receipt_ref).join('; '),evidence:{value:entries}});return (await report(f)).workflow_steps.filter(row=>row.source===source&&row.step_slug===slug);};
     const merged=await bind([active]);expect(merged).toHaveLength(1);expect(merged[0]).toMatchObject({trigger:true,executed:false,state:'unavailable'});
     const inactive=await observe(false);const restored=await bind([inactive]);expect(restored).toHaveLength(1);expect(restored[0].state).toBe('not_applicable');
     const conflicting=await bind([active,inactive]);expect(conflicting).toHaveLength(1);expect(conflicting[0].state).toBe('incomplete');

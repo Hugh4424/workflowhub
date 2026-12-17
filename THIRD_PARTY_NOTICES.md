@@ -93,7 +93,7 @@ addyosmani/agent-skills 固定commit `aeac41d4d005999432bb7312f7ff06383a91d59d`�
 | spec-driven-development | <https://github.com/addyosmani/agent-skills>；`skills/spec-specify/templates/spec-template.md`；具体pin/许可范围回catalog |
 | technical-writing | <https://github.com/backnotprop/pstack>；`skills/spec-specify/SKILL.md`；`skills/decision-log/templates/decision-log-template.md`；`skills/spec-specify/templates/spec-template.md`；`skills/spec-plan/templates/phase-template.md`；`skills/spec-prd/templates/prd-template.md`；具体pin/许可范围回catalog |
 | unslop | <https://github.com/backnotprop/pstack>；`skills/spec-specify/SKILL.md`；具体pin/许可范围回catalog |
-| build-the-lever | <https://github.com/backnotprop/pstack>；`workflows/build-plan/SKILL.md`；具体pin/许可范围回catalog |
+| build-the-lever | <https://github.com/backnotprop/pstack>；`skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md`；具体pin/许可范围回catalog |
 | minimize-reader-load | <https://github.com/backnotprop/pstack>；`skills/spec-plan/SKILL.md`；具体pin/许可范围回catalog |
 | why | <https://github.com/backnotprop/pstack>；`skills/decision-log/SKILL.md`；`skills/spec-analyze/SKILL.md`；`workflows/verify-code/SKILL.md`；具体pin/许可范围回catalog |
 | multi-phase-plan.md | <https://github.com/backnotprop/pstack>；`skills/spec-plan/templates/phase-template.md`；具体pin/许可范围回catalog |

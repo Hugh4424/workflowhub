@@ -51,9 +51,6 @@ skills:
     path: skills/wh-review/SKILL.md
     # 每次代码审查先读 Long-review host convention；正常仍由 OCR 执行。
     trigger: every_code_review_invocation_method_only
-  - name: architect-code-review
-    path: skills/architect-code-review/SKILL.md
-    trigger: every_phase_supplemental_review_not_heterologous
   - name: stage-reflection
     path: skills/stage-reflection/SKILL.md
     trigger: unit_reflection_and_stage_summary
@@ -91,18 +88,12 @@ skills:
   - name: module-split
     path: skills/module-split/SKILL.md
     trigger: affected_module_boundaries
-  - name: phase-maker
-    path: skills/phase-maker/SKILL.md
-    trigger: first_card_readback_method_only
   - name: material-writing
     path: skills/material-writing/SKILL.md
     trigger: before_writing_current_materials
   - name: talk-with-zhipeng
     path: skills/talk-with-zhipeng/SKILL.md
     trigger: host_only_unresolved_decisions
-  - name: decision-maker
-    path: skills/decision-maker/SKILL.md
-    trigger: dispatch_context_and_role_briefs_only
   - name: spec-specify
     path: skills/spec-specify/SKILL.md
     trigger: shared_spec_and_acceptance_source

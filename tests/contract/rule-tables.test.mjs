@@ -178,7 +178,7 @@ describe("T002 没有归属结构时退 3，读点给具名结论", () => {
     expect(normInit).toContain("no_registered_rule");
     expect(normInit).toContain("init --root");
 
-    const buildPlan = readFileSync(join(repoRoot, "workflows/build-plan/SKILL.md"), "utf8");
+    const buildPlan = readFileSync(join(repoRoot, "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md"), "utf8");
     expect(buildPlan).toContain("rule_table absent");
     expect(buildPlan).toContain("no_registered_rule");
     expect(buildPlan).toContain("init --root");

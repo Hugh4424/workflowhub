@@ -523,10 +523,10 @@ describe("Task 2: large non-diff bodies shard automatically instead of being rej
 });
 
 describe("Task 2: spec-maker unit identity and whole-spec substitution guard", () => {
-  it("maps make-decision + unit spec-maker to spec-maker and keeps detail and legacy build-plan routes", () => {
+  it("maps make-decision + unit spec-maker to spec-maker and rejects the retired build-plan route", () => {
     expect(reviewContractFor({ stage: "make-decision", unit: "spec-maker" })).toBe("spec-maker");
     expect(reviewContractFor({ stage: "make-decision", review_track: "detail" })).toBe("detail");
-    expect(reviewContractFor({ stage: "build-plan" })).toBe("spec-maker");
+    expect(() => reviewContractFor({ stage: "build-plan" })).toThrow(/unknown review stage/);
     expect(assertReviewIdentity({ stage: "make-decision", unit: "spec-maker" })).toMatchObject({ stage: "make-decision", unit: "spec-maker" });
     expect(() => assertReviewIdentity({ stage: "build-code", unit: "spec-maker" })).toThrow(/unit spec-maker/);
 

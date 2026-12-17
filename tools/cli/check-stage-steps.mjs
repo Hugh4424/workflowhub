@@ -1702,9 +1702,6 @@ function skillRefParts(value) {
 const BREAKDOWN_METHOD_REF = Object.freeze({ file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' });
 const DESIGNATED_STEP_SKILLS = new Map([
   ['make-decision:4', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
-  ['build-plan:1', { file: 'skills/task-breakdown/SKILL.md', anchor: 'breakdown-method' }],
-  ['make-decision:9', { file: 'skills/decision-maker/SKILL.md', anchor: 'package-convergence' }],
-  ['build-plan:6', { file: 'skills/phase-maker/SKILL.md', anchor: '八步' }],
   ['build-code:2', { file: 'skills/run-phase/SKILL.md', anchor: 'step-write-red-tests' }],
   ['build-code:3', { file: 'skills/run-phase/SKILL.md', anchor: 'step-implement-change' }],
   ['build-code:4', { file: 'skills/run-phase/SKILL.md', anchor: 'step-inspect-and-route-actual-tests' }],
@@ -4901,7 +4898,7 @@ export function dispatchInputsGaps({ taskPath, context = null } = {}) {
   try { ctx = JSON.parse(body); } catch (error) { return [`DISPATCH_INPUTS_UNREADABLE: ${context} 不是 JSON（${error.message}）`]; }
   if (!ctx || typeof ctx !== 'object' || Array.isArray(ctx)) return [`DISPATCH_INPUTS_UNREADABLE: ${context} 不是对象`];
   const declared = P8_DISPATCH_INPUTS.filter((key) => Object.prototype.hasOwnProperty.call(ctx, key));
-  if (declared.length === 0) return [`DISPATCH_INPUTS_LEGACY_SHAPE: 上下文只声明旧字段，没有任何派发输入（${P8_DISPATCH_INPUTS.join('／')}）；旧形状不得作为派发输入，先按 skills/decision-maker/templates/package-context.md 补字段`];
+  if (declared.length === 0) return [`DISPATCH_INPUTS_LEGACY_SHAPE: 上下文只声明旧字段，没有任何派发输入（${P8_DISPATCH_INPUTS.join('／')}）；旧形状不得作为派发输入，先按 skills/unit-kernel/templates/package-context.md 补字段`];
   const firstUnit = Boolean(ctx.first_unit);
   const required = P8_DISPATCH_INPUTS.filter((key) => !(firstUnit && ['prior_qa', 'triage', 'reflection', 'unit_reflection'].includes(key)));
   const missing = required.filter((key) => !Object.prototype.hasOwnProperty.call(ctx, key) || ctx[key] === null || ctx[key] === undefined);

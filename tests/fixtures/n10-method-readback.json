@@ -63,8 +63,8 @@
     {
       "id": "C06",
       "method": "WR001规格写作",
-      "path": "workflows/build-plan/skill-deps.yaml",
-      "line": "12-14",
+      "path": "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
+      "line": "18-20",
       "trigger": "产品规格作者在product_spec_authoring触发spec-specify并读WR001",
       "kind": "machine",
       "AC": [
@@ -74,8 +74,8 @@
     {
       "id": "C07",
       "method": "简化四阶梯",
-      "path": "workflows/build-plan/skill-deps.yaml",
-      "line": "18-20",
+      "path": "skills/legacy/2026-12-14-original/workflows/build-plan/skill-deps.yaml",
+      "line": "24-26",
       "trigger": "build-plan作者执行simplicity_check时读simplicity-guard",
       "kind": "machine",
       "AC": [

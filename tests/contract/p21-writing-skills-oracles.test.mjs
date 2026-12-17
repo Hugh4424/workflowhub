@@ -105,15 +105,15 @@ function tableWith(lines, predicate) {
 const FIVE_WRITING_SKILLS = [
   "skills/spec-maker/SKILL.md",
   "skills/task-maker/SKILL.md",
-  "skills/phase-maker/SKILL.md",
-  "skills/decision-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md",
   "skills/run-phase/SKILL.md",
 ];
 const FOUR_GATED_SKILLS = [
   "skills/spec-maker/SKILL.md",
   "skills/task-maker/SKILL.md",
-  "skills/phase-maker/SKILL.md",
-  "skills/decision-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md",
 ];
 const FOUR_ACTIONS = ["机械自检", "贴卡要点", "同源＋异源两路审", "落正本"];
 const R13_ANCHOR = "skills/unit-kernel/SKILL.md#四个必做动作";
@@ -221,8 +221,8 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     const firstStepOf = {
       "skills/spec-maker/SKILL.md": ["### 1. ", "### 2. "],
       "skills/task-maker/SKILL.md": ["### 第 1 步", "### 第 2 步"],
-      "skills/decision-maker/SKILL.md": ["1. **接包", "2. **定向查未知"],
-      "skills/phase-maker/SKILL.md": ["1. **读输入**", "2. **定全局设计**"],
+      "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md": ["1. **接包", "2. **定向查未知"],
+      "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md": ["1. **读输入**", "2. **定全局设计**"],
     };
     for (const [file, [from, to]] of Object.entries(firstStepOf)) {
       const text = read(file);
@@ -238,7 +238,7 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     // 「带编号的步骤节」恰 1 份且是 `## 八步`、`#八步` 锚在、消费点 2 处。
     // 本条不重断套数，改断**编号序列结构**：全文顶级编号游程 ≥3 项的只有一份，
     // 且它的编号必须从 1 连续走到 8；另外一处也不许出现第二份 1..N 的七步导读。
-    const text = read("skills/phase-maker/SKILL.md");
+    const text = read("skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md");
     // 一份「步骤清单」的结构特征：`## ` 标题里带「步」或「流程」的节，其顶级编号从 1 起连续，
     // 且长度到得了步数量级（≥5）。改前 phase-maker 同时有七步导读与八步正文两份，
     // 两份都满足这条——这就是 RED 的来源，不需要另造夹具。
@@ -257,7 +257,7 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     expect(text.includes(anchor), "phase-maker 丢了 #八步 锚").toBe(true);
     expect(text.split(anchor).length - 1, "#八步 锚重复").toBe(1);
 
-    const buildPlan = read("workflows/build-plan/SKILL.md");
+    const buildPlan = read("skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md");
     const pointerHits = buildPlan.split("\n").filter((line) => line.includes("skills/phase-maker/SKILL.md#八步"));
     expect(pointerHits.length, `build-plan 的 #八步 消费点是 ${pointerHits.length} 处，不是两处`).toBe(2);
   });
@@ -311,7 +311,7 @@ describe("P21 五支写卡技能与模板的正文形态（ORACLE-P21-* 九条�
     // 2026-12-14 转正后：旧的「**本路线派谁**：」标记行取消，改成派发句/派发表里点名；
     // 本条仍断那句**能落地**：被点名的本路线技能文件在仓内真的存在。
     const routes = [
-      ["workflows/make-decision/SKILL.md", "skills/decision-maker/SKILL.md"],
+      ["workflows/make-decision/SKILL.md", "skills/spec-maker/SKILL.md"],
       ["workflows/make-decision/flows/normal/SKILL.md", "skills/spec-maker/SKILL.md"],
       ["workflows/make-decision/flows/planning/SKILL.md", "skills/task-maker/SKILL.md"],
       // P4/AC-P4-001 moves the small route author from decision-maker to the

@@ -6,8 +6,7 @@
 
 | 名字 | 使用场景 | 正文入口 |
 | --- | --- | --- |
-| make-decision | 调研并确认方向。 | [读取正文](../workflows/make-decision/SKILL.md) |
-| build-plan | 把已确认方向写成规格与独立Phase计划。 | [读取正文](../workflows/build-plan/SKILL.md) |
+| make-decision | 调研并确认方向；普通与小改动由受托共享稿编写者写规格与独立Phase，规划路线写PRD与具名任务。 | [读取正文](../workflows/make-decision/SKILL.md) |
 | build-code | 按当前Phase实施、验证和修复，最后Phase独立核实际效果与剩余缺口。 | [读取正文](../workflows/build-code/SKILL.md) |
 
 ## 已退役入口（历史记录）
@@ -19,6 +18,9 @@
 | start-task | 2026-12-14 | make-decision 的精简候选；无运行入口/测试依赖，缺 `steps.json`/`flows`。 | `skills/legacy/2026-12-14-original/workflows/retired/start-task/` |
 | build-task | 2026-12-14 | build-code 的精简候选；无运行入口/测试依赖，缺 `steps.json`。 | `skills/legacy/2026-12-14-original/workflows/retired/build-task/` |
 | build-prd | 2026-12-15 | 规划路线已并入 make-decision planning flow；本工作流无当前阶段或任务类型实名引用，运行入口与 6 步声明一并退役。 | `skills/legacy/2026-12-14-original/workflows/retired/build-prd/` |
+| build-plan | 2026-12-18 | 现役规格与独立 Phase 写作并入 make-decision 普通与小改动路线的 spec-maker / spec-plan；历史复杂计划只读回放。 | `skills/legacy/2026-12-14-original/workflows/build-plan/` |
+| decision-maker | 2026-12-18 | 现役普通与小改动由 spec-maker 收敛；派发与冷读模板迁入 skills/unit-kernel/templates/；历史复杂收敛只读回放。 | `skills/legacy/2026-12-14-original/skills/decision-maker/` |
+| phase-maker | 2026-12-18 | 现役 Phase 写作与首卡回读判据并入 spec-plan，三段式硬指标并入 unit-kernel；历史复杂 Phase 设计只读回放。 | `skills/legacy/2026-12-14-original/skills/phase-maker/` |
 
 ## 技能入口
 
@@ -32,7 +34,6 @@
 | knowledge-graph | 开工与设计依据准备时以合法全文作采用判断；查询领域/历史经验、定位影响，或按许可更新图。 | [读取正文](knowledge-graph/SKILL.md)；[任务判断方法](knowledge-graph/references/knowledge-reuse.md) |
 | anysearch | 需要联网检索、核事实或读取外部页面。 | [读取正文](anysearch/SKILL.md) |
 | decision-log | 把已确认方向写为唯一决策与需求记录。 | [读取正文](decision-log/SKILL.md) |
-| decision-maker | make-decision 第 9 步逐包收敛：调研、设计、审查三角色，十一格卡，同源两路与独立异源审；主会话唯一写手。 | [读取正文](decision-maker/SKILL.md) |
 | task-breakdown | 三阶段开头把需求拆成可核单元：一手来源、分母＝源条目、逐需求五问、每包人话卡。 | [读取正文](task-breakdown/SKILL.md) |
 | solution-research | make-decision 四档共用调研出口：第 3 步研究出口、首次读拆包、首次派包作者前，先交现状依据、候选取舍、具体草图与用户同版肯定答复；正式意图写入门属需求发现闸，不在本出口。 | [读取正文](solution-research/SKILL.md) |
 | skill-prune | 盘点并精简面向代理的文本：逐声明分 R/E/C/G/J；护栏默认先转检查再删，合同不删；压缩/检查覆盖/任务质量三指标验收，收口回收证据与临时树。 | [读取正文](skill-prune/SKILL.md) |
@@ -48,13 +49,12 @@
 | spec-clarify | 已有规格存在影响实施的歧义，需要澄清。 | [读取正文](spec-clarify/SKILL.md) |
 | spec-plan | 把实现设计写入规格，拆成各自可交付的Phase。 | [读取正文](spec-plan/SKILL.md) |
 | spec-maker | 普通路线第四步逐包收敛并当场交 spec 增量、独立 Phase 与索引行；主文件留 11 步触发词与完成条件，详细步骤在 references/。 | [读取正文](spec-maker/SKILL.md) |
-| phase-maker | build-plan 第 6 步的拆卡与回读契约；完整写作方法复用 spec-plan。 | [读取正文](phase-maker/SKILL.md) |
 | task-maker | 任务分节与地图供件契约；旧 build-prd 同稿入口已退役，保留规划任务审查与历史材料读取口径；完整 PRD 方法复用 spec-prd。 | [读取正文](task-maker/SKILL.md) |
 | spec-task | 一个任务细节的唯一正文家：独立结果四要素、六字段逐格判据、四行验收与前置供件四件；旧同稿任务节与规划 tasks/ 两处消费。 | [读取正文](spec-task/SKILL.md) |
 | run-phase | build-code 第 2–9 步的窄执行契约；主文件留 8 步与边界串，角色/证据/并行等参考在 references/。 | [读取正文](run-phase/SKILL.md) |
 | module-split | 给模块定边界、判断两个功能该拆该并或写例外时；先出拆并卡，缺卡不写规格增量也不选落点。 | [读取正文](module-split/SKILL.md) |
 | spec-analyze | 阶段结束核需求、材料、实现与证据是否一致。 | [读取正文](spec-analyze/SKILL.md) |
-| architect-code-review | 审查实现的正确性、生命周期、接口消费者与测试强度。 | [读取正文](architect-code-review/SKILL.md) |
+| architect-code-review | 仅供显式诊断与历史审查结果解读；现役 build-code 同源审查由 review 与 simplicity-guard 在同一冻结 packet 一次完成。 | [读取正文](architect-code-review/SKILL.md) |
 | workflowhub-host-protocol | 查当前会话如何执行三阶段、记录事实及说明完成边界。 | [读取正文](workflowhub-host-protocol/SKILL.md) |
 | workflowhub-multica-sync | 明确要求核对或同步本机main与Multica的技能和agent配置。 | [读取正文](workflowhub-multica-sync/SKILL.md) |
 | wh-review | 审查材料位/配置路线、ARTIFACT + CONTRACT、身份与覆盖/三条件结论；方法来源读catalog的N3 absorbed条目。 | [读取正文](wh-review/SKILL.md) |
@@ -91,7 +91,7 @@
 | spec-driven-development | 多能力先列模块职责/稳定称谓/单向依赖，互依赖核合并 | `skills/spec-specify/templates/spec-template.md` |
 | technical-writing | WR001跨语言模式/术语/指代与条件保全；四类写作出口读唯一规范 | `skills/spec-specify/SKILL.md`；`skills/decision-log/templates/decision-log-template.md`；`skills/spec-specify/templates/spec-template.md`；`skills/spec-plan/templates/phase-template.md`；`skills/spec-prd/templates/prd-template.md` |
 | unslop | 人读跨语言表面痕迹并保意义，不作评分或风格门 | `skills/spec-specify/SKILL.md` |
-| build-the-lever | 手工独立oracle与worker产物逐项对照；worker不改自身验收契约/保留标签，标签回真实产物，不冻全树 | `workflows/build-plan/SKILL.md` |
+| build-the-lever | 手工独立oracle与worker产物逐项对照；worker不改自身验收契约/保留标签，标签回真实产物，不冻全树 | `skills/spec-plan/SKILL.md`；历史示例 `skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md` |
 | minimize-reader-load | 复用WR001与材料指针降低追溯负担，重复项不加同义权威 | `skills/spec-plan/SKILL.md` |
 | why | 代码anchor→git历史/原决定→竞争假设与unknown，三处真实方法消费 | `skills/decision-log/SKILL.md`；`skills/spec-analyze/SKILL.md`；`workflows/build-code/SKILL.md#最后-phase终末承接` |
 | multi-phase-plan.md | spec-plan作者收口实际消费既有无状态合同校验与现reports，缺验收例/占位可见，语义不明unknown，原退出语义不变 | `skills/spec-plan/templates/phase-template.md` |

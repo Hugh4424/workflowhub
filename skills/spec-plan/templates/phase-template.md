@@ -877,7 +877,7 @@ Phase 完成 = 下面五条同时成立：①每条 AC 在 `quality/evidence/<�
 
 #### 验收活动预算怎么算？
 
-本节是四级小节：只作可选人读读数，不进验收主体、不作通过条件、不设机器门。也不要用 `### 验收…` 作标题——验收读器会把任何以 `### 验收` 开头的三级标题当成一条 AC。需要算时沿 `workflows/build-plan/SKILL.md` 的「设计每个 Phase 的验收」与 P14 的成本消费者读；算不出要多久、需要谁、需要什么，这条验收按没设计好记缺口，不补默认值。
+本节是四级小节：只作可选人读读数，不进验收主体、不作通过条件、不设机器门。也不要用 `### 验收…` 作标题——验收读器会把任何以 `### 验收` 开头的三级标题当成一条 AC。需要算时沿 `skills/spec-plan/SKILL.md` 的「Test design and quality」与 P14 的成本消费者读；算不出要多久、需要谁、需要什么，这条验收按没设计好记缺口，不补默认值。
 
 - 逐条映射验收、独立测试代理、原判定器与数据层级；S 是合成或种子，M 是真实子集，L 是完整数据，前置 S/M 不能代 L。
 - 活动执行成本只计实际操作与可控等待，墙钟总跨度另列：串行估算相加，并行组取并行最大（记作「并行最大」），再加共享准备与重试预留。
@@ -1138,7 +1138,7 @@ build-code 结束统一提醒逐条列
 - **哪一段与谁并行**：写清本卡哪一段与哪个阶段并行；不并行就写理由。任务级并行面以本卡正文与 `spec.md` 的「谁先谁后？」为准，模板不写死。
 - **超过预算写理由**：本卡写清为什么必须多派、代价与谁批准。
 - **审查轮次**：按本卡与 `skills/wh-review/SKILL.md` 的任务级限制写，不写成全仓上限。
-- **回读不属于派发预算**：回读按 `skills/phase-maker/SKILL.md` 的「回读契约」单列，不计入本节次数。
+- **回读不属于派发预算**：回读按 `skills/spec-plan/SKILL.md#首卡回读六项与三账` 单列，不计入本节次数。
 
 本节的读者与删除条件见下方「这些字段谁读、什么时候删？」。
 
@@ -1155,8 +1155,8 @@ build-code 结束统一提醒逐条列
 | 合并责任 | 机器读＝`tests/acceptance/card-03-current.mjs:26`／`:482`（只核模板含该词，不核值）；人读＝主会话派发者与审查者 | 计划作者 | 该字段退出模板时同批删该测试断言 |
 | progress_cursor | 机器读＝`tests/acceptance/card-03-current.mjs:26`／`:482`（只核模板含词）＋`tools/cli/stage-runtime.mjs:681`（读 `facts.jsonl` 的 `phase_progress` 字段，取 `phase_id`／`base_head`）；卡上字面值不读 | build-code 游标 owner | 模板字段退出时同批删断言 |
 | acceptance_cost_total / phase_budget / execution_budget 数值 | 机器读＝`tests/contract/acceptance-plan.test.mjs:248`、`tests/contract/retirement-registry.test.mjs:77-89`（只核字段名与可选性，不核数值）；数值机器读＝`parsePhaseBudget` 解析、`evaluateStageCost` 求值与 under／between／over 分支、`tools/cli/check-stage-steps.mjs` 的 `runStageStepsCheck` 进 closeout 的 `step_gate.cost`、`tools/cli/measure-main-agent-cost.mjs` 的 `phaseBudget` 独立读取；数值人读＝按这三层排测试顺序与并行组的独立计划与测试读者，以及对分支的阶段收口人 | 计划负责人 | 预算校准改为机器读时补数值断言 |
-| 三笔账 | 方法读者＝`skills/spec-plan/SKILL.md:66`、`workflows/build-plan/SKILL.md:78`／`:110`（要求算，不读模板值）；暂无机器读者 | 计划作者 | 成本账进入机器检查时改由检查器读 |
-| 未知半径（`skills/phase-maker/SKILL.md`） | 机器读＝`tests/contract/phase-author-first-card.test.mjs:169-199`（只核 phase-maker 正文含词，不读卡上值）；人读＝回读者与计划作者 | phase-maker owner | 出现读卡上值的检查器时改由检查器读 |
+| 三笔账 | 方法读者＝`skills/spec-plan/SKILL.md`（要求算，不读模板值）；暂无机器读者 | 计划作者 | 成本账进入机器检查时改由检查器读 |
+| 未知半径（`skills/spec-plan/SKILL.md`） | 机器读＝`tests/contract/phase-author-first-card.test.mjs`（只核正文含词，不读卡上值）；人读＝回读者与计划作者 | spec-plan owner | 出现读卡上值的检查器时改由检查器读 |
 
 ## 机器字段（校验器用，人可跳过）
 

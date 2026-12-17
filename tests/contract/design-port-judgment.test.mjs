@@ -12,7 +12,7 @@ const ROOT=process.cwd();
 const SCRIPT=join(ROOT,"skills/design-source-extraction/scripts/check-judgment.mjs");
 const FIXTURE=join(ROOT,"tests/fixtures/design-port-sample/judgment");
 const BUILD_CODE=join(ROOT,"workflows/build-code/SKILL.md");
-const BUILD_PLAN=join(ROOT,"workflows/build-plan/SKILL.md");
+const BUILD_PLAN=join(ROOT,"skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md");
 const EXTRACTION=join(ROOT,"skills/design-source-extraction/SKILL.md");
 const UNTOUCHED='{"state":"untouched"}\n';
 
@@ -299,7 +299,7 @@ describe("ORACLE-JUDGMENT real workflow consumption actions",()=>{
     expect(step1).toMatch(/拒绝施工/);
     expect(step1).toMatch(/等待确认|awaiting/);
   });
-  it("build-plan owns the judgment contract with three chains, six checks, hard conditions and destinations",()=>{
+  it("archived build-plan retains the judgment contract with three chains, six checks, hard conditions and destinations",()=>{
     const text=readFileSync(BUILD_PLAN,"utf8");
     expect(text).toMatch(/## 有稿判断/);
     for(const token of ["三链","六项判断","硬条件","三档","两条去向","负责人","check-judgment"])expect(text,`build-plan must carry ${token}`).toContain(token);

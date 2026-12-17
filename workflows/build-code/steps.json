@@ -207,7 +207,7 @@
     {
       "step_id": 8,
       "step_slug": "review-change",
-      "observable_result": "执行者派遣二级审查子代理审查当前改动：就绪后先派独立测试子代理；测试回件明确回报后，再派遣二级审查子代理，依 workflows/build-code/SKILL.md#phase-三角色与七步顺序 与 wh-review 的代码分支取实际回件。按具名风险选独立子代理或外部 OCR，同批发全部启用外源。每 Phase 的独立上下文同源补充轴 Standards/Spec 分栏，与 OCR 并排，不合并排名。same_source_degraded 不计异源 quorum，不覆盖 OCR identity 或 review_result_ref。开发者用 appendRecord 仅存一次，后续引既有 evidence。保留检测、失败、取消、迟到发现，缺来源不补签。回读 quality/reviews/ 审查原件与 delivery_surface。判定消费：workflows/build-code/SKILL.md#方法 第8步；原件：原始发现、未解决项、实际执行者与各路终态。UI 任务时同批审两尺寸截图与逐项差异、组件沉淀与七项判定，缺证据记未测，非 UI 跳过。",
+      "observable_result": "执行者派遣二级审查子代理审查当前改动：就绪后先派独立测试子代理；测试回件明确回报后，再派遣二级审查子代理，依 workflows/build-code/SKILL.md#phase-三角色与七步顺序 与 wh-review 的代码分支取实际回件。按具名风险选独立子代理或外部 OCR，同批发全部启用外源。每 Phase 一位独立同源审查者在同一冻结 packet 读 review 与 simplicity-guard，一次判 Standards、Spec、正确性、生命周期、安全、真实消费者与测试强度，与 OCR 并排，不合并排名。same_source_degraded 不计异源 quorum，不覆盖 OCR identity 或 review_result_ref。开发者用 appendRecord 仅存一次，后续引既有 evidence。保留检测、失败、取消、迟到发现，缺来源不补签。回读 quality/reviews/ 审查原件与 delivery_surface。判定消费：workflows/build-code/SKILL.md#方法 第8步；原件：原始发现、未解决项、实际执行者与各路终态。UI 任务时同批审两尺寸截图与逐项差异、组件沉淀与七项判定，缺证据记未测，非 UI 跳过。",
       "completion_evidence": [
         {
           "kind": "phase_task_facts",
@@ -313,7 +313,7 @@
     {
       "step_id": 12,
       "step_slug": "closeout",
-      "observable_result": "主会话汇总沿途复盘与各 Phase 结论，按 stage-reflection 归纳、分类归口、记录阶段成本并保存不可变 final-report；build-code 不发布对外 stage-handoff，不生成或校验 quality/evidence/p9/build-code-handoff.json，也不要求 terminal 审查报告。measure-main-agent-cost 同窗口一次，缺项留原因。判定消费：workflows/build-code/SKILL.md#方法 第12步；原件：final-report、真实阶段 facts、复盘记录与交付回执。按收口读回核三角色回执、各 Phase 结论聚合及全阶段捕获。第8段报告和第9段收口后直接执行 stage-close，只读核代码图、文档图与实际 Git 动作，最终范围确认后归档、清理或执行合并隐含删除。重入复用既有结果，关闭后由原调用方刷新 stage-closed、环 10 和页面侧车。",
+      "observable_result": "单元复盘是Phase内动作；主会话汇总沿途复盘与各 Phase 结论，按 stage-reflection 归纳、分类归口、记录阶段成本并保存不可变 final-report；build-code 不发布对外 stage-handoff，不生成或校验 quality/evidence/p9/build-code-handoff.json，也不要求 terminal 审查报告。measure-main-agent-cost 同窗口一次，缺项留原因。判定消费：workflows/build-code/SKILL.md#方法 第12步；原件：final-report、真实阶段 facts、复盘记录与交付回执。按收口读回核三角色回执、各 Phase 结论聚合及全阶段捕获。第8段报告和第9段收口后直接执行 stage-close，只读核代码图、文档图与实际 Git 动作，最终范围确认后归档、清理或执行合并隐含删除。重入复用既有结果，关闭后由原调用方刷新 stage-closed、环 10 和页面侧车。",
       "completion_evidence": [
         {
           "kind": "task_original_ref",

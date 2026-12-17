@@ -9,7 +9,7 @@
 2. 只有跨模块边界的输入才做校验；模块内不重复校验同一输入（强制：审查问句；锚：[专业规则与失败边界](../../specs/api/contract.md#专业规则与失败边界)）
 3. 公共面不暴露 storage/transport/framework 内部表示；需要时先在边缘转换，再进公共面（强制：审查问句；锚：[当前治理边界](../../AGENTS.md#当前治理边界)）
 4. 字段、状态、协议一律不在此定义；要改先回接口合同，处置结论只写「怎么改」不写「字段是什么」（强制：结构——本文件不得出现字段表；锚：[专业规则与失败边界](../../specs/api/contract.md#专业规则与失败边界)）
-5. 处置结论落在本次 Phase 卡或 spec 的接口与数据流段，不另建登记表（强制：仅文档；锚：[step-spec-plan](../../workflows/build-plan/SKILL.md#step-spec-plan)）
+5. 处置结论落在本次 Phase 卡或 spec 的接口与数据流段，不另建登记表（强制：仅文档；锚：[step-spec-plan](../../skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md#step-spec-plan)）
 
 ## 边界与不承接
 

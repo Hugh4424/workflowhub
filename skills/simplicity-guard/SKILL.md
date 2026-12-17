@@ -1,11 +1,11 @@
 ---
 name: simplicity-guard
-description: wh-review 与代码 OCR 同次 packet 的只读 lens：按 P0–P3 四阶梯审最小路径，只交删除、复用、缩小类 findings。
+description: wh-review 与代码同源/异源审查同次 packet 的只读 lens：按 P0–P3 四阶梯审最小路径，只交删除、复用、缩小类 findings。
 ---
 
 # Simplicity Guard
 
-读者：同一 packet 的独立审查者。只读允许材料与 diff，输出共用findings，不调 provider、不写任务状态、不给 verdict 或 summary。
+读者：同一 packet 的独立审查者。代码 Phase 的同源审查由 `skills/review/SKILL.md` 在同一份冻结 packet 中一次读本 lens 与 review，不另派第二轮或第二个 Standards/Spec 执行者。只读允许材料与 diff，输出共用findings，不调 provider、不写任务状态、不给 verdict 或 summary。
 空集合法，写「已读，无可删内容」；缺料如实披露，不作继续许可证；额外要求不能凭「以后可能需要」成立。
 
 ## 四阶梯：首个可用路径即停

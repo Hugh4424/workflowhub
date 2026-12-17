@@ -23,13 +23,14 @@
 
 ## 分栏
 
-开发者按[同源补充轴](../SKILL.md#同源补充轴)同批交两份独立上下文，各自只用实际材料和 `skills/review/SKILL.md` 对应镜头。
+开发者按[同源补充轴](../SKILL.md#同源补充轴)派一位独立同源审查者，在同一个冻结 packet 中一次读 `skills/review/SKILL.md` 与 `skills/simplicity-guard/SKILL.md`，只用实际材料与 diff 判断，不再拆成 Standards/Spec 两个执行者。
 
-- Standards 对仓库规范和 baseline 指出违背的规则与真实差异。
-- Spec 从原需求追到实现和真实消费者，说明哪些验收已兑现及证据缺口。
+- Standards 对仓库规范和 Fowler baseline 指出违背的规则与真实差异，仓库规范优先、工具已强制项跳过。
+- Spec 从原需求追到实现和真实消费者，说明哪些验收已兑现、缺失或范围外，并引需求来源；无规格写 `no spec available`。
+- 同包核正确性、接口两端、状态机、生命周期、并发、取消、资源释放、错误传播、权限与安全边界、真实消费者、测试强度，以及 simplicity-guard 的 P0–P3 最小路径与删除/复用/缩小类发现。
 
-分别回原文，不继承对方或开发者结论。
-每栏记范围、发现与不可用原因，只汇总本栏数量和最严重问题。
-补充原件进既有 evidence，阶段行保留真实 OCR 的 `review_origin`、`review_result_ref` 及各路失败。
+一次回传唯一 `{ "findings": [...] }` JSON，不继承开发者结论，不输出 verdict 或 summary。
+原件记范围、发现与不可用原因，空 findings 不冒成功。
+同源原件进既有 evidence，阶段行保留真实 OCR 的 `review_origin`、`review_result_ref` 及各路失败。
 普通发现回原开发查因修复，沿[原周期](../SKILL.md#phase-三角色与七步顺序)定向复测，不重发审查。
 用户限定审查轮次时保原话与适用范围，继续授权内的修复、复测和只读回报。

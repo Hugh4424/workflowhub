@@ -1,10 +1,9 @@
 # 单元卡审查合同（unit/card）
 
-这一面收两张卡：`decision-maker` 的决策包卡与 `phase-maker` 的 Phase 卡。
+这一面保留历史单元卡（`decision-maker` 决策包卡与 `phase-maker` Phase 卡）的审查合同；两技能已于 2026-12-18 退役，现役规格与 Phase 卡归 `unit=spec-maker`（`contracts/phase.md`）。
 它只声明本面差异与取意图位置；共用十二问、五项通用标准与结果卡只读
 `skills/wh-review/references/questions-and-faces.md`，本文件不复制第二套问句。
-调用处在 `skills/decision-maker/SKILL.md` 与 `skills/phase-maker/SKILL.md`，
-两处只写 `unit=decision-maker`／`unit=phase-maker` 与本文指针。
+历史调用处原件只读存于 `skills/legacy/2026-12-14-original/`。
 
 ## 卡面身份
 

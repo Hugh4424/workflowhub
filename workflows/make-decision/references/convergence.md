@@ -2,7 +2,7 @@
 
 ## <a id="package"></a>逐包交付
 
-每包作者先按 `skills/decision-maker/SKILL.md#real-answer-handoff` 和决策模板复核旧答四态、原话、批次与适用性。
+每包作者先按 `skills/legacy/2026-12-14-original/skills/decision-maker/` 的 `#real-answer-handoff`（历史复杂只读）和决策模板复核旧答四态、原话、批次与适用性。
 用 `#package-convergence` 的完整方法，缺上下文、沉默或错版不直接复用。
 逐包写调研判断，沿开局答复说明这包内部与外部各需什么、差异原因及谁决定。
 现状和候选不足先补证。
@@ -79,5 +79,5 @@
 
 新依据须可读，接手人须在 `quality/evidence/decision-log-refs/owners.json`。
 缺责任字段、无效时间或未知接手人回写主，不跨阶段猜编号。
-build-plan 第一步留 `quality/evidence/build-plan/step1-invalidation-readback.json`，受影响首卡未变停该包。
+历史 build-plan 第一步留 `quality/evidence/build-plan/step1-invalidation-readback.json`；现役 make-decision 在受托共享稿编写者处留同版失效回读，受影响首卡未变停该包。
 按新依据重做并留新证据后才解除失效。

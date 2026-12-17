@@ -123,7 +123,7 @@ describe('dispatch-package role briefs and receipts', () => {
   });
 
   it('task-maker and phase-maker write their own single briefs', () => {
-    for (const [role, anchor] of [['task-maker', 'skills/task-maker/SKILL.md'], ['phase-maker', 'skills/phase-maker/SKILL.md']]) {
+    for (const [role, anchor] of [['task-maker', 'skills/task-maker/SKILL.md'], ['phase-maker', 'skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md']]) {
       const f = briefFixture();
       const result = f.run([`--role=${role}`]);
       assert.equal(result.status, 0, result.stderr);
