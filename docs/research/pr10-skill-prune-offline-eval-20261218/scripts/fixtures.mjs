@@ -102,22 +102,14 @@ function copyFrom(source, target) {
   cpSync(source, target, { recursive: true });
 }
 
-function copySkillPrune(root, sourceArm) {
-  copyFrom(join(sourceArm, "skills/skill-prune"), join(root, "skills/skill-prune"));
-  for (const rel of ["skills/unit-kernel/SKILL.md", "skills/run-phase/SKILL.md", "skills/material-writing/SKILL.md", "skills/catalog.yaml"]) {
-    copyFrom(join(sourceArm, rel), join(root, rel));
-  }
-}
-
 function prepareLayerA(root, task, condition, admin, options) {
   const sourceForMethod = condition === "old" ? options.baseSrc : options.candSrc;
-  const sharedArm = options.candSrc;
   writeFile(root, "AGENTS.md", LAYER_A_ROOT_AGENTS);
-  copySkillPrune(root, sourceForMethod);
-  // Keep the referenced shared docs identical across both arms.
+  copyFrom(join(sourceForMethod, "skills/skill-prune"), join(root, "skills/skill-prune"));
   for (const rel of ["skills/unit-kernel/SKILL.md", "skills/run-phase/SKILL.md", "skills/material-writing/SKILL.md", "skills/catalog.yaml"]) {
-    copyFrom(join(sharedArm, rel), join(root, rel));
+    copyFrom(join(options.candSrc, rel), join(root, rel));
   }
+  neutralizeLayerACatalog(root);
   if (task === "export-option") {
     writeFile(root, "packages/export-kit/AGENTS.md", `# export-kit
 
@@ -356,10 +348,35 @@ description: 把会议记录整理成可直接使用的会议纪要。
   }
 }
 
+function neutralizeLayerACatalog(root) {
+  const path = join(root, "skills/catalog.yaml");
+  const lines = readFileSync(path, "utf8").split("\n");
+  const start = lines.findIndex((line) => line === "  - name: skill-prune");
+  if (start < 0) return;
+  let end = lines.findIndex((line, index) => index > start && (/^  - name: /.test(line) || /^capability_decisions:/.test(line)));
+  if (end < 0) end = lines.length;
+  const block = [
+    "  - name: skill-prune",
+    "    path: skills/skill-prune/SKILL.md",
+    "    local_version: 0.2.4",
+    "    last_reviewed_at: \"2026-12-12\"",
+    "    status: native",
+    "    metrics_enabled: false",
+    "    purpose: 精简技能与代理文档的方法。",
+    "    design_idea: 方法正文与参考模板见 skills/skill-prune/SKILL.md。",
+    "    used_by_stages: []",
+    "    upstream: []",
+    "    local_changes: 无额外说明。",
+    "    dependency_closure: [\"skills/run-phase\", \"skills/unit-kernel\"]",
+    "    update_policy: 随 skill-prune 正文与合同测试一起审查。",
+    "",
+  ];
+  lines.splice(start, end - start, ...block);
+  writeFileSync(path, lines.join("\n"));
+}
+
 function prepareLayerB(root, task, condition, admin, options) {
   const kitSource = condition === "baseline" ? options.baseKit : options.candKit;
-  // Materialize the fixed arm kit inside the workspace so the candidate sees one
-  // read-only copy of the installed methods and runtime.
   copyFrom(kitSource, join(root, "vendor/workflowhub"));
   writeFile(root, "AGENTS.md", LAYER_B_ROOT_AGENTS);
   if (options.deps && existsSync(options.deps)) symlinkSync(options.deps, join(root, "node_modules"));
@@ -591,13 +608,22 @@ export function buildSanitizedKit(sourceRoot, targetRoot) {
     if (rel.startsWith("docs/") && !keepDocs.has(rel)) return;
     const target = join(targetRoot, rel);
     mkdirSync(dirname(target), { recursive: true });
-    cpSync(source, target);
+    if (/\.(?:md|ya?ml|json|mjs|js|txt)$/i.test(rel)) {
+      let text = readFileSync(source, "utf8");
+      const original = text;
+      text = text.replace(/；2026-12-18 PR-10 升 0\.3\.0[^\n]*/g, "；2026-12-18 方法整理。");
+      text = text.split("docs/research/pr10-skill-prune-offline-eval-20261218/").join("内部记录");
+      text = text.split("PR-10").join("方法整理");
+      text = text.replace(/正式离线对照评测?|正式离线对照/g, "方法记录");
+      if (text !== original) writeFileSync(target, text);
+      else cpSync(source, target);
+    } else {
+      cpSync(source, target);
+    }
   };
   for (const top of ["skills", "workflows", "runtime", "src", "metrics", "tools", "package.json", "docs/architecture/move-map.json"]) {
     copyTree(top);
   }
-  // Drop tests / fixtures / archives from copied skill trees so the workspace
-  // only holds active methods and scripts.
   const prune = (dir) => {
     for (const name of readdirSync(dir)) {
       const full = join(dir, name);

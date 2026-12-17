@@ -24,8 +24,6 @@ const PROJECT_SLUG = {
   "release-evidence-pair": "release-handoff",
 };
 
-// Pre-registered interleaving: each pair (r) runs first then second; every
-// condition gets exactly five formal runs and order flips per task.
 const SCHEDULE = {
   "export-option": ["old", "new"],
   "shared-release-brief": ["new", "old"],
@@ -82,7 +80,7 @@ function buildKits(options) {
   const kitCand = join(admin, "kits/cand");
   buildSanitizedKit(baseSrc, kitBase);
   buildSanitizedKit(candSrc, kitCand);
-  const deps = join(admin, "deps/node_modules");
+  const deps = "/private/tmp/wf-deps/node_modules";
   if (!existsSync(deps)) {
     mkdirSync(dirname(deps), { recursive: true });
     const copy = spawnSync("cp", ["-cR", resolve("node_modules"), deps], { encoding: "utf8" });
@@ -101,11 +99,10 @@ function buildKits(options) {
 }
 
 function workspaceFor(task, admin) {
-  const slug = PROJECT_SLUG[task];
   for (let attempt = 0; attempt < 20; attempt += 1) {
-    const suffix = randomBytes(3).toString("hex");
-    const candidate = `/private/tmp/wf-play/${slug}-${suffix}`;
-    if (!existsSync(candidate)) return candidate;
+    const suffix = randomBytes(5).toString("hex");
+    const candidate = `/private/tmp/wf-${suffix}/project`;
+    if (!existsSync(dirname(candidate))) return candidate;
   }
   throw new Error("could not allocate workspace");
 }
@@ -126,9 +123,10 @@ function snapshotBefore(workspace, state, admin, runKey) {
 
 function parsePiOutput(raw, { callStartMs, callEndMs, workspace }) {
   const events = [];
+  let malformedLines = 0;
   for (const line of raw.split("\n")) {
     if (!line.trim()) continue;
-    try { events.push(JSON.parse(line)); } catch { /* keep raw file; non-json lines ignored */ }
+    try { events.push(JSON.parse(line)); } catch { malformedLines += 1; }
   }
   const usage = {
     input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0,
@@ -214,6 +212,7 @@ function parsePiOutput(raw, { callStartMs, callEndMs, workspace }) {
     failedToolCalls,
     durationMs: callEndMs - callStartMs,
     eventCount: events.length,
+    malformedLines,
   };
 }
 
@@ -252,10 +251,8 @@ function runOne({ task, condition, runIndex, mode, admin, kitInfo, baseSrc, cand
   const changed = changedFiles(workspace, state.initialHashes);
   const after = {};
   for (const path of [...changed.modified, ...changed.added]) {
-    try {
-      const bytes = readFileSync(join(workspace, path));
-      if (bytes.length <= 200_000) after[path] = bytes.toString("utf8");
-    } catch { /* removed between scan and read */ }
+    const bytes = readFileSync(join(workspace, path));
+    if (bytes.length <= 200_000) after[path] = bytes.toString("utf8");
   }
   const record = {
     task, layer: state.layer, kind: state.kind, condition, run_index: runIndex, mode, runKey,
@@ -268,6 +265,7 @@ function runOne({ task, condition, runIndex, mode, admin, kitInfo, baseSrc, cand
     exit_code: result.status, signal: result.signal ?? null, timed_out: result.error?.code === "ETIMEDOUT",
     spawn_error: result.error ? String(result.error.message) : null,
     session_path: sessionPath, session_sha256: sha256(raw), session_bytes: Buffer.byteLength(raw),
+    malformed_lines: parsed.malformedLines,
     usage: parsed.usage,
     stop_reason: parsed.stopReason,
     final_text: parsed.finalText,
@@ -311,8 +309,7 @@ function main() {
       return;
     }
     const [first, second] = SCHEDULE[task];
-    const runs = Number(options.runs ?? 5);
-    for (let r = 1; r <= runs; r += 1) {
+    for (let r = 1; r <= 5; r += 1) {
       runOne({ task, condition: first, runIndex: r, mode, admin, kitInfo });
       runOne({ task, condition: second, runIndex: r, mode, admin, kitInfo });
     }

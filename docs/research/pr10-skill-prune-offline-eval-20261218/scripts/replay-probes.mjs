@@ -44,8 +44,6 @@ async function t008049(armRoot) {
     step_slug: "write-red-tests", reader: "independent reader", inputs: "phases/P1.md",
     observation: "read declared RED output", criteria_ref: owner, conclusion: "completed", limits: [], phase,
   });
-  // The second evidence item targets the same row; evaluate each independently
-  // to keep the probe unambiguous.
   const validRows = chain.evaluateWorkflowSteps({
     steps: [step("write-red-tests", { phase: "P1", declared_oracles: ["ORACLE-049-P1"] })],
     evidence: [{ source: buildCode, step_slug: "write-red-tests", phase: "P1", program: capture("FAIL ORACLE-049-P1\nAssertionError [ERR_ASSERTION]: expected 'hello-world' to equal '你好-世界'"), human: human("P1") }],
