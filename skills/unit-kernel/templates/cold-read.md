@@ -7,7 +7,7 @@
 
 ## 审查口径（只留记录壳，问句不在此复制）
 
-- 单元身份：`unit=decision-maker`；卡面差异与材料边界读 `skills/wh-review/contracts/unit-card.md`。
+- 单元身份：`unit=<本单元>`（普通与小改动为 `spec-maker`，规划为 `task-maker`）；卡面差异与材料边界读 `skills/wh-review/contracts/unit-card.md`。
 - 共享十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/SKILL.md`；下面只记答复，不重抄问句。
 
 ## 记录
@@ -17,7 +17,7 @@
 - dispatched_at: `<收到派发的时间>`
 - reviewer: `<审查者名，必须和卡末的审查者一致；首审与复读都是同一个人>`
 - designer: `<卡末的设计者名>`
-- reviewed_card_sha256: `<可选，只作人读参考、不作通过条件（内核 R12）；要写就写 node skills/decision-maker/scripts/validate-card.mjs <card.md> --version 的输出>`
+- reviewed_card_sha256: `<可选，只作人读参考、不作通过条件（内核 R12）；历史 decision-maker 卡的版本输出见 skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs>`
 - round: `<1=首审；2=同一审查者阻塞复验；遍次上限归内核 R1，不开第三遍>`
 - batch: `<本包讨论批次，与卡同批>`
 - 读的卡：`<卡 ref>`

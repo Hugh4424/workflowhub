@@ -26,7 +26,7 @@
 ## 执行方式与失败
 
 执行者仍按当前具名风险政策选择；选择 OCR 时，须已安装且符合 ADR-021 最低版本 1.12.9，执行同一代码审查面。
-OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。architect-code-review 是同源补充轴，独立执行，与 OCR 可用性无关；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。
+OCR 不可用（命令不存在（ENOENT）或版本低于1.12.9）如实记 unavailable/unknown，不换执行者，保留检测输出与原始失败；版本检测其它错误不推断未安装。同源审查者（review + simplicity-guard 同包）独立执行，与 OCR 可用性无关；architect-code-review 仅作显式诊断与历史结果解读；已装 OCR 失败、超时、取消、无效输出、零成功路或空 findings 均保留原始事实。
 不能把失败改写为空 findings。
 
 有结论三条件与覆盖三键读 `skills/wh-review/references/materials-and-failure.md` 的「输出和失败边界」一节，终末不另立口径；终末审查回执不能替任一承接 Phase 的结论。

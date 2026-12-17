@@ -48,7 +48,7 @@ describe("current Runner and Skill Bundle joint installation",()=>{
   expect(fs.readFileSync(path.join(f.skillBundleRoot,anysearchManifest))).toEqual(Buffer.from(`${JSON.stringify(expectedAnysearch,null,2)}\n`));
   expect(fs.readFileSync(path.join(f.skillBundleRoot,mappedDestination)).equals(fs.readFileSync(path.join(ROOT,mappedSource)))).toBe(true);
   const {resolvePortableStageFiles}=await import("../../runtime/distribution/skill-bundle-release.mjs");
-  for(const stage of ["make-decision","build-plan","build-code"]){
+  for(const stage of ["make-decision","build-code"]){
    const local=resolvePortableStageFiles({packageRoot:ROOT,stage});
    expect(local.files).toContain(`workflows/${stage}/SKILL.md`);
    expect(local.files).toContain("skills/spec-specify/templates/spec-template.md");
@@ -92,28 +92,28 @@ describe("current Runner and Skill Bundle joint installation",()=>{
   const task=await createTask({storageRoot,manifest:{schema_version:"1.0.0",project_name:"fixture",task_id:"normal-caller",created_at:new Date().toISOString(),target_repo_root:f.releaseRoot,activation_cohort:"post",write_resolution_source:"existing",baseline_commit:baseline,workspace_mode:"existing",workspace_root:cwd,issue_ids:[],inputs:{},execution_mode:"per_invocation",record_model:"vnext-single-write"}});
   const input=path.join(cwd,"draft-input.md"),text="# Installed normal draft\n";fs.writeFileSync(input,text);
   const run=(file,args=[])=>spawnSync(process.execPath,[installed(file),...args],{cwd,env:{...env,WORKFLOWHUB_TASK_DIR:storageRoot},encoding:"utf8"});
-  const draft=run("tools/cli/stage-runtime.mjs",["run","--action=draft","--stage=build-plan","--project=fixture","--task=normal-caller","--name=spec.md",`--input=${input}`]);
+  const draft=run("tools/cli/stage-runtime.mjs",["run","--action=draft","--stage=make-decision","--project=fixture","--task=normal-caller","--name=decision-log.md",`--input=${input}`]);
   expect(draft.status,draft.stderr||draft.stdout).toBe(0);
-  expect(fs.readFileSync(path.join(cwd,"specs/normal-caller/spec.md"),"utf8")).toBe(text);
+  expect(fs.readFileSync(path.join(cwd,"specs/normal-caller/decision-log.md"),"utf8")).toBe(text);
   const review=run("skills/wh-review/scripts/wh-review-cli.mjs",["doctor"]);
   expect(review.status,review.stderr||review.stdout).toBe(0);
   const {appendRecord}=await import(installed("runtime/interface/safe-write.mjs"));
   const record=await appendRecord(task.taskPath,"installed-handoff","md","handoff probe\n");
   expect(fs.readFileSync(record,"utf8")).toBe("handoff probe\n");
-  const checker=run("tools/cli/check-stage-steps.mjs",["--json","--stage=build-plan",`--task-path=${task.taskPath}`]);
+  const checker=run("tools/cli/check-stage-steps.mjs",["--json","--stage=build-code",`--task-path=${task.taskPath}`]);
   // An incomplete draft must stay incomplete, while its installed definition is available.
   const report=JSON.parse(checker.stdout);
-  expect(report.stages.find(row=>row.stage==="build-plan").definition).toBe("available");
-  expect(report.stages.find(row=>row.stage==="build-plan").steps.some(row=>row.state!=="completed")).toBe(true);
+  expect(report.stages.find(row=>row.stage==="build-code").definition).toBe("available");
+  expect(report.stages.find(row=>row.stage==="build-code").steps.some(row=>row.state!=="completed")).toBe(true);
   const checkerPath=installed("tools/cli/check-stage-steps.mjs");fs.rmSync(checkerPath);
   expect(run("tools/cli/check-stage-steps.mjs").status).not.toBe(0);
   expect(()=>validateRunnerRelease({releaseRoot:f.releaseRoot,skillBundleManifest:f.bundle})).toThrow();
   fs.copyFileSync(path.join(ROOT,"tools/cli/check-stage-steps.mjs"),checkerPath);
-  fs.rmSync(installed("workflows/build-plan/steps.json"));
-  const missing=run("tools/cli/check-stage-steps.mjs",["--json","--stage=build-plan",`--task-path=${task.taskPath}`]);
+  fs.rmSync(installed("workflows/make-decision/steps.json"));
+  const missing=run("tools/cli/check-stage-steps.mjs",["--json","--stage=build-code",`--task-path=${task.taskPath}`]);
   // This existing checker is report-only: definition availability, not exit 0, is the result.
   expect(missing.status).toBe(0);
-  expect(JSON.parse(missing.stdout).stages.find(row=>row.stage==="build-plan").definition).toBe("unavailable");
+  expect(JSON.parse(missing.stdout).stages.find(row=>row.stage==="build-code").definition).toBe("unavailable");
   expect(()=>validateRunnerRelease({releaseRoot:f.releaseRoot,skillBundleManifest:f.bundle})).toThrow();
   fs.rmSync(path.join(f.skillBundleRoot,"skills/ui-copy-discipline/SKILL.md"));
   expect(()=>validateSkillBundleRelease({releaseRoot:f.skillBundleRoot})).toThrow();

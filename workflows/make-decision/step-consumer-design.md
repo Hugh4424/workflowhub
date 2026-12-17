@@ -1,7 +1,7 @@
 # 步骤消费者与完成判据声明（canonical）
 
 来源 N9：`specs/archive/n9-final-chain-verification-20261020/step-consumer-design.md`（归档只读）；按当前 steps.json 复核，source 路径见各表。
-当前共 66 步，make-decision 普通 9、小改动 7、规划 11、复杂 15、build-plan 12、build-code 12。
+当前共 54 步，make-decision 普通 9、小改动 7、规划 11、历史复杂只读 15、build-code 12；build-plan 12 步已于 2026-12-18 退役。
 旧版「覆盖全部 74 步」包含普通路线已转交 build-code 的实施与审查，旧数不用于当前对账。
 末环 runner 直接读安装包内本文件（`workflows/make-decision/step-consumer-design.md`）；安装文件不可读时各步方法标志未知并记具名限制，`completed` 不可达。
 以各表的 `steps.json` 路径和 `step_slug` 定位，判定消费使用对应声明的完整节锚。
@@ -69,23 +69,6 @@
 | [make-decision steps](<../../workflows/make-decision/steps.json#approve-decision>) `approve-decision`；主会话按 [make-decision 方法](<../../workflows/make-decision/flows/complex/SKILL.md#step-approve-decision>) 组织，执行见本步委托 | 完成：看 spec-analyze 结果后展示最终方向/范围/风险/验收与缺口处置，取得该稿真实答复。失败：审查意见/旧回复冒确认，未展示 spec 缺口，拒答仍称已批准。 | human-confirm原件、materialRefs、spec-analyze ref；human＋program | make-decision |
 | [make-decision steps](<../../workflows/make-decision/steps.json#closeout>) `closeout`；主会话按 [make-decision 方法](<../../workflows/make-decision/flows/complex/SKILL.md#step-closeout>) 组织，执行见本步委托 | 完成：阶段末按反思原方法归纳→归口→成本→发布→报告，交接实际独立读回。失败：只有准备正文、成本缺字段填0、交接未发布却报路径。 本阶段行和每步证据由本阶段写主负责，后继代填失败。 | stage-reflection成本原件、spec-analyze结果、immutable handoff与读回；human＋program | make-decision |
 
-## build-plan（12 步）
-
-| source／方法锚与真实consumer | 本步可判完成；失败反例 | 事实原件／判定方式 | 回填 owner |
-| --- | --- | --- | --- |
-| [build-plan steps:7](<../../workflows/build-plan/steps.json#read-current-materials>) `read-current-materials`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：原需/决定/约束/风险到FR/AC/Task双向可回读。失败：只沿旧审查绿灯或遗漏已接受不做事项。 | 当前材料、条件原件、逐来源映射；human | build-plan |
-| [build-plan steps:20](<../../workflows/build-plan/steps.json#conditional-light-research>) `conditional-light-research`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：点状问题有真实consumer/接口/失败证据，无问题有源跳过。失败：无真实未知强开深研究或图标签直接当结论。 | 轻研究内存结果或唯一研究ref、origin；human | build-plan |
-| [build-plan steps:33](<../../workflows/build-plan/steps.json#spec-clarify>) `spec-clarify`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：规格歧义分类继承上游已答，frontier问题真实等待。失败：重问已定方向、未答默选或绕过依赖先问后轴。 | spec-clarify问题/答复与真实草稿变更；human | build-plan |
-| [build-plan steps:46](<../../workflows/build-plan/steps.json#spec-specify>) `spec-specify`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：同一spec有旅程/状态/异常/FR及Appendix A唯一验收正文。失败：只标题/编号在场，无可观察结果或失败反例。 | spec完整正文及原需来源；human | build-plan |
-| [build-plan steps:59](<../../workflows/build-plan/steps.json#conditional-ui-readiness>) `conditional-ui-readiness`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：三来源UI适用性合并；专业源/实际consumer/原型限制逐类可读。失败：只凭调用标签免UI、缺源判零问题、截图名冒交互。 | raw/inventory/accepted-plan、专业源读取、真实预览；human＋program | build-plan |
-| [build-plan steps:72](<../../workflows/build-plan/steps.json#spec-plan>) `spec-plan`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：先手工单元oracle再最小复用，Phase边界有独立结果且共享写集定序。失败：按技术层切空Phase、两个writer同时写同文件。 | spec全局设计、独立Phase、纯指针index；human＋program | build-plan |
-| [build-plan steps:85](<../../workflows/build-plan/steps.json#testing-system-blueprint>) `testing-system-blueprint`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：每Task风险/场景/oracle/命令/实际输入与证据/时点齐且可证伪。失败：setup失败冒RED、生成验收对象无真实三源。 | Phase卡、checkAcceptanceObject实际输入/返回、目标RED或G2原件；human＋program | build-plan |
-| [build-plan steps:102](<../../workflows/build-plan/steps.json#test-routing-advisor>) `test-routing-advisor`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：按真实改动面选主测试路线，条件面逐项测或有源不测。失败：用simple标签省掉浏览器写集或无主concrete skill。 | test-routing原结果、声明测试面与理由；human | build-plan |
-| [build-plan steps:119](<../../workflows/build-plan/steps.json#merged-review>) `merged-review`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：独立同包merged-review提供完整规格/Phase与实际provider限制。失败：自审、缺原件却空finding通过、另加每模块审。 | review包、provider/raw、失败与coverage；human＋program | build-plan |
-| [build-plan steps:136](<../../workflows/build-plan/steps.json#main-agent-disposes-findings>) `main-agent-disposes-findings`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：每finding逐条fixed/附证误报/真实风险决定/待决，严重影响具名。失败：摘要覆盖原finding或擅自接受严重风险。 | 原findings和逐项处置/受影响修订；human | build-plan |
-| [build-plan steps:149](<../../workflows/build-plan/steps.json#final-spec-analyze>) `final-spec-analyze`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：六类核对各有源落点/排除，正反追原需到每物理Phase/oracle。失败：只跑结构工具或编号存在就宣六类完整。 | spec-analyze完整原件与具名修复范围；human | build-plan |
-| [build-plan steps:162](<../../workflows/build-plan/steps.json#closeout>) `closeout`；入口主会话读 [build-plan 方法](<../../workflows/build-plan/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：实际展示修订计划、分工/判据/欠账后真实确认，再反思发布交接。失败：旧确认代当前变更或未答已发布approved handoff。 | human确认、成本原件、handoff独立读回；human＋program | build-plan |
-
 ## build-code（12 步）
 
 | source／方法锚与真实consumer | 本步可判完成；失败反例 | 事实原件／判定方式 | 回填 owner |
@@ -97,7 +80,7 @@
 | [build-code steps:83](<../../workflows/build-code/steps.json#run-tests>) `run-tests`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：每声明面真实执行原argv/cwd/exit/raw，场景效果按oracle核。失败：零输入或exit0冒效果，漏面未列条件。 | verify execute/run-command回执与原输出；human＋program | build-code |
 | [build-code steps:100](<../../workflows/build-code/steps.json#inspect-acceptance-and-ui>) `inspect-acceptance-and-ui`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：每AC实际结果及UI消费者/浏览器场景有证据，未观察具体保真。失败：有浏览器写集因无服务误N/A、模拟当外部效果。 | AC实际/反例原件、engine/route/截图或not_observed；human＋program | build-code |
 | [build-code steps:117](<../../workflows/build-code/steps.json#scan-diff>) `scan-diff`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：逐路径比较diff与写集，接口/权限/并发/回收有针对性核对。失败：只看文件数，动态配置/接口另一端未读。 | git diff路径、实际consumer与边界观察；human＋program | build-code |
-| [build-code steps:134](<../../workflows/build-code/steps.json#review-change>) `review-change`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：当前Phase一次OCR及独立同源两镜头，轴/失败/范围并列保原件。失败：用同源补充漂白OCR、首路取消sibling、裁剪真实diff。 | OCR/Standards/Spec原件、包与终态；human＋program | build-code |
+| [build-code steps:134](<../../workflows/build-code/steps.json#review-change>) `review-change`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：当前Phase一次OCR及一个独立同源审查者（同packet读review与simplicity-guard），范围/发现/失败并列保原件。失败：用同源审查漂白OCR、首路取消sibling、裁剪真实diff。 | OCR/同源review原件、包与终态；human＋program | build-code |
 | [build-code steps:151](<../../workflows/build-code/steps.json#analyze-review-findings>) `analyze-review-findings`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：finding回原实施者修，定向复验，Done逐AC及小结证据可读。失败：不修严重发现自行承担风险、下游补签上游AC。 | 原finding处置、受影响case输出、Phase Done；human＋program | build-code |
 | [build-code steps:168](<../../workflows/build-code/steps.json#run-final-aggregate-and-ac-trace>) `run-final-aggregate-and-ac-trace`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：末聚合消费沿途首次AC结论，补必要未闭环而非无疑点重跑。失败：末Phase首次判所有AC、汇总读回称端到端。 | 既有AC证据、必要串演/未测条件；human＋program | build-code |
 | [build-code steps:185](<../../workflows/build-code/steps.json#stage-end-spec-analyze>) `stage-end-spec-analyze`；入口主会话读 [build-code 方法](<../../workflows/build-code/SKILL.md#方法>) 原步骤，专业consumer见依赖节 | 完成：对照原需/材料/实现/测试/处置，事实缺口同task修、作者问题归owner。失败：只以测试绿判全需求或擅改已定方向。 | spec-analyze原件与分界处置；human | build-code |

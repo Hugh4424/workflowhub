@@ -47,13 +47,13 @@ UI设计源答复原件：`<任务根相对路径>`
 `ui_source_reply` 是逻辑槽，缺问题、缺答复、绑定不符分别点名，未答不开工。
 有稿直接沿用，禁原创原型。
 无稿由用户选基准，交 `skills/design-source-readiness/SKILL.md`，需要原型且已授权时交 `skills/frontend-prototype-render/SKILL.md`。
-复杂路线把原型、独立设计审与展示原答交 build-plan 第五步。
+历史复杂路线把原型、独立设计审与展示原答交 build-plan 第五步（build-plan 已于 2026-12-18 退役，现役普通与小改动路线在 make-decision 内消费同一批原件）。
 需新建 UI 工程才取 project-norm-init，组件改动按 frontend-component-quality。
 验收交接引用同一节。
 
 ## <a id="package-brief"></a>首派前先备齐所有包的上下文
 
-主会话在本路线拆包展示、方向审和必要处置完成后，先按 `skills/decision-maker/templates/package-context.md` 为**所有包**各备一份，再派第一个设计子代理。
+主会话在本路线拆包展示、方向审和必要处置完成后，先按 `skills/unit-kernel/templates/package-context.md` 为**所有包**各备一份，再派第一个设计子代理。
 先查会话原话、追问与修正，按[材料与来源](#materials)保存尚无落点的决定。
 大纲只定位范围，不能代替原需、意图翻译、真实答复与调研原件。
 不整段转发会话，不把一个包的结论当另一包的证据。

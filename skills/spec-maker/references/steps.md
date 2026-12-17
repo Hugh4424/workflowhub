@@ -5,7 +5,7 @@
 ## 第 7 步 · 小改动的当前冷读
 
 按 `workflows/make-decision/flows/small/SKILL.md` 第 5 步，用本次同源审查的冷读栏回填收敛清单。
-审查者按 `skills/decision-maker/templates/cold-read.md` 写整份记录，声明未参与本包写作，逐项答六问。
+审查者按 `skills/unit-kernel/templates/cold-read.md` 写整份记录，声明未参与本包写作，逐项答六问。
 「当前冷读」填该原件的整文件路径，不带节锚。
 缺答退回原审查者，不另派一次冷读。
 

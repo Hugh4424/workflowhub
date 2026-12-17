@@ -24,7 +24,7 @@
 - 开放问题（谁定）：`<问题；owner；时点>`
 - 输出路径（本包材料放哪）：`<ref>`
 - 卡模板：`card.md`；卡末机器字段见 `card.md` 的「卡末」段
-- 派发输入（新形状必填，缺一项 `dispatch.mjs` 退 1、不生成 brief）：`prior_qa`（`batch_ref`／`batch_id`／`rows`，四列原问题、类型、答或未答、落点；首派写 `first_unit`，确无提问写 `no_questions` 与四类分诊依据）；`triage`（每题去向：仓库能答／能定向运行／要外部供件／只有用户能答，附可读依据）；`reflection` 与 `unit_reflection`（上一批与上一单元复盘原件）；`context_consumption`（六列 `column`／`read_by`／`ref`／`verdict`，列名固定原文句／技能节／角色／原件／读者／失败验收）；`method_refs`（含 `skills/backend-testing/SKILL.md#自动作业与对外传输`）；`dispatch_budget`（`phase_card_ref` 指向 Phase 卡的派发与并行说明节、`seven_steps_ref` 指向七步流程；两个指针都要能打开。不再要求 `soft_min`／`hard_min`／`source` 数字，也不拿 brief 的数字跟卡比——那三个数字 2026-11-29 已退役）。
+- 派发输入（新形状必填，缺一项 `tools/cli/dispatch-package.mjs` 退 1、不生成 brief）：`prior_qa`（`batch_ref`／`batch_id`／`rows`，四列原问题、类型、答或未答、落点；首派写 `first_unit`，确无提问写 `no_questions` 与四类分诊依据）；`triage`（每题去向：仓库能答／能定向运行／要外部供件／只有用户能答，附可读依据）；`reflection` 与 `unit_reflection`（上一批与上一单元复盘原件）；`context_consumption`（六列 `column`／`read_by`／`ref`／`verdict`，列名固定原文句／技能节／角色／原件／读者／失败验收）；`method_refs`（含 `skills/backend-testing/SKILL.md#自动作业与对外传输`）；`dispatch_budget`（`phase_card_ref` 指向 Phase 卡的派发与并行说明节、`seven_steps_ref` 指向七步流程；两个指针都要能打开。不再要求 `soft_min`／`hard_min`／`source` 数字，也不拿 brief 的数字跟卡比——那三个数字 2026-11-29 已退役）。
 - 规划路线声明与供件（可选）：`flow: "planning"`（或 `planning: true`）声明本包走规划路线；第 6 步方向审 `findings` 非空时必给 `review_dispositions`，形状 `{review_ref, items:[{finding_id, status, original_fact, source, consequence, next_action}], authorized_risk_finding_ids?, user_reply?}`，路径按任务根相对写（推荐 `quality/evidence/reviews/<slug>-dispositions.json`）；缺任一 finding 的处置即 `PLANNING_SUPPLY_UNMET`、exit 1 且不建输出目录。
 
 只给本角色要读的那几份原件和摘要，不附整段会话；没有答复原件就不写答复行，
@@ -74,19 +74,18 @@
 ```sh
 # 从仓库根跑；包路径用绝对路径，或先设 WORKFLOWHUB_TASK_ROOT
 node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --check
-# 设计角色：普通/小改动 spec-maker，规划 task-maker，复杂 decision-maker（或省略 --role）
+# 设计角色：普通/小改动 spec-maker，规划 task-maker
 node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=spec-maker
 node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=task-maker
-node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=decision-maker
 # Phase 三角色：dev / test / review 各用独立 --out，并带真实目标提交
 node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=dev --target-commit=<真实提交> --out <任务根>/quality/evidence/phase-dispatch/<P>/dev/
 ```
 
 按 `--role` 生成对应 brief：
 
-- `--role=decision-maker` 或省略 `--role`：生成复杂路线三份 brief（`executor-brief.md`、`reviewer-brief.md`、`heterologous-brief.md`）。
-- `--role=spec-maker|task-maker|phase-maker`：只生成该角色自己的 `executor-brief.md`（规格增量、任务节或独立 Phase 卡，由作者自派同源与异源审查），不写复杂路线的 `research.md`／`card.md`；设计角色可省略 `--target-commit`。
+- `--role=spec-maker|task-maker`：只生成该角色自己的 `executor-brief.md`（规格增量与独立 Phase 卡，或任务节，由作者自派同源与异源审查）；设计角色可省略 `--target-commit`。
 - `--role=dev|review|test`：只生成该角色的单份 `executor-brief.md`（Phase 实现、只读独立测试或只读代码审查），必须带 `--target-commit`；随 brief 写 `dispatch-receipt.json`，含 `task_id`、`stage`、`step`、`package`、`phase_id`、`role`、`target_commit`、`dispatch_id`、`observed_at`、`brief_ref`、`brief_refs`、`context_ref`。
+- 历史复杂路线 `--role=decision-maker` 仅供只读历史任务回放，原件见 `skills/legacy/2026-12-14-original/skills/decision-maker/`。
 
 `--check` 只核不写，退出 0 并逐条点名指针可解析。
 `--out` 可省略，省略时写包所在目录；参数类错误退出 2，指针或上游类错误退出 1，都不生成 brief。
@@ -115,7 +114,7 @@ node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=dev --ta
 
 | 原文句 | 技能节 | 角色 | 原件 | 读者 | 失败验收 |
 | --- | --- | --- | --- | --- | --- |
-| 「四个技能每个写清执行、验收与流程」（`specs/archive/delivery-quality-plan-20261123/decision-log.md#原始需求`） | `skills/phase-maker/SKILL.md`「角色：执行者、审查者」 | 主会话只派执行者（写卡）；作者按 wh-review 共用动作自派审查 | 执行者的调研与自判报告 `quality/evidence/<阶段>/<日期>-<单元>-research.md`；Phase 卡 `phases/P<n>-*.md`；审查原件 `quality/reviews/<日期>-<单元>-review.md` | 审查者、build-code 执行者 | 该步 claim 的 `inputs` 缺角色原件路径 → 该步判不了完成（人读；机器只核 `inputs` 非空） |
+| 「四个技能每个写清执行、验收与流程」（`specs/archive/delivery-quality-plan-20261123/decision-log.md#原始需求`） | `skills/spec-plan/SKILL.md`「角色：作者、独立审查者」 | 主会话只派执行者（写卡）；作者按 wh-review 共用动作自派审查 | 执行者的调研与自判报告 `quality/evidence/<阶段>/<日期>-<单元>-research.md`；Phase 卡 `phases/P<n>-*.md`；审查原件 `quality/reviews/<日期>-<单元>-review.md` | 审查者、build-code 执行者 | 该步 claim 的 `inputs` 缺角色原件路径 → 该步判不了完成（人读；机器只核 `inputs` 非空） |
 
 ### 消费记录（六列逐列读回）
 

@@ -23,8 +23,8 @@ const read = (path) => {
 const ITEMS = ["意图门", "收敛", "产物", "双路审", "陌生人首步回放", "机械自检", "落正本", "单元复盘"];
 const FIVE = ["先改哪个文件与符号", "先跑哪条命令与期望", "卡在哪一句", "够不够开工", "读了哪些卡外文件"];
 const UNITS = [
-  "skills/decision-maker/SKILL.md",
-  "skills/phase-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md",
   "skills/task-maker/SKILL.md",
   "skills/spec-maker/SKILL.md",
   "skills/run-phase/SKILL.md",
@@ -36,7 +36,7 @@ function ordered(text, items) {
 }
 
 test("AC-P7-001 decision-maker 只在复杂路线，并接内核最低线", () => {
-  const text = read("skills/decision-maker/SKILL.md");
+  const text = read("skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md");
   expect(text, "decision-maker 没写「只在复杂路线使用」").toContain("只在复杂路线使用");
   expect(text, "decision-maker 仍写「普通任务和复杂任务都用」").not.toContain("普通任务和复杂任务都用");
   expect(text, "decision-maker 的十一格卡句没有复杂路线限定").toContain("复杂路线十一格卡与十项只由本技能产出");
@@ -49,7 +49,7 @@ test("AC-P7-001 decision-maker 只在复杂路线，并接内核最低线", () =
 });
 
 test("AC-P7-002 phase-maker 方法正文一处，八件与五问落点齐", () => {
-  const text = read("skills/phase-maker/SKILL.md");
+  const text = read("skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md");
   expect(text, "phase-maker 没写方法正文唯一一处").toContain("方法正文的唯一一处");
   for (const marker of ["P7-METHOD-SLICE", "P7-METHOD-READBACK", "P7-METHOD-RADIUS"]) {
     expect(text, `phase-maker 缺标识串 ${marker}`).toContain(marker);
@@ -75,8 +75,8 @@ test("AC-P7-003 task-maker 八件落点与陌生人首步回放", () => {
 
 test("三份单元的八件名同一组同序", () => {
   const sequences = [
-    read("skills/decision-maker/SKILL.md"),
-    read("skills/phase-maker/SKILL.md"),
+    read("skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md"),
+    read("skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md"),
     read("skills/task-maker/SKILL.md"),
   ].map((text) => ITEMS.filter((item) => text.includes(`| ${item} |`)).join("|"));
   expect(new Set(sequences).size, "三份单元的八件名单不是同一组").toBe(1);

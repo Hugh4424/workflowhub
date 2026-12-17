@@ -14,7 +14,7 @@ description: 作者产物就绪时自派同源独立审查与异源执行者，�
 | --- | --- |
 | 1 这是哪种审查？ | 先按路线看「审查点矩阵」，再按产物定方向／细节／单元／代码／终末 |
 | 2 用哪份合同？ | 按「合同选择表」取那一行；身份、材料形状与判据都在该合同里 |
-| 3 同源派谁？ | 独立子代理、不同上下文；派发动作给固定模板，执行者只填 brief；代码审分 Standards 与 Spec 两栏 |
+| 3 同源派谁？ | 独立子代理、不同上下文；派发动作给固定模板，执行者只填 brief；代码审由一位独立审查者在同一冻结 packet 读 review 与 simplicity-guard |
 | 4 异源走哪条？ | 文档面 third-review；代码面 OCR；两族不可互换 |
 | 5 怎么算完？ | 本批每路有真实终态与可回读原件；回传六项；findings 有四态处置；缺件写覆盖限制 |
 
@@ -46,7 +46,7 @@ description: 作者产物就绪时自派同源独立审查与异源执行者，�
 派发动作按产物自动选路，执行者不用自己记分步：
 
 1. **文档审**（方向、细节、spec-maker、task-maker）：**third-review** + 阶段合同镜头（`stage-skill-plan.json`）；动作备 prompt、材料、合同与附件 `manifest.json`，用 `--attachments-root` ＋ `--attachment-delivery=file_only` 提交，provider 取该审查点合同的 `wh_review.stages.<合同名>.initial`，同一 group 并发。
-2. **代码审**（run-phase 各 Phase，含末 Phase 集成首验与最终字节首验）：按风险选独立子代理或 **OCR**（`node tools/cli/stage-runtime.mjs review --action=record`，读该 stage 全部启用 initial，全源并行）；同源为 Standards 与 Spec 两个不同上下文。
+2. **代码审**（run-phase 各 Phase，含末 Phase 集成首验与最终字节首验）：按风险选独立子代理或 **OCR**（`node tools/cli/stage-runtime.mjs review --action=record`，读该 stage 全部启用 initial，全源并行）；同源为一位独立审查者在同一冻结 packet 一次读 `skills/review/SKILL.md` 与 `skills/simplicity-guard/SKILL.md`（含 Standards、Spec、正确性、生命周期、安全、消费者与测试强度）。
 
 测试不在这两条路径里：**由 run-phase 单独派测试子代理，wh-review 不代跑、不重复**。
 不得用 OCR 冒充文档审，不得用 third-review 冒充代码审；同族来源只记 `same_source_degraded`，不计异源。判 provider 不可用只看返回的逐路真实终态，不看自己那侧能起几个子代理。

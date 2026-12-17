@@ -387,7 +387,7 @@ describe('ORACLE-FLOW-STEPS: preserved complex and explicit route contracts', ()
     for(const re of [/十一格/,/11\s*行/,/映射/]) has(b[3].body,re,'step 4 produces full card and 11-row mapping');
     has(b[4].body,/同一[^\n]{0,12}spec-maker[^\n]{0,12}实例|同一实例/,'step 5 continues the same spec-maker instance');
     expect(doc,'small terminology points to the single sources').toContain('十一格卡、两路审与方案卡人话标准只读 `skills/unit-kernel/SKILL.md` R6、`skills/spec-maker/SKILL.md` 第 6 步与内核 `#方案卡人话标准`；本文件不复述');
-    expect(doc,'cold-read six-question pointer stays reachable after subtraction').toContain('冷读六问的六问原文只读 `skills/decision-maker/templates/cold-read.md`');
+    expect(doc,'cold-read six-question pointer stays reachable after subtraction').toContain('冷读六问的六问原文只读 `skills/unit-kernel/templates/cold-read.md`');
     // step 5 must be the pipeline: spec-maker writes spec + per-Phase cards
     for(const re of [/spec/,/Phase/]) has(b[4].body,re,'spec and Phase cards produced');
     has(b[4].body,/spec-maker/,'spec-maker serves this route at step 5');
@@ -1033,7 +1033,7 @@ for (const pkg of packages.filter(item => item.split)) describe(`ORACLE-FLOW-STE
     const prefix = pkg.dir.startsWith('changed/') ? 'changed/' : '';
     const execution = yaml.load(read('workflows/'+prefix+'build-code/skill-deps.yaml')).skills;
     const tracks = JSON.parse(read('skills/wh-review/stage-skill-plan.json')).stages['make-decision'].tracks;
-    const delegated = ['test-routing-advisor','backend-testing','frontend-testing','fullstack-slice-testing','architect-code-review'];
+    const delegated = ['test-routing-advisor','backend-testing','frontend-testing','fullstack-slice-testing'];
     const lenses = ['intake-decision-review','review'];
     expect(new Set(shared31).size).toBe(31);
     for (const name of shared31) {
@@ -1042,6 +1042,12 @@ for (const pkg of packages.filter(item => item.split)) describe(`ORACLE-FLOW-STE
         expect(declared).toHaveLength(0);
         expect(rootDoc).not.toMatch(/skills\/mini-task\/|evaluateEntryRoute/);
         expect(rootDoc).toContain('不运行入口评估');
+        continue;
+      }
+      if (name === 'architect-code-review') {
+        expect(declared).toHaveLength(0);
+        expect(execution.filter(item => item.name === name)).toHaveLength(0);
+        expect(read(`skills/${name}/SKILL.md`)).toContain('显式诊断与历史结果解读');
         continue;
       }
       read(`skills/${name}/SKILL.md`);

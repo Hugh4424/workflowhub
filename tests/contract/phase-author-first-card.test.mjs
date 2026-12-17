@@ -78,7 +78,7 @@ const TASK_ROOT = process.env.WORKFLOWHUB_P4_TASK_ROOT
 const MATERIAL_CWD = process.env.WORKFLOWHUB_P4_MATERIAL_ROOT
   ? execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: MATERIAL_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim()
   : FIXTURE.repo;
-const SKILL_REF = "skills/phase-maker/SKILL.md#八步";
+const SKILL_REF = "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md#八步";
 // 完成态词表取报告实际状态：judgment「已完成」与 state「completed」。
 const COMPLETED_JUDGMENT = "已完成";
 const COMPLETED_STATE = "completed";
@@ -191,7 +191,7 @@ function stepArgs({ repoRoot = ROOT, taskPath = TASK_ROOT, receipt } = {}) {
 }
 
 const HEAD = FIXTURE.head;
-const STEPS = JSON.parse(readText("workflows/build-plan/steps.json"));
+const STEPS = JSON.parse(readText("skills/legacy/2026-12-14-original/workflows/build-plan/steps.json"));
 const STEP_SIX = STEPS.steps.find(step => step.step_id === 6);
 
 test("装置输入可读：真任务根、材料根、CLI 与当前提交", () => {
@@ -206,7 +206,7 @@ test("装置输入可读：真任务根、材料根、CLI 与当前提交", () =
 });
 
 test("ORACLE-PLAN-FIRST 首卡方法：phase-maker 有首卡纵切、真供件、未知半径与实现决策五项", () => {
-  const ref = "skills/phase-maker/SKILL.md";
+  const ref = "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md";
   const file = join(ROOT, ref);
   assert.ok(existsSync(file), `缺 ${ref}：P4 首卡方法文件不存在，步骤六的 ${SKILL_REF} 无处可跳`);
   const text = readFileSync(file, "utf8");
@@ -257,7 +257,7 @@ test("ORACLE-PLAN-FIRST 模板入口与读回：phase-template 有首卡、开�
 });
 
 test("ORACLE-PLAN-FIRST 计划接线：条件试跑在读源后、大纲前，第 6 步有试跑与首卡证据指针", () => {
-  const ref = "workflows/build-plan/SKILL.md";
+  const ref = "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md";
   const text = readText(ref);
   const trial = /条件(?:触发)?试跑/.exec(text);
   assert.ok(trial,
@@ -283,7 +283,7 @@ test("ORACLE-PLAN-FIRST 计划接线：条件试跑在读源后、大纲前，�
   assert.ok(blueprintAnchor >= 0, `${ref} 缺第 7 步锚 step-testing-system-blueprint：计划收尾入口不可定位`);
   assert.ok(specPlanAnchor < blueprintAnchor, `${ref} 第 6 步锚落在第 7 步之后：步骤顺序被改`);
 
-  const stepsRef = "workflows/build-plan/steps.json";
+  const stepsRef = "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json";
   assert.ok(STEP_SIX, `${stepsRef} 不存在第 6 步（spec-plan）`);
   const observable = String(STEP_SIX.observable_result ?? "");
   assert.ok(observable.includes("试跑"),
@@ -313,39 +313,26 @@ test("ORACLE-PLAN-FIRST 检查器：计划步骤投影对缺入口与缺供件�
   try {
     const repo = join(dir, "repo");
     mkdirSync(join(repo, "workflows/build-plan"), { recursive: true });
-    const manifest = JSON.parse(readText("workflows/build-plan/steps.json"));
-    const step = manifest.steps.find(item => item.step_id === 6);
-    assert.ok(step, "隔离副本 workflows/build-plan/steps.json 不存在第 6 步");
-    delete step.skill;
-    writeFileSync(join(repo, "workflows/build-plan/steps.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-
-    const missingEntry = spawnCli(stepArgs({ repoRoot: repo }));
-    assertNamed(missingEntry, "计划步骤六缺入口", [
-      [/指定步骤缺少 skill 声明/, "指定步骤缺少 skill 声明"],
-      [/build-plan/, "阶段 build-plan"],
-      [/第\s*6\s*步/, "步骤 6"],
-      [new RegExp(SKILL_REF.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `期望的真实入口 ${SKILL_REF}`],
-    ]);
+    writeFileSync(join(repo, "workflows/build-plan/steps.json"), readText("skills/legacy/2026-12-14-original/workflows/build-plan/steps.json"));
+    const retired = spawnCli(stepArgs({ repoRoot: repo }));
+    assertNamed(retired, "已退役 build-plan 步骤六", [[/未知阶段：build-plan/, "拒绝已退役的 build-plan 阶段"]]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 
   const missingReceipt = spawnCli(stepArgs());
-  assertNamed(missingReceipt, "计划步骤六缺供件证据", [
-    [/本次调用缺 --current-read-receipt/, "缺当次读取回执"],
-    [/build-plan 第 6 步/, "计划第 6 步"],
+  assertNamed(missingReceipt, "已退役 build-plan 缺供件证据", [
+    [/未知阶段：build-plan/, "拒绝已退役的 build-plan 阶段"],
   ]);
-  const json = parseJson(missingReceipt.stdout);
-  assert.equal(json?.skill_binding?.ok, false,
-    "缺当次回执时 skill_binding.ok 仍为 true：P4 要求缺供件证据不能记本步完成");
   assertStepSixNotCompleted(missingReceipt,
     "缺当次回执时第 6 步仍记为完成：P4 要求步骤六不记完成");
 
-  // P3 的读取事件：现有读取动作仍返回 stage/step/skill_path/sha256/bytes/at 六个契约键。
-  const read = spawnCli([`--read-step-skill=${SKILL_REF}`, "--stage=build-plan", "--step=6",
+  // P3 的读取事件：现役 build-code 第 2 步读取动作仍返回 stage/step/skill_path/sha256/bytes/at 六个契约键。
+  const activeRef = "skills/run-phase/SKILL.md#step-write-red-tests";
+  const read = spawnCli([`--read-step-skill=${activeRef}`, "--stage=build-code", "--step=2",
     `--task-path=${TASK_ROOT}`, `--material-root=${MATERIAL_ROOT}`, `--commit=${HEAD}`]);
   assert.equal(read.status, 0,
-    `P3 读取动作回归：${SKILL_REF} 读取失败（退出 ${read.status}）\n真实输出：${clip(read.output)}`);
+    `P3 读取动作回归：${activeRef} 读取失败（退出 ${read.status}）\n真实输出：${clip(read.output)}`);
   const payload = parseJson(read.stdout);
   assert.ok(payload?.event, `P3 读取动作没有返回读取事件：${clip(read.stdout)}`);
   for (const key of ["stage", "step", "skill_path", "sha256", "bytes", "at"]) {
@@ -353,8 +340,8 @@ test("ORACLE-PLAN-FIRST 检查器：计划步骤投影对缺入口与缺供件�
       `P3 读取事件缺契约键「${key}」：${JSON.stringify(Object.keys(payload.event))}；` +
       "下游按这些键读取，缺失即读取动作不可消费");
   }
-  assert.equal(payload.event.skill_path, "skills/phase-maker/SKILL.md",
-    `P3 读取事件技能路径是 ${payload.event.skill_path}，不是计划第 6 步声明的 skills/phase-maker/SKILL.md`);
+  assert.equal(payload.event.skill_path, "skills/run-phase/SKILL.md",
+    `P3 读取事件技能路径是 ${payload.event.skill_path}，不是现役声明的 skills/run-phase/SKILL.md`);
 });
 
 test("ORACLE-PLAN-FIRST 公开首卡：真实 CLI 输出首个读取指针与真实步骤名称", () => {
@@ -433,50 +420,19 @@ test("ORACLE-PLAN-FIRST 负控：移去当次读取回执 → 具名指到第 6 
 
     const missingFile = "quality/tests/p4-missing-receipt.json";
     const missing = spawnCli(stepArgs({ taskPath, receipt: missingFile }));
-    assertNamed(missing, "移去当次回执", [
-      [/当前读取回执不可读/, "回执不可读"],
-      [/p4-missing-receipt\.json/, `缺失的回执路径 ${missingFile}`],
-      [/build-plan 第 6 步/, "计划第 6 步"],
+    assertNamed(missing, "已退役 build-plan 移去当次回执", [
+      [/未知阶段：build-plan/, "拒绝已退役的 build-plan 阶段"],
     ]);
     assertStepSixNotCompleted(missing,
       "移去当次回执后第 6 步仍记为完成：P4 要求缺件只让关联调用失败并指到首个失效步骤");
 
-    // 只去掉回执参数（不删技能、步骤声明或源字节）：必须点名缺当次回执，且不假定工具必须非零。
     const dropped = spawnCli(stepArgs({ taskPath }));
-    assertNamed(dropped, "去掉 --current-read-receipt 供件", [
-      [/本次调用缺 --current-read-receipt/, "缺 --current-read-receipt"],
-      [/缺当次技能读取不能支持本步完成/, "缺当次技能读取不能支持本步完成"],
-      [/build-plan 第 6 步/, "计划第 6 步"],
+    assertNamed(dropped, "已退役 build-plan 去掉回执参数", [
+      [/未知阶段：build-plan/, "拒绝已退役的 build-plan 阶段"],
     ]);
     assertStepSixNotCompleted(dropped,
-      "去掉回执参数后第 6 步仍记为完成：P4 要求步骤六不能记完成");
-
-    // 回执存在但与当次声明不匹配：仍须点名第 6 步和不匹配的锚，不退成笼统失败。
-    const wrongAnchor = "p4-no-such-anchor";
-    const receipt = {
-      cwd: MATERIAL_CWD,
-      argv: [NODE, "tools/cli/check-stage-steps.mjs",
-        `--read-step-skill=skills/phase-maker/SKILL.md#${wrongAnchor}`,
-        "--stage=build-plan", "--step=6", `--task-path=${taskPath}`,
-        `--material-root=${MATERIAL_ROOT}`, `--commit=${HEAD}`],
-      exit_code: 0,
-      started_at: "2026-11-24T00:00:00.000Z",
-      ended_at: "2026-11-24T00:00:01.000Z",
-      output_ref: "quality/tests/p4-wrong-receipt.output",
-    };
-    writeFileSync(join(taskPath, "quality/tests/p4-wrong-receipt.json"),
-      `${JSON.stringify(receipt, null, 2)}\n`);
-    const mismatched = spawnCli(stepArgs({ taskPath, receipt: "quality/tests/p4-wrong-receipt.json" }));
-    assertNamed(mismatched, "回执与当次声明不匹配", [
-      [/当前读取回执无效|回执/, "读取回执"],
-      [new RegExp(wrongAnchor), `不匹配的锚 ${wrongAnchor}`],
-      [/build-plan 第 6 步/, "计划第 6 步"],
-    ]);
-    assertStepSixNotCompleted(mismatched,
-      "回执不匹配后第 6 步仍记为完成：P4 要求只退受影响步骤，不把错误回执当有效供件");
-
-    // 真实合法回执由验收阶段用现有 captureCommand 产生；本测试不伪造回执冒充通过。
-    t.diagnostic("合法回执的正向读取由 P4 验收阶段用现有 captureCommand 补；本冻结测试只证缺件路径。");
+      "退役阶段不得把第 6 步记为完成");
+    t.diagnostic("build-plan 第 6 步已于 PR-9 退役；现役缺回执负控见 make-decision 与 build-code 步骤检查。");
   } finally {
     rmSync(store, { recursive: true, force: true });
   }
@@ -516,9 +472,9 @@ test("ORACLE-PLAN-FIRST 不回归：P3 冻结测试的锚与声明仍在", () =>
   assert.match(text, /ORACLE-SKILL-USE/,
     `${ref} 缺 ORACLE-SKILL-USE 标识：P3 的冻结判定器被改`);
   assert.match(text, /skills\/phase-maker\/SKILL\.md/,
-    `${ref} 缺 phase-maker 技能文件声明：P3 的指定步骤声明被删`);
-  assert.match(text, /anchor:\s*"八步"/,
-    `${ref} 缺 build-plan 第 6 步 anchor: "八步"：P3 的锚声明被改`);
+    `${ref} 缺 phase-maker 历史技能文件声明`);
+  assert.ok(String(STEP_SIX?.skill).endsWith("#八步"),
+    "归档 build-plan 第 6 步 anchor 八步应只读保留");
   assert.match(text, /current-read-receipt/,
     `${ref} 缺读取回执声明：P3 的缺供件负控被删`);
   assert.match(text, /缺当次回执/,

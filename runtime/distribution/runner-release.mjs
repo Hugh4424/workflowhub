@@ -119,6 +119,8 @@ function addCatalogSkillPayloads(root, locators) {
   const catalog = yaml.load(fs.readFileSync(catalogPath, "utf8"));
   for (const entry of Array.isArray(catalog?.skills) ? catalog.skills : []) {
     if (!entry || typeof entry.path !== "string" || entry.status === "retired") continue;
+    // Explicit-diagnosis-only skill; active same-source review uses review + simplicity-guard.
+    if (entry.name === "architect-code-review") continue;
     const bundleLocator = entry.path.replace(/SKILL\.md$/, "skill-bundle.json");
     if (!fs.existsSync(path.join(root, bundleLocator)) || locators.has(bundleLocator)) continue;
     const { fileEntries } = validateSkillBundle(root, bundleLocator, entry.path);

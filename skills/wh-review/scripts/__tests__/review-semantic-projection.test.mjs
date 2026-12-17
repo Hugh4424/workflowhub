@@ -63,23 +63,23 @@ test("projection ignores execution-status writeback but keeps task-material chan
   const api = await projectionApi();
   expect(api).toBeTruthy();
   const base = {
-    stage: "build-plan",
+    stage: "make-decision",
+    review_track: "detail",
     review_scope: null,
-    contract_id: "build-plan",
+    contract_id: "detail",
     contract_hash: "contract-1",
     materials: {
-      approved_spec: "same",
-      acceptance_criteria: ["AC-1"],
-      draft_plan: "same plan",
-      draft_tasks: "# Tasks\n\n#### T010 — implement behavior\n- 任务：实现成功路径\n\n##### 执行状态填写区（唯一完成权威）\n- status: pending\n",
+      raw_requirement: "R-001",
+      approved_direction: "same direction",
+      per_package_projection: [{ package_id: "P1", scope: "实现成功路径", status: "pending" }],
     },
   };
   const statusWriteback = structuredClone(base);
-  statusWriteback.materials.draft_tasks = statusWriteback.materials.draft_tasks.replace("- status: pending", "- status: completed\n- 执行事实：已写回结果");
+  statusWriteback.materials.per_package_projection[0].status = "completed";
   expect(api.buildSemanticProjection(base).semantic_hash).toBe(api.buildSemanticProjection(statusWriteback).semantic_hash);
 
   const semanticChange = structuredClone(base);
-  semanticChange.materials.draft_tasks = semanticChange.materials.draft_tasks.replace("实现成功路径", "实现重试路径");
+  semanticChange.materials.per_package_projection[0].scope = "实现重试路径";
   expect(api.buildSemanticProjection(base).semantic_hash).not.toBe(api.buildSemanticProjection(semanticChange).semantic_hash);
 });
 

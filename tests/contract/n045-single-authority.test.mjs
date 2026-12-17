@@ -14,11 +14,11 @@ import { readFileSync } from 'node:fs';
 const NINE = [
   'skills/spec-maker/SKILL.md',
   'skills/task-maker/SKILL.md',
-  'skills/phase-maker/SKILL.md',
-  'skills/decision-maker/SKILL.md',
+  'skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md',
+  'skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md',
   'skills/run-phase/SKILL.md',
   'workflows/make-decision/SKILL.md',
-  'workflows/build-plan/SKILL.md',
+  'skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md',
   'workflows/build-code/SKILL.md',
 ];
 const AUTHORITY = 'skills/unit-kernel/SKILL.md#谁写谁判谁签';

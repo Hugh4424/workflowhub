@@ -30,8 +30,8 @@ function phaseStep() {
 test("AC-P5-005 spec-maker 只留 phase-maker 两节指针，不复制方法正文", () => {
   const step = phaseStep();
   expect(step, "第 6 步读不到").toBeTruthy();
-  expect(step, "没指首卡纵切").toContain("skills/phase-maker/SKILL.md#首卡纵切");
-  expect(step, "没指首卡回读六项与三账").toContain("skills/phase-maker/SKILL.md#首卡回读六项与三账");
+  expect(step, "没指首卡纵切").toContain("skills/spec-plan/SKILL.md#首卡纵切");
+  expect(step, "没指首卡回读六项与三账").toContain("skills/spec-plan/SKILL.md#首卡回读六项与三账");
   for (const copied of ["写集账", "测试面账", "决策账", "三账逐条落到同一张卡"]) {
     expect(step, `spec-maker 复制了 phase-maker 的方法正文「${copied}」`).not.toContain(copied);
   }

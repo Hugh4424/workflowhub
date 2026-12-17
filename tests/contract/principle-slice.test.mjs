@@ -57,7 +57,7 @@ function readMaterial(built, suffix) {
 
 describe("P20 principle slice: one delivered principle, cut from its own group file", () => {
   it("delivers exactly the named principle's text (normal path, #p-004)", () => {
-    const { built } = packet("phase-maker", { ...card(), principle_source: pointer("p-004") });
+    const { built } = packet("card", { ...card(), principle_source: pointer("p-004") });
     try {
       // The provider can now read P-004's rule without leaving the packet.
       const slice = readMaterial(built, PRINCIPLE_MATERIAL_KEY);
@@ -75,7 +75,7 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
   });
 
   it("sends one principle, never the fifteen-row table or a whole group file", () => {
-    const { built } = packet("phase-maker", { ...card(), principle_source: pointer("p-004") });
+    const { built } = packet("card", { ...card(), principle_source: pointer("p-004") });
     try {
       const slice = readMaterial(built, PRINCIPLE_MATERIAL_KEY);
       // No second principle id rides along; the other fourteen stay out.
@@ -100,7 +100,7 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
     for (const anchor of ["no-such-anchor", "p-016", "workflowhub-产品原则表"]) {
       expect(() => readPrincipleSlice(pointer(anchor), { surface: "unit/card" }))
         .toThrow(/PRINCIPLE_ANCHOR_NOT_FOUND/u);
-      expect(() => packet("phase-maker", { ...card(), principle_source: pointer(anchor) }).built)
+      expect(() => packet("card", { ...card(), principle_source: pointer(anchor) }).built)
         .toThrow(/PRINCIPLE_ANCHOR_NOT_FOUND/u);
     }
   });
@@ -135,7 +135,7 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
     const flipped = `${README_SHA.slice(0, 63)}${README_SHA.endsWith("0") ? "1" : "0"}`;
     expect(() => readPrincipleSlice(pointer("p-004", flipped), { surface: "unit/card" }))
       .toThrow(/PRINCIPLE_SOURCE_DIGEST_MISMATCH/u);
-    expect(() => packet("phase-maker", { ...card(), principle_source: pointer("p-004", flipped) }).built)
+    expect(() => packet("card", { ...card(), principle_source: pointer("p-004", flipped) }).built)
       .toThrow(/PRINCIPLE_SOURCE_DIGEST_MISMATCH/u);
   });
 
@@ -155,14 +155,14 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
     const fixedBytes = Object.values(fixed).reduce((sum, value) => sum + Buffer.byteLength(value), 0);
     const pointerBytes = Buffer.byteLength(pointer("p-004"));
     const fill = UNIT_INLINE_LIMIT_BYTES - fixedBytes - pointerBytes - slice.bytes;
-    const atCap = buildReviewMaterials({ attachmentRoot: attachment, unit: "phase-maker",
+    const atCap = buildReviewMaterials({ attachmentRoot: attachment, unit: "card",
       materials: { ...fixed, principle_source: pointer("p-004"), unit_material: "x".repeat(fill) } });
     try {
       const delivered = atCap.deliveryManifest.filter(entry => entry.path.startsWith("materials/"))
         .reduce((sum, entry) => sum + entry.bytes, 0);
       expect(delivered, "the accepted packet should land exactly on the cap").toBe(UNIT_INLINE_LIMIT_BYTES);
     } finally { atCap.dispose(); }
-    const overCap = buildReviewMaterials({ attachmentRoot: attachment, unit: "phase-maker",
+    const overCap = buildReviewMaterials({ attachmentRoot: attachment, unit: "card",
       materials: { ...fixed, principle_source: pointer("p-004"), unit_material: "x".repeat(fill + 1) } });
     try {
       expect(overCap.deliveryManifest.some(entry => entry.path.startsWith("materials/") && entry.path.includes("unit_material"))).toBe(true);
@@ -171,16 +171,17 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
 
   it("keeps the pointer slot a pointer and refuses a caller-supplied slice", () => {
     // The shape check (no second authority) must stay exactly as strict.
-    expect(() => packet("phase-maker", { ...card(), principle_source: "P-004 不许假绿：验收必须能被弄坏" }).built)
+    expect(() => packet("card", { ...card(), principle_source: "P-004 不许假绿：验收必须能被弄坏" }).built)
       .toThrow(/MATERIAL_INCOMPLETE.*principle_source/u);
     // And the slice cannot be smuggled in: only the entry cuts it.
-    expect(() => packet("phase-maker", { ...card(), principle_source: pointer("p-004"), [PRINCIPLE_MATERIAL_KEY]: "P-004 不许假绿\n正文由调用方提供\n" }).built)
+    expect(() => packet("card", { ...card(), principle_source: pointer("p-004"), [PRINCIPLE_MATERIAL_KEY]: "P-004 不许假绿\n正文由调用方提供\n" }).built)
       .toThrow(/MATERIAL_FORBIDDEN.*principle_text/u);
   });
 
-  it("declares principle_text in both required and generated for exactly the eight core units", () => {
+  it("declares principle_text in both required and generated for exactly the core units and retires the legacy ones", () => {
     const matrix = JSON.parse(readFileSync(new URL("runtime/review/stage-materials.json", REPO), "utf8"));
-    const core = ["decision-maker", "phase-maker", "task-maker", "run-phase", "spec-specify", "spec-plan", "spec-prd", "spec-maker"];
+    for (const retired of ["decision-maker", "phase-maker", "spec-specify", "spec-plan"]) expect(matrix.units).not.toHaveProperty(retired);
+    const core = ["card", "section", "task-maker", "run-phase", "spec-prd", "spec-maker"];
     for (const unit of core) {
       expect(matrix.units[unit].required, `${unit} must require the slice`).toContain(PRINCIPLE_MATERIAL_KEY);
       expect(matrix.units[unit].generated, `${unit} must generate the slice`).toContain(PRINCIPLE_MATERIAL_KEY);

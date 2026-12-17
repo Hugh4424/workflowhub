@@ -327,19 +327,19 @@ test("AC-P7-005 拆包、两路审和 build-plan 仍由实际单元按序执行"
     expect(spec.slice(spec6, spec7), "spec-maker 第 6 步没写审查在规格后、Phase 前").toMatch(/规格增量定稿后、Phase 设计前/);
   }
   // 复杂：decision-maker 第 6 步审查在卡后；phase-maker 审查节在首卡方法之后。
-  const decision = read("skills/decision-maker/SKILL.md");
+  const decision = read("skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md");
   const decision6 = decision.indexOf("6. **收对抗栏");
   expect(decision6, "decision-maker 读不到第 6 步").toBeGreaterThan(-1);
   const decisionReview = decision.slice(decision6, decision.indexOf("7. **落日志", decision6));
   expect(decisionReview, "decision-maker 第 6 步不是异源审").toMatch(/异源|外源/);
-  const phase = read("skills/phase-maker/SKILL.md");
+  const phase = read("skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md");
   const phaseReviewAnchor = phase.indexOf('<a id="phase-card-review"></a>');
   expect(phaseReviewAnchor, "phase-maker 缺 #phase-card-review 锚").toBeGreaterThan(-1);
   const phaseReviewStart = phase.indexOf("## 卡与索引就绪后作者做什么？", phaseReviewAnchor);
   expect(phaseReviewStart, "phase-maker 审查节标题读不到").toBeGreaterThan(phaseReviewAnchor);
   const phaseReview = phase.slice(phaseReviewStart, phase.indexOf("\n## ", phaseReviewStart + 5));
   expect(phaseReview, "phase-maker 审查节不是卡与索引就绪后的审查").toMatch(/卡与索引就绪后|author-review-dispatch|review --action=record/);
-  const buildPlanSteps = steps("workflows/build-plan/steps.json");
+  const buildPlanSteps = steps("skills/legacy/2026-12-14-original/workflows/build-plan/steps.json");
   const specPlan = buildPlanSteps.find((s) => s.step_slug === "spec-plan")?.step_id;
   const mergedReview = buildPlanSteps.find((s) => s.step_slug === "merged-review")?.step_id;
   expect(specPlan, "build-plan 缺 spec-plan 步骤").toBeTruthy();
@@ -365,7 +365,7 @@ if (!dispatchPackages[0].split) test("R21/R22 并行上限、草案与唯一写�
   for (const phrase of ["派发第一个包子代理之前", "骨架", "按包顺序串行合并", "失败保旧件", "不加锁"]) {
     expect(kernel, `内核共享文件写主缺「${phrase}」`).toContain(phrase);
   }
-  for (const file of ["skills/decision-maker/SKILL.md", "skills/spec-maker/SKILL.md", "skills/task-maker/SKILL.md", "skills/phase-maker/SKILL.md"]) {
+  for (const file of ["skills/legacy/2026-12-14-original/skills/decision-maker/SKILL.md", "skills/spec-maker/SKILL.md", "skills/task-maker/SKILL.md", "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md"]) {
     expect(read(file), `${file} 没指向 #共享文件写主`).toContain("skills/unit-kernel/SKILL.md#共享文件写主");
   }
   expect(kernel).toMatch(/^\| R2 .*最多三包.*测试与生成物/m);
@@ -379,7 +379,7 @@ test("R22 规格与 Phase 作者只交索引行草案", () => {
     expect(specStep10, "spec-maker 第 10 步没有索引行草案").toContain("-index-row.md");
     expect(specStep10, "spec-maker 第 10 步仍把共享 index.md 当自己的产物").not.toMatch(/产物\*\*：`specs\/<task>\/phases\/index\.md`/);
   }
-  const phase = read("skills/phase-maker/SKILL.md");
+  const phase = read("skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md");
   const phaseStep7 = phase.slice(phase.indexOf("7. **渲染索引草案**"), phase.indexOf("8. **"));
   expect(phaseStep7, "phase-maker 第 7 步没有索引行草案").toContain("-index-row.md");
 });
@@ -389,8 +389,6 @@ function dispatchRows(section) {
   const contracts = [
     [/独立 Phase/, /普通.*小改动.*方向审.*每包一个 spec-maker.*同一实例/, /十一格.*FR\/AC.*审.*首卡回读/],
     [/具名任务/, /规划.*骨架确认.*方向审.*处置后.*每包一个 task-maker/, /具名任务.*地图行.*覆盖行.*分节审/],
-    [/方向卡.*日志十项/, /复杂.*清单.*上下文.*就绪后.*每包一个 decision-maker/, /十一格.*日志十项.*两路审/],
-    [/Phase 卡.*索引行/, /复杂.*确认后.*build-plan 第六步.*按 Phase 派 phase-maker/, /首卡回读.*两路审/],
   ];
   expect(rows).toHaveLength(contracts.length);
   for (const [product, trigger, result] of contracts) {
@@ -423,6 +421,7 @@ function splitDispatch(pkg) {
     expect(body).toMatch(/作者.*产物就绪后.*wh-review\/SKILL.md#author-review-dispatch.*自派同源与异源/);
     expect(body).toMatch(/未参与写卡.*五问回放.*留证/);
     expect(body).toMatch(/不可用.*不把同源算异源/);
+    expect(projectReading(pkg.read("SKILL.md"), "升级到复杂流程与材料接管").body).toMatch(/build-plan 阶段已退役/);
     expect(body).toMatch(/真歧义.*主会话问一次.*同一实例/);
     for (const path of ["context.md#package-brief", "context.md#design-work", "context.md#package-answer", "review.md#unit-review"]) {
       expect(body).toContain("](references/" + path + ")");
@@ -441,8 +440,8 @@ function splitDispatch(pkg) {
     expect(review).toMatch(/同源.*异源.*同批.*同一版/);
     expect(review).toMatch(/原作者.*主会话不代派/);
     expect(() => dispatchRows(body.replace("每包一个 spec-maker", "每包一个 task-maker"))).toThrow();
-    expect(() => dispatchRows(body.replace(/^[|].*每包一个 decision-maker.*$/m, ""))).toThrow();
-    expect(() => dispatchRows(body.replace("派 phase-maker", "派 spec-maker"))).toThrow();
+    expect(() => dispatchRows(body.replace(/^[|].*一份具名任务.*$/m, ""))).toThrow();
+    expect(() => dispatchRows(body.replace("一份具名任务", "一份独立 Phase"))).toThrow();
   });
 
   for (const [level, first] of [["normal", 4], ["small", 4], ["planning", 7], ["complex", 9]]) {
@@ -465,9 +464,9 @@ function splitDispatch(pkg) {
   test("AC-P7-006 复杂只派 decision-maker，方向确认后由 build-plan 派 phase-maker", () => {
     expect(route("complex").steps[8].skill).toBe("skills/decision-maker/SKILL.md#package-convergence");
     expect(step("complex", 9)).toMatch(/拆包展示与第九条审查快照和本次授权[\s\S]*一个包一个 .*decision-maker\/SKILL.md#package-convergence/);
-    expect(step("complex", 15)).toMatch(/不写规格或 Phase[\s\S]*build-plan.*用户决定/);
+    expect(step("complex", 15)).toMatch(/不写规格或 Phase[\s\S]*历史 build-plan 已退役[\s\S]*用户决定/);
     expect(pkg.read(route("complex").method).toString()).not.toMatch(/(?<!不派 )spec-maker/);
-    expect(steps("workflows/build-plan/steps.json")[5].step_slug).toBe("spec-plan");
+    expect(steps("skills/legacy/2026-12-14-original/workflows/build-plan/steps.json")[5].step_slug).toBe("spec-plan");
   });
 
   test("规划第 5 步主会话写骨架，方向审处置后第 7 步才派任务作者", () => {
@@ -585,7 +584,7 @@ function splitDispatch(pkg) {
     expect(list[4].skill).toBe("skills/spec-maker/SKILL.md#ordinary-package-work");
     const pipeline = step("small", 5);
     expect(pipeline).toMatch(/缺任一路原件.*当前冷读.*不交卡.*不派开发/);
-    expect(pipeline).toMatch(/skills\/decision-maker\/templates\/cold-read.md.*未参与写作.*轮次/);
+    expect(pipeline).toMatch(/skills\/unit-kernel\/templates\/cold-read.md.*未参与写作.*轮次/);
     expect(pipeline).toMatch(/文件路径.*不带节锚/);
     expect(pipeline).toMatch(/1\.[–-]6\./);
     expect(pipeline).toContain("六问全答出");

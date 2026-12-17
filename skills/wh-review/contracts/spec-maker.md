@@ -52,7 +52,7 @@
 
 ## 与相邻合同的分界
 
-- `contracts/phase.md`：当前 spec-maker 单元分支的主合同，同时承载 build-plan 整体计划分支；当前审查的身份、时点与判据以它为准。
+- `contracts/phase.md`：当前 spec-maker 单元分支的主合同；当前审查的身份、时点与判据以它为准。
 - `contracts/unit-card.md`：单张单元卡；本面审的是「规格增量 + 十一格卡 + 意图」一组，不是一张卡。
 - `contracts/unit-section.md`：任务节；本面不收。
 - 共用十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/references/questions-and-faces.md`；本文件只写本面差异。

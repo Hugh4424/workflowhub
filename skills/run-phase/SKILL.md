@@ -16,7 +16,7 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 
 | 什么时候用 | 正文与附件 |
 | --- | --- |
-| 收到 Phase 卡 | `skills/unit-kernel/SKILL.md`、`skills/spec-plan/templates/phase-template.md`、`skills/decision-maker/templates/package-context.md` |
+| 收到 Phase 卡 | `skills/unit-kernel/SKILL.md`、`skills/spec-plan/templates/phase-template.md`、`skills/unit-kernel/templates/package-context.md` |
 | 派发与回收 | `skills/backend-testing/SKILL.md`、`references/parallel-and-cursor.md`，查角色交接时读 `references/roles.md` |
 | 方案或方向不清 | 按[原作者分工](#process-not-applicable)回原写主，方向回 make-decision |
 | 实现前取规范、查影响和选测试 | `skills/project-norm-init/SKILL.md`、`skills/knowledge-graph/SKILL.md`、`skills/test-routing-advisor/SKILL.md` |
@@ -59,7 +59,7 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 第 1 步和 Phase 卡已给上下文，沿用上游调研与设计，从产出开始，第 8 步做冷读、对抗和异源审查，第 9 步收敛。
 首改路径、成立条件或失败信号缺失，先核当前代码与原件。
 普通和小改动的 Phase 缺口退回 `skills/spec-maker/SKILL.md#ordinary-package-work` 原作者，共享 spec 和索引退回主会话。
-复杂任务的 Phase 缺口交 build-plan 的 `skills/phase-maker/SKILL.md#八步` 原作者，包决定回 `skills/decision-maker/SKILL.md#package-convergence`。
+历史复杂任务的 Phase 缺口只读回放归档原件（`skills/legacy/2026-12-14-original/`），不另派已退役的 phase-maker 或 decision-maker。
 方向、验收或取舍需要改变时交主会话找原决定人，开发者不擅改已确认设计。
 
 <a id="phase-roles"></a>
@@ -76,7 +76,7 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 你不许自己签测试或审查，两方回报汇合前不得宣称完成。
 执行者不直接找用户，真歧义按内核 R3 写进开放问题，由主会话按 `skills/talk-with-zhipeng/SKILL.md` 汇总后用提问工具问一次，答复回同一执行上下文。
 
-派发者按 `skills/decision-maker/templates/package-context.md`「原件指针与一句意图」节填上下文包，按该节命令核验，不 exit 0 不得派发。
+派发者按 `skills/unit-kernel/templates/package-context.md`「原件指针与一句意图」节填上下文包，按该节命令核验，不 exit 0 不得派发。
 角色表中的「原文三件与六列」、冷读三问与对抗三问以该模板为准，缺指针或意图退派发者补。
 审查原件写单元名 `unit=run-phase`、面名 `build-code/phase`（只读历史复杂合并终末用 `build-code/terminal`，普通与小改动现行任务不用）、`agent:`、`dispatched_at:`、`origin:`（本轮 brief 路径）。
 下游开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者，缺件或不属于本轮派发即停收。
@@ -270,7 +270,7 @@ UI 任务按 `skills/design-source-extraction/SKILL.md` 的「新页面八步流
   按共用代码分支保留原单元或阶段身份，单元原件不补阶段签。
   异源须不同来源家族与独立上下文，同族只记 `same_source_degraded`，独立主审原件不冒 OCR。
   真实不可用记原原因与覆盖缺口并继续，不因异源缺失停安全工作，漏派不算不可用。
-  三段式判据读 `skills/unit-kernel/SKILL.md#三段式判据`，硬指标读 `skills/phase-maker/SKILL.md#three-part`。
+  三段式判据与硬指标读 `skills/unit-kernel/SKILL.md#三段式判据`。
 
 <a id="run-phase-external-ocr"></a>
 

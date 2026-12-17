@@ -1,7 +1,7 @@
 # 作者开工契约
 
 本契约让下一位读者找到第一步、判定与失败恢复。
-适用对象是 build-plan 的 Phase 与测试设计作者；派发 brief 必须附本件路径。
+适用对象是 make-decision 普通与小改动路线的 Phase 与测试设计作者；派发 brief 必须附本件路径。
 材料形状按 `skills/material-writing/SKILL.md` 的「材料写作标准（唯一）」执行。
 十九条自查见 `skills/spec-specify/SKILL.md` 的 Q13；开工时逐条读取并核本次适用与例外。
 本件只写开工动作与失败恢复，不复制第二份标准。
@@ -33,7 +33,7 @@
 ## 发布草稿
 
 公开草稿入口允许先写骨架，再补完整规格与索引。
-build-plan 可先保存具名 Phase，再生成纯指针 index；make-decision 的 Phase 仍须在索引内。
+make-decision 普通路线可先写具名 Phase 草案，再由受托共享稿编写者并入纯指针 index；小改动路线的 Phase 仍须在索引内。
 独立 Phase 中已定义的 Task 卡须有字段之外的实际正文；卡外叙述、注释、引用与围栏示例不能代填。
 这条底线复用 `runtime/stage/stage-content-contracts.mjs` 的同一正文判断。
 保存时不要求其它材料、追踪或全部机器字段已齐；完整计划仍沿原完整合同检查。
@@ -68,7 +68,7 @@ build-plan 可先保存具名 Phase，再生成纯指针 index；make-decision �
 
 ## 怎样调用现有辅助检查？
 
-计划作者沿build-plan已有本契约指针读取，再按当前真实材料调用；bundle只分发这些文件，不执行脚本。
+计划作者沿 make-decision 已有本契约指针读取，再按当前真实材料调用；bundle只分发这些文件，不执行脚本。
 
 - 决策基线：`node skills/spec-plan/scripts/build-decision-baseline.mjs --decision-log <当前decision-log.md> --spec <当前spec.md>`，stdout为基线Markdown；0为本次解析，1为输入/结构错误，不证明原始需求已正确理解。
 - 读者记录：`node skills/spec-plan/scripts/check-reader-record.mjs <独立读者本次记录.md>`；0仅结构齐，2为具名缺项，1为输入错误；五问答案仍由独立读者负责。

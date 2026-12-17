@@ -19,7 +19,7 @@ async function fixture(cohort="post") {
  mkdirSync(join(taskPath,"legacy"));const history=Buffer.from("# Historical partial pair\nmissing blue role binding; prior unavailable is not quality passed\n");writeFileSync(join(taskPath,"legacy","history.md"),history);
  return{task,taskPath,taskId,manifestBytes:readFileSync(join(taskPath,"task.json")),facts,history};
 }
-const request={stage:"build-plan",surface:"document",subject_kind:"document",subject:{scope:"owned current material"},materials:{approved_spec:"current ordinary specification"}};
+const request={stage:"make-decision",review_track:"detail",surface:"document",subject_kind:"document",subject:{scope:"owned current material"},materials:{raw_requirement:"req",approved_direction:"current ordinary specification"}};
 const unavailable=()=>({status:"unavailable",outcome:"unavailable",dispatch_state:"blocked_before_dispatch",provider_results:[],findings:[],error:{code:"OWNED_REVIEW_UNAVAILABLE",message:"controlled local fixture, no provider"}});
 it("preserves old partial and malformed pair bytes while a post ordinary review writes only current facts",async()=>{
  const f=await fixture();mkdirSync(join(f.taskPath,"quality","reviews","results"),{recursive:true});

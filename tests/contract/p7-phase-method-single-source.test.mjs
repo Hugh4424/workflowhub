@@ -1,5 +1,5 @@
 // P7 / AC-P7-002 —— ORACLE-P7-PHASE-SOURCE。
-// 只证正文归属：phase-maker 三节方法正文恰一处；三个标识串只命中 phase-maker；
+// 只证正文归属：首卡纵切、首卡回读与未知半径三节方法正文只住 spec-plan；
 // spec-maker 只留两个指定锚的路径指针；其它单元不复制正文。
 // 段落级扫描能抓「不带标题/标识串」的原文复制；整节改写漏检记覆盖限制，交独立读者。
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -9,7 +9,7 @@ import { expect, test } from "vitest";
 const ROOT = resolve(import.meta.dirname, "../..");
 const read = (path) => readFileSync(resolve(ROOT, path), "utf8");
 
-const PHASE = "skills/phase-maker/SKILL.md";
+const PHASE = "skills/spec-plan/SKILL.md";
 const MARKERS = ["P7-METHOD-SLICE", "P7-METHOD-READBACK", "P7-METHOD-RADIUS"];
 const HEADINGS = [
   { heading: "## 首卡纵切", marker: "P7-METHOD-SLICE" },
@@ -17,7 +17,6 @@ const HEADINGS = [
   { heading: "## 未知半径与实现决策", marker: "P7-METHOD-RADIUS" },
 ];
 const OTHERS = [
-  "skills/decision-maker/SKILL.md",
   "skills/task-maker/SKILL.md",
   "skills/run-phase/SKILL.md",
 ];
@@ -74,8 +73,8 @@ test("AC-P7-002 三个标识串全文只命中 phase-maker", () => {
 
 test("AC-P7-002 spec-maker 只两个指定锚的指针，其它单元零正文", () => {
   const spec = read("skills/spec-maker/SKILL.md");
-  expect(spec, "spec-maker 缺 #首卡纵切 指针").toContain("skills/phase-maker/SKILL.md#首卡纵切");
-  expect(spec, "spec-maker 缺 #首卡回读六项与三账 指针").toContain("skills/phase-maker/SKILL.md#首卡回读六项与三账");
+  expect(spec, "spec-maker 缺 #首卡纵切 指针").toContain("skills/spec-plan/SKILL.md#首卡纵切");
+  expect(spec, "spec-maker 缺 #首卡回读六项与三账 指针").toContain("skills/spec-plan/SKILL.md#首卡回读六项与三账");
   expect(spec, "spec-maker 出现了第三个方法指针").not.toContain("#未知半径与实现决策");
   for (const file of OTHERS) {
     const text = read(file);

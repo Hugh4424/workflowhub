@@ -98,7 +98,7 @@ function expectDirectionAndPlanRejected(f, category) {
 describe("ORACLE-SAME-PACKAGE public material consumption", () => {
   it("declares and consumes the same five named material classes at the real workflow steps", () => {
     const decision = JSON.parse(readFileSync(join(ROOT, "workflows/make-decision/steps.json"), "utf8"));
-    const plan = JSON.parse(readFileSync(join(ROOT, "workflows/build-plan/steps.json"), "utf8"));
+    const plan = JSON.parse(readFileSync(join(ROOT, "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json"), "utf8"));
     const convergence = decision.steps.find(step => step.step_id === 9);
     const draft = decision.steps.find(step => step.step_id === 12);
     const firstPlan = plan.steps.find(step => step.step_id === 1);

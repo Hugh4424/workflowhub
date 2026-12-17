@@ -110,9 +110,9 @@ project/task 来自当前认证任务；同一计量窗口只记一次，同阶�
 一张真实 Phase 卡的写卡现场要留下四份执行时捕获，写在任务根 `quality/evidence/authoring/`；它们不是写卡后的补记。
 `target-failure.json` 记目标原因的失败（`argv`、`cwd`、非零 `exit_code`、原始失败签名）；`sample-readable.json` 记验收要用的真实样本路径、`sha256` 与一行「读到什么」；`write-set-conflict.json` 记真实写集/契约检查输出、冲突项与 owner；`problem-pair.json` 记同一 `pair_id`、`command`、`argv`、`cwd`、`input_sha256` 下问题消失的红绿成对件。
 前 3 份各带 `dispatch_id`、`observed_at`、`card_path`，`observed_at` 晚于卡片提交即 `AUTHORING_EVIDENCE_BACKFILLED`；成对件 `input_sha256` 不同或 GREEN 仍带原签名即 `PAIR_NOT_ADJACENT`。
-`workflows/build-plan/steps.json` 的写卡步骤把四份声明为 `required_inputs`；`task-store` 的 `readAuthoringOriginals`／`verifyProblemPair` 读同一份声明并具名拒绝，字段级形状以该声明与读回结果为准。
+历史写卡声明存于 `skills/legacy/2026-12-14-original/workflows/build-plan/steps.json` 的 `required_inputs`；`task-store` 的 `readAuthoringOriginals`／`verifyProblemPair` 读同一份声明并具名拒绝，字段级形状以该声明与读回结果为准。
 完成信号：`readAuthoringOriginals` 与 `verifyProblemPair` 读回 present、gaps 为空。
-下一步：写卡读取面在 build-plan 第 6 步（P8/T022）真实执行，本节只定记录格式与字段，不改模板。
+下一步：历史写卡读取面在 build-plan 第 6 步（P8/T022）真实执行，现役 Phase 写作归 `skills/spec-plan/SKILL.md`，本节只定记录格式与字段，不改模板。
 
 ## 单元模式：单元复盘记录
 

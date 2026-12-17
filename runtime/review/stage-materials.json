@@ -68,40 +68,6 @@
         "per_package_projection"
       ]
     },
-    "build-plan": {
-      "contract": "contracts/phase.md",
-      "problem_order": [
-        "causal_graph",
-        "dependencies",
-        "consumers",
-        "verification",
-        "recovery",
-        "necessity"
-      ],
-      "semantic_fields": [
-        "decision_baseline",
-        "raw_requirement",
-        "approved_spec",
-        "draft_spec",
-        "acceptance_criteria",
-        "draft_plan",
-        "draft_tasks",
-        "phase_authorities",
-        "phase_index",
-        "dependencies",
-        "verification",
-        "ui_applicability",
-        "ui_contract",
-        "component_quality_map",
-        "real_consumer",
-        "state_owner",
-        "typed_view_model",
-        "css_token_owner",
-        "requirement_index",
-        "phase_risk_index",
-        "decision_log"
-      ]
-    },
     "build-code/phase": {
       "contract": "contracts/build-code.md",
       "problem_order": [
@@ -308,62 +274,6 @@
         }
       }
     },
-    "build-plan": {
-      "source_bundle": "none",
-      "required": [
-        "raw_requirement",
-        "approved_spec",
-        "acceptance_criteria",
-        "draft_plan",
-        "draft_tasks",
-        "review_instructions"
-      ],
-      "optional": [
-        "context_map",
-        "evidence_map",
-        "intent_translation",
-        "principle_check",
-        "intent_reconciliation"
-      ],
-      "generated": [
-        "review_instructions",
-        "planning_artifacts"
-      ],
-      "forbidden": [],
-      "profiles": {
-        "post": {
-          "source_bundle": "none",
-          "required": [
-            "decision_baseline",
-            "draft_spec",
-            "acceptance_criteria",
-            "phase_authorities",
-            "phase_index",
-            "review_instructions"
-          ],
-          "optional": [
-            "raw_requirement",
-            "context_map",
-            "evidence_map",
-            "requirement_index",
-            "phase_risk_index",
-            "decision_log",
-            "intent_translation",
-            "principle_check",
-            "intent_reconciliation"
-          ],
-          "generated": [
-            "review_instructions",
-            "planning_artifacts"
-          ],
-          "forbidden": [
-            "approved_spec",
-            "draft_plan",
-            "draft_tasks"
-          ]
-        }
-      }
-    },
     "build-code": {
       "profiles": {
         "phase": {
@@ -466,8 +376,7 @@
         "phase_cards"
       ],
       "stages": [
-        "make-decision",
-        "build-plan"
+        "make-decision"
       ]
     },
     "section": {
@@ -506,82 +415,6 @@
       ],
       "stages": [
         "build-prd"
-      ]
-    },
-    "decision-maker": {
-      "surface": "unit/decision-maker",
-      "contract": "contracts/unit-card.md",
-      "review_contract": "direction",
-      "source_bundle": "none",
-      "required": [
-        "unit_material",
-        "intent_translation",
-        "source_refs",
-        "context_packet",
-        "review_instructions",
-        "principle_check",
-        "principle_source",
-        "principle_text"
-      ],
-      "optional": [
-        "intent_reconciliation"
-      ],
-      "generated": [
-        "review_instructions",
-        "principle_text"
-      ],
-      "forbidden": [
-        "decision_log",
-        "spec",
-        "phase_authorities",
-        "requirement_index",
-        "research",
-        "design",
-        "self_assessment",
-        "execution_research",
-        "execution_design",
-        "phase_cards"
-      ],
-      "stages": [
-        "make-decision"
-      ]
-    },
-    "phase-maker": {
-      "surface": "unit/phase-maker",
-      "contract": "contracts/unit-card.md",
-      "review_contract": "spec-maker",
-      "source_bundle": "none",
-      "required": [
-        "unit_material",
-        "intent_translation",
-        "source_refs",
-        "context_packet",
-        "review_instructions",
-        "principle_check",
-        "principle_source",
-        "principle_text"
-      ],
-      "optional": [
-        "intent_reconciliation"
-      ],
-      "generated": [
-        "review_instructions",
-        "principle_text"
-      ],
-      "forbidden": [
-        "decision_log",
-        "spec",
-        "phase_authorities",
-        "requirement_index",
-        "research",
-        "design",
-        "self_assessment",
-        "execution_research",
-        "execution_design",
-        "phase_cards"
-      ],
-      "stages": [
-        "build-plan"
       ]
     },
     "task-maker": {
@@ -669,90 +502,6 @@
       ],
       "stages": [
         "build-code"
-      ]
-    },
-    "spec-specify": {
-      "surface": "unit/spec-specify",
-      "contract": "contracts/phase.md",
-      "review_contract": "spec-maker",
-      "source_bundle": "none",
-      "stages": [
-        "build-plan"
-      ],
-      "artifact_shape": "text",
-      "bulk_materials": [
-        "unit_material"
-      ],
-      "required": [
-        "unit_material",
-        "intent_translation",
-        "source_refs",
-        "context_packet",
-        "review_instructions",
-        "principle_check",
-        "principle_source",
-        "principle_text"
-      ],
-      "optional": [
-        "intent_reconciliation"
-      ],
-      "generated": [
-        "review_instructions",
-        "principle_text"
-      ],
-      "forbidden": [
-        "decision_log",
-        "spec",
-        "phase_authorities",
-        "requirement_index",
-        "research",
-        "design",
-        "self_assessment",
-        "execution_research",
-        "execution_design",
-        "phase_cards"
-      ]
-    },
-    "spec-plan": {
-      "surface": "unit/spec-plan",
-      "contract": "contracts/phase.md",
-      "review_contract": "spec-maker",
-      "source_bundle": "none",
-      "stages": [
-        "build-plan"
-      ],
-      "artifact_shape": "plan",
-      "bulk_materials": [
-        "unit_material"
-      ],
-      "required": [
-        "unit_material",
-        "intent_translation",
-        "source_refs",
-        "context_packet",
-        "review_instructions",
-        "principle_check",
-        "principle_source",
-        "principle_text"
-      ],
-      "optional": [
-        "intent_reconciliation"
-      ],
-      "generated": [
-        "review_instructions",
-        "principle_text"
-      ],
-      "forbidden": [
-        "decision_log",
-        "spec",
-        "phase_authorities",
-        "requirement_index",
-        "research",
-        "design",
-        "self_assessment",
-        "execution_research",
-        "execution_design",
-        "phase_cards"
       ]
     },
     "spec-prd": {

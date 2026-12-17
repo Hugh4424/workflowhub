@@ -13,7 +13,7 @@ afterEach(() => { while (roots.length) rmSync(roots.pop(), { recursive: true, fo
 function input() {
   const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "wh-review-simple-e2e-")));
   roots.push(attachmentRoot);
-  return { stage: "build-plan", materials: { raw_requirement:"owned requirement",approved_spec:"current bytes",acceptance_criteria:"AC-1: behavior",draft_plan:"owned implementation",draft_tasks:"T001: behavior" } };
+  return { stage: "make-decision", review_track: "detail", materials: { raw_requirement:"owned requirement",approved_direction:"current bytes",draft_spec_or_acceptance:"AC-1: behavior" } };
 }
 
 describe("simple review transport and recovery facts", () => {
@@ -26,7 +26,7 @@ describe("simple review transport and recovery facts", () => {
 
   it("records malformed provider output as a provider failure while retaining valid sibling findings", async () => {
     const request=input();
-    const entries=providerMaterialEntries(request);const index=entries.findIndex(([key])=>key==="approved_spec");const findingPath=providerMaterialPath("approved_spec",index,request.materials.approved_spec);
+    const entries=providerMaterialEntries(request);const index=entries.findIndex(([key])=>key==="approved_direction");const findingPath=providerMaterialPath("approved_direction",index,request.materials.approved_direction);
     const result = await runSimpleReview(request, {
       loadConfig: () => ({ whReview: {}, config: "/unused/config.json", attachmentRoot: roots.at(-1), command: ["unused"] }),
       resolveRoute: () => ({ initial: ["model-a", "model-b"], mode: "single_round" }),
@@ -34,11 +34,11 @@ describe("simple review transport and recovery facts", () => {
       client: { async runGroup() {
         return { runtimeId: "runtime", outcome: "partial", providers: [
           { provider: "model-a", status: "completed", identity: { provider: "model-a" }, error: null, output: "not-json", timing: null, usage: null },
-          { provider: "model-b", status: "completed", identity: { provider: "model-b" }, error: null, output: JSON.stringify({ findings: [{ severity: "minor", path: findingPath, line: 1, issue: "gap", root_cause:"current bytes omit behavior", recommendation: "fix", evidence_kind:"direct", evidence:"current bytes" }] }), timing: null, usage: null },
+          { provider: "model-b", status: "completed", identity: { provider: "model-b" }, error: null, output: JSON.stringify({ findings: [{ severity: "minor", path: findingPath, line: 1, lens: "delivery", issue: "gap", root_cause:"current bytes omit behavior", recommendation: "fix", evidence_kind:"direct", evidence:"current bytes" }] }), timing: null, usage: null },
         ] };
       } },
     });
-    expect(result).toMatchObject({ status: "available", provider_results: [{ status: "failed", error: { code: "OUTPUT_INVALID" } }, { status: "completed" }] });
+    expect(result).toMatchObject({ status: "available-with-failures", provider_results: [{ status: "failed", error: { code: "OUTPUT_INVALID" } }, { status: "completed" }] });
     expect(result.findings).toHaveLength(1);
   });
 

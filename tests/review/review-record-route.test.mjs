@@ -96,7 +96,7 @@ describe("ordinary review request/result lifecycle",()=>{
     const priorFacts=Buffer.from('{"record_kind":"stage","stage":"build-plan","review_result_ref":"quality/reviews/original-whole.json"}\n');
     writeFileSync(join(f.task.taskPath,"facts.jsonl"),priorFacts);
     const entered=new Promise(resolve=>enterFirst=resolve),release=new Promise(resolve=>releaseFirst=resolve);
-    const unit=body=>({stage:"build-plan",activation_cohort:"post",surface:"unit/phase-maker",materials:{unit:"phase-maker",unit_material:body,intent_translation:"one intent",source_refs:["spec.md#intent"],context_packet:"one source"}});
+    const unit=body=>({stage:"make-decision",review_track:"detail",surface:"unit/card",materials:{unit:"card",unit_material:body,intent_translation:"one intent",source_refs:["spec.md#intent"],context_packet:"one source"}});
     const rawA="first card original",rawB="second card original";
     const first=record(f,async(_input,{onProviderOutput})=>{enterFirst();await release;const ref=await onProviderOutput({provider:"codex/owned",output:rawA});return result({provider_results:[member("codex/owned",{status:"failed",raw_output_ref:ref,error:{code:"OWNED_FAILED",message:"first"}})]});},unit("# Phase P1\nFirst actual card"));
     await entered;
@@ -113,7 +113,7 @@ describe("ordinary review request/result lifecycle",()=>{
   it("UNIT-SAME-OBJECT protects duplicate actual cards even when caller labels differ",async()=>{
     const f=await fixture();let enter,finish,calls=0;
     const ready=new Promise(resolve=>enter=resolve),release=new Promise(resolve=>finish=resolve);
-    const input={stage:"build-plan",activation_cohort:"post",surface:"unit/card",materials:{unit:"card",unit_material:"# Phase P1\nSame actual reviewed object",intent_translation:"intent",source_refs:["spec.md"],context_packet:"context"}};
+    const input={stage:"make-decision",review_track:"detail",surface:"unit/card",materials:{unit:"card",unit_material:"# Phase P1\nSame actual reviewed object",intent_translation:"intent",source_refs:["spec.md"],context_packet:"context"}};
     const first=record(f,async()=>{calls++;enter();await release;return result();},input);
     await ready;
     try {await expect(record(f,async()=>{calls++;return result();},{...input,subject:{label:"different caller label"}},{lockWaitMs:0})).rejects.toMatchObject({code:"LOCK_HELD",exitCode:75});expect(calls).toBe(1);}

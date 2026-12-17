@@ -1,6 +1,6 @@
 # 单元审查协议：角色、上下文与归并
 
-本文件承接 `skills/unit-kernel/SKILL.md` 的审查角色与终审分界，给 make-decision、build-prd、build-plan、build-code 四个阶段的执行者读。
+本文件承接 `skills/unit-kernel/SKILL.md` 的审查角色与终审分界，给 make-decision、build-code 与只读历史阶段的执行者读。
 规则判据只在内核；本文件只说明谁读什么、怎样独立、怎样归并，以及四个全文范围的边界。
 
 ## 五个设计角色

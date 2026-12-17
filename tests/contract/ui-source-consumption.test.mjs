@@ -10,26 +10,26 @@ describe('ORACLE-METHOD-CONSUMPTION actual method and package seams',()=>{
   it('workflow retains three-source UI packages and routes both models to current prototype consumption',()=>{
     const decision=read('workflows/make-decision/SKILL.md');
     for(const value of ['raw_requirement','project_inventory','planned_or_changed_frontend_fact','状态×视口'])expect(decision).toContain(value);
-    const plan=read('workflows/build-plan/SKILL.md');
+    const plan=read('skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md');
     for(const value of ['有稿','无稿','独立设计审查','当前展示答复','specs/<task>/prototype/'])expect(plan).toContain(value);
     expect(read('workflows/build-code/SKILL.md')).toContain('批准原型');
   });
   it('real package resolver loads each new skill rather than only a catalog name',()=>{
     for(const name of ['ui-copy-discipline','figma-make-prompt']){
       const dep={name,path:`skills/${name}/SKILL.md`};
-      expect(()=>resolveSkillPackage({packageRoot:process.cwd(),manifestPath:'workflows/build-plan/skill-deps.yaml',dependency:dep}),name).not.toThrow();
-      const payload=resolveSkillPackage({packageRoot:process.cwd(),manifestPath:'workflows/build-plan/skill-deps.yaml',dependency:dep});
+      expect(()=>resolveSkillPackage({packageRoot:process.cwd(),manifestPath:'workflows/make-decision/skill-deps.yaml',dependency:dep}),name).not.toThrow();
+      const payload=resolveSkillPackage({packageRoot:process.cwd(),manifestPath:'workflows/make-decision/skill-deps.yaml',dependency:dep});
       expect(payload.resolved_bundle_paths).toHaveLength(1);
       expect(read(payload.resolved_skill_path).length).toBeGreaterThan(200);
     }
   });
   it('resolver surfaces an unreadable declared payload on the real production path',()=>{
     const root=mkdtempSync(join(tmpdir(),'c05-package-input-'));
-    try{mkdirSync(join(root,'skills/example'),{recursive:true});mkdirSync(join(root,'workflows/build-plan'),{recursive:true});
-      writeFileSync(join(root,'workflows/build-plan/skill-deps.yaml'),'stage: build-plan\n');
+    try{mkdirSync(join(root,'skills/example'),{recursive:true});mkdirSync(join(root,'workflows/make-decision'),{recursive:true});
+      writeFileSync(join(root,'workflows/make-decision/skill-deps.yaml'),'stage: make-decision\n');
       writeFileSync(join(root,'skills/example/SKILL.md'),'# controlled filesystem input');
       writeFileSync(join(root,'skills/example/skill-bundle.json'),JSON.stringify({schema_version:1,skill:'example',files:['SKILL.md'],sources:[]}));
-      const input={packageRoot:root,manifestPath:'workflows/build-plan/skill-deps.yaml',dependency:{name:'example',path:'skills/example/SKILL.md'}};
+      const input={packageRoot:root,manifestPath:'workflows/make-decision/skill-deps.yaml',dependency:{name:'example',path:'skills/example/SKILL.md'}};
       expect(resolveSkillPackage(input).resolved_bundle_paths).toHaveLength(1);
       unlinkSync(join(root,'skills/example/SKILL.md'));expect(()=>resolveSkillPackage(input)).toThrow(/ENOENT/);
     }finally{rmSync(root,{recursive:true,force:true});}

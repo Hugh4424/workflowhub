@@ -7,6 +7,7 @@ import yaml from "js-yaml";
 import { afterEach, describe, expect, it } from "vitest";
 import { ReviewProviderClient } from "../review-provider-client.mjs";
 import { createSimpleReviewPacket, rehydrateProviderInput, runSimpleReview, serializeProviderInput, validateProviderResultsAgainstSelection } from "../simple-review-runner.mjs";
+import { buildReviewMaterials, validateBuildPlanRequest } from "../review-materials.mjs";
 
 const root = join(import.meta.dirname, "..", "..", "..");
 const projectRoot = join(root, "..");
@@ -184,51 +185,59 @@ describe("simple wh-review contracts", () => {
     expect(calls).toEqual([]);
   });
 
-  it("seals post build-plan Phase files separately through the public packet", () => {
+  it("validates and seals spec-maker Phase bodies inside the complete unit_material carrier", () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "workflowhub-post-phase-review-")));
     temporaryRoots.push(attachmentRoot);
-    const materials = {
-      raw_requirement: "R-001 original result",
-      draft_spec: "# Spec\nFR-DEMO-001 and AC-DEMO-001",
-      acceptance_criteria: "AC-DEMO-001",
+    const unit_material = {
+      spec: "# Spec\nFR-DEMO-001 and AC-DEMO-001",
       phase_index: "## Execution Index\n\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/demo.mjs | none | build-code |\n",
       phase_authorities: { "phases/P1.md": "# Phase P1 — behavior\n\n## L0\nOutcome\n## L1\nContract\n## L2\nReference\n" },
     };
-    const packet = createSimpleReviewPacket({ stage: "build-plan", activation_cohort: "post", materials });
-    expect(packet.activation_cohort).toBe("post");
-    const restored = rehydrateProviderInput(serializeProviderInput({
-      packet, hostProvider: "codex", providers: ["other/model"], reviewMode: "single_round",
-    }), attachmentRoot);
+    const materials = {
+      unit: "spec-maker",
+      unit_material,
+      intent_translation: "R-001 original result",
+      source_refs: ["spec.md#intent"],
+      context_packet: "context",
+    };
+    const packet = createSimpleReviewPacket({ stage: "make-decision", review_track: "detail", materials });
+    expect(packet.stage).toBe("make-decision");
+    expect(packet.materials.map(entry => entry.key)).toContain("unit_material");
+    expect(() => validateBuildPlanRequest({
+      stage: "make-decision", review_track: "detail",
+      materials: { ...materials, unit_material: { ...unit_material, phase_authorities: {} } },
+    })).toThrow(/MATERIAL_INCOMPLETE|phase_authorities/i);
+    const built = buildReviewMaterials({ attachmentRoot, stage: "make-decision", reviewTrack: "detail", materials });
     try {
-      expect(typeof restored.materials.materialId).toBe("string");
-      expect(restored.materials.materialId).toBeTruthy();
-      expect(restored.materials.deliveryManifest.map(({ path }) => path)).toContain("requirements/phases/P1.md");
-      expect(restored.materials.deliveryManifest.map(({ path }) => path)).not.toContain("materials/05-phase_authorities.json");
-      expect(readFileSync(join(restored.materials.bundleRoot, "requirements/phases/P1.md"), "utf8"))
-        .toBe(materials.phase_authorities["phases/P1.md"]);
-    } finally { restored.materials.dispose(); }
-    expect(() => createSimpleReviewPacket({
-      stage: "build-plan", activation_cohort: "post",
-      materials: { ...materials, phase_authorities: {} },
-    })).toThrow(/MATERIAL_INCOMPLETE.*Phase/i);
+      expect(built.deliveryManifest.map(({ path }) => path)).toContain("contracts/phase.md");
+      expect(built.deliveryManifest.map(({ path }) => path)).toContain("review-instructions.md");
+    } finally { built.dispose(); }
+    const codePacket = buildReviewMaterials({ attachmentRoot, stage: "build-code", materials: { approved_spec: "spec", acceptance_criteria: "AC-1", test_evidence: "tests" } });
+    try {
+      expect(codePacket.deliveryManifest.map(({ path }) => path)).toEqual(expect.arrayContaining(["skills/review/SKILL.md", "skills/simplicity-guard/SKILL.md"]));
+    } finally { codePacket.dispose(); }
   });
 
-  it("blocks post build-plan review before provider dispatch when a Phase is missing", async () => {
+  it("blocks spec-maker review before provider dispatch when a Phase is missing", async () => {
     const selection = selectionFor(["other/model"]);
     const calls = [];
     const result = await runSimpleReview({
-      stage: "build-plan", activation_cohort: "post", host_provider: "codex", preflight: true,
+      stage: "make-decision", review_track: "detail", host_provider: "codex", preflight: true,
       materials: {
-        raw_requirement: "R-001", draft_spec: "# Spec", acceptance_criteria: "AC-001",
-        phase_index: "## Execution Index\n\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/demo.mjs | none | build-code |\n",
-        phase_authorities: {},
+        unit: "spec-maker",
+        unit_material: {
+          spec: "# Spec",
+          phase_index: "## Execution Index\n\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/demo.mjs | none | build-code |\n",
+          phase_authorities: {},
+        },
+        intent_translation: "R-001", source_refs: ["spec.md#intent"], context_packet: "context",
       },
     }, runnerDependencies({ selection, calls }));
     expect(result).toMatchObject({ status: "unavailable", dispatch_state: "blocked_before_dispatch", provider_attempts: 0, error: { code: "MATERIAL_INCOMPLETE" } });
     expect(calls).toEqual([]);
   });
 
-  it("dispatches the public post build-plan packet with real Phase paths", async () => {
+  it("dispatches the public spec-maker packet with complete unit_material", async () => {
     const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), "workflowhub-post-phase-dispatch-")));
     temporaryRoots.push(attachmentRoot);
     const selection = selectionFor(["other/model"]);
@@ -240,15 +249,19 @@ describe("simple wh-review contracts", () => {
       return reviewGroup(selection, JSON.stringify({ findings: [] }));
     } };
     const result = await runSimpleReview({
-      stage: "build-plan", activation_cohort: "post", host_provider: "codex",
+      stage: "make-decision", review_track: "detail", host_provider: "codex",
       materials: {
-        raw_requirement: "R-001", draft_spec: "# Spec", acceptance_criteria: "AC-001",
-        phase_index: "## Execution Index\n\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/demo.mjs | none | build-code |\n",
-        phase_authorities: { "phases/P1.md": "# Phase P1 — behavior\n## L0\nOutcome\n## L1\nContract\n## L2\nReference\n" },
+        unit: "spec-maker",
+        unit_material: {
+          spec: "# Spec",
+          phase_index: "## Execution Index\n\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| P1 | phases/P1.md | phase-p1 | src/demo.mjs | none | build-code |\n",
+          phase_authorities: { "phases/P1.md": "# Phase P1 — behavior\n## L0\nOutcome\n## L1\nContract\n## L2\nReference\n" },
+        },
+        intent_translation: "R-001", source_refs: ["spec.md#intent"], context_packet: "context",
       },
     }, dependencies);
-    expect(delivered).toContain("requirements/phases/P1.md");
-    expect(delivered).not.toEqual(expect.arrayContaining([expect.stringMatching(/phase_authorities\.json$/)]));
+    expect(delivered).toContain("contracts/phase.md");
+    expect(delivered).toContain("review-instructions.md");
     expect(result.status).toBe("available");
     expect(result.material_id).toMatch(/^[0-9a-f]{64}$/);
   });
@@ -439,7 +452,7 @@ describe("simple wh-review contracts", () => {
       expect(reviewerSkills, executionSkill).not.toContain(executionSkill);
 
     expect(plan.stages).not.toHaveProperty("build-spec");
-    for(const stage of ["build-plan","build-code","build-code/terminal"])expect(plan.stages[stage].required_skills.length).toBeGreaterThan(0);
+    for(const stage of ["build-code","build-code/terminal"])expect(plan.stages[stage].required_skills.length).toBeGreaterThan(0);
 
   });
 
@@ -460,24 +473,16 @@ describe("simple wh-review contracts", () => {
       return end < 0 ? body : body.slice(0, end);
     };
     const assertWh = (text) => {
-      expect(text).toContain("wh-review 执行 make-decision 方向/细节、build-plan 合并及 build-prd 文档审查");
-      expect(text).toContain("低风险独立子代理");
-      expect(text).toContain("高风险或影响说不清外部 OCR");
-      expect(text).toContain("build-code 终末整卡固定外部 OCR 全审");
-      expect(text).toContain("每次代码调用读取本文件 Long-review 等待方法，不因此改用 wh-review 执行");
+      expect(text).toContain("代码审由一位独立审查者在同一冻结 packet 读 review 与 simplicity-guard");
+      expect(text).toContain("按风险选独立子代理或 **OCR**");
+      expect(text).toContain("references/code-entry-and-long-review.md#long-review-host-convention");
       expect(text).toContain("workflows/build-code/SKILL.md");
-      expect(text).toContain("workflows/build-code/SKILL.md#最后-phase终末承接");
-      for (const wording of ["不换执行者", "同源补充轴", "独立执行", "与 OCR 可用性无关", "保留检测输出与原始失败"])
+      for (const wording of ["同一冻结 packet", "独立执行", "与 OCR 可用性无关"])
         expect(text).toContain(wording);
-      const waiting = section(text, "Long-review host convention");
-      expect(waiting).toContain("一个连续 activation 承接一个同步请求");
-      expect(waiting).toContain("全部真实 provider 终态且正常已启动请求的正式记录可读，才 final 交付");
-      expect(waiting).toContain("单来源完成不算整轮完成；失败/取消也算终态");
-      expect(waiting).toContain("启动失败或未知 job 使正式记录无法取得时，按真实失败/unavailable 交付");
     };
     const assertPolicy = (policy) => {
       expect(typeof policy).toBe("string");
-      for (const wording of ["命令不存在（ENOENT）或版本低于1.12.9", "不换执行者", "同源补充轴", "独立执行", "与 OCR 可用性无关", "unavailable/unknown", "保留检测输出与原始失败", "版本检测其它错误不推断未安装", "已装 OCR 失败、超时、取消", "不把不可用写成空 findings"])
+      for (const wording of ["命令不存在（ENOENT）或版本低于1.12.9", "不换执行者", "同源审查者", "独立执行", "与 OCR 可用性无关", "unavailable/unknown", "保留检测输出与原始失败", "版本检测其它错误不推断未安装", "已装 OCR 失败、超时、取消", "不把不可用写成空 findings"])
         expect(policy).toContain(wording);
       expect(policy).not.toMatch(/才由|才用|才允许|回退/);
     };
@@ -506,7 +511,7 @@ describe("simple wh-review contracts", () => {
     expect(() => assertPolicy(undefined)).toThrow();
   });
 
-  it("validates the real stage matrix and protects blind direction fields",()=>{const matrix=readJson(join(runtimeReviewRoot,"stage-materials.json"));const validate=validator("stage-materials.schema.json");expect(validate(matrix),JSON.stringify(validate.errors)).toBe(true);const direction=matrix.stages["make-decision"].tracks.direction;const reveal=["current_selection","alternatives","selection_rationale","key_assumptions"];expect(direction.required).toEqual(expect.arrayContaining(["raw_requirement","research_context","objective_facts","convergence_outline",...reveal]));expect(direction.required.indexOf("research_context")).toBe(direction.required.indexOf("raw_requirement")+1);expect(direction.forbidden).not.toContain("research_context");expect(matrix.surfaces["make-decision/direction"].semantic_fields).toContain("research_context");expect(direction.optional).toEqual(expect.arrayContaining(["independent_reconstruction","direction_flow"]));for(const key of reveal)expect(direction.optional).not.toContain(key);expect(direction.forbidden).toEqual(expect.arrayContaining(["proposed_solution","decision_log","spec","plan","changes_diff"]));expect(matrix.stages["build-code"].profiles).not.toHaveProperty("integration");expect(matrix.stages["build-plan"].profiles.post.required).toEqual(expect.arrayContaining(["draft_spec","phase_authorities","phase_index"]));expect(matrix.stages["build-code"].profiles.terminal.required).toEqual(expect.arrayContaining(["changed_files","implementation_assessment","test_context","open_risks"]));const detail=matrix.stages["make-decision"].tracks.detail;for(const key of["requirement_index","per_package_projection"]){expect(detail.optional).toContain(key);expect(detail.required).not.toContain(key);expect(detail.forbidden).not.toContain(key);expect(matrix.surfaces["make-decision/detail"].semantic_fields).toContain(key);}const post=matrix.stages["build-plan"].profiles.post;for(const key of["requirement_index","phase_risk_index","decision_log"]){expect(post.optional).toContain(key);expect(post.required).not.toContain(key);expect(post.forbidden).not.toContain(key);expect(matrix.surfaces["build-plan"].semantic_fields).toContain(key);}const prd=matrix.non_stage.build_prd;expect(prd.required).not.toContain("raw_requirement");expect(prd.optional).toContain("raw_requirement");expect(prd.required).not.toContain("source_facts");expect(prd.optional).toContain("source_facts");expect(prd.forbidden).not.toContain("raw_requirement");expect(matrix.surfaces["build-prd"].semantic_fields).toContain("raw_requirement");});
+  it("validates the real stage matrix and protects blind direction fields",()=>{const matrix=readJson(join(runtimeReviewRoot,"stage-materials.json"));const validate=validator("stage-materials.schema.json");expect(validate(matrix),JSON.stringify(validate.errors)).toBe(true);const direction=matrix.stages["make-decision"].tracks.direction;const reveal=["current_selection","alternatives","selection_rationale","key_assumptions"];expect(direction.required).toEqual(expect.arrayContaining(["raw_requirement","research_context","objective_facts","convergence_outline",...reveal]));expect(direction.required.indexOf("research_context")).toBe(direction.required.indexOf("raw_requirement")+1);expect(direction.forbidden).not.toContain("research_context");expect(matrix.surfaces["make-decision/direction"].semantic_fields).toContain("research_context");expect(direction.optional).toEqual(expect.arrayContaining(["independent_reconstruction","direction_flow"]));for(const key of reveal)expect(direction.optional).not.toContain(key);expect(direction.forbidden).toEqual(expect.arrayContaining(["proposed_solution","decision_log","spec","plan","changes_diff"]));expect(matrix.stages).not.toHaveProperty("build-plan");expect(matrix.stages["build-code"].profiles).not.toHaveProperty("integration");expect(matrix.stages["build-code"].profiles.terminal.required).toEqual(expect.arrayContaining(["changed_files","implementation_assessment","test_context","open_risks"]));const detail=matrix.stages["make-decision"].tracks.detail;for(const key of["requirement_index","per_package_projection"]){expect(detail.optional).toContain(key);expect(detail.required).not.toContain(key);expect(detail.forbidden).not.toContain(key);expect(matrix.surfaces["make-decision/detail"].semantic_fields).toContain(key);}const prd=matrix.non_stage.build_prd;expect(prd.required).not.toContain("raw_requirement");expect(prd.optional).toContain("raw_requirement");expect(prd.required).not.toContain("source_facts");expect(prd.optional).toContain("source_facts");expect(prd.forbidden).not.toContain("raw_requirement");expect(matrix.surfaces["build-prd"].semantic_fields).toContain("raw_requirement");});
 
   it("removes retired mini-task matrix, plan and contract assets", () => {
     const matrix=readJson(join(runtimeReviewRoot,"stage-materials.json"));
@@ -535,7 +540,7 @@ describe("simple wh-review contracts", () => {
 
   it("keeps actual stage contracts packet-only and findings advisory",()=>{
     const assertPolicy=contract=>{expect(contract).toBeDefined();expect(contract).toContain("findings");expect(contract).toMatch(/bundle|packet|包内/);expect(contract).toMatch(/unavailable|不可用/);expect(contract).toMatch(/不.*(?:完成|通过)|不是.*门/);expect(contract).toContain("宿主");};
-    for(const stage of ["make-decision","build-plan","build-code"])assertPolicy(readFileSync(join(root,"wh-review/contracts",stage+".md"),"utf8"));
+    for(const stage of ["make-decision","build-code"])assertPolicy(readFileSync(join(root,"wh-review/contracts",stage+".md"),"utf8"));
     const method=readFileSync(join(root,"wh-review/contracts/build-code.md"),"utf8");
     const terminal=method.split("## review_scope=terminal — 终末完整合同\n")[1];
     assertPolicy(terminal);

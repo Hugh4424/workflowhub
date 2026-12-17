@@ -16,7 +16,7 @@ direction 轨输入由 `skills/wh-review/scripts/review-materials.mjs` 的 `vali
 - `alternatives`＋`selection_rationale`：被否候选与否决理由。
 - `key_assumptions`：会推翻当前方向的假设。
 
-同一请求带被审大纲的可回读 ref＋sha256。这四份揭示材料在 reveal 前不交付，但缺失它们不是“可选的简化”，而是请求不完整：公共审查入口直接失败并报“方向审查缺少揭示材料，challenge 无法执行”，不静默降级成盲审或省略 reveal。缺失或为空的必填材料、同轨非法 key 明确抛错；此轨不比较 decision-log 字节。detail 与 build-plan 的公开审查入口（`runSimpleReview`）在建包前执行同一拦截：任一 required 键缺失或为空、或调用方键全部不在本轨 allowlist 时，入口报 MATERIAL_INCOMPLETE 并列缺失键与 legal keys。只有直接调用裸建包入口 `buildReviewMaterials` 时，缺料才只写进 `review-instructions.md` 的 “Supplied material is incomplete”；那行只是包内事实，不得据此派发、记 available 或进入 finding 处置。审查记录若 `material_coverage.read` 为空且 `undetermined` 覆盖全部材料，不得记 available，记 unavailable 并写缺键。
+同一请求带被审大纲的可回读 ref＋sha256。这四份揭示材料在 reveal 前不交付，但缺失它们不是“可选的简化”，而是请求不完整：公共审查入口直接失败并报“方向审查缺少揭示材料，challenge 无法执行”，不静默降级成盲审或省略 reveal。缺失或为空的必填材料、同轨非法 key 明确抛错；此轨不比较 decision-log 字节。detail 的公开审查入口（`runSimpleReview`）在建包前执行同一拦截：任一 required 键缺失或为空、或调用方键全部不在本轨 allowlist 时，入口报 MATERIAL_INCOMPLETE 并列缺失键与 legal keys。只有直接调用裸建包入口 `buildReviewMaterials` 时，缺料才只写进 `review-instructions.md` 的 “Supplied material is incomplete”；那行只是包内事实，不得据此派发、记 available 或进入 finding 处置。审查记录若 `material_coverage.read` 为空且 `undetermined` 覆盖全部材料，不得记 available，记 unavailable 并写缺键。
 
 规划方向审记录必须带 `request.subject.planning_binding`：确认 ref、确认文件 sha256、大纲 ref 与大纲 sha256；版本不符即具名拒绝且不派 provider，记录里两个摘要须与确认原件、被审大纲字节相等。
 

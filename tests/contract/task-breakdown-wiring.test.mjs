@@ -29,7 +29,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ENTRY_FILES = [
   "workflows/make-decision/SKILL.md",
-  "workflows/build-plan/SKILL.md",
+  "skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md",
 ];
 const FLOW_FILES = {
   small: {
@@ -56,14 +56,6 @@ const ROOT_SKILL_STEPS = [
     researchSlug: "research-and-diverge",
     order: "research-before-breakdown",
     designated: "make-decision:4",
-  },
-  {
-    stage: "build-plan",
-    file: "workflows/build-plan/steps.json",
-    translationSlug: "read-current-materials",
-    researchSlug: "conditional-light-research",
-    order: "breakdown-before-research",
-    designated: "build-plan:1",
   },
 ];
 const SKILL_DIR = "skills/task-breakdown";
@@ -256,7 +248,7 @@ test("A6 catalog／reuse／bundle 三处登记合规", () => {
   const block = catalog.slice(start, next < 0 ? undefined : next);
   assert.match(block, /^    path: skills\/task-breakdown\/SKILL\.md$/mu, "catalog path 必须是 skills/task-breakdown/SKILL.md");
   assert.match(block, /^    status: native$/mu, "catalog status 必须是 native");
-  assert.match(block, /^    used_by_stages: \[make-decision, build-plan\]$/mu, "catalog used_by_stages 必须是现役阶段数组");
+  assert.match(block, /^    used_by_stages: \[make-decision\]$/mu, "catalog used_by_stages 必须是现役阶段数组");
   assert.match(block, /^    dependency_closure: \[\]$/mu, "catalog dependency_closure 必须是数组（此处空）");
 
   const reuse = read("skills/reuse-registry.md");

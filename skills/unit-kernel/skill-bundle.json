@@ -10,6 +10,8 @@
     "references/wiring.md",
     "references/migration.md",
     "references/review-budget.md",
+    "templates/package-context.md",
+    "templates/cold-read.md",
     "scripts/check-unit-kernel.mjs"
   ]
 }

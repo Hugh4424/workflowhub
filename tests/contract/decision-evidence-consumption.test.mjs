@@ -999,13 +999,13 @@ describe("ORACLE-P2-BLOB-BINDING frozen Git object binding", () => {
 // only judges shape and binding; whether the review was good enough is a human
 // read. This controlled fixture proves the checks can fail; it does not stand in
 // for the real three roles, the real reply or the real card version.
-const P3_VALIDATOR = join(ROOT, "skills/decision-maker/scripts/validate-card.mjs");
-const P3_STATUS = join(ROOT, "skills/decision-maker/scripts/status.mjs");
+const P3_VALIDATOR = join(ROOT, "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/validate-card.mjs");
+const P3_STATUS = join(ROOT, "skills/legacy/2026-12-14-original/skills/decision-maker/scripts/status.mjs");
 const P3_QUOTE = "行为看实际页面，排版验收要求截图（推荐）";
 const P3_CALL = "call_controlled_p3_0001";
 
 function p3CardBody({ header = "| 格 | 内容 |\n| --- | --- |\n" } = {}) {
-  const template = readFileSync(join(ROOT, "skills/decision-maker/templates/card.md"), "utf8");
+  const template = readFileSync(join(ROOT, "skills/legacy/2026-12-14-original/skills/decision-maker/templates/card.md"), "utf8");
   const table = template.slice(template.indexOf("| 格 |"), template.indexOf("## 卡末"));
   const rows = table
     .split("\n")

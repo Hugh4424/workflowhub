@@ -577,7 +577,7 @@ export function readCurrentStageFindingDispositionSummary(taskRoot,{taskId,stage
 // refuse by name; they never invent a record, rewrite a historical byte or act
 // as a second progress ledger. Consumers: the dispatch brief reader (P8/T023),
 // the one publish entry (safe-write.appendRecord), the declared-step evidence
-// writer and the build-plan authoring reader (P8/T022).
+// writer and the archived build-plan authoring reader (P8/T022).
 // ---------------------------------------------------------------------------
 const UNIT_REFLECTION_DIR = "quality/evidence/reflection";
 const COST_LEDGER_REF = "main-agent-cost.md";
@@ -915,12 +915,13 @@ export async function assertStageHandoffPublish({ taskRoot, taskId, stage, bytes
 
 // ---------------------------------------------------------------------------
 // P9/T034 — the authoring originals and the problem-disappearance / adjacent
-// failure pair. The declaration lives in workflows/build-plan/steps.json; these
+// failure pair. The declaration lives in the archived build-plan steps.json; these
 // readers consume that declaration, so a missing declaration is itself a named
 // refusal instead of a silent pass.
 // ---------------------------------------------------------------------------
+const ARCHIVED_BUILD_PLAN_STEPS_URL = new URL("../../skills/legacy/2026-12-14-original/workflows/build-plan/steps.json", import.meta.url);
 function buildPlanSpecStep() {
-  const manifest = JSON.parse(readFileSync(new URL("../../workflows/build-plan/steps.json", import.meta.url), "utf8"));
+  const manifest = JSON.parse(readFileSync(ARCHIVED_BUILD_PLAN_STEPS_URL, "utf8"));
   const step = (manifest.steps ?? []).find((item) => item?.step_slug === "spec-plan") ?? null;
   return { manifest, step };
 }
@@ -951,7 +952,7 @@ function cardSubmittedAt(root, cardPath) {
 export async function readAuthoringOriginals({ taskPath, taskId } = {}) {
   const identity = assertRoot(taskPath, taskId);
   const declaration = authoringDeclaration();
-  if (!declaration.step) throw p9Error("AUTHORING_EVIDENCE_MISSING", "workflows/build-plan/steps.json 没有写卡步骤（spec-plan）；缺声明即缺证据（owner＝phase9-dev）");
+  if (!declaration.step) throw p9Error("AUTHORING_EVIDENCE_MISSING", "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json 没有写卡步骤（spec-plan）；缺声明即缺证据（owner＝phase9-dev）");
   const declared = declaration.originals;
   const missingKinds = AUTHORING_ORIGINAL_KINDS.filter((kind) => !declared.some((ref) => ref.includes(kind)));
   if (!declared.length || missingKinds.length) {

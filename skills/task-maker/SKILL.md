@@ -35,7 +35,7 @@ description: 一个任务怎么切与怎么写：接手前核三件、六字段�
 | 件 | 什么时候用 | 不读会怎样 |
 | --- | --- | --- |
 | `skills/unit-kernel/references/review-protocol.md` | 审查协议（第 5 步与双路审） | 写到那一步才发现没有模板，得回头找 |
-| `skills/decision-maker/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
+| `skills/unit-kernel/templates/package-context.md` | 上下文包模板（派发前必填） | 写到那一步才发现没有模板，得回头找 |
 | `skills/spec-prd/templates/planning-prd-template.md` | 规划 prd 模板 | 写到那一步才发现没有模板，得回头找 |
 | `skills/spec-prd/templates/prd-template.md` | 旧 build-prd 同稿模板 | 写到那一步才发现没有模板，得回头找 |
 | `skills/spec-task/templates/task-template.md` | 任务卡模板（照它抄六字段） | 写到那一步才发现没有模板，得回头找 |
@@ -86,8 +86,8 @@ description: 一个任务怎么切与怎么写：接手前核三件、六字段�
 ### 第 4 步：只处理会改变产出的歧义（Talk）
 
 - **做什么**：攒出真正会改变这张卡内容的歧义，交主会话用 talk 问一次；
-  旧同稿一轮一问、问答串行。规划按[分支交接](#planning-branch)由主会话汇总。**不重开方向讨论**（`workflows/build-plan/SKILL.md` 已定
-  build-plan 阶段不重开方向 Talk）。
+  旧同稿一轮一问、问答串行。规划按[分支交接](#planning-branch)由主会话汇总。**不重开方向讨论**（`skills/unit-kernel/SKILL.md` R3 能定不问，
+  已定方向不重开 Talk）。
 - **做完长什么样**：每个问题都写得出「不管哪个答案，卡的哪一格会不一样」。
 - **做错会看到什么**：绕过主会话直接提问或自问自答；拿「已确认」代替原话；
   借这一步把已经定过的方向重开一遍。

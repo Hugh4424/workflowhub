@@ -42,20 +42,22 @@ function fixture() {
   writeFileSync(join(repo, 'material.md'), 'CURRENT ACTUAL MATERIAL BYTES\n'); git(repo, 'add', 'material.md'); git(repo, 'commit', '-qm', 'owned baseline'); git(repo, 'worktree', 'add', '-q', '-b', 'task/workflowhub/c01-ref-fixture', work, 'main');
   writeFileSync(join(task, 'task.json'), JSON.stringify({ schema_version: '1.0.0', project_name: 'workflowhub', task_id: 'c01-ref-fixture', target_repo_root: repo, workspace_mode: 'existing', workspace_root: work, activation_cohort: 'post', record_model: 'vnext-single-write', inputs: {} }));
   writeFileSync(join(task, 'facts.jsonl'), ''); mkdirSync(join(task, 'quality', 'evidence'), { recursive: true });
-  const request = { stage: 'build-plan', surface: 'document', materials: { raw_requirement: { ref: 'material.md', sha256: hash('CURRENT ACTUAL MATERIAL BYTES\n') } } };
+  const request = { stage: 'make-decision', review_track: 'detail', surface: 'document', materials: { raw_requirement: { ref: 'material.md', sha256: hash('CURRENT ACTUAL MATERIAL BYTES\n') }, approved_direction: 'owned direction' } };
   const input = join(task, 'quality', 'evidence', 'request.json');
   const save = () => writeFileSync(input, JSON.stringify({ request })); save();
-  const argv = ['review', '--action=record', '--stage=build-plan', '--project=workflowhub', '--task=c01-ref-fixture', `--task-path=${task}`, '--input=quality/evidence/request.json'];
+  const argv = ['review', '--action=record', '--stage=make-decision', '--project=workflowhub', '--task=c01-ref-fixture', `--task-path=${task}`, '--input=quality/evidence/request.json'];
   return { root, repo, work, task, request, save, argv };
 }
-function unavailable(req) { return { status: 'unavailable', stage: req.stage, review_track: null, review_kind: null, review_scope: null, subject_kind: 'document', phase_id: null, provider_results: [], findings: [], error: { code: 'OWNED_OBSERVER_ONLY', message: 'Synthetic interface observation; not provider quality' } }; }
+function unavailable(req) { return { status: 'unavailable', stage: req.stage, review_track: req.review_track ?? null, review_kind: req.review_kind ?? null, review_scope: req.review_scope ?? null, subject_kind: 'document', phase_id: null, provider_results: [], findings: [], error: { code: 'OWNED_OBSERVER_ONLY', message: 'Synthetic interface observation; not provider quality' } }; }
 test('GUARD ORACLE-C01-PUBLIC-REF public owner resolves top-level worktree and task evidence refs before dispatch', async () => {
   const f = fixture(); writeFileSync(join(f.task, 'quality', 'evidence', 'owned.md'), 'TASK EVIDENCE BYTES\n');
   f.request.materials.context_map = { ref: 'quality/evidence/owned.md', sha256: hash('TASK EVIDENCE BYTES\n') }; f.save();
   let observed, calls = 0;
   const record = await stageRuntimeCliMain(f.argv, { cwd: f.work, services: { runReviewRound: async req => { calls++; observed = req; return unavailable(req); } } });
   expect(calls).toBe(1); expect(observed.materials.raw_requirement).toBe('CURRENT ACTUAL MATERIAL BYTES\n'); expect(observed.materials.context_map).toBe('TASK EVIDENCE BYTES\n'); expect(observed.activation_cohort).toBe('post');
-  expect(readFileSync(join(f.task, 'facts.jsonl'), 'utf8')).toBe(''); expect(JSON.parse(readFileSync(record.path, 'utf8')).status).toBe('unavailable');
+  const stageRow = JSON.parse(readFileSync(join(f.task, 'facts.jsonl'), 'utf8').trim());
+  expect(stageRow).toMatchObject({ stage: 'make-decision', review_origin: 'conducted', review_result_ref: record.result_ref });
+  expect(JSON.parse(readFileSync(record.path, 'utf8')).status).toBe('unavailable');
 });
 test('GUARD ORACLE-C01-PUBLIC-REF hash mismatch rejects before any provider dispatch', async () => {
   const f = fixture(); f.request.materials.raw_requirement.sha256 = '0'.repeat(64); f.save(); let calls = 0;
@@ -69,8 +71,8 @@ test('GUARD ORACLE-C01-PUBLIC-REF nonauthenticated current worktree is rejected 
 });
 test('GUARD ORACLE-C01-PUBLIC-REF nested phase refs are not recursively resolved', async () => {
   const f = fixture(), nested = { 'phases/P1-结果.md': { ref: 'missing-phase.md', sha256: '1'.repeat(64) } };
-  f.request.materials.phase_authorities = nested; f.save(); let observed;
-  await stageRuntimeCliMain(f.argv, { cwd: f.work, services: { runReviewRound: async req => { observed = req.materials.phase_authorities; return unavailable(req); } } });
+  f.request.materials.context_map = nested; f.save(); let observed;
+  await stageRuntimeCliMain(f.argv, { cwd: f.work, services: { runReviewRound: async req => { observed = req.materials.context_map; return unavailable(req); } } });
   expect(observed).toEqual(nested);
 });
 test('GUARD ORACLE-C01-PUBLIC-REF bare seam refuses a top-level ref instead of serializing it as delivered bytes', async () => {
@@ -92,20 +94,20 @@ function fakeTrustedTransport(f, receive, member = {}, groupFields = {}) {
   const config = join(f.root, 'fake-broker.json');
   writeFileSync(config, JSON.stringify({ version: 4, tiers: [providers], providers: Object.fromEntries(providers.map((p, i) => [p, { enabled: true, source_id: `fake-source-${i}`, model: `fake-model-${i}` }])) }));
   const attachmentRoot = join(f.root, 'packets'); mkdirSync(attachmentRoot);
-  fakeHost.trusted = { config, attachmentRoot, command: ['FAKE-NEVER-SPAWN'], whReview: { version: 2, stages: { 'spec-maker': { initial: providers, mode: 'single_round' } } } };
+  fakeHost.trusted = { config, attachmentRoot, command: ['FAKE-NEVER-SPAWN'], whReview: { version: 2, stages: { direction: { initial: providers, mode: 'single_round' }, detail: { initial: providers, mode: 'single_round' }, 'spec-maker': { initial: providers, mode: 'single_round' } } } };
   vi.spyOn(ReviewProviderClient.prototype, 'startManaged').mockImplementation(async function(request) {
     receive(request);
     return { state: 'terminal', runtime_id: 'fake-runtime', group: { runtime_id: 'fake-runtime', material_id: request.materials.materialId, outcome: 'completed', ...groupFields, providers: request.providers.map(provider => ({ provider, status: 'completed', output: '{"findings":[]}', error: null, usage: null, timing: null, ...member })) } };
   });
   return { providers, attachmentRoot };
 }
-test.each(['decision-maker', 'spec-maker'])('UNIT-FINDING %s keeps a real nonempty evidence-bound unit opinion without a stage lens', async unit => {
+test.each(['card', 'spec-maker'])('UNIT-FINDING %s keeps a real nonempty evidence-bound unit opinion without a stage lens', async unit => {
   const f=fixture();f.request.stage='make-decision';f.request.review_track='detail';
   const body=unit==='spec-maker'?{spec:'No recovery owner is declared.',phase_authorities:{'phases/P1.md':'# Phase P1\nComplete current phase'},phase_index:'## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n'}:'# Package boundary\nNo recovery owner is declared.';
   f.request.materials={...unitMaterials(),unit,unit_material:body};f.save();
   const finding={severity:'minor',path:`materials/01-unit_material.${typeof body==='string'?'md':'json'}`,line:2,issue:'A failed dependency has no recovery owner.',recommendation:'Name the consumer and recovery condition.',evidence_kind:'direct',evidence:'`No recovery owner is declared.`'};
   const {providers}=fakeTrustedTransport(f,()=>{},{output:JSON.stringify({findings:[finding]})});fakeHost.trusted.whReview.stages['detail']={initial:providers,mode:'single_round'};fakeHost.trusted.whReview.stages['direction']={initial:providers,mode:'single_round'};
-  const saved=await stageRuntimeCliMain(f.argv.map(a=>a==='--stage=build-plan'?'--stage=make-decision':a),{cwd:f.work});const result=JSON.parse(readFileSync(saved.path,'utf8'));
+  const saved=await stageRuntimeCliMain(f.argv.map(a=>a==='--stage=make-decision'?'--stage=make-decision':a),{cwd:f.work});const result=JSON.parse(readFileSync(saved.path,'utf8'));
   expect(result.status,JSON.stringify(result.error)).toBe('available');expect(result.findings).toHaveLength(5);expect(result.provider_results.every(p=>p.parse_outcome==='ok')).toBe(true);expect(readFileSync(join(f.task,'facts.jsonl'),'utf8')).toBe('');
 });
 test('UNIT-CODE bare document runner refuses run-phase before loading any provider route', async () => {
@@ -114,21 +116,21 @@ test('UNIT-CODE bare document runner refuses run-phase before loading any provid
   expect(result.error.code).toBe('ROUTE_UNAVAILABLE'); expect(result.dispatch_state).toBe('blocked_before_dispatch'); expect(loads).toBe(0);
 });
 test('UNIT-CODE run-phase retains the existing OCR executor and cannot enter the document provider group', async () => {
-  const f = fixture(); f.request.stage = 'build-code';
+  const f = fixture(); f.request.stage = 'build-code'; f.request.review_track = null;
   f.request.materials = { unit: 'run-phase', approved_spec: 'Current accepted code behavior', acceptance_criteria: 'AC-1 actual code route', test_evidence: 'Controlled existing evidence' }; f.save();
   vi.spyOn(ocrAdapter, 'detectOcr').mockReturnValue({ status: 'not_installed', reason: 'controlled fixture: OCR executable absent', detected_by: 'controlled test' });
   let documentCalls = 0;
-  const saved = await stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=build-plan' ? '--stage=build-code' : arg), { cwd: f.work, services: { runReviewRound: async req => { documentCalls++; return unavailable(req); } } });
+  const saved = await stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=make-decision' ? '--stage=build-code' : arg), { cwd: f.work, services: { runReviewRound: async req => { documentCalls++; return unavailable(req); } } });
   const result = JSON.parse(readFileSync(saved.path, 'utf8'));
   expect(documentCalls).toBe(0); expect(result.executor).toBe('ocr'); expect(result.error.code).toBe('OCR_NOT_INSTALLED');
   expect(result.surface).toBe('code'); expect(result.review_scope).toBe('phase'); expect(result.unit).toBe('run-phase');
   expect(readFileSync(join(f.task, 'facts.jsonl'), 'utf8')).toBe('');
 });
-test.each(['spec-specify', 'spec-plan', 'spec-prd', 'spec-maker'])('UNIT-GLOBAL %s delivers the complete author artifact as one group without publishing a whole-stage row', async unit => {
-  const f = fixture(); const stage = unit === 'spec-prd' ? 'build-prd' : unit === 'spec-maker' ? 'make-decision' : 'build-plan';
-  f.request.stage = stage; if (stage === 'build-prd') f.request.review_kind = 'build_prd'; if (stage === 'make-decision') f.request.review_track = 'detail';
+test.each(['spec-prd', 'spec-maker'])('UNIT-GLOBAL %s delivers the complete author artifact as one group without publishing a whole-stage row', async unit => {
+  const f = fixture(); const stage = unit === 'spec-prd' ? 'build-prd' : 'make-decision';
+  f.request.stage = stage; if (stage === 'build-prd') { f.request.review_kind = 'build_prd'; f.request.review_track = null; } if (stage === 'make-decision') f.request.review_track = 'detail';
   const spec = '# Full author artifact\n' + 'A complete visible requirement.\n'.repeat(6000);
-  const body = ['spec-plan', 'spec-maker'].includes(unit) ? { spec, phase_authorities: { 'phases/P1.md': '# Phase P1\nComplete phase body\n' }, phase_index: '# Phase index\n## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n' } : spec;
+  const body = unit === 'spec-maker' ? { spec, phase_authorities: { 'phases/P1.md': '# Phase P1\nComplete phase body\n' }, phase_index: '# Phase index\n## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n' } : spec;
   f.request.materials = { ...unitMaterials(), unit, unit_material: body }; f.save();
   const seen = []; const { providers } = fakeTrustedTransport(f, request => {
     const row = request.materials.deliveryManifest.find(row => row.path.includes('-unit_material.'));
@@ -136,7 +138,7 @@ test.each(['spec-specify', 'spec-plan', 'spec-prd', 'spec-maker'])('UNIT-GLOBAL 
   });
   fakeHost.trusted.whReview.stages['task-maker'] = { initial: providers, mode: 'single_round' };
   fakeHost.trusted.whReview.stages['detail'] = { initial: providers, mode: 'single_round' };
-  const saved = await stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=build-plan' ? `--stage=${stage}` : arg), { cwd: f.work });
+  const saved = await stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=make-decision' ? `--stage=${stage}` : arg), { cwd: f.work });
   const result = JSON.parse(readFileSync(saved.path, 'utf8'));
   expect(seen).toHaveLength(1); expect(seen[0].providers).toEqual(providers);
   expect(typeof body === 'string' ? seen[0].body : JSON.parse(seen[0].body)).toEqual(body);
@@ -161,22 +163,22 @@ test('UNIT-ROUTE spec-maker at make-decision/detail selects wh_review.stages.spe
   broker.providers['codex/detail-only'] = { enabled: true, source_id: 'fake-detail', model: 'fake-detail' };
   writeFileSync(fakeHost.trusted.config, JSON.stringify(broker));
   fakeHost.trusted.whReview.stages.detail = { initial: detailProviders, mode: 'single_round' };
-  const saved = await stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=build-plan' ? '--stage=make-decision' : arg), { cwd: f.work });
+  const saved = await stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=make-decision' ? '--stage=make-decision' : arg), { cwd: f.work });
   const result = JSON.parse(readFileSync(saved.path, 'utf8'));
   expect(result.error?.code, JSON.stringify(result.error)).toBeUndefined();
   expect(seen).toEqual([specProviders]);
   expect(result.provider_selection.providers).toEqual(specProviders);
   expect(readFileSync(join(f.task, 'facts.jsonl'), 'utf8')).toBe('');
 });
-test.each([['phase-maker', 'make-decision', 'detail'], ['decision-maker', 'build-plan', null], ['task-maker', 'build-plan', null], ['spec-maker', 'make-decision', 'direction'], ['spec-maker', 'build-plan', null], ['card', 'build-code', null]])('UNIT-STAGE mismatched %s at %s rejects before dispatch', async (unit, stage, track) => {
-  const f = fixture(); f.request.stage = stage; if (track) f.request.review_track = track;
+test.each([['card', 'make-decision', 'direction'], ['card', 'build-code', null], ['spec-maker', 'build-code', null], ['run-phase', 'make-decision', 'detail']])('UNIT-STAGE mismatched %s at %s rejects before dispatch', async (unit, stage, track) => {
+  const f = fixture(); f.request.stage = stage; f.request.review_track = track;
   f.request.materials = { ...unitMaterials(), unit }; f.save(); let calls = 0;
-  await expect(stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=build-plan' ? `--stage=${stage}` : arg), { cwd: f.work, services: { runReviewRound: async request => { calls++; return unavailable(request); } } })).rejects.toThrow(/unit.*stage|unit.*identity/);
+  await expect(stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=make-decision' ? `--stage=${stage}` : arg), { cwd: f.work, services: { runReviewRound: async request => { calls++; return unavailable(request); } } })).rejects.toThrow(/unit.*stage|unit.*identity/);
   expect(calls).toBe(0);
 });
 test('UNIT-POOL-5 public unit dispatches the complete trusted initial group exactly once', async () => {
   const f = fixture(); f.request.materials = unitMaterials(); f.save();
-  await writeStageRow(f.task, { stage: 'build-plan', source: 'pool-guard', review_origin: 'conducted', review_result_ref: 'quality/reviews/formal-stage-original.json' });
+  await writeStageRow(f.task, { stage: 'make-decision', source: 'pool-guard', review_origin: 'conducted', review_result_ref: 'quality/reviews/formal-stage-original.json' });
   const priorFacts = readFileSync(join(f.task, 'facts.jsonl'));
   const seen = []; const { providers } = fakeTrustedTransport(f, r => seen.push({ providers: [...r.providers], mode: r.reviewMode }));
   const saved = await stageRuntimeCliMain(f.argv, { cwd: f.work });
@@ -190,9 +192,9 @@ test('UNIT-POOL-5 public unit dispatches the complete trusted initial group exac
   expect(readFileSync(join(f.task, 'facts.jsonl'))).toEqual(priorFacts);
   for (const row of result.provider_results) expect(readFileSync(join(f.task, row.raw_output_ref), 'utf8')).toBe('{"findings":[]}');
 });
-test.each(['card', 'phase-maker'])('UNIT-070 real public %s materials reach runner and serialized packet without stage baseline or Phase expansion', async unit => {
+test.each(['card'])('UNIT-070 real public %s materials reach runner and serialized packet without stage baseline or Phase expansion', async unit => {
   const f = fixture(); const materials = { ...unitMaterials(), unit }; f.request.materials = materials; f.save();
-  await writeStageRow(f.task, { stage: 'build-plan', source: 'unit-budget-oracle', review_origin: 'conducted', review_result_ref: 'quality/reviews/formal-stage-original.json' });
+  await writeStageRow(f.task, { stage: 'make-decision', source: 'unit-budget-oracle', review_origin: 'conducted', review_result_ref: 'quality/reviews/formal-stage-original.json' });
   const priorFacts = readFileSync(join(f.task, 'facts.jsonl'), 'utf8');
   const seen = []; const { attachmentRoot, providers: pool } = fakeTrustedTransport(f, request => {
     const delivered = Object.fromEntries(request.materials.deliveryManifest.filter(row => row.path.startsWith('materials/')).map(row => [row.path, readFileSync(join(request.materials.bundleRoot, row.path), 'utf8')]));
@@ -217,7 +219,7 @@ test.each(['card', 'phase-maker'])('UNIT-070 real public %s materials reach runn
   }
   expect(result.material_coverage[0].undetermined).toEqual(['unit', 'unit_material', 'intent_translation', 'source_refs', 'context_packet']);
   expect(result.role_results).toBeUndefined(); expect(result.surface).toBe(`unit/${unit}`);
-  const packet = createSimpleReviewPacket({ stage: 'build-plan', activation_cohort: 'post', surface: `unit/${unit}`, materials });
+  const packet = createSimpleReviewPacket({ stage: 'make-decision', review_track: 'detail', surface: `unit/${unit}`, materials });
   const restored = rehydrateProviderInput(serializeProviderInput({ packet, providers: ['kimi/first'], reviewMode: 'single_round' }), attachmentRoot);
   try {
     expect(restored.packet.materials.find(row => row.key === 'unit')).toBeDefined();
@@ -244,8 +246,10 @@ test('UNIT-SPEC02 invalid supplement preserves the known delivered packet identi
   expect(result.provider_results).toHaveLength(5); expect(result.provider_results[0].provider).toBe('kimi/first');
   expect(readFileSync(join(f.task, result.provider_results[0].raw_output_ref), 'utf8')).toBe('{"findings":[]}');
 });
-test.each(['missing', 'null', 'array'])('UNIT-SPEC03 nonunit %s materials retain recorded preflight diagnosis', async kind => {
-  const f = fixture(); if (kind === 'missing') delete f.request.materials; else f.request.materials = kind === 'null' ? null : []; f.save(); const received = [];
+test.each(['missing', 'null', 'array'])('UNIT-SPEC03 unit %s unit_material retains recorded preflight diagnosis', async kind => {
+  const f = fixture(); f.request.materials = { unit: 'card' };
+  if (kind !== 'missing') f.request.materials.unit_material = kind === 'null' ? null : [];
+  f.save(); const received = [];
   fakeTrustedTransport(f, r => received.push(r));
   const saved = await stageRuntimeCliMain(f.argv, { cwd: f.work }); const result = JSON.parse(readFileSync(saved.path, 'utf8'));
   expect(result).toMatchObject({ status: 'unavailable', dispatch_state: 'blocked_before_dispatch', provider_attempts: 0, error: { code: 'MATERIAL_INCOMPLETE' } });
@@ -265,16 +269,15 @@ test.each(['valid', 'wrong hash', 'wrong worktree'])('UNIT-REF %s uses authentic
   }
 });
 
-test('UNIT-GUARD full post stage retains red blue and all five trusted members plus stage publication', async () => {
+test('UNIT-GUARD full make-decision direction retains red blue and all five trusted members plus stage publication', async () => {
   const f = fixture();
-  f.request.materials = { decision_baseline: 'Approved route', draft_spec: 'AC-1 concrete result', acceptance_criteria: 'AC-1 concrete result', phase_authorities: { 'phases/P1.md': '# Phase P1\nOne complete phase' }, phase_index: '## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n' }; f.save();
-  const received = []; const { providers } = fakeTrustedTransport(f, r => received.push({ providers: r.providers, mode: r.reviewMode, phase: readFileSync(join(r.materials.bundleRoot, 'requirements/phases/P1.md'), 'utf8') }));
+  f.request.review_track = 'direction';
+  f.request.materials = { raw_requirement: 'R-1', research_context: 'Research: source spec.md; known: one; unknown: none; conflict: none.', objective_facts: 'fact', convergence_outline: 'One bounded phase', current_selection: 'Keep', alternatives: 'Drop', selection_rationale: 'Bounded', key_assumptions: 'Holds' }; f.save();
+  const received = []; const { providers } = fakeTrustedTransport(f, r => received.push({ providers: r.providers, mode: r.reviewMode }));
   const saved = await stageRuntimeCliMain(f.argv, { cwd: f.work }); const result = JSON.parse(readFileSync(saved.path, 'utf8'));
-  expect(received).toEqual([{ providers, mode: 'single_round', phase: '# Phase P1\nOne complete phase' }, { providers, mode: 'single_round', phase: '# Phase P1\nOne complete phase' }]);
+  expect(received).toEqual([{ providers, mode: 'single_round' }, { providers, mode: 'single_round' }]);
   expect(Object.keys(result.role_results)).toEqual(['red', 'blue']);
-  expect(result.role_results.red.provider_results.map(p => p.provider)).toEqual(providers);
-  expect(result.role_results.blue.provider_results.map(p => p.provider)).toEqual(providers);
-  const row = readFileSync(join(f.task, 'facts.jsonl'), 'utf8').trim().split('\n').map(JSON.parse).find(row => row.stage === 'build-plan');
+  const row = readFileSync(join(f.task, 'facts.jsonl'), 'utf8').trim().split('\n').map(JSON.parse).find(row => row.stage === 'make-decision');
   expect(row.review_result_ref).toBe(saved.result_ref);
 });
 test.each([
@@ -285,7 +288,7 @@ test.each([
   ['unavailable member', { status: 'failed', output: '', error: { code: 'AUTH_INVALID', message: 'fake unavailable' } }, null, { code: 'AUTH_INVALID', members: 1, memberCode: 'AUTH_INVALID', memberStatus: 'failed' }],
 ])('UNIT-FAIL %s preserves one full trusted group without fallback or a second attempt', async (_name, member, thrown, expected) => {
   const f = fixture(); f.request.materials = unitMaterials(); f.save(); const received = [];
-  await writeStageRow(f.task, { stage: 'build-plan', source: 'failed-unit-oracle', review_origin: 'conducted', review_result_ref: 'quality/reviews/formal-stage-original.json' });
+  await writeStageRow(f.task, { stage: 'make-decision', source: 'failed-unit-oracle', review_origin: 'conducted', review_result_ref: 'quality/reviews/formal-stage-original.json' });
   const priorFacts = readFileSync(join(f.task, 'facts.jsonl'), 'utf8');
   fakeTrustedTransport(f, request => { received.push({ providers: [...request.providers], materialId: request.materials.materialId }); if (thrown) throw Object.assign(new Error(thrown.message), thrown); }, member ?? {});
   const saved = await stageRuntimeCliMain(f.argv, { cwd: f.work }); const result = JSON.parse(readFileSync(saved.path, 'utf8'));
@@ -322,7 +325,7 @@ test('UNIT-ROUTE keeps the configured contract order and rejects the retired pri
   expect(Object.keys(result.provider_selection.provider_identities)).toEqual(configured);
   expect(result.provider_selection.eligible_profiles).toEqual(configured);
   // The retired priority override is not a route key; it cannot reorder dispatch.
-  fakeHost.trusted.whReview.stages['spec-maker'].profile_priorities = { 'pi/second': 1, 'kimi/first': 2 };
+  fakeHost.trusted.whReview.stages['detail'].profile_priorities = { 'pi/second': 1, 'kimi/first': 2 };
   const blocked = await stageRuntimeCliMain(f.argv, { cwd: f.work }); const blockedResult = JSON.parse(readFileSync(blocked.path, 'utf8'));
   expect(blockedResult.status).toBe('unavailable'); expect(blockedResult.error.code).toBe('ROUTE_UNAVAILABLE');
   expect(result.pair_id).toBeUndefined(); expect(result.role).toBeUndefined(); expect(result.role_results).toBeUndefined();
@@ -337,10 +340,10 @@ test('UNIT-ROUTE no eligible member records unavailable without dispatch', async
   expect(result.provider_selection.skipped_providers).toHaveLength(5);
 });
 test('UNIT-COVERAGE missing unit source remains explicitly incomplete in the delivered packet', async () => {
-  const f = fixture(); f.request.materials = { unit: 'card', unit_material: 'One card only' }; f.save(); const received = [];
+  const f = fixture(); f.request.materials = { ...unitMaterials(), unit_material: 'One card only' }; f.save(); const received = [];
   fakeTrustedTransport(f, r => received.push(readFileSync(join(r.materials.bundleRoot, 'review-instructions.md'), 'utf8')));
   await stageRuntimeCliMain(f.argv, { cwd: f.work });
-  expect(received).toHaveLength(1); expect(received[0]).toContain('Supplied material is incomplete: intent_translation, source_refs, context_packet');
+  expect(received).toHaveLength(1); expect(received[0]).toContain('Supplied material is incomplete: principle_check, principle_source');
 });
 test.each(['provider', 'model', 'route'])('UNIT-BOUND caller %s cannot select an external reviewer', async key => {
   const f = fixture(); f.request.materials = unitMaterials(); f.request[key] = 'caller-choice'; f.save(); const received = [];
@@ -429,7 +432,8 @@ test.skipIf(!process.env.STAGE_REVIEW_REPLAY_FILE).each(['bad hash', 'wrong work
 });
 
 test('TARGET ORACLE-C01-PUBLIC-REF wh-review method names the one review entry, the retired bare run, ref parsing and the refusal', () => {
-  const method = readFileSync(new URL('../../skills/wh-review/SKILL.md', import.meta.url), 'utf8');
+  const method = readFileSync(new URL('../../skills/wh-review/references/code-entry-and-long-review.md', import.meta.url), 'utf8');
+  expect(readFileSync(new URL('../../skills/wh-review/SKILL.md', import.meta.url), 'utf8')).toContain('references/code-entry-and-long-review.md');
   for (const literal of ['stage-runtime.mjs review --action=record', 'resolveMaterialRefs', '顶层', 'wh-review-cli.mjs run', 'CURRENT_WORKTREE_MISMATCH', '唯一']) expect(method, `ORACLE-C01-PUBLIC-REF method missing ${literal}`).toContain(literal);
   expect(method).toMatch(/request[\s\S]*materials/);
   expect(method).toMatch(/(?:裸|bare)[^\n]*(?:不解析|does not resolve|不.*ref)/i);

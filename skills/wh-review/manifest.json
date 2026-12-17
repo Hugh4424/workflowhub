@@ -45,20 +45,6 @@
         ]
       }
     },
-    "build-plan": {
-      "path": "contracts/phase.md",
-      "required_skills": [
-        "review",
-        "simplicity-guard",
-        "plan-eng-review"
-      ],
-      "optional_skills": [
-        {
-          "name": "plan-design-review",
-          "when": "ui"
-        }
-      ]
-    },
     "build-code": {
       "path": "contracts/build-code.md",
       "required_skills": [

@@ -69,7 +69,7 @@ description: 普通路线交付已确认的规格、独立 Phase 和索引。实
 
 ### 5. <a id="step-write-light-materials"></a>`write-light-materials` — 写方案与 Phase
 
-本步技能：`skills/spec-specify/SKILL.md`（本包规格增量唯一写法；共享 spec.md 与纯指针索引由受托共享稿编写者独写）、`skills/spec-maker/SKILL.md#ordinary-package-work`（同包续写规格切片）、`skills/spec-plan/SKILL.md`（写独立 Phase）、`skills/phase-maker/SKILL.md#three-part`（纵切、判据与首卡回读）、`skills/spec-clarify/SKILL.md`（澄清与分支续步）、`skills/wh-review/SKILL.md#author-review-dispatch`（spec-maker 规格审与细节审：同源子代理 + 异源 third-review + 阶段合同镜头）、`skills/simplicity-guard/SKILL.md`（设计取舍判定）、`skills/answer-as-page/SKILL.md`（页面条件命中时）、`skills/talk-with-zhipeng/SKILL.md`（人话卡与集中提问）、`skills/material-writing/SKILL.md`（材料与卡落稿）、`skills/decision-log/SKILL.md`（当前规格与决定落日志）。
+本步技能：`skills/spec-specify/SKILL.md`（本包规格增量唯一写法；共享 spec.md 与纯指针索引由受托共享稿编写者独写）、`skills/spec-maker/SKILL.md#ordinary-package-work`（同包续写规格切片）、`skills/spec-plan/SKILL.md`（写独立 Phase）、`skills/spec-plan/SKILL.md#首卡纵切`（纵切、判据与首卡回读）、`skills/spec-clarify/SKILL.md`（澄清与分支续步）、`skills/wh-review/SKILL.md#author-review-dispatch`（spec-maker 规格审与细节审：同源子代理 + 异源 third-review + 阶段合同镜头）、`skills/simplicity-guard/SKILL.md`（设计取舍判定）、`skills/answer-as-page/SKILL.md`（页面条件命中时）、`skills/talk-with-zhipeng/SKILL.md`（人话卡与集中提问）、`skills/material-writing/SKILL.md`（材料与卡落稿）、`skills/decision-log/SKILL.md`（当前规格与决定落日志）。
 
 每包按[共享材料与交卡](../../references/materials.md#spec-work)由第四步同一 spec-maker 续做澄清与设计。
 它自己读 `skills/spec-specify/SKILL.md` 写本包规格增量（`spec-delta-<包>.md` 草案），再由它续写独立 Phase；同一实例自己写规格增量与 Phase。受托共享稿编写者独写共享 `decision-log.md`、`spec.md` 与 `phases/index.md`，每次并入前重读磁盘当前字节，按包序并入各包草案、保留前包索引行并回读，主会话把本包需求与验收切片交作者，规格在五类基础节外写整体现状、备选和依赖。
@@ -81,7 +81,7 @@ description: 普通路线交付已确认的规格、独立 Phase 和索引。实
 按[交卡](../../references/context.md#package-answer)在聊天展示人话卡，不另取整稿答复。
 按[页面条件](../../references/step-update-timing.md#page)更新。
 最后一包也要先审并合入，不能拿草案或只含日志的材料根进入展示。
-Phase 交 build-code 后，开发者在每个 Phase 开发完成时按 `skills/run-phase/SKILL.md` 第 8 步做一次代码审：先收独立测试回报，再派同源 Standards 与 Spec（各由不同上下文完成）与异源 OCR（当前 stage 全源并行）；三件缺一记本 Phase 未完成，不进下一 Phase。普通与小改动取消整树终末代码审查（review_scope=terminal）与 build-code 对外 stage-handoff；跨包需求绑定到最后一个真实消费者 Phase，由该 Phase 在真实组合结果上做集成首验与 `AC-BOUND-001/002` 最终字节首验，缺一记未完成；严重发现（`accepted_risk`）必须绑定该 finding 的真实用户决定，`needs_human` 不得关闭。
+Phase 交 build-code 后，开发者在每个 Phase 开发完成时按 `skills/run-phase/SKILL.md` 第 8 步做一次代码审：先收独立测试回报，再派一个独立同源审查者（同一冻结 packet 读 `skills/review/SKILL.md` 与 `skills/simplicity-guard/SKILL.md`）与异源 OCR（当前 stage 全源并行）；三件缺一记本 Phase 未完成，不进下一 Phase。普通与小改动取消整树终末代码审查（review_scope=terminal）与 build-code 对外 stage-handoff；跨包需求绑定到最后一个真实消费者 Phase，由该 Phase 在真实组合结果上做集成首验与 `AC-BOUND-001/002` 最终字节首验，缺一记未完成；严重发现（`accepted_risk`）必须绑定该 finding 的真实用户决定，`needs_human` 不得关闭。
 
 ### 6. <a id="step-detail-review"></a>`detail-review` — 一次方案审
 

@@ -101,8 +101,6 @@ const MATERIAL_CWD = process.env.WORKFLOWHUB_P3_MATERIAL_ROOT
 
 // P3 卡第 166–178 行：真实步骤入口 → 声明的文件及目标锚。
 const DESIGNATED = [
-  { stage: "make-decision", step: 9, slug: "module-convergence", file: "skills/decision-maker/SKILL.md", anchor: "package-convergence" },
-  { stage: "build-plan", step: 6, slug: "spec-plan", file: "skills/phase-maker/SKILL.md", anchor: "八步" },
   { stage: "build-code", step: 2, slug: "write-red-tests", file: "skills/run-phase/SKILL.md", anchor: "step-write-red-tests" },
   { stage: "build-code", step: 3, slug: "implement-change", file: "skills/run-phase/SKILL.md", anchor: "step-implement-change" },
   { stage: "build-code", step: 4, slug: "inspect-and-route-actual-tests", file: "skills/run-phase/SKILL.md", anchor: "step-inspect-and-route-actual-tests" },
@@ -112,8 +110,8 @@ const DESIGNATED = [
   { stage: "build-code", step: 8, slug: "review-change", file: "skills/run-phase/SKILL.md", anchor: "step-review-change" },
   { stage: "build-code", step: 9, slug: "analyze-review-findings", file: "skills/run-phase/SKILL.md", anchor: "step-analyze-review-findings" },
 ];
-const NEW_SKILLS = ["task-maker", "phase-maker", "run-phase"];
-const NEW_SKILL_CONSUMER = { "phase-maker": "build-plan", "run-phase": "build-code" };
+const NEW_SKILLS = ["task-maker", "run-phase"];
+const NEW_SKILL_CONSUMER = { "run-phase": "build-code" };
 const NEW_SKILL_BUNDLES = NEW_SKILLS.map(name => `skills/${name}/skill-bundle.json`);
 
 const strip = value => String(value ?? "").trim();
@@ -270,7 +268,7 @@ function isolatedRepoCopy() {
   for (const name of ["workflows", "skills"]) {
     cpSync(join(ROOT, name), join(repo, name), { recursive: true });
   }
-  const stepsPath = join(repo, "workflows/build-plan/steps.json");
+  const stepsPath = join(repo, "skills/legacy/2026-12-14-original/workflows/build-plan/steps.json");
   return { dir, repo, stepsPath, pristine: readFileSync(stepsPath, "utf8") };
 }
 
@@ -441,7 +439,7 @@ test("ORACLE-SKILL-USE 读取标记：缺当次回执/回执不匹配 → 失败
     output_ref: "quality/tests/p3-skill-read-output.json",
   };
   writeFileSync(join(taskPath, "quality/tests/p3-skill-read.json"), `${JSON.stringify(receipt, null, 2)}\n`);
-  const mismatched = { ...receipt, argv: receipt.argv.map(arg => arg === `--read-step-skill=${expected}` ? "--read-step-skill=skills/phase-maker/SKILL.md#p3-wrong-anchor" : arg) };
+  const mismatched = { ...receipt, argv: receipt.argv.map(arg => arg === `--read-step-skill=${expected}` ? "--read-step-skill=skills/run-phase/SKILL.md#p3-wrong-anchor" : arg) };
   writeFileSync(join(taskPath, "quality/tests/p3-skill-read-wrong.json"), `${JSON.stringify(mismatched, null, 2)}\n`);
 
   await t.test("缺当次回执 → 非零并点名回执", () => {
@@ -569,9 +567,8 @@ test("ORACLE-SKILL-USE 登记：catalog.yaml 与三个 skill-deps.yaml 指向真
   assert.ok(catalog.length > 0, "skills/catalog.yaml 未解析出任何 skills 条目");
   const decision = catalog.find(entry => entry.name === "decision-maker");
   assert.ok(decision, "skills/catalog.yaml 缺 decision-maker 条目");
-  assert.equal(decision.path, "skills/decision-maker/SKILL.md", "catalog 的 decision-maker path 不是 skills/decision-maker/SKILL.md");
-  assert.ok((decision.stages ?? []).includes("make-decision"),
-    `catalog 的 decision-maker used_by_stages 未指向真实消费者 make-decision：${JSON.stringify(decision.stages)}`);
+  assert.equal(decision.status, "retired", "catalog 的 decision-maker 未标 retired");
+  assert.deepEqual(decision.stages ?? [], [], "catalog 的 decision-maker 退役后不得再挂活动阶段");
   for (const name of NEW_SKILLS) {
     const entry = catalog.find(item => item.name === name);
     assert.ok(entry, `skills/catalog.yaml 缺新技能 ${name} 的登记条目`);

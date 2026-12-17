@@ -4,7 +4,7 @@
 
 ## 创建、四路执行与清理
 
-先按fixtures README准备每路/每pair独立合成repo/worktree/remote并真实核身份，实读task-bootstrap.mjs参数与返回。禁止真实用户数据。small/normal只写make-decision阶段事实；complex按标准四stage；planning当前只写make-decision方向与八字段任务卡，不产spec/Phase、不实施，后继写PRD另按真实授权启动。四路定义目标与预期步骤见tasks.json，真实执行时重新读当前flows，不用静态表代调用。
+先按fixtures README准备每路/每pair独立合成repo/worktree/remote并真实核身份，实读task-bootstrap.mjs参数与返回。禁止真实用户数据。small/normal只写make-decision阶段事实；complex历史基线按 make-decision/build-code 两阶段（build-plan 已退役）；planning当前只写make-decision方向与八字段任务卡，不产spec/Phase、不实施，后继写PRD另按真实授权启动。四路定义目标与预期步骤见tasks.json，真实执行时重新读当前flows，不用静态表代调用。
 
 逐路记录 cwd、执行者、runner版本、字面argv、退出码、原始输出落点、真实输入和环境；按现有run-command/public verify保存原件，refs沿execution_record/machine_report/negative_control已有类别，不增schema。每格记实际调用/未调用及理由，空跑不算跳过。保首次失败；出现失败先分诊回原owner、换上下文复验，不重跑求绿。清理沿README具名边界；本次未创建真实任务、未作清理。
 
@@ -327,7 +327,7 @@ run_bindings只定义未来真实身份、事件与窗口原件怎么绑定；�
 
 ## 审查修复：全阶段 N1 账本与完整分账
 
-原complex只具名make-decision的成本命令已修：tasks各route stage_windows与expected_calls.stages同序，complex逐项make-decision/build-plan/build-code/verify-code，planning仍仅make-decision。描述窗口不是已经执行的四行；真实重做/续测允许多行，全部尝试/失败/取消/error/work/共享宿主注入/子会话原单位与开销都保留，不去重丢成本。
+原complex只具名make-decision的成本命令已修：tasks各route stage_windows与expected_calls.stages同序，complex逐项make-decision/build-code（build-plan 与 verify-code 已退役），planning仍仅make-decision。描述窗口不是已经执行的四行；真实重做/续测允许多行，全部尝试/失败/取消/error/work/共享宿主注入/子会话原单位与开销都保留，不去重丢成本。
 
 真实工具measure-main-agent-cost.mjs:527–570读取整个task账本最后行，不按stage过滤。只有task首笔在实际阶段结束record时附真实task-start的start-ref；后续任何stage均继承上一行until为from、不得重传start-ref或显式from/until以reset。原start_command键保为采集规则，不意味着每stage开头追加一次record。每个stage_windows.record_command按实际stage标签，是否首笔由真实ledger决定，不能从数组位置猜；起点未唯一匹配则fail-closed，缺源/边界如实留缺。
 

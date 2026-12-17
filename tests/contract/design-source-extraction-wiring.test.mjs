@@ -4,10 +4,10 @@ import {join} from "node:path";
 const ROOT=process.cwd();
 const read=p=>readFileSync(join(ROOT,p),"utf8");
 describe("ORACLE-EXTRACT-WIRE",()=>{
-  it("wire:build-plan-reads",()=>{expect(read("workflows/build-plan/SKILL.md")).toContain("design-source-extraction");});
+  it("wire:make-decision-reads",()=>{expect(read("workflows/make-decision/flows/small/SKILL.md")).toContain("design-source-extraction");expect(read("skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md")).toContain("design-source-extraction");});
   it("wire:build-code-reads",()=>{expect(read("workflows/build-code/SKILL.md")).toContain("design-source-extraction");});
   it("register:move-map-entry",()=>{const mm=JSON.parse(read("docs/architecture/move-map.json"));const rows=Array.isArray(mm)?mm:mm.entries??[];expect(JSON.stringify(rows)).toContain("design-source-extraction");});
-  it("register:skill-deps",()=>{for(const p of ["workflows/build-plan/skill-deps.yaml","workflows/build-code/skill-deps.yaml"])expect(read(p),`${p} must list design-source-extraction`).toContain("design-source-extraction");});
+  it("register:skill-deps",()=>{for(const p of ["workflows/make-decision/skill-deps.yaml","workflows/build-code/skill-deps.yaml"])expect(read(p),`${p} must list design-source-extraction`).toContain("design-source-extraction");});
   it("register:catalog-and-registry",()=>{expect(read("skills/catalog.yaml")).toContain("design-source-extraction");expect(read("skills/reuse-registry.md")).toContain("design-source-extraction");});
   it("external:records",()=>{const s=read("skills/design-source-extraction/SKILL.md");expect(s).toMatch(/0\.6\.0\.16|ego lite/);expect(s).toMatch(/style-ref-gen/);});
 });
@@ -18,8 +18,8 @@ const {tmpdir}=await import('node:os');
 const yaml=(await import('js-yaml')).default;
 const {loadStageSkillManifest}=await import('../../runtime/stage/stage-skill-runtime.mjs');
 const {resolveSkillPackage}=await import('../../runtime/adapters/local-skill-resolver.mjs');
-const stages=['build-plan','build-code'];
-const dependencyStages=['build-plan','build-code'];
+const stages=['make-decision','build-code'];
+const dependencyStages=['make-decision','build-code'];
 // P5/T009 TCR-P5-002: bundle now carries the methods and private checkers that
 // P2–P4 delivered and SKILL.md navigates. The file set is the only changed oracle;
 // each asset still has to resolve to a real file and missing files still throw ENOENT.
@@ -56,10 +56,12 @@ describe('P6 real manifest and registered payload consumption',()=>{
     for(const path of payload.resolved_bundle_paths)expect(fs.readFileSync(path).length).toBeGreaterThan(0);
   });
   it.each(stages)('%s conditionally reads artifact fields and preserves non-UI norm route',stage=>{
-    const text=read('workflows/'+stage+'/SKILL.md');
+    const text=stage==='make-decision'
+      ? read('workflows/make-decision/flows/small/SKILL.md')+read('skills/project-norm-init/SKILL.md')+read('skills/design-source-extraction/SKILL.md')
+      : read('workflows/'+stage+'/SKILL.md');
     expect(text).toContain('非UI规范与索引');
     for(const token of ['design-source-extraction.json','freshness','unknown','stale','collect-design-source.mjs','--plan'])expect(text,stage+': '+token).toContain(token);
-    const fields=stage==='build-plan'?['source','scope','norm_basis','items']:stage==='build-code'?['items','pending_review','blocked_scope']:['coverage','failures','commands'];
+    const fields=stage==='build-code'?['items','pending_review','blocked_scope']:['coverage','failures','commands'];
     for(const field of fields)expect(text).toContain(field);
   });
   it('bundle declares complete 24 files, excluding bundle itself',()=>expect(complete(JSON.parse(read('skills/design-source-extraction/skill-bundle.json')).files)).toBe(true));

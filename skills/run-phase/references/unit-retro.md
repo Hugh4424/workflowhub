@@ -1,7 +1,7 @@
 # 如何合并 Phase 设计与执行复盘？
 
 按实际 Phase 作者取回设计侧原件。
-普通和小改动沿 `skills/spec-maker/SKILL.md#ordinary-package-work` 取包与卡的收敛依据和审查记录，复杂任务沿 `skills/phase-maker/SKILL.md`「收尾：单元复盘记录」取切 Phase 信号与切片。
+普通和小改动沿 `skills/spec-maker/SKILL.md#ordinary-package-work` 取包与卡的收敛依据和审查记录，历史复杂任务沿 `skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md`「收尾：单元复盘记录」取切 Phase 信号与切片。
 已有同单元七节内容直接引用，取不到的写明缺口与作者。
 把它与实现教训写进同一条记录和同一张七节卡，设计侧不另记。
 写清哪条 finding 是真问题，处置后哪条教训会改变下次做法，没有就写具名依据。

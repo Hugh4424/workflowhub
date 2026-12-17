@@ -18,6 +18,7 @@
 | 任务读写（task-handle、task-store） | 认证打开任务、facts.jsonl、单写面、持锁 | 模块表在 `AGENTS.md#核心模块` | 未标准化：旧改入口归 T005 |
 | 命令采集与写保护（run-command） | 真实命令采集、退出码、回执写保护、命令回执 | 当前无现行卡，仅模块表 [AGENTS 核心模块表](../../AGENTS.md#核心模块)；沿该表 run-command 行找 `captureCommand` 与 `tests/contract/narrow-tool-run-command.test.mjs` 的失败保留断言 | 未标准化：旧改入口归 T005 |
 | 存储根（storage-root） | 配置路径、存储根、XDG/HOME | 模块表在 `AGENTS.md#核心模块` | 未标准化：旧改入口归 T005 |
+| 阶段与技能退役（build-plan、decision-maker、phase-maker） | 退役工作流、历史复杂只读回放、单一同源代码审查 | `runtime/stage/stage-registry.mjs`、`tests/contract/build-prd-retirement.test.mjs`、归档 `skills/legacy/2026-12-14-original/`；现役代码审合同在 `workflows/build-code/SKILL.md#同源补充轴` | 未标准化：当前无独立模块卡；现役规格/Phase 归 spec-maker 与 spec-plan，同源代码审为 review + simplicity-guard 单包 |
 
 ## 状态三态
 

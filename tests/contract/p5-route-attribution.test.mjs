@@ -22,7 +22,7 @@ const read = (path) => {
 const CARRIERS = [
   "skills/unit-kernel/SKILL.md",
   "skills/spec-maker/SKILL.md",
-  "skills/phase-maker/SKILL.md",
+  "skills/legacy/2026-12-14-original/skills/phase-maker/SKILL.md",
   "skills/task-maker/SKILL.md",
   "skills/run-phase/SKILL.md",
   "skills/spec-task/SKILL.md",
@@ -113,10 +113,7 @@ test("AC-P5-003 小改动直做：由 spec-maker 从收敛做到规格与 Phase�
   expect(spec, "spec-maker 仍声明服务复杂路线").not.toMatch(/服务[^。]{0,10}复杂/);
 });
 
-test("AC-P5-009 复杂路线不派 spec-maker：收敛归 decision-maker，规格与 Phase 归 phase-maker", () => {
-  // 2026-12-14 转正后：路线与执行单元的对应写在 make-decision 的「派谁，什么时候派？」派发表，
-  // 不再有单句「不派 spec-maker」。按表的行断同一件事：spec-maker 行只覆盖普通与小改动，
-  // 复杂行派 decision-maker，Phase 由 build-plan 派 phase-maker。
+test("AC-P5-009 复杂路线已退役：现役派发表只派 spec-maker 与 task-maker，历史决策与 Phase 原件只读归档", () => {
   const route = read("workflows/make-decision/SKILL.md");
   const rows = route.split("\n").filter((line) => line.startsWith("|"));
   const specMakerRow = rows.find((line) => line.startsWith("| 一份独立 Phase |"));
@@ -124,15 +121,11 @@ test("AC-P5-009 复杂路线不派 spec-maker：收敛归 decision-maker，规�
   expect(specMakerRow, "spec-maker 的调用时机没有收窄到普通与小改动").toMatch(/普通、小改动/);
   expect(specMakerRow, "spec-maker 行没点名 spec-maker").toContain("spec-maker");
   const complexRows = rows.filter((line) => line.includes("复杂"));
-  expect(complexRows.length, "派发表没有复杂路线行").toBeGreaterThan(0);
-  for (const row of complexRows) {
-    expect(row, `复杂路线行仍派 spec-maker：${row}`).not.toContain("spec-maker");
-  }
-  expect(route, "复杂路线没写收敛归 decision-maker").toMatch(/复杂[^\n]*decision-maker/);
-  expect(route, "复杂路线没写 Phase 归 phase-maker").toMatch(/phase-maker/);
-  expect(route, "复杂路线没写规格与 Phase 归 build-plan").toMatch(/build-plan/);
+  expect(complexRows, "现役派发表不应再派复杂路线").toHaveLength(0);
+  expect(route, "历史接管节没写 build-plan 已退役").toMatch(/历史 build-plan 阶段已退役/);
+  expect(route, "历史接管节没指向 legacy 归档").toMatch(/skills\/legacy\/2026-12-14-original/);
 
-  const buildPlan = read("workflows/build-plan/SKILL.md");
+  const buildPlan = read("skills/legacy/2026-12-14-original/workflows/build-plan/SKILL.md");
   expect(buildPlan, "build-plan 的 Phase 作者不是 phase-maker").toMatch(/phase-maker/);
   const spec = read("skills/spec-maker/SKILL.md");
   expect(spec, "spec-maker 的路线声明没有排除复杂路线").toMatch(/只服务普通路线与小改动路线/);

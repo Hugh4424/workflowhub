@@ -21,15 +21,35 @@ const roots = [];
 afterEach(() => { for (const root of roots.splice(0)) { expect(root.startsWith(realpathSync(tmpdir()) + '/p10-axes-')).toBe(true); rmSync(root, { recursive: true }); } });
 function materials() {
   const body = 'Approved cancellation retains drafts. Delete requires confirmation. Failed saves preserve edits.\n'.repeat(20);
-  return { context_map: BAD_PLAN, decision_baseline: '# Accepted decisions\n' + body, draft_spec: '# Draft specification\n' + body,
-    acceptance_criteria: '# Acceptance cases\n' + body,
-    phase_authorities: { 'phases/P1.md': '# Phase P1\n' + body },
-    phase_index: '## Execution Index\n| Phase | Authority |\n| --- | --- |\n| P1 | phases/P1.md |\n\n' + body };
+  return {
+    raw_requirement: '# Requirement\n' + body,
+    research_context: '# Research\n' + body,
+    objective_facts: '# Facts\n' + body,
+    convergence_outline: BAD_PLAN + body,
+    current_selection: 'Keep cancellation as a close action',
+    alternatives: 'Immediate delete on cancel (rejected)',
+    selection_rationale: 'Preserve user drafts',
+    key_assumptions: 'Draft store is local',
+  };
 }
-async function execute(reply = () => ({ findings: [] })) {
+function specMakerMaterials() {
+  const body = 'Approved cancellation retains drafts. Delete requires confirmation. Failed saves preserve edits.\n'.repeat(20);
+  return {
+    unit: 'spec-maker',
+    unit_material: {
+      spec: '# Draft specification\n' + body,
+      phase_authorities: { 'phases/P1.md': '# Phase P1\n' + body },
+      phase_index: '## Execution Index\n| Phase | Authority |\n| --- | --- |\n| P1 | phases/P1.md |\n',
+    },
+    intent_translation: 'Retain user drafts on cancel',
+    source_refs: ['spec.md#intent'],
+    context_packet: 'P1 context',
+  };
+}
+async function execute(reply = () => ({ findings: [] }), input = { stage: 'make-decision', review_track: 'direction', materials: materials() }) {
   const attachmentRoot = realpathSync(mkdtempSync(join(tmpdir(), 'p10-axes-'))); roots.push(attachmentRoot);
   const calls = [];
-  const result = await runSimpleReview({ stage: 'build-plan', activation_cohort: 'post', materials: materials() }, {
+  const result = await runSimpleReview(input, {
     loadConfig: () => ({ whReview: {}, config: '/unused', attachmentRoot, command: ['unused'] }),
     resolveRoute: () => ({ initial: ['other/model'], mode: 'single_round' }),
     selectProviders: () => ({ providers: ['other/model'], provider_models: { 'other/model': 'fixture-model' } }),
@@ -45,36 +65,25 @@ async function execute(reply = () => ({ findings: [] })) {
 }
 
 describe('review axes contract', () => {
-  // One face, one question set. Two independent packets still run so a second
-  // source can disagree, but neither lane owns its own questions any more.
-  it('dispatches two independent packets that answer the same shared questions', async () => {
+  it('dispatches two independent make-decision direction packets that answer the same shared questions', async () => {
     const { calls, result } = await execute();
     expect(calls).toHaveLength(2);
     expect(calls[0].instruction).toBe(calls[1].instruction);
     expect(calls[0].instruction).not.toContain('role=red');
     expect(calls[0].instruction).not.toContain('role=blue');
     expect(calls[0].instruction).toContain('第一句只判所属包意图兑现了没有');
-    // P20/T002 raises the shared set to twelve and renames the constant, so this
-    // reads the section's own self-declaration instead of pinning one number.
     expect(calls[0].instruction).toMatch(/共用\s*十[一二三四五六七八九]问|共用\s*\d{1,2}问/u,
       '生成的指令里读不到「共用 N 问」这一节的自称');
-    for (const question of ['方案成立吗', '验收可判吗', '范围越界吗', '风险覆盖吗']) {
+    for (const question of ['实现之后原话是否真的被兑现', '每条功能是否真有接线', '验收是否合理']) {
       expect(calls[0].instruction).toContain(question);
     }
-    expect(calls[0].instruction).not.toContain('Do not add requirements');
     for (const call of calls) {
-      const contract = call.files['contracts/phase.md'];
-      expect(Object.entries(call.files).find(([path]) => path.includes('context_map'))?.[1]).toBe(BAD_PLAN);
-      for (const item of ['方案成立吗', '验收可判吗', '范围越界吗', '风险覆盖吗', '锚点', '问题', '依据', '替代方案', '覆盖范围']) expect(contract).toContain(item);
-      expect(call.files['contracts/authoring-contract.md']).toBeTruthy();
+      expect(call.files['contracts/make-decision.md']).toBeTruthy();
+      expect(Object.values(call.files).some(text => text.includes(BAD_PLAN))).toBe(true);
       expect(call.instruction).toContain('recommendation'); expect(call.instruction).toContain('evidence');
     }
     expect(result.role_results.red).toBeDefined(); expect(result.role_results.blue).toBeDefined();
     for (const lane of Object.values(result.role_results)) expect(lane.instruction_lanes).toBeUndefined();
-    for (const call of calls) {
-      expect(call.files['contracts/authoring-contract.md']).toContain('五问');
-      expect(call.files['skills/spec-specify/SKILL.md']).toContain('技能写作规范（WR001）');
-    }
   });
 
   it('retains legitimate empty findings as transport advice without manufacturing a verdict', async () => {
@@ -96,35 +105,29 @@ describe('review axes contract', () => {
     expect(lanes.find(lane => lane.status === 'unavailable').error).toBeDefined();
   });
 
-  it('retains anchored physical Phase coverage for a complete current request when the other lane fails', async () => {
-    const { result } = await execute((call, index) => index === 1
-      ? Object.assign(new Error('controlled second-lane failure'), { code: 'PROVIDER_UNAVAILABLE' })
-      : { findings: [{ severity: 'minor', path: 'requirements/phases/P1.md', line: 1,
-        issue: 'The physical Phase requires an explicit consumer check.',
-        recommendation: 'Retain the physical Phase and add the consumer behavior check.',
-        evidence_kind: 'direct', evidence: '# Phase P1' }] });
-    expect(result.status).toBe('available-with-failures');
+  it('retains anchored physical Phase coverage in the spec-maker unit packet', async () => {
+    const { calls, result } = await execute(call => ({ findings: [{ severity: 'minor', path: Object.keys(call.files).find(p => p.includes('unit_material')), line: 1,
+      lens: 'delivery',
+      issue: 'The physical Phase requires an explicit consumer check.',
+      recommendation: 'Retain the physical Phase and add the consumer behavior check.',
+      evidence_kind: 'direct', evidence: '# Phase P1' }] }), { stage: 'make-decision', review_track: 'detail', materials: specMakerMaterials() });
+    expect(calls).toHaveLength(1);
+    expect(result.status).toBe('available');
     expect(result.findings).toHaveLength(1);
-    const available = Object.values(result.role_results).find(lane => lane.status !== 'unavailable');
-    expect(available.provider_results[0].material_coverage).toEqual({
-      provider: 'other/model', read: ['phase_authorities'], unread: [],
-      undetermined: ['context_map', 'decision_baseline', 'draft_spec', 'acceptance_criteria', 'phase_index'],
-    });
-    expect(Object.values(result.role_results).filter(lane => lane.status === 'unavailable')).toHaveLength(1);
+    expect(calls[0].files['contracts/phase.md']).toBeTruthy();
+    expect(calls[0].files['contracts/authoring-contract.md']).toBeTruthy();
+    expect(result.provider_results[0].material_coverage.read).toContain('unit_material');
   });
 
   it('preserves a provider finding with alternatives and coverage in existing fields', async () => {
-    // The stub below only proves response transport. Detection of a deliberately
-    // bad proposal is tested by the separate one-off real T035 request.
-    const { result } = await execute((call, index) => {
-      if (index === 0) return { findings: [] };
-      const path = Object.keys(call.files).find(path => path.includes('draft_spec'));
-      return { findings: [{ severity: 'major', path, line: 2,
+    const { result } = await execute(call => {
+      const path = Object.keys(call.files).find(path => path.includes('unit_material'));
+      return { findings: [{ severity: 'major', path, line: 2, lens: 'delivery',
         issue: 'Controlled draft-deletion alternative needs an explicit ownership decision',
         root_cause: 'The accepted decision requires retention on cancellation.',
         recommendation: 'Keep cancellation as a close action and give deletion its own confirmed action.',
         evidence_kind: 'direct', evidence: 'Approved cancellation retains drafts. 覆盖范围：P1草稿动作；未覆盖：真实后端。' }] };
-    });
+    }, { stage: 'make-decision', review_track: 'detail', materials: specMakerMaterials() });
     expect(result.findings).toHaveLength(1);
     expect(result.findings[0].recommendation).toContain('confirmed action');
     expect(result.findings[0].evidence).toContain('覆盖范围：P1');
