@@ -1973,7 +1973,7 @@ describe('ORACLE-P2-CURRENT-V2-CHECKLIST current v2 package set and checklist', 
     `| 包 | 状态 | 五段表位置 | 证据 | 未决 |\n| --- | --- | --- | --- | --- |\n| 1 受控包 | ${state} | ${position} | ${evidenceCell} | 无 |\n${tail}`;
   const checklist = ledgerFor(`\`${evidenceRef}\``);
   const pointer = `\n清单：\`${ref}\`\n`;
-  const level = '# Controlled decision\n\n## 级别与路线\n- 推荐级别：复杂\n\n';
+  const level = '# Controlled decision\n\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n\n';
   // The current v2 material: an ordered package directory and 4.n section headings.
   const current = `${level}## 3. 包目录\n\n1. **受控包** —— 报告同包原件。\n\n## 4. 每包设计\n\n### 4.1 受控包\n\n- **结果与消费者**：受控结果；消费者是规划作者。\n${pointer}`;
   const legacy = `${level}#### WP1 — 受控包\n- **结果与消费者**：受控结果；消费者是规划作者。\n${pointer}`;
@@ -1985,6 +1985,7 @@ describe('ORACLE-P2-CURRENT-V2-CHECKLIST current v2 package set and checklist', 
     mkdirSync(materials, { recursive: true });
     put(task, 'task.json', JSON.stringify({ schema_version: '1.0.0', task_id: 'controlled', target_repo_root: resolve('.'), baseline_commit: 'HEAD', activation_cohort: 'post' }));
     put(task, 'facts.jsonl', '');
+    put(task, 'quality/evidence/choice.md', '普通\n');
     put(materials, 'decision-log.md', decision);
     put(materials, 'phases/index.md', '# Index\n');
     put(task, 'quality/evidence/decision-log-refs/convergence-checklist.md', checklist);
