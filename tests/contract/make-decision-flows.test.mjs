@@ -2,17 +2,20 @@
 // Authority: N8 spec FR-ENTRY/FLOW/SKILL/CLOSE; decision-log B/C/D/E/F;
 // original 31-skill denominator: archived framework PRD, cross-level shared list.
 // Static material coverage only: actual route execution, page generation and cost belong to P7.
-import { readFileSync, existsSync, readdirSync, mkdtempSync, realpathSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, mkdtempSync, realpathSync, mkdirSync, symlinkSync, writeFileSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import yaml from 'js-yaml';
-import { describe, test, expect } from 'vitest';
+import { afterEach, describe, test, expect } from 'vitest';
 import { decisionPackages } from '../support/workflow-methods.mjs';
 import { projectReading } from '../../tools/cli/check-stage-steps.mjs';
 import * as portableWorkflow from '../../runtime/task/portable-workflow-run.mjs';
 import { assertStageHandoffPublish } from '../../runtime/task/task-store.mjs';
+import * as humanConfirm from '../../runtime/interface/human-confirm.mjs';
+import { stageRuntimeMain } from '../../tools/cli/stage-runtime.mjs';
 const packages = decisionPackages();
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const path = 'workflows/make-decision';
@@ -1174,5 +1177,242 @@ describe('PR-6 thin root manifest, flow loader and common handoff pointer', () =
         rmSync(dir, { recursive: true, force: true });
       }
     }
+  });
+});
+
+describe('PR-7 normal approve-solution confirmation binding', () => {
+  const ID = 'normal-confirm-pr7';
+  const sha256 = value => createHash('sha256').update(value).digest('hex');
+  const roots = [];
+  let seq = 0;
+  afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
+
+  function makeNormalCase({ level = '普通' } = {}) {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'pr7-normal-confirm-')));
+    roots.push(root);
+    const repo = join(root, 'repo');
+    const worktree = join(root, `repo-${ID}`);
+    const storage = join(root, 'storage');
+    const taskDir = join(storage, 'Projects', 'workflowhub', 'tasks', ID);
+    const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    mkdirSync(repo);
+    mkdirSync(taskDir, { recursive: true });
+    git(repo, 'init', '-q', '-b', 'main');
+    git(repo, 'config', 'user.name', 'PR7 fixture');
+    git(repo, 'config', 'user.email', 'pr7@example.invalid');
+    writeFileSync(join(repo, 'README.md'), 'base\n');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-qm', 'base');
+    git(repo, 'worktree', 'add', '-q', '-b', `task/workflowhub/${ID}`, worktree, 'main');
+    const specs = join(worktree, 'specs', ID);
+    mkdirSync(join(specs, 'phases'), { recursive: true });
+    const put = (base, rel, value) => {
+      const file = join(base, rel);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, typeof value === 'string' ? value : `${JSON.stringify(value, null, 2)}\n`);
+      return file;
+    };
+    put(taskDir, 'task.json', {
+      schema_version: '1.0.0', project_name: 'workflowhub', task_id: ID, created_at: '2026-12-18T00:00:00+08:00',
+      target_repo_root: repo, workspace_mode: 'existing', workspace_root: worktree,
+      record_model: 'vnext-single-write', activation_cohort: 'post',
+    });
+    put(taskDir, 'facts.jsonl', '');
+    put(taskDir, 'quality/evidence/decision-log-refs/talk/entry.json', { reply: level, confirmed: true });
+    put(specs, 'decision-log.md', [
+      '# Decision（普通路线受控夹具）', '',
+      '## 1. 入口', '', '### 级别与路线', '',
+      `- 用户选择：${level}`, '- 原 ref：quality/evidence/decision-log-refs/talk/entry.json', '',
+      '## 任务身份', '', '| 任务类型 | 普通任务 |', '',
+    ].join('\n'));
+    put(specs, 'spec.md', '# 普通规格\n\n目标、范围与验收。\n');
+    put(specs, 'phases/index.md', [
+      '# Phase 索引', '', '## 执行索引', '',
+      '| phase | authority ref | semantic anchor | write set | dependency | consumer |',
+      '| --- | --- | --- | --- | --- | --- |',
+      '| `P1` | `phases/P1.md` | P1 目标 | src/a.mjs | none | build-code |',
+      '| `P2` | `phases/P2.md` | P2 目标 | src/b.mjs | P1 | build-code |',
+      '| `P3` | `phases/P3.md` | P3 目标 | src/c.mjs | P2 | build-code |',
+      '',
+    ].join('\n'));
+    for (const n of [1, 2, 3]) put(specs, `phases/P${n}.md`, `# Phase P${n}\n\n## 目标\n\nP${n} 独立交付。\n`);
+    git(worktree, 'add', '.');
+    git(worktree, 'commit', '-qm', 'materials');
+
+    const sameRef = n => `quality/reviews/2026-12-18-00${n}-make-decision-detail-p${n}-same.md`;
+    const heteroRef = n => `quality/reviews/2026-12-18-01${n}-make-decision-detail-p${n}.json`;
+    const putReview = (rel, value) => put(taskDir, rel, value);
+    putReview(sameRef(1), '---\nagent: same-reviewer\ndispatched_at: 2026-12-18T01:00:00Z\norigin: quality/evidence/dispatch.md\nphase: P1\n---\n# 同源审查\n');
+    putReview(heteroRef(1), { version: 'wh-review-result.v1', task_id: ID, stage: 'make-decision', review_track: 'detail', phase_id: 'P1', status: 'available', provider_results: [], findings: [] });
+    putReview(sameRef(2), '---\nagent: same-reviewer\ndispatched_at: 2026-12-18T01:00:00Z\norigin: quality/evidence/dispatch.md\nphase: P2\n---\n# 同源审查\n');
+    putReview(heteroRef(2), { version: 'wh-review-result.v1', task_id: ID, stage: 'make-decision', review_track: 'detail', request: { phase_id: 'P2' }, status: 'available', provider_results: [], findings: [] });
+    putReview(sameRef(3), '---\nagent: same-reviewer\ndispatched_at: 2026-12-18T01:00:00Z\norigin: quality/evidence/dispatch.md\n---\n# 同源审查\n\n审查对象：Phase P3 全文。\n');
+    putReview(heteroRef(3), { status: 'available', result_ref: 'quality/reviews/2026-12-18-013-make-decision-detail-p3.json', request_binding: { phase_id: 'P3' } });
+    const materialRefs = [
+      `specs/${ID}/spec.md`, `specs/${ID}/phases/index.md`,
+      `specs/${ID}/phases/P1.md`, `specs/${ID}/phases/P2.md`, `specs/${ID}/phases/P3.md`,
+      sameRef(1), heteroRef(1), sameRef(2), heteroRef(2), sameRef(3), heteroRef(3),
+    ];
+    return { root, worktree, storage, taskDir, specs, put, materialRefs, sameRef, heteroRef };
+  }
+
+  async function runConfirm(c, fields) {
+    const saved = process.env.WORKFLOWHUB_TASK_DIR;
+    process.env.WORKFLOWHUB_TASK_DIR = c.storage;
+    const input = join(c.root, `confirm-${++seq}.json`);
+    writeFileSync(input, `${JSON.stringify(fields, null, 2)}\n`);
+    try {
+      return await stageRuntimeMain(['confirm', '--project=workflowhub', `--task=${ID}`, `--task-path=${c.taskDir}`, '--stage=make-decision', `--input=${input}`], { cwd: c.worktree });
+    } finally {
+      if (saved === undefined) delete process.env.WORKFLOWHUB_TASK_DIR;
+      else process.env.WORKFLOWHUB_TASK_DIR = saved;
+    }
+  }
+
+  const confirmDir = c => join(c.taskDir, 'quality/evidence/human-confirmations');
+  const confirmationFiles = c => existsSync(confirmDir(c)) ? readdirSync(confirmDir(c)).filter(name => name.endsWith('.json')).sort() : [];
+
+  test('missing one Phase review track or empty review refs rejects with CONFIRMATION_REVIEW_MISSING before writing', async () => {
+    const c = makeNormalCase();
+    const before = confirmationFiles(c);
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: c.materialRefs.filter(ref => ref !== c.heteroRef(2)),
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringMatching(/P2.*异源/) });
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: c.materialRefs.filter(ref => ref !== c.sameRef(2)),
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringMatching(/P2.*同源/) });
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: c.materialRefs.filter(ref => !ref.startsWith('quality/reviews/')),
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringMatching(/P1.*同源/) });
+    expect(confirmationFiles(c)).toEqual(before);
+  });
+
+  test('a P10 review original never satisfies P1 (word-boundary Phase binding)', async () => {
+    const c = makeNormalCase();
+    c.put(c.taskDir, 'quality/reviews/2026-12-18-010-make-decision-detail-p10-same.md', '---\nphase: P10\n---\n# P10\n');
+    c.put(c.taskDir, 'quality/reviews/2026-12-18-110-make-decision-detail-p10.json', { phase_id: 'P10', status: 'available' });
+    const withoutP1 = c.materialRefs.filter(ref => ![c.sameRef(1), c.heteroRef(1)].includes(ref))
+      .concat(['quality/reviews/2026-12-18-010-make-decision-detail-p10-same.md', 'quality/reviews/2026-12-18-110-make-decision-detail-p10.json']);
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: withoutP1,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringMatching(/P1/) });
+  });
+
+  test('missing phases/P2.md from materialRefs rejects with CONFIRMATION_MATERIAL_SCOPE naming it', async () => {
+    const c = makeNormalCase();
+    const before = confirmationFiles(c);
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: c.materialRefs.filter(ref => ref !== `specs/${ID}/phases/P2.md`),
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_MATERIAL_SCOPE', message: expect.stringContaining('phases/P2.md') });
+    expect(confirmationFiles(c)).toEqual(before);
+  });
+
+  test('complete spec, index, Phases and two-track originals bind exact bytes and never authorize development', async () => {
+    const c = makeNormalCase();
+    const factsBefore = readFileSync(join(c.taskDir, 'facts.jsonl'));
+    const result = await runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    });
+    expect(result.status).toBe('recorded');
+    const record = JSON.parse(readFileSync(result.path, 'utf8'));
+    expect(record.material_refs).toEqual(c.materialRefs);
+    expect(record.material_bindings).toHaveLength(c.materialRefs.length);
+    for (const [index, rel] of c.materialRefs.entries()) {
+      const absolute = rel.startsWith('quality/') ? join(c.taskDir, rel) : join(c.worktree, rel);
+      const bytes = readFileSync(absolute);
+      expect(record.material_bindings[index]).toEqual({ ref: absolute, bytes: bytes.length, sha256: sha256(bytes) });
+    }
+    expect(readFileSync(join(c.taskDir, 'facts.jsonl'))).toEqual(factsBefore);
+    expect(existsSync(join(c.taskDir, 'quality/evidence/git-authorizations'))).toBe(false);
+  });
+
+  test('stale caller materialBindings or an old review phase_sha256 rejects before writing', async () => {
+    const c = makeNormalCase();
+    const before = confirmationFiles(c);
+    const staleBindings = c.materialRefs.map(rel => {
+      const absolute = rel.startsWith('quality/') ? join(c.taskDir, rel) : join(c.worktree, rel);
+      const bytes = readFileSync(absolute);
+      return { ref: absolute, bytes: bytes.length, sha256: sha256(bytes) };
+    });
+    staleBindings[0] = { ...staleBindings[0], sha256: '0'.repeat(64) };
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: c.materialRefs, materialBindings: staleBindings,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_MATERIAL_STALE' });
+
+    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', phase_id: 'P2', status: 'available', request: { phase_id: 'P2', phase_sha256: '1'.repeat(64) } });
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_VERSION_MISMATCH', message: expect.stringContaining('P2') });
+
+    const currentP2Sha = sha256(readFileSync(join(c.specs, 'phases/P2.md')));
+    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', phase_id: 'P2', status: 'available', reviewed_phase_sha256: currentP2Sha });
+    c.put(c.taskDir, c.sameRef(2), `---\nphase: P2\nphase_sha256: ${'2'.repeat(64)}\n---\n# 同源审查 P2\n`);
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_VERSION_MISMATCH', message: expect.stringContaining('P2') });
+    expect(confirmationFiles(c)).toEqual(before);
+  });
+
+  test('unreadable or escaping review refs reject with CONFIRMATION_MATERIAL_UNREADABLE', async () => {
+    const c = makeNormalCase();
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: c.materialRefs.map(ref => ref === c.heteroRef(1) ? 'quality/reviews/missing.json' : ref),
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_MATERIAL_UNREADABLE' });
+    const outside = join(c.root, 'outside-review.md');
+    writeFileSync(outside, '---\nphase: P1\n---\n');
+    symlinkSync(outside, join(c.taskDir, 'quality/reviews/escape.md'));
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: [...c.materialRefs, 'quality/reviews/escape.md'],
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_MATERIAL_UNREADABLE' });
+  });
+
+  test('after confirmation, a formatting-only edit to P3 changes only P3 in diffMaterialBindings', async () => {
+    const c = makeNormalCase();
+    const result = await runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    });
+    const previous = JSON.parse(readFileSync(result.path, 'utf8')).material_bindings;
+    writeFileSync(join(c.specs, 'phases/P3.md'), `${readFileSync(join(c.specs, 'phases/P3.md'), 'utf8')}\n`);
+    const current = c.materialRefs.map(rel => {
+      const absolute = rel.startsWith('quality/') ? join(c.taskDir, rel) : join(c.worktree, rel);
+      const bytes = readFileSync(absolute);
+      return { ref: absolute, bytes: bytes.length, sha256: sha256(bytes) };
+    });
+    expect(typeof humanConfirm.diffMaterialBindings).toBe('function');
+    const diff = humanConfirm.diffMaterialBindings(previous, current);
+    expect(diff.changed).toEqual([join(c.specs, 'phases/P3.md')]);
+    expect(diff.added).toEqual([]);
+    expect(diff.removed).toEqual([]);
+    expect(diff.unchanged).toHaveLength(c.materialRefs.length - 1);
+    for (const n of [1, 2]) {
+      expect(diff.unchanged).toContain(join(c.specs, `phases/P${n}.md`));
+      expect(diff.unchanged).toContain(join(c.taskDir, c.sameRef(n)));
+      expect(diff.unchanged).toContain(join(c.taskDir, c.heteroRef(n)));
+    }
+  });
+
+  test('human-confirm accepts approve-solution bindings only for make-decision and keeps other decisions strict', async () => {
+    const c = makeNormalCase();
+    const binding = { ref: join(c.specs, 'spec.md'), bytes: 10, sha256: 'a'.repeat(64) };
+    await expect(humanConfirm.recordConfirmation({
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: [], materialBindings: [binding],
+    }, { cwd: c.worktree, dir: join(c.root, 'direct-ok') })).resolves.toMatchObject({ decision: 'approve-solution' });
+    await expect(humanConfirm.recordConfirmation({
+      stage: 'make-decision', decision: 'approve-other', reply: '其他确认', materialRefs: [], materialBindings: [binding],
+    }, { cwd: c.worktree, dir: join(c.root, 'direct-no') })).rejects.toMatchObject({ code: 'INVALID_MATERIAL_BINDINGS' });
+  });
+
+  test('small-route confirmations keep the historical unbound path', async () => {
+    const c = makeNormalCase({ level: '小改动' });
+    const result = await runConfirm(c, { stage: 'make-decision', decision: 'approve-solution', reply: '确认', materialRefs: [] });
+    const record = JSON.parse(readFileSync(result.path, 'utf8'));
+    expect(Object.keys(record).sort()).toEqual(['created_at', 'decision', 'head', 'material_refs', 'reply', 'stage'].sort());
   });
 });
