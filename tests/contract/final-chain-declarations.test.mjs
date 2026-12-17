@@ -435,3 +435,78 @@ describe('ORACLE-P1-DECLARATION minimal log without entry facts',()=>{
       .toMatchObject({value:'complex',declared:false});
   });
 });
+
+
+describe('ORACLE-PR5-PHASE-RED phase-scoped steps and declared target RED', () => {
+  const NORMAL = { value: 'normal', declared: true, source: 'level-declaration' };
+  const BUILD_CODE = 'workflows/build-code/steps.json';
+  const OWNER = 'workflows/build-code/SKILL.md#方法';
+  const buildStep = (slug, extra = {}) => ({
+    source: BUILD_CODE, step_slug: slug, stage: 'build-code', route: 'normal',
+    owner_ref: OWNER, applicability: 'required', human_required: true, program_required: true, ...extra,
+  });
+  const capture = (output, exit_code = 1, extra = {}) => ({
+    evidence_type: 'command_exit', command: 'npx --no-install vitest run tests/p2.test.mjs',
+    exit_code, ref: 'quality/tests/p2-red.json', readable: true, verified: true, output, ...extra,
+  });
+  const human = (phase, extra = {}) => ({
+    ref: `quality/evidence/${phase}-human.json`, readable: true, verified: true, source: BUILD_CODE,
+    step_slug: 'write-red-tests', reader: 'independent reader', inputs: `phases/${phase}.md`,
+    observation: 'read declared RED output', criteria_ref: OWNER, conclusion: 'completed', limits: [], phase, ...extra,
+  });
+  const evaluate = (evidence) => chain.evaluateWorkflowSteps({
+    steps: [buildStep('write-red-tests', { phase: 'P1', declared_oracles: ['ORACLE-PR5-P1'] }),
+      buildStep('write-red-tests', { phase: 'P2', declared_oracles: ['ORACLE-PR5-P2'] })],
+    evidence, level: NORMAL, stageScope: { declared: ['build-code'], actual: ['build-code'], verified: true },
+  });
+
+  test('P1 GREEN and P2 declared expected RED complete independently on the same source+step_slug', () => {
+    const rows = evaluate([
+      { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') },
+      { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: capture('FAIL ORACLE-PR5-P2\nAssertionError: expected output to exist'), human: human('P2') },
+    ]);
+    expect(rows.map((row) => [row.phase, row.state])).toEqual([['P1', 'completed'], ['P2', 'completed']]);
+    expect(rows[0].program[0].target_failed).not.toBe(true);
+    expect(rows[1].program[0]).toMatchObject({ target_failed: true, reason: 'expected_red' });
+    const metrics = chain.summarizeWorkflow(rows, { declared: ['build-code'], actual: ['build-code'], verified: true });
+    expect(metrics).toMatchObject({ step_attestation_denominator: 2, step_attestation_numerator: 2, step_attestation_coverage: 1 });
+  });
+
+  test('missing P2 original leaves only P2 incomplete or unavailable while P1 stays completed', () => {
+    const p1 = { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') };
+    const redOnly = evaluate([p1]);
+    expect(redOnly.map((row) => [row.phase, row.state])).toEqual([['P1', 'completed'], ['P2', 'unavailable']]);
+    const withoutHuman = evaluate([p1, { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: capture('FAIL ORACLE-PR5-P2') }]);
+    expect(withoutHuman.map((row) => [row.phase, row.state])).toEqual([['P1', 'completed'], ['P2', 'unavailable']]);
+  });
+
+  test('generic AssertionError, import/syntax crash, other steps, and unverified captures stay incomplete', () => {
+    const p1 = { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') };
+    for (const bad of [
+      capture('AssertionError: expected 1 to be 2'),
+      capture('Error [ERR_MODULE_NOT_FOUND]: Cannot find package\nORACLE-PR5-P2'),
+      capture('SyntaxError: Unexpected token\nORACLE-PR5-P2'),
+      capture('command not found: vitest\nORACLE-PR5-P2'),
+      capture('FAIL ORACLE-PR5-P2', 1, { timed_out: true }),
+      capture('FAIL ORACLE-PR5-P2', 1, { signal: 'SIGTERM' }),
+      capture('FAIL ORACLE-PR5-P2', 1, { truncated: true }),
+    ]) {
+      const rows = evaluate([p1, { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: bad, human: human('P2') }]);
+      expect(rows[0].state).toBe('completed');
+      expect(rows[1].state).toBe('incomplete');
+      expect(rows[1].program[0].target_failed).not.toBe(true);
+    }
+    const wrongStep = chain.evaluateWorkflowSteps({
+      steps: [buildStep('run-tests', { phase: 'P2', declared_oracles: ['ORACLE-PR5-P2'] })],
+      evidence: [{ source: BUILD_CODE, step_slug: 'run-tests', phase: 'P2', program: capture('FAIL ORACLE-PR5-P2'), human: human('P2', { step_slug: 'run-tests' }) }],
+      level: NORMAL, stageScope: null,
+    });
+    expect(wrongStep[0].state).toBe('incomplete');
+  });
+
+  test('steps without Phase identity keep phase:null and one row per source+step_slug', () => {
+    const rows = chain.evaluateWorkflowSteps({ steps: [buildStep('run-tests')], evidence: [], level: NORMAL, stageScope: null });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ source: BUILD_CODE, step_slug: 'run-tests', phase: null, state: 'unavailable' });
+  });
+});

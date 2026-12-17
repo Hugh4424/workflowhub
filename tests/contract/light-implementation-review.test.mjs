@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -277,4 +278,73 @@ describe('ORACLE-LIGHT-IMPL-REVIEW',()=>{
     await expect(status(f)).rejects.toThrow('review result differs from current row identity');
   });
 
+  it('ORACLE-PR5-SMALL-RING9: small 第 1/5 步为 P1、P2 各写 build-code 游标后逐 Phase 审查可落行，缺 P3 行仍拒绝',async()=>{
+    const f=await fixture();
+    const root=join(f.worktreeRoot,'specs',f.taskId);
+    mkdirSync(join(f.taskDir,'quality','evidence'),{recursive:true});
+    mkdirSync(join(f.taskDir,'quality','tests'),{recursive:true});
+    writeFileSync(join(f.taskDir,'quality','evidence','choice.md'),'用户选择小改动\n');
+    writeFileSync(join(root,'decision-log.md'),'# Decision log\n- **新功能适用性**：不适用\n\n## 级别与路线\n- 用户选择：小改动\n- 原 ref：quality/evidence/choice.md\n');
+    const gate='node --test tests/feature.mjs';
+    writeFileSync(join(root,'spec.md'),[
+      '# Small two-phase spec','- **FR-001**：Owned visible output.','- [ ] **AC-001 — owned output**','  - **需求**：FR-001',
+      '  - **通过条件**：owned output visible.','  - **失败条件**：output missing.',
+      '## 实现设计（全局权威）','### Code Anchors','`p1.md` and `p2.md` own the output.',
+      '### Interfaces and Failure Semantics','Keep real diff and missing-review refusal.',
+      '### Requirement-to-Task Trace','| source | FR | AC | task | oracle |','| --- | --- | --- | --- | --- |',
+      '| R-001 | FR-001 | AC-001 | P1/T001 | ORACLE-PR5-SMALL-RING9 |','| R-001 | FR-001 | AC-001 | P2/T002 | ORACLE-PR5-SMALL-RING9 |','| R-001 | FR-001 | AC-001 | P3/T003 | ORACLE-PR5-SMALL-RING9 |',
+      '### Global Verification Strategy',`\`${gate}\``,'',
+    ].join('\n'));
+    writeFileSync(join(root,'phases','index.md'),[
+      '# Phase index','## Execution Index',
+      '| phase | authority ref | semantic anchor | write set | dependency | consumer |','| --- | --- | --- | --- | --- | --- |',
+      '| `P1` | `phases/P1.md` | `phase-p1` | `p1.md` | none | small |',
+      '| `P2` | `phases/P2.md` | `phase-p2` | `p2.md` | P1 | small |',
+      '| `P3` | `phases/P3.md` | `phase-p3` | `p3.md` | P2 | small |','',
+    ].join('\n'));
+    for(const n of [1,2,3]){
+      const dep=n===1?'none':`P${n-1}`;
+      writeFileSync(join(root,'phases',`P${n}.md`),[
+        `# Phase P${n}`,'- **Global spec**：`spec.md`',`- **Write set**：\`p${n}.md\``,`- **Dependency**：${dep}`,'- **Consumer**：small','## L0','### 开工就绪表',
+        '| 命令 | 期望 | 证据 | 机器或人判 | 负责人 |','| --- | --- | --- | --- | --- |',
+        `| \`git rev-parse --show-toplevel\` | 0 | quality/tests/p${n}-readiness.output | 机器 | 计划负责人 |`,
+        `- **gate_cmd**：\`${gate}\``,`- **oracle**：ORACLE-PR5-SMALL-RING9`,`- **evidence_path**：quality/tests/p${n}-readiness.output`,'- **STOP**：preserve failure','- **Done**：actual review','## L1',`### T00${n} — owned slice`,
+        `This card implements slice ${n} and reports only what the real diff and review observe.`,
+        `- **Source / FR / AC**：R-001 / FR-001 / AC-001`,`- **Files / symbols**：\`p${n}.md\` (symbol: N/A — text)`,
+        '- **Action**：write the owned slice','- **Inputs**：confirmed card','- **Outputs / failure**：visible slice or incomplete',
+        '- **Boundary / DO NOT TOUCH**：other slices',`- **Dependency**：${n===1?'none':`T00${n-1}`}`,
+        '- **Test tier / skill**：feature / backend-testing','- **Scenario / fixture or service**：owned worktree',
+        `- **RED/GREEN gate_cmd**：\`${gate}\``,'- **expected_exit**：RED nonzero; GREEN 0',
+        '- **RED target failure**：ORACLE-PR5-SMALL-RING9 assertion fails when slice is missing','- **GREEN oracle**：ORACLE-PR5-SMALL-RING9 visible slice',
+        '- **Evidence**：quality/tests/output','- **STOP / recovery**：keep failure','- **Coverage limit**：fixture','- **Done**：actual review','## L2','',
+      ].join('\n'));
+    }
+    git(f.worktreeRoot,['add','specs']);git(f.worktreeRoot,['commit','-qm','small materials']);
+    const hashFile=(rel)=>createHash('sha256').update(readFileSync(join(root,rel))).digest('hex');
+    for(const n of [1,2]){
+      const inputs=['spec.md','phases/index.md',`phases/P${n}.md`,'decision-log.md'];
+      for(const point of ['display','confirm']){
+        writeFileSync(join(f.taskDir,'quality','tests',`host-gate-P${n}-${point}.output`),[
+          `argv: node ${join(process.cwd(),'tools/cli/run-checks.mjs')} --material-root ${root} --stage=make-decision`,
+          `cwd: ${root}`,'exit=0','test -f spec.md: exit=0','test -f phases/index.md: exit=0',`test -f phases/P${n}.md: exit=0`,
+          'material_sha256:',...inputs.map(rel=>`${hashFile(rel)}  ${rel}`),`started_at: 2026-12-18T00:00:0${n}.000Z`,'',
+        ].join('\n'));
+      }
+      const inputPath=join(f.root,`cursor-P${n}.json`);
+      writeFileSync(inputPath,JSON.stringify({phase_progress:{phase_id:`P${n}`,task_id:`T00${n}`}}));
+      const cursor=await owned(f,()=>stageRuntimeCliMain(['run','--action=execute','--stage=build-code','--project=workflowhub',`--task=${f.taskId}`,`--task-path=${f.taskDir}`,`--input=${inputPath}`],{cwd:f.worktreeRoot}));
+      expect(cursor.status).toBe('recorded');
+    }
+    const rows=f.task.readRecord('facts.jsonl').trim().split('\n').map(JSON.parse);
+    expect(rows.filter(row=>row.stage==='build-code').map(row=>row.phase_progress?.phase_id)).toEqual(['P1','P2']);
+    writeFileSync(join(f.worktreeRoot,'p1.md'),'slice one\n');writeFileSync(join(f.worktreeRoot,'p2.md'),'slice two\n');
+    for(const phase of ['P1','P2']){
+      const recorded=await record(f,request({phase_id:phase}),{runOcrDelegationRound:async(req,{bundle})=>reviewResult(req,bundle.materialId)});
+      expect(recorded.status).toBe('available');
+    }
+    const reviewed=f.task.readRecord('facts.jsonl').trim().split('\n').map(JSON.parse).filter(row=>row.stage==='build-code');
+    expect(reviewed.map(row=>[row.phase_progress?.phase_id,/^quality\/reviews\//.test(String(row.review_result_ref))])).toEqual([['P1',true],['P2',true]]);
+    const rejected=await recordRejects(f,request({phase_id:'P3'}),{runOcrDelegationRound:async()=>{throw new Error('must not dispatch');}});
+    expect(rejected?.code).toBe('REVIEW_PHASE_ROW_MISSING');
+  });
 });
