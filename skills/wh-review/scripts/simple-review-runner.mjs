@@ -1487,8 +1487,8 @@ async function runSimpleReviewSingle(input, dependencies = {}, pair = null) {
   let trusted;
   let route;
   try {
-    trusted = loadConfig({ requestedStage: canonicalInput.stage, requestedTrack: reviewTrack, requestedReviewKind: reviewKind });
-    route = resolveRoute(trusted.whReview, canonicalInput.stage, reviewTrack, reviewKind, reviewScope);
+    trusted = loadConfig({ requestedStage: canonicalInput.stage, requestedTrack: reviewTrack, requestedReviewKind: reviewKind, requestedUnit: identity.unit ?? null });
+    route = resolveRoute(trusted.whReview, canonicalInput.stage, reviewTrack, reviewKind, reviewScope, identity.unit ?? null);
   } catch (error) {
     return blockedPreflight(input, "ROUTE_UNAVAILABLE", String(error?.message ?? error), preflightDiagnostic({
       field: "route_config",

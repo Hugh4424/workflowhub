@@ -28,7 +28,7 @@
 顶层 `spec`、`phase_authorities`、`phase_index`、`decision_log` 属 forbidden：本面不再用整份计划的载体。
 
 **旧形状兼容**：历史请求若仍用 `{spec, phase_authorities, phase_index}`（`contracts/phase.md` 的整体计划分支），入口继续放行并如实标为旧形状；新请求一律用上表四键。两种形状不混用，同一请求里出现两套键即按 `MATERIAL_INCOMPLETE` 拒。
-材料超 carrier 上限时阻塞并记 `unavailable` ＋ owner ＋ 恢复条件，不截正文、不分片、不换身份。
+超过 300 KiB 内联阈值的正文由入口自动写入有序附件分片，单文件 4 MiB 上限按分片保证，不截正文、不换身份。
 
 ## 判什么（复用共用十二问，不复制）
 

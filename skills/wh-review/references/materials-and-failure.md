@@ -20,7 +20,7 @@
 | `principle_text` | 命中的**那一条**原则正文切片（标题＋一句判真假＋什么算违反，一条 180–250 字节） | **入口生成**（派发者填即 `MATERIAL_FORBIDDEN`） | 切片缺失记 `unavailable`，不许退回用 `principle_check` 当依据 |
 | `principle_check` | **作者**按原文核对后的结论：命中哪条→为什么撞上→怎么改或为什么不该改 | 被审对象作者 | 缺了就是缺材料 |
 
-只送命中的那一条：不送十五条全文、不送整份组文件、不把 README 放进包。三段解析链与 `PRINCIPLE_ANCHOR_NOT_FOUND`／`PRINCIPLE_BODY_NOT_FOUND`／`PRINCIPLE_SOURCE_DIGEST_MISMATCH` 三种派发前拒绝都由入口在派发前完成，审者只看包里有没有 `principle_text`，不需要打开实现文件；`spec`／`research`／`design` 在八个核心单元继续禁，出现按 `MATERIAL_FORBIDDEN` 拒绝。方向审材料上限 307200 字节。
+只送命中的那一条：不送十五条全文、不送整份组文件、不把 README 放进包。三段解析链与 `PRINCIPLE_ANCHOR_NOT_FOUND`／`PRINCIPLE_BODY_NOT_FOUND`／`PRINCIPLE_SOURCE_DIGEST_MISMATCH` 三种派发前拒绝都由入口在派发前完成，审者只看包里有没有 `principle_text`，不需要打开实现文件；`spec`／`research`／`design` 在八个核心单元继续禁，出现按 `MATERIAL_FORBIDDEN` 拒绝。方向审等文档正文的 307200 字节（300 KiB）是内联阈值：超过时自动写入 `material-shards/` 有序分片并在原路径留指针，不再按总内联字节硬拒；任何单个交付文件不超过 4 MiB。
 
 <a id="output-boundaries"></a>
 

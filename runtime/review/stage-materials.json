@@ -10,7 +10,8 @@
       "track": "detail"
     },
     "spec-maker": {
-      "stage": "build-plan"
+      "stage": "make-decision",
+      "unit": "spec-maker"
     },
     "task-maker": {
       "stage": "build-prd",
