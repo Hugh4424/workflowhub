@@ -134,7 +134,7 @@ test("A5 七处、轻档、brief、模板与步骤表只留指针，不写第二
     assert.ok(POINTER.test(text), `${file} 没有指向内核 R1 的指针`);
     for (const phrase of OLD_BUDGET) assert.ok(!text.includes(phrase), `${file} 仍有旧预算口径「${phrase}」`);
   }
-  const dispatch = read("skills/decision-maker/scripts/dispatch.mjs");
+  const dispatch = read("tools/cli/dispatch-package.mjs");
   assert.ok(POINTER.test(dispatch), "dispatch brief 没有指向内核 R1 的指针");
   for (const phrase of OLD_BUDGET) assert.ok(!dispatch.includes(phrase), `dispatch brief 仍有旧预算口径「${phrase}」`);
 });

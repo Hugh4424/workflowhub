@@ -73,8 +73,8 @@
 
 ```sh
 # 从仓库根跑；包路径用绝对路径，或先设 WORKFLOWHUB_TASK_ROOT
-node skills/decision-maker/scripts/dispatch.mjs "<上下文包绝对路径>" --check
-node skills/decision-maker/scripts/dispatch.mjs "<上下文包绝对路径>"
+node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --check
+node tools/cli/dispatch-package.mjs "<上下文包绝对路径>"
 ```
 
 正常生成三份 brief；`--check` 只核不写，退出 0 并逐条点名指针可解析。

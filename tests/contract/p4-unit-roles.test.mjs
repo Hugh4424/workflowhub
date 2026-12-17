@@ -117,7 +117,7 @@ test("B1b 单元审查走 wh-review 真实入口，原件能读出本次单元�
 });
 
 test("B2/B8 产物头写 origin，下游开工先核出处再收", () => {
-  const dispatch = read("skills/decision-maker/scripts/dispatch.mjs");
+  const dispatch = read("tools/cli/dispatch-package.mjs");
   assert.ok(dispatch.includes("origin: <本轮 reviewer-brief.md 的路径>") || dispatch.includes("origin: <生成这张卡的本轮 brief 路径>"), "dispatch brief 没有要求产物头写 origin");
   assert.match(dispatch, /按 origin 打开本轮 brief 原件/u, "dispatch brief 没写下游按 origin 打开本轮 brief");
   assert.match(dispatch, /不属于本轮派发即停收/u, "dispatch brief 没写「不属于本轮派发即停收」");

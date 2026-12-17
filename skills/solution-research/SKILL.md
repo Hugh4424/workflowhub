@@ -93,7 +93,7 @@ make-decision 四档第 3 步的研究者把当前业务题、已选范围和本
 2. 首次读拆包方法须由第 4 步卡给出 `skills/task-breakdown/SKILL.md#breakdown-method`，未认可不得绕过 `--read-step-skill`。
 3. 首派包作者前用本档派发卡，核同版认可、第 4 步拆包三节、该档适用的第 9 条完整展示与方向审对象、本次派发授权。
    规划第 5 步先调 task-maker 写骨架，骨架确认后第 6 步审方向，再交同一作者写任务详情。
-   复杂路线由 `skills/decision-maker/scripts/dispatch.mjs` 核前件，其余路线由主会话保留宿主真实调用与发送原件供独立复核。
+   复杂路线由 `tools/cli/dispatch-package.mjs` 核前件，其余路线由主会话保留宿主真实调用与发送原件供独立复核。
    缺前件不写新包 brief、不建派发目录、不启动包作者，研究角色可先工作。
 
 ### 存量任务

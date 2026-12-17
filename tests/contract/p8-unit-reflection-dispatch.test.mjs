@@ -11,7 +11,7 @@ import { realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const CLI = join(ROOT, "skills/decision-maker/scripts/dispatch.mjs");
+const CLI = join(ROOT, "tools/cli/dispatch-package.mjs");
 const roots = [];
 test.after(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 

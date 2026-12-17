@@ -37,8 +37,8 @@ node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --pr
 
 | 导出 | 真实调用点 | 返回与失败 |
 | --- | --- | --- |
-| `solutionResearchGateGaps` | `tools/cli/check-stage-steps.mjs#runStageStepsCheck`（调研出口和拆包前）、`skills/decision-maker/scripts/dispatch.mjs:863`（派包前） | 返回 `string[]`：空数组＝没发现缺口。两类句子的前缀不同：早退类（材料根未取得、归属不合规（不属于当前任务／形状不符／遗留任务缺 target_repo_root／Git common dir 不可比／另一仓库 worktree）、任务身份不可读、decision-log 读不到或没有「方案调研与确认」一节）以「方案调研出口：」或「方案调研出口未留痕：」开头；内容缺口（四件缺项、研究原件不可读、版本不一致、答复与当稿不对版等）是无前缀人读句，如「题面」空缺，调用方不得用前缀分类。不抛。 |
-| `breakdownArtifactCheck` | `tools/cli/stage-runtime.mjs#planningBreakdownGaps`、`skills/decision-maker/scripts/dispatch.mjs:864` | 返回 `{ gaps, sections, readout }`：`gaps` 是 `string[]`，空＝三节齐；`sections` 是命中的节，`readout` 只作人读、不作判据。不抛。 |
+| `solutionResearchGateGaps` | `tools/cli/check-stage-steps.mjs#runStageStepsCheck`（调研出口和拆包前）、`tools/cli/dispatch-package.mjs:863`（派包前） | 返回 `string[]`：空数组＝没发现缺口。两类句子的前缀不同：早退类（材料根未取得、归属不合规（不属于当前任务／形状不符／遗留任务缺 target_repo_root／Git common dir 不可比／另一仓库 worktree）、任务身份不可读、decision-log 读不到或没有「方案调研与确认」一节）以「方案调研出口：」或「方案调研出口未留痕：」开头；内容缺口（四件缺项、研究原件不可读、版本不一致、答复与当稿不对版等）是无前缀人读句，如「题面」空缺，调用方不得用前缀分类。不抛。 |
+| `breakdownArtifactCheck` | `tools/cli/stage-runtime.mjs#planningBreakdownGaps`、`tools/cli/dispatch-package.mjs:864` | 返回 `{ gaps, sections, readout }`：`gaps` 是 `string[]`，空＝三节齐；`sections` 是命中的节，`readout` 只作人读、不作判据。不抛。 |
 | `requirementsDiscoveryGateGaps` | `tools/cli/stage-runtime.mjs#stageRuntimeMain` | 在同一拟写稿上核正式意图变更所需的交接、独立分母、覆盖与确认，返回逐项缺口。草图认可不能替代这组原件。 |
 | `installedSkillBytes` | `tools/cli/stage-runtime.mjs#archiveStepSource` | 只从安装根内读取已声明方法的 Markdown 原件，返回 Buffer。路径越界、链接或源不可读均抛错，归档时整件哈希须与读取事件一致。 |
 | `formalIntentChanges` | `tools/cli/stage-runtime.mjs#stageRuntimeMain` | 返回 `string[]` 变化描述：空＝四件正式值没变。不抛。 |

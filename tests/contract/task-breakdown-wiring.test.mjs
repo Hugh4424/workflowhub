@@ -312,7 +312,7 @@ const P3_PROJECT = "p3orderfixture";
 const P3_READ = "skills/task-breakdown/SKILL.md#breakdown-method";
 const P3_CHECKER = join(ROOT, "tools/cli/check-stage-steps.mjs");
 const P3_RUNTIME = join(ROOT, "tools/cli/stage-runtime.mjs");
-const P3_DISPATCH = join(ROOT, "skills/decision-maker/scripts/dispatch.mjs");
+const P3_DISPATCH = join(ROOT, "tools/cli/dispatch-package.mjs");
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 const readBytesOrEmpty = path => {
   try { return readFileSync(path); } catch { return Buffer.alloc(0); }
@@ -502,7 +502,7 @@ function p3ImplementationShas() {
   const files = {
     "tools/cli/check-stage-steps.mjs": P3_CHECKER,
     "tools/cli/stage-runtime.mjs": P3_RUNTIME,
-    "skills/decision-maker/scripts/dispatch.mjs": P3_DISPATCH,
+    "tools/cli/dispatch-package.mjs": P3_DISPATCH,
     "skills/task-breakdown/SKILL.md": join(ROOT, "skills/task-breakdown/SKILL.md"),
     "tests/contract/task-breakdown-wiring.test.mjs": join(ROOT, "tests/contract/task-breakdown-wiring.test.mjs"),
   };

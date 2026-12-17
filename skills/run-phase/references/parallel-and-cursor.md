@@ -21,7 +21,7 @@ make-decision 的设计并行和开发并行分开计。
 - **test**　按[角色](../SKILL.md#phase-roles)交受影响文件与用例、字面命令、真实输入、验收条目和回执位置，不给开发者的判断。
 
 先按模板对该份上下文单独 `--check`，非零退原派发者补，不带角色或输出参数。
-通过后走同一 `skills/decision-maker/scripts/dispatch.mjs` 生成入口，去掉 `--check`，带 `--role=<dev|review|test>`、`--target-commit=<实际目标提交>` 和 `--out <任务根>/quality/evidence/phase-dispatch/<P>/<role>/`。
+通过后走同一 `tools/cli/dispatch-package.mjs` 生成入口，去掉 `--check`，带 `--role=<dev|review|test>`、`--target-commit=<实际目标提交>` 和 `--out <任务根>/quality/evidence/phase-dispatch/<P>/<role>/`。
 角色目录独立，实际发出的宿主消息附该角色的 `executor-brief.md`，回传引用同一 origin 与 `dispatch-receipt.json`。
 收件人先核阶段、Phase、角色、权限和所用技能，拒收旧设计指令、错包或别的角色的任务书。
 按实际派发留宿主调用、执行者、时间与收到的指令，生成文件不能证明已派发。

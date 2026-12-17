@@ -4,12 +4,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { breakdownArtifactCheck, solutionResearchGateGaps } from '../../../tools/cli/check-stage-steps.mjs';
-import { judgeResearchOpen } from '../../../src/planning-gate/domain/planning-reply-rule.mjs';
-import { latestPlanningBatch } from '../../../runtime/stage/planning-evidence.mjs';
-import { readTaskTypeFromDecisionLog } from '../../../runtime/stage/stage-content-contracts.mjs';
-import { validateReportableFindingDispositions } from '../../../runtime/review/stage-review-disposition.mjs';
-import { resolveMaterialRefPath } from '../../../runtime/interface/human-confirm.mjs';
+import { breakdownArtifactCheck, solutionResearchGateGaps } from './check-stage-steps.mjs';
+import { judgeResearchOpen } from '../../src/planning-gate/domain/planning-reply-rule.mjs';
+import { latestPlanningBatch } from '../../runtime/stage/planning-evidence.mjs';
+import { readTaskTypeFromDecisionLog } from '../../runtime/stage/stage-content-contracts.mjs';
+import { validateReportableFindingDispositions } from '../../runtime/review/stage-review-disposition.mjs';
+import { resolveMaterialRefPath } from '../../runtime/interface/human-confirm.mjs';
 
 const REQUIRED = [
   'name',

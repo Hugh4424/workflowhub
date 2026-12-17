@@ -250,7 +250,7 @@ description: 复杂路线逐包做调研、方案与审查，产出能直接写�
    卡必须直接发在聊天框，完整定义只读内核 R9）；
    `templates/cold-read.md` 冷读六问和记录；`templates/adversarial.md` 对抗九问和记录。
    其余脚本只作自检工具，命令与能力边界照旧：
-   `scripts/dispatch.mjs` 由上下文包生成三个实例 brief（执行者、同源审查、异源；
+   包派发入口已移至仓级 CLI `tools/cli/dispatch-package.mjs`，由上下文包生成三个实例 brief（执行者、同源审查、异源；
    含读什么、边界、可检查结果、六项回传），只是文字，不代跑、不代答；
    用法与校验规则只读 `templates/package-context.md` 的「原件指针与一句意图」节；
    `scripts/status.mjs` 看一组包的状态，缺哪份原件、哪份卡版本对不上、
