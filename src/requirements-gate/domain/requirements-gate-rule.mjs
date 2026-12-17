@@ -5,8 +5,7 @@
 // 本文件只接已解析的字符串／对象，输出具名缺口；不做 IO、不读环境、不发异常。
 //
 // 八个动作各自的机器判据（动作 1–6 在 judgeGateActions；动作 7 在
-// judgeDenominatorIdentity；动作 8 在 judgeCoverageReport）；S1–S6、S8 的结论词
-// 与命中停点同文件，S7 预算停点已退役、只核结论可解析。
+// judgeDenominatorIdentity；动作 8 在 judgeCoverageReport），S7 预算停点已退役。
 // 缺口形状固定 `{ action, code, detail }`，格式化由调用方做。
 
 export const SOURCE_CLASSES = Object.freeze([
@@ -416,7 +415,7 @@ export function judgeCoverageReport(model) {
     }
   }
 
-  // S1–S8 结论词表。S7 预算停点已退役：只核结论可解析，历史「命中，已处置：<ref>」只读兼容。
+  // S1–S8 结论词表；S7 历史「命中，已处置：<ref>」仅作只读兼容。
   const sRows = parseSCountRows(body);
   const allowedMiss = '未命中';
   for (let index = 1; index <= 8; index += 1) {

@@ -3178,9 +3178,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         .map(match => `phases/${match[1]}`).find(ref => new RegExp(`^phases/${currentPhase}(?:[-.]|$)`).test(ref));
     } catch (error) { errors.push(`当前 Phase 指针不可读：${error.message}`); }
   }
-  // P7/T021: stage cost readings are observational facts in step_gate.cost.
-  // The Phase card's budget and the append-only ledger are the only inputs;
-  // an unreadable card or missing ledger is recorded as unrecorded, never a gate.
+  // P7/T021: observational cost readings in step_gate.cost; never blocks closeout.
   let stageCost = null;
   if (phaseRef && materialRoot) {
     try {

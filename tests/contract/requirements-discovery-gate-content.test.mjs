@@ -430,7 +430,6 @@ describe('ORACLE-P29-IDENTITY 分母身份、13 条约束双向账与退役预�
       padLargeHandoff(site);
       expect(site.readTask('quality/evidence/requirements/fixture-requirements-handoff.md').split('\n').length).toBeGreaterThanOrEqual(250);
       expect(gate(site), '无 budget_exception_ref 的 250 行交接包必须退 0').toEqual([]);
-      // 历史 budget_exception_ref 只读进 head，不核可读性、不作放行条件。
       site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace('- status: active', '- status: active\n- budget_exception_ref: quality/evidence/historical-moved-approval.md'));
       site.editTask('quality/evidence/requirements/fixture-requirements-coverage-check.md', text =>
         text.replace('| S7 预算超限 | 未命中 | 夹具读数 |', '| S7 预算超限 | 命中，已处置：`quality/evidence/historical-moved-approval.md` | 历史批准记录 |'));

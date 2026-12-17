@@ -1,8 +1,5 @@
-// P7/T021: stage cost observational reading. One reader of two real inputs —
-// the Phase card's budget and the task's own `main-agent-cost.md` ledger —
-// evaluated into four branches. Cost is an observation, never a closeout gate:
-// missing budget, `between`, and `over` never return a non-zero exit code.
-// Only a missing ledger or unavailable readings return exit_code 1 (`unrecorded`).
+// P7/T021: observational stage cost evaluator. Only missing ledger, missing
+// stage row, or unavailable readings return exit_code 1; budget never gates.
 //
 // No second cost CLI and no second ledger: `step_gate.cost` in
 // `check-stage-steps.mjs --json` and P9/T031's `measure-main-agent-cost --read`
@@ -67,8 +64,6 @@ export function parsePhaseBudget(cardText) {
   };
 }
 
-// `decision_ref` is an optional human-confirm original. When supplied it must
-// bind this stage and the overrun window to be exposed as bound metadata.
 function decisionGap(decision, { stage, softMin, hardMin }) {
   if (!decision) return { reason: "decision-unbound", detail: "over 分支没有绑当前阶段与超限窗口的 human-confirm 决定；成本只作观察记录，不挡收口" };
   if (typeof decision.ref !== "string" || !decision.ref.trim()) {

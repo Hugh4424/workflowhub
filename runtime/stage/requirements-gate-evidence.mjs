@@ -258,7 +258,6 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
     evidence.constraintSource = { present: true, file: relTo(taskPath, best.path) ?? best.path, keys: best.keys };
   }
 
-  // 范围答复：相对任务根（也允许绝对路径）。
   const resolveRef = ref => {
     if (!ref) return { path: null, bytes: null };
     const path = isAbsolute(ref) ? ref : resolve(taskPath, ref);
@@ -269,7 +268,6 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
     evidence.scopeAnswer = { readable: true, ref: String(evidence.handoff.head.scope_answer_ref), sha256: sha256(scope.bytes), path: scope.path };
   }
 
-  // 可读证据路径集合（来源与覆盖证据路径的可打开判断）。
   const evidenceRoot = taskPath ? resolve(taskPath, 'quality/evidence') : null;
   evidence.readablePaths = listFiles(evidenceRoot).map(path => relTo(taskPath, path)).filter(Boolean);
 
