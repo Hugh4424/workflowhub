@@ -14,6 +14,7 @@ export const SKETCH_DISPLAY_KEYS = Object.freeze(['version', 'question_id', 'que
 export const SKETCH_ITEM_KEYS = Object.freeze(['改哪里', '谁发现', '失败接手', '如何验证']);
 export const SKETCH_REPLY_KEYS = Object.freeze(['sketch_ref', 'sketch_sha256', 'question_id', 'version', 'reply_text', 'session_or_turn']);
 export const READER_HEAD_FIELDS = Object.freeze(['reader_id', 'target_sha256', 'verdict']);
+// complex 令牌仅为历史复杂任务研究原件保留只读兼容，新任务只用 normal/small/planning。
 export const QUESTION_TEMPLATE_PATTERN = /^题面[：:]\s*(.+?)｜本档[：:]\s*(complex|normal|small|planning)｜第 3 步研究出口$/;
 const TRADE_OFF_LIKE = /(?:否决|不选|不采用|放弃|为什么选)/;
 
@@ -176,10 +177,10 @@ function readerGaps(fields, readerText, researchSha256) {
 function questionGaps(value, level) {
   if (isBlank(value)) return ['「题面」空缺：题面要用统一模板写，不能只复述原话'];
   const match = QUESTION_TEMPLATE_PATTERN.exec(String(value).trim());
-  if (!match) return ['题面不合模板：题面：<业务题>｜本档：<complex|normal|small|planning>｜第 3 步研究出口'];
+  if (!match) return ['题面不合模板：题面：<业务题>｜本档：<normal|small|planning>｜第 3 步研究出口（complex 仅限历史原件）'];
   if (!level) return ['题面档位无法判定：decision-log.md#级别与路线没有唯一的用户选择'];
   if (match[2] !== level) {
-    return [`题面模板的档位令牌「${match[2]}」与级别与路线的真实选择「${level}」不符；四档不能各写一句题面`];
+    return [`题面模板的档位令牌「${match[2]}」与级别与路线的真实选择「${level}」不符；三条路线不能各写一句题面`];
   }
   return [];
 }

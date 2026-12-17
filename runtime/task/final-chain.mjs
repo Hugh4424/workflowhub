@@ -63,7 +63,7 @@ function resolveLevel(materials = {}) {
   }
   if (declaration?.conflict === true) reasons.push("\u591A\u4E2A\u9009\u62E9\u65E0\u6CD5\u6D88\u6B67");
   if (declaration?.invalidatedByRisk === true) reasons.push("\u65B0\u98CE\u9669\u4F7F\u65E7\u9009\u62E9\u5931\u6548");
-  return reasons.length ? { value: "complex", declared: false, source: "fallback-complex", note: "\u7EA7\u522B\u672A\u53D6\u5F97", reasons, owner: "\u5F53\u524D make-decision \u6765\u6E90 owner" } : { value: selected, declared: true, source: "level-declaration" };
+  return reasons.length ? { value: null, declared: false, source: "level-pending", note: "\u7EA7\u522B\u672A\u53D6\u5F97", reasons, owner: "\u5F53\u524D make-decision \u6765\u6E90 owner" } : { value: selected, declared: true, source: "level-declaration" };
 }
 function evidenceType(value) {
   const type = value?.evidence_type ?? value?.evidence_level ?? null;
@@ -94,14 +94,16 @@ function basisFor(item = {}) {
 }
 function evaluateRing(bundle = {}, ring, level) {
   if (!Number.isInteger(ring) || !RINGS[ring - 1]) fail("INVALID_RING", `Unknown ring: ${ring}`);
-  if (!LEVELS.includes(level?.value)) fail("INVALID_LEVEL", `Unknown level: ${level?.value}`);
-  const policy = LEVEL_APPLICABILITY[ring][level.value], item = bundle.rings?.[ring];
+  const pending = level?.declared === false && level?.value === null;
+  if (!pending && !LEVELS.includes(level?.value)) fail("INVALID_LEVEL", `Unknown level: ${level?.value}`);
+  const policy = pending ? { applicability: ring === 10 ? "on_demand" : "required" } : LEVEL_APPLICABILITY[ring][level.value];
+  const item = bundle.rings?.[ring];
   if (item?.state !== void 0 && !RING_STATES.includes(item.state)) fail("INVALID_RING_STATE", `Unknown state: ${item.state}`);
   evidenceType(item);
   const basis = basisFor(item), notes = [];
   let state = "incomplete", conflict = item?.conflict || null, type = verifiedEvidence(item) ? evidenceType(item) : null;
   const result = () => {
-    if (level.declared === false) notes.push("\u7EA7\u522B\u672A\u53D6\u5F97 (fallback-complex)");
+    if (level.declared === false) notes.push("\u7EA7\u522B\u672A\u53D6\u5F97 (level-pending)");
     if (notes.length) {
       if (basis.length) basis[0] = { ...basis[0], notes: [...basis[0].notes ?? [], ...notes] };
       else basis.push({ evidence_level: null, notes });
@@ -314,12 +316,13 @@ function humanReadback(human, step) {
 }
 function evaluateWorkflowSteps({ steps, evidence = [], level, stageScope } = {}) {
   if (!Array.isArray(steps) || !Array.isArray(evidence)) fail("INVALID_WORKFLOW_INPUT", "steps and evidence must be arrays");
+  if (level?.declared === false || level?.value === null || level?.value === undefined) return [];
   if (!LEVELS.includes(level?.value)) fail("INVALID_LEVEL", "Workflow level must be known");
   const rootSource = "workflows/make-decision/steps.json";
   const hasRoot = steps.some((step) => step?.source === rootSource);
   const selected = steps.filter((step) => {
     if (!text(step?.source) || !text(step.step_slug)) fail("INVALID_STEP", "Step source and slug are required");
-    if (step.source === rootSource) return level.value === "complex";
+    if (step.source === rootSource) return level.declared === true && level.value === "complex";
     const flow = step.source.match(/^workflows\/make-decision\/flows\/([^/]+)\/steps\.json$/);
     if (flow) return flow[1] === level.value && !(level.value === "complex" && hasRoot);
     // The build-prd planning workflow is retired; its historical steps never

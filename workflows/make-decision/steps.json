@@ -1,438 +1,20 @@
 {
   "schema_version": "2.0.0",
   "stage_slug": "make-decision",
-  "steps": [
-    {
-      "step_id": 1,
-      "step_slug": "load-context",
-      "observable_result": "原话、痛点、范围、真实选档、未决与来源可追，UI 首问按 ui_source_reply 绑定。requirements-discovery-gate 取得同版独立交接证据。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-load-context；原件：decision级别节、需求索引与用户选择的原 ref。",
-      "completion_evidence": [
-        {
-          "kind": "decision_log_section",
-          "uri_or_path": "decision-log.md#级别与路线"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        },
-        {
-          "kind": "task_original_ref",
-          "uri_or_path": "ui_source_reply"
-        },
-        {
-          "kind": "decision_log_section",
-          "uri_or_path": "decision-log.md#需求发现与交接"
-        }
-      ],
-      "method_anchor": "step-load-context",
-      "requires_user_reply": true,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-load-context"
+  "flows": {
+    "small": {
+      "skill": "workflows/make-decision/flows/small/SKILL.md",
+      "steps": "workflows/make-decision/flows/small/steps.json"
     },
-    {
-      "step_id": 2,
-      "step_slug": "outline-hypothesis-talk",
-      "observable_result": "大纲前取调研范围真实答复，未答不写。每块有边界、方向假设、来源和推翻条件。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-outline-hypothesis-talk；原件：decision大纲与真实Talk回复。",
-      "completion_evidence": [
-        {
-          "kind": "talk_original",
-          "uri_or_path": "quality/evidence/decision-log-refs/talk/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        },
-        {
-          "kind": "decision_log_section",
-          "uri_or_path": "decision-log.md#原始需求"
-        }
-      ],
-      "method_anchor": "step-outline-hypothesis-talk",
-      "requires_user_reply": true,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-outline-hypothesis-talk"
+    "normal": {
+      "skill": "workflows/make-decision/flows/normal/SKILL.md",
+      "steps": "workflows/make-decision/flows/normal/steps.json"
     },
-    {
-      "step_id": 3,
-      "step_slug": "research-and-diverge",
-      "observable_result": "按实际调研选择交来源、候选与取舍，旧改先核清单，solution-research-gate 取得同版当稿认可。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-research-and-diverge；原件：canonical研究原件、内部origin和有源跳过理由。",
-      "completion_evidence": [
-        {
-          "kind": "research_report",
-          "uri_or_path": "quality/evidence/research/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-research-and-diverge",
-      "requires_user_reply": true,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-research-and-diverge"
-    },
-    {
-      "step_id": 4,
-      "step_slug": "outline-revision-check",
-      "observable_result": "消费当稿认可后按 skills/task-breakdown/SKILL.md#breakdown-method 拆包，独立四查有依据，全文、索引和覆盖不缺件。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-outline-revision-check；原件：需求索引、coverage唯一原件、独立四查返回。",
-      "completion_evidence": [
-        {
-          "kind": "quality_evidence",
-          "uri_or_path": "quality/evidence/decision-log-refs/requirement-index.md"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-outline-revision-check",
-      "requires_user_reply": false,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "method_refs": [
-        "skills/task-breakdown/SKILL.md#breakdown-method"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-outline-revision-check"
-    },
-    {
-      "step_id": 5,
-      "step_slug": "outline-talk",
-      "observable_result": "攻击自查先于骨架展示，骨架原答与最终确认分开保存。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-outline-talk；原件：展示稿、自查原ref、用户骨架确认。",
-      "completion_evidence": [
-        {
-          "kind": "talk_original",
-          "uri_or_path": "quality/evidence/decision-log-refs/talk/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-outline-talk",
-      "requires_user_reply": true,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-outline-talk"
-    },
-    {
-      "step_id": 6,
-      "step_slug": "adversarial-direction-check",
-      "observable_result": "回读同次攻击自查。真实骨架确认后单独核索引、覆盖表和日志，每次一个 --file，三份 warning 和退出码只报告。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-adversarial-direction-check；原件：自查原件；需求索引、coverage、decision-log 各一份命令回执。",
-      "completion_evidence": [
-        {
-          "kind": "command_receipt",
-          "uri_or_path": "quality/tests/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-adversarial-direction-check",
-      "requires_user_reply": false,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-adversarial-direction-check"
-    },
-    {
-      "step_id": 7,
-      "step_slug": "direction-advice",
-      "observable_result": "questions-only 方向审有真实外源派发、delivery 与覆盖限制，未派不报已审。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-direction-advice；原件：review原件、实际delivery与失败、用户处置。",
-      "completion_evidence": [
-        {
-          "kind": "review",
-          "uri_or_path": "quality/reviews/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-direction-advice",
-      "requires_user_reply": false,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-direction-advice"
-    },
-    {
-      "step_id": 8,
-      "step_slug": "module-breadth-confirm",
-      "observable_result": "逐条处置方向发现，展示工作包分诊、真实选择与条件拆分路线，未答不逐包收敛。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-module-breadth-confirm；原件：工作包分诊、入口原ref、真实展示/答复。",
-      "completion_evidence": [
-        {
-          "kind": "talk_original",
-          "uri_or_path": "quality/evidence/decision-log-refs/talk/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-module-breadth-confirm",
-      "requires_user_reply": true,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-module-breadth-confirm"
-    },
-    {
-      "step_id": 9,
-      "step_slug": "module-convergence",
-      "observable_result": "每包一个 decision-maker 按五段交十一格、十项、五件同包原件和真实处置，逐包发布回读。未决非空不得标已收敛，按 references/convergence.md#package 核证。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-module-convergence；原件：每包五行表、Talk/研究原件、现OI处置。",
-      "completion_evidence": [
-        {
-          "kind": "decision_log_section",
-          "uri_or_path": "decision-log.md#每个包定了哪些决定"
-        },
-        {
-          "kind": "task_original_ref",
-          "uri_or_path": "facts.jsonl#package-convergence"
-        }
-      ],
-      "method_anchor": "step-module-convergence",
-      "skill": "skills/decision-maker/SKILL.md#package-convergence",
-      "requires_user_reply": true,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "required_inputs": [
-        {
-          "kind": "unit_reflection",
-          "uri_or_path": "quality/evidence/reflection/"
-        }
-      ]
-    },
-    {
-      "step_id": 10,
-      "step_slug": "detail-advice",
-      "observable_result": "先查全包收敛，未收敛就停。整体 detail 核跨包四项、全部 R/U 全文送达和 OI 终态，保原始发现与处置。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-detail-advice；原件：detail包delivery、coverage、原finding与处置、跨包四项核对。",
-      "completion_evidence": [
-        {
-          "kind": "review",
-          "uri_or_path": "quality/reviews/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-detail-advice",
-      "requires_user_reply": false,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-detail-advice"
-    },
-    {
-      "step_id": 11,
-      "step_slug": "grill-with-docs",
-      "observable_result": "整体细审后续办仍未定的词义和难逆权衡，保五类覆盖、四退出及术语读回，不重问已答。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-grill-with-docs；原件：原方法grill_summary、decision/GLOSSARY/ADR原ref。",
-      "completion_evidence": [
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-grill-with-docs",
-      "requires_user_reply": true,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-grill-with-docs"
-    },
-    {
-      "step_id": 12,
-      "step_slug": "write-decision-draft",
-      "observable_result": "以同包五件和全部真实 R/U 写完整草稿，逐项有落点或缺口，回读两个时点各三份诊断。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-write-decision-draft；原件：当前decision、R/U原件、三个checker回执。",
-      "completion_evidence": [
-        {
-          "kind": "quality_draft",
-          "uri_or_path": "quality/evidence/decision-log-refs/drafts/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-write-decision-draft",
-      "requires_user_reply": false,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-write-decision-draft"
-    },
-    {
-      "step_id": 13,
-      "step_slug": "stage-end-spec-analyze",
-      "observable_result": "独立核最终草稿、原话全文、问答与审查，A 表行数不截断来源，缺口保持可见。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-stage-end-spec-analyze；原件：spec-analyze原件、决策草稿ref、术语读回。",
-      "completion_evidence": [
-        {
-          "kind": "quality_evidence",
-          "uri_or_path": "quality/evidence/spec-analyze/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-stage-end-spec-analyze",
-      "requires_user_reply": false,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-stage-end-spec-analyze"
-    },
-    {
-      "step_id": 14,
-      "step_slug": "approve-decision",
-      "observable_result": "按本稿展示方向、范围、风险、验收和分析缺口，收到用户真实回复，未答保留草稿。page_trigger：三个以上相关概念、分支、多维对比或层级是否出页？是否小聊、一句事实或纯文字？给实际理由与适用的出页回执。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-approve-decision；原件：human-confirm原件、materialRefs、spec-analyze ref。",
-      "completion_evidence": [
-        {
-          "kind": "human_confirmation",
-          "uri_or_path": "quality/evidence/human-confirmations/"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-approve-decision",
-      "requires_user_reply": true,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-approve-decision"
-    },
-    {
-      "step_id": 15,
-      "step_slug": "closeout",
-      "observable_result": "本阶段写主提交实际阶段事实、原件指针与反思交接，独立读回绝对路径，不做 Git 提交或实施。 判定消费：workflows/make-decision/flows/complex/SKILL.md#step-closeout；原件：确认、阶段行、成本与不可变交接。",
-      "completion_evidence": [
-        {
-          "kind": "handoff",
-          "uri_or_path": "quality/evidence/handoff/"
-        },
-        {
-          "kind": "cost_ledger",
-          "uri_or_path": "main-agent-cost.md"
-        },
-        {
-          "kind": "phase_task_facts",
-          "uri_or_path": "facts.jsonl"
-        }
-      ],
-      "method_anchor": "step-closeout",
-      "requires_user_reply": false,
-      "required_evidence": [
-        "receipt_ref",
-        "receipt_kind",
-        "dispatch_id",
-        "argv",
-        "cwd",
-        "exit_code",
-        "started_at"
-      ],
-      "closeout_handoff_ref": {
-        "kind": "handoff_pointer",
-        "uri_or_path": "quality/evidence/p9/make-decision-handoff.json"
-      },
-      "skill": "workflows/make-decision/flows/complex/SKILL.md#step-closeout"
+    "planning": {
+      "skill": "workflows/make-decision/flows/planning/SKILL.md",
+      "steps": "workflows/make-decision/flows/planning/steps.json"
     }
-  ],
+  },
   "common_steps": [
     {
       "common_id": "requirements-discovery-gate",
@@ -443,7 +25,6 @@
       },
       "required": true,
       "attach_to": {
-        "complex": "load-context",
         "normal": "outline-hypothesis",
         "small": "outline-hypothesis",
         "planning": "direction-outline"
@@ -459,26 +40,25 @@
       },
       "required": true,
       "attach_to": {
-        "complex": "research-and-diverge",
         "normal": "internal-research-talk",
         "small": "bounded-research",
         "planning": "research"
       },
       "excludes": []
-    }
-  ],
-  "flows": {
-    "small": {
-      "skill": "workflows/make-decision/flows/small/SKILL.md",
-      "steps": "workflows/make-decision/flows/small/steps.json"
     },
-    "normal": {
-      "skill": "workflows/make-decision/flows/normal/SKILL.md",
-      "steps": "workflows/make-decision/flows/normal/steps.json"
-    },
-    "planning": {
-      "skill": "workflows/make-decision/flows/planning/SKILL.md",
-      "steps": "workflows/make-decision/flows/planning/steps.json"
+    {
+      "common_id": "closeout-handoff",
+      "evidence": {
+        "kind": "handoff_pointer",
+        "uri_or_path": "quality/evidence/p9/make-decision-handoff.json"
+      },
+      "required": true,
+      "attach_to": {
+        "small": "reflect-and-handoff",
+        "normal": "reflect-and-handoff",
+        "planning": "reflect-and-handoff"
+      },
+      "excludes": []
     }
-  }
+  ]
 }
