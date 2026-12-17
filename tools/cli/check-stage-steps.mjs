@@ -3698,7 +3698,17 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       if (uiGap) return { ...identity, judgment: '未收敛', state: 'incomplete', basis: [], gap: uiGap };
       if (producerFailure) return { ...identity, judgment: '未判定', state: 'unavailable', basis: [],
         gap: `读不到步骤定义：证据生产者未能从材料仓读取 ${source}；本条不是「步骤没做」` };
-      const row = evidence.find(row => row.source === source && row.step_slug === step.step_slug);
+      const phaseRows = evidence.filter(row => row.source === source && row.step_slug === step.step_slug);
+      const targetPhase = namedPhase ?? currentPhase ?? null;
+      const row = phaseRows.length > 1 && phaseRows.some(item => item.phase != null)
+        ? targetPhase !== null
+          ? phaseRows.find(item => item.phase === targetPhase) ?? null
+          : phaseRows.every(item => item.state === phaseRows[0].state)
+            ? phaseRows[0]
+            : { ...phaseRows.find(item => item.state !== 'completed') ?? phaseRows[0],
+              state: phaseRows.some(item => item.state === 'unavailable') ? 'unavailable' : 'incomplete',
+              limits: phaseRows.flatMap(item => item.limits ?? []) }
+        : phaseRows[0];
       const producerState = row?.state;
       // A current trace cannot lend its identity to another original that the
       // producer completed. The very same basis ref must pass current checks.

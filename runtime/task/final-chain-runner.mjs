@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { redactProviderHostPaths } from "../review/provider-material-projection.mjs";
 import { loadPortableWorkflowManifest, stateForStepResults, validateStepResults } from "./portable-workflow-run.mjs";
-import { RINGS, resolveLevel, evaluateRing, summarize, evaluateWorkflowSteps, summarizeWorkflow } from "./final-chain.mjs";
+import { RINGS, resolveLevel, evaluateRing, summarize, evaluateWorkflowSteps, summarizeWorkflow, declaredRedOracles } from "./final-chain.mjs";
 import { acCardStatuses, applyRefVerdicts, checkEvidencePath } from "../stage/stage-content-contracts.mjs";
 import { currentBuildCodeStageRow, reportReconciliation } from "./delivery-claims.mjs";
 
@@ -327,7 +327,7 @@ function commands(facts, taskPath, materialRoot, limits, taskId, allowedCwds, hi
     const output = readSource(receipt.output_ref ?? entry.output_ref,taskPath,materialRoot,limits,receipt.output_sha256 ?? entry.output_sha256);
     if (!Number.isInteger(receipt.exit_code) || !output.verified || receipt.signal || receipt.timed_out || receipt.cancelled || receipt.truncated) { limits.push(`${ref}: native receipt/output is unavailable, cancelled, timed out or truncated`); continue; }
     const command = receipt.argv.join(" ");
-    const candidate = {...entry,stage:row.record_kind === "stage" ? row.stage : null,ref,command,exit_code:receipt.exit_code,evidence_type:"command_exit",readable:true,verified:true,receipt,output:output.raw,original_sha256:source.sha256};
+    const candidate = {...entry,stage:row.record_kind === "stage" ? row.stage : null,phase:text(row.phase_progress?.phase_id) ? row.phase_progress.phase_id : null,ref,command,exit_code:receipt.exit_code,evidence_type:"command_exit",readable:true,verified:true,receipt,output:output.raw,original_sha256:source.sha256};
     result.push(checkedOriginal(candidate,taskId,taskPath,materialRoot,limits,entry.step_slug ?? "recorded-command"));
   }
   return result;
@@ -910,7 +910,7 @@ function unreadableDefinitionRow(stage, route, source, reason, definitionRoot) {
   };
 }
 
-function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, actualCommands, read, limits) {
+function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, actualCommands, read, limits, phases = []) {
   const selected = [];
   const definitionRows = [];
   const skillRows = new Map(), skillConflicts = new Set();
@@ -1013,7 +1013,7 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
       continue;
     }
     const command = actualCommands.find(item=>item.stage === row.stage && item.ref === (entry.receipt_ref ?? entry.ref));
-    if (command && text(entry.source) && text(entry.step_slug)) evidence.push({source:entry.source,step_slug:entry.step_slug,program:command});
+    if (command && text(entry.source) && text(entry.step_slug)) evidence.push({source:entry.source,step_slug:entry.step_slug,phase:command.phase ?? null,program:command});
     // A `test`/`command_receipt` entry is only evidence as an authenticated command
     // capture. A human original that merely renames its kind cannot satisfy it, so
     // a broken kind never completes the step through the human channel.
@@ -1027,13 +1027,17 @@ function workflowReport(definitionRoot, taskPath, materialRoot, level, facts, ac
     const original = originalFields(source.raw);
     const declaredSource = entry.source ?? original.source, slug = entry.step_slug ?? original.step_slug;
     if (text(declaredSource) && stageMatches(declaredSource) && text(slug) && original.source === declaredSource && original.step_slug === slug && selected.some(step=>step.source === declaredSource && step.step_slug === slug)) {
-      evidence.push({source:declaredSource,step_slug:slug,human:{...original,ref:entry.ref,readable:true,verified:true}});
+      const claimPhase = text(original.phase) ? original.phase : text(original.phase_id) ? original.phase_id : text(row.phase_progress?.phase_id) ? row.phase_progress.phase_id : null;
+      evidence.push({source:declaredSource,step_slug:slug,phase:claimPhase,human:{...original,phase:claimPhase,ref:entry.ref,readable:true,verified:true}});
     } else limits.push(`${entry.ref}: human source/slug identity not established; original ref retained`);
   }
+  const buildCodePhases = [...new Set(facts.filter(row=>row.record_kind === "stage" && row.stage === "build-code" && text(row.phase_progress?.phase_id)).map(row=>row.phase_progress.phase_id))].sort((left,right)=>Number(left.slice(1))-Number(right.slice(1)));
+  const phaseOracles = new Map(phases.map(({ref,raw})=>[ref.match(/\/P([1-9][0-9]*)/)?.[1],declaredRedOracles(raw)]));
+  const scopedSteps = buildCodePhases.length ? selected.flatMap(step=>step.stage === "build-code" ? buildCodePhases.map(phase=>({...step,phase,declared_oracles:phaseOracles.get(phase.slice(1)) ?? []})) : [step]) : selected;
   // Definition failures stay outside the evaluated step denominator: an unknown
   // manifest cannot declare steps, so counting its sentinel as one step would
   // invent a fact. The sentinel row above carries the undetermined status.
-  const rows = selected.length ? evaluateWorkflowSteps({steps:selected,evidence,level,stageScope}) : [];
+  const rows = scopedSteps.length ? evaluateWorkflowSteps({steps:scopedSteps,evidence,level,stageScope}) : [];
   // A step that declares no completion evidence at all has a definition gap, not
   // a satisfied obligation: the producer's word cannot complete it.
   const declaredGap = new Map(selected
@@ -1182,6 +1186,6 @@ export function runFinalChainCheck({taskPath,materialRoot,workflowRoot} = {}) {
   if (review.unavailable || results[8].state === "unavailable") limits.push("环 9 不可机判：整次实现/交付身份、当前 diff 或真实 provider 原件未取得；交独立审查 reader");
   const mergeDeclared = facts.some(row=>row.record_kind === "close_action" && row.close_action?.action === "merge" && text(row.close_action.result));
   if (specsAt > 0) limits.push(mergeDeclared ? "已记录任务 merge 事实；已合并主仓的 baseline..HEAD 可能含后续提交，只按任务相关路径读回；此视野限制不缩减 outside 清单。" : "baseline..HEAD 是当前材料仓库视野，可能含后续变化；未取得任务合并事实，不据路径推断历史交付。");
-  const workflow = workflowReport(definitionRoot,taskPath,materialRoot,level,facts,actualCommands,read,limits);
+  const workflow = workflowReport(definitionRoot,taskPath,materialRoot,level,facts,actualCommands,read,limits,phases);
   return {schema_version:"1.0.0",task_id:taskId,baseline_commit:manifest.baseline_commit ?? null,material_root:materialRoot,level,rings:results,...summarize(results),limits:[...new Set(limits)],chain_state:chain.state,ac_status:ordinaryContract?.ac_status ?? null,report:ordinaryContract?.report ?? null,...workflow};
 }

@@ -463,7 +463,7 @@ describe('ORACLE-PR5-PHASE-RED runner phase isolation and declared RED',()=>{
   expect(p1Row?.state).toBe('completed');
   expect(p2Row?.state).toBe('completed');expect(p2Row.program[0]).toMatchObject({target_failed:true,reason:'expected_red'});
   expect(both.workflow_steps.filter(row=>row.stage==='build-code')).toHaveLength(24);
-  rmSync(join(f.taskPath,p2.ref));
+  rmSync(p2.ref);
   const missing=report(f);
   expect(missing.workflow_steps.find(row=>row.step_slug==='write-red-tests'&&row.phase==='P1').state).toBe('completed');
   expect(['incomplete','unavailable']).toContain(missing.workflow_steps.find(row=>row.step_slug==='write-red-tests'&&row.phase==='P2').state);
