@@ -221,7 +221,7 @@ describe('ORACLE-REQ-002 S1–S8 fixtures stop and name their id', () => {
     ['S2', '删一条适用来源', fixture => { delete fixture.handoff.sources['SRC-report-002']; }],
     ['S3', '删同一来源内一条意图', fixture => { fixture.handoff.sources['SRC-raw-001'].intents = ['L1']; }],
   ]) {
-    test(`250 行交接包仍拒绝${label}`, () => {
+    test(`来源或意图缺失仍拒绝${label}`, () => {
       const fixture = variant(mutate);
       expect(judge(fixture)).toBe(id);
     });
