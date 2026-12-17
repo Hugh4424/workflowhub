@@ -242,9 +242,9 @@ describe("optional requirement and risk indexes", () => {
 });
 
 // ORACLE-P3-REVIEW-CONTRACT: one standard home, eight material faces.
-// The shared first sentence is read from skills/wh-review/SKILL.md (the single
-// home of the standard) and must also open every generated instruction, so the
-// same words cannot drift into two versions.
+// The shared first sentence and twelve questions live in
+// skills/wh-review/references/questions-and-faces.md (SKILL.md is only a router)
+// and must also open every generated instruction, so the same words cannot drift.
 const SHARED_SENTENCE = "第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。";
 // 这里读的是「共用 N 问」这个自称，不是某个固定数字。P20/T002 把条数从十一
 // 扩到十二并整体改名，若这里写死字面，下次加问就又要改测试——那正是
@@ -255,7 +255,7 @@ const SHARED_QUESTIONS_HEAD = SHARED_QUESTIONS_HEAD_PATTERN.source;
 function sharedQuestionsHead(text) {
   return text.match(SHARED_QUESTIONS_HEAD_PATTERN)?.[0] ?? null;
 }
-const standard = () => readFileSync(new URL("../../skills/wh-review/SKILL.md", import.meta.url), "utf8");
+const standard = () => readFileSync(new URL("../../skills/wh-review/references/questions-and-faces.md", import.meta.url), "utf8");
 // 过去这里有一份 ELEVEN 字面表，要求这 11 条问句逐个都在。加问或改写任意一条就撞锁，
 // 于是有人为了过测试去改设计而不是改问。按 2026-12-01 用户指令删掉逐条字面锁。
 // 现在只核「本节之内还能读到带编号的问句」：把问句清空会红，加问或改写不会红。
@@ -264,9 +264,10 @@ const standard = () => readFileSync(new URL("../../skills/wh-review/SKILL.md", i
 // 本仓两种载体都认：技能正文是 `## 共用 N 问` 标题（读到下一个标题为止），
 // 生成的指令是「共用 N 问：1 …」内联（没有下一个标题，取固定长度窗口）。
 function sharedQuestionsBlock(text) {
-  const head = sharedQuestionsHead(text);
+  const section = text.match(/^#{1,3}\s*(共用\s*(?:十[一二三四五六七八九]|\d{1,2})问)\s*$/mu);
+  const head = section?.[1] ?? sharedQuestionsHead(text);
   if (head === null) return "";
-  const at = text.indexOf(head);
+  const at = section ? section.index + section[0].indexOf(head) : text.indexOf(head);
   const tail = text.slice(at + head.length);
   const end = tail.search(/\n#{1,2} /u);
   return end < 0 ? tail.slice(0, 2000) : tail.slice(0, end);
@@ -331,8 +332,9 @@ describe("one standard home with eight faces", () => {
     // 必须是真表格行（三列），不是散文里提了一句「意图→兑现→没兑现」。
     expect(card, "unit-card.md 缺三列表表格行：图/散文提到不算，表格被删即红")
       .toMatch(/^\|[^\n|]*意图[^\n|]*\|[^\n|]*兑现[^\n|]*\|[^\n|]*没兑现[^\n|]*\|/mu);
-    for (const face of ["make-decision", "build-plan", "build-prd", "build-code"]) expect(text).toContain(face);
-    for (const face of ["decision-maker", "task-maker", "phase-maker", "run-phase"]) expect(text).toContain(face);
+    const routing = readFileSync(new URL("../../skills/wh-review/references/unit-routing.md", import.meta.url), "utf8");
+    for (const face of ["make-decision", "build-plan", "build-prd", "build-code"]) expect(routing).toContain(face);
+    for (const face of ["decision-maker", "task-maker", "phase-maker", "run-phase"]) expect(routing).toContain(face);
   });
 
   it("opens every generated instruction with the same first sentence and the shared questions", () => {
@@ -510,7 +512,7 @@ describe("unit card and unit section material contracts", () => {
       expect(()=>validateBuildPlanRequest(request(unit,plan))).not.toThrow();
       expect(()=>validateBuildPlanRequest(request(unit,{...plan,phase_authorities:{}}))).toThrow(/physical files|phase_authorities/);
       expect(()=>validateBuildPlanRequest(request(unit,{...plan,phase_authorities:{"phases/P1.md":{ref:"phase.md",sha256:"a".repeat(64)}}}))).toThrow(/missing or invalid/);
-      expect(()=>validateBuildPlanRequest(request(unit,{...plan,prd:"unrequested extra artifact"}))).toThrow(/complete spec/);
+      expect(()=>validateBuildPlanRequest(request(unit,{...plan,prd:"unrequested extra artifact"}))).toThrow(/unit_material requires either the spec-maker increment package.*or the historical \{spec, phase_authorities, phase_index\} plan shape/);
     }
   });
 

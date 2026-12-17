@@ -6,7 +6,7 @@
 
 ## 本面收谁
 
-`unit=spec-maker`：普通与小改动路线的本包规格增量、完整十一格卡、意图翻译与本次 Phase。真实发生地是 make-decision 的 spec-maker 单元，公开请求带 `stage=make-decision`、`review_track=detail`、`materials.unit=spec-maker`，按单元身份选 `wh_review.stages.spec-maker`；材料按「本次审的那个包」取，不塞整份计划或其它已完包。`spec_increment` 不得粘贴整份 `spec.md` 模板骨架（标题加多个全文小节即拒）。超过 300 KiB 内联阈值的正文自动写入有序附件分片，单文件 4 MiB 上限按分片保证，不截断、不换身份；索引 Phase 行数超过 24 时仍记 `unavailable`＋owner＋恢复条件。
+`unit=spec-maker`：普通与小改动路线的本包规格增量、完整十一格卡、意图翻译与本次 Phase。真实发生地是 make-decision 的 spec-maker 单元，公开请求带 `stage=make-decision`、`review_track=detail`、`materials.unit=spec-maker`，按单元身份选 `wh_review.stages.spec-maker`；材料按「本次审的那个包」取，不塞整份计划或其它已完包。`spec_increment` 不得粘贴整份 `spec.md` 模板骨架（标题加多个全文小节即拒）。超过 300 KiB 内联阈值的正文自动写入有序附件分片，单文件 4 MiB 上限按分片保证，不截断、不换身份。
 
 ## 共用十二问
 

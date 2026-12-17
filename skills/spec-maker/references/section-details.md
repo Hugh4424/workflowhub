@@ -12,7 +12,7 @@
 
 ## 材料被拒
 
-按 `skills/wh-review/contracts/spec-maker.md` 的「材料形状」修正原请求。
+按 `skills/wh-review/contracts/phase.md`（spec-maker 单元分支）与历史兼容件 `skills/wh-review/contracts/spec-maker.md` 的「材料形状」修正原请求。
 `materials` 顶层另交 `intent_translation`、`source_refs`、`context_packet`、`principle_source` 与 `principle_check`。
 `review_instructions` 和 `principle_text` 由入口生成。
 顶层传 `spec`、`phase_authorities`、`phase_index` 或 `decision_log` 会触及 `MATERIAL_FORBIDDEN`。

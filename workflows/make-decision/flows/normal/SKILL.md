@@ -73,7 +73,7 @@ description: 普通路线交付已确认的规格、独立 Phase 和索引。实
 
 每包按[共享材料与交卡](../../references/materials.md#spec-work)由第四步同一 spec-maker 续做澄清与设计。
 它自己读 `skills/spec-specify/SKILL.md` 写本包规格增量（`spec-delta-<包>.md` 草案），再由它续写独立 Phase；同一实例自己写规格增量与 Phase。主会话独写共享 `spec.md`，按包序并入各包草案并交本包需求与验收切片，规格在五类基础节外写整体现状、备选和依赖。
-作者在 spec-maker 第六步写完整 Phase，第七步按[本包四项](../../references/review.md#package-review)和[双路审查](../../references/review.md#unit-review)做 spec-maker 规格单元审：自派同源子代理与异源 third-review，unit=spec-maker，镜头取 `skills/wh-review/stage-skill-plan.json` 的 detail 轨与 `skills/wh-review/contracts/spec-maker.md`，不用一路顶替另一路，处理后交一份独立 Phase 与审查记录。
+作者在 spec-maker 第六步写完整 Phase，第七步按[本包四项](../../references/review.md#package-review)和[双路审查](../../references/review.md#unit-review)做 spec-maker 规格单元审：自派同源子代理与异源 third-review，unit=spec-maker，镜头取 `skills/wh-review/stage-skill-plan.json` 的 detail 轨与 `skills/wh-review/contracts/phase.md`（spec-maker 单元分支），不用一路顶替另一路，处理后交一份独立 Phase 与审查记录。
 方案细节、POSIX 路径逐行写集、验收、判定依据与测试命令、风险和失败信号写进 Phase。
 主会话按包序维护纯指针 `phases/index.md`，逐张对照实际 Phase。
 本包两路审已覆盖的对象不重审，缺件和退回由原作者补，首卡回读齐才交付。

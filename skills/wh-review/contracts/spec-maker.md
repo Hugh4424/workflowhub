@@ -4,13 +4,13 @@
 
 审查当前提交的材料。provider 只读取 bundle，不访问真实仓库、Git、一般 shell、网络或宿主路径；只有实际 host transport 已证明原生硬包根、工具及环境边界的执行器，可用只读文件查看命令读取该 packet 内声明的路径。这不构成一般 shell 许可：仍禁止写入、Git、网络、父目录、宿主材料与子代理。
 
-本文件是 `unit=spec-maker` 的**自有合同**，不借用 `contracts/phase.md` 的整体计划分支。
-作者产物就绪先执行 `skills/wh-review/references/dispatch-and-records.md#author-review-dispatch`，身份与 stage 配置按该处映射。
+本文件是 `unit=spec-maker` 四键材料形状与判法清单的**历史兼容参考**，不是当前审查的自有合同；当前审查身份、stage 配置、送审时点与判据主合同均归 `contracts/phase.md` 的 spec-maker 单元分支。
+作者产物就绪先执行 `skills/wh-review/references/dispatch-and-records.md#author-review-dispatch`，身份与 stage 配置按该处与 `contracts/phase.md` 映射。
 
 ## 审的是哪一件
 
-- **审查对象**：本包的规格增量、完整十一格卡与意图翻译。普通与小改动路线都在规格增量定稿后、Phase 设计前送审。
-- **不审**：Phase 全文与 index（它们在本步之后才写）、实现代码、运行结果、用户确认；Phase 卡另由没参与写卡的独立读者按首卡六项回读，不在这里开第二轮整卡审。
+- **当前审查身份与时点**：以 `contracts/phase.md` 的 spec-maker 单元分支为准；普通与小改动路线都在 spec-maker 第 7 步、本包设计与 Phase 全文就绪后送审。
+- **本文保留的范围**：只保留四键材料形状（下表）与五条判法清单作历史兼容参考；实现代码、运行结果与用户确认仍不在本面。
 - **一次审整包增量**：同源一份与外源一份读同一版材料，互不看对方发现；不把已完包的历史 Phase 再度塞进本面。
 
 ## 材料形状
@@ -52,7 +52,7 @@
 
 ## 与相邻合同的分界
 
-- `contracts/phase.md`：build-plan 阶段的整阶段材料与整体计划；本面不再复用它的整体计划分支。
+- `contracts/phase.md`：当前 spec-maker 单元分支的主合同，同时承载 build-plan 整体计划分支；当前审查的身份、时点与判据以它为准。
 - `contracts/unit-card.md`：单张单元卡；本面审的是「规格增量 + 十一格卡 + 意图」一组，不是一张卡。
 - `contracts/unit-section.md`：任务节；本面不收。
 - 共用十二问、第一句判意图兑现与五项通用标准只读 `skills/wh-review/references/questions-and-faces.md`；本文件只写本面差异。

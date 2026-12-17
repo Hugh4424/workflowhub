@@ -22,7 +22,7 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 | 首次写材料前与交付自核 | `skills/material-writing/SKILL.md` |
 | 澄清与规格增量写作 | `skills/spec-clarify/SKILL.md`、`skills/spec-specify/SKILL.md`（第 5 步唯一写法） |
 | 新功能拆并 | `skills/module-split/SKILL.md` |
-| 测试分层与派审 | `skills/backend-testing/SKILL.md`、`skills/wh-review/SKILL.md`、`skills/wh-review/contracts/spec-maker.md` |
+| 测试分层与派审 | `skills/backend-testing/SKILL.md`、`skills/wh-review/SKILL.md`、`skills/wh-review/contracts/phase.md`（spec-maker 单元分支） |
 | Phase 写作、回读与索引 | `skills/spec-plan/SKILL.md`、`skills/spec-plan/templates/phase-template.md`、`skills/phase-maker/SKILL.md` |
 
 ## 角色：执行者、审查者

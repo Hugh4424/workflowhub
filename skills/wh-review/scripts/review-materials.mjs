@@ -248,11 +248,6 @@ export function unitMaterialRule(unit) {
   return reviewUnitFromMaterials({ unit }).rule;
 }
 export const BULK_CARRIER_LIMIT_BYTES = 4 * 1024 * 1024;
-// Hard ceiling on how many Phase rows one package-level review may carry. Over the
-// ceiling the face blocks (records unavailable) instead of sharding: sharding would
-// break "review the whole package once", which is the only basis for judging whether
-// this round's increment is right. 2026-12-03 user ruling.
-export const PHASE_ROW_LIMIT = 24;
 export function measureMaterialBytes(rule, materials) {
   if (!materials || typeof materials !== "object" || Array.isArray(materials)) {
     throw new TypeError("MATERIAL_INCOMPLETE: materials must be a plain object");

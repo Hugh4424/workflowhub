@@ -351,11 +351,11 @@ describe("ORACLE-PREP-003 审查合同核对项", () => {
     expect(body, "不许新增问题域").not.toMatch(/^6\. \*\*/m);
   });
 
-  it("contract-check-2 skills/wh-review/contracts/build-plan.md：spec-maker 单元的同一第 4 问落点", () => {
-    const body = read("skills/wh-review/contracts/build-plan.md");
-    expect(body).toContain("spec-maker 单元的架构落点（同一第 4 问，不新增问题域）");
-    expect(body).toMatch(/四样（业务规则／调用入口／执行步骤／唯一合同）/);
-    expect(body).toMatch(/before\(<副作用>\)/);
+  it("contract-check-2 skills/wh-review/contracts/phase.md：spec-maker 单元的同一第 4 问落点", () => {
+    const body = read("skills/wh-review/contracts/phase.md");
+    expect(body).toContain("拆并卡在不在");
+    expect(body).toContain("skills/module-split/SKILL.md#split-method");
+    expect(body).toContain("NO_RUN_BOUNDARY");
     expect(body, "四问主干不动").toContain("4. **风险覆盖吗 → 第 8、9、11 问**");
   });
 });
@@ -499,7 +499,8 @@ describe("ORACLE-PREP-003 调用点逐项", () => {
       expect(self, `本文必须给 ${file} 一个用例名`).toContain(file);
     }
     // 生产面仍然 8 处：清单变化时本断言红，提醒重核影响面而不是沿用写死的数字。
-    const production = execFileSync("git", ["grep", "-n", "validatePostPhaseContract(", "--", "*.mjs", ":!tests/", ":!specs/"],
+    // skills/legacy/ 是转正前只读归档，不计入现役生产调用点。
+    const production = execFileSync("git", ["grep", "-n", "validatePostPhaseContract(", "--", "*.mjs", ":!tests/", ":!specs/", ":!skills/legacy/"],
       { cwd: ROOT, env: cleanEnv(), encoding: "utf8" }).trim().split("\n").filter(Boolean)
       .filter((line) => !/export function validatePostPhaseContract\(/.test(line));
     expect(production.length, "生产调用点必须仍是 8 处（清单变化要重核）").toBe(8);
