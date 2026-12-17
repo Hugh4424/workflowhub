@@ -5445,9 +5445,9 @@
       "destination": "workflows/make-decision/steps.json",
       "status": "retain",
       "role": "production",
-      "responsibility": "复杂N6十五步与三套本地子flow路径的可读清单；仅第8步路由表述改变，不增步骤执行器。",
+      "responsibility": "make-decision 三档（small/normal/planning）路由与共用步骤（common_steps）薄根表；步骤清单由各 flows/<level>/steps.json 分表持有，根表不再存复杂 15 步。",
       "owner": "make-decision workflow owner；N8/P5唯一持笔，后继P6串行承接",
-      "consumer": "runtime/stage/stage-skill-runtime.mjs 的 loadStageSkillStepManifest 读取复杂清单；宿主按flows指针读对应子流程；tests/contract/make-decision-flows.test.mjs核原slug/产物与路径。",
+      "consumer": "tools/cli/check-stage-steps.mjs 与 runtime/task/final-chain-runner.mjs 先按档位选中 flows.<level>.steps 分表再合并 common_steps；runtime/task/task-store.mjs 从 common_steps 读取收口交接指针；tests/contract/make-decision-flows.test.mjs 核路由与共用声明。",
       "module_consumers": [],
       "named_data_readers": [
         ".planning/2026-09-09-build-spec-and-build-plan/build-code-P2-phase-card.md",

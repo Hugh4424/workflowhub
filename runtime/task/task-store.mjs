@@ -816,24 +816,30 @@ function closeoutStepOf(manifest) {
   const steps = Array.isArray(manifest?.steps) ? manifest.steps : [];
   return steps.find((step) => step?.step_slug === "closeout") ?? steps.at(-1) ?? null;
 }
-// The pointer is declared on the closeout step's own field. It is deliberately
-// NOT appended to completion_evidence: two earlier accepted contracts freeze that
-// array byte for byte, and the pointer is read by this publish gate rather than
-// by the declared-evidence reader.
+// Step manifests declare closeout_handoff_ref on closeout; the thin route table
+// declares it in common_steps without adding it to step evidence.
 function handoffPointerEntry(manifest) {
   const step = closeoutStepOf(manifest);
-  if (!step) return { step: null, entry: null, field: null };
-  const declared = step.closeout_handoff_ref;
-  const rows = Array.isArray(declared) ? declared : declared ? [declared] : [];
-  const fromNewField = rows.find((row) => row?.kind === "handoff_pointer")
-    ?? rows.find((row) => typeof row?.uri_or_path === "string" && row.uri_or_path.startsWith("quality/evidence/p9/") && row.uri_or_path.endsWith(".json"));
-  if (fromNewField) return { step, entry: fromNewField, field: "closeout_handoff_ref" };
-  // Compatibility: a manifest that still carries the pointer inside the declared
-  // evidence list is read the same way, never silently ignored.
-  const legacy = Array.isArray(step.completion_evidence) ? step.completion_evidence : [];
-  const entry = legacy.find((row) => row?.kind === "handoff_pointer")
-    ?? legacy.find((row) => typeof row?.uri_or_path === "string" && row.uri_or_path.startsWith("quality/evidence/p9/") && row.uri_or_path.endsWith(".json"));
-  return { step, entry: entry ?? null, field: entry ? "completion_evidence" : null };
+  if (step) {
+    const declared = step.closeout_handoff_ref;
+    const rows = Array.isArray(declared) ? declared : declared ? [declared] : [];
+    const fromNewField = rows.find((row) => row?.kind === "handoff_pointer")
+      ?? rows.find((row) => typeof row?.uri_or_path === "string" && row.uri_or_path.startsWith("quality/evidence/p9/") && row.uri_or_path.endsWith(".json"));
+    if (fromNewField) return { step, entry: fromNewField, field: "closeout_handoff_ref" };
+    const legacy = Array.isArray(step.completion_evidence) ? step.completion_evidence : [];
+    const entry = legacy.find((row) => row?.kind === "handoff_pointer")
+      ?? legacy.find((row) => typeof row?.uri_or_path === "string" && row.uri_or_path.startsWith("quality/evidence/p9/") && row.uri_or_path.endsWith(".json"));
+    if (entry) return { step, entry, field: "completion_evidence" };
+  }
+  const common = (Array.isArray(manifest?.common_steps) ? manifest.common_steps : [])
+    .find((item) => item?.common_id === "closeout-handoff" || item?.closeout_handoff_ref?.kind === "handoff_pointer" || item?.evidence?.kind === "handoff_pointer");
+  const pointer = common?.closeout_handoff_ref ?? common?.evidence;
+  if (!pointer) return { step: null, entry: null, field: null };
+  const attachedSlug = Object.values(common.attach_to ?? {}).find((slug) => typeof slug === "string" && slug.trim()) ?? "closeout";
+  const commonStep = Array.isArray(manifest?.steps)
+    ? manifest.steps.find((item) => item?.step_slug === attachedSlug) ?? step
+    : { step_slug: attachedSlug };
+  return { step: commonStep ?? { step_slug: attachedSlug }, entry: pointer, field: "closeout_handoff_ref" };
 }
 /**
  * P9/T030 + T032 — the one publish gate. A handoff may only be published after
@@ -862,7 +868,7 @@ export async function assertStageHandoffPublish({ taskRoot, taskId, stage, bytes
   try { pointer = JSON.parse(p9Ref(identity.root, entry.uri_or_path).toString("utf8")); }
   catch (error) {
     if (error.code === "HANDOFF_POINTER_MISSING") throw error;
-    throw p9Error("HANDOFF_POINTER_MISSING", `${stage} 第 ${step.step_id} 步声明的指针不可读：${entry.uri_or_path}（${error.code ?? error.message}）`);
+    throw p9Error("HANDOFF_POINTER_MISSING", `${stage} ${step.step_id ? `第 ${step.step_id} 步` : `共用收口步 ${step.step_slug}`}声明的指针不可读：${entry.uri_or_path}（${error.code ?? error.message}）`);
   }
   const fields = ["handoff_path", "handoff_sha256", "fifth_line_ref", "cost_line_ref", "spec_analyze_ref"];
   const missing = fields.filter((key) => !text(pointer?.[key]));

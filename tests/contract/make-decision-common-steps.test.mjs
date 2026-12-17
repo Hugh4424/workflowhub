@@ -9,7 +9,7 @@
 // 与 `requirementsGateReadbackGaps` 都还不存在，十二组断言必须先在当前字节上失败；
 // 改完后同一份文件必须全绿，断言不删不弱化。
 import { readFileSync, mkdirSync, mkdtempSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,10 @@ const levelFile = (level, file) => `workflows/make-decision/${level === 'complex
 const rootManifest = () => JSON.parse(read('workflows/make-decision/steps.json'));
 const levelManifest = level => JSON.parse(read(levelFile(level, 'steps.json')));
 const levelText = level => read(levelFile(level, 'SKILL.md'));
-const LEVELS = ['complex', 'normal', 'small', 'planning'];
+const LEVELS = ['normal', 'small', 'planning'];
+const HISTORICAL_COMPLEX_ROOT = JSON.parse(execFileSync('git', ['show', '4adef258:workflows/make-decision/steps.json'], { cwd: ROOT, encoding: 'utf8' }));
+const historicalComplexManifest = () => structuredClone(HISTORICAL_COMPLEX_ROOT);
+const historicalComplexSteps = () => HISTORICAL_COMPLEX_ROOT.steps.map(step => ({ ...step }));
 const GATE = 'requirements-discovery-gate';
 const GATE_EVIDENCE = 'decision-log.md#需求发现与交接';
 const steps2of = level => levelManifest(level).steps;
@@ -35,13 +38,13 @@ const resolveFor = (level, manifest = rootManifest()) => {
   return checker.resolveCommonSteps({ rootManifest: manifest, level, definitions: levelManifest(level).steps });
 };
 
-describe('ORACLE-P1-SHARED-STEPS ① 根声明面在场且 attach_to 覆盖四个档位', () => {
-  test('root common_steps declares the gate once for all four routes', () => {
+describe('ORACLE-P1-SHARED-STEPS ① 根声明面在场且 attach_to 覆盖三个活动档位', () => {
+  test('root common_steps declares the gate once for all three active routes', () => {
     const manifest = rootManifest();
     expect(Array.isArray(manifest.common_steps), '根 steps.json 顶层必须有 common_steps 数组').toBe(true);
     const gate = gateOf(manifest);
     expect(gate, `common_steps 必须有一条 common_id=${GATE}`).toBeTruthy();
-    expect(Object.keys(gate.attach_to).sort(), '四档必须逐档显式声明，不靠「缺省＝全档」').toEqual([...LEVELS].sort());
+    expect(Object.keys(gate.attach_to).sort(), '三档必须逐档显式声明，不靠「缺省＝全档」').toEqual([...LEVELS].sort());
     expect(gate.required, '共用步骤默认是必需项').toBe(true);
     expect(gate.section, '声明面要指到方法正文（闸节），不只给一个 id').toContain('#requirements-discovery-gate');
     expect(gate.evidence.uri_or_path, '共用步骤的证据位').toBe(GATE_EVIDENCE);
@@ -49,8 +52,8 @@ describe('ORACLE-P1-SHARED-STEPS ① 根声明面在场且 attach_to 覆盖四�
   });
 });
 
-describe('ORACLE-P1-SHARED-STEPS ② 四个档位的解析结果都含同一条 common_id', () => {
-  test('every declared level resolves the same common_id without gaps', () => {
+describe('ORACLE-P1-SHARED-STEPS ② 活动档位与历史复杂内联表都解析到同一条 common_id', () => {
+  test('every active level resolves the same common_id without gaps', () => {
     for (const level of LEVELS) {
       const { entries, gaps } = resolveFor(level);
       expect(gaps, `${level} 档继承不应有缺口`).toEqual([]);
@@ -59,6 +62,12 @@ describe('ORACLE-P1-SHARED-STEPS ② 四个档位的解析结果都含同一条 
       expect(entry.mounted, `${level} 档挂载步必须可解析`).toBe(true);
       expect(entry.attached, `${level} 档挂载步 slug`).toBe(gateOf(rootManifest()).attach_to[level]);
     }
+  });
+  test('historical inline complex root table still resolves read-only on load-context', () => {
+    const manifest = historicalComplexManifest();
+    const { entries, gaps } = checker.resolveCommonSteps({ rootManifest: manifest, level: 'complex', definitions: historicalComplexSteps() });
+    expect(gaps).toEqual([]);
+    expect(entries.find(item => item.common_id === GATE)).toMatchObject({ level: 'complex', attached: 'load-context', mounted: true });
   });
 });
 
@@ -71,13 +80,19 @@ describe('ORACLE-P1-SHARED-STEPS ③ 合并后挂载步带闸的证据位', () =
       expect(step, `${level} 档挂载步 ${slug} 必须在步骤表里`).toBeTruthy();
       const hits = step.completion_evidence.filter(item => item.uri_or_path === GATE_EVIDENCE);
       expect(hits, `${level} 档挂载步 ${slug} 合并后必须带闸证据位`).toHaveLength(1);
-      // 复杂档根步骤表本来已声明该证据：合并前后条目数不变，证明去重而不是追加。
       const declaredBefore = levelManifest(level).steps.find(item => item.step_slug === slug).completion_evidence
         .filter(item => item.uri_or_path === GATE_EVIDENCE).length;
       expect(step.completion_evidence.length, `${level} 档合并只补缺，不造重复`).toBe(
         levelManifest(level).steps.find(item => item.step_slug === slug).completion_evidence.length + (declaredBefore ? 0 : 1));
       expect(declaredBefore, `${level} 档原有闸证据计数只可能是 0 或 1`).toBeLessThanOrEqual(1);
     }
+    const historical = historicalComplexSteps();
+    const before = historical[0].completion_evidence.filter(item => item.uri_or_path === GATE_EVIDENCE);
+    const { merged, gaps } = checker.resolveCommonSteps({ rootManifest: historicalComplexManifest(), level: 'complex', definitions: historical });
+    expect(gaps).toEqual([]);
+    expect(before).toHaveLength(1);
+    expect(merged[0].completion_evidence.filter(item => item.uri_or_path === GATE_EVIDENCE)).toHaveLength(1);
+    expect(merged[0].completion_evidence).toHaveLength(historical[0].completion_evidence.length);
   });
 });
 
@@ -88,9 +103,13 @@ describe('ORACLE-P1-SHARED-STEPS ④ 删一档 attach_to 即具名缺口', () =>
       delete manifest.common_steps.find(entry => entry.common_id === GATE).attach_to[removed];
       const own = resolveFor(removed, manifest);
       expect(own.gaps.some(gap => gap.includes(removed)), `${removed} 档自己的缺口要点名该档`).toBe(true);
-      const other = resolveFor('complex', manifest);
+      const other = resolveFor('normal', manifest);
       expect(other.gaps.some(gap => gap.includes(removed)), `其它档读取时也要报 ${removed} 缺声明`).toBe(true);
     }
+    const historical = historicalComplexManifest();
+    delete historical.common_steps.find(entry => entry.common_id === GATE).attach_to.complex;
+    const complexOwn = checker.resolveCommonSteps({ rootManifest: historical, level: 'complex', definitions: historicalComplexSteps() });
+    expect(complexOwn.gaps.some(gap => gap.includes('complex'))).toBe(true);
   });
 });
 
@@ -136,7 +155,7 @@ describe('ORACLE-P1-SHARED-STEPS ⑧ 加一条与闸无关的假想共用项，�
     section: 'workflows/make-decision/SKILL.md#common-steps',
     evidence: { kind: 'decision_log_section', uri_or_path: 'decision-log.md#夹具共用项' },
     required: true,
-    attach_to: { complex: 'load-context', normal: 'outline-hypothesis', small: 'outline-hypothesis', planning: 'direction-outline' },
+    attach_to: { normal: 'outline-hypothesis', small: 'outline-hypothesis', planning: 'direction-outline' },
     excludes: [],
   };
   test('an unrelated second common item reaches every declared level, not just the gate id', () => {
@@ -161,7 +180,7 @@ describe('ORACLE-P1-SHARED-STEPS ⑨ excludes 要理由与 owner，缺一即缺�
       section: 'workflows/make-decision/SKILL.md#common-steps',
       evidence: { kind: 'decision_log_section', uri_or_path: 'decision-log.md#夹具共用项' },
       required: true,
-      attach_to: { complex: 'load-context', normal: 'outline-hypothesis', small: 'outline-hypothesis', planning: 'direction-outline' },
+      attach_to: { normal: 'outline-hypothesis', small: 'outline-hypothesis', planning: 'direction-outline' },
       excludes,
     });
     return manifest;
@@ -172,7 +191,7 @@ describe('ORACLE-P1-SHARED-STEPS ⑨ excludes 要理由与 owner，缺一即缺�
     expect(planning.gaps).toEqual([]);
     expect(planning.entries.find(item => item.common_id === 'oracle-fixture-common')).toMatchObject({ excluded: true });
     expect(JSON.stringify(planning.merged), '被排除的档不合并该项').not.toContain('夹具共用项');
-    for (const level of ['complex', 'normal', 'small']) {
+    for (const level of ['normal', 'small']) {
       const { merged, gaps } = resolveFor(level, manifest);
       expect(gaps).toEqual([]);
       const step = merged.find(item => item.step_slug === manifest.common_steps.at(-1).attach_to[level]);
@@ -273,7 +292,7 @@ describe('ORACLE-P1-SHARED-STEPS ⑪ 拆包三节齐但闸证据缺，第 2 步�
 
 for (const pkg of decisionPackages()) describe('ORACLE-P1-SHARED-STEPS ⑫ ' + pkg.dir, () => {
   if (pkg.split) {
-    test('普通九步、小改动七步，四档使用同一份发现方法', () => {
+    test('普通九步、小改动七步，三路线使用同一份发现方法', () => {
       const root = pkg.read('SKILL.md').toString();
       const normal = pkg.route('normal').steps;
       expect(root).toContain('(flows/normal/SKILL.md)');
@@ -291,7 +310,7 @@ for (const pkg of decisionPackages()) describe('ORACLE-P1-SHARED-STEPS ⑫ ' + p
         const definitions = pkg.route(level).steps;
         const {merged,gaps} = checker.resolveCommonSteps({rootManifest:pkg.entry,level,definitions});
         expect(gaps).toEqual([]);
-        const index = level === 'complex' ? 0 : 1;
+        const index = 1;
         expect(gate.attach_to[level]).toBe(definitions[index].step_slug);
         expect(pkg.step(level,index+1)).toContain('(../../references/requirements.md#'+GATE+')');
         expect(merged[index].completion_evidence.filter(e=>e.uri_or_path===GATE_EVIDENCE)).toHaveLength(1);
@@ -378,6 +397,7 @@ describe('ORACLE-P1-SHARED-STEPS ⑬ 缺档必须让真实检查器退出非 0�
     // R01：共用步骤的证据位也是声明面的一件；只摆 attach_to 不摆证据会让
     // 「缺一件即未留痕」把这个只测接线的夹具判红。
     write(materials, 'decision-log.md', '# 受控决策日志\n\n## 级别与路线\n\n- 用户选择：复杂\n- 原 ref：quality/evidence/raw-requirements/fixture.md\n\n## 共用步骤证据\n\n- 受控共用步骤证据。\n');
+    write(task, 'quality/evidence/raw-requirements/fixture.md', '受控选档原件。\n');
     write(task, 'task.json', { schema_version: '1.0.0', execution_mode: 'per_invocation', record_model: 'vnext-single-write',
       project_name: 'controlled', task_id: 'common-steps-exit', baseline_commit: 'HEAD', target_repo_root: repo,
       activation_cohort: 'post', write_resolution_source: 'config', issue_ids: [], inputs: {} });
@@ -500,11 +520,8 @@ describe('ORACLE-P1-SHARED-STEPS ⑬ 缺档必须让真实检查器退出非 0�
   });
 });
 
-describe('ORACLE-P1-SHARED-STEPS ⑭ 四档挂载步在各自步骤表里可解析（含 flow 侧）', () => {
+describe('ORACLE-P1-SHARED-STEPS ⑭ 三路线挂载步在各自步骤表里可解析（含 flow 侧）', () => {
   test('every route mounts on a slug its own table carries and gets the gate evidence', () => {
-    // 路由切源（flowSourceFor）依赖 final-chain producer 的 declared level，本任务没有
-    // small/planning 的真实任务根（G7），所以这里锁「声明面 ↔ 各档步骤表」的可解析性；
-    // 非复杂档的真实 CLI 切源记 incomplete＋owner（检查器维护者 / P3）。
     for (const level of LEVELS) {
       const attach = gateOf(rootManifest()).attach_to[level];
       const table = levelManifest(level).steps;

@@ -2,7 +2,7 @@
 
 ## <a id="requirements-discovery-gate"></a>需求发现与交接
 
-在根步骤表挂载的出口完成以下八项。
+在根表 `common_steps` 为所选路线挂载的出口完成以下八项。
 交接包、独立分母与覆盖核对用外置任务根，正文在当前日志「需求发现与交接」节引用。
 发现者与独立分母记录者各从原始来源取证，互不读对方结论。
 核对者按同版来源一次比完，拆包前重新确认身份与输入未变，只重查变化面。
@@ -75,8 +75,8 @@
 展示记录 `quality/evidence/breakdown/<task>-display.md` 的每条 `#### 需求 <n>` 都要有一条自己的问答，落在 `quality/evidence/decision-log-refs/talk/<task>-intent-confirmations.json`：`schema: intent-confirmations.v1`，`requirements` 每一项只有一个整数 `requirement`，并带 `question_ref`（可读）、`questionItemId`（在问题件里能找到且目标需求匹配）、`answer_ref`（可读、唯一）、`answer_sha256`（与当前字节相等）、`source: ask_user_question`（真实交付）或 `test_simulated`／`test_e2e`（仅 E2E 测试路线）、`answered_at`。
 两条需求复用同一个 `answer_ref`、一条 `requirements: [1,2,3,4]` 的组级答复、`source` 不是 `ask_user_question` 也不是 `test_simulated`／`test_e2e`、缺 `questionItemId`、引用不存在或指向另一条需求，按 `intent_confirmation` 具名停。
 display 有 42 条而批次只答 4 条时点名缺的需求号。
-档位两行固定：`级别与路线` 里「用户选择：<档位>」下一行必须是「原 ref：」，该 ref 的问题原文要列全复杂、普通、小改动、规划四档。
-没问档位、缺档或没绑定真实提问都点名，不默认复杂。
+档位两行固定：`级别与路线` 里「用户选择：<档位>」下一行必须是「原 ref：」，该 ref 的问题原文要列全普通、小改动、规划三档。
+没问档位、缺档或没绑定真实提问都点名并保持待决，不默认复杂。
 顺序固定为调研→确认→拆包：没有 research 报告先有确认批次按「未调研先确认」停。
 逐条确认未完成却已写「认可当稿」，第 3 步出口按「先意图后草图」停。
 机器入口 `intentConfirmationGaps`，拆包第 0 条只读本段判据。
