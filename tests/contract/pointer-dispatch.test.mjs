@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { createTrackedTempDir } from '../../runtime/interface/temp-dir.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
-const DISPATCH = path.join(ROOT, 'skills/decision-maker/scripts/dispatch.mjs');
+const DISPATCH = path.join(ROOT, 'tools/cli/dispatch-package.mjs');
 const TEMPLATE = path.join(ROOT, 'skills/decision-maker/templates/package-context.md');
 const SKILLS = [
   'skills/decision-maker/SKILL.md',
@@ -478,7 +478,7 @@ fs.renameSync = function (...args) {
       expect(text, relative).toContain('原文三件与六列');
       expect(text, relative).toContain('context.json');
       expect(text, relative).toMatch(/不\s*exit\s*0\s*不得派发/);
-      expect(text, relative).not.toContain('node skills/decision-maker/scripts/dispatch.mjs');
+      expect(text, relative).not.toContain('node tools/cli/dispatch-package.mjs');
       expect(text, relative).not.toMatch(/…-context\.md/);
       expect(text, relative).not.toContain('需求原文');
       // 四支不得再留一份派发失败规则清单；失败项只在模板该节。

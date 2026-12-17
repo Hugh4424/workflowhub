@@ -23,7 +23,7 @@ import { recordConfirmation } from '../../runtime/interface/human-confirm.mjs';
 import { stageRuntimeMain, stageRuntimeCliMain } from '../../tools/cli/stage-runtime.mjs';
 
 const ROOT = resolve('.');
-const DISPATCH = resolve('skills/decision-maker/scripts/dispatch.mjs');
+const DISPATCH = resolve('tools/cli/dispatch-package.mjs');
 const ID = 'plan-p25';
 const MAP_REF = 'quality/evidence/decision-log-refs/talk/2026-12-14-001-prd-map.json';
 const DISPLAY_REF = 'quality/evidence/decision-log-refs/talk/display.json';

@@ -10,7 +10,6 @@
     "templates/adversarial.md",
     "references/principles-mapping.md",
     "scripts/validate-card.mjs",
-    "scripts/dispatch.mjs",
     "scripts/status.mjs"
   ]
 }

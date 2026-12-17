@@ -8,4 +8,4 @@
 
 ## 三角色三次派发与回执
 
-build-code Phase 的 dev／review／test 三次派发各用独立 out 目录，并在派发命令带 `--role=dev|review|test --target-commit=<开工基线或实现提交>`；`dispatch.mjs` 随 brief 写 `dispatch-receipt.json`。阶段收口按 `quality/evidence/phase-dispatch/<P>/` 读三份回执；同目录不同角色会被拒（`DISPATCH_RECEIPT_COLLISION`），缺角色、错 commit、补录或计数不符时不收口。
+build-code Phase 的 dev／review／test 三次派发各用独立 out 目录，并在派发命令带 `--role=dev|review|test --target-commit=<开工基线或实现提交>`；`tools/cli/dispatch-package.mjs` 每个角色只写该角色的 `executor-brief.md` 与 `dispatch-receipt.json`。阶段收口按 `quality/evidence/phase-dispatch/<P>/` 读三份回执；同目录不同角色会被拒（`DISPATCH_RECEIPT_COLLISION`），缺角色、错 commit、错 Phase、补录或计数不符时不收口。按 test → review → 审后提交的顺序，测试与审查时实现尚未提交，`implementationCommit` 合法等于 `baselineCommit`，此时 review／test 回执的 `target_commit` 等于开工基线算有效；只有回执 commit 与对应角色应核的 commit 不一致时才判 `DISPATCH_COMMIT_MISMATCH`。

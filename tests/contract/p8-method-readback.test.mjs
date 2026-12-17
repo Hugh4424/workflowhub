@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dirname, "../..");
-const DISPATCH = join(ROOT, "skills/decision-maker/scripts/dispatch.mjs");
+const DISPATCH = join(ROOT, "tools/cli/dispatch-package.mjs");
 const ACCEPTANCE = join(ROOT, "tools/cli/check-phase-acceptance.mjs");
 const roots = [];
 after(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
@@ -270,7 +270,7 @@ test("P21 意图门：四个技能第一步都写「不合格即停」并指同�
     assert.ok(first.includes("不合格即停"), `${file} 的第一步没写「不合格即停」`);
     assert.ok(first.includes(INTENT_ANCHOR), `${file} 的第一步没指到 ${INTENT_ANCHOR}`);
   }
-  assert.ok(skill("skills/decision-maker/scripts/dispatch.mjs").includes("INTENT_GATE_UNQUALIFIED"),
+  assert.ok(skill("tools/cli/dispatch-package.mjs").includes("INTENT_GATE_UNQUALIFIED"),
     "dispatch.mjs 没有意图门的拒绝码");
 });
 

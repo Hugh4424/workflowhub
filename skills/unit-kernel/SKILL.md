@@ -233,7 +233,7 @@ phase-maker 的七节内容随回传交出，由 run-phase 写进 Phase 单元�
 | 7 | 文档、页面与交接 | 说明文字、页面、交接材料要不要同批改；下一位读哪一份 |
 | 8 | 跨包与跨阶段依赖 | 与本包并行或相邻的包/阶段谁会被牵动；共享写序与接手人是谁 |
 
-派发脚本 `skills/decision-maker/scripts/dispatch.mjs` 的 brief 第 2 条有同样八项文字；不一致以本节为准，改脚本归脚本 owner。
+派发脚本 `tools/cli/dispatch-package.mjs` 的 brief 第 2 条有同样八项文字；不一致以本节为准，改脚本归脚本 owner。
 
 ## 单元交付三件
 

@@ -11557,19 +11557,43 @@
       "retention_basis": "R-20.2「测试位置按 specs 规范」与 P5 卡 T502；oracle 名与断言位置一名一处。"
     },
     {
+      "source": "skills/decision-maker/scripts/dispatch.mjs",
+      "destination": "tools/cli/dispatch-package.mjs",
+      "status": "move",
+      "role": "production",
+      "responsibility": "包派发 CLI 唯一入口：读取上下文包与上一步证据，校验调研出口、拆包完成卡、规划供件、意图与六列消费记录，按角色生成 brief 与 dispatch-receipt.json；只产文字与回执，不代跑、不代答。",
+      "owner": "make-decision / build-code 派发入口维护者",
+      "consumer": "make-decision 主会话按四档路由派设计包（spec-maker/task-maker/decision-maker）；build-code 主会话按 Phase 派 dev/review/test 三角色；tools/cli/check-stage-steps.mjs 的 phase-dispatch consumer 读回其 dispatch-receipt.json。",
+      "module_consumers": [],
+      "named_data_readers": [
+        "runtime/distribution/runner-release.mjs",
+        "workflows/make-decision/flows/complex/SKILL.md",
+        "skills/decision-maker/templates/package-context.md",
+        "skills/run-phase/references/parallel-and-cursor.md",
+        "tests/contract/p8-phase-dispatch.test.mjs",
+        "tests/contract/p8-unit-reflection-dispatch.test.mjs",
+        "tests/contract/p4-unit-roles.test.mjs",
+        "tests/contract/p8-method-readback.test.mjs",
+        "tests/contract/p8-dispatch-inputs.test.mjs",
+        "tests/contract/role-dispatch-and-receipts.test.mjs"
+      ],
+      "delete_condition": "当且仅当经独立验证的替代派发入口承接全部四档设计与 Phase 三角色 brief/回执生成、且现有调用方与测试全部迁走并由原 owner 确认后删除。",
+      "retention_basis": "原 skills/decision-maker/scripts/dispatch.mjs 为跨 make-decision 与 build-code 的宿主 CLI 入口；移入 tools/cli/ 并纳入 RUNNER_ENTRYPOINTS，不再打进 decision-maker skill-bundle。"
+    },
+    {
       "source": "skills/solution-research/SKILL.md",
       "destination": "skills/solution-research/SKILL.md",
       "status": "add",
       "role": "production",
       "responsibility": "make-decision 四档共用一次方案调研出口的唯一方法正文：第 3 步出口、首次读拆包和首次派包作者之前，交出并核对现状依据、候选取舍、具体草图与同版用户答复。",
       "owner": "make-decision 方法维护者（P3 唯一实施者）",
-      "consumer": "workflows/make-decision/steps.json 的 common_steps.solution-research-gate（四档第 3 步挂载）；tools/cli/check-stage-steps.mjs 的 step-4 读取门；skills/decision-maker/scripts/dispatch.mjs 的 make-decision 派发门；四档决策主会话。",
+      "consumer": "workflows/make-decision/steps.json 的 common_steps.solution-research-gate（四档第 3 步挂载）；tools/cli/check-stage-steps.mjs 的 step-4 读取门；tools/cli/dispatch-package.mjs 的 make-decision 派发门；四档决策主会话。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml",
         "workflows/make-decision/steps.json",
         "tools/cli/check-stage-steps.mjs",
-        "skills/decision-maker/scripts/dispatch.mjs"
+        "tools/cli/dispatch-package.mjs"
       ],
       "delete_condition": "四档不再在任何首次正式动作前消费该出口，且有经独立验证的替代完整承接其读取与拒绝语义时，由方法维护者删本技能、根 common_steps 声明与四档短指针，并重生成 repo-skills.manifest.json；不因步骤正文仍在而提前删。",
       "retention_basis": "clean-architecture-project-rules-20261211 / R-009 / AC-RULES-009 / P3-T001；只证首次正式动作前的顺序与可读引用，不证草图质量或答复者身份。",
@@ -11892,7 +11916,7 @@
       "role": "production",
       "responsibility": "规划路线第 2 步逐条答复与第 3 步开门门的纯判断：四行标签、来源正本 id 集合、逐条答复、展示字节与答复版本绑定、reply_ref 唯一；零 import。",
       "owner": "planning-gate 模块 owner（P24 执行者）",
-      "consumer": "runtime/stage/planning-evidence.mjs 调 `judgeStep2Replies`；skills/deep-research/scripts/research-run.mjs 与 skills/decision-maker/scripts/dispatch.mjs 调 `judgeResearchOpen`",
+      "consumer": "runtime/stage/planning-evidence.mjs 调 `judgeStep2Replies`；skills/deep-research/scripts/research-run.mjs 与 tools/cli/dispatch-package.mjs 调 `judgeResearchOpen`",
       "module_consumers": [],
       "named_data_readers": [],
       "delete_condition": "第 2 步答复证据形状由经独立验证的替代 owner 接管且所有调用方迁移后删除。",

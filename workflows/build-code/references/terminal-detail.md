@@ -76,9 +76,9 @@ JSON 用 `delivery_facts` 的四个 `{fact,step,origin,uncovered}` 和顶层 `ch
 
 第 12 步取卡与单步检查均传 `--phase=<P> --baseline-commit=<开工基线> --implementation-commit=<实现提交> --dispatch-window-start=<派发窗口开始>`。
 同一检查器从 `quality/evidence/phase-dispatch/<P>/` 读 dev、review、test 实际派发，不另起一轮派发检查。
-dev 对开工基线，review/test 对实际实现提交，不能用开工基线、事后补录或预先提交凑身份。
-缺目录、缺角色、补录、提交或窗口不符保留退出 1 和具名缺口。
-如果首次审测时只有未提交差异，如实保留实际审测范围与证据，报实现提交身份未绑定。不得为补回执再派一次审查或把审后提交写成首审目标。
+dev 对开工基线，review/test 对实际实现提交；首次审测时实现尚未提交，实现提交可等于开工基线，不得以「实现提交身份未绑定」拒绝，也不得为凑身份事后补录或预先提交。
+缺目录、缺角色、补录、提交或窗口不符保留退出 1 和具名缺口；只有角色回执的 `target_commit` 与其预期提交不符才报 `DISPATCH_COMMIT_MISMATCH`。
+不得为补回执再派一次审查或把审后提交写成首审目标。
 
 成本落账后，沿[当前步捕获](../SKILL.md#当前步怎么执行)的 verify 输入方式捕获全阶段检查。
 argv 形如 `node <WorkflowHub安装根>/tools/cli/check-stage-steps.mjs --stage=build-code --task-path=<任务根> --material-root=<材料根> --json`。

@@ -74,7 +74,7 @@
     {
       "id": "R-DISPATCHSUPPLY",
       "oracle": "ORACLE-P27-DISPATCHSUPPLY",
-      "file": "skills/decision-maker/scripts/dispatch.mjs",
+      "file": "tools/cli/dispatch-package.mjs",
       "anchor": "    const outcome = planningSupplyGaps(ctx, { repoRoot, route, taskRoot: taskRootConn });\n    if (outcome.refusal) refuse(outcome.refusal.code, `${outcome.refusal.message}；未生成任何 brief，也不建输出目录`);",
       "replacement": "    const outcome = planningSupplyGaps(ctx, { repoRoot, route, taskRoot: taskRootConn });",
       "test_file": "tests/contract/p25-planning-step-gates.test.mjs",

@@ -91,7 +91,7 @@ Kill 建议归用户决定，Recycle 回原模块修，权限与判据缺失不�
 
 主会话按[派发条件](../../SKILL.md#six-class-dispatch)复用同版草图与拆包原件。
 首派前按[全包上下文](../../references/context.md#package-brief)为所有包备齐 `skills/decision-maker/templates/package-context.md`，显式写 `- stage: make-decision`。
-经 `skills/decision-maker/scripts/dispatch.mjs` 核当稿认可、第四步完成卡、拆包展示与第九条审查快照和本次授权。
+经 `tools/cli/dispatch-package.mjs --role=decision-maker`（或省略 `--role`）核当稿认可、第四步完成卡、拆包展示与第九条审查快照和本次授权，并生成复杂路线三份 brief。
 自造上下文省字段不能免检，缺宿主拦截证据交独立读者核实际派发。
 
 一个包一个 `skills/decision-maker/SKILL.md#package-convergence` 执行者。

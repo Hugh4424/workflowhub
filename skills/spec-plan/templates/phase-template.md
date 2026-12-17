@@ -1148,7 +1148,7 @@ build-code 结束统一提醒逐条列
 
 | 字段 / 节 | 消费者 | owner | 删除条件 |
 | --- | --- | --- | --- |
-| 派发预算 | 机器读＝`skills/decision-maker/scripts/dispatch.mjs` 的 `verifyDispatchRefs`（只核本节指针能打开，不读内容、不核数字）；人读＝写卡作者与独立审查者 | 计划作者 | 本节退出模板时同批删指针校验与派发拒绝口径 |
+| 派发预算 | 机器读＝`tools/cli/dispatch-package.mjs` 的 `verifyDispatchRefs`（只核本节指针能打开，不读内容、不核数字）；人读＝写卡作者与独立审查者 | 计划作者 | 本节退出模板时同批删指针校验与派发拒绝口径 |
 | 任务形状预检 | 暂无机器读者；人读＝计划作者与独立审查者 | 计划作者 | make-decision 输出机器可读形状时改读该输出 |
 | 读集 | 暂无机器读者读模板字段；同名 spec 字符串由 `tests/acceptance/card-03-current.mjs:491` 核（只核 spec，不核模板值） | 计划作者 | 模板字段出现检查器时改由检查器读 |
 | 接口符号清单 | 机器读＝`tests/acceptance/card-03-current.mjs:26`／`:482`（只核模板含该词，不核值）；人读＝独立审查者与实现者 | 计划作者 | 该字段退出模板时同批删该测试断言 |

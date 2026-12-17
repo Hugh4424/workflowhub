@@ -27,7 +27,7 @@ import { stageRuntimeMain } from '../../tools/cli/stage-runtime.mjs';
 const ROOT = resolve('.');
 const ENTRY = resolve('tools/cli/check-stage-steps.mjs');
 const RECORD = resolve('tools/cli/record-planning-evidence.mjs');
-const DISPATCH = resolve('skills/decision-maker/scripts/dispatch.mjs');
+const DISPATCH = resolve('tools/cli/dispatch-package.mjs');
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const roots = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });

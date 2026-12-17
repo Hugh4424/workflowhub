@@ -11,7 +11,7 @@ make-decision 的设计并行和开发并行分开计。
 ## 实际派发
 
 主会话只派 dev。
-该 Phase 开发者通知就绪后，先派 test；test 明确回报后再派 review，两者只读、独立，结果直接回原开发。
+该 Phase 开发者通知实现就绪后，由开发者自派 test；test 明确回报后，再由开发者自派 review。两者只读、独立，结果直接回原开发。
 各次派发沿 `skills/decision-maker/templates/package-context.md` 填当前角色的一页输入。
 上下文对象 `ctx.stage` 取 `build-code`，`ctx.phase_id` 取物理卡的实际编号，如 `P2`。
 小改动调用本执行单元也用这个角色路由，阶段交付仍归 make-decision。
@@ -21,9 +21,11 @@ make-decision 的设计并行和开发并行分开计。
 - **test**　按[角色](../SKILL.md#phase-roles)交受影响文件与用例、字面命令、真实输入、验收条目和回执位置，不给开发者的判断。
 
 先按模板对该份上下文单独 `--check`，非零退原派发者补，不带角色或输出参数。
-通过后走同一 `skills/decision-maker/scripts/dispatch.mjs` 生成入口，去掉 `--check`，带 `--role=<dev|review|test>`、`--target-commit=<实际目标提交>` 和 `--out <任务根>/quality/evidence/phase-dispatch/<P>/<role>/`。
+通过后走同一 `tools/cli/dispatch-package.mjs` 生成入口，去掉 `--check`，带 `--role=<dev|review|test>`、`--target-commit=<实际目标提交>` 和 `--out <任务根>/quality/evidence/phase-dispatch/<P>/<role>/`。
+每个角色只生成自己的 `executor-brief.md`：dev 写 Phase 实现、声明写集与就绪回报；test 只读 Phase 卡与真实差异，经认证 `verify --action=execute` 跑声明测试并回开发；review 只读 Phase 卡、真实差异与项目规范，把 findings 回开发。
 角色目录独立，实际发出的宿主消息附该角色的 `executor-brief.md`，回传引用同一 origin 与 `dispatch-receipt.json`。
 收件人先核阶段、Phase、角色、权限和所用技能，拒收旧设计指令、错包或别的角色的任务书。
+Phase 内读步骤技能（`--read-step-skill`）与跑步骤检查时都传 `--phase=<当前Phase>`；多 Phase 同一步的回执按各自 `--phase` 绑定，互不判旧。
 按实际派发留宿主调用、执行者、时间与收到的指令，生成文件不能证明已派发。
 补测直接回原测试者，阻塞复验按内核 R1 回原首审者，不覆盖首派回执、不再生成普通审查任务。
 

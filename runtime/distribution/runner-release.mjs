@@ -88,6 +88,7 @@ const RUNNER_ENTRYPOINTS = Object.freeze([
   "tools/cli/check-specs-archive.mjs",
   "tools/cli/check-replay.mjs",
   "tools/cli/measure-main-agent-cost.mjs",
+  "tools/cli/dispatch-package.mjs",
   // Skill scripts import this runtime module from the installed Runner root.
   "runtime/evidence/research-report.mjs",
 ]);

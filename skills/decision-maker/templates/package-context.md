@@ -73,11 +73,22 @@
 
 ```sh
 # 从仓库根跑；包路径用绝对路径，或先设 WORKFLOWHUB_TASK_ROOT
-node skills/decision-maker/scripts/dispatch.mjs "<上下文包绝对路径>" --check
-node skills/decision-maker/scripts/dispatch.mjs "<上下文包绝对路径>"
+node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --check
+# 设计角色：普通/小改动 spec-maker，规划 task-maker，复杂 decision-maker（或省略 --role）
+node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=spec-maker
+node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=task-maker
+node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=decision-maker
+# Phase 三角色：dev / test / review 各用独立 --out，并带真实目标提交
+node tools/cli/dispatch-package.mjs "<上下文包绝对路径>" --role=dev --target-commit=<真实提交> --out <任务根>/quality/evidence/phase-dispatch/<P>/dev/
 ```
 
-正常生成三份 brief；`--check` 只核不写，退出 0 并逐条点名指针可解析。
+按 `--role` 生成对应 brief：
+
+- `--role=decision-maker` 或省略 `--role`：生成复杂路线三份 brief（`executor-brief.md`、`reviewer-brief.md`、`heterologous-brief.md`）。
+- `--role=spec-maker|task-maker|phase-maker`：只生成该角色自己的 `executor-brief.md`（规格增量、任务节或独立 Phase 卡，由作者自派同源与异源审查），不写复杂路线的 `research.md`／`card.md`；设计角色可省略 `--target-commit`。
+- `--role=dev|review|test`：只生成该角色的单份 `executor-brief.md`（Phase 实现、只读独立测试或只读代码审查），必须带 `--target-commit`；随 brief 写 `dispatch-receipt.json`，含 `task_id`、`stage`、`step`、`package`、`phase_id`、`role`、`target_commit`、`dispatch_id`、`observed_at`、`brief_ref`、`brief_refs`、`context_ref`。
+
+`--check` 只核不写，退出 0 并逐条点名指针可解析。
 `--out` 可省略，省略时写包所在目录；参数类错误退出 2，指针或上游类错误退出 1，都不生成 brief。
 机器不判 `intent` 内容；`intent` 塞正文时命令仍 exit 0，由验收 C 的读者判，owner＝派发者补一句真意图。
 

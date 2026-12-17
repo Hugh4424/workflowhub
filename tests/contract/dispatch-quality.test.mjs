@@ -259,7 +259,7 @@ describe('ORACLE-DISPATCH-QUALITY controlled local trace',()=>{
 // one review standard plus this unit's identity, not a second copy of the
 // questions, and it never carries the executioner's research or design.
 describe('reviewer brief points at the one review standard', () => {
-  const source = () => readFileSync(join(root, 'skills/decision-maker/scripts/dispatch.mjs'), 'utf8');
+  const source = () => readFileSync(join(root, 'tools/cli/dispatch-package.mjs'), 'utf8');
   const brief = () => {
     const text = source();
     const start = text.indexOf('const reviewer = `');

@@ -37,8 +37,8 @@ node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --pr
 
 | 导出 | 真实调用点 | 返回与失败 |
 | --- | --- | --- |
-| `solutionResearchGateGaps` | `tools/cli/check-stage-steps.mjs#runStageStepsCheck`（调研出口和拆包前）、`skills/decision-maker/scripts/dispatch.mjs:863`（派包前） | 返回 `string[]`：空数组＝没发现缺口。两类句子的前缀不同：早退类（材料根未取得、归属不合规（不属于当前任务／形状不符／遗留任务缺 target_repo_root／Git common dir 不可比／另一仓库 worktree）、任务身份不可读、decision-log 读不到或没有「方案调研与确认」一节）以「方案调研出口：」或「方案调研出口未留痕：」开头；内容缺口（四件缺项、研究原件不可读、版本不一致、答复与当稿不对版等）是无前缀人读句，如「题面」空缺，调用方不得用前缀分类。不抛。 |
-| `breakdownArtifactCheck` | `tools/cli/stage-runtime.mjs#planningBreakdownGaps`、`skills/decision-maker/scripts/dispatch.mjs:864` | 返回 `{ gaps, sections, readout }`：`gaps` 是 `string[]`，空＝三节齐；`sections` 是命中的节，`readout` 只作人读、不作判据。不抛。 |
+| `solutionResearchGateGaps` | `tools/cli/check-stage-steps.mjs#runStageStepsCheck`（调研出口和拆包前）、`tools/cli/dispatch-package.mjs:950`（派包前） | 返回 `string[]`：空数组＝没发现缺口。两类句子的前缀不同：早退类（材料根未取得、归属不合规（不属于当前任务／形状不符／遗留任务缺 target_repo_root／Git common dir 不可比／另一仓库 worktree）、任务身份不可读、decision-log 读不到或没有「方案调研与确认」一节）以「方案调研出口：」或「方案调研出口未留痕：」开头；内容缺口（四件缺项、研究原件不可读、版本不一致、答复与当稿不对版等）是无前缀人读句，如「题面」空缺，调用方不得用前缀分类。不抛。 |
+| `breakdownArtifactCheck` | `tools/cli/stage-runtime.mjs#planningBreakdownGaps`、`tools/cli/dispatch-package.mjs:951` | 返回 `{ gaps, sections, readout }`：`gaps` 是 `string[]`，空＝三节齐；`sections` 是命中的节，`readout` 只作人读、不作判据。不抛。 |
 | `requirementsDiscoveryGateGaps` | `tools/cli/stage-runtime.mjs#stageRuntimeMain` | 在同一拟写稿上核正式意图变更所需的交接、独立分母、覆盖与确认，返回逐项缺口。草图认可不能替代这组原件。 |
 | `installedSkillBytes` | `tools/cli/stage-runtime.mjs#archiveStepSource` | 只从安装根内读取已声明方法的 Markdown 原件，返回 Buffer。路径越界、链接或源不可读均抛错，归档时整件哈希须与读取事件一致。 |
 | `formalIntentChanges` | `tools/cli/stage-runtime.mjs#stageRuntimeMain` | 返回 `string[]` 变化描述：空＝四件正式值没变。不抛。 |
@@ -50,13 +50,13 @@ node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --pr
 
 步骤卡给出 `reading_skill`，显式选中的方法按原件中的锚读取。
 `resolveCommonSteps` 只在挂载步将共用的 `section` 纳入 `method_refs`。执行者可从 `card.skill_refs` 读取，不能拿共用方法的回执替代主方法。
-`--read-step-skill` 返回的小节正文和 `section` 绑定片段，`event` 的六字段继续绑定整份原件。
+`--read-step-skill` 返回的小节正文和 `section` 绑定片段，`event` 的六字段继续绑定整份原件；Phase 内读取传 `--phase=P<n>`（匹配 `/^P[1-9][0-9]*$/`），`event` 追加 `phase` 字段。
 `original_ref` 相对安装根，宿主 verify 将同一哈希的原件只保存一次，`skill_original_ref` 相对任务根。
 读取命令本身只读，历史整件回执按原字节验证。当前安装源已变化时不能用旧快照证明当前读取。
 卡片列出的可见字节与整件字节分开计量，均不代表实际模型 token。
 
 同一步需先拆包再读作者方法时，主方法的读取命令绑定先前的拆包回执。
-核多步时可逐步重复传 `--current-read-receipt`，同一步只传一份，主方法回执沿原命令核对拆包原件。
+核多步时可逐步重复传 `--current-read-receipt`，同一步同一 Phase 只传一份；带 `--phase` 的回执按 Phase 分键绑定到同名检查，另一 Phase 的更晚同技能捕获不使本 Phase 回执失效，主方法回执沿原命令核对拆包原件。
 单一阶段不带 `--step`、`--card` 的全阶段报告核实际留痕，不能把自己判为已核回执。
 收口单步另以 `--stage-gate-ref` 消费该次成功捕获，缺件、错阶段、部分范围或过期都不能通过。
 
