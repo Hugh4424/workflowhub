@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const RUNTIME = join(ROOT, 'tools/cli/stage-runtime.mjs');
@@ -38,10 +38,10 @@ function put(base, relative, value) {
   return file;
 }
 
-function runNode(script, args, { cwd = ROOT, env = {} } = {}) {
+function runNode(script, args, { cwd = ROOT, env = {}, nodeArgs = [] } = {}) {
   const cleanEnv = { ...process.env };
   for (const key of Object.keys(cleanEnv)) if (key.startsWith('GIT_')) delete cleanEnv[key];
-  return spawnSync(process.execPath, [script, ...args], {
+  return spawnSync(process.execPath, [...nodeArgs, script, ...args], {
     cwd, encoding: 'utf8', env: { ...cleanEnv, ...env }, timeout: 60000,
   });
 }
@@ -85,10 +85,11 @@ function briefFixture(overrides = {}) {
     ...overrides,
   };
   const ctxPath = put(repo, 'context.json', ctx);
-  const run = (extra = []) => {
+  const run = (extra = [], options = {}) => {
     const result = runNode(DISPATCH, [ctxPath, '--out', outDir, ...extra], {
       cwd: repo,
       env: { WORKFLOWHUB_REPO_ROOT: ROOT, WORKFLOWHUB_TASK_ROOT: taskDir },
+      ...options,
     });
     const markdowns = existsSync(outDir) ? readdirSync(outDir).filter((name) => name.endsWith('.md')).sort() : [];
     const brief = existsSync(join(outDir, 'executor-brief.md')) ? readFileSync(join(outDir, 'executor-brief.md'), 'utf8') : '';
@@ -219,6 +220,32 @@ describe('dispatch-package role briefs and receipts', () => {
     assert.equal(existsSync(join(f.outDir, 'reviewer-brief.md')), false);
     assert.equal(existsSync(join(f.outDir, 'heterologous-brief.md')), false);
     assert.equal(review.receipt.role, 'review');
+  });
+
+  it('restores old complex briefs when single-role placement fails mid-publish', () => {
+    const f = briefFixture();
+    const legacy = f.run();
+    assert.equal(legacy.status, 0, legacy.stderr);
+    const names = ['executor-brief.md', 'heterologous-brief.md', 'reviewer-brief.md'];
+    const before = Object.fromEntries(names.map((name) => [name, readFileSync(join(f.outDir, name), 'utf8')]));
+    const preload = join(f.repo, 'inject-placement-failure.mjs');
+    writeFileSync(preload, `import fs from 'node:fs';
+const original = fs.renameSync;
+let calls = 0;
+fs.renameSync = function (...args) {
+  calls += 1;
+  if (calls === 4) throw new Error('injected single-role placement failure');
+  return original.apply(this, args);
+};
+`);
+    const failed = f.run(['--role=review', `--target-commit=${OTHER_COMMIT}`], {
+      nodeArgs: ['--import', pathToFileURL(preload).href],
+    });
+    assert.equal(failed.status, 1, failed.stderr);
+    assert.ok(failed.stderr.includes('injected single-role placement failure'));
+    assert.deepEqual(readdirSync(f.outDir).sort(), [...names].sort());
+    for (const name of names) assert.equal(readFileSync(join(f.outDir, name), 'utf8'), before[name], name);
+    assert.deepEqual(readdirSync(dirname(f.outDir)).filter((name) => name.startsWith('.dispatch-')), []);
   });
 
   it('keeps --target-commit required for execution roles and rejects role collisions in one out directory', () => {
