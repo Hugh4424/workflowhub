@@ -190,10 +190,13 @@ test("A7 终末不再固定外部 OCR 全审，按同一具名风险事实分流
   assert.ok(!policyText.includes("Terminal full-delivery review always uses external OCR"), "review-policy 仍留「终末总是外部 OCR」的注释");
   const standard = read("docs/standard-workflow.md");
   assert.ok(!standard.includes("终末整卡固定外部 OCR 全审"), "标准工作方法仍写「终末整卡固定外部 OCR 全审」");
-  assert.match(standard, /终末[^\n。]*按[^\n。]*风险|按[^\n。]*风险[^\n。]*终末/u, "标准工作方法没有写终末按风险选执行者");
+  assert.match(standard, /各 Phase 与末 Phase 主审仍按同一具名风险事实选执行者|各 Phase[^\n。]*按[^\n。]*风险/u, "标准工作方法没有写各 Phase 与末 Phase 按具名风险选执行者");
+  assert.match(standard, /最后真实消费者 Phase[^\n。]*集成首验/u, "标准工作方法没有写最后真实消费者 Phase 做集成首验");
+  assert.match(standard, /不再跑整树终末审查|取消整树终末审/u, "标准工作方法仍要求普通/小改动跑整树终末审查");
   const buildCode = read("workflows/build-code/SKILL.md");
   assert.ok(!buildCode.includes("终末整卡固定外部 OCR 全审"), "build-code 仍写「终末整卡固定外部 OCR 全审」");
-  assert.match(buildCode, /终末[^\n。]*按[^\n。]*风险|按[^\n。]*风险[^\n。]*终末/u, "build-code 终末没有写按同一具名风险事实分流");
+  assert.match(buildCode, /各 Phase 与最后真实消费者 Phase 的主审按同一具名风险事实调用 `reviewTierFor`/u, "build-code 没有写各 Phase 与最后真实消费者 Phase 按同一具名风险事实分流");
+  assert.match(buildCode, /不再跑整树终末代码审查/u, "build-code 仍要求普通/小改动跑整树终末代码审查");
 });
 
 test("A8 测试角色独立，不并进审查；四类计数不互相换算", () => {

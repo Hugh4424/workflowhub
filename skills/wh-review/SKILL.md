@@ -22,11 +22,11 @@ description: 作者产物就绪时自派同源独立审查与异源执行者，�
 
 | 类型 | 方向审 | 细节审 | 单元审 | 代码审 | 终末审 |
 | --- | --- | --- | --- | --- | --- |
-| 小改动（make-decision small） | 有 | 有 | spec-maker 规格审 | run-phase 每 Phase | 有 |
-| 普通（make-decision normal） | 有 | 有 | spec-maker 规格审 | run-phase 每 Phase | 有 |
+| 小改动（make-decision small） | 有 | 有 | spec-maker 规格审 | run-phase 每 Phase | 无 |
+| 普通（make-decision normal） | 有 | 有 | spec-maker 规格审 | run-phase 每 Phase | 无 |
 | 规划（make-decision planning） | 有 | 有 | task-maker 任务审 | 不进 build-code | 无 |
 
-没有 spec-specify、spec-plan、spec-prd 的单元审；复杂路线的 decision-maker、phase-maker、build-plan 不在本入口展开。
+没有 spec-specify、spec-plan、spec-prd 的单元审；复杂路线的 decision-maker、phase-maker、build-plan 不在本入口展开。普通与小改动取消整树终末审（`review_scope=terminal`）与 build-code 对外 stage-handoff；跨包需求绑定最后真实消费者 Phase，由该 Phase 在真实组合结果上做集成首验与 `AC-BOUND-001/002` 最终字节首验，严重发现（`accepted_risk`）须绑定该 finding 的真实用户决定，`needs_human` 不得关闭。`build-code/terminal` 合同与配置仅供只读历史复杂任务兼容。
 
 ## 合同选择表
 
@@ -46,14 +46,14 @@ description: 作者产物就绪时自派同源独立审查与异源执行者，�
 派发动作按产物自动选路，执行者不用自己记分步：
 
 1. **文档审**（方向、细节、spec-maker、task-maker）：**third-review** + 阶段合同镜头（`stage-skill-plan.json`）；动作备 prompt、材料、合同与附件 `manifest.json`，用 `--attachments-root` ＋ `--attachment-delivery=file_only` 提交，provider 取该审查点合同的 `wh_review.stages.<合同名>.initial`，同一 group 并发。
-2. **代码审**（run-phase、终末）：**OCR**（`node tools/cli/stage-runtime.mjs review --action=record`，读该 stage 全部启用 initial，全源并行）；同源为 Standards 与 Spec 两个不同上下文。
+2. **代码审**（run-phase 各 Phase，含末 Phase 集成首验与最终字节首验）：按风险选独立子代理或 **OCR**（`node tools/cli/stage-runtime.mjs review --action=record`，读该 stage 全部启用 initial，全源并行）；同源为 Standards 与 Spec 两个不同上下文。
 
 测试不在这两条路径里：**由 run-phase 单独派测试子代理，wh-review 不代跑、不重复**。
 不得用 OCR 冒充文档审，不得用 third-review 冒充代码审；同族来源只记 `same_source_degraded`，不计异源。判 provider 不可用只看返回的逐路真实终态，不看自己那侧能起几个子代理。
 
 ## 材料分面：声明/判据与结果通道
 
-文档/方案审（方向、细节、spec-maker、task-maker）不读测试结果：测试结果键与 `execution_files` 不在其材料 allowlist，入口返回 `MATERIAL_FORBIDDEN`。build-code 代码审（run-phase、终末）的三字段 `test_evidence`、`test_context`、`acceptance_evidence` 只装声明/判据；实际命令回执、原始输出与验收结果只经 `execution_files` 的单个顶层 `{ref, sha256}`，解析后的实际 bytes 进入 provider packet；结果文件须带冻结 S0 身份（`fixed_s0`/`frozen_s0`：`head_commit`、`base_commit`、`files`/`changed_files`、`file_sha256`），入口组包前与捕获的变更集双向对账并核对基线、HEAD、声明 diff 与冻结源字节，缺失或不一致按 `MATERIAL_INCOMPLETE` 具名缺口。公开原始请求只接受单个顶层 `{ref, sha256}`（裸字符串、数组、嵌套 ref、空值或缺键在解析前 `MATERIAL_INCOMPLETE`）；已解析文本只走内部预检，不是 caller 可填形状。代码审读这些结果只作判断上下文，只交 findings、不签验收；记录字段、`providerCoverage` 与审查结论四值不因该通道扩展。build-code 的 phase 代码审在测试回件交回后开始；终末保持 `single_round`。
+文档/方案审（方向、细节、spec-maker、task-maker）不读测试结果：测试结果键与 `execution_files` 不在其材料 allowlist，入口返回 `MATERIAL_FORBIDDEN`。build-code 代码审（run-phase、终末）的三字段 `test_evidence`、`test_context`、`acceptance_evidence` 只装声明/判据；实际命令回执、原始输出与验收结果只经 `execution_files` 的单个顶层 `{ref, sha256}`，解析后的实际 bytes 进入 provider packet；结果文件须带冻结 S0 身份（`fixed_s0`/`frozen_s0`：`head_commit`、`base_commit`、`files`/`changed_files`、`file_sha256`），入口组包前与捕获的变更集双向对账并核对基线、HEAD、声明 diff 与冻结源字节，缺失或不一致按 `MATERIAL_INCOMPLETE` 具名缺口。公开原始请求只接受单个顶层 `{ref, sha256}`（裸字符串、数组、嵌套 ref、空值或缺键在解析前 `MATERIAL_INCOMPLETE`）；已解析文本只走内部预检，不是 caller 可填形状。代码审读这些结果只作判断上下文，只交 findings、不签验收；记录字段、`providerCoverage` 与审查结论四值不因该通道扩展。build-code 的 phase 代码审在测试回件交回后开始；只读历史复杂终末保持 `single_round`。
 
 ## 每审一次
 
@@ -106,5 +106,5 @@ description: 作者产物就绪时自派同源独立审查与异源执行者，�
 
 ## 配置与入口
 
-- 按审查点合同取 `~/.config/workflowhub/config.json` 的 `wh_review.stages`：`direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal` 各自列 provider；文档异源走 `third_review.command/config`，代码审走 OCR 同一配置。选路与回执字段见 `references/dispatch-and-records.md#autodispatch`；本文件不复述 provider 列表。
+- 按审查点合同取 `~/.config/workflowhub/config.json` 的 `wh_review.stages`：`direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal`（只读历史兼容）各自列 provider；文档异源走 `third_review.command/config`，代码审走 OCR 同一配置。选路与回执字段见 `references/dispatch-and-records.md#autodispatch`；本文件不复述 provider 列表。
 - 代码审查唯一记录入口是 `stage-runtime review --action=record`；文档异源是 `third-review` 的 `run`。入口形状、ref 解析、`REVIEW_ENTRY_RETIRED` 与旧裸入口拒绝见 `references/code-entry-and-long-review.md`。

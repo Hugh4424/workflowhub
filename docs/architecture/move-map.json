@@ -2578,15 +2578,18 @@
       "role": "production",
       "responsibility": "finding 处置值语义（本文件）",
       "owner": "B4/P5 / MT-1-057",
-      "consumer": "当前直接模块消费者：tools/cli/stage-runtime.mjs —— :40 import deriveSeriousReviewPause 与 validateRiskAcceptance，:1996 调 deriveSeriousReviewPause、:2000 调 validateRiskAcceptance（P9/P11 风险接受已接真实收口点）；其余导出 isActionableSeriousFinding、canonicalReviewFindings、validateReportableFindingDispositions、buildRiskAcceptance 按原保留职责仅可人读／显式调用，不新增未来 actor",
+      "consumer": "当前直接模块消费者：tools/cli/stage-runtime.mjs（terminalAssessmentQuality 调 validateReviewFindingDispositions）与 runtime/task/final-chain-runner.mjs（普通/小改动环 9 Phase 聚合调 validateReviewFindingDispositions 与 findingLocatorMatches）；tools/cli/dispatch-package.mjs 调 validateReportableFindingDispositions；其余导出按原保留职责仅可人读／显式调用，不新增未来 actor",
       "module_consumers": [
-        "tools/cli/stage-runtime.mjs"
+        "tools/cli/stage-runtime.mjs",
+        "runtime/task/final-chain-runner.mjs",
+        "tools/cli/dispatch-package.mjs"
       ],
       "named_data_readers": [
         "tests/stage-risk-acceptance.test.mjs",
-        "tests/contract/terminal-risk-acceptance.test.mjs"
+        "tests/contract/terminal-risk-acceptance.test.mjs",
+        "tests/contract/terminal-chain.test.mjs"
       ],
-      "delete_condition": "当场可判条件（不因本表产生许可或未来消费）：归档决定日志 specs/archive/workflowhub-review-efficiency-20261007/decision-log.md:740 的 037 决定节所列 F-003/F-006（同文件 :130）判死判活冲突由 owner 重新判死，且 tools/cli/stage-runtime.mjs 的 deriveSeriousReviewPause 与 validateRiskAcceptance 调用改接到具名替代、tests/stage-risk-acceptance.test.mjs 与 tests/contract/terminal-risk-acceptance.test.mjs 同批改断言并过独立审查后删除；7 个导出 isActionableSeriousFinding、canonicalReviewFindings、validateReportableFindingDispositions、deriveSeriousReviewPause、buildRiskAcceptance、validateRiskAcceptance、validateRiskAcceptanceSet 即随同处理，717/720 disposition 为 null 的历史事实只读保留",
+      "delete_condition": "当场可判条件（不因本表产生许可或未来消费）：归档决定日志 specs/archive/workflowhub-review-efficiency-20261007/decision-log.md:740 的 037 决定节所列 F-003/F-006（同文件 :130）判死判活冲突由 owner 重新判死，且 tools/cli/stage-runtime.mjs 与 runtime/task/final-chain-runner.mjs 的 validateReviewFindingDispositions 调用改接到具名替代、tests/stage-risk-acceptance.test.mjs、tests/contract/terminal-risk-acceptance.test.mjs 与 tests/contract/terminal-chain.test.mjs 同批改断言并过独立审查后删除；9 个导出 isActionableSeriousFinding、canonicalReviewFindings、validateReportableFindingDispositions、deriveSeriousReviewPause、buildRiskAcceptance、validateRiskAcceptance、validateRiskAcceptanceSet、findingLocatorMatches、validateReviewFindingDispositions 即随同处理，717/720 disposition 为 null 的历史事实只读保留",
       "retention_basis": "MT-1-057 / NARROW；P5/T007 已把风险接受接进收口消费者，原“零非测试消费者”判断不再成立"
     },
     {

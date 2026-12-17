@@ -63,14 +63,19 @@ describe('ORACLE-TERMINAL-CLOSE declared wiring reachability',()=>{
     for (const token of ['加载并执行','代码图','文档图','只读核','图已在该 Phase 提交','不跑图','不写回执','付费','git-authorize.mjs','最终范围确认','重入','不重复','spec-analyze 只聚合','close 只发布']) {
       expect(section,`declared terminal section states "${token}" (declared wiring; effect judged independently)`).toContain(token);
     }
+    expect(section,'normal/small aggregates Phase conclusions without a tree-wide terminal review').toContain('不再跑整树终末代码审查');
+    expect(section,'build-code closeout hands the aggregate report to stage-close without an outbound stage-handoff').toContain('build-code 收口不发布对外 stage-handoff');
     expect(section,'declared terminal section does not grow a second close system').toMatch(/不(?:新建|生成)第二套/u);
   });
-  it('keeps the closeout step identity while declaring the close entry and readback',()=>{
+  it('keeps the closeout step identity while declaring the close entry and readback without an outbound handoff pointer',()=>{
     const manifest=JSON.parse(read('workflows/build-code/steps.json'));
     expect(manifest.steps.length,'the closeout keeps the existing step set').toBe(12);
     const last=manifest.steps.at(-1);
     expect(last.step_id).toBe(12);
     expect(last.step_slug).toBe('closeout');
+    expect(last).not.toHaveProperty('closeout_handoff_ref');
+    expect(last).toHaveProperty('closeout_phase_dispatch_ref','quality/evidence/phase-dispatch/');
+    expect(last.observable_result).toContain('不发布对外 stage-handoff');
     expect(last.completion_evidence).toEqual([
       { kind: 'task_original_ref', uri_or_path: 'facts.jsonl#handoff' },
       { kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' },

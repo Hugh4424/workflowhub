@@ -97,7 +97,7 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 本路线仍在 make-decision 内交付，不另跑 build-code 阶段；但每个 Phase 必须在实施前经 `stage-runtime run --action=execute --stage=build-code`（输入 `{"phase_progress":{"phase_id":"<P#>","task_id":"<T###>"}}`）写入本 Phase 自己的 `build-code` 游标行，并在记录本 Phase 审查前保持该行在 `facts.jsonl` 可读，否则审查落行以 `REVIEW_PHASE_ROW_MISSING` 拒绝。
 跑目标测试，保实际命令、cwd、退出码和原始回执。
 按原方法第八步自派独立代码审查和测试，主会话不代派：先收独立测试回报，再派同源 Standards 与 Spec（各由不同上下文完成）与异源 OCR（按当前 stage 全源并行）；三件缺一记本 Phase 未完成。
-每个 Phase 都按这条做 run-phase 代码审；最后一个 Phase 合并后按 build-code 终末承接（review_scope=terminal）做一次终末审，缺一记未完成。
+每个 Phase 都按这条做 run-phase 代码审；普通与小改动取消整树终末代码审查（review_scope=terminal）与 build-code 对外 stage-handoff。跨包需求绑定到最后一个真实消费者 Phase，由该 Phase 在真实组合结果上做集成首验与 `AC-BOUND-001/002` 最终字节首验，缺一记未完成；严重发现（`accepted_risk`）必须绑定该 finding 的真实用户决定，`needs_human` 不得关闭。
 `git diff --name-only` 与声明逐路径核对，结合首写前后状态覆盖未跟踪路径。
 越界停该路径，点名路径、原因和影响，新增范围回用户。
 失败保原件，按 diagnosing-bugs 查原意、实现与接线，修复后仅定向复验受影响面，不因修 bug 重启同一 Phase 整轮审查，未解失败暂停物理交付。
@@ -121,7 +121,7 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 
 本步技能：`skills/stage-close/SKILL.md`（逐项授权与真实范围）、`skills/resolving-merge-conflicts/SKILL.md`（出现真实冲突才取）、`skills/talk-with-zhipeng/SKILL.md`（归档与清理前取一次真实确认）、`skills/decision-log/SKILL.md`（读回级别、规格与确认）。
 
-主会话读回级别、当前规格、已确认卡、目标测试、独立结论和反思交接。
+主会话读回级别、当前规格、已确认卡、目标测试、末 Phase 集成首验与各 Phase 独立结论和反思交接，不发布 build-code 对外 stage-handoff，也不要求 terminal 报告。
 未处置失败或越界回原执行者。
 按 `skills/stage-close/SKILL.md` 核真实授权、范围、分支和 HEAD，从当前规格组织 PR 正文。
 只在授权内提交、推送、发 PR 和合并，冲突才取 resolving-merge-conflicts。

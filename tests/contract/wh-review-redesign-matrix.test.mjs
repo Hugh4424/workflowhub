@@ -43,8 +43,8 @@ const LINK = /`((?:contracts|references)\/[a-z0-9./-]+\.md)`/g;
 const linkedPaths = (text) => [...text.matchAll(LINK)].map((hit) => hit[1]);
 
 const MATRIX = {
-  "小改动（make-decision small）": ["有", "有", "spec-maker 规格审", "run-phase 每 Phase", "有"],
-  "普通（make-decision normal）": ["有", "有", "spec-maker 规格审", "run-phase 每 Phase", "有"],
+  "小改动（make-decision small）": ["有", "有", "spec-maker 规格审", "run-phase 每 Phase", "无"],
+  "普通（make-decision normal）": ["有", "有", "spec-maker 规格审", "run-phase 每 Phase", "无"],
   "规划（make-decision planning）": ["有", "有", "task-maker 任务审", "不进 build-code", "无"],
 };
 

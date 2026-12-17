@@ -78,7 +78,7 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 
 派发者按 `skills/decision-maker/templates/package-context.md`「原件指针与一句意图」节填上下文包，按该节命令核验，不 exit 0 不得派发。
 角色表中的「原文三件与六列」、冷读三问与对抗三问以该模板为准，缺指针或意图退派发者补。
-审查原件写单元名 `unit=run-phase`、面名 `build-code/phase`（合并终末用 `build-code/terminal`）、`agent:`、`dispatched_at:`、`origin:`（本轮 brief 路径）。
+审查原件写单元名 `unit=run-phase`、面名 `build-code/phase`（只读历史复杂合并终末用 `build-code/terminal`，普通与小改动现行任务不用）、`agent:`、`dispatched_at:`、`origin:`（本轮 brief 路径）。
 下游开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者，缺件或不属于本轮派发即停收。
 按[实际派发](references/parallel-and-cursor.md#实际派发)核角色、Phase、实际任务书和派发时间，不接收设计用指令。
 
@@ -96,7 +96,7 @@ description: build-code 第 2–9 步的完整执行方法：每步的输入、�
 前一任务未通过不启动下一任务，卡明示可并行的除外。
 单个任务无法独立验收时，再切任务，不拆 Phase。
 整 Phase 按第 5、6 步汇总全部 AC，沿用逐任务原件，补跨任务接口、整体使用回放与变更影响面。
-第 7 步扫一次整体 diff，第 8 步先派独立测试，测试回报后派代码审，第 9 步汇总处置和终末验收。
+第 7 步扫一次整体 diff，第 8 步先派独立测试，测试回报后派代码审，第 9 步汇总处置；末 Phase 按 build-code 终末承接做集成首验与 `AC-BOUND-001/002` 最终字节首验。
 独立测试者按第 5、6 步独立验收，开发自测不能替代。
 
 <a id="multi-phase-parallel"></a>
@@ -261,9 +261,10 @@ UI 任务按 `skills/design-source-extraction/SKILL.md` 的「新页面八步流
   测试者收到五件输入后，按第 5、6 步独立跑声明面和真实验收，审查者按 `workflows/build-code/references/same-source-axis.md#分级与材料` 判断差异和风险。
   同一份审查 brief 带交付面四项及 `workflows/build-code/SKILL.md#phase-delivery-done` 判据，由同一审查者在同一份结果卡判 `delivery_surface`，不另派检查者。
   同源补充轴 Standards 与 Spec 各由不同上下文的执行者完成并各留原件，并排保留，不合并排名。
-- **审查范围**：按 `skills/wh-review/contracts/build-code-phase.md`（合并终末读 `contracts/build-code-terminal.md`）交完整当前 diff、真实消费者、`approved_spec`、`acceptance_criteria`、三字段声明/判据与 `execution_files` 实际结果通道（单个顶层 `{ref, sha256}`），首句判意图兑现，共用十二问按该面落点回答。
+- **审查范围**：按 `skills/wh-review/contracts/build-code-phase.md`（只读历史复杂合并终末读 `contracts/build-code-terminal.md`）交完整当前 diff、真实消费者、`approved_spec`、`acceptance_criteria`、三字段声明/判据与 `execution_files` 实际结果通道（单个顶层 `{ref, sha256}`），首句判意图兑现，共用十二问按该面落点回答。
   独立测试与同源/异源审查读同一实现冻结点 S0（同一 diff 与材料字节）；实现字节在两次派发间变化时重新冻结并只复测受影响面，不新增机器门或字段。
-  声明 `materials.unit=run-phase`、`stage=build-code` 与 `review_scope=phase`，合并终末时按 `workflows/build-code/SKILL.md#最后-phase终末承接` 用 `review_scope=terminal`，交完整交付差异与全部适用 AC，不先后双审。
+  声明 `materials.unit=run-phase`、`stage=build-code` 与 `review_scope=phase`。最后真实消费者 Phase 按 `workflows/build-code/SKILL.md#最后-phase终末承接` 在同一 Phase 审内对真实组合结果做集成首验与 `AC-BOUND-001/002` 最终字节首验，不另跑整树终末审或先后双审；`review_scope=terminal` 仅供只读历史复杂任务。
+  严重发现按 `accepted_risk` 处置时必须绑定该 finding 的真实用户决定，`needs_human` 不得关闭。
 - **异源补盲**：每个实际单元同批发外部 OCR，按该 stage 全部启用配置源并行，低风险主审不免补盲。
   同批同任务、阶段、scope、Phase 与完整同版对象已有真实 OCR 请求时只取该请求及结果，不另发一组。
   按共用代码分支保留原单元或阶段身份，单元原件不补阶段签。
@@ -292,7 +293,7 @@ UI 任务按 `skills/design-source-extraction/SKILL.md` 的「新页面八步流
   逐条保留原文并按内核 R5 四态（已修／无效／接受风险／需人，机器标签 fixed／rejected_invalid／accepted_risk／needs_human）处置，每条写理由、带原文；有效问题回原实施会话，先列受影响 file/case，再只跑该集合并写实际结果。发现按根因合并重复问题，保留不同消费者或后果所需的具体证据；每条 finding 给包内相对路径、真实行号、问题、后果与可执行建议；严重问题另给 root_cause、evidence_kind 与可核对源码证据。
 - **同一 Phase 只审一次**。普通 bug 修复由原开发改，同一测试者只复测受影响用例并回报，不重派同源、异源或全量审查，不追签新提交。
   只在内核 R1 允许的阻塞情形下由原首审者加一次定向复验，迟到发现仅核新增严重影响，不重开已闭问题。
-  终末审查只核整份交付及跨 Phase 风险，已有问题沿用处置原件。
+  末 Phase 集成首验核真实组合结果与跨 Phase 风险，已有问题沿用处置原件；普通与小改动不再另跑整树终末审查。
 - **交付（产物）**：每条 finding 的处置与理由、受影响复验原件、Phase Done 的缺口清单；残余即该缺口清单（剩余失败、owner、下一 Phase），不另写；`failures` 按现有执行清单五要素追加。
 - **位置与读者**：摘要 `quality/evidence/step-evidence/build-code-9-analyze-review-findings.json`；实体 `quality/evidence/build-code/execution-checklist-<phase>.md`（按本条既有规定保存）；读者同上；`runFailureRecordChecks`（`tools/cli/run-checks.mjs:534-570`）只对带 P6 那两条清单检查项的 Phase 读清单 failures 段，其余 Phase 只由动态槽与终末承接读 facts 条目与摘要。
 - **做错信号（拒认）**：只改处置状态、只改行号或夹具当新事实、拿未绑定的答复记接受风险、两方未回报就宣布完成；同一问题审两三轮、findings 只改状态不写处置、把需人项自行记成接受风险。
@@ -314,7 +315,7 @@ UI 任务按 `skills/design-source-extraction/SKILL.md` 的「新页面八步流
   每段成本记实际活动分钟与墙钟、token 真实读数或缺报和原因，取自现有 capture 与会话读数，不另建每段账本；整 stage 末只按 build-code 第 12 步记一次，不提前 `--record`。
   确实无法在当前任务范围内解决时，写清影响、证据、原因和剩余选项，继续不受影响的工作；严重风险交按既有授权链有权承担该风险的人（不一定就是用户），不自行接受。
   晚发现即迟到有效发现，回原 Phase、由原开发修复，不另开 Phase、不丢弃、不得只带到期终审；改断言走原请求，oracle 身份不换。审后只做一次正常提交，记 commit sha 与 author 并绑定两方回报 ref，末段据此核同一开发。
-  迟到发现按补提交单列。交回真实提交后才由主会话按[并行条件](#multi-phase-parallel)补位。终末外部单审不在本段；push、merge、归档与删除归 stage-close，本段不执行。
+  迟到发现按补提交单列。交回真实提交后才由主会话按[并行条件](#multi-phase-parallel)补位。普通与小改动无整树终末单审，历史复杂终末只读；push、merge、归档与删除归 stage-close，本段不执行。
 - **UI 任务时**：把视觉问题与功能问题同修同复验；设计或视觉 finding 回有权改动的实施者，修完按原两尺寸与状态复验同一问题，只复验受影响项；未修项保持 incomplete，不以请求用户承担风险代替修复。非 UI 跳过。
 - **契约头承接**：本 Phase 收口时，契约头 `Done` 逐条承接 AC：每条写 AC 编号、一个上述现成 8 值档位和一条具名证据指针，并在现有正文写「本 Phase 自带判据小结」：自己验了什么（附本 Phase `gate_cmd` 原件）、没验什么（逐条带档位）、未验项逐条写类别（四类之一）、所需条件与具名 owner。逐条记录、实际审查事实和本 Phase 提交分别可定位，才完成本 Phase 的收口工作；档位不要求全部为 pass。AC 的判定归属由 spec 的 AC 正文决定，未参与该 AC 判定的 Phase 不得为该条写 pass，下游不得替上游补签。
 <a id="card-evidence"></a>

@@ -30,7 +30,7 @@ node tools/cli/stage-runtime.mjs review --action=record \
 ```
 
 - Phase 请求填本次开工的 `phase_id`，缺对应 build-code 行报 `REVIEW_PHASE_ROW_MISSING`，回该 Phase 开工入口。
-  合并终末时用 `review_scope=terminal`，移除 `phase_id`，材料覆盖完整交付范围。
+  普通与小改动（含末 Phase 集成首验与最终字节首验）一律用 `review_scope=phase`；`review_scope=terminal`（移除 `phase_id`、覆盖完整交付范围）仅供只读历史复杂任务兼容，现行任务不调用。
 - `materials` 必须是**对象**，不是数组（数组报 `MATERIAL_INCOMPLETE: caller materials must be an object`）。
 - `materials` 的键只能取这些：`acceptance_criteria`、`acceptance_evidence`、`acceptance_map`、`approved_spec`、
   `consumers`、`execution_files`、`impact_map`、`intent_reconciliation`、`intent_translation`、`phase_map`、

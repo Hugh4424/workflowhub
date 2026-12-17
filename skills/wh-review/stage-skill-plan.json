@@ -73,7 +73,8 @@
       "review_mode": "lens-only",
       "lens_owner": "wh-review",
       "lens_dispatch": "delegated",
-      "delivery_mode": "file_only"
+      "delivery_mode": "file_only",
+      "note": "read-only legacy complex terminal compatibility; normal and small routes do not dispatch review_scope=terminal"
     }
   },
   "non_stage": {

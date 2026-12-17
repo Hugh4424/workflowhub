@@ -40,7 +40,7 @@ node <WorkflowHub安装根>/tools/cli/check-acceptance-object.mjs --spec <当前
 
 ## 终末判定
 
-开发者在唯一报告生成后派 `context_mode=none` 的独立 terminal-assessor。
+开发者在唯一报告生成后派 `context_mode=none` 的独立 terminal-assessor（普通与小改动核各 Phase 结论聚合及末 Phase 集成首验、`AC-BOUND-001/002` 最终字节首验，不要求整树终末代码审查）。
 独立判者实读报告、材料与实现字节、全量 AC 原判、业务效果、测试断言、执行与修复回执、各 provider raw。
 不继承作者结论，不以退出 0、文件在场、空 findings 或 fixed 字样判通过。
 

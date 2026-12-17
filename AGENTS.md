@@ -115,7 +115,8 @@
 - **报告不可变**：保留 provenance 与失败原件；摘要不覆盖来源，provider 失败不冒质量通过。
 - **post 的 make-decision 可写读** `decision-log.md`、`spec.md`、`prd.md`、`tasks/T*.md`、纯指针 `phases/index.md` 与索引内独立 Phase；路线终点：小改动在 make-decision 内交付，普通交 build-code，规划交 PRD 与具名任务，复杂交 build-plan。
 - **转正与退役**：2026-12-14 转正 33 个技能与 make-decision、build-code 两个工作流；`start-task`、`build-task` 退役；2026-12-15 `build-prd` 退役，规划路线走 make-decision 的 planning flow；`decision-maker`、`phase-maker` 归档原件标 retired、现役保留（未转正）。
-- **审查配置按合同名**：`wh_review.stages` 只认 `direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal` 六个合同名，不接受阶段名、`mode` 或 `non_stage`。
+- **审查配置按合同名**：`wh_review.stages` 只认 `direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal` 六个合同名，不接受阶段名、`mode` 或 `non_stage`；其中 `terminal` 仅供只读历史复杂任务兼容。
+- **普通与小改动无整树终末审**：取消 `review_scope=terminal` 与 build-code 对外 `stage-handoff`；跨包需求绑定最后真实消费者 Phase 做集成首验与 `AC-BOUND-001/002` 最终字节首验，build-code 收口聚合各 Phase 结论后直接进 `stage-close`。
 - **task 目录只留** `task.json`、`facts.jsonl`、`quality/reviews/`、`quality/tests/`、`index.json` 与必要证据；不建第二套进度权威。
 - **版本、归档与权利**：引用版本、归档绑定、权利或失败证据前，先读 [KR-EVID-001](specs/acceptance/evidence.md#kr-evid-001--分开版本事实归档绑定与权利)；经验规则退役或完成声明前，先读 [KR-DONE-001](specs/acceptance/done.md#kr-done-001--只退出已承接的对应规则)。
 

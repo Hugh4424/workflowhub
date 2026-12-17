@@ -66,7 +66,7 @@ review-instructions.md 中的当前审查重点，以及包内声明的 lens 技
 
 ## 交付面审查项（四项）与 `delivery_surface` 槽
 
-交付面判四件事，对象随 `review_scope`：phase 判本 Phase 的完整实现差异，terminal 判整份交付 diff 与完整适用 AC。四项判据与作者侧同源，作者侧正文与门只读 `workflows/build-code/SKILL.md#phase-delivery-done`，本文件只写审查者判什么、写在哪一槽，不复制第二份作者侧正文。
+交付面判四件事，对象随 `review_scope`：phase 判本 Phase 的完整实现差异（最后真实消费者 Phase 另核集成首验与 `AC-BOUND-001/002` 最终字节首验），terminal 判整份交付 diff 与完整适用 AC（仅供只读历史复杂任务）。四项判据与作者侧同源，作者侧正文与门只读 `workflows/build-code/SKILL.md#phase-delivery-done`，本文件只写审查者判什么、写在哪一槽，不复制第二份作者侧正文。
 
 1. **文档与图同批**：本 Phase 改到的 AGENTS 核心模块表、GLOSSARY 术语、`specs/modules/index.md`、代码图与目录登记，出现在本次审查对象的同一批 diff 里；不在同一批即缺项，不认「close 再补」或「另开一次提交」。
 2. **final-report 一致性（不循环等报告）**：只判审查时已存在的原件。若 `final-report` 已生成，其中对应本 Phase／本 scope 的真实进展（产品行为、代码质量、实际物理交付、实际运行启用）不得与本次冻结 diff 冲突，写旧值或与 diff 冲突即缺项；`final-report` 由 `workflows/build-code/references/terminal-detail.md` 在终末第 8 段产出，Phase 审查与终末第 4 段审查时尚未生成时不算缺项，不要求提前补写。当前实际交付证据（冻结 S0、完整 diff、`execution_files` 真实测试/AC 回件）缺失或伪造仍按材料缺口拒绝，不因此豁免。
@@ -93,7 +93,7 @@ approved_spec、acceptance_criteria、三字段声明/判据、`execution_files`
 
 ## 审查执行者与来源
 
-复杂任务每 Phase 仍审一次，按 `docs/standard-workflow.md`「三审查点与结论真实性」的 U-020 授权、五个风险面、范围条件与三维取数，消费 `reviewTierFor` 选择执行者；低风险独立子代理，高风险或影响说不清外部 OCR；终末整卡按同一具名风险事实分流。执行者与来源、三维读数写普通审查记录正文，用 `assertReviewTierRecord` 核对。独立子代理留派发身份与上下文隔离，不写 `ocr` 身份或伪造 `provider_results`；外部 OCR 留 route/provider 原ref与真实终态。OCR 不可用仍保检测输出、原始失败、实际执行者与覆盖限制，不换执行者。小改动与普通任务共用同一套审查规范，细节读各自的 flow：普通读 `workflows/make-decision/flows/normal/SKILL.md`，小改动读 `workflows/make-decision/flows/small/SKILL.md`，规划读 `workflows/make-decision/flows/planning/SKILL.md`。不新增 schema 字段、数字阈值、选择表、动态评分器或第二套审查点。
+各 Phase（含最后真实消费者 Phase）仍审一次，按 `docs/standard-workflow.md`「三审查点与结论真实性」的 U-020 授权、五个风险面、范围条件与三维取数，消费 `reviewTierFor` 选择执行者；低风险独立子代理，高风险或影响说不清外部 OCR；历史复杂路线的终末整卡曾按同一具名风险事实分流，现仅只读兼容。普通与小改动取消整树终末审与 build-code 对外 stage-handoff，跨包需求绑定最后真实消费者 Phase 在真实组合结果上做集成首验与 `AC-BOUND-001/002` 最终字节首验；严重发现（`accepted_risk`）须绑定该 finding 的真实用户决定，`needs_human` 不得关闭。执行者与来源、三维读数写普通审查记录正文，用 `assertReviewTierRecord` 核对。独立子代理留派发身份与上下文隔离，不写 `ocr` 身份或伪造 `provider_results`；外部 OCR 留 route/provider 原ref与真实终态。OCR 不可用仍保检测输出、原始失败、实际执行者与覆盖限制，不换执行者。小改动与普通任务共用同一套审查规范，细节读各自的 flow：普通读 `workflows/make-decision/flows/normal/SKILL.md`，小改动读 `workflows/make-decision/flows/small/SKILL.md`，规划读 `workflows/make-decision/flows/planning/SKILL.md`。不新增 schema 字段、数字阈值、选择表、动态评分器或第二套审查点。
 
 ## 怎样报告
 
@@ -103,7 +103,7 @@ root_cause、evidence_kind 和可核对的源码证据。不要猜锚点，也�
 只输出 provider-protocol 规定的一个 findings JSON，不输出 pass、stage 结论或完成许可。
 不可用≠空≠pass；空 findings 只表示本轮未提出具体问题，不能证明全部验收或交付完成。
 
-当前代码审查只含 Phase 审查和最终 worktree 审查，不新建 integration 审查步骤。
+当前代码审查只含 Phase 审查（跨包集成首验与最终字节首验由最后真实消费者 Phase 在同一 Phase 审内完成），不新建 integration 审查步骤；最终 worktree 审查仅供只读历史复杂任务。
 发现由原开发者逐来源处理，主会话只收摘要与原件；后续修复只复验受影响行为，不为得到空 findings 重复同一审查。
 
 有结论三条件核对：本次审查原件须同时保留至少一路真实 `completed && parse_outcome === "ok"`、该路发现或空 findings 的原始件引用、未确认项 `material_coverage.undetermined` 与真实 `discarded_facts`（若有；无真实丢弃事实不制造占位）。缺一则报告无结论与原因；三条件齐不表示质量通过。

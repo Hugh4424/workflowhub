@@ -67,3 +67,14 @@
 | F4 | 标题与定义改为「质量靠同源独立对抗与人」：主质量来自没参与写作、独立上下文的同源对抗审查；异源按风险补盲，不是固定必经门；人工把关与 finding 不锁修复保留 | 独立审查原件 `quality/evidence/p4/constitution/independent-review.md`；`verify-structure` exit 0 |
 | Q3 | 标题改为「独立审查加人工把关」：独立来源不等于外部 provider；禁止自审自判；执行身份认证不是质量裁决 | 同上；历史结论按旧口径读、不追溯改判 |
 | 其它 20 条 | 本次无变化 | 编号与结构未改，复选项保留 |
+
+### 1.9.4 → 1.9.5（PR-8 / Task 6a：普通与小改动取消整树终末审与 build-code 对外交接）
+
+授权来源：PR-8 任务负责人与项目机器人已确认决定（2026-12-18）及 [ADR-0055 补充](docs/adr/0055-complex-task-three-stage-merge.md)。仅改治理实施边界的审查点与收口口径，22 条条款编号与正文结构保留。
+
+| 条款 | 本次实际变化 | 核对结论 |
+| --- | --- | --- |
+| F5 / F8 / F11 | 普通与小改动取消整树终末代码审查（`review_scope=terminal`）和 build-code 对外 stage-handoff | 复用末 Phase 与既有 stage-close，未新增审查点或控制面 |
+| Q1 / Q2 / Q3 | 跨包需求绑定最后真实消费者 Phase 做集成首验与 `AC-BOUND-001/002` 最终字节首验；`accepted_risk` 须绑定该 finding 的真实用户决定，`needs_human` 不得关闭 | 完成质量不降级，严重风险仍由人把关 |
+| 历史兼容 | 复杂路线不再作为新任务入口；`build-code/terminal` 身份、`wh_review.stages.terminal` 与历史原件只读保留 | 旧记录不改写，现行任务不新开 terminal 审 |
+| 其它条款 | 本次无变化 | 原 1.9.2 → 1.9.3 与 1.9.3 → 1.9.4 记录只读保留 |
