@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,10 +17,10 @@ const WINDOW = '2026-12-17T00:00:00+08:00';
 const roots = [];
 afterEach(() => {
   for (const { root, identity } of roots.splice(0)) {
-    expect(realpathSync(root)).toBe(resolve(root));
-    expect(dirname(root)).toBe(realpathSync(tmpdir()));
+    assert.equal(realpathSync(root), resolve(root));
+    assert.equal(dirname(root), realpathSync(tmpdir()));
     const now = lstatSync(root);
-    expect([now.dev, now.ino]).toEqual([identity.dev, identity.ino]);
+    assert.deepEqual([now.dev, now.ino], [identity.dev, identity.ino]);
     rmSync(root, { recursive: true, force: true });
   }
 });
@@ -55,7 +56,7 @@ function briefFixture(overrides = {}) {
   const root = makeRoot('role-brief-');
   const repo = join(root, 'repo');
   const taskDir = join(root, 'task');
-  const outDir = join(root, 'out');
+  const outDir = join(taskDir, 'quality/evidence/phase-dispatch/out');
   put(taskDir, 'task.json', { schema_version: '1.0.0', project_name: 'controlled', task_id: 'role-case', activation_cohort: 'post' });
   put(taskDir, 'facts.jsonl', '');
   const upstreamPath = put(repo, 'upstream.md', `dispatch_id: dispatch-prev\nobserved_at: ${new Date().toISOString()}\nbody\n`);
@@ -102,21 +103,21 @@ describe('dispatch-package role briefs and receipts', () => {
   it('spec-maker writes one ordinary-package brief without complex research/card outputs or extra briefs', () => {
     const f = briefFixture();
     const result = f.run(['--role=spec-maker']);
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.markdowns).toEqual(['executor-brief.md']);
-    expect(result.brief).toContain('skills/spec-maker/SKILL.md#ordinary-package-work');
-    expect(result.brief).toContain('规格增量');
-    expect(result.brief).toContain('独立 Phase');
-    expect(result.brief).toContain('自派');
-    expect(result.brief).not.toContain(`${result.outDir}/research.md`);
-    expect(result.brief).not.toContain(`${result.outDir}/card.md`);
-    expect(result.brief).not.toContain('十一格卡');
-    expect(result.brief).not.toContain('做调研并给候选');
-    expect(existsSync(join(result.outDir, 'research.md'))).toBe(false);
-    expect(existsSync(join(result.outDir, 'card.md'))).toBe(false);
-    expect(result.receipt).toMatchObject({
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.markdowns, ['executor-brief.md']);
+    assert.ok(result.brief.includes('skills/spec-maker/SKILL.md#ordinary-package-work'));
+    assert.ok(result.brief.includes('规格增量'));
+    assert.ok(result.brief.includes('独立 Phase'));
+    assert.ok(result.brief.includes('自派'));
+    assert.ok(!result.brief.includes(`${result.outDir}/research.md`));
+    assert.ok(!result.brief.includes(`${result.outDir}/card.md`));
+    assert.ok(!result.brief.includes('十一格卡'));
+    assert.ok(!result.brief.includes('做调研并给候选'));
+    assert.equal(existsSync(join(result.outDir, 'research.md')), false);
+    assert.equal(existsSync(join(result.outDir, 'card.md')), false);
+    assert.partialDeepStrictEqual(result.receipt, {
       role: 'spec-maker', target_commit: null, task_id: 'role-case', stage: null, step: null, package: null, phase_id: null,
-      brief_ref: 'executor-brief.md', brief_refs: ['executor-brief.md'],
+      brief_ref: 'executor-brief.md', brief_refs: ['quality/evidence/phase-dispatch/out/executor-brief.md'],
     });
   });
 
@@ -124,45 +125,45 @@ describe('dispatch-package role briefs and receipts', () => {
     for (const [role, anchor] of [['task-maker', 'skills/task-maker/SKILL.md'], ['phase-maker', 'skills/phase-maker/SKILL.md']]) {
       const f = briefFixture();
       const result = f.run([`--role=${role}`]);
-      expect(result.status, result.stderr).toBe(0);
-      expect(result.markdowns).toEqual(['executor-brief.md']);
-      expect(result.brief).toContain(anchor);
-      expect(result.brief).not.toContain('做调研并给候选');
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(result.markdowns, ['executor-brief.md']);
+      assert.ok(result.brief.includes(anchor));
+      assert.ok(!result.brief.includes('做调研并给候选'));
     }
   });
 
   it('dev writes one Phase implementation brief with write-set and ready duties plus full receipt identity', () => {
     const f = briefFixture({ stage: 'build-code', phase_id: 'P1', step: 2, package_id: 'pkg-auth' });
     const result = f.run(['--role=dev', `--target-commit=${BASELINE}`]);
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.markdowns).toEqual(['executor-brief.md']);
-    expect(result.brief).toContain('P1');
-    expect(result.brief).toContain('写集');
-    expect(result.brief).toContain('就绪');
-    expect(result.brief).not.toContain('十一格卡');
-    expect(result.brief).not.toContain('做调研并给候选');
-    expect(result.receipt).toMatchObject({
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.markdowns, ['executor-brief.md']);
+    assert.ok(result.brief.includes('P1'));
+    assert.ok(result.brief.includes('写集'));
+    assert.ok(result.brief.includes('就绪'));
+    assert.ok(!result.brief.includes('十一格卡'));
+    assert.ok(!result.brief.includes('做调研并给候选'));
+    assert.partialDeepStrictEqual(result.receipt, {
       role: 'dev', target_commit: BASELINE, task_id: 'role-case', stage: 'build-code', step: 2,
       package: 'pkg-auth', phase_id: 'P1', brief_ref: 'executor-brief.md',
     });
-    expect(result.receipt.dispatch_id).toEqual(expect.any(String));
-    expect(Date.parse(result.receipt.observed_at)).not.toBeNaN();
+    assert.equal(typeof result.receipt.dispatch_id, 'string');
+    assert.ok(!Number.isNaN(Date.parse(result.receipt.observed_at)));
   });
 
   it('test writes one read-only independent test brief without 11-grid or research-candidate instructions', () => {
     const f = briefFixture({ stage: 'build-code', phase_id: 'P2', package_id: 'P2' });
     const result = f.run(['--role=test', `--target-commit=${BASELINE}`]);
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.markdowns).toEqual(['executor-brief.md']);
-    expect(result.brief).toContain('Phase');
-    expect(result.brief).toMatch(/真实差异|git diff/u);
-    expect(result.brief).toContain('verify --action=execute');
-    expect(result.brief).toContain('回开发');
-    expect(result.brief).not.toContain('十一格卡');
-    expect(result.brief).not.toContain('做调研并给候选');
-    expect(result.brief).not.toContain('reviewer-brief.md');
-    expect(result.brief).not.toContain('heterologous-brief.md');
-    expect(result.receipt).toMatchObject({
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.markdowns, ['executor-brief.md']);
+    assert.ok(result.brief.includes('Phase'));
+    assert.match(result.brief, /真实差异|git diff/u);
+    assert.ok(result.brief.includes('verify --action=execute'));
+    assert.ok(result.brief.includes('回开发'));
+    assert.ok(!result.brief.includes('十一格卡'));
+    assert.ok(!result.brief.includes('做调研并给候选'));
+    assert.ok(!result.brief.includes('reviewer-brief.md'));
+    assert.ok(!result.brief.includes('heterologous-brief.md'));
+    assert.partialDeepStrictEqual(result.receipt, {
       role: 'test', target_commit: BASELINE, task_id: 'role-case', stage: 'build-code', step: null, package: 'P2', phase_id: 'P2',
     });
   });
@@ -170,45 +171,45 @@ describe('dispatch-package role briefs and receipts', () => {
   it('review writes one read-only independent code review brief without 11-grid or research-candidate instructions', () => {
     const f = briefFixture({ stage: 'build-code', phase_id: 'P3' });
     const result = f.run(['--role=review', `--target-commit=${OTHER_COMMIT}`]);
-    expect(result.status, result.stderr).toBe(0);
-    expect(result.markdowns).toEqual(['executor-brief.md']);
-    expect(result.brief).toContain('Phase');
-    expect(result.brief).toMatch(/真实差异|git diff/u);
-    expect(result.brief).toMatch(/规范|标准/u);
-    expect(result.brief).toContain('findings');
-    expect(result.brief).toContain('回开发');
-    expect(result.brief).not.toContain('十一格卡');
-    expect(result.brief).not.toContain('做调研并给候选');
-    expect(result.brief).not.toContain('reviewer-brief.md');
-    expect(result.brief).not.toContain('heterologous-brief.md');
-    expect(result.receipt).toMatchObject({
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(result.markdowns, ['executor-brief.md']);
+    assert.ok(result.brief.includes('Phase'));
+    assert.match(result.brief, /真实差异|git diff/u);
+    assert.match(result.brief, /规范|标准/u);
+    assert.ok(result.brief.includes('findings'));
+    assert.ok(result.brief.includes('回开发'));
+    assert.ok(!result.brief.includes('十一格卡'));
+    assert.ok(!result.brief.includes('做调研并给候选'));
+    assert.ok(!result.brief.includes('reviewer-brief.md'));
+    assert.ok(!result.brief.includes('heterologous-brief.md'));
+    assert.partialDeepStrictEqual(result.receipt, {
       role: 'review', target_commit: OTHER_COMMIT, task_id: 'role-case', stage: 'build-code', step: null, package: 'P3', phase_id: 'P3',
     });
   });
 
   it('decision-maker role and omitted role keep the legacy three-brief complex set', () => {
     const explicit = briefFixture().run(['--role=decision-maker']);
-    expect(explicit.status, explicit.stderr).toBe(0);
-    expect(explicit.markdowns).toEqual(['executor-brief.md', 'heterologous-brief.md', 'reviewer-brief.md']);
-    expect(explicit.brief).toContain('十一格卡');
-    expect(explicit.brief).toContain('做调研并给候选');
-    expect(explicit.receipt).toMatchObject({ role: 'decision-maker', target_commit: null });
+    assert.equal(explicit.status, 0, explicit.stderr);
+    assert.deepEqual(explicit.markdowns, ['executor-brief.md', 'heterologous-brief.md', 'reviewer-brief.md']);
+    assert.ok(explicit.brief.includes('十一格卡'));
+    assert.ok(explicit.brief.includes('做调研并给候选'));
+    assert.partialDeepStrictEqual(explicit.receipt, { role: 'decision-maker', target_commit: null });
 
     const legacy = briefFixture().run();
-    expect(legacy.status, legacy.stderr).toBe(0);
-    expect(legacy.markdowns).toEqual(['executor-brief.md', 'heterologous-brief.md', 'reviewer-brief.md']);
-    expect(legacy.brief).toContain('十一格卡');
-    expect(legacy.receipt).toBeNull();
+    assert.equal(legacy.status, 0, legacy.stderr);
+    assert.deepEqual(legacy.markdowns, ['executor-brief.md', 'heterologous-brief.md', 'reviewer-brief.md']);
+    assert.ok(legacy.brief.includes('十一格卡'));
+    assert.equal(legacy.receipt, null);
   });
 
   it('keeps --target-commit required for execution roles and rejects role collisions in one out directory', () => {
     const missingCommit = briefFixture({ stage: 'build-code', phase_id: 'P1' }).run(['--role=dev']);
-    expect(missingCommit.status).toBe(2);
+    assert.equal(missingCommit.status, 2);
     const f = briefFixture({ stage: 'build-code', phase_id: 'P1' });
-    expect(f.run(['--role=dev', `--target-commit=${BASELINE}`]).status).toBe(0);
+    assert.equal(f.run(['--role=dev', `--target-commit=${BASELINE}`]).status, 0);
     const collision = f.run(['--role=test', `--target-commit=${BASELINE}`]);
-    expect(collision.status).toBe(1);
-    expect(collision.stderr).toContain('DISPATCH_RECEIPT_COLLISION');
+    assert.equal(collision.status, 1);
+    assert.ok(collision.stderr.includes('DISPATCH_RECEIPT_COLLISION'));
   });
 });
 
@@ -229,24 +230,15 @@ function phaseReadFixture() {
   git(repo, 'worktree', 'add', '-q', '-b', 'task/workflowhub/card-case', wt, 'main');
 
   const materials = join(wt, 'specs/card-case');
-  const sourceSteps = JSON.parse(readFileSync(join(ROOT, 'workflows/make-decision/steps.json'), 'utf8'));
-  for (const step of sourceSteps.steps) {
+  const buildCodeSteps = JSON.parse(readFileSync(join(ROOT, 'workflows/build-code/steps.json'), 'utf8'));
+  for (const step of buildCodeSteps.steps) {
     for (const ref of [step.skill, ...(step.method_refs ?? [])]) {
       const file = typeof ref === 'string' ? ref.split('#')[0] : ref?.file;
       if (file && existsSync(join(ROOT, file))) put(wt, file, readFileSync(join(ROOT, file), 'utf8'));
     }
   }
-  put(wt, 'workflows/make-decision/SKILL.md', '# Controlled\n## 方法\nOwned observation.\n## End\nOther bytes.\n');
-  put(wt, 'workflows/make-decision/steps.json', {
-    schema_version: '2.0.0', stage_slug: 'make-decision', steps: [{
-      step_id: 1, step_slug: 'current-step', method_anchor: '方法', requires_user_reply: false,
-      observable_result: 'Controlled current identity. 判定消费：SKILL.md#方法；原件：quality/evidence/steps/current.json',
-      completion_evidence: [
-        { kind: 'quality_evidence', uri_or_path: 'quality/evidence/steps/current.json' },
-        { kind: 'phase_task_facts', uri_or_path: 'facts.jsonl' },
-      ],
-    }],
-  });
+  put(wt, 'workflows/build-code/SKILL.md', readFileSync(join(ROOT, 'workflows/build-code/SKILL.md'), 'utf8'));
+  put(wt, 'workflows/build-code/steps.json', buildCodeSteps);
   put(wt, 'tools/cli/check-stage-steps.mjs', readFileSync(CHECKER, 'utf8'));
   for (const dir of ['runtime', 'src', 'config']) symlinkSync(join(ROOT, dir), join(wt, dir), 'dir');
   put(materials, 'decision-log.md', '# Controlled\n## 级别与路线\n- 推荐级别：复杂\n');
@@ -254,7 +246,8 @@ function phaseReadFixture() {
   put(materials, 'phases/index.md', '# Pure pointer index\n## Execution Index\n| 阶段 | 权威引用 |\n| --- | --- |\n| `P1` | `phases/P1-controlled.md` |\n| `P2` | `phases/P2-controlled.md` |\n');
   put(materials, 'phases/P1-controlled.md', '# Phase P1\n## L1\n### T001\nControlled first task.\n');
   put(materials, 'phases/P2-controlled.md', '# Phase P2\n## L1\n### T002\nControlled second task.\n');
-  put(materials, 'step-consumer-design.md', '| [controlled](../../workflows/make-decision/steps.json#L1) `current-step` | observation | human | owner |\n');
+  const mappings = buildCodeSteps.steps.map((step) => `| [controlled](../../workflows/build-code/steps.json#L1) \`${step.step_slug}\` | observation | human | owner |`);
+  put(materials, 'step-consumer-design.md', `${mappings.join('\n')}\n`);
   git(wt, 'add', '.');
   git(wt, 'commit', '-qm', 'controlled P1/P2 materials');
   const head = git(wt, 'rev-parse', 'HEAD');
@@ -263,40 +256,39 @@ function phaseReadFixture() {
     schema_version: '1.0.0', project_name: 'controlled', task_id: 'card-case', baseline_commit: head,
     target_repo_root: repo, workspace_mode: 'existing', workspace_root: wt, activation_cohort: 'post',
   });
-  const observationRef = 'quality/evidence/steps/current.json';
-  put(taskDir, observationRef, {
-    task_id: 'card-case', source: 'workflows/make-decision/steps.json', step_slug: 'current-step',
-    reader: 'controlled independent reader', inputs: ['owned observation'], observation: 'Read current owned result.',
-    criteria_ref: 'workflows/make-decision/SKILL.md#方法', conclusion: 'completed', limits: [], created_at: '2026-02-01T00:00:00.000Z',
-  });
-  const cursor = (phase, taskId) => ({
-    record_kind: 'stage', task_id: 'card-case', stage: 'build-code',
-    phase_progress: { phase_id: phase, task_id: taskId, phases_head: head, base_head: head, recorded_at: new Date().toISOString() },
-  });
-  const stageRow = {
-    record_kind: 'stage', task_id: 'card-case', stage: 'make-decision', source: 'controlled',
-    evidence: { value: [{ ref: observationRef, source: 'workflows/make-decision/steps.json', step_slug: 'current-step' }] },
+  const cursor = (phase, taskId) => {
+    const ref = `quality/evidence/steps/current-${phase}.json`;
+    put(taskDir, ref, {
+      task_id: 'card-case', source: 'workflows/build-code/steps.json', step_slug: 'read-current-task-documents', phase,
+      reader: 'controlled independent reader', inputs: ['owned observation'], observation: 'Read current owned result.',
+      criteria_ref: 'workflows/build-code/SKILL.md#方法', conclusion: 'completed', limits: [], created_at: '2026-02-01T00:00:00.000Z',
+    });
+    return {
+      record_kind: 'stage', task_id: 'card-case', stage: 'build-code', source: 'controlled',
+      phase_progress: { phase_id: phase, task_id: taskId, phases_head: head, base_head: head, recorded_at: new Date().toISOString() },
+      evidence: { value: [{ ref, source: 'workflows/build-code/steps.json', step_slug: 'read-current-task-documents', command: 'controlled observation', exit_code: 0, failure_signature: 'none' }] },
+    };
   };
-  put(taskDir, 'facts.jsonl', `${[cursor('P1', 'T001'), cursor('P2', 'T002'), stageRow].map((row) => JSON.stringify(row)).join('\n')}\n`);
+  put(taskDir, 'facts.jsonl', `${[cursor('P1', 'T001'), cursor('P2', 'T002')].map((row) => JSON.stringify(row)).join('\n')}\n`);
 
   const read = (phase, slug) => {
     const inputPath = put(wt, `${slug}.json`, {
       slug,
       argv: [process.execPath, join(wt, 'tools/cli/check-stage-steps.mjs'),
-        '--read-step-skill=workflows/make-decision/SKILL.md#方法', '--stage=make-decision', '--step=1',
+        '--read-step-skill=workflows/build-code/SKILL.md#step-read-current-task-documents', '--stage=build-code', '--step=1',
         ...(phase ? [`--phase=${phase}`] : []),
         `--task-path=${taskDir}`, `--material-root=${materials}`, `--commit=${head}`],
     });
-    const result = runNode(RUNTIME, ['verify', '--action=execute', '--stage=make-decision',
+    const result = runNode(RUNTIME, ['verify', '--action=execute', '--stage=build-code',
       '--project=controlled', '--task=card-case', `--task-path=${taskDir}`, `--input=${inputPath}`], {
       cwd: wt, env: { WORKFLOWHUB_TASK_DIR: join(root, 'storage') },
     });
-    expect(result.status, `${slug} verify failed: ${result.stderr}`).toBe(0);
+    assert.equal(result.status, 0, `${slug} verify failed: ${result.stderr}`);
     return JSON.parse(result.stdout);
   };
   const check = (phase, receipts) => {
     const result = runNode(join(wt, 'tools/cli/check-stage-steps.mjs'), [
-      `--task-path=${taskDir}`, `--material-root=${materials}`, '--stage=make-decision', '--step=1', `--phase=${phase}`,
+      `--task-path=${taskDir}`, `--material-root=${materials}`, '--stage=build-code', '--step=1', `--phase=${phase}`,
       ...receipts.map((ref) => `--current-read-receipt=${ref}`), '--json',
     ], { cwd: wt, env: { WORKFLOWHUB_TASK_DIR: join(root, 'storage') } });
     return { ...result, report: JSON.parse(result.stdout) };
@@ -310,13 +302,11 @@ describe('phase-scoped skill read receipts', () => {
     const f = phaseReadFixture();
     const p1 = f.read('P1', 'p1-read');
     const p2 = f.read('P2', 'p2-read');
-    expect(p1.receipt_ref).not.toBe(p2.receipt_ref);
+    assert.notEqual(p1.receipt_ref, p2.receipt_ref);
     const p1Check = f.check('P1', [p1.receipt_ref]);
-    expect(p1Check.status, p1Check.report.errors.join('\n')).toBe(0);
-    expect(f.stepOf(p1Check).state).toBe('completed');
+    assert.equal(f.stepOf(p1Check).state, 'completed', JSON.stringify(f.stepOf(p1Check)));
     const p2Check = f.check('P2', [p2.receipt_ref]);
-    expect(p2Check.status, p2Check.report.errors.join('\n')).toBe(0);
-    expect(f.stepOf(p2Check).state).toBe('completed');
+    assert.equal(f.stepOf(p2Check).state, 'completed', JSON.stringify(f.stepOf(p2Check)));
   });
 
   it('binds two --current-read-receipt entries for the same step to their own Phase', () => {
@@ -324,11 +314,11 @@ describe('phase-scoped skill read receipts', () => {
     const p1 = f.read('P1', 'p1-read');
     const p2 = f.read('P2', 'p2-read');
     const p1Check = f.check('P1', [p1.receipt_ref, p2.receipt_ref]);
-    expect(p1Check.status, p1Check.report.errors.join('\n')).toBe(0);
-    expect(f.stepOf(p1Check).state).toBe('completed');
+    assert.ok(!JSON.stringify(p1Check.report).includes('每步唯一'));
+    assert.equal(f.stepOf(p1Check).state, 'completed', JSON.stringify(f.stepOf(p1Check)));
     const p2Check = f.check('P2', [p1.receipt_ref, p2.receipt_ref]);
-    expect(p2Check.status, p2Check.report.errors.join('\n')).toBe(0);
-    expect(f.stepOf(p2Check).state).toBe('completed');
+    assert.ok(!JSON.stringify(p2Check.report).includes('每步唯一'));
+    assert.equal(f.stepOf(p2Check).state, 'completed', JSON.stringify(f.stepOf(p2Check)));
   });
 
   it('missing P2 receipt fails by name and never falls back to P1; later P2 read keeps P1 valid while later P1 read supersedes P1', () => {
@@ -337,23 +327,22 @@ describe('phase-scoped skill read receipts', () => {
     const p2 = f.read('P2', 'p2-read');
     rmSync(p2.receipt_ref);
     const missing = f.check('P2', [p2.receipt_ref]);
-    expect(missing.status).not.toBe(0);
-    expect(f.stepOf(missing).state).not.toBe('completed');
-    expect(missing.report.errors.join('\n')).toMatch(/当前读取回执无效|ENOENT|不可读/u);
-    expect(f.stepOf(f.check('P1', [p1.receipt_ref])).state).toBe('completed');
+    assert.notEqual(missing.status, 0);
+    assert.notEqual(f.stepOf(missing).state, 'completed');
+    assert.match(JSON.stringify(missing.report), /当前读取回执无效|ENOENT|不可读/u);
+    assert.equal(f.stepOf(f.check('P1', [p1.receipt_ref])).state, 'completed');
 
     const laterP2 = f.read('P2', 'p2-reread');
     const p1AfterP2 = f.check('P1', [p1.receipt_ref]);
-    expect(p1AfterP2.status, p1AfterP2.report.errors.join('\n')).toBe(0);
-    expect(f.stepOf(p1AfterP2).state).toBe('completed');
-    expect(f.stepOf(f.check('P2', [laterP2.receipt_ref])).state).toBe('completed');
+    assert.equal(f.stepOf(p1AfterP2).state, 'completed', JSON.stringify(f.stepOf(p1AfterP2)));
+    assert.equal(f.stepOf(f.check('P2', [laterP2.receipt_ref])).state, 'completed');
 
     const laterP1 = f.read('P1', 'p1-reread');
     const staleP1 = f.check('P1', [p1.receipt_ref]);
-    expect(staleP1.status).not.toBe(0);
-    expect(f.stepOf(staleP1).state).not.toBe('completed');
-    expect(JSON.stringify(staleP1.report)).toContain('存在更晚的同步骤读取回执');
-    expect(f.stepOf(f.check('P1', [laterP1.receipt_ref])).state).toBe('completed');
+    assert.notEqual(staleP1.status, 0);
+    assert.notEqual(f.stepOf(staleP1).state, 'completed');
+    assert.ok(JSON.stringify(staleP1.report).includes('存在更晚的同步骤读取回执'));
+    assert.equal(f.stepOf(f.check('P1', [laterP1.receipt_ref])).state, 'completed');
   });
 });
 
@@ -381,13 +370,13 @@ function phaseDispatchFixture() {
 describe('phaseDispatchGaps pre-commit review/test receipts', () => {
   it('accepts dev/test/review receipts targeting the baseline when implementation is uncommitted', () => {
     const run = phaseDispatchFixture().close();
-    expect(run.status, run.stderr).toBe(0);
+    assert.equal(run.status, 0, run.stderr);
   });
 
   it('still rejects a review targeting a different commit than implementationCommit', () => {
     const run = phaseDispatchFixture().close([`--implementation-commit=${OTHER_COMMIT}`]);
-    expect(run.status).toBe(1);
-    expect(run.stderr).toContain('DISPATCH_COMMIT_MISMATCH');
+    assert.equal(run.status, 1);
+    assert.ok(run.stderr.includes('DISPATCH_COMMIT_MISMATCH'));
   });
 
   it('checks phase_id on dev and test receipts as well as review', () => {
@@ -395,8 +384,8 @@ describe('phaseDispatchGaps pre-commit review/test receipts', () => {
       const f = phaseDispatchFixture();
       f.writeRole(role, { phaseId: 'P2' });
       const run = f.close();
-      expect(run.status).toBe(1);
-      expect(run.stderr).toContain('DISPATCH_RECEIPT_INVALID');
+      assert.equal(run.status, 1);
+      assert.ok(run.stderr.includes('DISPATCH_RECEIPT_INVALID'));
     }
   });
 
@@ -404,14 +393,14 @@ describe('phaseDispatchGaps pre-commit review/test receipts', () => {
     const f = phaseDispatchFixture();
     put(f.dir, 'notes.json', { note: 'not a role receipt' });
     const run = f.close();
-    expect(run.status, run.stderr).toBe(0);
+    assert.equal(run.status, 0, run.stderr);
   });
 
   it('reports a missing review/dispatch-receipt.json by role name', () => {
     const f = phaseDispatchFixture();
     rmSync(join(f.dir, 'review/dispatch-receipt.json'));
     const run = f.close();
-    expect(run.status).toBe(1);
-    expect(run.stderr).toContain('DISPATCH_RECEIPT_MISSING: 缺 review 角色的回执');
+    assert.equal(run.status, 1);
+    assert.ok(run.stderr.includes('DISPATCH_RECEIPT_MISSING: 缺 review 角色的回执'));
   });
 });

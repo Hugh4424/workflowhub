@@ -28,8 +28,9 @@ function fixture({ roles = { dev: BASELINE, review: IMPLEMENTED, test: IMPLEMENT
   for (const [role, commit] of Object.entries(roles)) {
     if (commit === null) continue;
     const brief = `${role}-brief.md`;
-    writeFileSync(join(dir, brief), `# ${role} brief\n`);
-    writeFileSync(join(dir, `${role}.json`), `${JSON.stringify({
+    mkdirSync(join(dir, role), { recursive: true });
+    writeFileSync(join(dir, role, brief), `# ${role} brief\n`);
+    writeFileSync(join(dir, role, "dispatch-receipt.json"), `${JSON.stringify({
       role, target_commit: commit, dispatch_id: `dispatch-${role}-1`, observed_at: observedAt, brief_ref: brief, phase_id: "P8",
     }, null, 2)}\n`);
   }

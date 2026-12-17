@@ -161,14 +161,14 @@ node <workflowhub 包根>/tools/cli/rule-tables.mjs lookup --domain <域> --root
 捕获的工作目录是业务工作树，脚本用安装根绝对路径，提交取该工作树真实 HEAD。
 
 ```json
-{"slug":"p1-skill-read","argv":["node","<WorkflowHub安装根>/tools/cli/check-stage-steps.mjs","--read-step-skill=<file>#<anchor>","--stage=build-code","--step=N","--task-path=<任务根>","--material-root=<材料根>","--commit=<真实HEAD>"]}
+{"slug":"p1-skill-read","argv":["node","<WorkflowHub安装根>/tools/cli/check-stage-steps.mjs","--read-step-skill=<file>#<anchor>","--stage=build-code","--step=N","--phase=<当前Phase>","--task-path=<任务根>","--material-root=<材料根>","--commit=<真实HEAD>"]}
 ```
 
 `node tools/cli/stage-runtime.mjs verify --action=execute --stage=build-code --project=<项目> --task=<任务> --task-path=<任务根> --input=<输入文件>`
 
 将同次 `output_ref` 的 JSON 读作 payload，取 `payload.body` 小节与 `section`，`original_ref` 定位安装文件，宿主 `skill_original_ref` 指向完整原件。
-检查本步时去掉 `--card`，传 `--current-read-receipt=<当次 receipt_ref>`。
-检查多步时按步重复传这个参数，每步一份，保留先前步骤本次已取得的回执。
+检查本步时去掉 `--card`，传 `--phase=<当前Phase> --current-read-receipt=<当次 receipt_ref>`。
+检查多步时按步重复传这个参数，每步每 Phase 一份，保留先前步骤本次已取得的回执；另一 Phase 的更晚读取不使本 Phase 回执失效。
 缺回执、身份或材料不符保留未判定，检查器自读不能代当前读取。
 后续代码提交本身不使同版方法回执过期，更晚同一步同方法成功捕获会使旧回执失效。
 没有更晚件时单据不能区分会话，无法核实的新捕获按报告 limits 披露。

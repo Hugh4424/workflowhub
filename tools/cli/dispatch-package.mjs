@@ -273,9 +273,92 @@ function renderRequirement(row) {
 const HANDOFF = `回传固定六项：任务；结论与状态；已做与未做；产物或原件引用（路径，或原件标题指针）；
 失败与限制；下一消费者动作。不整份继承父会话，只拿本角色摘要与原件指针。`;
 
+const ROLE_BRIEFS = {
+  'decision-maker': { complex: true },
+  'spec-maker': {
+    unit: 'spec-maker',
+    methods: ['skills/spec-maker/SKILL.md#ordinary-package-work', 'skills/spec-specify/SKILL.md', 'skills/wh-review/SKILL.md#author-review-dispatch'],
+    duties: [
+      '读本包上下文、共享 `spec.md` 与 `skills/spec-maker/SKILL.md#ordinary-package-work`，续写本包规格增量草稿（spec-delta）；共享 `spec.md` 骨架与 `phases/index.md` 由主会话独写，本实例不代改。',
+      '按 `skills/spec-plan/SKILL.md` 与 `skills/phase-maker/SKILL.md#three-part` 写独立 Phase 卡：纵切结果、声明写集、三段式判据与首卡回读指针，只声明本包可独立验收与回退的范围。',
+      '产物就绪后按 `skills/wh-review/SKILL.md#author-review-dispatch` 自派同源与异源两路审查（规格审与细节审），在本实例内修订并保留审查原件；真歧义交主会话用 talk 问一次。',
+    ],
+    outputs: [
+      '规格增量草稿：`${output}/spec-delta.md`',
+      '独立 Phase 卡：`${output}/phase-card.md`',
+      '自派同源与异源审查原件：按 `skills/wh-review/SKILL.md#author-review-dispatch` 落 `quality/reviews/`',
+    ],
+  },
+  'task-maker': {
+    unit: 'task-maker',
+    methods: ['skills/task-maker/SKILL.md#expand-task-section', 'skills/task-maker/SKILL.md#per-package-landing', 'skills/spec-task/SKILL.md', 'skills/wh-review/SKILL.md#author-review-dispatch'],
+    duties: [
+      '读已确认 PRD 地图行、共享规格与本包上下文，按 `skills/task-maker/SKILL.md#expand-task-section` 展开本包任务细节。',
+      '按 `skills/task-maker/SKILL.md#per-package-landing` 只写本包任务文件：六字段、四行验收、前置供件指针，不另建第二份索引。',
+      '产物就绪后按 `skills/wh-review/SKILL.md#author-review-dispatch` 自派同源与异源两路审查，在本实例内修订并保留审查原件。',
+    ],
+    outputs: [
+      '本包任务文件：按上下文包声明路径落盘',
+      '自派同源与异源审查原件：按 `skills/wh-review/SKILL.md#author-review-dispatch` 落 `quality/reviews/`',
+    ],
+  },
+  'phase-maker': {
+    unit: 'phase-maker',
+    methods: ['skills/phase-maker/SKILL.md#three-part', 'skills/phase-maker/SKILL.md#八步', 'skills/wh-review/SKILL.md#author-review-dispatch'],
+    duties: [
+      '读已确认方向、共享规格与本包上下文，按 `skills/phase-maker/SKILL.md#three-part` 写独立 Phase 卡：纵切结果、写集与接口边界、三段式判据。',
+      '把首卡交未参与写卡的独立读者按公开入口回读，记录读到的首个指针与真实步骤名称。',
+      '产物就绪后按 `skills/wh-review/SKILL.md#author-review-dispatch` 自派同源与异源两路审查，在本实例内修订并保留审查原件。',
+    ],
+    outputs: [
+      '独立 Phase 卡：按上下文包声明路径落盘',
+      '首卡回读与自派审查原件：按 `skills/wh-review/SKILL.md#author-review-dispatch` 落盘',
+    ],
+  },
+  dev: {
+    unit: 'dev',
+    methods: ['workflows/build-code/references/phase-roles.md#开发上下文', 'skills/run-phase/SKILL.md'],
+    duties: [
+      '读当前 Phase 卡、共享规格与上下文包列出的原件，只在声明写集内做最小纵切实现；写集外文件不动，缺前置供件即停并回报主会话。',
+      '先写能复现目标失败的测试再实现，跑本步声明的测试命令，保留真实退出码与原输出；不吞异常、不伪造通过。',
+      '实现与自测就绪后通知主会话（写清改动文件、测试原件与未清缺口），由主会话依次派独立测试与独立审查；修复仍回同一开发上下文。',
+    ],
+    outputs: [
+      '声明写集内的代码与测试改动',
+      '就绪回报：改动清单、测试捕获回执与未清缺口',
+    ],
+  },
+  test: {
+    unit: 'test',
+    readOnly: true,
+    methods: ['workflows/build-code/references/phase-roles.md', 'skills/backend-testing/SKILL.md#自动作业与对外传输'],
+    duties: [
+      '只读当前 Phase 卡、真实差异（`git diff`）与受影响文件，核对测试范围；不改实现、不写修复、不读开发者未落盘的判断。',
+      '按 Phase 卡声明的测试命令，经认证 `node tools/cli/stage-runtime.mjs verify --action=execute` 捕获执行，保留真实退出码、`receipt_ref` 与原输出；命令退 0 也要逐条对照验收判真假。',
+      '把通过、失败、未测与限制直接回开发（附命令、receipt_ref 与失败原件）；修复后由主会话决定是否回同一测试上下文复测受影响面。',
+    ],
+    outputs: [
+      '独立测试回传：逐条验收结论、认证捕获 receipt_ref、失败与限制（直接回开发）',
+    ],
+  },
+  review: {
+    unit: 'review',
+    readOnly: true,
+    methods: ['workflows/build-code/references/phase-roles.md', 'skills/review/SKILL.md', 'skills/architect-code-review/SKILL.md'],
+    duties: [
+      '只读当前 Phase 卡、真实差异（`git diff`）、涉及模块与消费者及项目规范（目标仓 `AGENTS.md` 与 `specs/` 适用域规则），不改任何文件。',
+      '独立审正确性、写集边界、真实消费者、兼容与测试强度，按阻塞与建议分级给 findings，每条带文件位置、证据与后果；不拿字段齐备当审过。',
+      '把 findings 与审查范围直接回开发；不改卡、不代修、不冒称异源结论。',
+    ],
+    outputs: [
+      '独立代码审查回传：findings（阻塞/建议、位置、证据）与覆盖范围（直接回开发）',
+    ],
+  },
+};
+
 function usage(reason) {
   if (reason) console.error(reason);
-  console.error('usage: node dispatch.mjs <package-context.json> [--out <dir>] [--check]');
+  console.error('usage: node tools/cli/dispatch-package.mjs <package-context.json> [--out <dir>] [--check] [--role=<role>] [--target-commit=<sha>]');
   process.exit(2);
 }
 
@@ -324,8 +407,9 @@ function parseArgs(argv) {
   if (positional.length > 1) usage(`多余位置参数：${positional.slice(1).join(' ')}；一次只读一个包`);
   if (check && outDir !== null) usage('--check 只核不写，不得与 --out 同用');
   if (check && (role !== null || targetCommit !== null)) usage('--check 只核不写，不得带 --role／--target-commit');
-  if ((role === null) !== (targetCommit === null)) usage('--role 与 --target-commit 必须同时给');
-  if (role !== null && !['dev', 'review', 'test'].includes(role)) usage(`--role 只能是 dev／review／test，收到 ${role}`);
+  if (role === null && targetCommit !== null) usage('未指定 --role 时不接受 --target-commit');
+  if (role !== null && !Object.hasOwn(ROLE_BRIEFS, role)) usage(`--role 只能是 ${Object.keys(ROLE_BRIEFS).join('／')}，收到 ${role}`);
+  if (role !== null && ['dev', 'review', 'test'].includes(role) && targetCommit === null) usage(`--role=${role} 必须同时给 --target-commit`);
   if (targetCommit !== null && !/^[a-f0-9]{7,64}$/.test(targetCommit)) usage(`--target-commit 不是真实提交：${targetCommit}`);
   return { ctxArg: positional[0], outDirArg: outDir, check, role, targetCommit };
 }
@@ -985,8 +1069,10 @@ function main() {
   const priorSections = newShape ? renderPriorSections(inputs) : '';
   const open = `## 开放问题与定的人\n\n${list(ctx.open_questions)}\n`;
   const acceptance = `## 验收四件（通过条件、失败条件、至少一个反例、证据）\n\n${list(ctx.acceptance)}\n`;
+  const roleConfig = role === null ? ROLE_BRIEFS['decision-maker'] : ROLE_BRIEFS[role];
+  const originLine = '- 产物开头写 `agent: <你的子代理名>`、`dispatched_at: <收到派发的时间>`、`role: <本角色>`、`origin: <本轮 executor-brief.md 的路径>`；下游开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者；缺件或不属于本轮派发即停收。';
 
-  const executor = `${header}${planningSupplyLines}
+  const executor = roleConfig.complex ? `${header}${planningSupplyLines}
 ${priorSections}
 ## 目标
 
@@ -1020,6 +1106,40 @@ ${acceptance}
 - 研究原件：\`${ctx.output_path}/research.md\`；结尾列「读过的原件清单」。
 - 卡：\`${ctx.output_path}/card.md\`。
 - 两份原件开头写 \`agent: <你的子代理名>\`、\`dispatched_at: <收到派发的时间>\`、\`designer: <你的角色名>\`、\`origin: <生成这张卡的本轮 brief 路径>\`；卡末机器段留空占位给主持人回填。下游开工先按 origin 打开本轮 brief 原件，核派发目录、单元与执行者；缺件或不属于本轮派发即停收。
+
+## 回什么
+
+${HANDOFF}
+` : `${header}${planningSupplyLines}
+${priorSections}
+## 目标
+
+unit=${roleConfig.unit}${ctx.phase_id ? `（Phase ${ctx.phase_id}）` : ''}：${ctx.goal}
+
+${requirements}
+## 读什么
+
+- 上一步证据：\`${upstream.ref}\`（dispatch_id ${upstream.dispatchId}，observed_at ${upstream.observedAt}）
+  开工前先打开它；上一步判了未做或未取得的部分，本步不得假设已完成。
+- 方法节（先读原文再动手）：
+${list(roleConfig.methods)}
+${roleConfig.readOnly ? '- 本角色只读：不改实现、不写修复，只交本角色的独立结论。\n' : ''}
+${list(ctx.evidence)}
+
+## 边界
+
+${list(ctx.boundaries)}
+
+## 做什么
+
+${roleConfig.duties.map((duty, index) => `${index + 1}. ${duty}`).join('\n')}
+
+${open}
+${acceptance}
+## 产物
+
+${list(roleConfig.outputs.map((line) => line.replaceAll('${output}', ctx.output_path)))}
+${originLine}
 
 ## 回什么
 
@@ -1103,35 +1223,13 @@ ${HANDOFF}
 
   const files = {
     executor: path.join(outDir, 'executor-brief.md'),
-    reviewer: path.join(outDir, 'reviewer-brief.md'),
-    heterologous: path.join(outDir, 'heterologous-brief.md'),
+    ...(roleConfig.complex ? {
+      reviewer: path.join(outDir, 'reviewer-brief.md'),
+      heterologous: path.join(outDir, 'heterologous-brief.md'),
+    } : {}),
   };
-  try {
-    publishBriefs(outDir, {
-      'executor-brief.md': executor,
-      'reviewer-brief.md': reviewer,
-      'heterologous-brief.md': heterologous,
-    });
-  } catch (error) {
-    console.error(`写 brief 失败：${error.message}`);
-    process.exit(1);
-  }
-  const payload = { ok: true, files };
+  const outTaskRoot = taskRootOf(outDir);
   if (role !== null) {
-    const observedAt = new Date().toISOString();
-    const dispatchId = `dispatch-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`;
-    const receipt = {
-      role,
-      target_commit: targetCommit,
-      dispatch_id: dispatchId,
-      observed_at: observedAt,
-      brief_ref: 'executor-brief.md',
-      // 本轮三份 brief 的真实路径：产物出处核验（product-origin consumer）按它们
-      // 判断「这份产物是不是本次派发生成的」；brief_ref 是角色内的本地名，保留。
-      brief_refs: briefRefsOf(files, taskRootOf(outDir)),
-      phase_id: ctx.phase_id ?? null,
-      context_ref: contextRef,
-    };
     const receiptPath = path.join(outDir, 'dispatch-receipt.json');
     if (fs.existsSync(receiptPath)) {
       let prior = null;
@@ -1141,13 +1239,50 @@ ${HANDOFF}
         process.exit(1);
       }
     }
+  }
+  try {
+    publishBriefs(outDir, roleConfig.complex ? {
+      'executor-brief.md': executor,
+      'reviewer-brief.md': reviewer,
+      'heterologous-brief.md': heterologous,
+    } : { 'executor-brief.md': executor });
+  } catch (error) {
+    console.error(`写 brief 失败：${error.message}`);
+    process.exit(1);
+  }
+  const payload = { ok: true, files };
+  if (role !== null) {
+    const observedAt = new Date().toISOString();
+    const dispatchId = `dispatch-${Date.now().toString(36)}-${Math.random().toString(16).slice(2, 10)}`;
+    let taskId = null;
+    if (outTaskRoot) {
+      try { taskId = JSON.parse(fs.readFileSync(path.join(outTaskRoot, 'task.json'), 'utf8')).task_id ?? null; } catch { taskId = null; }
+    }
+    const briefRefs = briefRefsOf(files, outTaskRoot);
+    const receipt = {
+      role,
+      target_commit: targetCommit,
+      dispatch_id: dispatchId,
+      observed_at: observedAt,
+      brief_ref: 'executor-brief.md',
+      // 本轮 brief 的真实路径：产物出处核验（product-origin consumer）按它们
+      // 判断「这份产物是不是本次派发生成的」；brief_ref 是角色内的本地名，保留。
+      brief_refs: briefRefs,
+      task_id: taskId,
+      stage: ctx.stage ?? null,
+      step: ctx.step ?? null,
+      package: ctx.package_id ?? ctx.phase_id ?? null,
+      phase_id: ctx.phase_id ?? null,
+      context_ref: contextRef,
+    };
+    const receiptPath = path.join(outDir, 'dispatch-receipt.json');
     try {
       fs.writeFileSync(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
     } catch (error) {
       console.error(`写 dispatch-receipt.json 失败：${error.message}；回执随 brief 落，不另建账本`);
       process.exit(1);
     }
-    payload.receipt = { role, target_commit: targetCommit, dispatch_id: dispatchId, observed_at: observedAt, brief_ref: 'executor-brief.md', brief_refs: briefRefsOf(files, taskRootOf(outDir)) };
+    payload.receipt = receipt;
   }
   console.log(JSON.stringify(payload, null, 2));
 }

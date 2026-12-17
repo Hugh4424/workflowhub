@@ -16,15 +16,17 @@ node tools/cli/check-stage-steps.mjs --stage=make-decision --step=N --card --jso
 将要读的定位写入本次输入 JSON，参数取实值。
 
 ```json
-{"slug":"p1-skill-read","argv":["<node>","<WorkflowHub安装根>/tools/cli/check-stage-steps.mjs","--read-step-skill=<file>#<anchor>","--stage=make-decision","--step=N","--task-path=<任务根>","--material-root=<材料根>","--commit=<真实HEAD>"]}
+{"slug":"p1-skill-read","argv":["<node>","<WorkflowHub安装根>/tools/cli/check-stage-steps.mjs","--read-step-skill=<file>#<anchor>","--stage=make-decision","--step=N","--phase=<当前Phase>","--task-path=<任务根>","--material-root=<材料根>","--commit=<真实HEAD>"]}
 ```
+
+不在 Phase 内的工作（如复杂路线全局步骤）省略 `--phase`；Phase 内读取必须带 `--phase=P<n>`。
 
 ```sh
 node tools/cli/stage-runtime.mjs verify --action=execute --stage=make-decision --project=<项目> --task=<任务> --task-path=<任务根> --input=<输入文件>
 ```
 
 从同次捕获的 `output_ref` 所指 JSON 取 `body` 本节，`section` 定位片段，`original_ref` 定位安装根文件，宿主 `skill_original_ref` 指归档原件。
-步骤检查传 `--current-read-receipt=<本次 receipt_ref>`。
+步骤检查传 `--current-read-receipt=<本次 receipt_ref>`；Phase 内同时传 `--phase=<当前Phase>`，回执只认同一 Phase 的更晚读取。
 原件缺失、步骤、方法或提交不符保持未判定，不能用检查器自读冒充当前读取。
 无更晚读件时，单靠回执不能区分会话。
 
@@ -60,7 +62,7 @@ node tools/cli/stage-runtime.mjs verify --action=execute --stage=make-decision -
 缺件回该步写主，后继不代补。
 
 收口前经同一 verify 捕获检查器 `--stage=make-decision --task-path=<任务根> --material-root=<材料根> --json` 的全阶段报告，不传 `--step`。
-检查已完成前缀或全阶段时，对各步逐个重复传 `--current-read-receipt=<该步回执>`，每步只交一份，不能让程序猜历史件。
+检查已完成前缀或全阶段时，对各步逐个重复传 `--current-read-receipt=<该步回执>`，每步每 Phase 只交一份，不能让程序猜历史件；同一步多 Phase 的回执按各自捕获的 `--phase` 绑定。
 第四步只交已绑定拆包读取的主方法回执，不同时交两份。
 读取主方法本身的 `--read-step-skill` 仍只传单份前置。
 有 `closeout` 步时，检查该步用 `--stage-gate-ref=<同版全阶段捕获 JSON>`，缺失、过期或非零回原执行者。
