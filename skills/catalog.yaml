@@ -1385,7 +1385,7 @@ skills:
     design_idea: 四步可执行流程各带产出与完成条件，保留只改不测与正式评测采用边界；两张模板各一张主表（5 列盘点与 8 列分数表）；三层承诺与最早断点排除顺序；改造幅度（保留/最小修正/重排）与唯一写主；R/E/P/J 分类；验收判据区分正确/相反/无关/缺证据；受控对照判硬要求、质量与可归因开销。
     used_by_stages: []
     upstream: []
-    local_changes: workflowhub 原生（2026-12-12 clean-architecture-planning-verify-20261212 G1 升 0.2.0、评测后 0.2.1/0.2.2/0.2.3）：0.2.0 压到 ≤80 行/≤5,120 B；0.2.1 修正契约形状、可执行块、评产出；0.2.2 新增 C 合同类、删除逐行对账、检查先对原版红；0.2.3 按受控复跑补 G 护栏类；0.2.4 把 G 从“保留”改为“默认先转检查再删”，12 条清单移 references，加回收步骤；重剪 spec-maker（364→201 行）与 run-phase（449→360 行），受控协议 spec-maker B5 11/16 vs 原版 6/16、run-phase B5 0 轮返工 vs 原版 3 轮；不新增运行时、评分器、公共命令或第二套控制面。；2026-12-18 PR-10 升 0.3.0（minor）：四步方法重写 SKILL.md 与三份 references，明确只漏传参数修调用、共享稿定唯一写主、关键词蒙过改验收判据；保留 5 列/8 列主表与坐标合同；合同测试迁到 vitest 并保留五条负控；正式离线对照与原始用量见 docs/research/pr10-skill-prune-offline-eval-20261218/；不新增运行时、门禁或第二套控制面。
+    local_changes: workflowhub 原生（2026-12-12 clean-architecture-planning-verify-20261212 G1 升 0.2.0、评测后 0.2.1/0.2.2/0.2.3）：0.2.0 压到 ≤80 行/≤5,120 B；0.2.1 修正契约形状、可执行块、评产出；0.2.2 新增 C 合同类、删除逐行对账、检查先对原版红；0.2.3 按受控复跑补 G 护栏类；0.2.4 把 G 从“保留”改为“默认先转检查再删”，12 条清单移 references，加回收步骤；重剪 spec-maker（364→201 行）与 run-phase（449→360 行），受控协议 spec-maker B5 11/16 vs 原版 6/16、run-phase B5 0 轮返工 vs 原版 3 轮；不新增运行时、评分器、公共命令或第二套控制面；2026-12-18 PR-10 升 0.3.0（minor）：四步方法重写 SKILL.md 与三份 references，明确只漏传参数修调用、共享稿定唯一写主、关键词蒙过改验收判据；保留 5 列/8 列主表与坐标合同；合同测试迁到 vitest 并保留六条负控；正式离线对照与原始用量见 docs/research/pr10-skill-prune-offline-eval-20261218/；不新增运行时、门禁或第二套控制面。
     dependency_closure: ["skills/run-phase", "skills/unit-kernel"]
     update_policy: 随方法来源、两张模板列数与 tests/contract/skill-prune-contract.test.mjs 一起审查；owner 技能维护者；删除条件＝维护者不再按此方法精简面向代理文本、且有经独立验证的替代时，删技能、references、catalog 行、复用索引行与 move-map 条目并重生成 repo-skills.manifest.json。
 

@@ -11611,7 +11611,7 @@
       "destination": "tests/contract/skill-prune-contract.test.mjs",
       "status": "add",
       "role": "test",
-      "responsibility": "skill-prune 正文与模板的 vitest 合同测试：两张主表列数、坐标解析、五条负向控制；行数/字节仅作读数不作门槛。",
+      "responsibility": "skill-prune 正文与模板的 vitest 合同测试：两张主表列数、坐标解析、六条负向控制；行数/字节仅作读数不作门槛。",
       "owner": "skill-prune 独立测试维护者",
       "consumer": "计划 Unit 命令 npx --no-install vitest run tests/contract/skill-prune-contract.test.mjs 与技能维护者。",
       "module_consumers": [],
@@ -12647,6 +12647,19 @@
       "replacement": "原 skills/decision-maker/templates/cold-read.md 随 decision-maker 退役迁入 unit-kernel，供现役单元继续消费。",
       "delete_condition": "当 dispatch-package.mjs 与全部现役读者改读经独立验证的替代模板后删除。",
       "retention_basis": "PR-9（2026-12-18）：保留现役派发与冷读合同，避免发布闭包丢失现役模板。"
+    },
+    {
+      "source": "docs/research/pr10-skill-prune-offline-eval-20261218/",
+      "destination": "docs/research/pr10-skill-prune-offline-eval-20261218/",
+      "status": "add",
+      "role": "documentation",
+      "responsibility": "PR-10 skill-prune 四步方法的正式离线对照评测预登记、pilot 修订、评测报告、独立审查处置与可复核脚本/结果（不接日常门禁）。",
+      "owner": "PR-10 评测执行者；维护者为技能维护者",
+      "consumer": "主人/技能维护者审查 PR-10 与 skill-prune 方法有效性；后续维护者按需复核。",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "仅当对应评测结论不再被维护者需要引用且主人授权删除时移除；历史原始用量摘要与报告保留。",
+      "retention_basis": "PR-10/Task 7 计划允许评测预登记与匿名结果放 docs/research/；不写成日常门禁。"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"
