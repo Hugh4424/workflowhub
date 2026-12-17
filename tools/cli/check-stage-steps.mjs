@@ -3178,9 +3178,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         .map(match => `phases/${match[1]}`).find(ref => new RegExp(`^phases/${currentPhase}(?:[-.]|$)`).test(ref));
     } catch (error) { errors.push(`当前 Phase 指针不可读：${error.message}`); }
   }
-  // P7/T021: the closeout step also needs this stage's cost readings. The Phase
-  // card's budget and the append-only ledger are the only inputs; a missing
-  // reading is a named gap, never a silent pass.
+  // P7/T021: observational cost readings in step_gate.cost; never blocks closeout.
   let stageCost = null;
   if (phaseRef && materialRoot) {
     try {
@@ -3688,14 +3686,6 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
           ? (uiSlotDeclared ? uiSourceGap({ taskPath, materialRoot }) : 'UI设计源首问：槽未声明（ui_source_reply）')
           : null))
         : null;
-      // The closeout step must carry this stage's cost readings. A non-zero
-      // branch (unrecorded/between without reason/over without a bound decision)
-      // turns the step into 未留痕 with the branch named in its gap.
-      if (step.step_slug === 'closeout' && stageCost && stageCost.exit_code !== 0) {
-        const identity = { stage: name, step_id: step.step_id, step_slug: step.step_slug, source };
-        return { ...identity, judgment: '未留痕', state: 'incomplete', basis: [],
-          gap: `阶段成本门未通过：branch=${stageCost.branch}；${(stageCost.reasons ?? []).join('；')}` };
-      }
       const stepSkill = declaredSkillRef(source, name, step);
       const identity = { stage: name, step_id: step.step_id, step_slug: step.step_slug, source,
         skill: { file: stepSkill.file, anchor: stepSkill.anchor },

@@ -5,8 +5,8 @@
 // 本文件只接已解析的字符串／对象，输出具名缺口；不做 IO、不读环境、不发异常。
 //
 // 八个动作各自的机器判据（动作 1–6 在 judgeGateActions；动作 7 在
-// judgeDenominatorIdentity；动作 8 在 judgeCoverageReport）；S1–S8 的结论词
-// 与命中停点同文件。缺口形状固定 `{ action, code, detail }`，格式化由调用方做。
+// judgeDenominatorIdentity；动作 8 在 judgeCoverageReport），S7 预算停点已退役。
+// 缺口形状固定 `{ action, code, detail }`，格式化由调用方做。
 
 export const SOURCE_CLASSES = Object.freeze([
   '全部用户原话', '两份复盘报告', 'PRD', '任务卡', '旧决策与确认件',
@@ -283,7 +283,7 @@ export function judgeGateActions(model) {
   return gaps;
 }
 
-// 动作 7、S5–S8：分母身份、版本、预算、约束双向账、切片三数。
+// 动作 7、S5–S6、S8：分母身份、版本、约束双向账、切片三数。
 export function judgeDenominatorIdentity(model, { small = false } = {}) {
   const gaps = [];
   const handoff = model?.handoff ?? {};
@@ -315,16 +315,6 @@ export function judgeDenominatorIdentity(model, { small = false } = {}) {
     gaps.push(codeGap('S6', `intent_scheme_version 缺（交接包 ${handoffVersion || '缺'} / 分母 ${denominatorVersion || '缺'}）；版本不可比即停`));
   } else if (handoffVersion !== denominatorVersion) {
     gaps.push(codeGap('S6', `intent_scheme_version 不一致（交接包 ${handoffVersion} / 分母 ${denominatorVersion}）；版本过期即停`));
-  }
-
-  // S7 预算：正文 >200 行且没有可读 budget_exception_ref。
-  if (Number.isFinite(handoff.lineCount) && handoff.lineCount > 200) {
-    const exception = trimmed(head.budget_exception_ref ?? '');
-    if (!exception) {
-      gaps.push(codeGap('S7', `交接包正文 ${handoff.lineCount} 行，超 200 行预算且没有 budget_exception_ref；超预算必须停下报告用户，不静默通过`));
-    } else if (!model?.budgetException?.readable) {
-      gaps.push(codeGap('S7', `budget_exception_ref 不可读（${exception}）；不可读的例外不能当用户已批准`));
-    }
   }
 
   // S8 约束双向账：小改动档不强制固定 13 条 C 集合；只有交接包显式声明
@@ -389,7 +379,7 @@ export function constraintSetGaps(model) {
   return gaps;
 }
 
-// 动作 8、S1–S4、S7 结论词：17 行逐行核、S1–S8 可解析、双输入 sha 与差集交叉核对。
+// 动作 8、S1–S8 结论词：17 行逐行核、S1–S8 可解析、双输入 sha 与差集交叉核对。
 export function judgeCoverageReport(model) {
   const gaps = [];
   const coverage = model?.coverage ?? {};
@@ -425,7 +415,7 @@ export function judgeCoverageReport(model) {
     }
   }
 
-  // S1–S8 结论词表。
+  // S1–S8 结论词表；S7 历史「命中，已处置：<ref>」仅作只读兼容。
   const sRows = parseSCountRows(body);
   const allowedMiss = '未命中';
   for (let index = 1; index <= 8; index += 1) {
@@ -433,25 +423,13 @@ export function judgeCoverageReport(model) {
     const row = sRows.get(id);
     if (!row) { gaps.push(codeGap(id, `${id} 没有结论行；S1–S8 必须逐项有可解析结论`)); continue; }
     const conclusion = stripBold(row[1] ?? '');
-    if (index === 7) {
-      if (conclusion === allowedMiss) continue;
-      const handled = /^命中[，,]?\s*已处置\s*[:：]\s*(.+)$/.exec(conclusion);
-      if (handled) {
-        const ref = trimmed(handled[1]).replace(/[`。；;]/g, '');
-        if (!ref || !(ref.includes('/') || /\.(?:md|json|txt)$/.test(ref)) || isPlaceholder(ref)) {
-          gaps.push(codeGap('S7', `S7 命中但处置引用不可读（${ref || '空'}）；只有 budget_exception_ref 可读才可继续`));
-        } else if (Array.isArray(model?.readablePaths) && model.readablePaths.length && !model.readablePaths.some(path => path.endsWith(ref) || ref.endsWith(path))) {
-          gaps.push(codeGap('S7', `S7 命中但处置引用不可读（${ref}）；例外必须是一条可打开的原件`));
-        }
-        continue;
-      }
-      gaps.push(codeGap('S7', `S7 结论是「${conclusion}」，不是「未命中」或「命中，已处置：<budget_exception_ref>」；「部分命中/已报告」都不是可解析结论`));
-      continue;
-    }
     if (conclusion === allowedMiss) continue;
+    if (index === 7 && /^命中[，,]?\s*已处置\s*[:：]\s*\S/.test(conclusion)) continue;
     const stopped = /^命中[，,]?\s*已停\s*[:：]\s*(.+)$/.exec(conclusion);
     if (!stopped) {
-      gaps.push(codeGap(id, `${id} 结论是「${conclusion}」，不是「未命中」或「命中，已停」；形容词或差集说明都不是结论词`));
+      gaps.push(codeGap(id, index === 7
+        ? `${id} 结论是「${conclusion}」，不是「未命中」或「命中，已停」；S7 预算停点已退役，仍须写可解析结论`
+        : `${id} 结论是「${conclusion}」，不是「未命中」或「命中，已停」；形容词或差集说明都不是结论词`));
       continue;
     }
     if (trimmed(handoff.head?.status) === 'active') {

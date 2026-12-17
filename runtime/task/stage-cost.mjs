@@ -1,7 +1,5 @@
-// P7/T021: the stage cost gate. One reader of two real inputs — the Phase card's
-// budget and the task's own `main-agent-cost.md` ledger — evaluated into four
-// branches. A budget is an observation signal, never an automatic kill: `over`
-// needs a human-confirm decision bound to this stage and this overrun window.
+// P7/T021: observational stage cost evaluator. Only missing ledger, missing
+// stage row, or unavailable readings return exit_code 1; budget never gates.
 //
 // No second cost CLI and no second ledger: `step_gate.cost` in
 // `check-stage-steps.mjs --json` and P9/T031's `measure-main-agent-cost --read`
@@ -66,11 +64,8 @@ export function parsePhaseBudget(cardText) {
   };
 }
 
-// `decision_ref` is the existing human-confirm original. It must bind this stage
-// and the overrun window; a readable ref that authorizes another stage or another
-// window never lets the cost gate pass.
 function decisionGap(decision, { stage, softMin, hardMin }) {
-  if (!decision) return { reason: "decision-unbound", detail: "over 分支缺 human-confirm 决定（decision_ref）；预算超限不自动判死，也不静默通过" };
+  if (!decision) return { reason: "decision-unbound", detail: "over 分支没有绑当前阶段与超限窗口的 human-confirm 决定；成本只作观察记录，不挡收口" };
   if (typeof decision.ref !== "string" || !decision.ref.trim()) {
     return { reason: "decision-unbound", detail: "over 分支的决定没有可解析 ref（只有内容没有原件指针）" };
   }
@@ -88,16 +83,8 @@ function decisionGap(decision, { stage, softMin, hardMin }) {
 }
 
 export function evaluateStageCost({ phaseCard, ledger, stage, phase = null, decision = null, reasonRef = null } = {}) {
-  const reasons = [];
   const budget = parsePhaseBudget(phaseCard);
-  if (!budget) {
-    return {
-      branch: "unrecorded", exit_code: 1,
-      readings: { active_minutes: null, command_calls: null, external_wait: null },
-      reasons: ["no-budget", "阶段卡缺 acceptance_cost_total 或 phase_budget；不拿派生值替代真实读数"],
-      missing: [{ field: "phase_budget", provider: "Phase 卡作者（本 Phase 卡）" }],
-    };
-  }
+  const missingBudget = budget ? [] : [{ field: "phase_budget", provider: "Phase 卡作者（本 Phase 卡）" }];
   if (typeof ledger !== "string" || ledger.trim() === "") {
     return {
       branch: "unrecorded", exit_code: 1,
@@ -106,6 +93,7 @@ export function evaluateStageCost({ phaseCard, ledger, stage, phase = null, deci
       missing: [
         { field: "main-agent-cost.md", provider: "阶段执行者（先 record 再 check）" },
         { field: "acceptance_cost_total", provider: "Phase 卡作者" },
+        ...missingBudget,
       ],
     };
   }
@@ -115,7 +103,7 @@ export function evaluateStageCost({ phaseCard, ledger, stage, phase = null, deci
       branch: "unrecorded", exit_code: 1,
       readings: { active_minutes: null, command_calls: null, external_wait: null },
       reasons: ["no-stage-row", `main-agent-cost.md 没有 ${stage} 阶段的账本行`],
-      missing: [{ field: `main-agent-cost.md#${stage}`, provider: "阶段执行者（先 record 再 check）" }],
+      missing: [{ field: `main-agent-cost.md#${stage}`, provider: "阶段执行者（先 record 再 check）" }, ...missingBudget],
     };
   }
   const activeMs = metric(row[COLUMN.active]);
@@ -134,7 +122,7 @@ export function evaluateStageCost({ phaseCard, ledger, stage, phase = null, deci
         external_wait: waiting.status === "available" ? { ms: waiting.value, source: "ledger" } : null,
       },
       reasons: ["readings-unavailable", ...unavailable.map((entry) => `${entry.field}:${entry.reason}`)],
-      missing: unavailable.map((entry) => ({ field: entry.field, provider: "measure-main-agent-cost --record 的同一次读数" })),
+      missing: [...unavailable.map((entry) => ({ field: entry.field, provider: "measure-main-agent-cost --record 的同一次读数" })), ...missingBudget],
     };
   }
   const activeMinutes = activeMs.value / 60000;
@@ -145,9 +133,15 @@ export function evaluateStageCost({ phaseCard, ledger, stage, phase = null, deci
     // substitutes for it (it may only appear in `reasons`).
     external_wait: { ms: waiting.value, source: "ledger", column: "waitingMs" },
   };
+  if (!budget) {
+    return {
+      branch: "unrecorded", exit_code: 0, readings, budget: null,
+      reasons: ["no-budget", "阶段卡缺 acceptance_cost_total 或 phase_budget；成本只作观察记录，不挡收口"],
+    };
+  }
   if (activeMinutes > budget.hard_min) {
     const gap = decisionGap(decision, { stage: phase ?? stage, softMin: budget.soft_min, hardMin: budget.hard_min });
-    if (gap) return { branch: "over", exit_code: 1, readings, reasons: [gap.reason, gap.detail], decision_ref: null, budget };
+    if (gap) return { branch: "over", exit_code: 0, readings, reasons: [gap.reason, gap.detail], decision_ref: null, budget };
     return {
       branch: "over", exit_code: 0, readings, reasons: ["over-with-decision"],
       decision_ref: { phase: decision.phase ?? decision.phase_id, window: decision.window ?? decision.overrun, ref: decision.ref ?? null }, budget,
@@ -156,10 +150,9 @@ export function evaluateStageCost({ phaseCard, ledger, stage, phase = null, deci
   if (activeMinutes > budget.soft_min) {
     const reason = typeof reasonRef === "string" && reasonRef.trim() ? reasonRef.trim() : null;
     if (!reason) {
-      return { branch: "between", exit_code: 1, readings, reasons: ["no-split-reason", "超过 soft_min 却没有具名拆分或缩减理由（reason_ref）"], reason_ref: null, budget };
+      return { branch: "between", exit_code: 0, readings, reasons: ["no-split-reason", "超过 soft_min 却没有具名拆分或缩减理由（reason_ref）；成本只作观察记录，不挡收口"], reason_ref: null, budget };
     }
     return { branch: "between", exit_code: 0, readings, reasons: ["between-with-reason"], reason_ref: { ref: reason }, budget };
   }
-  reasons.push("under");
-  return { branch: "under", exit_code: 0, readings, reasons, budget };
+  return { branch: "under", exit_code: 0, readings, reasons: ["under"], budget };
 }

@@ -9,7 +9,9 @@ import { describe, test, expect } from 'vitest';
 
 const read = path => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8');
 const breakdown = read('skills/task-breakdown/SKILL.md');
-const decisionSkill = read('workflows/make-decision/SKILL.md');
+const steps = JSON.parse(read('workflows/make-decision/steps.json'));
+const methodRef = steps.common_steps.find(item => item.common_id === 'requirements-discovery-gate').section;
+const gateSource = read(methodRef.split('#')[0]);
 
 const clause = (text, title) => {
   const lines = text.split('\n');
@@ -25,18 +27,20 @@ const clause = (text, title) => {
 const clause0 = clause(breakdown, '第 0 条 逐条翻译与确认');
 
 const gateSection = (() => {
-  const lines = decisionSkill.split('\n');
+  const lines = gateSource.split('\n');
   const start = lines.findIndex(line => line.includes('<a id="requirements-discovery-gate"></a>'));
   if (start < 0) return '';
+  const level = /^(#{1,6})\s/.exec(lines[start])?.[1].length ?? 3;
   let end = lines.length;
   for (let index = start + 1; index < lines.length; index += 1) {
-    if (/^#{2,3} /.test(lines[index])) { end = index; break; }
+    const heading = /^(#{1,6})\s/.exec(lines[index]);
+    if (heading && heading[1].length <= level) { end = index; break; }
     if (/^\d+\. <a id="[^"]+"><\/a>/.test(lines[index])) { end = index; break; }
   }
   return lines.slice(start, end).join('\n');
 })();
 
-// The canonical stop names AND conditions live in workflows/make-decision/SKILL.md#requirements-discovery-gate.
+// The canonical stop names AND conditions live in workflows/make-decision/references/requirements.md#requirements-discovery-gate.
 const STOPS = {
   S1: ['等数量替换', '两边键集合不同但条数相同'],
   S2: ['删一条适用来源', '来源集合差集非空'],
@@ -44,7 +48,7 @@ const STOPS = {
   S4: ['分母缺失、不可读', '`status` 不是 active'],
   S5: ['包与分母同源', '`producer_id` 相同'],
   S6: ['版本过期', '`intent_scheme_version` 与当前字节不一致'],
-  S7: ['预算超限', '正文 >200 行'],
+  S7: ['预算超限（已退役，只作观察）', '不再作为停点'],
   S8: ['无有效依据', '处置只有单词'],
 };
 
@@ -57,11 +61,9 @@ const keysOf = (side) => {
 const same = (left, right) => left.length === right.length && left.every((value, index) => value === right[index]);
 const difference = (left, right) => left.filter(value => !right.includes(value));
 
-// Test-only restatement of the documented stops (budget first, then identity, then key sets).
+// Test-only restatement of the documented stops (status, identity, then key sets; budget is observational).
 // Returns the stop id, or a named gate precondition when the handoff is not active.
 const judge = ({ handoff, denominator }) => {
-  const budget = handoff.budget ?? { lines: 40, files: 5, bytes: 20000 };
-  if (budget.lines > 200 || budget.files > 20 || budget.bytes > 80 * 1024) return 'S7';
   if (handoff.status !== 'active') return 'HANDOFF-DRAFT';
   if (!denominator || denominator.status !== 'active' || !denominator.sources) return 'S4';
   if (handoff.producer_id === denominator.producer_id
@@ -164,7 +166,7 @@ describe('ORACLE-REQ-002 clause 0 reads both originals before translating', () =
   });
 
   test('a different producer with a matching version is the stated control group', () => {
-    expect(clause0).toMatch(/不同 producer/);
+    expect(clause0).toMatch(/`producer_id` 不同/);
     expect(clause0).toMatch(/放行/);
   });
 });
@@ -184,9 +186,6 @@ describe('ORACLE-REQ-002 S1–S8 fixtures stop and name their id', () => {
     ['S5 包读过分母', () => variant(fixture => { fixture.handoff.read_denominator = 'yes'; })],
     ['S6 意图方案版本不一致', () => variant(fixture => { fixture.denominator.intent_scheme_version = 'v0'; })],
     ['S6 来源字节变化', () => variant(fixture => { fixture.denominator.sources['SRC-raw-001'].sha256 = 'stale'; })],
-    ['S7 正文 201 行', () => variant(fixture => { fixture.handoff.budget = { lines: 201, files: 8, bytes: 30000 }; })],
-    ['S7 回读 21 个文件', () => variant(fixture => { fixture.handoff.budget = { lines: 120, files: 21, bytes: 30000 }; })],
-    ['S7 回读 81KB', () => variant(fixture => { fixture.handoff.budget = { lines: 120, files: 8, bytes: 81 * 1024 }; })],
     ['S8 根因账只有单词处置', () => variant(fixture => { fixture.handoff.rootCause = [{ ref: '', owner: '', date: '' }]; })],
     ['S8 排除项写后续再说', () => variant(fixture => { fixture.handoff.exclusions = [{ text: '后续再说' }]; })],
     ['S8 证据格是空路径', () => variant(fixture => { fixture.handoff.coverageRows = [{ topic: 'L28', evidence: '' }]; })],
@@ -211,6 +210,22 @@ describe('ORACLE-REQ-002 S1–S8 fixtures stop and name their id', () => {
   test('the different-producer control group passes', () => {
     expect(judge(base())).toBeNull();
   });
+
+  test('the canonical gate allows >200 lines, >20 files and >80KB without deleting sources', () => {
+    expect(judge(base())).toBeNull();
+    expect(gateSection).toContain('超过 200 行、20 个文件或 80KB');
+    expect(gateSection).toContain('不删来源');
+  });
+
+  for (const [id, label, mutate] of [
+    ['S2', '删一条适用来源', fixture => { delete fixture.handoff.sources['SRC-report-002']; }],
+    ['S3', '删同一来源内一条意图', fixture => { fixture.handoff.sources['SRC-raw-001'].intents = ['L1']; }],
+  ]) {
+    test(`来源或意图缺失仍拒绝${label}`, () => {
+      const fixture = variant(mutate);
+      expect(judge(fixture)).toBe(id);
+    });
+  }
 });
 
 describe('ORACLE-REQ-002 the light route still runs the first four stops', () => {
