@@ -139,7 +139,7 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
       .toThrow(/PRINCIPLE_SOURCE_DIGEST_MISMATCH/u);
   });
 
-  it("keeps the delivered set under the 307200-byte budget with the slice included", () => {
+  it("admits the delivered set at the 307200-byte inline threshold and builds past the aggregate threshold", () => {
     // The largest Phase card in this task is 149937 bytes and one short pointer
     // is 104 bytes; that real set already sits at 163639. Its 201 remaining
     // bytes must still admit a slice.
@@ -162,9 +162,11 @@ describe("P20 principle slice: one delivered principle, cut from its own group f
         .reduce((sum, entry) => sum + entry.bytes, 0);
       expect(delivered, "the accepted packet should land exactly on the cap").toBe(UNIT_INLINE_LIMIT_BYTES);
     } finally { atCap.dispose(); }
-    expect(() => buildReviewMaterials({ attachmentRoot: attachment, unit: "phase-maker",
-      materials: { ...fixed, principle_source: pointer("p-004"), unit_material: "x".repeat(fill + 1) } }))
-      .toThrow(/MATERIAL_FORBIDDEN.*totals \d+ bytes/u);
+    const overCap = buildReviewMaterials({ attachmentRoot: attachment, unit: "phase-maker",
+      materials: { ...fixed, principle_source: pointer("p-004"), unit_material: "x".repeat(fill + 1) } });
+    try {
+      expect(overCap.deliveryManifest.some(entry => entry.path.startsWith("materials/") && entry.path.includes("unit_material"))).toBe(true);
+    } finally { overCap.dispose(); }
   });
 
   it("keeps the pointer slot a pointer and refuses a caller-supplied slice", () => {

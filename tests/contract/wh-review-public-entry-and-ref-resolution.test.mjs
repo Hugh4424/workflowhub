@@ -104,7 +104,7 @@ test.each(['decision-maker', 'spec-maker'])('UNIT-FINDING %s keeps a real nonemp
   const body=unit==='spec-maker'?{spec:'No recovery owner is declared.',phase_authorities:{'phases/P1.md':'# Phase P1\nComplete current phase'},phase_index:'## Execution Index\n| phase | authority ref |\n| --- | --- |\n| P1 | phases/P1.md |\n'}:'# Package boundary\nNo recovery owner is declared.';
   f.request.materials={...unitMaterials(),unit,unit_material:body};f.save();
   const finding={severity:'minor',path:`materials/01-unit_material.${typeof body==='string'?'md':'json'}`,line:2,issue:'A failed dependency has no recovery owner.',recommendation:'Name the consumer and recovery condition.',evidence_kind:'direct',evidence:'`No recovery owner is declared.`'};
-  const {providers}=fakeTrustedTransport(f,()=>{},{output:JSON.stringify({findings:[finding]})});fakeHost.trusted.whReview.stages['detail']={initial:providers,mode:'single_round'};
+  const {providers}=fakeTrustedTransport(f,()=>{},{output:JSON.stringify({findings:[finding]})});fakeHost.trusted.whReview.stages['detail']={initial:providers,mode:'single_round'};fakeHost.trusted.whReview.stages['direction']={initial:providers,mode:'single_round'};
   const saved=await stageRuntimeCliMain(f.argv.map(a=>a==='--stage=build-plan'?'--stage=make-decision':a),{cwd:f.work});const result=JSON.parse(readFileSync(saved.path,'utf8'));
   expect(result.status,JSON.stringify(result.error)).toBe('available');expect(result.findings).toHaveLength(5);expect(result.provider_results.every(p=>p.parse_outcome==='ok')).toBe(true);expect(readFileSync(join(f.task,'facts.jsonl'),'utf8')).toBe('');
 });
@@ -142,6 +142,30 @@ test.each(['spec-specify', 'spec-plan', 'spec-prd', 'spec-maker'])('UNIT-GLOBAL 
   expect(typeof body === 'string' ? seen[0].body : JSON.parse(seen[0].body)).toEqual(body);
   expect(seen[0].instructions).toContain('complete author artifact'); expect(seen[0].hasAuthoring).toBe(unit!=='spec-prd');
   expect(result.surface).toBe(`unit/${unit}`); expect(result.role_results).toBeUndefined();
+  expect(readFileSync(join(f.task, 'facts.jsonl'), 'utf8')).toBe('');
+});
+test('UNIT-ROUTE spec-maker at make-decision/detail selects wh_review.stages.spec-maker and never detail', async () => {
+  const f = fixture();
+  f.request.stage = 'make-decision'; f.request.review_track = 'detail';
+  f.request.materials = { ...unitMaterials(), unit: 'spec-maker', unit_material: {
+    spec_increment: '## 本包规格增量\nAC-1: 单一增量',
+    convergence_card: '十一格卡',
+    intent_translation: 'R-1 -> P1',
+    route: 'normal',
+  } };
+  f.save();
+  const seen = [];
+  const { providers: specProviders } = fakeTrustedTransport(f, request => seen.push([...request.providers]));
+  const detailProviders = ['codex/detail-only'];
+  const broker = JSON.parse(readFileSync(fakeHost.trusted.config, 'utf8'));
+  broker.providers['codex/detail-only'] = { enabled: true, source_id: 'fake-detail', model: 'fake-detail' };
+  writeFileSync(fakeHost.trusted.config, JSON.stringify(broker));
+  fakeHost.trusted.whReview.stages.detail = { initial: detailProviders, mode: 'single_round' };
+  const saved = await stageRuntimeCliMain(f.argv.map(arg => arg === '--stage=build-plan' ? '--stage=make-decision' : arg), { cwd: f.work });
+  const result = JSON.parse(readFileSync(saved.path, 'utf8'));
+  expect(result.error?.code, JSON.stringify(result.error)).toBeUndefined();
+  expect(seen).toEqual([specProviders]);
+  expect(result.provider_selection.providers).toEqual(specProviders);
   expect(readFileSync(join(f.task, 'facts.jsonl'), 'utf8')).toBe('');
 });
 test.each([['phase-maker', 'make-decision', 'detail'], ['decision-maker', 'build-plan', null], ['task-maker', 'build-plan', null], ['spec-maker', 'make-decision', 'direction'], ['spec-maker', 'build-plan', null], ['card', 'build-code', null]])('UNIT-STAGE mismatched %s at %s rejects before dispatch', async (unit, stage, track) => {

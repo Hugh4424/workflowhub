@@ -12689,6 +12689,19 @@
       ],
       "delete_condition": "仅在原件职责由经独立验证的替代承接且用户明确授权删除时移除；不因转正完成自动删除。",
       "retention_basis": "用户 2026-12-14 要求归档所有原始版本、退役技能与原始工作流；备份 sha256 ec81d9c323d385fc51fa9212f5ae33e845cdf46f29e45df896d3db3d7a9f31c6。"
+    },
+    {
+      "source": "tests/contract/review-materials-sync.test.mjs",
+      "destination": "tests/contract/review-materials-sync.test.mjs",
+      "status": "add",
+      "role": "test",
+      "responsibility": "Task 2 同源/异源共享冻结 manifest、异源返回前写同源 brief、大正文与超 4 MiB 单文件自动分片、spec-maker unit 身份、整份 spec 骨架替换拒绝、delivery_surface 解环与跨仓同名文件 S0 对账回归",
+      "owner": "workflowhub review-pipeline Task 2 唯一写手；后续修改须保持同源与异源读同一份冻结字节",
+      "consumer": "Vitest 定向命令 npx --no-install vitest run tests/contract/review-materials-sync.test.mjs；review-pipeline Task 2 验收与 build-code 终末读取",
+      "module_consumers": [],
+      "named_data_readers": [],
+      "delete_condition": "对应审查同步与分片合同退役，或经独立审查的替代合同测试完整承接全部场景后由测试 owner 删除；历史 RED 与失败原件保留",
+      "retention_basis": "Task 2 已确认修复方案（2026-12-17）：同一冻结材料清单、>300 KiB 自动分片、单文件 4 MiB 上限改分片、spec-maker unit 路由、delivery_surface 只判审时可读事实；创建登记不证明通过"
     }
   ],
   "coverage_limit": "本表是目录职责材料，不是阶段质量或推进许可。module_consumers 为当前直接静态调用；named_data_readers 仅显式数据路径，不能称全动态执行覆盖。原无当前消费者的保留模块不据此新增 actor。旧原件/历史只读归 retention-manifest；Phase完成仍按原 literal gates。"

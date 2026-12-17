@@ -47,7 +47,7 @@ test("AC-P5-006 步骤顺序 5 核规格输入 → 6 独立 Phase → 7 两路�
     read("skills/spec-maker/SKILL.md").indexOf("### 8. 机械自检"),
   );
   expect(review, "第 7 步没有写审查在本包设计与 Phase 全文就绪后").toMatch(/本包设计与 Phase 全文就绪后/);
-  expect(review, "第 7 步没有指向自己的合同").toContain("contracts/spec-maker.md");
+  expect(review, "第 7 步没有指向自己的合同").toContain("contracts/phase.md");
   expect(read("skills/spec-maker/SKILL.md"), "旧的整卡审仍是第 11 步").not.toMatch(/^### 11\. 同源 \+ 异源双路审/m);
 });
 
@@ -70,6 +70,7 @@ test("AC-P5-006 合同文件存在，映射与 stage-materials 都改指它", ()
   const materials = JSON.parse(read("runtime/review/stage-materials.json"));
   expect(materials.units["spec-maker"].contract, "stage-materials 的 spec-maker 合同没改").toBe("contracts/phase.md");
   expect(materials.units["spec-maker"].artifact_shape, "artifact_shape 不应改").toBe("plan");
+  expect(materials.contracts["spec-maker"], "spec-maker 合同身份必须绑 make-decision 的 spec-maker 单元").toEqual({ stage: "make-decision", unit: "spec-maker" });
 });
 
 test("AC-P5-006 review-materials 放行新形状并保留旧完整计划形状兼容", () => {

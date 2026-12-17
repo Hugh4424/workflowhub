@@ -516,6 +516,9 @@ describe("P2 fix-window: 派发对象与冻结输入绑定", () => {
     );
     expect(first.status).toBe("blocked");
     const recordedPath = join(outDir, "hetero-result.json");
+    const recordedBinding = JSON.parse(readFileSync(recordedPath, "utf8")).request_binding;
+    expect(recordedBinding.material_manifest).toBeTruthy();
+    expect(recordedBinding.material_id).toBe(recordedBinding.material_manifest.material_id);
     const mustNotRerun = async () => { throw new Error("recorded hetero must not be rerun"); };
 
     const wrongMaterials = await dispatchReview({

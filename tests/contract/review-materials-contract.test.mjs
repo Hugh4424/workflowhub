@@ -1,6 +1,6 @@
 import {mkdtempSync,realpathSync,readFileSync,writeFileSync,rmSync,existsSync} from "node:fs";import {createHash} from "node:crypto";import {tmpdir} from "node:os";import {join} from "node:path";
 import {afterEach,describe,expect,it} from "vitest";
-import {assertInlineBudget,UNIT_INLINE_LIMIT_BYTES,BULK_CARRIER_LIMIT_BYTES,buildReviewMaterials,validateBuildPlanRequest,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths,assertPrincipleSourceShape,findingAnchorGaps} from "../../skills/wh-review/scripts/review-materials.mjs";
+import {measureMaterialBytes,UNIT_INLINE_LIMIT_BYTES,BULK_CARRIER_LIMIT_BYTES,buildReviewMaterials,validateBuildPlanRequest,unitMaterialRule,canonicalMaterialManifest,validateAuthorityMap,validateBuildCodeAcceptanceMap,validateVerifyAcceptanceSummary,classifyReviewableCodePath,selectVerifyCodeDiffPaths,verifyCodeDiffDeliveryForPath,reviewInstructionsFor,materialAllowlistForRule,redactProviderHostPaths,assertPrincipleSourceShape,findingAnchorGaps} from "../../skills/wh-review/scripts/review-materials.mjs";
 import {assertReviewIdentity,reviewRuleFor} from "../../runtime/review/review-policy.mjs";
 const roots=[];afterEach(()=>{for(const root of roots.splice(0))rmSync(root,{recursive:true,force:true});});
 // P22/T005：原则指针在入口是必填，夹具必须真给（摘要按 README 实际字节算，
@@ -494,8 +494,17 @@ describe("unit card and unit section material contracts", () => {
     const request=(unit,body)=>({stage:unit==="spec-maker"?"make-decision":unit==="spec-prd"?"build-prd":"build-plan",...(unit==="spec-maker"?{review_track:"detail"}:unit==="spec-prd"?{review_kind:"build_prd"}:{}),activation_cohort:"post",materials:{unit,unit_material:body,...source}});
     for(const unit of ["spec-specify","spec-prd"]){
       expect(()=>validateBuildPlanRequest(request(unit,"x".repeat(BULK_CARRIER_LIMIT_BYTES)))).not.toThrow();
-      expect(()=>validateBuildPlanRequest(request(unit,"x".repeat(BULK_CARRIER_LIMIT_BYTES+1)))).toThrow(/bulk carrier is capped/);
-      const over=request(unit,"Complete artifact");over.materials.context_packet="x".repeat(UNIT_INLINE_LIMIT_BYTES);expect(()=>validateBuildPlanRequest(over)).toThrow(/packet budget/);
+      const large=request(unit,"x\n".repeat(BULK_CARRIER_LIMIT_BYTES+1));
+      expect(()=>validateBuildPlanRequest(large)).not.toThrow();
+      const built=buildReviewMaterials({attachmentRoot:root(),stage:large.stage,reviewKind:large.review_kind,materials:large.materials});
+      try{
+        const pointerEntry=built.deliveryManifest.find(entry=>entry.path.startsWith("materials/")&&entry.path.includes("unit_material"));
+        const pointer=JSON.parse(readFileSync(join(built.bundleRoot,pointerEntry.path),"utf8"));
+        const index=JSON.parse(readFileSync(join(built.bundleRoot,pointer.shard_index_ref),"utf8"));
+        expect(index.shards.length).toBeGreaterThan(40);
+        for(const shard of index.shards)expect(shard.bytes).toBeLessThan(BULK_CARRIER_LIMIT_BYTES);
+      }finally{built.dispose();}
+      const over=request(unit,"Complete artifact");over.materials.context_packet="x".repeat(UNIT_INLINE_LIMIT_BYTES);expect(()=>validateBuildPlanRequest(over)).not.toThrow();
     }
     for(const unit of ["spec-plan","spec-maker"]){
       expect(()=>validateBuildPlanRequest(request(unit,plan))).not.toThrow();
@@ -610,24 +619,24 @@ describe('STAGE-TRANSPORT bounded complete post design documents', () => {
   const bulkBytes = value => Buffer.byteLength(JSON.stringify(value.phase_authorities, null, 2) + '\n');
   it('accepts exactly the shared phase and spec envelope', () => {
     const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value));
-    expect(() => assertInlineBudget(rule(), value, 'build-plan')).not.toThrow();
+    expect(() => measureMaterialBytes(rule(), value)).not.toThrow();
   });
-  it('refuses one extra byte in that shared envelope without raising either constant', () => {
+  it('keeps both constants as inline/shard thresholds without raising them or hard-rejecting large bodies', () => {
     const value = materials(); value.draft_spec = 's'.repeat(BULK_CARRIER_LIMIT_BYTES - bulkBytes(value) + 1);
     expect(UNIT_INLINE_LIMIT_BYTES).toBe(307200); expect(BULK_CARRIER_LIMIT_BYTES).toBe(4 * 1024 * 1024);
-    expect(() => assertInlineBudget(rule(), value, 'build-plan')).toThrow(/MATERIAL_FORBIDDEN/);
+    expect(() => measureMaterialBytes(rule(), value)).not.toThrow();
   });
-  it('retains the original nonbulk aggregate limit for ordinary metadata', () => {
+  it('no longer hard-rejects the nonbulk aggregate over 300 KiB because large bodies shard', () => {
     const value = materials(); value.acceptance_criteria = 'a'.repeat(UNIT_INLINE_LIMIT_BYTES);
-    expect(() => assertInlineBudget(rule(), value, 'build-plan')).toThrow(/totals \d+ bytes/);
+    expect(() => measureMaterialBytes(rule(), value)).not.toThrow();
   });
-  it('does not give an oversized draft metadata object document credit', () => {
+  it('still validates draft metadata objects without treating them as text', () => {
     const value = materials(); value.draft_spec = { note: 'x'.repeat(UNIT_INLINE_LIMIT_BYTES) };
-    expect(() => assertInlineBudget(rule(), value, 'build-plan')).toThrow(/MATERIAL_FORBIDDEN/);
+    expect(() => measureMaterialBytes(rule(), value)).not.toThrow();
   });
-  it('keeps the same draft string under the original budget outside the post Phase contract', () => {
+  it('admits a draft string over 300 KiB outside the post Phase contract for automatic sharding', () => {
     const value = materials(); value.draft_spec = 's'.repeat(UNIT_INLINE_LIMIT_BYTES + 1);
-    expect(() => assertInlineBudget({ required: ['draft_spec'], optional: [], generated: [] }, value, 'build-plan')).toThrow(/MATERIAL_FORBIDDEN/);
+    expect(() => measureMaterialBytes({ required: ['draft_spec'], optional: [], generated: [] }, value)).not.toThrow();
   });
 });
 
@@ -646,46 +655,52 @@ describe("packet byte budget and unit identities", () => {
     principle_check: "P-004 → 这条 finding 只靠命令退 0 → 改成弄坏必红",
   };
 
-  it("refuses one document split across two legal unit keys", () => {
+  it("shards large legal unit bodies instead of refusing the 300 KiB aggregate, and still refuses undeclared whole-document keys", () => {
+    const b = buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { ...card, unit_material: "x".repeat(UNIT_INLINE_LIMIT_BYTES + 1024), intent_translation: "y".repeat(120 * 1024) } });
+    try {
+      const pointer = JSON.parse(readFileSync(join(b.bundleRoot, b.deliveryManifest.find(entry => entry.path.startsWith("materials/") && entry.path.includes("unit_material")).path), "utf8"));
+      expect(pointer.shard_index_ref).toBeTruthy();
+    } finally { b.dispose(); }
     let error = null;
     try {
-      buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { ...card, unit_material: big, intent_translation: "y".repeat(120 * 1024) } });
+      buildReviewMaterials({ attachmentRoot: root(), unit: "card", materials: { ...card, spec: big } });
     } catch (caught) { error = caught; }
-    expect(error, "splitting a document across keys must be refused").not.toBeNull();
+    expect(error, "whole-document keys remain forbidden").not.toBeNull();
     expect(error.code).toBe("MATERIAL_FORBIDDEN");
-    expect(error.message).toMatch(/totals \d+ bytes/);
   });
 
-  it("bounds build-prd's required decision log instead of letting it grow without limit", () => {
-    // build-prd's own contract makes decision_log a required subject of that face,
-    // so it is a declared bulk carrier rather than an inlined extra document; the
-    // packet total still excludes it, and it is capped at the bulk-carrier limit.
-    const sized = (bytes) => {
-      let error = null;
-      try {
-        buildReviewMaterials({ attachmentRoot: root(), stage: "build-prd", reviewKind: "build_prd", materials: {
-          decision_log: "z".repeat(bytes), prd: "Current PRD", task_map: "T1",
-          design_facts: "CLI", quality_facts: "packet only",
-        } });
-      } catch (caught) { error = caught; }
-      return error;
-    };
-    expect(sized(BULK_CARRIER_LIMIT_BYTES + 1), "over the carrier cap").not.toBeNull();
-    expect(sized(BULK_CARRIER_LIMIT_BYTES + 1).code).toBe("MATERIAL_FORBIDDEN");
-    expect(sized(198272), "a real decision log stays reviewable").toBeNull();
-  });
-
-  it("bounds the implementation carrier that stays out of the packet total", () => {
-    let error = null;
+  it("delivers a real decision log inline and shards a decision log over 4 MiB into bounded attachments", () => {
+    const small = buildReviewMaterials({ attachmentRoot: root(), stage: "build-prd", reviewKind: "build_prd", materials: {
+      decision_log: "z".repeat(198272), prd: "Current PRD", task_map: "T1",
+      design_facts: "CLI", quality_facts: "packet only",
+    } });
+    try { expect(small.deliveryManifest.some(entry => entry.path.includes("decision_log"))).toBe(true); }
+    finally { small.dispose(); }
+    const large = buildReviewMaterials({ attachmentRoot: root(), stage: "build-prd", reviewKind: "build_prd", materials: {
+      decision_log: "z\n".repeat(BULK_CARRIER_LIMIT_BYTES), prd: "Current PRD", task_map: "T1",
+      design_facts: "CLI", quality_facts: "packet only",
+    } });
     try {
-      buildReviewMaterials({ attachmentRoot: root(), stage: "build-code", reviewScope: "terminal", source: {
-        diffPath: (() => { const dir = root(); const p = join(dir, "d.diff"); writeFileSync(p, "diff --git a/a b/a\n@@ -1 +1 @@\n+x\n"); return p; })(),
-        capturedHead: "a".repeat(40), baseCommit: "b".repeat(40),
-      }, materials: { ...verify(), implementation_assessment: "i".repeat(BULK_CARRIER_LIMIT_BYTES + 1) } });
-    } catch (caught) { error = caught; }
-    expect(error, "a multi-document dump must not pass as the implementation carrier").not.toBeNull();
-    expect(error.code).toBe("MATERIAL_FORBIDDEN");
-    expect(error.message).toMatch(/declared bulk carrier is capped/);
+      const pointerEntry = large.deliveryManifest.find(entry => entry.path.startsWith("materials/") && entry.path.includes("decision_log"));
+      const pointer = JSON.parse(readFileSync(join(large.bundleRoot, pointerEntry.path), "utf8"));
+      const index = JSON.parse(readFileSync(join(large.bundleRoot, pointer.shard_index_ref), "utf8"));
+      expect(index.shards.length).toBeGreaterThan(40);
+      expect(index.full_bytes).toBe(2 * BULK_CARRIER_LIMIT_BYTES);
+    } finally { large.dispose(); }
+  });
+
+  it("shards an implementation carrier over 4 MiB instead of rejecting it", () => {
+    const b = buildReviewMaterials({ attachmentRoot: root(), stage: "build-code", reviewScope: "terminal", source: {
+      diffPath: (() => { const dir = root(); const p = join(dir, "d.diff"); writeFileSync(p, "diff --git a/a b/a\n@@ -1 +1 @@\n+x\n"); return p; })(),
+      capturedHead: "a".repeat(40), baseCommit: "b".repeat(40),
+    }, materials: { ...verify(), implementation_assessment: "i\n".repeat(BULK_CARRIER_LIMIT_BYTES) } });
+    try {
+      const pointerEntry = b.deliveryManifest.find(entry => entry.path.startsWith("materials/") && entry.path.includes("implementation_assessment"));
+      const pointer = JSON.parse(readFileSync(join(b.bundleRoot, pointerEntry.path), "utf8"));
+      const index = JSON.parse(readFileSync(join(b.bundleRoot, pointer.shard_index_ref), "utf8"));
+      expect(index.shards.length).toBeGreaterThan(40);
+      expect(index.full_bytes).toBe(2 * BULK_CARRIER_LIMIT_BYTES);
+    } finally { b.dispose(); }
   });
 
   it("sends each unit identity the lens of its own face", () => {
