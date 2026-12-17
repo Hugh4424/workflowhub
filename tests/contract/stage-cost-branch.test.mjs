@@ -1,12 +1,10 @@
-// ORACLE-P7-GATE-EXIT — P7/T021 预算分支真的走过。
+// ORACLE-P7-GATE-EXIT — P7/T021 成本观察读数真的走过。
 //
-// 目标断言（RED）：同一份真实形状的账本行与 Phase 卡预算，改前没有任何消费者
-// 读 `main-agent-cost.md`、`acceptance_cost_total` 或 `phase_budget`（`runtime/`
-// 与 `tools/` 里零消费者），缺账本时收口步静默通过；改后必须求值出
-// under／between／over／unrecorded 四支，缺账本退非零并点名缺项与提供者。
+// 目标断言：同一份真实形状的账本行与 Phase 卡预算，求值出
+// under／between／over／unrecorded 四支并投影到 step_gate.cost。
 //
-// 预算只是观察信号：over 要一份绑当前阶段与超限窗口的 human-confirm 决定，
-// between 要具名拆分理由；缺读数不猜、不拿派生值冒真实。
+// 成本只作观察记录，永不挡收口：under／between／over 与缺预算但有读数都退 0；
+// 只有缺账本、缺阶段行或读数不可得才退 1 并点名缺项与提供者。缺读数不猜、不拿派生值冒真实。
 import { describe, it, expect } from "vitest";
 import { evaluateStageCost } from "../../runtime/task/stage-cost.mjs";
 
@@ -47,11 +45,12 @@ describe("ORACLE-P7-GATE-EXIT stage cost branches", () => {
     expect(cost.budget).toMatchObject({ acceptance_cost_total: 175, soft_min: 175, hard_min: 350 });
   });
 
-  it("requires a named split reason between soft and hard (V6-2)", () => {
+  it("records between as exit 0 with or without a named split reason (V6-2)", () => {
     const bare = evaluateStageCost({ phaseCard: CARD, ledger: ledgerOf({ activeMs: 12_000_000 }), stage: "build-code" });
     expect(bare.branch).toBe("between");
-    expect(bare.exit_code).toBe(1);
+    expect(bare.exit_code).toBe(0);
     expect(bare.reasons[0]).toBe("no-split-reason");
+    expect(bare.reason_ref).toBeNull();
 
     const named = evaluateStageCost({
       phaseCard: CARD, ledger: ledgerOf({ activeMs: 12_000_000 }), stage: "build-code",
@@ -62,17 +61,18 @@ describe("ORACLE-P7-GATE-EXIT stage cost branches", () => {
     expect(named.reason_ref.ref).toBe("quality/reviews/2026-11-29-P7-split.md");
   });
 
-  it("lets over pass only with a decision bound to this stage and window (V6-3)", () => {
+  it("records over as exit 0 and keeps a bound decision as metadata (V6-3)", () => {
     const unbound = evaluateStageCost({ phaseCard: CARD, ledger: ledgerOf({ activeMs: 24_000_000 }), stage: "build-code" });
     expect(unbound.branch).toBe("over");
-    expect(unbound.exit_code).toBe(1);
+    expect(unbound.exit_code).toBe(0);
     expect(unbound.reasons[0]).toBe("decision-unbound");
+    expect(unbound.decision_ref).toBeNull();
 
     const wrongWindow = evaluateStageCost({
       phaseCard: CARD, ledger: ledgerOf({ activeMs: 24_000_000 }), stage: "build-code",
       decision: { phase: "build-code", window: { soft_min: 100, hard_min: 200 } },
     });
-    expect(wrongWindow.exit_code).toBe(1);
+    expect(wrongWindow.exit_code).toBe(0);
     expect(wrongWindow.reasons[0]).toBe("decision-unbound");
 
     const bound = evaluateStageCost({
@@ -81,6 +81,7 @@ describe("ORACLE-P7-GATE-EXIT stage cost branches", () => {
     });
     expect(bound.branch).toBe("over");
     expect(bound.exit_code).toBe(0);
+    expect(bound.decision_ref.ref).toBe("quality/evidence/human-confirmations/p7-over.json");
     expect(bound.decision_ref.window).toEqual({ soft_min: 175, hard_min: 350 });
   });
 
@@ -103,23 +104,33 @@ describe("ORACLE-P7-GATE-EXIT stage cost branches", () => {
     expect([...branches].sort()).toEqual(["between", "over", "under", "unrecorded"]);
   });
 
-  it("does not read a missing budget as under (V6 negative)", () => {
+  it("returns real readings with exit 0 when the Phase card has no budget", () => {
     const cost = evaluateStageCost({ phaseCard: "# no budget", ledger: ledgerOf(), stage: "build-code" });
     expect(cost.branch).toBe("unrecorded");
+    expect(cost.exit_code).toBe(0);
+    expect(cost.budget).toBeNull();
+    expect(cost.reasons).toEqual(["no-budget", "阶段卡缺 acceptance_cost_total 或 phase_budget；成本只作观察记录，不挡收口"]);
+    expect(cost.readings.active_minutes.value).toBe(140);
+    expect(cost.readings.command_calls.value).toBe(42);
+    expect(cost.readings.external_wait.ms).toBe(600_000);
+  });
+
+  it("still fails with exit 1 when both ledger and budget are missing", () => {
+    const cost = evaluateStageCost({ phaseCard: "# no budget", ledger: "", stage: "build-code" });
+    expect(cost.branch).toBe("unrecorded");
     expect(cost.exit_code).toBe(1);
-    expect(cost.reasons[0]).toBe("no-budget");
+    expect(cost.missing.map((entry) => entry.field)).toEqual(expect.arrayContaining(["main-agent-cost.md", "phase_budget"]));
   });
 });
 
-// The step judgment is the real consumer: a stage without its cost ledger must
-// not let the closeout step pass, and the branch must be readable from the same
-// `step_gate` projection the CLI exposes.
+// The step judgment is the real consumer: cost readings stay visible in
+// `step_gate.cost`, and never flip the closeout step to 未留痕.
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { runStageStepsCheck } from "../../tools/cli/check-stage-steps.mjs";
 
-function costFixture(ledger) {
+function costFixture(ledger, card = CARD) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "p7-cost-")));
   const repo = join(root, "repo");
   const task = join(root, "Projects", "controlled", "tasks", "controlled");
@@ -134,7 +145,7 @@ function costFixture(ledger) {
   }
   put(materials, "decision-log.md", "# Controlled\n");
   put(materials, "phases/index.md", "# Index\n| P7 | `phases/P7-gate.md` | `p7` | `x` | `P6` | build-code |\n");
-  put(materials, "phases/P7-gate.md", `# P7\n\n${CARD}`);
+  put(materials, "phases/P7-gate.md", `# P7\n\n${card}`);
   put(task, "task.json", {
     schema_version: "1.0.0", project_name: "controlled", task_id: "controlled",
     baseline_commit: "HEAD", target_repo_root: repo, activation_cohort: "post",
@@ -149,18 +160,34 @@ function costFixture(ledger) {
 }
 
 describe("ORACLE-P7-GATE-EXIT cost wiring at the closeout step", () => {
-  it("marks closeout unattested and names the branch when the ledger is missing (V6-4)", () => {
+  it("exposes unrecorded cost as an observation when the ledger is missing without failing closeout (V6-4)", () => {
     const fixture = costFixture(null);
     try {
       const report = fixture.run();
       expect(report.step_gate).toBeTruthy();
       expect(report.step_gate.cost.branch).toBe("unrecorded");
-      expect(report.step_gate.exit_code).toBe(1);
+      expect(report.step_gate.cost.exit_code).toBe(1);
+      expect(report.step_gate.cost.missing.map((entry) => entry.field)).toContain("main-agent-cost.md");
       const closeout = report.stages.find((stage) => stage.stage === "build-code").steps.find((step) => step.step_slug === "closeout");
-      expect(closeout.judgment).toBe("未留痕");
-      expect(closeout.state).toBe("incomplete");
-      expect(closeout.gap).toContain("阶段成本门未通过");
-      expect(closeout.gap).toContain("unrecorded");
+      expect(closeout.gap).toContain("facts.jsonl#handoff");
+      expect(closeout.gap).not.toContain("阶段成本门未通过");
+      expect(closeout.gap).not.toContain("main-agent-cost.md 不存在");
+    } finally { fixture.cleanup(); }
+  });
+
+  it("keeps closeout free of cost gaps with a real ledger row and a Phase card without budget fields", () => {
+    const fixture = costFixture(ledgerOf(), "# P7 without budget\n");
+    try {
+      const report = fixture.run();
+      expect(report.step_gate.cost.branch).toBe("unrecorded");
+      expect(report.step_gate.cost.exit_code).toBe(0);
+      expect(report.step_gate.cost.budget).toBeNull();
+      expect(report.step_gate.cost.readings.active_minutes.value).toBe(140);
+      expect(report.step_gate.cost.readings.command_calls.value).toBe(42);
+      const closeout = report.stages.find((stage) => stage.stage === "build-code").steps.find((step) => step.step_slug === "closeout");
+      expect(closeout.gap).toContain("facts.jsonl#handoff");
+      expect(closeout.gap).not.toContain("阶段成本门未通过");
+      expect(closeout.gap).not.toContain("no-budget");
     } finally { fixture.cleanup(); }
   });
 
@@ -172,7 +199,7 @@ describe("ORACLE-P7-GATE-EXIT cost wiring at the closeout step", () => {
       expect(report.step_gate.cost.exit_code).toBe(0);
       expect(report.step_gate.cost.readings.external_wait.source).toBe("ledger");
       const closeout = report.stages.find((stage) => stage.stage === "build-code").steps.find((step) => step.step_slug === "closeout");
-      expect(closeout.gap).not.toContain("阶段成本门未通过");
+      expect(closeout.gap ?? "").not.toContain("阶段成本门未通过");
     } finally { fixture.cleanup(); }
   });
 });
