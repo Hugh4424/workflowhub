@@ -715,7 +715,7 @@ function levelAuthority(decision) {
   const body = sectionAfterHeading(decision, '级别与路线');
   if (!body) return { body: null, choices: [], recommendations: [] };
   const lines = outsideFenceLines(body).filter(line => !/^\s*>/.test(line));
-  const choice = /^\s*-?\s*(?:\*\*)?(?:用户选择|真实用户选择|用户已确认级别|确认级别)(?:\*\*)?[:：]\s*(轻档|小改动|普通|复杂|规划|small|normal|complex|planning)/;
+  const choice = /^\s*-?\s*(?:\*\*)?(?:用户选择|真实用户选择|用户已确认级别|确认级别)(?:\*\*)?[:：]\s*(轻档|小改动|普通|复杂|规划|small|normal|complex|planning)\s*(?:$|[（(【\[])/;
   const recommendation = /^\s*-?\s*(?:\*\*)?推荐级别(?:\*\*)?[:：]\s*(轻档|小改动|普通|复杂|规划|small|normal|complex|planning)/;
   const collect = pattern => lines.map(line => ({ line: line.trim(), match: pattern.exec(line) })).filter(item => item.match).map(item => ({ line: item.line, level: LEVEL_NAMES[item.match[1]] }));
   return { body, choices: collect(choice), recommendations: collect(recommendation) };
@@ -1718,11 +1718,11 @@ const DESIGNATED_STEP_SKILLS = new Map([
 // (workflows/<stage>/flows/<level>/steps.json, any level) keeps its own step 9
 // and must not inherit the canonical declaration by stage/step number alone;
 // the guard below keys on the exact canonical source, not on the level name.
-// P2/T003: the root, normal and planning tables each carry one translation step.
+// P2/T003: the three active flow tables (and historical inline root tables, read-only) each carry one translation step.
 // Its missing skill declaration and its missing current read are named separately
-// in both reading modes (whole stage and --card). The light flow, build-plan
-// and every other current step keep the previous report semantics; this map is
-// not a second P3 designated table and does not feed designatedSkillFor.
+// in both reading modes (whole stage and --card). Build-plan and every other
+// current step keep the previous report semantics; this map is not a second P3
+// designated table and does not feed designatedSkillFor.
 const TRANSLATION_STEP_SOURCES = new Map([
   ['workflows/make-decision/steps.json', { step_id: 4, step_slug: 'outline-revision-check' }],
   ['workflows/make-decision/flows/normal/steps.json', { step_id: 4, step_slug: 'module-convergence' }],
@@ -2558,18 +2558,16 @@ function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: ste
 const COMMON_STEP_LEVELS = Object.freeze(['complex', 'small', 'normal', 'planning']);
 const REQUIREMENTS_GATE_COMMON_ID = 'requirements-discovery-gate';
 const REQUIREMENTS_GATE_EVIDENCE = 'decision-log.md#需求发现与交接';
-// P3：四档共用的方案调研出口。它只在 make-decision 根表声明；四档各挂第 3 步
+// P3：三路线共用的方案调研出口。它只在 make-decision 根表声明；各路挂第 3 步
 // 调研步，required=true 且无例外，且必须早于第 4 步拆包入口。
 const SOLUTION_RESEARCH_COMMON_ID = 'solution-research-gate';
 const SOLUTION_RESEARCH_STEP_ID = 3;
 const BREAKDOWN_STEP_ID = 4;
-// 四档首次派逐包作者的步骤：复杂交 decision-maker（第 9 步），普通第 4 步、
-// 小改动与规划第 5 步。派发前读同一张「第 4 步完成卡」。
+// 三路线首次派逐包作者的步骤：普通与小改动第 4 步、规划第 5 步。
 // 首次派包作者的步骤可以是多个真实入口：规划路线第 5 步 approve-outline 是
 // task-maker 的第一次实际内容调用，第 7 步是首个逐包调用；两处都要读同一张
 // 「第 4 步完成卡」，只守第 7 步会漏掉第一次作者派发。
 const DISPATCH_AUTHOR_STEPS = new Map([
-  ['workflows/make-decision/steps.json', [9]],
   ['workflows/make-decision/flows/normal/steps.json', [4]],
   ['workflows/make-decision/flows/small/steps.json', [4]],
   ['workflows/make-decision/flows/planning/steps.json', [5, 7]],
@@ -2585,16 +2583,16 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
       && Object.prototype.hasOwnProperty.call(rootManifest, 'common_steps');
     if (declaredButUnreadable) {
       return { merged: steps, entries: [],
-        gaps: ['共用步骤声明面：common_steps 不是数组；声明面不可读，四档继承结果未判定，不静默回落单档'] };
+        gaps: ['共用步骤声明面：common_steps 不是数组；声明面不可读，三路线继承结果未判定，不静默回落单档'] };
     }
     return { merged: steps, entries: [], gaps: [] };
   }
   if (!declared.length) {
     return { merged: steps, entries: [],
-      gaps: ['共用步骤声明面：common_steps 是空数组；声明面存在但没有条目，四档继承结果未判定'] };
+      gaps: ['共用步骤声明面：common_steps 是空数组；声明面存在但没有条目，三路线继承结果未判定'] };
   }
   const flowKeys = rootManifest?.flows && typeof rootManifest.flows === 'object' ? Object.keys(rootManifest.flows) : [];
-  const supported = COMMON_STEP_LEVELS.filter(name => name === 'complex' || flowKeys.includes(name));
+  const supported = COMMON_STEP_LEVELS.filter(name => flowKeys.includes(name));
   const merged = steps.map(step => ({
     ...step,
     completion_evidence: Array.isArray(step.completion_evidence)
@@ -2643,7 +2641,7 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
       record.excluded = true;
       record.exclusion = { reason: exclusion.reason, owner: exclusion.owner };
       if (commonId === SOLUTION_RESEARCH_COMMON_ID) {
-        gaps.push(`共用步骤 ${commonId}：${level} 档用 excludes 免掉了四档共用出口；该出口 required=true 且无例外，不能以有理由的例外遮住当前需求`);
+        gaps.push(`共用步骤 ${commonId}：${level} 档用 excludes 免掉了三路线共用出口；该出口 required=true 且无例外，不能以有理由的例外遮住当前需求`);
       }
       entries.push(record);
       continue;
@@ -2659,11 +2657,11 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
       entries.push(record);
       continue;
     }
-    // P3：方案调研出口四档各挂一处、required=true、位置在第 3 步调研步，并且
+    // P3：方案调研出口三路线各挂一处、required=true、位置在第 3 步调研步，并且
     // 早于第 4 步拆包入口。挂到存在但过早的步骤（例如第 2 步大纲）不是接通。
     if (commonId === SOLUTION_RESEARCH_COMMON_ID && rootManifest?.stage_slug === 'make-decision') {
       if (entry.required === false) {
-        gaps.push(`共用步骤 ${commonId}：required=false；四档共用出口必须 required=true，不得免做`);
+        gaps.push(`共用步骤 ${commonId}：required=false；三路线共用出口必须 required=true，不得免做`);
       }
       // Compare numeric ids and real positions, not `typeof === 'number'` plus a
       // membership lookup: a string `"3"`, a renamed/renumbered outline step or a
@@ -3088,7 +3086,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   // symlinked path segment. A caller may pass the material root through a
   // platform alias (macOS /tmp -> /private/tmp) or another symlink; canonicalize
   // once here so the route declaration is read from the same real bytes instead
-  // of silently falling back to the complex step table. Unknown/unreadable
+  // of silently dropping a real selection into level-pending. Unknown/unreadable
   // paths stay as-is so the existing named errors still fire.
   const canonicalInputPath = value => {
     if (typeof value !== 'string' || !value) return value;
@@ -3254,11 +3252,12 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       levelValue = choiceLevels[0];
       levelDisplay = `决策日志用户选择：${levelInfo.choices.at(-1).line}（选择原件未核；按该路线取步骤表，完成仍逐步按原件判）`;
     } else {
-      levelValue = (declaredLevel && choiceLevels.length === 0) ? 'complex' : (producerLevel?.value ?? 'complex');
-      levelDisplay = '未读到级别事实，按完整材料检查';
+      levelValue = null;
+      levelUnjudged = '级别未取得：缺档位答复或选择未核实，保持待决，不进入任何路线分支';
+      levelDisplay = levelUnjudged;
     }
   }
-  if (!levelValue && !levelUnjudged) levelValue = 'complex';
+  if (!levelValue && !levelUnjudged) levelUnjudged = '级别未取得：保持待决，不进入任何路线分支';
   if (levelUnjudged) levelDisplay = levelUnjudged;
   const flowSourceFor = name => {
     if (name !== 'make-decision' || !levelValue || levelValue === 'complex') return null;
@@ -3546,15 +3545,15 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         }
       }
     }
-    // P3 — 首次派包作者前的同一第 4 步完成卡。四档的首个包作者步在 card 模式下
+    // P3 — 首次派包作者前的同一第 4 步完成卡。三路线的首个包作者步在 card 模式下
     // 必须先看到本档研究出口的同版认可与成形的拆包产物；缺任一件就不给可派发卡，
-    // 主会话据同一张卡决定是否派发。复杂路线另有 dispatch.mjs 在写 brief 前复读。
+    // 主会话据同一张卡决定是否派发。
     const authorSteps = name === 'make-decision' ? DISPATCH_AUTHOR_STEPS.get(source) : null;
     if (card && Array.isArray(authorSteps) && selectedStep !== undefined && authorSteps.includes(selectedStep)) {
       // P38 — planning's steps 5/7 are its first author dispatches. Judge the
       // material root's ownership first, named against this step, so a wrong
       // root is not reported under the research exit's「方案调研出口」prefix.
-      // Only the planning source changes; normal/small/root steps 4/9 keep the
+      // Only the planning source changes; normal/small step 4 keeps the
       // previous behavior and the research-exit messages keep their old text.
       const planningSource = source === 'workflows/make-decision/flows/planning/steps.json';
       const planningRootGap = planningSource && typeof materialRoot === 'string' && materialRoot

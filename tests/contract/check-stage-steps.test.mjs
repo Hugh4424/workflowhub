@@ -141,12 +141,12 @@ describe('ORACLE-P1-STAGE-STEPS checker', () => {
     expect(checker.runStageStepsCheck, 'report checker public entry is available').toBeTypeOf('function');
     const report = checker.runStageStepsCheck({ taskPath: resolve('/nonexistent/p1-controlled-task'), repoRoot: resolve('.') });
     expect(report.stages.map(row => [row.stage, row.mapping, row.steps.length])).toEqual([
-      ['make-decision', '已配置', 15], ['build-plan', '已配置', 12],
+      ['make-decision', '未配置', 0], ['build-plan', '已配置', 12],
       ['build-code', '已配置', 12],
     ]);
-    expect(report.stages.every(row => row.definition === 'available')).toBe(true);
+    expect(report.stages[0]).toMatchObject({ definition: 'unavailable', steps: [] });
+    expect(report.stages.slice(1).every(row => row.definition === 'available')).toBe(true);
     expect(report.errors.join('\n')).toContain('task.json');
-    expect(report.stages[0].steps[7]).toMatchObject({ judgment: '未留痕' });
   });
 });
 
@@ -205,11 +205,13 @@ function convergenceFixture(check) {
   const task = join(root, 'task'), materials = join(root, 'materials');
   const ref = 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md';
   const put = (base, name, value) => { const path = join(base, name); mkdirSync(dirnameOf(path), { recursive: true }); writeFileSync(path, value); };
-  const decision = '# Controlled\n## 级别与路线\n- 推荐级别：复杂\n' + firstDecision + secondDecision + `清单：\`${ref}\`\n`;
+  const decision = '# Controlled\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n' + firstDecision + secondDecision + `清单：\`${ref}\`\n`;
   const invoke = (expectedStatus = 1) => { ensureFiveMaterial(task, ref); const result = spawnSync(process.execPath, [entry, `--task-path=${task}`, `--material-root=${materials}`, `--repo-root=${resolve('.')}`, '--json'], { encoding: 'utf8' }); expect(result.status).toBe(expectedStatus); return JSON.parse(result.stdout); };
   try {
     put(task, 'task.json', JSON.stringify({ schema_version:'1.0.0', task_id:'controlled', target_repo_root:resolve('.'), baseline_commit:'HEAD', activation_cohort:'post' }));
     put(task, 'facts.jsonl', ''); put(materials, 'phases/index.md', '# Index\n');
+    put(task, 'quality/evidence/choice.md', '普通\n');
+    put(task, 'quality/evidence/choice.md', '普通\n');
     put(materials, 'decision-log.md', decision); put(task, ref, validOne + validTwo);
     put(task, 'quality/evidence/decision-log-refs/controlled-module-details.md', detailsBody);
     check({ task, materials, ref, decision, put, invoke });
@@ -465,11 +467,12 @@ describe('ten-column status table names unconverged packages', () => {
     const task = join(root, 'task'), materials = join(root, 'materials');
     const ref = 'quality/evidence/decision-log-refs/controlled-convergence-checklist.md';
     const put = (base, name, value) => { const path = join(base, name); mkdirSync(dirnameOf(path), { recursive: true }); writeFileSync(path, value); };
-    const decision = '# Controlled\n## 级别与路线\n- 推荐级别：复杂\n' + firstDecision + secondDecision + `清单：\`${ref}\`\n`;
+    const decision = '# Controlled\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n' + firstDecision + secondDecision + `清单：\`${ref}\`\n`;
     const invoke = json => { ensureFiveMaterial(task, ref, { coldRead: false }); return spawnSync(process.execPath, [entry, `--task-path=${task}`, `--material-root=${materials}`, `--repo-root=${resolve('.')}`, ...(json ? ['--json'] : [])], { encoding: 'utf8' }); };
     try {
       put(task, 'task.json', JSON.stringify({ schema_version:'1.0.0', task_id:'controlled', target_repo_root:resolve('.'), baseline_commit:'HEAD', activation_cohort:'post' }));
       put(task, 'facts.jsonl', ''); put(materials, 'phases/index.md', '# Index\n');
+      put(task, 'quality/evidence/choice.md', '普通\n');
       put(materials, 'decision-log.md', decision);
       put(task, 'quality/evidence/decision-log-refs/controlled-module-details.md', detailsBody);
       coldFixtureFiles(put, task);
@@ -614,11 +617,12 @@ describe('method-shape cold read is accepted without inventing a third shape', (
     const header = '| 包 | 目标 | 边界 | 方案与取舍 | 验收 | 风险 | 依赖 | 消费者 | 未决/无 | 状态 | 目标与成功意图 | 范围与旅程 | 数据与状态 | 成功失败验收 | 约束非目标与风险 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n';
     const withStatus = (line, state) => line.replace('| 已收敛 |\n', `| ${state} | 已答 | 已答 | 已答 | 已答 | 已答 |\n`);
     const put = (base, name, value) => { const path = join(base, name); mkdirSync(dirnameOf(path), { recursive: true }); writeFileSync(path, value); };
-    const decision = '# Controlled\n## 级别与路线\n- 推荐级别：复杂\n' + firstDecision + secondDecision + `清单：\`${ref}\`\n`;
+    const decision = '# Controlled\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n' + firstDecision + secondDecision + `清单：\`${ref}\`\n`;
     const invoke = json => { ensureFiveMaterial(task, ref, { coldRead: false }); return spawnSync(process.execPath, [entry, `--task-path=${task}`, `--material-root=${materials}`, `--repo-root=${resolve('.')}`, ...(json ? ['--json'] : [])], { encoding: 'utf8' }); };
     try {
       put(task, 'task.json', JSON.stringify({ schema_version:'1.0.0', task_id:'controlled', target_repo_root:resolve('.'), baseline_commit:'HEAD', activation_cohort:'post' }));
       put(task, 'facts.jsonl', ''); put(materials, 'phases/index.md', '# Index\n');
+      put(task, 'quality/evidence/choice.md', '普通\n');
       put(materials, 'decision-log.md', decision);
       put(task, 'quality/evidence/decision-log-refs/controlled-module-details.md', detailsBody);
       put(task, COLD_CARDS, ['1', '2'].map(cardSection).join('\n'));
@@ -776,7 +780,7 @@ describe('current-shape 工作包 N / 决定 N mapping', () => {
   function currentShapeFixture(check) {
     return convergenceFixture(({ task, materials, ref, put, invoke }) => {
       const mapping = '## 旧编号对照\n| 正文编号 | 旧编号 | 说明 |\n| --- | --- | --- |\n| 工作包 1 | WP1 | controlled |\n| 决定 1 | D-001 | controlled |\n';
-      const decision = `# Controlled\n- 推荐级别：复杂\n### 工作包 1：controlled\n- **要交付什么**：受控结果；消费者是 controlled consumer。\n#### 决定 1：controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n${mapping}\n清单：\`${ref}\`\n`;
+      const decision = `# Controlled\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n### 工作包 1：controlled\n- **要交付什么**：受控结果；消费者是 controlled consumer。\n#### 决定 1：controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n${mapping}\n清单：\`${ref}\`\n`;
       put(materials, 'decision-log.md', decision);
       const row = validOne.replaceAll('D-001', '决定 1');
       check({ task, materials, ref, put, invoke, decision, row });
@@ -834,11 +838,11 @@ describe('WPn package table behavior', () => {
       ['1 controlled', '已收敛', Array(8).fill(true)],
       ['2 second', '已收敛', Array(8).fill(true)],
     ]);
-    expect(report.level).toBe('- 推荐级别：复杂');
+    expect(report.level).toBe('- 用户选择：普通');
     expect(report.errors).toEqual([]);
   }));
   it('reads the hyphenated WP-n heading form', () => convergenceFixture(({ task, materials, ref, put, invoke }) => {
-    const decision = `# Controlled\n- 推荐级别：复杂\n#### WP-3 — controlled\n- **结果与消费者**：受控结果；消费者是 controlled consumer。\n#### D-001 — controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n清单：\`${ref}\`\n`;
+    const decision = `# Controlled\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n#### WP-3 — controlled\n- **结果与消费者**：受控结果；消费者是 controlled consumer。\n#### D-001 — controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n清单：\`${ref}\`\n`;
     put(materials, 'decision-log.md', decision);
     put(task, ref, validOne.replace('| 1 controlled |', '| 3 controlled |'));
     const report = invoke(1);
@@ -850,7 +854,7 @@ describe('WPn package table behavior', () => {
 describe('Chinese-numbered 工作包 package table', () => {
   function chinesePackageFixture(heading, row, check) {
     return convergenceFixture(({ task, materials, ref, put, invoke }) => {
-      const decision = `# Controlled\n- 推荐级别：复杂\n${heading}\n- **要交付什么**：受控结果；消费者是 controlled consumer。\n#### D-001 — controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n清单：\`${ref}\`\n`;
+      const decision = `# Controlled\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n${heading}\n- **要交付什么**：受控结果；消费者是 controlled consumer。\n#### D-001 — controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n清单：\`${ref}\`\n`;
       put(materials, 'decision-log.md', decision);
       put(task, ref, row);
       check({ task, materials, ref, put, invoke, decision });
@@ -877,7 +881,7 @@ describe('Chinese-numbered 工作包 package table', () => {
     expect(report.modules.map(module => module.fields.map(field => field.present))).toEqual([Array(8).fill(true)]);
   }));
   it('mixes WPn and Chinese headings without double counting', () => convergenceFixture(({ task, materials, ref, put, invoke }) => {
-    const decision = `# Controlled\n- 推荐级别：复杂\n#### WP1 — controlled\n- **结果与消费者**：受控结果；消费者是 controlled consumer。\n#### D-001 — controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n### 工作包 2 — second\n- **结果与消费者**：受控第二结果；消费者是 WP1。\n#### D-002 — second decision\n- **做什么**：准备第二输入。\n- **不做什么**：不变更第一输入。\n- **风险**：输入缺失。\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n清单：\`${ref}\`\n`;
+    const decision = `# Controlled\n## 级别与路线\n- 用户选择：普通\n- 原 ref：quality/evidence/choice.md\n#### WP1 — controlled\n- **结果与消费者**：受控结果；消费者是 controlled consumer。\n#### D-001 — controlled decision\n- **做什么**：读取受控原件并报告缺口。\n- **不做什么**：不写运行时。\n- **风险**：缺证据误报。\n| AC-01 | 受控结果可回读 | 目标内容明确 |\n| OI-001 | 待独立核对 | owner：受控维护者 |\n### 工作包 2 — second\n- **结果与消费者**：受控第二结果；消费者是 WP1。\n#### D-002 — second decision\n- **做什么**：准备第二输入。\n- **不做什么**：不变更第一输入。\n- **风险**：输入缺失。\n细化：\`quality/evidence/decision-log-refs/controlled-module-details.md\`\n清单：\`${ref}\`\n`;
     put(materials, 'decision-log.md', decision);
     put(task, ref, validOne + validTwo);
     const report = invoke(1);
@@ -926,7 +930,11 @@ describe('declared originals are trace only', () => {
       put(repo, 'workflows/make-decision/steps.json', { schema_version: '2.0.0', stage_slug: 'make-decision', steps: [{ step_id: 1, step_slug: 'case-step', method_anchor: '方法', requires_user_reply: false, observable_result: 'Controlled. 判定消费：workflows/make-decision/SKILL.md#方法；原件：controlled original', completion_evidence: evidence }] });
       put(task, 'task.json', { schema_version: '1.0.0', task_id: 'trace-case', baseline_commit: 'HEAD', target_repo_root: repo, activation_cohort: 'post' });
       put(task, 'facts.jsonl', facts);
-      put(materials, 'decision-log.md', material);
+      put(task, 'quality/evidence/choice.md', '复杂\n');
+      const withChoice = /用户选择|真实用户选择|确认级别/.test(material) ? material
+        : /## 级别与路线/.test(material) ? material.replace(/(## 级别与路线[^\n]*\n)/, '$1- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n')
+          : `${material}\n## 级别与路线\n- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n`;
+      put(materials, 'decision-log.md', withChoice);
       put(materials, 'step-consumer-design.md', '| [controlled](../../workflows/make-decision/steps.json#L1) `case-step` | observation | human | owner |');
       for (const [path, value] of files) put(task, path, value);
       const report = checker.runStageStepsCheck({ taskPath: task, materialRoot: materials, repoRoot: repo, stage: 'make-decision' });
@@ -941,10 +949,10 @@ describe('declared originals are trace only', () => {
     expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线\n真实记录。\n' })).toMatchObject({ judgment: '已留痕', state: 'unavailable' });
   });
   it('a self-report without the declared original is 未留痕', () => {
-    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n本步已完成。\n', facts: JSON.stringify({ record_kind: 'stage', task_id: 'trace-case', stage: 'make-decision', source: 'self report', note: '已完成' }) + '\n' })).toMatchObject({ judgment: '未留痕' });
+    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#受控步骤记录' }, facts], material: '# C\n本步已完成。\n', facts: JSON.stringify({ record_kind: 'stage', task_id: 'trace-case', stage: 'make-decision', source: 'self report', note: '已完成' }) + '\n' })).toMatchObject({ judgment: '未留痕' });
   });
   it('an empty-shell section is 未留痕', () => {
-    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线\n   \n' })).toMatchObject({ judgment: '未留痕' });
+    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#受控步骤记录' }, facts], material: '# C\n## 受控步骤记录\n   \n' })).toMatchObject({ judgment: '未留痕' });
   });
   it('an unrelated research file is trace only', () => {
     expect(traceCase({ evidence: [{ kind: 'research_report', uri_or_path: 'quality/evidence/research/other-topic.json' }, facts], files: [['quality/evidence/research/other-topic.json', { topic: 'unrelated' }]] })).toMatchObject({ judgment: '已留痕', state: 'unavailable' });
@@ -969,7 +977,11 @@ describe('declared originals are trace only', () => {
       put(repo, 'workflows/build-code/steps.json', manifest('build-code', 'first'));
       put(task, 'task.json', { schema_version: '1.0.0', task_id: 'scope-case', baseline_commit: 'HEAD', target_repo_root: repo, activation_cohort: 'post' });
       put(task, 'facts.jsonl', '');
-      put(materials, 'decision-log.md', material);
+      put(task, 'quality/evidence/choice.md', '复杂\n');
+      const withChoice = /用户选择|真实用户选择|确认级别/.test(material) ? material
+        : /## 级别与路线/.test(material) ? material.replace(/(## 级别与路线[^\n]*\n)/, '$1- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n')
+          : `${material}\n## 级别与路线\n- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n`;
+      put(materials, 'decision-log.md', withChoice);
       put(materials, 'step-consumer-design.md', '| [make](x) `case-step` | observation | human | owner |\n| [build](x) `first` | observation | human | owner |\n');
       return checker.runStageStepsCheck({ taskPath: task, materialRoot: materials, repoRoot: repo });
     } finally { rmSync(root, { recursive: true, force: true }); }
@@ -1027,14 +1039,14 @@ describe('declared originals are trace only', () => {
     const report = levelCase('# C\n## 1. 入口\n### 级别与路线\n- 推荐级别：小改动\n');
     expect(report.stages[0].source).toContain('/flows/small/');
   });
-  it('keeps the complex fallback when no level is recorded', () => {
+  it('stays pending without loading any route table when no level is recorded', () => {
     const report = levelCase('# C\n');
-    expect(report.stages[0].source).toBe('workflows/make-decision/steps.json');
-    expect(report.level).toContain('未读到级别事实');
+    expect(report.stages[0]).toMatchObject({ definition: 'unavailable', steps: [] });
+    expect(report.level).toMatch(/待决|未取得/);
   });
   it('does not treat a 级别与路线历史 heading as the current section', () => {
     const report = levelCase('# C\n## 级别与路线历史\n- 推荐级别：轻档\n');
-    expect(report.stages[0].source).toBe('workflows/make-decision/steps.json');
+    expect(report.stages[0]).toMatchObject({ definition: 'unavailable', steps: [] });
   });
   it('reports conflicting user choices as unjudged', () => {
     const report = levelCase('# C\n## 级别与路线\n- 推荐级别：复杂\n- 用户选择：轻档\n- 用户选择：复杂\n');
@@ -1087,7 +1099,8 @@ describe('declared originals are trace only', () => {
       put(task, 'task.json', { schema_version: '1.0.0', task_id: 'shared-case', baseline_commit: 'HEAD', target_repo_root: repo, activation_cohort: 'post' });
       put(task, 'facts.jsonl', '');
       put(task, 'quality/reviews/one.json', { stage: 'make-decision', status: 'available' });
-      put(materials, 'decision-log.md', '# C\n## 级别与路线\n- 推荐级别：复杂\n');
+      put(task, 'quality/evidence/choice.md', '复杂\n');
+      put(materials, 'decision-log.md', '# C\n## 级别与路线\n- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n');
       put(materials, 'step-consumer-design.md', '| [x](x) `first` | observation | human | owner |\n| [x](x) `second` | observation | human | owner |\n');
       return checker.runStageStepsCheck({ taskPath: task, materialRoot: materials, repoRoot: repo, stage: 'make-decision' }).stages[0].steps;
     } finally { rmSync(root, { recursive: true, force: true }); }
@@ -1123,10 +1136,10 @@ describe('declared originals are trace only', () => {
     expect(row.evidence[0].reason).toContain('目录仅作导航');
   });
   it('a historical-looking heading is not the declared section', () => {
-    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线历史\n旧方向\n' })).toMatchObject({ judgment: '未留痕' });
-    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线（历史）\n旧方向\n' })).toMatchObject({ judgment: '未留痕' });
-    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线：走哪条路线？\n真实记录。\n' })).toMatchObject({ judgment: '已留痕' });
-    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 1. 入口\n### 级别与路线\n真实记录。\n' })).toMatchObject({ judgment: '已留痕' });
+    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#受控步骤记录' }, facts], material: '# C\n## 受控步骤记录历史\n旧方向\n' })).toMatchObject({ judgment: '未留痕' });
+    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#受控步骤记录' }, facts], material: '# C\n## 受控步骤记录（历史）\n旧方向\n' })).toMatchObject({ judgment: '未留痕' });
+    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#受控步骤记录' }, facts], material: '# C\n## 受控步骤记录：走哪条路线？\n真实记录。\n' })).toMatchObject({ judgment: '已留痕' });
+    expect(traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#受控步骤记录' }, facts], material: '# C\n## 1. 入口\n### 受控步骤记录\n真实记录。\n' })).toMatchObject({ judgment: '已留痕' });
   });
   it('only the existing producer with the current skill read can establish completion', () => {
     const row = traceCase({ evidence: [{ kind: 'decision_log_section', uri_or_path: 'decision-log.md#级别与路线' }, facts], material: '# C\n## 级别与路线\n真实记录。\n', files: [['quality/evidence/case.json', human]], facts: humanFacts });
@@ -1239,9 +1252,12 @@ function p1CurrentCardFixture({ singleStep = false } = {}) {
     put(repo, `workflows/${stage}/SKILL.md`, readFileSync(resolve(`workflows/${stage}/SKILL.md`), 'utf8'));
     const stepsText = readFileSync(resolve(`workflows/${stage}/steps.json`), 'utf8');
     put(repo, `workflows/${stage}/steps.json`, stepsText);
+    const flowStepsText = stage === 'make-decision' ? readFileSync(resolve('workflows/make-decision/flows/normal/steps.json'), 'utf8') : null;
+    if (flowStepsText) put(repo, 'workflows/make-decision/flows/normal/steps.json', flowStepsText);
+    put(repo, 'workflows/make-decision/flows/normal/SKILL.md', readFileSync(resolve('workflows/make-decision/flows/normal/SKILL.md'), 'utf8'));
     // 夹具服从真实声明面：steps.json 里声明过的技能文件也复制进来，
     // 否则挂载后「技能文件不存在」会让本夹具假红。
-    for (const step of JSON.parse(stepsText).steps) {
+    for (const step of JSON.parse(flowStepsText ?? stepsText).steps) {
       for (const ref of [step.skill, ...(step.method_refs ?? [])]) {
         const file = typeof ref === 'string' ? ref.split('#')[0] : ref?.file;
         if (file) put(repo, file, readFileSync(resolve(file), 'utf8'));
@@ -1269,14 +1285,16 @@ function p1CurrentCardFixture({ singleStep = false } = {}) {
   // TCR-P4-T005 (F2): the single step declares this original; write it so the
   // declaration face is satisfied and these oracles keep testing identity/capture.
   put(task, 'quality/evidence/steps/current.json', { task_id: 'card-case', step_slug: 'current-step', phase: 'P1', observation: 'Controlled declared original.' });
-  put(materials, 'decision-log.md', '# Controlled\n## 级别与路线\n- 推荐级别：复杂\n');
+  put(task, 'quality/evidence/choice.md', singleStep ? '复杂\n' : '普通\n');
+  put(materials, 'decision-log.md', `# Controlled\n## 级别与路线\n- 用户选择：${singleStep ? '复杂' : '普通'}\n- 原 ref：quality/evidence/choice.md\n`);
   put(materials, 'spec.md', '# Controlled current specification\n');
   put(materials, 'phases/index.md', '# Pure pointer index\n## Execution Index\n| 阶段 | 权威引用 |\n| --- | --- |\n| `P1` | `phases/P1-controlled.md` |\n');
   put(materials, 'phases/P1-controlled.md', '# Phase P1\n## L1\n### T001\nControlled current task.\n');
   const mappings = [];
   for (const stage of stages) {
-    const manifest = JSON.parse(readFileSync(join(repo, `workflows/${stage}/steps.json`), 'utf8'));
-    for (const step of manifest.steps) mappings.push(`| [controlled](../../workflows/${stage}/steps.json#L1) \`${step.step_slug}\` | observation | human | owner |`);
+    const flow = stage === 'make-decision' && !singleStep ? '/flows/normal' : '';
+    const manifest = JSON.parse(readFileSync(join(repo, `workflows/${stage}${flow}/steps.json`), 'utf8'));
+    for (const step of manifest.steps) mappings.push(`| [controlled](../../workflows/${stage}${flow}/steps.json#L1) \`${step.step_slug}\` | observation | human | owner |`);
   }
   put(materials, 'step-consumer-design.md', mappings.join('\n'));
   // TCR-P1-001: enrich only fixture prerequisites. A successful skip now has
@@ -1302,9 +1320,9 @@ function p1CurrentCardFixture({ singleStep = false } = {}) {
 
 describe('ORACLE-P1-CARD current step public CLI contract', () => {
   it.each([
-    [5, 'outline-talk', true],
-    [6, 'adversarial-direction-check', false],
-    [8, 'module-breadth-confirm', true],
+    [5, 'write-light-materials', false],
+    [6, 'detail-review', false],
+    [7, 'approve-solution', true],
   ])('make-decision step %i projects only itself and prerequisites, with an executable card', (stepId, slug, needsReply) => {
     const fixture = p1CurrentCardFixture();
     try {
@@ -1390,15 +1408,15 @@ describe('ORACLE-P1-CARD current step public CLI contract', () => {
       ]);
       expect(skipped.status).not.toBe(0);
       expect(skipped.report.card.step_id).toBe(5);
-      expect(skipped.report.skip_next).toEqual({ step_id: 6, step_slug: 'adversarial-direction-check' });
+      expect(skipped.report.skip_next).toEqual({ step_id: 6, step_slug: 'detail-review' });
       expect(skipped.report.skip_gap).toMatchObject({
-        stage: 'make-decision', step_id: 5, step_slug: 'outline-talk', reason, owner, recovery, phase: 'P1',
+        stage: 'make-decision', step_id: 5, step_slug: 'write-light-materials', reason, owner, recovery, phase: 'P1',
       });
       const ref = skipped.report.skip_gap.evidence_ref;
       expect(ref).toMatch(/^quality\/evidence\//);
       const saved = JSON.parse(readFileSync(join(fixture.task, ref), 'utf8'));
       expect(saved).toMatchObject({
-        task_id: 'card-case', stage: 'make-decision', step_id: 5, step_slug: 'outline-talk',
+        task_id: 'card-case', stage: 'make-decision', step_id: 5, step_slug: 'write-light-materials',
         reason, owner, recovery, phase: 'P1',
       });
       expect(saved.created_at).toEqual(expect.any(String));
@@ -1422,10 +1440,13 @@ describe('ORACLE-P1-BASELINE material simplification and reading baseline', () =
   it('removes the duplicate make-decision observable-result table while retaining steps.json as authority', () => {
     const skill = readFileSync(resolve('workflows/make-decision/SKILL.md'), 'utf8');
     const manifest = JSON.parse(readFileSync(resolve('workflows/make-decision/steps.json'), 'utf8'));
-    expect(manifest.steps).toHaveLength(15);
+    expect(manifest.steps).toBeUndefined();
     expect(skill).not.toContain('可核运行清单：以下15行投影本阶段步骤表');
     expect(skill).not.toContain('| step_slug | 完成判据（observable_result） |');
-    for (const step of manifest.steps) expect(skill).not.toContain(`| \`${step.step_slug}\` |`);
+    for (const level of ['small', 'normal', 'planning']) {
+      const flow = JSON.parse(readFileSync(resolve(`workflows/make-decision/flows/${level}/steps.json`), 'utf8'));
+      for (const step of flow.steps) expect(skill).not.toContain(`| \`${step.step_slug}\` |`);
+    }
   });
 
   it('binds each of the seven build-code fact steps to named step-specific originals, never facts-only or generic directories', () => {
@@ -1494,7 +1515,8 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
       criteria_ref: 'workflows/make-decision/SKILL.md#方法', conclusion: 'completed', limits: [],
       created_at: '2026-02-01T00:00:00.000Z' };
     f.put(f.repo, 'workflows/make-decision/SKILL.md', '# Controlled\n## 方法\nOwned observation.\n');
-    f.put(f.materials, 'decision-log.md', '# Controlled\n## 级别与路线\n- 推荐级别：复杂\n' + (invalidated ? '- 失效步骤：current-step；阶段：make-decision\n' : ''));
+    f.put(f.task, 'quality/evidence/choice.md', '复杂\n');
+    f.put(f.materials, 'decision-log.md', '# Controlled\n## 级别与路线\n- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n' + (invalidated ? '- 失效步骤：current-step；阶段：make-decision\n' : ''));
     f.put(f.materials, 'step-consumer-design.md', '| [controlled](../../workflows/make-decision/steps.json#L1) `current-step` | observation | human | owner |');
     f.put(f.task, ref, human);
     f.put(f.task, 'facts.jsonl', [f.cursor, { record_kind: 'stage', task_id: 'card-case', stage: 'make-decision', source: 'controlled',
@@ -1613,7 +1635,7 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
       expect(result.status).not.toBe(0);
       expect(result.report.skip_gap).toMatchObject({ commit: f.head, step_id: 5 });
       expect(result.report.card.step_id).toBe(5);
-      expect(result.report.skip_next).toEqual({ step_id: 6, step_slug: 'adversarial-direction-check' });
+      expect(result.report.skip_next).toEqual({ step_id: 6, step_slug: 'detail-review' });
     } finally { rmSync(f.root, { recursive: true, force: true }); }
   });
   it('real step6 does not accept an unrelated old original in a generic directory', () => {
@@ -1630,7 +1652,7 @@ describe('ORACLE-P1-CARD TCR-P1-001 current originals and unresolved gaps', () =
     try {
       const { openTask } = await import('../../runtime/task/task-handle.mjs');
       const task = openTask(f.task, { projectName: 'controlled', taskId: 'card-case' });
-      const source = 'workflows/make-decision/steps.json', step_slug = 'adversarial-direction-check';
+      const source = 'workflows/make-decision/flows/normal/steps.json', step_slug = 'detail-review';
       const original = { task_id: 'card-case', source, step_slug, phase: 'P1', observation: 'Current step6 named controlled observation.' };
       const path = await task.appendRecord({ dir: 'quality/evidence', slug: 'step6-observation', ext: 'json', bytes: JSON.stringify(original) });
       const ref = path.slice(f.task.length + 1);
@@ -1703,16 +1725,18 @@ describe('ORACLE-P1-BASELINE TCR-P1-001 actual current reading denominator', () 
     } finally { rmSync(f.root, { recursive: true, force: true }); }
   });
 
-  it.each([5, 6, 8])('measures actual step%i method sections and marks unobserved duration explicitly', stepId => {
+  it.each([6, 8, 9])('measures actual step%i method sections and marks unobserved duration explicitly', stepId => {
     const f = p1CurrentCardFixture();
     try {
       const inputs = new Map([
-        [5, '5. <a id="step-outline-talk"></a>Read the fifth controlled input.'],
-        [6, '6. <a id="step-adversarial-direction-check"></a>Read the sixth controlled input.'],
-        [8, '8. <a id="step-module-breadth-confirm"></a>Read the eighth controlled input.'],
+        [6, '6. <a id="step-detail-review"></a>Read the sixth controlled input.'],
+        [8, '8. <a id="step-spec-analyze-consistency"></a>Read the eighth controlled input.'],
+        [9, '9. <a id="step-reflect-and-handoff"></a>Read the ninth controlled input.'],
       ]);
-      const step = JSON.parse(readFileSync(join(f.repo, 'workflows/make-decision/steps.json'), 'utf8')).steps.find(row => row.step_id === stepId);
-      const methodFile = (typeof step.skill === 'string' ? step.skill.split('#')[0] : step.skill?.file) ?? 'workflows/make-decision/SKILL.md';
+      const flowSource = 'workflows/make-decision/flows/normal/steps.json';
+      const step = JSON.parse(readFileSync(join(f.repo, flowSource), 'utf8')).steps.find(row => row.step_id === stepId);
+      expect(step.skill).toBeUndefined();
+      const methodFile = 'workflows/make-decision/flows/normal/SKILL.md';
       f.put(f.repo, methodFile, '# Controlled reader\n## 方法\n' + [...inputs.values()].join('\n') + '\n## End\n');
       const result = f.invoke(['--stage=make-decision', `--step=${stepId}`, '--card', '--phase=P1']);
       const baseline = result.report.card.reading_baseline;
@@ -1723,7 +1747,7 @@ describe('ORACLE-P1-BASELINE TCR-P1-001 actual current reading denominator', () 
       const method = baseline.paths.find(item => item.ref.includes('SKILL.md#'));
       expect(method).toMatchObject({ observed: true, bytes: expect.any(Number) });
       expect(method.bytes).toBe(Buffer.byteLength(inputs.get(stepId)));
-      expect(baseline.bytes).toBe(Buffer.byteLength(inputs.get(stepId)) + Buffer.byteLength(readFileSync(join(f.repo, 'workflows/make-decision/steps.json'))));
+      expect(baseline.bytes).toBe(Buffer.byteLength(inputs.get(stepId)) + Buffer.byteLength(readFileSync(join(f.repo, flowSource))));
       expect(method.file_bytes).toBe(readFileSync(join(f.repo, methodFile)).length);
       expect(method.bytes).toBeLessThan(method.file_bytes);
       expect(baseline.phase_duration).toMatchObject({ value: null, reason: expect.any(String) });
@@ -2347,8 +2371,9 @@ describe('P1 same-package five originals through the real CLI', () => {
     put(task, 'task.json', JSON.stringify({ schema_version: '1.0.0', task_id: 'same-package', baseline_commit: 'HEAD', target_repo_root: resolve('.'), activation_cohort: 'post' }));
     put(task, 'facts.jsonl', '');
     put(materials, 'phases/index.md', '# Index\n');
+    put(task, 'quality/evidence/choice.md', '普通\n');
     put(materials, 'decision-log.md', [
-      '# Controlled', '## 级别与路线', '- 推荐级别：复杂',
+      '# Controlled', '## 级别与路线', '- 用户选择：普通', '- 原 ref：quality/evidence/choice.md',
       '#### WP1 — controlled', '- **结果与消费者**：受控；消费者是 consumer。',
       '#### D-001 — controlled', '- **做什么**：读。', '- **不做什么**：不写。', '- **风险**：误。',
       '| AC-01 | 受控 | 明确 |', '| OI-001 | 待核 | owner：controlled |',
@@ -2638,7 +2663,8 @@ describe('invalidated line fields — archived line, new responsibility fields a
       }
       put(task, 'task.json', { schema_version: '1.0.0', task_id: 'invalidated-fields-case', baseline_commit: 'HEAD', target_repo_root: repo, activation_cohort: 'post' });
       put(task, 'facts.jsonl', '');
-      put(materials, 'decision-log.md', '# C\n## 级别与路线\n- 推荐级别：复杂\n' + line + '\n');
+      put(task, 'quality/evidence/choice.md', '复杂\n');
+      put(materials, 'decision-log.md', '# C\n## 级别与路线\n- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n' + line + '\n');
       put(materials, 'step-consumer-design.md', Object.entries(counts).flatMap(([stage, count]) =>
         Array.from({ length: count }, (_, index) => `| [${stage}](x) \`${slugOf(stage, index)}\` | observation | human | owner |`)).join('\n') + '\n');
       return checker.runStageStepsCheck({ taskPath: task, materialRoot: materials, repoRoot: repo });
@@ -2741,7 +2767,8 @@ describe('CLI space-separated flags — gate commands are not silently ignored',
     }
     put(task, 'task.json', { schema_version: '1.0.0', task_id: 'cli-space-flags-case', baseline_commit: 'HEAD', target_repo_root: repo, activation_cohort: 'post' });
     put(task, 'facts.jsonl', '');
-    put(materials, 'decision-log.md', '# C\n## 级别与路线\n- 推荐级别：复杂\n' + line + '\n');
+    put(task, 'quality/evidence/choice.md', '复杂\n');
+    put(materials, 'decision-log.md', '# C\n## 级别与路线\n- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n' + line + '\n');
     put(materials, 'step-consumer-design.md', Object.entries(counts).flatMap(([stage, count]) =>
       Array.from({ length: count }, (_, index) => `| [${stage}](x) \`${slugOf(stage, index)}\` | observation | human | owner |`)).join('\n') + '\n');
     return { root, repo, task, materials };
@@ -2971,7 +2998,8 @@ function p3BreakdownFixture({ intent = P3_INTENT, coverage = P3_COVERAGE, cards 
   put(task, 'quality/evidence/research/controlled-research.md', '# 受控研究\n\n## 候选与取舍\n\n两个方向不同的做法与代价。\n');
   put(task, 'quality/evidence/decision-log-refs/controlled-display.md', '# 受控草图展示（v1）\n\n把产物落盘并由检查器读回。\n');
   put(task, 'quality/evidence/decision-log-refs/controlled-reply.md', '# 受控用户原答（v1）\n\n认可当稿：按落盘方案做。\n');
-  put(materials, 'decision-log.md', decision);
+  put(task, 'quality/evidence/choice.md', '复杂\n');
+  put(materials, 'decision-log.md', decision.replace('- 推荐级别：复杂', '- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md'));
   for (const args of [['init', '-q'], ['add', '.'], ['-c', 'user.name=Controlled fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '-qm', 'Controlled P3 breakdown materials']]) {
     const git = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
     if (git.status !== 0) throw Error(`fixture git setup failed: ${git.stderr}`);
