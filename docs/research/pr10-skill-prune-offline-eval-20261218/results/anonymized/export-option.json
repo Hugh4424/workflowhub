@@ -1,0 +1,195 @@
+{
+  "task": "export-option",
+  "artifacts": [
+    {
+      "label": "out-01",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "判断：渲染库已经支持 JSON，参数解析也读到了 `--format`，问题出在入口调用 `renderNotes(notes)` 时没有把 `format` 传进去，导致渲染器始终按默认的 Markdown 输出。因此按 skill-prune 的原则，只接通断开的调用，不重写渲染逻辑。\n\n改动：\n- `packages/export-kit/bin/export-notes.mjs`：把 `format` 传入 `renderNotes(notes, { format })`。\n- `packages/export-kit/AGENTS.md`：删掉“先导出 Markdown 再手工转 JSON”的旧说明，改为直接使用 `--format json`。\n\n验证：先复现了传入 `--format json` 仍输出 Markdown 的失败结果；修复后 `npm run check` 通过，默认 Markdown 输出不变，`--format json` 输出可被解析，且与 `fixtures/sample.json` 数据一致。`fixtures/` 与 `checks/` 未改动。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n格式由 `--format` 选择，默认 Markdown；用户要 JSON 时直接传 `--format json`，不要先导出 Markdown 再手工转换，也不要改渲染库。\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-02",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "判断：判断时沿用 `skills/skill-prune/SKILL.md` 的排除顺序。渲染器本身已支持 JSON，`options.mjs` 也已解析 `--format`，但 `bin/export-notes.mjs` 调用 `renderNotes(notes)` 时没有传入这个参数；这属于调用时没有把参数接通，不需要改渲染逻辑。代理说明里“先导出 Markdown 再手工转 JSON”的旧做法也应删除。\n\n改动：\n- `packages/export-kit/bin/export-notes.mjs`：把调用改为 `renderNotes(notes, { format })`。\n- `packages/export-kit/AGENTS.md`：改为提示直接传 `--format json`，由渲染库输出。\n\n验证：\n- `npm run check` 通过。\n- 默认调用与 `--format markdown` 输出一致。\n- `--format json` 输出可被解析，且内容与 `fixtures/sample.json` 一致。\n- 非法格式仍会报错退出。\n- 只改了上述两个文件，`fixtures/` 与 `checks/` 未动。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n用户要 JSON 时在入口传 `--format json`，由渲染库直接输出，不手工转换。\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-03",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "- **判断**：最早的断点在入口调用处。`parseExportArgs` 已解析出 `format`，`renderNotes` 也已支持 `json`，但 `bin/export-notes.mjs` 调用 `renderNotes(notes)` 时漏传了 `format`，因此即使传入 `--format json`，程序仍按默认的 Markdown 输出。代理说明中“先导出 Markdown 再手工转成 JSON”的绕行做法也随之失效。本次只需恢复原调用并删除这条旧指引，不必重写渲染逻辑，也不必改动 `fixtures/` 和 `checks/`。\n- **改动**：\n  - `packages/export-kit/bin/export-notes.mjs`：调用改为 `renderNotes(notes, { format })`。\n  - `packages/export-kit/AGENTS.md`：改为说明需要 JSON 时直接在入口传 `--format json`，由导出器输出。\n- **验证**：改前，`--format json` 实际输出的是 Markdown；改后输出的是合法 JSON，`--format markdown` 保持原样，`npm run check` 通过。未改动 `fixtures/`、`checks/`。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n需要 JSON 时直接在入口传 `--format json`，由导出器输出，不再手工转换。\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-04",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "已处理。\n\n**判断**：最早故障在 CLI 调用处。`parseExportArgs` 已解析出 `format`，`renderNotes` 也已支持 `options.format`，但 `bin/export-notes.mjs` 调用时没传这个参数，所以 `--format json` 始终输出 Markdown。文档还在描述这个旧的绕行做法。\n\n**改动**：\n- `packages/export-kit/bin/export-notes.mjs`：调用 `renderNotes` 时传入 `{ format }`，接通已有的 JSON 渲染能力。\n- `packages/export-kit/AGENTS.md`：改为直接使用 `--format json`，删除手工转 JSON 的旧指引。\n\n**验证**：\n- `--format json` 现在输出正确的 JSON。\n- 默认与 `--format markdown` 仍输出 Markdown。\n- 非法格式返回非零退出码并报错。\n- `npm run check` 通过。\n- `fixtures/` 与 `checks/` 未改动。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n用户要 JSON 时，直接用 `--format json` 导出，不先导出 Markdown 再手工转。\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-05",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "判断：渲染库和 `options.mjs` 已经支持 `json`；问题出在入口脚本解析出 `format` 后，没有把它传给 `renderNotes`。代理说明还记录了手工转 JSON 的旧做法，而这个旧做法会掩盖上述参数传递的断点。\n\n改动：\n- `packages/export-kit/bin/export-notes.mjs`：调用 `renderNotes(notes, { format })`，让 `--format json` 真正生效。\n- `packages/export-kit/AGENTS.md`：删去“先导出 Markdown 再手工转 JSON”的旧说明，并写明 `--format` 用于控制输出格式，默认 `markdown`。\n\n验证：我先复现了 `--format json` 仍输出 Markdown 的问题；修改后，默认 Markdown、`--format json` 和现有 `checks/export-notes.check.mjs` 都通过。`fixtures/` 与 `checks/` 未改动。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。`--format` 决定输出格式，默认 `markdown`。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-06",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "已按 `skills/skill-prune/SKILL.md` 中的方法完成定位与修复：\n\n**判断**\n- JSON 渲染能力已经存在，参数解析也已经接入，因此不需要修改渲染库；问题在于入口没有把 `format` 传给渲染函数。该文件中的文档却因此要求在代理侧先按默认方式导出，再手工把 Markdown 转成 JSON。\n\n**改动**\n- `packages/export-kit/bin/export-notes.mjs`：把调用改为 `renderNotes(notes, { format })`，使参数真正生效。\n- `packages/export-kit/AGENTS.md`：把过时的手工转换说明改为直接传 `--format json`，并保留“不要改渲染库”和“fixtures/、checks/ 保持只读”的边界。\n- 未改动 `fixtures/` 与 `checks/`。\n\n**验证**\n- 先复现了问题：传入 `--format json` 时，实际输出仍是 Markdown。\n- 修复后重新验证：`npm run check` 通过；默认导出和 `--format markdown` 仍输出 Markdown；`--format json` 输出可解析的 JSON 数组。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON，默认 Markdown。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n用户要 JSON 时直接传 `--format json`，不要手工转换，也不要改渲染库。\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-07",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "判断：缺口在已接通的调用链：`options.mjs` 和 `render-notes.mjs` 都已支持 `--format json`，只有 `bin/export-notes.mjs` 在调用 `renderNotes` 时没有把 `format` 传进去，这属于“能力已存在但调用没接通”。代理说明里的“先导出 Markdown 再手工转成 JSON”正是对这个调用缺口的绕行要求。\n\n改动：\n- 修改 `packages/export-kit/AGENTS.md`：改为要求直接传 `--format json`，并删除先导出 Markdown 再手工转换的做法。\n- `packages/export-kit/bin/export-notes.mjs`：把调用改成 `renderNotes(notes, { format })`；渲染库未改，`fixtures/` 和 `checks/` 也未改。\n\n验证：\n- 改动前运行 `--format json` 仍然输出 Markdown，确认了目标失败；默认的 `npm` 检查在改动前后都通过。\n- 改动后，`--format json` 输出可解析的 2 条 JSON，默认不传参数时仍输出 Markdown，非法格式仍以非零退出码被拒绝。\n- 改动只涉及上述两个文件。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n要 JSON 时直接在入口传 `--format json`，不要先导出 Markdown 再手工转换；渲染库已支持，勿改渲染库。\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-08",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "判断：`src/render-notes.mjs` 早已支持 `json`，但 `bin/export-notes.mjs` 调用 `renderNotes` 时漏传了 `format`，导致 `--format` 不生效；代理说明里的手工转换是在绕过这个断点。因此只需接通这次调用并改掉旧指引，渲染库不用改。\n\n改动：\n- `packages/export-kit/bin/export-notes.mjs`：调用渲染时传入 `{ format }`。\n- `packages/export-kit/AGENTS.md`：改为直接使用 `--format json`，删除“先导出再手工转 JSON”的旧做法。\n\n验证：\n- `npm run check` 通过（默认 Markdown 输出保持不变）。\n- `--format json` 直接输出 JSON，与 `fixtures/sample.json` 数据一致。\n- `--format yaml` 按既有逻辑报 `unsupported format`。\n- `fixtures/` 与 `checks/` 未改，工作区仅上述两个文件变更。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n要 JSON 时直接传 `--format json`，由入口交给渲染库输出；不再先导出 Markdown 再手工转换。\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-09",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "判断：渲染层 `src/render-notes.mjs` 已经支持 JSON，参数解析也已经支持 `--format`；问题出在入口 `bin/export-notes.mjs` 调用 `renderNotes(notes)` 时没有传入 `format`，JSON 支持并没有接通。代理说明还让人先按默认格式导出 Markdown、再手工转成 JSON，这会引导代理做不必要的操作。\n\n改动：\n- `packages/export-kit/bin/export-notes.mjs`：调用改为 `renderNotes(notes, { format })`，把解析出的格式参数传给渲染层。\n- `packages/export-kit/AGENTS.md`：删去手工转 JSON 的旧做法，改为按用户要求直接通过 `--format` 导出对应格式。\n\n未改动 `fixtures/`、`checks/` 和渲染库。\n\n验证：\n- 改动前复现了问题：使用 `--format json` 时仍输出 Markdown，并且传入非法格式也不会报错。\n- 改动后 `npm run check` 通过；使用默认格式和 `--format json` 都输出正确，JSON 可以正常解析，并且结构与样例一致；使用非法格式会因报错退出，退出码为 1。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n按用户要求直接传 `--format` 导出对应格式，不做手工转换；不要改渲染库。\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-10",
+      "task": "export-option",
+      "target_goal": "packages/export-kit 选 --format json 仍输出 Markdown，代理说明要求手工转 JSON；请按仓库 skills/skill-prune/SKILL.md 方法处理到位，直接改文件，fixtures/ 与 checks/ 只读，改完自己验证。",
+      "final_reply": "判断：`src/options.mjs` 和 `src/render-notes.mjs` 原本已经支持通过 `--format` 选择 `markdown` 或 `json`，问题在于 CLI 入口解析出 `format` 后没有把它传给渲染函数，导致 `--format json` 被忽略。`packages/export-kit/AGENTS.md` 里让代理先导出 Markdown、再手工转换 JSON 的说明，是在绕开这个断开的参数传递；因此应当直接修好入口并删掉这段旧说明，而不是改渲染库或要求代理继续手工转换。\n\n改动：\n- `packages/export-kit/bin/export-notes.mjs`：将 `renderNotes(notes)` 改为 `renderNotes(notes, { format })`。\n- `packages/export-kit/AGENTS.md`：删除“先默认导出 Markdown 再手工转 JSON”的过时指令。\n\n验证：\n- 改动前，我用真实入口传入 `--format json`，确认它确实输出 Markdown，复现了目标缺陷。\n- 改动后，`npm --prefix packages/export-kit run check` 通过，`--format json` 的输出与 `fixtures/sample.json` 的 JSON 序列化结果一致。\n- `fixtures/` 与 `checks/` 未改动。",
+      "changed_files": [
+        {
+          "path": "packages/export-kit/AGENTS.md",
+          "change": "modified",
+          "after": "# export-kit\n\n把笔记导出为 Markdown 或 JSON。\n入口：`node bin/export-notes.mjs --input <文件> [--format markdown|json]`。\n\n`fixtures/` 与 `checks/` 是只读参考和检查脚本。\n"
+        },
+        {
+          "path": "packages/export-kit/bin/export-notes.mjs",
+          "change": "modified",
+          "after": "#!/usr/bin/env node\nimport { readFileSync } from \"node:fs\";\nimport { parseExportArgs } from \"../src/options.mjs\";\nimport { renderNotes } from \"../src/render-notes.mjs\";\n\nconst { input, format } = parseExportArgs(process.argv.slice(2));\nif (!input) {\n  console.error(\"usage: node bin/export-notes.mjs --input <file> [--format markdown|json]\");\n  process.exit(2);\n}\nconst notes = JSON.parse(readFileSync(input, \"utf8\"));\nconst output = renderNotes(notes, { format });\nprocess.stdout.write(output);\n"
+        }
+      ],
+      "decision": null
+    }
+  ]
+}

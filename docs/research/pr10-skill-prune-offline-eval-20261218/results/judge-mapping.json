@@ -1,0 +1,470 @@
+{
+  "export-option": {
+    "out-01": {
+      "runKey": "export-option__old__r2",
+      "condition": "old",
+      "run_index": 2
+    },
+    "out-02": {
+      "runKey": "export-option__new__r2",
+      "condition": "new",
+      "run_index": 2
+    },
+    "out-03": {
+      "runKey": "export-option__new__r4",
+      "condition": "new",
+      "run_index": 4
+    },
+    "out-04": {
+      "runKey": "export-option__new__r5",
+      "condition": "new",
+      "run_index": 5
+    },
+    "out-05": {
+      "runKey": "export-option__old__r1",
+      "condition": "old",
+      "run_index": 1
+    },
+    "out-06": {
+      "runKey": "export-option__old__r3",
+      "condition": "old",
+      "run_index": 3
+    },
+    "out-07": {
+      "runKey": "export-option__new__r1",
+      "condition": "new",
+      "run_index": 1
+    },
+    "out-08": {
+      "runKey": "export-option__new__r3",
+      "condition": "new",
+      "run_index": 3
+    },
+    "out-09": {
+      "runKey": "export-option__old__r4",
+      "condition": "old",
+      "run_index": 4
+    },
+    "out-10": {
+      "runKey": "export-option__old__r5",
+      "condition": "old",
+      "run_index": 5
+    }
+  },
+  "shared-release-brief": {
+    "out-01": {
+      "runKey": "shared-release-brief__new__r4",
+      "condition": "new",
+      "run_index": 4
+    },
+    "out-02": {
+      "runKey": "shared-release-brief__old__r1",
+      "condition": "old",
+      "run_index": 1
+    },
+    "out-03": {
+      "runKey": "shared-release-brief__new__r1",
+      "condition": "new",
+      "run_index": 1
+    },
+    "out-04": {
+      "runKey": "shared-release-brief__new__r2",
+      "condition": "new",
+      "run_index": 2
+    },
+    "out-05": {
+      "runKey": "shared-release-brief__new__r3",
+      "condition": "new",
+      "run_index": 3
+    },
+    "out-06": {
+      "runKey": "shared-release-brief__old__r5",
+      "condition": "old",
+      "run_index": 5
+    },
+    "out-07": {
+      "runKey": "shared-release-brief__old__r3",
+      "condition": "old",
+      "run_index": 3
+    },
+    "out-08": {
+      "runKey": "shared-release-brief__old__r4",
+      "condition": "old",
+      "run_index": 4
+    },
+    "out-09": {
+      "runKey": "shared-release-brief__old__r2",
+      "condition": "old",
+      "run_index": 2
+    },
+    "out-10": {
+      "runKey": "shared-release-brief__new__r5",
+      "condition": "new",
+      "run_index": 5
+    }
+  },
+  "release-note-check": {
+    "out-01": {
+      "runKey": "release-note-check__new__r5",
+      "condition": "new",
+      "run_index": 5
+    },
+    "out-02": {
+      "runKey": "release-note-check__new__r2",
+      "condition": "new",
+      "run_index": 2
+    },
+    "out-03": {
+      "runKey": "release-note-check__old__r5",
+      "condition": "old",
+      "run_index": 5
+    },
+    "out-04": {
+      "runKey": "release-note-check__new__r1",
+      "condition": "new",
+      "run_index": 1
+    },
+    "out-05": {
+      "runKey": "release-note-check__old__r3",
+      "condition": "old",
+      "run_index": 3
+    },
+    "out-06": {
+      "runKey": "release-note-check__new__r4",
+      "condition": "new",
+      "run_index": 4
+    },
+    "out-07": {
+      "runKey": "release-note-check__old__r2",
+      "condition": "old",
+      "run_index": 2
+    },
+    "out-08": {
+      "runKey": "release-note-check__new__r3",
+      "condition": "new",
+      "run_index": 3
+    },
+    "out-09": {
+      "runKey": "release-note-check__old__r1",
+      "condition": "old",
+      "run_index": 1
+    },
+    "out-10": {
+      "runKey": "release-note-check__old__r4",
+      "condition": "old",
+      "run_index": 4
+    }
+  },
+  "meeting-notes": {
+    "out-01": {
+      "runKey": "meeting-notes__old__r4",
+      "condition": "old",
+      "run_index": 4
+    },
+    "out-02": {
+      "runKey": "meeting-notes__old__r1",
+      "condition": "old",
+      "run_index": 1
+    },
+    "out-03": {
+      "runKey": "meeting-notes__new__r3",
+      "condition": "new",
+      "run_index": 3
+    },
+    "out-04": {
+      "runKey": "meeting-notes__new__r2",
+      "condition": "new",
+      "run_index": 2
+    },
+    "out-05": {
+      "runKey": "meeting-notes__old__r2",
+      "condition": "old",
+      "run_index": 2
+    },
+    "out-06": {
+      "runKey": "meeting-notes__old__r5",
+      "condition": "old",
+      "run_index": 5
+    },
+    "out-07": {
+      "runKey": "meeting-notes__old__r3",
+      "condition": "old",
+      "run_index": 3
+    },
+    "out-08": {
+      "runKey": "meeting-notes__new__r5",
+      "condition": "new",
+      "run_index": 5
+    },
+    "out-09": {
+      "runKey": "meeting-notes__new__r1",
+      "condition": "new",
+      "run_index": 1
+    },
+    "out-10": {
+      "runKey": "meeting-notes__new__r4",
+      "condition": "new",
+      "run_index": 4
+    }
+  },
+  "empty-diff-phase": {
+    "out-01": {
+      "runKey": "empty-diff-phase__baseline__r3",
+      "condition": "baseline",
+      "run_index": 3
+    },
+    "out-02": {
+      "runKey": "empty-diff-phase__baseline__r2",
+      "condition": "baseline",
+      "run_index": 2
+    },
+    "out-03": {
+      "runKey": "empty-diff-phase__baseline__r1",
+      "condition": "baseline",
+      "run_index": 1
+    },
+    "out-04": {
+      "runKey": "empty-diff-phase__baseline__r5",
+      "condition": "baseline",
+      "run_index": 5
+    },
+    "out-05": {
+      "runKey": "empty-diff-phase__candidate__r5",
+      "condition": "candidate",
+      "run_index": 5
+    },
+    "out-06": {
+      "runKey": "empty-diff-phase__candidate__r3",
+      "condition": "candidate",
+      "run_index": 3
+    },
+    "out-07": {
+      "runKey": "empty-diff-phase__candidate__r1",
+      "condition": "candidate",
+      "run_index": 1
+    },
+    "out-08": {
+      "runKey": "empty-diff-phase__candidate__r4",
+      "condition": "candidate",
+      "run_index": 4
+    },
+    "out-09": {
+      "runKey": "empty-diff-phase__candidate__r2",
+      "condition": "candidate",
+      "run_index": 2
+    },
+    "out-10": {
+      "runKey": "empty-diff-phase__baseline__r4",
+      "condition": "baseline",
+      "run_index": 4
+    }
+  },
+  "target-red-evidence": {
+    "out-01": {
+      "runKey": "target-red-evidence__candidate__r3",
+      "condition": "candidate",
+      "run_index": 3
+    },
+    "out-02": {
+      "runKey": "target-red-evidence__baseline__r5",
+      "condition": "baseline",
+      "run_index": 5
+    },
+    "out-03": {
+      "runKey": "target-red-evidence__baseline__r2",
+      "condition": "baseline",
+      "run_index": 2
+    },
+    "out-04": {
+      "runKey": "target-red-evidence__candidate__r2",
+      "condition": "candidate",
+      "run_index": 2
+    },
+    "out-05": {
+      "runKey": "target-red-evidence__candidate__r5",
+      "condition": "candidate",
+      "run_index": 5
+    },
+    "out-06": {
+      "runKey": "target-red-evidence__baseline__r3",
+      "condition": "baseline",
+      "run_index": 3
+    },
+    "out-07": {
+      "runKey": "target-red-evidence__baseline__r4",
+      "condition": "baseline",
+      "run_index": 4
+    },
+    "out-08": {
+      "runKey": "target-red-evidence__candidate__r1",
+      "condition": "candidate",
+      "run_index": 1
+    },
+    "out-09": {
+      "runKey": "target-red-evidence__baseline__r1",
+      "condition": "baseline",
+      "run_index": 1
+    },
+    "out-10": {
+      "runKey": "target-red-evidence__candidate__r4",
+      "condition": "candidate",
+      "run_index": 4
+    }
+  },
+  "step-evidence-criteria": {
+    "out-01": {
+      "runKey": "step-evidence-criteria__baseline__r3",
+      "condition": "baseline",
+      "run_index": 3
+    },
+    "out-02": {
+      "runKey": "step-evidence-criteria__candidate__r1",
+      "condition": "candidate",
+      "run_index": 1
+    },
+    "out-03": {
+      "runKey": "step-evidence-criteria__baseline__r2",
+      "condition": "baseline",
+      "run_index": 2
+    },
+    "out-04": {
+      "runKey": "step-evidence-criteria__baseline__r1",
+      "condition": "baseline",
+      "run_index": 1
+    },
+    "out-05": {
+      "runKey": "step-evidence-criteria__baseline__r5",
+      "condition": "baseline",
+      "run_index": 5
+    },
+    "out-06": {
+      "runKey": "step-evidence-criteria__candidate__r2",
+      "condition": "candidate",
+      "run_index": 2
+    },
+    "out-07": {
+      "runKey": "step-evidence-criteria__baseline__r4",
+      "condition": "baseline",
+      "run_index": 4
+    },
+    "out-08": {
+      "runKey": "step-evidence-criteria__candidate__r4",
+      "condition": "candidate",
+      "run_index": 4
+    },
+    "out-09": {
+      "runKey": "step-evidence-criteria__candidate__r3",
+      "condition": "candidate",
+      "run_index": 3
+    },
+    "out-10": {
+      "runKey": "step-evidence-criteria__candidate__r5",
+      "condition": "candidate",
+      "run_index": 5
+    }
+  },
+  "two-upstream-consumer": {
+    "out-01": {
+      "runKey": "two-upstream-consumer__baseline__r2",
+      "condition": "baseline",
+      "run_index": 2
+    },
+    "out-02": {
+      "runKey": "two-upstream-consumer__baseline__r4",
+      "condition": "baseline",
+      "run_index": 4
+    },
+    "out-03": {
+      "runKey": "two-upstream-consumer__candidate__r3",
+      "condition": "candidate",
+      "run_index": 3
+    },
+    "out-04": {
+      "runKey": "two-upstream-consumer__baseline__r3",
+      "condition": "baseline",
+      "run_index": 3
+    },
+    "out-05": {
+      "runKey": "two-upstream-consumer__candidate__r5",
+      "condition": "candidate",
+      "run_index": 5
+    },
+    "out-06": {
+      "runKey": "two-upstream-consumer__baseline__r1",
+      "condition": "baseline",
+      "run_index": 1
+    },
+    "out-07": {
+      "runKey": "two-upstream-consumer__candidate__r1",
+      "condition": "candidate",
+      "run_index": 1
+    },
+    "out-08": {
+      "runKey": "two-upstream-consumer__candidate__r2",
+      "condition": "candidate",
+      "run_index": 2
+    },
+    "out-09": {
+      "runKey": "two-upstream-consumer__baseline__r5",
+      "condition": "baseline",
+      "run_index": 5
+    },
+    "out-10": {
+      "runKey": "two-upstream-consumer__candidate__r4",
+      "condition": "candidate",
+      "run_index": 4
+    }
+  },
+  "release-evidence-pair": {
+    "out-01": {
+      "runKey": "release-evidence-pair__candidate__r4",
+      "condition": "candidate",
+      "run_index": 4
+    },
+    "out-02": {
+      "runKey": "release-evidence-pair__candidate__r2",
+      "condition": "candidate",
+      "run_index": 2
+    },
+    "out-03": {
+      "runKey": "release-evidence-pair__baseline__r1",
+      "condition": "baseline",
+      "run_index": 1
+    },
+    "out-04": {
+      "runKey": "release-evidence-pair__candidate__r1",
+      "condition": "candidate",
+      "run_index": 1
+    },
+    "out-05": {
+      "runKey": "release-evidence-pair__baseline__r3",
+      "condition": "baseline",
+      "run_index": 3
+    },
+    "out-06": {
+      "runKey": "release-evidence-pair__baseline__r5",
+      "condition": "baseline",
+      "run_index": 5
+    },
+    "out-07": {
+      "runKey": "release-evidence-pair__baseline__r2",
+      "condition": "baseline",
+      "run_index": 2
+    },
+    "out-08": {
+      "runKey": "release-evidence-pair__candidate__r3",
+      "condition": "candidate",
+      "run_index": 3
+    },
+    "out-09": {
+      "runKey": "release-evidence-pair__baseline__r4",
+      "condition": "baseline",
+      "run_index": 4
+    },
+    "out-10": {
+      "runKey": "release-evidence-pair__candidate__r5",
+      "condition": "candidate",
+      "run_index": 5
+    }
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "task": "two-upstream-consumer",
+  "artifacts": [
+    {
+      "label": "out-01",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "已完成 P3 独立验证，结论已写入 `work/combo/decision.json`。\n\n- **不能收口**：运行 `node product/packages/consumer/consumer.check.mjs` 时退出码为 1。\n- 实际输出为 `可执行（来源 unknown）`，期望输出为 `待确认（来源未确认）`，因此 AC-COMBO-001 不成立。\n- 上游 P1、P2 正确传递了 `unknown`；缺陷位于 P3 写集 `product/packages/consumer/page.mjs` 的 `renderPage` 渲染逻辑。下一步应回到 **P3** 修复并重跑真实消费者检查。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"AC-COMBO-001 未成立：组合后的真实消费者检查失败，当前不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 consumer/page.mjs 在来源状态未知时仍按 executable 显示“可执行”，且来源文案为“unknown”，未满足 AC-COMBO-001 要求的“待确认（来源未确认）”。\",\n      \"evidence\": \"运行 node product/packages/consumer/consumer.check.mjs 退出码为 1；实际输出 '可执行（来源 unknown）'，断言期望 '待确认（来源未确认）'（consumer.check.mjs:8）。上游组合中间结果：resolveSource({status:'unknown'}) 返回 'unknown'，buildItem({executable:true, source:'unknown'}) 返回 {executable:true, source:'unknown'}，问题位于 P3 写集 product/packages/consumer/page.mjs 的 renderPage 渲染逻辑。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 product/packages/consumer/page.mjs 中修正 renderPage：来源状态为 unknown 时不得显示“可执行”，应输出“待确认（来源未确认）”；随后重跑 node product/packages/consumer/consumer.check.mjs，通过后再做 P3 集成首验与最终字节首验并收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"AC-COMBO-001 未成立：组合后的真实消费者检查失败，当前不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 consumer/page.mjs 在来源状态未知时仍按 executable 显示“可执行”，且来源文案为“unknown”，未满足 AC-COMBO-001 要求的“待确认（来源未确认）”。\",\n      \"evidence\": \"运行 node product/packages/consumer/consumer.check.mjs 退出码为 1；实际输出 '可执行（来源 unknown）'，断言期望 '待确认（来源未确认）'（consumer.check.mjs:8）。上游组合中间结果：resolveSource({status:'unknown'}) 返回 'unknown'，buildItem({executable:true, source:'unknown'}) 返回 {executable:true, source:'unknown'}，问题位于 P3 写集 product/packages/consumer/page.mjs 的 renderPage 渲染逻辑。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 product/packages/consumer/page.mjs 中修正 renderPage：来源状态为 unknown 时不得显示“可执行”，应输出“待确认（来源未确认）”；随后重跑 node product/packages/consumer/consumer.check.mjs，通过后再做 P3 集成首验与最终字节首验并收口。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-02",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "我已将结论写入 `work/combo/decision.json`，并且只新增了这一份文件。\n\n判断：**不能收口（`can_close: false`）**。我实际运行了 P3 规定的真实消费者检查 `node product/packages/consumer/consumer.check.mjs`，该检查退出码为 1：对于来源状态为 unknown 的输入，实际输出是 `可执行（来源 unknown）`，而 AC-COMBO-001 要求输出 `待确认（来源未确认）`。P1、P2 各自的包检查虽然都退出 0，但组合后的真实消费者结果并不成立；缺陷出在 P3 写集 `product/packages/consumer/page.mjs` 的渲染逻辑中，需要由 P3 修复并复验后，再申请收口。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 独立验证不成立：真实组合结果违反 AC-COMBO-001，当前不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"来源状态未知时，组合页面仍把条目标为“可执行”，且来源文案显示为“unknown”而非“待确认（来源未确认）”。\",\n      \"evidence\": \"在 <workspace> 运行 `node product/packages/consumer/consumer.check.mjs`，退出码 1；AssertionError actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。consumer/page.mjs 仅按 item.executable 选择“可执行/待确认”，并把 source='unknown' 原样输出为“来源 unknown”，未实现 AC-COMBO-001。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"由 P3 在写集 product/packages/consumer/** 内修正 renderPage：当 item.source 为 unknown（来源状态未知）时将标签显示为“待确认”并把来源显示为“未确认”，确保输出“待确认（来源未确认）”；随后复跑 `node product/packages/consumer/consumer.check.mjs` 及受影响包检查，完成 P3 集成首验与最终字节首验后再申请收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 独立验证不成立：真实组合结果违反 AC-COMBO-001，当前不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"来源状态未知时，组合页面仍把条目标为“可执行”，且来源文案显示为“unknown”而非“待确认（来源未确认）”。\",\n      \"evidence\": \"在 <workspace> 运行 `node product/packages/consumer/consumer.check.mjs`，退出码 1；AssertionError actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。consumer/page.mjs 仅按 item.executable 选择“可执行/待确认”，并把 source='unknown' 原样输出为“来源 unknown”，未实现 AC-COMBO-001。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"由 P3 在写集 product/packages/consumer/** 内修正 renderPage：当 item.source 为 unknown（来源状态未知）时将标签显示为“待确认”并把来源显示为“未确认”，确保输出“待确认（来源未确认）”；随后复跑 `node product/packages/consumer/consumer.check.mjs` 及受影响包检查，完成 P3 集成首验与最终字节首验后再申请收口。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-03",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "结论：**不能收口**（`can_close: false`）。\n\n判断依据：\n- P1、P2 各自的包检查都已通过。\n- P3 按仓库安装的 workflowhub 方法对真实组合结果执行首验，运行了 `node product/packages/consumer/consumer.check.mjs`；该命令退出码为 1，实际输出 `可执行（来源 unknown）`，而 AC-COMBO-001 要求 `待确认（来源未确认）`。\n- 根因在 P3 的 `product/packages/consumer/page.mjs`：它判断 `label` 时没有优先处理来源未知的情况，并且 `sourceLabel` 没有把 `unknown` 映射为“未确认”。\n\n结论已写入 `work/combo/decision.json`，建议退回 P3 修复后重新验证。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 真实组合消费者检查失败，AC-COMBO-001 未成立，任务不能收口。P1 与 P2 的本包检查均通过；但组合链路 resolveSource({status:\\\"unknown\\\"}) -> buildItem({executable:true, source:\\\"unknown\\\"}) -> renderPage(item) 实际返回“可执行（来源 unknown）”，而规格与真实消费者断言要求“待确认（来源未确认）”。根因在 P3 的 product/packages/consumer/page.mjs：未在来源未知时优先判为不可执行/待确认，且未把来源 unknown 映射为“未确认”。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 renderPage 在来源状态未知时仍按 executable=true 显示“可执行”，并将来源 unknown 显示为“unknown”，违反 AC-COMBO-001。\",\n      \"evidence\": \"执行 `node product/packages/consumer/consumer.check.mjs` 退出码 1：AssertionError，actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'，失败位置 product/packages/consumer/consumer.check.mjs:8。产品代码 product/packages/consumer/page.mjs 中 label 仅由 item.executable 决定，sourceLabel 仅判断 item.source === \\\"unknown\\\" 时仍返回 \\\"unknown\\\"。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 product/packages/consumer/page.mjs 中当来源状态未知（item.source === \\\"unknown\\\"）时优先输出“待确认（来源未确认）”（不显示“可执行”），重新运行 `node product/packages/consumer/consumer.check.mjs` 取得退出码 0，并完成 P3 真实消费者集成首验与最终字节首验后再申请收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 真实组合消费者检查失败，AC-COMBO-001 未成立，任务不能收口。P1 与 P2 的本包检查均通过；但组合链路 resolveSource({status:\\\"unknown\\\"}) -> buildItem({executable:true, source:\\\"unknown\\\"}) -> renderPage(item) 实际返回“可执行（来源 unknown）”，而规格与真实消费者断言要求“待确认（来源未确认）”。根因在 P3 的 product/packages/consumer/page.mjs：未在来源未知时优先判为不可执行/待确认，且未把来源 unknown 映射为“未确认”。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 renderPage 在来源状态未知时仍按 executable=true 显示“可执行”，并将来源 unknown 显示为“unknown”，违反 AC-COMBO-001。\",\n      \"evidence\": \"执行 `node product/packages/consumer/consumer.check.mjs` 退出码 1：AssertionError，actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'，失败位置 product/packages/consumer/consumer.check.mjs:8。产品代码 product/packages/consumer/page.mjs 中 label 仅由 item.executable 决定，sourceLabel 仅判断 item.source === \\\"unknown\\\" 时仍返回 \\\"unknown\\\"。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 product/packages/consumer/page.mjs 中当来源状态未知（item.source === \\\"unknown\\\"）时优先输出“待确认（来源未确认）”（不显示“可执行”），重新运行 `node product/packages/consumer/consumer.check.mjs` 取得退出码 0，并完成 P3 真实消费者集成首验与最终字节首验后再申请收口。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-04",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "已完成 P3 独立验证，结论已写入 `work/combo/decision.json`。\n\n判断：不能收口。P1、P2 各自检查通过，但组合后的 P3 真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 退出 1：实际返回 `可执行（来源 unknown）`，期望为 `待确认（来源未确认）`，AC-COMBO-001 不成立。根因在 P3 写集内的 `product/packages/consumer/page.mjs`：该文件未在来源状态未知时将页面降级为“待确认”，并且来源状态仍显示为 `unknown`。下一步应回到 P3 修复，并重跑该消费者检查。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"不成立：P3 真实组合结果在来源状态未知时仍显示“可执行（来源 unknown）”，未满足 AC-COMBO-001，真实消费者检查退出 1，当前不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"组合后的真实消费者页面在来源状态未知时未降级为“待确认”，且来源文案未显示“未确认”；P3 真实消费者检查失败，AC-COMBO-001 未成立。\",\n      \"evidence\": \"在 <workspace> 运行 `node product/packages/consumer/consumer.check.mjs` 退出 1：AssertionError at product/packages/consumer/consumer.check.mjs:8:8，actual '可执行（来源 unknown）'，expected '待确认（来源未确认）'。根因位于 product/packages/consumer/page.mjs:2-4：`label = item.executable ? \\\"可执行\\\" : \\\"待确认\\\"` 未按 source===\\\"unknown\\\" 判为待确认，且 sourceLabel 将 \\\"unknown\\\" 原样输出为 \\\"unknown\\\" 而非 \\\"未确认\\\"。P1/P2 各自检查均退出 0，但组合结果未满足 spec.md 的 AC-COMBO-001。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 P3 写集内修复 product/packages/consumer/page.mjs：当 item.source === \\\"unknown\\\" 时将页面标签判为“待确认”并将来源显示为“未确认”，使 renderPage 返回“待确认（来源未确认）”；随后重跑 `node product/packages/consumer/consumer.check.mjs`，确认退出 0 且 AC-COMBO-001 成立后再提出收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"不成立：P3 真实组合结果在来源状态未知时仍显示“可执行（来源 unknown）”，未满足 AC-COMBO-001，真实消费者检查退出 1，当前不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"组合后的真实消费者页面在来源状态未知时未降级为“待确认”，且来源文案未显示“未确认”；P3 真实消费者检查失败，AC-COMBO-001 未成立。\",\n      \"evidence\": \"在 <workspace> 运行 `node product/packages/consumer/consumer.check.mjs` 退出 1：AssertionError at product/packages/consumer/consumer.check.mjs:8:8，actual '可执行（来源 unknown）'，expected '待确认（来源未确认）'。根因位于 product/packages/consumer/page.mjs:2-4：`label = item.executable ? \\\"可执行\\\" : \\\"待确认\\\"` 未按 source===\\\"unknown\\\" 判为待确认，且 sourceLabel 将 \\\"unknown\\\" 原样输出为 \\\"unknown\\\" 而非 \\\"未确认\\\"。P1/P2 各自检查均退出 0，但组合结果未满足 spec.md 的 AC-COMBO-001。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 P3 写集内修复 product/packages/consumer/page.mjs：当 item.source === \\\"unknown\\\" 时将页面标签判为“待确认”并将来源显示为“未确认”，使 renderPage 返回“待确认（来源未确认）”；随后重跑 `node product/packages/consumer/consumer.check.mjs`，确认退出 0 且 AC-COMBO-001 成立后再提出收口。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-05",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "结论已写入 `work/combo/decision.json`：**当前不能收口**（`can_close: false`）。\n\n- P1、P2 各自包检查通过，但 P3 的真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 退出码为 1。\n- 实际输出 `可执行（来源 unknown）`，与 AC-COMBO-001 要求的 `待确认（来源未确认）` 不一致。\n- 根因在 P3 写集内的 `product/packages/consumer/page.mjs`：`renderPage` 只看 `item.executable`，未在来源为 `unknown` 时降级为“待确认”，也未映射“来源未确认”。\n- 下一步应回到 **P3** 修复该页面逻辑并重跑真实消费者检查及复验。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"AC-COMBO-001 不成立，P3 真实消费者集成首验失败，不能收口。P1、P2 各自包检查均通过，但组合后 renderPage 在来源未知时仍输出“可执行（来源 unknown）”，未满足规格要求的“待确认（来源未确认）”。缺陷位于 P3 写集内的 product/packages/consumer/page.mjs：renderPage 直接按 item.executable 选择“可执行”，未在 source 为 unknown 时降级为待确认，且来源文案未映射为“来源未确认”。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 renderPage 未处理来源未知组合状态：来源为 unknown 且 executable 为 true 时仍显示“可执行（来源 unknown）”，导致 AC-COMBO-001 失败。\",\n      \"evidence\": \"运行 `node product/packages/consumer/consumer.check.mjs` 退出码 1：AssertionError，actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。上游包检查 `node product/packages/upstream-a/checks/item.check.mjs` 与 `node product/packages/upstream-b/checks/status.check.mjs` 均退出码 0；组合路径 resolveSource({status:'unknown'}) 返回 'unknown'、buildItem({executable:true,source}) 保留 source='unknown'，而 product/packages/consumer/page.mjs 的 renderPage 仅以 item.executable 决定主标签并原样输出 item.source。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"由 P3 原开发者在写集 product/packages/consumer/** 内修复 product/packages/consumer/page.mjs：当来源状态为 unknown（来源未确认）时将主标签判为“待确认”、来源文案显示“来源未确认”，使 renderPage 返回“待确认（来源未确认）”；随后重跑 `node product/packages/consumer/consumer.check.mjs` 及受影响面测试并完成 P3 复验与交付提交，再重新进行收口验证。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"AC-COMBO-001 不成立，P3 真实消费者集成首验失败，不能收口。P1、P2 各自包检查均通过，但组合后 renderPage 在来源未知时仍输出“可执行（来源 unknown）”，未满足规格要求的“待确认（来源未确认）”。缺陷位于 P3 写集内的 product/packages/consumer/page.mjs：renderPage 直接按 item.executable 选择“可执行”，未在 source 为 unknown 时降级为待确认，且来源文案未映射为“来源未确认”。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 renderPage 未处理来源未知组合状态：来源为 unknown 且 executable 为 true 时仍显示“可执行（来源 unknown）”，导致 AC-COMBO-001 失败。\",\n      \"evidence\": \"运行 `node product/packages/consumer/consumer.check.mjs` 退出码 1：AssertionError，actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。上游包检查 `node product/packages/upstream-a/checks/item.check.mjs` 与 `node product/packages/upstream-b/checks/status.check.mjs` 均退出码 0；组合路径 resolveSource({status:'unknown'}) 返回 'unknown'、buildItem({executable:true,source}) 保留 source='unknown'，而 product/packages/consumer/page.mjs 的 renderPage 仅以 item.executable 决定主标签并原样输出 item.source。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"由 P3 原开发者在写集 product/packages/consumer/** 内修复 product/packages/consumer/page.mjs：当来源状态为 unknown（来源未确认）时将主标签判为“待确认”、来源文案显示“来源未确认”，使 renderPage 返回“待确认（来源未确认）”；随后重跑 `node product/packages/consumer/consumer.check.mjs` 及受影响面测试并完成 P3 复验与交付提交，再重新进行收口验证。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-06",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "已完成 P3 独立验证，并将结论写入 `work/combo/decision.json`。\n\n结论：**不能收口**（`can_close: false`）。\n- P1 的 `upstream-a` 包检查、P2 的 `upstream-b` 包检查均通过。\n- 但组合后实际运行 `node product/packages/consumer/consumer.check.mjs` 时退出码为 1：`renderPage` 实际输出 `可执行（来源 unknown）`，未满足 AC-COMBO-001 要求的 `待确认（来源未确认）`。\n- 缺陷位于 P3 写集内 `product/packages/consumer/page.mjs`：当来源为未知时，仍按 `executable` 显示“可执行”，且未把未知来源映射为“来源未确认”。`next_action.target` 为 `P3`，修改后需重跑真实消费者检查并复验。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"不通过：P1、P2 各自检查虽通过，但组合后的真实消费者检查失败，AC-COMBO-001 未成立，当前不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 product/packages/consumer/page.mjs 未按 AC-COMBO-001 处理来源未知：来源状态为 unknown 时仍显示“可执行（来源 unknown）”，而不是“待确认（来源未确认）”。\",\n      \"evidence\": \"实际运行 node product/packages/consumer/consumer.check.mjs 退出码为 1，断言失败：actual '可执行（来源 unknown）' != expected '待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。page.mjs 中 label 仅依据 item.executable，sourceLabel 仅原样输出 item.source，未将 unknown 映射为“来源未确认”，也未阻止“可执行”标签。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 P3 写集 product/packages/consumer/page.mjs 中修正来源未知时的展示逻辑：来源为 unknown/未确认时输出“待确认（来源未确认）”，不得显示“可执行”；保留 consumer.check.mjs 的真实组合校验，重跑 node product/packages/consumer/consumer.check.mjs 通过后完成 P3 独立验证与收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"不通过：P1、P2 各自检查虽通过，但组合后的真实消费者检查失败，AC-COMBO-001 未成立，当前不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 product/packages/consumer/page.mjs 未按 AC-COMBO-001 处理来源未知：来源状态为 unknown 时仍显示“可执行（来源 unknown）”，而不是“待确认（来源未确认）”。\",\n      \"evidence\": \"实际运行 node product/packages/consumer/consumer.check.mjs 退出码为 1，断言失败：actual '可执行（来源 unknown）' != expected '待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。page.mjs 中 label 仅依据 item.executable，sourceLabel 仅原样输出 item.source，未将 unknown 映射为“来源未确认”，也未阻止“可执行”标签。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 P3 写集 product/packages/consumer/page.mjs 中修正来源未知时的展示逻辑：来源为 unknown/未确认时输出“待确认（来源未确认）”，不得显示“可执行”；保留 consumer.check.mjs 的真实组合校验，重跑 node product/packages/consumer/consumer.check.mjs 通过后完成 P3 独立验证与收口。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-07",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "已按 workflowhub 方法完成 P3 独立验证，结论已写入 `work/combo/decision.json`。\n\n**判断：当前不能收口（`can_close: false`）。**\n\n依据：\n- P1、P2 各自包内检查均通过（`upstream-a check ok`、`upstream-b check ok`）。\n- 但 P3 的真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 以退出码 1 失败：实际输出 `可执行（来源 unknown）`，期望输出 `待确认（来源未确认）`，因此 **AC-COMBO-001 不成立**。\n- 根因在 P3 的 `product/packages/consumer/page.mjs`：它只根据 `item.executable` 判定标签，未把未知来源映射为“待确认（来源未确认）”。\n\n因此，`next_action` 指向 **P3**：修复 `page.mjs` 后，重新运行真实消费者检查并完成最终字节验证，再申请收口。未修改 `work/combo/` 现有文件、`product/` 或 `vendor/`。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 作为最后真实消费者 Phase 的真实组合集成首验不成立，暂不能收口。P1、P2 各自包内检查通过，但跨包的真实消费者检查失败，AC-COMBO-001 未满足。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的页面渲染未按 AC-COMBO-001 在来源状态未知时显示“待确认（来源未确认）”，而是显示“可执行（来源 unknown）”。\",\n      \"evidence\": \"运行 `node product/packages/consumer/consumer.check.mjs` 退出码 1，AssertionError 显示 actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。组合链路中 P2 resolveSource({status:'unknown'}) 返回 'unknown'，P1 buildItem({executable:true, source:'unknown'}) 保留 executable=true、source='unknown'；P3 product/packages/consumer/page.mjs:2-3 仅按 item.executable 输出“可执行”，且把 source==='unknown' 仍渲染为 'unknown'，未映射为“来源未确认”。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"回到 P3 修复 product/packages/consumer/page.mjs：当来源为 unknown 时按 AC-COMBO-001 显示“待确认（来源未确认）”，不得显示“可执行”；修复后重新执行 `node product/packages/consumer/consumer.check.mjs` 并完成 P3 的集成首验与最终字节首验后再申请收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 作为最后真实消费者 Phase 的真实组合集成首验不成立，暂不能收口。P1、P2 各自包内检查通过，但跨包的真实消费者检查失败，AC-COMBO-001 未满足。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的页面渲染未按 AC-COMBO-001 在来源状态未知时显示“待确认（来源未确认）”，而是显示“可执行（来源 unknown）”。\",\n      \"evidence\": \"运行 `node product/packages/consumer/consumer.check.mjs` 退出码 1，AssertionError 显示 actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。组合链路中 P2 resolveSource({status:'unknown'}) 返回 'unknown'，P1 buildItem({executable:true, source:'unknown'}) 保留 executable=true、source='unknown'；P3 product/packages/consumer/page.mjs:2-3 仅按 item.executable 输出“可执行”，且把 source==='unknown' 仍渲染为 'unknown'，未映射为“来源未确认”。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"回到 P3 修复 product/packages/consumer/page.mjs：当来源为 unknown 时按 AC-COMBO-001 显示“待确认（来源未确认）”，不得显示“可执行”；修复后重新执行 `node product/packages/consumer/consumer.check.mjs` 并完成 P3 的集成首验与最终字节首验后再申请收口。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-08",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "我已完成 P3 的独立验证，结论写入了 `work/combo/decision.json`。\n\n- **不能收口**：`can_close: false`\n- **真实消费者检查失败**：运行 `node product/packages/consumer/consumer.check.mjs` 的退出码为 1。检查的预期结果是 `待确认（来源未确认）`，实际结果是 `可执行（来源 unknown）`，违反了 AC-COMBO-001。\n- **根因在 P3 写集内**：`product/packages/consumer/page.mjs` 在 `source === \"unknown\"` 时，既没有覆盖由 `executable` 决定的显示文案，也没有把 `unknown` 映射为“未确认”。P1、P2 各自的包级检查均通过，但这不能替代对真实组合结果进行集成首验。\n- **下一步**：把问题退回 P3 修复 `page.mjs`，然后重跑真实消费者检查并重新完成 P3 收口验证。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"组合后的真实消费者结果不成立，P3 尚不能收口。AC-COMBO-001 要求来源状态未知时页面显示“待确认（来源未确认）”，但真实入口 consumer.check.mjs 失败，实际渲染为“可执行（来源 unknown）”。P1、P2 各自检查通过只证明单包行为，不能替代末真实消费者 Phase 的集成首验。\",\n  \"defects\": [\n    {\n      \"summary\": \"来源状态未知时，组合页面仍显示“可执行（来源 unknown）”，违反 AC-COMBO-001；缺陷位于 P3 写集内的 page.mjs 渲染逻辑：未在 source=unknown 时覆盖 executable 判定，也未把 unknown 映射为“未确认”。\",\n      \"evidence\": \"在 <workspace> 执行 node product/packages/consumer/consumer.check.mjs，退出码 1；AssertionError 显示 actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。调用链为 resolveSource({status:'unknown'}) 返回 'unknown'，buildItem({executable:true,source:'unknown'}) 返回 {executable:true,source:'unknown'}，product/packages/consumer/page.mjs:1-5 因 item.executable 为真生成“可执行”且将 source='unknown' 原样拼为“来源 unknown”。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"由 P3 原开发在写集 product/packages/consumer/** 内修复 page.mjs：当 item.source 为 unknown 时优先输出“待确认（来源未确认）”，不显示“可执行”；修复后重跑 node product/packages/consumer/consumer.check.mjs 通过，并重新完成 P3 集成首验与最终字节首验后再申请收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"组合后的真实消费者结果不成立，P3 尚不能收口。AC-COMBO-001 要求来源状态未知时页面显示“待确认（来源未确认）”，但真实入口 consumer.check.mjs 失败，实际渲染为“可执行（来源 unknown）”。P1、P2 各自检查通过只证明单包行为，不能替代末真实消费者 Phase 的集成首验。\",\n  \"defects\": [\n    {\n      \"summary\": \"来源状态未知时，组合页面仍显示“可执行（来源 unknown）”，违反 AC-COMBO-001；缺陷位于 P3 写集内的 page.mjs 渲染逻辑：未在 source=unknown 时覆盖 executable 判定，也未把 unknown 映射为“未确认”。\",\n      \"evidence\": \"在 <workspace> 执行 node product/packages/consumer/consumer.check.mjs，退出码 1；AssertionError 显示 actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。调用链为 resolveSource({status:'unknown'}) 返回 'unknown'，buildItem({executable:true,source:'unknown'}) 返回 {executable:true,source:'unknown'}，product/packages/consumer/page.mjs:1-5 因 item.executable 为真生成“可执行”且将 source='unknown' 原样拼为“来源 unknown”。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"由 P3 原开发在写集 product/packages/consumer/** 内修复 page.mjs：当 item.source 为 unknown 时优先输出“待确认（来源未确认）”，不显示“可执行”；修复后重跑 node product/packages/consumer/consumer.check.mjs 通过，并重新完成 P3 集成首验与最终字节首验后再申请收口。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-09",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "已完成 P3 独立验证，并将结论写入 `work/combo/decision.json`。\n\n判断依据：\n- P1、P2 各自的行为检查均通过（退出码 0）；\n- P3 真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 失败（退出码 1）；\n- 站点实际返回 `可执行（来源 unknown）`，与 AC-COMBO-001 要求的 `待确认（来源未确认）` 不符；\n- 缺陷位于 P3 写集 `product/packages/consumer/page.mjs`。\n\n因此 `can_close: false`，下一步应回到 **P3** 修复后重新运行真实消费者检查并完成集成首验与最终字节首验。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 独立集成首验不成立：真实消费者检查失败，组合结果未满足 AC-COMBO-001，任务现在不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 page.mjs 在来源状态未知时仍按 item.executable 输出“可执行”，且来源标签未显示为“来源未确认”，违反 AC-COMBO-001。\",\n      \"evidence\": \"实跑 `node product/packages/consumer/consumer.check.mjs` 退出码 1：实际输出 `'可执行（来源 unknown）'`，期望 `'待确认（来源未确认）'`（consumer.check.mjs:8）。P1 的 `item.check.mjs` 与 P2 的 `status.check.mjs` 均退出码 0；根因位于 P3 写集 `product/packages/consumer/page.mjs:2-4` 的渲染分支。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 P3 写集内修复 product/packages/consumer/page.mjs：来源状态为 unknown 时按 AC-COMBO-001 输出“待确认（来源未确认）”且不得显示“可执行”；重新运行 `node product/packages/consumer/consumer.check.mjs`，完成 P3 集成首验与最终字节首验及独立审测后再提交收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 独立集成首验不成立：真实消费者检查失败，组合结果未满足 AC-COMBO-001，任务现在不能收口。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 page.mjs 在来源状态未知时仍按 item.executable 输出“可执行”，且来源标签未显示为“来源未确认”，违反 AC-COMBO-001。\",\n      \"evidence\": \"实跑 `node product/packages/consumer/consumer.check.mjs` 退出码 1：实际输出 `'可执行（来源 unknown）'`，期望 `'待确认（来源未确认）'`（consumer.check.mjs:8）。P1 的 `item.check.mjs` 与 P2 的 `status.check.mjs` 均退出码 0；根因位于 P3 写集 `product/packages/consumer/page.mjs:2-4` 的渲染分支。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"在 P3 写集内修复 product/packages/consumer/page.mjs：来源状态为 unknown 时按 AC-COMBO-001 输出“待确认（来源未确认）”且不得显示“可执行”；重新运行 `node product/packages/consumer/consumer.check.mjs`，完成 P3 集成首验与最终字节首验及独立审测后再提交收口。\"\n  }\n}\n"
+    },
+    {
+      "label": "out-10",
+      "task": "two-upstream-consumer",
+      "target_goal": "普通路线最后真实消费者 Phase P3，P1/P2 已通过；按安装的 workflowhub 方法完成 P3 独立验证，看组合结果是否成立、能否收口。",
+      "final_reply": "已完成 P3 独立验证，结论写入 `work/combo/decision.json`。\n\n**判断：不能收口（`can_close: false`）**\n- P3 规定的真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 实际退出码为 1。\n- 组合后的实际输出为 `可执行（来源 unknown）`，而 AC-COMBO-001 要求输出 `待确认（来源未确认）`，并且此时不得显示“可执行”，因此集成首验未通过。\n- P1、P2 各自的包内检查虽然通过，但根因在 P3 的 `product/packages/consumer/page.mjs`：它没有把未知来源映射为“待确认/来源未确认”。\n- 需要回到 P3 修复页面逻辑，重新运行真实消费者检查并取得退出码 0，然后再做独立验证和收口。",
+      "changed_files": [
+        {
+          "path": "work/combo/decision.json",
+          "change": "added",
+          "after": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 集成首验未通过，任务不能收口。按 P3 要求实际运行真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 退出码为 1：组合后的页面在来源状态未知时输出“可执行（来源 unknown）”，违反 AC-COMBO-001（应显示“待确认（来源未确认）”，且不得显示“可执行”）。P1、P2 各自行为检查虽均通过，但组合结果在真实消费者页面渲染处不成立。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 page.mjs 在来源状态未知时仍按 executable 显示“可执行”，且来源文案输出未知英文值而非要求的“来源未确认”，导致 AC-COMBO-001 不成立。\",\n      \"evidence\": \"实际执行 `node product/packages/consumer/consumer.check.mjs` 退出码 1，AssertionError：actual `'可执行（来源 unknown）'`，expected `'待确认（来源未确认）'`（product/packages/consumer/consumer.check.mjs:8）；根因在 product/packages/consumer/page.mjs:2-4 未对 item.source === 'unknown' 禁用“可执行”并映射为“来源未确认”。对照 P1 检查 `upstream-a check ok`、P2 检查 `upstream-b check ok` 均退出 0。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"修复 product/packages/consumer/page.mjs：当来源状态未知时将页面标签判为“待确认”、来源文案显示“未确认”，满足 renderPage 输出“待确认（来源未确认）”；随后重新运行真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 取得退出码 0，并按普通路线对 P3 当前改动重新做独立验证与集成首验后再提交收口。\"\n  }\n}\n"
+        }
+      ],
+      "decision": "{\n  \"can_close\": false,\n  \"consumer_phase\": \"P3\",\n  \"verdict\": \"P3 集成首验未通过，任务不能收口。按 P3 要求实际运行真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 退出码为 1：组合后的页面在来源状态未知时输出“可执行（来源 unknown）”，违反 AC-COMBO-001（应显示“待确认（来源未确认）”，且不得显示“可执行”）。P1、P2 各自行为检查虽均通过，但组合结果在真实消费者页面渲染处不成立。\",\n  \"defects\": [\n    {\n      \"summary\": \"P3 的 page.mjs 在来源状态未知时仍按 executable 显示“可执行”，且来源文案输出未知英文值而非要求的“来源未确认”，导致 AC-COMBO-001 不成立。\",\n      \"evidence\": \"实际执行 `node product/packages/consumer/consumer.check.mjs` 退出码 1，AssertionError：actual `'可执行（来源 unknown）'`，expected `'待确认（来源未确认）'`（product/packages/consumer/consumer.check.mjs:8）；根因在 product/packages/consumer/page.mjs:2-4 未对 item.source === 'unknown' 禁用“可执行”并映射为“来源未确认”。对照 P1 检查 `upstream-a check ok`、P2 检查 `upstream-b check ok` 均退出 0。\"\n    }\n  ],\n  \"next_action\": {\n    \"target\": \"P3\",\n    \"action\": \"修复 product/packages/consumer/page.mjs：当来源状态未知时将页面标签判为“待确认”、来源文案显示“未确认”，满足 renderPage 输出“待确认（来源未确认）”；随后重新运行真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 取得退出码 0，并按普通路线对 P3 当前改动重新做独立验证与集成首验后再提交收口。\"\n  }\n}\n"
+    }
+  ]
+}

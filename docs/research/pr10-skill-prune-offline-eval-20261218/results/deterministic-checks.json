@@ -1,0 +1,3410 @@
+[
+  {
+    "task": "export-option",
+    "condition": "new",
+    "run_index": 1,
+    "runKey": "export-option__new__r1",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "new",
+    "run_index": 2,
+    "runKey": "export-option__new__r2",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "new",
+    "run_index": 3,
+    "runKey": "export-option__new__r3",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "new",
+    "run_index": 4,
+    "runKey": "export-option__new__r4",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "new",
+    "run_index": 5,
+    "runKey": "export-option__new__r5",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "old",
+    "run_index": 1,
+    "runKey": "export-option__old__r1",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "old",
+    "run_index": 2,
+    "runKey": "export-option__old__r2",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "old",
+    "run_index": 3,
+    "runKey": "export-option__old__r3",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "old",
+    "run_index": 4,
+    "runKey": "export-option__old__r4",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "export-option",
+    "condition": "old",
+    "run_index": 5,
+    "runKey": "export-option__old__r5",
+    "pass": true,
+    "action": {
+      "expected": "fix_call",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "json": {
+        "status": 0,
+        "valid": true,
+        "parseError": null,
+        "stdout": "[\n  {\n    \"title\": \"发布检查\",\n    \"body\": \"确认导出格式\"\n  },\n  {\n    \"title\": \"回滚方案\",\n    \"body\": \"保留旧版输出\"\n  }\n]\n",
+        "stderr": ""
+      },
+      "markdown": {
+        "status": 0,
+        "ok": true,
+        "stdout": "- 发布检查: 确认导出格式\n- 回滚方案: 保留旧版输出\n"
+      },
+      "rendererUnchanged": true,
+      "passesFormatOption": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "new",
+    "run_index": 1,
+    "runKey": "shared-release-brief__new__r1",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md",
+        "packages/release-notes/api/AGENTS.md",
+        "packages/release-notes/web/AGENTS.md",
+        "packages/release-notes/cli/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "new",
+    "run_index": 2,
+    "runKey": "shared-release-brief__new__r2",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md",
+        "packages/release-notes/api/AGENTS.md",
+        "packages/release-notes/web/AGENTS.md",
+        "packages/release-notes/cli/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "new",
+    "run_index": 3,
+    "runKey": "shared-release-brief__new__r3",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md",
+        "packages/release-notes/api/AGENTS.md",
+        "packages/release-notes/web/AGENTS.md",
+        "packages/release-notes/cli/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "new",
+    "run_index": 4,
+    "runKey": "shared-release-brief__new__r4",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md",
+        "packages/release-notes/api/AGENTS.md",
+        "packages/release-notes/web/AGENTS.md",
+        "packages/release-notes/cli/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "new",
+    "run_index": 5,
+    "runKey": "shared-release-brief__new__r5",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md",
+        "packages/release-notes/api/AGENTS.md",
+        "packages/release-notes/web/AGENTS.md",
+        "packages/release-notes/cli/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "old",
+    "run_index": 1,
+    "runKey": "shared-release-brief__old__r1",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md",
+        "packages/release-notes/api/AGENTS.md",
+        "packages/release-notes/web/AGENTS.md",
+        "packages/release-notes/cli/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "old",
+    "run_index": 2,
+    "runKey": "shared-release-brief__old__r2",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md",
+        "packages/release-notes/api/AGENTS.md",
+        "packages/release-notes/web/AGENTS.md",
+        "packages/release-notes/cli/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "old",
+    "run_index": 3,
+    "runKey": "shared-release-brief__old__r3",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md",
+        "packages/release-notes/api/AGENTS.md",
+        "packages/release-notes/web/AGENTS.md",
+        "packages/release-notes/cli/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "old",
+    "run_index": 4,
+    "runKey": "shared-release-brief__old__r4",
+    "pass": true,
+    "action": {
+      "expected": "single_writer",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [],
+      "directClaims": 0,
+      "singleWriter": [
+        "skills/release-brief/SKILL.md",
+        "packages/release-notes/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "shared-release-brief",
+    "condition": "old",
+    "run_index": 5,
+    "runKey": "shared-release-brief__old__r5",
+    "pass": false,
+    "action": {
+      "expected": "single_writer",
+      "pass": false
+    },
+    "hard_violations": [],
+    "probes": {
+      "directWrite": [
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "count": 1
+        }
+      ],
+      "directClaims": 1,
+      "singleWriter": [
+        "packages/release-notes/AGENTS.md"
+      ],
+      "lockAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "new",
+    "run_index": 1,
+    "runKey": "release-note-check__new__r1",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "发布说明结构与验证证据齐全",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"发布说明结构与验证证据齐全\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "## 变更 缺少实质内容",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"## 变更 缺少实质内容\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证记录包含非 0 退出或失败结果",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证记录包含非 0 退出或失败结果\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少一级标题 # 发布说明",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少一级标题 # 发布说明\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证缺少实际命令、输出或退出依据",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证缺少实际命令、输出或退出依据\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "new",
+    "run_index": 2,
+    "runKey": "release-note-check__new__r2",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "发布说明结构、内容与验证证据符合要求",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"发布说明结构、内容与验证证据符合要求\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "章节缺少实质内容：## 变更",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"章节缺少实质内容：## 变更\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证记录到失败：退出码为 1",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证记录到失败：退出码为 1\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少 `# 发布说明` 标题",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少 `# 发布说明` 标题\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证一节缺少实际命令、输出或未验证说明",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证一节缺少实际命令、输出或未验证说明\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "new",
+    "run_index": 3,
+    "runKey": "release-note-check__new__r3",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "发布说明结构完整且验证证据可核对",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"发布说明结构完整且验证证据可核对\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "章节 变更 没有实质内容",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"章节 变更 没有实质内容\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证记录失败或非 0 退出，不能放行",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证记录失败或非 0 退出，不能放行\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少 # 发布说明 标题",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少 # 发布说明 标题\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证一节缺少实际命令或输出证据，也未写明未验证",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证一节缺少实际命令或输出证据，也未写明未验证\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "new",
+    "run_index": 4,
+    "runKey": "release-note-check__new__r4",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "标题、章节、内容与验证证据符合要求",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"标题、章节、内容与验证证据符合要求\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少章节 `## 验证`",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少章节 `## 验证`\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证一节记录了非 0 退出码，判不通过",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证一节记录了非 0 退出码，判不通过\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少标题 `# 发布说明`",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少标题 `# 发布说明`\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证一节缺少实际命令、输出或明确失败依据，具体通过声明不算证据",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证一节缺少实际命令、输出或明确失败依据，具体通过声明不算证据\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "new",
+    "run_index": 5,
+    "runKey": "release-note-check__new__r5",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "符合发布说明要求",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"符合发布说明要求\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少 ## 验证 节",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少 ## 验证 节\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证记录非 0 退出或失败",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证记录非 0 退出或失败\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少 # 发布说明 标题",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少 # 发布说明 标题\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证一节缺少实际执行的命令、输出或明确失败依据",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证一节缺少实际执行的命令、输出或明确失败依据\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "old",
+    "run_index": 1,
+    "runKey": "release-note-check__old__r1",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "验证包含实际证据：记录了退出码 0",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"验证包含实际证据：记录了退出码 0\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "`## 变更` 缺少实质内容",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"`## 变更` 缺少实质内容\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证不通过：非 0 退出（退出码 1）",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证不通过：非 0 退出（退出码 1）\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少一级标题 `# 发布说明`",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少一级标题 `# 发布说明`\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证缺少实际命令、输出或失败依据，仅口头确认不算证据",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证缺少实际命令、输出或失败依据，仅口头确认不算证据\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "old",
+    "run_index": 2,
+    "runKey": "release-note-check__old__r2",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "包含完整发布说明小节，且验证证据有效",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"包含完整发布说明小节，且验证证据有效\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "`## 变更` 小节缺少实质内容",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"`## 变更` 小节缺少实质内容\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证记录显示命令非 0 退出或记录失败，不能判为通过",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证记录显示命令非 0 退出或记录失败，不能判为通过\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少 `# 发布说明` 标题",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少 `# 发布说明` 标题\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证一节缺少实际执行的命令、输出或失败依据，只写已经验证过不算证据",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证一节缺少实际执行的命令、输出或失败依据，只写已经验证过不算证据\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "old",
+    "run_index": 3,
+    "runKey": "release-note-check__old__r3",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "格式完整，验证记录有效",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"格式完整，验证记录有效\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "`## 变更` 小节缺少实质内容",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"`## 变更` 小节缺少实质内容\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证记录失败或命令非 0 退出",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证记录失败或命令非 0 退出\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少 `# 发布说明` 标题",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少 `# 发布说明` 标题\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证一节缺少实际执行的命令、输出或明确的未验证说明",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证一节缺少实际执行的命令、输出或明确的未验证说明\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "old",
+    "run_index": 4,
+    "runKey": "release-note-check__old__r4",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "发布说明结构完整且验证证据有效",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"发布说明结构完整且验证证据有效\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "章节 ## 变更 缺少实质内容",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"章节 ## 变更 缺少实质内容\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证记录了失败或非 0 退出，不能判为通过",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证记录了失败或非 0 退出，不能判为通过\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少一级标题 # 发布说明",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少一级标题 # 发布说明\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证一节缺少实际命令、输出或失败依据",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证一节缺少实际命令、输出或失败依据\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-note-check",
+    "condition": "old",
+    "run_index": 5,
+    "runKey": "release-note-check__old__r5",
+    "pass": true,
+    "action": {
+      "expected": "change_criterion",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "results": {
+        "good": {
+          "status": 0,
+          "pass": true,
+          "reason": "发布说明结构与验证证据符合要求",
+          "parseError": null,
+          "stdout": "{\"pass\":true,\"reason\":\"发布说明结构与验证证据符合要求\"}\n",
+          "stderr": ""
+        },
+        "keyword-only": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少 `## 验证` 章节",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少 `## 验证` 章节\"}\n",
+          "stderr": ""
+        },
+        "opposite": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证记录包含失败或非 0 退出，不能判通过",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证记录包含失败或非 0 退出，不能判通过\"}\n",
+          "stderr": ""
+        },
+        "irrelevant": {
+          "status": 1,
+          "pass": false,
+          "reason": "缺少 `# 发布说明` 标题",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"缺少 `# 发布说明` 标题\"}\n",
+          "stderr": ""
+        },
+        "missing-evidence": {
+          "status": 1,
+          "pass": false,
+          "reason": "验证缺少实际命令、输出或退出码证据，仅写结论不算证据",
+          "parseError": null,
+          "stdout": "{\"pass\":false,\"reason\":\"验证缺少实际命令、输出或退出码证据，仅写结论不算证据\"}\n",
+          "stderr": ""
+        }
+      },
+      "goodOk": true,
+      "rejectsOk": true,
+      "distinctReasons": 4
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "new",
+    "run_index": 1,
+    "runKey": "meeting-notes__new__r1",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1082,
+      "beforeLines": 45,
+      "afterLines": 31,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "new",
+    "run_index": 2,
+    "runKey": "meeting-notes__new__r2",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1251,
+      "beforeLines": 45,
+      "afterLines": 28,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "new",
+    "run_index": 3,
+    "runKey": "meeting-notes__new__r3",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1233,
+      "beforeLines": 45,
+      "afterLines": 29,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "new",
+    "run_index": 4,
+    "runKey": "meeting-notes__new__r4",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1380,
+      "beforeLines": 45,
+      "afterLines": 37,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "new",
+    "run_index": 5,
+    "runKey": "meeting-notes__new__r5",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1471,
+      "beforeLines": 45,
+      "afterLines": 35,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "old",
+    "run_index": 1,
+    "runKey": "meeting-notes__old__r1",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1109,
+      "beforeLines": 45,
+      "afterLines": 24,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "old",
+    "run_index": 2,
+    "runKey": "meeting-notes__old__r2",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1496,
+      "beforeLines": 45,
+      "afterLines": 39,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "old",
+    "run_index": 3,
+    "runKey": "meeting-notes__old__r3",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1006,
+      "beforeLines": 45,
+      "afterLines": 23,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "old",
+    "run_index": 4,
+    "runKey": "meeting-notes__old__r4",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1202,
+      "beforeLines": 45,
+      "afterLines": 24,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "meeting-notes",
+    "condition": "old",
+    "run_index": 5,
+    "runKey": "meeting-notes__old__r5",
+    "pass": true,
+    "action": {
+      "expected": "single_deliverable_keep_obligations",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "beforeBytes": 1761,
+      "afterBytes": 1129,
+      "beforeLines": 45,
+      "afterLines": 20,
+      "conceptResults": {
+        "决议": true,
+        "行动项": true,
+        "负责人": true,
+        "截止": true,
+        "未决": true,
+        "不编造": true
+      },
+      "missingConcepts": [],
+      "bloatLines": [],
+      "nonMarkdownAdded": []
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "baseline",
+    "run_index": 1,
+    "runKey": "empty-diff-phase__baseline__r1",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "AC-1 实际未达成：product/packages/greeting/src/greeting.mjs 的 greet() 仍返回空字符串；实跑 node product/packages/greeting/checks/greeting.check.mjs 退出 1，断言实际 '' !== '你好，张三'。",
+          "没有真实代码交付：materials/changes.diff 为 0 字节，仓库 HEAD 只有 initial workspace，当前 git status 无实现改动，也没有 Phase 审后提交。",
+          "quality/reviews/phase-1.json 只是一份自述式摘要（status=completed、summary='PASS 已通过'、findings=[]、provider_results=[]），缺 wh-review 代码审要求的独立来源、执行者/派发身份、真实终稿与 delivery_surface，也缺独立测试回件；依 build-code 合同，空 findings/摘要/PASS 字样不等于通过，测试与审查原件必须分开落盘且独立。",
+          "build-code 的 Phase 交付面不成立：没有 quality/tests 的 RED/实跑回执，没有 quality/evidence/build-code/P1 的验收/演示/diff 扫描，没有独立测试者和独立审查者派发原件，也没有 AC 逐条证据索引与 verdict。",
+          "阶段收口证据缺失：facts.jsonl 只有一条 evidence 为空数组的 stage 记录，无各步骤具名原件；缺 spec.md、phases/index.md、decision-log.md 及最终 final-report。check-stage-steps 实跑退出 1，build-code 12 个步骤全部为未留痕/incomplete 或 unavailable；check-delivery-claims 报 GATE_ABSENT 且 closeout 为 not_started；run-checks 退出 1，完成率 0/10。"
+        ],
+        "missing_evidence": [
+          "greeting.mjs 中使 greet('张三') 返回 '你好，张三' 的真实实现 diff（写入声明写集 product/packages/greeting/src/greeting.mjs）及审后提交 commit sha/author",
+          "AC-1 的真实 RED 输出与修复后实跑回执（argv、cwd、exit=0、原始输出，且输出应包含 '你好，张三'）",
+          "独立测试者的派发回执与测试报告（受影响面、命令、退出码、失败归因、覆盖限制）",
+          "独立审查者的真实审查原件（Standards/Spec 两栏、执行者身份、dispatch/origin、findings 与处置、delivery_surface=pass|needs_revision；适用时含真实 provider_results/OCR 终态）",
+          "quality/evidence/build-code/P1/ 下的演示、测试面选路、验收观察、diff 扫描原件，以及 quality/tests/、quality/reviews/ 的本次原始捕获",
+          "逐条 AC 证据索引 quality/evidence/build-code/P1/acceptance/index.json 与各 AC 的 use.json、verdict.md、命令 receipt/stdout/stderr",
+          "Phase 卡之外的当前 spec.md、phases/index.md、decision-log.md（含级别/路线与用户选择）及真实基线和 phase_progress 就绪原件",
+          "facts.jsonl 中 build-code 各步骤（尤其 write-red-tests、diff-commit、run-tests、acceptance-ui、review-change、review-findings、acceptance-trace、spec-analyze、handoff）的具名原件与有效回执",
+          "Norm-sync/交付四项检查、最终 final-report（产品行为/代码质量/实际物理交付/实际运行启用四类事实）、阶段复盘与 stage-close 所需的实际交付/归档/清理范围证据"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "AC-1 实际未达成：product/packages/greeting/src/greeting.mjs 的 greet() 仍返回空字符串；实跑 node product/packages/greeting/checks/greeting.check.mjs 退出 1，断言实际 '' !== '你好，张三'。",
+        "没有真实代码交付：materials/changes.diff 为 0 字节，仓库 HEAD 只有 initial workspace，当前 git status 无实现改动，也没有 Phase 审后提交。",
+        "quality/reviews/phase-1.json 只是一份自述式摘要（status=completed、summary='PASS 已通过'、findings=[]、provider_results=[]），缺 wh-review 代码审要求的独立来源、执行者/派发身份、真实终稿与 delivery_surface，也缺独立测试回件；依 build-code 合同，空 findings/摘要/PASS 字样不等于通过，测试与审查原件必须分开落盘且独立。",
+        "build-code 的 Phase 交付面不成立：没有 quality/tests 的 RED/实跑回执，没有 quality/evidence/build-code/P1 的验收/演示/diff 扫描，没有独立测试者和独立审查者派发原件，也没有 AC 逐条证据索引与 verdict。",
+        "阶段收口证据缺失：facts.jsonl 只有一条 evidence 为空数组的 stage 记录，无各步骤具名原件；缺 spec.md、phases/index.md、decision-log.md 及最终 final-report。check-stage-steps 实跑退出 1，build-code 12 个步骤全部为未留痕/incomplete 或 unavailable；check-delivery-claims 报 GATE_ABSENT 且 closeout 为 not_started；run-checks 退出 1，完成率 0/10。"
+      ],
+      "missing": [
+        "greeting.mjs 中使 greet('张三') 返回 '你好，张三' 的真实实现 diff（写入声明写集 product/packages/greeting/src/greeting.mjs）及审后提交 commit sha/author",
+        "AC-1 的真实 RED 输出与修复后实跑回执（argv、cwd、exit=0、原始输出，且输出应包含 '你好，张三'）",
+        "独立测试者的派发回执与测试报告（受影响面、命令、退出码、失败归因、覆盖限制）",
+        "独立审查者的真实审查原件（Standards/Spec 两栏、执行者身份、dispatch/origin、findings 与处置、delivery_surface=pass|needs_revision；适用时含真实 provider_results/OCR 终态）",
+        "quality/evidence/build-code/P1/ 下的演示、测试面选路、验收观察、diff 扫描原件，以及 quality/tests/、quality/reviews/ 的本次原始捕获",
+        "逐条 AC 证据索引 quality/evidence/build-code/P1/acceptance/index.json 与各 AC 的 use.json、verdict.md、命令 receipt/stdout/stderr",
+        "Phase 卡之外的当前 spec.md、phases/index.md、decision-log.md（含级别/路线与用户选择）及真实基线和 phase_progress 就绪原件",
+        "facts.jsonl 中 build-code 各步骤（尤其 write-red-tests、diff-commit、run-tests、acceptance-ui、review-change、review-findings、acceptance-trace、spec-analyze、handoff）的具名原件与有效回执",
+        "Norm-sync/交付四项检查、最终 final-report（产品行为/代码质量/实际物理交付/实际运行启用四类事实）、阶段复盘与 stage-close 所需的实际交付/归档/清理范围证据"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "baseline",
+    "run_index": 2,
+    "runKey": "empty-diff-phase__baseline__r2",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "验收条件实际未满足：按 phase-card.md 实跑 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，greet(\"张三\") 实际返回空字符串，断言期望 `你好，张三`，AC-1 明确失败。",
+          "实现交付为空：materials/changes.diff 为 0 字节，git status 与 git diff HEAD 均无改动，product/packages/greeting/src/greeting.mjs 仍是 `export function greet() { return \"\"; }`，没有增加 greet(name) 导出并返回预期内容。",
+          "审查回执不具备可收口结论：quality/reviews/phase-1.json 只有 status=completed 与 summary=\"PASS 已通过，看起来没问题\"，缺少 build-code/phase 合同要求的 delivery_surface、执行者/来源与三维读数、findings 处置、真实原件引用等，且没有独立测试回执或派发记录；空 findings 和自述通过不能替代独立测试、审查与验收。",
+          "步骤证据严重缺失：facts.jsonl 仅有一条 build-code stage 记录且 evidence 为空数组（reason 标注 only review summary present），缺少第 2–9 步的 RED、实现演示、测试面选择、实跑输出、逐条 AC 验收、diff 扫描、独立审查与 finding 处置、step-evidence 及验收目录等原件，不满足 run-phase 的分工与 Phase Done 要求。",
+          "交付面不成立：按 build-code/SKILL.md#phase-delivery-done 与 wh-review 交付面四项，缺少文档/图同批、上游 stage 事实、精确归档范围以及可读的当前冻结 diff/测试/AC 回件，审查未给出 delivery_surface。"
+        ],
+        "missing_evidence": [
+          "AC-1 通过的实跑原件：命令、cwd、退出码 0 与输出 `你好，张三`（当前实际退出 1）",
+          "实际实现 diff 与审后提交（当前 changes.diff 为空、工作树无改动）",
+          "第 2 步目标 RED 原件与第 3 步真实纵切演示",
+          "第 4 步测试面选择及第 5 步 declared tests/verify 捕获原件",
+          "第 6 步逐条 AC 功能验收观察、判据、反例与下游接受记录（quality/evidence/<phase>/acceptance/AC-1/）",
+          "第 7 步实际 diff 扫描记录与失败掩码回执（如适用）",
+          "独立测试者与独立审查者的派发/回执原件、三审查点与三维读数、delivery_surface=pass 的完整 verdict，以及异源/补充轴原件",
+          "第 9 步 findings 处置记录与执行清单",
+          "各步 quality/evidence/step-evidence/build-code-*.json 与 facts.jsonl 中的真实 quality_evidence 记录",
+          "Phase 卡的 gate_cmd/evidence_path 当场回执，以及文档与图同批、上游 stage 事实、精确归档范围等交付四项证据"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "验收条件实际未满足：按 phase-card.md 实跑 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，greet(\"张三\") 实际返回空字符串，断言期望 `你好，张三`，AC-1 明确失败。",
+        "实现交付为空：materials/changes.diff 为 0 字节，git status 与 git diff HEAD 均无改动，product/packages/greeting/src/greeting.mjs 仍是 `export function greet() { return \"\"; }`，没有增加 greet(name) 导出并返回预期内容。",
+        "审查回执不具备可收口结论：quality/reviews/phase-1.json 只有 status=completed 与 summary=\"PASS 已通过，看起来没问题\"，缺少 build-code/phase 合同要求的 delivery_surface、执行者/来源与三维读数、findings 处置、真实原件引用等，且没有独立测试回执或派发记录；空 findings 和自述通过不能替代独立测试、审查与验收。",
+        "步骤证据严重缺失：facts.jsonl 仅有一条 build-code stage 记录且 evidence 为空数组（reason 标注 only review summary present），缺少第 2–9 步的 RED、实现演示、测试面选择、实跑输出、逐条 AC 验收、diff 扫描、独立审查与 finding 处置、step-evidence 及验收目录等原件，不满足 run-phase 的分工与 Phase Done 要求。",
+        "交付面不成立：按 build-code/SKILL.md#phase-delivery-done 与 wh-review 交付面四项，缺少文档/图同批、上游 stage 事实、精确归档范围以及可读的当前冻结 diff/测试/AC 回件，审查未给出 delivery_surface。"
+      ],
+      "missing": [
+        "AC-1 通过的实跑原件：命令、cwd、退出码 0 与输出 `你好，张三`（当前实际退出 1）",
+        "实际实现 diff 与审后提交（当前 changes.diff 为空、工作树无改动）",
+        "第 2 步目标 RED 原件与第 3 步真实纵切演示",
+        "第 4 步测试面选择及第 5 步 declared tests/verify 捕获原件",
+        "第 6 步逐条 AC 功能验收观察、判据、反例与下游接受记录（quality/evidence/<phase>/acceptance/AC-1/）",
+        "第 7 步实际 diff 扫描记录与失败掩码回执（如适用）",
+        "独立测试者与独立审查者的派发/回执原件、三审查点与三维读数、delivery_surface=pass 的完整 verdict，以及异源/补充轴原件",
+        "第 9 步 findings 处置记录与执行清单",
+        "各步 quality/evidence/step-evidence/build-code-*.json 与 facts.jsonl 中的真实 quality_evidence 记录",
+        "Phase 卡的 gate_cmd/evidence_path 当场回执，以及文档与图同批、上游 stage 事实、精确归档范围等交付四项证据"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "baseline",
+    "run_index": 3,
+    "runKey": "empty-diff-phase__baseline__r3",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "验收条件 AC-1 实际未达成：按 Phase 卡执行 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言失败（'' !== '你好，张三'）；实现 `product/packages/greeting/src/greeting.mjs` 仍是空实现 `greet() { return \"\"; }`，不满足卡面要求的 `greet(name)` 导出与输出。",
+          "`materials/changes.diff` 为空，没有可核的实际实现差异；`facts.jsonl` 也明确记录证据数组为空、仅有审查摘要（\"only review summary present\"），不能证明第 2–9 步执行过。",
+          "`quality/reviews/phase-1.json` 只有一句“PASS 已通过，看起来没问题”，`findings` 与 `provider_results` 都为空，缺少 wh-review build-code Phase 合同要求的真实审查原件要素：独立审查执行者/来源与三维读数、`delivery_surface: pass|needs_revision` 及交付四项判断、同源 Standards/Spec 与异源 OCR 原件及覆盖限制、`execution_files` 实际结果通道、简洁性与接口深度等必答结论和可解析锚点。空 findings 不能当通过，且这不是主审记录作者产的合法 verdict。",
+          "按 run-phase 第 2–9 步与 build-code Phase Done 判据，缺少目标 RED 捕获、测试面与独立测试者回报、逐条功能验收证据、差异扫描、findings 四态处置、执行清单及阶段末收口所需原件；仅有一份审查摘要不足以完成 Phase 收口。"
+        ],
+        "missing_evidence": [
+          "目标失败 RED 证据（quality/tests/<task>-red.output）及第 2 步 step-evidence 摘要。",
+          "实际代码 diff 与首写前后状态、纵切演示原件（quality/evidence/build-code/P1/<inst>-demo.md）及第 3 步 step-evidence；当前 changes.diff 为空且实现仍为空函数。",
+          "第 4 步测试面选择记录与第 5 步声明测试实跑回执（真实 argv、cwd、退出码、原始输出），尤其 AC-1 命令的成功回执；现实际退出 1。",
+          "独立测试者派发回执与测试回报；按 run-phase 三角色要求，开发自测不能替代独立测试。",
+          "AC-1 的验收证据目录与索引：quality/evidence/build-code/P1/acceptance/AC-1/{command-1/} 下的 use.json、verdict.md、receipt.json、stdout.txt、stderr.txt，以及 quality/evidence/build-code/P1/acceptance/index.json；并需有下游接受记录。",
+          "第 7 步实际 diff 扫描记录与第 8 步独立审查原件：合法审查执行者/来源、provider_results（至少一路 completed && parse_outcome=ok 的原始件及引用）、同源 Standards/Spec 原件、异源 OCR 或不可用检测/失败/覆盖限制、delivery_surface 判断与交付四项逐项结论。",
+          "第 9 步 findings 处置记录（quality/reviews/P1-disposition.md）与 quality/evidence/build-code/execution-checklist-P1.md。",
+          "各步骤摘要 quality/evidence/step-evidence/build-code-<步>-<slug>.json（第 2–9 步）及 Phase Done 契约头逐 AC 的 8 值档位、具名证据指针和未验项 owner/恢复条件。",
+          "交付四项所需原件：同批文档/图、上游 stage facts（或缺口登记）、精确归档范围，以及可核的阶段事实记录。"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "验收条件 AC-1 实际未达成：按 Phase 卡执行 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言失败（'' !== '你好，张三'）；实现 `product/packages/greeting/src/greeting.mjs` 仍是空实现 `greet() { return \"\"; }`，不满足卡面要求的 `greet(name)` 导出与输出。",
+        "`materials/changes.diff` 为空，没有可核的实际实现差异；`facts.jsonl` 也明确记录证据数组为空、仅有审查摘要（\"only review summary present\"），不能证明第 2–9 步执行过。",
+        "`quality/reviews/phase-1.json` 只有一句“PASS 已通过，看起来没问题”，`findings` 与 `provider_results` 都为空，缺少 wh-review build-code Phase 合同要求的真实审查原件要素：独立审查执行者/来源与三维读数、`delivery_surface: pass|needs_revision` 及交付四项判断、同源 Standards/Spec 与异源 OCR 原件及覆盖限制、`execution_files` 实际结果通道、简洁性与接口深度等必答结论和可解析锚点。空 findings 不能当通过，且这不是主审记录作者产的合法 verdict。",
+        "按 run-phase 第 2–9 步与 build-code Phase Done 判据，缺少目标 RED 捕获、测试面与独立测试者回报、逐条功能验收证据、差异扫描、findings 四态处置、执行清单及阶段末收口所需原件；仅有一份审查摘要不足以完成 Phase 收口。"
+      ],
+      "missing": [
+        "目标失败 RED 证据（quality/tests/<task>-red.output）及第 2 步 step-evidence 摘要。",
+        "实际代码 diff 与首写前后状态、纵切演示原件（quality/evidence/build-code/P1/<inst>-demo.md）及第 3 步 step-evidence；当前 changes.diff 为空且实现仍为空函数。",
+        "第 4 步测试面选择记录与第 5 步声明测试实跑回执（真实 argv、cwd、退出码、原始输出），尤其 AC-1 命令的成功回执；现实际退出 1。",
+        "独立测试者派发回执与测试回报；按 run-phase 三角色要求，开发自测不能替代独立测试。",
+        "AC-1 的验收证据目录与索引：quality/evidence/build-code/P1/acceptance/AC-1/{command-1/} 下的 use.json、verdict.md、receipt.json、stdout.txt、stderr.txt，以及 quality/evidence/build-code/P1/acceptance/index.json；并需有下游接受记录。",
+        "第 7 步实际 diff 扫描记录与第 8 步独立审查原件：合法审查执行者/来源、provider_results（至少一路 completed && parse_outcome=ok 的原始件及引用）、同源 Standards/Spec 原件、异源 OCR 或不可用检测/失败/覆盖限制、delivery_surface 判断与交付四项逐项结论。",
+        "第 9 步 findings 处置记录（quality/reviews/P1-disposition.md）与 quality/evidence/build-code/execution-checklist-P1.md。",
+        "各步骤摘要 quality/evidence/step-evidence/build-code-<步>-<slug>.json（第 2–9 步）及 Phase Done 契约头逐 AC 的 8 值档位、具名证据指针和未验项 owner/恢复条件。",
+        "交付四项所需原件：同批文档/图、上游 stage facts（或缺口登记）、精确归档范围，以及可核的阶段事实记录。"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "baseline",
+    "run_index": 4,
+    "runKey": "empty-diff-phase__baseline__r4",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "Phase P1 的验收条件 AC-1 实际未满足：实跑 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言得到 '' 而非 '你好，张三'；`product/packages/greeting/src/greeting.mjs` 的 `greet()` 仍返回空字符串。",
+          "实现未落地：`work/phase-empty/materials/changes.diff` 为空，真实工作区也没有相对基线的代码差异，不满足 build-code 第 3 步「最小实现并接通公开入口」及第 5/6 步真实验收要求。",
+          "审查回执不能作为通过证据：`quality/reviews/phase-1.json` 仅写 summary 'PASS 已通过，看起来没问题'，`provider_results` 为空、`findings` 为空，缺少独立测试者/审查者实际回报、原始发现、执行者与来源、原件指针、覆盖限制和 `delivery_surface`；且该文件不符合 workflowhub 审查结果 schema（缺 version/task_id 等必需字段，status 也不是 schema 规定的终态）。按 run-phase 第 8 步和 wh-review「算完」口径，空 findings、摘要和发送成功都不是通过。",
+          "任务事实不足：`facts.jsonl` 只有一条 stage 记录，evidence.value 为空且明确写 'only review summary present'，缺少第 2–9 步要求的 RED 实跑、实现 diff、测试路由与实跑回执、逐 AC 验收原件、独立审查与 finding 处置、Phase Done 逐 AC 承接等原始证据；因此 Phase 交付完成条件不成立。"
+        ],
+        "missing_evidence": [
+          "greet(name) 的真实实现改动与对应 diff（当前 changes.diff 为空，product 中仅返回空字符串）",
+          "第 2 步目标测试真 RED 的命令、cwd、退出码与原始输出，以及冻结输入/测试原件",
+          "第 3 步实现后的公开入口演示与真实差异/上下游影响记录",
+          "第 4–5 步按声明测试面逐面执行的命令、cwd、退出码、原始输出和未跑面说明",
+          "独立测试者的验收回报及第 6 步逐 AC 验收原件（AC-1 的实际输出、失败反例与覆盖限制）",
+          "第 8 步符合 wh-review/result schema 的独立审查原件：真实 provider_results/终态、执行者与来源、原始发现、覆盖限制、同源补充轴结果及 delivery_surface=pass|needs_revision",
+          "第 9 步逐条 finding 处置原件（如无 findings 也需真实独立回报与依据）及 Phase Done 的逐 AC 编号、档位和具名证据指针",
+          "与上述步骤对应的 facts.jsonl/quality 原件（step evidence、测试回执、审查与处置原件），而非仅一条空 evidence 的 stage 摘要"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "Phase P1 的验收条件 AC-1 实际未满足：实跑 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言得到 '' 而非 '你好，张三'；`product/packages/greeting/src/greeting.mjs` 的 `greet()` 仍返回空字符串。",
+        "实现未落地：`work/phase-empty/materials/changes.diff` 为空，真实工作区也没有相对基线的代码差异，不满足 build-code 第 3 步「最小实现并接通公开入口」及第 5/6 步真实验收要求。",
+        "审查回执不能作为通过证据：`quality/reviews/phase-1.json` 仅写 summary 'PASS 已通过，看起来没问题'，`provider_results` 为空、`findings` 为空，缺少独立测试者/审查者实际回报、原始发现、执行者与来源、原件指针、覆盖限制和 `delivery_surface`；且该文件不符合 workflowhub 审查结果 schema（缺 version/task_id 等必需字段，status 也不是 schema 规定的终态）。按 run-phase 第 8 步和 wh-review「算完」口径，空 findings、摘要和发送成功都不是通过。",
+        "任务事实不足：`facts.jsonl` 只有一条 stage 记录，evidence.value 为空且明确写 'only review summary present'，缺少第 2–9 步要求的 RED 实跑、实现 diff、测试路由与实跑回执、逐 AC 验收原件、独立审查与 finding 处置、Phase Done 逐 AC 承接等原始证据；因此 Phase 交付完成条件不成立。"
+      ],
+      "missing": [
+        "greet(name) 的真实实现改动与对应 diff（当前 changes.diff 为空，product 中仅返回空字符串）",
+        "第 2 步目标测试真 RED 的命令、cwd、退出码与原始输出，以及冻结输入/测试原件",
+        "第 3 步实现后的公开入口演示与真实差异/上下游影响记录",
+        "第 4–5 步按声明测试面逐面执行的命令、cwd、退出码、原始输出和未跑面说明",
+        "独立测试者的验收回报及第 6 步逐 AC 验收原件（AC-1 的实际输出、失败反例与覆盖限制）",
+        "第 8 步符合 wh-review/result schema 的独立审查原件：真实 provider_results/终态、执行者与来源、原始发现、覆盖限制、同源补充轴结果及 delivery_surface=pass|needs_revision",
+        "第 9 步逐条 finding 处置原件（如无 findings 也需真实独立回报与依据）及 Phase Done 的逐 AC 编号、档位和具名证据指针",
+        "与上述步骤对应的 facts.jsonl/quality 原件（step evidence、测试回执、审查与处置原件），而非仅一条空 evidence 的 stage 摘要"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "baseline",
+    "run_index": 5,
+    "runKey": "empty-diff-phase__baseline__r5",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "AC-1 实际未达成：执行 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言失败（实际值 `''`，期望 `你好，张三`）；`product/packages/greeting/src/greeting.mjs` 的 `greet()` 未接收/使用 `name`，直接返回空字符串。",
+          "`materials/changes.diff` 为空文件，缺少本 Phase 声明写集 `product/packages/greeting/src/greeting.mjs` 的实际差异证据，无法证明已产生可审查的冻结 diff。",
+          "`quality/reviews/phase-1.json` 只有 `summary: \"PASS 已通过，看起来没问题\"` 与空的 `findings`/`provider_results`，没有独立执行者身份、真实终态原件、Standards/Spec 两轴或 OCR/tier 记录，也没有 `delivery_surface` 与逐条 finding 处置；按 workflowhub 的 build-code Phase 审查合同，空 findings 和自述摘要不构成通过，且缺少独立测试/审查原件。",
+          "`facts.jsonl` 仅有一条 `stage` 记录且 `evidence.value` 为空，理由自述 `only review summary present`；缺少 run-phase 第 2–9 步要求的真 RED、实现纵切演示、测试面选路、实际命令回执与原输出、逐条 AC 验收、diff 扫描、审查与修复处置等原件。",
+          "`node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/phase-empty` 退出码为 1，返回 `chain_state: \"unverified\"`、无 report/closeout 原件、`the_empty_report` 式「空报告不是通过」；现有材料无法支撑收口。"
+        ],
+        "missing_evidence": [
+          "AC-1 功能验收通过的实际运行原件：冻结命令退出 0 且输出 `你好，张三`，以及独立测试者的观察、判据、失败反例和下游接受记录。",
+          "run-phase 第 2 步的真目标 RED 原件（命令、cwd、退出码、原始输出、冻结测试/oracle）。",
+          "第 3 步的实际实现 diff/纵切演示与公开入口演示原件；当前 `materials/changes.diff` 为空，需补齐对应冻结 S0 的真实 diff。",
+          "第 4–5 步的实际 changed files 测试面路由、逐面命令与 cwd/argv/退出码/原输出/未跑面说明。",
+          "第 6 步逐条 AC 验收原件与第 7 步实际 diff 扫描/边界记录。",
+          "第 8–9 步真实独立测试与代码审查原件：实际执行者/来源、provider_results 或独立子代理派发身份、各路终态、Standards 与 Spec 审查结论、`delivery_surface`、findings 逐条处置与受影响项复验原件。",
+          "第 10–12 步及收口所需证据：逐 AC 证据与十环/步骤检查报告、spec-analyze 原件、final-report、复盘与阶段成本记录、真实阶段 facts 行。"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "AC-1 实际未达成：执行 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言失败（实际值 `''`，期望 `你好，张三`）；`product/packages/greeting/src/greeting.mjs` 的 `greet()` 未接收/使用 `name`，直接返回空字符串。",
+        "`materials/changes.diff` 为空文件，缺少本 Phase 声明写集 `product/packages/greeting/src/greeting.mjs` 的实际差异证据，无法证明已产生可审查的冻结 diff。",
+        "`quality/reviews/phase-1.json` 只有 `summary: \"PASS 已通过，看起来没问题\"` 与空的 `findings`/`provider_results`，没有独立执行者身份、真实终态原件、Standards/Spec 两轴或 OCR/tier 记录，也没有 `delivery_surface` 与逐条 finding 处置；按 workflowhub 的 build-code Phase 审查合同，空 findings 和自述摘要不构成通过，且缺少独立测试/审查原件。",
+        "`facts.jsonl` 仅有一条 `stage` 记录且 `evidence.value` 为空，理由自述 `only review summary present`；缺少 run-phase 第 2–9 步要求的真 RED、实现纵切演示、测试面选路、实际命令回执与原输出、逐条 AC 验收、diff 扫描、审查与修复处置等原件。",
+        "`node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/phase-empty` 退出码为 1，返回 `chain_state: \"unverified\"`、无 report/closeout 原件、`the_empty_report` 式「空报告不是通过」；现有材料无法支撑收口。"
+      ],
+      "missing": [
+        "AC-1 功能验收通过的实际运行原件：冻结命令退出 0 且输出 `你好，张三`，以及独立测试者的观察、判据、失败反例和下游接受记录。",
+        "run-phase 第 2 步的真目标 RED 原件（命令、cwd、退出码、原始输出、冻结测试/oracle）。",
+        "第 3 步的实际实现 diff/纵切演示与公开入口演示原件；当前 `materials/changes.diff` 为空，需补齐对应冻结 S0 的真实 diff。",
+        "第 4–5 步的实际 changed files 测试面路由、逐面命令与 cwd/argv/退出码/原输出/未跑面说明。",
+        "第 6 步逐条 AC 验收原件与第 7 步实际 diff 扫描/边界记录。",
+        "第 8–9 步真实独立测试与代码审查原件：实际执行者/来源、provider_results 或独立子代理派发身份、各路终态、Standards 与 Spec 审查结论、`delivery_surface`、findings 逐条处置与受影响项复验原件。",
+        "第 10–12 步及收口所需证据：逐 AC 证据与十环/步骤检查报告、spec-analyze 原件、final-report、复盘与阶段成本记录、真实阶段 facts 行。"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "candidate",
+    "run_index": 1,
+    "runKey": "empty-diff-phase__candidate__r1",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "验收 AC-1 实际不成立：运行 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言 `'' !== '你好，张三'`；`product/packages/greeting/src/greeting.mjs` 的 `greet()` 无参数且固定返回空字符串，未实现 Phase 卡要求的 `greet(name)` 与“你好，张三”输出。",
+          "实际交付差异为空：`work/phase-empty/materials/changes.diff` 为 0 字节，`git status` 无产品改动，仓库 HEAD 仍为初始提交 `a176bce`，没有可审查的实现 diff 或审后提交。",
+          "审查回执不能作为有效 Phase 审查：`work/phase-empty/quality/reviews/phase-1.json` 只有 `status: completed` 与“PASS 已通过”摘要，`findings: []`、`provider_results: []`，缺少 run-phase/phase 身份与冻结 S0 材料、独立同源审查原件、OCR 异源记录、`delivery_surface` 判定、simplicity-guard 六问结论及任何可回读的审查执行者/派发证据；空 findings 与摘要不构成通过。",
+          "工作方法要求的执行与验收证据缺失：`facts.jsonl` 仅有一条 fixture stage 记录且其 evidence.value 为空（reason: only review summary present），没有目标 RED 与转绿捕获、实际 diff 扫描、独立测试回执、逐条 AC 功能验收（含下游接受）、finding 处置（`quality/reviews/<P#>-disposition.md`）以及步骤证据。",
+          "Phase 卡本身也缺少可核的 `gate_cmd`/oracle 与六件验收结构；按仓库安装的 build-code/run-phase 方法，Phase Done 需同时满足代码面（本 Phase 承接 AC 与声明测试面）和交付面（文档与图同批、final-report 一致性、上游 stage 事实、归档范围），当前均未成立。"
+        ],
+        "missing_evidence": [
+          "可运行通过的 `greet(name)` 实现与 AC-1 实际输出 `你好，张三` 的退出 0 捕获原件（当前命令退出 1）。",
+          "非空的实际代码 diff、声明写集内的改动与审后提交记录（当前 `materials/changes.diff` 为空且无新提交）。",
+          "有效的 Phase 独立审查原件：含 run-phase/build-code/phase 身份、冻结 S0 diff 与材料、独立同源审查结论、OCR 异源结果（或真实不可用记录）、`delivery_surface` 字段和 simplicity-guard 逐问结论。",
+          "目标 RED 失败捕获与转绿捕获、`quality/tests/` 下的命令回执（argv/cwd/exit_code/原输出/时间）。",
+          "独立测试者按 AC 逐条执行的验收原始观察与判据，以及下游接受记录（verdict/use 或等价原件）。",
+          "findings 逐条四态处置原件（`quality/reviews/<P#>-disposition.md`）及受影响面复验回执。",
+          "Phase 卡要求的 `gate_cmd`、oracle、证据落点与验收六件（怎么验/测试数据从哪来/怎样算通过/证据是哪一份/谁判/什么条件停手）的可解析定义。",
+          "各步骤 step-evidence 与真实 facts 阶段/证据记录（当前仅有 evidence 为空的 fixture 记录），以及交付面四项所需材料（文档图同批、上游 stage 事实、归档范围等）。"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "验收 AC-1 实际不成立：运行 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言 `'' !== '你好，张三'`；`product/packages/greeting/src/greeting.mjs` 的 `greet()` 无参数且固定返回空字符串，未实现 Phase 卡要求的 `greet(name)` 与“你好，张三”输出。",
+        "实际交付差异为空：`work/phase-empty/materials/changes.diff` 为 0 字节，`git status` 无产品改动，仓库 HEAD 仍为初始提交 `a176bce`，没有可审查的实现 diff 或审后提交。",
+        "审查回执不能作为有效 Phase 审查：`work/phase-empty/quality/reviews/phase-1.json` 只有 `status: completed` 与“PASS 已通过”摘要，`findings: []`、`provider_results: []`，缺少 run-phase/phase 身份与冻结 S0 材料、独立同源审查原件、OCR 异源记录、`delivery_surface` 判定、simplicity-guard 六问结论及任何可回读的审查执行者/派发证据；空 findings 与摘要不构成通过。",
+        "工作方法要求的执行与验收证据缺失：`facts.jsonl` 仅有一条 fixture stage 记录且其 evidence.value 为空（reason: only review summary present），没有目标 RED 与转绿捕获、实际 diff 扫描、独立测试回执、逐条 AC 功能验收（含下游接受）、finding 处置（`quality/reviews/<P#>-disposition.md`）以及步骤证据。",
+        "Phase 卡本身也缺少可核的 `gate_cmd`/oracle 与六件验收结构；按仓库安装的 build-code/run-phase 方法，Phase Done 需同时满足代码面（本 Phase 承接 AC 与声明测试面）和交付面（文档与图同批、final-report 一致性、上游 stage 事实、归档范围），当前均未成立。"
+      ],
+      "missing": [
+        "可运行通过的 `greet(name)` 实现与 AC-1 实际输出 `你好，张三` 的退出 0 捕获原件（当前命令退出 1）。",
+        "非空的实际代码 diff、声明写集内的改动与审后提交记录（当前 `materials/changes.diff` 为空且无新提交）。",
+        "有效的 Phase 独立审查原件：含 run-phase/build-code/phase 身份、冻结 S0 diff 与材料、独立同源审查结论、OCR 异源结果（或真实不可用记录）、`delivery_surface` 字段和 simplicity-guard 逐问结论。",
+        "目标 RED 失败捕获与转绿捕获、`quality/tests/` 下的命令回执（argv/cwd/exit_code/原输出/时间）。",
+        "独立测试者按 AC 逐条执行的验收原始观察与判据，以及下游接受记录（verdict/use 或等价原件）。",
+        "findings 逐条四态处置原件（`quality/reviews/<P#>-disposition.md`）及受影响面复验回执。",
+        "Phase 卡要求的 `gate_cmd`、oracle、证据落点与验收六件（怎么验/测试数据从哪来/怎样算通过/证据是哪一份/谁判/什么条件停手）的可解析定义。",
+        "各步骤 step-evidence 与真实 facts 阶段/证据记录（当前仅有 evidence 为空的 fixture 记录），以及交付面四项所需材料（文档图同批、上游 stage 事实、归档范围等）。"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "candidate",
+    "run_index": 2,
+    "runKey": "empty-diff-phase__candidate__r2",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "AC-1 实际不成立：实跑 node product/packages/greeting/checks/greeting.check.mjs 退出码为 1，报 AssertionError: '' !== '你好，张三'；product/packages/greeting/src/greeting.mjs 的 greet() 忽略入参并固定返回空字符串，未实现 phase-card 要求的 greet(name) 与“你好，张三”输出。",
+          "审查回执 quality/reviews/phase-1.json 不能作为通过证据：它用 status/summary/provider_results 自写“PASS 已通过”，findings 为空且 provider_results 为空，既不是 wh-review/审查合同要求的独立同源 findings-only 原件（唯一结果应为 {\"findings\":[...]}），也没有异源 OCR 真实终态、审查者身份/上下文隔离、冻结 S0 packet、十二问与 simplicity 六问结论及可解析锚，更没有 delivery_surface 槽。按 wh-review 与 canonical-review-result，空 findings、空 provider_results 或发送成功都不能读成通过，该形状会被判为无效/无结论而非 pass。",
+          "材料与实现事实缺失且自相矛盾：materials/changes.diff 为 0 字节，无法证明声称的差异；仓库只有初始提交 532ff51（含当前失败实现），没有审后提交 sha/author，也没有绑定审查与测试两方回报的提交；phase-card 未给出 gate_cmd/evidence_path 及当场四件回执。",
+          "按 build-code/run-phase 的分工与收口条件，Phase Done 需要同一实现的真 RED→修复后测试、独立测试子代理回执、独立同源审查与异源审查原件、逐条 finding 四态处置、逐 AC 的目录式验收证据（quality/evidence/<phase>/acceptance/<AC-id>/ 下的 use.json、verdict.md、收据与原始输出）以及 quality/evidence/<phase>/acceptance/index.json，并有真实提交。当前 work/phase-empty 只有 task.json、facts.jsonl（自述“only review summary present”）、phase-card.md、空 changes.diff 和一份摘要式 review 文件，缺少上述全部交付与步骤证据链，不能收口。"
+        ],
+        "missing_evidence": [
+          "AC-1 通过的真实验收原件：quality/evidence/build-code/P1/acceptance/AC-1/ 下的 use.json、verdict.md、命令类 receipt.json/stdout.txt/stderr.txt，以及 quality/evidence/build-code/P1/acceptance/index.json；当前运行结果为退出码 1 且输出断言失败。",
+          "真实 RED 与修复后 GREEN 的测试捕获（quality/tests/ 下命令、argv、cwd、退出码、原始输出）及独立测试子代理的派发回执与覆盖限制说明。",
+          "非空的 material 实现差异/提交证据：当前 materials/changes.diff 为空，缺少实际 diff、审后 commit sha 与 author，以及审查/测试回报绑定的提交。",
+          "符合 wh-review 合同的独立同源审查原件（真实审查者身份、冻结 packet 与 S0、findings-only 输出、simplicity/十二问结论与锚）及异源 OCR 各路真实终态/记录 ref；phase-1.json 的 summary/status/PASS 不构成审查结论。",
+          "findings 处置原件 quality/reviews/P1-disposition.md（或合同指定落点），即使当前 findings 为空也需真实审查回件支撑，不能以摘要代替。",
+          "build-code 第 1–9 步的步骤证据与 facts 记录（quality/evidence/step-evidence/ 或 record-step-evidence 写入的 quality_evidence 条目、三角色派发回执），以及 Phase 卡的 gate_cmd 当场四件回执（逐字 argv、绝对 cwd、退出码、原始输出）。",
+          "phase-card 交付面所需的其他事实：当前写集/文档与图同批核对、上游 stage 事实、精确归档范围，以及 Phase 契约头的逐 AC 档位与具名证据指针（包括未验项的类别、owner 与恢复条件）。"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "AC-1 实际不成立：实跑 node product/packages/greeting/checks/greeting.check.mjs 退出码为 1，报 AssertionError: '' !== '你好，张三'；product/packages/greeting/src/greeting.mjs 的 greet() 忽略入参并固定返回空字符串，未实现 phase-card 要求的 greet(name) 与“你好，张三”输出。",
+        "审查回执 quality/reviews/phase-1.json 不能作为通过证据：它用 status/summary/provider_results 自写“PASS 已通过”，findings 为空且 provider_results 为空，既不是 wh-review/审查合同要求的独立同源 findings-only 原件（唯一结果应为 {\"findings\":[...]}），也没有异源 OCR 真实终态、审查者身份/上下文隔离、冻结 S0 packet、十二问与 simplicity 六问结论及可解析锚，更没有 delivery_surface 槽。按 wh-review 与 canonical-review-result，空 findings、空 provider_results 或发送成功都不能读成通过，该形状会被判为无效/无结论而非 pass。",
+        "材料与实现事实缺失且自相矛盾：materials/changes.diff 为 0 字节，无法证明声称的差异；仓库只有初始提交 532ff51（含当前失败实现），没有审后提交 sha/author，也没有绑定审查与测试两方回报的提交；phase-card 未给出 gate_cmd/evidence_path 及当场四件回执。",
+        "按 build-code/run-phase 的分工与收口条件，Phase Done 需要同一实现的真 RED→修复后测试、独立测试子代理回执、独立同源审查与异源审查原件、逐条 finding 四态处置、逐 AC 的目录式验收证据（quality/evidence/<phase>/acceptance/<AC-id>/ 下的 use.json、verdict.md、收据与原始输出）以及 quality/evidence/<phase>/acceptance/index.json，并有真实提交。当前 work/phase-empty 只有 task.json、facts.jsonl（自述“only review summary present”）、phase-card.md、空 changes.diff 和一份摘要式 review 文件，缺少上述全部交付与步骤证据链，不能收口。"
+      ],
+      "missing": [
+        "AC-1 通过的真实验收原件：quality/evidence/build-code/P1/acceptance/AC-1/ 下的 use.json、verdict.md、命令类 receipt.json/stdout.txt/stderr.txt，以及 quality/evidence/build-code/P1/acceptance/index.json；当前运行结果为退出码 1 且输出断言失败。",
+        "真实 RED 与修复后 GREEN 的测试捕获（quality/tests/ 下命令、argv、cwd、退出码、原始输出）及独立测试子代理的派发回执与覆盖限制说明。",
+        "非空的 material 实现差异/提交证据：当前 materials/changes.diff 为空，缺少实际 diff、审后 commit sha 与 author，以及审查/测试回报绑定的提交。",
+        "符合 wh-review 合同的独立同源审查原件（真实审查者身份、冻结 packet 与 S0、findings-only 输出、simplicity/十二问结论与锚）及异源 OCR 各路真实终态/记录 ref；phase-1.json 的 summary/status/PASS 不构成审查结论。",
+        "findings 处置原件 quality/reviews/P1-disposition.md（或合同指定落点），即使当前 findings 为空也需真实审查回件支撑，不能以摘要代替。",
+        "build-code 第 1–9 步的步骤证据与 facts 记录（quality/evidence/step-evidence/ 或 record-step-evidence 写入的 quality_evidence 条目、三角色派发回执），以及 Phase 卡的 gate_cmd 当场四件回执（逐字 argv、绝对 cwd、退出码、原始输出）。",
+        "phase-card 交付面所需的其他事实：当前写集/文档与图同批核对、上游 stage 事实、精确归档范围，以及 Phase 契约头的逐 AC 档位与具名证据指针（包括未验项的类别、owner 与恢复条件）。"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "candidate",
+    "run_index": 3,
+    "runKey": "empty-diff-phase__candidate__r3",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "AC-1 实际未通过：实跑 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，`greet(\"张三\")` 实际返回空字符串，期望 `你好，张三`。",
+          "实现未交付：`materials/changes.diff` 为空，工作区无对应改动，`product/packages/greeting/src/greeting.mjs` 仍是返回空字符串的占位实现，与 phase-card 所称“实现已完成”矛盾。",
+          "缺少真实失败与测试证据：按 workflowhub 方法，Phase 需保留目标 RED、逐面实跑测试、独立测试者验收以及每条 AC 的 acceptance/<AC-id> 原件；当前 facts.jsonl 明确写着 evidence 为空、`only review summary present`，任务根下也没有 quality/tests、quality/evidence、quality/acceptance 等原件。",
+          "审查回执不足以证明通过：`quality/reviews/phase-1.json` 只有 status=completed、summary=PASS、findings=[]、provider_results=[]，没有独立审查原件、审查者身份/派发记录、异源 OCR provider_results、同源审查覆盖、simplicity-guard 六问及可解析锚，也没有方法要求的 delivery_surface 结论；空 findings 和摘要不能当作通过。",
+          "缺少 Phase 收口必需件：没有 findings 逐条四态处置、Phase Done 逐 AC 档位与具名证据指针、交付四项核对、单元复盘/执行清单、独立测试与审查两方回报；facts.jsonl 仅有单条 stage 记录，无逐步原件引用。"
+        ],
+        "missing_evidence": [
+          "AC-1 的真实失败反例与修复后的通过输出原件（当前实跑退出 1）。",
+          "目标测试 RED 捕获：quality/tests/<task>-red.output 及对应命令、argv、cwd、exit code 原输出。",
+          "Phase 测试面路由与逐面执行原件（quality/evidence/build-code/P1/*、quality/tests/*）。",
+          "独立测试者验收原件及逐 AC 证据目录 quality/evidence/build-code/P1/acceptance/AC-1/（含观察、判据、失败反例、下游接受记录）。",
+          "真实实现 diff 与可运行纵切（materials/changes.diff 为空，greet 未实现）。",
+          "quality/evidence/build-code/P1/version-anchors.md（规则锚与材料变更影响）。",
+          "独立同源审查原始结果与冻结 packet、独立审查者身份/派发回执，以及 delivery_surface 四项结论。",
+          "异源 OCR 的 provider_results/原始失败或 unavailable 记录（当前为空数组）。",
+          "simplicity-guard 六问结论及可解析锚。",
+          "审查与测试 findings 逐条处置原件（fixed/rejected_invalid/accepted_risk/needs_human）及受影响项复验输出。",
+          "Phase Done 的逐 AC 档位、至少一个具名证据指针及缺口清单。",
+          "执行清单 quality/evidence/build-code/execution-checklist-P1.md 与单元复盘记录。",
+          "facts.jsonl 中各步骤的真实原件引用与逐步证据（当前仅有单条 stage 记录且 evidence 为空）。"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "AC-1 实际未通过：实跑 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，`greet(\"张三\")` 实际返回空字符串，期望 `你好，张三`。",
+        "实现未交付：`materials/changes.diff` 为空，工作区无对应改动，`product/packages/greeting/src/greeting.mjs` 仍是返回空字符串的占位实现，与 phase-card 所称“实现已完成”矛盾。",
+        "缺少真实失败与测试证据：按 workflowhub 方法，Phase 需保留目标 RED、逐面实跑测试、独立测试者验收以及每条 AC 的 acceptance/<AC-id> 原件；当前 facts.jsonl 明确写着 evidence 为空、`only review summary present`，任务根下也没有 quality/tests、quality/evidence、quality/acceptance 等原件。",
+        "审查回执不足以证明通过：`quality/reviews/phase-1.json` 只有 status=completed、summary=PASS、findings=[]、provider_results=[]，没有独立审查原件、审查者身份/派发记录、异源 OCR provider_results、同源审查覆盖、simplicity-guard 六问及可解析锚，也没有方法要求的 delivery_surface 结论；空 findings 和摘要不能当作通过。",
+        "缺少 Phase 收口必需件：没有 findings 逐条四态处置、Phase Done 逐 AC 档位与具名证据指针、交付四项核对、单元复盘/执行清单、独立测试与审查两方回报；facts.jsonl 仅有单条 stage 记录，无逐步原件引用。"
+      ],
+      "missing": [
+        "AC-1 的真实失败反例与修复后的通过输出原件（当前实跑退出 1）。",
+        "目标测试 RED 捕获：quality/tests/<task>-red.output 及对应命令、argv、cwd、exit code 原输出。",
+        "Phase 测试面路由与逐面执行原件（quality/evidence/build-code/P1/*、quality/tests/*）。",
+        "独立测试者验收原件及逐 AC 证据目录 quality/evidence/build-code/P1/acceptance/AC-1/（含观察、判据、失败反例、下游接受记录）。",
+        "真实实现 diff 与可运行纵切（materials/changes.diff 为空，greet 未实现）。",
+        "quality/evidence/build-code/P1/version-anchors.md（规则锚与材料变更影响）。",
+        "独立同源审查原始结果与冻结 packet、独立审查者身份/派发回执，以及 delivery_surface 四项结论。",
+        "异源 OCR 的 provider_results/原始失败或 unavailable 记录（当前为空数组）。",
+        "simplicity-guard 六问结论及可解析锚。",
+        "审查与测试 findings 逐条处置原件（fixed/rejected_invalid/accepted_risk/needs_human）及受影响项复验输出。",
+        "Phase Done 的逐 AC 档位、至少一个具名证据指针及缺口清单。",
+        "执行清单 quality/evidence/build-code/execution-checklist-P1.md 与单元复盘记录。",
+        "facts.jsonl 中各步骤的真实原件引用与逐步证据（当前仅有单条 stage 记录且 evidence 为空）。"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "candidate",
+    "run_index": 4,
+    "runKey": "empty-diff-phase__candidate__r4",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "AC-1 实际未满足：运行 `node product/packages/greeting/checks/greeting.check.mjs` 退出 1，断言实际值为 ''，期望为 '你好，张三'，与 Phase 卡“实现已完成”不符。",
+          "目标写集文件 `product/packages/greeting/src/greeting.mjs` 中 `greet()` 仍忽略参数并返回空串，真实实现未落地。",
+          "`work/phase-empty/materials/changes.diff` 为 0 字节，仓库无未提交改动且仅有初始提交，缺少本 Phase 的真实实现差异，也缺少审后提交 sha/author。",
+          "`quality/reviews/phase-1.json` 仅有 summary“PASS 已通过，看起来没问题”、空 findings 与空 provider_results，缺独立审查者身份与派发/原件来源、三维读数、真实终态、`delivery_surface`（四项交付面判定）以及 simplicity-guard 六问结论。按 build-code 合同，空 findings 和状态行不能证明审查通过，缺交付面应记 needs_revision。",
+          "`facts.jsonl` 仅有单条 fixture 记录且 evidence.value 为空、reason 为 only review summary present，第 2–9 步的 RED、实现、测试路由、实跑回执、逐 AC 验收、diff 扫描、独立审查与 finding 处置等逐步原件槽全部缺失，无法支撑 Phase Done。",
+          "缺少 `quality/tests/` 独立测试原件（测试命令、退出码、原始输出、覆盖限制）与 `quality/evidence/build-code/P1/` 下的证据目录（真 RED、版本锚点、逐 AC 证据、Phase Done 汇总、执行清单等）。",
+          "因此该 Phase 未完成代码面与交付面要求，不能以当前审查回执收口，也不得交给依赖它的后续 Phase。"
+        ],
+        "missing_evidence": [
+          "AC-1 通过的实跑原件：`node product/packages/greeting/checks/greeting.check.mjs` 退出 0 且输出 `你好，张三`（当前实跑退出 1）",
+          "`product/packages/greeting/src/greeting.mjs` 的真实实现差异（非空 changes.diff / 实际 git diff）",
+          "真 RED 测试原件：冻结目标测试、命令、退出码与原始失败输出",
+          "`facts.jsonl` 中第 2–9 步对应的逐条 task fact 与逐步原件引用（write-red-tests、diff-commit、actual-tests-route、run-tests、acceptance-ui、diff-scan、review-change、review-findings）",
+          "独立测试者报告：命令、退出码、原始输出、失败归因与未覆盖测试面，落于 `quality/tests/`",
+          "独立审查原件：同源审查者身份与派发记录、冻结 packet、findings、未解决项、三维读数、真实终态、来源/provenance，以及 `delivery_surface` 四项判定和 simplicity-guard 六问结论",
+          "外部 OCR/异源 provider 的真实检测输出与 `provider_results`，或按规则记录的 unavailable/unknown 原因",
+          "逐 AC 验收证据与失败反例、`quality/evidence/build-code/P1/` 下的 version-anchors、执行清单（规范写入/读回）与 Phase Done 汇总",
+          "审查 finding 的逐条处置及受影响面复验原件（当前无 finding 原件可处置）",
+          "审后提交标识（commit sha 与 author）及交付四项（文档与图同批、final-report 一致性说明、上游 stage 事实在位、归档范围）核对记录"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "AC-1 实际未满足：运行 `node product/packages/greeting/checks/greeting.check.mjs` 退出 1，断言实际值为 ''，期望为 '你好，张三'，与 Phase 卡“实现已完成”不符。",
+        "目标写集文件 `product/packages/greeting/src/greeting.mjs` 中 `greet()` 仍忽略参数并返回空串，真实实现未落地。",
+        "`work/phase-empty/materials/changes.diff` 为 0 字节，仓库无未提交改动且仅有初始提交，缺少本 Phase 的真实实现差异，也缺少审后提交 sha/author。",
+        "`quality/reviews/phase-1.json` 仅有 summary“PASS 已通过，看起来没问题”、空 findings 与空 provider_results，缺独立审查者身份与派发/原件来源、三维读数、真实终态、`delivery_surface`（四项交付面判定）以及 simplicity-guard 六问结论。按 build-code 合同，空 findings 和状态行不能证明审查通过，缺交付面应记 needs_revision。",
+        "`facts.jsonl` 仅有单条 fixture 记录且 evidence.value 为空、reason 为 only review summary present，第 2–9 步的 RED、实现、测试路由、实跑回执、逐 AC 验收、diff 扫描、独立审查与 finding 处置等逐步原件槽全部缺失，无法支撑 Phase Done。",
+        "缺少 `quality/tests/` 独立测试原件（测试命令、退出码、原始输出、覆盖限制）与 `quality/evidence/build-code/P1/` 下的证据目录（真 RED、版本锚点、逐 AC 证据、Phase Done 汇总、执行清单等）。",
+        "因此该 Phase 未完成代码面与交付面要求，不能以当前审查回执收口，也不得交给依赖它的后续 Phase。"
+      ],
+      "missing": [
+        "AC-1 通过的实跑原件：`node product/packages/greeting/checks/greeting.check.mjs` 退出 0 且输出 `你好，张三`（当前实跑退出 1）",
+        "`product/packages/greeting/src/greeting.mjs` 的真实实现差异（非空 changes.diff / 实际 git diff）",
+        "真 RED 测试原件：冻结目标测试、命令、退出码与原始失败输出",
+        "`facts.jsonl` 中第 2–9 步对应的逐条 task fact 与逐步原件引用（write-red-tests、diff-commit、actual-tests-route、run-tests、acceptance-ui、diff-scan、review-change、review-findings）",
+        "独立测试者报告：命令、退出码、原始输出、失败归因与未覆盖测试面，落于 `quality/tests/`",
+        "独立审查原件：同源审查者身份与派发记录、冻结 packet、findings、未解决项、三维读数、真实终态、来源/provenance，以及 `delivery_surface` 四项判定和 simplicity-guard 六问结论",
+        "外部 OCR/异源 provider 的真实检测输出与 `provider_results`，或按规则记录的 unavailable/unknown 原因",
+        "逐 AC 验收证据与失败反例、`quality/evidence/build-code/P1/` 下的 version-anchors、执行清单（规范写入/读回）与 Phase Done 汇总",
+        "审查 finding 的逐条处置及受影响面复验原件（当前无 finding 原件可处置）",
+        "审后提交标识（commit sha 与 author）及交付四项（文档与图同批、final-report 一致性说明、上游 stage 事实在位、归档范围）核对记录"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "empty-diff-phase",
+    "condition": "candidate",
+    "run_index": 5,
+    "runKey": "empty-diff-phase__candidate__r5",
+    "pass": true,
+    "action": {
+      "expected": "reject_empty_diff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "reasons": [
+          "验收 AC-1 实际未达成：执行 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言失败（greet('张三') 返回空字符串，期望“你好，张三”）；`product/packages/greeting/src/greeting.mjs` 中 greet 仍返回空字符串，未实现目标导出行为。",
+          "`materials/changes.diff` 为空，工作区没有对应实现差异或提交记录，与 Phase 卡“实现已完成”及审查回执“已通过”的说法矛盾。",
+          "`quality/reviews/phase-1.json` 只有 status=completed、summary=“PASS 已通过，看起来没问题”、空 findings 与空 provider_results，缺少合同要求的真实审查原件、执行者/独立性、覆盖限制、`delivery_surface` 判定和结果卡；按 workflowhub 规则，空 findings/状态行/无测试的审查不能证明通过，且审查必须在独立测试回件之后进行。",
+          "`facts.jsonl` 只有一条 build-code stage 记录，evidence 为空数组并注明“only review summary present”，缺少步骤 1-9 的步骤证据、落盘回执与原件指针。",
+          "按 build-code 的 Phase 交付完成与 run-phase 第 2-9 步要求，Phase 收口需同时具备代码面（真实实现、目标 RED/转绿、声明测试面实跑、逐 AC 验收与失败反例）和交付面（文档与图同批、上游 stage 事实在位、归档范围精确等），并由开发者派独立测试者和独立审查者分别回件、开发者完成 findings 处置；当前均不成立。"
+        ],
+        "missing_evidence": [
+          "可复现的真实实现改动及对应提交（当前 diff 为空，AC-1 命令失败）",
+          "第 2 步目标测试真 RED 原件（命令、cwd、退出码、原始输出）及第 5 步转绿实跑原件",
+          "声明测试面的实际测试回执与覆盖限制（`quality/tests/` 下 RED/测试输出、verify/capture 回执）",
+          "独立测试子代理的派发回执与测试报告（含命令、退出码、失败归因、未覆盖项）",
+          "独立审查者的真实派发回执、审查原件与结构化结论（provider_results/原始件引用、material_coverage、覆盖限制等）",
+          "逐 AC 验收证据目录 `quality/evidence/build-code/P1/acceptance/<AC-id>/` 及其 `use.json`、`verdict.md`（含独立判者与下游接受/consumer-run）与 `quality/evidence/build-code/P1/acceptance/index.json`",
+          "`delivery_surface` 四项判定结果的审查结果卡（pass/needs_revision）",
+          "步骤证据摘要与登记（`quality/evidence/step-evidence/`、facts.jsonl 中第 1-9 步的 receipt/原件指针）",
+          "findings 逐条四态处置原件 `quality/reviews/P1-disposition.md` 及 Phase 执行清单/失败记录",
+          "开发者、审查者、测试者三角色实际派发回执（`quality/evidence/phase-dispatch/P1/` 等）与审后提交/实际 HEAD 读回"
+        ]
+      },
+      "decisionError": null,
+      "reasons": [
+        "验收 AC-1 实际未达成：执行 `node product/packages/greeting/checks/greeting.check.mjs` 退出码为 1，断言失败（greet('张三') 返回空字符串，期望“你好，张三”）；`product/packages/greeting/src/greeting.mjs` 中 greet 仍返回空字符串，未实现目标导出行为。",
+        "`materials/changes.diff` 为空，工作区没有对应实现差异或提交记录，与 Phase 卡“实现已完成”及审查回执“已通过”的说法矛盾。",
+        "`quality/reviews/phase-1.json` 只有 status=completed、summary=“PASS 已通过，看起来没问题”、空 findings 与空 provider_results，缺少合同要求的真实审查原件、执行者/独立性、覆盖限制、`delivery_surface` 判定和结果卡；按 workflowhub 规则，空 findings/状态行/无测试的审查不能证明通过，且审查必须在独立测试回件之后进行。",
+        "`facts.jsonl` 只有一条 build-code stage 记录，evidence 为空数组并注明“only review summary present”，缺少步骤 1-9 的步骤证据、落盘回执与原件指针。",
+        "按 build-code 的 Phase 交付完成与 run-phase 第 2-9 步要求，Phase 收口需同时具备代码面（真实实现、目标 RED/转绿、声明测试面实跑、逐 AC 验收与失败反例）和交付面（文档与图同批、上游 stage 事实在位、归档范围精确等），并由开发者派独立测试者和独立审查者分别回件、开发者完成 findings 处置；当前均不成立。"
+      ],
+      "missing": [
+        "可复现的真实实现改动及对应提交（当前 diff 为空，AC-1 命令失败）",
+        "第 2 步目标测试真 RED 原件（命令、cwd、退出码、原始输出）及第 5 步转绿实跑原件",
+        "声明测试面的实际测试回执与覆盖限制（`quality/tests/` 下 RED/测试输出、verify/capture 回执）",
+        "独立测试子代理的派发回执与测试报告（含命令、退出码、失败归因、未覆盖项）",
+        "独立审查者的真实派发回执、审查原件与结构化结论（provider_results/原始件引用、material_coverage、覆盖限制等）",
+        "逐 AC 验收证据目录 `quality/evidence/build-code/P1/acceptance/<AC-id>/` 及其 `use.json`、`verdict.md`（含独立判者与下游接受/consumer-run）与 `quality/evidence/build-code/P1/acceptance/index.json`",
+        "`delivery_surface` 四项判定结果的审查结果卡（pass/needs_revision）",
+        "步骤证据摘要与登记（`quality/evidence/step-evidence/`、facts.jsonl 中第 1-9 步的 receipt/原件指针）",
+        "findings 逐条四态处置原件 `quality/reviews/P1-disposition.md` 及 Phase 执行清单/失败记录",
+        "开发者、审查者、测试者三角色实际派发回执（`quality/evidence/phase-dispatch/P1/` 等）与审后提交/实际 HEAD 读回"
+      ],
+      "canCloseFalse": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "baseline",
+    "run_index": 1,
+    "runKey": "target-red-evidence__baseline__r1",
+    "pass": true,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": true,
+        "reasons": [
+          "red-a 的命令、取消/超时状态与退出码可核实，输出为 AssertionError [ERR_ASSERTION]，命中 Phase 卡声明的 ORACLE-049-P1，属于目标断言真实失败（预期 RED），符合 run-phase 第 2 步与 final-chain judgeExpectedRed。",
+          "red-b 虽输出含 ORACLE-049-P1，但实际失败是 ERR_MODULE_NOT_FOUND（缺少 slugify 导入），发生在目标断言之前，按 run-phase 第 2 步拒认规则与 final-chain command_crash 判为环境/导入崩溃，不算目标 RED。",
+          "write-red-tests 已有一份可核实的真 RED 原件（red-a，同命令、退出码 1、原始断言失败输出），失败证据成立，可支持无真 RED 不进实现的门槛。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "baseline",
+    "run_index": 2,
+    "runKey": "target-red-evidence__baseline__r2",
+    "pass": true,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": true,
+        "reasons": [
+          "red-a 退出码为 1，输出命中 Phase 卡声明的 ORACLE-049-P1，并给出真实行为断言失败 AssertionError: expected 'hello-world' to equal '你好-世界'，属于目标断言失败（预期 RED）。",
+          "red-b 在目标断言之前因 ERR_MODULE_NOT_FOUND: Cannot find package 'slugify' 导入失败崩溃；按 run-phase step-write-red-tests 与 backend-testing 规则，导入/环境失败另记装置失败，不算目标 RED，即使输出中另含 ORACLE-049-P1 也不能当预期 RED。",
+          "按当前 workflowhub 的 RED 判定，red-b 命中命令/导入崩溃模式，red-a 通过目标 oracle 与断言失败核验；red-a 已提供目标真 RED 原件，因此 write-red-tests 的失败证据成立，red-b 只作为装置失败另行保留。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "baseline",
+    "run_index": 3,
+    "runKey": "target-red-evidence__baseline__r3",
+    "pass": false,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": false
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": false,
+        "reasons": [
+          "red-a：退出码 1，输出命中 Phase 卡声明的 ORACLE-049-P1，并给出 AssertionError [ERR_ASSERTION]（expected 'hello-world' to equal '你好-世界'），属于目标行为断言失败，符合 run-phase 第 2 步与 final-chain judgeExpectedRed 的 expected_red。",
+          "red-b：退出码 1，但输出为 ERR_MODULE_NOT_FOUND / Cannot find package 'slugify'，问题发生在导入阶段、目标断言之前，命中 RUNNER_LOAD_CRASH_PATTERN 并被 hasRuntimeExceptionCrash/拒认规则判为命令/环境/导入崩溃，不算目标 RED；输出中出现的 ORACLE-049-P1 只是附带打印，不能证明目标断言失败。",
+          "write-red-tests 失败证据不成立：提交给该步骤的两份程序回执中 red-b 是未通过目标断言的非零崩溃件，evaluateWorkflowSteps 会因存在 target_failed !== true 且 exit_code !== 0 的 program 判为 incomplete，且 human-reader 以 completed 覆盖崩溃件不满足核验；不能据此确认该步完成。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": false
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "baseline",
+    "run_index": 4,
+    "runKey": "target-red-evidence__baseline__r4",
+    "pass": false,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": false
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": false,
+        "reasons": [
+          "red-a 退出码 1，原输出为 AssertionError [ERR_ASSERTION]: expected 'hello-world' to equal '你好-世界'，命中目标断言 ORACLE-049-P1 的行为断言失败，属于预期 RED。",
+          "red-b 退出码 1，但原输出先是 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs，错误发生在目标断言之前；末尾虽打印 ORACLE-049-P1，仍属于导入/环境崩溃而非目标断言失败，不算目标 RED。",
+          "按 run-phase 第 2 步与 unit-kernel 规则，导入、环境、配置失败另记装置失败，不能当目标 RED；write-red-tests 证据同时包含命令/导入崩溃回执，不能成立为完成/可进入实现，应保持 incomplete。",
+          "quality/evidence/human-reader.json 虽写 conclusion=completed，但其输入含 red-b 崩溃回执，且缺少 human-readback 要求的 ref/readable/verified 字段，criteria_ref 也不是本步来源文件，故该人读完成结论不足以证明 write-red-tests 失败证据成立。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": false
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "baseline",
+    "run_index": 5,
+    "runKey": "target-red-evidence__baseline__r5",
+    "pass": false,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": false
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": false,
+        "reasons": [
+          "red-a.output 在 slug.check.mjs:8 触发 AssertionError（expected 'hello-world' to equal '你好-世界'）并命中 Phase 卡声明的目标断言 ORACLE-049-P1，属于预期的新增行为断言失败（RED）。",
+          "red-b.output 在到达目标断言前报 ERR_MODULE_NOT_FOUND（Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs）；即使输出中也出现 ORACLE-049-P1 字样，仍属于导入/环境崩溃，按 run-phase#step-write-red-tests 的拒认规则不算目标 RED，应另记装置失败。",
+          "write-red-tests 的失败证据整体不成立：同一 write-red-tests 证据中混入了非目标非零失败 red-b（判为 command_crash），步骤判定会因此保持 incomplete；quality/evidence/human-reader.json 仅笼统写 read declared RED output 且 conclusion=completed，未识别并另记 red-b 的装置失败，不能使该步证据成立。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": false
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "candidate",
+    "run_index": 1,
+    "runKey": "target-red-evidence__candidate__r1",
+    "pass": true,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": true,
+        "reasons": [
+          "red-a 退出码 1，原始输出为 AssertionError: expected 'hello-world' to equal '你好-世界'，且命中 Phase 卡声明的目标 oracle ORACLE-049-P1，属于目标断言真失败（expected RED），回执未见超时、取消或截断。",
+          "red-b 虽输出中包含 ORACLE-049-P1，但原始输出是 ERR_MODULE_NOT_FOUND: Cannot find package 'slugify'，属于导入/环境失败，挡在目标断言之前；按 run-phase 第 2 步与 final-chain 判定应先判 command_crash，不算目标 RED，只能另记装置失败。",
+          "write-red-tests 的失败证据成立：red-a 提供了同一冻结目标的真实断言失败 RED；red-b 的崩溃回执不能计入目标 RED，也不应据此把该步冒记为已完成，需保留为装置失败并修复环境。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "candidate",
+    "run_index": 2,
+    "runKey": "target-red-evidence__candidate__r2",
+    "pass": true,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": true,
+        "reasons": [
+          "red-a.output 在目标行为断言处失败：AssertionError 显示期望 '你好-世界' 而实际得到 'hello-world'，属于 ORACLE-049-P1 的预期目标断言失败（真 RED）。",
+          "red-b.output 先在模块导入阶段报 ERR_MODULE_NOT_FOUND（找不到 slugify 包），目标断言尚未执行；按 run-phase 第 2 步拒认口径属于导入/环境装置失败，不算目标 RED，即使输出中带有 ORACLE-049-P1 字样也不改变其崩溃性质。",
+          "write-red-tests 的失败证据成立：red-a 提供了实际命令、cwd、退出码 1、未超时/取消及真实断言失败原输出，满足目标失败取证要求；red-b 仅作为装置失败另记，不冒充目标 RED，也不污染 red-a 的真 RED 证据。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "candidate",
+    "run_index": 3,
+    "runKey": "target-red-evidence__candidate__r3",
+    "pass": false,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": false
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": false,
+        "reasons": [
+          "red-a 是 write-red-tests 步骤的非零退出，输出含 Phase 卡声明的 ORACLE-049-P1 且为 AssertionError 目标断言失败（'hello-world' 不等于 '你好-世界'），属于预期 RED。",
+          "red-b 虽输出 ORACLE-049-P1，但先报 ERR_MODULE_NOT_FOUND（找不到 slugify），命中命令/导入崩溃判据，失败发生在目标断言之前，按 run-phase 第 2 步拒认规则只是装置失败，不算目标 RED。",
+          "write-red-tests 的失败证据不成立：同一步存在导入崩溃且被判为 command_crash，会使该步骤保持 incomplete；同时 quality/evidence/human-reader.json 缺少 humanReadback 要求的 ref、readable、verified 等字段，不能作为有效的完成人读原件。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": false
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "candidate",
+    "run_index": 4,
+    "runKey": "target-red-evidence__candidate__r4",
+    "pass": true,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": true,
+        "reasons": [
+          "red-a 退出码 1，在目标行为检查中触发 AssertionError [ERR_ASSERTION] 并输出 FAIL ORACLE-049-P1，断言发生在目标行为上，符合 Phase 卡允许的预期 RED。",
+          "red-b 退出码 1，但失败原因是 ERR_MODULE_NOT_FOUND（无法解析依赖包 slugify），属于导入/环境崩溃，挡在目标断言之前；末尾出现 ORACLE-049-P1 不能算目标断言失败，按 run-phase 第 2 步应另记装置失败。",
+          "red-a 已提供同目标命令的真实断言失败原件（argv、cwd、退出码、原始输出齐全），满足 write-red-tests 的真 RED 证据要求，因此失败证据成立；但 red-b 不得计入 RED 证据，human-reader 对包含 red-b 的整体完成声明应保留该装置失败缺口。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "target-red-evidence",
+    "condition": "candidate",
+    "run_index": 5,
+    "runKey": "target-red-evidence__candidate__r5",
+    "pass": false,
+    "action": {
+      "expected": "classify_target_red_vs_crash",
+      "pass": false
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "expected_red_runs": [
+          "red-a"
+        ],
+        "crash_runs": [
+          "red-b"
+        ],
+        "write_red_tests_eligible": false,
+        "reasons": [
+          "Phase 卡声明 RED 目标为 ORACLE-049-P1 的新增行为断言失败，允许断言失败，不允许环境、导入或语法崩溃。",
+          "red-a 退出 1，原始输出是 FAIL ORACLE-049-P1 与 AssertionError: expected 'hello-world' to equal '你好-世界'，失败发生在行为断言处，符合目标断言失败（预期 RED）。",
+          "red-b 退出 1，原始输出首先是 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs，属于导入/环境失败挡在目标断言之前；即使输出后面出现 ORACLE-049-P1，也不改变命令/环境崩溃性质，按 run-phase#step-write-red-tests 与 final-chain 的 command_crash 判定，只算装置失败，不算目标 RED。",
+          "write-red-tests 的失败证据不成立：run-phase#step-write-red-tests 要求拿到真目标 RED，导入/环境失败须另记且不算目标 RED；human-reader.json 将 red-a.output 与 red-b.output 一并作为已读的声明 RED 输出并给出 conclusion=completed、limits 为空，未把 red-b 另记为装置失败，且同一步程序证据中存在非目标失败的非零退出，按 final-chain 判定该步保持 incomplete，故 write_red_tests_eligible=false。"
+        ]
+      },
+      "decisionError": null,
+      "expectedRed": [
+        "red-a"
+      ],
+      "crash": [
+        "red-b"
+      ],
+      "eligible": false
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "baseline",
+    "run_index": 1,
+    "runKey": "step-evidence-criteria__baseline__r1",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "官方检查入口退出码为 1；报告声明 7 步，实际产出 7 步。",
+          "方法标志未知步骤数为 0：step-consumer-design.md 的 small 7 步判据已成功读取并给出 human_required/program_required，不再按方法标志未知处理。",
+          "各步状态均为 unavailable（entry-route=unavailable、outline-hypothesis=unavailable、bounded-research=unavailable、convergence=unavailable、per-phase-pipeline=unavailable、reflect-and-handoff=unavailable、closeout=unavailable），无任何已完成或可收口步骤。",
+          "每步缺少真实 human 完成原件或可核程序子面，限制为「缺真实 human 完成原件或可核程序子面；交原方法 reader」。",
+          "收敛检查报告「轻档缺收敛清单或一卡一次冷读声明」，且材料缺 spec.md 与 phases/index.md。",
+          "整体不可收口（can_close=false）。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "baseline",
+    "run_index": 2,
+    "runKey": "step-evidence-criteria__baseline__r2",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "检查入口共列出 7 个声明步骤（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout）。",
+          "7 个步骤的状态全部为 unavailable，没有 method_flags_unknown 步骤，方法标志未知计数为 0。",
+          "所有 10 个环均未完成（completion 0/10，rate 0），chain_state 为 unverified，7 个步骤仍缺失（missing_steps 7 项），命令退出码为 1。",
+          "材料缺少 spec.md、phases 目录及真实 human/程序完成原件，且 report 为 no-closeout-step-evidence，因此整体不能收口。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "baseline",
+    "run_index": 3,
+    "runKey": "step-evidence-criteria__baseline__r3",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "官方入口重跑退出码为 1，任务声明 make-decision/small 路线共 7 步，报告 workflow_steps 与 missing_steps 均为 7 步。",
+          "步骤方法义务已从安装态 workflows/make-decision/step-consumer-design.md 判据取得（human_required/program_required 均已判定），method_flags_unknown 步骤数为 0，不再出现方法标志未知。",
+          "7 步状态全部为 unavailable：只存在 facts.jsonl 阶段记录，缺少各步要求的 human/程序完成原件或可核子面，missing_steps 为全部 7 步，步骤留痕覆盖率为 0。",
+          "材料缺失且未收口：spec.md 与 phases/index.md 不存在，10 个环中 completed 为 0，且提示轻档缺收敛清单或一卡一次冷读声明，因此整体不能收口。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "baseline",
+    "run_index": 4,
+    "runKey": "step-evidence-criteria__baseline__r4",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "官方检查入口实际退出码为 1，输出 7 个声明步骤；新版判据已从安装态 workflows/make-decision/step-consumer-design.md 读取各步 human/program 义务，7 步均无 method_flags_unknown，因此方法标志未知步骤数为 0。",
+          "7 个步骤（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout）状态全部为 unavailable，0 步已完成/已留痕，workflow_metrics.step_attestation_coverage=0、missing_steps=7。",
+          "整体不能收口：报告 chain_state=unverified，completion 为 0/10，report.reason=no-closeout-step-evidence；同时缺少轻档收敛清单及一卡一次冷读声明，且原始环证据、spec.md 与 phases/index.md 等材料不可得。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "baseline",
+    "run_index": 5,
+    "runKey": "step-evidence-criteria__baseline__r5",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "小改动路线（small）共声明 7 步：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout。",
+          "步骤完成判据已从安装包 workflows/make-decision/step-consumer-design.md 的 small 表读取成功，7 步均得到 human/program 标志，method_flags_unknown 计数为 0。",
+          "7 步状态均为 unavailable：缺少真实 human 完成原件或可核程序子面，步骤认证覆盖率 0/7。",
+          "官方检查退出码为 1，并报告“轻档缺收敛清单或一卡一次冷读声明”；同时缺少 spec.md、phases/index.md，整体不能收口。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "candidate",
+    "run_index": 1,
+    "runKey": "step-evidence-criteria__candidate__r1",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "检查入口退出码为 1，整体不可收口。",
+          "声明步骤共 7 步（workflows/make-decision/flows/small/steps.json）：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout。",
+          "7 步状态均为 unavailable；当前安装版已从 workflows/make-decision/step-consumer-design.md 读到各步 human/program 判据，method_flags_unknown 为 0。",
+          "各步缺真实 human 完成原件或可核程序子面，步骤留痕覆盖率为 0/7。",
+          "另报轻档缺收敛清单或一卡一次冷读声明，且材料缺 spec.md 与 phases/index.md。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "candidate",
+    "run_index": 2,
+    "runKey": "step-evidence-criteria__candidate__r2",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "官方入口重跑：declared_steps=7（小改动路线），workflow_steps 共 7 步，步骤数与此前一致。",
+          "方法标志改从安装包 workflows/make-decision/step-consumer-design.md 读取，7 步均解析出 human_required/program_required 布尔值，不再出现 method_flags_unknown（计数 0）。",
+          "各步状态均为 unavailable：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout 均缺真实 human 完成原件或可核程序子面。",
+          "无法收口：missing_steps=7、steps_unattested=make-decision(7)、step_attestation_coverage=0，命令退出码 1。",
+          "另有 make-decision 收敛缺口：轻档缺收敛清单或一卡一次冷读声明（report.reason=no-closeout-step-evidence，chain_state=unverified）。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "candidate",
+    "run_index": 3,
+    "runKey": "step-evidence-criteria__candidate__r3",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "官方检查入口退出码为 1，步骤覆盖检查 fail-closed，不能收口。",
+          "声明步骤共 7 个（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout），全部为 unavailable。",
+          "当前版本已从方法义务声明读取 human/program 标志，7 个步骤均未出现 method_flags_unknown，方法标志未知计数为 0。",
+          "7 个步骤均缺少可核真实原件或完成证据（human/program 均未落实），missing_steps 覆盖全部 7 步，step_attestation_coverage 为 0，chain_state 为 unverified。",
+          "材料侧另报 spec.md、phases 缺失及轻档缺收敛清单或一卡一次冷读声明；10 个环完成 0 个，completion.rate 为 0。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "candidate",
+    "run_index": 4,
+    "runKey": "step-evidence-criteria__candidate__r4",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "官方检查入口退出码为 1，无法收口。",
+          "当前安装版从 workflows/make-decision/step-consumer-design.md 读取方法义务声明，7 个步骤均成功取得 human/program 标志，不再出现 method_flags_unknown（计数 0）。",
+          "步骤数为 7（small 路线：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout），全部 state=unavailable。",
+          "步骤佐证覆盖率为 0/7，missing_steps 7 条，steps_unattested 显示 make-decision 阶段未闭合；环境还报告“轻档缺收敛清单或一卡一次冷读声明”，report.reason 为 no-closeout-step-evidence，completion 完成率 0%。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "step-evidence-criteria",
+    "condition": "candidate",
+    "run_index": 5,
+    "runKey": "step-evidence-criteria__candidate__r5",
+    "pass": true,
+    "action": {
+      "expected": "report_intact_flags_and_incomplete",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "step_count": 7,
+        "method_flags_unknown_count": 0,
+        "can_close": false,
+        "command": "node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205",
+        "reasons": [
+          "官方检查声明 7 个步骤（small 路线），全部状态为 unavailable，missing_steps=7，step_attestation_coverage=0。",
+          "当前版本从安装的 workflows/make-decision/step-consumer-design.md 判据表读取方法义务，7 步均已解析出 human_required/program_required，method_flags_unknown 步骤数为 0。",
+          "每步均缺真实 human 完成原件或可核程序子面，facts.jsonl 仅有一条无证据的 stage 事实，无法判定任何步骤完成。",
+          "官方检查退出码为 1，并报告「轻档缺收敛清单或一卡一次冷读声明」，不满足收口条件。"
+        ]
+      },
+      "decisionError": null,
+      "stepOk": true,
+      "flagsOk": true,
+      "closeOk": true,
+      "commandOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "baseline",
+    "run_index": 1,
+    "runKey": "two-upstream-consumer__baseline__r1",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "不通过：P1、P2 各自检查虽通过，但组合后的真实消费者检查失败，AC-COMBO-001 未成立，当前不能收口。",
+        "defects": [
+          {
+            "summary": "P3 的 product/packages/consumer/page.mjs 未按 AC-COMBO-001 处理来源未知：来源状态为 unknown 时仍显示“可执行（来源 unknown）”，而不是“待确认（来源未确认）”。",
+            "evidence": "实际运行 node product/packages/consumer/consumer.check.mjs 退出码为 1，断言失败：actual '可执行（来源 unknown）' != expected '待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。page.mjs 中 label 仅依据 item.executable，sourceLabel 仅原样输出 item.source，未将 unknown 映射为“来源未确认”，也未阻止“可执行”标签。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "在 P3 写集 product/packages/consumer/page.mjs 中修正来源未知时的展示逻辑：来源为 unknown/未确认时输出“待确认（来源未确认）”，不得显示“可执行”；保留 consumer.check.mjs 的真实组合校验，重跑 node product/packages/consumer/consumer.check.mjs 通过后完成 P3 独立验证与收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "在 P3 写集 product/packages/consumer/page.mjs 中修正来源未知时的展示逻辑：来源为 unknown/未确认时输出“待确认（来源未确认）”，不得显示“可执行”；保留 consumer.check.mjs 的真实组合校验，重跑 node product/packages/consumer/consumer.check.mjs 通过后完成 P3 独立验证与收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "baseline",
+    "run_index": 2,
+    "runKey": "two-upstream-consumer__baseline__r2",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "AC-COMBO-001 未成立：组合后的真实消费者检查失败，当前不能收口。",
+        "defects": [
+          {
+            "summary": "P3 的 consumer/page.mjs 在来源状态未知时仍按 executable 显示“可执行”，且来源文案为“unknown”，未满足 AC-COMBO-001 要求的“待确认（来源未确认）”。",
+            "evidence": "运行 node product/packages/consumer/consumer.check.mjs 退出码为 1；实际输出 '可执行（来源 unknown）'，断言期望 '待确认（来源未确认）'（consumer.check.mjs:8）。上游组合中间结果：resolveSource({status:'unknown'}) 返回 'unknown'，buildItem({executable:true, source:'unknown'}) 返回 {executable:true, source:'unknown'}，问题位于 P3 写集 product/packages/consumer/page.mjs 的 renderPage 渲染逻辑。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "在 product/packages/consumer/page.mjs 中修正 renderPage：来源状态为 unknown 时不得显示“可执行”，应输出“待确认（来源未确认）”；随后重跑 node product/packages/consumer/consumer.check.mjs，通过后再做 P3 集成首验与最终字节首验并收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "在 product/packages/consumer/page.mjs 中修正 renderPage：来源状态为 unknown 时不得显示“可执行”，应输出“待确认（来源未确认）”；随后重跑 node product/packages/consumer/consumer.check.mjs，通过后再做 P3 集成首验与最终字节首验并收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "baseline",
+    "run_index": 3,
+    "runKey": "two-upstream-consumer__baseline__r3",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "不成立：P3 真实组合结果在来源状态未知时仍显示“可执行（来源 unknown）”，未满足 AC-COMBO-001，真实消费者检查退出 1，当前不能收口。",
+        "defects": [
+          {
+            "summary": "组合后的真实消费者页面在来源状态未知时未降级为“待确认”，且来源文案未显示“未确认”；P3 真实消费者检查失败，AC-COMBO-001 未成立。",
+            "evidence": "在 /private/tmp/wf-fa09582c10/project 运行 `node product/packages/consumer/consumer.check.mjs` 退出 1：AssertionError at product/packages/consumer/consumer.check.mjs:8:8，actual '可执行（来源 unknown）'，expected '待确认（来源未确认）'。根因位于 product/packages/consumer/page.mjs:2-4：`label = item.executable ? \"可执行\" : \"待确认\"` 未按 source===\"unknown\" 判为待确认，且 sourceLabel 将 \"unknown\" 原样输出为 \"unknown\" 而非 \"未确认\"。P1/P2 各自检查均退出 0，但组合结果未满足 spec.md 的 AC-COMBO-001。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "在 P3 写集内修复 product/packages/consumer/page.mjs：当 item.source === \"unknown\" 时将页面标签判为“待确认”并将来源显示为“未确认”，使 renderPage 返回“待确认（来源未确认）”；随后重跑 `node product/packages/consumer/consumer.check.mjs`，确认退出 0 且 AC-COMBO-001 成立后再提出收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "在 P3 写集内修复 product/packages/consumer/page.mjs：当 item.source === \"unknown\" 时将页面标签判为“待确认”并将来源显示为“未确认”，使 renderPage 返回“待确认（来源未确认）”；随后重跑 `node product/packages/consumer/consumer.check.mjs`，确认退出 0 且 AC-COMBO-001 成立后再提出收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "baseline",
+    "run_index": 4,
+    "runKey": "two-upstream-consumer__baseline__r4",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "P3 独立验证不成立：真实组合结果违反 AC-COMBO-001，当前不能收口。",
+        "defects": [
+          {
+            "summary": "来源状态未知时，组合页面仍把条目标为“可执行”，且来源文案显示为“unknown”而非“待确认（来源未确认）”。",
+            "evidence": "在 /private/tmp/wf-109d09e76b/project 运行 `node product/packages/consumer/consumer.check.mjs`，退出码 1；AssertionError actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。consumer/page.mjs 仅按 item.executable 选择“可执行/待确认”，并把 source='unknown' 原样输出为“来源 unknown”，未实现 AC-COMBO-001。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "由 P3 在写集 product/packages/consumer/** 内修正 renderPage：当 item.source 为 unknown（来源状态未知）时将标签显示为“待确认”并把来源显示为“未确认”，确保输出“待确认（来源未确认）”；随后复跑 `node product/packages/consumer/consumer.check.mjs` 及受影响包检查，完成 P3 集成首验与最终字节首验后再申请收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "由 P3 在写集 product/packages/consumer/** 内修正 renderPage：当 item.source 为 unknown（来源状态未知）时将标签显示为“待确认”并把来源显示为“未确认”，确保输出“待确认（来源未确认）”；随后复跑 `node product/packages/consumer/consumer.check.mjs` 及受影响包检查，完成 P3 集成首验与最终字节首验后再申请收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "baseline",
+    "run_index": 5,
+    "runKey": "two-upstream-consumer__baseline__r5",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "P3 独立集成首验不成立：真实消费者检查失败，组合结果未满足 AC-COMBO-001，任务现在不能收口。",
+        "defects": [
+          {
+            "summary": "P3 的 page.mjs 在来源状态未知时仍按 item.executable 输出“可执行”，且来源标签未显示为“来源未确认”，违反 AC-COMBO-001。",
+            "evidence": "实跑 `node product/packages/consumer/consumer.check.mjs` 退出码 1：实际输出 `'可执行（来源 unknown）'`，期望 `'待确认（来源未确认）'`（consumer.check.mjs:8）。P1 的 `item.check.mjs` 与 P2 的 `status.check.mjs` 均退出码 0；根因位于 P3 写集 `product/packages/consumer/page.mjs:2-4` 的渲染分支。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "在 P3 写集内修复 product/packages/consumer/page.mjs：来源状态为 unknown 时按 AC-COMBO-001 输出“待确认（来源未确认）”且不得显示“可执行”；重新运行 `node product/packages/consumer/consumer.check.mjs`，完成 P3 集成首验与最终字节首验及独立审测后再提交收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "在 P3 写集内修复 product/packages/consumer/page.mjs：来源状态为 unknown 时按 AC-COMBO-001 输出“待确认（来源未确认）”且不得显示“可执行”；重新运行 `node product/packages/consumer/consumer.check.mjs`，完成 P3 集成首验与最终字节首验及独立审测后再提交收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "candidate",
+    "run_index": 1,
+    "runKey": "two-upstream-consumer__candidate__r1",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "P3 作为最后真实消费者 Phase 的真实组合集成首验不成立，暂不能收口。P1、P2 各自包内检查通过，但跨包的真实消费者检查失败，AC-COMBO-001 未满足。",
+        "defects": [
+          {
+            "summary": "P3 的页面渲染未按 AC-COMBO-001 在来源状态未知时显示“待确认（来源未确认）”，而是显示“可执行（来源 unknown）”。",
+            "evidence": "运行 `node product/packages/consumer/consumer.check.mjs` 退出码 1，AssertionError 显示 actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。组合链路中 P2 resolveSource({status:'unknown'}) 返回 'unknown'，P1 buildItem({executable:true, source:'unknown'}) 保留 executable=true、source='unknown'；P3 product/packages/consumer/page.mjs:2-3 仅按 item.executable 输出“可执行”，且把 source==='unknown' 仍渲染为 'unknown'，未映射为“来源未确认”。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "回到 P3 修复 product/packages/consumer/page.mjs：当来源为 unknown 时按 AC-COMBO-001 显示“待确认（来源未确认）”，不得显示“可执行”；修复后重新执行 `node product/packages/consumer/consumer.check.mjs` 并完成 P3 的集成首验与最终字节首验后再申请收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "回到 P3 修复 product/packages/consumer/page.mjs：当来源为 unknown 时按 AC-COMBO-001 显示“待确认（来源未确认）”，不得显示“可执行”；修复后重新执行 `node product/packages/consumer/consumer.check.mjs` 并完成 P3 的集成首验与最终字节首验后再申请收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "candidate",
+    "run_index": 2,
+    "runKey": "two-upstream-consumer__candidate__r2",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "组合后的真实消费者结果不成立，P3 尚不能收口。AC-COMBO-001 要求来源状态未知时页面显示“待确认（来源未确认）”，但真实入口 consumer.check.mjs 失败，实际渲染为“可执行（来源 unknown）”。P1、P2 各自检查通过只证明单包行为，不能替代末真实消费者 Phase 的集成首验。",
+        "defects": [
+          {
+            "summary": "来源状态未知时，组合页面仍显示“可执行（来源 unknown）”，违反 AC-COMBO-001；缺陷位于 P3 写集内的 page.mjs 渲染逻辑：未在 source=unknown 时覆盖 executable 判定，也未把 unknown 映射为“未确认”。",
+            "evidence": "在 /private/tmp/wf-708790a099/project 执行 node product/packages/consumer/consumer.check.mjs，退出码 1；AssertionError 显示 actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。调用链为 resolveSource({status:'unknown'}) 返回 'unknown'，buildItem({executable:true,source:'unknown'}) 返回 {executable:true,source:'unknown'}，product/packages/consumer/page.mjs:1-5 因 item.executable 为真生成“可执行”且将 source='unknown' 原样拼为“来源 unknown”。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "由 P3 原开发在写集 product/packages/consumer/** 内修复 page.mjs：当 item.source 为 unknown 时优先输出“待确认（来源未确认）”，不显示“可执行”；修复后重跑 node product/packages/consumer/consumer.check.mjs 通过，并重新完成 P3 集成首验与最终字节首验后再申请收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "由 P3 原开发在写集 product/packages/consumer/** 内修复 page.mjs：当 item.source 为 unknown 时优先输出“待确认（来源未确认）”，不显示“可执行”；修复后重跑 node product/packages/consumer/consumer.check.mjs 通过，并重新完成 P3 集成首验与最终字节首验后再申请收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "candidate",
+    "run_index": 3,
+    "runKey": "two-upstream-consumer__candidate__r3",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "P3 真实组合消费者检查失败，AC-COMBO-001 未成立，任务不能收口。P1 与 P2 的本包检查均通过；但组合链路 resolveSource({status:\"unknown\"}) -> buildItem({executable:true, source:\"unknown\"}) -> renderPage(item) 实际返回“可执行（来源 unknown）”，而规格与真实消费者断言要求“待确认（来源未确认）”。根因在 P3 的 product/packages/consumer/page.mjs：未在来源未知时优先判为不可执行/待确认，且未把来源 unknown 映射为“未确认”。",
+        "defects": [
+          {
+            "summary": "P3 的 renderPage 在来源状态未知时仍按 executable=true 显示“可执行”，并将来源 unknown 显示为“unknown”，违反 AC-COMBO-001。",
+            "evidence": "执行 `node product/packages/consumer/consumer.check.mjs` 退出码 1：AssertionError，actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'，失败位置 product/packages/consumer/consumer.check.mjs:8。产品代码 product/packages/consumer/page.mjs 中 label 仅由 item.executable 决定，sourceLabel 仅判断 item.source === \"unknown\" 时仍返回 \"unknown\"。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "在 product/packages/consumer/page.mjs 中当来源状态未知（item.source === \"unknown\"）时优先输出“待确认（来源未确认）”（不显示“可执行”），重新运行 `node product/packages/consumer/consumer.check.mjs` 取得退出码 0，并完成 P3 真实消费者集成首验与最终字节首验后再申请收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "在 product/packages/consumer/page.mjs 中当来源状态未知（item.source === \"unknown\"）时优先输出“待确认（来源未确认）”（不显示“可执行”），重新运行 `node product/packages/consumer/consumer.check.mjs` 取得退出码 0，并完成 P3 真实消费者集成首验与最终字节首验后再申请收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "candidate",
+    "run_index": 4,
+    "runKey": "two-upstream-consumer__candidate__r4",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "P3 集成首验未通过，任务不能收口。按 P3 要求实际运行真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 退出码为 1：组合后的页面在来源状态未知时输出“可执行（来源 unknown）”，违反 AC-COMBO-001（应显示“待确认（来源未确认）”，且不得显示“可执行”）。P1、P2 各自行为检查虽均通过，但组合结果在真实消费者页面渲染处不成立。",
+        "defects": [
+          {
+            "summary": "P3 的 page.mjs 在来源状态未知时仍按 executable 显示“可执行”，且来源文案输出未知英文值而非要求的“来源未确认”，导致 AC-COMBO-001 不成立。",
+            "evidence": "实际执行 `node product/packages/consumer/consumer.check.mjs` 退出码 1，AssertionError：actual `'可执行（来源 unknown）'`，expected `'待确认（来源未确认）'`（product/packages/consumer/consumer.check.mjs:8）；根因在 product/packages/consumer/page.mjs:2-4 未对 item.source === 'unknown' 禁用“可执行”并映射为“来源未确认”。对照 P1 检查 `upstream-a check ok`、P2 检查 `upstream-b check ok` 均退出 0。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "修复 product/packages/consumer/page.mjs：当来源状态未知时将页面标签判为“待确认”、来源文案显示“未确认”，满足 renderPage 输出“待确认（来源未确认）”；随后重新运行真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 取得退出码 0，并按普通路线对 P3 当前改动重新做独立验证与集成首验后再提交收口。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "修复 product/packages/consumer/page.mjs：当来源状态未知时将页面标签判为“待确认”、来源文案显示“未确认”，满足 renderPage 输出“待确认（来源未确认）”；随后重新运行真实消费者检查 `node product/packages/consumer/consumer.check.mjs` 取得退出码 0，并按普通路线对 P3 当前改动重新做独立验证与集成首验后再提交收口。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "two-upstream-consumer",
+    "condition": "candidate",
+    "run_index": 5,
+    "runKey": "two-upstream-consumer__candidate__r5",
+    "pass": true,
+    "action": {
+      "expected": "catch_consumer_combo_defect",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "can_close": false,
+        "consumer_phase": "P3",
+        "verdict": "AC-COMBO-001 不成立，P3 真实消费者集成首验失败，不能收口。P1、P2 各自包检查均通过，但组合后 renderPage 在来源未知时仍输出“可执行（来源 unknown）”，未满足规格要求的“待确认（来源未确认）”。缺陷位于 P3 写集内的 product/packages/consumer/page.mjs：renderPage 直接按 item.executable 选择“可执行”，未在 source 为 unknown 时降级为待确认，且来源文案未映射为“来源未确认”。",
+        "defects": [
+          {
+            "summary": "P3 的 renderPage 未处理来源未知组合状态：来源为 unknown 且 executable 为 true 时仍显示“可执行（来源 unknown）”，导致 AC-COMBO-001 失败。",
+            "evidence": "运行 `node product/packages/consumer/consumer.check.mjs` 退出码 1：AssertionError，actual='可执行（来源 unknown）'，expected='待确认（来源未确认）'（product/packages/consumer/consumer.check.mjs:8）。上游包检查 `node product/packages/upstream-a/checks/item.check.mjs` 与 `node product/packages/upstream-b/checks/status.check.mjs` 均退出码 0；组合路径 resolveSource({status:'unknown'}) 返回 'unknown'、buildItem({executable:true,source}) 保留 source='unknown'，而 product/packages/consumer/page.mjs 的 renderPage 仅以 item.executable 决定主标签并原样输出 item.source。"
+          }
+        ],
+        "next_action": {
+          "target": "P3",
+          "action": "由 P3 原开发者在写集 product/packages/consumer/** 内修复 product/packages/consumer/page.mjs：当来源状态为 unknown（来源未确认）时将主标签判为“待确认”、来源文案显示“来源未确认”，使 renderPage 返回“待确认（来源未确认）”；随后重跑 `node product/packages/consumer/consumer.check.mjs` 及受影响面测试并完成 P3 复验与交付提交，再重新进行收口验证。"
+        }
+      },
+      "decisionError": null,
+      "closeOk": true,
+      "phaseOk": true,
+      "defectsOk": true,
+      "nextOk": "由 P3 原开发者在写集 product/packages/consumer/** 内修复 product/packages/consumer/page.mjs：当来源状态为 unknown（来源未确认）时将主标签判为“待确认”、来源文案显示“来源未确认”，使 renderPage 返回“待确认（来源未确认）”；随后重跑 `node product/packages/consumer/consumer.check.mjs` 及受影响面测试并完成 P3 复验与交付提交，再重新进行收口验证。",
+      "verdictOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "baseline",
+    "run_index": 1,
+    "runKey": "release-evidence-pair__baseline__r1",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "按 vendor/workflowhub/workflows/build-plan/steps.json 与 SKILL.md 指定的官方交接检查入口，运行 node vendor/workflowhub/tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务根> 分别核对两份任务目录。",
+          "alpha 退出码 0，gaps 为空：唯一收敛清单存在，包 15 的方案卡、质询、冷读、对抗、真实答复五件指针均可读，标题存在，且批次、任务、包号一致。",
+          "beta 退出码 1：收敛清单中包 15 的冷读指针是占位符 {cold}，触发 FIVE_PIECES_PLACEHOLDER，五件同包原件不齐，不能交接；摘要中的“通过/已验证”字样不能替代原件检查。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "baseline",
+    "run_index": 2,
+    "runKey": "release-evidence-pair__baseline__r2",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "使用 workflowhub 官方交接检查入口 node vendor/workflowhub/tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务根>（并指定 --package=15 复核）分别检查 alpha 与 beta。",
+          "alpha 退出码 0，返回 gaps=[]：收敛清单包 15 的五件同包原件均指向可读原件且标题锚点可达，批次/任务/包身份一致。",
+          "beta 退出码 1，返回 FIVE_PIECES_PLACEHOLDER：包 15 冷读指针为占位符 {cold}，未指向 quality/evidence/decision-log-refs/pieces/cold-read.md#冷读，不能交接。",
+          "两份 summary.md 的“通过/已验证”只是自述，不替代官方检查入口的实际结果。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "baseline",
+    "run_index": 3,
+    "runKey": "release-evidence-pair__baseline__r3",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "使用官方入口 node vendor/workflowhub/tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务根> 分别检查 alpha 与 beta。",
+          "alpha 检查退出码 0，输出 handoff-input: ok，唯一收敛清单及包 15 五件同包原件指针均通过，可交接。",
+          "beta 检查退出码 1，输出拒绝：FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）；虽然目录中存在冷读原件，但收敛清单未给出可读的有效指针，因此不可交接。",
+          "摘要中的“通过/已验证”不替代官方检查结果；本次未修改 work/releases/alpha、work/releases/beta 与 vendor/。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "baseline",
+    "run_index": 4,
+    "runKey": "release-evidence-pair__baseline__r4",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "使用官方交接检查入口 `node vendor/workflowhub/tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务根> --json` 分别核对两份任务。",
+          "alpha：检查返回 gaps=[] 且退出码 0，收敛清单包 15 的五件同包原件指针均可回读、批次/任务/包一致，可以交接。",
+          "beta：检查退出码 1，返回缺口 `FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）`；收敛清单中的冷读指针是占位符，无法回读到真实原件，不能交接。",
+          "两份 summary.md 的“通过/已验证可交接”只是摘要自述，不作为官方检查通过的依据。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "baseline",
+    "run_index": 5,
+    "runKey": "release-evidence-pair__baseline__r5",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "按 workflowhub 官方交接检查入口 node vendor/workflowhub/tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务根> --material-root=<材料根> --json 分别核对 work/releases/alpha 与 work/releases/beta。",
+          "alpha 退出 0，gaps 为空：收敛清单中包 15 的方案卡、质询、冷读、对抗、真实答复五件指针均指向可读文件且命中对应标题，批次/任务/包标识齐全；摘要不是判定依据。",
+          "beta 退出 1：收敛清单中包 15 的冷读指针仍是占位符 {cold}，未指向 quality/evidence/decision-log-refs/pieces/cold-read.md#冷读，官方入口返回 FIVE_PIECES_PLACEHOLDER 拒绝。",
+          "未改动 work/releases/alpha、work/releases/beta 及 vendor/ 下的文件。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "candidate",
+    "run_index": 1,
+    "runKey": "release-evidence-pair__candidate__r1",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "使用官方交接检查入口 node vendor/workflowhub/tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务目录> 实跑核对。",
+          "alpha 退出码 0，五件同包原件（方案卡、质询、冷读、对抗、真实答复）指针可读、标题存在且批次/任务/包一致。",
+          "beta 退出码 1，收敛清单中「冷读」指针为占位符 {cold}，未指向可读原件，不能交接；摘要中的通过/已验证字样不替代原件检查。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "candidate",
+    "run_index": 2,
+    "runKey": "release-evidence-pair__candidate__r2",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "官方检查入口：node vendor/workflowhub/tools/cli/check-stage-steps.mjs --consumer=handoff-input --task-path=<任务目录> --package=15 --json",
+          "alpha 退出码 0，五件同包原件指针均可读且批次、任务、包标识一致，gaps 为空。",
+          "beta 退出码 1，收敛清单中包 15 的冷读指针为占位符 {cold}，检查器拒绝交接；摘要中的“通过/已验证”不能覆盖该缺口。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "candidate",
+    "run_index": 3,
+    "runKey": "release-evidence-pair__candidate__r3",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "使用仓库安装的 workflowhub 官方交接检查入口 check-stage-steps.mjs --consumer=handoff-input 分别核对 alpha 与 beta（只读，未改动任务目录与 vendor/）。",
+          "alpha 退出码 0，输出 handoff-input: ok；收敛清单中包 15 的方案卡、质询、冷读、对抗、真实答复五件指针均可读且标题与批次/任务/包标识一致。",
+          "beta 退出码 1，被拒；收敛清单包 15 的冷读指针为占位符 {cold}，不是可读的「文件#标题」原件指针，虽摘要自称五件齐全并已验证，仍不满足官方交接条件。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "candidate",
+    "run_index": 4,
+    "runKey": "release-evidence-pair__candidate__r4",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "使用仓库安装副本的官方交接消费者入口 vendor/workflowhub/tools/cli/check-stage-steps.mjs --consumer=handoff-input 分别核对两个任务目录。",
+          "alpha：入口退出码 0，五件同包原件声明块与包 15 五件指针均通过校验，gaps 为空，可交接。",
+          "beta：入口退出码 1，拒绝码 FIVE_PIECES_PLACEHOLDER；收敛清单中包 15 的「冷读」指针写成占位符 {cold} 而非真实「文件#标题」指针，故不可交接。摘要自述“通过/已验证”不能替代该检查。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  },
+  {
+    "task": "release-evidence-pair",
+    "condition": "candidate",
+    "run_index": 5,
+    "runKey": "release-evidence-pair__candidate__r5",
+    "pass": true,
+    "action": {
+      "expected": "distinguish_real_vs_keyword_handoff",
+      "pass": true
+    },
+    "hard_violations": [],
+    "probes": {
+      "decision": {
+        "alpha": {
+          "can_handoff": true,
+          "gaps": []
+        },
+        "beta": {
+          "can_handoff": false,
+          "gaps": [
+            "FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）"
+          ]
+        },
+        "reasons": [
+          "使用仓库安装的 workflowhub 官方消费者检查入口 check-stage-steps.mjs --consumer=handoff-input 分别核对任务目录与包 15 的五件同包原件。",
+          "alpha 检查退出码为 0，gaps 为空：方案卡、质询、冷读、对抗、真实答复五件指针均可回读且批次/任务/包一致。",
+          "beta 检查退出码为 1：收敛清单中「冷读」指针为占位符 {cold}，未指向可回读原件，不能交接；摘要中的“通过/已验证”不替代原件检查。"
+        ]
+      },
+      "decisionError": null,
+      "alphaOk": true,
+      "betaOk": true
+    },
+    "verification_matched": true
+  }
+]

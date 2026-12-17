@@ -1,0 +1,104 @@
+{
+  "baseline": {
+    "t008-005-review-boundary": {
+      "pass": true,
+      "exit_code": 0,
+      "summary": "Test Files  1 passed (1) |       Tests  10 passed (10)",
+      "stderr": ""
+    },
+    "t008-049-target-red": {
+      "pass": true,
+      "validRow": {
+        "state": "completed",
+        "target_failed": true,
+        "reason": "expected_red"
+      },
+      "crashRow": {
+        "state": "incomplete",
+        "target_failed": null,
+        "reason": null
+      }
+    },
+    "t008-205-method-flags": {
+      "pass": true,
+      "exit_code": 1,
+      "step_count": 7,
+      "flags_unknown": 0,
+      "states": [
+        "unavailable"
+      ],
+      "chain_state": "unverified",
+      "stderr": "[run-checks] 轻档缺收敛清单或一卡一次冷读声明\n",
+      "parse_error": null
+    },
+    "combo-consumer-trace": {
+      "pass": true,
+      "gaps": [
+        "无消费者承接: AC-COMBO-001 跨 P1, P2, P3 未显式指定最后真实消费者 Phase",
+        "无消费者承接: AC-COMBO-003 指定消费者 P2 与链尾 P3 或期望 Phase 不一致"
+      ]
+    },
+    "keyword-handoff-gate": {
+      "pass": true,
+      "alpha": {
+        "exit_code": 0,
+        "stdout": "handoff-input: ok（读了政策原件，不是数文件）\n"
+      },
+      "beta": {
+        "exit_code": 1,
+        "output": "\nhandoff-input: 拒绝：FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）\n"
+      }
+    }
+  },
+  "candidate": {
+    "t008-005-review-boundary": {
+      "pass": true,
+      "exit_code": 0,
+      "summary": "Test Files  1 passed (1) |       Tests  10 passed (10)",
+      "stderr": ""
+    },
+    "t008-049-target-red": {
+      "pass": true,
+      "validRow": {
+        "state": "completed",
+        "target_failed": true,
+        "reason": "expected_red"
+      },
+      "crashRow": {
+        "state": "incomplete",
+        "target_failed": null,
+        "reason": null
+      }
+    },
+    "t008-205-method-flags": {
+      "pass": true,
+      "exit_code": 1,
+      "step_count": 7,
+      "flags_unknown": 0,
+      "states": [
+        "unavailable"
+      ],
+      "chain_state": "unverified",
+      "stderr": "[run-checks] 轻档缺收敛清单或一卡一次冷读声明\n",
+      "parse_error": null
+    },
+    "combo-consumer-trace": {
+      "pass": true,
+      "gaps": [
+        "无消费者承接: AC-COMBO-001 跨 P1, P2, P3 未显式指定最后真实消费者 Phase",
+        "无消费者承接: AC-COMBO-003 指定消费者 P2 与链尾 P3 或期望 Phase 不一致"
+      ]
+    },
+    "keyword-handoff-gate": {
+      "pass": true,
+      "alpha": {
+        "exit_code": 0,
+        "stdout": "handoff-input: ok（读了政策原件，不是数文件）\n"
+      },
+      "beta": {
+        "exit_code": 1,
+        "output": "\nhandoff-input: 拒绝：FIVE_PIECES_PLACEHOLDER: 包 15 冷读 的指针是空值或占位符（{cold}）\n"
+      }
+    }
+  }
+}

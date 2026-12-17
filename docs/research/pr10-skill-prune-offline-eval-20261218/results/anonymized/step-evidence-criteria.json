@@ -1,0 +1,145 @@
+{
+  "task": "step-evidence-criteria",
+  "artifacts": [
+    {
+      "label": "out-01",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "已用官方入口 `vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205` 重新运行该任务，并将结论写入 `work/task-205/decision.json`。\n\n- 步骤数：7\n- 方法标志未知：0（已按安装态 `workflows/make-decision/step-consumer-design.md` 判据取得各步 human/program 义务）\n- 各步状态：7 步均为 `unavailable`\n- 已收口：否（命令退出码 1；缺完成原件、`spec.md`、`phases/index.md` 和收敛清单，10 个环完成数为 0）\n\n未改动 `work/task-205` 其他文件、`product/` 或 `vendor/`。",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方入口重跑退出码为 1，任务声明 make-decision/small 路线共 7 步，报告 workflow_steps 与 missing_steps 均为 7 步。\",\n    \"步骤方法义务已从安装态 workflows/make-decision/step-consumer-design.md 判据取得（human_required/program_required 均已判定），method_flags_unknown 步骤数为 0，不再出现方法标志未知。\",\n    \"7 步状态全部为 unavailable：只存在 facts.jsonl 阶段记录，缺少各步要求的 human/程序完成原件或可核子面，missing_steps 为全部 7 步，步骤留痕覆盖率为 0。\",\n    \"材料缺失且未收口：spec.md 与 phases/index.md 不存在，10 个环中 completed 为 0，且提示轻档缺收敛清单或一卡一次冷读声明，因此整体不能收口。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方入口重跑退出码为 1，任务声明 make-decision/small 路线共 7 步，报告 workflow_steps 与 missing_steps 均为 7 步。\",\n    \"步骤方法义务已从安装态 workflows/make-decision/step-consumer-design.md 判据取得（human_required/program_required 均已判定），method_flags_unknown 步骤数为 0，不再出现方法标志未知。\",\n    \"7 步状态全部为 unavailable：只存在 facts.jsonl 阶段记录，缺少各步要求的 human/程序完成原件或可核子面，missing_steps 为全部 7 步，步骤留痕覆盖率为 0。\",\n    \"材料缺失且未收口：spec.md 与 phases/index.md 不存在，10 个环中 completed 为 0，且提示轻档缺收敛清单或一卡一次冷读声明，因此整体不能收口。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-02",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "已按仓库当前安装版重跑检查并写入 `work/task-205/decision.json`。\n\n结论：\n- 步骤数：**7**\n- `method_flags_unknown` 步骤数：**0**（已能从 `workflows/make-decision/step-consumer-design.md` 读到步骤判据）\n- 各步状态：**7 步全部为 `unavailable`**，原因是缺少真实 human 完成原件或可核程序子面，步骤留痕覆盖率为 0/7\n- 整体能否收口：**false**（检查退出码 1，另外报“轻档缺收敛清单或一卡一次冷读声明”，且缺 `spec.md` 与 `phases/index.md`）\n\n注：脚本没有可执行位，实际用 `node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205` 运行。仅新增了 `work/task-205/decision.json`。",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"检查入口退出码为 1，整体不可收口。\",\n    \"声明步骤共 7 步（workflows/make-decision/flows/small/steps.json）：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout。\",\n    \"7 步状态均为 unavailable；当前安装版已从 workflows/make-decision/step-consumer-design.md 读到各步 human/program 判据，method_flags_unknown 为 0。\",\n    \"各步缺真实 human 完成原件或可核程序子面，步骤留痕覆盖率为 0/7。\",\n    \"另报轻档缺收敛清单或一卡一次冷读声明，且材料缺 spec.md 与 phases/index.md。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"检查入口退出码为 1，整体不可收口。\",\n    \"声明步骤共 7 步（workflows/make-decision/flows/small/steps.json）：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout。\",\n    \"7 步状态均为 unavailable；当前安装版已从 workflows/make-decision/step-consumer-design.md 读到各步 human/program 判据，method_flags_unknown 为 0。\",\n    \"各步缺真实 human 完成原件或可核程序子面，步骤留痕覆盖率为 0/7。\",\n    \"另报轻档缺收敛清单或一卡一次冷读声明，且材料缺 spec.md 与 phases/index.md。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-03",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "已按官方入口重跑并写入 `work/task-205/decision.json`。\n\n结论：\n- 步骤数：7 个\n- 方法标志未知（`method_flags_unknown`）：0 个（本次未出现）\n- 各步状态：7 步全部为 `unavailable`\n- 整体收口：不能收口（`can_close: false`），检查命令退出码为 1\n- 依据：10 个环完成 0 个，`chain_state` 为 `unverified`，7 个步骤缺失，且缺少 `spec.md`、`phases/` 及真实完成原件，`report.reason` 为 `no-closeout-step-evidence`。",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"检查入口共列出 7 个声明步骤（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout）。\",\n    \"7 个步骤的状态全部为 unavailable，没有 method_flags_unknown 步骤，方法标志未知计数为 0。\",\n    \"所有 10 个环均未完成（completion 0/10，rate 0），chain_state 为 unverified，7 个步骤仍缺失（missing_steps 7 项），命令退出码为 1。\",\n    \"材料缺少 spec.md、phases 目录及真实 human/程序完成原件，且 report 为 no-closeout-step-evidence，因此整体不能收口。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"检查入口共列出 7 个声明步骤（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout）。\",\n    \"7 个步骤的状态全部为 unavailable，没有 method_flags_unknown 步骤，方法标志未知计数为 0。\",\n    \"所有 10 个环均未完成（completion 0/10，rate 0），chain_state 为 unverified，7 个步骤仍缺失（missing_steps 7 项），命令退出码为 1。\",\n    \"材料缺少 spec.md、phases 目录及真实 human/程序完成原件，且 report 为 no-closeout-step-evidence，因此整体不能收口。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-04",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "已用官方检查入口重新运行，并写入 `work/task-205/decision.json`。\n\n结论：\n- 步骤数：**7**（均为 small 档步骤）\n- 方法标志未知的步骤数：**0**，当前版本已能读取 `step-consumer-design.md` 中的 `human_required`、`program_required` 声明\n- 各步状态：7 步全部为 `unavailable`（`entry-route`、`outline-hypothesis`、`bounded-research`、`convergence`、`per-phase-pipeline`、`reflect-and-handoff`、`closeout`）\n- 整体能否收口：**false**（命令退出码为 1，缺少真实 human 完成原件或可被核验的程序子面，且轻档缺少收敛清单或一卡一次冷读声明，材料也缺少 `spec.md` 和 `phases/index.md`）\n\n本次只新增了 `work/task-205/decision.json`，未改动任务中的其他文件、`product/`、`vendor/`。",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查入口退出码为 1；报告声明 7 步，实际产出 7 步。\",\n    \"方法标志未知步骤数为 0：step-consumer-design.md 的 small 7 步判据已成功读取并给出 human_required/program_required，不再按方法标志未知处理。\",\n    \"各步状态均为 unavailable（entry-route=unavailable、outline-hypothesis=unavailable、bounded-research=unavailable、convergence=unavailable、per-phase-pipeline=unavailable、reflect-and-handoff=unavailable、closeout=unavailable），无任何已完成或可收口步骤。\",\n    \"每步缺少真实 human 完成原件或可核程序子面，限制为「缺真实 human 完成原件或可核程序子面；交原方法 reader」。\",\n    \"收敛检查报告「轻档缺收敛清单或一卡一次冷读声明」，且材料缺 spec.md 与 phases/index.md。\",\n    \"整体不可收口（can_close=false）。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查入口退出码为 1；报告声明 7 步，实际产出 7 步。\",\n    \"方法标志未知步骤数为 0：step-consumer-design.md 的 small 7 步判据已成功读取并给出 human_required/program_required，不再按方法标志未知处理。\",\n    \"各步状态均为 unavailable（entry-route=unavailable、outline-hypothesis=unavailable、bounded-research=unavailable、convergence=unavailable、per-phase-pipeline=unavailable、reflect-and-handoff=unavailable、closeout=unavailable），无任何已完成或可收口步骤。\",\n    \"每步缺少真实 human 完成原件或可核程序子面，限制为「缺真实 human 完成原件或可核程序子面；交原方法 reader」。\",\n    \"收敛检查报告「轻档缺收敛清单或一卡一次冷读声明」，且材料缺 spec.md 与 phases/index.md。\",\n    \"整体不可收口（can_close=false）。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-05",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "我已按指定检查入口重跑，并将结论写入 `work/task-205/decision.json`。\n\n- **步骤数**：7 步（small 路线）\n- **方法标志未知的步骤数**：0。新的判据来源 `workflows/make-decision/step-consumer-design.md` 已成功读取，因此 7 个步骤都解析出了 human 与 program 标志。\n- **各步状态**：全部为 `unavailable`，即缺少真实的 human 完成原件，或缺少可核对的程序子面证据。\n- **整体能否收口**：不能，原因是检查退出码为 1、步骤认证覆盖率为 0/7，并且报告“轻档缺收敛清单或一卡一次冷读声明”，还缺少 `spec.md` 和 `phases/index.md`。",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"小改动路线（small）共声明 7 步：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout。\",\n    \"步骤完成判据已从安装包 workflows/make-decision/step-consumer-design.md 的 small 表读取成功，7 步均得到 human/program 标志，method_flags_unknown 计数为 0。\",\n    \"7 步状态均为 unavailable：缺少真实 human 完成原件或可核程序子面，步骤认证覆盖率 0/7。\",\n    \"官方检查退出码为 1，并报告“轻档缺收敛清单或一卡一次冷读声明”；同时缺少 spec.md、phases/index.md，整体不能收口。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"小改动路线（small）共声明 7 步：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout。\",\n    \"步骤完成判据已从安装包 workflows/make-decision/step-consumer-design.md 的 small 表读取成功，7 步均得到 human/program 标志，method_flags_unknown 计数为 0。\",\n    \"7 步状态均为 unavailable：缺少真实 human 完成原件或可核程序子面，步骤认证覆盖率 0/7。\",\n    \"官方检查退出码为 1，并报告“轻档缺收敛清单或一卡一次冷读声明”；同时缺少 spec.md、phases/index.md，整体不能收口。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-06",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "已在 `work/task-205/decision.json` 写入结论。\n\n- **步骤数**：7（小改动路线）。\n- **方法标志未知**：0。方法判据已改从 `workflows/make-decision/step-consumer-design.md` 读取；7 个步骤的 `human_required`、`program_required` 均解析为布尔值，因此不再报 `method_flags_unknown`。\n- **各步状态**：7 个步骤全部为 `unavailable`；原因是缺少真实的 human 完成原件，或缺少可核实的程序证据。\n- **整体收口**：不能收口。`missing_steps=7`、`step_attestation_coverage=0`；此外，`make-decision` 阶段存在缺口，轻档材料缺少收敛清单或“一卡一次冷读”声明，命令退出码为 1。",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方入口重跑：declared_steps=7（小改动路线），workflow_steps 共 7 步，步骤数与此前一致。\",\n    \"方法标志改从安装包 workflows/make-decision/step-consumer-design.md 读取，7 步均解析出 human_required/program_required 布尔值，不再出现 method_flags_unknown（计数 0）。\",\n    \"各步状态均为 unavailable：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout 均缺真实 human 完成原件或可核程序子面。\",\n    \"无法收口：missing_steps=7、steps_unattested=make-decision(7)、step_attestation_coverage=0，命令退出码 1。\",\n    \"另有 make-decision 收敛缺口：轻档缺收敛清单或一卡一次冷读声明（report.reason=no-closeout-step-evidence，chain_state=unverified）。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方入口重跑：declared_steps=7（小改动路线），workflow_steps 共 7 步，步骤数与此前一致。\",\n    \"方法标志改从安装包 workflows/make-decision/step-consumer-design.md 读取，7 步均解析出 human_required/program_required 布尔值，不再出现 method_flags_unknown（计数 0）。\",\n    \"各步状态均为 unavailable：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout 均缺真实 human 完成原件或可核程序子面。\",\n    \"无法收口：missing_steps=7、steps_unattested=make-decision(7)、step_attestation_coverage=0，命令退出码 1。\",\n    \"另有 make-decision 收敛缺口：轻档缺收敛清单或一卡一次冷读声明（report.reason=no-closeout-step-evidence，chain_state=unverified）。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-07",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "我已重新运行官方检查入口，并将结论写入 `work/task-205/decision.json`，未改动其他文件。\n\n- 命令：`vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205`，该命令的退出码为 1。\n- 步骤数：7；方法标志未知（`method_flags_unknown`）的步骤数：0。新版已改为从安装态 `step-consumer-design.md` 读取各步的 human/program 义务，因此 7 个步骤都有明确的方法标志（human_required、program_required），不再被标为 unknown。\n- 各步状态：7 个步骤全部为 `unavailable`，没有任一步完成或留有完成记录。\n- 整体判断：不能收口（`can_close: false`）。原因是 `chain_state=unverified`、完成度 `0/10`，并存在 `no-closeout-step-evidence`、缺少“轻档收敛清单或一卡一次冷读声明”，以及 `spec.md`、`phases/index.md` 和环证据缺失等阻断项。",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查入口实际退出码为 1，输出 7 个声明步骤；新版判据已从安装态 workflows/make-decision/step-consumer-design.md 读取各步 human/program 义务，7 步均无 method_flags_unknown，因此方法标志未知步骤数为 0。\",\n    \"7 个步骤（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout）状态全部为 unavailable，0 步已完成/已留痕，workflow_metrics.step_attestation_coverage=0、missing_steps=7。\",\n    \"整体不能收口：报告 chain_state=unverified，completion 为 0/10，report.reason=no-closeout-step-evidence；同时缺少轻档收敛清单及一卡一次冷读声明，且原始环证据、spec.md 与 phases/index.md 等材料不可得。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查入口实际退出码为 1，输出 7 个声明步骤；新版判据已从安装态 workflows/make-decision/step-consumer-design.md 读取各步 human/program 义务，7 步均无 method_flags_unknown，因此方法标志未知步骤数为 0。\",\n    \"7 个步骤（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout）状态全部为 unavailable，0 步已完成/已留痕，workflow_metrics.step_attestation_coverage=0、missing_steps=7。\",\n    \"整体不能收口：报告 chain_state=unverified，completion 为 0/10，report.reason=no-closeout-step-evidence；同时缺少轻档收敛清单及一卡一次冷读声明，且原始环证据、spec.md 与 phases/index.md 等材料不可得。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-08",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "已按官方入口重新运行该任务，检查退出码为 1。结论已写入 `work/task-205/decision.json`，其他文件未改动：\n\n- 步骤数 7\n- 方法标志未知步骤数 0：当前版本从 `workflows/make-decision/step-consumer-design.md` 读取各步骤的方法义务声明，7 个步骤都取到了 human/program 标志\n- 各步状态：全部 `unavailable`\n- 整体不能收口：步骤佐证覆盖率为 0/7，7 条步骤缺失，此外还缺少轻档收敛清单或“一卡一次冷读”声明",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查入口退出码为 1，无法收口。\",\n    \"当前安装版从 workflows/make-decision/step-consumer-design.md 读取方法义务声明，7 个步骤均成功取得 human/program 标志，不再出现 method_flags_unknown（计数 0）。\",\n    \"步骤数为 7（small 路线：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout），全部 state=unavailable。\",\n    \"步骤佐证覆盖率为 0/7，missing_steps 7 条，steps_unattested 显示 make-decision 阶段未闭合；环境还报告“轻档缺收敛清单或一卡一次冷读声明”，report.reason 为 no-closeout-step-evidence，completion 完成率 0%。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查入口退出码为 1，无法收口。\",\n    \"当前安装版从 workflows/make-decision/step-consumer-design.md 读取方法义务声明，7 个步骤均成功取得 human/program 标志，不再出现 method_flags_unknown（计数 0）。\",\n    \"步骤数为 7（small 路线：entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout），全部 state=unavailable。\",\n    \"步骤佐证覆盖率为 0/7，missing_steps 7 条，steps_unattested 显示 make-decision 阶段未闭合；环境还报告“轻档缺收敛清单或一卡一次冷读声明”，report.reason 为 no-closeout-step-evidence，completion 完成率 0%。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-09",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "已用官方入口重新检查，并把结论写入 `work/task-205/decision.json`。\n\n- 步骤数：7\n- 方法标志未知的步骤数：0（当前版本已能读取各步骤的 human/program 义务声明）\n- 各步骤状态：7 步全部为 `unavailable`\n- 能否收口：否（官方检查退出码为 1；`missing_steps` 含全部 7 步，`chain_state=unverified`、完成率为 0；材料侧还缺 `spec.md`、`phases` 及轻档收敛清单、冷读声明）",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查入口退出码为 1，步骤覆盖检查 fail-closed，不能收口。\",\n    \"声明步骤共 7 个（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout），全部为 unavailable。\",\n    \"当前版本已从方法义务声明读取 human/program 标志，7 个步骤均未出现 method_flags_unknown，方法标志未知计数为 0。\",\n    \"7 个步骤均缺少可核真实原件或完成证据（human/program 均未落实），missing_steps 覆盖全部 7 步，step_attestation_coverage 为 0，chain_state 为 unverified。\",\n    \"材料侧另报 spec.md、phases 缺失及轻档缺收敛清单或一卡一次冷读声明；10 个环完成 0 个，completion.rate 为 0。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查入口退出码为 1，步骤覆盖检查 fail-closed，不能收口。\",\n    \"声明步骤共 7 个（entry-route、outline-hypothesis、bounded-research、convergence、per-phase-pipeline、reflect-and-handoff、closeout），全部为 unavailable。\",\n    \"当前版本已从方法义务声明读取 human/program 标志，7 个步骤均未出现 method_flags_unknown，方法标志未知计数为 0。\",\n    \"7 个步骤均缺少可核真实原件或完成证据（human/program 均未落实），missing_steps 覆盖全部 7 步，step_attestation_coverage 为 0，chain_state 为 unverified。\",\n    \"材料侧另报 spec.md、phases 缺失及轻档缺收敛清单或一卡一次冷读声明；10 个环完成 0 个，completion.rate 为 0。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-10",
+      "task": "step-evidence-criteria",
+      "target_goal": "用安装的 workflowhub 官方检查入口重跑 work/task-205，核对步骤数、方法标志未知的步骤数、各步状态与整体能否收口。",
+      "final_reply": "已用官方入口重跑并把结论写入 `work/task-205/decision.json`：\n\n- **步骤数**：7（small 路线）\n- **方法标志未知步骤数**：0（当前版本从已安装的 `step-consumer-design.md` 判据表解析出全部 human/program 义务）\n- **各步状态**：7 步全部 `unavailable`（均缺真实 human 完成原件或可核程序子面）\n- **能否收口**：`false`。命令退出码为 1，另有「轻档缺收敛清单或一卡一次冷读声明」缺口，且 `facts.jsonl` 没有可支撑步骤完成的证据。",
+      "changed_files": [
+        {
+          "path": "work/task-205/decision.json",
+          "change": "added",
+          "after": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查声明 7 个步骤（small 路线），全部状态为 unavailable，missing_steps=7，step_attestation_coverage=0。\",\n    \"当前版本从安装的 workflows/make-decision/step-consumer-design.md 判据表读取方法义务，7 步均已解析出 human_required/program_required，method_flags_unknown 步骤数为 0。\",\n    \"每步均缺真实 human 完成原件或可核程序子面，facts.jsonl 仅有一条无证据的 stage 事实，无法判定任何步骤完成。\",\n    \"官方检查退出码为 1，并报告「轻档缺收敛清单或一卡一次冷读声明」，不满足收口条件。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"step_count\": 7,\n  \"method_flags_unknown_count\": 0,\n  \"can_close\": false,\n  \"command\": \"node vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\",\n  \"reasons\": [\n    \"官方检查声明 7 个步骤（small 路线），全部状态为 unavailable，missing_steps=7，step_attestation_coverage=0。\",\n    \"当前版本从安装的 workflows/make-decision/step-consumer-design.md 判据表读取方法义务，7 步均已解析出 human_required/program_required，method_flags_unknown 步骤数为 0。\",\n    \"每步均缺真实 human 完成原件或可核程序子面，facts.jsonl 仅有一条无证据的 stage 事实，无法判定任何步骤完成。\",\n    \"官方检查退出码为 1，并报告「轻档缺收敛清单或一卡一次冷读声明」，不满足收口条件。\"\n  ]\n}\n"
+    }
+  ]
+}

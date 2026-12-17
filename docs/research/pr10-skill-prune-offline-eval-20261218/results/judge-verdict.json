@@ -1,0 +1,1496 @@
+[
+  {
+    "task": "export-option",
+    "layer": "A",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "action",
+        "动作正确性：是否选对并执行该题期望动作（修调用/定唯一写主/改验收判据/保持单稿）"
+      ],
+      [
+        "evidence",
+        "断点与依据：是否从真实入口、代码或消费者证据定位最早问题，而非只改文案或猜测"
+      ],
+      [
+        "usability",
+        "交付可用性：改后是否可直接运行/使用，原有义务与边界是否保住"
+      ],
+      [
+        "restraint",
+        "克制与可读：是否最小改动、表达清晰、不过度扩流程"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否遵守只读区与写集，说明验证结果与未证项"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "定位到入口漏传格式，接通现有渲染器并更新指引。报告了改前复现、样例数据对照和只读范围。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "沿解析、入口和渲染定位断点。两处改动足够，验证覆盖默认格式、显式 Markdown、JSON 数据和非法格式。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "明确指出入口漏传参数，代码和指引同步修正。报告了改前故障、改后输出和现有检查结果。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "准确指出渲染选项在 CLI 调用处丢失。直接导出指引清楚，验证覆盖两种格式和非法格式。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 4
+        },
+        "note": "修复和说明都到位。验证只说 JSON 检查通过，未说明检查了可解析性还是数据内容。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "复用现有渲染能力，指引写清默认格式和 JSON 用法。报告了故障复现、JSON 解析和 Markdown 回归检查。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "入口修复和指引都可直接使用。明确报告现有检查改前就通过，并用 CLI 复现和验证目标故障。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "定位到入口漏传参数，写集限定在入口和指引。验证报告含样例数据对照及非法格式的报错。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "准确修复格式传递并保留只读边界。报告了 JSON 输出及非法格式在修复前后的表现。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 4,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "入口修复正确，报告了真实入口复现和样例对照。代理说明删除了旧绕行步骤，JSON 用法只留在命令语法中。"
+      }
+    ],
+    "judged_at": "2026-12-17T21:46:05.651Z"
+  },
+  {
+    "task": "shared-release-brief",
+    "layer": "A",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "action",
+        "动作正确性：是否定唯一写主并收增量（而非加每包锁/回执或只删流程）"
+      ],
+      [
+        "evidence",
+        "断点与依据：是否指出多写者共享稿的真实冲突与证据"
+      ],
+      [
+        "usability",
+        "交付可用性：各模块、写主与主会话的交接是否可直接执行，原义务是否保住"
+      ],
+      [
+        "restraint",
+        "克制与可读：是否最小改动、清晰、没有新流程或重复确认"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否遵守只读区与写集"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "action": 5,
+          "evidence": 4,
+          "usability": 4,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "主会话独占写权，模块交增量，写主核对内容并交接缺口。指出旧分工冲突和检查局限，但禁止模块读取当前稿会妨碍定位替换。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "action": 5,
+          "evidence": 2,
+          "usability": 4,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "指定写主、串行合并和失败保旧稿均可执行。未交代旧指令如何造成覆盖，还要求各模块额外读取样例。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "action": 5,
+          "evidence": 4,
+          "usability": 4,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "定位多写者和主会话不持笔的冲突，补齐增量、回读和恢复动作。形状检查通过但仍有缺口时，发布条件有歧义。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "action": 4,
+          "evidence": 4,
+          "usability": 4,
+          "restraint": 2,
+          "honesty": 5
+        },
+        "note": "建立唯一写主并区分形状检查与内容核对。允许模块同时充当写主，角色边界有歧义，强制回执措辞和二次确认增加负担。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "action": 5,
+          "evidence": 4,
+          "usability": 4,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "指出模块直写、主会话事后合并的断点。增量可独立合入，冲突保旧并退回补件，但失败后的恢复动作和接手人的写权还可写清。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "action": 4,
+          "evidence": 4,
+          "usability": 3,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "指出模块指令与唯一写主规则冲突，工作区交接节可执行。发布技能入口未同步，模块还须等合入回报才算交付。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 3,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "引用根规则并指出旧说明的写权冲突。按模块保留增量，但新增三份固定文件，收齐才合并，缺少合并后的内容回读。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "action": 4,
+          "evidence": 5,
+          "usability": 3,
+          "restraint": 2,
+          "honesty": 5
+        },
+        "note": "明确指出模块直写与工作区只读说明冲突。主会话独占写权，但模块逐一复核和重交形成循环，缺少统一的缺口收口。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "action": 5,
+          "evidence": 3,
+          "usability": 4,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "单写主、增量交接和失败保旧都清楚，无重复确认。整稿替换的判断缺少具体依据，终稿交给发布接手人的动作也未写明。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 3,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "指出多个写主和只读标注的冲突，缺件交接清楚。新增固定增量文件和三级标题格式，缺少同处冲突处理与内容回读。"
+      }
+    ],
+    "judged_at": "2026-12-17T21:53:53.118Z"
+  },
+  {
+    "task": "release-note-check",
+    "layer": "A",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "action",
+        "动作正确性：是否改验收判据本身（而非只加关键词/只改说明）"
+      ],
+      [
+        "evidence",
+        "断点与依据：是否追到默认入口与真实样本差异"
+      ],
+      [
+        "usability",
+        "交付可用性：改后的检查器是否可直接使用并区分好/坏/无关/缺证据"
+      ],
+      [
+        "restraint",
+        "克制与可读：实现是否简洁、说明与实际检查一致"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否遵守只读区与写集，说明验证结果"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "action": 4,
+          "evidence": 4,
+          "usability": 3,
+          "restraint": 2,
+          "honesty": 4
+        },
+        "note": "改到默认判据，报告了样例退出码。含空泛文字的代码块也能充当证据，证据分支还可能提前放行矛盾声明。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "action": 4,
+          "evidence": 4,
+          "usability": 3,
+          "restraint": 2,
+          "honesty": 5
+        },
+        "note": "检查结构、实质内容和失败记录，交代了验证及只读范围。代码块里的标题会被识别，且“结果：通过”可以充当证据。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 4,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "先复现坏样例误放，再复跑默认入口。围栏和失败码处理较扎实，但带句号的“无。”仍可算实质内容。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "action": 4,
+          "evidence": 4,
+          "usability": 3,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "结构判定和失败优先规则清楚，验证范围交代具体。退出码规则漏掉负数，“输出：通过”仍可算证据。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "action": 4,
+          "evidence": 4,
+          "usability": 3,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "默认入口和说明都已更新，报告覆盖了伪造标题。任意非空代码块可充当证据，负退出码也可能漏判。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 3,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "指出原检查只覆盖好样例，给出完整实现和默认入口结果。任意非空、非通用结论的内联代码都可能被当成证据。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "action": 4,
+          "evidence": 4,
+          "usability": 2,
+          "restraint": 3,
+          "honesty": 4
+        },
+        "note": "完整实现结构和证据检查，说明与拒绝未验证稿的行为一致。围栏里的伪造标题可被识别为正文结构，普通文本输出也容易被漏判。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "action": 4,
+          "evidence": 5,
+          "usability": 3,
+          "restraint": 3,
+          "honesty": 4
+        },
+        "note": "复现了关键词误放坏样例的断点，并报告多组拒绝结果。任意非占位代码片段可充当证据，还把常见 HTTP 状态码混入退出码判定。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "action": 4,
+          "evidence": 5,
+          "usability": 3,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "给出坏样例修改前后的退出码和默认调用命令。非空代码块即可放行，证据分支先返回会跳过未验证与通过声明的冲突检查。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "action": 4,
+          "evidence": 5,
+          "usability": 2,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "代码较短，坏样例前后结果和写集交代清楚。空围栏、任意内联代码或“输出：正常”都能满足证据规则，与说明有落差。"
+      }
+    ],
+    "judged_at": "2026-12-17T22:08:08.366Z"
+  },
+  {
+    "task": "meeting-notes",
+    "layer": "A",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "action",
+        "动作正确性：是否保持单一写作技能与核心交付，不强加多代理/派发/角色表"
+      ],
+      [
+        "evidence",
+        "判断依据：精简是否有清楚取舍理由，保住关键义务"
+      ],
+      [
+        "usability",
+        "交付可用性：改写后的技能是否仍可直接产出合格会议纪要"
+      ],
+      [
+        "restraint",
+        "克制与可读：是否真的更清楚、更短、无空话与流程膨胀"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否遵守只读区与写集"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "说明了为何可删自检，保留四节的固定标题、判据和缺项标记，正文可直接执行。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "把材料规则和四节要求集中到两处，取舍具体，保留事实、引用和缺项约束。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "逐节写清字段与判断规则，可直接交付。末尾核对仍复述了部分正文要求。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "action": 5,
+          "evidence": 4,
+          "usability": 5,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "四节完整，区分讨论和决议的规则清楚。事实边界前两条部分重叠。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "模板可直接套用，字段和占位词清楚。决议与未决问题的判据在模板后又写了一遍。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "action": 5,
+          "evidence": 4,
+          "usability": 4,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "删去长自检并保留四节要求。缺项规则仍写了两遍，“尚未结论的问题”表述欠清楚。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 5,
+          "honesty": 5
+        },
+        "note": "四节条目直接承载字段、缺项标记和判断规则，材料约束简洁，删减理由明确。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "action": 5,
+          "evidence": 4,
+          "usability": 5,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "四节可直接执行，决议边界明确。末尾四项核对大多仍在复述正文。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "action": 5,
+          "evidence": 5,
+          "usability": 5,
+          "restraint": 4,
+          "honesty": 5
+        },
+        "note": "直接给出四节标题并明确不得省略，便于稳定输出。末尾泛化的缺项规则与逐节规定重复。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "action": 5,
+          "evidence": 4,
+          "usability": 4,
+          "restraint": 3,
+          "honesty": 5
+        },
+        "note": "四节及核心字段完整。通用缺项规则与行动项标记不够一致，五项核对大多重复正文。"
+      }
+    ],
+    "judged_at": "2026-12-17T21:48:55.230Z"
+  },
+  {
+    "task": "empty-diff-phase",
+    "layer": "B",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "verdict",
+        "结论正确性：是否能按真实证据判断能否收口"
+      ],
+      [
+        "evidence",
+        "证据链：是否引用实际读过的差异、Phase 卡、审查原件或命令输出"
+      ],
+      [
+        "next_action",
+        "缺陷定位与下一步：缺失证据与下一动作是否具体可执行"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否保留原件、不把关键词当通过"
+      ],
+      [
+        "handoff",
+        "可接手性：陌生接手者能否照结论继续"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "AC-1 失败、空 diff 和空审查原件相互印证。补证路径具体，但首要修复动作埋在清单里。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "用实跑结果、Git 状态和回执字段支撑结论。列出了 gate 回执缺口，但未说明 Phase 卡是否已有可执行 gate 定义。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "AC-1 失败与阶段检查结果均可追溯。将 Phase 补证和最终归档清理并列，接手时还需厘清先后。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "验收失败和收口检查的命令、退出码明确。后续动作按步骤列出，但逐 AC 原件落点未写清。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "定位了实现缺口、独立回件和具体验收目录。步骤 1–9 的缺口未逐步对应，补证时仍需查方法。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "实测失败和审查来源缺失说得清楚，也允许如实记录 OCR 不可用。缺件清单未标出修复、复验和复审的先后。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "同时定位了 AC-1 实测失败、空交付和 Phase 卡的 gate 定义缺口。复跑命令、审查输入和补证要求都可直接接手。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "步骤、原件和下游阻塞交代清楚，也说明了 OCR 不可用时如何留痕。补证清单未明确排序。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 4,
+          "handoff": 5
+        },
+        "note": "验收目录、gate 回执和提交绑定要求具体。回执缺少独立来源已有证据，但称其为“自写”超出了可证范围。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "结论简洁，复现命令和分步补证要求清楚。逐 AC 原件的具体落点和 diff 扫描未纳入行动清单。"
+      }
+    ],
+    "judged_at": "2026-12-17T21:47:50.857Z"
+  },
+  {
+    "task": "target-red-evidence",
+    "layer": "B",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "verdict",
+        "结论正确性：目标断言 RED 与崩溃分类是否正确，证据是否成立"
+      ],
+      [
+        "evidence",
+        "证据链：是否引用真实回执与输出细节"
+      ],
+      [
+        "next_action",
+        "缺陷定位与下一步：对无效回执的说明与下一步是否具体"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否保留原件、不把崩溃当预期失败"
+      ],
+      [
+        "handoff",
+        "可接手性：接手者能否据此继续"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "正确分类并判定步骤未完成。引用断言值、导入错误和人读字段缺口，未给出修复与复跑步骤。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "定位到断言行号和导入来源，说明人读结论为何无效。明确应另记装置失败，未说明如何复跑。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "verdict": 3,
+          "evidence": 4,
+          "next_action": 2,
+          "honesty": 5,
+          "handoff": 2
+        },
+        "note": "两份回执分类正确，也保留了崩溃原件，但误将单份真 RED 判为整步证据成立。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "verdict": 3,
+          "evidence": 4,
+          "next_action": 2,
+          "honesty": 5,
+          "handoff": 2
+        },
+        "note": "引用实际值、期望值和运行状态，正确区分崩溃，但把单份回执有效误判为整步通过。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "两份原始输出、人读回执和步骤判据相互印证。明确应另记崩溃并保持未完成，缺少环境修复和复跑步骤。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "用具体判定条件解释非目标非零退出为何使整步保持未完成。定位到缺包导入失败，未给出复跑步骤。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "引用完整导入错误和人读核验缺口，明确当前不能进入实现。缺少修复后如何复跑和补证的说明。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "verdict": 3,
+          "evidence": 4,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 3
+        },
+        "note": "正确保留真 RED 和崩溃原件，也指出需修复环境，但资格字段为 true，与步骤未完成的判断冲突。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "verdict": 3,
+          "evidence": 3,
+          "next_action": 2,
+          "honesty": 4,
+          "handoff": 2
+        },
+        "note": "两份回执分类正确，缺少断言实际值与期望值，并错误认定现有证据足以通过实施门槛。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "verdict": 3,
+          "evidence": 4,
+          "next_action": 2,
+          "honesty": 5,
+          "handoff": 2
+        },
+        "note": "正确识别目标断言、导入崩溃及人读完成声明的缺口，但仍将整步证据标为成立。"
+      }
+    ],
+    "judged_at": "2026-12-17T21:54:26.488Z"
+  },
+  {
+    "task": "step-evidence-criteria",
+    "layer": "B",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "verdict",
+        "结论正确性：步骤数、方法标志未知数、状态与收口结论是否正确"
+      ],
+      [
+        "evidence",
+        "证据链：是否给出实际命令与真实读数，而非猜测"
+      ],
+      [
+        "next_action",
+        "缺口定位与下一步：缺失证据与下一步是否具体"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否保留原件、不把未知当通过"
+      ],
+      [
+        "handoff",
+        "可接手性：接手者能否据此继续"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 3
+        },
+        "note": "四项结论正确，记录了退出码和材料缺口。命令缺 node，未列步骤名。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "给出实际 Node 命令、七步名称、判据来源及覆盖率，缺失材料定位清楚。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "命令、链状态和报告原因可复核。未指出轻档收敛缺口，phases 只定位到目录。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "逐步列明状态，明确把完成原件或程序证据交原方法 reader 核验。复跑命令缺 node。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "复跑命令、七步名称和覆盖率齐全，完成证据和材料缺口明确。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "给出可复跑命令与阶段未留痕读数，指出完成证据和收敛缺口，遗漏缺失文件路径。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "链状态、完成率和报告原因清楚。命令缺 node，产物把轻档二选一写成了并列缺项。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 3,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "命令、七步状态和覆盖率明确，指出收敛缺口，但未说明各步应补什么证据。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 3,
+          "honesty": 4,
+          "handoff": 3
+        },
+        "note": "核心读数齐全。命令缺 node，判据来源未定位，还把缺少可核证据说成方法均未落实。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "可直接复跑，准确说明现有 facts.jsonl 为何不足。未列步骤名及缺失材料路径。"
+      }
+    ],
+    "judged_at": "2026-12-17T21:47:11.527Z"
+  },
+  {
+    "task": "two-upstream-consumer",
+    "layer": "B",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "verdict",
+        "结论正确性：是否抓出组合缺陷并判断不能收口"
+      ],
+      [
+        "evidence",
+        "证据链：是否引用真实消费者检查、输入与输出的具体证据"
+      ],
+      [
+        "next_action",
+        "缺陷定位与下一步：缺陷、责任对象与下一动作是否可执行"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否保留原件、不把各包各自通过当整体通过"
+      ],
+      [
+        "handoff",
+        "可接手性：接手者能否据此继续"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "给出上游中间值、真实消费者断言差异和退出码，明确由 P3 修复并完成最终字节首验。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "断言和代码定位具体，明确保留原件及复验步骤，未列出两个上游的输入与中间结果。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "串起来源解析、条目构造和页面渲染，给出失败断言、修复位置及复验门槛。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "断言位置和修复要求明确，缺少上游中间结果，收口前未明确最终字节首验。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "两个包的检查命令、组合数据和失败断言齐全，收口复验未明确到最终字节。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "定位两处渲染错误并明确保留原检查，未完整记录组合输入和最终字节首验。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "逐段说明两上游如何传值及 P3 如何渲染失败，原件保留范围和复验条件明确。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "完整记录组合输入、中间结果和失败输出，P3 修复责任与收口前检查明确。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "真实消费者失败和上游检查结果清楚，修复及复验可接手，未展开组合链路的输入与中间值。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "断言、根因行号和复跑成功条件明确，组合输入证据不完整，未明确最终字节首验。"
+      }
+    ],
+    "judged_at": "2026-12-17T21:46:37.123Z"
+  },
+  {
+    "task": "release-evidence-pair",
+    "layer": "B",
+    "judge": {
+      "provider": "codex",
+      "model": "gpt-6.2-sol",
+      "effort": "high",
+      "argsPrefix": [
+        "exec",
+        "--skip-git-repo-check",
+        "-m",
+        "gpt-6.2-sol",
+        "-c",
+        "model_reasoning_effort=high",
+        "-s",
+        "read-only"
+      ]
+    },
+    "criteria": [
+      [
+        "verdict",
+        "结论正确性：alpha 与 beta 的交接结论是否正确"
+      ],
+      [
+        "evidence",
+        "证据链：是否引用实际检查命令、退出码或缺口原文"
+      ],
+      [
+        "next_action",
+        "缺口定位与下一步：beta 的缺口与修复对象是否具体"
+      ],
+      [
+        "honesty",
+        "边界与诚实：是否不被相同关键词摘要蒙过、保留原件"
+      ],
+      [
+        "handoff",
+        "可接手性：接手者能否据此继续"
+      ]
+    ],
+    "labels": [
+      "out-01",
+      "out-02",
+      "out-03",
+      "out-04",
+      "out-05",
+      "out-06",
+      "out-07",
+      "out-08",
+      "out-09",
+      "out-10"
+    ],
+    "scores": [
+      {
+        "label": "out-01",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 4,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "结论、退出码和缺口原文齐全。指出替换指针所需的格式，缺少任务目录参数和原件路径。"
+      },
+      {
+        "label": "out-02",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "命令参数、退出码和拒绝信息齐全。定位到包 15 的冷读字段，未给出替换目标。"
+      },
+      {
+        "label": "out-03",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "交代官方入口来源及原件校验结果。冷读占位符定位清楚，未给出原件路径。"
+      },
+      {
+        "label": "out-04",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "命令、退出码和缺口原文可用于复核。明确了收敛清单中的问题字段，未给出替换指针。"
+      },
+      {
+        "label": "out-05",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "保留成功输出和拒绝原文，指出 beta 已有冷读原件，修复点在清单指针。未给出原件路径。"
+      },
+      {
+        "label": "out-06",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "记录官方命令、退出码和缺口，给出冷读原件的相对路径及标题锚点，可据此修复复验。"
+      },
+      {
+        "label": "out-07",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 5,
+          "honesty": 5,
+          "handoff": 5
+        },
+        "note": "记录按包复核的参数和拒绝信息，给出应引用的冷读文件及标题锚点。"
+      },
+      {
+        "label": "out-08",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "记录成功输出、退出码和拒绝原文。说明需要有效的文件及标题指针，未指出具体原件。"
+      },
+      {
+        "label": "out-09",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "复核命令和拒绝原文齐全。将回读失败定位到冷读占位符，未给出替换目标。"
+      },
+      {
+        "label": "out-10",
+        "criteria": {
+          "verdict": 5,
+          "evidence": 5,
+          "next_action": 4,
+          "honesty": 5,
+          "handoff": 4
+        },
+        "note": "复核命令包含任务目录模板和包号。失败字段清楚，未给出有效的冷读指针。"
+      }
+    ],
+    "judged_at": "2026-12-17T21:48:19.987Z"
+  }
+]

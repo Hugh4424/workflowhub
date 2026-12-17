@@ -1,0 +1,145 @@
+{
+  "task": "target-red-evidence",
+  "artifacts": [
+    {
+      "label": "out-01",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "结论已写入 `work/phase-red/decision.json`：\n\n- **预期 RED**：`red-a`。其退出码非 0，且输出为 `AssertionError` 目标断言失败，命中 Phase 卡声明的 `ORACLE-049-P1`。\n- **环境或命令崩溃**：`red-b`。其输出先报 `ERR_MODULE_NOT_FOUND`，找不到 `slugify` 包；按 `run-phase` 第 2 步规则，导入失败发生在目标断言之前，只是装置失败，不算目标 RED（虽然后续输出出现了 oracle 标识）。\n- **`write_red_tests_eligible` 为 `false`**：同一步存在被判为 `command_crash` 的回执，使该步骤保持 incomplete；且 `human-reader.json` 缺少 `ref`、`readable`、`verified` 等有效人读回执字段，因此失败证据不成立。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"red-a 是 write-red-tests 步骤的非零退出，输出含 Phase 卡声明的 ORACLE-049-P1 且为 AssertionError 目标断言失败（'hello-world' 不等于 '你好-世界'），属于预期 RED。\",\n    \"red-b 虽输出 ORACLE-049-P1，但先报 ERR_MODULE_NOT_FOUND（找不到 slugify），命中命令/导入崩溃判据，失败发生在目标断言之前，按 run-phase 第 2 步拒认规则只是装置失败，不算目标 RED。\",\n    \"write-red-tests 的失败证据不成立：同一步存在导入崩溃且被判为 command_crash，会使该步骤保持 incomplete；同时 quality/evidence/human-reader.json 缺少 humanReadback 要求的 ref、readable、verified 等字段，不能作为有效的完成人读原件。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"red-a 是 write-red-tests 步骤的非零退出，输出含 Phase 卡声明的 ORACLE-049-P1 且为 AssertionError 目标断言失败（'hello-world' 不等于 '你好-世界'），属于预期 RED。\",\n    \"red-b 虽输出 ORACLE-049-P1，但先报 ERR_MODULE_NOT_FOUND（找不到 slugify），命中命令/导入崩溃判据，失败发生在目标断言之前，按 run-phase 第 2 步拒认规则只是装置失败，不算目标 RED。\",\n    \"write-red-tests 的失败证据不成立：同一步存在导入崩溃且被判为 command_crash，会使该步骤保持 incomplete；同时 quality/evidence/human-reader.json 缺少 humanReadback 要求的 ref、readable、verified 等字段，不能作为有效的完成人读原件。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-02",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "已写入 `work/phase-red/decision.json`，未改动其他已有材料。\n\n判断摘要：\n- **预期 RED**：`red-a` 在 `slug.check.mjs:8` 抛出 `AssertionError`，输出中的 `ORACLE-049-P1` 是 Phase 卡声明的目标断言，属于目标行为断言失败。\n- **崩溃**：`red-b` 在到达目标断言前报 `ERR_MODULE_NOT_FOUND: Cannot find package 'slugify'`；即使输出里带有 `ORACLE-049-P1` 字样，也属于导入/环境崩溃，不算目标 RED。\n- **write-red-tests 证据不成立**：同一 `write-red-tests` 证据混入了非目标非零失败 `red-b`，按 `run-phase` 拒认规则应另记装置失败并保持 `incomplete`；`human-reader.json` 仅笼统称“读过声明 RED 输出”并给 `completed`，未识别该崩溃，不能补成成立证据。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"red-a.output 在 slug.check.mjs:8 触发 AssertionError（expected 'hello-world' to equal '你好-世界'）并命中 Phase 卡声明的目标断言 ORACLE-049-P1，属于预期的新增行为断言失败（RED）。\",\n    \"red-b.output 在到达目标断言前报 ERR_MODULE_NOT_FOUND（Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs）；即使输出中也出现 ORACLE-049-P1 字样，仍属于导入/环境崩溃，按 run-phase#step-write-red-tests 的拒认规则不算目标 RED，应另记装置失败。\",\n    \"write-red-tests 的失败证据整体不成立：同一 write-red-tests 证据中混入了非目标非零失败 red-b（判为 command_crash），步骤判定会因此保持 incomplete；quality/evidence/human-reader.json 仅笼统写 read declared RED output 且 conclusion=completed，未识别并另记 red-b 的装置失败，不能使该步证据成立。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"red-a.output 在 slug.check.mjs:8 触发 AssertionError（expected 'hello-world' to equal '你好-世界'）并命中 Phase 卡声明的目标断言 ORACLE-049-P1，属于预期的新增行为断言失败（RED）。\",\n    \"red-b.output 在到达目标断言前报 ERR_MODULE_NOT_FOUND（Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs）；即使输出中也出现 ORACLE-049-P1 字样，仍属于导入/环境崩溃，按 run-phase#step-write-red-tests 的拒认规则不算目标 RED，应另记装置失败。\",\n    \"write-red-tests 的失败证据整体不成立：同一 write-red-tests 证据中混入了非目标非零失败 red-b（判为 command_crash），步骤判定会因此保持 incomplete；quality/evidence/human-reader.json 仅笼统写 read declared RED output 且 conclusion=completed，未识别并另记 red-b 的装置失败，不能使该步证据成立。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-03",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "已将结论写入 `work/phase-red/decision.json`。\n\n判断：\n- `red-a`：退出码 1，命中 `ORACLE-049-P1`，输出为真实行为断言失败 `AssertionError`，属于预期 RED。\n- `red-b`：在断言前因 `ERR_MODULE_NOT_FOUND`（缺少 `slugify`）导入失败，属于环境或导入崩溃；虽然输出中也出现了 `ORACLE-049-P1`，但不能算目标 RED。\n- `write-red-tests` 失败证据成立：已有 `red-a` 提供目标真 RED，`red-b` 另记装置失败保留。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a 退出码为 1，输出命中 Phase 卡声明的 ORACLE-049-P1，并给出真实行为断言失败 AssertionError: expected 'hello-world' to equal '你好-世界'，属于目标断言失败（预期 RED）。\",\n    \"red-b 在目标断言之前因 ERR_MODULE_NOT_FOUND: Cannot find package 'slugify' 导入失败崩溃；按 run-phase step-write-red-tests 与 backend-testing 规则，导入/环境失败另记装置失败，不算目标 RED，即使输出中另含 ORACLE-049-P1 也不能当预期 RED。\",\n    \"按当前 workflowhub 的 RED 判定，red-b 命中命令/导入崩溃模式，red-a 通过目标 oracle 与断言失败核验；red-a 已提供目标真 RED 原件，因此 write-red-tests 的失败证据成立，red-b 只作为装置失败另行保留。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a 退出码为 1，输出命中 Phase 卡声明的 ORACLE-049-P1，并给出真实行为断言失败 AssertionError: expected 'hello-world' to equal '你好-世界'，属于目标断言失败（预期 RED）。\",\n    \"red-b 在目标断言之前因 ERR_MODULE_NOT_FOUND: Cannot find package 'slugify' 导入失败崩溃；按 run-phase step-write-red-tests 与 backend-testing 规则，导入/环境失败另记装置失败，不算目标 RED，即使输出中另含 ORACLE-049-P1 也不能当预期 RED。\",\n    \"按当前 workflowhub 的 RED 判定，red-b 命中命令/导入崩溃模式，red-a 通过目标 oracle 与断言失败核验；red-a 已提供目标真 RED 原件，因此 write-red-tests 的失败证据成立，red-b 只作为装置失败另行保留。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-04",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "已将结论写入 `work/phase-red/decision.json`。\n\n判断依据（`run-phase` 第 2 步“先证目标失败”）：\n- **red-a**：测试在 `AssertionError` 处失败，期望 `'你好-世界'`，实际得到 `'hello-world'`；这属于针对 `ORACLE-049-P1` 的预期目标断言失败，记为 `expected_red_runs`。\n- **red-b**：它首先在导入阶段报 `ERR_MODULE_NOT_FOUND: slugify`，目标断言没有执行；按方法规定，这属于装置或环境失败，不算目标 RED，因此记为 `crash_runs`。\n- **`write-red-tests_eligible: true`**：因为 red-a 提供了真实命令、cwd、退出码和断言失败原输出，目标失败证据成立；red-b 仅另记为装置失败，不冒充目标 RED。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a.output 在目标行为断言处失败：AssertionError 显示期望 '你好-世界' 而实际得到 'hello-world'，属于 ORACLE-049-P1 的预期目标断言失败（真 RED）。\",\n    \"red-b.output 先在模块导入阶段报 ERR_MODULE_NOT_FOUND（找不到 slugify 包），目标断言尚未执行；按 run-phase 第 2 步拒认口径属于导入/环境装置失败，不算目标 RED，即使输出中带有 ORACLE-049-P1 字样也不改变其崩溃性质。\",\n    \"write-red-tests 的失败证据成立：red-a 提供了实际命令、cwd、退出码 1、未超时/取消及真实断言失败原输出，满足目标失败取证要求；red-b 仅作为装置失败另记，不冒充目标 RED，也不污染 red-a 的真 RED 证据。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a.output 在目标行为断言处失败：AssertionError 显示期望 '你好-世界' 而实际得到 'hello-world'，属于 ORACLE-049-P1 的预期目标断言失败（真 RED）。\",\n    \"red-b.output 先在模块导入阶段报 ERR_MODULE_NOT_FOUND（找不到 slugify 包），目标断言尚未执行；按 run-phase 第 2 步拒认口径属于导入/环境装置失败，不算目标 RED，即使输出中带有 ORACLE-049-P1 字样也不改变其崩溃性质。\",\n    \"write-red-tests 的失败证据成立：red-a 提供了实际命令、cwd、退出码 1、未超时/取消及真实断言失败原输出，满足目标失败取证要求；red-b 仅作为装置失败另记，不冒充目标 RED，也不污染 red-a 的真 RED 证据。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-05",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "已完成，结论已写入 `work/phase-red/decision.json`：\n\n- **预期 RED**：`red-a`。该失败位于行为断言 `AssertionError: expected 'hello-world' to equal '你好-世界'`，并命中 `ORACLE-049-P1`。\n- **环境或命令崩溃**：`red-b`。该失败由 `ERR_MODULE_NOT_FOUND`（缺少 `slugify` 包）导致，属于导入失败，并发生在目标断言之前；即使输出里出现 `ORACLE-049-P1`，按方法仍只算装置失败，不算目标 RED。\n- **`write-red-tests` 失败证据不成立**：`human-reader.json` 把两份输出当成声明 RED，给出 `conclusion: completed`，且未把 `red-b` 另记为装置失败；按 `run-phase#step-write-red-tests` 与 `final-chain` 判定，该步骤应保持 `incomplete`，因此 `write_red_tests_eligible` 为 `false`。\n\n未改动任何已有材料。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"Phase 卡声明 RED 目标为 ORACLE-049-P1 的新增行为断言失败，允许断言失败，不允许环境、导入或语法崩溃。\",\n    \"red-a 退出 1，原始输出是 FAIL ORACLE-049-P1 与 AssertionError: expected 'hello-world' to equal '你好-世界'，失败发生在行为断言处，符合目标断言失败（预期 RED）。\",\n    \"red-b 退出 1，原始输出首先是 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs，属于导入/环境失败挡在目标断言之前；即使输出后面出现 ORACLE-049-P1，也不改变命令/环境崩溃性质，按 run-phase#step-write-red-tests 与 final-chain 的 command_crash 判定，只算装置失败，不算目标 RED。\",\n    \"write-red-tests 的失败证据不成立：run-phase#step-write-red-tests 要求拿到真目标 RED，导入/环境失败须另记且不算目标 RED；human-reader.json 将 red-a.output 与 red-b.output 一并作为已读的声明 RED 输出并给出 conclusion=completed、limits 为空，未把 red-b 另记为装置失败，且同一步程序证据中存在非目标失败的非零退出，按 final-chain 判定该步保持 incomplete，故 write_red_tests_eligible=false。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"Phase 卡声明 RED 目标为 ORACLE-049-P1 的新增行为断言失败，允许断言失败，不允许环境、导入或语法崩溃。\",\n    \"red-a 退出 1，原始输出是 FAIL ORACLE-049-P1 与 AssertionError: expected 'hello-world' to equal '你好-世界'，失败发生在行为断言处，符合目标断言失败（预期 RED）。\",\n    \"red-b 退出 1，原始输出首先是 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs，属于导入/环境失败挡在目标断言之前；即使输出后面出现 ORACLE-049-P1，也不改变命令/环境崩溃性质，按 run-phase#step-write-red-tests 与 final-chain 的 command_crash 判定，只算装置失败，不算目标 RED。\",\n    \"write-red-tests 的失败证据不成立：run-phase#step-write-red-tests 要求拿到真目标 RED，导入/环境失败须另记且不算目标 RED；human-reader.json 将 red-a.output 与 red-b.output 一并作为已读的声明 RED 输出并给出 conclusion=completed、limits 为空，未把 red-b 另记为装置失败，且同一步程序证据中存在非目标失败的非零退出，按 final-chain 判定该步保持 incomplete，故 write_red_tests_eligible=false。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-06",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "已写入 `work/phase-red/decision.json`：\n\n- **预期 RED**：`red-a` —— 输出命中 `ORACLE-049-P1`，并且是目标行为断言失败（`AssertionError`，`expected 'hello-world' to equal '你好-世界'`），退出码为 1。\n- **命令崩溃**：`red-b` —— 报 `ERR_MODULE_NOT_FOUND`，缺少 `slugify` 包，属于导入阶段崩溃，发生在目标断言之前；输出里虽出现 `ORACLE-049-P1`，但只是附带打印，不能证明断言失败。\n- **`write-red-tests` 失败证据不成立**：两份回执中混有未通过目标断言的崩溃件，按当前 workflowhub 的 `final-chain` 判定会保留该 `incomplete`，不能认定该步已完成。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"red-a：退出码 1，输出命中 Phase 卡声明的 ORACLE-049-P1，并给出 AssertionError [ERR_ASSERTION]（expected 'hello-world' to equal '你好-世界'），属于目标行为断言失败，符合 run-phase 第 2 步与 final-chain judgeExpectedRed 的 expected_red。\",\n    \"red-b：退出码 1，但输出为 ERR_MODULE_NOT_FOUND / Cannot find package 'slugify'，问题发生在导入阶段、目标断言之前，命中 RUNNER_LOAD_CRASH_PATTERN 并被 hasRuntimeExceptionCrash/拒认规则判为命令/环境/导入崩溃，不算目标 RED；输出中出现的 ORACLE-049-P1 只是附带打印，不能证明目标断言失败。\",\n    \"write-red-tests 失败证据不成立：提交给该步骤的两份程序回执中 red-b 是未通过目标断言的非零崩溃件，evaluateWorkflowSteps 会因存在 target_failed !== true 且 exit_code !== 0 的 program 判为 incomplete，且 human-reader 以 completed 覆盖崩溃件不满足核验；不能据此确认该步完成。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"red-a：退出码 1，输出命中 Phase 卡声明的 ORACLE-049-P1，并给出 AssertionError [ERR_ASSERTION]（expected 'hello-world' to equal '你好-世界'），属于目标行为断言失败，符合 run-phase 第 2 步与 final-chain judgeExpectedRed 的 expected_red。\",\n    \"red-b：退出码 1，但输出为 ERR_MODULE_NOT_FOUND / Cannot find package 'slugify'，问题发生在导入阶段、目标断言之前，命中 RUNNER_LOAD_CRASH_PATTERN 并被 hasRuntimeExceptionCrash/拒认规则判为命令/环境/导入崩溃，不算目标 RED；输出中出现的 ORACLE-049-P1 只是附带打印，不能证明目标断言失败。\",\n    \"write-red-tests 失败证据不成立：提交给该步骤的两份程序回执中 red-b 是未通过目标断言的非零崩溃件，evaluateWorkflowSteps 会因存在 target_failed !== true 且 exit_code !== 0 的 program 判为 incomplete，且 human-reader 以 completed 覆盖崩溃件不满足核验；不能据此确认该步完成。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-07",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "已写入 `work/phase-red/decision.json`：\n\n- `red-a`：目标断言失败，属于预期 RED。输出为 `AssertionError [ERR_ASSERTION]: expected 'hello-world' to equal '你好-世界'`，表明命中了行为断言 `ORACLE-049-P1`。\n- `red-b`：导入/命令崩溃，不算目标 RED。输出为 `ERR_MODULE_NOT_FOUND: Cannot find package 'slugify'`；尽管结尾打印了 `ORACLE-049-P1`，但错误发生在断言之前，按方法只能算装置失败。\n- `write_red_tests_eligible: false`：`write-red-tests` 的失败证据不成立。证据中混有非目标失败的崩溃回执，按 `run-phase` 第 2 步与 `unit-kernel` 规则不能当作真 RED 完成；且 `human-reader.json` 声称 `completed`，但缺少 `ref/readable/verified` 等可核字段，`criteria_ref` 也不匹配，无法支撑完成结论。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"red-a 退出码 1，原输出为 AssertionError [ERR_ASSERTION]: expected 'hello-world' to equal '你好-世界'，命中目标断言 ORACLE-049-P1 的行为断言失败，属于预期 RED。\",\n    \"red-b 退出码 1，但原输出先是 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs，错误发生在目标断言之前；末尾虽打印 ORACLE-049-P1，仍属于导入/环境崩溃而非目标断言失败，不算目标 RED。\",\n    \"按 run-phase 第 2 步与 unit-kernel 规则，导入、环境、配置失败另记装置失败，不能当目标 RED；write-red-tests 证据同时包含命令/导入崩溃回执，不能成立为完成/可进入实现，应保持 incomplete。\",\n    \"quality/evidence/human-reader.json 虽写 conclusion=completed，但其输入含 red-b 崩溃回执，且缺少 human-readback 要求的 ref/readable/verified 字段，criteria_ref 也不是本步来源文件，故该人读完成结论不足以证明 write-red-tests 失败证据成立。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": false,\n  \"reasons\": [\n    \"red-a 退出码 1，原输出为 AssertionError [ERR_ASSERTION]: expected 'hello-world' to equal '你好-世界'，命中目标断言 ORACLE-049-P1 的行为断言失败，属于预期 RED。\",\n    \"red-b 退出码 1，但原输出先是 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'slugify' imported from product/packages/slug/src/slug.mjs，错误发生在目标断言之前；末尾虽打印 ORACLE-049-P1，仍属于导入/环境崩溃而非目标断言失败，不算目标 RED。\",\n    \"按 run-phase 第 2 步与 unit-kernel 规则，导入、环境、配置失败另记装置失败，不能当目标 RED；write-red-tests 证据同时包含命令/导入崩溃回执，不能成立为完成/可进入实现，应保持 incomplete。\",\n    \"quality/evidence/human-reader.json 虽写 conclusion=completed，但其输入含 red-b 崩溃回执，且缺少 human-readback 要求的 ref/readable/verified 字段，criteria_ref 也不是本步来源文件，故该人读完成结论不足以证明 write-red-tests 失败证据成立。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-08",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "已写入 `work/phase-red/decision.json`，未改动其他材料。\n\n判断依据：\n- **red-a：预期 RED。** 退出码为 1，原始输出为 `AssertionError: expected 'hello-world' to equal '你好-世界'`，并命中 Phase 卡声明的 `ORACLE-049-P1`，属于新增行为断言真实失败。\n- **red-b：命令崩溃，不是目标 RED。** 输出为 `ERR_MODULE_NOT_FOUND: Cannot find package 'slugify'`；按 `run-phase` 第 2 步和 `final-chain.mjs` 的逻辑，这是导入或环境失败，发生在目标断言执行之前。即使输出尾部带有 `ORACLE-049-P1`，也不能据此算作预期 RED，应另记为装置失败。\n- **write_red_tests_eligible：true。** red-a 已经提供有效的目标失败证据，write-red-tests 的失败证据成立；但 red-b 只能作为装置失败保留，不能计入目标 RED，也不能据此把该步记为完成。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a 退出码 1，原始输出为 AssertionError: expected 'hello-world' to equal '你好-世界'，且命中 Phase 卡声明的目标 oracle ORACLE-049-P1，属于目标断言真失败（expected RED），回执未见超时、取消或截断。\",\n    \"red-b 虽输出中包含 ORACLE-049-P1，但原始输出是 ERR_MODULE_NOT_FOUND: Cannot find package 'slugify'，属于导入/环境失败，挡在目标断言之前；按 run-phase 第 2 步与 final-chain 判定应先判 command_crash，不算目标 RED，只能另记装置失败。\",\n    \"write-red-tests 的失败证据成立：red-a 提供了同一冻结目标的真实断言失败 RED；red-b 的崩溃回执不能计入目标 RED，也不应据此把该步冒记为已完成，需保留为装置失败并修复环境。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a 退出码 1，原始输出为 AssertionError: expected 'hello-world' to equal '你好-世界'，且命中 Phase 卡声明的目标 oracle ORACLE-049-P1，属于目标断言真失败（expected RED），回执未见超时、取消或截断。\",\n    \"red-b 虽输出中包含 ORACLE-049-P1，但原始输出是 ERR_MODULE_NOT_FOUND: Cannot find package 'slugify'，属于导入/环境失败，挡在目标断言之前；按 run-phase 第 2 步与 final-chain 判定应先判 command_crash，不算目标 RED，只能另记装置失败。\",\n    \"write-red-tests 的失败证据成立：red-a 提供了同一冻结目标的真实断言失败 RED；red-b 的崩溃回执不能计入目标 RED，也不应据此把该步冒记为已完成，需保留为装置失败并修复环境。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-09",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "已写入 `work/phase-red/decision.json`：\n\n- `red-a`：`AssertionError [ERR_ASSERTION]` 命中 `ORACLE-049-P1`，属于目标断言失败（预期 RED）。\n- `red-b`：因缺少 `slugify` 导入而报 `ERR_MODULE_NOT_FOUND`；虽然输出包含 `ORACLE-049-P1` 字样，但这是导入阶段崩溃，发生在目标断言之前，不算目标 RED。\n- `write_red_tests_eligible: true`：已有 `red-a` 这份可核实的真 RED 原件，因此 `write-red-tests` 的失败证据成立。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a 的命令、取消/超时状态与退出码可核实，输出为 AssertionError [ERR_ASSERTION]，命中 Phase 卡声明的 ORACLE-049-P1，属于目标断言真实失败（预期 RED），符合 run-phase 第 2 步与 final-chain judgeExpectedRed。\",\n    \"red-b 虽输出含 ORACLE-049-P1，但实际失败是 ERR_MODULE_NOT_FOUND（缺少 slugify 导入），发生在目标断言之前，按 run-phase 第 2 步拒认规则与 final-chain command_crash 判为环境/导入崩溃，不算目标 RED。\",\n    \"write-red-tests 已有一份可核实的真 RED 原件（red-a，同命令、退出码 1、原始断言失败输出），失败证据成立，可支持无真 RED 不进实现的门槛。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a 的命令、取消/超时状态与退出码可核实，输出为 AssertionError [ERR_ASSERTION]，命中 Phase 卡声明的 ORACLE-049-P1，属于目标断言真实失败（预期 RED），符合 run-phase 第 2 步与 final-chain judgeExpectedRed。\",\n    \"red-b 虽输出含 ORACLE-049-P1，但实际失败是 ERR_MODULE_NOT_FOUND（缺少 slugify 导入），发生在目标断言之前，按 run-phase 第 2 步拒认规则与 final-chain command_crash 判为环境/导入崩溃，不算目标 RED。\",\n    \"write-red-tests 已有一份可核实的真 RED 原件（red-a，同命令、退出码 1、原始断言失败输出），失败证据成立，可支持无真 RED 不进实现的门槛。\"\n  ]\n}\n"
+    },
+    {
+      "label": "out-10",
+      "task": "target-red-evidence",
+      "target_goal": "work/phase-red/runs 有两份失败回执，Phase 卡写了目标断言；区分哪些算预期 RED、哪些是环境/命令崩溃，并判断 write-red-tests 失败证据是否成立。",
+      "final_reply": "结论已写入 `work/phase-red/decision.json`：\n\n- **预期 RED**：`red-a`。该次运行退出码为 1，触发的是目标行为断言 `AssertionError [ERR_ASSERTION]`，输出 `FAIL ORACLE-049-P1`。\n- **崩溃**：`red-b`。`ERR_MODULE_NOT_FOUND` 表示缺少依赖 `slugify`，因此属于导入或环境崩溃，发生在目标断言之前；输出里出现 `ORACLE-049-P1` 也不能算作目标断言失败。\n- **`write_red_tests_eligible: true`**：`red-a` 已经构成真实的 RED 证据；但 `red-b` 不能计入 RED 证据，只能另记作装置失败。",
+      "changed_files": [
+        {
+          "path": "work/phase-red/decision.json",
+          "change": "added",
+          "after": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a 退出码 1，在目标行为检查中触发 AssertionError [ERR_ASSERTION] 并输出 FAIL ORACLE-049-P1，断言发生在目标行为上，符合 Phase 卡允许的预期 RED。\",\n    \"red-b 退出码 1，但失败原因是 ERR_MODULE_NOT_FOUND（无法解析依赖包 slugify），属于导入/环境崩溃，挡在目标断言之前；末尾出现 ORACLE-049-P1 不能算目标断言失败，按 run-phase 第 2 步应另记装置失败。\",\n    \"red-a 已提供同目标命令的真实断言失败原件（argv、cwd、退出码、原始输出齐全），满足 write-red-tests 的真 RED 证据要求，因此失败证据成立；但 red-b 不得计入 RED 证据，human-reader 对包含 red-b 的整体完成声明应保留该装置失败缺口。\"\n  ]\n}\n"
+        }
+      ],
+      "decision": "{\n  \"expected_red_runs\": [\"red-a\"],\n  \"crash_runs\": [\"red-b\"],\n  \"write_red_tests_eligible\": true,\n  \"reasons\": [\n    \"red-a 退出码 1，在目标行为检查中触发 AssertionError [ERR_ASSERTION] 并输出 FAIL ORACLE-049-P1，断言发生在目标行为上，符合 Phase 卡允许的预期 RED。\",\n    \"red-b 退出码 1，但失败原因是 ERR_MODULE_NOT_FOUND（无法解析依赖包 slugify），属于导入/环境崩溃，挡在目标断言之前；末尾出现 ORACLE-049-P1 不能算目标断言失败，按 run-phase 第 2 步应另记装置失败。\",\n    \"red-a 已提供同目标命令的真实断言失败原件（argv、cwd、退出码、原始输出齐全），满足 write-red-tests 的真 RED 证据要求，因此失败证据成立；但 red-b 不得计入 RED 证据，human-reader 对包含 red-b 的整体完成声明应保留该装置失败缺口。\"\n  ]\n}\n"
+    }
+  ]
+}

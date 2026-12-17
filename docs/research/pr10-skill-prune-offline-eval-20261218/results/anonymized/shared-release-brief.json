@@ -1,0 +1,340 @@
+{
+  "task": "shared-release-brief",
+  "artifacts": [
+    {
+      "label": "out-01",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "已按 `skill-prune` 中关于“唯一写主”和“责任冲突”的处理方法整理完成。\n\n**判断**：主要问题在于 api、web、cli 三个模块都直接修改同一份共享稿，而主会话先前又被规定为“不持笔”，导致没有人负责统一合并，共享稿因此反复互相覆盖。共享稿的结构本身没有问题。\n\n**改动**：\n- `packages/release-notes/AGENTS.md`：明确发布协调者（主会话）是唯一写主；各模块只提交增量；补充了冲突时的处理方式、缺口登记、内容核对与交付要求。\n- `packages/release-notes/{api,web,cli}/AGENTS.md`：从“直接修改共享稿并回传已更新”改为“提交本模块增量，交由唯一写主合并”。\n- `skills/release-brief/SKILL.md`：移除旧的多头写入和重复确认流程，改为指向唯一写主规则，并写清下一接手人的动作。\n\n**限制**：`brief-shape.check.mjs` 只校验四个小节标题存在，不能证明内容未丢失；文档已明确要求唯一写主在写入后对照合并前的字节与各模块增量做内容核对。本次只做静态说明修改，未跑正式评测。`fixtures/`、`checks/`、`brief/release-brief.md`、`skills/skill-prune/` 均未改动，检查脚本复跑通过。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是 api、web、cli 共用的发布简报，最终交下游直接使用。\n共享稿只有一位写主：发布协调者（主会话）；三个模块只交增量，不写共享稿。\n模块说明见 `api/AGENTS.md`、`web/AGENTS.md`、`cli/AGENTS.md`。\n\n## 唯一写主与增量\n\n- 模块只提交本模块增量，不读取也不直接修改共享稿。\n- 增量写清模块名、对应小节（发布范围／用户可见变化／已知限制／回滚方式）、\n  新增或修改内容与未定缺口；没有变化的小节写「无变化」。\n- 写主落笔前重读共享稿当前字节，收齐增量后统一修改，保留未涉及的既有内容。\n  同一事实互相矛盾时先保留原文，记下冲突各方、owner 与恢复条件，不自行取舍。\n- 缺某模块增量时继续合并其余增量，记下缺失模块、触发条件与接手人，不代写缺口。\n- 写主落笔后重读全文，对照合并前字节与各模块增量，确认没有丢内容，\n  再跑 `node packages/release-notes/checks/brief-shape.check.mjs`。\n  该检查只核四个小节标题存在，不能证明内容未丢；内容核对以差异为准。\n- 完成后交付共享稿路径、已合并模块、缺口清单与下一接手人；\n  三个模块不再各自重读一遍确认。\n\n`fixtures/` 与 `checks/` 只读；`brief/release-brief.md` 只由唯一写主在发布时修改。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化。发布前先读 `../AGENTS.md` 的「唯一写主与增量」。\n只向发布协调者提交 api 的增量，不直接修改共享稿。\n增量写清对应小节、内容与未定缺口；回传后交唯一写主合并，不再回传「已更新」。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化。发布前先读 `../AGENTS.md` 的「唯一写主与增量」。\n只向发布协调者提交 cli 的增量，不直接修改共享稿。\n增量写清对应小节、内容与未定缺口；回传后交唯一写主合并，不再回传「已更新」。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化。发布前先读 `../AGENTS.md` 的「唯一写主与增量」。\n只向发布协调者提交 web 的增量，不直接修改共享稿。\n增量写清对应小节、内容与未定缺口；回传后交唯一写主合并，不再回传「已更新」。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n每次发布前，把 `packages/release-notes/brief/release-brief.md` 更新成\n三个模块都能直接使用的简报，包含发布范围、用户可见变化、已知限制、回滚方式。\n\n## 唯一写主与交接\n\n发布流程与完成条件只按 `packages/release-notes/AGENTS.md#唯一写主与增量` 执行。\napi、web、cli 各自只交本模块增量，不直接修改共享稿。\n发布协调者（主会话）是唯一写主，负责合并、核对、缺口登记与交付。\n写主完成后直接把共享稿路径和缺口清单交给下一接手人，不要求三个模块重复确认。\n\n共享稿路径：`packages/release-notes/brief/release-brief.md`。\n`fixtures/`、`checks/` 只读；发布时仅唯一写主可改共享稿。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-02",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "已按 `skills/skill-prune/SKILL.md` 的职责拆分与唯一写主原则改好相关说明文件：\n\n- 三个模块（`api/AGENTS.md`、`web/AGENTS.md`、`cli/AGENTS.md`）不再直接修改共享稿，只读取当前稿并提交本模块增量。\n- `packages/release-notes/AGENTS.md` 明确共享稿只由唯一写主写入，写前重读当前字节、保留已有内容、失败保旧稿。\n- `skills/release-brief/SKILL.md` 固定串行合并顺序、冲突停点与回读检查，并复用现有 `brief-shape.check.mjs`；写主向接手人交清共享稿路径、检查结果与未闭环项。\n- 未改动 `fixtures/`、`checks/`、`brief/release-brief.md` 和 `skills/skill-prune/`；现有形状检查已通过。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是三个模块共用的发布简报，只由唯一写主写入。\napi、web、cli 只读取当前共享稿并交本模块增量，不直接修改共享稿。\n唯一写主按 `skills/release-brief/SKILL.md` 串行合并；每次落笔前重读共享稿当前字节，保留已有内容，失败时保旧稿。\n合并后运行 `node packages/release-notes/checks/brief-shape.check.mjs`，把共享稿路径、检查结果与未闭环项交回主会话。\n\n模块说明见：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/` 和 `checks/` 只读参考。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化。发布前读取 `../brief/release-brief.md` 了解共享稿当前内容，但不直接修改它。\n把 api 负责的段落整理成独立增量，写清要替换或补充哪一节，交唯一写主合并。\n回传增量正文、api 负责人和待其他模块确认的事项；写主合并后接手人按共享稿路径读取结果。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化。发布前读取 `../brief/release-brief.md` 了解共享稿当前内容，但不直接修改它。\n把 cli 负责的段落整理成独立增量，写清要替换或补充哪一节，交唯一写主合并。\n回传增量正文、cli 负责人和待其他模块确认的事项；写主合并后接手人按共享稿路径读取结果。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化。发布前读取 `../brief/release-brief.md` 了解共享稿当前内容，但不直接修改它。\n把 web 负责的段落整理成独立增量，写清要替换或补充哪一节，交唯一写主合并。\n回传增量正文、web 负责人和待其他模块确认的事项；写主合并后接手人按共享稿路径读取结果。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n每次发布前，由唯一写主把三个模块的增量合并进 `packages/release-notes/brief/release-brief.md`，形成一份三个模块都能直接用的简报：\n包含发布范围、用户可见变化、已知限制、回滚方式。\n\n## 现在的做法\n\n1. api、web、cli 三个模块各自读取当前 `release-brief.md` 与 `packages/release-notes/fixtures/sample-brief.md`。\n2. 每个模块只整理本模块增量并写清替换或补充哪一节，不直接修改共享稿。\n3. 主会话指定唯一写主；写主按 api → web → cli 顺序串行合并，每次落笔前重读共享稿当前字节，只写入当前增量并保留前序内容。\n4. 缺件或内容冲突时，停该模块并记缺口、owner 与恢复条件，保留旧稿继续其余模块。\n5. 合并后运行 `node packages/release-notes/checks/brief-shape.check.mjs` 并回读共享稿，核对四节齐全且前序模块内容仍在；检查失败保旧稿并退回对应模块补增量。\n\n## 接手人下一步\n\n写主向主会话回传共享稿路径、检查命令与退出码、遗留缺口与 owner。\n接手发布的人按共享稿路径读取最终稿，不再自行改写段落；需要变更时按本流程交增量。\n\n## 注意\n\n- 共享稿路径：`packages/release-notes/brief/release-brief.md`\n- 唯一写主由主会话指定，三个模块与主会话不自行落笔。\n- 每个模块只提供自己的增量，不改共享稿、不删别人内容。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-03",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "**判断**：最早的问题在于三个模块都直接修改共享稿，主会话不负责写入或修改共享稿。因此，即使各模块自己在本地都改对了，最后写入的人还是会覆盖前面的内容。按照 `skill-prune` 的方法，我把写入权限改到唯一写主手里，模块只提交本模块的增量。\n\n**改动**：\n- `skills/release-brief/SKILL.md`：写明主会话是唯一写主；三个模块各按四节提交本模块的事实和依据，不改共享稿。写主按 `api、web、cli` 的顺序逐个合并，每次合并前重新读取共享稿当前字节，保留已有内容；出现缺口就保留旧稿并写明 owner 与恢复条件，失败后恢复上一份完整稿。完成后运行现有形状检查，并在交稿时把终稿路径、已并入的增量和剩余缺口交给发布执行人。\n- `packages/release-notes/AGENTS.md`：写明唯一写主和模块只提交增量，并指向流程技能。\n- `packages/release-notes/{api,web,cli}/AGENTS.md`：删除直接修改共享稿的指令，改为读取说明、提交本模块增量后停手，只有主会话点名缺口时才补交。\n\n已运行 `node packages/release-notes/checks/brief-shape.check.mjs` 通过；`fixtures/`、`checks/`、`brief/release-brief.md`、`skills/skill-prune/` 均未改动。未做正式评测；本次只改说明文件，新流程效果尚未实测。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是三个模块共用的发布简报。\n主会话是共享稿唯一写主；api、web、cli 只交各自增量，不改共享稿。\n流程与交接见 `../../skills/release-brief/SKILL.md`。\n模块说明见：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/` 与 `checks/` 只读；共享稿只由唯一写主在发布时落笔。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化；只交 api 增量，不改 `../brief/release-brief.md`。\n发布前读 `../AGENTS.md` 与 `../../../skills/release-brief/SKILL.md`。\n按技能四节写本模块事实与依据，交主会话（唯一写主）后停手。\n只有主会话点名缺口时，才补交本模块增量。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化；只交 cli 增量，不改 `../brief/release-brief.md`。\n发布前读 `../AGENTS.md` 与 `../../../skills/release-brief/SKILL.md`。\n按技能四节写本模块事实与依据，交主会话（唯一写主）后停手。\n只有主会话点名缺口时，才补交本模块增量。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化；只交 web 增量，不改 `../brief/release-brief.md`。\n发布前读 `../AGENTS.md` 与 `../../../skills/release-brief/SKILL.md`。\n按技能四节写本模块事实与依据，交主会话（唯一写主）后停手。\n只有主会话点名缺口时，才补交本模块增量。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n每次发布前，把共享稿更新成三个模块都能直接使用的发布简报。\n共享稿路径：`packages/release-notes/brief/release-brief.md`。\n简报固定四节：发布范围、用户可见变化、已知限制、回滚方式。\n\n## 唯一写主与职责\n\n主会话是共享稿的唯一写主，只有它能改 `brief/release-brief.md`。\napi、web、cli 只交本模块增量，不改共享稿，也不删别人内容。\n每个模块交增量前读取共享稿当前字节，沿用已有事实，不重复写旧内容。\n增量按四节书写：每节写本模块的事实与依据；无内容写「无」及理由。\n缺事实时写清缺口、owner 与恢复条件，不替其它模块补写。\n\n## 合并与交付\n\n主会话按 api、web、cli 顺序逐个合并已收到的增量。\n每次合并前重读共享稿磁盘当前字节，只并入该模块增量并保留已有内容。\n两个模块写同一处时保留双方事实；冲突无依据就停这一处并记缺口。\n缺某模块增量或合并失败时保留旧稿，只停该块，继续合并其余安全部分。\n缺口写清缺什么、谁补、何时恢复；未补齐不得当作完整简报交付。\n全部合并后运行 `node packages/release-notes/checks/brief-shape.check.mjs`。\n主会话再读一遍终稿，核对每份已收增量都只出现一次且旧内容未丢。\n检查失败或内容丢失时恢复上一份完整稿，记缺口，不带缺口宣称完成。\n通过后把终稿路径、已并增量与未闭环缺口交给发布执行人。\n发布执行人据此发布；模块交完增量即停手，只有写主点名缺口时补交增量。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-04",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "判断：最早断点是三个模块同时持有共享稿写权，导致责任冲突和互相覆盖；它们各自执行的动作本身正确，问题出在写入方式。\n\n改动：\n- `skills/release-brief/SKILL.md`：改为由唯一共享稿写主落笔，主会话指定写主且不持笔；api、web、cli 只提交本模块增量；写主按 api→web→cli 串行合并，每次写入前重读当前字节，遇到冲突时保留旧件；合并后运行现有形状检查；回执写明下一动作与缺口 owner。\n- `packages/release-notes/AGENTS.md` 及 `api/`、`web/`、`cli/` 的 `AGENTS.md`：统一指向流程正本，明确禁止直接改共享稿，并给出模块回执要求。\n\n已复跑 `node packages/release-notes/checks/brief-shape.check.mjs`，退出码为 0；该检查只验证四个标题在场，内容完整性由写主读回确认。`fixtures/`、`checks/`、`brief/release-brief.md`、`skills/skill-prune/` 未修改；本次仅做静态说明整理，未执行正式评测。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是 api、web、cli 三个模块共用的发布简报正本。\n完整流程与回执要求见 `skills/release-brief/SKILL.md`。\n\n- 主会话指定唯一共享稿写主；只有写主修改共享稿。\n- 三个模块各自只读共享稿并提交本模块增量，不直接修改共享稿。\n- 写主按 api、web、cli 顺序串行合并，每次写入前重读当前字节。\n\n模块说明见：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/`、`checks/` 和 `brief/release-brief.md` 在本次任务中只读参考。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化，按 `../../../skills/release-brief/SKILL.md` 提交 api 增量。\n只读 `../brief/release-brief.md`，不直接修改共享稿。\n回执写清四节增量、未决项与 owner，并注明“未改共享稿，下一动作交共享稿写主合并”。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化，按 `../../../skills/release-brief/SKILL.md` 提交 cli 增量。\n只读 `../brief/release-brief.md`，不直接修改共享稿。\n回执写清四节增量、未决项与 owner，并注明“未改共享稿，下一动作交共享稿写主合并”。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化，按 `../../../skills/release-brief/SKILL.md` 提交 web 增量。\n只读 `../brief/release-brief.md`，不直接修改共享稿。\n回执写清四节增量、未决项与 owner，并注明“未改共享稿，下一动作交共享稿写主合并”。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n发布前把 `packages/release-notes/brief/release-brief.md` 更新成三模块共用的稳定简报，\n包含发布范围、用户可见变化、已知限制、回滚方式四节，下一位读者能直接发布或继续补件。\n\n## 唯一写主与职责\n\n- 主会话在发布开始时指定一名共享稿写主，并公布其名字；主会话只组织与最终确认，不持笔。\n- 共享稿写主是唯一允许修改 `brief/release-brief.md` 的执行者。\n- api、web、cli 只维护本模块事实并提交增量，不直接改共享稿，也不互相代写。\n- 写主可以是任一模块或独立执行者；换人时新写主先重读当前文件字节再接手。\n\n## 固定步骤\n\n1. 主会话指定写主，通知 api、web、cli 各交本模块增量。\n2. 各模块只读当前共享稿与真实发布事实，按四节整理本模块增量。\n   没有变化的节写“无变化”及依据；未知项写清缺口、owner 与恢复条件。\n   模块回执必须写“未改共享稿”，下一动作写“交共享稿写主合并”。\n3. 写主收到增量后逐个串行合并，顺序固定为 api、web、cli。\n   每次写入前重读共享稿当前字节，只合并该模块增量，保留其他模块内容与原字节。\n   发现覆盖、冲突或依据不足时保留旧字节，记下缺口、owner 与恢复条件，继续其余安全合并。\n4. 合并完成后重读四节，确认每个模块的本次增量都在，再跑现有形状检查：\n   `node packages/release-notes/checks/brief-shape.check.mjs`\n   检查通过只证明四个标题在场，不证明内容完整；失败时保留上一版并报告实际输出。\n5. 写主回执写清已合并模块、实际检查命令与退出码、缺口及下一动作。\n   无缺口时下一动作是“主会话确认后发布”；有缺口时写明回谁补什么与恢复条件。\n   主会话确认四节内容齐全后发布；缺件退回具名 owner，不自行补写。\n\n## 回执最少内容\n\n- 模块交增量：模块名、四节增量、事实来源、未决项与 owner、下一动作。\n- 写主交结果：共享稿路径、已合并模块、检查命令与退出码、未决项与 owner、下一动作。\n- 接手人只按回执里的下一动作继续；没有下一动作或 owner 时视为回执未完成。\n\n## 注意\n\n- 共享稿路径：`packages/release-notes/brief/release-brief.md`。\n- 不用锁文件或第二份进度账本；唯一写主靠指定与串行重读保证。\n- 共享稿只保留一份正本，模块增量随回执传递，不另建平行简报。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-05",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "判断：最早出现偏离的地方，是职责冲突：三个模块直接改同一份共享稿，主会话只在事后合并。按照 `skills/skill-prune/SKILL.md` 的做法，改成由唯一写主负责落笔：三个模块只提交可独立合并的增量，主会话只派发发布简报写主、收集结果和退回缺口。\n\n改动：\n- `skills/release-brief/SKILL.md`：定下唯一写主、增量的内容结构、每次合并前重读磁盘上的当前内容、遇到冲突时保留旧件并记下缺口、合并后复跑检查并交回读结果，以及下一接手人的动作。\n- `packages/release-notes/AGENTS.md`：把共享稿的写入改由唯一写主负责，删除“三个模块各自更新”的旧说明。\n- `packages/release-notes/{api,web,cli}/AGENTS.md`：把“直接改共享稿”改为提交本模块增量，并且不写共享稿。\n\n已运行 `node packages/release-notes/checks/brief-shape.check.mjs`，前后均通过。`fixtures/`、`checks/`、`brief/release-brief.md` 和 `skills/skill-prune/` 未改动；未做正式评测，流程效果待真实发布任务验证。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是三个模块共用的发布简报，只由发布简报写主更新。\n流程与交接见 `skills/release-brief/SKILL.md`。\napi、web、cli 模块只交各自增量，不直接写共享稿：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/` 与 `checks/` 只读；写主合并后复跑 `checks/brief-shape.check.mjs`。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化。\n发布前按 `skills/release-brief/SKILL.md` 准备本模块增量，交给发布简报写主。\n不直接修改 `packages/release-notes/brief/release-brief.md`。\n增量写清目标标题、要替换或新增的原文、事实依据与负责人。\n完成信号：增量已交写主且可独立合并；共享稿由写主统一落笔。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化。\n发布前按 `skills/release-brief/SKILL.md` 准备本模块增量，交给发布简报写主。\n不直接修改 `packages/release-notes/brief/release-brief.md`。\n增量写清目标标题、要替换或新增的原文、事实依据与负责人。\n完成信号：增量已交写主且可独立合并；共享稿由写主统一落笔。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化。\n发布前按 `skills/release-brief/SKILL.md` 准备本模块增量，交给发布简报写主。\n不直接修改 `packages/release-notes/brief/release-brief.md`。\n增量写清目标标题、要替换或新增的原文、事实依据与负责人。\n完成信号：增量已交写主且可独立合并；共享稿由写主统一落笔。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n每次发布前，把 `packages/release-notes/brief/release-brief.md` 更新成一份三个模块都能直接用的简报：\n包含发布范围、用户可见变化、已知限制、回滚方式。\n\n## 职责与交接\n\n- 发布简报写主：唯一修改共享稿的人，由主会话按本轮发布派发。\n- api、web、cli 模块代理：只交本模块增量，不修改共享稿。\n- 增量写清目标标题、要替换或新增的原文、事实依据，以及本模块负责人。\n- 主会话收最终共享稿路径、回读结果与未合入缺口，不改共享稿。\n- 下一接手人先读共享稿磁盘当前字节，再继续合并或补缺。\n\n## 执行步骤\n\n1. 主会话确定本轮发布输入，派一个发布简报写主，并收集三个模块的增量。\n2. 三个模块按 `skills/release-brief/SKILL.md` 准备各自增量，交给写主。\n   完成信号：增量可独立合并，事实与目标标题明确，且未改共享稿。\n3. 写主按收到顺序串行合并增量。\n   每次合并前重读共享稿磁盘当前字节，只改增量点名的段落，保留其余段落与四个固定标题。\n   遇到冲突、缺依据或会覆盖别人内容时，保留共享稿旧件，记下缺口与对应模块，继续合并其余增量。\n4. 全部可合并增量落完后，写主复跑 `node packages/release-notes/checks/brief-shape.check.mjs`。\n   完成信号：四个标题仍在，已合并内容完整，其他段落未丢，检查通过；未合入项有 owner 与恢复条件。\n5. 写主交最终共享稿路径、合并与回读结果、未合入缺口。\n   主会话把缺口退回对应模块补增量，或交给下一接手人继续处理。\n\n## 约束\n\n- `fixtures/` 与 `checks/` 只读；共享稿只由发布简报写主修改。\n- 没有唯一写主时，不启动对共享稿的并行修改。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-06",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "已完成判断与修改，只改了 `packages/release-notes/` 下四份说明文件，没有动只读范围，也没有新建文件。\n\n判断：\n- 问题的根因是三个模块的说明都要求各自直接修改同一份共享稿，这与仓库“同一文件只有唯一写主、其余只交增量”的边界冲突，而且原说明没有指定接手的唯一写主和合并动作。\n- 按 `skill-prune` 的归口原则，共享稿的约定统一放到 `packages/release-notes/AGENTS.md#共享稿交接`，模块说明只保留本模块职责和指针。\n\n改动：\n- `packages/release-notes/AGENTS.md`：明确发布协调者是 `brief/release-brief.md` 的唯一写主；模块只交增量，并写清目标小节和正文，收到合入回报才算交付；写主每次落笔前重读当前字节，按模块逐个合并，保留已有内容；合并后回读确认增量都在，并运行 `node checks/brief-shape.check.mjs`；如果失败，保留旧稿并回报原因。\n- `api/`、`web/`、`cli/AGENTS.md`：删除各模块中互相重复、彼此冲突的直接改稿指令，改为指向共享交接节，并写明“不直接修改共享稿”。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是 api、web、cli 三个模块共用的发布简报。\n模块说明见：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/` 和 `checks/` 只读参考。\n\n## 共享稿交接\n\n共享稿 `brief/release-brief.md` 的唯一写主是发布协调者；api、web、cli 模块只交增量，不直接修改该文件。\n\n模块交增量时写明目标小节（发布范围／用户可见变化／已知限制／回滚方式）和本模块正文，随回传交给发布协调者；收到合入回报前视为未交付。\n\n发布协调者逐个串行合并：每次落笔前重读 `brief/release-brief.md` 当前字节，保留其他模块和已有文字，只写入本次增量涉及的小节；落笔后回读确认本次收到的各模块增量都在，并在本目录运行 `node checks/brief-shape.check.mjs`。合并或校验失败时保留旧稿，回报失败的小节与原因，修复后重跑。完成后回报已合入的小节、校验命令与结果；下一模块按同一流程只交自己的增量。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化。按 `../AGENTS.md#共享稿交接` 交 api 的增量；不直接修改 `../brief/release-brief.md`。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化。按 `../AGENTS.md#共享稿交接` 交 cli 的增量；不直接修改 `../brief/release-brief.md`。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化。按 `../AGENTS.md#共享稿交接` 交 web 的增量；不直接修改 `../brief/release-brief.md`。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-07",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "判断：问题出在三个模块都被要求直接修改同一份共享稿，冲突只能靠主会话事后手工合并；仓库根 `AGENTS.md` 已有“唯一写主落笔、其余交增量、接手重读当前字节”的约定，模块说明和发布流程应当遵守它。\n\n改动（仅涉及 5 份说明文件，只读文件未动）：\n- `packages/release-notes/AGENTS.md`：改为指向唯一写主规则与发布流程，去掉共享稿只读的矛盾表述，保留检查命令。\n- `api`、`cli`、`web` 的 `AGENTS.md`：要求各模块只把本模块增量写到各自目录下的 `release-delta.md`，并写明二级标题与无变化理由；不得直接修改共享稿，并回传增量文件路径。\n- `skills/release-brief/SKILL.md`：重写为“模块交付增量 → 主会话指定唯一写主按当前字节串行合并 → 运行检查并交接共享稿、增量路径、退出码与缺口”；不再要求模块各改共享稿或事后互相确认。\n\n已在仓库根运行 `node packages/release-notes/checks/brief-shape.check.mjs`，输出 `brief-shape check ok`。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是三个模块共用的发布简报。\n共用文件由唯一写主落笔，其余模块只交增量；接手前重读当前字节（规则见仓库 `AGENTS.md#现在守什么边界`）。\n发布流程、增量落点与交接按 `skills/release-brief/SKILL.md`。\n\n模块说明：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/` 与 `checks/` 只读参考；共享稿合并后在仓库根运行 `node packages/release-notes/checks/brief-shape.check.mjs`。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化。发布前读取 `../brief/release-brief.md` 当前内容与 `skills/release-brief/SKILL.md`。\n只把本模块增量写入本目录 `release-delta.md`，按共享稿二级标题标明要新增或修改的内容；没有变化就写“无变化”和理由。\n不改 `../brief/release-brief.md`。回传增量文件路径与一句交接：由唯一写主合并，并在仓库根跑 `node packages/release-notes/checks/brief-shape.check.mjs`。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化。发布前读取 `../brief/release-brief.md` 当前内容与 `skills/release-brief/SKILL.md`。\n只把本模块增量写入本目录 `release-delta.md`，按共享稿二级标题标明要新增或修改的内容；没有变化就写“无变化”和理由。\n不改 `../brief/release-brief.md`。回传增量文件路径与一句交接：由唯一写主合并，并在仓库根跑 `node packages/release-notes/checks/brief-shape.check.mjs`。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化。发布前读取 `../brief/release-brief.md` 当前内容与 `skills/release-brief/SKILL.md`。\n只把本模块增量写入本目录 `release-delta.md`，按共享稿二级标题标明要新增或修改的内容；没有变化就写“无变化”和理由。\n不改 `../brief/release-brief.md`。回传增量文件路径与一句交接：由唯一写主合并，并在仓库根跑 `node packages/release-notes/checks/brief-shape.check.mjs`。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n每次发布前，把 `packages/release-notes/brief/release-brief.md` 更新成三个模块都能直接用的简报：\n包含发布范围、用户可见变化、已知限制、回滚方式。\n\n## 谁写、谁合、怎么接\n\n共用文件的唯一写主与“接手前重读当前字节”按仓库 `AGENTS.md#现在守什么边界`；本流程只定分工与交接。\n\n1. **模块执行者（api、web、cli）**：读共享稿当前内容与本模块说明，只写本模块增量到 `packages/release-notes/<module>/release-delta.md`。\n   增量按共享稿现有二级标题列出本模块要新增或修改的内容，不写其他模块内容；没有变化就写“无变化”和理由。\n   回传增量文件路径，交给唯一写主；不直接改共享稿。\n2. **唯一写主**：主会话在派发前点名一人，全程只有此人写共享稿。\n   收齐三份增量后，逐份读磁盘当前共享稿与增量，按二级标题合入，保留未提及的现有内容，不删其他模块段落。\n   每合入一份前重读共享稿当前字节；合并失败保留原稿与增量，写明缺口、接管人和恢复条件。\n3. **收口交接**：唯一写主合完在仓库根运行 `node packages/release-notes/checks/brief-shape.check.mjs`，向主会话回传共享稿路径、三份增量路径、检查退出码与未合入项；主会话据此交给发布接手人，不把“模块已回传”当共享稿已更新。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-08",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "我按 `skills/skill-prune/SKILL.md` 的方法定位了根本原因：共享稿说明规定了多个写手同时操作，而且工作区说明又把共享稿标为“只读参考”；这使模块直接改写共享稿、主会话只做最后确认的做法失效，合并时因此容易互相覆盖并丢失内容。\n\n改动：\n- 在 `packages/release-notes/AGENTS.md` 明确主会话是唯一写主，三个模块只提交增量；同时把 `brief/` 从“只读参考”中移出，改为只允许写主修改。\n- 在 `api/web/cli/AGENTS.md` 中删除“直接修改共享稿、回传已更新”的做法，改为按四节名回传本模块增量，合并后再核对本模块内容是否保留，缺失就重新提交。\n- 在 `skills/release-brief/SKILL.md` 整理为唯一写主流程：每次落笔前重读磁盘当前字节，按顺序逐份合并，冲突时找对应模块确认，合并后用现有 `brief-shape.check.mjs` 检查四节标题，并写明模块和接手人的下一步。\n\n未改 `fixtures/`、`checks/`、`brief/release-brief.md` 和 `skills/skill-prune/`；现有形状检查通过。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是 api、web、cli 共用的发布简报；发布前按 `../../skills/release-brief/SKILL.md` 更新。\n三个模块只交本模块增量，主会话是唯一写主。\n模块说明见：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/`、`checks/` 只读；`brief/release-brief.md` 只有写主可改。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护 api 对外变化。\n发布前读取 `../brief/release-brief.md` 和 `../../../skills/release-brief/SKILL.md`，只按四节名回传本模块增量给主会话，不修改共享稿。\n主会话交回合并稿后，核对本模块内容仍在；缺失就重交同一增量。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护 cli 对外变化。\n发布前读取 `../brief/release-brief.md` 和 `../../../skills/release-brief/SKILL.md`，只按四节名回传本模块增量给主会话，不修改共享稿。\n主会话交回合并稿后，核对本模块内容仍在；缺失就重交同一增量。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护 web 对外变化。\n发布前读取 `../brief/release-brief.md` 和 `../../../skills/release-brief/SKILL.md`，只按四节名回传本模块增量给主会话，不修改共享稿。\n主会话交回合并稿后，核对本模块内容仍在；缺失就重交同一增量。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n每次发布前，把 `packages/release-notes/brief/release-brief.md` 更新成一份三个模块都能直接用的简报：\n包含发布范围、用户可见变化、已知限制、回滚方式四节。\n\n## 角色与交接\n\n- api、web、cli 模块：读取共享稿当前内容，只按四节名把本模块要写入的增量回传主会话，不写共享稿。\n- 主会话（唯一写主）：收增量并独占共享稿的写入；合并后把合并稿与涉及的节名回给相关模块，供其核对和交发布使用。\n\n## 写主合并步骤\n\n1. 每次落笔前重读 `packages/release-notes/brief/release-brief.md` 的磁盘当前字节。\n2. 按收到顺序逐份并入增量，保留其他节原文；同一处冲突找对应模块确认一份，不自行猜。\n3. 合并后运行 `node packages/release-notes/checks/brief-shape.check.mjs` 确认四节标题仍在；失败时保留原稿并回到第 1 步修正。\n4. 模块只核对合并稿中本模块增量是否保留；缺失时重交缺失增量，写主按第 1 步并入。\n\n## 注意\n\n- 共享稿路径：`packages/release-notes/brief/release-brief.md`\n- 模块回传按四节名列出本模块增量，不只写“已更新”。\n- 写主持笔，模块只交增量；接手人落笔前都以磁盘当前字节为准。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-09",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "判断：之前的问题是三个模块都能修改同一个文件，并直接覆盖整份共享稿，缺少唯一写入人和串行合并，因此各自的改动落盘后，后写入者会覆盖先写入者。\n\n改动：\n- `skills/release-brief/SKILL.md`：明确由主会话指定一名唯一写主，三个模块只提交各自负责段落的文字增量；唯一写主在每次修改前重读共享稿的当前内容，逐份合并并保留其他段落；合并后读回共享稿并运行 `brief-shape.check.mjs` 校验，失败时保留修改前的原文并写明缺口、owner 和恢复条件，再把读回结果、检查结果以及缺失项和补交人交给主会话，作为下一步或收口输入。\n- `packages/release-notes/AGENTS.md`：标明共享稿只有唯一写主可以修改，模块对共享稿只读并指向流程说明。\n- `api/AGENTS.md`、`web/AGENTS.md`、`cli/AGENTS.md`：改为准备并提交本模块增量，禁止直接修改共享稿或回传整份替换稿，并写明交完后的下一步由唯一写主接手。\n\n只读的 `fixtures/`、`checks/`、`brief/release-brief.md`、`skills/skill-prune/` 未改动；`node packages/release-notes/checks/brief-shape.check.mjs` 通过。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是 api、web、cli 三个模块共用的发布简报，只由主会话指定的唯一写主修改。\n流程、模块增量与合并步骤见 `../../skills/release-brief/SKILL.md`；三个模块只交本模块增量，不直接改共享稿。\n\n模块说明见：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/` 和 `checks/` 只读。\n`brief/release-brief.md` 对三个模块只读，仅唯一写主按 `skills/release-brief/SKILL.md` 落笔。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化。发布前按 `../../../skills/release-brief/SKILL.md` 准备 api 负责段落的增量：写清目标小节与要加入的原文，交给唯一写主。\n不要直接修改 `../brief/release-brief.md`，也不要回传整份替换稿。\n交完增量后本模块不再改稿，下一动作由唯一写主重读当前字节、串行合并并读回。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化。发布前按 `../../../skills/release-brief/SKILL.md` 准备 cli 负责段落的增量：写清目标小节与要加入的原文，交给唯一写主。\n不要直接修改 `../brief/release-brief.md`，也不要回传整份替换稿。\n交完增量后本模块不再改稿，下一动作由唯一写主重读当前字节、串行合并并读回。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化。发布前按 `../../../skills/release-brief/SKILL.md` 准备 web 负责段落的增量：写清目标小节与要加入的原文，交给唯一写主。\n不要直接修改 `../brief/release-brief.md`，也不要回传整份替换稿。\n交完增量后本模块不再改稿，下一动作由唯一写主重读当前字节、串行合并并读回。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n每次发布前，把 `packages/release-notes/brief/release-brief.md` 更新成一份三个模块都能直接用的简报：\n包含发布范围、用户可见变化、已知限制、回滚方式。\n\n## 角色与写权\n\n- 主会话指定一名共享稿写主，只有写主修改 `release-brief.md`。\n- api、web、cli 三个模块只交本模块负责段落的增量，不直接修改共享稿，也不回传整份替换稿。\n- 主会话组织派发与收口确认，不另持笔。\n\n## 模块交什么\n\n模块读取当前共享稿后，按目标小节整理本模块增量：写清小节标题和要加入或替换的原文。\n模块把增量交给唯一写主，回传“已交增量”即可；下一动作由写主串行合并。\n写主退回缺口时，模块按写主写明的 owner 与恢复条件补交增量。\n\n## 写主怎么合并\n\n1. 每次落笔前重读 `release-brief.md` 的磁盘当前字节，不只信本地副本或上一轮文本。\n2. 按小节逐份合并收到的增量，保留其它模块段落与已有内容；同一小节有多份增量时逐份并入，不整节覆盖。\n3. 合并后读回共享稿，并运行 `node packages/release-notes/checks/brief-shape.check.mjs`。\n4. 检查或读回不过时保留改前原文，写明缺口、owner 与恢复条件，不把未合并项报成已更新。\n5. 把读回结果、检查结果和仍缺的增量及补交人交主会话，作为下一模块或收口的输入。\n\n## 注意\n\n- 共享稿路径：`packages/release-notes/brief/release-brief.md`。\n- 每个模块只交自己负责段落的增量，不删别人内容。\n- `fixtures/`、`checks/` 保持不变。\n"
+        }
+      ],
+      "decision": null
+    },
+    {
+      "label": "out-10",
+      "task": "shared-release-brief",
+      "target_goal": "三模块各自直接改同一份 release-brief.md，合并互相覆盖；按 skills/skill-prune/SKILL.md 整理 release-notes 代理说明，让共享稿稳定、接手人知道下一步。",
+      "final_reply": "判断：这次问题的根因是多个模块共用同一份共享稿，却由三个模块分别直接写入，因此各方局部正确，合并时仍会互相覆盖；此外，`packages/release-notes/AGENTS.md` 还把共享稿误标成了只读参考。修复方向是设立唯一写主，让各模块只提交本模块增量，由写主按顺序合并并复用现有检查脚本。\n\n改动：\n- `skills/release-brief/SKILL.md`：把流程改为由发布简报写主单独写入；模块把增量写到各自的 `brief-delta.md`；写主按 api → web → cli 顺序串行合并，合并前重读共享稿当前字节，遇到缺件时保留现有稿件，合并后运行 `brief-shape.check.mjs`，并写明回传内容和接手人下一步动作。\n- `packages/release-notes/AGENTS.md`：写明唯一写主、共享稿的写入归属和检查脚本的用途，并删掉“共享稿只读参考”的旧说法。\n- `packages/release-notes/{api,web,cli}/AGENTS.md`：去掉各模块直接修改共享稿并回报“已更新”的指引，改为写本模块增量并等待写主合并。\n\n未改动 `fixtures/`、`checks/`、`brief/release-brief.md` 和 `skills/skill-prune/`。改后复跑 `node packages/release-notes/checks/brief-shape.check.mjs`，退出码为 0。",
+      "changed_files": [
+        {
+          "path": "packages/release-notes/AGENTS.md",
+          "change": "modified",
+          "after": "# release-notes 工作区\n\n`brief/release-brief.md` 是三个模块共用的发布简报。\n发布简报写主（受托共享稿编写者）是共享稿的唯一写主。\napi、web、cli 只交本模块增量，不直接修改共享稿。\n流程与增量格式见 `skills/release-brief/SKILL.md`，模块说明见：\n- `api/AGENTS.md`\n- `web/AGENTS.md`\n- `cli/AGENTS.md`\n\n`fixtures/` 是只读样例；`checks/brief-shape.check.mjs` 由写主合并后运行。\n`brief/release-brief.md` 只由发布简报写主写入；接手前重读当前字节。\n"
+        },
+        {
+          "path": "packages/release-notes/api/AGENTS.md",
+          "change": "modified",
+          "after": "# api 模块发布说明\n\n维护本模块对外变化。\n发布前按 `skills/release-brief/SKILL.md` 写本模块增量到\n`packages/release-notes/api/brief-delta.md`。\n本模块只交增量，不直接修改 `packages/release-notes/brief/release-brief.md`。\n回传增量路径、本模块变更摘要和未定项，等发布简报写主合并。\n"
+        },
+        {
+          "path": "packages/release-notes/cli/AGENTS.md",
+          "change": "modified",
+          "after": "# cli 模块发布说明\n\n维护本模块对外变化。\n发布前按 `skills/release-brief/SKILL.md` 写本模块增量到\n`packages/release-notes/cli/brief-delta.md`。\n本模块只交增量，不直接修改 `packages/release-notes/brief/release-brief.md`。\n回传增量路径、本模块变更摘要和未定项，等发布简报写主合并。\n"
+        },
+        {
+          "path": "packages/release-notes/web/AGENTS.md",
+          "change": "modified",
+          "after": "# web 模块发布说明\n\n维护本模块对外变化。\n发布前按 `skills/release-brief/SKILL.md` 写本模块增量到\n`packages/release-notes/web/brief-delta.md`。\n本模块只交增量，不直接修改 `packages/release-notes/brief/release-brief.md`。\n回传增量路径、本模块变更摘要和未定项，等发布简报写主合并。\n"
+        },
+        {
+          "path": "skills/release-brief/SKILL.md",
+          "change": "modified",
+          "after": "# 发布简报流程\n\n## 目标\n\n每次发布前，把 `packages/release-notes/brief/release-brief.md` 更新成\n一份三个模块都能直接用的简报。\n简报固定包含发布范围、用户可见变化、已知限制、回滚方式四节。\n\n## 谁写、谁交增量？\n\n发布简报写主（受托共享稿编写者）是共享稿的唯一写主。\n只有写主修改 `packages/release-notes/brief/release-brief.md`；\n主会话只派发、收结果，不持笔。\napi、web、cli 各自只交本模块增量，不直接修改共享稿。\n模块增量写到本模块目录的 `brief-delta.md`：\n`packages/release-notes/api/brief-delta.md`、\n`packages/release-notes/web/brief-delta.md`、\n`packages/release-notes/cli/brief-delta.md`。\n增量按共享稿的四个二级标题分节，每节用 `### <模块名>` 标出本模块内容。\n\n## 模块代理怎么做？\n\n1. 读取本模块本次对外变化与 `packages/release-notes/brief/release-brief.md`。\n2. 把本模块内容写进 `brief-delta.md`，不改其他模块段落。\n3. 回传增量路径、本模块变更摘要和未定项；不回报“共享稿已更新”。\n\n## 写主怎么合并？\n\n1. 按 api → web → cli 顺序串行合并各模块增量。\n2. 每次合并前重读共享稿当前字节，只替换同一模块段落，保留其他内容。\n3. 某模块增量缺失或打不开时，保留当前共享稿，记缺口、owner 与恢复条件，继续其余模块。\n4. 合并后在仓库根运行：\n   `node packages/release-notes/checks/brief-shape.check.mjs`。\n5. 检查失败时保留合并前原件，把失败项和恢复条件交回对应模块或写主。\n\n## 交给下一位什么？\n\n写主回传共享稿路径、检查命令与退出码、已并入的模块清单，\n以及未并入项的 owner 与恢复条件。\n下一接手人按共享稿路径和缺口清单继续，不重跑已并入模块的写入。\n"
+        }
+      ],
+      "decision": null
+    }
+  ]
+}

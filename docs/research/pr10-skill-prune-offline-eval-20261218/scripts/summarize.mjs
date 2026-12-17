@@ -123,6 +123,15 @@ function summarizeTask(task, records, grades, judgeVerdict) {
         turns: record.usage.turns,
         final_reply_chars: record.final_text.length,
         duplicate_reads: record.duplicate_reads.length,
+        repeated_bash_commands: (() => {
+          const counts = new Map();
+          for (const call of record.tool_calls ?? []) {
+            if (call.name !== "bash") continue;
+            const command = String(call.arguments?.command ?? "").trim();
+            counts.set(command, (counts.get(command) ?? 0) + 1);
+          }
+          return [...counts.values()].reduce((sum, count) => sum + Math.max(0, count - 1), 0);
+        })(),
         failed_tool_calls: record.failed_tool_calls,
         changed_files: {
           modified: record.changes.modified.length,
@@ -184,6 +193,7 @@ function summarizeTask(task, records, grades, judgeVerdict) {
         tool_calls_median: median(runDetails.map((item) => item.tool_calls)),
         turns_median: median(runDetails.map((item) => item.turns)),
         duplicate_reads_total: runDetails.reduce((sum, item) => sum + item.duplicate_reads, 0),
+        repeated_bash_commands_total: runDetails.reduce((sum, item) => sum + item.repeated_bash_commands, 0),
         failed_tool_calls_total: runDetails.reduce((sum, item) => sum + item.failed_tool_calls, 0),
       },
       timed_out: runDetails.filter((item) => item.timed_out).length,
