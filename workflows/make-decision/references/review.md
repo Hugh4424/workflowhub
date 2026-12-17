@@ -29,7 +29,7 @@
 ## <a id="business-document-review"></a>业务文档两段审
 
 仅普通、规划。
-逐包由单元作者按[单元审查](#unit-review)执行，整套由共享文件写主组织，独立判者分开取原件。
+逐包由单元作者按[单元审查](#unit-review)执行，普通整套由受托共享稿编写者组织，规划整套由主会话组织，独立判者分开取原件。
 阶段 `direction` 和 `detail` 输入依 `skills/wh-review/contracts/make-decision.md`。
 取舍用 simplicity-guard 镜头，选中产品或设计面才取 plan-ceo-review 或 plan-design-review。
 下一消费者读真实原件，作者读回不能代替接收。

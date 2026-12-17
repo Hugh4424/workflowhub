@@ -3933,6 +3933,53 @@ async function recordTaskReview(context, input, values, services = {}) {
 }
 
 
+function readConfirmMaterialBinding(ref, { taskRoot, worktreeRoot, unreadablePrefix }) {
+  try {
+    const absolute = resolveMaterialRefPath({ ref, taskRoot, worktreeRoot });
+    const stat = lstatSync(absolute);
+    if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) throw new Error("不是单链接普通文件");
+    const bytes = readFileSync(absolute);
+    return { ref: absolute, bytes: bytes.length, sha256: sha256(bytes) };
+  } catch (error) {
+    throw Object.assign(new TypeError(`${unreadablePrefix}：${ref}（${error.message}）`), { code: "CONFIRMATION_MATERIAL_UNREADABLE", cause: error });
+  }
+}
+
+function reviewShaDeclared(value, expectedSha) {
+  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value) && value === expectedSha;
+}
+
+function sameSourceMarkdownPhases(text) {
+  const phases = new Set();
+  const frontmatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+  for (const line of frontmatter.split(/\r?\n/)) {
+    const match = line.match(/^(?:phase|phase_id)\s*[:：]\s*[`"']?(P[1-9][0-9]*)[`"']?\s*$/);
+    if (match) phases.add(match[1]);
+  }
+  for (const match of text.matchAll(/^(?:#+\s*同源审查\s+|审查对象\s*[:：]\s*Phase\s+)(P[1-9][0-9]*)(?![0-9A-Za-z])/gm)) {
+    phases.add(match[1]);
+  }
+  return [...phases];
+}
+
+function heterologousReviewPhaseId(value, tracks, taskId) {
+  const canonicalPhaseId = [value?.phase_id, value?.request?.phase_id, value?.subject?.phase_id]
+    .find((id) => typeof id === "string" && tracks.has(id));
+  if (value?.version === "wh-review-result.v1"
+      && value.stage === "make-decision"
+      && value.task_id === taskId
+      && canonicalPhaseId
+      && Array.isArray(value.provider_results)) {
+    return canonicalPhaseId;
+  }
+  const dispatchPhaseId = [value?.request_binding?.phase_id, value?.phase_id]
+    .find((id) => typeof id === "string" && tracks.has(id));
+  const hasEvidence = [value?.hetero?.result_ref, value?.result_ref].some((ref) => typeof ref === "string" && ref.trim() !== "")
+    || [value?.originals, value?.providers, value?.hetero?.originals, value?.hetero?.providers]
+      .some((items) => Array.isArray(items) && items.length > 0);
+  return dispatchPhaseId && hasEvidence ? dispatchPhaseId : null;
+}
+
 export async function stageRuntimeMain(argv = process.argv.slice(2), { services = {}, cwd = process.cwd() } = {}) {
   const { command, values } = parseArgs(argv);
   const retiredReviewIdentity = values.stage === RETIRED_STAGE_BUILD_PRD && command === "review-record";
@@ -4199,23 +4246,9 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
         requirePlanningMaterialRefs({ stage: values.stage, decision: fields.decision, materialRefs: refs, taskRoot: context.task.taskPath });
       }
       const taskRoot = context.task.taskPath, worktreeRoot = context.workspace.worktreeRoot;
-      const bindings = refs.map((ref) => {
-        let absolute;
-        try {
-          absolute = resolveMaterialRefPath({ ref, taskRoot, worktreeRoot });
-        } catch (error) {
-          throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_UNREADABLE: 规划材料读不到：${ref}（${error.message}）`), { code: "CONFIRMATION_MATERIAL_UNREADABLE", cause: error });
-        }
-        let bytes;
-        try {
-          const stat = lstatSync(absolute);
-          if (stat.isSymbolicLink() || !stat.isFile() || stat.nlink !== 1) throw new Error("不是单链接普通文件");
-          bytes = readFileSync(absolute);
-        } catch (error) {
-          throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_UNREADABLE: 规划材料读不到：${ref}（${error.message}）`), { code: "CONFIRMATION_MATERIAL_UNREADABLE", cause: error });
-        }
-        return { ref: absolute, bytes: bytes.length, sha256: sha256(bytes) };
-      });
+      const bindings = refs.map((ref) => readConfirmMaterialBinding(ref, {
+        taskRoot, worktreeRoot, unreadablePrefix: "CONFIRMATION_MATERIAL_UNREADABLE: 规划材料读不到",
+      }));
       // Detail-cycle trigger is the material root's own contents, never a map:
       // once any tasks/T*.md exists, the confirmation must cover prd.md and every
       // one of those task files, or the outline-cycle answer is silently reused.
@@ -4241,6 +4274,90 @@ export async function stageRuntimeMain(argv = process.argv.slice(2), { services 
         }
       }
       return { status: "recorded", ...(await context.task.recordConfirmation({ ...fields, stage: values.stage, materialBindings: bindings }, { cwd: worktreeRoot })) };
+    }
+    const normalSolutionMaterialRoot = join(context.workspace.worktreeRoot, "specs", context.identity.taskId);
+    const normalSolutionConfirm = values.stage === "make-decision" && fields.decision === "approve-solution"
+      && declaredLevel({ taskPath: context.task.taskPath, materialRoot: normalSolutionMaterialRoot }) === "normal";
+    if (normalSolutionConfirm) {
+      const taskRoot = context.task.taskPath, worktreeRoot = context.workspace.worktreeRoot;
+      const cited = new Map();
+      for (const ref of Array.isArray(refs) ? refs : []) {
+        const binding = readConfirmMaterialBinding(ref, {
+          taskRoot, worktreeRoot, unreadablePrefix: "CONFIRMATION_MATERIAL_UNREADABLE: 普通方案材料读不到",
+        });
+        cited.set(binding.ref, binding);
+      }
+      const indexPath = join(normalSolutionMaterialRoot, "phases", "index.md");
+      let phaseRefs = [];
+      if (existsSync(indexPath)) {
+        try { phaseRefs = phaseFilesFromIndex(readFileSync(indexPath, "utf8")); }
+        catch (error) { throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_UNREADABLE: 普通方案索引读不到：${error.message}`), { code: "CONFIRMATION_MATERIAL_UNREADABLE", cause: error }); }
+      }
+      const missing = ["spec.md", "phases/index.md", ...phaseRefs].filter(rel => !cited.has(resolve(normalSolutionMaterialRoot, rel)));
+      if (missing.length) {
+        throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_SCOPE: 普通方案确认必须绑定工作树 spec.md、phases/index.md 与全部 Phase，缺：${missing.join("、")}`), { code: "CONFIRMATION_MATERIAL_SCOPE", missing });
+      }
+      if (fields.materialBindings !== undefined) {
+        if (!Array.isArray(fields.materialBindings)) {
+          throw Object.assign(new TypeError("CONFIRMATION_MATERIAL_STALE: materialBindings 必须是数组"), { code: "CONFIRMATION_MATERIAL_STALE" });
+        }
+        for (const supplied of fields.materialBindings) {
+          const current = supplied && typeof supplied.ref === "string" ? cited.get(resolve(supplied.ref)) : null;
+          if (!current || supplied.bytes !== current.bytes || supplied.sha256 !== current.sha256) {
+            throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_STALE: 调用方给的摘要与当前文件字节不一致：${supplied?.ref ?? "unknown"}`), { code: "CONFIRMATION_MATERIAL_STALE" });
+          }
+        }
+      }
+      const reviewEntries = [...cited.values()].filter(binding => {
+        const rel = relative(taskRoot, binding.ref);
+        if (!rel || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return false;
+        const posix = rel.split(sep).join("/");
+        return posix.startsWith("quality/reviews/") || /(?:^|\/)review\//.test(posix);
+      });
+      const tracks = new Map(phaseRefs.map(rel => {
+        const phaseId = `P${rel.match(/^phases\/P([1-9][0-9]*)/)[1]}`;
+        return [phaseId, { sha256: cited.get(resolve(normalSolutionMaterialRoot, rel)).sha256, same: false, hetero: false }];
+      }));
+      const versionMismatch = (phaseId) => Object.assign(
+        new TypeError(`CONFIRMATION_REVIEW_VERSION_MISMATCH: 审查原件登记的 Phase 摘要与当前 ${phaseId} 字节不一致`),
+        { code: "CONFIRMATION_REVIEW_VERSION_MISMATCH" },
+      );
+      for (const binding of reviewEntries) {
+        const rel = relative(taskRoot, binding.ref).split(sep).join("/");
+        if (!rel.endsWith(".md") && !rel.endsWith(".json")) continue;
+        const text = readFileSync(binding.ref, "utf8");
+        if (rel.endsWith(".md")) {
+          const declaredShas = [...text.matchAll(/^(?:phase_sha256|reviewed_phase_sha256)\s*[:：]\s*(.*)$/gm)].map(match => match[1].trim());
+          for (const phaseId of sameSourceMarkdownPhases(text)) {
+            const entry = tracks.get(phaseId);
+            if (!entry) continue;
+            if (declaredShas.some(sha => !reviewShaDeclared(sha, entry.sha256))) throw versionMismatch(phaseId);
+            entry.same = true;
+          }
+        } else {
+          let value;
+          try { value = JSON.parse(text); }
+          catch (error) { throw Object.assign(new TypeError(`CONFIRMATION_MATERIAL_UNREADABLE: 审查原件不是有效 JSON：${rel}（${error.message}）`), { code: "CONFIRMATION_MATERIAL_UNREADABLE", cause: error }); }
+          const phaseId = heterologousReviewPhaseId(value, tracks, context.identity.taskId);
+          if (!phaseId) continue;
+          const entry = tracks.get(phaseId);
+          for (const holder of [value, value?.request, value?.subject, value?.request_binding]) {
+            if (!holder || typeof holder !== "object") continue;
+            for (const key of ["phase_sha256", "reviewed_phase_sha256"]) {
+              if (holder[key] != null && !reviewShaDeclared(holder[key], entry.sha256)) throw versionMismatch(phaseId);
+            }
+          }
+          entry.hetero = true;
+        }
+      }
+      const reviewGaps = [...tracks].flatMap(([phaseId, entry]) => [
+        ...(!entry.same ? [`${phaseId} 缺同源审查原件`] : []),
+        ...(!entry.hetero ? [`${phaseId} 缺异源审查原件`] : []),
+      ]);
+      if (reviewGaps.length) {
+        throw Object.assign(new TypeError(`CONFIRMATION_REVIEW_MISSING: ${reviewGaps.join("；")}`), { code: "CONFIRMATION_REVIEW_MISSING" });
+      }
+      return { status: "recorded", ...(await context.task.recordConfirmation({ ...fields, stage: values.stage, materialBindings: [...cited.values()] }, { cwd: worktreeRoot })) };
     }
     return { status: "recorded", ...(await context.task.recordConfirmation({ ...fields, stage: values.stage }, { cwd: context.workspace.worktreeRoot })) };
   }

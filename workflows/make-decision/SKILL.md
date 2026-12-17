@@ -86,8 +86,8 @@ version: 3.3.0
 | 方向卡与日志十项 | 复杂路线包清单和上下文就绪后，每包一个 decision-maker | 十一格卡、日志十项、讨论和两路审查原件 |
 | Phase 卡与索引行 | 复杂方向确认后由 build-plan 第六步按 Phase 派 phase-maker | 首卡回读与两路审原件 |
 
-主会话独写共享文件：普通与小改动用 `skills/spec-specify/SKILL.md` 预写共享骨架、合并 `spec.md` 并维护纯指针索引，按[共享材料与交卡](references/materials.md#spec-work)交接；规划用 `skills/spec-prd/SKILL.md` 写整体 PRD、地图与附录 B。
-方案细节放各自 Phase 或任务；单元作者不改共享 `spec.md`、索引、PRD 或另交共享文稿，本包规格增量只交 `spec-delta-<包>.md` 草案，由主会话按包序并入。
+共享文件写主唯一：普通与小改动由主会话派出一名**受托共享稿编写者**独写 `decision-log.md`、`spec.md` 与 `phases/index.md`，用 `skills/spec-specify/SKILL.md` 预写共享骨架、按包序合并各包增量并维护纯指针索引，按[共享材料与交卡](references/materials.md#spec-work)交接；主会话只组织、备齐包上下文、派发、用 talk 问用户、展示卡并记录用户确认，不写也不分笔共享稿。规划仍由主会话用 `skills/spec-prd/SKILL.md` 写整体 PRD、地图与附录 B。
+方案细节放各自 Phase 或任务；单元作者不改共享 `decision-log.md`、`spec.md`、索引、PRD 或另交共享文稿，spec-maker 只交 `spec-delta-<包>.md` 草案、一份独立 Phase、审查原件、索引行数据与日志数据，由受托共享稿编写者按[共享文件写主](../../skills/unit-kernel/SKILL.md#共享文件写主)在每次合并前重读磁盘当前字节、按包序并入、保留前包索引行并回读，不加锁文件或第二进度账本。
 
 执行 `skills/unit-kernel/SKILL.md` 的 R1、R2、R3、R5、R6、R8、R9、R11 和决策流水线。
 谁写、谁判、谁签只读 `skills/unit-kernel/SKILL.md#谁写谁判谁签`，本阶段不复述。

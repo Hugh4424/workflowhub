@@ -41,14 +41,14 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 单元四个必做动作：机械自检、贴卡要点、同源＋异源两路审、落正本；正文与产物路径见 `skills/unit-kernel/SKILL.md#四个必做动作`，本技能不另写一份。
 单元交付固定三件：聊天方案卡、审查原件、业务产物；定义与各自第三件见 `skills/unit-kernel/SKILL.md#单元交付三件`。
 普通路线与小改动路线本技能按内核 R6 产出十一格卡并写本包规格增量与 Phase，日志十项不写。
-按内核 R2 与 `skills/unit-kernel/SKILL.md#共享文件写主`，本实例在第 5 步自己写本包规格增量草案（`spec-delta`），共享 `spec.md` 与 `phases/index.md` 由主会话按包序合入；本实例不改 `spec.md` 或 `phases/index.md`。
+按内核 R2 与 `skills/unit-kernel/SKILL.md#共享文件写主`，本实例在第 5 步自己写本包规格增量草案（`spec-delta`），共享 `decision-log.md`、`spec.md` 与 `phases/index.md` 由受托共享稿编写者按包序合入；本实例不改共享 `decision-log.md`、`spec.md` 或 `phases/index.md`。
 
 <a id="ordinary-package-work"></a>
 
 ## 普通包怎样走完 11 步？
 
 每包一个独立实例，先打开 `workflows/make-decision/references/context.md#package-brief` 对应的本包背景，全文读本节并执行 11 步。
-本实例只写本包规格增量草案、分配的一个 Phase 和本包证据，不改共享 `spec.md`、共享索引或决策日志。
+本实例只写本包规格增量草案、分配的一个 Phase 和本包证据，不改共享 `spec.md`、共享索引 `phases/index.md` 或决策日志 `decision-log.md`。
 按 `workflows/make-decision/references/skill-routes.md#design` 取本包需要的技能，采用内核 R1 审查周期。
 本节完成后按下方「交回时说什么」交付。
 按 `skills/material-writing/SKILL.md#产物行与落点`，以下产物行均为模板。
@@ -96,7 +96,7 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 ### 5. 写规格增量并核交付（N-035）
 
 - **输入**：唯一写法 `skills/spec-specify/SKILL.md`；本包要补的 FR／AC／Appendix A 增量；第 3 步的完整十一格卡与「格→FR→AC」映射表；意图正本、该包决定段、当前 spec 与本次实际答复。
-- **动作**：**本实例自己写规格增量**，按 `skills/spec-specify/SKILL.md` 把 11 格逐格落成 FR/AC，补 Appendix A 的通过、失败、至少一个反例与证据路径四件；不把写作派给第二个实例，也不把「核文件」当写作。逐模块核拆并依据，涉及新功能先用 `skills/module-split/SKILL.md#split-method`，每个模块块先出拆并卡，缺卡不写规格增量。**多包并行只写本包的 `spec-delta-<包>.md` 草案**，由主会话单写主按包序并入共享 `spec.md`；本实例不改 `spec.md` 或 `phases/index.md`。写完当场自核身份、交付与边界；不合格留在本步补，不交给下一步。
+- **动作**：**本实例自己写规格增量**，按 `skills/spec-specify/SKILL.md` 把 11 格逐格落成 FR/AC，补 Appendix A 的通过、失败、至少一个反例与证据路径四件；不把写作派给第二个实例，也不把「核文件」当写作。逐模块核拆并依据，涉及新功能先用 `skills/module-split/SKILL.md#split-method`，每个模块块先出拆并卡，缺卡不写规格增量。**多包并行只写本包的 `spec-delta-<包>.md` 草案**，由受托共享稿编写者单写主按包序并入共享 `spec.md`；本实例不改 `decision-log.md`、`spec.md` 或 `phases/index.md`。写完当场自核身份、交付与边界；不合格留在本步补，不交给下一步。
 - **产物**：本实例的规格增量 `<证据根><P#>/<inst>-spec-delta.md` 与本实例的核对记录 `<证据根><P#>/<inst>-spec-check.md`。
 - **完成信号**：增量可原文粘贴，11 格逐格可追；每条 AC 有通过／失败／具体反例／证据路径；**下游可开工实证**：独立读者只读对应原文与意图能说出首个实现动作、首条验法与未定处，原答留证，缺口回原作者；越权检查只报实际改动的文件。
 
@@ -105,7 +105,7 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 按拆包结果一个包对应一个 Phase，若需合并，先回拆包者重定边界，不跨包代写。
 一个包不能拆成多个 Phase，包内差异切任务，切分有疑问读[拆并边界](references/steps.md#step-6)。
 按 `skills/spec-plan/SKILL.md` 和 `skills/spec-plan/templates/phase-template.md` 写具名卡、完整任务和五列开工就绪表。
-使用主会话预分配的编号和唯一路径，从卡头备好本包索引行草案，供第 8 步核数与第 10 步交付。
+使用受托共享稿编写者预分配的编号和唯一路径，从卡头备好本包索引行草案，供第 8 步核数与第 10 步交付。
 
 每张卡写目标、操作、成立条件、成败信号（含一条必须失败的坏例）、真跑或替代边界、执行者与原件。
 按 `skills/phase-maker/SKILL.md#首卡纵切` 写清「公开入口 → 装配点 → 调用者 → 可见结果 → 失败信号」。
@@ -165,7 +165,7 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 
 ### 10. 索引行与交卡 — 一次交齐索引行与卡草稿
 
-沿用第 6 步索引行草案，对照现有 `phases/index.md` 全行和本包全文，只向主会话交本包行及导航数据。
+沿用第 6 步索引行草案，对照现有 `phases/index.md` 全行和本包全文，只向受托共享稿编写者与主会话交本包行及导航数据。
 按内核 R10 与 `skills/unit-kernel/SKILL.md#方案卡人话标准` 写聊天方案卡，覆盖本包需求、取舍与未验项。
 
 - **卡面四件**：方案与取舍、代价、不做什么、验收，另加 3–5 句白话复述（改什么、为什么、怎么算成、什么算失败、还有什么没定）。
@@ -173,11 +173,11 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
   两路原件的路径只列入内部回件。
 - **产物**：本包索引行草案 `<证据根><P#>/<inst>-index-row.md` ＋ 方案卡草稿 `<证据根><P#>/<inst>-chat-card.md`。
 - **完成信号**：索引行可解析，前包路径未丢，依赖、写入集和消费者与 Phase 头逐字一致。
-  **卡与索引行同批交**主会话，先并入再展示，无未解问题后主会话在聊天中原样贴卡，执行者不发布。
+  **卡与索引行同批交**受托共享稿编写者并入、主会话展示，无未解问题后主会话在聊天中原样贴卡，执行者不发布。
 
 ### 11. 落正本 + 对账过期（N-036/N-044）
 
-将卡与需求的对应关系和新 AC 的登记情况交主会话更新 `decision-log.md` 的证据索引，本实例只读回结果。
+将卡与需求的对应关系和新 AC 的登记情况交受托共享稿编写者更新 `decision-log.md` 的证据索引，本实例只读回结果。
 本包引用的处数、行数、路径数和条数逐条对账。
 同版同范围复用前面实测的命令与输出，缺读数或输入有变才用 `grep`／`wc` 重算。
 
