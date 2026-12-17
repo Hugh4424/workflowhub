@@ -6,7 +6,7 @@
 
 ## <a id="organize"></a>主会话与派发者
 
-- 入口按 `skills/workflowhub-host-protocol/SKILL.md` 区分方法、执行与事实，取 `skills/unit-kernel/SKILL.md` 中本角色的职责、并行和审查条款。把 `skills/decision-maker/templates/package-context.md` 的指针与一句意图送到实际任务书。
+- 入口按 `skills/workflowhub-host-protocol/SKILL.md` 区分方法、执行与事实，取 `skills/unit-kernel/SKILL.md` 中本角色的职责、并行和审查条款。把 `skills/unit-kernel/templates/package-context.md` 的指针与一句意图送到实际任务书。
 - 原需和取舍查 `skills/decision-log/SKILL.md`，有词义分歧查 `skills/grill-with-docs/SKILL.md`，只把必须由用户决定的差异合并交 `skills/talk-with-zhipeng/SKILL.md` 和提问工具。原答回同一作者。
 - 查现有能力或历史原因用 `skills/knowledge-graph/SKILL.md`，回真实入口核对。缺口会改变选择时由研究者用 `skills/deep-research/SKILL.md`，获准的外部发现经 `skills/anysearch/SKILL.md` 追到原始来源。
 - 落材料的人按 `skills/material-writing/SKILL.md` 与 `skills/spec-specify/SKILL.md` 的通用质量条款写作。缺项目规范、准备设计或更新领域规则时取 `skills/project-norm-init/SKILL.md`，沿实际 AGENTS.md 读命中的正文。
@@ -15,9 +15,9 @@
 
 - 研究者按 `skills/solution-research/SKILL.md#solution-research-gate` 交调研与展示依据。主会话取得逐条原答和同稿草图认可，拆包者才从第 4 步卡读 `skills/task-breakdown/SKILL.md#breakdown-method`。
 - 首派前按[所有包的准备](context.md#package-brief)分好背景。每位作者执行[根因、发散与落地设计](context.md#design-work)，用 `skills/simplicity-guard/SKILL.md` 判复用、删减与写主，按 `skills/module-split/SKILL.md#split-method` 核模块边界。缺测试设计时才用 `skills/testing-system-blueprint/SKILL.md`。
-- 普通或小改动由主会话用 `skills/spec-specify/SKILL.md` 独写共享规格。每包作者执行 `skills/spec-maker/SKILL.md#ordinary-package-work`，用 `skills/spec-clarify/SKILL.md` 分清真歧义，用 `skills/spec-plan/SKILL.md` 写独立 Phase。引用 `skills/phase-maker/SKILL.md` 的纵切与首卡回读判据，不再派第二位卡作者。
+- 普通或小改动由主会话用 `skills/spec-specify/SKILL.md` 独写共享规格。每包作者执行 `skills/spec-maker/SKILL.md#ordinary-package-work`，用 `skills/spec-clarify/SKILL.md` 分清真歧义，用 `skills/spec-plan/SKILL.md` 写独立 Phase。引用 `skills/spec-plan/SKILL.md` 的纵切与首卡回读判据，不再派第二位卡作者。
 - 规划第 5 步主会话按 `skills/spec-prd/SKILL.md#planning-prd` 写骨架，确认、方向审与处置后，第 7 步逐包执行 `skills/task-maker/SKILL.md#expand-task-section`。作者按 `skills/spec-task/SKILL.md` 写具名任务、回传地图及覆盖行数据，主会话按同一 spec-prd 方法完成 PRD。
-- 仅复杂路线第 9 步用 `skills/decision-maker/SKILL.md#package-convergence`。确认后若获授权，build-plan 才派 phase-maker。其他路线不读这支方法。
+- 历史复杂路线的 `decision-maker` 与 `phase-maker` 已于 2026-12-18 退役，原件只读存于 `skills/legacy/2026-12-14-original/`，现役路线不再读取。
 - 所有作者按[单元审查与回报](review.md#unit-review)自派审查。主会话按[集中提问与交卡](context.md#package-answer)处理实际答复。只有已确认的小改动进入[逐卡开发](#develop)，普通直接交 build-code，规划交后续任务。
 
 ## <a id="develop"></a>开发与二级测试
@@ -35,7 +35,7 @@
 
 - 方向轨用 `skills/intake-decision-review/SKILL.md`、`skills/plan-ceo-review/SKILL.md`、`skills/review/SKILL.md`。细节轨用 simplicity-guard、plan-ceo-review、review 和 `skills/plan-eng-review/SKILL.md`，涉及 UI 才加 `skills/plan-design-review/SKILL.md`。
 - 整体计划、规格与任务审按其原合同取上述镜头。代码阶段只读上游已有判定，不能借用文档审代替代码审。
-- 代码 Phase 用 simplicity-guard 与 review，终末用 review。独立的 `skills/architect-code-review/SKILL.md` 做同源补充，不计异源。有效发现回原作者处置，缺审或不可用保留原件与覆盖限制。
+- 代码 Phase 由一个独立同源审查者在同一冻结 packet 中读 simplicity-guard 与 review（含 Standards、Spec、正确性、生命周期、安全、真实消费者与测试强度），历史复杂终末只读用 review。architect-code-review 仅保留显式诊断与历史结果解读，不再作为同源补充轴派发。有效发现回原作者处置，缺审或不可用保留原件与覆盖限制。
 
 ## <a id="ui"></a>界面与浏览器验收
 

@@ -39,7 +39,7 @@
 五列表按命令、期望、证据、机器或人判、负责人给出。
 机器项由入口按 `runtime/stage/stage-content-contracts.mjs` 的 `READ_ONLY_PROBES` 与 `readinessProbeArgv` 限定，Git 只接收允许的 rev-parse，拒绝解释器执行代码和写删命令。
 入口可复用同指纹通过件，人判项记未核实与提供者，不拦开工。
-首个未完 Phase 缺辅助首卡只记事实，已有坏卡回实际作者，普通和小改动回原 spec-maker，复杂回 build-plan 的 phase-maker。
+首个未完 Phase 缺辅助首卡只记事实，已有坏卡回实际作者，普通和小改动回原 spec-maker；历史复杂任务只读回放归档 phase-maker（`skills/legacy/2026-12-14-original/`）。
 
 非零停相关派发，缺表、探针、权限或期望不符回表内负责人或计划作者。
 stale 先读原件，查被判表行、探针目标或指纹版本变化，修后显式重走同一入口。
@@ -53,7 +53,7 @@ planned 或 resolved 均不代实际回执。
 
 ## 开发上下文
 
-主会话按 `skills/decision-maker/templates/package-context.md`「原件指针与一句意图」准备本 Phase 的一页任务书和原件指针。
+主会话按 `skills/unit-kernel/templates/package-context.md`「原件指针与一句意图」准备本 Phase 的一页任务书和原件指针。
 初排时逐个 Phase 梳理，实际派发前只更新变化的决定、前置结果和当前字节。
 按[执行与测试](skill-routes.md#develop)、[专业审查](skill-routes.md#review)和[界面](skill-routes.md#ui)把实际依赖分给使用者。
 同一回复涉及多个 Phase 时，每份只取本 Phase 的决定、适用范围和原答位置。

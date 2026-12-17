@@ -485,11 +485,11 @@ cp "<config>.bak-<UTC 时间戳>-<8 位随机>" "<config>"
 | small（小改动） | make-decision 内逐卡确认、实施、验证、审查并交付，不另跑 build-code |
 | normal（普通） | make-decision 交规格、独立 Phase 与纯指针索引，实施交 build-code |
 | planning（规划） | make-decision 交整体 PRD、具名任务与附录 B，不实施 |
-| complex（复杂） | make-decision 交方向，规格与 Phase 交 build-plan |
+| complex（复杂，只读历史） | 已于 2026-12-18 停止新选档；历史复杂任务的规格与 Phase 原件只读存于 `skills/legacy/2026-12-14-original/` |
 
-`build-prd`：已退役的独立规划工作流（原件归档），其任务地图与产品需求职责现由 make-decision 的 planning flow 承担。`build-spec`：pre/history 的设计方法，只读留存。
+`build-prd`：已退役的独立规划工作流（原件归档），其任务地图与产品需求职责现由 make-decision 的 planning flow 承担。`build-plan`、`decision-maker`、`phase-maker`：已于 2026-12-18 退役，原件只读存于 `skills/legacy/2026-12-14-original/`。`build-spec`：pre/history 的设计方法，只读留存。
 
-post 主线按上面的三类型走（small／normal／planning，复杂走 build-plan）。三审查点保留，按 wh-review 的六个合同名选路：`direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal`（配置的 `wh_review.stages` 也只认这六个名字）。文档审查走 wh-review 的 third-review，代码审查走 OCR，两族不互换；OCR 不可用（命令不存在，或版本低于 1.12.9）如实记 `unavailable`/`unknown`，不换执行者，保留检测输出与原始失败；`architect-code-review` 是同源补充轴，独立执行，与 OCR 可用性无关。
+post 主线按上面的三类型走（small／normal／planning）。三审查点保留，按 wh-review 的六个合同名选路：`direction`、`detail`、`spec-maker`、`task-maker`、`code-phase`、`terminal`（配置的 `wh_review.stages` 也只认这六个名字）。文档审查走 wh-review 的 third-review，代码审查走 OCR，两族不互换；OCR 不可用（命令不存在，或版本低于 1.12.9）如实记 `unavailable`/`unknown`，不换执行者，保留检测输出与原始失败；代码 Phase 同源审查由一位独立审查者在同一冻结 packet 读 `review` + `simplicity-guard`，独立执行，与 OCR 可用性无关；`architect-code-review` 仅供显式诊断与历史结果解读。
 
 段规则原文：源码检出 `docs/standard-workflow.md`（发布包 `runner/docs/standard-workflow.md`）。入口技能在 `workflows/`，可搬运技能在 `skills/`，生产代码在 `runtime/`，命令行工具在 `tools/cli/`。
 

@@ -50,7 +50,7 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 
 ### 4. <a id="step-convergence"></a>`convergence` — 收敛出完整十一格卡
 
-本步技能：`skills/task-breakdown/SKILL.md#breakdown-method`（拆包方法第 0–9 条）、`skills/spec-specify/SKILL.md`（受托共享稿编写者写共享规格骨架）、`skills/spec-maker/SKILL.md#ordinary-package-work`（每包作者十一格卡）、`skills/spec-clarify/SKILL.md`（真歧义分类与开放轴）、`skills/simplicity-guard/SKILL.md`（复用、删减与写主判定）、`skills/module-split/SKILL.md#split-method`（模块边界）、`skills/testing-system-blueprint/SKILL.md`（缺测试设计时）、`skills/phase-maker/SKILL.md#three-part`（纵切与三段式判据）、`skills/knowledge-graph/SKILL.md`（核现有实现与真实调用方）、`skills/wh-review/SKILL.md#author-review-dispatch`（方向审：同源子代理 + 异源 third-review + 阶段合同镜头）、`skills/talk-with-zhipeng/SKILL.md`（集中提问）、`skills/decision-log/SKILL.md`（决定与原答落日志）、`skills/material-writing/SKILL.md`（卡与材料落稿）。
+本步技能：`skills/task-breakdown/SKILL.md#breakdown-method`（拆包方法第 0–9 条）、`skills/spec-specify/SKILL.md`（受托共享稿编写者写共享规格骨架）、`skills/spec-maker/SKILL.md#ordinary-package-work`（每包作者十一格卡）、`skills/spec-clarify/SKILL.md`（真歧义分类与开放轴）、`skills/simplicity-guard/SKILL.md`（复用、删减与写主判定）、`skills/module-split/SKILL.md#split-method`（模块边界）、`skills/testing-system-blueprint/SKILL.md`（缺测试设计时）、`skills/spec-plan/SKILL.md#首卡纵切`（纵切）与 `skills/unit-kernel/SKILL.md#三段式判据`（三段式判据）、`skills/knowledge-graph/SKILL.md`（核现有实现与真实调用方）、`skills/wh-review/SKILL.md#author-review-dispatch`（方向审：同源子代理 + 异源 third-review + 阶段合同镜头）、`skills/talk-with-zhipeng/SKILL.md`（集中提问）、`skills/decision-log/SKILL.md`（决定与原答落日志）、`skills/material-writing/SKILL.md`（卡与材料落稿）。
 
 主会话先核 `decision-log.md#方案调研与确认` 的同版认可，旧改对照原答与清单 sha256，未答不写受影响范围。
 按[第四步接线](../../references/step-reader.md#breakdown)取 `skills/task-breakdown/SKILL.md#breakdown-method`，完成第 0–9 条。
@@ -69,13 +69,13 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 
 ### 5. <a id="step-per-phase-pipeline"></a>`per-phase-pipeline` — 逐 Phase 流水（设计即派工）
 
-本步技能：`skills/spec-plan/SKILL.md`（写独立 Phase）、`skills/spec-maker/SKILL.md#ordinary-package-work`（同包续写规格切片）、`skills/phase-maker/SKILL.md#three-part`（纵切、判据与首卡回读）、`skills/wh-review/SKILL.md#author-review-dispatch`（spec-maker 规格审与细节审：同源子代理 + 异源 third-review + 阶段合同镜头）、`skills/run-phase/SKILL.md`（第 2–9 步开发，第 8 步同源 + 异源 OCR + 独立测试）、`skills/run-phase/references/parallel-and-cursor.md`（角色与派发回执）、`skills/test-routing-advisor/SKILL.md`（按命中面选测试）、`skills/backend-testing/SKILL.md`、`skills/frontend-testing/SKILL.md`、`skills/fullstack-slice-testing/SKILL.md`（按命中面各取）、`skills/isolated-browser-qa/SKILL.md`（页面验收）、`skills/design-source-readiness/SKILL.md`、`skills/design-source-extraction/SKILL.md`（有设计源时）、`skills/frontend-component-quality/SKILL.md`、`skills/ui-copy-discipline/SKILL.md`（UI 时）、`skills/diagnosing-bugs/SKILL.md`（失败查根因）、`skills/simplicity-guard/SKILL.md`、`skills/review/SKILL.md`（代码 Phase 审镜头）、`skills/architect-code-review/SKILL.md`（同源补充，不计异源）、`skills/stage-reflection/SKILL.md`（单元复盘）、`skills/material-writing/SKILL.md`（证据与复盘落稿）、`skills/decision-log/SKILL.md`（在途变更落日志）。
+本步技能：`skills/spec-plan/SKILL.md`（写独立 Phase）、`skills/spec-maker/SKILL.md#ordinary-package-work`（同包续写规格切片）、`skills/spec-plan/SKILL.md#首卡纵切`（纵切、判据与首卡回读）、`skills/wh-review/SKILL.md#author-review-dispatch`（spec-maker 规格审与细节审：同源子代理 + 异源 third-review + 阶段合同镜头）、`skills/run-phase/SKILL.md`（第 2–9 步开发，第 8 步同源 + 异源 OCR + 独立测试）、`skills/run-phase/references/parallel-and-cursor.md`（角色与派发回执）、`skills/test-routing-advisor/SKILL.md`（按命中面选测试）、`skills/backend-testing/SKILL.md`、`skills/frontend-testing/SKILL.md`、`skills/fullstack-slice-testing/SKILL.md`（按命中面各取）、`skills/isolated-browser-qa/SKILL.md`（页面验收）、`skills/design-source-readiness/SKILL.md`、`skills/design-source-extraction/SKILL.md`（有设计源时）、`skills/frontend-component-quality/SKILL.md`、`skills/ui-copy-discipline/SKILL.md`（UI 时）、`skills/diagnosing-bugs/SKILL.md`（失败查根因）、`skills/simplicity-guard/SKILL.md`、`skills/review/SKILL.md`（代码 Phase 审镜头，与 simplicity-guard 同一冻结 packet 一次完成）、`skills/stage-reflection/SKILL.md`（单元复盘）、`skills/material-writing/SKILL.md`（证据与复盘落稿）、`skills/decision-log/SKILL.md`（在途变更落日志）。
 
 **设计流**由第四步同一 spec-maker 按[共享材料与交卡](../../references/materials.md#spec-work)继续。
 同一实例自己写本包规格增量（`spec-delta-<包>.md` 草案），由受托共享稿编写者重读磁盘当前字节、按包序并入共享 `spec.md` 与 `decision-log.md`，主会话给本包需求与验收切片；作者澄清后在第六步写完整 Phase，第七步按[双路审查](../../references/review.md#unit-review)做 spec-maker 规格单元审：自派同源子代理与异源 third-review，unit=spec-maker，镜头取 `skills/wh-review/stage-skill-plan.json` 的 detail 轨与 `skills/wh-review/contracts/phase.md`（spec-maker 单元分支），不用一路顶替另一路。
 整包规格与 Phase 收敛后、交卡前，再由主会话按 wh-review 同源 + 异源的 detail 轨做一次细节审（同源子代理与异源 third-review 同批、互不继承结论）；缺一路不交卡、不取确认。
 缺任一路原件、本版规格切片或当前冷读回填，不交卡、不派开发。
-按 `skills/decision-maker/templates/cold-read.md` 回填同源审者读的卡、身份、未参与写作、轮次，按 1.–6. 逐答六问，齐才写「六问全答出」，引同一原件，不再派一次冷读。
+按 `skills/unit-kernel/templates/cold-read.md` 回填同源审者读的卡、身份、未参与写作、轮次，按 1.–6. 逐答六问，齐才写「六问全答出」，引同一原件，不再派一次冷读。
 收敛清单的「当前冷读」回填 `<ref>` 必须指向整份冷读原件，写文件路径不带节锚。
 原始外源 JSON 留 `quality/reviews/`，两路原件按 spec-maker 合同交 `<证据根><P#>/<inst>/review/`。
 外源不可用记 `unavailable`、负责人和恢复条件，设计单元仍未完成。
@@ -96,7 +96,7 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 **实施流**由每个 run-phase 执行者先过[首写检查](../../references/materials.md#small-write)再改业务文件。
 本路线仍在 make-decision 内交付，不另跑 build-code 阶段；但每个 Phase 必须在实施前经 `stage-runtime run --action=execute --stage=build-code`（输入 `{"phase_progress":{"phase_id":"<P#>","task_id":"<T###>"}}`）写入本 Phase 自己的 `build-code` 游标行，并在记录本 Phase 审查前保持该行在 `facts.jsonl` 可读，否则审查落行以 `REVIEW_PHASE_ROW_MISSING` 拒绝。
 跑目标测试，保实际命令、cwd、退出码和原始回执。
-按原方法第八步自派独立代码审查和测试，主会话不代派：先收独立测试回报，再派同源 Standards 与 Spec（各由不同上下文完成）与异源 OCR（按当前 stage 全源并行）；三件缺一记本 Phase 未完成。
+按原方法第八步自派独立代码审查和测试，主会话不代派：先收独立测试回报，再派一个独立同源审查者（同一冻结 packet 读 `skills/review/SKILL.md` 与 `skills/simplicity-guard/SKILL.md`）与异源 OCR（按当前 stage 全源并行）；三件缺一记本 Phase 未完成。
 每个 Phase 都按这条做 run-phase 代码审；普通与小改动取消整树终末代码审查（review_scope=terminal）与 build-code 对外 stage-handoff。跨包需求绑定到最后一个真实消费者 Phase，由该 Phase 在真实组合结果上做集成首验与 `AC-BOUND-001/002` 最终字节首验，缺一记未完成；严重发现（`accepted_risk`）必须绑定该 finding 的真实用户决定，`needs_human` 不得关闭。
 `git diff --name-only` 与声明逐路径核对，结合首写前后状态覆盖未跟踪路径。
 越界停该路径，点名路径、原因和影响，新增范围回用户。
