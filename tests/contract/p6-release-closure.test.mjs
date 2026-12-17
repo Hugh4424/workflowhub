@@ -2,13 +2,14 @@
 // 真实构建 runner 与 skill bundle，联合清单必须含 small 正文与完成义务声明；
 // 字节与源一致；从 runner 包删件后 validateRunnerRelease 具名失败。
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, expect, test } from "vitest";
 import yaml from "js-yaml";
 import { projectReading, resolveCommonSteps } from "../../tools/cli/check-stage-steps.mjs";
 import { loadPortableWorkflowManifest } from "../../runtime/task/portable-workflow-run.mjs";
+import { runFinalChainCheck } from "../../runtime/task/final-chain-runner.mjs";
 import { buildRunnerRelease, validateRunnerRelease } from "../../runtime/distribution/runner-release.mjs";
 import { buildSkillBundleRelease, validateSkillBundleRelease } from "../../runtime/distribution/skill-bundle-release.mjs";
 
@@ -93,7 +94,9 @@ for (const prefix of ["", "changed"]) {
       const { read, manifest } = declaredPackage(stage, prefix);
       const root = manifest("steps.json");
       if (stage === "make-decision") {
-        expect(root.steps).toBeUndefined();
+        expect(root.steps).toEqual([]);
+        expect(Object.isFrozen(root.steps)).toBe(true);
+        expect(JSON.parse(read("steps.json")).steps).toBeUndefined();
         expect(Object.keys(root.flows).sort()).toEqual(["normal","planning","small"]);
       }
       const levels = stage === "make-decision" ? {normal:9,small:7,planning:11} : {execution:12};
@@ -180,3 +183,22 @@ for (const stage of ["make-decision","build-code"]) {
     }
   });
 }
+
+test("historical declared complex task reads the thin root manifest without throwing", () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "p6-legacy-complex-")));
+  roots.push(root);
+  const taskPath = join(root, "task"), materialRoot = join(root, "materials");
+  mkdirSync(join(taskPath, "quality/evidence"), { recursive: true });
+  mkdirSync(materialRoot, { recursive: true });
+  writeFileSync(join(taskPath, "task.json"), JSON.stringify({
+    schema_version: "1.0.0", task_id: "p6-legacy-complex", baseline_commit: "HEAD",
+    target_repo_root: ROOT, activation_cohort: "post",
+  }));
+  writeFileSync(join(taskPath, "facts.jsonl"), "");
+  writeFileSync(join(taskPath, "quality/evidence/choice.md"), "复杂\n");
+  writeFileSync(join(materialRoot, "decision-log.md"), "## 级别与路线\n- 用户选择：复杂\n- 原 ref：quality/evidence/choice.md\n");
+  const report = runFinalChainCheck({ taskPath, materialRoot, workflowRoot: ROOT });
+  expect(report.level).toMatchObject({ value: "complex", declared: true, source: "level-declaration" });
+  expect(JSON.stringify(report.level)).not.toContain("fallback-complex");
+  expect(report.workflow_steps.filter(row => row.stage === "make-decision")).toEqual([]);
+});

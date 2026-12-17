@@ -49,6 +49,7 @@ function requirePortableRouteTable(value, workflow) {
   const flows = Object.fromEntries(flowEntries.map(([level, flow]) => [level, Object.freeze({ ...flow })]));
   return Object.freeze({
     ...value,
+    steps: Object.freeze([]),
     flows: Object.freeze(flows),
     ...(value.common_steps ? { common_steps: Object.freeze(value.common_steps.map((step) => Object.freeze({ ...step }))) } : {}),
   });

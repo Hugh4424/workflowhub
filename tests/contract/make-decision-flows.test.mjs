@@ -1095,7 +1095,8 @@ describe('PR-6 thin root manifest, flow loader and common handoff pointer', () =
   test('loader accepts the thin routing root and loads each declared flow table', () => {
     expect(typeof portableWorkflow.loadPortableWorkflowFlow).toBe('function');
     const rootManifest = portableWorkflow.loadPortableWorkflowManifest({ worktreeRoot: root, workflow: 'make-decision' });
-    expect(rootManifest.steps).toBeUndefined();
+    expect(rootManifest.steps).toEqual([]);
+    expect(Object.isFrozen(rootManifest.steps)).toBe(true);
     expect(Object.keys(rootManifest.flows).sort()).toEqual(['normal', 'planning', 'small']);
     for (const [level, count] of [['small', 7], ['normal', 9], ['planning', 11]]) {
       const flow = portableWorkflow.loadPortableWorkflowFlow({ worktreeRoot: root, workflow: 'make-decision', level });
