@@ -4822,16 +4822,16 @@ export function phaseDispatchGaps({ receiptsDir, stageCardPath, ledgerPath, phas
   }
   if (!receipts.length) return [...gaps, 'DISPATCH_RECEIPT_MISSING: 回执目录里没有任何 dispatch-receipt.json'];
   const roles = new Set(receipts.map((receipt) => receipt.role));
-  for (const role of ['dev', 'review', 'test']) if (!roles.has(role)) gaps.push(`DISPATCH_RECEIPT_MISSING: 缺 ${role} 角色的回执`);
-  for (const role of roles) if (!['dev', 'review', 'test'].includes(role)) gaps.push(`DISPATCH_RECEIPT_INVALID: 角色 ${role} 不在 dev／review／test 内`);
-  for (const role of ['dev', 'review', 'test']) {
+  for (const role of roleNames) if (!roles.has(role)) gaps.push(`DISPATCH_RECEIPT_MISSING: 缺 ${role} 角色的回执`);
+  for (const role of roles) if (!roleNames.includes(role)) gaps.push(`DISPATCH_RECEIPT_INVALID: 角色 ${role} 不在 dev／review／test 内`);
+  for (const role of roleNames) {
     const own = receipts.filter((receipt) => receipt.role === role);
     if (own.length > 1) gaps.push(`DISPATCH_RECEIPT_INVALID: 角色 ${role} 有多份回执（${own.map((receipt) => receipt.name).join('、')}）`);
   }
-  const byRole = Object.fromEntries(['dev', 'review', 'test'].map((role) => [role, receipts.find((receipt) => receipt.role === role) ?? null]));
+  const byRole = Object.fromEntries(roleNames.map((role) => [role, receipts.find((receipt) => receipt.role === role) ?? null]));
   if (!baselineCommit || !implementationCommit) gaps.push('DISPATCH_COMMIT_UNBOUND: 收口必须给出开工基线与实现提交，否则角色与 commit 无法匹配');
   const expected = { dev: baselineCommit, review: implementationCommit, test: implementationCommit };
-  for (const role of ['dev', 'review', 'test']) {
+  for (const role of roleNames) {
     const receipt = byRole[role];
     if (!receipt) continue;
     if (!/^[a-f0-9]{7,64}$/u.test(String(receipt.target_commit ?? ''))) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 的 target_commit 不是真实提交（${receipt.target_commit ?? '缺'}）`);
@@ -4858,7 +4858,7 @@ export function phaseDispatchGaps({ receiptsDir, stageCardPath, ledgerPath, phas
       try { card = JSON.parse(cardBody); } catch (error) { gaps.push(`STAGE_CARD_UNREADABLE: ${error.message}`); card = null; }
       const handwritten = card?.dispatches?.total;
       if (Number.isInteger(handwritten) && handwritten !== receipts.length) gaps.push(`DISPATCH_COUNT_MISMATCH: 阶段卡写 ${handwritten} 次，回执只有 ${receipts.length} 份`);
-      for (const role of ['dev', 'review', 'test']) {
+      for (const role of roleNames) {
         const perRole = card?.dispatches?.[role];
         if (Number.isInteger(perRole) && perRole !== 1) gaps.push(`DISPATCH_COUNT_MISMATCH: 阶段卡写 ${role} ${perRole} 次，本 Phase 每个角色只应一次`);
       }
@@ -4876,7 +4876,7 @@ export function phaseDispatchGaps({ receiptsDir, stageCardPath, ledgerPath, phas
   if (phaseId) {
     for (const role of roleNames) {
       const receipt = byRole[role];
-      if (receipt?.phase_id && receipt.phase_id !== phaseId) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 回执的 Phase 是 ${receipt.phase_id}，不是 ${phaseId}`);
+      if (receipt && receipt.phase_id !== phaseId) gaps.push(`DISPATCH_RECEIPT_INVALID: ${role} 回执的 Phase 是 ${receipt.phase_id ?? '缺'}，不是 ${phaseId}`);
     }
   }
   return [...new Set(gaps)];

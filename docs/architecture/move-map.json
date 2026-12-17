@@ -11574,7 +11574,8 @@
         "tests/contract/p8-unit-reflection-dispatch.test.mjs",
         "tests/contract/p4-unit-roles.test.mjs",
         "tests/contract/p8-method-readback.test.mjs",
-        "tests/contract/p8-dispatch-inputs.test.mjs"
+        "tests/contract/p8-dispatch-inputs.test.mjs",
+        "tests/contract/role-dispatch-and-receipts.test.mjs"
       ],
       "delete_condition": "当且仅当经独立验证的替代派发入口承接全部四档设计与 Phase 三角色 brief/回执生成、且现有调用方与测试全部迁走并由原 owner 确认后删除。",
       "retention_basis": "原 skills/decision-maker/scripts/dispatch.mjs 为跨 make-decision 与 build-code 的宿主 CLI 入口；移入 tools/cli/ 并纳入 RUNNER_ENTRYPOINTS，不再打进 decision-maker skill-bundle。"
