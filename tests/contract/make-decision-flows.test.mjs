@@ -1344,18 +1344,133 @@ describe('PR-7 normal approve-solution confirmation binding', () => {
       materialRefs: c.materialRefs, materialBindings: staleBindings,
     })).rejects.toMatchObject({ code: 'CONFIRMATION_MATERIAL_STALE' });
 
-    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', phase_id: 'P2', status: 'available', request: { phase_id: 'P2', phase_sha256: '1'.repeat(64) } });
+    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', task_id: ID, stage: 'make-decision', phase_id: 'P2', status: 'available', provider_results: [], request: { phase_id: 'P2', phase_sha256: '1'.repeat(64) } });
     await expect(runConfirm(c, {
       stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
     })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_VERSION_MISMATCH', message: expect.stringContaining('P2') });
 
     const currentP2Sha = sha256(readFileSync(join(c.specs, 'phases/P2.md')));
-    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', phase_id: 'P2', status: 'available', reviewed_phase_sha256: currentP2Sha });
+    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', task_id: ID, stage: 'make-decision', phase_id: 'P2', status: 'available', provider_results: [], reviewed_phase_sha256: currentP2Sha });
     c.put(c.taskDir, c.sameRef(2), `---\nphase: P2\nphase_sha256: ${'2'.repeat(64)}\n---\n# 同源审查 P2\n`);
     await expect(runConfirm(c, {
       stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
     })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_VERSION_MISMATCH', message: expect.stringContaining('P2') });
     expect(confirmationFiles(c)).toEqual(before);
+  });
+
+  test('same-source prose mentioning downstream P2 does not satisfy P2 missing same-source review', async () => {
+    const c = makeNormalCase();
+    const before = confirmationFiles(c);
+    c.put(c.taskDir, c.sameRef(1), '---\nagent: same-reviewer\nphase: P1\n---\n# 同源审查 P1\n\n核对 P1 与下游 P2 的接口边界。\n');
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: c.materialRefs.filter(ref => ref !== c.sameRef(2)),
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringContaining('P2 缺同源审查原件') });
+    expect(confirmationFiles(c)).toEqual(before);
+  });
+
+  test('same-source markdown declaring P1 and its sha may mention P2 in prose when P2 has its own valid originals', async () => {
+    const c = makeNormalCase();
+    const p1Sha = sha256(readFileSync(join(c.specs, 'phases/P1.md')));
+    const p2Sha = sha256(readFileSync(join(c.specs, 'phases/P2.md')));
+    c.put(c.taskDir, c.sameRef(1), `---\nphase: P1\nphase_sha256: ${p1Sha}\n---\n# 同源审查 P1\n\n核对 P1 与下游 P2 的接口边界。\n`);
+    c.put(c.taskDir, c.sameRef(2), `---\nphase_id: P2\nphase_sha256: ${p2Sha}\n---\n# 同源审查 P2\n`);
+    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', task_id: ID, stage: 'make-decision', phase_id: 'P2', reviewed_phase_sha256: p2Sha, status: 'available', provider_results: [] });
+    const result = await runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    });
+    expect(result.status).toBe('recorded');
+  });
+
+  test('same-source markdown with malformed or uppercase declared sha rejects VERSION_MISMATCH and undeclared Phase counts for none', async () => {
+    const c = makeNormalCase();
+    const before = confirmationFiles(c);
+    const p2Sha = sha256(readFileSync(join(c.specs, 'phases/P2.md')));
+    c.put(c.taskDir, c.sameRef(2), `---\nphase: P2\nphase_sha256: ${p2Sha.toUpperCase()}\n---\n# 同源审查 P2\n`);
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_VERSION_MISMATCH', message: expect.stringContaining('P2') });
+
+    c.put(c.taskDir, c.sameRef(2), `---\nphase: P2\nreviewed_phase_sha256: ${p2Sha.slice(0, 63)}\n---\n# 同源审查 P2\n`);
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_VERSION_MISMATCH', message: expect.stringContaining('P2') });
+
+    c.put(c.taskDir, c.sameRef(2), '---\nagent: same-reviewer\n---\n# 同源审查\n\n核对 P2 的实现细节。\n');
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringContaining('P2 缺同源审查原件') });
+    expect(confirmationFiles(c)).toEqual(before);
+  });
+
+  test('heterologous JSON requires a canonical wh-review-result or dispatch shape, not a bare phase_id stub', async () => {
+    const c = makeNormalCase();
+    const before = confirmationFiles(c);
+    c.put(c.taskDir, c.heteroRef(2), { agent: 'same-reviewer', phase_id: 'P2', status: 'failed' });
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringContaining('P2 缺异源审查原件') });
+
+    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', task_id: 'other-task', stage: 'make-decision', phase_id: 'P2', status: 'available', provider_results: [] });
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringContaining('P2 缺异源审查原件') });
+
+    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', task_id: ID, stage: 'make-decision', phase_id: 'P2', status: 'available' });
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringContaining('P2 缺异源审查原件') });
+
+    c.put(c.taskDir, c.heteroRef(2), { request_binding: { phase_id: 'P2' }, hetero: { status: 'available', result_ref: 'quality/reviews/ocr-p2.json' } });
+    const result = await runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    });
+    expect(result.status).toBe('recorded');
+    expect(confirmationFiles(c)).toHaveLength(before.length + 1);
+  });
+
+  test('heterologous JSON with a malformed declared sha rejects VERSION_MISMATCH', async () => {
+    const c = makeNormalCase();
+    const before = confirmationFiles(c);
+    c.put(c.taskDir, c.heteroRef(2), { version: 'wh-review-result.v1', task_id: ID, stage: 'make-decision', request: { phase_id: 'P2' }, status: 'available', provider_results: [], reviewed_phase_sha256: 'malformed' });
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案', materialRefs: c.materialRefs,
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_VERSION_MISMATCH', message: expect.stringContaining('P2') });
+    expect(confirmationFiles(c)).toEqual(before);
+  });
+
+  test('unrelated .output files under quality/reviews are ignored and worktree review/ paths never satisfy Phase tracks', async () => {
+    const c = makeNormalCase();
+    const rawOutput = 'quality/reviews/2026-12-18-099-provider.output';
+    c.put(c.taskDir, rawOutput, 'raw provider stdout\n');
+    const result = await runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: [...c.materialRefs, rawOutput],
+    });
+    expect(result.status).toBe('recorded');
+    const record = JSON.parse(readFileSync(result.path, 'utf8'));
+    const outputBytes = readFileSync(join(c.taskDir, rawOutput));
+    expect(record.material_bindings.at(-1)).toEqual({ ref: join(c.taskDir, rawOutput), bytes: outputBytes.length, sha256: sha256(outputBytes) });
+
+    const worktreeSame = `specs/${ID}/review/P2-same.md`;
+    c.put(c.worktree, worktreeSame, '---\nphase: P2\n---\n# 同源审查 P2\n');
+    await expect(runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: [...c.materialRefs.filter(ref => ref !== c.sameRef(2)), worktreeSame],
+    })).rejects.toMatchObject({ code: 'CONFIRMATION_REVIEW_MISSING', message: expect.stringContaining('P2 缺同源审查原件') });
+  });
+
+  test('package review/ originals inside the task root satisfy the Phase tracks', async () => {
+    const c = makeNormalCase();
+    const pkgSame = 'quality/evidence/make-decision/P1/author/review/same.md';
+    const pkgHetero = 'quality/evidence/make-decision/P1/author/review/dispatch-result.json';
+    c.put(c.taskDir, pkgSame, '---\nphase: P1\n---\n# 同源审查 P1\n');
+    c.put(c.taskDir, pkgHetero, { status: 'complete', request_binding: { phase_id: 'P1' }, hetero: { status: 'available', result_ref: 'quality/reviews/p1.json', providers: [{ source: 'third-review' }] } });
+    const result = await runConfirm(c, {
+      stage: 'make-decision', decision: 'approve-solution', reply: '确认普通方案',
+      materialRefs: c.materialRefs.map(ref => ref === c.sameRef(1) ? pkgSame : ref === c.heteroRef(1) ? pkgHetero : ref),
+    });
+    expect(result.status).toBe('recorded');
   });
 
   test('unreadable or escaping review refs reject with CONFIRMATION_MATERIAL_UNREADABLE', async () => {
@@ -1409,6 +1524,13 @@ describe('PR-7 normal approve-solution confirmation binding', () => {
     }, { cwd: c.worktree, dir: join(c.root, 'direct-no') })).rejects.toMatchObject({ code: 'INVALID_MATERIAL_BINDINGS' });
   });
 
+  test('diffMaterialBindings treats non-array inputs as empty binding lists', () => {
+    const binding = { ref: '/tmp/pr7-binding.md', bytes: 3, sha256: 'a'.repeat(64) };
+    expect(humanConfirm.diffMaterialBindings('not-an-array', [binding])).toEqual({ unchanged: [], changed: [], added: [binding.ref], removed: [] });
+    expect(humanConfirm.diffMaterialBindings([binding], null)).toEqual({ unchanged: [], changed: [], added: [], removed: [binding.ref] });
+    expect(humanConfirm.diffMaterialBindings(undefined, undefined)).toEqual({ unchanged: [], changed: [], added: [], removed: [] });
+  });
+
   test('small-route confirmations keep the historical unbound path', async () => {
     const c = makeNormalCase({ level: '小改动' });
     const result = await runConfirm(c, { stage: 'make-decision', decision: 'approve-solution', reply: '确认', materialRefs: [] });
@@ -1458,7 +1580,9 @@ describe('PR-7 single delegated shared-draft writer', () => {
       expect(step5).not.toMatch(/主会话独写共享/);
       has(ref('materials', 'spec-work'), /受托共享稿编写者/, 'materials#spec-work names the delegated shared writer');
       has(ref('context', 'package-brief'), /受托共享稿编写者/, 'context#package-brief names the delegated shared writer');
-      has(ref('review', 'business-document-review'), /受托共享稿编写者/, 'review#business-document-review names the delegated shared writer');
+      const wholeReviewDoc = ref('review', 'business-document-review');
+      has(wholeReviewDoc, /受托共享稿编写者/, 'review#business-document-review names the delegated shared writer');
+      has(wholeReviewDoc, /普通[^\n]{0,40}受托共享稿编写者[^\n]{0,40}规划[^\n]{0,40}主会话/, 'review#business-document-review assigns planning whole-set review to the main session');
       const consumer = read('workflows/make-decision/step-consumer-design.md');
       expect(consumer).not.toContain('主会话用 spec-specify 独写规格与索引');
     });

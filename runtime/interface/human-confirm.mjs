@@ -448,9 +448,9 @@ export async function recordConfirmation(fields, context = {}) {
   });
 }
 
-export function diffMaterialBindings(previousBindings = [], currentBindings = []) {
-  const before = new Map((previousBindings ?? []).map((binding) => [binding.ref, binding]));
-  const after = new Map((currentBindings ?? []).map((binding) => [binding.ref, binding]));
+export function diffMaterialBindings(previousBindings, currentBindings) {
+  const before = new Map((Array.isArray(previousBindings) ? previousBindings : []).map((binding) => [binding.ref, binding]));
+  const after = new Map((Array.isArray(currentBindings) ? currentBindings : []).map((binding) => [binding.ref, binding]));
   const unchanged = [], changed = [], added = [], removed = [];
   for (const [ref, current] of after) {
     const prior = before.get(ref);
