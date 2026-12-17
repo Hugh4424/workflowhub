@@ -509,4 +509,55 @@ describe('ORACLE-PR5-PHASE-RED phase-scoped steps and declared target RED', () =
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ source: BUILD_CODE, step_slug: 'run-tests', phase: null, state: 'unavailable' });
   });
+
+  test('target AssertionError REDs mentioning ENOENT, SyntaxError, or TypeError complete as expected_red', () => {
+    const p1 = { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') };
+    for (const output of [
+      'AssertionError: expected error.code to be ENOENT, got EACCES\nORACLE-PR5-P2',
+      'AssertionError [ERR_ASSERTION]: expected SyntaxError to be thrown\nORACLE-PR5-P2',
+      'AssertionError [ERR_ASSERTION]: Missing expected exception (TypeError): ORACLE-PR5-P2 target assertion',
+    ]) {
+      const rows = evaluate([p1, { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: capture(output), human: human('P2') }]);
+      expect(rows.map((row) => row.state)).toEqual(['completed', 'completed']);
+      expect(rows[1].program[0]).toMatchObject({ target_failed: true, reason: 'expected_red', matched_oracle: 'ORACLE-PR5-P2' });
+    }
+  });
+
+  test('uncaught runtime crashes that print the ORACLE token stay command_crash and incomplete', () => {
+    const p1 = { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', program: capture('PASS ORACLE-PR5-P1', 0), human: human('P1') };
+    for (const output of [
+      'not ok 1 - ORACLE-PR5-P2 target\n  error: TypeError: Cannot read properties of undefined (reading x)',
+      'ReferenceError: missingBinding is not defined\nORACLE-PR5-P2',
+      'Error: ENOENT: no such file or directory, open \'/missing\'\nORACLE-PR5-P2',
+      'spawnSync vitest ENOENT\nORACLE-PR5-P2',
+    ]) {
+      const rows = evaluate([p1, { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P2', program: capture(output), human: human('P2') }]);
+      expect(rows.map((row) => row.state)).toEqual(['completed', 'incomplete']);
+      expect(rows[1].program[0].target_failed).not.toBe(true);
+      expect(rows[1].limits.join(' ')).toContain('命令/环境/导入/语法崩溃');
+    }
+  });
+
+  test('card_task_id separates steps and evidence sharing one Phase while null keeps Phase-level compatibility', () => {
+    const steps = [buildStep('write-red-tests', { phase: 'P1', card_task_id: 'T001', declared_oracles: ['ORACLE-T1'] }),
+      buildStep('write-red-tests', { phase: 'P1', card_task_id: 'T002', declared_oracles: ['ORACLE-T2'] })];
+    const humanFor = (cardTaskId, oracle) => ({ ...human('P1'), card_task_id: cardTaskId, observation: `read ${oracle}` });
+    const rows = chain.evaluateWorkflowSteps({
+      steps,
+      evidence: [
+        { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', card_task_id: 'T001', program: capture('AssertionError: expected 1 to be 2\nORACLE-T1'), human: humanFor('T001', 'ORACLE-T1') },
+        { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', card_task_id: 'T002', program: capture('AssertionError: expected 1 to be 2\nORACLE-T2'), human: humanFor('T002', 'ORACLE-T2') },
+      ],
+      level: NORMAL, stageScope: null,
+    });
+    expect(rows.map((row) => [row.card_task_id, row.state])).toEqual([['T001', 'completed'], ['T002', 'completed']]);
+    const metrics = chain.summarizeWorkflow(rows, { declared: ['build-code'], actual: ['build-code'], verified: true });
+    expect(metrics.declared_steps).toEqual([
+      { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', card_task_id: 'T001' },
+      { source: BUILD_CODE, step_slug: 'write-red-tests', phase: 'P1', card_task_id: 'T002' },
+    ]);
+    expect(metrics).toMatchObject({ step_attestation_denominator: 2, step_attestation_numerator: 2, step_attestation_coverage: 1 });
+    const legacy = chain.evaluateWorkflowSteps({ steps: [buildStep('write-red-tests', { phase: 'P1', declared_oracles: ['ORACLE-T1'] })], evidence: [], level: NORMAL, stageScope: null });
+    expect(legacy[0].card_task_id).toBeNull();
+  });
 });

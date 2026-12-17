@@ -477,4 +477,30 @@ describe('ORACLE-PR5-PHASE-RED runner phase isolation and declared RED',()=>{
   const crashedP2=crashed.workflow_steps.find(row=>row.step_slug==='write-red-tests'&&row.phase==='P2');
   expect(crashedP2.state).toBe('incomplete');expect(crashedP2.program[0].target_failed).not.toBe(true);
  });
+
+ it('scopes RED oracles to the cursor task_id and ignores backticked test commands and file paths on sibling RED lines',async()=>{
+  const f=fixture('files-without-facts');choice(f,'normal');
+  const source='workflows/build-code/steps.json',owner='workflows/build-code/SKILL.md#方法';
+  for(const rel of ['workflows/make-decision/steps.json','workflows/make-decision/flows/normal/steps.json','workflows/make-decision/flows/normal/SKILL.md',source,'workflows/build-code/SKILL.md','workflows/make-decision/step-consumer-design.md'])put(f.repo,rel,get(ROOT,rel));
+  put(f.repo,'workflows/make-decision/skill-deps.yaml','skills: []\n');put(f.repo,'workflows/build-code/skill-deps.yaml','skills: []\n');
+  put(f.materialRoot,'phases/P1.md',[
+   '# Phase P1 — controlled','- **Global spec**：`spec.md`','- **Write set**：`owned.txt`','- **Dependency**：none','- **Consumer**：build-code',
+   '- **gate_cmd**：`node --test tests/p1.test.mjs`','- **expected_exit**：RED nonzero; GREEN 0','- **Done**：actual output',
+   '### T001 — first task','T001 reads the real RED output and preserves failure.',
+   '- **RED target failure**：ORACLE-T1 fails with `AssertionError: T001 expected visible output`',
+   '### T002 — second task','T002 reads the real RED output and preserves failure.',
+   '- **RED target failure**：`node --test tests/p2.test.mjs` or `tests/p2.test.mjs` fails with `AssertionError: T002 expected visible output` (ORACLE-T2)',
+  ].join('\n')+'\n');
+  put(f.materialRoot,'phases/index.md','# Phase index\n## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| `P1` | `phases/P1.md` | `phase-p1` | `owned.txt` | `none` | build-code |\n');
+  const wrongTask=await command(f,'t1-wrong-oracle',[process.execPath,'-e',"console.error('FAIL ORACLE-T2\\nAssertionError: T002 expected visible output');process.exit(1)"]);
+  const genericPath=await command(f,'t1-sibling-path',[process.execPath,'-e',"console.error('AssertionError: expected 1 to be 2\\n    at tests/p2.test.mjs:3:1');process.exit(1)"]);
+  const rightTask=await command(f,'t1-own-oracle',[process.execPath,'-e',"console.error('FAIL ORACLE-T1\\nAssertionError: T001 expected visible output');process.exit(1)"]);
+  const humanRef='quality/evidence/p1-t001-human.json';
+  put(f.taskPath,humanRef,{task_id:f.id,source,step_slug:'write-red-tests',reader:'T001 independent reader',inputs:'phases/P1.md',observation:'read T001 declared RED',criteria_ref:owner,conclusion:'completed',limits:[]});
+  const bind=(cap)=>put(f.taskPath,'facts.jsonl',JSON.stringify({record_kind:'stage',task_id:f.id,stage:'build-code',source:'controlled-cursor',created_at:'2026-12-18T00:00:00.000Z',phase_progress:{phase_id:'P1',task_id:'T001',phases_head:'a'.repeat(40),base_head:'b'.repeat(40),recorded_at:'2026-12-18T00:00:00.000Z'},evidence:{value:[{ref:humanRef},{...cap,source,step_slug:'write-red-tests'}]}})+'\n');
+  const t1Row=()=>report(f).workflow_steps.find(row=>row.source===source&&row.step_slug==='write-red-tests'&&row.phase==='P1'&&row.card_task_id==='T001');
+  bind(wrongTask);expect(t1Row()?.state).toBe('incomplete');
+  bind(genericPath);expect(t1Row()?.state).toBe('incomplete');
+  bind(rightTask);expect(t1Row()).toMatchObject({state:'completed',card_task_id:'T001',program:[expect.objectContaining({target_failed:true,reason:'expected_red',matched_oracle:'ORACLE-T1'})]});
+ });
 });
