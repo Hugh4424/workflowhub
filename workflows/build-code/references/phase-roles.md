@@ -132,8 +132,8 @@ node <workflowhub 包根>/tools/cli/rule-tables.mjs lookup --domain <域> --root
 开发者在本 Phase 内备妥下列事实，独立同源审查者按同一份 `skills/wh-review/contracts/build-code.md` 与实际 diff 逐项判断。
 
 1. 文档与图同批。涉及的 AGENTS 核心表、GLOSSARY、模块索引、目录登记、代码图和文档图与代码同次审后提交。
-2. final-report 事实。按实际进展交[四类事实](terminal-detail.md#报告)，未发生的行为不预签。
-3. stage 事实在位。make-decision 写主已交阶段行和逐步原件才可通过，登记 owner 或 known_gaps 不能顶替。
+2. final-report 一致性。`final-report` 在终末第 8 段才生成，Phase 审查与终末审查时尚未生成时不算缺项、不预签；已生成时其中对应本 Phase／scope 的[四类事实](terminal-detail.md#报告)不得与本次冻结 diff 冲突。当前实际交付证据（冻结 S0、完整 diff、真实测试/AC 回件）缺失或伪造仍须拦下。
+3. 上游 stage 事实在位。只核 make-decision 写主是否已交阶段行和逐步原件，缺时登记 owner 与缺口并回 make-decision；不要求、不等待收口时才写入的 build-code stage 行，不设开工门。
 4. 归档范围精确。列源和归档路径、分支、worktree 与临时目录，供关闭只读核对。
 
 每 Phase 提交前实际执行 `skills/norm-sync/SKILL.md`，只同步独立验证过的变化，核目标、权利、before、项目共同锁、delta 和读回。

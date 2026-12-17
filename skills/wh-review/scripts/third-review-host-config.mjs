@@ -270,21 +270,22 @@ function augmentFocusedProfiles(value, profiles, allowedProfiles) {
   return profiles;
 }
 
-function requestedProfileNames(value, { requestedStage = null, requestedTrack = null, requestedReviewKind = null } = {}) {
+function requestedProfileNames(value, { requestedStage = null, requestedTrack = null, requestedReviewKind = null, requestedUnit = null } = {}) {
   if (requestedStage === null && requestedReviewKind === null) return null;
-  const contract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind });
+  const contract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind, requestedUnit });
   if (contract === null) return new Set();
   const configured = value.stages?.[contract];
   return new Set(Array.isArray(configured?.initial) ? configured.initial : []);
 }
 
-function requestedContractFor({ requestedStage = null, requestedTrack = null, requestedReviewKind = null, requestedReviewScope = null } = {}) {
+function requestedContractFor({ requestedStage = null, requestedTrack = null, requestedReviewKind = null, requestedReviewScope = null, requestedUnit = null } = {}) {
   if (requestedStage === null && requestedReviewKind === null) return null;
   return reviewContractFor({
     stage: requestedReviewKind !== null ? "build-prd" : requestedStage,
     review_track: requestedTrack,
     review_kind: requestedReviewKind,
     review_scope: requestedReviewScope,
+    ...(requestedUnit === null ? {} : { unit: requestedUnit }),
   });
 }
 
@@ -322,9 +323,9 @@ function validateRouteWarning(value, stage) {
   validateRouteProfiles(normalized, value.profiles, label);
 }
 
-export function validateWhReviewRoute(whReview, stage, reviewTrack = null, reviewKind = null, reviewScope = null) {
+export function validateWhReviewRoute(whReview, stage, reviewTrack = null, reviewKind = null, reviewScope = null, reviewUnit = null) {
   if (!whReview) return null;
-  const identity = reviewIdentityFromInput({ stage, review_track: reviewTrack, review_kind: reviewKind, review_scope: reviewScope });
+  const identity = reviewIdentityFromInput({ stage, review_track: reviewTrack, review_kind: reviewKind, review_scope: reviewScope, ...(reviewUnit === null ? {} : { unit: reviewUnit }) });
   const contract = reviewContractFor(identity);
   const configured = whReview.stages?.[contract];
   if (!configured) return null;
@@ -346,7 +347,7 @@ export function validateAllWhReviewRoutes(whReview) {
   return [];
 }
 
-function whReviewPolicy(value, { requestedStage = null, requestedTrack = null, requestedReviewKind = null, requestedReviewScope = null } = {}) {
+function whReviewPolicy(value, { requestedStage = null, requestedTrack = null, requestedReviewKind = null, requestedReviewScope = null, requestedUnit = null } = {}) {
   if (requestedStage === RETIRED_STAGE_VERIFY_CODE) throw new Error("workflowhub host review stage is retired and cannot be requested");
   if (value === undefined) return null;
   if (!value || typeof value !== "object" || Array.isArray(value) || value.version !== 2 || !value.stages || typeof value.stages !== "object" || Array.isArray(value.stages)) throw new Error("workflowhub host wh_review must be version 2 with stages");
@@ -354,7 +355,7 @@ function whReviewPolicy(value, { requestedStage = null, requestedTrack = null, r
   if (Object.hasOwn(value, "priority")) throw new Error("workflowhub host wh_review.priority is not supported; migrate provider definitions to 3rd-review config");
   if (Object.hasOwn(value, "non_stage")) throw new Error("workflowhub host wh_review.non_stage is retired; declare the task-maker contract under wh_review.stages.task-maker");
   for (const key of Object.keys(value)) if (!["version", "stages"].includes(key)) throw new Error("workflowhub host wh_review." + key + " is not supported");
-  const requestedContract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind, requestedReviewScope });
+  const requestedContract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind, requestedReviewScope, requestedUnit });
   const stages = {};
   for (const [contract, configured] of Object.entries(value.stages)) {
     if (!REVIEW_STAGES.has(contract)) throw new Error("workflowhub host wh_review.stages." + contract + " is unsupported; use one of " + [...REVIEW_STAGES].join(", "));
@@ -401,7 +402,7 @@ function validateWhReviewProfileDeclarations(whReview, config, { requestedStage 
  * CLI/workflow input has no authority to replace command, broker config, or
  * the fixed packet root.
  */
-export function loadTrustedThirdReviewConfig({ hostConfigPath: configuredPath = hostConfigPath(), requestedStage = null, requestedTrack = null, requestedReviewKind = null } = {}) {
+export function loadTrustedThirdReviewConfig({ hostConfigPath: configuredPath = hostConfigPath(), requestedStage = null, requestedTrack = null, requestedReviewKind = null, requestedUnit = null } = {}) {
   const path = regularFile(configuredPath, "workflowhub host config");
   const config = readJson(path, "workflowhub host config");
   const thirdReview = config?.third_review;
@@ -410,8 +411,8 @@ export function loadTrustedThirdReviewConfig({ hostConfigPath: configuredPath = 
   const attachmentRoot = realDirectory(thirdReview.attachment_root, "workflowhub host third_review.attachment_root");
   verifyPacketAllowlist(configPath, attachmentRoot);
   const broker = brokerConfig(configPath);
-  const whReview = whReviewPolicy(config.wh_review, { requestedStage, requestedTrack, requestedReviewKind });
-  const requestedContract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind });
+  const whReview = whReviewPolicy(config.wh_review, { requestedStage, requestedTrack, requestedReviewKind, requestedUnit });
+  const requestedContract = requestedContractFor({ requestedStage, requestedTrack, requestedReviewKind, requestedUnit });
   const routeWarnings = whReview && requestedStage !== null
     ? Object.keys(config.wh_review.stages).filter((contract) => REVIEW_STAGES.has(contract) && contract !== requestedContract).flatMap((contract) => {
       try { validateRouteWarning(config.wh_review, contract); return []; }
@@ -438,8 +439,8 @@ function routeWithProfilePriorities(route, profiles) {
   return Object.keys(profileSpecs).length === 0 ? route : { ...route, profile_priorities: priorities, profile_specs: profileSpecs };
 }
 
-export function resolveTrustedReviewRoute(whReview, stage, reviewTrack = null, reviewKind = null, reviewScope = null) {
-  const identity = reviewIdentityFromInput({ stage, review_track: reviewTrack, review_kind: reviewKind, review_scope: reviewScope });
+export function resolveTrustedReviewRoute(whReview, stage, reviewTrack = null, reviewKind = null, reviewScope = null, reviewUnit = null) {
+  const identity = reviewIdentityFromInput({ stage, review_track: reviewTrack, review_kind: reviewKind, review_scope: reviewScope, ...(reviewUnit === null ? {} : { unit: reviewUnit }) });
   if (!whReview) return null;
   const contract = reviewContractFor(identity);
   const configured = whReview.stages?.[contract];

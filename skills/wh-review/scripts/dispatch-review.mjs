@@ -13,12 +13,13 @@
 // Same-source subagents are hosted by the caller, so this action cannot spawn
 // them, but it does own both the template and the completion gate.
 
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, watch as watchDirectory, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { homedir, tmpdir } from "node:os";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { deliveredMaterialId } from "../../../runtime/review/review-packet-identity.mjs";
 
 // Each point is route metadata only. The judging body stays in the contract
 // and references; this table says which face, which heterologous entry, and
@@ -265,16 +266,122 @@ function inspectSameSource(sameSource, taskDir, requiredAxes) {
   };
 }
 
-function renderBrief(reviewPoint, brief) {
+function renderBrief(reviewPoint, brief, materialManifest = null) {
   const point = REVIEW_POINTS[reviewPoint];
   const slot = (key, fallback) => (typeof brief[key] === "string" && brief[key].trim() !== "" ? brief[key].trim() : fallback);
-  return SAME_SOURCE_TEMPLATE
+  const template = SAME_SOURCE_TEMPLATE
     .replaceAll("{{label}}", point.label)
     .replaceAll("{{contract}}", point.contract)
     .replaceAll("{{goal}}", slot("goal", "〔执行者填：本次要判的产物与用户结果〕"))
     .replaceAll("{{boundary}}", slot("boundary", "〔执行者填：读什么、不读什么、允许范围〕"))
     .replaceAll("{{input_refs}}", slot("input_refs", "〔执行者填：本次材料的真实引用〕"))
     .replaceAll("{{checkable_result}}", slot("checkable_result", "〔执行者填：回件形状与完成判据〕"));
+  if (!materialManifest) return template;
+  const manifestRef = materialManifest.ref ? `\n- 冻结包清单：\`${materialManifest.ref}\`` : "";
+  return `${template}\n## 冻结材料清单（同源与异源共读同一份字节）\n\n- material_id：\`${materialManifest.material_id}\`${manifestRef}\n- 开工前先逐项核对下列 path、bytes、sha256；任一项缺失或与原件摘要不符即记未覆盖，不换读其它同名副本。\n\n\`\`\`json\n${JSON.stringify(materialManifest.files.map(({ path, bytes, sha256 }) => ({ path, bytes, sha256 })), null, 2)}\n\`\`\`\n`;
+}
+
+const SAFE_PACKET_REL = (ref) => typeof ref === "string" && ref !== ""
+  && !isAbsolute(ref) && !ref.includes("\\") && !ref.includes("\0")
+  && !ref.split("/").some((part) => !part || part === "." || part === "..");
+
+function packetManifestEntry(entry) {
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)
+      || !SAFE_PACKET_REL(entry.path) || !Number.isSafeInteger(entry.bytes) || entry.bytes < 0
+      || typeof entry.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(entry.sha256)) {
+    throw Object.assign(new Error("packet manifest entry is invalid"), { code: "HETERO_INPUT_INVALID" });
+  }
+  return { path: entry.path, bytes: entry.bytes, sha256: entry.sha256 };
+}
+
+function defaultAttachmentRoot(taskDir, hostConfigPath, trustedConfig) {
+  if (typeof trustedConfig?.attachmentRoot === "string" && trustedConfig.attachmentRoot !== "") return trustedConfig.attachmentRoot;
+  try {
+    const host = JSON.parse(readFileSync(workflowHubConfigPath(hostConfigPath), "utf8"));
+    const root = host?.third_review?.attachment_root;
+    if (typeof root === "string" && root.trim() !== "") return resolveFrom(taskDir, root);
+  } catch { /* unreadable host config is reported by the hetero runner */ }
+  return taskDir;
+}
+
+function resolveAttachmentsPath(taskDir, attachments, attachmentsRoot) {
+  if (isAbsolute(attachments)) return attachments;
+  const rooted = typeof attachmentsRoot === "string" && attachmentsRoot !== ""
+    ? resolveFrom(attachmentsRoot, attachments) : null;
+  if (rooted && existsSync(rooted)) return rooted;
+  return resolveFrom(taskDir, attachments);
+}
+
+function loadDocumentPacketManifest(hetero, taskDir, defaultRoot = taskDir) {
+  if (typeof hetero?.attachments !== "string" || hetero.attachments.trim() === "") return null;
+  const root = hetero.attachments_root ? resolveFrom(taskDir, hetero.attachments_root) : defaultRoot;
+  const manifestPath = resolveAttachmentsPath(taskDir, hetero.attachments, root);
+  if (!existsSync(manifestPath)) {
+    throw Object.assign(new Error(`hetero.attachments manifest not found: ${hetero.attachments}`), { code: "HETERO_INPUT_MISSING" });
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(manifestPath, "utf8"));
+  } catch (error) {
+    throw Object.assign(new Error(`hetero.attachments is not readable JSON: ${error.message}`), { code: "HETERO_INPUT_INVALID" });
+  }
+  if (!Array.isArray(parsed?.files) || parsed.files.length === 0) {
+    throw Object.assign(new Error("hetero.attachments manifest carries no files"), { code: "HETERO_INPUT_INVALID" });
+  }
+  const packetRoot = dirname(manifestPath);
+  const files = parsed.files.map(packetManifestEntry);
+  for (const entry of files) {
+    const target = resolve(packetRoot, entry.path);
+    const within = relative(packetRoot, target);
+    if (!within || within.startsWith("..") || isAbsolute(within)) {
+      throw Object.assign(new Error(`packet manifest entry escapes packet root: ${entry.path}`), { code: "HETERO_INPUT_INVALID" });
+    }
+    const bytes = readFileSync(target);
+    if (bytes.length !== entry.bytes || createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
+      throw Object.assign(new Error(`packet manifest bytes mismatch: ${entry.path}`), { code: "HETERO_INPUT_INVALID" });
+    }
+  }
+  return {
+    ref: manifestPath,
+    packet_root: packetRoot,
+    material_id: deliveredMaterialId(files),
+    files,
+  };
+}
+
+function fallbackMaterialManifest(materials) {
+  const entries = Object.keys(materials ?? {}).sort().map((key) => {
+    const value = materials[key];
+    const bytes = Buffer.isBuffer(value) ? value : Buffer.from(typeof value === "string" ? value : JSON.stringify(value), "utf8");
+    return { path: key, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+  });
+  return { ref: null, source: "request_materials", material_id: deliveredMaterialId(entries), files: entries };
+}
+
+function validateOcrPacketManifest(parsed) {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)
+      || typeof parsed.material_id !== "string" || !/^[a-f0-9]{64}$/.test(parsed.material_id)
+      || !Array.isArray(parsed.files) || parsed.files.length === 0) {
+    throw Object.assign(new Error("OCR packet manifest handoff is invalid"), { code: "HETERO_INPUT_INVALID" });
+  }
+  const files = parsed.files.map(packetManifestEntry);
+  if (deliveredMaterialId(files) !== parsed.material_id) {
+    throw Object.assign(new Error("OCR packet manifest material_id does not match its file entries"), { code: "HETERO_INPUT_INVALID" });
+  }
+  if (typeof parsed.bundle_root === "string" && parsed.bundle_root !== "" && existsSync(parsed.bundle_root)) {
+    for (const entry of files) {
+      const bytes = readFileSync(join(parsed.bundle_root, entry.path));
+      if (bytes.length !== entry.bytes || createHash("sha256").update(bytes).digest("hex") !== entry.sha256) {
+        throw Object.assign(new Error(`OCR packet material bytes mismatch: ${entry.path}`), { code: "HETERO_INPUT_INVALID" });
+      }
+    }
+  }
+  return {
+    ref: typeof parsed.packet_manifest_ref === "string" ? parsed.packet_manifest_ref : null,
+    packet_root: typeof parsed.bundle_root === "string" ? parsed.bundle_root : null,
+    material_id: parsed.material_id,
+    files,
+  };
 }
 
 function parseProviderList(value) {
@@ -436,8 +543,9 @@ async function runThirdReview(request, { taskDir, cwd, outDir, hostConfigPath = 
   const requestPath = requestArtifact?.path ?? absoluteRequest;
   const args = [...trusted.command.slice(1), "run", `--request=${requestPath}`, `--config=${configArtifact.path}`];
   if (request.hetero.attachments) {
-    args.push(`--attachments=${resolveFrom(taskDir, request.hetero.attachments)}`);
-    args.push(`--attachments-root=${request.hetero.attachments_root ?? trusted.attachmentRoot}`);
+    const attachmentsRoot = request.hetero.attachments_root ?? trusted.attachmentRoot;
+    args.push(`--attachments=${resolveAttachmentsPath(taskDir, request.hetero.attachments, attachmentsRoot)}`);
+    args.push(`--attachments-root=${attachmentsRoot}`);
     args.push("--attachment-delivery=file_only");
   }
   let spawned;
@@ -529,7 +637,7 @@ function resolveCodeFaceProviderRoute(hostConfigPath, reviewPoint) {
   };
 }
 
-async function runOcr(request, { taskDir, cwd, outDir, hostConfigPath = null }) {
+async function runOcr(request, { taskDir, cwd, outDir, hostConfigPath = null, onMaterialManifest = null }) {
   const hetero = request.hetero ?? {};
   if (typeof hetero.input !== "string" || hetero.input.trim() === "") {
     return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: "code face needs hetero.input (the stage-runtime review input JSON)", code: "HETERO_INPUT_MISSING" };
@@ -564,15 +672,69 @@ async function runOcr(request, { taskDir, cwd, outDir, hostConfigPath = null }) 
     "--task-path", resolveFrom(taskDir, hetero.task_path),
     "--input", input,
   ];
-  const spawned = spawnSync(process.execPath, args, { cwd, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const handoffDir = outDir ?? mkdtempSync(join(tmpdir(), "wh-review-ocr-manifest-"));
+  mkdirSync(handoffDir, { recursive: true });
+  const handoffPath = join(handoffDir, "ocr-manifest-handoff.json");
+  let materialManifest = null;
+  let manifestError = null;
+  const readHandoff = () => {
+    if (!existsSync(handoffPath)) return;
+    try {
+      const manifest = validateOcrPacketManifest(JSON.parse(readFileSync(handoffPath, "utf8")));
+      materialManifest = manifest;
+      manifestError = null;
+      if (typeof onMaterialManifest === "function") onMaterialManifest(manifest);
+    } catch (error) {
+      if (materialManifest === null) manifestError = error;
+    }
+  };
+  const watcher = watchDirectory(handoffDir, (_eventType, filename) => {
+    if (filename !== null && filename !== "ocr-manifest-handoff.json") return;
+    readHandoff();
+  });
+  let spawned;
+  try {
+    spawned = await new Promise((resolvePromise, rejectPromise) => {
+      const child = spawn(process.execPath, args, {
+        cwd,
+        env: {
+          ...process.env,
+          WORKFLOWHUB_REVIEW_MANIFEST_OUT: handoffPath,
+          ...(outDir ? { WORKFLOWHUB_REVIEW_BRIEF_OUT: outDir } : {}),
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      let stdout = "";
+      let stderr = "";
+      let spawnError = null;
+      child.stdout.setEncoding("utf8");
+      child.stderr.setEncoding("utf8");
+      child.stdout.on("data", (chunk) => { stdout += chunk; });
+      child.stderr.on("data", (chunk) => { stderr += chunk; });
+      child.on("error", (error) => { spawnError = error; });
+      child.on("close", (status) => resolvePromise({ status, stdout, stderr, error: spawnError }));
+    });
+  } finally {
+    if (materialManifest === null) readHandoff();
+    watcher.close();
+    if (outDir === null) rmSync(handoffDir, { recursive: true, force: true });
+    else rmSync(handoffPath, { force: true });
+  }
   const stdout = spawned.stdout ?? "";
   const stderr = spawned.stderr ?? "";
   if (spawned.error) {
     return { status: "unavailable", ok: false, exit_code: null, declared_status: null, providers: [], originals: [], error: `stage-runtime could not start: ${spawned.error.message}`, code: "HETERO_SPAWN_FAILED" };
   }
+  if (manifestError !== null) {
+    return { status: "unavailable", ok: false, exit_code: spawned.status, declared_status: null, providers: [], originals: [], error: `OCR packet manifest handoff failed: ${manifestError.message}`, code: manifestError.code ?? "HETERO_INPUT_INVALID" };
+  }
   const stdoutSaved = saveRaw(outDir, "hetero-ocr.stdout.txt", stdout);
   const stderrSaved = saveRaw(outDir, "hetero-ocr.stderr.txt", stderr);
   const outcome = heteroOutcome({ exitCode: spawned.status, stdout, stderr, stdoutSaved, stderrSaved });
+  if (materialManifest === null && typeof outcome.parsed?.material_id === "string" && Array.isArray(outcome.parsed?.ocr?.manifest)) {
+    materialManifest = validateOcrPacketManifest({ material_id: outcome.parsed.material_id, files: outcome.parsed.ocr.manifest });
+    if (typeof onMaterialManifest === "function") onMaterialManifest(materialManifest);
+  }
   const returned = [...new Set(outcome.providers.map((provider) => provider.source).filter((source) => source !== "unknown"))];
   const conformance = checkStageProviderConformance(declaredRoute.providers, returned);
   const providerSelection = {
@@ -596,7 +758,7 @@ async function runOcr(request, { taskDir, cwd, outDir, hostConfigPath = null }) 
       provider_selection: providerSelection,
     };
   }
-  return { ...outcome, provider_selection: providerSelection };
+  return { ...outcome, provider_selection: providerSelection, ...(materialManifest ? { material_manifest: materialManifest } : {}) };
 }
 
 const POSIX_RELATIVE_REF = (ref) => typeof ref === "string" && ref !== ""
@@ -1041,7 +1203,7 @@ async function defaultRunHetero(request, context) {
 export async function dispatchReview(request, { taskDir = process.cwd(), cwd = process.cwd(), outDir = null, runHetero = null, hostConfigPath = null, trustedConfig = null } = {}) {
   if (!request || typeof request !== "object" || Array.isArray(request)) throw new TypeError("dispatch request must be an object");
   const point = REVIEW_POINTS[request.review_point];
-  const briefTemplate = (point ? renderBrief(request.review_point, normalizeSameSource(request.same_source).brief) : null);
+  let briefTemplate = (point ? renderBrief(request.review_point, normalizeSameSource(request.same_source).brief) : null);
 
   if (!point) {
     return {
@@ -1125,18 +1287,41 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
   // caller-supplied out-dir may contain real untracked implementation files.
   const OUT_ARTIFACTS = ["hetero-result.json", "dispatch-result.json", "same-source-brief.md",
     "hetero-third-review.config.json", "hetero-third-review.request.json", "hetero-third-review.stdout.txt", "hetero-third-review.stderr.txt",
-    "hetero-ocr.stdout.txt", "hetero-ocr.stderr.txt"];
+    "hetero-ocr.stdout.txt", "hetero-ocr.stderr.txt", "ocr-manifest-handoff.json"];
   const excludeReviewArtifacts = [taskDir, ...(typeof outDir === "string" && outDir !== "" ? OUT_ARTIFACTS.map((name) => join(outDir, name)) : [])].filter(Boolean);
   const preRunBinding = recordedRef ? null : bindingForRequest(request, taskDir, { worktreeRoot: taskWorktree, exclude: excludeReviewArtifacts });
   const recorded = recordedHetero(request, { taskDir, worktreeRoot: taskWorktree, exclude: excludeReviewArtifacts });
   const runner = runHetero ?? ((value, context) => defaultRunHetero(value, context));
+  let materialManifest = null;
+  const writeBrief = () => {
+    briefTemplate = renderBrief(request.review_point, normalizeSameSource(request.same_source).brief, materialManifest);
+    if (outDir) saveRaw(outDir, "same-source-brief.md", briefTemplate);
+  };
   try {
+    if (recorded?.request_binding?.material_manifest) {
+      materialManifest = {
+        ...recorded.request_binding.material_manifest,
+        material_id: recorded.request_binding.material_id ?? recorded.request_binding.material_manifest.material_id,
+      };
+    } else if (!heteroInputMissing && point.face === "document") {
+      materialManifest = loadDocumentPacketManifest(request.hetero, taskDir, defaultAttachmentRoot(taskDir, hostConfigPath, trustedConfig))
+        ?? fallbackMaterialManifest(request.materials);
+    }
+    if (materialManifest !== null || heteroInputMissing) writeBrief();
     hetero = recorded ?? (heteroInputMissing
       ? { status: "missing", ok: false, originals: [], providers: [], error: point.face === "document" ? "document face needs hetero.request" : "code face needs hetero.input", code: "HETERO_INPUT_MISSING" }
-      : await runner(request, { taskDir, cwd, outDir, hostConfigPath, trustedConfig, worktreeRoot: taskWorktree, exclude: excludeReviewArtifacts }));
+      : await runner(request, {
+        taskDir, cwd, outDir, hostConfigPath, trustedConfig, worktreeRoot: taskWorktree, exclude: excludeReviewArtifacts,
+        onMaterialManifest(manifest) {
+          materialManifest = manifest;
+          writeBrief();
+        },
+      }));
   } catch (error) {
     hetero = { status: "unavailable", ok: false, originals: [], providers: [], error: error?.message ?? String(error), code: error?.code ?? "HETERO_FAILED" };
   }
+  if (materialManifest === null && !heteroInputMissing) materialManifest = fallbackMaterialManifest(request.materials);
+  if (materialManifest !== null) writeBrief();
   if (!hetero || typeof hetero !== "object" || typeof hetero.status !== "string") {
     hetero = { status: "incomplete", ok: false, originals: [], providers: [], error: "heterologous runner returned no status" };
   }
@@ -1165,6 +1350,7 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
     hetero_path: point.hetero,
     missing,
     reviewed: status === "complete",
+    ...(materialManifest ? { material_id: materialManifest.material_id, material_manifest: materialManifest } : {}),
     same_source: sameSource,
     hetero: {
       status: hetero.status,
@@ -1201,6 +1387,12 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
     // replace that original.
     const preserveRecordedFailure = recordedRef && result.hetero.ok !== true;
     if (!preserveRecordedFailure) {
+      const requestBinding = recorded?.request_binding
+        ?? enrichBinding(preRunBinding, hetero, { taskDir, request, worktreeRoot: taskWorktree, exclude: excludeReviewArtifacts });
+      if (materialManifest && requestBinding) {
+        requestBinding.material_id = materialManifest.material_id;
+        requestBinding.material_manifest = materialManifest;
+      }
       writeFileSync(join(outDir, "hetero-result.json"), `${JSON.stringify({
         status: result.hetero.status,
         result_ref: result.hetero.result_ref ?? null,
@@ -1209,8 +1401,7 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
         provider_source: result.hetero.provider_source ?? null,
         provider_selection: result.hetero.provider_selection ?? null,
         error: result.hetero.error ?? null,
-        request_binding: recorded?.request_binding
-          ?? enrichBinding(preRunBinding, hetero, { taskDir, request, worktreeRoot: taskWorktree, exclude: excludeReviewArtifacts }),
+        request_binding: requestBinding,
       }, null, 2)}\n`, { flag: "w" });
     }
     writeFileSync(join(outDir, "dispatch-result.json"), `${JSON.stringify({ ...result, brief_template: undefined }, null, 2)}\n`, { flag: "w" });

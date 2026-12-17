@@ -669,6 +669,20 @@
             "detail"
           ]
         },
+        "unit": {
+          "enum": [
+            "card",
+            "section",
+            "decision-maker",
+            "phase-maker",
+            "task-maker",
+            "run-phase",
+            "spec-specify",
+            "spec-plan",
+            "spec-prd",
+            "spec-maker"
+          ]
+        },
         "review_kind": {
           "const": "build_prd"
         },

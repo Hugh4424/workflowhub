@@ -19,7 +19,7 @@
 | 计划新增 spec-task（当前未创建） | P9 的唯一任务细节标准，由 task-maker/spec-prd/spec-plan 实际消费；它不是第二作者或派发器，任务节回节面、工程 Task 回所属计划／代码面 |
 
 spec-maker 的接入身份为 `materials.unit=spec-maker`、`surface=unit/spec-maker`，
-真实发生地为 `stage=make-decision`、`review_track=detail`，仍用该地配置选源。
+真实发生地为 `stage=make-decision`、`review_track=detail`，按单元身份路由 `wh_review.stages.spec-maker` 选源。
 合同内容读本单元自己的 `contracts/phase.md`（spec-maker 单元分支），`unit_material` 为
 `{spec_increment, convergence_card, intent_translation, route}`；审查在规格定稿后、Phase 前发生。
 身份与 stage 不互换；本普通作者不产 PRD，不能混入规划 PRD 或要求额外产物。

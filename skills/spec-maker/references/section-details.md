@@ -17,7 +17,7 @@
 `review_instructions` 和 `principle_text` 由入口生成。
 顶层传 `spec`、`phase_authorities`、`phase_index` 或 `decision_log` 会触及 `MATERIAL_FORBIDDEN`。
 旧完整计划只作历史兼容，混用两种形状会触及 `MATERIAL_INCOMPLETE`。
-超出 `BULK_CARRIER_LIMIT_BYTES` 时保留拒收原件，记 `unavailable`、负责人和恢复条件，不截断、分片或换审查身份。
+超过 300 KiB（307200 字节）内联阈值的正文由入口自动写入有序分片，单文件不超过 `BULK_CARRIER_LIMIT_BYTES`（4 MiB），原路径留分片索引指针，不截断、不换审查身份。
 
 <a id="template-rows"></a>
 

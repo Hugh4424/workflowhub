@@ -125,13 +125,13 @@ description: 普通与小改动每包一名设计者，按共享规格收敛、�
 **本包设计与 Phase 全文就绪后，由本实例自派两名二级执行者**。
 按 `workflows/make-decision/references/review.md#unit-review` 对同版原件审一次。
 按 `skills/backend-testing/SKILL.md#自动作业与对外传输` 在派发说明中带该指针，只读且不外发时写未触发理由。
-按 `skills/wh-review/SKILL.md#author-review-dispatch` 和 `skills/wh-review/contracts/spec-maker.md`，本实例自派两路，不等主会话代派，没派齐即本单元未完成。
+按 `skills/wh-review/SKILL.md#author-review-dispatch` 和 `skills/wh-review/contracts/phase.md` 的 spec-maker 单元分支，本实例自派两路，不等主会话代派，没派齐即本单元未完成。
 两路同批读同版全文，各用独立新上下文，提交前互不看对方发现。
 
 - 同源一份并排交冷读与对抗结论，小改动按[当前冷读](references/steps.md#step-7)回填。
 - 异源走 `node tools/cli/stage-runtime.mjs review --action=record`，交逐路原件。
-  输入 `{request: {stage, review_track, surface, materials}}`，取 `stage=make-decision`、`review_track=detail`、单元名 `materials.unit=spec-maker`、面名 `surface=unit/spec-maker`。
-  `materials.unit_material` 交 `{spec_increment, convergence_card, intent_translation, route}`，其中 spec_increment 是本实例写出的本包规格增量，convergence_card 在十一格卡与映射之后附完整 Phase 正文，另两项分别是意图翻译与实际路线。
+  输入 `{request: {stage, review_track, surface, materials}}`，取 `stage=make-decision`、`review_track=detail`、单元名 `materials.unit=spec-maker`（路由 `wh_review.stages.spec-maker`）、面名 `surface=unit/spec-maker`。
+  `materials.unit_material` 交 `{spec_increment, convergence_card, intent_translation, route}`，其中 spec_increment 是本实例写出的本包规格增量（不粘贴整份 spec.md 模板骨架），convergence_card 在十一格卡与映射之后附完整 Phase 正文，另两项分别是意图翻译与实际路线。
   顶层材料按合同「材料形状」填，字段被拒见[材料形状](references/section-details.md#unit-material)。
   续跑有旧原件时先按[复用条件](references/section-details.md#review-reuse)接回同一周期。
 - **产物**：`<证据根><P#>/<inst>/review/`，收各路原件引用、逐条处置、受影响面复验原件，外源正式 JSON 留在 `quality/reviews/`。
