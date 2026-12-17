@@ -46,7 +46,12 @@ function routes(f,level){
  const stages=level==='complex'?['make-decision','build-plan','build-code']:['make-decision'];const expected=[];
  for(const stage of stages){const source=`workflows/${stage}/steps.json`;
   let manifest=JSON.parse(get(ROOT,source));
-  if(stage==='make-decision'&&level!=='complex'){const flow=`workflows/make-decision/flows/${level}/steps.json`;put(f.repo,source,manifest);manifest=JSON.parse(get(ROOT,flow));put(f.repo,flow,manifest);expected.push(...manifest.steps.map(step=>[flow,step.step_slug]));}
+  if(stage==='make-decision'&&level==='complex'){
+   expect(manifest.steps).toBeUndefined();expect(manifest.flows?.complex).toBeUndefined();
+   manifest=JSON.parse(execFileSync('git',['show','4adef258:workflows/make-decision/steps.json'],{cwd:ROOT,encoding:'utf8'}));
+   put(f.repo,source,manifest);expected.push(...manifest.steps.map(step=>[source,step.step_slug]));
+  }
+  else if(stage==='make-decision'){const flow=`workflows/make-decision/flows/${level}/steps.json`;put(f.repo,source,manifest);manifest=JSON.parse(get(ROOT,flow));put(f.repo,flow,manifest);expected.push(...manifest.steps.map(step=>[flow,step.step_slug]));}
   else {put(f.repo,source,manifest);expected.push(...manifest.steps.map(step=>[source,step.step_slug]));}
   // Actual methods are copied individually, not whole directories.
   put(f.repo,`workflows/${stage}/SKILL.md`,get(ROOT,`workflows/${stage}/SKILL.md`));

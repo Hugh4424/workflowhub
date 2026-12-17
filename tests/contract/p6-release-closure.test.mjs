@@ -92,9 +92,13 @@ for (const prefix of ["", "changed"]) {
     test(`${prefix || "installed"}/${stage} derives step methods from the selected route, with no sibling steps in the result`, () => {
       const { read, manifest } = declaredPackage(stage, prefix);
       const root = manifest("steps.json");
-      const levels = stage === "make-decision" ? {normal:9,small:7,planning:11,complex:15} : {execution:12};
+      if (stage === "make-decision") {
+        expect(root.steps).toBeUndefined();
+        expect(Object.keys(root.flows).sort()).toEqual(["normal","planning","small"]);
+      }
+      const levels = stage === "make-decision" ? {normal:9,small:7,planning:11} : {execution:12};
       for (const [level, count] of Object.entries(levels)) {
-        const base = ["complex","execution"].includes(level) ? "" : `flows/${level}/`;
+        const base = level === "execution" ? "" : `flows/${level}/`;
         if (base) {
           expect(root.flows[level].skill).toBe(`workflows/${stage}/${base}SKILL.md`);
           expect(root.flows[level].steps).toBe(`workflows/${stage}/${base}steps.json`);
@@ -107,9 +111,7 @@ for (const prefix of ["", "changed"]) {
           expect(step.completion_evidence.length).toBeGreaterThan(0);
           // The orchestration step and an explicitly delegated method have
           // different readers. Verify both locations independently.
-          const method = level === "complex" && read("SKILL.md").includes("flows/complex/SKILL.md")
-            ? "flows/complex/SKILL.md" : base+"SKILL.md";
-          const doc = read(method);
+          const doc = read(base+"SKILL.md");
           const fragment = projectReading(doc, step.method_anchor);
           expect(fragment.bytes).toBeGreaterThan(0);
           expect(fragment.bytes).toBeLessThan(doc.length);
