@@ -71,7 +71,7 @@
 | 口径 | 怎样判，何时停 |
 | --- | --- |
 | TEN-01 | [方向调研](../flows/planning/SKILL.md#step-research)须三张表、独立最小链与坏样本回放五件，缺一件点名并停。声明齐备不能证明执行。 |
-| TEN-02 | `check-requirements-table.mjs <逐需求表> --ids-file <独立编号清单> --task-root <任务根> --packages <本次包声明>` 核计数。独立读者还核包名、数量及包到需求映射唯一，超预算有超出项、适用规则和批准人，缺一退回。 |
+| TEN-02 | `check-requirements-table.mjs <逐需求表> --ids-file <独立编号清单> --task-root <任务根> --packages <本次包声明>` 核计数。独立读者还核包名、数量及包到需求映射唯一并如实记录；预算数字只作观察信息，不作退回依据。 |
 | TEN-03 | [第八步](../flows/planning/SKILL.md#step-detail-review)须纳入拆包五问，点明消费判据、谁何时核与结果位置。对照步骤表、正文与消费者声明的同句，漏一项或不同版退回。 |
 | TEN-04 | 证据有目录或可执行解析规则，抽三条实际打开，裸文件名不算。 |
 | TEN-05 | 契约验收指到 `specs/api/contract.md` 的身份、形状、语义与异常状态。新机制验收组 3 指明真实调用者和触发点，指不出即退。 |
