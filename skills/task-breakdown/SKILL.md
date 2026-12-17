@@ -35,7 +35,7 @@ description: make-decision 四档、build-plan 和 build-prd 开工拆包。按�
 ### 第 0 条 逐条翻译与确认
 
 开工先核所在阶段前置，再读两份原件，分别是交接包 `quality/evidence/requirements/<task>-requirements-handoff.md` 和独立分母 `quality/evidence/requirements/<task>-denominator.md`。
-核头字段与版本、比对键、预算例外与失效，判法只读正本 `workflows/make-decision/SKILL.md#requirements-discovery-gate`，不复述停点。
+核头字段与版本、比对键与失效，判法只读正本 `workflows/make-decision/SKILL.md#requirements-discovery-gate`，不复述停点。
 **四种反例必须停**，轻档也跑 S1–S4，不减件。
 S1 等数量替换、S2 删一条适用来源、S3 删同一来源内一条意图、S4 分母缺失或不可读。
 分母不可用就不开工，登记不是放行，不能写成空差集。

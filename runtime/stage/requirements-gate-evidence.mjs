@@ -62,7 +62,7 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
   const evidence = {
     decision: { gateSection: null, levelSection: null, solutionSection: null, raw: null },
     task: { createdAt: null, taskId: null },
-    handoff: { present: false, name: null, text: '', head: {}, lineCount: null, requirementRows: null, exclusionRows: null, declared: {} },
+    handoff: { present: false, name: null, text: '', head: {}, requirementRows: null, exclusionRows: null, declared: {} },
     denominator: { present: false, name: null, text: '', head: {}, intCount: null },
     coverage: { present: false, name: null, text: '' },
     research: { present: false, files: [], empty: false },
@@ -71,7 +71,6 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
     display: { present: false, file: null, requirements: [] },
     constraintSource: { present: false, file: null, keys: [] },
     scopeAnswer: { readable: false, ref: null, sha256: null, path: null },
-    budgetException: { readable: false, ref: null, path: null },
     questionFiles: [],
     answerFiles: [],
     tierQuestionFiles: [],
@@ -117,7 +116,6 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
       name: relTo(taskPath, activeHandoff) ?? basename(activeHandoff),
       text,
       head: Object.fromEntries(head),
-      lineCount: text.split(/\r?\n/).length - (text.endsWith('\n') ? 1 : 0),
       requirementRows: requirementRowCount(text),
       exclusionRows: exclusionRowCount(text),
       declared: declaredCounts(text),
@@ -260,7 +258,7 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
     evidence.constraintSource = { present: true, file: relTo(taskPath, best.path) ?? best.path, keys: best.keys };
   }
 
-  // 范围答复与预算例外：相对任务根（也允许绝对路径）。
+  // 范围答复：相对任务根（也允许绝对路径）。
   const resolveRef = ref => {
     if (!ref) return { path: null, bytes: null };
     const path = isAbsolute(ref) ? ref : resolve(taskPath, ref);
@@ -270,11 +268,8 @@ export function requirementsGateEvidence({ taskPath = null, materialRoot = null,
   if (scope.bytes) {
     evidence.scopeAnswer = { readable: true, ref: String(evidence.handoff.head.scope_answer_ref), sha256: sha256(scope.bytes), path: scope.path };
   }
-  const budgetRef = String(evidence.handoff.head?.budget_exception_ref ?? '').trim();
-  const budget = resolveRef(budgetRef);
-  evidence.budgetException = { readable: budget.bytes !== null, ref: budgetRef || null, path: budget.path };
 
-  // 可读证据路径集合（S7 处置引用的可打开判断）。
+  // 可读证据路径集合（来源与覆盖证据路径的可打开判断）。
   const evidenceRoot = taskPath ? resolve(taskPath, 'quality/evidence') : null;
   evidence.readablePaths = listFiles(evidenceRoot).map(path => relTo(taskPath, path)).filter(Boolean);
 

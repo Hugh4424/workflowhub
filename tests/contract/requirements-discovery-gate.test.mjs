@@ -59,7 +59,7 @@ const STOPS = [
   ['S4 分母缺失、不可读或 `status` 不是 active', '分母缺失、不可读或 `status` 不是 active'],
   ['S5 包与分母同源', '`producer_id` 相同'],
   ['S6 版本过期', '`intent_scheme_version` 与当前字节不一致'],
-  ['S7 预算超限', '正文 >200 行'],
+  ['S7 预算超限（已退役，只作观察）', '不再作为停点'],
   ['S8 内容类、报告行或根因账处置无有效依据', '处置只有单词没有 ref 或 owner＋日期'],
 ];
 
@@ -160,18 +160,14 @@ describe('ORACLE-REQ-001 the eight discovery actions are written with owner, out
     expect(gate.body).toContain('<task>-coverage-check.md');
   });
 
-  test('the five checkpoints record usage readings, not only a status word', () => {
+  test('the five checkpoints record usage readings as observations, without hard quotas', () => {
     expect(gate.body).toContain('五个检查点');
     expect(steps.common_steps.find(r => r.section === methodRef).evidence.uri_or_path).toBe('decision-log.md#需求发现与交接');
     expect(gate.body).toMatch(/每个检查点写[^\n]*已用分钟[^\n]*问答轮次[^\n]*外部调用[^\n]*图查询/);
-    expect(gate.body).toContain('120 分钟');
-    expect(gate.body).toContain('12 次外部调用');
-    expect(gate.body).toContain('3 次图查询');
-    expect(gate.body).toContain('90 分钟');
-    expect(gate.body).toContain('30 分钟');
-    expect(gate.body).toContain('1 次图查询');
-    expect(gate.body).toMatch(/超预算是停手报告点|超预算停并报告用户/);
-    expect(gate.body).toContain('不静默通过');
+    expect(gate.body).toMatch(/只作观察读数[^\n]*不挡交接包转 active 或阶段收口/);
+    for (const quota of ['120 分钟', '12 次外部调用', '30 分钟', '超预算是停手报告点', 'budget_exception_ref', '正文 ≤200 行', '≤20 个文件', '≤80KB']) {
+      expect(gate.body, `retired quota ${quota}`).not.toContain(quota);
+    }
   });
 
   test('the four routes are named with their real reachability, and the planning pointer is owned', () => {
@@ -241,20 +237,13 @@ describe('ORACLE-REQ-001 the handoff and the independent denominator are separat
     expect(gate.body).toContain('rebaseline_ref');
   });
 
-  test('read-back budget is 200 lines / 20 files / 80KB and over-budget stops for the user', () => {
-    expect(gate.body).toContain('正文 ≤200 行');
-    expect(gate.body).toContain('≤20 个文件');
-    expect(gate.body).toContain('≤80KB');
-    if (split) {
-      expect(gate.body).toMatch(/不删来源.*S7.*停.*报告/);
-      expect(gate.body).toContain('wc -c');
-      return;
-    }
-    expect(gate.body).toContain('不得删来源');
-    expect(gate.body).toMatch(/报告用户/);
-    // The three numbers are an initial threshold calibrated on a real handoff.
-    expect(gate.body).toMatch(/初始阈值/);
-    expect(gate.body).toMatch(/实测/);
+  test('read-back volume is recorded as a fact and never truncates sources or stops the gate', () => {
+    expect(gate.body).toContain('### 读回预算');
+    expect(gate.body).toMatch(/超过 200 行、20 个文件或 80KB 的交接包与回读材料同样放行/);
+    expect(gate.body).toMatch(/不删来源/);
+    expect(gate.body).toContain('wc -c');
+    expect(gate.body).toMatch(/只作观察事实记录[^\n]*不设硬上限/);
+    expect(gate.body).toMatch(/分段落盘并从最后已写一节续写/);
   });
 });
 

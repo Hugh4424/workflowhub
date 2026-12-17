@@ -322,13 +322,12 @@ describe('ORACLE-P29-ACTIONS 八动作逐项读取、声明步出口与具名缺
   });
 });
 
-describe('ORACLE-P29-IDENTITY 分母身份、13 条约束双向账与预算例外', () => {
-  test('same producer, packet conclusions, version drift and budget without an exception are red', () => {
+describe('ORACLE-P29-IDENTITY 分母身份、13 条约束双向账与退役预算停点', () => {
+  test('same producer, packet conclusions and version drift are red', () => {
     const cases = [
       ['same-producer', site => site.editTask('quality/evidence/requirements/fixture-requirements-denominator.md', text => text.replace('producer_id: denominator-writer', 'producer_id: handoff-writer')), 'S5'],
       ['packet-read', site => site.editTask('quality/evidence/requirements/fixture-requirements-denominator.md', text => text.replace('read_packet_conclusions: no', 'read_packet_conclusions: yes')), 'S5'],
       ['version', site => site.editTask('quality/evidence/requirements/fixture-requirements-denominator.md', text => text.replace('intent_scheme_version: 2026-12-15.v1', 'intent_scheme_version: 2026-12-14.v1')), 'S6'],
-      ['budget-no-ref', site => { for (let index = 0; index < 120; index += 1) site.appendTask('quality/evidence/requirements/fixture-requirements-handoff.md', `- 预算填充行 ${index}`); }, 'S7'],
       ['both-missing-c07', site => {
         site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace('C-01–C-13', 'C-01–C-06、C-08–C-13'));
         site.editTask('quality/evidence/requirements/fixture-requirements-denominator.md', text => text.replace('C-01–C-13', 'C-01–C-06、C-08–C-13'));
@@ -342,6 +341,51 @@ describe('ORACLE-P29-IDENTITY 分母身份、13 条约束双向账与预算例�
         expect(joined(gaps), `${label} 必须点名 ${code}`).toContain(code);
       } finally { site.cleanup(); }
     }
+  });
+
+  const padLargeHandoff = site => {
+    for (let index = 1; index <= 22; index += 1) {
+      site.putTask(`quality/evidence/appendix/note-${String(index).padStart(2, '0')}.md`, `# 附录读数 ${index}\n\n逐条来源读数与意图锚点记录。\n`);
+    }
+    const appendix = ['## §9 附录与逐条读数'];
+    for (let index = 1; index <= 165; index += 1) {
+      const ref = index <= 22 ? ` \`quality/evidence/appendix/note-${String(index).padStart(2, '0')}.md\`` : '';
+      appendix.push(`- 第 ${index} 项来源与意图核对读数已归档，不删来源。${ref}`);
+    }
+    site.appendTask('quality/evidence/requirements/fixture-requirements-handoff.md', appendix.join('\n'));
+  };
+
+  test('a 250-line handoff referencing 22 evidence files without budget_exception_ref passes', () => {
+    const site = makeGoodSite();
+    try {
+      padLargeHandoff(site);
+      const text = site.readTask('quality/evidence/requirements/fixture-requirements-handoff.md');
+      expect(text.split('\n').length).toBeGreaterThanOrEqual(250);
+      expect(text).not.toContain('budget_exception_ref');
+      expect(gate(site), '250 行、22 个证据文件、无预算例外的交接包必须退 0').toEqual([]);
+      const model = reader.requirementsGateEvidence({ taskPath: site.task, materialRoot: site.materials });
+      expect(model.handoff.head.budget_exception_ref).toBeUndefined();
+    } finally { site.cleanup(); }
+  });
+
+  test('omitting one original requirement from §4 or from the denominator is still rejected', () => {
+    const missingSlice = makeGoodSite();
+    try {
+      padLargeHandoff(missingSlice);
+      missingSlice.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace('| 42 | 夹具需求 42 | quality/evidence/raw-requirements/words.md#L42 | — |\n', ''));
+      const gaps = joined(gate(missingSlice));
+      expect(gaps, '250 行交接包漏一条 §4 需求仍按动作 7 拒绝').toContain('闸动作 7');
+      expect(gaps).toContain('42');
+    } finally { missingSlice.cleanup(); }
+
+    const missingDenominator = makeGoodSite();
+    try {
+      padLargeHandoff(missingDenominator);
+      missingDenominator.editTask('quality/evidence/requirements/fixture-requirements-denominator.md', text => text.replace('| INT-SRC-01-042 | 逐字意图 42 |\n', ''));
+      const gaps = joined(gate(missingDenominator));
+      expect(gaps, '250 行交接包漏一条分母 INT 仍按动作 7 拒绝').toContain('闸动作 7');
+      expect(gaps).toContain('41');
+    } finally { missingDenominator.cleanup(); }
   });
 
   test('N/M/K drift, a 4-row packet with self-consistent numbers and an M mismatch are red', () => {
@@ -380,16 +424,19 @@ describe('ORACLE-P29-IDENTITY 分母身份、13 条约束双向账与预算例�
     } finally { mismatch.cleanup(); }
   });
 
-  test('a 201-line packet with a readable budget_exception_ref passes and C ranges expand to 13 keys', () => {
+  test('a 250-line packet without budget_exception_ref passes and historical refs stay read-only metadata', () => {
     const site = makeGoodSite();
     try {
-      for (let index = 0; index < 120; index += 1) site.appendTask('quality/evidence/requirements/fixture-requirements-handoff.md', `- 预算填充行 ${index}`);
-      site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace('- status: active', '- status: active\n- budget_exception_ref: quality/evidence/budget-approval.md'));
+      padLargeHandoff(site);
+      expect(site.readTask('quality/evidence/requirements/fixture-requirements-handoff.md').split('\n').length).toBeGreaterThanOrEqual(250);
+      expect(gate(site), '无 budget_exception_ref 的 250 行交接包必须退 0').toEqual([]);
+      // 历史 budget_exception_ref 只读进 head，不核可读性、不作放行条件。
+      site.editTask('quality/evidence/requirements/fixture-requirements-handoff.md', text => text.replace('- status: active', '- status: active\n- budget_exception_ref: quality/evidence/historical-moved-approval.md'));
       site.editTask('quality/evidence/requirements/fixture-requirements-coverage-check.md', text =>
-        text.replace('| S7 预算超限 | 未命中 | 夹具读数 |', '| S7 预算超限 | 命中，已处置：`quality/evidence/budget-approval.md` | 用户已批准 |'));
-      expect(site.readTask('quality/evidence/requirements/fixture-requirements-handoff.md').split('\n').length).toBeGreaterThan(200);
-      expect(gate(site), '带可读例外 ref 的 201 行交接包必须退 0').toEqual([]);
+        text.replace('| S7 预算超限 | 未命中 | 夹具读数 |', '| S7 预算超限 | 命中，已处置：`quality/evidence/historical-moved-approval.md` | 历史批准记录 |'));
+      expect(gate(site), '历史 budget_exception_ref 指向已移动文件也不触发 S7 预算闸').toEqual([]);
       const model = reader.requirementsGateEvidence({ taskPath: site.task, materialRoot: site.materials });
+      expect(model.handoff.head.budget_exception_ref).toBe('quality/evidence/historical-moved-approval.md');
       expect(model.constraintSource.keys).toHaveLength(13);
       expect(model.constraintSource.keys[0]).toBe('C-01');
       expect(model.constraintSource.keys[12]).toBe('C-13');
@@ -552,7 +599,7 @@ describe('ORACLE-P29-COVERAGE 17 行、S1–S8 机器读与四类假动作', () 
         for (let index = 5; index <= 8; index += 1) text = text.replace(new RegExp(`\\| S${index}[^\\n]*\\n`), '');
         return text;
       }), 'S8'],
-      ['s7-no-ref', site => site.editTask('quality/evidence/requirements/fixture-requirements-coverage-check.md', text => text.replace('| S7 预算超限 | 未命中 | 夹具读数 |', '| S7 预算超限 | 部分命中，已报告 | 夹具读数 |')), 'S7'],
+      ['s7-unparseable', site => site.editTask('quality/evidence/requirements/fixture-requirements-coverage-check.md', text => text.replace('| S7 预算超限 | 未命中 | 夹具读数 |', '| S7 预算超限 | 部分命中，已报告 | 夹具读数 |')), 'S7'],
       ['s1-hit-with-ref', site => site.editTask('quality/evidence/requirements/fixture-requirements-coverage-check.md', text => text.replace('| S1 等数量替换 | 未命中 | 夹具读数 |', '| S1 等数量替换 | 命中，已停：S1 | 随手写的 ref |')), 'S1'],
     ];
     for (const [label, mutate, expected] of cases) {

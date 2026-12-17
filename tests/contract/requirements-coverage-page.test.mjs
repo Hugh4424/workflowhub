@@ -1,7 +1,7 @@
 // ORACLE-REQ-003 — P5/T003. Phase card: specs/clean-architecture-new-feature-default-20261210/phases/P5-requirements-discovery.md
 // Judge role id: p5-coverage-judge, plus p5-page-reader for the one-page read-back.
 // Contract only: it proves clause 1 asks the coverage question, the 17 report rows are judged
-// one by one (not by count), the four over-limit/missing groups stop, and an independent reader
+// one by one (not by count), missing rows stop, and an independent reader
 // can repeat the one-page view. The fixture judge and reader below are test-only restatements.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +9,9 @@ import { describe, test, expect } from 'vitest';
 
 const read = path => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8');
 const breakdown = read('skills/task-breakdown/SKILL.md');
-const decisionSkill = read('workflows/make-decision/SKILL.md');
+const steps = JSON.parse(read('workflows/make-decision/steps.json'));
+const methodRef = steps.common_steps.find(item => item.common_id === 'requirements-discovery-gate').section;
+const gateSource = read(methodRef.split('#')[0]);
 
 const clause = (text, title) => {
   const lines = text.split('\n');
@@ -24,12 +26,14 @@ const clause = (text, title) => {
 const clause1 = clause(breakdown, '第 1 条 问题陈述');
 
 const gateSection = (() => {
-  const lines = decisionSkill.split('\n');
+  const lines = gateSource.split('\n');
   const start = lines.findIndex(line => line.includes('<a id="requirements-discovery-gate"></a>'));
   if (start < 0) return '';
+  const level = /^(#{1,6})\s/.exec(lines[start])?.[1].length ?? 3;
   let end = lines.length;
   for (let index = start + 1; index < lines.length; index += 1) {
-    if (/^#{2,3} /.test(lines[index])) { end = index; break; }
+    const heading = /^(#{1,6})\s/.exec(lines[index]);
+    if (heading && heading[1].length <= level) { end = index; break; }
     if (/^\d+\. <a id="[^"]+"><\/a>/.test(lines[index])) { end = index; break; }
   }
   return lines.slice(start, end).join('\n');
@@ -52,10 +56,9 @@ const reportRows = ({ dropTopic = null, patch = null } = {}) => {
 
 const rootCause = () => [{ item: '上一轮分母只接 1/20 条', ref: 'root-cause.md:4', owner: 'lead', date: '2026-12-10' }];
 
-// Test-only restatement: the 17 rows are judged by identity; S7 is the budget stop, S8 a row
-// without basis. A missing row is a named stop that points at the missing topic.
-const judgeReport = ({ rows, lines = 120, files = 12, bytes = 40000, rootCause: ledger = rootCause(), sample = [] }) => {
-  if (lines > 200 || files > 20 || bytes > 80 * 1024) return 'S7';
+// Test-only restatement: the 17 rows are judged by identity; S8 a row without basis.
+// Read-back volume is observational only. A missing row is a named stop that points at the missing topic.
+const judgeReport = ({ rows, rootCause: ledger = rootCause(), sample = [] }) => {
   if (!rows.some(row => row.topic.includes('L28'))) return 'MISSING-ROW:L28';
   const present = new Set(rows.map(row => row.topic));
   for (const topic of TOPICS) if (!present.has(topic)) return `MISSING-ROW:${topic}`;
@@ -129,8 +132,8 @@ describe('ORACLE-REQ-003 clause 1 asks the coverage question before it can pass'
     expect(gateSection).toContain('原始需求、意图、覆盖、未覆盖/排除、下一步');
     expect(gateSection).toContain('无遗漏、无排除');
     expect(gateSection).toContain('独立读者');
-    expect(gateSection).toContain('p5-page-reader');
-    expect(gateSection).toContain('p5-coverage-judge');
+    expect(gateSection).toContain('未参与写卡与实现的独立判者');
+    expect(gateSection).toContain('报告覆盖及一页复读');
   });
 });
 
@@ -168,18 +171,12 @@ describe('ORACLE-REQ-003 the 17 rows are judged one by one', () => {
   });
 });
 
-describe('ORACLE-REQ-003 over-budget and missing-row groups stop', () => {
-  for (const [label, input] of [
-    ['201 行', { lines: 201 }],
-    ['21 个文件', { files: 21 }],
-    ['81KB', { bytes: 81 * 1024 }],
-  ]) {
-    test(`${label} stops as S7 and the budget is reported to the user, not passed silently`, () => {
-      expect(judgeReport({ rows: reportRows(), ...input })).toBe('S7');
-      expect(gateSection).toContain('报告用户');
-      expect(gateSection).toContain('不静默通过');
-    });
-  }
+describe('ORACLE-REQ-003 read-back volume is observational while missing rows stop', () => {
+  test('the canonical gate allows >200 lines, >20 files and >80KB without deleting sources', () => {
+    expect(judgeReport({ rows: reportRows() })).toBeNull();
+    expect(gateSection).toContain('超过 200 行、20 个文件或 80KB');
+    expect(gateSection).toContain('不删来源');
+  });
 
   test('a missing report row is a named stop, never a count that still adds up', () => {
     const rows = reportRows({ dropTopic: 'L28' });

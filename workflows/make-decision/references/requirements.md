@@ -21,7 +21,7 @@
 | 3 | 歧义登记与可查先查 | 发现者 | 交接包 §5 歧义表：Q1 等编号、问题、谁能答、已查命令与读数、状态 | 能查未查：退回本动作补查。只有用户能答：转动作 4，不自答 |
 | 4 | 只问用户能答的 | 主会话（talk-with-zhipeng） | `quality/evidence/decision-log-refs/talk/<task>-requirements.md` 的 U 答复、原 ref 与 sha256 | 未答：保持待答，停依赖该答复的路径，不补假设 |
 | 5 | 用户确认真实范围 | 用户 | 交接包 §3 的范围答复与 `quality/evidence/decision-log-refs/talk/<task>-requirements.md` 的 `S-` 条目、ref 与 sha256 | 未确认：交接包保持 draft，不交拆包 |
-| 6 | 交接包草案 | 发现者（不是分母记录者） | `quality/evidence/requirements/<task>-requirements-handoff.md`（正文 ≤200 行，`status: draft/active/voided`） | 八类内容缺任一类或超预算：不转 active，停在闸 |
+| 6 | 交接包草案 | 发现者（不是分母记录者） | `quality/evidence/requirements/<task>-requirements-handoff.md`（`status: draft/active/voided`） | 八类内容缺任一类：不转 active，停在闸 |
 | 7 | 独立分母 | 独立分母记录者（未写包、不读包结论） | `quality/evidence/requirements/<task>-denominator.md`：独立枚举的来源/意图集合、内容类锚点、同版摘要 | 不可用或与包同源：记 `unavailable`＋owner。拆包第 0 条一律不开工，登记不是放行 |
 | 8 | 比对与覆盖 | 独立覆盖核对者 | `quality/evidence/requirements/<task>-coverage-check.md`：双输入路径与 sha256、差集、S1–S8 结论 | 命中任一 S 项：停并点名，退回动作 1/4/5/6/7 对应 owner |
 
@@ -37,27 +37,21 @@
 每个存在的根记 `find <根> -type f | sort | shasum -a 256` 的摘要。
 枚举时排除本次新产的三份文件（`<task>-requirements-handoff.md`、`<task>-denominator.md`、`<task>-coverage-check.md`），不把输出当来源、不形成自指。
 
-### 五个检查点与预算
+### 五个检查点
 
 五个检查点：来源清单、调研、歧义、用户答复与范围、交接包与分母。
 每个检查点写状态、已用分钟、本段用户问答轮次、外部调用次数、图查询次数与放行/停手结论。
 记录位置是 decision-log 里节标题逐字写 `需求发现与交接` 的那一节（检查器按标题等于锚点或以锚点加标点开头匹配。
 照抄本节标题「需求发现与交接闸…」会判未留痕）。
-复杂与规划：120 分钟、3 轮用户问答、12 次外部调用、3 次图查询。
-普通：90 分钟、3 轮、8 次、2 次。
-小改动（轻档）：30 分钟、1 轮、0 次外部、1 次图查询。
 计时起点是闸的第一个动作。
 外部调用按每次检索或抓取计，图查询按每条查询命令计，轮次按每个用户问答批次计。
-超预算是停手报告点：交接包不转 active，列未知、影响、owner，交用户书面决定继续或调范围。
-`budget_exception_ref` 记该决定，动作 6 核当前获批预算后才继续。
-不静默通过，也不靠删内容换预算。
+已用分钟、问答轮次、外部调用与图查询只作观察读数如实记录，不设硬配额，永不因超预算停手、不挡交接包转 active 或阶段收口，也不靠删内容换预算。
 程序判定依据见 `src/requirements-gate/domain/`。
-`budget_exception_ref` 必须是任务根内可打开的原件。
-正文 >200 行而该 ref 缺失或不可读时，S7 具名停，不因「已报告」放行。
 
 ### 交接包八类内容
 
-交接包 `quality/evidence/requirements/<task>-requirements-handoff.md` 正文 ≤200 行，头写 `producer_id`、`read_denominator: no`、`scope_answer_ref`、`scope_answer_sha256`、`intent_scheme_version`、`status`。
+交接包 `quality/evidence/requirements/<task>-requirements-handoff.md` 头写 `producer_id`、`read_denominator: no`、`scope_answer_ref`、`scope_answer_sha256`、`intent_scheme_version`、`status`。
+长交接包、审查包与分析产物可以分段落盘并从最后已写一节续写，不要求一条消息写完，也不因 token 上限停闸。
 八类内容：① 全部用户原话（按组、带 ref 与 sha256）。
 ② 全部有用调研结论（内部/外部、原件 ref、适用条件、被排除原因）。
 ③ 全部已确认决定与答复（U/S、原话、ref、时点、范围/非目标/风险接受）。
@@ -126,15 +120,14 @@ PRD/任务卡每条编号需求 1 条。
 - **S5 包与分母同源**：`producer_id` 相同，或分母 `read_packet_conclusions` 不是 no。
 - **S6 版本过期**：来源出现语义变化（原话/决定/范围/验收）后，来源 sha256、枚举根摘要、范围答复 sha256 或 `intent_scheme_version` 与当前字节不一致。
 纯空白或排版改动只按新字节重记摘要并写 `rebaseline_ref`，不判 S6、不作废旧交接。
-- **S7 预算超限**：正文 >200 行，或回读 >20 个文件，或回读总计 >80KB，或时间/轮次/外部调用/图查询超出获批预算。
+- **S7 预算超限（已退役，只作观察）**：不再作为停点；覆盖表保留 S7 行写 `未命中`，历史 `命中，已处置：<ref>` 仅作只读事实保留。
 - **S8 内容类、报告行或根因账处置无有效依据**：排除理由没有决定 ref/报告行号，证据格不是可打开路径，处置只有单词没有 ref 或 owner＋日期。
 
 命中任一 S 项：停并点名 S 编号与缺哪条/哪版，退回动作 1/4/5/6/7 对应 owner。
 不把停点当放行。
 程序判定依据见 `src/requirements-gate/domain/`。
-`coverage-check.md` 的 S1–S8 每行结论只接受两种词——`未命中`，或 `命中，已停：<S 编号>`（S1–S6、S8）。
+`coverage-check.md` 的 S1–S8 每行结论只接受两种词——`未命中`，或 `命中，已停：<S 编号>`（S7 历史旧件的 `命中，已处置：<ref>` 仍可解析）。
 S3 的差集写进差异清单一节，不作为结论词。
-只有 S7 可写 `命中，已处置：<budget_exception_ref>`，且该 ref 必须可打开。
 「部分命中」「已报告」「命中并随手写一个 ref」都不是可解析结论，按对应 S 编号停。
 交接包仍是 active 时写「命中，已停」也算未停。
 
@@ -146,8 +139,8 @@ S3 的差集写进差异清单一节，不作为结论词。
 
 ### 读回预算
 
-交接包正文 ≤200 行，随指针必需回读 ≤20 个文件且合计 ≤80KB，按 `wc -c` 求和。
-超限先内联必要行、去重复指针，不删来源，仍超预算按 S7 停并报告。
+交接包行数、随指针必需回读的文件数与字节数（按 `wc -c` 求和）只作观察事实记录，不设硬上限，不按 S7 停闸。
+超过 200 行、20 个文件或 80KB 的交接包与回读材料同样放行，前提是来源完整保留、不删来源、不改意图；为便于阅读可先内联必要行、去重复指针。
 交付物与后继产物只作导航时不计入必需回读。
 
 ### 报告覆盖、根因账与一页展示
@@ -176,6 +169,6 @@ S3 的差集写进差异清单一节，不作为结论词。
 ### 轻档简写
 
 小改动档只要求来源清单、歧义、范围答复、需求全集与 N=M+K 覆盖；固定 17 行报告表与 13 条 C 集合双向账不判，只有交接包显式声明 `constraint_source` 时才判 C 集合。
-八个动作的其余内容、八类内容与独立分母仍保留；S5–S7 的分母身份、版本与预算照判。
+八个动作的其余内容、八类内容、独立分母与 S1–S8 覆盖行逐项核对仍保留；S1–S6 的分母身份与版本照判，不判 S7 预算停点。
 每类一到两句，可省举例。
 适用类给真实证据，不适用类仍须给理由与可打开的原件。
