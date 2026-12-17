@@ -296,11 +296,21 @@ function packetManifestEntry(entry) {
 
 function defaultAttachmentRoot(taskDir, hostConfigPath, trustedConfig) {
   if (typeof trustedConfig?.attachmentRoot === "string" && trustedConfig.attachmentRoot !== "") return trustedConfig.attachmentRoot;
+  let raw;
   try {
-    const host = JSON.parse(readFileSync(workflowHubConfigPath(hostConfigPath), "utf8"));
-    const root = host?.third_review?.attachment_root;
-    if (typeof root === "string" && root.trim() !== "") return resolveFrom(taskDir, root);
-  } catch { /* unreadable host config is reported by the hetero runner */ }
+    raw = readFileSync(workflowHubConfigPath(hostConfigPath), "utf8");
+  } catch (error) {
+    if (error?.code === "ENOENT") return taskDir;
+    throw Object.assign(new Error(`host config is not readable: ${error.message}`), { code: "HETERO_INPUT_INVALID" });
+  }
+  let host;
+  try {
+    host = JSON.parse(raw);
+  } catch (error) {
+    throw Object.assign(new Error(`host config is not valid JSON: ${error.message}`), { code: "HETERO_INPUT_INVALID" });
+  }
+  const root = host?.third_review?.attachment_root;
+  if (typeof root === "string" && root.trim() !== "") return resolveFrom(taskDir, root);
   return taskDir;
 }
 
@@ -1304,8 +1314,7 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
         material_id: recorded.request_binding.material_id ?? recorded.request_binding.material_manifest.material_id,
       };
     } else if (!heteroInputMissing && point.face === "document") {
-      materialManifest = loadDocumentPacketManifest(request.hetero, taskDir, defaultAttachmentRoot(taskDir, hostConfigPath, trustedConfig))
-        ?? fallbackMaterialManifest(request.materials);
+      materialManifest = loadDocumentPacketManifest(request.hetero, taskDir, defaultAttachmentRoot(taskDir, hostConfigPath, trustedConfig));
     }
     if (materialManifest !== null || heteroInputMissing) writeBrief();
     hetero = recorded ?? (heteroInputMissing
@@ -1320,7 +1329,7 @@ export async function dispatchReview(request, { taskDir = process.cwd(), cwd = p
   } catch (error) {
     hetero = { status: "unavailable", ok: false, originals: [], providers: [], error: error?.message ?? String(error), code: error?.code ?? "HETERO_FAILED" };
   }
-  if (materialManifest === null && !heteroInputMissing) materialManifest = fallbackMaterialManifest(request.materials);
+  if (materialManifest === null && !heteroInputMissing && typeof runHetero === "function") materialManifest = fallbackMaterialManifest(request.materials);
   if (materialManifest !== null) writeBrief();
   if (!hetero || typeof hetero !== "object" || typeof hetero.status !== "string") {
     hetero = { status: "incomplete", ok: false, originals: [], providers: [], error: "heterologous runner returned no status" };

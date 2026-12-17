@@ -1604,8 +1604,6 @@ function assertExecutionFilesS0Binding({ materials, source, request }) {
     }
     return true;
   };
-  // The captured change set is the only source of truth. A caller's
-  // changed_files list is checked against it with exact repository identity, never merged into it.
   const changed = new Set(changedPaths);
   if (changed.size === 0) fail("current review change set is empty; S0 cannot be reconciled");
   if (Array.isArray(materials?.changed_files)) {

@@ -499,7 +499,6 @@ describe("ORACLE-PREP-003 调用点逐项", () => {
       expect(self, `本文必须给 ${file} 一个用例名`).toContain(file);
     }
     // 生产面仍然 8 处：清单变化时本断言红，提醒重核影响面而不是沿用写死的数字。
-    // skills/legacy/ 是转正前只读归档，不计入现役生产调用点。
     const production = execFileSync("git", ["grep", "-n", "validatePostPhaseContract(", "--", "*.mjs", ":!tests/", ":!specs/", ":!skills/legacy/"],
       { cwd: ROOT, env: cleanEnv(), encoding: "utf8" }).trim().split("\n").filter(Boolean)
       .filter((line) => !/export function validatePostPhaseContract\(/.test(line));

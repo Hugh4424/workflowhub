@@ -151,7 +151,6 @@ describe("Task 2: same-source brief and heterologous reviewer share one frozen m
     expect(saved.request_binding.material_id).toBe(packet.materialId);
     expect(saved.request_binding.material_manifest.files).toEqual(packet.deliveryManifest.filter((entry) => entry.path !== "manifest.json"));
 
-    // Closing call reuses the recorded manifest identity without rerunning hetero.
     const closing = await dispatchReview({
       review_point: "detail",
       materials: { decision_log: "D-1: 同源与异源读取同一份 packet manifest" },
@@ -350,6 +349,64 @@ describe("Task 2: same-source brief and heterologous reviewer share one frozen m
     expect(result.missing).toEqual(["same_source"]);
     expect(existsSync(join(outDir, "same-source-brief.md"))).toBe(true);
   });
+
+  it("rejects tampered packet bytes and escaping manifest paths before spawning the provider", async () => {
+    const taskDir = tempDir();
+    const outDir = join(taskDir, "out");
+    const packetDir = join(taskDir, "packets");
+    mkdirSync(packetDir);
+    writeFile(packetDir, "body.md", "frozen body\n");
+    const manifestPath = writeFile(packetDir, "manifest.json", JSON.stringify({
+      files: [{ path: "body.md", bytes: 13, sha256: sha256(Buffer.from("frozen body\n")) }],
+    }));
+    writeFile(taskDir, "packet/request.json", JSON.stringify({ version: 4, prompt: "review" }));
+    writeFile(taskDir, "quality/reviews/same.md", "同源回件\n");
+    let spawned = false;
+    const runHetero = async () => { spawned = true; return { status: "available", ok: true, providers: [], originals: [] }; };
+    const sameSource = { result_refs: ["quality/reviews/same.md"] };
+
+    writeFile(packetDir, "body.md", "tampered body\n");
+    const tampered = await dispatchReview({
+      review_point: "detail", materials: { decision_log: "D-1" }, same_source: sameSource,
+      hetero: { request: "packet/request.json", attachments: manifestPath },
+    }, { taskDir, outDir, runHetero });
+    expect(tampered.hetero.code).toBe("HETERO_INPUT_INVALID");
+    expect(spawned).toBe(false);
+
+    writeFile(packetDir, "body.md", "frozen body\n");
+    writeFile(packetDir, "manifest.json", JSON.stringify({
+      files: [{ path: "../escape.md", bytes: 1, sha256: "a".repeat(64) }],
+    }));
+    const escaping = await dispatchReview({
+      review_point: "detail", materials: { decision_log: "D-1" }, same_source: sameSource,
+      hetero: { request: "packet/request.json", attachments: manifestPath },
+    }, { taskDir, outDir, runHetero });
+    expect(escaping.hetero.code).toBe("HETERO_INPUT_INVALID");
+    expect(spawned).toBe(false);
+  });
+
+  it("does not fabricate a material_id when the real runner fails before building a packet", async () => {
+    const taskDir = tempDir();
+    const outDir = join(taskDir, "out");
+    writeFile(taskDir, "packet/request.json", JSON.stringify({ version: 4, prompt: "review" }));
+    writeFile(taskDir, "quality/reviews/same.md", "同源回件\n");
+    const brokerConfig = writeFile(taskDir, "broker.json", JSON.stringify({
+      tiers: [["kimi/pro"]], providers: { "kimi/pro": { enabled: true, command: process.execPath } },
+    }));
+    const result = await dispatchReview({
+      review_point: "detail", materials: { decision_log: "D-1" },
+      hetero: { request: "packet/request.json" },
+      same_source: { result_refs: ["quality/reviews/same.md"], brief: { goal: "g", boundary: "b", input_refs: "i", checkable_result: "c" } },
+    }, {
+      taskDir, outDir,
+      trustedConfig: { command: [join(taskDir, "missing-third-review")], config: brokerConfig, attachmentRoot: taskDir, whReview: { stages: { detail: { initial: ["kimi/pro"] } } } },
+    });
+    expect(result.status).toBe("blocked");
+    expect(result.hetero.status).toBe("unavailable");
+    expect(result.material_id).toBeUndefined();
+    expect(readFileSync(join(outDir, "same-source-brief.md"), "utf8")).not.toContain("material_id");
+    expect(JSON.parse(readFileSync(join(outDir, "hetero-result.json"), "utf8")).request_binding.material_id).toBeUndefined();
+  });
 });
 
 describe("Task 2: large non-diff bodies shard automatically instead of being rejected", () => {
@@ -419,6 +476,29 @@ describe("Task 2: large non-diff bodies shard automatically instead of being rej
     try {
       const index = expectCompleteShards(packet, "implementation_assessment", body);
       expect(index.shards.length).toBeGreaterThan(40);
+    } finally {
+      packet.dispose();
+    }
+  });
+
+  it("splits a >4 MiB single-line body without newlines into bounded shards", () => {
+    const packetRoot = tempDir();
+    const body = `prefix-${"x".repeat(BULK_CARRIER_LIMIT_BYTES + 300 * 1024)}-suffix`;
+    const packet = buildReviewMaterials({
+      attachmentRoot: packetRoot,
+      unit: "card",
+      materials: {
+        unit_material: body,
+        intent_translation: "R-1 -> 交付",
+        source_refs: "spec.md#R-1",
+        context_packet: "quality/evidence/context.json",
+        principle_check: "P-004 -> 不假绿",
+      },
+    });
+    try {
+      const index = expectCompleteShards(packet, "unit_material", body);
+      expect(index.shards.length).toBeGreaterThan(40);
+      expect(index.full_bytes).toBe(Buffer.byteLength(body));
     } finally {
       packet.dispose();
     }

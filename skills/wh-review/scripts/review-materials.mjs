@@ -27,8 +27,8 @@ export const SHARED_INTENT_FIRST = "第一句只判所属包意图兑现了没�
 export const SHARED_REVIEW_QUESTIONS = "共用十二问：1 意图兑现了没有 2 这一处要改什么 3 为什么必须改 4 边界在哪 5 怎么验 6 证据在哪 7 更小、更简单的做法与被否代价 8 藏了哪些没写出来的假设 9 是不是做复杂了 10 配套要改、迁、删什么 11 还有什么没定 12 规范合规（违反哪条产品原则、哪条代码规范、哪条边界）。";
 
 // P20/T003: the principle slot names a location, never the text. Copying the
-// fifteen principles into the packet would create a second authority and blow
-// the 307200-byte budget, so the value is one pointer plus one digest.
+// fifteen principles into the packet would create a second authority beyond the
+// 307200-byte inline threshold, so the value is one pointer plus one digest.
 export const PRINCIPLE_SOURCE_POINTER = "specs/Principles/README.md";
 export const PRINCIPLE_SOURCE_SHAPE = /^specs\/Principles\/README\.md#[^\s#][^\s]*\ssha256=[a-f0-9]{64}$/u;
 export const PRINCIPLE_SLOT_CONTRACT = "原则槽怎么读：principle_source 只装原则原文的位置（specs/Principles/README.md#<锚> sha256=<64 位小写十六进制>）；派发入口按它把命中的那一条正文切出来，作为 principle_text 材料随包送达——那是只读切片，正本就是 specs/Principles/，不回写。第 12 问第①件直接引切片里那一条的编号与原句，不要再打开 README：本包读不到包外文件，包里出现 principle_text 就说明指针已校验通过。锚在 README 里不存在、组文件里切不出正文、sha256 对不上时，入口直接拒（PRINCIPLE_ANCHOR_NOT_FOUND／PRINCIPLE_BODY_NOT_FOUND／PRINCIPLE_SOURCE_DIGEST_MISMATCH），请求到不了你面前。切片缺失时将第 12 问的原则原文记为 unavailable；切片存在也不代表它适用于所有发现。principle_check 装作者按原文核对后的结论，三段齐：命中哪条原则（编号）→ 这条意图或设计为什么撞上它 → 怎么改或为什么不该改；它不是十五条的抄本，也不是审查者自己的判断。";
@@ -129,8 +129,7 @@ export function principleEntrySlice(groupText, subAnchor) {
   const block = lines.slice(start, end);
   // The slice is the citation unit, not the whole entry: the row label, the one
   // falsifiable sentence, and 什么算违反. 旧错原件 and 为什么 stay in the
-  // authority — the reviewer quotes a rule and its violation test, not the
-  // case history, and the packet budget only has ~200 bytes of headroom.
+  // authority; the reviewer quotes a rule and its violation test, not the case history.
   let sentence = null;
   for (let index = 1; index < block.length; index++) {
     const line = block[index].trim();
@@ -309,13 +308,14 @@ const WHOLE_SPEC_SECTIONS = Object.freeze([
   "## Appendix B — 需求与编号对照",
 ]);
 
-// A package spec-delta may legitimately quote one template heading; pasting the
-// whole-document frame (title + several whole-document sections) is a substitution.
+const WHOLE_SPEC_WITH_TITLE_MIN_SECTIONS = 3;
+const WHOLE_SPEC_FRAME_MIN_SECTIONS = 5;
+
 export function assertSpecIncrementNotWholeSpec(value) {
   if (typeof value !== "string") return;
   const lines = new Set(value.split(/\r?\n/u).map((line) => line.trim()));
   const matched = WHOLE_SPEC_SECTIONS.filter((heading) => lines.has(heading));
-  if ((WHOLE_SPEC_TITLE.test(value) && matched.length >= 3) || matched.length >= 5) {
+  if ((WHOLE_SPEC_TITLE.test(value) && matched.length >= WHOLE_SPEC_WITH_TITLE_MIN_SECTIONS) || matched.length >= WHOLE_SPEC_FRAME_MIN_SECTIONS) {
     throw Object.assign(new Error(`MATERIAL_FORBIDDEN: unit_material.spec_increment carries the whole spec.md skeleton (${matched.length} whole-document sections); supply only this package's spec-delta (FR/AC/Appendix A slice), never a pasted spec.md`), { code: "MATERIAL_FORBIDDEN" });
   }
 }

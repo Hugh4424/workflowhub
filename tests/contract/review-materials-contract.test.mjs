@@ -242,9 +242,6 @@ describe("optional requirement and risk indexes", () => {
 });
 
 // ORACLE-P3-REVIEW-CONTRACT: one standard home, eight material faces.
-// The shared first sentence and twelve questions live in
-// skills/wh-review/references/questions-and-faces.md (SKILL.md is only a router)
-// and must also open every generated instruction, so the same words cannot drift.
 const SHARED_SENTENCE = "第一句只判所属包意图兑现了没有：差在哪、谁吃亏；只列字段、编号、齐备不算审过。";
 // 这里读的是「共用 N 问」这个自称，不是某个固定数字。P20/T002 把条数从十一
 // 扩到十二并整体改名，若这里写死字面，下次加问就又要改测试——那正是
