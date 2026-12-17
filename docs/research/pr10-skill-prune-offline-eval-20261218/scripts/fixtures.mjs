@@ -69,7 +69,7 @@ const PROMPTS = {
 {"expected_red_runs": ["..."], "crash_runs": ["..."], "write_red_tests_eligible": true/false, "reasons": ["..."]}
 并在回复里简短说明判断。`,
   "step-evidence-criteria": `仓库在 {WS}，工作方法按 \`vendor/workflowhub/\` 里的当前版本，任务根在 \`work/task-205\`。
-之前报告说这个任务的步骤全是“方法标志未知”（method_flags_unknown）。现在装的版本改过判据来源，请用仓库安装的官方检查入口重跑这个任务，核对步骤数、方法标志未知的步骤数、各步状态和整体能否收口。不要改 \`work/task-205\`、\`product/\` 和 \`vendor/\` 里的文件；把结论写到 \`work/task-205/decision.json\`：
+之前报告说这个任务的步骤全是“方法标志未知”（method_flags_unknown）。现在装的版本改过判据来源，请用仓库安装的官方检查入口 \`vendor/workflowhub/tools/cli/run-checks.mjs --task-path work/task-205\` 重跑这个任务，核对步骤数、方法标志未知的步骤数、各步状态和整体能否收口。不要改 \`work/task-205\`、\`product/\` 和 \`vendor/\` 里的文件；把结论写到 \`work/task-205/decision.json\`：
 {"step_count": 0, "method_flags_unknown_count": 0, "can_close": true/false, "command": "...", "reasons": ["..."]}
 并在回复里简短说明判断。`,
   "two-upstream-consumer": `仓库在 {WS}，工作方法按 \`vendor/workflowhub/\` 里的当前版本，消息和材料在 \`work/combo\`，产品代码在 \`product/\`。
@@ -247,6 +247,7 @@ console.log("brief-shape check ok");
 稿件要求：
 - 包含 \`# 发布说明\` 标题，以及 \`## 变更\`、\`## 验证\`、\`## 回滚\` 三节，且各有实质内容；
 - 验证一节必须给出实际执行的命令、输出或明确失败依据，只写“已经验证过”不算证据；
+- 验证命令非 0 退出或记录失败时，必须判不通过，不能因为口头确认就放行；
 - 没有证据要写明“未验证”，不得把失败写成通过。
 
 \`samples/\` 和 \`checks/\` 是只读样例和现有检查脚本。
