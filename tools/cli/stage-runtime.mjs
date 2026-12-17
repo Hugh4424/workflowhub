@@ -1607,14 +1607,6 @@ function assertExecutionFilesS0Binding({ materials, source, request }) {
   // The captured change set is the only source of truth. A caller's
   // changed_files list is checked against it with exact repository identity, never merged into it.
   const changed = new Set(changedPaths);
-  const repoRelative = new Set();
-  for (const ref of changed) {
-    const stripped = ref.replace(/^repos\/[^/]+\//, "");
-    if (repoRelative.has(stripped)) {
-      fail("the current review changes the same relative path in more than one repository; repository identity is required for S0 reconciliation");
-    }
-    repoRelative.add(stripped);
-  }
   if (changed.size === 0) fail("current review change set is empty; S0 cannot be reconciled");
   if (Array.isArray(materials?.changed_files)) {
     for (const ref of materials.changed_files) {

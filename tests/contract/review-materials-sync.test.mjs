@@ -670,4 +670,81 @@ describe("Task 2: delivery_surface decycling and cross-repository S0 integrity",
     expect(deletedCaught?.code).toBe("MATERIAL_INCOMPLETE");
     expect(deletedCaught?.message).toMatch(/deleted_files lists a file that still exists/);
   });
+
+  it("accepts same-named modified files in two repositories when S0 binds each repos/<id>/ path", () => {
+    const root = tempDir();
+    const env = { ...process.env };
+    for (const key of Object.keys(env)) if (key.startsWith("GIT_")) delete env[key];
+    const git = (cwd, ...args) => execFileSync("git", args, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+    const makeRepo = (id) => {
+      const dir = join(root, id);
+      mkdirSync(dir);
+      git(dir, "init", "-q", "-b", "main");
+      git(dir, "config", "user.name", "task2 fixture");
+      git(dir, "config", "user.email", "task2@example.invalid");
+      git(dir, "config", "commit.gpgsign", "false");
+      writeFile(dir, "src/shared.mjs", `export const value = "${id}-v1";\n`);
+      git(dir, "add", ".");
+      git(dir, "commit", "-qm", "baseline");
+      const head = git(dir, "rev-parse", "HEAD");
+      const bytes = Buffer.from(`export const value = "${id}-v2";\n`);
+      writeFile(dir, "src/shared.mjs", bytes);
+      return { id, dir, head, bytes };
+    };
+    const wh = makeRepo("wh");
+    const pb = makeRepo("pb");
+    const attachmentRoot = join(root, "attachments");
+    const taskDir = join(root, "task");
+    mkdirSync(attachmentRoot);
+    mkdirSync(join(taskDir, "quality/evidence"), { recursive: true });
+    const paths = ["src/shared.mjs"];
+    const scope = {
+      taskId: "t-cross-both",
+      primaryRoot: wh.dir,
+      repositories: [
+        { id: "wh", sourceRoot: wh.dir, targetRepoRoot: wh.dir, baseCommit: wh.head, expectedHead: wh.head, expectedBranch: "main", paths },
+        { id: "pb", sourceRoot: pb.dir, targetRepoRoot: pb.dir, baseCommit: pb.head, expectedHead: pb.head, expectedBranch: "main", paths },
+      ],
+      evidenceFiles: [],
+      authorizationSource: { confirmationRef: "fixture", materialRefs: [] },
+    };
+    const s0 = {
+      head_commit: wh.head,
+      base_commit: wh.head,
+      repositories: {
+        wh: { head_commit: wh.head, base_commit: wh.head },
+        pb: { head_commit: pb.head, base_commit: pb.head },
+      },
+      files: ["repos/wh/src/shared.mjs", "repos/pb/src/shared.mjs"],
+      file_sha256: {
+        "repos/wh/src/shared.mjs": sha256(wh.bytes),
+        "repos/pb/src/shared.mjs": sha256(pb.bytes),
+      },
+    };
+    writeFile(taskDir, "quality/evidence/execution.json", JSON.stringify({ fixed_s0: s0 }));
+    const bundle = prepareTaskBoundBuildCodeReviewBundle({
+      manifest: { activation_cohort: "post" },
+      workspace: { worktreeRoot: wh.dir, targetRepoRoot: wh.dir, branch: "main", baselineCommit: wh.head },
+      task: { taskPath: taskDir, identity: { taskId: "t-cross-both" } },
+    }, {
+      stage: "build-code", review_scope: "terminal",
+      materials: {
+        changed_files: ["repos/wh/src/shared.mjs", "repos/pb/src/shared.mjs"],
+        acceptance_criteria: "AC-1: cross repo",
+        implementation_assessment: "both repos updated",
+        test_context: "owned test",
+        open_risks: "none",
+        execution_files: JSON.stringify({ fixed_s0: s0 }),
+      },
+    }, { loadConfig: () => ({ attachmentRoot }), reviewReadScope: scope });
+    try {
+      const source = JSON.parse(readFileSync(join(bundle.bundleRoot, "source.json"), "utf8"));
+      expect(source.repositories.map((repo) => repo.id)).toEqual(["wh", "pb"]);
+      const diff = readFileSync(join(bundle.bundleRoot, "changes.diff"), "utf8");
+      expect(diff).toContain("a/repos/wh/src/shared.mjs");
+      expect(diff).toContain("a/repos/pb/src/shared.mjs");
+    } finally {
+      bundle.dispose();
+    }
+  });
 });
