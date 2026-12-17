@@ -365,6 +365,18 @@ describe('phase-scoped skill read receipts', () => {
     assert.equal(f.stepOf(f.check('P1', [laterP1.receipt_ref])).state, 'completed');
   });
 
+  it('missing P1 receipt fails by name and never falls back to P2', () => {
+    const f = phaseReadFixture();
+    const p1 = f.read('P1', 'p1-read');
+    const p2 = f.read('P2', 'p2-read');
+    rmSync(p1.receipt_ref);
+    const missing = f.check('P1', [p1.receipt_ref, p2.receipt_ref]);
+    assert.notEqual(missing.status, 0);
+    assert.notEqual(f.stepOf(missing).state, 'completed');
+    assert.match(JSON.stringify(missing.report), /当前读取回执无效|ENOENT|不可读/u);
+    assert.equal(f.stepOf(f.check('P2', [p2.receipt_ref])).state, 'completed');
+  });
+
   it('skips an oversized >512KB capture of another Phase when checking P1, and fails closed without a visible Phase', () => {
     const f = phaseReadFixture();
     const p1 = f.read('P1', 'p1-read');
@@ -457,6 +469,17 @@ describe('phaseDispatchGaps pre-commit review/test receipts', () => {
       const run = f.close();
       assert.equal(run.status, 1);
       assert.ok(run.stderr.includes('DISPATCH_RECEIPT_INVALID'));
+    }
+  });
+
+  it('rejects a receipt without phase_id when closing out a named Phase', () => {
+    for (const role of ['dev', 'test', 'review']) {
+      const f = phaseDispatchFixture();
+      f.writeRole(role, { phaseId: null });
+      const run = f.close();
+      assert.equal(run.status, 1, `${role} without phase_id must not pass P1 closeout`);
+      assert.ok(run.stderr.includes('DISPATCH_RECEIPT_INVALID'));
+      assert.ok(run.stderr.includes(role));
     }
   });
 
