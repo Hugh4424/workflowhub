@@ -2558,15 +2558,11 @@ function validateSkillReadReceipt({ taskPath, receiptRef, stage: name, step: ste
 const COMMON_STEP_LEVELS = Object.freeze(['complex', 'small', 'normal', 'planning']);
 const REQUIREMENTS_GATE_COMMON_ID = 'requirements-discovery-gate';
 const REQUIREMENTS_GATE_EVIDENCE = 'decision-log.md#需求发现与交接';
-// P3：三路线共用的方案调研出口。它只在 make-decision 根表声明；各路挂第 3 步
-// 调研步，required=true 且无例外，且必须早于第 4 步拆包入口。
+// 方案调研出口挂在第 3 步且早于第 4 步拆包入口，required=true 且无例外。
 const SOLUTION_RESEARCH_COMMON_ID = 'solution-research-gate';
 const SOLUTION_RESEARCH_STEP_ID = 3;
 const BREAKDOWN_STEP_ID = 4;
-// 三路线首次派逐包作者的步骤：普通与小改动第 4 步、规划第 5 步。
-// 首次派包作者的步骤可以是多个真实入口：规划路线第 5 步 approve-outline 是
-// task-maker 的第一次实际内容调用，第 7 步是首个逐包调用；两处都要读同一张
-// 「第 4 步完成卡」，只守第 7 步会漏掉第一次作者派发。
+// 首次派包作者入口；规划第 5 步是 task-maker 首次内容调用，第 7 步是首个逐包调用。
 const DISPATCH_AUTHOR_STEPS = new Map([
   ['workflows/make-decision/flows/normal/steps.json', [4]],
   ['workflows/make-decision/flows/small/steps.json', [4]],
@@ -2592,7 +2588,8 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
       gaps: ['共用步骤声明面：common_steps 是空数组；声明面存在但没有条目，三路线继承结果未判定'] };
   }
   const flowKeys = rootManifest?.flows && typeof rootManifest.flows === 'object' ? Object.keys(rootManifest.flows) : [];
-  const supported = COMMON_STEP_LEVELS.filter(name => flowKeys.includes(name));
+  const supported = COMMON_STEP_LEVELS.filter(name => flowKeys.includes(name)
+    || (name === 'complex' && Array.isArray(rootManifest?.steps) && rootManifest.steps.length > 0));
   const merged = steps.map(step => ({
     ...step,
     completion_evidence: Array.isArray(step.completion_evidence)
@@ -2611,7 +2608,16 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
     const attach = entry.attach_to && typeof entry.attach_to === 'object' ? entry.attach_to : {};
     const excludes = Array.isArray(entry.excludes) ? entry.excludes : [];
     const evidence = entry.evidence && typeof entry.evidence === 'object' ? entry.evidence : null;
-    if (!evidence || typeof evidence.uri_or_path !== 'string' || !evidence.uri_or_path.trim()) {
+    const hasCloseoutRef = Object.prototype.hasOwnProperty.call(entry, 'closeout_handoff_ref');
+    const closeoutRef = hasCloseoutRef && entry.closeout_handoff_ref && typeof entry.closeout_handoff_ref === 'object'
+      && !Array.isArray(entry.closeout_handoff_ref) ? entry.closeout_handoff_ref : null;
+    if (hasCloseoutRef) {
+      if (!closeoutRef || typeof closeoutRef.kind !== 'string' || !closeoutRef.kind.trim()) {
+        gaps.push(`共用步骤 ${commonId} 的 closeout_handoff_ref 缺 kind；不静默补默认 kind`);
+      } else if (typeof closeoutRef.uri_or_path !== 'string' || !/^quality\/evidence\/p9\/[^/]+\.json$/.test(closeoutRef.uri_or_path)) {
+        gaps.push(`共用步骤 ${commonId} 的 closeout_handoff_ref 路径必须是 quality/evidence/p9/*.json`);
+      }
+    } else if (!evidence || typeof evidence.uri_or_path !== 'string' || !evidence.uri_or_path.trim()) {
       gaps.push(`共用步骤 ${commonId} 缺 evidence（步骤证据位）；没有证据位的共用项没有可判的留痕`);
     } else if (typeof evidence.kind !== 'string' || !evidence.kind.trim()) {
       gaps.push(`共用步骤 ${commonId} 的 evidence 缺 kind；证据条目形状必须与步骤表同形，不静默补默认 kind`);
@@ -2683,6 +2689,14 @@ export function resolveCommonSteps({ rootManifest = null, level = null, definiti
           gaps.push(`共用步骤 ${commonId}：${level} 档研究出口在第 ${mountedNumber} 步，但第 ${BREAKDOWN_STEP_ID} 步拆包入口排在其前或同位置；研究必须先于首次拆包`);
         }
       }
+    }
+    if (hasCloseoutRef) {
+      if (closeoutRef?.kind === 'handoff_pointer' && typeof closeoutRef.uri_or_path === 'string'
+          && /^quality\/evidence\/p9\/[^/]+\.json$/.test(closeoutRef.uri_or_path)) {
+        record.mounted = true;
+      }
+      entries.push(record);
+      continue;
     }
     if (evidence && typeof evidence.uri_or_path === 'string' && evidence.uri_or_path.trim()) {
       const duplicate = mounted.completion_evidence.some(item => item.kind === (evidence.kind ?? null)
@@ -3082,12 +3096,8 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   const explicitKinds = new Map();
   const gapOf = (kind, text) => { explicitKinds.set(text, kind); return text; };
   errors.push(...inputErrors);
-  // The authentic-original readers below (the final-chain producer) reject any
-  // symlinked path segment. A caller may pass the material root through a
-  // platform alias (macOS /tmp -> /private/tmp) or another symlink; canonicalize
-  // once here so the route declaration is read from the same real bytes instead
-  // of silently dropping a real selection into level-pending. Unknown/unreadable
-  // paths stay as-is so the existing named errors still fire.
+  // The final-chain producer rejects symlinked path segments; canonicalize once
+  // so platform aliases (macOS /tmp -> /private/tmp) read the same real bytes.
   const canonicalInputPath = value => {
     if (typeof value !== 'string' || !value) return value;
     try { return realpathSync(value); } catch { return value; }
@@ -3224,7 +3234,7 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
   const recommendationLevels = [...new Set(levelInfo.recommendations.map(item => item.level))];
   let levelValue = producerLevel?.value ?? null;
   let levelUnjudged = null;
-  let levelDisplay = '未读到级别事实，按完整材料检查';
+  let levelDisplay = '级别未取得，保持待决';
   if (choiceLevels.length > 1) {
     levelUnjudged = `级别与路线存在多个不同用户选择（${choiceLevels.join('、')}）；未判`;
     levelValue = null;
@@ -3366,8 +3376,8 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
       if (name === 'make-decision') {
         const rootManifest = source === 'workflows/make-decision/steps.json' ? manifest : readRootCommonManifest();
         if (!rootManifest) {
-          errors.push('读不到共用步骤声明面：workflows/make-decision/steps.json 不可读；四档继承结果未判定，不静默回落单档');
-          commonStepGaps.push('读不到共用步骤声明面：workflows/make-decision/steps.json 不可读；四档继承结果未判定，不静默回落单档');
+          errors.push('读不到共用步骤声明面：workflows/make-decision/steps.json 不可读；三路线继承结果未判定，不静默回落单档');
+          commonStepGaps.push('读不到共用步骤声明面：workflows/make-decision/steps.json 不可读；三路线继承结果未判定，不静默回落单档');
         } else {
           const resolution = resolveCommonSteps({ rootManifest, level: levelValue, definitions });
           for (const gap of resolution.gaps) { errors.push(gap); commonStepGaps.push(gap); }
@@ -3545,16 +3555,10 @@ export function runStageStepsCheck({ taskPath, materialRoot, repoRoot = reposito
         }
       }
     }
-    // P3 — 首次派包作者前的同一第 4 步完成卡。三路线的首个包作者步在 card 模式下
-    // 必须先看到本档研究出口的同版认可与成形的拆包产物；缺任一件就不给可派发卡，
-    // 主会话据同一张卡决定是否派发。
+    // 首次派包作者入口要求研究出口同版认可且拆包产物成形。
     const authorSteps = name === 'make-decision' ? DISPATCH_AUTHOR_STEPS.get(source) : null;
     if (card && Array.isArray(authorSteps) && selectedStep !== undefined && authorSteps.includes(selectedStep)) {
-      // P38 — planning's steps 5/7 are its first author dispatches. Judge the
-      // material root's ownership first, named against this step, so a wrong
-      // root is not reported under the research exit's「方案调研出口」prefix.
-      // Only the planning source changes; normal/small step 4 keeps the
-      // previous behavior and the research-exit messages keep their old text.
+      // P38 — planning 先核材料根归属，避免把根错误报在研究出口名下。
       const planningSource = source === 'workflows/make-decision/flows/planning/steps.json';
       const planningRootGap = planningSource && typeof materialRoot === 'string' && materialRoot
         ? materialRootOwnerGap({ taskPath, materialRoot, boundary: `第 ${selectedStep} 步` })

@@ -80,7 +80,6 @@ export function sectionBody(source, matcher) {
 const normalizeNo = value => /^(?:no|false|否)$/i.test(trimmed(value).replace(/[`*。；;]/g, ''));
 const normalizeVersion = value => trimmed(value).replace(/[`*_\s]/g, '');
 
-// 档位只认「用户选择」行；读不到保持待决，不默认复杂。
 // 小改动档只裁掉固定 17 行表与 13 条 C 约束双向账，其余动作照旧。
 export function levelFromSection(section) {
   const match = /^\s*-?\s*(?:\*\*)?(?:用户选择|真实用户选择|用户已确认级别|确认级别)(?:\*\*)?\s*[:：]\s*(轻档|小改动|单点小改动|普通|复杂|规划|small|normal|complex|planning)/m.exec(text(section));
@@ -352,7 +351,6 @@ export function judgeDenominatorIdentity(model, { small = false } = {}) {
 }
 
 // S8 的唯一一份判据：交接包与分母的 C 集合都必须等于权威清单展开后的集合。
-// 小改动档只在 `constraint_source` 显式存在时调用，普通/规划档始终调用。
 export function constraintSetGaps(model) {
   const gaps = [];
   const handoff = model?.handoff ?? {};
@@ -611,7 +609,6 @@ export function judgeIntentConfirmations(model) {
     }
   }
 
-  // 档位：用户选择行 + 下一行原 ref；问题里普通、小改动、规划三档必须列全。
   const level = model?.level ?? {};
   const levelSection = text(level.section ?? model?.decision?.levelSection);
   if (!levelSection) {
@@ -650,8 +647,6 @@ export function judgeIntentConfirmations(model) {
 }
 
 // 闸的全部内容判据；调用方负责去重与格式化。
-// 小改动档裁掉固定 17 行表与 13 条 C 集合双向账；C 集合仅在交接包显式
-// 声明 `constraint_source` 时仍判。档位读不到保持待决，不默认复杂。
 export function judgeRequirementsGateContent(model) {
   const small = levelFromSection(model?.decision?.levelSection) === 'small';
   const declaredConstraint = Boolean(trimmed(model?.handoff?.head?.constraint_source));

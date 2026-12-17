@@ -816,9 +816,8 @@ function closeoutStepOf(manifest) {
   const steps = Array.isArray(manifest?.steps) ? manifest.steps : [];
   return steps.find((step) => step?.step_slug === "closeout") ?? steps.at(-1) ?? null;
 }
-// Step manifests declare the pointer on the closeout step; make-decision's thin
-// route table declares it once in common_steps. Neither is read as an execution
-// receipt by the declared-evidence reader.
+// Step manifests declare closeout_handoff_ref on closeout; the thin route table
+// declares it in common_steps without adding it to step evidence.
 function handoffPointerEntry(manifest) {
   const step = closeoutStepOf(manifest);
   if (step) {
@@ -833,13 +832,14 @@ function handoffPointerEntry(manifest) {
     if (entry) return { step, entry, field: "completion_evidence" };
   }
   const common = (Array.isArray(manifest?.common_steps) ? manifest.common_steps : [])
-    .find((item) => item?.common_id === "closeout-handoff" || item?.evidence?.kind === "handoff_pointer");
-  if (!common?.evidence) return { step: null, entry: null, field: null };
+    .find((item) => item?.common_id === "closeout-handoff" || item?.closeout_handoff_ref?.kind === "handoff_pointer" || item?.evidence?.kind === "handoff_pointer");
+  const pointer = common?.closeout_handoff_ref ?? common?.evidence;
+  if (!pointer) return { step: null, entry: null, field: null };
   const attachedSlug = Object.values(common.attach_to ?? {}).find((slug) => typeof slug === "string" && slug.trim()) ?? "closeout";
   const commonStep = Array.isArray(manifest?.steps)
     ? manifest.steps.find((item) => item?.step_slug === attachedSlug) ?? step
     : { step_slug: attachedSlug };
-  return { step: commonStep ?? { step_slug: attachedSlug }, entry: common.evidence, field: "common_steps" };
+  return { step: commonStep ?? { step_slug: attachedSlug }, entry: pointer, field: "closeout_handoff_ref" };
 }
 /**
  * P9/T030 + T032 — the one publish gate. A handoff may only be published after

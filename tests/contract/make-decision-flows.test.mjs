@@ -948,11 +948,12 @@ for (const pkg of packages.filter(item => item.split)) describe(`ORACLE-FLOW-STE
     }
     const handoff = entry.common_steps.find(item => item.common_id === 'closeout-handoff');
     expect(handoff).toMatchObject({
-      evidence: { kind: 'handoff_pointer', uri_or_path: 'quality/evidence/p9/make-decision-handoff.json' },
+      closeout_handoff_ref: { kind: 'handoff_pointer', uri_or_path: 'quality/evidence/p9/make-decision-handoff.json' },
       required: true,
       attach_to: { small: 'reflect-and-handoff', normal: 'reflect-and-handoff', planning: 'reflect-and-handoff' },
       excludes: [],
     });
+    expect(handoff.evidence).toBeUndefined();
   });
 
   for (const level of ['small','normal']) test(`${level} 第五步先澄清，按前提续答，再由拆并结果定 Phase 数`, () => {
@@ -1120,6 +1121,21 @@ describe('PR-6 thin root manifest, flow loader and common handoff pointer', () =
       .toThrow(/flow.*unavailable|outside the declared flow/i);
   });
 
+  test('resolveCommonSteps mounts closeout-handoff without polluting step completion_evidence', async () => {
+    const { resolveCommonSteps } = await import('../../tools/cli/check-stage-steps.mjs');
+    const rootManifest = JSON.parse(read(`${path}/steps.json`));
+    const flowSteps = JSON.parse(read(`${path}/flows/normal/steps.json`)).steps;
+    const { merged, entries, gaps } = resolveCommonSteps({ rootManifest, level: 'normal', definitions: flowSteps });
+    expect(gaps).toEqual([]);
+    expect(entries.find(item => item.common_id === 'closeout-handoff')).toMatchObject({ mounted: true, attached: 'reflect-and-handoff' });
+    const reflect = merged.find(step => step.step_slug === 'reflect-and-handoff');
+    expect(reflect.completion_evidence.some(item => item.kind === 'handoff_pointer')).toBe(false);
+    expect(reflect.method_refs ?? []).not.toContain('quality/evidence/p9/make-decision-handoff.json');
+    const invalid = structuredClone(rootManifest);
+    invalid.common_steps.find(item => item.common_id === 'closeout-handoff').closeout_handoff_ref = { kind: 'handoff_pointer', uri_or_path: 'decision-log.md#级别与路线' };
+    expect(resolveCommonSteps({ rootManifest: invalid, level: 'normal', definitions: flowSteps }).gaps.some(gap => /closeout-handoff/.test(gap) && /quality\/evidence\/p9/.test(gap))).toBe(true);
+  });
+
   test('stage handoff publish gate reads the shared pointer for small, normal and planning', async () => {
     for (const stage of ['small', 'normal', 'planning']) {
       const dir = realpathSync(mkdtempSync(join(tmpdir(), `pr6-handoff-${stage}-`)));
@@ -1153,6 +1169,7 @@ describe('PR-6 thin root manifest, flow loader and common handoff pointer', () =
         }));
         const result = await assertStageHandoffPublish({ taskRoot: dir, taskId: 'pr6-handoff', stage: 'make-decision', bytes });
         expect(result.pointer_ref).toBe(pointerRef);
+        expect(result.pointer_field).toBe('closeout_handoff_ref');
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

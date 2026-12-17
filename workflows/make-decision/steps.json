@@ -48,7 +48,7 @@
     },
     {
       "common_id": "closeout-handoff",
-      "evidence": {
+      "closeout_handoff_ref": {
         "kind": "handoff_pointer",
         "uri_or_path": "quality/evidence/p9/make-decision-handoff.json"
       },
