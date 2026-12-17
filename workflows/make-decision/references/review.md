@@ -6,9 +6,9 @@
 同源独立审查者和异源审查执行者同批读同一版原始对象、原需与意图、已答和本包上下文，互不看发现，不继承作者自评。
 审查和修复都直接回原作者，主会话不代派、不转述。
 
-- 普通与小改动用 `skills/wh-review/contracts/spec-maker.md`，第七步一次审完本包完整 Phase、十一格设计卡与主会话供给的规格切片。
-  使用 `unit=spec-maker`、`stage=make-decision`、`review_track=detail`、`surface=unit/spec-maker` 与 `unit_material={spec_increment, convergence_card, intent_translation, route}`。
-  `spec_increment` 取主会话交来的本包需求、验收和附录 A 原文，不能拿整套计划或新造的规格文件顶替。
+- 普通与小改动用 `skills/wh-review/contracts/phase.md` 的 spec-maker 单元分支，第七步一次审完本包完整 Phase、十一格设计卡与主会话供给的规格切片。
+  使用 `materials.unit=spec-maker`、`stage=make-decision`、`review_track=detail`（身份从 `materials.unit` 解析，路由 `wh_review.stages.spec-maker`）、`surface=unit/spec-maker` 与 `unit_material={spec_increment, convergence_card, intent_translation, route}`。
+  `spec_increment` 取主会话交来的本包需求、验收和附录 A 原文，不能拿整套计划、粘贴整份 `spec.md` 模板骨架或新造的规格文件顶替。
   `convergence_card` 在完整十一格与逐格映射后附本包 Phase 全文，两路必须读同版，不拿摘要或路径冒充。
   首卡回读另留原答。
 - 规划由每包 task-maker 用 `skills/wh-review/contracts/unit-section.md` 审完整任务和对应地图行、真实答复，走 `unit=task-maker`、`surface=unit/task-maker`、`stage=build-prd`、`review_kind=build_prd`。这是审查请求身份，不另启 build-prd。

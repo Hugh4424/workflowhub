@@ -54,14 +54,20 @@ export function requiredReviewMode(input) {
  */
 export function reviewContractFor(input) {
   const identity = reviewIdentityFromInput(input);
+  if (identity.unit != null) {
+    const unitContract = matrix.units[identity.unit]?.review_contract;
+    if (typeof unitContract === "string" && REVIEW_CONTRACT_SET.has(unitContract)) return unitContract;
+  }
   const scope = identity.reviewScope ?? "phase";
   for (const [contract, rule] of Object.entries(matrix.contracts ?? {})) {
     if (rule.stage !== identity.stage) continue;
     if (rule.track !== undefined && rule.track !== identity.reviewTrack) continue;
+    if (rule.unit !== undefined && rule.unit !== identity.unit) continue;
     if (rule.review_kind !== undefined && rule.review_kind !== identity.reviewKind) continue;
     if (rule.scope !== undefined && rule.scope !== scope) continue;
     return contract;
   }
+  if (identity.stage === "build-plan") return "spec-maker";
   throw new TypeError(`MATERIAL_INCOMPLETE: no review contract for ${identity.stage}${identity.reviewTrack ? `/${identity.reviewTrack}` : ""}`);
 }
 
@@ -99,8 +105,15 @@ export function assertReviewIdentity(input = {}) {
   const reviewTrack = coalesceReviewField(input, "review_track", "reviewTrack");
   const reviewScope = coalesceReviewField(input, "review_scope", "reviewScope");
   const reviewKind = coalesceReviewField(input, "review_kind", "reviewKind");
+  const unit = input.unit ?? null;
   if (typeof stage !== "string" || stage.trim() === "") throw new TypeError("review identity stage is required");
   if (reviewKind !== null && reviewKind !== undefined && !REVIEW_KINDS.has(reviewKind)) throw new TypeError(`unknown review_kind ${reviewKind}`);
+  if (unit !== null && typeof unit === "string" && Object.hasOwn(matrix.units ?? {}, unit) && !matrix.units[unit].stages?.includes(stage)) {
+    throw new TypeError(`unit ${unit} does not match this stage review identity`);
+  }
+  if (unit !== null && (typeof unit !== "string" || !Object.hasOwn(matrix.units ?? {}, unit))) {
+    throw new TypeError(`unknown review unit ${String(unit)}`);
+  }
   if (stage === "build-prd") {
     if (reviewKind !== "build_prd") throw new TypeError("build-prd stage requires review_kind build_prd");
     if (reviewTrack !== null && reviewTrack !== undefined) throw new TypeError("build-prd review kind does not use review_track");
@@ -110,7 +123,7 @@ export function assertReviewIdentity(input = {}) {
   if (!FORMAL_STAGES.has(stage)) throw new TypeError(`unknown review stage ${stage}`);
   if (reviewKind === "build_prd") throw new TypeError("build_prd review_kind requires stage build-prd");
   if (stage === "make-decision") {
-    if (!REVIEW_TRACKS.has(reviewTrack)) throw new TypeError("make-decision requires direction or detail review_track");
+    if (!REVIEW_TRACKS.has(reviewTrack) && unit === null) throw new TypeError("make-decision requires direction or detail review_track");
   } else if (reviewTrack !== null && reviewTrack !== undefined) {
     throw new TypeError(`${stage} does not use a review track`);
   }
@@ -119,16 +132,20 @@ export function assertReviewIdentity(input = {}) {
   } else if (reviewScope !== null && reviewScope !== undefined) {
     throw new TypeError(`${stage} does not use review_scope`);
   }
-  return Object.freeze({ stage, reviewTrack: reviewTrack ?? null, reviewScope: reviewScope ?? null, reviewKind: null });
+  return Object.freeze({ stage, reviewTrack: reviewTrack ?? null, reviewScope: reviewScope ?? null, reviewKind: null, ...(unit === null ? {} : { unit }) });
 }
 
 export function reviewIdentityFromInput(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("review identity input must be an object");
+  const materialUnit = input.materials && typeof input.materials === "object" && !Array.isArray(input.materials)
+    ? input.materials.unit : undefined;
+  const unit = input.unit ?? materialUnit;
   return assertReviewIdentity({
     stage: input.stage,
     reviewTrack: coalesceReviewField(input, "review_track", "reviewTrack"),
     reviewScope: coalesceReviewField(input, "review_scope", "reviewScope"),
     reviewKind: coalesceReviewField(input, "review_kind", "reviewKind"),
+    ...(unit === undefined ? {} : { unit }),
   });
 }
 

@@ -2,7 +2,7 @@
 import { RETIRED_STAGE_BUILD_PRD, STAGE, WORKFLOW_STAGES } from "../../runtime/stage/stage-registry.mjs";
 import { breakdownArtifactCheck, firstCardInput, installedSkillBytes, formalIntentChanges, requirementsDiscoveryGateGaps } from "./check-stage-steps.mjs";
 
-import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, fstatSync, openSync, constants as fsConstants, copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
@@ -1213,10 +1213,15 @@ function captureScopedReviewSource(context,request,scope,attachmentRoot,captureS
     }
     const temporary=mkdtempSync(join(attachmentRoot,'review-source-'));
     try{
+      for(const captured of captures){
+        for(const changedPath of captured.changedPaths??[]){
+          if(!changedPath.startsWith(`repos/${captured.repositoryId}/`))throw new Error('MATERIAL_INCOMPLETE: cross-repository capture requires repository-namespaced paths');
+        }
+      }
       const diffPath=join(temporary,'changes.diff'),diff=captures.map(source=>readFileSync(source.diffPath,'utf8')).join('');
       writeFileSync(diffPath,diff,{flag:'wx',mode:0o600});
       const primary=captures.find(source=>source.repositoryId==='wh');
-      return {sourceRoot:scope.primaryRoot,capturedHead:primary.capturedHead,baseCommit:primary.baseCommit,diffPath,diffBytes:Buffer.byteLength(diff),changedPaths:captures.flatMap(source=>source.changedPaths??[]),sourceBytes:Object.assign({},...captures.map(source=>source.sourceBytes)),repositories:captures.map(source=>({id:source.repositoryId,captured_head:source.capturedHead,baseline_commit:source.baseCommit,changed_paths:source.changedPaths,selected_paths:source.selectedPaths,coverage_limit:selected===null ? 'only exact scoped paths; other working-tree changes were not read or inventoried' : 'only current Phase declared and approved paths; other source content was not captured, read or inventoried'})),dispose(){for(const source of captures)source.dispose?.();rmSync(temporary,{recursive:true,force:true});}};
+      return {sourceRoot:scope.primaryRoot,capturedHead:primary.capturedHead,baseCommit:primary.baseCommit,diffPath,diffBytes:Buffer.byteLength(diff),changedPaths:captures.flatMap(source=>source.changedPaths??[]),sourceBytes:Object.assign({},...captures.map(source=>source.sourceBytes)),repositories:captures.map(source=>({id:source.repositoryId,source_root:source.sourceRoot,captured_head:source.capturedHead,baseline_commit:source.baseCommit,changed_paths:source.changedPaths,selected_paths:source.selectedPaths,coverage_limit:selected===null ? 'only exact scoped paths; other working-tree changes were not read or inventoried' : 'only current Phase declared and approved paths; other source content was not captured, read or inventoried'})),dispose(){for(const source of captures)source.dispose?.();rmSync(temporary,{recursive:true,force:true});}};
     }catch(error){rmSync(temporary,{recursive:true,force:true});throw error;}
   }catch(error){for(const source of captures)source.dispose?.();throw error;}
 }
@@ -1590,33 +1595,35 @@ function assertExecutionFilesS0Binding({ materials, source, request }) {
   }
   const changedPaths = Array.isArray(source?.changedPaths) ? source.changedPaths : null;
   if (changedPaths === null) fail("current review change set is unavailable");
-  const normalize = (ref) => typeof ref === "string" ? ref.replace(/^repos\/[^/]+\//, "") : ref;
-  // The captured change set is the only source of truth. A caller's
-  // changed_files list is checked against it, never merged into it.
-  const changed = new Set(changedPaths.map(normalize));
-  if (changed.size !== new Set(changedPaths).size) {
-    fail("the current review changes the same relative path in more than one repository; repository identity is required for S0 reconciliation");
-  }
+  const repoIds = new Set(Array.isArray(source?.repositories) ? source.repositories.map((repo) => repo.id) : []);
+  const checkRepoIdentity = (ref) => {
+    if (typeof ref !== "string" || ref === "") return false;
+    if (ref.startsWith("repos/")) {
+      const id = ref.slice("repos/".length).split("/")[0];
+      return id !== "" && repoIds.has(id);
+    }
+    return true;
+  };
+  const changed = new Set(changedPaths);
   if (changed.size === 0) fail("current review change set is empty; S0 cannot be reconciled");
   if (Array.isArray(materials?.changed_files)) {
     for (const ref of materials.changed_files) {
-      if (typeof ref !== "string" || !changed.has(normalize(ref))) fail(`declared changed_files contains a path outside the captured change set: ${String(ref)}`);
+      if (!checkRepoIdentity(ref) || !changed.has(ref)) fail(`declared changed_files contains a path outside the captured change set or its repository scope: ${String(ref)}`);
     }
   }
   const frozen = source?.sourceBytes && typeof source.sourceBytes === "object" ? source.sourceBytes : null;
   if (frozen === null) fail("frozen source bytes are unavailable for S0 reconciliation");
-  const frozenByNormalized = new Map();
-  for (const key of Object.keys(frozen)) frozenByNormalized.set(normalize(key), frozen[key]);
-  const capturedDeleted = new Set([...changed].filter((ref) => !frozenByNormalized.has(ref)));
-  const deletedDeclared = Array.isArray(s0.deleted_files) ? s0.deleted_files.map(normalize) : [];
-  for (const ref of deletedDeclared) if (typeof ref !== "string" || ref === "") fail("S0 deleted_files is invalid");
+  const frozenByPath = new Map(Object.entries(frozen));
+  const capturedDeleted = new Set([...changed].filter((ref) => !frozenByPath.has(ref)));
+  const deletedDeclared = Array.isArray(s0.deleted_files) ? s0.deleted_files : [];
+  for (const ref of deletedDeclared) if (!checkRepoIdentity(ref)) fail(`S0 deleted_files names a path outside the captured repository scope: ${String(ref)}`);
   const deleted = new Set(deletedDeclared);
   const hashMap = new Map();
   for (const [ref, expected] of Object.entries(fileHashes)) {
+    if (!checkRepoIdentity(ref)) fail(`S0 file_sha256 names a path outside the captured repository scope: ${String(ref)}`);
     if (typeof expected !== "string" || !/^[a-f0-9]{64}$/.test(expected)) fail(`S0 hash is invalid for ${String(ref)}`);
-    const key = normalize(ref);
-    if (hashMap.has(key)) fail(`S0 lists a duplicate file identity for ${key}`);
-    hashMap.set(key, expected);
+    if (hashMap.has(ref)) fail(`S0 lists a duplicate file identity for ${ref}`);
+    hashMap.set(ref, expected);
   }
   const sameSet = (left, right) => left.size === right.size && [...left].every((item) => right.has(item));
   const expectedHashes = new Set([...changed].filter((ref) => !capturedDeleted.has(ref)));
@@ -1628,12 +1635,13 @@ function assertExecutionFilesS0Binding({ materials, source, request }) {
   }
   for (const list of [s0.files, s0.changed_files]) {
     if (!Array.isArray(list)) continue;
-    if (!sameSet(new Set(list.map(normalize)), changed)) fail("S0 declared file list differs from the current review changed set");
+    if (!list.every(checkRepoIdentity) || !sameSet(new Set(list), changed)) fail("S0 declared file list differs from the current review changed set");
   }
   if (Array.isArray(source?.repositories) && source.repositories.length > 1) {
     if (!s0.repositories || typeof s0.repositories !== "object" || Array.isArray(s0.repositories)) {
       fail("multi-repository review requires per-repository head/base identity in S0");
     }
+    for (const id of Object.keys(s0.repositories)) if (!repoIds.has(id)) fail(`S0 names an unknown repository ${id}`);
     for (const repo of source.repositories) {
       const declared = s0.repositories[repo.id];
       if (!declared || declared.head_commit !== repo.captured_head || declared.base_commit !== repo.baseline_commit) {
@@ -1655,13 +1663,19 @@ function assertExecutionFilesS0Binding({ materials, source, request }) {
     if (actualDiff !== declaredDiff) fail("S0 diff identity differs from the captured review diff");
   }
   for (const ref of deleted) {
-    if (frozenByNormalized.has(ref) || existsSync(join(source?.sourceRoot ?? "", ref))) {
+    const owner = typeof ref === "string" && ref.startsWith("repos/")
+      ? source?.repositories?.find((repo) => ref.startsWith(`repos/${repo.id}/`))
+      : undefined;
+    const diskPath = owner && typeof owner.source_root === "string"
+      ? join(owner.source_root, ref.slice(`repos/${owner.id}/`.length))
+      : join(source?.sourceRoot ?? "", ref);
+    if (frozenByPath.has(ref) || existsSync(diskPath)) {
       fail(`S0 deleted_files lists a file that still exists in the review snapshot: ${ref}`);
     }
   }
   for (const [ref, expected] of hashMap) {
     if (frozen !== null) {
-      const bytes = frozenByNormalized.get(ref);
+      const bytes = frozenByPath.get(ref);
       if (bytes === undefined) fail(`S0 file is outside the frozen approved snapshot: ${ref}`);
       const observed = createHash("sha256").update(bytes).digest("hex");
       if (observed !== expected) fail(`S0 hash does not match the frozen captured bytes for ${ref}`);
@@ -3847,6 +3861,19 @@ async function recordTaskReview(context, input, values, services = {}) {
         }
         if(!sourceRef){const path=await context.task.appendRecord({dir:"quality/evidence",slug:"review-source",ext:"json",bytes:sourceBytes});sourceRef={ref:relative(context.task.taskPath,path).split("\\").join("/"),sha256:digest};}
         sourceMetadata={source_ref:sourceRef,material_id:bundle.materialId,ocr:{manifest:bundle.manifest??bundle.deliveryManifest}};
+        const manifestHandoff=process.env.WORKFLOWHUB_REVIEW_MANIFEST_OUT;
+        if(typeof manifestHandoff==="string"&&manifestHandoff.trim()!==""){
+          const files=bundle.manifest??bundle.deliveryManifest;
+          for(const entry of files){
+            const bytes=readPlainInputFile(join(bundle.bundleRoot,entry.path),"review material",null);
+            if(bytes.length!==entry.bytes||sha256(bytes)!==entry.sha256)throw new Error("review material changed before OCR dispatch");
+          }
+          const handoffTmp=`${manifestHandoff}.tmp-${process.pid}`;
+          try{
+            writeFileSync(handoffTmp,JSON.stringify({material_id:bundle.materialId,files,bundle_root:bundle.bundleRoot,packet_manifest_ref:join(bundle.bundleRoot,"manifest.json")})+"\n",{flag:"wx",mode:0o600});
+            renameSync(handoffTmp,manifestHandoff);
+          }finally{rmSync(handoffTmp,{force:true});}
+        }
         if (services.onReviewMaterials !== undefined) {
           await observeReviewMaterials(bundle, services.onReviewMaterials, options.signal);
           if (options.signal?.aborted) throw Object.assign(new Error("review cancelled after material observation"), { code: "REVIEW_CANCELLED", dispatch_state: "blocked_before_dispatch" });

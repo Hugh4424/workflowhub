@@ -69,13 +69,13 @@ review-instructions.md 中的当前审查重点，以及包内声明的 lens 技
 交付面判四件事，对象随 `review_scope`：phase 判本 Phase 的完整实现差异，terminal 判整份交付 diff 与完整适用 AC。四项判据与作者侧同源，作者侧正文与门只读 `workflows/build-code/SKILL.md#phase-delivery-done`，本文件只写审查者判什么、写在哪一槽，不复制第二份作者侧正文。
 
 1. **文档与图同批**：本 Phase 改到的 AGENTS 核心模块表、GLOSSARY 术语、`specs/modules/index.md`、代码图与目录登记，出现在本次审查对象的同一批 diff 里；不在同一批即缺项，不认「close 再补」或「另开一次提交」。
-2. **final-report 事实**：final-report 里对应本 Phase 的真实进展（产品行为、代码质量、实际物理交付、实际运行启用）已随 Phase 更新，且与本次 diff 的行为一致；缺这一段、写旧值或与 diff 冲突即缺项。
-3. **stage 事实在位**：本 Phase 所属 stage 的 stage 行与声明步骤的 step evidence 已在位，本项才到位。缺时本项即缺项，写 `needs_revision`、该 Phase **不 Done**：同时记**上游缺口**，owner=该 stage 写主（make-decision），由写主补；缺口已登记 owner 不等于本项到位，写主补齐前本项不转 `pass`。审查者与 build-code 都不替它补、不代写。此项不设入口门：缺 facts 不判 build-code 停派或拒绝开工，只把缺口登记到本槽并路由回 make-decision。
+2. **final-report 一致性（不循环等报告）**：只判审查时已存在的原件。若 `final-report` 已生成，其中对应本 Phase／本 scope 的真实进展（产品行为、代码质量、实际物理交付、实际运行启用）不得与本次冻结 diff 冲突，写旧值或与 diff 冲突即缺项；`final-report` 由 `workflows/build-code/references/terminal-detail.md` 在终末第 8 段产出，Phase 审查与终末第 4 段审查时尚未生成时不算缺项，不要求提前补写。当前实际交付证据（冻结 S0、完整 diff、`execution_files` 真实测试/AC 回件）缺失或伪造仍按材料缺口拒绝，不因此豁免。
+3. **上游 stage 事实在位（不要求未写的 build-code 行）**：只核上游 `make-decision` 的 stage 行与声明步骤的 step evidence 是否已在位；缺失时本项记 `needs_revision`，同时记**上游缺口**，owner=该 stage 写主（make-decision），由写主补，审查者与 build-code 都不替它补、不代写。本项不要求、也不等待收口时才写入的 `build-code` stage 行，不设开工门：缺上游 facts 不判 build-code 停派或拒绝开工，只把缺口登记到本槽并路由回 make-decision。
 4. **归档范围精确**：本 Phase 涉及的源路径、归档路径、分支、worktree 与临时目录已在本 Phase 内精确可读，close 可照此直接执行；写成「到 close 再定」或范围含糊即缺项。
 
 **只判不补**：审查者只读判，不写也不代改上述文档、图、final-report、stage facts 与归档范围，不代作者提交或补件；缺项回本 Phase 作者（第 3 项回 make-decision 写主），不回审查者。
 
-**写在哪**：结果卡（该次审查的 verdict）加一栏 `delivery_surface: pass|needs_revision`，**`review_scope=phase` 与 `terminal` 都写**。四项都有当前可读原件时写 `pass`（第 1、2 项还须与本次 diff 同批）；任一项缺、读不到或读不全写 `needs_revision`，并在栏里逐项写缺哪一项、owner 与回谁。结果卡仍是 `skills/wh-review/references/dispatch-and-records.md`「结果卡与修复卡」那同一张人读卡，六项照旧，本槽只是卡上多一行；不新增公共命令、schema 或第二套记录。
+**写在哪**：结果卡（该次审查的 verdict）加一栏 `delivery_surface: pass|needs_revision`，**`review_scope=phase` 与 `terminal` 都写**。四项都有当前可读原件时写 `pass`（第 1 项须与本次 diff 同批；第 2 项仅在 final-report 已生成时核与 diff 不冲突，未生成时不算缺项）；任一项缺、读不到或读不全写 `needs_revision`，并在栏里逐项写缺哪一项、owner 与回谁。结果卡仍是 `skills/wh-review/references/dispatch-and-records.md`「结果卡与修复卡」那同一张人读卡，六项照旧，本槽只是卡上多一行；不新增公共命令、schema 或第二套记录。
 
 **谁写**：主审记录作者写这一槽。provider 只交 findings，不写这一槽——`contracts/provider-protocol.md` 规定 provider 唯一语义输出是一个 findings JSON，不输出 verdict、pass/fail；provider 发现的交付面缺陷照常写成 finding。槽判四项到位没有，不并入 findings，finding 也不顶替本槽；第一段结论与方案结论同样不替本槽。
 

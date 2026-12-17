@@ -37,7 +37,7 @@ node tools/cli/stage-runtime.mjs review --action=record \
   `principle_check`、`raw_requirement`、`reuse_map`、`review_instructions`、`test_context`、`test_evidence`、`unit`。
   自造键报 `MATERIAL_FORBIDDEN`。`unit_material` 只属 `surface=unit/<单元>`，代码面用了会报禁止。
 - `execution_files` 的公开原始请求只接受单个顶层 `{ref, sha256}`（恰好两个键、非空字符串、安全相对 POSIX ref、64 位小写 sha256）；裸字符串、数组、嵌套 ref、空值或缺键在解析前报 `MATERIAL_INCOMPLETE`。只有公共入口解析后的内部文本通道可携带实际结果字节，不是 caller 可填形状。
-- 代码面 `execution_files` 的实际结果文件须带冻结 S0 身份（JSON `fixed_s0`/`frozen_s0`：`head_commit`、`base_commit`、`files`/`changed_files`、`file_sha256`，纯删除交付可 `file_sha256:{}` + `deleted_files`；多仓另带逐仓 `repositories` 的 base/head）；入口组包前用捕获时冻结的同一份快照对账：变更集/删除集只由捕获决定、调用方 `changed_files` 只作核对不得增补、逐文件哈希与冻结字节一致、核对基线与 HEAD 及声明的 diff；缺失/漏列/新增/删除不符/哈希不符/跨仓同名冲突返回 `MATERIAL_INCOMPLETE`，不得把旧结果配到新 diff；调用方 `surface=document` 标签不能跳过该校验。
+- 代码面 `execution_files` 的实际结果文件须带冻结 S0 身份（JSON `fixed_s0`/`frozen_s0`：`head_commit`、`base_commit`、`files`/`changed_files`、`file_sha256`，纯删除交付可 `file_sha256:{}` + `deleted_files`；多仓另带逐仓 `repositories` 的 base/head）；入口组包前用捕获时冻结的同一份快照对账：变更集/删除集只由捕获决定、调用方 `changed_files` 只作核对不得增补、逐文件哈希与冻结字节一致、核对基线与 HEAD 及声明的 diff；缺失/漏列/新增/删除不符/哈希不符返回 `MATERIAL_INCOMPLETE`，不得把旧结果配到新 diff；跨仓路径带 `repos/<id>/` 命名空间逐仓对账，两仓改同名文件合法，仓库身份不明或越出声明范围返回 `MATERIAL_INCOMPLETE`；调用方 `surface=document` 标签不能跳过该校验。
 - 不按 `duration` 判失败，调用方超时打断产生的 `REVIEW_CANCELLED` 不能证明 provider 不可用。
 - 用返回的 `path` 或任务根下的 `result_ref` 打开审查原件，从原件的 `provider_results[]` 逐路读 `provider`、`status`、`identity`。
   `status` 取 `completed`、`failed`、`cancelled` 或 `running`，按 `skills/phase-maker/SKILL.md#three-part` 判来源与覆盖。
