@@ -56,7 +56,7 @@ describe('ORACLE-P1-STAGE-STEPS zero attestation', () => {
         put(task, ref, { source: stageSource, step_slug: stageSlug, reader: 'controlled fixture reader', inputs: ['controlled observation'], observation: 'The named controlled output was read.', criteria_ref: `workflows/${stage}/SKILL.md#方法`, conclusion: 'completed', limits: [] });
         entries.push({ ref, source: stageSource, step_slug: stageSlug });
       }
-      put(materials, 'step-consumer-design.md', designRows.join('\n'));
+      put(repo, 'workflows/make-decision/step-consumer-design.md', designRows.join('\n'));
       put(task, 'facts.jsonl', JSON.stringify({ record_kind: 'stage', task_id: 'controlled', stage: 'make-decision', source: 'controlled test inputs, not real user approval', evidence: { value: entries } }) + '\n');
       const result = spawnSync(process.execPath, [resolve('tools/cli/run-checks.mjs'), '--task-path', task, '--workflow-root', repo], { cwd: repo, encoding: 'utf8' });
       expect(result.stderr).toBe('');

@@ -329,6 +329,28 @@ function registeredWorktree(targetRepoRoot, worktreeRoot) {
   }
   return null;
 }
+export function isRegisteredTaskWorkspace(manifest, cwd) {
+  try {
+    if (typeof cwd !== "string" || !cwd) return false;
+    const expected = workspaceExpectation({ manifest, identity: { taskId: manifest?.task_id, projectName: manifest?.project_name } });
+    const realCwd = realpathSync(cwd);
+    if (!lstatSync(realCwd).isDirectory()) return false;
+    const commonDir = gitCommonDir(expected.targetRepoRoot);
+    for (const candidate of [...new Set([expected.targetRepoRoot, expected.worktreeRoot])]) {
+      const root = realGitToplevel(candidate, "task workspace");
+      const rel = relative(root, realCwd);
+      if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) continue;
+      if (gitCommonDir(root) !== commonDir) continue;
+      const registration = registeredWorktree(expected.targetRepoRoot, root);
+      if (!registration) continue;
+      if (root === expected.worktreeRoot && expected.branch && registration.branch !== `refs/heads/${expected.branch}`) continue;
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
 async function checkedWorkspace(expected, baseline = "HEAD") {
   const target = realGitToplevel(expected.targetRepoRoot, "target repository"), worktree = realGitToplevel(expected.worktreeRoot, "task worktree");
   const dotGit = lstatSync(join(worktree, ".git"));

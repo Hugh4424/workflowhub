@@ -293,7 +293,7 @@ function phaseReadFixture() {
   put(materials, 'phases/P1-controlled.md', '# Phase P1\n## L1\n### T001\nControlled first task.\n');
   put(materials, 'phases/P2-controlled.md', '# Phase P2\n## L1\n### T002\nControlled second task.\n');
   const mappings = buildCodeSteps.steps.map((step) => `| [controlled](../../workflows/build-code/steps.json#L1) \`${step.step_slug}\` | observation | human | owner |`);
-  put(materials, 'step-consumer-design.md', `${mappings.join('\n')}\n`);
+  put(wt, 'workflows/make-decision/step-consumer-design.md', `${mappings.join('\n')}\n`);
   git(wt, 'add', '.');
   git(wt, 'commit', '-qm', 'controlled P1/P2 materials');
   const head = git(wt, 'rev-parse', 'HEAD');

@@ -42,7 +42,7 @@ version: 3.3.0
 
 步骤顺序、证据与方法位置只取 [steps.json](steps.json)。
 复杂用根 `steps`，其余按 `flows` 取各自的表，阶段始终为 `make-decision`。
-开工将 [step-consumer-design.md](step-consumer-design.md) 原字节供到认证材料根同名文件，缺件则完成判定未知。
+末环 runner 直接读取安装包的 [step-consumer-design.md](step-consumer-design.md)；安装件不可读时完成判定未知。
 `post` 材料根是认证工作区 `specs/<task-id>/`，外置任务根存 `task.json`、`facts.jsonl` 与 `quality/` 原件，历史任务只读。
 
 1. 按[取当前卡和读取回执](references/step-reader.md#read-current)取当前步。
@@ -74,7 +74,6 @@ version: 3.3.0
 
 派发前按[主会话](references/skill-routes.md#organize)、[设计作者](references/skill-routes.md#design)、[开发和测试](references/skill-routes.md#develop)、[审查](references/skill-routes.md#review)、[界面](references/skill-routes.md#ui)、[交接](references/skill-routes.md#finish)选出本步直接和间接依赖。
 只把相关方法、输入和交件要求随任务书传给实际使用者，二级角色同样执行。
-
 
 按产物选唯一作者，主会话给目标、边界、原文和意图翻译表、已答与未决、写集、依赖、可检查结果和交给谁。
 拆包展示和方向审处置后，先为所有包[备齐上下文](references/context.md#package-brief)，再派首包。

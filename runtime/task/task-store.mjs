@@ -4,6 +4,7 @@ import { constants, closeSync, fstatSync, lstatSync, mkdirSync, openSync, readFi
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { withLock } from "../interface/record-lock.mjs";
 import { createFileOnce, writeFileAtomic } from "../interface/safe-write.mjs";
+import { isRegisteredTaskWorkspace } from "./workspace.mjs";
 
 const STAGES = FORMAL_DEVELOPMENT_STAGE_SET;
 // Current workflows are the three formal stages; retired build-prd rows remain
@@ -333,28 +334,14 @@ function requireDispatch(taskRoot, dispatchId) {
   return { dispatch_id: dispatchId, observed_at: match.value.observed_at ?? null, role: match.value.role ?? null,
     phase_id: text(match.value.phase_id) ? match.value.phase_id : null, ref: match.path };
 }
-function insideRoot(root, candidate) {
-  try { const rel = relative(realpathSync(root), realpathSync(candidate)); return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel)); }
-  catch { return false; }
-}
 // The capture's cwd is where the command actually ran. A readback copied from
 // another task's worktree keeps that task's cwd, so it is not this execution.
-function assertCaptureWorktree({ taskRoot, manifest, receipt, receiptRef }) {
+function assertCaptureWorktree({ manifest, receipt, receiptRef }) {
   // The task root itself is not a worktree: commands run in the repo/worktree the
   // task points at, so accepting the task root would let a copy placed there pass.
   const roots = [manifest?.target_repo_root, manifest?.workspace_root].filter(text);
-  if (!roots.length) return;
-  if (!roots.some((root) => insideRoot(root, receipt.cwd))) {
+  if (!isRegisteredTaskWorkspace(manifest, receipt.cwd)) {
     throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 的 cwd=${receipt.cwd} 不在本任务的工作区（${roots.join("、")}）；历史件或别的派发件不能当本次执行证据`);
-  }
-  // A cwd that is a file is not a working directory.
-  try {
-    if (!lstatSync(receipt.cwd).isDirectory()) {
-      throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 的 cwd=${receipt.cwd} 不是目录；不是执行目录的捕获不算执行证据`);
-    }
-  } catch (error) {
-    if (error.code === "STEP_EVIDENCE_NOT_AT_EXECUTION") throw error;
-    throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 的 cwd=${receipt.cwd} 不可读（${error.code ?? error.message}）`);
   }
   if (text(receipt.task_id) && receipt.task_id !== manifest?.task_id) {
     throw stepEvidenceError("STEP_EVIDENCE_NOT_AT_EXECUTION", `${receiptRef} 属于任务 ${receipt.task_id}，不是本任务 ${manifest?.task_id}`);
@@ -533,7 +520,7 @@ export async function verifyStepEvidence(taskRoot, { taskId, entry } = {}) {
   const receipt = stepEvidenceReceipt(identity.root, entry.receipt_ref);
   const dispatch = requireDispatch(identity.root, entry.dispatch_id);
   verifyCaptureReceipt({ taskRoot: identity.root, receipt, receiptRef: entry.receipt_ref, command: entry.command,
-    exitCode: entry.exit_code, dispatch });
+    exitCode: entry.exit_code, dispatch, manifest: identity.manifest });
   return Object.freeze({ ok: true, receipt_ref: entry.receipt_ref, dispatch_id: entry.dispatch_id,
     started_at: receipt.started_at, ended_at: receipt.ended_at ?? null, written_at: entry.written_at ?? null,
     gate_command_ref: entry.gate_command_ref ?? null });
