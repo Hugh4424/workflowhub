@@ -16,7 +16,7 @@
 // and candidate deliverable cards (a card is any text handed to this checker,
 // e.g. `out/inventory.md` from an eval run). An empty coordinate set is red,
 // not green: a scan that finds nothing has not checked anything.
-import { test } from "node:test";
+import { it } from "vitest";
 import assert from "node:assert/strict";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -202,14 +202,14 @@ function scanSkillBody(root = ROOT) {
 
 // --- positive checks -------------------------------------------------------
 
-test("ORACLE-PRUNE-COLUMNS: 两张模板各一张主表，列数为 5 与 8", () => {
+it("ORACLE-PRUNE-COLUMNS: 两张模板各一张主表，列数为 5 与 8", () => {
   const inventory = assertMainTable(readText(INVENTORY), { label: INVENTORY, columns: INVENTORY_COLUMNS });
   const scorecard = assertMainTable(readText(SCORECARD), { label: SCORECARD, columns: SCORECARD_COLUMNS });
   assert.deepEqual(inventory.columns, ["文件", "字节", "声明", "R/E/P/J", "处置与证据"]);
   assert.deepEqual(scorecard.columns, ["条件", "第1次", "第2次", "第3次", "中位", "必过项", "实际打开", "结论"]);
 });
 
-test("ORACLE-PRUNE-COORD: 技能正文与两张模板的坐标都指当前角色", () => {
+it("ORACLE-PRUNE-COORD: 技能正文与两张模板的坐标都指当前角色", () => {
   const { files, scanned, counts } = scanSkillBody();
   files.forEach((file) => {
     assert.ok(
@@ -231,9 +231,8 @@ test("ORACLE-PRUNE-COORD: 技能正文与两张模板的坐标都指当前角色
 // prune run. When the variable is unset the case is reported as skipped, not
 // silently green; the real-file negative control above still exercises the
 // scanner on a card on disk.
-test("ORACLE-PRUNE-COORD: 候选成品卡目录（若给出）坐标同法核", (t) => {
+it.skipIf(!process.env.SKILL_PRUNE_CANDIDATE_DIR)("ORACLE-PRUNE-COORD: 候选成品卡目录（若给出）坐标同法核", () => {
   const dir = process.env.SKILL_PRUNE_CANDIDATE_DIR;
-  if (!dir) return t.skip("未提供 SKILL_PRUNE_CANDIDATE_DIR：候选卡扫描由调用方提供目录");
   const cardRoot = resolve(process.env.SKILL_PRUNE_CANDIDATE_ROOT ?? process.cwd());
   const absolute = resolve(cardRoot, dir);
   const files = [];
@@ -266,7 +265,7 @@ function copySkillDir() {
   return root;
 }
 
-test("负向控制：主表多一列必须点名 ORACLE-PRUNE-COLUMNS", () => {
+it("负向控制：主表多一列必须点名 ORACLE-PRUNE-COLUMNS", () => {
   const root = copySkillDir();
   try {
     const file = join(root, INVENTORY);
@@ -284,7 +283,7 @@ test("负向控制：主表多一列必须点名 ORACLE-PRUNE-COLUMNS", () => {
   }
 });
 
-test("负向控制：模板里第二张主表必须点名 ORACLE-PRUNE-COLUMNS", () => {
+it("负向控制：模板里第二张主表必须点名 ORACLE-PRUNE-COLUMNS", () => {
   const text = readFileSync(join(ROOT, SCORECARD), "utf8") + "\n\n| 角色 | 恢复条件 |\n| --- | --- |\n| owner | 下次评审 |\n";
   assert.throws(
     () => assertMainTable(text, { label: SCORECARD, columns: SCORECARD_COLUMNS }),
@@ -293,7 +292,7 @@ test("负向控制：模板里第二张主表必须点名 ORACLE-PRUNE-COLUMNS",
   );
 });
 
-test("负向控制：成品卡同一坐标只改主段落、漏改表格行必须点名该坐标", () => {
+it("负向控制：成品卡同一坐标只改主段落、漏改表格行必须点名该坐标", () => {
   // A candidate deliverable card is a real file on disk, scanned through the
   // same listing entry the routine check uses (`listMarkdown` + `scanText`); the
   // card fixes the prose coordinate and leaves the table row stale.
@@ -322,7 +321,7 @@ test("负向控制：成品卡同一坐标只改主段落、漏改表格行必�
   }
 });
 
-test("负向控制：模板行号改成缺行必须点名 ORACLE-PRUNE-COORD", () => {
+it("负向控制：模板行号改成缺行必须点名 ORACLE-PRUNE-COORD", () => {
   const root = copySkillDir();
   try {
     const text = readFileSync(join(root, INVENTORY), "utf8").replace(
@@ -339,7 +338,7 @@ test("负向控制：模板行号改成缺行必须点名 ORACLE-PRUNE-COORD", (
   }
 });
 
-test("负向控制：悬空锚名必须点名 ORACLE-PRUNE-COORD", () => {
+it("负向控制：悬空锚名必须点名 ORACLE-PRUNE-COORD", () => {
   const root = copySkillDir();
   try {
     const text = "指针：`AGENTS.md#已删除的节`。";
@@ -353,7 +352,7 @@ test("负向控制：悬空锚名必须点名 ORACLE-PRUNE-COORD", () => {
   }
 });
 
-test("负向控制：扫到 0 个坐标按红处理", () => {
+it("负向控制：扫到 0 个坐标按红处理", () => {
   assert.throws(
     () => assertCoordinates([], "empty.md"),
     (error) => /ORACLE-PRUNE-COORD/.test(error.message) && /空集/.test(error.message),

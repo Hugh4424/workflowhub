@@ -95,7 +95,6 @@ export default defineConfig({
       "tests/contract/p9-step-evidence-provenance.test.mjs",
       "tests/contract/p9-unit-reflection-dispatch.test.mjs",
       "tests/contract/role-dispatch-and-receipts.test.mjs",
-      "tests/contract/skill-prune-contract.test.mjs",
       "tests/contract/stage-content-worst-tie.test.mjs",
       "tests/contract/stage-runtime-draft-selfcheck.test.mjs",
     ],

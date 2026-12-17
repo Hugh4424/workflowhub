@@ -36,7 +36,7 @@
 | decision-log | 把已确认方向写为唯一决策与需求记录。 | [读取正文](decision-log/SKILL.md) |
 | task-breakdown | 三阶段开头把需求拆成可核单元：一手来源、分母＝源条目、逐需求五问、每包人话卡。 | [读取正文](task-breakdown/SKILL.md) |
 | solution-research | make-decision 四档共用调研出口：第 3 步研究出口、首次读拆包、首次派包作者前，先交现状依据、候选取舍、具体草图与用户同版肯定答复；正式意图写入门属需求发现闸，不在本出口。 | [读取正文](solution-research/SKILL.md) |
-| skill-prune | 盘点并精简面向代理的文本：逐声明分 R/E/C/G/J；护栏默认先转检查再删，合同不删；压缩/检查覆盖/任务质量三指标验收，收口回收证据与临时树。 | [读取正文](skill-prune/SKILL.md) |
+| skill-prune | 按四步方法精简技能与代理文档：找承诺与最早断点、比较最小修正与彻底重排、把优秀判断迁到现场、重建执行再精简；分 R/E/P/J，保留只改不测与正式评测采用边界。 | [读取正文](skill-prune/SKILL.md) |
 | unit-kernel | 四阶段共用的规则内核：审查周期、唯一写主、能定不问、升版核读者、发现四态、审查角色与终审分界，及设计与执行两条流水线；只按条号引用，不复制正文。 | [读取正文](unit-kernel/SKILL.md) |
 | deep-research | 方向仍有关键未知，需要深度调研与可回读来源。 | [读取正文](deep-research/SKILL.md) |
 | grill-with-docs | 通过追问检验方案，并维护术语与架构决定。 | [读取正文](grill-with-docs/SKILL.md) |

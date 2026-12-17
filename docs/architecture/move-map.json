@@ -11534,9 +11534,9 @@
       "destination": "skills/skill-prune/SKILL.md",
       "status": "add",
       "role": "production",
-      "responsibility": "盘点并精简面向代理文本的唯一方法正文：四步（盘点→先强制再删再缩根→盲测→按规则删并转检查）、R/E/C/G/J 五类、G 护栏默认先转检查再删散文、删除逐行对账、压缩/检查覆盖/任务质量三指标、收口回收。",
-      "owner": "skill-prune 方法维护者（v5 于 2026-12-13 定型）",
-      "consumer": "技能维护者、工作流作者与独立审查者；v5 用它重剪 spec-maker/run-phase 并跑受控协议。",
+      "responsibility": "精简技能与代理文本的唯一方法正文：四步（找承诺与最早断点→同题比较最小修正与彻底重排→把优秀判断迁到现场→重建执行再精简文本）、R/E/P/J 分类、只改不测与正式评测采用边界、三层对照与硬要求优先。",
+      "owner": "skill-prune 方法维护者（PR-10 四步重写于 2026-12-18 定型）",
+      "consumer": "技能维护者、工作流作者与独立优化者；PR-10 正式离线对照记录见 docs/research/pr10-skill-prune-offline-eval-20261218/。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/catalog.yaml",
@@ -11544,14 +11544,14 @@
         "repo-skills.manifest.json"
       ],
       "delete_condition": "维护者不再按此方法精简文本且有经独立验证的替代时，删技能、references、catalog 行、复用索引行与本条目并重生成 manifest。",
-      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / AC-PRUNE-001、002、006、012；v5 三指标复跑；只证方法形状与三指标，不证全仓效果。"
+      "retention_basis": "PR-10 / Task 7：四步方法重写与预登记离线对照；结论只绑定实测组合与固定版本。"
     },
     {
       "source": "skills/skill-prune/skill-bundle.json",
       "destination": "skills/skill-prune/skill-bundle.json",
       "status": "add",
       "role": "production",
-      "responsibility": "skill-prune 的便携包清单，列全本技能目录随包文件（SKILL.md 与两张 references 模板）。",
+      "responsibility": "skill-prune 的便携包清单，列全本技能目录随包文件（SKILL.md 与三份 references 参考）。",
       "owner": "skill-prune 方法维护者（G1 于 2026-12-12 重写）",
       "consumer": "runtime/adapters/local-skill-resolver.mjs 的 validateSkillBundle 与按名读取者（G1 未改文件闭包）。",
       "module_consumers": [],
@@ -11566,9 +11566,9 @@
       "destination": "skills/skill-prune/references/inventory.md",
       "status": "add",
       "role": "production",
-      "responsibility": "盘点表模板：一张 5 列主表（文件、字节、声明、R/E/J、处置与证据）与填法。",
+      "responsibility": "盘点与断点诊断模板：一张 5 列主表（文件、字节、声明、R/E/P/J、处置与证据）、三层承诺与最早断点排除、合同迁移规则。",
       "owner": "skill-prune 方法维护者（G1 于 2026-12-12 重写）",
-      "consumer": "skill-prune 使用者的盘点证据；G1 的五件之一即按此表填（AC-PRUNE-011）。",
+      "consumer": "skill-prune 使用者的盘点与改动依据证据。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/skill-prune/SKILL.md"
@@ -11581,9 +11581,9 @@
       "destination": "skills/skill-prune/references/scorecard.md",
       "status": "add",
       "role": "production",
-      "responsibility": "预登记与分数表模板：一张 8 列主表（条件、三次分数、中位、必过项、实际打开、结论）与一条淘汰线。",
+      "responsibility": "预登记与分数表模板：三层对照各自条件、一张 8 列表（条件、各次得分、中位、必过项、实际打开、结论）、硬要求与盲评口径。",
       "owner": "skill-prune 方法维护者（G1 于 2026-12-12 重写）",
-      "consumer": "skill-prune 使用者的预登记与盲评记分；G1 的 AC-PRUNE-004 预登记与 AC-PRUNE-008 分数表按此表填。",
+      "consumer": "skill-prune 使用者的预登记、逐次记录与盲评记分。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/skill-prune/SKILL.md"
@@ -11596,9 +11596,9 @@
       "destination": "skills/skill-prune/references/core-retention.md",
       "status": "add",
       "role": "production",
-      "responsibility": "12 条核心保留清单的正文，被 SKILL.md 指针引用。",
-      "owner": "skill-prune 方法维护者（v5）",
-      "consumer": "skill-prune 使用者按此清单逐条判保留。",
+      "responsibility": "逐字保留的英文原始提示词，以及机械替代、真实读取审计与盲评三种手段各自解决什么。",
+      "owner": "skill-prune 方法维护者（PR-10 四步重写于 2026-12-18 保留原文并补目的说明）",
+      "consumer": "skill-prune 使用者核对原始意图与三种手段职责。",
       "module_consumers": [],
       "named_data_readers": [
         "skills/skill-prune/SKILL.md"
@@ -11611,13 +11611,13 @@
       "destination": "tests/contract/skill-prune-contract.test.mjs",
       "status": "add",
       "role": "test",
-      "responsibility": "skill-prune 正文与两张模板的合同测试：行数/字节、列数、坐标、负向控制。",
-      "owner": "G1 独立测试作者",
-      "consumer": "npm run test:contract 与技能维护者。",
+      "responsibility": "skill-prune 正文与模板的 vitest 合同测试：两张主表列数、坐标解析、五条负向控制；行数/字节仅作读数不作门槛。",
+      "owner": "skill-prune 独立测试维护者",
+      "consumer": "计划 Unit 命令 npx --no-install vitest run tests/contract/skill-prune-contract.test.mjs 与技能维护者。",
       "module_consumers": [],
       "named_data_readers": [],
       "delete_condition": "skill-prune 退役或合同测试被替代时删除。",
-      "retention_basis": "clean-architecture-planning-verify-20261212 / G1 / AC-PRUNE-006、012。"
+      "retention_basis": "PR-10 / AC-PRUNE-006、012；测试迁到 vitest 并保留原负向控制强度。"
     },
     {
       "source": "skills/spec-maker/references/steps.md",

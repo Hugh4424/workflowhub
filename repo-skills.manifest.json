@@ -4,9 +4,9 @@
   "source": "skills/catalog.yaml",
   "derived_from": {
     "catalog": "skills/catalog.yaml",
-    "catalog_sha256": "02be876f3a5ba4bc1df8652a78b386ec130deed1ab484d1259227ada4ca74629",
+    "catalog_sha256": "c1c8024348a84e62b11bf3fd85724dfbff62f8658ce03bb6ea707f3d1830abce",
     "reuse_registry": "skills/reuse-registry.md",
-    "reuse_registry_sha256": "da8b644a9a64bb97a756b458d1fe9e0ad0415271da3ad283749aa9247a06a9e9"
+    "reuse_registry_sha256": "19f61bc076d28e83b3322367ffc9b3c53b3616f0979cebaa158750d29a42818b"
   },
   "skills": [
     {
@@ -737,14 +737,14 @@
     {
       "name": "skill-prune",
       "path": "skills/skill-prune/SKILL.md",
-      "local_version": "0.2.4",
+      "local_version": "0.3.0",
       "status": "native",
       "used_by_stages": [],
       "dependency_closure": [
         "skills/run-phase",
         "skills/unit-kernel"
       ],
-      "local_changes": "workflowhub 原生（2026-12-12 clean-architecture-planning-verify-20261212 G1 升 0.2.0、评测后 0.2.1/0.2.2/0.2.3）：0.2.0 压到 ≤80 行/≤5,120 B；0.2.1 修正契约形状、可执行块、评产出；0.2.2 新增 C 合同类、删除逐行对账、检查先对原版红；0.2.3 按受控复跑补 G 护栏类；0.2.4 把 G 从“保留”改为“默认先转检查再删”，12 条清单移 references，加回收步骤；重剪 spec-maker（364→201 行）与 run-phase（449→360 行），受控协议 spec-maker B5 11/16 vs 原版 6/16、run-phase B5 0 轮返工 vs 原版 3 轮；不新增运行时、评分器、公共命令或第二套控制面。",
+      "local_changes": "workflowhub 原生（2026-12-12 clean-architecture-planning-verify-20261212 G1 升 0.2.0、评测后 0.2.1/0.2.2/0.2.3）：0.2.0 压到 ≤80 行/≤5,120 B；0.2.1 修正契约形状、可执行块、评产出；0.2.2 新增 C 合同类、删除逐行对账、检查先对原版红；0.2.3 按受控复跑补 G 护栏类；0.2.4 把 G 从“保留”改为“默认先转检查再删”，12 条清单移 references，加回收步骤；重剪 spec-maker（364→201 行）与 run-phase（449→360 行），受控协议 spec-maker B5 11/16 vs 原版 6/16、run-phase B5 0 轮返工 vs 原版 3 轮；不新增运行时、评分器、公共命令或第二套控制面。；2026-12-18 PR-10 升 0.3.0（minor）：四步方法重写 SKILL.md 与三份 references，明确只漏传参数修调用、共享稿定唯一写主、关键词蒙过改验收判据；保留 5 列/8 列主表与坐标合同；合同测试迁到 vitest 并保留五条负控；正式离线对照与原始用量见 docs/research/pr10-skill-prune-offline-eval-20261218/；不新增运行时、门禁或第二套控制面。",
       "upstream": []
     },
     {
