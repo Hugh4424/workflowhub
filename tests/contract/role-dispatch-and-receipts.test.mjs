@@ -1,7 +1,7 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -140,6 +140,9 @@ describe('dispatch-package role briefs and receipts', () => {
     assert.ok(result.brief.includes('P1'));
     assert.ok(result.brief.includes('写集'));
     assert.ok(result.brief.includes('就绪'));
+    assert.match(result.brief, /执行者自派独立测试/u);
+    assert.match(result.brief, /自派独立审查/u);
+    assert.ok(!result.brief.includes('由主会话'));
     assert.ok(!result.brief.includes('十一格卡'));
     assert.ok(!result.brief.includes('做调研并给候选'));
     assert.partialDeepStrictEqual(result.receipt, {
@@ -159,6 +162,8 @@ describe('dispatch-package role briefs and receipts', () => {
     assert.match(result.brief, /真实差异|git diff/u);
     assert.ok(result.brief.includes('verify --action=execute'));
     assert.ok(result.brief.includes('回开发'));
+    assert.match(result.brief, /复测.*由开发.*派回同一测试上下文/u);
+    assert.ok(!result.brief.includes('由主会话'));
     assert.ok(!result.brief.includes('十一格卡'));
     assert.ok(!result.brief.includes('做调研并给候选'));
     assert.ok(!result.brief.includes('reviewer-brief.md'));
@@ -200,6 +205,20 @@ describe('dispatch-package role briefs and receipts', () => {
     assert.deepEqual(legacy.markdowns, ['executor-brief.md', 'heterologous-brief.md', 'reviewer-brief.md']);
     assert.ok(legacy.brief.includes('十一格卡'));
     assert.equal(legacy.receipt, null);
+  });
+
+  it('removes stale complex briefs when a single-brief role publishes into the same out directory', () => {
+    const f = briefFixture();
+    const legacy = f.run();
+    assert.equal(legacy.status, 0, legacy.stderr);
+    assert.deepEqual(legacy.markdowns, ['executor-brief.md', 'heterologous-brief.md', 'reviewer-brief.md']);
+
+    const review = f.run(['--role=review', `--target-commit=${OTHER_COMMIT}`]);
+    assert.equal(review.status, 0, review.stderr);
+    assert.deepEqual(review.markdowns, ['executor-brief.md']);
+    assert.equal(existsSync(join(f.outDir, 'reviewer-brief.md')), false);
+    assert.equal(existsSync(join(f.outDir, 'heterologous-brief.md')), false);
+    assert.equal(review.receipt.role, 'review');
   });
 
   it('keeps --target-commit required for execution roles and rejects role collisions in one out directory', () => {
@@ -288,7 +307,8 @@ function phaseReadFixture() {
   };
   const check = (phase, receipts) => {
     const result = runNode(join(wt, 'tools/cli/check-stage-steps.mjs'), [
-      `--task-path=${taskDir}`, `--material-root=${materials}`, '--stage=build-code', '--step=1', `--phase=${phase}`,
+      `--task-path=${taskDir}`, `--material-root=${materials}`, '--stage=build-code', '--step=1',
+      ...(phase ? [`--phase=${phase}`] : []),
       ...receipts.map((ref) => `--current-read-receipt=${ref}`), '--json',
     ], { cwd: wt, env: { WORKFLOWHUB_TASK_DIR: join(root, 'storage') } });
     return { ...result, report: JSON.parse(result.stdout) };
@@ -343,6 +363,57 @@ describe('phase-scoped skill read receipts', () => {
     assert.notEqual(f.stepOf(staleP1).state, 'completed');
     assert.ok(JSON.stringify(staleP1.report).includes('存在更晚的同步骤读取回执'));
     assert.equal(f.stepOf(f.check('P1', [laterP1.receipt_ref])).state, 'completed');
+  });
+
+  it('skips an oversized >512KB capture of another Phase when checking P1, and fails closed without a visible Phase', () => {
+    const f = phaseReadFixture();
+    const p1 = f.read('P1', 'p1-read');
+    const oversizedPath = join(f.taskDir, 'quality/tests/2026-12-17-oversized-p2-read.json');
+    const argv = [
+      process.execPath, 'tools/cli/check-stage-steps.mjs',
+      '--read-step-skill=workflows/build-code/SKILL.md#step-read-current-task-documents',
+      '--stage=build-code', '--step=1', '--phase=P2',
+    ];
+    writeFileSync(oversizedPath, JSON.stringify({
+      argv, exit_code: 0, ended_at: new Date(Date.now() + 60_000).toISOString(), padding: 'a'.repeat(600 * 1024),
+    }));
+    assert.ok(statSync(oversizedPath).size > 512 * 1024);
+    const p1Check = f.check('P1', [p1.receipt_ref]);
+    assert.equal(f.stepOf(p1Check).state, 'completed', JSON.stringify(f.stepOf(p1Check)));
+
+    writeFileSync(oversizedPath, JSON.stringify({
+      argv: argv.filter((value) => value !== '--phase=P2'),
+      exit_code: 0, ended_at: new Date(Date.now() + 60_000).toISOString(), padding: 'b'.repeat(600 * 1024),
+    }));
+    const unscoped = f.check('P1', [p1.receipt_ref]);
+    assert.notEqual(unscoped.status, 0);
+    assert.notEqual(f.stepOf(unscoped).state, 'completed');
+    assert.match(JSON.stringify(unscoped.report), /无法核对/u);
+  });
+
+  it('keeps legacy unscoped receipts valid in mixed --current-read-receipt arrays', () => {
+    const f = phaseReadFixture();
+    const legacy = f.read(null, 'legacy-read');
+    const p1 = f.read('P1', 'p1-read');
+    const p2 = f.read('P2', 'p2-read');
+    const mixedP1 = f.check('P1', [p1.receipt_ref, legacy.receipt_ref]);
+    assert.equal(f.stepOf(mixedP1).state, 'completed', JSON.stringify(f.stepOf(mixedP1)));
+    const mixedP2 = f.check('P2', [p2.receipt_ref, legacy.receipt_ref]);
+    assert.equal(f.stepOf(mixedP2).state, 'completed', JSON.stringify(f.stepOf(mixedP2)));
+  });
+
+  it('fails closed when Phase-scoped receipts are checked without --phase on a multi-Phase task', () => {
+    const f = phaseReadFixture();
+    const p1 = f.read('P1', 'p1-read');
+    const p2 = f.read('P2', 'p2-read');
+    const single = f.check(null, [p1.receipt_ref]);
+    assert.notEqual(single.status, 0);
+    assert.notEqual(f.stepOf(single).state, 'completed');
+    assert.match(JSON.stringify(single.report), /当前 Phase unavailable/u);
+
+    const mixed = f.check(null, [p1.receipt_ref, p2.receipt_ref]);
+    assert.notEqual(mixed.status, 0);
+    assert.notEqual(f.stepOf(mixed).state, 'completed');
   });
 });
 

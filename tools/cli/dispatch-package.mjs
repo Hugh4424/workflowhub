@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 由上下文包生成两个角色、三个实例的 brief（执行者、同源审查、异源）供主持人派发。这里只产出文字；
-// 真实派发、真实回传和真实用户答复都在主持人那边发生，脚本不代跑。
+// 由上下文包生成 brief 供主持人派发：省略 --role 时生成复杂路线的三份 brief（执行者、同源审查、异源），
+// 指定 --role 时只生成该角色的一份 brief。这里只产出文字；真实派发、真实回传和真实用户答复都在主持人那边发生，脚本不代跑。
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -321,7 +321,7 @@ const ROLE_BRIEFS = {
     duties: [
       '读当前 Phase 卡、共享规格与上下文包列出的原件，只在声明写集内做最小纵切实现；写集外文件不动，缺前置供件即停并回报主会话。',
       '先写能复现目标失败的测试再实现，跑本步声明的测试命令，保留真实退出码与原输出；不吞异常、不伪造通过。',
-      '实现与自测就绪后通知主会话（写清改动文件、测试原件与未清缺口），由主会话依次派独立测试与独立审查；修复仍回同一开发上下文。',
+      '实现与自测就绪后明确通知实现就绪（写清改动文件、测试原件与未清缺口），随即由本开发执行者自派独立测试；测试明确回报后再由本执行者自派独立审查，普通 finding 回同一开发上下文查因修复，受影响面复测交同一测试上下文。',
     ],
     outputs: [
       '声明写集内的代码与测试改动',
@@ -335,7 +335,7 @@ const ROLE_BRIEFS = {
     duties: [
       '只读当前 Phase 卡、真实差异（`git diff`）与受影响文件，核对测试范围；不改实现、不写修复、不读开发者未落盘的判断。',
       '按 Phase 卡声明的测试命令，经认证 `node tools/cli/stage-runtime.mjs verify --action=execute` 捕获执行，保留真实退出码、`receipt_ref` 与原输出；命令退 0 也要逐条对照验收判真假。',
-      '把通过、失败、未测与限制直接回开发（附命令、receipt_ref 与失败原件）；修复后由主会话决定是否回同一测试上下文复测受影响面。',
+      '把通过、失败、未测与限制直接回开发（附命令、receipt_ref 与失败原件）；开发修复后，受影响面的复测由开发派回同一测试上下文，复测后重新明确回报。',
     ],
     outputs: [
       '独立测试回传：逐条验收结论、认证捕获 receipt_ref、失败与限制（直接回开发）',
@@ -447,7 +447,10 @@ function briefRefsOf(files, taskRoot) {
   });
 }
 
-// 三份 brief 先在 outDir 之外的暂存目录写全，再整批发布；任一份失败不碰旧三份。
+// 整批 brief 先在 outDir 之外的暂存目录写全，再整批发布；任一份失败不碰旧 brief，
+// 单角色批次同时把旧复杂批次的审查 brief 移入备份，成功后清除、回滚时恢复。
+const BRIEF_NAMES = ['executor-brief.md', 'reviewer-brief.md', 'heterologous-brief.md'];
+
 function publishBriefs(outDir, batch) {
   const parent = path.dirname(outDir);
   fs.mkdirSync(parent, { recursive: true });
@@ -464,7 +467,7 @@ function publishBriefs(outDir, batch) {
     const moved = [];
     const placed = [];
     try {
-      for (const name of Object.keys(batch)) {
+      for (const name of [...new Set([...BRIEF_NAMES, ...Object.keys(batch)])]) {
         const target = path.join(outDir, name);
         if (fs.existsSync(target)) {
           fs.renameSync(target, path.join(backup, name));

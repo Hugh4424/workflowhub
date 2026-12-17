@@ -2339,6 +2339,14 @@ function cardSkillRef({ taskPath, materialRoot, name, stepId, phase, commit, req
 // Large captures are scanned in chunks (with a marker-length overlap) so a
 // marker beyond the head is still found; only a marker absent from the whole
 // file means this file cannot be a later read and is safe to skip.
+function readHeadSample(path, bytes = 64 * 1024) {
+  const fd = openSync(path, 'r');
+  try {
+    const buffer = Buffer.alloc(bytes);
+    const read = readSync(fd, buffer, 0, buffer.length, 0);
+    return buffer.subarray(0, Math.max(0, read)).toString('utf8');
+  } finally { closeSync(fd); }
+}
 function captureMentionsSkillRead(path) {
   const marker = Buffer.from('--read-step-skill=', 'utf8');
   const chunkBytes = 64 * 1024;
@@ -2378,9 +2386,9 @@ function laterSkillReadReceipt(taskPath, passedRef, name, stepId, declaredFile, 
     let text;
     try {
       if (statSync(resolve(taskPath, ref)).size > 512 * 1024) {
-        // Too large to parse as a receipt, but never silently skipped: a marker
-        // anywhere in the bytes keeps this capture unresolved (unknown), since
-        // it could be the later same-step read.
+        // Too large to parse as a receipt: skip only when the head explicitly
+        // names another Phase; otherwise a marker anywhere keeps it unresolved.
+        if (mentionsOtherPhase(readHeadSample(resolve(taskPath, ref)), passedPhase ?? checkPhase)) continue;
         if (!captureMentionsSkillRead(resolve(taskPath, ref))) continue;
         return `存在无法核对的读取捕获 ${ref}（超过 512KB 且未完整解析）；不能证明本次回执是最新`;
       }
