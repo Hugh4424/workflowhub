@@ -26,6 +26,7 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 主会话按[入口路由](../../SKILL.md#入口路由)读回四档原题、真实选择小改动的原答和理由。
 缺原答不启动，按[材料与来源](../../references/context.md#materials)区分认证工作区和外置任务根。
 本路线在 make-decision 交付，不另跑 build-code 阶段，不建驾驶舱页。
+末链 runner 直接读 workflowhub 安装根的 `workflows/make-decision/step-consumer-design.md`，本路线不复制该文件进材料根。
 仅阅读方法不能代用户作选择。
 
 ### 2. <a id="step-outline-hypothesis"></a>`outline-hypothesis` — 一句话大纲
@@ -93,6 +94,7 @@ description: 小改动在 make-decision 内逐卡确认、实施、测试和交�
 在途材料变更由提交人通知执行者重读规格和卡，身份、写集、回执或确认不再匹配即停该路径。
 
 **实施流**由每个 run-phase 执行者先过[首写检查](../../references/materials.md#small-write)再改业务文件。
+本路线仍在 make-decision 内交付，不另跑 build-code 阶段；但每个 Phase 必须在实施前经 `stage-runtime run --action=execute --stage=build-code`（输入 `{"phase_progress":{"phase_id":"<P#>","task_id":"<T###>"}}`）写入本 Phase 自己的 `build-code` 游标行，并在记录本 Phase 审查前保持该行在 `facts.jsonl` 可读，否则审查落行以 `REVIEW_PHASE_ROW_MISSING` 拒绝。
 跑目标测试，保实际命令、cwd、退出码和原始回执。
 按原方法第八步自派独立代码审查和测试，主会话不代派：先收独立测试回报，再派同源 Standards 与 Spec（各由不同上下文完成）与异源 OCR（按当前 stage 全源并行）；三件缺一记本 Phase 未完成。
 每个 Phase 都按这条做 run-phase 代码审；最后一个 Phase 合并后按 build-code 终末承接（review_scope=terminal）做一次终末审，缺一记未完成。

@@ -11,7 +11,7 @@ make-decision 的设计并行和开发并行分开计。
 ## 实际派发
 
 主会话只派 dev。
-该 Phase 开发者通知实现就绪后，由开发者自派 test；test 明确回报后，再由开发者自派 review。两者只读、独立，结果直接回原开发。
+该 Phase 开发者通知实现就绪后，由开发者自派：先派 test；test 明确回报后再派 review。两者只读、独立，结果直接回原开发。
 各次派发沿 `skills/decision-maker/templates/package-context.md` 填当前角色的一页输入。
 上下文对象 `ctx.stage` 取 `build-code`，`ctx.phase_id` 取物理卡的实际编号，如 `P2`。
 小改动调用本执行单元也用这个角色路由，阶段交付仍归 make-decision。

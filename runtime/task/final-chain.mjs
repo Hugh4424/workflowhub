@@ -261,10 +261,56 @@ function summarize(results) {
   const completed = results.filter((row) => row.state === "completed").length;
   return { completion: { applicable, completed, rate: completed / applicable }, metrics: { skip_rate: (results.length - applicable) / results.length, attestation_coverage: results.filter((row) => EVIDENCE_TYPES.includes(row.evidence_type)).length / results.length } };
 }
-const stepKey = (row) => `${row.source}\0${row.step_slug}`;
+const stepKey = (row) => `${row.source}\0${row.step_slug}\0${row.phase ?? null}\0${row.card_task_id ?? null}`;
 const noteBasis = (ref, note) => ({ evidence_level: null, ref, note });
+const RUNNER_LOAD_CRASH_PATTERN = /ERR_MODULE_NOT_FOUND|Cannot find module|Failed to load url|No test files found|command not found|spawnSync[^\n]*ENOENT|ERR_PARSE_ARGS|Unknown option|Invalid option|Unrecognized option|ERR_INVALID_ARG_TYPE/i;
+const RUNTIME_EXCEPTION_PATTERN = /\b(?:TypeError|ReferenceError|RangeError|SyntaxError|ENOENT)\b/;
+const ASSERTION_LINE_PATTERN = /AssertionError|ERR_ASSERTION|Missing expected exception|expected[\s\S]+\bto\b|^\s*(?:[-+]\s*)?(?:Expected|Received)\b|\!==/i;
+const GENERIC_RED_TOKEN_PATTERN = /^(?:(?:node|nodejs|npx|npm|pnpm|yarn|vitest|sh|bash)\b|[^\s`]+\.(?:mjs|cjs|js|jsx|ts|tsx|md|json)(?::\d+(?::\d+)?)?$)/i;
+function declaredRedOracles(raw, taskId = null) {
+  if (!text(raw)) return [];
+  const lines = raw.split(/\r?\n/);
+  let scoped = raw;
+  if (text(taskId)) {
+    const headings = lines.map((line, index) => ({ index, match: line.match(/^(#{1,6})\s+(.+)$/) })).filter((entry) => entry.match);
+    const isTaskHeading = (entry) => entry.match[1].length >= 3 && /^T\d{3,}(?=\s|$|[—–:：-])/.test(entry.match[2]);
+    const headerEnd = headings.find(isTaskHeading)?.index ?? lines.length;
+    const target = headings.find((entry) => isTaskHeading(entry) && entry.match[2].match(/^(T\d{3,})/)?.[1] === taskId);
+    const header = lines.slice(0, headerEnd);
+    if (!target) scoped = header.join("\n");
+    else {
+      const end = headings.slice(headings.indexOf(target) + 1).find((entry) => entry.match[1].length <= target.match[1].length)?.index ?? lines.length;
+      scoped = [...header, ...lines.slice(target.index, end)].join("\n");
+    }
+  }
+  const tokens = /* @__PURE__ */ new Set();
+  for (const line of scoped.split("\n").filter((value) => /RED target failure|RED 目标失败|\*\*oracle\*\*|GREEN oracle/.test(value))) {
+    for (const match of line.matchAll(/\bORACLE-[A-Z0-9-]+\b/g)) tokens.add(match[0]);
+    if (/RED target failure|RED 目标失败/.test(line)) {
+      for (const match of line.matchAll(/`([^`\n]{4,})`|"([^"\n]{6,})"|'([^'\n]{6,})'/g)) {
+        const token = (match[1] ?? match[2] ?? match[3]).trim();
+        if (token && !GENERIC_RED_TOKEN_PATTERN.test(token) && !/^(AssertionError|Error|expected|actual|target|oracle|failed)$/i.test(token)) tokens.add(token);
+      }
+    }
+  }
+  return [...tokens];
+}
+function hasRuntimeExceptionCrash(output) {
+  const lines = output.split(/\r?\n/);
+  return lines.some((line, index) => RUNTIME_EXCEPTION_PATTERN.test(line)
+    && !ASSERTION_LINE_PATTERN.test(line)
+    && !/code:\s*['"]ERR_ASSERTION['"]|name:\s*['"]AssertionError['"]/.test(lines.slice(index + 1, index + 5).join("\n")));
+}
+function judgeExpectedRed(step, program) {
+  if (!Number.isInteger(program?.exit_code) || program.exit_code === 0) return null;
+  if (step.source !== "workflows/build-code/steps.json" || step.step_slug !== "write-red-tests") return { ok: false, reason: "not_red_step" };
+  if (!verifiedEvidence(program) || evidenceType(program) !== "command_exit" || typeof program.output !== "string" || program.signal || program.timed_out || program.cancelled || program.truncated) return { ok: false, reason: "unverified_capture" };
+  if (RUNNER_LOAD_CRASH_PATTERN.test(program.output) || hasRuntimeExceptionCrash(program.output)) return { ok: false, reason: "command_crash" };
+  const oracle = (Array.isArray(step.declared_oracles) ? step.declared_oracles : []).find((token) => text(token) && program.output.includes(token));
+  return oracle ? { ok: true, reason: "expected_red", oracle } : { ok: false, reason: "oracle_unproven" };
+}
 function humanReadback(human, step) {
-  return object(human) && text(human.ref) && human.readable === true && human.verified === true && human.source === step.source && human.step_slug === step.step_slug && text(human.reader) && present(human.inputs) && present(human.observation) && human.criteria_ref === step.owner_ref && ["completed", "incomplete", "unavailable", "skipped"].includes(human.conclusion) && Array.isArray(human.limits);
+  return object(human) && text(human.ref) && human.readable === true && human.verified === true && human.source === step.source && human.step_slug === step.step_slug && (human.phase ?? null) === (step.phase ?? null) && text(human.reader) && present(human.inputs) && present(human.observation) && human.criteria_ref === step.owner_ref && ["completed", "incomplete", "unavailable", "skipped"].includes(human.conclusion) && Array.isArray(human.limits);
 }
 function evaluateWorkflowSteps({ steps, evidence = [], level, stageScope } = {}) {
   if (!Array.isArray(steps) || !Array.isArray(evidence)) fail("INVALID_WORKFLOW_INPUT", "steps and evidence must be arrays");
@@ -286,7 +332,10 @@ function evaluateWorkflowSteps({ steps, evidence = [], level, stageScope } = {})
     const key = stepKey(step);
     if (seen.has(key)) fail("DUPLICATE_STEP", `Duplicate step: ${step.source}#${step.step_slug}`);
     seen.add(key);
-    const matches = evidence.filter((row) => row?.source === step.source && row.step_slug === step.step_slug);
+    const matches = evidence.filter((row) => row?.source === step.source && row.step_slug === step.step_slug && (row.phase ?? null) === (step.phase ?? null) && (row.card_task_id ?? null) === (step.card_task_id ?? null));
+    const programs = matches.filter((row) => row.program).map((row) => row.program);
+    const redChecks = new Map(programs.map((program) => [program, judgeExpectedRed(step, program)]));
+    const judgedPrograms = programs.map((program) => redChecks.get(program)?.ok ? { ...program, target_failed: true, reason: "expected_red", matched_oracle: redChecks.get(program).oracle } : program);
     const basis = [], limits = [];
     let state = "unavailable";
     const applicability = step.applicability ?? "required";
@@ -310,11 +359,21 @@ function evaluateWorkflowSteps({ steps, evidence = [], level, stageScope } = {})
       state = "unavailable";
       limits.push("方法 human/program 义务声明 unknown；交当前方法 owner，不能据缺失声明完成");
     } else {
-      const programs = matches.filter((row) => row.program).map((row) => row.program);
       const humans = matches.filter((row) => row.human).map((row) => row.human);
-      for (const program of programs) basis.push(...basisFor(program));
-      const validPrograms = programs.filter(verifiedEvidence);
-      const failed = validPrograms.some((p) => p.exit_code !== void 0 && p.exit_code !== 0 || p.target_failed === true);
+      for (const program of judgedPrograms) basis.push(...basisFor(program));
+      const validPrograms = judgedPrograms.filter(verifiedEvidence);
+      const failed = validPrograms.some((p) => p.target_failed !== true && p.exit_code !== void 0 && p.exit_code !== 0);
+      for (const program of programs) {
+        const red = redChecks.get(program);
+        if (!red || red.ok) continue;
+        limits.push(red.reason === "command_crash"
+          ? "命令/环境/导入/语法崩溃，非目标 RED；保持 incomplete"
+          : red.reason === "oracle_unproven"
+            ? "输出未命中 Phase 卡声明的目标 oracle/断言，不能判 expected_red"
+            : red.reason === "not_red_step"
+              ? "非 write-red-tests 步骤的非零退出不算预期 RED"
+              : "命令捕获或输出未核实，不能判 expected_red");
+      }
       const zeroScan = programs.some((p) => p.scan_count === 0 || p.input_count === 0 || p.supported === false);
       const programSatisfied = step.program_required === true
         ? programs.length > 0 && validPrograms.length === programs.length
@@ -342,13 +401,14 @@ function evaluateWorkflowSteps({ steps, evidence = [], level, stageScope } = {})
       if (!text(step.owner_ref) && state === "incomplete") limits.push("完成判据 consumer 未取得；已核程序失败仍保留");
     }
     if (applicability === "not_applicable" && !legalSkip) limits.push("\u4E0D\u9002\u7528\u7F3A\u771F\u5B9E\u89C4\u5219\u53CA\u672A\u8C03\u7528\u4E8B\u5B9E");
-    return { ...step, applicability, state, basis, limits, human: matches.map((row) => row.human).filter(Boolean), program: matches.map((row) => row.program).filter(Boolean) };
+    return { ...step, phase: step.phase ?? null, card_task_id: step.card_task_id ?? null, applicability, state, basis, limits, human: matches.map((row) => row.human).filter(Boolean), program: judgedPrograms };
   });
 }
 function summarizeWorkflow(results, stageScope) {
   if (!Array.isArray(results)) fail("INVALID_WORKFLOW_RESULTS", "Workflow results must be an array");
   if (!results.length) return null;
-  const declared = results.map((row) => ({ source: row.source, step_slug: row.step_slug }));
+  const stepIdentity = (row) => ({ source: row.source, step_slug: row.step_slug, ...(row.phase ? { phase: row.phase } : {}), ...(row.card_task_id ? { card_task_id: row.card_task_id } : {}) });
+  const declared = results.map(stepIdentity);
   const applicable = results.filter((row) => row.state !== "not_applicable");
   for (const row of results) if (!RING_STATES.includes(row.state)) fail("INVALID_WORKFLOW_STATE", `Unknown step state: ${row.state}`);
   const originals = /* @__PURE__ */ new Set(), attested = [];
@@ -362,15 +422,15 @@ function summarizeWorkflow(results, stageScope) {
     const unique = facts.find((value) => {
       if (value.duplicate_of) return false;
       const key = scopedHumanFact(value) || scopedProgramFact(value)
-        ? `${row.source}\0${row.step_slug}\0${value.ref}`
+        ? `${row.source}\0${row.step_slug}\0${row.phase ?? null}\0${row.card_task_id ?? null}\0${value.ref}`
         : value.ref;
       return !originals.has(key);
     });
     if (unique) {
       originals.add(scopedHumanFact(unique) || scopedProgramFact(unique)
-        ? `${row.source}\0${row.step_slug}\0${unique.ref}`
+        ? `${row.source}\0${row.step_slug}\0${row.phase ?? null}\0${row.card_task_id ?? null}\0${unique.ref}`
         : unique.ref);
-      attested.push({ source: row.source, step_slug: row.step_slug, ref: unique.ref });
+      attested.push({ ...stepIdentity(row), ref: unique.ref });
     }
   }
   const stageName = (row) => typeof row === "string" ? row : row?.stage;
@@ -383,7 +443,7 @@ function summarizeWorkflow(results, stageScope) {
     step_attestation_coverage: applicable.length ? attested.length / applicable.length : null,
     stage_skip_rate: stageKnown ? skippedNames.length / stageDeclared.length : null,
     declared_steps: declared,
-    applicable_steps: applicable.map(({ source, step_slug }) => ({ source, step_slug })),
+    applicable_steps: applicable.map(stepIdentity),
     step_attestation_numerator: attested.length,
     step_attestation_denominator: applicable.length,
     attested_steps: attested,
@@ -402,6 +462,7 @@ export {
   LEVEL_APPLICABILITY,
   RINGS,
   RING_STATES,
+  declaredRedOracles,
   evaluateRing,
   evaluateWorkflowSteps,
   resolveLevel,

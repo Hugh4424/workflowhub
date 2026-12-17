@@ -59,7 +59,7 @@ describe('ORACLE-P3-NEGATIVES controlled seven cases',()=>{
  it('declared-vs-facts: a reached PR declaration without PR readback is incomplete with its actual missing-original reason',()=>{const f=fixture('declared-vs-facts');timing(f);const r=ring(report(f),10);expect(r.state).toBe('incomplete');expect(JSON.stringify(r.basis)).toContain('已到交付时点，应有 PR 原件未取得');expect(r.conflict).toBeNull();});
  it('planning has sourced choice and excludes code through PR',()=>{const f=fixture('planning-no-code-pr');choice(f,'planning');const r=report(f);expect(r.level).toMatchObject({value:'planning',declared:true});for(let n=5;n<=10;n++)expect(ring(r,n)).toMatchObject({state:'not_applicable',counted_in_denominator:false});});
  it('legacy is fallback complex and never silently becomes normal',()=>{const f=fixture('legacy-no-level'),r=report(f);expect(r.level).toMatchObject({value:'complex',declared:false,source:'fallback-complex'});for(const item of r.rings)expect(JSON.stringify(item.basis)).toContain('级别未取得');for(const n of [5,6,7,8])expect(ring(r,n).applicability).toBe('required');});
- it('unreadable-spec: a genuine nonempty decision observation completes only ring 2; empty scan cannot',async()=>{const f=fixture('unreadable-spec');const checker=put(f.repo,'tools/cli/check-decision-log-chain.mjs',get(ROOT,'tools/cli/check-decision-log-chain.mjs'));for(const relative of ['src/decision-chain/domain/commitment-rule.mjs','src/decision-chain/ports/original-source-port.mjs','src/decision-chain/usecases/resolve-original-line.mjs'])put(f.repo,relative,get(ROOT,relative));const cmd=await command(f,'decision',[process.execPath,checker,'--file',join(f.materialRoot,'decision-log.md')]);rows(f,[cmd]);let r=report(f);expect(ring(r,2).state).toBe('completed');expect(ring(r,5).state).toBe('unavailable');const original=get(f.materialRoot,'decision-log.md');put(f.materialRoot,'decision-log.md','');expect(ring(report(f),2).state).not.toBe('completed');put(f.materialRoot,'decision-log.md',original);expect(ring(report(f),2).state).toBe('completed');});
+ it('unreadable-spec: a genuine nonempty decision observation completes only ring 2; empty scan cannot',async()=>{const f=fixture('unreadable-spec');const checker=put(f.repo,'tools/cli/check-decision-log-chain.mjs',get(ROOT,'tools/cli/check-decision-log-chain.mjs'));for(const relative of ['src/decision-chain/domain/commitment-rule.mjs','src/decision-chain/ports/original-source-port.mjs','src/decision-chain/usecases/resolve-original-line.mjs','src/decision-chain/usecases/check-commitment.mjs'])put(f.repo,relative,get(ROOT,relative));const cmd=await command(f,'decision',[process.execPath,checker,'--file',join(f.materialRoot,'decision-log.md')]);rows(f,[cmd]);let r=report(f);expect(ring(r,2).state).toBe('completed');expect(ring(r,5).state).toBe('unavailable');const original=get(f.materialRoot,'decision-log.md');put(f.materialRoot,'decision-log.md','');expect(ring(report(f),2).state).not.toBe('completed');put(f.materialRoot,'decision-log.md',original);expect(ring(report(f),2).state).toBe('completed');});
  it('empty-input returns ten failed/unknown rings and never vacuous decision/spec success',()=>{const r=report(fixture('empty-input'));expect(r.rings).toHaveLength(10);for(const row of r.rings)expect(['incomplete','unavailable']).toContain(row.state);for(const n of [2,5])expect(ring(r,n).state).not.toBe('completed');});
 });
 describe('P3 sourced levels, route originals and independent failures',()=>{
@@ -71,7 +71,7 @@ describe('P3 sourced levels, route originals and independent failures',()=>{
  it('latest recommendation unanswered preserves prior sourced choice; later confirmed choice takes effect',()=>{const f=fixture('level-small');choice(f,'small');const original=get(f.materialRoot,'decision-log.md');put(f.materialRoot,'decision-log.md',original+'推荐：normal；用户未答\n');expect(report(f).level).toMatchObject({value:'small',declared:true});choice(f,'normal');expect(report(f).level).toMatchObject({value:'normal',declared:true});});
  it('historical risk and unresolved choice conflict cannot be silently accepted by the declaration producer',()=>{const safe={ref:'choice.md',safe:true,readable:true,verified:true},facts=Object.fromEntries(['scope','change_kind','independent_units','risk','credentials','dependencies','acceptance'].map(k=>[k,{value:'known',source:safe}]));const base={selected:'small',confirmed:true,source:safe,entrySource:safe,facts};const decisionLog='## 级别与路线\n用户选择：small\n原 ref：choice.md\n';expect(resolveLevel({decisionLog,levelDeclaration:base}).declared).toBe(true);for(const changed of [{invalidatedByRisk:true},{conflict:true}])expect(resolveLevel({decisionLog,levelDeclaration:{...base,...changed}})).toMatchObject({declared:false,source:'fallback-complex'});expect(resolveLevel({decisionLog,levelDeclaration:base}).declared).toBe(true);});
  it('duplicate_of binds only the actual first identical original and never trusts a forged label',()=>{const original={ref:'source.md',sha256:'a'.repeat(64),evidence_type:'file_sha256',verified:true,readable:true};const distinct={...original,ref:'different.md',duplicate_of:'forged'};const r=evaluateRing({rings:{1:{...original,basis:[{...original,duplicate_of:'forged'},original,distinct]}}},1,{value:'complex',declared:true});expect(r.basis[0]).not.toHaveProperty('duplicate_of');expect(r.basis[1].duplicate_of).toBe('source.md');expect(r.basis[2]).not.toHaveProperty('duplicate_of');});
- it('real source/slug and owned method require genuine human original; missing consumer and cross-route slug do not pass',()=>{const f=fixture('level-normal');choice(f,'normal');const expected=routes(f,'normal');const source=expected[0][0],slug=expected[0][1],owner='workflows/make-decision/flows/normal/SKILL.md#判据';put(f.materialRoot,'step-consumer-design.md',`| [controlled](<../../${source}#L7>) \`${slug}\` | result | source；human | owner |\n`);const path='quality/evidence/human.json';put(f.repo,'workflows/make-decision/flows/normal/SKILL.md','# 方法\n## 判据\n核实际选择来源；缺失不可完成。\n');let manifest=JSON.parse(get(f.repo,source));manifest.steps[0].observable_result=manifest.steps[0].observable_result.replace(/判定消费[：:]\s*[^；;\n]+/,'判定消费：'+owner);put(f.repo,source,manifest);const human={source,step_slug:slug,reader:'P3 independent controlled reader',inputs:'controlled selection original',observation:'observed actual controlled source and matching choice',criteria_ref:owner,conclusion:'completed',limits:[]};put(f.taskPath,path,human);rows(f,[{ref:path,source,step_slug:slug}]);let r=report(f);expect(r.workflow_steps[0].state).toBe('completed');put(f.taskPath,path,{...human,source:'workflows/make-decision/flows/small/steps.json'});expect(report(f).workflow_steps[0].state).not.toBe('completed');put(f.taskPath,path,human);expect(report(f).workflow_steps[0].state).toBe('completed');const withConsumer=manifest.steps[0].observable_result;manifest.steps[0].observable_result='缺判定消费';put(f.repo,source,manifest);expect(report(f).workflow_steps[0].state).not.toBe('completed');manifest.steps[0].observable_result=withConsumer;put(f.repo,source,manifest);rmSync(join(f.repo,'workflows/make-decision/flows/normal/SKILL.md'));mkdirSync(join(f.repo,'workflows/make-decision/flows/normal/SKILL.md'));expect(report(f).workflow_steps[0].state).not.toBe('completed');});
+ it('real source/slug and owned method require genuine human original; missing consumer and cross-route slug do not pass',()=>{const f=fixture('level-normal');choice(f,'normal');const expected=routes(f,'normal');const source=expected[0][0],slug=expected[0][1],owner='workflows/make-decision/flows/normal/SKILL.md#判据';put(f.repo,'workflows/make-decision/step-consumer-design.md',`| [controlled](<../../${source}#L7>) \`${slug}\` | result | source；human | owner |\n`);const path='quality/evidence/human.json';put(f.repo,'workflows/make-decision/flows/normal/SKILL.md','# 方法\n## 判据\n核实际选择来源；缺失不可完成。\n');let manifest=JSON.parse(get(f.repo,source));manifest.steps[0].observable_result=manifest.steps[0].observable_result.replace(/判定消费[：:]\s*[^；;\n]+/,'判定消费：'+owner);put(f.repo,source,manifest);const human={source,step_slug:slug,reader:'P3 independent controlled reader',inputs:'controlled selection original',observation:'observed actual controlled source and matching choice',criteria_ref:owner,conclusion:'completed',limits:[]};put(f.taskPath,path,human);rows(f,[{ref:path,source,step_slug:slug}]);let r=report(f);expect(r.workflow_steps[0].state).toBe('completed');put(f.taskPath,path,{...human,source:'workflows/make-decision/flows/small/steps.json'});expect(report(f).workflow_steps[0].state).not.toBe('completed');put(f.taskPath,path,human);expect(report(f).workflow_steps[0].state).toBe('completed');const withConsumer=manifest.steps[0].observable_result;manifest.steps[0].observable_result='缺判定消费';put(f.repo,source,manifest);expect(report(f).workflow_steps[0].state).not.toBe('completed');manifest.steps[0].observable_result=withConsumer;put(f.repo,source,manifest);rmSync(join(f.repo,'workflows/make-decision/flows/normal/SKILL.md'));mkdirSync(join(f.repo,'workflows/make-decision/flows/normal/SKILL.md'));expect(report(f).workflow_steps[0].state).not.toBe('completed');});
  it('missing stage collection and zero candidate denominator are null, not invented zero success',()=>{const f=fixture('level-small');choice(f,'small');let r=report(f);expect(r.workflow_metrics).toBeNull();routes(f,'small');put(f.taskPath,'facts.jsonl','');r=report(f);expect(r.workflow_metrics.stage_skip_rate).toBeNull();});
 });
 // The full-worktree check is deliberately unconditional: run only in the root-coordinated writer-free window.
@@ -128,7 +128,7 @@ describe('P3 actual specification checker evidence',()=>{
   const f=fixture('files-without-facts');
   const spec=['# Controlled specification','- **FR-001**：Read the visible owned result.','- [ ] **AC-001 — owned output**','  - **需求**：FR-001','  - **通过条件**：owned result is visible.','  - **失败条件**：result is missing.','## 功能需求','FR-001 reads output.','## 验收流程','Read the actual output.','## 测试标准','Observe failure and recovery.','## 架构边界','Self-owned temporary files only.','## 实现设计（全局权威）','### Code Anchors','`owned.txt` owns the visible output.','### Interfaces and Failure Semantics','Return actual output and preserve missing-source failures.','### Requirement-to-Task Trace','| source | FR | AC | task | oracle |','| --- | --- | --- | --- | --- |','| R-001 | FR-001 | AC-001 | P1/T001 | ORACLE-P3-NEGATIVES |','### Global Verification Strategy','`node --test owned.mjs`',''].join('\n');
   put(f.materialRoot,'spec.md',spec);
-  const phasePath='phases/P1-受控副本.md',phase=get(f.materialRoot,phasePath).replace('- **Consumer**：独立读者','- **Consumer**：build-code').replace('- **Files / symbols**：`owned.txt`','- **Files / symbols**：`owned.txt` symbol: N/A — controlled text file').replace('- **RED target failure**：缺退出码。','- **RED target failure**：ORACLE-P3-NEGATIVES expected assertion fails when output is missing.').replace('- **GREEN oracle**：实际执行可读。','- **GREEN oracle**：ORACLE-P3-NEGATIVES actual visible output.');put(f.materialRoot,phasePath,phase);put(f.materialRoot,'phases/index.md','# Phase index\n## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| `P1` | `phases/P1-受控副本.md` | `phase-p1` | `owned.txt` | `none` | build-code |\n');
+  const phasePath='phases/P1-受控副本.md',phase=get(f.materialRoot,phasePath).replace('- **Consumer**：独立读者','- **Consumer**：build-code').replace('- **Files / symbols**：`owned.txt`','- **Files / symbols**：`owned.txt` symbol: N/A — controlled text file').replace('- **RED target failure**：缺退出码。','- **RED target failure**：ORACLE-P3-NEGATIVES expected assertion fails when output is missing.').replace('- **GREEN oracle**：实际执行可读。','- **GREEN oracle**：ORACLE-P3-NEGATIVES actual visible output.').replace('### T001 — 受控核对\n','### T001 — 受控核对\n本任务只读核对 owned.txt 的实际内容，缺件时保留缺口并如实报告失败，不补写成功结论。\n').replace('- **evidence_path**：`quality/tests/2026-10-20-fixture-run.output`','- **evidence_path**：planned: quality/tests/2026-10-20-fixture-run.output');put(f.materialRoot,phasePath,phase);put(f.materialRoot,'phases/index.md','# Phase index\n## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| `P1` | `phases/P1-受控副本.md` | `phase-p1` | `owned.txt` | `none` | build-code |\n');
   const producer=put(f.repo,'validatePostPhaseContract.mjs',`import{readFileSync}from'node:fs';import{join}from'node:path';import{validatePostPhaseContract}from${JSON.stringify(join(ROOT,'runtime/stage/stage-content-contracts.mjs'))};const root=process.argv[2],read=n=>readFileSync(join(root,n),'utf8');const result=validatePostPhaseContract({spec:read('spec.md'),index:read('phases/index.md'),phases:{'${phasePath}':read('${phasePath}')}});console.log(JSON.stringify(result));`);
   const run=async()=>{const entry=await command(f,'actual-contract',[process.execPath,producer,f.materialRoot]);rows(f,[entry]);const receipt=JSON.parse(readFileSync(entry.ref,'utf8')),body=JSON.parse(readFileSync(receipt.output_ref,'utf8'));return {body,value:report(f),entry};};
   const good=await run();expect(good.body.ok,'SETUP: real public checker must validate the controlled specification').toBe(true);expect(ring(good.value,5).state).toBe('completed');
@@ -176,7 +176,7 @@ describe('P3 Review518 on-demand skill source and denominator first acceptance',
 import {summarizeWorkflow} from '../../runtime/task/final-chain.mjs';
 function currentOwnerFixture(level){
  const f=fixture(level==='planning'?'planning-no-code-pr':`level-${level}`);choice(f,level);const keys=routes(f,level),stages=level==='complex'?['make-decision','build-plan','build-code']:['make-decision'];
- put(f.materialRoot,'step-consumer-design.md',keys.map(([source,step_slug])=>`| [controlled](<../../${source}#L7>) \`${step_slug}\` | result | source；human | owner |`).join('\n')+'\n');
+ put(f.repo,'workflows/make-decision/step-consumer-design.md',keys.map(([source,step_slug])=>`| [controlled](<../../${source}#L7>) \`${step_slug}\` | result | source；human | owner |`).join('\n')+'\n');
  const expected=keys.map(([source,step_slug])=>{
   const step=JSON.parse(get(f.repo,source)).steps.find(item=>item.step_slug===step_slug);
   const pointer=step.observable_result.match(/判定消费[：:]\s*([^；;\n]+)/)?.[1].trim().replace(/\s+第[0-9/]+步$/,'');
@@ -189,7 +189,9 @@ function currentOwnerFixture(level){
 }
 function actualHumanFor(f,row,ref='quality/evidence/owned-current-human.json'){
  const method=row.owner_ref.split('#')[0],methodRaw=get(f.repo,method),input=get(f.materialRoot,'decision-log.md');
- expect(methodRaw).toContain('## '+row.owner_ref.split('#')[1]);expect(input).toContain('用户选择：');
+ const anchor=row.owner_ref.split('#')[1];
+ const anchored=new RegExp(`<a\\s+(?:id|name)=["']${anchor}["']`).test(methodRaw)||methodRaw.split('\n').some(line=>/^#{1,6}\s+/.test(line)&&line.replace(/^#{1,6}\s+/,'').replace(/<[^>]+>/g,'').replace(/[`*_]/g,'').trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,'').replace(/\s+/g,'-')===anchor);
+ expect(anchored,`${row.owner_ref} 的锚在 ${method} 不可定位`).toBe(true);expect(input).toContain('用户选择：');
  put(f.taskPath,ref,{source:row.source,step_slug:row.step_slug,reader:'Controlled independent source reader',inputs:`Current ${row.source} and decision-log user choice`,observation:`Read actual adjacent method ${method}; controlled choice and source identity are readable. This is one selected step readback, not all professional skills execution.`,criteria_ref:row.owner_ref,conclusion:'completed',limits:[]});
  return {ref,source:row.source,step_slug:row.step_slug};
 }
@@ -426,5 +428,79 @@ describe('P6 two reading faces share one producer',()=>{
   expect(allRows.length).toBeGreaterThan(0);
   const reviewRows=allRows.filter(step=>/审查|review/.test(`${step.step_slug} ${step.gap}`));
   expect(reviewRows.filter(step=>step.judgment==='不适用')).toEqual([]);
+ });
+});
+
+
+describe('ORACLE-PR5-PHASE-RED runner phase isolation and declared RED',()=>{
+ it('P1 GREEN and P2 expected RED stay independent; deleting P2 receipt or a crash never masks or drags P1',async()=>{
+  const f=fixture('files-without-facts');choice(f,'normal');
+  const source='workflows/build-code/steps.json',owner='workflows/build-code/SKILL.md#方法';
+  for(const rel of ['workflows/make-decision/steps.json','workflows/make-decision/flows/normal/steps.json','workflows/make-decision/flows/normal/SKILL.md',source,'workflows/build-code/SKILL.md','workflows/make-decision/step-consumer-design.md'])put(f.repo,rel,get(ROOT,rel));
+  put(f.repo,'workflows/make-decision/skill-deps.yaml','skills: []\n');put(f.repo,'workflows/build-code/skill-deps.yaml','skills: []\n');
+  const phaseCard=(id,task,oracle)=>[
+   `# Phase ${id} — controlled`,'- **Global spec**：`spec.md`','- **Write set**：`owned.txt`','- **Dependency**：none','- **Consumer**：build-code',
+   `- **gate_cmd**：\`node --test ${id.toLowerCase()}.mjs\``,'- **expected_exit**：RED nonzero; GREEN 0',`- **oracle**：${oracle}`,
+   `- **RED target failure**：${oracle} target assertion fails before implementation`,'- **Done**：actual output',
+   `### ${task} — controlled RED`,'本任务先实跑目标断言拿到真 RED，保留原始输出，导入或环境失败不算目标 RED。',
+  ].join('\n');
+  put(f.materialRoot,'phases/P1.md',phaseCard('P1','T001','ORACLE-PR5-P1'));
+  put(f.materialRoot,'phases/P2.md',phaseCard('P2','T002','ORACLE-PR5-P2'));
+  put(f.materialRoot,'phases/index.md','# Phase index\n## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| `P1` | `phases/P1.md` | `phase-p1` | `owned.txt` | `none` | build-code |\n| `P2` | `phases/P2.md` | `phase-p2` | `owned.txt` | `P1` | build-code |\n');
+  const p1=await command(f,'p1-green',[process.execPath,'-e',"console.log('PASS ORACLE-PR5-P1')"]);
+  const p2=await command(f,'p2-red',[process.execPath,'-e',"console.error('FAIL ORACLE-PR5-P2: expected visible output');process.exit(1)"]);
+  expect(p2.exit_code).toBe(1);
+  const bind=()=>{
+   const facts=['P1','P2'].map(phase=>{
+    const cap=phase==='P1'?p1:p2,humanRef=`quality/evidence/${phase.toLowerCase()}-human.json`;
+    put(f.taskPath,humanRef,{task_id:f.id,source,step_slug:'write-red-tests',reader:`${phase} independent reader`,inputs:`phases/${phase}.md`,observation:`read ${phase} declared RED`,criteria_ref:owner,conclusion:'completed',limits:[]});
+    return {record_kind:'stage',task_id:f.id,stage:'build-code',source:'controlled-cursor',created_at:'2026-12-18T00:00:00.000Z',phase_progress:{phase_id:phase,task_id:phase==='P1'?'T001':'T002',phases_head:'a'.repeat(40),base_head:'b'.repeat(40),recorded_at:'2026-12-18T00:00:00.000Z'},evidence:{value:[{ref:humanRef},{...cap,source,step_slug:'write-red-tests'}]}};
+   });
+   put(f.taskPath,'facts.jsonl',facts.map(row=>JSON.stringify(row)).join('\n')+'\n');
+  };
+  bind();
+  const both=report(f),p1Row=both.workflow_steps.find(row=>row.source===source&&row.step_slug==='write-red-tests'&&row.phase==='P1'),p2Row=both.workflow_steps.find(row=>row.source===source&&row.step_slug==='write-red-tests'&&row.phase==='P2');
+  expect(p1Row?.state).toBe('completed');
+  expect(p2Row?.state).toBe('completed');expect(p2Row.program[0]).toMatchObject({target_failed:true,reason:'expected_red'});
+  expect(both.workflow_steps.filter(row=>row.stage==='build-code')).toHaveLength(24);
+  rmSync(p2.ref);
+  const missing=report(f);
+  expect(missing.workflow_steps.find(row=>row.step_slug==='write-red-tests'&&row.phase==='P1').state).toBe('completed');
+  expect(['incomplete','unavailable']).toContain(missing.workflow_steps.find(row=>row.step_slug==='write-red-tests'&&row.phase==='P2').state);
+  bind();
+  put(f.repo,'crash-red.mjs',"console.error('Error [ERR_MODULE_NOT_FOUND]: Cannot find package');\nprocess.exit(1);\n");
+  const crash=await command(f,'p2-crash',[process.execPath,'crash-red.mjs']);
+  const facts=readFileSync(join(f.taskPath,'facts.jsonl'),'utf8').trim().split('\n').map(JSON.parse);
+  facts[1].evidence.value[1]={...crash,source,step_slug:'write-red-tests'};put(f.taskPath,'facts.jsonl',facts.map(row=>JSON.stringify(row)).join('\n')+'\n');
+  const crashed=report(f);
+  expect(crashed.workflow_steps.find(row=>row.step_slug==='write-red-tests'&&row.phase==='P1').state).toBe('completed');
+  const crashedP2=crashed.workflow_steps.find(row=>row.step_slug==='write-red-tests'&&row.phase==='P2');
+  expect(crashedP2.state).toBe('incomplete');expect(crashedP2.program[0].target_failed).not.toBe(true);
+ });
+
+ it('scopes RED oracles to the cursor task_id and ignores backticked test commands and file paths on sibling RED lines',async()=>{
+  const f=fixture('files-without-facts');choice(f,'normal');
+  const source='workflows/build-code/steps.json',owner='workflows/build-code/SKILL.md#方法';
+  for(const rel of ['workflows/make-decision/steps.json','workflows/make-decision/flows/normal/steps.json','workflows/make-decision/flows/normal/SKILL.md',source,'workflows/build-code/SKILL.md','workflows/make-decision/step-consumer-design.md'])put(f.repo,rel,get(ROOT,rel));
+  put(f.repo,'workflows/make-decision/skill-deps.yaml','skills: []\n');put(f.repo,'workflows/build-code/skill-deps.yaml','skills: []\n');
+  put(f.materialRoot,'phases/P1.md',[
+   '# Phase P1 — controlled','- **Global spec**：`spec.md`','- **Write set**：`owned.txt`','- **Dependency**：none','- **Consumer**：build-code',
+   '- **gate_cmd**：`node --test tests/p1.test.mjs`','- **expected_exit**：RED nonzero; GREEN 0','- **Done**：actual output',
+   '### T001 — first task','T001 reads the real RED output and preserves failure.',
+   '- **RED target failure**：ORACLE-T1 fails with `AssertionError: T001 expected visible output`',
+   '### T002 — second task','T002 reads the real RED output and preserves failure.',
+   '- **RED target failure**：`node --test tests/p2.test.mjs` or `tests/p2.test.mjs` fails with `AssertionError: T002 expected visible output` (ORACLE-T2)',
+  ].join('\n')+'\n');
+  put(f.materialRoot,'phases/index.md','# Phase index\n## Execution Index\n| phase | authority ref | semantic anchor | write set | dependency | consumer |\n| --- | --- | --- | --- | --- | --- |\n| `P1` | `phases/P1.md` | `phase-p1` | `owned.txt` | `none` | build-code |\n');
+  const wrongTask=await command(f,'t1-wrong-oracle',[process.execPath,'-e',"console.error('FAIL ORACLE-T2\\nAssertionError: T002 expected visible output');process.exit(1)"]);
+  const genericPath=await command(f,'t1-sibling-path',[process.execPath,'-e',"console.error('AssertionError: expected 1 to be 2\\n    at tests/p2.test.mjs:3:1');process.exit(1)"]);
+  const rightTask=await command(f,'t1-own-oracle',[process.execPath,'-e',"console.error('FAIL ORACLE-T1\\nAssertionError: T001 expected visible output');process.exit(1)"]);
+  const humanRef='quality/evidence/p1-t001-human.json';
+  put(f.taskPath,humanRef,{task_id:f.id,source,step_slug:'write-red-tests',reader:'T001 independent reader',inputs:'phases/P1.md',observation:'read T001 declared RED',criteria_ref:owner,conclusion:'completed',limits:[]});
+  const bind=(cap)=>put(f.taskPath,'facts.jsonl',JSON.stringify({record_kind:'stage',task_id:f.id,stage:'build-code',source:'controlled-cursor',created_at:'2026-12-18T00:00:00.000Z',phase_progress:{phase_id:'P1',task_id:'T001',phases_head:'a'.repeat(40),base_head:'b'.repeat(40),recorded_at:'2026-12-18T00:00:00.000Z'},evidence:{value:[{ref:humanRef},{...cap,source,step_slug:'write-red-tests'}]}})+'\n');
+  const t1Row=()=>report(f).workflow_steps.find(row=>row.source===source&&row.step_slug==='write-red-tests'&&row.phase==='P1'&&row.card_task_id==='T001');
+  bind(wrongTask);expect(t1Row()?.state).toBe('incomplete');
+  bind(genericPath);expect(t1Row()?.state).toBe('incomplete');
+  bind(rightTask);expect(t1Row()).toMatchObject({state:'completed',card_task_id:'T001',program:[expect.objectContaining({target_failed:true,reason:'expected_red',matched_oracle:'ORACLE-T1'})]});
  });
 });
